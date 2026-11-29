@@ -16,6 +16,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 - [x] Implemented the campaign experiment switches. They cover permadeath, action saves, casualty rewards and recruits, chapter-section retreats, enemy preparations after retries, rescue and revival, and sacrifice effects.
 - [x] Added Debug mode with isolated test saves, reports, and restore codes.
 - [x] Built a campaign editor for chapters, maps, encounters, rosters, story scenes, rules, and custom atlases. Drafts support local playtests and JSON transfer. [Campaign editor guide](docs/campaign-editor.md)
+- [x] Added timed position defense and Riverwatch, a one-chapter defense template you can play or edit from Open drafts. [Defense objective](docs/campaign-editor.md#authoring)
 - [x] Built local Web and macOS playtest packages. Headless replays reached the ending on Standard and Hard permadeath.
 - [x] Built portrait-based 3D heads and costumes for all 26 recruits, eight enemy classes, and all 12 commanders. The live combat models retain their fitted gear, mounts, and promotion outfits across all 52 recruit promotion combinations. [Combat model guide](docs/combat-models.md) · [Blender source guide](assets/models/company/source/README.md)
 - [x] Staged ordinary allied sword attacks around a planted passing step, animated blade contact, and a camera that stays on the same side when the defender counters. Ranged and mounted exchanges keep more room around their subjects.

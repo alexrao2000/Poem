@@ -4,6 +4,8 @@ extends SceneTree
 
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Rules=preload("res://scripts/rules.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
+const Tactics=preload("res://scripts/tactics.gd")
 class WaitingTactics extends "res://scripts/tactics.gd":
  func plan(game,unit):return {"position":game.pos(unit),"target":"","action":"wait"}
 func _initialize():call_deferred("run")
@@ -76,9 +78,102 @@ func run():
   await app.end_turn()
   assert(app.game.turn==7 and app.game.result()=="victory" and app.screen=="result" and "6/6" in app.battle_objective_text())
  await verify_chain_release(app,viewport)
+ await verify_defense(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d chapter layouts and 72 Debug status layouts, separate chapter and phase plates at 720 pixels, inset text and readable palette; exact objective descriptions, phase counters, attack contact ordering and both survival finishes"%layouts)
  quit()
+
+func verify_defense(app,viewport: SubViewport):
+ var draft=Draft.new()
+ app.campaign_draft=draft
+ app.campaign_editor_chapter=0
+ app.show_campaign_editor("title")
+ app.campaign_editor.open_library()
+ app.campaign_editor.find_child("EditorRiverwatchTemplate",true,false).pressed.emit()
+ assert(draft.data.title=="Riverwatch" and draft.data.chapters.size()==1 and draft.playtest_readiness(0)==["",""])
+ var river=Rules.new(draft.compile().content)
+ river.new_campaign();river.start_battle()
+ assert(river.result().is_empty() and river.objective_position()==Vector2i(6,4))
+ assert(not river.info().landmarks.is_empty(),"The scenario keeps Cinderford’s shared props")
+ assert("aid post" in river.recruit_templates.ivo.ending,"The template has its own epilogue")
+ assert(river.enemy_waves.size()==1 and river.enemy_waves[0].turn==2 and river.enemy_waves[0].phase=="enemy")
+ draft.load_poem_template(false)
+ draft.data.opening_company=["lyra"]
+ draft.data.settings.action_saves=true
+ var level=draft.data.chapters[0].level
+ level.map=Array()
+ for row in range(8):level.map.append("pppppppppppppp")
+ level.deployment_positions=[[2,3]]
+ level.enemies=[{"position":[5,3],"job":"Corsair","ai":"pursue","name":"Trial captain"}]
+ level.hard_enemies=[]
+ app.campaign_playtest_directory="/private/tmp/poem-defend-%d"%OS.get_process_id()
+ assert(DirAccess.make_dir_recursive_absolute(app.campaign_playtest_directory)==OK)
+ app.show_campaign_editor("title")
+ var editor=app.campaign_editor
+ var objective=editor.find_child("EditorObjective",true,false)
+ var limit=editor.find_child("EditorPhaseLimit",true,false)
+ assert(not limit.visible)
+ var defense=Draft.OBJECTIVES.find("defend")
+ objective.select(defense);objective.item_selected.emit(defense)
+ assert(limit.visible and not editor.find_child("EditorHoldStandard",true,false).visible)
+ limit.value=1
+ var point=Vector2i(3,3)
+ var brush=editor.find_child("EditorBrush",true,false)
+ brush.select(4);brush.item_selected.emit(4)
+ editor.grid.tile_edited.emit(point,false)
+ assert(level.objective=="defend" and level.turn_limit==1 and level.objective_position==[3,3])
+ assert("defend" in editor.grid_help.text)
+ var reloaded=Draft.new()
+ assert(reloaded.decode(draft.encode()).is_empty())
+ assert(Rules.marked_objective_tiles(reloaded.compile().content.chapters[0])==[point])
+ var invalid=level.duplicate(true)
+ invalid.hard_enemies=[{"position":[3,3],"job":"Ranger","arrival_turn":3}]
+ assert("reinforcement" in draft.battle_problem(invalid))
+ draft.paint(invalid,point,"#")
+ assert("passable" in draft.battle_problem(invalid))
+ editor.find_child("PlayEditedChapter",true,false).pressed.emit()
+ if app.screen=="dialogue":app.finish_dialogue()
+ assert(app.screen=="camp" and app.game.info().objective=="defend")
+ app.tactics=Tactics.new()
+ viewport.size=Vector2i(720,640);await process_frame
+ await app.deploy_company()
+ assert(app.objective_label.text=="Defend the position · 0/1 phases" and app.markers.has_node("DefensePosition"))
+ verify_header(app,viewport.size)
+ app.ui.find_child("InspectDefense",true,false).pressed.emit()
+ assert(app.terrain_card.tile==point and app.terrain_card.standard.text=="Defense position unguarded")
+ var initial=canonical(app.game.save_data("battle"))
+ var enemy=app.game.living("enemy")[0]
+ enemy.hp=1;enemy.held_tonics=2
+ app.game.begin_enemy_phase()
+ assert(app.tactics.plan(app.game,enemy).position==point,"An exposed defense position takes priority over healing or attacking")
+ assert(app.game.restore_save(initial)=="battle")
+ app.end_turn()
+ while app.busy and not app.game.defense_lost():await process_frame
+ assert(app.game.phase=="enemy" and app.game.turn==1 and app.game.defense_lost() and app.screen=="battle")
+ var restored=Rules.new(app.game.content)
+ assert(restored.load_game(app.campaign_save_path())=="battle" and restored.result()=="defeat","The breach is durable before its presentation")
+ while app.busy:await process_frame
+ assert(app.screen=="result" and app.ui.find_child("DefeatDefensePosition",true,false)!=null)
+ assert(app.game.restore_save(initial)=="battle")
+ assert(app.game.wave_tile(point,{})!=point,"No reinforcement can appear directly on the defense position")
+ enemy=app.game.living("enemy")[0]
+ enemy.raider=true
+ app.game.trials.advance_raiders(app.game,2)
+ assert(app.game.pos(enemy)!=point and app.game.result().is_empty(),"Retry preparation cannot win before the first player action")
+ assert(app.game.restore_save(initial)=="battle")
+ enemy=app.game.living("enemy")[0]
+ var ally=app.game.living("player")[0]
+ ally.x=point.x;ally.y=point.y
+ app.game.begin_enemy_phase()
+ var attack=app.tactics.plan(app.game,enemy)
+ assert(attack.action=="attack" and attack.target==ally.id and attack.position!=point)
+ assert(app.game.restore_save(initial)=="battle")
+ enemy=app.game.living("enemy")[0]
+ enemy.ai="guard"
+ app.make_map();app.show_battle()
+ await app.end_turn()
+ assert(app.game.turn==2 and app.game.result()=="victory" and app.screen=="result" and "1/1" in app.battle_objective_text())
+ print("PASS: editor-authored Defend objective, JSON round trip, narrow layout, breach capture and save, reinforcement safety, protected holder, and timed relief")
 
 func verify_chain_release(app,viewport: SubViewport):
  for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:

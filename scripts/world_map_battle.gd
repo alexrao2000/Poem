@@ -134,7 +134,7 @@ static func build(parent: Node3D,game,scenery):
  grid.surface_end()
  var overlay=MeshInstance3D.new();overlay.name="ValleyGrid";overlay.mesh=grid;overlay.material_override=ink;parent.add_child(overlay)
  build_landmarks(parent,game,scenery)
- var standards=game.capture_tiles()
+ var standards=game.marked_objective_tiles(game.info())
  for index in standards.size():
   var point=standards[index]
   var marker=Node3D.new();marker.name=standard_node_name(index);parent.add_child(marker)
@@ -302,7 +302,7 @@ static func build_landmarks(parent: Node3D,game,scenery):
     scenery.cylinder(marker,Vector3(.048,.169,-.015),.125,.022,clay,.016)
 
 static func reveal_origin(level: Dictionary) -> Vector2i:
- var fallback=level.objective_position if level.objective=="seize" else CAPITAL
+ var fallback=level.objective_position if level.objective in ["seize","defend"] else CAPITAL
  var position=level.get("reveal_position",fallback)
  return Vector2i(position[0],position[1])
 
@@ -375,7 +375,7 @@ static func ink_radius(board: Vector2i,origin: Vector2) -> float:
 
 static func tabletop_pieces(game,world: Node3D,actors: Array) -> Array:
  var props=actors.duplicate()
- for index in game.capture_tiles().size():
+ for index in game.marked_objective_tiles(game.info()).size():
   var standard=world.get_node_or_null(standard_node_name(index))
   if standard!=null:props.append(standard)
  return props

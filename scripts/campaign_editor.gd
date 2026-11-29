@@ -17,6 +17,7 @@ const LocalTextExport=preload("res://scripts/local_text_export.gd")
 const StorySurvivors=preload("res://scripts/story_survivors.gd")
 const MAX_CAMPAIGN_FILE_BYTES=4*Draft.MAX_DRAFT_LENGTH
 const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin"]
+const OBJECTIVE_PLACEMENT=4
 const MOVE_PLACEMENT=5
 const EXTRA_STANDARD=6
 const COPY_PLACEMENT=7
@@ -141,10 +142,19 @@ func build_battle(panel: VBoxContainer):
   if enabled:layout.hold_enemy_phase=true
   else:layout.erase("hold_enemy_phase")
   changed())
- field_label(parameters,"Objective",choice(Draft.OBJECTIVES,layout.objective,func(value):
+ var limit=spin(int(layout.turn_limit),1,99,func(value):layout.turn_limit=value;changed())
+ limit.name="EditorPhaseLimit"
+ var objective=choice(Draft.OBJECTIVES,layout.objective,Callable())
+ objective.name="EditorObjective"
+ objective.set_item_text(Draft.OBJECTIVES.find("defend"),"Defend a position")
+ field_label(parameters,"Objective",objective)
+ var limit_label=field_label(parameters,"Phase limit",limit)
+ limit.visible=layout.objective in ["survive","defend"];limit_label.visible=limit.visible
+ objective.item_selected.connect(func(index):
+  var value=objective.get_item_metadata(index)
   layout.objective=value;hold.visible=value=="seize"
-  grid.marks=draft.valley_marks(selected);refresh_linked_standards();show_brush_options();changed()))
- field_label(parameters,"Phase limit",spin(int(layout.turn_limit),1,99,func(value):layout.turn_limit=value;changed()))
+  limit.visible=value in ["survive","defend"];limit_label.visible=limit.visible
+  grid.marks=draft.valley_marks(selected);refresh_linked_standards();show_brush_options();changed())
  var environment_controls=HBoxContainer.new();environment_controls.add_theme_constant_override("separation",8)
  var environment=choice(Draft.ENVIRONMENTS,layout.environment,func(value):layout.environment=value;changed())
  environment.clip_text=true;environment.fit_to_longest_item=false
@@ -233,6 +243,8 @@ func show_brush_options():
  placement_hint.visible=brush in [MOVE_PLACEMENT,COPY_PLACEMENT]
  grid_help.visible=not placement_hint.visible
  grid_help.text="Click or use the arrow keys and Enter. Right-click or Backspace erases. C marks the commander."
+ if brush==OBJECTIVE_PLACEMENT and level().objective=="defend":
+  grid_help.text="Choose the tile to defend. An enemy occupying it ends the battle."
  if brush==EXTRA_STANDARD:
   grid_help.text="Place an extra standard. Right-click or Backspace removes it." if level().objective=="seize" else "Choose the seize objective to place standards."
  if brush==REVEAL_ORIGIN:
@@ -1512,6 +1524,7 @@ func open_library():
  heading(list,"Campaign templates",21)
  action(list,"Copy Poem’s campaign",open_template.bind(draft.load_poem_template.bind(false)))
  action(list,"Copy Poem with the Valley battle",open_template.bind(draft.load_poem_template.bind(true))).name="EditorValleyTemplate"
+ action(list,"Copy Riverwatch",open_template.bind(draft.load_riverwatch_template)).name="EditorRiverwatchTemplate"
  action(list,"Copy Hold the Valley Roads",open_template.bind(draft.load_valley_roads_trial,true))
  var signals=row(list)
  var permanent=CheckButton.new();permanent.name="EditorSignalsPermadeath"
@@ -1719,10 +1732,11 @@ func page(book: TabContainer,title: String) -> VBoxContainer:
  var panel=VBoxContainer.new();panel.size_flags_horizontal=SIZE_EXPAND_FILL;panel.add_theme_constant_override("separation",8)
  scroll.add_child(panel);return panel
 
-func field_label(parent: Control,text: String,control: Control):
+func field_label(parent: Control,text: String,control: Control) -> Label:
  var label=heading(parent,text,16)
  label.autowrap_mode=TextServer.AUTOWRAP_OFF;label.size_flags_vertical=SIZE_SHRINK_CENTER
  control.size_flags_horizontal=SIZE_EXPAND_FILL;parent.add_child(control)
+ return label
 
 func popup_editor_dialog(dialog: AcceptDialog,dimensions: Vector2i):
  var button=dialog.get_ok_button()

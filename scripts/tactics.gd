@@ -125,6 +125,10 @@ func plan(game,unit: Dictionary) -> Dictionary:
  var free=[]
  for p in options:
   if p==here or not occupants.has(p):free.append(p)
+ var can_pursue_objective=unit.team=="enemy" and unit.weapon!="staff" and unit.get("ai","pursue")=="pursue" and game.info().objective=="defend"
+ var objective=game.objective_position() if can_pursue_objective else Vector2i(-1,-1)
+ if can_pursue_objective and objective in free:
+  return {"position":objective,"action":"wait","target":"","alert":true}
  var foes=game.living("enemy" if unit.team=="player" else "player")
  if unit.team=="player":
   var goals=game.capture_tiles()
@@ -162,10 +166,21 @@ func plan(game,unit: Dictionary) -> Dictionary:
    var value=expected*3-risk*.8+cover-float(options[p])*.05
    if expected>=foe.hp:value+=30
    if risk>=unit.hp:value-=50
+   if can_pursue_objective and game.pos(foe)==objective:value+=40
    if value>best_score:
     best_score=value;best={"position":p,"action":"attack","target":foe.id,"alert":true}
  if best.action=="attack":return best
  if unit.get("ai","")=="guard":return idle
+ if can_pursue_objective:
+  var goals=_attack_positions(game,unit,objective,_attack_offsets(game,unit),occupants) if occupants.has(objective) else [objective]
+  var field=_reverse_field(game,unit,goals,occupants)
+  var remaining=field.get(here,INF)
+  for p in free:
+   if field.get(p,INF)<remaining:
+    remaining=field[p];best.position=p
+  if best.position!=here:
+   best.alert=true
+   return best
  var pursuit=_pursuit(game,unit,foes,free,options,occupants)
  if unit.get("ai","")=="sentry" and not unit.get("alerted",false) and pursuit.cost>3:return idle
  if pursuit.cost==INF:return idle

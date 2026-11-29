@@ -256,7 +256,7 @@ func advance_raiders(game,moves: int):
   var moved=false
   for raider in raiders:
    var choice=planner.plan(game,raider)
-   if choice.position!=game.pos(raider) and game.move_unit(raider,choice.position):
+   if choice.position!=game.pos(raider) and not game.is_defense_tile(choice.position) and game.move_unit(raider,choice.position):
     moved=true
     raider.moved=false;raider.erase("move_origin")
    raider.alerted=true

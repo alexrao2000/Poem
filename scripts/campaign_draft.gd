@@ -23,7 +23,7 @@ const TERRAIN_UNDO_LIMIT=32
 const SECTION_SCENES={"relief":"Relief arrivals","retreat":"Withdrawal","memorial":"Memorial"}
 const MAX_DRAFT_LENGTH=1000000
 const ENVIRONMENTS=["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine"]
-const OBJECTIVES=["rout","boss","seize","survive"]
+const OBJECTIVES=["rout","boss","seize","survive","defend"]
 const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
@@ -250,6 +250,35 @@ func load_poem_template(valley: bool):
   data.title="Poem · The Roads Between"
   var stage=insert_chapter(data.chapters.size()-2,false,true)
   data.chapters[stage].level.site_scenes=Valley.route_dialogue(data.chapters.slice(0,stage))
+
+func load_riverwatch_template():
+ data=new_document(false)
+ data.title="Riverwatch"
+ data.settings.action_saves=true
+ var chapter=data.chapters[0]
+ chapter.source=0
+ var source=templates.chapters[0]
+ var level=chapter.level
+ level.merge({"title":"The Landing Lamp","place":"Cinderford","environment":"village","score_theme":source.score_theme,
+  "route_position":source.route_position.duplicate(),"map":source.map.duplicate(),
+  "intro":"Relief boats are following the lamp at the west landing. Keep the Crown off the landing until the last boat reaches shore.",
+  "outro":"The last boat rounds the bend. Cinderford has enough hands to hold the bank.",
+  "tactical_brief":"Send a defender to the lamp on the first turn. Watch the southern crossing for reinforcements.",
+  "objective":"defend","objective_position":[6,4],"turn_limit":4,
+  "deployment_positions":[[4,4],[5,4],[4,5],[5,3]],
+  "enemies":[{"position":[12,4],"job":"Vanguard","ai":"guard","name":"Captain Fen"},
+   {"position":[9,4],"job":"Corsair","ai":"pursue","name":"Landing raider"},
+   {"position":[10,5],"job":"Ranger","ai":"pursue","name":"Bank scout"},
+   {"position":[8,7],"job":"Rider","ai":"pursue","name":"Ford rider","arrival_turn":2,"arrival_phase":"enemy"}]},true)
+ chapter.opening=[{"speaker":"ivo","text":"The ferrymen can only see the lamp from the bend. If it goes dark, they turn back."},
+  {"speaker":"lyra","text":"Oren, hold the landing. Sera, watch the lower ford."}]
+ chapter.closing=[{"speaker":"oren","text":"The last boat is in. We can take the lamp down now."}]
+ var endings={"lyra":"Lyra helped unload the last boat and sent word to the farms that the ferry was open again.",
+  "oren":"Oren stayed at the landing until the ferrymen were ready to take the next watch.",
+  "sera":"Sera walked the lower ford with the ferrymen and marked where the bank had washed out.",
+  "ivo":"Ivo turned the empty lamp shed into an aid post for the crews working the crossing."}
+ for recruit in data.recruits:
+  if endings.has(recruit.id):recruit.ending=endings[recruit.id]
 
 func load_valley_roads_trial():
  load_poem_template(true)
@@ -609,7 +638,7 @@ func map_structure_problem(level: Dictionary) -> String:
  if level.get("presentation") not in ["battlefield","valley_table"] or level.get("objective") not in OBJECTIVES:
   return "A chapter references an unknown presentation or objective."
  if not level.get("hold_enemy_phase",false) is bool:return "Choose whether standards must be held through an enemy phase."
- if not integer(level.get("turn_limit"),1,99):return "A survival limit must be between 1 and 99 phases."
+ if not integer(level.get("turn_limit"),1,99):return "The phase limit must be between 1 and 99."
  if not integer(level.get("enemy_level",0),0,Rules.MAX_LEVEL):return "Set a default enemy level from 0 to 99."
  if level.has("hard_bonuses"):
   var bonuses=level.hard_bonuses
@@ -676,6 +705,11 @@ func battle_problem(level: Dictionary) -> String:
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
  if Rules.delayed_enemy(level.enemies[0]):return "The commander must start on the board."
+ if level.objective=="defend":
+  if not walkable(level,level.objective_position):return "Put the defense position on passable terrain."
+  for enemy in level.enemies+level.hard_enemies:
+   if Vector2i(enemy.position[0],enemy.position[1])==Vector2i(level.objective_position[0],level.objective_position[1]):
+    return "Move the enemy deployment or reinforcement off the defense position."
  var goals=Rules.standard_tiles(level)
  if goals.size()>level.deployment_positions.size():return "Place at least %d deployment tiles to hold every standard."%goals.size()
  var standard_tiles={}
@@ -705,7 +739,7 @@ func valley_marks(index: int) -> Dictionary:
   var terrain=route.get("route_terrain","")
   if route.presentation=="valley_table" or terrain.is_empty():continue
   var tile=Valley.route_tile(route.route_position)
-  if level.objective=="seize" and tile==objective:continue
+  if level.objective in ["seize","defend"] and tile==objective:continue
   marks[tile]={"terrain":terrain,"place":route.title if route.place.is_empty() else route.place}
  return marks
 
@@ -774,6 +808,8 @@ func battle_readiness(index: int) -> Dictionary:
  if level.objective=="seize" and not seize_route_exists(level):
   var message="The seize tile is cut off from every deployment tile." if level.get("extra_standards",[]).is_empty() else "A required standard is cut off from every deployment tile."
   return {"title":"Check the route","description":message}
+ if level.objective=="defend" and not route_from_deployment(level,Rules.marked_objective_tiles(level)[0]):
+  return {"title":"Check the route","description":"The defense position is cut off from every deployment tile."}
  return {"title":"Ready","description":""}
 
 func seize_route_exists(level: Dictionary) -> bool:

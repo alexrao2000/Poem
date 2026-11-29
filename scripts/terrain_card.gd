@@ -4,6 +4,7 @@ const Icons=preload("res://scripts/terrain_icons.gd")
 const FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
 const Valley=preload("res://scripts/world_map_battle.gd")
 const STANDARD_STATUS={"player":"Standard held by your company","enemy":"Standard occupied by enemy","unheld":"Standard unheld"}
+const DEFENSE_STATUS={"player":"Defense position held by your company","enemy":"Defense position captured","unheld":"Defense position unguarded"}
 var heading: Label
 var icon: TextureRect
 var values: Label
@@ -59,8 +60,9 @@ func inspect(game,point: Vector2i):
  var had_dialogue=dialogue.visible
  place.text=" · ".join(places.get(point,[]))
  place.visible=not place.text.is_empty()
- standard.visible=show_survey and point in game.capture_tiles()
- if standard.visible:standard.text=STANDARD_STATUS[Valley.standard_claim(game.at(point))]
+ var defense=game.is_defense_tile(point)
+ standard.visible=defense or (show_survey and point in game.capture_tiles())
+ if standard.visible:standard.text=(DEFENSE_STATUS if defense else STANDARD_STATUS)[Valley.standard_claim(game.at(point))]
  var events=game.site_events_at(point)
  var can_refill=events.any(func(scene):return scene.get("refill_tonics",false))
  var has_dialogue=events.any(func(scene):return not scene.lines.is_empty())

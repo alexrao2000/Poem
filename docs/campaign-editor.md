@@ -46,6 +46,8 @@ For a seize battle, use Extra standard in Battle to add more objectives. Win by 
 
 Turn on Hold standards through an enemy phase to require a defense after your allies capture the objectives. End the player phase with a standing ally on every standard. If a standard falls, retake it and defend again. Action saves keep the current defense if you leave during the enemy phase.
 
+Choose **Defend a position** under Objective to create a timed defense. Use the **Objective** brush to mark a passable tile and set the **Phase limit**. The company wins by keeping enemies off that tile for the required number of enemy phases or by defeating every enemy and its reinforcements. An enemy who takes the tile wins immediately. The tile can be left unoccupied, but pursuing enemies will move toward it. Enemy deployments and reinforcement markers belong on other tiles. During battle, choose **Inspect defense** or press **G** to find the position. To try a complete example, choose **Open drafts → Copy Riverwatch → Play chapter**.
+
 In Story, add a phase scene and choose When a standards defense begins to play it as the company starts its first defense. The scene plays before the enemy acts. Its action save remembers when the dialogue has finished.
 
 In Encounters, choose Arrive to contest the standards for a reserve you want to send in when that defense starts. It deploys at the start of the enemy phase and can act right away. The reserve uses its normal arrival time whenever the chapter uses immediate capture.
@@ -102,7 +104,7 @@ The reveal uses the same illustrated valley shown during campaign briefings. Dep
 
 Use **Atlas note** in Route to add a short survey entry to a chapter’s briefing. Players can read it after reaching the chapter and see it again from the late battle’s atlas. The original chart has survey entries at Reed Crossing, Hallow Abbey, Old Aqueduct, and Starfall. Notes you write follow their chapters if you move or reorder their pins.
 
-On a war table, select **Reveal origin** in the Battle tools and choose the tile where the tactical grid should first appear. The same point closes the chart after a victory. Right-click or press Backspace to restore the default. A seize battle starts the reveal at its primary standard by default.
+On a war table, select **Reveal origin** in the Battle tools and choose the tile where the tactical grid should first appear. The same point closes the chart after a victory. Right-click or press Backspace to restore the default. The reveal defaults to the primary standard in a seize battle and the marked position in a defense battle.
 
 Choose **Preview atlas reveal** in Battle to watch the current chart unfold with your selected origin, standards, and starting company. Use **Replay reveal** to see it again, or press **Esc** whenever you want to return to the editor.
 

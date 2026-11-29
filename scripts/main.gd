@@ -476,7 +476,7 @@ func refresh_pieces():
 	var first_occupants=game.occupied_tiles()
 	var tabletop=game.info().get("presentation","")=="valley_table"
 	if tabletop:
-		ValleyBattle.update_standard_claims(world,game.capture_tiles(),first_occupants,scenery)
+		ValleyBattle.update_standard_claims(world,Rules.marked_objective_tiles(game.info()),first_occupants,scenery)
 		if is_instance_valid(terrain_card) and screen=="battle":terrain_card.inspect(game,terrain_card.tile)
 	for u in visible_units:
 		var tile=game.pos(u)
@@ -1144,7 +1144,7 @@ func show_campaign_route(view: String="campaign_route"):
 			atlas_units_enabled=company.button_pressed
 			atlas_reach_enabled=reach.button_pressed
 			route.set_war_table_overlay(game.info() if atlas_grid_enabled else {})
-			if atlas_units_enabled:route.set_battle_positions(game.occupied_tiles(),game.capture_tiles())
+			if atlas_units_enabled:route.set_battle_positions(game.occupied_tiles(),Rules.marked_objective_tiles(game.info()))
 			else:route.set_battle_positions({},[])
 			if atlas_reach_enabled and not enemy_reach.has("tiles"):
 				var counts={}
@@ -1196,7 +1196,8 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 		var passenger=game.DeathDoor.passenger(game,unit)
 		if passenger!=null:health+=", carrying "+passenger.name
 		parts.append(health)
-	if tile in game.capture_tiles():parts.append(TerrainCard.STANDARD_STATUS[ValleyBattle.standard_claim(game.at(tile))])
+	if game.is_defense_tile(tile):parts.append(TerrainCard.DEFENSE_STATUS[ValleyBattle.standard_claim(game.at(tile))])
+	elif tile in game.capture_tiles():parts.append(TerrainCard.STANDARD_STATUS[ValleyBattle.standard_claim(game.at(tile))])
 	if threats==0:parts.append("Outside enemy reach")
 	elif threats==1:parts.append("1 enemy can attack here")
 	elif threats>1:parts.append("%d enemies can attack here"%threats)
@@ -1217,6 +1218,7 @@ func objective_text(chapter: Dictionary={}) -> String:
 			if required>1:return "Hold all %d standards with standing allies"%required
 			return "Occupy the golden standard with any standing ally"
 		"survive":return "Survive %d enemy phases or defeat every enemy"%chapter.turn_limit
+		"defend":return "Keep enemies off the marked position for %d enemy phase%s or defeat every enemy"%[chapter.turn_limit,"" if chapter.turn_limit==1 else "s"]
 		_:return "Defeat "+chapter.boss
 
 func battle_objective_text() -> String:
@@ -1226,6 +1228,7 @@ func battle_objective_text() -> String:
 			if standing==0 and not game.enemy_waves.is_empty():return "Defeat every enemy · Reinforcements expected"
 			return "Defeat every enemy · %d remaining"%standing
 		"survive":return "Survive · %d/%d enemy phases · or defeat every enemy"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
+		"defend":return "Defend the position · %d/%d phases"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
 		"seize":
 			var points=game.capture_tiles()
 			var held=points.filter(game.ally_holds_standard).size()
@@ -1459,7 +1462,9 @@ func update_side():
 		label_in(side,"%d allies  ·  %d enemies"%[game.living("player").size(),game.living("enemy").size()],18)
 		label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"] if not tracked_threats.units.is_empty() else "Choose an ally to move or inspect a foe.",17,Color("6f6c5e"))
 		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
-		if game.capture_tiles().size()>1:
+		if game.info().objective=="defend":
+			button_in(side,"Inspect defense [G]",focus_next_standard,busy or game.phase!="player").name="InspectDefense"
+		elif game.capture_tiles().size()>1:
 			button_in(side,"Next standard [G]",focus_next_standard,busy or game.phase!="player").name="NextStandard"
 		if not game.available_site_scenes().is_empty():
 			button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player").name="NextSite"
@@ -1609,6 +1614,8 @@ func highlight():
 	for n in markers.get_children():
 		markers.remove_child(n);n.queue_free()
 	var standards=game.capture_tiles()
+	if game.info().objective=="defend" and game.info().get("presentation","")!="valley_table":
+		MapOverlay.tiles(markers,[game.objective_position()],Color(.91,.69,.23,.49),.044,"DefensePosition",map_height)
 	if standards.size()>1:
 		var held=standards.filter(game.ally_holds_standard)
 		var unclaimed=standards.filter(func(point):return point not in held)
@@ -1695,7 +1702,7 @@ func _input(event):
 			cycle_ready_ally(-1 if event.keycode==KEY_Q else 1);get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_T and not event.echo:
 			toggle_tracked_threat();get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_G and not event.echo and game.capture_tiles().size()>1:
+		if event.keycode==KEY_G and not event.echo and (game.info().objective=="defend" or game.capture_tiles().size()>1):
 			focus_next_standard();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_J and not event.echo and not game.available_site_scenes().is_empty():
 			focus_next_site();get_viewport().set_input_as_handled();return
@@ -2566,8 +2573,11 @@ func show_battle_result(outcome: String):
 		label_in(v,"CHAPTER COMPLETE",18,GOLD);label_in(v,game.info().title,38)
 		label_in(v,game.info().outro,24)
 		var turns=game.standard_hold_turn if game.standard_hold_turn>0 else game.turn
+		if game.info().objective=="defend":turns=mini(turns,int(game.info().turn_limit))
 		var turn_count="%d %s"%[turns,"turn" if turns==1 else "turns"]
-		label_in(v,"%s  ·  %d allies standing  ·  %d foes defeated"%[turn_count,game.living("player").size(),game.units.filter(func(u):return u.team=="enemy" and u.hp<=0).size()],18,GOLD)
+		var allies=game.living("player").size()
+		var defeated=game.units.filter(func(u):return u.team=="enemy" and u.hp<=0).size()
+		label_in(v,"%s  ·  %d %s standing  ·  %d %s defeated"%[turn_count,allies,"ally" if allies==1 else "allies",defeated,"foe" if defeated==1 else "foes"],18,GOLD)
 		var summary=GridContainer.new();summary.columns=2;summary.add_theme_constant_override("h_separation",24);summary.add_theme_constant_override("v_separation",8);v.add_child(summary)
 		var next_chapter=game.chapter+1
 		for unit in game.units:
@@ -2576,7 +2586,8 @@ func show_battle_result(outcome: String):
 			var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(unit);portrait.custom_minimum_size=Vector2(55,55);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(portrait)
 			var downed=game.DeathDoor.downed(unit)
 			var lost=unit.hp<=0 and not downed and game.permadeath
-			var status="Rescued after battle" if downed else "Ready for the next march"
+			var status="Rescued after battle" if downed else "With the company at victory"
+			if not downed and next_chapter<game.content.chapters.size():status="Ready for the next march"
 			if unit.hp<=0 and not downed:status="Fallen — permanently lost" if lost else "Recovering at camp"
 			if not lost and next_chapter<game.content.chapters.size():
 				var condition=game.trials.deployment_condition(game,unit,next_chapter)
@@ -2596,7 +2607,8 @@ func show_battle_result(outcome: String):
 			show_dialogue(story.chapters[game.chapter].closing,onward,"closing"))
 	else:
 		label_in(v,"THE STANDARD FALLS",38,GOLD)
-		label_in(v,"Lyra has fallen. This chapter is lost." if (game.permadeath or game.trials.flags.reset_pressure) and game.units.any(func(u):return u.id=="lyra" and u.hp<=0) else "Your company is scattered.",24)
+		if game.defense_lost():label_in(v,"The enemy captured the defense position.",24).name="DefeatDefensePosition"
+		else:label_in(v,"Lyra has fallen. This chapter is lost." if (game.permadeath or game.trials.flags.reset_pressure) and game.units.any(func(u):return u.id=="lyra" and u.hp<=0) else "Your company is scattered.",24)
 		var committed=game.lost_ids()
 		var losses=game.units.filter(func(unit):return unit.team=="player" and unit.id in committed).map(func(unit):return unit.name)
 		if not losses.is_empty():
@@ -4337,8 +4349,8 @@ func cycle_ready_ally(direction: int):
 	map_navigation.keep_visible(map_position(cursor_tile),terrain_card.get_global_rect() if is_instance_valid(terrain_card) else Rect2())
 
 func focus_next_standard():
-	var goals=game.capture_tiles()
-	if goals.size()>1:focus_next_map_point(goals)
+	var goals=Rules.marked_objective_tiles(game.info())
+	if game.info().objective=="defend" or goals.size()>1:focus_next_map_point(goals)
 
 func focus_next_site():
 	var sites: Array[Vector2i]=[]

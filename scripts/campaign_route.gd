@@ -76,7 +76,7 @@ func enable_pin_editor():
 
 func set_war_table_overlay(battle: Dictionary):
  survey_terrain=battle.get("map",[])
- survey_standards=Rules.standard_tiles(battle)
+ survey_standards=Rules.marked_objective_tiles(battle)
  queue_redraw()
 
 func set_battle_positions(occupants: Dictionary,standards: Array[Vector2i]):

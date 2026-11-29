@@ -186,8 +186,22 @@ static func standard_tiles(level: Dictionary) -> Array[Vector2i]:
 		result.append(Vector2i(point[0],point[1]))
 	return result
 
+static func marked_objective_tiles(level: Dictionary) -> Array[Vector2i]:
+	if level.get("objective")=="defend":
+		var point=level.objective_position
+		return [Vector2i(point[0],point[1])]
+	return standard_tiles(level)
+
 func capture_tiles() -> Array[Vector2i]:
 	return standard_tiles(info())
+
+func is_defense_tile(tile: Vector2i) -> bool:
+	return info().objective=="defend" and tile==objective_position()
+
+func defense_lost() -> bool:
+	if info().objective!="defend":return false
+	var occupant=at(objective_position())
+	return occupant!=null and occupant.team=="enemy" and occupant.hp>0
 
 static func standard_hold_required(level: Dictionary) -> bool:
 	return level.objective=="seize" and level.get("hold_enemy_phase",false)
@@ -319,7 +333,7 @@ func bring_in_enemy_waves():
 	enemy_waves=waiting
 
 func wave_tile(anchor: Vector2i,occupied: Dictionary) -> Vector2i:
-	if not occupied.has(anchor):return anchor
+	if not occupied.has(anchor) and not is_defense_tile(anchor):return anchor
 	var best=Vector2i(-1,-1)
 	var distance=INF
 	var dimensions=board_size()
@@ -327,7 +341,7 @@ func wave_tile(anchor: Vector2i,occupied: Dictionary) -> Vector2i:
 		for x in dimensions.x:
 			var point=Vector2i(x,y)
 			var gap=absi(x-anchor.x)+absi(y-anchor.y)
-			if gap>=distance or occupied.has(point) or terrain_profile(point).move==0:continue
+			if gap>=distance or occupied.has(point) or terrain_profile(point).move==0 or is_defense_tile(point):continue
 			best=point;distance=gap
 	return best
 
@@ -587,13 +601,14 @@ func forecast_fall(unit: Dictionary) -> StringName:
 func result() -> String:
 	if leader_fall_is_defeat() and units.any(func(u):return u.id=="lyra" and u.team=="player" and u.hp<=0 and not DeathDoor.downed(u)):return "defeat"
 	if living("player").is_empty(): return "defeat"
+	if defense_lost():return "defeat"
 	var boss_alive = units.any(func(u): return u.get("boss",false) and u.hp>0)
 	match info().objective:
 		"rout":
 			if enemy_waves.is_empty() and living("enemy").is_empty():return "victory"
 		"boss":
 			if not boss_alive: return "victory"
-		"survive":
+		"survive","defend":
 			if turn>info().turn_limit or (enemy_waves.is_empty() and living("enemy").is_empty()):return "victory"
 		"seize":
 			var defended=phase=="player" and turn>1 and standard_hold_turn==turn-1
