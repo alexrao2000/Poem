@@ -19,8 +19,9 @@ angle for the counter while staying on the same side of the fighters.
 
 The review runner selects the study inside a disposable first-chapter game,
 records the original map sprite and the live exchange, then returns to the
-tactical map. The normal character selection stays on its existing model
-pending art review.
+tactical map. Add `--production` after the output directory to use the ordinary
+campaign selector. With Revised models, the campaign uses this Blender
+costume for Lyra until promotion.
 
 From the repository root, import assets in Godot 4.5.1, then run a graphical
 Godot build with this script and an absolute local output directory.
