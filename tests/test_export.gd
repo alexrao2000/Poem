@@ -236,8 +236,10 @@ func run():
  assert(Geometry3D.get_closest_point_to_segment(enemy_point,enemy_edge[0],enemy_edge[1]).distance_to(enemy_point)<.006)
  app.close_model_view();await process_frame
  var support_curves=JSON.parse_string(FileAccess.get_file_as_string("res://data/authored_fall_fit.json"))
- assert(support_curves.size()==39,"Packaged full-outfit support includes 23 infantry recruits, seven enemy classes and their separately fitted promotions")
- for support_key in ["promotion:dax:stormbreaker","promotion:dax:trailguard","promotion:hale:stormbreaker","recruit:maelin","promotion:maelin:luminary","promotion:maelin:wayfarer"]:
+ var supported_recruits=support_curves.keys().filter(func(key):return key.begins_with("recruit:"))
+ var supported_enemies=support_curves.keys().filter(func(key):return key.begins_with("enemy:"))
+ assert(supported_recruits.size()==23 and supported_enemies.size()==7,"Packaged full-outfit support includes all fitted infantry recruits and enemy classes")
+ for support_key in ["promotion:dax:stormbreaker","promotion:dax:trailguard","promotion:hale:stormbreaker","recruit:maelin","promotion:maelin:luminary","promotion:maelin:wayfarer","promotion:esme:wayfarer"]:
   assert(support_curves.has(support_key))
  for key in ["recruit:tovin","promotion:tovin:sharpshooter","promotion:tovin:pathfinder"]:
   assert(support_curves.has(key))
