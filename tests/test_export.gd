@@ -70,6 +70,8 @@ func run():
  app.show_campaign_rules()
  assert(app.ui.find_child("ChronicleChoice",true,false).selected==1,"The packed default includes the Valley battle")
  app.show_title()
+ var wordmark=app.ui.find_child("TitleWordmark",true,false)
+ assert(wordmark.get_theme_font("font").get_font_name()=="Poem Standard","The packed title uses the original font")
  assert(app.preferences.values.character_models=="revised","Packaged fresh profiles start with revised models")
  var fresh_unit=app.game.roster[0].duplicate(true);fresh_unit.team="player"
  var fresh_lyra=app.make_fighter(fresh_unit,Vector3.ZERO)

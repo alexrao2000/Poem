@@ -1,7 +1,7 @@
 extends Control
 # Opposing nameplates leave the arena center open. HP animation only displays
 # resolved results; neither damage nor combat timing is owned by this overlay.
-const DISPLAY_FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 const MatchupMarker=preload("res://scripts/weapon_matchup.gd")
 const Icons=preload("res://scripts/weapon_icons.gd")
 const COMPACT_PLATE_WIDTH=424.0
@@ -117,7 +117,7 @@ func configure(parent: Control,entries: Array):
   face.flip_h=plate.mirrored
   face.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;face.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
   face.clip_contents=true;face.mouse_filter=Control.MOUSE_FILTER_IGNORE;plate.add_child(face)
-  var heading=make_label(plate,unit.name,27,Color("fff1d5"));heading.add_theme_font_override("font",DISPLAY_FONT)
+  var heading=make_label(plate,unit.name,27,Color("fff1d5"));heading.add_theme_font_override("font",InterfaceSkin.display())
   var job=make_label(plate,entry.class_name,14,Color("c1c2bb"))
   var stats=StatStrip.new();stats.name="ExchangeStats";plate.add_child(stats)
   var forecast=entry.get("forecast",{});stats.visible=not forecast.is_empty();job.visible=forecast.is_empty()

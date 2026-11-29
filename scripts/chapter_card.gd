@@ -1,7 +1,7 @@
 extends Control
 ## A brief chapter heading over the actual battlefield. Presentation never
 ## owns campaign state; the caller locks commands and starts the player phase.
-const FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 const BAND=Color(.065,.12,.18,.94)
 const TRIM=Color("bca371")
 var motion: Tween
@@ -15,7 +15,7 @@ var trim_color=TRIM
 
 func label(text: String,font_size: int,color: Color) -> Label:
  var result=Label.new();result.text=text;result.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- result.add_theme_font_override("font",FONT);result.add_theme_font_size_override("font_size",font_size)
+ result.add_theme_font_override("font",InterfaceSkin.display());result.add_theme_font_size_override("font_size",font_size)
  result.add_theme_color_override("font_color",color);result.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(result)
  return result
 

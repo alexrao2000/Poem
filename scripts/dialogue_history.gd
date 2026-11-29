@@ -1,5 +1,6 @@
 extends Control
 ## Ephemeral transcript of text already revealed in the current conversation.
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 signal closed
 var entries: Array=[]
 var frame: PanelContainer
@@ -16,7 +17,7 @@ func configure(lines: Array):
 	frame=PanelContainer.new();add_child(frame)
 	var column=VBoxContainer.new();column.add_theme_constant_override("separation",12);frame.add_child(column)
 	var title=Label.new();title.text="Conversation history";title.add_theme_font_size_override("font_size",30)
-	title.add_theme_font_override("font",preload("res://assets/fonts/CormorantGaramond.ttf"));column.add_child(title)
+	title.add_theme_font_override("font",InterfaceSkin.display());column.add_child(title)
 	var hint=Label.new();hint.text="Revealed lines from this conversation · H / Escape: return"
 	hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;hint.add_theme_font_size_override("font_size",16);column.add_child(hint)
 	scroll=ScrollContainer.new();scroll.name="HistoryScroll";scroll.focus_mode=Control.FOCUS_ALL

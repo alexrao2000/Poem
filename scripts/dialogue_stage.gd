@@ -53,7 +53,7 @@ func configure(next_line: Callable,skip_scene: Callable,show_history=Callable(),
 	ready_indicator=ReadyIndicator.new();ready_indicator.name="LineReady";ready_indicator.custom_minimum_size=Vector2(24,24)
 	ready_indicator.mouse_filter=Control.MOUSE_FILTER_IGNORE;header.add_child(ready_indicator)
 	speech=Label.new();speech.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	speech.add_theme_font_override("font",InterfaceSkin.display())
+	speech.add_theme_font_override("font",InterfaceSkin.reading_font())
 	speech.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(speech)
 	var controls=HBoxContainer.new();controls.add_theme_constant_override("separation",12);column.add_child(controls)
 	hint=Label.new()

@@ -1,7 +1,8 @@
 extends RefCounted
 ## Nine-slice plates preserve their cut corners on compact commands and wide sheets.
 
-const TYPEFACE=preload("res://assets/fonts/CormorantGaramond.ttf")
+const POEM_STANDARD=preload("res://assets/fonts/PoemStandard.ttf")
+const READING_FACE=preload("res://assets/fonts/CormorantGaramond.ttf")
 const PARCHMENT=preload("res://assets/ui/plates/parchment.png")
 const INDIGO=preload("res://assets/ui/plates/indigo.png")
 const ASH=preload("res://assets/ui/plates/ash.png")
@@ -16,22 +17,31 @@ const BUTTONS={
 const INK=Color("3b3025")
 const LIGHT=Color("ffefcb")
 const GOLD=Color("d6ae69")
-static var command_font: FontVariation
 static var display_font: FontVariation
+static var small_caps_font: FontVariation
+static var reading_face: FontVariation
 
-static func display() -> FontVariation:
+static func display() -> Font:
  if display_font==null:
   display_font=FontVariation.new()
-  display_font.base_font=TYPEFACE
-  display_font.variation_embolden=.37
+  display_font.base_font=POEM_STANDARD
+  display_font.fallbacks=[READING_FACE]
  return display_font
 
-static func action_font() -> FontVariation:
- if command_font==null:
-  command_font=FontVariation.new()
-  command_font.base_font=TYPEFACE
-  command_font.variation_embolden=.68
- return command_font
+static func small_caps() -> Font:
+ if small_caps_font==null:
+  small_caps_font=FontVariation.new()
+  small_caps_font.base_font=POEM_STANDARD
+  small_caps_font.fallbacks=[READING_FACE]
+  small_caps_font.opentype_features={"smcp":1}
+ return small_caps_font
+
+static func reading_font() -> Font:
+ if reading_face==null:
+  reading_face=FontVariation.new()
+  reading_face.base_font=READING_FACE
+  reading_face.variation_embolden=.37
+ return reading_face
 
 static func plate(texture: Texture2D,edge: int,horizontal: int,vertical: int) -> StyleBoxTexture:
  var style=StyleBoxTexture.new()
@@ -54,7 +64,7 @@ static func build() -> Theme:
  for type in BUTTONS:
   var dark=type=="TitleAction"
   var ink=LIGHT if dark else INK
-  theme.set_font("font",type,action_font())
+  theme.set_font("font",type,small_caps() if type=="CommandButton" else display())
   theme.set_font_size("font_size",type,21 if type=="CommandButton" else 20)
   for state in INK_STATES:
    theme.set_color(state,type,ink)

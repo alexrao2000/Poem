@@ -2,7 +2,7 @@ extends PanelContainer
 # Read-only reward presentation: resolved values arrive together; only the
 # displayed numbers reveal in sequence. Node-owned tweens die on dismissal.
 
-const FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 const SCROLL=preload("res://assets/ui/river-scroll.svg")
 const INK=Color("334955")
 const BLUE=Color("2b627f")
@@ -53,7 +53,7 @@ func configure(parent: Control,change: Dictionary,portrait: Texture2D,job: Strin
  face.position=Vector2(14,62) if leveled else Vector2(12,8);face.size=Vector2(166,244) if leveled else Vector2(86,130)
  face.mouse_filter=Control.MOUSE_FILTER_IGNORE;content.add_child(face)
  var x=194.0 if leveled else 112.0;var width=420.0 if leveled else 378.0
- var heading=label("LEVEL UP" if leveled else change.unit.name,Vector2(22,8) if leveled else Vector2(x,7),Vector2(590,42) if leveled else Vector2(width,34),32 if leveled else 27,Color("f1d795") if leveled else INK);heading.add_theme_font_override("font",FONT)
+ var heading=label("LEVEL UP" if leveled else change.unit.name,Vector2(22,8) if leveled else Vector2(x,7),Vector2(590,42) if leveled else Vector2(width,34),32 if leveled else 27,Color("f1d795") if leveled else INK);heading.add_theme_font_override("font",InterfaceSkin.display())
  if leveled:
   label(change.unit.name,Vector2(x,53),Vector2(230,32),26)
   var level=label("Lv. %d → %d"%[change.before.level,change.unit.level],Vector2(x+230,56),Vector2(190,30),23,BLUE);level.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT

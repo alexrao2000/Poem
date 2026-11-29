@@ -484,10 +484,10 @@ func show_title():
 	plate.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,26,22))
 	var v=VBoxContainer.new();v.add_theme_constant_override("separation",9);plate.add_child(v)
 	var mark=label_in(v,"A TACTICAL CHRONICLE"+(" / DEBUG" if debug_session.active else ""),15,InterfaceSkin.GOLD)
-	mark.add_theme_font_override("font",InterfaceSkin.action_font())
-	var title=label_in(v,"POEM",78,InterfaceSkin.LIGHT);title.name="TitleWordmark"
+	mark.add_theme_font_override("font",InterfaceSkin.display())
+	var title=label_in(v,"POEM",88,InterfaceSkin.LIGHT);title.name="TitleWordmark"
 	var motto=label_in(v,"A broken banner. A borrowed sun.\nTwenty-four lives caught between them.",25,Color("eee1bd"))
-	motto.add_theme_font_override("font",InterfaceSkin.display())
+	motto.add_theme_font_override("font",InterfaceSkin.reading_font())
 	v.add_child(InterfaceSkin.Divider.new())
 	var begin=InterfaceSkin.primary(button_in(v,"Begin the chronicle",show_campaign_rules))
 	begin.custom_minimum_size.y=48
@@ -558,7 +558,7 @@ func show_credits():
 	label_in(panel," · ".join(themes)+"\nPaired Calm and Ablaze arrangements.",18)
 	label_in(panel,"Instrument recordings: VSCO 2 Community Edition\nVersilian Studios · Sam Gossner and Simon Dalzell\nSample cutting: Elan Hickler / Soundemote\nReleased under CC0 1.0 Universal.",19)
 	label_in(panel,"ART & TYPE",20,GOLD)
-	label_in(panel,"Original generated illustrations and sprite artwork.\nOriginal 3D environments and character figures.\nCormorant Garamond · Cormorant Project Authors\nSIL Open Font License.",19)
+	label_in(panel,"Original illustrations, sprites, and 3D artwork.\nPoem Standard · Original typeface for Poem\nCormorant Garamond · Cormorant Project Authors\nSIL Open Font License.",19)
 	label_in(panel,"Additional character models and animations: Quaternius\nUniversal Base Characters · Modular Fantasy Outfits\nUniversal Animation Library · CC0 1.0 Universal.",19)
 	label_in(panel,"Created with Godot Engine.",19)
 	button_in(frame,"Return to title",show_title)

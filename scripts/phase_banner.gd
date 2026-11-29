@@ -1,7 +1,7 @@
 extends Control
 # Brief original phase ribbon with feathered edges. The caller owns input
 # locks and turn changes; a shared alpha mask keeps the heading region opaque.
-const FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 static var edge_mask: GradientTexture2D
 var enemy=false
 var motion: Tween
@@ -15,7 +15,7 @@ func configure(parent: Control,side: String,turn: int):
  name="PhaseBanner";mouse_filter=Control.MOUSE_FILTER_IGNORE;z_index=25;enemy=side=="enemy"
  parent.add_child(self)
  heading=Label.new();heading.text="ENEMY PHASE" if enemy else "PLAYER PHASE"
- heading.add_theme_font_override("font",FONT);heading.add_theme_font_size_override("font_size",50)
+ heading.add_theme_font_override("font",InterfaceSkin.display());heading.add_theme_font_size_override("font_size",50)
  heading.add_theme_color_override("font_color",Color("fff2d4"));heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  heading.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(heading)
  detail=Label.new();detail.text="TURN %02d"%turn;detail.add_theme_font_size_override("font_size",18)
