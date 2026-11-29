@@ -17,6 +17,7 @@ DEFAULT_PROFILE_IDS = ("ordinary", "hard_recoverable", "hard_permanent", "hard_d
                        "hard_sacrifice", "hard_legacy", "hard_sections", "hard_pressure", "hard_committed")
 PROFILE_IDS = DEFAULT_PROFILE_IDS + ("hard_permanent_all", "hard_recoverable_all", "hard_recoverable_pressure")
 DEFAULT_SEEDS = [472019, 17, 309, 2026, 8675309]
+CHRONICLE_CHAPTERS = {"poem": 12, "roads-between": 13}
 
 
 def main():
@@ -27,6 +28,8 @@ def main():
                         help="Run only this profile; repeat for a matched comparison.")
     parser.add_argument("--seed", action="append", type=int,
                         help="Use this combat seed; repeat to compare seeds.")
+    parser.add_argument("--chronicle", choices=CHRONICLE_CHAPTERS, default="poem",
+                        help="Campaign to compare. The default reproduces earlier benchmark runs.")
     equipment = json.loads((ROOT / "data/equipment.json").read_text())
     parser.add_argument("--equip", action="append", choices=[item["id"] for item in equipment],
                         help="Equip this item when normally available or purchased; one per weapon kind.")
@@ -43,8 +46,9 @@ def main():
     if any(seed < 0 or seed > 2**63 - 1 for seed in seeds):
         parser.error("seeds must be between 0 and 2^63 - 1")
     retreats = args.retreat_chapter
-    if len(set(retreats)) != len(retreats) or any(chapter < 1 or chapter > 12 for chapter in retreats):
-        parser.error("retreat chapters must be distinct chapter numbers between 1 and 12")
+    chapters = CHRONICLE_CHAPTERS[args.chronicle]
+    if len(set(retreats)) != len(retreats) or any(chapter < 1 or chapter > chapters for chapter in retreats):
+        parser.error(f"retreat chapters must be distinct chapter numbers between 1 and {chapters}")
     kinds = [next(item["kind"] for item in equipment if item["id"] == item_id)
              for item_id in requested_equipment]
     if len(set(kinds)) != len(kinds):
@@ -53,7 +57,7 @@ def main():
     # 63 permitted seed bits instead of rounding large replay identifiers.
     configuration = {"profiles": profiles, "seeds": [str(seed) for seed in seeds],
                      "equipment": requested_equipment, "carry_patients": args.carry_patients,
-                     "retreat_chapters": retreats}
+                     "retreat_chapters": retreats, "chronicle": args.chronicle}
     output = args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     log = output.with_suffix(".log")
@@ -89,6 +93,7 @@ def main():
             or report["source_dirty"] != dirty
             or [profile["id"] for profile in report["profiles"]] != profiles
             or report["seeds"] != seeds or report["requested_equipment"] != requested_equipment
+            or report["chronicle"] != args.chronicle or report["chapters"] != chapters
             or report["carry_patients"] != args.carry_patients or report["retreat_chapters"] != retreats):
         raise SystemExit(f"FAIL: incomplete comparison record at {output}")
     print(f"Recorded {len(actual)} campaigns in {output}")

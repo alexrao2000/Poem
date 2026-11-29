@@ -1,6 +1,7 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
 const PROFILES=[
  {"id":"ordinary","name":"Ordinary · recoverable","permadeath":false,"door":false,"flags":[]},
  {"id":"hard_recoverable","name":"Hard · recoverable","permadeath":false,"door":false,"flags":["hard_campaign"]},
@@ -25,6 +26,7 @@ func _initialize():
  output_path=args[0];report.source=args[1];report.source_dirty=args[2]!="clean"
  report.requested_equipment=[];report.carry_patients=false
  report.retreat_chapters=[]
+ report.chronicle="poem"
  report.profiles=PROFILES.slice(0,9)
  if args.size()==4:
   var configuration=JSON.parse_string(args[3]);assert(configuration is Dictionary)
@@ -36,6 +38,7 @@ func _initialize():
   report.requested_equipment=configuration.equipment
   report.carry_patients=configuration.get("carry_patients",false)
   report.retreat_chapters=configuration.get("retreat_chapters",[]).map(func(chapter):return int(chapter))
+  report.chronicle=configuration.get("chronicle","poem")
  if not report.requested_equipment.is_empty():
   report.method=report.method.replace("Default equipment retained; eligible legacy purchases are recorded but not equipped by this heuristic.","Requested items replace compatible recruits' equipment during preparation only when ordinary equip rules allow them; unavailable items leave the current loadout in place. Eligible legacy purchases follow the existing fixed stock order. Loadout changes and every deployment's actual items are recorded. This is an explicit loadout experiment, not an optimal-equipment policy.")
  if report.carry_patients:
@@ -189,7 +192,7 @@ func deploy_for_experiment(game,record) -> bool:
  var pending=record.planned_retreats.back() if not record.planned_retreats.is_empty() else {}
  var unprepared=null
  if not pending.is_empty() and not pending.has("prepared"):
-  unprepared=Rules.new()
+  unprepared=Rules.new(game.content)
   var stage=unprepared.restore_save(game.save_data("camp"))
   assert(stage=="camp")
   unprepared.trials.flags.reset_pressure=false
@@ -212,11 +215,17 @@ func deploy_for_experiment(game,record) -> bool:
 
 func run():
  var started=Time.get_ticks_msec()
+ var template={}
+ if report.chronicle=="roads-between":
+  var draft=Draft.new()
+  draft.load_poem_template(true)
+  template=draft.compile().content
+ report.chapters=Rules.new(template).content.chapters.size()
  report.source_files={}
  for file in ["res://scripts/rules.gd","res://scripts/tactics.gd","res://scripts/campaign_trials.gd","res://scripts/death_door.gd","res://data/campaign.json","res://data/equipment.json","res://data/promotions.json","res://scripts/benchmark_experiments.gd","res://scripts/benchmark_experiments.py"]:report.source_files[file]=FileAccess.get_file_as_string(file).sha256_text()
  for profile in report.profiles:
   for seed_value in report.seeds:
-   var game=Rules.new();game.new_campaign(profile.permadeath);game.action_saves=true;game.death_door=profile.door
+   var game=Rules.new(template);game.new_campaign(profile.permadeath);game.action_saves=true;game.death_door=profile.door
    for flag in profile.flags:game.trials.flags[flag]=true
    game.rng.seed=seed_value;var planner=Tactics.new()
    var record={"profile":profile.id,"seed":seed_value,"completed":false,"stop":"","retries":0,"promotions":0,"support_reads":0,"loadout_changes":[],"battles":[],"permanent_losses":[],"volunteers":[],"purchases":[],"credits":0,"planned_retreats":[]}

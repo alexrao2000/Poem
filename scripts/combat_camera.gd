@@ -86,11 +86,18 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  for subject in subjects:
   if is_instance_valid(subject) and subject.has_method("camera_padding_for"):padding=maxf(padding,subject.camera_padding_for(phase))
  frame.anchor=frame.focus+(frame.anchor-frame.focus)*padding
- if company_models and phase in ["windup","impact"]:
-  # A wide horizontal profile leaves room for a missile or a mount. Give
-  # the acting unit a small eyeline shift without pushing either off screen.
-  var shift=(attacker-defender)*(.043 if phase=="windup" else -.036)
-  frame.focus+=shift;frame.anchor+=shift
+ if company_models and phase in ["windup","release","impact"]:
+  # Follow the preparation and release while keeping the full travel lane in frame.
+  # The longer the exchange, the less room there is to push toward the actors.
+  var separation=attacker.distance_to(defender)
+  var room=1.0-smoothstep(2.0,4.5,separation)
+  var emphasis=.08 if phase=="windup" else -.07
+  if mounted:emphasis*=.60
+  var shift=(attacker-defender)*emphasis
+  if not mounted:shift.y=.09 if ranged else .14
+  var distance_scale=1.0 if mounted else 1.0-lerpf(.045,.10,room)
+  frame.anchor=frame.focus+(frame.anchor-frame.focus)*distance_scale+shift
+  frame.focus+=shift
  return frame
 
 func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,duration=.24,weapon="") -> Tween:

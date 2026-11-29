@@ -29,6 +29,21 @@ func run():
   heights.append(camera.unproject_position(blade_b).distance_to(camera.unproject_position(blade_b+Vector3.UP)))
  assert(heights[1]>heights[0]*1.10,"The closer shot makes infantry melee players larger without changing the lens")
  print("PASS: grounded melee reads at a larger scale while mounted and ranged framing retain their clearance")
+ director.company_models=true
+ for pair in [[blade_a,blade_b,false,false],[a,b,true,false],[a,b,false,true]]:
+  for side in [0,1]:
+   var attacker: Vector3=pair[side]
+   var defender: Vector3=pair[1-side]
+   var drawn=director.frame_for(attacker,defender,"windup",pair[2],pair[3])
+   var released=director.frame_for(attacker,defender,"release",pair[2],pair[3])
+   assert(drawn.anchor.z>0 and released.anchor.z>0,"New action shots keep the combat axis")
+   assert(drawn.focus.distance_to(attacker)<released.focus.distance_to(attacker),"The camera shifts from the attacker toward the recipient on release")
+   for phase in ["windup","release","impact"]:
+    var shot=director.frame_for(attacker,defender,phase,pair[2],pair[3])
+    var baseline=Director.frame_pair(attacker,defender,phase,pair[2],pair[3])
+    var scale=shot.anchor.distance_to(shot.focus)/baseline.anchor.distance_to(baseline.focus)
+    assert(is_equal_approx(scale,1.0) if pair[3] else scale>=.90 and scale<.97,"Foot shots close in while mounted shots leave room for the horse")
+ director.company_models=false
  var entrance=director.enter(a,b,true,false,1);entrance.pause()
  var start=camera.position
  assert(start.is_equal_approx(Director.entrance_frame(wide,0).anchor),"Arena reveal begins slightly higher and wider than the combat composition")

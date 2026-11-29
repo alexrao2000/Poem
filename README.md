@@ -19,11 +19,11 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 - [x] Built local Web and macOS playtest packages. Headless replays reached the ending on Standard and Hard permadeath.
 - [x] Built portrait-based 3D heads and costumes for all 26 recruits, eight enemy classes, and all 12 commanders. The live combat models retain their fitted gear, mounts, and promotion outfits across all 52 recruit promotion combinations. [Combat model guide](docs/combat-models.md) · [Blender source guide](assets/models/company/source/README.md)
 - [x] Staged ordinary allied sword attacks around a planted passing step, animated blade contact, and a camera that stays on the same side when the defender counters. Ranged and mounted exchanges keep more room around their subjects.
+- [x] Reviewed all eight combat starters in the running game. Tuned the non-sword camera beats, opened the view of the harbor, and added soft light on fighters in the observatory and furnace arenas. [Motion review](docs/combat-review.md)
 
 ### To do
 
-- [ ] Playtest difficulty with people. Compare permadeath on and off and check whether rescue, retry pressure, and sacrifice create worthwhile decisions.
-- [ ] Review the next art pass in motion. Compare arena dressing, figure silhouettes, and the timing of non-sword attacks before commissioning more individual animation.
+- [ ] Playtest difficulty with people. Compare permadeath on and off and check whether rescue, retry pressure, and sacrifice create worthwhile decisions. [Playtest sheet and automated comparison](docs/balance-playtest.md)
 
 ## Screenshots
 

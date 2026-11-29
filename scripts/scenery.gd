@@ -1031,6 +1031,21 @@ func separate_village_houses(backdrop: Array) -> Array:
  farther.z=nearer.z-depth
  return [nearer,farther]
 
+func light_combatants(parent: Node3D,theme: String,actors: Array):
+ # A soft cross-light keeps dark silhouettes distinct from night scenery.
+ # Other arena geometry stays under the chapter lighting.
+ if theme not in ["observatory","furnace"]:return
+ var figure_layer=1<<19
+ for actor in actors:
+  for part in actor.find_children("*","GeometryInstance3D",true,false):part.layers|=figure_layer
+ var fill=DirectionalLight3D.new()
+ fill.name="ArenaFigureFill"
+ fill.light_cull_mask=figure_layer
+ fill.light_color=Color("c0d9ff" if theme=="observatory" else "ffce9c")
+ fill.light_energy=.25
+ fill.rotation_degrees=Vector3(-26,28,0)
+ parent.add_child(fill)
+
 func battle_landscape(parent,center,context={}):
  var theme=context.get("environment","village")
  if theme!=cylinder_environment:
@@ -1145,7 +1160,9 @@ func battle_landscape(parent,center,context={}):
   if theme=="mountain":depth=maxf(depth,-9.6)
   if harbor_quayside and item.kind=="warehouse":
    depth=HARBOR_QUAY_EDGE+2.45
-   lateral=maxf(absf(lateral),5.8)*(-1.0 if lateral<0 else 1.0)
+   # Let the sea and fishing gear read between the fighters. Warehouse
+   # silhouettes frame the shot from the sides of the quay.
+   lateral=maxf(absf(lateral),8.4)*(-1.0 if lateral<0 else 1.0)
   if item.kind==theme and theme in ["engine","observatory"]:
    mechanism.x=center.x+clampf(item.x,-3.8,3.8)
    mechanism.z=minf(mechanism.z,center.z+depth)

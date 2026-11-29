@@ -28,13 +28,13 @@ Provide two map adapters only for the comparison scene initially: a 2D adapter w
 
 Do not move rules, combat RNG, or turn advancement into animation callbacks. Existing route and input locks need one clear owner so cancellation, quick combat, and camera return cannot leave the controller waiting for an animation that was skipped.
 
-## Remaining production integration
+## Poem’s production choice
 
-1. Review the working eight-class sprite profile and both map compositions. The prototype uses two movement poses per facing, a shared release pose, held side/back idle poses, and recoil for defeat. Expand these into the authored production animation budgets after the visual direction is selected.
-2. Produce individual recruit and promoted costume variants, plus a dedicated flyer identity if the receiving game needs one. Match them to existing portraits and combat identities.
-3. Choose the production map direction, then generalize its environment adapters beyond the workshop's bridge, village, and forest composition. Both current adapters already consume the same logical model and legal routes.
-4. Connect the selected renderer to campaign orchestration without moving damage, RNG, or turns into sprite callbacks. Keep existing save fields and combat preference semantics.
-5. Complete minimum-hardware and browser performance review, then verify the full campaign's movement, undo, enemy turns, quick combat, cinematic combat, and camera restoration. Dedicated 2D close combat remains an independent art and implementation branch.
+The campaign uses animated individual map sprites on 3D terrain and a separate 3D arena. Both regular and legacy recruits have individual sprite identities. Promoted costumes appear in 3D close-ups and equipment previews. The class fallback and the two-renderer workshop are still available for the portable profile. [Campaign presentation](../art-direction.md)
+
+The campaign keeps movement, damage, RNG, and saves in the rules layer. Its regression coverage includes movement undo, enemy phases, Quick map and 3D exchanges, and restoring the tactical camera. The two local exports have been exercised through combat and campaign save restoration. [Combat motion review](../combat-review.md)
+
+The alternate 2D map and dedicated 2D close combat are options for projects using the portable requirements. A receiving game can also supply its own promoted map costumes or flyers. Device requirements depend on the selected renderer, content, and verified hardware.
 
 ## Exporting to another project
 

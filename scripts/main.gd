@@ -2207,6 +2207,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 	if defender.has_method("face_opponent"):defender.face_opponent(actor)
 	if events[0].get("revived",false):defender.pose("down",.01)
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender])
+	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor,defender])
 	var mounted=a.job=="Rider" or b.job=="Rider"
 	# The next frame owns the time spent building the arena. Keep the cut
 	# covered through that frame so it cannot advance either entrance tween.
@@ -2252,6 +2253,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			var recovery_point=whom.socket_position("recovery" if event.get("revived",false) else "impact")
 			var crystal=fighters.EquipmentVisuals.staff_core(unit.get("item",""))
 			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal)
+			if director.company_models:director.shot(who.position,whom.position,"release",true,mounted,.24)
 			if event.get("revived",false):recovery.follow_recipient(whom)
 			while not recovery.has_arrived and not skip_combat:await get_tree().process_frame
 			if skip_combat:recovery.queue_free();break
@@ -2337,6 +2339,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			if who.has_method("release_projectile"):who.release_projectile()
 			if is_instance_valid(gathering):gathering.release()
 			play_sfx(combat_release_sound(unit))
+			if director.company_models:director.shot(who.position,whom.position,"release",true,mounted,PROJECTILE_FLIGHT_TIME)
 			if not event.hit:dodge=combat_dodge(whom,true)
 			if not await projectile(release,contact_point,unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source):break
 		director.shot(who.position,whom.position,"impact",is_ranged,mounted,.16)
