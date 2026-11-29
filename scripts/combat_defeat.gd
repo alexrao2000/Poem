@@ -5,7 +5,7 @@ extends Node
 
 const Actor=preload("res://scripts/fighter_actor.gd")
 const DURATION=.32
-const SUPPORTED=[preload("res://assets/shaders/authored-cloth.gdshader"),preload("res://assets/shaders/authored-outline.gdshader"),preload("res://assets/shaders/character.gdshader"),preload("res://assets/shaders/character-outline.gdshader"),preload("res://assets/shaders/face-blink.gdshader"),preload("res://assets/shaders/skin-contour.gdshader"),preload("res://assets/models/lyra/face.gdshader"),preload("res://assets/models/company/skin.gdshader")]
+const SUPPORTED=[preload("res://assets/shaders/authored-cloth.gdshader"),preload("res://assets/shaders/authored-outline.gdshader"),preload("res://assets/shaders/character.gdshader"),preload("res://assets/shaders/character-outline.gdshader"),preload("res://assets/shaders/face-blink.gdshader"),preload("res://assets/shaders/skin-contour.gdshader"),preload("res://assets/models/lyra/face.gdshader"),preload("res://assets/models/company/skin.gdshader"),preload("res://assets/models/lyra/cape_floor.gdshader")]
 static var fade_shaders={}
 var actor: Node3D
 var motion: Tween

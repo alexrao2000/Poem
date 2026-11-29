@@ -31,6 +31,7 @@ func run():
   var bone=rig.find_bone(body.skin.get_bind_name(index))
   assert(bone>=0 and (rig.get_bone_global_rest(bone)*body.skin.get_bind_pose(index)).is_equal_approx(Transform3D.IDENTITY))
  var face_index=-1
+ var cloak=[]
  for index in body.mesh.get_surface_count():
   var arrays=body.mesh.surface_get_arrays(index)
   var active=body.get_active_material(index)
@@ -38,10 +39,18 @@ func run():
   for value in arrays[Mesh.ARRAY_COLOR]:
    assert(is_equal_approx(value.a,1.0),"The Blender paint attribute must stay separate from the UV data")
    low=minf(low,value.r);high=maxf(high,value.r)
-  if active is ShaderMaterial:
+  if active is ShaderMaterial and active.shader==preload("res://assets/models/lyra/cape_floor.gdshader"):
+   cloak.append(active)
+  elif active is ShaderMaterial:
    face_index=index
    assert(low<.01 and high>.99 and active.get_shader_parameter("face_map") is Texture2D)
- assert(face_index>=0)
+ assert(face_index>=0 and cloak.size()==2)
+ actor.position.y=.65
+ await process_frame
+ await process_frame
+ assert(cloak.all(func(material):return is_equal_approx(material.get_shader_parameter("floor_y"),.668)))
+ actor.position.y=0.0
+ actor.refresh_skeleton()
  var prior=actor.socket_position("gaze")
  assert(actor.poses.windup.clip==Cut.CLIP and actor.poses.strike.to==Cut.CONTACT)
  check_cut(actor,rig)
@@ -66,8 +75,10 @@ func run():
  assert(actor.player.current_animation=="Sword_Attack","The studied cut must not frame-jump out of a critical")
  assert(actor.weapon_trail_points().size()>=2)
  var fade=Defeat.new();var faded=fade.own(body.get_active_material(face_index))
+ var fading_cloak=fade.own(cloak[0])
  fade.apply_visibility(.50)
  assert(faded.get_shader_parameter("defeat_visibility")==.50 and faded.get_shader_parameter("face_map") is Texture2D)
+ assert(fading_cloak.get_shader_parameter("defeat_visibility")==.50)
  fade.free()
  assert(app.debug_vanguard.models.issues.is_empty())
  await Shutdown.dispose(app)

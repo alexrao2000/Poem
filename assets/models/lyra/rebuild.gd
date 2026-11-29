@@ -7,6 +7,7 @@ const FallFit=preload("res://scripts/authored_fall_fit.gd")
 const Gaze=preload("res://scripts/authored_gaze.gd")
 const FACE=preload("res://assets/models/lyra/face.gdshader")
 const Cut=preload("res://assets/models/lyra/sword_motion.gd")
+const CapeFloor=preload("res://assets/models/lyra/cape_floor.gd")
 
 static var authored_mesh: Mesh
 static var joint_names: PackedStringArray
@@ -53,6 +54,7 @@ func configure_identity(id: String) -> String:
    body.set_surface_override_material(index,face)
  rig.add_child(body)
  var model=get_parent()
+ var cape=CapeFloor.new();add_child(cape);cape.configure(model,body)
  model.set_meta("character_identity","lyra")
  model.set_meta("blender_rebuild",true)
  model.set_meta("passing_cut",passing_cut)

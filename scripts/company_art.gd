@@ -7,6 +7,7 @@ const Commanders=preload("res://scripts/commanders.gd")
 const Face=preload("res://assets/models/lyra/face.gdshader")
 const SkinShade=preload("res://assets/models/company/skin.gdshader")
 const Cut=preload("res://assets/models/lyra/sword_motion.gd")
+const CapeFloor=preload("res://assets/models/lyra/cape_floor.gd")
 const COMPANY_DIR="res://assets/models/company/"
 const CAPACITY=20
 
@@ -103,6 +104,10 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   if not use_lyra:
    for slot in part.skin_slots:mesh.set_surface_override_material(slot,skin_shade)
   rig.add_child(mesh)
+  if use_lyra:
+   var cape=CapeFloor.new()
+   add_child(cape)
+   cape.configure(model,mesh)
  model.set_meta("company_art",id)
  passing_cut=unit.get("team","")=="player" and unit.get("weapon","")=="sword" and unit.get("item","")!="estoc"
  model.set_meta("passing_cut",passing_cut)
