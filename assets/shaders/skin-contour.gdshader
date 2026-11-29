@@ -1,8 +1,12 @@
 shader_type spatial;
 render_mode diffuse_toon, specular_disabled;
+#include "res://assets/shaders/portrait-ink.gdshaderinc"
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 stubble : source_color = vec4(0.0);
+uniform bool painted_features = false;
+uniform vec2 portrait_cell;
+uniform vec2 portrait_eye_scale = vec2(1.0);
 varying float face_depth;
 
 void vertex() {
@@ -33,6 +37,15 @@ void fragment() {
   float grain = 1.0 - smoothstep(0.008, 0.022, max(fwidth(UV.x), fwidth(UV.y)));
   vec3 hair = stubble.rgb * (1.0 + (fleck - 0.5) * grain * 0.22);
   color = mix(color, hair, beard * (1.0 - opening * 0.75) * stubble.a * 0.82);
+ }
+ if (painted_features && face_depth > 0.026) {
+  vec2 eye_center = vec2(UV.x < 0.5 ? 0.273 : 0.733, 0.433);
+  float eyelids = 1.0 - smoothstep(0.10, 0.17, abs(UV.y - eye_center.y));
+  float half_eye = 1.0 - smoothstep(0.13, 0.208, abs(UV.x - eye_center.x));
+  vec2 ink_uv = UV + (UV - eye_center) * (1.0 / portrait_eye_scale - 1.0) * eyelids * half_eye;
+  vec2 atlas_uv = (portrait_cell + clamp(ink_uv, vec2(0.004), vec2(0.996))) * vec2(0.25, 0.5);
+  vec4 ink = portrait_ink(atlas_uv, OUTPUT_IS_SRGB);
+  color = mix(color, ink.rgb, ink.a * smoothstep(0.026, 0.061, face_depth));
  }
  ALBEDO = color;
  ROUGHNESS = 0.93;

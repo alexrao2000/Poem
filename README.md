@@ -16,11 +16,12 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 - [x] Implemented the campaign experiment switches. They cover permadeath, action saves, casualty rewards and recruits, chapter-section retreats, enemy preparations after retries, rescue and revival, and sacrifice effects.
 - [x] Added Debug mode with isolated test saves, reports, and restore codes.
 - [x] Built a campaign editor for chapters, maps, encounters, rosters, story scenes, rules, and custom atlases. Drafts support local playtests and JSON transfer. [Campaign editor guide](docs/campaign-editor.md)
-- [x] Built local Web and macOS playtest packages. Headless replays reached the ending on Standard and Hard permadeath. The latest focused model checks cover Lyra’s fitted hairline and reshaped cheek locks in both exports.
+- [x] Built local Web and macOS playtest packages. Headless replays reached the ending on Standard and Hard permadeath.
+- [x] Fitted the opening cast’s combat faces and added portrait-specific costume details. Lyra has a split ivory mantle over navy, Oren has a tucked scarf and plate crest, Sera has a folded scout scarf, and Ivo has wavy hair and a medicine strap. [Art direction](docs/art-direction.md)
 
 ### To do
 
-1. [ ] Rework the opening cast’s 3D combat models. Use Lyra, Oren, Sera, and Ivo to establish faces, proportions, outfits, and silhouettes that match their portraits in close-up. [Art direction](docs/art-direction.md)
+1. [ ] Finish the opening cast’s 3D art pass. Review Lyra, Oren, Sera, and Ivo in the live combat camera, refine their silhouettes and materials, and use the results to set the roster’s visual standard. [Art direction](docs/art-direction.md)
 2. [ ] Carry that look through the rest of the roster, enemies, and promoted outfits. Check animation poses, weapon grips, and hits on the new geometry. [Combat model guide](docs/combat-models.md)
 3. [ ] Review live combat in the browser and macOS builds. Check the sprite-to-3D cut, model finish under game lighting, frame rate, and the audible Calm-to-Ablaze transition.
 4. [ ] Playtest difficulty with people. Check whether rescue, retry pressure, and sacrifice create worthwhile decisions with permadeath on and off.

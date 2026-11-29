@@ -11,13 +11,31 @@ func assert_cloth(driver):
   for key in Outline.CLOTH:
    var value=pair.material.get_shader_parameter(key)
    assert(pair.shell.get_shader_parameter(key)==(Outline.CLOTH[key] if value==null else value),"Cloth and ink use exactly the same frame and floor plane")
+func assert_portrait(actor,other,identity,skin,rig,id):
+ var costume={"lyra":"DoubletSeams","oren":"NeckScarf","sera":"NeckScarf","ivo":"MedicineStrap"}
+ if not costume.has(id):
+  assert(not skin.get_shader_parameter("painted_features"))
+  return
+ assert(identity.blink.surface==skin and skin.get_shader_parameter("painted_features"),"Expressions use the same opaque surface as the fitted face")
+ assert(not identity.head.has_node("PaintedFace"))
+ assert(rig.has_node("PortraitCostume/RestFit/"+costume[id]))
+ var variant=int(identity.head.get_meta("face_variant"))
+ assert(skin.get_shader_parameter("portrait_cell")==Vector2(variant%4,variant/4))
+ var eyes=skin.get_shader_parameter("portrait_eye_scale")
+ assert(eyes.x<1.0 and eyes.y<1.0,"The fitted actors apply their portrait eye proportions")
+ identity.combat_pose("critical_windup")
+ assert(skin.get_shader_parameter("focused") and skin.get_shader_parameter("serious"))
+ assert(not other.model.get_node("Identity").blink.surface.get_shader_parameter("focused"))
+ identity.combat_pose("down")
+ assert(skin.get_shader_parameter("eyes_closed"))
+ actor.pose("idle",.01)
 func run():
  var studies=JSON.parse_string(FileAccess.get_file_as_string("res://data/model_studies.json"));var rules=Rules.new();var stage=Node3D.new();root.add_child(stage);var surfaces=0;var rotated=0
  assert(Outline.SHADER.code.contains("vec3 direction = NORMAL;") and not Outline.SHADER.code.contains("COLOR"),"Skinned shells use transformed native normals, not unskinned vertex colors")
  var transparent=StandardMaterial3D.new();transparent.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
  var glowing=StandardMaterial3D.new();glowing.emission_enabled=true
  assert(not Outline.eligible(transparent) and not Outline.eligible(glowing))
- for pair in [["vanguard","lyra"],["female","nell"],["male","silas"],["caster","tarin"],["caster_female","vela"],["knight_male","oren"]]:
+ for pair in [["vanguard","lyra"],["female","nell"],["male","silas"],["caster","tarin"],["caster_female","vela"],["knight_male","oren"],["ranger_female","sera"],["warden","ivo"]]:
   var spec=studies[pair[0]].duplicate(true);spec.appearance="Identity";var models=Models.new("");models.catalog={"characters":{pair[1]:spec}}
   var unit=rules.roster.filter(func(value):return value.id==pair[1])[0].duplicate(true);unit.team="player"
   var actor=models.build(stage,unit,Vector3(35,0,0));var other=models.build(stage,unit,Vector3(40,0,0));await process_frame
@@ -30,6 +48,8 @@ func run():
   var skin=skin_parts[0].material_override
   assert(skin.next_pass!=null and skin.next_pass.shader==Outline.SHADER)
   assert(skin.get_shader_parameter("stubble")== (Color("786457") if unit.id=="oren" else Color.TRANSPARENT))
+  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+  assert_portrait(actor,other,identity,skin,rig,unit.id)
   var plain_models=Models.new("");plain_models.catalog={"characters":{pair[1]:studies[pair[0]]}};var plain=plain_models.build(stage,unit,Vector3(45,0,0));await process_frame
   var original=[]
   for mesh in plain.model.get_node("Rig/Armature/Skeleton3D").get_children():
@@ -52,7 +72,7 @@ func run():
    surfaces+=1
   # Measure a real source normal after a strongly rotated reaction pose. Its
   # shell direction must turn with the same skin transforms as the surface.
-  var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var arm=rig.get_node("Female_Peasant_Arms" if pair[0] in ["vanguard","female","caster_female"] else "Male_Peasant_Arms")
+  var arm=rig.get_node("Female_Peasant_Arms" if pair[0] in ["vanguard","female","caster_female","ranger_female"] else "Male_Peasant_Arms")
   actor.pose("down",.01);actor.pose_tween.kill();actor.player.play(actor.poses.down.clip,0);actor.player.seek(actor.poses.down.to,true,true);actor.player.pause();actor.refresh_skeleton()
   var arrays=arm.mesh.surface_get_arrays(0);var normals=arrays[Mesh.ARRAY_NORMAL];var weights=arrays[Mesh.ARRAY_WEIGHTS];var bones=arrays[Mesh.ARRAY_BONES];var binds=[]
   for bind in range(arm.skin.get_bind_count()):

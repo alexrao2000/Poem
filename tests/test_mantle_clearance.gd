@@ -2,7 +2,7 @@ extends SceneTree
 var study_key="vanguard"
 var character_id="lyra"
 var body_name="Female_Peasant_Body"
-var minimum_samples=10000
+var minimum_samples=4500
 func _initialize():call_deferred("run")
 func run():
  var spec=JSON.parse_string(FileAccess.get_file_as_string("res://data/model_studies.json"))[study_key];spec.appearance="Identity"
@@ -16,8 +16,9 @@ func run():
   for i in range(0,ix.size(),3):
    var tri=[]
    for j in range(3):tri.append(mantle.garment.to_local(mesh.to_global(v[ix[i+j]])))
-   triangles.append(tri)
- var count=0;var worst=0.0;var where=[]
+   # An open chest lets parts of the torso project onto the rear drape.
+   if (tri[0].z+tri[1].z+tri[2].z)<0:triangles.append(tri)
+ var count=0;var opening=0;var worst=0.0;var where=[]
  for key in ["idle","advance","windup","strike","recover","hit","evade","down","victory"]:
   for fraction in [0.0,.25,.5,.75,1.0]:
    var mapping=actor.poses[key];actor.player.stop();actor.player.play(mapping.clip,0);actor.player.seek(lerpf(mapping.from,mapping.to,fraction),true,true);actor.player.pause();actor.refresh_skeleton()
@@ -38,10 +39,13 @@ func run():
      var w=Vector3((b-point).cross(c-point),(c-point).cross(a-point),(a-point).cross(b-point))/area
      if minf(w.x,minf(w.y,w.z))<-.00001:continue
      nearest=minf(nearest,Vector3(tri[0].z,tri[1].z,tri[2].z).dot(w))
-    if is_inf(nearest):continue
+    if is_inf(nearest):
+     if absf(p.x)<.045 and p.y>.31 and p.y<.40:opening+=1
+     continue
     count+=1
     if nearest-p.z>worst:worst=nearest-p.z;where=[key,fraction,str(p),nearest]
  print("Mantle covered torso samples=",count," max penetration=",worst," case=",where)
  assert(count>minimum_samples and worst<.002,"Covered source bodice stays behind the fitted mantle through combat and travel poses")
+ if character_id=="lyra":assert(opening>450,"The split drape leaves the center of the doublet exposed across the animation set")
  print("PASS: ",count," actual skinned torso vertices projected against the fitted mantle across nine source poses; maximum protrusion ",worst," m")
  stage.queue_free();await process_frame;quit()

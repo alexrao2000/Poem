@@ -23,6 +23,12 @@ Created with the built-in image-generation tool on 2026-10-29, then copied into 
 - Develop more personal attack/reaction clips while retaining planted contacts, controlled pacing and resolved gameplay outcomes.
 - Measure browser rendering performance before setting device-specific quality budgets; current mesh counts are not frame-rate measurements.
 
+### Opening company combat models
+
+Revised models for Lyra, Oren, Sera, and Ivo paint their eyes and expressions directly onto a denser sculpted head. The face still blinks, narrows for critical attacks, reacts to hits, and closes on defeat. Each recruit has individual head and eye proportions. The new faces also carry through their revised promotions.
+
+The base outfits add a split, gold-edged mantle and navy doublet to Lyra, a tucked blue scarf and steel plate crest to Oren, a blue folded scarf behind Sera’s feather clasp, and parted waves and a buckled medicine strap to Ivo. The fittings follow the existing skeletons and use the dialogue portraits as reference. Headless pose checks cover the model bindings and Lyra’s cloth clearance. Final materials and silhouette judgments need live combat review.
+
 ## Character portraits and typography
 
 `assets/portraits/company-a.png` through `company-d.png` contain all 24 individual original portraits in 3-by-2 atlases. Generated with the built-in image tool on 2026-10-29; complete prompts are preserved in `docs/portrait-prompts.json`. Transparent backgrounds are preserved and Godot clips each atlas region at runtime. These appear in recruitment, dossiers, dialogue and selected-unit panels.

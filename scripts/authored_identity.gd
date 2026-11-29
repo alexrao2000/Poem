@@ -3,6 +3,13 @@ extends Node3D
 # the campaign record stay untouched; all expression/material state is private.
 const DYED=preload("res://assets/shaders/authored-cloth.gdshader")
 const FaceBlink=preload("res://scripts/face_blink.gd")
+const OpeningCostumes=preload("res://scripts/opening_costumes.gd")
+const OPENING_HEADS={
+ "lyra":[Vector3(.95,1.035,1.015),Vector2(.94,.88)],
+ "oren":[Vector3(.96,1.055,1.025),Vector2(.91,.75)],
+ "sera":[Vector3(.95,1.015,1.0),Vector2(.96,.92)],
+ "ivo":[Vector3(.92,1.035,1.015),Vector2(.92,.84)]
+}
 @export var cloak_cut="forked"
 @export var robe_enabled=false
 @export var mantle_enabled=false
@@ -49,7 +56,11 @@ func configure_identity(id: String,commander: Dictionary={}) -> String:
  var appearance=painter.profiles[id].appearance if enemy_job.is_empty() else painter.enemy_looks[enemy_job]
  if not commander.is_empty():
   appearance=appearance.duplicate(true);appearance.merge(commander.appearance,true);model.set_meta("commander",commander.id)
+ if enemy_job.is_empty() and id=="ivo":
+  appearance=appearance.duplicate();appearance.hair_profile="warden_wave"
  var skin=Color(appearance.skin);var cloth=Color(appearance.cloth)
+ var fitted_face=enemy_job.is_empty() and OPENING_HEADS.has(id)
+ var personal_costume=fitted_face and promotion_unit.is_empty()
  identity=id;model.set_meta("character_identity",id)
  model.set_meta("costume_colors",{"cloth":cloth,"cape":Color(appearance.cape)})
  if not enemy_job.is_empty():model.set_meta("enemy_appearance",enemy_job)
@@ -68,20 +79,26 @@ func configure_identity(id: String,commander: Dictionary={}) -> String:
     if str(mesh.name).ends_with("_Legs"):mode=2
     elif str(mesh.name).ends_with("_Body") or str(mesh.name).ends_with("_Arms"):mode=1
    if mode==0:continue
+   var lyra_doublet=personal_costume and id=="lyra" and mode==1 and str(mesh.name).ends_with("_Body")
+   if lyra_doublet:mode=2
    var dyed=ShaderMaterial.new();dyed.shader=DYED
    dyed.set_shader_parameter("albedo_map",material.albedo_texture)
    dyed.set_shader_parameter("has_normal",material.normal_texture!=null)
    if material.normal_texture!=null:dyed.set_shader_parameter("normal_map",material.normal_texture)
-   dyed.set_shader_parameter("tint",skin if mode==3 else cloth)
+   var dye=skin if mode==3 else cloth
+   if lyra_doublet or (personal_costume and id=="lyra" and mode==1):dye=Color("283751")
+   dyed.set_shader_parameter("tint",dye)
    dyed.set_shader_parameter("dye_mode",mode)
-   if mode==2:dyed.set_shader_parameter("dye_detail",.35)
+   if mode==2:dyed.set_shader_parameter("dye_detail",.60 if lyra_doublet else .35)
    dyed.set_shader_parameter("reference_luma",reference_luma(mesh.mesh,surface,material.albedo_texture,mode))
    dyed.set_meta("identity",id);dyed.set_meta("dye_mode",mode)
    mesh.set_surface_override_material(surface,dyed);painted_materials.append(dyed)
  head=painter.joint(face_anchor,"PortraitHead",Vector3(0,.105,.005));head.rotation.y=PI;head.scale=Vector3(.84,.84,.84)
+ if fitted_face:head.scale*=OPENING_HEADS[id][0]
  var shape=painter.Head.shape_key(appearance.get("face_shape","tapered"));head.set_meta("face_shape",shape)
  var stubble=Color(appearance.get("stubble",Color.TRANSPARENT))
- var skull=painter.geo.mesh(head,painter.Head.mesh(shape),Vector3.ZERO,Vector3.ONE,painter.skin_surface(skin,stubble))
+ var skull_mesh=painter.Head.portrait_mesh(shape) if fitted_face else painter.Head.mesh(shape)
+ var skull=painter.geo.mesh(head,skull_mesh,Vector3.ZERO,Vector3.ONE,painter.skin_surface(skin,stubble))
  skull.name="SculptedHead"
  for x in [-.14,.14]:painter.ellipsoid(head,Vector3(x,-.015,0),Vector3(.025,.05,.025),skin)
  if enemy_job=="Knight":
@@ -94,10 +111,11 @@ func configure_identity(id: String,commander: Dictionary={}) -> String:
  else:painter.Hair.build(painter,head,appearance,Color("bca26b"))
  if not enemy_job.is_empty():painter.EnemyHeadgear.build(painter,head,enemy_job,Color(appearance.get("steel","a8b3bb")),Color(appearance.get("metal","bca26b")),appearance)
  var face_index=painter.FACE_INDICES.get(id,5) if enemy_job.is_empty() else int(appearance.get("face_variant",5))
- var face=painter.face_surface(head,face_index,shape)
+ head.set_meta("face_variant",face_index)
+ var face=skull if fitted_face else painter.face_surface(head,face_index,shape)
  if enemy_job=="Knight":face.hide()
  face.set_meta("dynamic",true)
- blink.bind(face,painter.face_atlas,"authored:"+id,str(appearance.get("iris_color","")))
+ blink.bind(face,painter.face_atlas,"authored:"+id,str(appearance.get("iris_color","")),skull.material_override if fitted_face else null,OPENING_HEADS[id][1] if fitted_face else Vector2.ONE)
  painter.geo.batcher.combine(head,false)
  hair_motion.bind_root(head.get_node_or_null("HairFall"),id)
  if source_head==null:return "Source neck mesh is missing"
@@ -120,6 +138,7 @@ func configure_identity(id: String,commander: Dictionary={}) -> String:
   robe=preload("res://scripts/authored_robe.gd").new();robe.name="RobeDriver";add_child(robe);robe.configure(model,rig,painter,appearance)
  if armor_enabled:
   armor=preload("res://scripts/authored_armor.gd").new();armor.name="ArmorDriver";add_child(armor);armor.configure(model,rig,painter,appearance,light_armor)
+ if personal_costume:OpeningCostumes.add(id,rig,painter)
  if not promotion_unit.is_empty():
   promotion=preload("res://scripts/authored_promotion.gd").new();promotion.name="PromotionDriver";add_child(promotion);promotion.configure(model,rig,painter,promotion_unit,appearance)
  gaze=preload("res://scripts/authored_gaze.gd").new();gaze.name="GazeDriver";add_child(gaze);gaze.configure(model,rig)

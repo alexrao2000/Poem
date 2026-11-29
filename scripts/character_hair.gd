@@ -5,6 +5,17 @@ const CAP_CENTER=Vector3(0,.085,.025)
 const CAP_RADII=Vector3(.157,.145,.155)
 const BRAID_ROWS=24
 const BRAID_SIDES=6
+const WARDEN_WAVES=[
+ [Vector3(-.04,.168,.062),Vector3(-.125,.190,-.010),Vector3(-.157,.120,-.095),Vector3(-.152,.053,-.105),Vector3(-.170,.013,-.084)],
+ [Vector3(-.031,.198,.023),Vector3(-.085,.215,-.055),Vector3(-.129,.154,-.117),Vector3(-.122,.102,-.144),Vector3(-.151,.078,-.126)],
+ [Vector3(-.025,.174,.076),Vector3(-.045,.219,.005),Vector3(-.078,.195,-.124),Vector3(-.062,.121,-.167),Vector3(-.099,.073,-.154)],
+ [Vector3(.004,.172,.077),Vector3(.025,.221,-.012),Vector3(-.004,.178,-.136),Vector3(.008,.110,-.163),Vector3(-.021,.079,-.156)],
+ [Vector3(.032,.178,.100),Vector3(.092,.198,.002),Vector3(.111,.154,-.098),Vector3(.074,.102,-.140),Vector3(.047,.090,-.138)],
+ [Vector3(.048,.162,.115),Vector3(.131,.148,.052),Vector3(.154,.101,-.021),Vector3(.133,.035,-.058),Vector3(.148,-.010,-.025)],
+ [Vector3(.074,.143,.127),Vector3(.139,.106,.114),Vector3(.153,.030,.068),Vector3(.127,-.055,.056)],
+ [Vector3(-.094,.109,.131),Vector3(-.145,.081,.113),Vector3(-.166,.009,.072),Vector3(-.143,-.064,.071)],
+ [Vector3(.01,.139,.155),Vector3(.039,.060,.181),Vector3(.075,-.022,.152),Vector3(.052,-.089,.111)]
+]
 static var braid_mesh: ArrayMesh
 static var fitted_crowns={}
 
@@ -12,14 +23,20 @@ static func build(painter,head,appearance,gold):
  var hair=Color(appearance.get("hair","623c31"));var style=appearance.get("hair_style","short")
  head.set_meta("hair_style",style)
  if style!="bald":
-  if appearance.get("fitted_crown",false):
+  var warden_wave=appearance.get("hair_profile","")=="warden_wave"
+  if appearance.get("fitted_crown",false) or warden_wave:
    var crown=fitted_crown(painter.Head,appearance.get("face_shape","tapered"))
    painter.geo.mesh(head,crown,Vector3.ZERO,Vector3.ONE,painter.geo.material(hair)).name="FittedCrown"
   elif appearance.get("hair_fringe","")!="receding":
    painter.ellipsoid(head,CAP_CENTER,CAP_RADII,hair)
   else:
    painter.ellipsoid(head,Vector3(0,.055,.095),Vector3(.15,.125,.095),hair)
-  if style=="curls":
+  if warden_wave:
+   head.set_meta("hair_fringe",appearance.hair_fringe)
+   for index in WARDEN_WAVES.size():
+    var lock=painter.hair_lock(head,smooth_path(WARDEN_WAVES[index]),.035,hair.lightened((index%3)*.031))
+    lock.name="WardenWave"+str(index)
+  elif style=="curls":
    for i in range(13):
     var angle=i*TAU/13
     painter.ellipsoid(head,Vector3(cos(angle)*.13,.10+sin(i*2.4)*.045,sin(angle)*.12+.015),Vector3(.065,.075,.065),hair.lightened((i%3)*.025))

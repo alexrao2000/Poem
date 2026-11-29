@@ -19,8 +19,9 @@ var serious=false
 var opponent: WeakRef
 var reaction_clock=0.0
 
-func bind(face: MeshInstance3D,open_atlas: Texture2D,identity: String,iris_hex: String=""):
- surface=ShaderMaterial.new();surface.shader=SHADER
+func bind(face: MeshInstance3D,open_atlas: Texture2D,identity: String,iris_hex: String="",fitted_skin: ShaderMaterial=null,eye_scale=Vector2.ONE):
+ surface=ShaderMaterial.new() if fitted_skin==null else fitted_skin.duplicate()
+ if fitted_skin==null:surface.shader=SHADER
  surface.set_shader_parameter("open_face",open_atlas)
  surface.set_shader_parameter("closed_face",CLOSED)
  surface.set_shader_parameter("focused_face",FOCUSED)
@@ -31,6 +32,10 @@ func bind(face: MeshInstance3D,open_atlas: Texture2D,identity: String,iris_hex: 
  # Only measured source cells support a private palette. Brown cell 1 needs
  # a narrower mask to preserve the similarly colored upper eyelid.
  var variant=int(face.get_parent().get_meta("face_variant",-1))
+ if fitted_skin!=null:
+  surface.set_shader_parameter("painted_features",true)
+  surface.set_shader_parameter("portrait_cell",Vector2(variant%4,variant/4))
+  surface.set_shader_parameter("portrait_eye_scale",eye_scale)
  var personalize=Color.html_is_valid(iris_hex) and variant in [0,1,6]
  surface.set_shader_parameter("personal_iris",personalize)
  surface.set_shader_parameter("warm_iris",personalize and variant==1)

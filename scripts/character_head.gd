@@ -14,6 +14,7 @@ const SHAPES={
 static var skins={}
 static var decals={}
 static var front_triangles={}
+static var portraits={}
 
 static func shape_key(shape: String) -> String:
  return shape if SHAPES.has(shape) else "tapered"
@@ -65,3 +66,41 @@ static func features(index: int,shape="tapered") -> ArrayMesh:
    surface.set_uv(Vector2((index%4+local_uv.x)*.25,(index/4+local_uv.y)*.5))
    surface.add_vertex(vertex+Vector3(0,0,-.003))
  surface.generate_normals();decals[key]=surface.commit();return decals[key]
+
+static func portrait_mesh(shape: String) -> ArrayMesh:
+ shape=shape_key(shape)
+ if portraits.has(shape):return portraits[shape]
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var sections=(RINGS.size()-1)*3
+ for side in range(SIDES):
+  portrait_vertex(surface,Vector3(0,-.19,-.025),.5)
+  portrait_section(surface,0,side+1,shape)
+  portrait_section(surface,0,side,shape)
+  for row in range(sections):
+   for corner in [[row,side],[row,side+1],[row+1,side+1],[row,side],[row+1,side+1],[row+1,side]]:
+    portrait_section(surface,corner[0],corner[1],shape)
+  portrait_vertex(surface,Vector3(0,.19,.01),.5)
+  portrait_section(surface,sections,side,shape)
+  portrait_section(surface,sections,side+1,shape)
+ surface.generate_normals();surface.index()
+ portraits[shape]=surface.commit()
+ return portraits[shape]
+
+static func portrait_section(surface: SurfaceTool,section: int,side: int,shape: String):
+ var row=mini(section/3,RINGS.size()-2)
+ var weight=float(section-row*3)/3.0
+ var vertex=point(row,side,shape).lerp(point(row+1,side,shape),weight)
+ var angle=float(side)*TAU/SIDES
+ var eye=Vector2(absf(vertex.x),vertex.y)
+ var face=smoothstep(.02,.74,-sin(angle))
+ var socket=portrait_volume(eye,Vector2(.065,.025),Vector2(.039,.028))*.010
+ var cheek=portrait_volume(eye,Vector2(.085,-.042),Vector2(.048,.036))*.010
+ var lip=portrait_volume(eye,Vector2(0,-.108),Vector2(.049,.022))*.008
+ vertex.z+=face*(socket-cheek-lip)
+ portrait_vertex(surface,vertex,.5+cos(angle)*.5)
+
+static func portrait_vertex(surface: SurfaceTool,vertex: Vector3,u: float):
+ surface.set_uv(Vector2(u,(.19-vertex.y)/.38));surface.add_vertex(vertex)
+
+static func portrait_volume(point_value: Vector2,center: Vector2,radius: Vector2) -> float:
+ return exp(-((point_value-center)/radius).length_squared())
