@@ -1,7 +1,7 @@
 extends Control
 ## Chapter and turn information stay at the edges of the tactical view.
 
-const FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 const CHAPTER_COLOR=Color("1a303d")
 const PLAYER_COLOR=Color("213b48")
 const ENEMY_COLOR=Color("462a35")
@@ -64,7 +64,7 @@ func configure(parent: Control,title: String,instruction: String,tooltip: String
  titles.add_theme_constant_override("separation",1)
  chapter_plate.add_child(titles)
  heading=Label.new();heading.text=title;heading.mouse_filter=Control.MOUSE_FILTER_IGNORE
- heading.add_theme_font_override("font",FONT)
+ heading.add_theme_font_override("font",InterfaceSkin.display())
  heading.add_theme_font_size_override("font_size",29)
  heading.add_theme_color_override("font_color",INK)
  heading.text_overrun_behavior=TextServer.OVERRUN_TRIM_WORD_ELLIPSIS

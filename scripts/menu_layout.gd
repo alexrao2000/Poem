@@ -1,5 +1,6 @@
 extends RefCounted
 ## Short windows keep navigation visible; only reading areas need to scroll.
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 static func configure(ui: Control):
 	if ui.has_meta("menu_layout"):return
 	ui.set_meta("menu_layout",true)
@@ -13,10 +14,7 @@ static func configure(ui: Control):
 static func apply(ui: Control):
 	if not is_instance_valid(ui) or ui.is_queued_for_deletion():return
 	var compact=ui.size.y<760
-	for state in ["normal","hover","pressed","disabled"]:
-		var style=ui.theme.get_stylebox(state,"Button").duplicate()
-		style.content_margin_top=6 if compact else 12;style.content_margin_bottom=style.content_margin_top
-		ui.theme.set_stylebox(state,"Button",style)
+	InterfaceSkin.size_actions(ui.theme,compact)
 	for button in ui.find_children("*","Button",true,false):
 		if not button.has_meta("menu_height"):button.set_meta("menu_height",button.custom_minimum_size.y)
 		button.custom_minimum_size.y=minf(34,button.get_meta("menu_height")) if compact else button.get_meta("menu_height")

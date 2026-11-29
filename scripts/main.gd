@@ -36,7 +36,7 @@ const CHAPTER_LIGHTING={
 const WAR_TABLE_LIGHTING={"sun":"ffe3b4","energy":.87,"ambient":.60,"top":"433448","horizon":"947167","haze":.08}
 var map_catalog=preload("res://scripts/campaign_catalog.gd").new()
 var map_facings: Dictionary={}
-const DISPLAY_FONT = preload("res://assets/fonts/CormorantGaramond.ttf")
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 var portraits=Portraits.new()
 var story: Dictionary
 var roads_between_template: Dictionary
@@ -311,23 +311,11 @@ func reset_ui():
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(ui)
-	var theme=Theme.new()
-	theme.default_font_size=17
-	theme.set_color("font_color","Label",Color("443e36"))
-	theme.set_color("font_color","Button",Color("443e36"))
-	theme.set_color("font_hover_color","Button",Color("312a21"))
-	theme.set_color("font_pressed_color","Button",Color("312a21"))
-	theme.set_stylebox("normal","Button",box(Color("e9dfc5")))
-	theme.set_stylebox("hover","Button",box(Color("f8edce")))
-	theme.set_stylebox("pressed","Button",box(Color("c9b58b")))
-	theme.set_stylebox("disabled","Button",box(Color("d4cdbb")))
-	theme.set_color("font_disabled_color","Button",Color("9b9587"))
-	theme.set_stylebox("panel","PanelContainer",box(Color("f1ead6")))
-	ui.theme=theme
+	ui.theme=InterfaceSkin.build()
 
 func label_in(parent,text_value,size=18,color=Color("443e36")) -> Label:
 	var l=Label.new();l.text=text_value;l.add_theme_font_size_override("font_size",size);l.add_theme_color_override("font_color",color)
-	if size>=30:l.add_theme_font_override("font",DISPLAY_FONT)
+	if size>=30:l.add_theme_font_override("font",InterfaceSkin.display())
 	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(l)
 	return l
@@ -492,25 +480,36 @@ func show_title():
 	if not campaign_preview.is_empty():close_campaign_preview();return
 	screen="title";game.start_battle();make_map();reset_ui()
 	title_backdrop()
-	var v=menu_panel(500,true)
-	label_in(v,"A TACTICAL CHRONICLE"+(" / DEBUG" if debug_session.active else ""),16,GOLD)
-	label_in(v,"POEM",64)
-	label_in(v,"A broken banner. A borrowed sun.\nTwenty-four lives caught between them.",22)
-	var spacer=Control.new();spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;v.add_child(spacer)
-	button_in(v,"Begin the chronicle",show_campaign_rules)
-	button_in(v,"Continue saved campaign",load_campaign,game.read_saved_data(campaign_save_path()).is_empty())
+	var plate=PanelContainer.new();plate.name="TitleMenuPlate";ui.add_child(plate)
+	plate.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,26,22))
+	var v=VBoxContainer.new();v.add_theme_constant_override("separation",9);plate.add_child(v)
+	var mark=label_in(v,"A TACTICAL CHRONICLE"+(" / DEBUG" if debug_session.active else ""),15,InterfaceSkin.GOLD)
+	mark.add_theme_font_override("font",InterfaceSkin.action_font())
+	var title=label_in(v,"POEM",78,InterfaceSkin.LIGHT);title.name="TitleWordmark"
+	var motto=label_in(v,"A broken banner. A borrowed sun.\nTwenty-four lives caught between them.",25,Color("eee1bd"))
+	motto.add_theme_font_override("font",InterfaceSkin.display())
+	v.add_child(InterfaceSkin.Divider.new())
+	var begin=InterfaceSkin.primary(button_in(v,"Begin the chronicle",show_campaign_rules))
+	begin.custom_minimum_size.y=48
+	InterfaceSkin.title_action(button_in(v,"Continue saved campaign",load_campaign,game.read_saved_data(campaign_save_path()).is_empty()))
 	if not debug_session.active and not save_path.is_empty():
 		var compiled=roads_between_campaign()
 		if not Rules.new(compiled.content).read_saved_data(roads_between_save_path()).is_empty():
-			button_in(v,"Continue The Roads Between",func():start_campaign_preview(compiled,0,true,"title"))
-	button_in(v,"Transfer a local save",func():show_save_transfer("title"))
+			InterfaceSkin.title_action(button_in(v,"Continue The Roads Between",func():start_campaign_preview(compiled,0,true,"title")))
+	InterfaceSkin.title_action(button_in(v,"Transfer a local save",func():show_save_transfer("title")))
 	var extras=HBoxContainer.new();extras.add_theme_constant_override("separation",8);v.add_child(extras)
-	button_in(extras,"Options",func():show_options("title")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	button_in(extras,"Credits",show_credits).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	InterfaceSkin.title_action(button_in(extras,"Options",func():show_options("title"))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	InterfaceSkin.title_action(button_in(extras,"Credits",show_credits)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var workshop_row=HBoxContainer.new();workshop_row.add_theme_constant_override("separation",8);v.add_child(workshop_row)
-	button_in(workshop_row,"Character & map workshop",show_visual_workshop).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	button_in(workshop_row,"Campaign editor",func():show_campaign_editor("title")).name="OpenCampaignEditor"
-	label_in(v,"Choose campaign rules when you begin.\nYour chronicle, your company.",14,Color("827b6c"))
+	InterfaceSkin.title_action(button_in(workshop_row,"Character & map workshop",show_visual_workshop)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	InterfaceSkin.title_action(button_in(workshop_row,"Campaign editor",func():show_campaign_editor("title"))).name="OpenCampaignEditor"
+	var host=ui
+	var arrange=func():
+		if plate.is_queued_for_deletion():return
+		plate.size=Vector2(minf(502,host.size.x-56),0)
+		plate.position=Vector2(clampf(host.size.x*.045,26,62),maxf(14.0,(host.size.y-plate.size.y)*.5))
+	host.resized.connect(arrange);plate.minimum_size_changed.connect(arrange)
+	arrange.call();MenuLayout.configure(host)
 
 func show_campaign_rules():
 	screen="campaign_rules";reset_ui();title_backdrop()
@@ -532,7 +531,7 @@ func show_campaign_rules():
 		var toggle=CheckButton.new();toggle.name=setting.key;toggle.text=setting.name;toggle.button_pressed=draft[setting.key];panel.add_child(toggle)
 		toggle.toggled.connect(func(value):draft[setting.key]=value)
 		label_in(panel,setting.text,16)
-	button_in(frame,"Begin the chronicle",func():
+	InterfaceSkin.primary(button_in(frame,"Begin the chronicle",func():
 		if chronicle.selected==1:
 			var compiled=roads_between_campaign()
 			compiled.settings=draft
@@ -540,7 +539,7 @@ func show_campaign_rules():
 		game.new_campaign(draft.permadeath)
 		assign_run_id()
 		for setting in CampaignSettings.SWITCHES:CampaignSettings.set_enabled(game,setting.key,draft[setting.key])
-		music.play();show_camp())
+		music.play();show_camp()))
 	button_in(frame,"Return to title",show_title)
 
 func assign_run_id():
@@ -884,19 +883,26 @@ func show_camp():
 	# Runtime lookup avoids 4.5.1 shutdown retention observed with this direct preload.
 	var backdrop=load("res://scripts/painted_backdrop.gd").new();backdrop.name="CouncilBackdrop"
 	backdrop.configure(ui,[world,markers,pieces,stage])
-	var bg=ColorRect.new();bg.color=INK;bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var bg=ColorRect.new();bg.color=Color("182b3a");bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	backdrop.add_child(bg);bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var painting=TextureRect.new();painting.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	painting.texture=DialogueBackdrop.location_texture(game.info(),game.chapter,"opening",game.content.get("route_atlas"))
+	painting.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;painting.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	painting.modulate=Color(.53,.58,.64,.82);backdrop.add_child(painting);painting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shell=MarginContainer.new();shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for k in ["margin_left","margin_right","margin_top","margin_bottom"]:shell.add_theme_constant_override(k,28)
 	ui.add_child(shell)
 	var row=HBoxContainer.new();row.add_theme_constant_override("separation",24);shell.add_child(row)
-	var left=VBoxContainer.new();left.custom_minimum_size.x=320;left.size_flags_horizontal=Control.SIZE_EXPAND_FILL;left.size_flags_stretch_ratio=.85;row.add_child(left)
+	var folio=PanelContainer.new();folio.size_flags_horizontal=Control.SIZE_EXPAND_FILL;folio.size_flags_stretch_ratio=.85;row.add_child(folio)
+	folio.add_theme_stylebox_override("panel",InterfaceSkin.sheet(false,14,12))
+	var left=VBoxContainer.new();left.custom_minimum_size.x=314;folio.add_child(left)
 	var campaign_name: String=game.content.get("title","").strip_edges()
 	var council_name="WAR COUNCIL"+(" / DEBUG" if debug_session.active else "")
 	council_name="POEM / "+council_name if campaign_name.is_empty() else council_name+" / "+campaign_name.to_upper()
 	campaign_heading(left,council_name,16).name="CouncilCampaignName"
 	label_in(left,"%02d  %s"%[game.chapter+1,game.info().title],34)
 	label_in(left,game.info().place.to_upper(),17,Color("79755f"))
+	left.add_child(InterfaceSkin.Divider.new())
 	var briefing=scrolling_column(left)
 	label_in(briefing,game.info().intro,21)
 	var trials=game.trials
@@ -917,7 +923,7 @@ func show_camp():
 	label_in(left,"%s  ·  Available %d  ·  Deployed %d / %d"%[
 		"Permadeath ON" if game.permadeath else "Permadeath OFF",game.available().size(),game.deployed.size(),deployment_limit],18).name="DeploymentCount"
 	var deployment_row=HBoxContainer.new();deployment_row.add_theme_constant_override("separation",8);left.add_child(deployment_row)
-	button_in(deployment_row,"Deploy company  >",deploy_company,game.deployed.is_empty()).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	InterfaceSkin.primary(button_in(deployment_row,"Deploy company  >",deploy_company,game.deployed.is_empty())).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(deployment_row,"Positions",show_formation,game.deployed.is_empty()).name="OpenFormation"
 	var tools_row=HBoxContainer.new();tools_row.add_theme_constant_override("separation",8);left.add_child(tools_row)
 	button_in(tools_row,"Save campaign",func():save_with_feedback("camp")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -928,8 +934,10 @@ func show_camp():
 	if return_to in ["route","title"]:
 		button_in(left,"Save and return to "+return_to,save_and_return_from_preview.bind("camp"))
 	else:button_in(left,"Return to title" if campaign_preview.is_empty() else "Return to editor",show_title)
-	var roster_column=VBoxContainer.new();roster_column.size_flags_horizontal=Control.SIZE_EXPAND_FILL;roster_column.size_flags_stretch_ratio=1.35;row.add_child(roster_column)
-	label_in(roster_column,"YOUR COMPANY",20,GOLD)
+	var roster_folio=PanelContainer.new();roster_folio.size_flags_horizontal=Control.SIZE_EXPAND_FILL;roster_folio.size_flags_stretch_ratio=1.35;row.add_child(roster_folio)
+	roster_folio.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,14,12))
+	var roster_column=VBoxContainer.new();roster_folio.add_child(roster_column)
+	label_in(roster_column,"Your Company",28,InterfaceSkin.LIGHT).add_theme_font_override("font",InterfaceSkin.display())
 	var scroll=ScrollContainer.new();scroll.name="CompanyScroll";scroll.custom_minimum_size.x=460;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;roster_column.add_child(scroll)
 	var cards=GridContainer.new();cards.name="CompanyCards";cards.columns=2
@@ -1337,13 +1345,13 @@ func show_battle():
 	battle_header=BattleHeader.new()
 	battle_header.configure(ui,"%02d  ·  %s"%[game.chapter+1,game.info().title],battle_objective_text(),objective_text())
 	objective_label=battle_header.objective;status=battle_header.status
-	var panel=PanelContainer.new();panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT);panel.offset_left=-325;panel.offset_right=-22;panel.offset_top=118;panel.offset_bottom=118;panel.custom_minimum_size.x=303;ui.add_child(panel)
+	var panel=PanelContainer.new();panel.name="TacticalCommandPlate";panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT);panel.offset_left=-325;panel.offset_right=-22;panel.offset_top=118;panel.offset_bottom=118;panel.custom_minimum_size.x=303;ui.add_child(panel)
 	side=VBoxContainer.new();side.add_theme_constant_override("separation",5);panel.add_child(side)
 	panel.resized.connect(arrange_battle_hint)
 	var bottom=PanelContainer.new();bottom.name="BattleHelp";ui.add_child(bottom)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	bottom.offset_left=22;bottom.offset_right=480;bottom.offset_top=-64;bottom.offset_bottom=-22
-	bottom.add_theme_stylebox_override("panel",box(Color("192e3d")))
+	bottom.add_theme_stylebox_override("panel",InterfaceSkin.plate(InterfaceSkin.BUTTONS.TitleAction[0],14,15,8))
 	battle_hint=label_in(bottom,"",14,Color("eddfbd"))
 	battle_hint.autowrap_mode=TextServer.AUTOWRAP_OFF;battle_hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	terrain_card=TerrainCard.new();terrain_card.configure(ui)
@@ -1376,11 +1384,12 @@ func update_side():
 		portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.custom_minimum_size=Vector2(90,100);identity.add_child(portrait)
 		var details=VBoxContainer.new();details.size_flags_horizontal=Control.SIZE_EXPAND_FILL;identity.add_child(details)
 		var unit_name=label_in(details,selected.name,27,GOLD)
-		unit_name.name="SelectedUnitName";unit_name.add_theme_font_override("font",DISPLAY_FONT)
+		var name_font=InterfaceSkin.display()
+		unit_name.name="SelectedUnitName";unit_name.add_theme_font_override("font",name_font)
 		unit_name.autowrap_mode=TextServer.AUTOWRAP_OFF;unit_name.text_overrun_behavior=TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 		unit_name.resized.connect(func():
 			var font_size=27
-			while font_size>20 and DISPLAY_FONT.get_string_size(unit_name.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>unit_name.size.x:font_size-=1
+			while font_size>20 and name_font.get_string_size(unit_name.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>unit_name.size.x:font_size-=1
 			if font_size!=unit_name.get_theme_font_size("font_size"):unit_name.add_theme_font_size_override("font_size",font_size))
 		unit_name.tooltip_text=selected.name;unit_name.mouse_filter=Control.MOUSE_FILTER_PASS
 		label_in(details,game.class_name_for(selected)+(" · Commander" if selected.get("boss",false) and selected.team=="enemy" else ""),16)
@@ -1426,7 +1435,7 @@ func update_side():
 				var bounds=figure.screen_bounds(camera)
 				return Vector2(bounds.get_center().x,bounds.position.y))
 			label_in(side,("Foe has an effective counter!" if counter.effective else "Counter if both survive.") if f.counter else "Foe cannot counter at this range.",14,GOLD)
-			button_in(side,"Confirm attack",func():player_attack(),busy)
+			InterfaceSkin.primary(button_in(side,"Confirm attack",func():player_attack(),busy))
 		if drop_mode:
 			label_in(side,"Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			button_in(side,"Cancel drop",cancel_drop,busy)
@@ -1458,7 +1467,7 @@ func update_side():
 		if not drop_mode and game.can_act(selected) and (game.DeathDoor.passenger(game,selected)!=null or game.units.any(func(patient):return game.DeathDoor.can_rescue(game,selected,patient) or (game.can_heal(selected,patient) and (game.DeathDoor.downed(patient) or not patient.get("carried_by","").is_empty())))):
 			button_in(side,"Rescue & triage",show_triage,busy)
 	else:
-		label_in(side,"THE COMPANY",15,GOLD)
+		label_in(side,"The Company",22,GOLD).add_theme_font_override("font",InterfaceSkin.display())
 		label_in(side,"%d allies  ·  %d enemies"%[game.living("player").size(),game.living("enemy").size()],18)
 		label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"] if not tracked_threats.units.is_empty() else "Choose an ally to move or inspect a foe.",17,Color("6f6c5e"))
 		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
@@ -1484,7 +1493,7 @@ func update_side():
 	if not expiring.is_empty():button_in(side,"Review losses",show_phase_losses,busy).name="ReviewPhaseLosses"
 	var phase_button=button_in(side,"End player phase" if expiring.is_empty() else "End phase · %d will fall"%expiring.size(),end_turn,busy or game.phase!="player");phase_button.name="EndPlayerPhase"
 	if not expiring.is_empty():
-		phase_button.add_theme_color_override("font_color",Color("923e33"))
+		phase_button.add_theme_color_override("font_color",Color("ffd0ad"))
 		phase_button.tooltip_text=", ".join(expiring.map(func(unit):return unit.name))+" will bleed out when this player phase ends. Rescue or heal them first."
 	button_in(side,"Menu [M]",show_battle_menu,busy)
 	if is_instance_valid(battle_hint):
@@ -1510,12 +1519,11 @@ func arrange_battle_side():
 	if not is_instance_valid(side) or not is_instance_valid(ui) or screen not in ["battle","battle_menu"]:return
 	arrange_battle_hint()
 	var compact=ui.size.y<760
-	var theme=Theme.new();theme.default_font_size=17
-	for state in ["normal","hover","pressed","disabled"]:
-		var style=ui.theme.get_stylebox(state,"Button").duplicate()
-		style.content_margin_top=6 if compact else 12;style.content_margin_bottom=style.content_margin_top
-		theme.set_stylebox(state,"Button",style)
-	side.theme=theme
+	if side.theme==null or side.get_meta("compact_commands",null)!=compact:
+		side.theme=ui.theme.duplicate()
+		InterfaceSkin.dark_commands(side.theme)
+		InterfaceSkin.size_actions(side.theme,compact)
+		side.set_meta("compact_commands",compact)
 	for button in side.find_children("*","Button",true,false):button.custom_minimum_size.y=34 if compact else 42
 	for portrait in side.find_children("UnitPortrait","TextureRect",true,false):portrait.custom_minimum_size=Vector2(76,84) if compact else Vector2(90,100)
 	# Minimum size is recalculated after the contents and compact theme settle.

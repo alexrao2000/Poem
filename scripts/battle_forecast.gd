@@ -5,7 +5,7 @@ extends Control
 const MatchupMarker=preload("res://scripts/weapon_matchup.gd")
 const Icons=preload("res://scripts/weapon_icons.gd")
 const HUD=preload("res://scripts/combat_hud.gd")
-const FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 const FALL_LABEL_WIDTH=144.0
 const COMPACT_WIDTH=960.0
 const ORDER_RESERVE=372.0
@@ -104,15 +104,17 @@ class OrderStrip extends Control:
 class Card extends Control:
  const ORNAMENT=preload("res://assets/ui/river-scroll.svg")
  var enemy=false
+ var sheet=InterfaceSkin.sheet(false,0,0)
  func _draw():
-  draw_style_box(background(),Rect2(Vector2.ZERO,size))
-  draw_rect(Rect2(2,2,size.x-4,36),Color("773d46") if enemy else Color("304f6a"))
-  draw_texture_rect(ORNAMENT,Rect2(2,2,size.x-4,36),true,Color(1,.9,.7,.12))
+  draw_style_box(sheet,Rect2(Vector2.ZERO,size))
+  var band=PackedVector2Array([Vector2(16,5),Vector2(size.x-20,5),Vector2(size.x-5,20),
+   Vector2(size.x-5,31),Vector2(size.x-12,38),Vector2(5,38),Vector2(5,16)])
+  var uv=PackedVector2Array()
+  for point in band:uv.append(point/114.0)
+  texture_repeat=CanvasItem.TEXTURE_REPEAT_ENABLED
+  draw_colored_polygon(band,Color("643542") if enemy else Color("263e50"))
+  draw_colored_polygon(band,Color(1,.9,.7,.13),uv,ORNAMENT)
   draw_line(Vector2(14,size.y-56),Vector2(size.x-14,size.y-56),Color("baa779"),1)
- func background() -> StyleBoxFlat:
-  var style=StyleBoxFlat.new();style.bg_color=Color(.94,.89,.78,.97);style.border_color=Color("bca36a")
-  style.set_border_width_all(2);style.set_corner_radius_all(4)
-  return style
 
 func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array):
  name="BattleForecast";mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -122,7 +124,7 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array):
   var unit=a if index==0 else b;var result=attack if index==0 else counter
   var available=index==0 or attack.counter
   var card=Card.new();card.enemy=unit.team=="enemy";card.mouse_filter=Control.MOUSE_FILTER_STOP;add_child(card)
-  var heading=label(card,unit.name,26,Color("fff2d3"));heading.add_theme_font_override("font",FONT)
+  var heading=label(card,unit.name,26,Color("fff2d3"));heading.add_theme_font_override("font",InterfaceSkin.display())
   var weapon=label(card,rules.item_for(unit).name,16)
   var icon=TextureRect.new();icon.name="WeaponIcon";icon.texture=Icons.get_item_icon(rules.item_for(unit).id,unit.weapon);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;card.add_child(icon)
   var matchup=MatchupMarker.new();matchup.advantage=result.triangle;matchup.visible=available and result.triangle!=0

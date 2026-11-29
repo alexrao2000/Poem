@@ -1,5 +1,6 @@
 extends Control
 ## Two recurring speakers share a stage; a third replaces the silent speaker.
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 var portraits: Array[TextureRect]=[]
 var identities: Array[String]=["", ""]
 var entrances: Array[Tween]=[null,null]
@@ -43,16 +44,16 @@ func configure(next_line: Callable,skip_scene: Callable,show_history=Callable(),
 	var column=VBoxContainer.new();column.add_theme_constant_override("separation",10);panel.add_child(column)
 	var header=HBoxContainer.new();column.add_child(header)
 	var nameplate=PanelContainer.new();nameplate.custom_minimum_size.x=150;header.add_child(nameplate)
-	var plate=StyleBoxFlat.new();plate.bg_color=Color("304f6a");plate.border_color=Color("bba371");plate.set_border_width_all(1)
-	plate.content_margin_left=10;plate.content_margin_right=10;plate.content_margin_top=0;plate.content_margin_bottom=0
+	var plate=InterfaceSkin.plate(InterfaceSkin.BUTTONS.TitleAction[0],14,15,3)
 	nameplate.add_theme_stylebox_override("panel",plate)
 	heading=Label.new();heading.add_theme_font_size_override("font_size",25)
-	heading.add_theme_font_override("font",preload("res://assets/fonts/CormorantGaramond.ttf"))
+	heading.add_theme_font_override("font",InterfaceSkin.display())
 	heading.add_theme_color_override("font_color",Color("fff2d5"));nameplate.add_child(heading)
 	var spacer=Control.new();spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(spacer)
 	ready_indicator=ReadyIndicator.new();ready_indicator.name="LineReady";ready_indicator.custom_minimum_size=Vector2(24,24)
 	ready_indicator.mouse_filter=Control.MOUSE_FILTER_IGNORE;header.add_child(ready_indicator)
 	speech=Label.new();speech.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	speech.add_theme_font_override("font",InterfaceSkin.display())
 	speech.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(speech)
 	var controls=HBoxContainer.new();controls.add_theme_constant_override("separation",12);column.add_child(controls)
 	hint=Label.new()
@@ -62,7 +63,7 @@ func configure(next_line: Callable,skip_scene: Callable,show_history=Callable(),
 		if entry[1].is_valid():button.pressed.connect(entry[1])
 		else:button.disabled=true
 		controls.add_child(button)
-		if entry[0]=="Continue  >":next_button=button;button.custom_minimum_size.x=140
+		if entry[0]=="Continue  >":next_button=InterfaceSkin.primary(button);button.custom_minimum_size.x=140
 		elif entry[0]==exit_caption:skip_button=button
 		else:history_button=button
 	resized.connect(arrange);arrange();refresh_prompt()
@@ -91,7 +92,7 @@ func arrange():
 	var height=240.0 if compact else 230.0
 	panel.position=Vector2(margin,size.y-height-24)
 	panel.size=Vector2(size.x-margin*2,height)
-	speech.add_theme_font_size_override("font_size",22 if compact else 25)
+	speech.add_theme_font_size_override("font_size",25 if compact else 29)
 	var extent=minf(470.0,minf(size.x*.38,panel.position.y+12))
 	for index in range(2):
 		if entrances[index]!=null:entrances[index].kill();entrances[index]=null

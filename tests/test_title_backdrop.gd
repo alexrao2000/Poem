@@ -37,6 +37,17 @@ func run():
  host.queue_free();visible_scene.queue_free();hidden_scene.queue_free();await process_frame
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-title-illustration-test.json"
  root.add_child(app);await process_frame;inspect(app)
+ for dimensions in [Vector2(720,640),Vector2(1440,900)]:
+  app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=dimensions
+  await process_frame;await process_frame
+  var plate=app.ui.get_node("TitleMenuPlate")
+  assert(Rect2(Vector2.ZERO,dimensions).encloses(plate.get_rect()),"The title fits the short viewport")
+  for button in plate.find_children("*","Button",true,false):
+   var font=button.get_theme_font("font")
+   var style=button.get_theme_stylebox("normal")
+   assert(style is StyleBoxTexture and button.get_theme_stylebox("focus") is StyleBoxTexture)
+   var width=font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size")).x
+   assert(width+style.get_minimum_size().x<=button.size.x+1,"The title commands have room for the full name")
  var roster=app.game.roster.duplicate(true)
  press(app,"Credits");inspect(app);press(app,"Return to title");inspect(app)
  press(app,"Options");inspect(app);press(app,"Apply and return [Esc]");inspect(app)
