@@ -1,0 +1,520 @@
+"""Generate the company’s skinned outfit and head meshes in Blender 4.5."""
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+WORK = Path(sys.argv[sys.argv.index("--")+1]).resolve()
+OUT = HERE.parent
+TAU = math.tau
+WIDE = {"Knight":1.15,"Corsair":1.13,"Rider":1.04,"Vanguard":1.0,
+        "Warden":.94,"Arcanist":.96,"Ranger":.91,"Duelist":.93}
+FEMALE = set("lyra lyra_promotion sera mara nell esme faye vela una petra noor yuna rhea maelin".split())
+ENEMY_FEMALE = {"Arcanist","Warden"}
+
+def smooth(a,b,t):
+    t=max(0,min(1,(t-a)/(b-a)))
+    return t*t*(3-2*t)
+
+def lerp(a,b,t):
+    return a+(b-a)*t
+
+def weights(a,b,t=0):
+    return {a:1-t,b:t} if a!=b and t else {a:1.0}
+
+def rgb(hex_code):
+    def linear(c):
+        return c/12.92 if c<.04045 else ((c+.055)/1.055)**2.4
+    return tuple(linear(int(hex_code[i:i+2],16)/255) for i in (0,2,4))
+
+def material(name, base, paint, roughness=.86, metal=0):
+    mat=bpy.data.materials.new(name)
+    mat.diffuse_color=(*rgb(base),1)
+    mat.use_nodes=True
+    nodes=mat.node_tree.nodes
+    bsdf=nodes.get("Principled BSDF")
+    bsdf.inputs["Roughness"].default_value=roughness
+    bsdf.inputs["Metallic"].default_value=metal
+    if paint:
+        tex=nodes.new("ShaderNodeTexImage")
+        tex.image=paint
+        mat.node_tree.links.new(tex.outputs["Color"],bsdf.inputs["Base Color"])
+    else:
+        attr=nodes.new("ShaderNodeVertexColor")
+        attr.layer_name="Paint"
+        mat.node_tree.links.new(attr.outputs["Color"],bsdf.inputs["Base Color"])
+    return mat
+
+class Mesh:
+    def __init__(self):
+        self.vertices=[]
+        self.skin=[]
+        self.uv=[]
+        self.dye=[]
+        self.faces=[]
+        self.styles=[]
+    def rings(self,rows,material,wrapped=True,reverse=False):
+        offset=len(self.vertices)
+        n=len(rows[0])
+        for row in rows:
+            for position,skin,uv,dye in row:
+                self.vertices.append(position)
+                self.skin.append(skin)
+                self.uv.append(uv)
+                self.dye.append(dye)
+        for i in range(len(rows)-1):
+            for j in range(n if wrapped else n-1):
+                k=(j+1)%n
+                face=(offset+i*n+j,offset+i*n+k,offset+(i+1)*n+k,offset+(i+1)*n+j)
+                self.faces.append(face[::-1] if reverse else face)
+                self.styles.append(material(i,j) if callable(material) else material)
+    def object(self,name,armature,colors,image):
+        mesh=bpy.data.meshes.new(name)
+        mesh.from_pydata(self.vertices,[],self.faces,shade_flat=False)
+        mesh.update()
+        obj=bpy.data.objects.new(name,mesh)
+        bpy.context.collection.objects.link(obj)
+        mesh.uv_layers.new(name="Surface UV")
+        mesh.color_attributes.new(name="Paint",type="FLOAT_COLOR",domain="CORNER")
+        keys=list(dict.fromkeys(self.styles))
+        for key in keys:
+            mesh.materials.append(material(key,colors[key],image if key=="CompanyFace" else None,
+                .52 if key=="Steel" else .86,.34 if key in {"Steel","Thread"} else 0))
+        slots={key:i for i,key in enumerate(keys)}
+        pal={key:rgb(colors[key]) for key in keys}
+        pigment=[]
+        uv=[]
+        for poly,key in zip(mesh.polygons,self.styles):
+            poly.material_index=slots[key]
+            for loop in poly.loop_indices:
+                index=mesh.loops[loop].vertex_index
+                dye=self.dye[index]
+                base=(dye,dye,dye) if key=="CompanyFace" else tuple(max(0,min(1,value*dye)) for value in pal[key])
+                pigment.extend((*base,1))
+                uv.extend(self.uv[index])
+        mesh.color_attributes["Paint"].data.foreach_set("color",pigment)
+        mesh.uv_layers["Surface UV"].uv.foreach_set("vector",uv)
+        groups={name:obj.vertex_groups.new(name=name) for name in
+                sorted({name for pose in self.skin for name in pose})}
+        for i,pose in enumerate(self.skin):
+            for name,value in pose.items():
+                if value>0:groups[name].add([i],value,"REPLACE")
+        modifier=obj.modifiers.new("Combat skin","ARMATURE")
+        modifier.object=armature
+        obj.parent=armature
+        obj.matrix_parent_inverse=armature.matrix_world.inverted()
+        return obj
+
+def tube(mesh,points,shade,weight,plane="z",sides=20,fold=0.0):
+    rows=[]
+    for row,(center,width,depth) in enumerate(points):
+        items=[]
+        for i in range(sides):
+            t=i/sides
+            a=TAU*t
+            ripple=fold*(math.sin(a*5+row*.95)+.47*math.cos(a*8-row*.66))
+            x,y=math.cos(a)*(width+ripple),math.sin(a)*(depth+ripple)
+            p=Vector(center)+Vector((x,y,0) if plane=="z" else (0,x,y))
+            pigment=.96+.12*math.cos(a*4+row*.64)+.045*math.sin(a*13)
+            items.append((p,weight(p),(t,row/max(1,len(points)-1)),pigment))
+        rows.append(items)
+    axis=2 if plane=="z" else 0
+    mesh.rings(rows,shade,reverse=points[-1][0][axis]<points[0][0][axis])
+
+def tube_segment(a,b,profile):
+    return [(a.lerp(b,t),x,y) for t,x,y in profile]
+
+def curve(points,density=4):
+    p=[Vector(x) for x in points]
+    samples=[]
+    for i in range(len(p)-1):
+        a,b,c,d=p[max(0,i-1)],p[i],p[i+1],p[min(i+2,len(p)-1)]
+        for step in range(density):
+            t=step/density
+            samples.append(.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t))
+    return samples+[p[-1]]
+
+def lock(mesh,points,width,depth,shade,skin,brightness=1.0):
+    path=curve(points)
+    rows=[]
+    for i,p in enumerate(path):
+        t=i/(len(path)-1)
+        along=(path[min(i+1,len(path)-1)]-path[max(0,i-1)]).normalized()
+        cross=along.cross(Vector((0,1,0)))
+        if cross.length<.1:cross=along.cross(Vector((0,0,1)))
+        cross.normalize()
+        depth_axis=cross.cross(along).normalized()
+        scale=lerp(.72,1,smooth(0,.28,t))*lerp(1,.10,smooth(.58,1,t))
+        row=[]
+        for i in range(8):
+            a=TAU*i/8
+            point=p+(cross*math.cos(a)*width+depth_axis*math.sin(a)*depth)*scale
+            pigment=brightness*(.93+.17*math.sin(a*2.2+t*3)+.06*math.sin(a*5))
+            row.append((point,skin(p),(i/8,t),pigment))
+        rows.append(row)
+    mesh.rings(rows,shade,reverse=True)
+
+def make_outfit(bone,entry,gender):
+    art=Mesh()
+    job=entry["job"]
+    breadth=WIDE[job]
+    female=gender=="female"
+    shoulders=bone("upperarm_l").x
+    hips=bone("pelvis")
+    neck=bone("neck_01")
+    waist=bone("spine_01").z+.034
+    depth=(.119 if female else .144)*min(1.07,breadth)
+    chest=shoulders*breadth
+    height=neck.z-hips.z
+    def make_row(t,width,far,center=.02):
+        return ((0,center,hips.z+t*height),chest*width,depth*far)
+    def spine(p):
+        z=p.z
+        mid=bone("spine_02").z
+        high=bone("spine_03").z
+        if z<mid:return weights("pelvis","spine_01",smooth(hips.z,mid,z))
+        if z<high:return weights("spine_01","spine_02",smooth(mid,high,z))
+        return weights("spine_02","spine_03",smooth(high,neck.z-.10,z))
+    fitted=job in {"Duelist","Ranger","Arcanist"}
+    torso=[
+        make_row(-.06,.66,.73),make_row(.0,1.02,.93),make_row(.13,.93,.90),
+        make_row(.26,.72 if fitted else .81,.80),make_row(.39,.76,.88),
+        make_row(.55,.89,1.0),make_row(.68,1.00,1.04),make_row(.81,1.04,.92,.034),
+        make_row(.94,.75,.64,.035),make_row(.99,.38,.46,.041),make_row(1.0,.28,.40,.040),
+    ]
+    if job in {"Knight","Rider"}:
+        torso=[(center,width*.95,far*.94) for center,width,far in torso]
+    if job=="Corsair":
+        torso=[((x,y-.012,z),width,far*.93) for (x,y,z),width,far in torso]
+    tube(art,torso,lambda i,j:"Trim" if i==9 else "Cloth",spine,fold=.0027)
+    tube(art,[((0,.027,waist+y),chest*(.78+d),depth*(.89+d)) for y,d in
+              [(-.043,.009),(-.038,.035),(-.006,.036),(0,.012)]],
+              lambda i,j:"Leather" if i==1 else "Thread",spine,sides=30)
+    # Split coats and short tabards leave the thighs clear. The existing class
+    # kit supplies equipment, promotion layers, capes, armor and long robes.
+    if job not in {"Warden","Arcanist","Rider"}:
+        short={"Ranger":.126,"Corsair":.10,"Knight":.14,"Vanguard":.195,"Duelist":.22}[job]
+        for side in (-1,1):
+            rows=[]
+            for i in range(9):
+                t=i/8;row=[]
+                for j in range(17):
+                    u=j/16;a=side*(.11+u*1.37)
+                    z=waist-.025-short*t*(.91+.14*math.sin(math.pi*u))
+                    p=Vector((chest*math.sin(a)*lerp(.78,1.22,t),
+                              .026-depth*math.cos(a)*lerp(.94,1.19,t)+.009*math.sin(u*TAU*2)*t,z))
+                    pose=weights("pelvis","thigh_l" if side>0 else "thigh_r",smooth(.26,1,t)*.67)
+                    row.append((p,pose,(u,t),.94+.13*math.cos(u*18+t*1.7)))
+                rows.append(row)
+            art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Cloth",False,side>0)
+    # Carry straps curve with the actual cut of the breast and belt.
+    if job in {"Ranger","Corsair","Warden","Arcanist"}:
+        cells=[]
+        for j in range(17):
+            t=j/16
+            z=lerp(neck.z-.075,waist-.058,t)
+            center=lerp(chest*.51,-chest*.55,t)
+            row=[]
+            for n in range(7):
+                across=(n/6-.5)*.038
+                p=Vector((center+across,.019-depth*(1.055-.43*(t<.1))-.009*math.sin(math.pi*t),z))
+                row.append((p,spine(p),(n/6,t),.95+.07*math.cos(n)))
+            cells.append(row)
+        art.rings(cells,lambda i,j:"Thread" if j in (0,5) else "Leather",False)
+    for side in ("l","r"):
+        upper,lower,wrist=[f"{k}_{side}" for k in ("upperarm","lowerarm","hand")]
+        a,b,c=map(bone,(upper,lower,wrist))
+        shoulder_rx=(.078 if female else .093)*min(1.11,breadth)
+        def sleeve(p):
+            x=abs(p.x)
+            if x<abs(a.x)+.073:return weights("spine_03",upper,smooth(abs(a.x)-.046,abs(a.x)+.073,x))
+            return weights(upper,lower,smooth(abs(b.x)-.064,abs(b.x)+.045,x))
+        arm=tube_segment(a,b,[(-.26,shoulder_rx*.64,shoulder_rx*.68),(0,shoulder_rx*.99,shoulder_rx),
+            (.22,shoulder_rx*.97,shoulder_rx*.89),(.45,shoulder_rx*.87,shoulder_rx*.80),
+            (.72,shoulder_rx*.72,shoulder_rx*.72),(.95,shoulder_rx*.60,shoulder_rx*.65)])
+        flare=1.24 if job in {"Warden","Arcanist"} else 1.0
+        arm+=tube_segment(b,c,[(.08,.052,.047),(.27,.056,.048),(.54,.050,.043),
+            (.79,.040*flare,.037*flare),(1.016,.030*flare,.028*flare)])
+        exposed=job=="Corsair"
+        tube(art,arm,lambda i,j:"Trim" if i==4 else "Skin" if i>5 and exposed else "Cloth",
+            sleeve,plane="x",fold=.0024)
+        if job not in {"Warden","Arcanist"}:
+            heavy=job in {"Knight","Rider","Vanguard"}
+            guards=tube_segment(b,c,[(.16,.056,.051),(.23,.060,.052),(.33,.061,.052),
+                                     (.57,.054,.049),(.79,.044,.040),(.89,.038,.033)])
+            tube(art,guards,lambda i,j:"Thread" if i in (0,4) else "Steel" if heavy else "Leather",
+                 lambda p:weights(lower,lower),sides=18,plane="x")
+        elif job=="Warden":
+            cuff=tube_segment(b,c,[(.82,.042,.040),(.88,.043,.041),(.96,.044,.040)])
+            tube(art,cuff,lambda i,j:"Trim" if i else "Thread",lambda p:weights(lower,lower),sides=18,plane="x")
+        palm=bone("middle_01_"+side)
+        tube(art,tube_segment(c,palm,[(-.16,.033,.025),(0,.038,.026),(.44,.047,.027),
+             (.71,.050,.028),(1.04,.039,.022)]),"Skin" if not exposed and job in {"Arcanist","Warden"} else "Leather",
+             lambda p:weights(wrist,wrist),sides=14,plane="x")
+        for digit in ("thumb","index","middle","ring","pinky"):
+            names=[f"{digit}_{i:02d}_{side}" for i in range(1,4)]
+            points=list(map(bone,names))+[bone(f"{digit}_04_leaf_{side}")]
+            sizes=[.014,.013,.011,.006] if digit!="pinky" else [.012,.010,.009,.005]
+            rows=[(pos,r,r*.88) for pos,r in zip(points,sizes)]
+            rows.append((points[-1]+(points[-1]-points[-2])*.18,.002,.002))
+            def grip(p):
+                x=abs(p.x)
+                for index in range(2):
+                    if x<abs(points[index+1].x):
+                        return weights(names[index],names[index+1],smooth(abs(points[index].x),abs(points[index+1].x),x)*.5)
+                return weights(names[-1],names[-1])
+            tube(art,rows,"Skin" if job in {"Arcanist","Warden"} else "Leather",grip,sides=7,plane="x")
+        thigh,calf,foot,ball=[f"{k}_{side}" for k in ("thigh","calf","foot","ball")]
+        a,b,c=map(bone,(thigh,calf,foot))
+        waist_limit=a.copy();waist_limit.x*=.84
+        thigh_radius=.078*breadth*(1 if female else 1.12)
+        pants=tube_segment(b,waist_limit,[(-.10,.064,.064),(.02,.067,.071),(.24,thigh_radius*.97,thigh_radius),
+            (.51,thigh_radius*1.12,thigh_radius*1.07),(.81,thigh_radius*1.10,thigh_radius*1.01),(1.05,.076,.082)])
+        tube(art,pants,"Pants",lambda p:weights(calf,thigh,smooth(b.z-.068,b.z+.060,p.z)),fold=.0022)
+        shin=tube_segment(c,b,[(0,.047,.048),(.15,.050,.052),(.36,.054,.057),(.63,.065,.069),
+                                  (.84,.072,.076),(.99,.074,.074),(1.028,.073,.071)])
+        tube(art,shin,lambda i,j:"Thread" if i==5 else "Leather" if i in (1,2,3) and job=="Knight" else "Boot",
+             lambda p:weights(foot,calf,smooth(c.z*.95,c.z+.15,p.z)),fold=.0019)
+        x=c.x
+        toe=bone(ball)
+        tube(art,[((x,lerp(c.y,toe.y,.71),.018),.050,.118),((x,lerp(c.y,toe.y,.72),.024),.059,.132),
+                  ((x,lerp(c.y,toe.y,.68),.045),.060,.132),((x,lerp(c.y,toe.y,.42),.067),.053,.107),
+                  ((x,c.y,.098),.049,.064),((x,c.y,.147),.044,.048)],
+             lambda i,j:"Leather" if i==0 else "Boot",lambda p:weights(foot,ball,1-smooth(-.13,-.012,p.y)),sides=22)
+    top=bone("Head")
+    def collar_weight(p):
+        return weights("neck_01","Head",smooth(neck.z-.01,top.z+.015,p.z))
+    tube(art,[((0,neck.y,neck.z-.04),.058,.052),((0,neck.y,neck.z+.007),.050,.046),
+              ((0,top.y,top.z+.031),.048,.048)],"Skin",collar_weight,sides=26)
+    collar_height=.048 if job in {"Knight","Rider","Warden"} else .027
+    tube(art,[((0,neck.y,neck.z-.022),.075,.070),
+              ((0,neck.y,neck.z+.006),.067,.062),
+              ((0,neck.y+.006,neck.z+collar_height),.060,.054),
+              ((0,neck.y+.006,neck.z+collar_height+.007),.058,.053)],
+         lambda i,j:"Thread" if i==2 else "Trim",collar_weight,sides=28,fold=.0012)
+    return art
+
+def make_head(bone,entry,gender):
+    art=Mesh()
+    origin=bone("Head")
+    origin+=Vector((0,.003,-.018))
+    feminine=gender=="female"
+    shape=entry.get("face_shape","tapered")
+    jaw={"broad":1.20,"soft":.98,"angular":1.08,"tapered":.94}[shape]
+    scale=(1.03 if feminine else 1.105)*(.975 if shape=="soft" else 1.0)
+    hair_style=entry.get("hair_style","short")
+    head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
+          (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
+          (.187,.079,.064,.019),(.213,.056,.048,.020),(.235,.025,.027,.019),(.243,.003,.004,.018)]
+    fixed=lambda p:weights("Head","Head")
+    def skull(z,a,extra=0):
+        for lo,hi in zip(head,head[1:]):
+            if z<=hi[0]+1e-6:
+                r=(z-lo[0])/(hi[0]-lo[0])
+                rx,ry,cy=(lerp(u,v,r) for u,v in zip(lo[1:],hi[1:]))
+                break
+        width=lerp(jaw,1,smooth(.030,.143,z))
+        x=math.sin(a)*(rx*width*scale+extra)
+        front=math.cos(a)
+        y=cy-math.copysign(abs(front)**(.55 if front>0 else 1),front)*(ry*scale+extra)
+        power=max(0,front)**1.4
+        nose=.019*math.exp(-(x/.017)**2-((z-.077)/.018)**2)
+        eye=.006*math.exp(-((abs(x)-.042)/.025)**2-((z-.121)/.021)**2)
+        cheek=.006*math.exp(-((abs(x)-.051)/.031)**2-((z-.101)/.038)**2)
+        y+=power*(-nose+eye-cheek)
+        return origin+Vector((x,y,z*scale))
+    rows=[]
+    for i in range(37):
+        z=i/36*head[-1][0]
+        row=[]
+        for j in range(64):
+            a=j/64*TAU
+            p=skull(z,a)
+            local=p-origin
+            projection=(.5+local.x*3.1/scale,.521+(z-.121)*3.36)
+            row.append((p,fixed(p),projection if math.cos(a)>0 else (.45,.46),smooth(.31,.66,math.cos(a))))
+        rows.append(row)
+    art.rings(rows,"CompanyFace")
+    for side in (-1,1):
+        x=side*.088*scale
+        ears=[(origin+Vector((x,0 if i%2 else .003,z*scale)),w,d)
+              for i,(z,w,d) in enumerate([(.065,.004,.008),(.075,.011,.012),
+               (.104,.016,.019),(.13,.013,.016),(.146,.004,.005)])]
+        tube(art,ears,"Skin",fixed,sides=13)
+    def point(x,y,z):
+        return origin+Vector((x*scale,y*scale,z*scale))
+    def hair_pose(p):
+        return weights("Head","spine_03",.78*(1-smooth(-.13,-.015,p.z-origin.z)))
+    if hair_style not in {"bald"}:
+        # The cap follows the temple with individually cut fringes.
+        cap=[]
+        fringe=entry.get("hair_fringe","parted")
+        for i in range(13):
+            row=[]
+            for j in range(48):
+                a=TAU*j/48;f=math.cos(a)
+                front=lerp(.054,.175,smooth(-.37,.95,f))
+                if fringe=="receding":front+=.023*smooth(.20,1,f)
+                z=lerp(front,.243,i/12)
+                p=skull(z,a,.009+.006*(1-i/12))+Vector((0,0,.004+.006*i/12))
+                dye=.90+.13*math.sin(a*8+i*.31)+.092*math.sin(17*a-i*.24)
+                row.append((p,fixed(p),(j/48,i/12),dye))
+            cap.append(row)
+        art.rings(cap,"Hair")
+        offset={"cropped":.037,"tousled":.035,"parted":.065,"swept":.077,"receding":.042}[fringe]
+        for i in range(7):
+            side=-1 if i<4 else 1
+            t=(i if side<0 else i-4)/3
+            end=.158-(.017 if hair_style=="short" else .057)*t
+            if fringe in {"cropped","tousled"}:end-=.010*math.sin(i*3.4)
+            lock(art,[point(side*(.01+.009*i),-.028,.242-.01*t),
+               point(side*(offset*.76+.013*t),-.055-.007*t,.214-.015*t),
+               point(side*(offset+.019*t),-.048-.008*t,end),
+               point(side*(offset+.022*t),-.019,end-.018)],
+               .023 if hair_style=="short" else .022,.010,"Hair",hair_pose,.90+.052*(i%3))
+    if hair_style=="long":
+        for i in range(11):
+            x=lerp(-.089,.089,i/10)
+            lock(art,[point(x*.79,.05,.219),point(x,.105,.120),point(x*1.35,.111,-.016),
+                      point(x*1.55+.014*math.sin(i),.121,-.128),point(x*1.36,.12,-.241+.06*abs(x)/.09)],
+                 .025,.014,"Hair",hair_pose,.88+.04*(i%4))
+    if hair_style in {"ponytail","bun","braid","side_braid"}:
+        high=.118+float(entry.get("ponytail_rise",.03))
+        tip=-.044 if hair_style=="bun" else -.226
+        side=.106 if hair_style=="side_braid" else 0.0
+        root=point(side*.20,.113,high)
+        for i in range(9):
+            phase=i/9*TAU
+            x=math.cos(phase)*.027
+            pipeline=[root+Vector((x,.012*math.sin(phase),0)),
+                      point(x+side*.57,(.143 if side else .175)+.019*math.sin(phase),high*.72),
+                      point(x+side*.98,.169 if not side else .008,high*.14),
+                      point(x+side,.141 if not side else -.052,tip)]
+            if hair_style in {"braid","side_braid"}:
+                core=curve(pipeline,5)
+                for j,p in enumerate(core):
+                    t=j/(len(core)-1)
+                    p.x+=.010*math.sin(t*TAU*3+phase);p.y+=.014*math.cos(t*TAU*3+phase)
+                pipeline=core[::3]+[core[-1]]
+            lock(art,pipeline,.012 if hair_style!="bun" else .023,.009,"Hair",hair_pose,.85+.055*(i%4))
+        tube(art,[(root+Vector((0,0,dz)),.045,.034) for dz in (-.012,-.007,.001,.009)],
+             "Trim",fixed,sides=20)
+    if hair_style=="curls":
+        for i in range(15):
+            a=i/15*TAU
+            x,y=math.cos(a)*.078,math.sin(a)*.060
+            lock(art,[point(x*.7,y,.218),point(x*1.16,y*1.40,.196),
+                      point(x*1.23-.015,y*1.27,.147),point(x*1.15+.010,y*.82,.096)],
+                .023,.017,"Hair",fixed,.86+.067*(i%4))
+    if hair_style in {"beard","bald"} or entry.get("beard_style","") or "stubble" in entry:
+        long=entry.get("beard_style","")=="long"
+        if "stubble" not in entry:
+            for i in range(9):
+                t=lerp(-1,1,i/8)
+                lock(art,[point(t*.064,-.048,.063+abs(t)*.026),
+                  point(t*.055,-.067,.037-abs(t)*.011),point(t*.041,-.065,.006 if not long else -.059),
+                  point(t*.027,-.050,-.031 if not long else -.13)],
+                .015,.008,"Hair",fixed,.72+.035*(i%4))
+    if entry.get("team")=="enemy" and entry["job"] in {"Knight","Rider"}:
+        # A swept brow and padded steel cheek guards leave eyes visible.
+        helm=[]
+        for i in range(14):
+            t=i/13;row=[]
+            for j in range(48):
+                a=TAU*j/48
+                bottom=lerp(.046,.157,smooth(.20,.95,math.cos(a)))
+                p=skull(lerp(bottom,.243,t),a,.022-.008*t)+Vector((0,0,.010))
+                row.append((p,fixed(p),(j/48,t),.94+.10*math.cos(a*4+t*2)))
+            helm.append(row)
+        art.rings(helm,lambda i,j:"Thread" if i in (0,11) else "Steel")
+        if entry["job"]=="Knight":
+            visor=[]
+            for i,h in enumerate((.018,.048,.079,.119,.131)):
+                row=[]
+                for j in range(29):
+                    a=lerp(-1.08,1.08,j/28)
+                    p=skull(h,a,.019)+Vector((0,-.004,0))
+                    row.append((p,fixed(p),(j/28,i/4),.93+.08*math.cos(a*4+i)))
+                visor.append(row)
+            art.rings(visor,lambda i,j:"Thread" if i in (0,3) else "Steel",False)
+    if entry.get("team")=="enemy" and entry["job"] in {"Vanguard","Duelist","Ranger"}:
+        mask=[]
+        for i in range(8):
+            t=i/7;row=[]
+            for j in range(37):
+                a=lerp(-1.48,1.48,j/36)
+                z=lerp(.015,.117-.018*abs(math.sin(a)),t)
+                p=skull(z,a,.008+.005*math.cos(a*2))
+                row.append((p,fixed(p),(j/36,t),.92+.16*math.sin(t*18+a)))
+            mask.append(row)
+        art.rings(mask,lambda i,j:"Thread" if i==6 else "Mask",False)
+    if "hood" in entry or entry.get("team")=="enemy" and entry["job"]=="Ranger":
+        hood=[]
+        for i in range(14):
+            t=i/13;row=[]
+            for j in range(39):
+                a=lerp(.51,TAU-.51,j/38)
+                rim=lerp(-.045,.084,smooth(.1,.8,math.cos(a)))
+                z=lerp(rim,.241,t)
+                p=skull(max(0,z),a,.033*(1-.42*t))+Vector((0,.012,min(0,z)+.014))
+                row.append((p,fixed(p),(j/38,t),.89+.13*math.sin(a*6+t*4)))
+            hood.append(row)
+        art.rings(hood,lambda i,j:"Thread" if j in (0,37) else "Hood",False)
+    if "circlet" in entry:
+        band=[]
+        for j,z in enumerate((.150,.155,.167,.172)):
+            row=[]
+            for i in range(29):
+                angle=lerp(-1.19,1.19,i/28)
+                raised=z+.012*abs(math.sin(angle))
+                p=skull(raised,angle,.021)
+                row.append((p,fixed(p),(i/28,j/3),.81+.16*math.cos(angle*5)))
+            band.append(row)
+        art.rings(band,"Thread",False)
+        center=skull(.167,0,.024)
+        tube(art,[(center+Vector((0,-.010,dy)),w,d) for dy,w,d in
+                   [(-.019,.003,.007),(-.009,.013,.012),(.017,.013,.012),(.021,.003,.006)]],
+             "Jewel",fixed,sides=12)
+    return art
+
+def generate(entry):
+    identity=entry["id"]
+    texture_id="lyra" if identity=="lyra_promotion" else identity
+    gender=("female" if identity in FEMALE or entry.get("team")=="enemy" and entry["job"] in ENEMY_FEMALE else "male")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(ROOT/"assets/models/quaternius"/f"duelist_{gender}.gltf"))
+    armature=next(obj for obj in bpy.data.objects if obj.type=="ARMATURE")
+    for obj in list(bpy.data.objects):
+        if obj.type=="MESH":bpy.data.objects.remove(obj,do_unlink=True)
+    armature.animation_data_clear()
+    def bone(name):return armature.matrix_world @ armature.data.bones[name].head_local
+    def lit(hex_code,factor):
+        return "".join(f"{min(255,round(int(hex_code[i:i+2],16)*factor)):02x}" for i in (0,2,4))
+    palette={"CompanyFace":entry["skin"],"Skin":entry["skin"],"Hair":lit(entry["hair"],1.17),
+             "Cloth":lit(entry["cloth"],1.23),"Pants":lit(entry["cloth"],.74),"Trim":lit(entry["cape"],1.10),
+             "Leather":"513429","Boot":"47342a","Thread":entry.get("metal","bca36b"),
+             "Mask":entry["cape"] if entry["job"]=="Ranger" else "473b3a",
+             "Hood":entry.get("hood",entry["cloth"]),
+             "Steel":entry.get("steel","7c8d9c"),"Jewel":entry.get("circlet","9b79a9")}
+    image=bpy.data.images.load(str(WORK/"faces"/f"{texture_id}.png"))
+    image.name=identity+"_portrait_map"
+    body=make_outfit(bone,entry,gender).object("CompanyCostume",armature,palette,image)
+    head=make_head(bone,entry,gender).object("CompanyHead",armature,palette,image)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in (armature,head,body):obj.select_set(True)
+    bpy.context.view_layer.objects.active=head
+    bpy.ops.export_scene.gltf(filepath=str(OUT/f"{identity}.glb"),export_format="GLB",use_selection=True,
+        export_materials="EXPORT",export_animations=False,export_skins=True,
+        export_all_vertex_colors=False,export_vertex_color="ACTIVE")
+    print(f"ART {identity}: {len(head.data.vertices)+len(body.data.vertices)} vertices",flush=True)
+
+entries=json.loads((WORK/"identities.json").read_text())
+entries["lyra_promotion"]={**entries["lyra"],"id":"lyra_promotion"}
+chosen=sys.argv[sys.argv.index("--")+2:]
+for id,entry in entries.items():
+    if id!="lyra" and (not chosen or id in chosen):generate(entry)

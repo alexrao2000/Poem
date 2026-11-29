@@ -1,0 +1,135 @@
+extends Node
+## Fit the portrait art above the existing class kit and animation skeleton.
+## Imported mesh and image data are shared, but expressions and inverses are
+## private to the fighter. The editor’s source-rig studies can use the old art.
+
+const Commanders=preload("res://scripts/commanders.gd")
+const Face=preload("res://assets/models/lyra/face.gdshader")
+const SkinShade=preload("res://assets/models/company/skin.gdshader")
+const Cut=preload("res://assets/models/lyra/sword_motion.gd")
+const COMPANY_DIR="res://assets/models/company/"
+const CAPACITY=20
+
+static var looks: Dictionary={}
+static var cache: Dictionary={}
+var identity
+var face: ShaderMaterial
+var closed=false
+var passing_cut=false
+var critical=false
+var rig: Skeleton3D
+
+static func key_for(unit: Dictionary) -> String:
+ if unit.get("team","")=="player":return str(unit.get("id",""))
+ var commander=Commanders.profile(unit)
+ return commander.id if not commander.is_empty() else "imperial_"+str(unit.get("job","")).to_lower()
+
+static func read_parts(id: String) -> Array:
+ if cache.has(id):
+  var cached=cache[id];cache.erase(id);cache[id]=cached
+  return cached
+ if looks.is_empty():looks=JSON.parse_string(FileAccess.get_file_as_string(COMPANY_DIR+"looks.json"))
+ if not looks.has(id):return []
+ var path="res://assets/models/lyra/lyra.glb" if id=="lyra" else COMPANY_DIR+id+".glb"
+ var packed=load(path) as PackedScene
+ if packed==null:return []
+ var model=packed.instantiate()
+ var parts=[]
+ for mesh in model.find_children("*","MeshInstance3D",true,false):
+  if mesh.mesh==null or mesh.skin==null:continue
+  var source_rig=mesh.get_node_or_null(mesh.skeleton) as Skeleton3D
+  if source_rig==null:continue
+  var joints=PackedStringArray()
+  for index in mesh.skin.get_bind_count():
+   var name_value=mesh.skin.get_bind_name(index)
+   if name_value.is_empty():name_value=source_rig.get_bone_name(mesh.skin.get_bind_bone(index))
+   joints.append(name_value)
+  var texture_slot=-1
+  var skin_slots=[]
+  for index in mesh.mesh.get_surface_count():
+   var material=mesh.mesh.surface_get_material(index) as StandardMaterial3D
+   if material==null:continue
+   if material.resource_name in ["CompanyFace","LyraFace"]:texture_slot=index
+   if material.resource_name=="Skin":skin_slots.append(index)
+  parts.append({"name":str(mesh.name),"mesh":mesh.mesh,"joints":joints,"face_slot":texture_slot,"skin_slots":skin_slots})
+ model.free()
+ if cache.size()>=CAPACITY:cache.erase(cache.keys()[0])
+ cache[id]=parts
+ return parts
+
+func configure(model: Node3D,unit: Dictionary) -> bool:
+ var id=key_for(unit)
+ identity=model.get_node_or_null("Identity")
+ rig=model.get_node_or_null("Rig/Armature/Skeleton3D") as Skeleton3D
+ if identity==null or rig==null:return false
+ if identity.get("head")==null:return false
+ var use_lyra=id=="lyra" and str(unit.get("promotion","")).is_empty()
+ # Only Lyra's full bespoke outfit replaces the base kit. Her alternate
+ # promotions use the existing fitted costumes and the calibrated head.
+ if id=="lyra" and not use_lyra:id="lyra_promotion"
+ var parts=read_parts(id)
+ if parts.is_empty():return false
+ var ready=[]
+ for part in parts:
+  var skin=Skin.new()
+  for joint in part.joints:
+   var bone=rig.find_bone(joint)
+   if bone<0:return false
+   skin.add_named_bind(joint,rig.get_bone_global_rest(bone).affine_inverse())
+  ready.append({"part":part,"skin":skin})
+ for child in rig.get_children():
+  if child is MeshInstance3D and (str(child.name).contains("_Peasant_") or child.name=="PortraitNeck"):child.hide()
+ identity.head.hide()
+ if use_lyra:
+  identity.cloak.anchor.hide()
+  if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
+  var fittings=rig.get_node_or_null("PortraitCostume")
+  if fittings!=null:fittings.hide()
+ var skin_shade=ShaderMaterial.new()
+ skin_shade.shader=SkinShade
+ skin_shade.set_shader_parameter("skin_tint",Color(looks[id].skin))
+ for entry in ready:
+  var part=entry.part
+  var mesh=MeshInstance3D.new();mesh.name=part.name
+  mesh.mesh=part.mesh;mesh.skin=entry.skin;mesh.skeleton=NodePath("..")
+  mesh.extra_cull_margin=.42
+  if part.face_slot>=0:
+   var original=part.mesh.surface_get_material(part.face_slot)
+   face=ShaderMaterial.new();face.shader=Face
+   face.set_shader_parameter("face_map",original.albedo_texture)
+   if use_lyra:face.set_shader_parameter("eye_row",.486)
+   else:face.set_shader_parameter("skin_tint",Color(looks[id].skin))
+   mesh.set_surface_override_material(part.face_slot,face)
+  if not use_lyra:
+   for slot in part.skin_slots:mesh.set_surface_override_material(slot,skin_shade)
+  rig.add_child(mesh)
+ model.set_meta("company_art",id)
+ passing_cut=unit.get("team","")=="player" and unit.get("weapon","")=="sword" and unit.get("item","")!="estoc"
+ model.set_meta("passing_cut",passing_cut)
+ process_priority=1
+ return true
+
+func configure_animations(player: AnimationPlayer) -> String:
+ return Cut.configure(player,rig) if passing_cut else ""
+
+func pose_overrides() -> Dictionary:
+ if not passing_cut:return {}
+ var poses=Cut.poses()
+ poses.critical_recover={"clip":"Sword_Attack","from":.433,"to":1.5333333}
+ return poses
+
+func combat_pose(key: String):
+ if key=="critical_windup":critical=true
+ elif key not in ["strike","recover"]:critical=false
+
+func animation_pose(key: String) -> String:
+ return "critical_recover" if critical and key=="recover" else key
+
+func materials_remapped(copies: Dictionary):
+ if face!=null:face=copies.get(face,face)
+
+func _process(_delta):
+ if face==null or not is_instance_valid(identity) or not identity.is_visible_in_tree():return
+ var next: bool=identity.blink.closed
+ if next==closed:return
+ closed=next;face.set_shader_parameter("eyes_closed",closed)

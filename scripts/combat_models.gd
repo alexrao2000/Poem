@@ -2,6 +2,7 @@ extends RefCounted
 # Optional authored assets selected independently of campaign rules and save files.
 const ImportedFighter=preload("res://scripts/imported_fighter.gd")
 const ImportedRider=preload("res://scripts/imported_rider.gd")
+const Company=preload("res://scripts/company_art.gd")
 # Keep source scenes alive between encounters; actors still own their mutable
 # animation libraries, materials and nodes. Releasing this builder frees its cache.
 var scene_cache: Dictionary={}
@@ -65,11 +66,16 @@ func source_scene(spec: Dictionary) -> PackedScene:
   scene_cache[spec.scene]=packed
  return packed
 
-func prefetch(unit: Dictionary):
+func prefetch(unit: Dictionary,portrait_art=false):
  # Resource loading only: do not instantiate actors or run identity/rig setup.
- for spec in eligible_specs(unit):source_scene(spec)
+ var specs=eligible_specs(unit)
+ for spec in specs:source_scene(spec)
+ if portrait_art and not specs.is_empty():
+  var key=Company.key_for(unit)
+  if key=="lyra" and not str(unit.get("promotion","")).is_empty():key="lyra_promotion"
+  Company.read_parts(key)
 
-func build(parent: Node3D,unit: Dictionary,position: Vector3) -> Node3D:
+func build(parent: Node3D,unit: Dictionary,position: Vector3,portrait_art=false) -> Node3D:
  for spec in eligible_specs(unit):
   var packed=source_scene(spec)
   if packed==null:continue
@@ -91,6 +97,10 @@ func build(parent: Node3D,unit: Dictionary,position: Vector3) -> Node3D:
    if appearance==null or not appearance.has_method("configure_identity"):report(spec.scene+": Missing appearance adapter");scene.free();continue
    error=appearance.configure_unit_identity(unit) if appearance.has_method("configure_unit_identity") else appearance.configure_identity(str(unit.id))
    if not error.is_empty():report(spec.scene+": "+error);scene.free();continue
+  if portrait_art and not scene.has_meta("blender_rebuild"):
+   var layer=Company.new();layer.name="CompanyPortraitArt"
+   if layer.configure(scene,unit):scene.add_child(layer)
+   else:layer.free()
   var actor=ImportedRider.new() if spec.has("mount") else ImportedFighter.new()
   error=actor.configure(scene,spec)
   if not error.is_empty():report(spec.scene+": "+error);actor.free();continue

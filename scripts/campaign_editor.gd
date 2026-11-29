@@ -23,6 +23,7 @@ const COPY_PLACEMENT=7
 const REVEAL_ORIGIN=8
 const GOLD=Color("896937")
 var draft: RefCounted
+var section_theme: Theme
 var library: RefCounted
 var portrait_library: RefCounted
 var sprite_catalog: RefCounted
@@ -98,7 +99,8 @@ func rebuild():
  action(steps,"Duplicate",func():insert_chapter(true),full)
  action(steps,"Add valley battle",func():insert_chapter(false,true),full).name="AddValleyBattle"
  action(steps,"Remove",confirm_remove,draft.data.chapters.size()<=1)
- var book=TabContainer.new();book.name="CampaignEditorTabs";book.size_flags_vertical=SIZE_EXPAND_FILL;add_child(book)
+ var book=TabContainer.new();book.name="CampaignEditorTabs";book.size_flags_vertical=SIZE_EXPAND_FILL
+ book.theme=section_theme;add_child(book)
  build_battle(page(book,"Battle"))
  encounter_panel=page(book,"Encounters")
  build_story(page(book,"Story"))
@@ -1723,6 +1725,11 @@ func field_label(parent: Control,text: String,control: Control):
  control.size_flags_horizontal=SIZE_EXPAND_FILL;parent.add_child(control)
 
 func popup_editor_dialog(dialog: AcceptDialog,dimensions: Vector2i):
+ var button=dialog.get_ok_button()
+ button.add_theme_color_override("font_color",Color("443e36"))
+ button.add_theme_color_override("font_hover_color",Color("312a21"))
+ button.add_theme_color_override("font_pressed_color",Color("312a21"))
+ button.add_theme_color_override("font_focus_color",Color("312a21"))
  dialog.wrap_controls=false
  dialog.min_size=dimensions
  dialog.popup_centered(dimensions)

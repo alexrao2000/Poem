@@ -1,12 +1,20 @@
 # Authored combat models
 
-**Revised models** are the default for new preferences. They cover all twenty-four recruits, ordinary enemies, named commanders and the promotion paths documented below. Knights use fitted armor, shields, melee thrusts and thrown spears. The CC0 Quaternius bodies and selected clips retain original Poem faces, hair, colors and equipment. Unlisted outfits and equipment use the original models.
+**Revised models** are the default for new preferences. They cover the 24 main recruits, both legacy recruits, ordinary enemies, named commanders, and all 16 promotion paths. Knights use fitted armor, shields, melee thrusts and thrown spears. CC0 Quaternius rigs and selected clips drive original Poem faces, costumes, colors, and equipment. Unlisted outfits and equipment use the original models.
 
 **Options → Character models** offers both sets. The game retains saved appearance choices, and older settings files without a model choice use the original set. **Restore defaults** selects the revised set. The preference is stored on the device. Debug sessions inherit it and offer separate temporary class switches.
 
 Godot 4.5 imports `.glb` and `.gltf` into scenes and exports those imported resources for both browser and native builds. Put model files and their textures under `assets/models/`. Prefer a `.tscn` wrapper around the imported scene when adding weapons, a mount, `BoneAttachment3D` effect sockets, or other accessories. The wrapper and all dependencies must remain local. The project exports all resources, so catalog references are included even when no `.tscn` directly references them.
 
 The character viewer offers **Use current settings**, **Original models** and **Revised models**. Switching retains selector focus, facing and zoom, cancels the old actor’s pending replay and restarts the selected action when possible. Reopening uses the active settings again. Unsupported revised outfits show a notice and use the original model. The [viewer-selection check](../tests/test_preview_models.gd) covers all recruits and promotions, real switches, controls at three sizes and exact campaign and preferences file comparisons.
+
+## Campaign combat art
+
+New profiles use **Revised models** by default. The normal campaign selector attaches the Blender-built portrait mesh and outfit to the class rig and preserves equipped gear, mounts, enemy identity, and promotion layers. Lyra retains her separately sculpted base costume. Original models and the source-rig studies remain available in their existing menus.
+
+Ordinary sword cuts use a planted rear foot, a passing step, and a shared follow-through. Estoc thrusts, critical attacks, and other weapons retain their fitted animations. The duel camera stays on one side of the line during a melee counter. Ranged and mounted exchanges use wider framing.
+
+The authoring scripts and in-engine capture commands are in the [company art source guide](../assets/models/company/source/README.md).
 
 ## Authoring contract
 

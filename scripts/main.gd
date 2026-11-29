@@ -587,8 +587,31 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 			campaign_playtest_setup=editor_state.setup
 			campaign_editor_chapter=maxi(0,campaign_draft.index_for(editor_state.chapter))
 	screen="campaign_editor";reset_ui();title_backdrop()
+	var editor_theme=ui.theme.duplicate() as Theme
+	var editor_sheet=box(Color("f5eedc"))
+	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:editor_sheet.set_content_margin(side,8)
+	editor_theme.set_stylebox("panel","TabContainer",editor_sheet)
+	var tabs={"tab_selected":"e9dfc5","tab_unselected":"f1ead6","tab_hovered":"f8edce"}
+	for tab in tabs:
+		var tab_style=box(Color(tabs[tab]))
+		tab_style.shadow_size=0
+		tab_style.content_margin_top=5;tab_style.content_margin_bottom=5
+		tab_style.content_margin_left=10;tab_style.content_margin_right=10
+		editor_theme.set_stylebox(tab,"TabContainer",tab_style)
+	editor_theme.set_color("font_selected_color","TabContainer",Color("312a21"))
+	editor_theme.set_color("font_unselected_color","TabContainer",Color("443e36"))
+	editor_theme.set_color("font_hovered_color","TabContainer",Color("312a21"))
+	for control in ["LineEdit","TextEdit"]:
+		editor_theme.set_stylebox("normal",control,box(Color("fbf6e8")))
+		editor_theme.set_stylebox("read_only",control,box(Color("eae1ce")))
+		editor_theme.set_color("font_color",control,Color("312a21"))
+		editor_theme.set_color("font_placeholder_color",control,Color("756a57"))
+		editor_theme.set_color("font_uneditable_color",control,Color("756a57"))
+		editor_theme.set_color("caret_color",control,Color("312a21"))
+	# The numeric fields are LineEdits inside SpinBoxes and inherit the field style.
 	var panel=menu_panel(1180)
 	campaign_editor=preload("res://scripts/campaign_editor.gd").new();panel.add_child(campaign_editor)
+	campaign_editor.section_theme=editor_theme
 	campaign_editor.active_tab=view_state.get("tab",0)
 	campaign_editor.selected_person=view_state.get("person",0)
 	campaign_editor.survey_chapter=view_state.get("survey","")
@@ -2013,7 +2036,7 @@ func prefetch_battle_models():
 	# This also covers restored battles and enabling revised models in Options.
 	var visuals=game.units.map(model_identity)
 	for builder in selected_model_builders():
-		for unit in visuals:builder.prefetch(unit)
+		for unit in visuals:builder.prefetch(unit,true)
 
 func model_identity(unit: Dictionary) -> Dictionary:
 	if not unit.has("art_id"):return unit
@@ -2024,7 +2047,7 @@ func model_identity(unit: Dictionary) -> Dictionary:
 func make_fighter(u,position) -> Node3D:
 	var visual=model_identity(u)
 	for builder in selected_model_builders():
-		var actor=builder.build(stage,visual,position)
+		var actor=builder.build(stage,visual,position,true)
 		if actor!=null:return actor
 	return fighters.build(stage,visual,position)
 
@@ -2872,7 +2895,7 @@ func make_preview_fighter(unit,position,model_choice: String) -> Dictionary:
 	if model_choice=="revised":
 		var visual=model_identity(unit)
 		for builder in [debug_vanguard,debug_duelists,debug_caster,debug_warden,debug_corsair,debug_ranger,debug_knight,debug_rider]:
-			var actor=builder.build(stage,visual,position)
+			var actor=builder.build(stage,visual,position,true)
 			if actor!=null:return {"actor":actor,"available":true}
 		return {"actor":fighters.build(stage,visual,position),"available":false}
 	return {"actor":make_fighter(unit,position),"available":true}

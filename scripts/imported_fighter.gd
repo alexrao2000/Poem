@@ -52,6 +52,10 @@ func configure(scene: Node3D,spec: Dictionary) -> String:
   if appearance.has_method("configure_animations"):
    var error=appearance.configure_animations(player)
    if not error.is_empty():return error
+ var portrait_art=model.get_node_or_null("CompanyPortraitArt")
+ if portrait_art!=null:
+  var error=portrait_art.configure_animations(player)
+  if not error.is_empty():return error
  # Identity adapters may add cloth and armor after equipment creates its solver.
  for constraint in pose_constraints:
   if constraint.has_method("refresh_attachments"):constraint.refresh_attachments()
@@ -63,6 +67,7 @@ func configure(scene: Node3D,spec: Dictionary) -> String:
  if spec.has("appearance"):
   var appearance=model.get_node(NodePath(spec.appearance))
   if appearance.has_method("pose_overrides"):poses.merge(appearance.pose_overrides(),true)
+ if portrait_art!=null:poses.merge(portrait_art.pose_overrides(),true)
  for key in ["idle","advance","windup","strike","hit","evade","down"]:
   if not poses.has(key):return "Missing required pose: "+key
  for key in poses:

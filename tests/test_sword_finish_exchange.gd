@@ -2,6 +2,7 @@ extends SceneTree
 const Trail=preload("res://scripts/combat_trail.gd")
 const Finish=preload("res://scripts/combat_finish.gd")
 const Imported=preload("res://scripts/imported_fighter.gd")
+const PassingCut=preload("res://assets/models/lyra/sword_motion.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const ReactionHold=preload("helpers/reaction_hold.gd")
 const HitStop=preload("res://scripts/combat_hit_stop.gd")
@@ -29,7 +30,9 @@ func observe(node):
   await process_frame
   var attacker=node.followed.get_ref()
   assert(attacker is Imported and attacker.pose_name=="strike")
-  assert(attacker.player.current_animation==("SwordCriticalAttack" if expected_critical else "Sword_Attack"),"Actual critical and normal attacks choose their own private source clips")
+  var ordinary_clip=PassingCut.CLIP if attacker.model.get_meta("passing_cut",false) else "Sword_Attack"
+  var expected_clip="SwordCriticalAttack" if expected_critical else ordinary_clip
+  assert(attacker.player.current_animation==expected_clip,"Actual critical, passing cuts and estoc thrusts choose their own private clips")
   attacks+=1
   if mode=="skip_strike":app.skip_combat=true
   return

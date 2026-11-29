@@ -1,0 +1,36 @@
+# Company combat art
+
+The Blender generator builds an outfit and skinned head for each of the 26 company members, eight class enemies and twelve named commanders. Lyra uses her separately sculpted costume before promotion. She uses the company fitting for Standard Bearer and Dawnblade. The game attaches the meshes to its existing combat skeleton and keeps class equipment, promotion details and mounts on their established sockets.
+
+## Regenerate
+
+From the project root, use Python with Pillow and NumPy and Blender 4.5. Pass an absolute working directory to Blender. Add character IDs after that path to rebuild a subset.
+
+```sh
+python3 assets/models/company/source/portrait_maps.py build/review/company-art
+/Applications/Blender.app/Contents/MacOS/Blender -b -t 6 --factory-startup \
+  --disable-autoexec --python-exit-code 1 \
+  --python assets/models/company/source/build_company.py -- "$PWD/build/review/company-art"
+godot --headless --editor --path . --import
+GODOT_BIN=godot python3 scripts/test_local.py company_art
+```
+
+The face baker uses the existing game portraits and the checked-in landmark measurements. For revised portrait crops, run the baker with `--crops-only`, then measure again with the macOS Vision tool.
+
+```sh
+swift assets/models/company/source/landmarks.swift build/review/company-art/portraits \
+  assets/models/company/source/landmarks.json
+```
+
+Godot extracts each embedded face texture on import. Keep the generated GLBs, face PNGs and Godot import settings together.
+
+## Review in the game renderer
+
+```sh
+godot --path . --script "$PWD/assets/models/company/source/capture_company.gd" \
+  -- "$PWD/build/review/company-art/native"
+godot --path . --script "$PWD/assets/models/lyra/source/capture_fight.gd" \
+  -- "$PWD/build/review/company-art/fight" --production
+```
+
+The first command renders the actual combat models in a village arena. Add character IDs after the output directory to select a subset. Add `--variants` to include enemy classes, commanders, and promotions. A promotion uses the character and promotion IDs joined by an underscore, such as `lyra_dawnblade`. The second records a complete first-chapter exchange with the campaign's normal art setting, including the map transition, sword strike, counterattack and return.

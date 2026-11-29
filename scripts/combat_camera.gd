@@ -14,14 +14,17 @@ var impact_motion: Tween
 var subjects=[]
 var close_melee_pair=false
 var studied_sword: Node3D
+var company_models=false
 
 func configure(value: Camera3D,actors: Array=[]):
  subjects=actors.duplicate()
  close_melee_pair=not subjects.is_empty() and subjects.all(func(actor):return is_instance_valid(actor) and actor.get("kind") in ["sword","axe"])
  studied_sword=null
+ company_models=false
  for actor in subjects:
   var model=actor.get("model") if is_instance_valid(actor) else null
   if model is Node3D and model.get_meta("passing_cut",false):studied_sword=actor
+  if model is Node3D and model.has_meta("company_art"):company_models=true
  camera=value;anchor=camera.position;focus=camera.position-camera.basis.z;lens=camera.fov
  camera.projection=Camera3D.PROJECTION_PERSPECTIVE;camera.h_offset=0;camera.v_offset=0
 
@@ -48,7 +51,7 @@ static func frame_pair(attacker: Vector3,defender: Vector3,phase: String,ranged:
  return {"anchor":aim+Vector3(sin(.57)*distance,.85,cos(.57)*distance),"focus":aim,"lens":fov}
 
 func follows_studied_duel(ranged: bool,mounted: bool) -> bool:
- return is_instance_valid(studied_sword) and close_melee_pair and not ranged and not mounted
+ return (company_models or is_instance_valid(studied_sword)) and close_melee_pair and not ranged and not mounted
 
 static func studied_frame(attacker: Vector3,defender: Vector3,phase: String) -> Dictionary:
  # Stay on the same side of the line when the scout takes his turn. Moving
@@ -83,6 +86,11 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  for subject in subjects:
   if is_instance_valid(subject) and subject.has_method("camera_padding_for"):padding=maxf(padding,subject.camera_padding_for(phase))
  frame.anchor=frame.focus+(frame.anchor-frame.focus)*padding
+ if company_models and phase in ["windup","impact"]:
+  # A wide horizontal profile leaves room for a missile or a mount. Give
+  # the acting unit a small eyeline shift without pushing either off screen.
+  var shift=(attacker-defender)*(.043 if phase=="windup" else -.036)
+  frame.focus+=shift;frame.anchor+=shift
  return frame
 
 func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,duration=.24,weapon="") -> Tween:

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Record the real first-chapter sprite, transition, sword exchange and map
-## return. This selects the Blender outfit inside the disposable capture game.
+## return. Pass --production to use the shipped campaign model selector.
 
 const WIDTH=1440
 const HEIGHT=900
@@ -13,6 +13,7 @@ var frames: Array[float]=[]
 var states={}
 var complete=false
 var bad=false
+var production=false
 var start_usec=0
 var attack_usec=0
 var recording: AudioEffectRecord
@@ -22,19 +23,21 @@ func _initialize():call_deferred("run")
 
 func run():
  var args=OS.get_cmdline_user_args()
- if args.size()!=1 or DisplayServer.get_name()=="headless":
-  push_error("Run capture_fight.gd with a graphics display and one output directory.")
+ if args.is_empty() or args.size()>2 or DisplayServer.get_name()=="headless":
+  push_error("Run capture_fight.gd with a graphics display, an output directory and optionally --production.")
   quit(1);return
  out=args[0]
+ production="--production" in args
  DirAccess.make_dir_recursive_absolute(out.path_join("frames"))
  root.size=Vector2i(WIDTH,HEIGHT)
  Engine.max_fps=30
  root.title="Poem · Lyra’s fight"
  app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=out.path_join("disposable-save.json")
  root.add_child(app);await process_frame
- var current=app.debug_vanguard.models.catalog.characters.lyra.duplicate(true)
- current.scene="res://assets/models/lyra/rebuild.tscn";current.supported_promotions=[]
- app.debug_vanguard.models.catalog.characters.lyra=current
+ if not production:
+  var current=app.debug_vanguard.models.catalog.characters.lyra.duplicate(true)
+  current.scene="res://assets/models/lyra/rebuild.tscn";current.supported_promotions=[]
+  app.debug_vanguard.models.catalog.characters.lyra=current
  app.preferences.values.character_models="revised";app.preferences.values.combat="all";app.preferences.values.auto_end=false
  app.game.start_battle()
  var lyra=app.game.living("player").filter(func(unit):return unit.id=="lyra")[0]
@@ -66,7 +69,7 @@ func run():
   await process_frame
  finish_audio()
  var report={"frame_timestamps":frames,"states":states,"hp_before":initial,"hp_after":[lyra.hp,enemy.hp],
-  "enemy":enemy.name,"complete":complete,"chapter":app.game.info().title,"map_returned":app.world.visible and not app.stage.visible}
+  "enemy":enemy.name,"production":production,"complete":complete,"chapter":app.game.info().title,"map_returned":app.world.visible and not app.stage.visible}
  state_report(report)
  var expected=["map_zoom","arena","windup","sword_strike","recovery","counter","map_return"]
  var ok=not bad and complete and report.map_returned and expected.all(func(key):return states.has(key))
@@ -87,7 +90,8 @@ func capture_frame():
  var time=seconds()
  var hero=app.stage.get_children().filter(func(node):
   var model=node.get("model")
-  return model is Node3D and model.get_meta("blender_rebuild",false))
+  if not model is Node3D:return false
+  return model.get_meta("company_art","")=="lyra" if production else model.get_meta("blender_rebuild",false))
  if attack_usec==0 and not states.has("map"):
   states.map=index
  if attack_usec>0 and not app.stage.visible and not states.has("arena") and time>.98 and not states.has("map_zoom"):

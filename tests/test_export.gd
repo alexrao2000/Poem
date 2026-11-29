@@ -73,8 +73,9 @@ func run():
  assert(app.preferences.values.character_models=="revised","Packaged fresh profiles start with revised models")
  var fresh_unit=app.game.roster[0].duplicate(true);fresh_unit.team="player"
  var fresh_lyra=app.make_fighter(fresh_unit,Vector3.ZERO)
- assert(fresh_lyra.has_meta("source_model"),"Packaged fresh profiles select the fitted opening model")
- fresh_lyra.free();app.preferences.values.character_models="current"
+ assert(fresh_lyra.has_meta("source_model") and fresh_lyra.model.get_meta("company_art","")=="lyra","Packaged fresh profiles select Lyra’s skinned portrait costume")
+ fresh_lyra.queue_free();await process_frame
+ app.preferences.values.character_models="current"
  assert(app.ui.get_node("TitleBackdrop").ART.get_width()==1536,"Release includes the original dawn title illustration")
  var cutin_host=Control.new();root.add_child(cutin_host);cutin_host.size=Vector2(1440,900)
  var packed_cutin=load("res://scripts/critical_cutin.gd").new()

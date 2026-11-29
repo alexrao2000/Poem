@@ -30,9 +30,9 @@ func accepts(unit: Dictionary) -> bool:
  if not promotion.is_empty() and promotion not in models.catalog.characters[unit.id].get("supported_promotions",[]):return false
  return unit.get("job","")==identity.job and unit.get("weapon","")==identity.weapon
 
-func prefetch(unit: Dictionary):
- if accepts(unit):models.prefetch(unit)
+func prefetch(unit: Dictionary,portrait_art=false):
+ if accepts(unit):models.prefetch(unit,portrait_art)
 
-func build(parent: Node3D,unit: Dictionary,position: Vector3) -> Node3D:
+func build(parent: Node3D,unit: Dictionary,position: Vector3,portrait_art=false) -> Node3D:
  if not accepts(unit):return null
- return models.build(parent,unit,position)
+ return models.build(parent,unit,position,portrait_art)

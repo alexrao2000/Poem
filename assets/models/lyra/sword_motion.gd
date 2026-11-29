@@ -61,6 +61,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  for chain in legs:joints.append_array(chain)
  if joints.has(-1):return "The passing cut needs the shared pelvis, spine and leg joints."
  sample_source(source,tracks,rig,0)
+ var ready_hip=global_pose(rig,pelvis).origin.y
  var planted=[]
  for chain in legs:
   var foot=global_pose(rig,chain[2])
@@ -82,7 +83,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
   if time>0.0 and time<FINISH:
    var current=global_pose(rig,pelvis).origin
    var pelvis_parent=global_pose(rig,rig.get_bone_parent(pelvis)).basis.inverse()
-   var shift=Vector3(0,values[1]-current.y,values[2])
+   var shift=Vector3(0,ready_hip+values[1]-.758-current.y,values[2])
    rig.set_bone_pose_position(pelvis,rig.get_bone_pose_position(pelvis)+pelvis_parent*shift)
    turn(rig,chest,Basis(Quaternion(Vector3.UP,values[3])*Quaternion(Vector3.RIGHT,values[4])))
    var balance=smoothstep(.07,.29,time)*(1.0-smoothstep(.385,.46,time))
