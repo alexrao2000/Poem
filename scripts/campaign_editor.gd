@@ -1625,7 +1625,7 @@ func show_readiness():
    chapter_button.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
    if not readiness.description.is_empty():
     heading(section,readiness.description,16).name="EditorReadinessNote_%d"%index
- dialog.popup_centered(Vector2i(560,420))
+ popup_editor_dialog(dialog,Vector2i(560,420))
 
 func import_campaign_text(raw: String,feedback: Label):
  var incoming=Draft.new()

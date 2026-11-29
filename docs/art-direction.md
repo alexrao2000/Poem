@@ -15,15 +15,15 @@ Created with the built-in image-generation tool on 2026-10-29, then copied into 
 - `assets/art/terrain-atlas.png`: square 2-by-2 ground atlas. Prompt: original painterly medieval tactical RPG diffuse textures; equal quadrants without gutters; top-left sage grass with moss and tiny golden blades, top-right gray-beige irregular cobblestones with moss seams, bottom-left ochre dirt and fine gravel, bottom-right worn blue-gray slate flagstones; orthographic materials, no perspective, text, border or objects; subdued hand-painted albedo. Terrain shader selects quadrants in world space, reduces saturation, and uses mipmaps.
 - `assets/art/class-sprites.png`: transparent 4-column, 2-row atlas. Prompt: eight original detailed hard-pixel Japanese fantasy tactical map sprites, full body, equal cells, three-quarter front view from above, three-head-tall proportions, blue/cream/gold/silver palette. Top row: female sword commander with chestnut hair and white mantle; silver armored lance knight; hooded archer; blue-coated mage with cyan orb. Bottom row: white-robed staff healer; chestnut mounted lancer; rugged red-haired axe warrior; short-haired blue-scarfed duelist. No text, labels, background, grid, existing characters or cell overlap. The generated sheet has some padding imperfections; regions are inset to suppress neighboring fragments. The earlier class sheet remains with the source art. The campaign and portable workshop use the animated catalogs.
 
-## Next quality targets
+## Current combat art
 
-- Review the assembled maps, dialogue, movement and combat in a rendered build when platform access permits; the current projection/resource checks do not replace art review.
-- Replace procedural combat figures with higher-detail authored skeletal models while preserving the existing fallback, equipment identity and animation/socket contracts.
-- Refine individual silhouettes, materials and expressions against the original roster portraits, guided by rendered review.
-- Develop more personal attack/reaction clips while retaining planted contacts, controlled pacing and resolved gameplay outcomes.
-- Measure browser rendering performance before setting device-specific quality budgets; current mesh counts are not frame-rate measurements.
+The normal revised-model setting uses Blender-built portrait heads and costumes for all 26 recruits, eight enemy classes, and 12 commanders. Lyra’s base costume uses her dedicated Blender sculpt. The same rig and equipment attachments carry the models through promotions, weapons, and mounted combat. Live browser and macOS runs show the map sprites, camera cut, attack and counter, and return to the updated map.
 
-### Opening company combat models
+The sword exchange now uses a planted rear foot, a passing step, and a short hit hold. The camera moves closer for foot duels and keeps space for ranged weapons and mounts. The paired Calm and Ablaze music tracks use the same playhead. [Combat model guide](combat-models.md)
+
+The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
+
+### Opening company study
 
 Revised models for Lyra, Oren, Sera, and Ivo paint their eyes and expressions directly onto a denser sculpted head. The face still blinks, narrows for critical attacks, reacts to hits, and closes on defeat. Each recruit has individual head and eye proportions. The new faces also carry through their revised promotions.
 
@@ -53,7 +53,7 @@ The campaign map uses the [animated class catalog](../visuals/README.md) for all
 
 ## Facial texture and model inspection
 
-Lyra’s combat hair uses a crown fitted to her sculpted head, with a shaped hairline, the temple braid, and shorter asymmetric locks around her cheeks. The outfit viewer and battle close-ups use the same geometry. The current art pass prioritizes matching the opening cast’s portrait silhouettes before applying a design across the company.
+Lyra’s combat hair uses a crown fitted to her sculpted head, with a shaped hairline, the temple braid, and shorter asymmetric locks around her cheeks. The outfit viewer and battle close-ups use the same geometry. The opening study established the portrait and silhouette targets now used across the company.
 
 `assets/art/face-features.png` is an original transparent eight-face feature atlas generated with the built-in image tool on 2026-10-29. Exact prompt: `docs/face-features-prompt.txt`. It supplies painted eyes, brows, nose and mouth details on curved 3D facial surfaces; characters remain fully 3D during combat. Each recruit selects a feature variant, skin/hair palette and short/long/bearded silhouette. Sculpted hair locks, collars, harnesses, armor trim and boot fittings add depth to the shared rigs. The company record's combat-model viewer exposes rotation and attack poses for visual review.
 
