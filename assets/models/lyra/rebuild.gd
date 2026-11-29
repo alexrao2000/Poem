@@ -6,14 +6,18 @@ const ART=preload("res://assets/models/lyra/lyra.glb")
 const FallFit=preload("res://scripts/authored_fall_fit.gd")
 const Gaze=preload("res://scripts/authored_gaze.gd")
 const FACE=preload("res://assets/models/lyra/face.gdshader")
+const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 
 static var authored_mesh: Mesh
 static var joint_names: PackedStringArray
 var rig: Skeleton3D
+var passing_cut=true
+var critical=false
 
 func configure_unit_identity(unit: Dictionary) -> String:
  if not str(unit.get("promotion","")).is_empty():
   return "Lyra’s Blender model is fitted to her base outfit."
+ passing_cut=unit.get("item","")!="estoc"
  return configure_identity(unit.get("id",""))
 
 func configure_identity(id: String) -> String:
@@ -51,8 +55,24 @@ func configure_identity(id: String) -> String:
  var model=get_parent()
  model.set_meta("character_identity","lyra")
  model.set_meta("blender_rebuild",true)
+ model.set_meta("passing_cut",passing_cut)
  var gaze=Gaze.new();gaze.name="GazeDriver";add_child(gaze);gaze.configure(model,rig)
  return ""
 
 func configure_animations(player: AnimationPlayer) -> String:
- return FallFit.apply(player,"recruit:lyra")
+ var error=FallFit.apply(player,"recruit:lyra")
+ if not error.is_empty() or not passing_cut:return error
+ return Cut.configure(player,rig)
+
+func pose_overrides() -> Dictionary:
+ if not passing_cut:return {}
+ var poses=Cut.poses()
+ poses.critical_recover={"clip":"Sword_Attack","from":.433,"to":1.5333333}
+ return poses
+
+func combat_pose(key: String):
+ if key=="critical_windup":critical=true
+ elif key not in ["strike","recover"]:critical=false
+
+func animation_pose(key: String) -> String:
+ return "critical_recover" if critical and key=="recover" else key

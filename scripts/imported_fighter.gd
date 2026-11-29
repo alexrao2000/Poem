@@ -60,6 +60,9 @@ func configure(scene: Node3D,spec: Dictionary) -> String:
  if spec.has("equipment"):
   var equipment=model.get_node(NodePath(spec.equipment))
   if equipment.has_method("additional_poses"):poses.merge(equipment.additional_poses(),false)
+ if spec.has("appearance"):
+  var appearance=model.get_node(NodePath(spec.appearance))
+  if appearance.has_method("pose_overrides"):poses.merge(appearance.pose_overrides(),true)
  for key in ["idle","advance","windup","strike","hit","evade","down"]:
   if not poses.has(key):return "Missing required pose: "+key
  for key in poses:
@@ -194,7 +197,7 @@ func pose(key: String,duration=.18) -> Tween:
  for listener in pose_listeners:
   if listener.has_method("animation_pose"):
    var candidate=listener.animation_pose(source_pose)
-   if candidate is String and poses.has(candidate):animation_key=candidate
+   if candidate is String and candidate!=source_pose and poses.has(candidate):animation_key=candidate
  var mapping=poses.get(animation_key,poses[fallback])
  var animation=player.get_animation(mapping.clip)
  var looping=key in ["idle","advance"]

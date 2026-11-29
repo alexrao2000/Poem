@@ -13,10 +13,15 @@ var movement: Tween
 var impact_motion: Tween
 var subjects=[]
 var close_melee_pair=false
+var studied_sword: Node3D
 
 func configure(value: Camera3D,actors: Array=[]):
  subjects=actors.duplicate()
  close_melee_pair=not subjects.is_empty() and subjects.all(func(actor):return is_instance_valid(actor) and actor.get("kind") in ["sword","axe"])
+ studied_sword=null
+ for actor in subjects:
+  var model=actor.get("model") if is_instance_valid(actor) else null
+  if model is Node3D and model.get_meta("passing_cut",false):studied_sword=actor
  camera=value;anchor=camera.position;focus=camera.position-camera.basis.z;lens=camera.fov
  camera.projection=Camera3D.PROJECTION_PERSPECTIVE;camera.h_offset=0;camera.v_offset=0
 
@@ -42,7 +47,38 @@ static func frame_pair(attacker: Vector3,defender: Vector3,phase: String,ranged:
  aim.y=midpoint.y+height*.5-distance*tan(deg_to_rad(fov*.5))*.18
  return {"anchor":aim+Vector3(sin(.57)*distance,.85,cos(.57)*distance),"focus":aim,"lens":fov}
 
+func follows_studied_duel(ranged: bool,mounted: bool) -> bool:
+ return is_instance_valid(studied_sword) and close_melee_pair and not ranged and not mounted
+
+static func studied_frame(attacker: Vector3,defender: Vector3,phase: String) -> Dictionary:
+ # Stay on the same side of the line when the scout takes his turn. Moving
+ # along the line instead gives each fighter a readable three-quarter face.
+ var direction=1.0 if defender.x>=attacker.x else -1.0
+ var midpoint=(attacker+defender)*.5
+ var aim=midpoint+Vector3(0,.94,0)
+ var angle=.29
+ var radius=maxf(4.66,attacker.distance_to(defender)*1.30)
+ var elevation=.56
+ var fov=43.0
+ match phase:
+  "approach":
+   aim=aim.lerp(attacker+Vector3(0,.94,0),.20)
+   angle=.37;radius=4.42;elevation=.54
+  "windup":
+   aim=aim.lerp(attacker+Vector3(0,1.04,0),.45);aim.y=1.02
+   angle=.45;radius=4.04;elevation=.41;fov=42.0
+  "release":
+   aim=aim.lerp(defender+Vector3(0,1.04,0),.08)
+   angle=.31;radius=3.86;elevation=.44
+  "impact":
+   aim=aim.lerp(defender+Vector3(0,.95,0),.21)
+   angle=.25;radius=3.83;elevation=.46
+ var anchor=aim+Vector3(direction*sin(angle)*radius,elevation,cos(angle)*radius)
+ return {"anchor":anchor,"focus":aim,"lens":fov}
+
 func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,weapon="") -> Dictionary:
+ if follows_studied_duel(ranged,mounted) and phase!="finish":
+  return studied_frame(attacker,defender,phase)
  var frame=frame_pair(attacker,defender,phase,ranged,mounted,weapon,close_melee_pair);var padding=1.0
  for subject in subjects:
   if is_instance_valid(subject) and subject.has_method("camera_padding_for"):padding=maxf(padding,subject.camera_padding_for(phase))

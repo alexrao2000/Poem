@@ -4,6 +4,8 @@ extends SceneTree
 const Imported=preload("res://scripts/imported_fighter.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Defeat=preload("res://scripts/combat_defeat.gd")
+const Cut=preload("res://assets/models/lyra/sword_motion.gd")
+const CameraDirector=preload("res://scripts/combat_camera.gd")
 
 func _initialize():call_deferred("run")
 
@@ -41,10 +43,27 @@ func run():
    assert(low<.01 and high>.99 and active.get_shader_parameter("face_map") is Texture2D)
  assert(face_index>=0)
  var prior=actor.socket_position("gaze")
- for phase in ["windup","strike","recover"]:
-  actor.pose(phase,.01)
-  await actor.pose_tween.finished
+ assert(actor.poses.windup.clip==Cut.CLIP and actor.poses.strike.to==Cut.CONTACT)
+ check_cut(actor,rig)
+ app.game.start_battle()
+ var scout=app.game.living("enemy").filter(func(u):return u.weapon=="axe" and not u.get("boss",false))[0]
+ actor.position=Vector3(34.3,0,0);actor.rotation.y=-PI/2
+ var opponent=app.make_fighter(scout,Vector3(35.7,0,0));opponent.rotation.y=PI/2
+ opponent.refresh_skeleton()
+ var contact=opponent.socket_position("impact")
+ actor.aim_at(contact);await actor.pose("strike",.12).finished;actor.refresh_skeleton()
+ var edge=actor.weapon_trail_points()
+ var error=Geometry3D.get_closest_point_to_segment(contact,edge[0],edge[-1]).distance_to(contact)
+ assert(error<.018,"The authored stroke meets the scout’s hit socket: "+str(error))
+ await actor.pose("recover",.10).finished
  assert(actor.socket_position("gaze").distance_to(prior)>.003)
+ check_framing(app,actor,opponent)
+ actor.pose("critical_windup",.01)
+ assert(actor.player.current_animation=="SwordCriticalAttack")
+ actor.pose("strike",.02)
+ assert(actor.player.current_animation=="SwordCriticalAttack")
+ actor.pose("recover",.02)
+ assert(actor.player.current_animation=="Sword_Attack","The studied cut must not frame-jump out of a critical")
  assert(actor.weapon_trail_points().size()>=2)
  var fade=Defeat.new();var faded=fade.own(body.get_active_material(face_index))
  fade.apply_visibility(.50)
@@ -52,5 +71,55 @@ func run():
  fade.free()
  assert(app.debug_vanguard.models.issues.is_empty())
  await Shutdown.dispose(app)
- print("PASS: Lyra’s Blender mesh, nine surfaces, normalized opaque paint, named binds, posed sword sockets and face fade")
+ print("PASS: Lyra’s Blender mesh and face fade, planted back foot, passing step, continuous sword cut, solved contact and mirrored duel camera")
  quit()
+
+func check_cut(actor,rig: Skeleton3D):
+ var front=rig.find_bone("foot_l");var rear=rig.find_bone("foot_r")
+ var knees=[rig.find_bone("calf_l"),rig.find_bone("calf_r")]
+ var back_home=Vector3.ZERO;var front_home=Vector3.ZERO;var last_knees=[]
+ var lift=0.0;var height=0.0
+ actor.pose_tween.kill();actor.rotation.y=-PI/2
+ actor.player.play(Cut.CLIP,0)
+ for time in [0.0,.015,.040,.10,.18,.28,Cut.WINDUP,.39,.415,.44,Cut.CONTACT,.57,.65,.73,.81,.89,Cut.FINISH]:
+  actor.player.seek(time,true,true);actor.player.pause();actor.refresh_skeleton()
+  var back=rig.get_bone_global_pose(rear).origin
+  var lead=rig.get_bone_global_pose(front).origin
+  if time==0.0:back_home=back;front_home=lead
+  assert(back.distance_to(back_home)<.012,"The rear ankle anchors the cut: "+str([time,back]))
+  assert(back.y>.056 and lead.y>.064,"Ankles must stay above the stage")
+  var now=knees.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+  if time in [.015,Cut.FINISH]:
+   for index in 2:assert(now[index].distance_to(last_knees[index])<.046,"Knees ease in and out of the ready pose")
+  last_knees=now
+  lift=maxf(lift,lead.y-front_home.y)
+  height=maxf(height,rig.to_local(actor.weapon_trail_points()[-1]).y)
+  if time==Cut.CONTACT:assert(absf(lead.z-front_home.z-.34)<.012,"The lead foot plants through the cut")
+  if time==Cut.FINISH:assert(lead.distance_to(front_home)<.012,"Recovery returns the lead foot to guard")
+ assert(lift>.06 and height>2.2,"The step clears the ground and the sword rises high during the windup")
+
+func check_framing(app,actor,opponent):
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var camera=Camera3D.new();viewport.add_child(camera)
+ var director=CameraDirector.new();app.stage.add_child(director);director.configure(camera,[actor,opponent])
+ assert(director.follows_studied_duel(false,false))
+ assert(not director.follows_studied_duel(true,false) and not director.follows_studied_duel(false,true))
+ var wind=director.frame_for(actor.position,opponent.position,"windup",false)
+ var cut=director.frame_for(actor.position,opponent.position,"impact",false)
+ var counter=director.frame_for(opponent.position,actor.position,"windup",false)
+ assert(wind.focus.x<35.0 and counter.focus.x>35.0,"Give the active fighter space on both sides")
+ assert(wind.anchor.z>0.0 and cut.anchor.z>0.0 and counter.anchor.z>0.0,"Never cross the action axis")
+ var old=CameraDirector.frame_pair(actor.position,opponent.position,"impact",false,false,"sword",true)
+ var old_span=old.anchor.distance_to(old.focus)*tan(deg_to_rad(old.lens*.5))
+ var studied_span=cut.anchor.distance_to(cut.focus)*tan(deg_to_rad(cut.lens*.5))
+ assert(studied_span<old_span*.80,"Contact fills more of the view with the two fighters")
+ for size_value in [Vector2i(1440,900),Vector2i(1024,640),Vector2i(720,960)]:
+  viewport.size=size_value
+  assert(camera.get_viewport().get_visible_rect().size==Vector2(size_value))
+  for shot in [wind,cut,counter]:
+   director.anchor=shot.anchor;director.focus=shot.focus;director.lens=shot.lens;director.apply_frame()
+   for fighter in [actor,opponent]:
+    var face=camera.unproject_position(fighter.socket_position("gaze"))
+    assert(Rect2(20,30,size_value.x-40,size_value.y*.79).has_point(face),"Faces stay clear of screen edges and the HUD: "+str([size_value,face]))
+ director.stop();director.queue_free()
+ viewport.queue_free()

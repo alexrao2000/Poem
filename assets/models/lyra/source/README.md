@@ -11,7 +11,12 @@ woman, a tapered face, chestnut brows, flat even light, and amber-brown almond
 eyes. The eyes, lips and cheek paint are projected onto the three-dimensional
 head and blended at the temples. Clothing and hair colors were authored in Blender.
 
-The Godot scene adds the new skinned geometry to the existing sword setup.
+The Godot scene adds the new skinned geometry to the shared sword rig. The
+[passing cut](../sword_motion.gd) keeps the rear foot planted, carries the lead
+foot through the cut and finishes with a separate follow-through. The duel
+camera moves with the approach, favors Lyra during the windup and changes
+angle for the counter while staying on the same side of the fighters.
+
 The review runner selects the study inside a disposable first-chapter game,
 records the original map sprite and the live exchange, then returns to the
 tactical map. The normal character selection stays on its existing model

@@ -47,6 +47,8 @@ func run():
  if app.target!=enemy:
   push_error("The scene failed to select a legal sword target.")
   quit(2);return
+ await process_frame
+ await process_frame
  var initial=[lyra.hp,enemy.hp]
  start_audio()
  start_usec=Time.get_ticks_usec()
@@ -66,7 +68,8 @@ func run():
  var report={"frame_timestamps":frames,"states":states,"hp_before":initial,"hp_after":[lyra.hp,enemy.hp],
   "enemy":enemy.name,"complete":complete,"chapter":app.game.info().title,"map_returned":app.world.visible and not app.stage.visible}
  state_report(report)
- var ok=not bad and complete and report.map_returned and states.has("map_zoom") and states.has("arena") and states.has("sword_strike") and states.has("map_return")
+ var expected=["map_zoom","arena","windup","sword_strike","recovery","counter","map_return"]
+ var ok=not bad and complete and report.map_returned and expected.all(func(key):return states.has(key))
  if ok:print("PASS: real map selection, sprite zoom, rebuilt Lyra, sword strike and map return")
  else:push_error("The fight capture did not reach every required stage: "+str(states))
  await Shutdown.dispose(app)
@@ -91,7 +94,12 @@ func capture_frame():
   states.map_zoom=index
  if app.stage.visible and not hero.is_empty():
   if not states.has("arena") and app.ui.has_node("CombatHUD"):states.arena=index
+  if hero[0].pose_name=="windup" and not states.has("windup"):states.windup=index
   if hero[0].pose_name=="strike" and not states.has("sword_strike"):states.sword_strike=index
+  if hero[0].pose_name=="recover" and not states.has("recovery"):states.recovery=index
+  if states.has("recovery") and not states.has("counter"):
+   for node in app.stage.get_children():
+    if node!=hero[0] and node.get("pose_name")=="strike":states.counter=index
  if states.has("sword_strike") and app.world.visible and not app.stage.visible and not states.has("map_return"):
   states.map_return=index
  RenderingServer.force_draw(false)

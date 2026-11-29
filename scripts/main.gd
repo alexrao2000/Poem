@@ -2210,7 +2210,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 
 	var finished_exchange=false
 	var dodge: Tween
-	if challenge.is_empty():await combat_pause(.3)
+	if challenge.is_empty():await combat_pause(.18 if director.follows_studied_duel(ranged,mounted) else .3)
 	else:await present_commander_challenge(challenge,false)
 	for event in events:
 		if skip_combat:break
@@ -2252,11 +2252,16 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		var base=who.position
 		var direction=signf(whom.position.x-base.x)
 		var is_ranged=unit.weapon in ["bow","magic"] or (unit.weapon=="lance" and game.distance(a,b)>1)
+		var studied_duel=director.follows_studied_duel(is_ranged,mounted)
+		var passing_cut=studied_duel and who==director.studied_sword and not event.crit
 		if not is_ranged:
 			var distance_to_close=absf(whom.position.x-who.position.x)-who.approach_spacing(unit.get("item",""))
 			if absf(distance_to_close)>.08:
 				who.pose("advance",.2)
 				var travel_duration=Fighters.Actor.approach_duration(distance_to_close)
+				if studied_duel:
+					if passing_cut:travel_duration*=.87
+					director.shot(base+Vector3(direction*distance_to_close,0,0),whom.position,"approach",false,false,travel_duration)
 				var approach=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
 				approach.tween_property(who,"position:x",base.x+direction*distance_to_close,travel_duration)
 				if who.has_method("update_locomotion"):
@@ -2274,7 +2279,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		if unit.weapon=="magic":
 			gathering=preload("res://scripts/combat_charge.gd").new();stage.add_child(gathering)
 			gathering.begin(who,spell,.4 if event.crit else .28)
-		await combat_wait(who.pose(preparation,.4 if event.crit else .28))
+		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
+		await combat_wait(who.pose(preparation,windup_duration))
 		if skip_combat:
 			if is_instance_valid(gathering):gathering.queue_free()
 			break
@@ -2291,7 +2297,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		if not is_ranged:
 			blade_trail=CombatTrail.new();stage.add_child(blade_trail)
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
-		if not await combat_wait(who.pose("throw" if is_ranged and unit.weapon=="lance" else "strike",.12)):
+		var strike_duration=.16 if passing_cut else .12
+		if passing_cut:director.shot(who.position,whom.position,"release",false,false,strike_duration)
+		if not await combat_wait(who.pose("throw" if is_ranged and unit.weapon=="lance" else "strike",strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()
 			break
@@ -2323,9 +2331,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			var hit_stop=CombatHitStop.new();stage.add_child(hit_stop)
 			if not await combat_wait(hit_stop.play([who,whom],hold)):
 				hit_stop.restore();hit_stop.queue_free();break
-		await combat_pause((.22 if not event.crit else .34)-(.035 if hold>0 else 0.0))
+		var settle=.095 if passing_cut else .22 if not event.crit else .34
+		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		who.pose("recover",.16)
+		var recover=who.pose("recover",.29 if passing_cut else .16)
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))
 			if skip_combat:break
@@ -2347,6 +2356,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		else:
 			await combat_wait(whom.pose("idle",.16))
 		if skip_combat:break
+		if passing_cut and not await combat_wait(recover):break
 		await combat_wait(who.pose("idle",.12))
 	if not finished_exchange:
 		director.shot(actor.position,defender.position,"wide",ranged,mounted,.2)
