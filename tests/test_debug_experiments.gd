@@ -148,7 +148,7 @@ func run():
   session.set_combat_seed(rules,seed_value);assert(session.start_experiment(rules,"last_rescue"));consequences(rules,session,"last_rescue")
  assert(session.end(rules)=="battle" and rules.save_data("battle")==original)
  root.size=Vector2i(1440,900)
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-debug-experiment-setups.json"
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-debug-experiment-setups-%d.json"%OS.get_process_id()
  root.add_child(app);await process_frame
  app.game.new_campaign(true);app.game.story_seen=["opening_0"];app.show_camp();assert(app.persist_campaign("camp"))
  var disk=FileAccess.get_file_as_string(app.save_path);app.game.roster[0].xp=17
@@ -194,6 +194,7 @@ func run():
  assert(app.debug_session.trace.report().entries[-1].reason=="restore_experiment_checkpoint")
  var patient=unit(app.game,"oren");var carrier=unit(app.game,"lyra");var healer=unit(app.game,"ivo")
  app.click_tile(app.game.pos(carrier));app.click_tile(app.game.pos(patient));assert(app.screen=="triage")
+ assert(app.ui.find_child("TriagePatient",true,false).text=="Oren · 1 player phase left")
  press(app,"Rescue Oren");await settle(app);saved_setup(app)
  assert(patient.carried_by==carrier.id and patient.bleed_turns==1)
  app.end_turn();await settle(app);saved_setup(app)
@@ -217,6 +218,7 @@ func run():
  var click=InputEventMouseButton.new();click.button_index=MOUSE_BUTTON_LEFT;click.pressed=true;click.position=badge.get_center()
  app._unhandled_input(click)
  assert(app.screen=="triage" and app.selected==healer and app.game.save_data("battle")==saved,"Badge opens patient-specific triage without acting")
+ assert(app.ui.find_child("TriagePatient",true,false).text=="Oren · Bleeding paused · 1 player phase left")
  saved_setup(app)
  var back=InputEventKey.new();back.keycode=KEY_ESCAPE;back.pressed=true;app._unhandled_input(back)
  assert(app.screen=="battle" and app.selected==healer and app.game.save_data("battle")==saved)

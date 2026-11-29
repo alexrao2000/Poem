@@ -4030,7 +4030,10 @@ func show_triage(focus_patient: Dictionary={}):
 	label_in(panel,"RESCUE & TRIAGE",18,GOLD);label_in(panel,selected.name,36,GOLD)
 	label_in(panel,"Carrying pauses bleeding and costs 2 movement. Healing revives the ally with their action spent. Rescue and drop each use your action.",20)
 	if not focus_patient.is_empty():
-		label_in(panel,"%s · %d player-phase ending(s) before loss"%[focus_patient.name,focus_patient.get("bleed_turns",0)],22,GOLD)
+		var phases=int(focus_patient.get("bleed_turns",0))
+		var remaining="%d player phase%s left"%[phases,"" if phases==1 else "s"]
+		var timing=remaining if focus_patient.get("carried_by","").is_empty() else "Bleeding paused · "+remaining
+		label_in(panel,focus_patient.name+" · "+timing,22,GOLD).name="TriagePatient"
 	for patient in game.units:
 		if not focus_patient.is_empty() and patient.id!=focus_patient.id:continue
 		if game.DeathDoor.can_rescue(game,selected,patient):button_in(panel,"Rescue "+patient.name,func():rescue_ally(patient))
