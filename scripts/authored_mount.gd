@@ -67,8 +67,7 @@ func update_pose():
 func _process(delta):
  if not configured or not is_visible_in_tree():return
  elapsed+=maxf(0,delta);update_pose()
- bones.HorseHead.rotation.x=rest.HorseHead.rotation.x+sin(clock*2 if pose_name=="advance" else elapsed*1.6)*(.04 if pose_name=="advance" else .015)
- bones.HorseTail.rotation.z=sin(elapsed*2.3)*(.10 if pose_name=="advance" else .045)
+ Mount.animate_head(bones.HorseHead,bones.HorseTail,elapsed,clock,pose_name)
 func ground_contact_position() -> Vector3:
  var point=Vector3(0,INF,0)
  for index in range(4):

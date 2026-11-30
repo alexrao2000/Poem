@@ -18,7 +18,7 @@ func run():
   push_error("Run with a display and an absolute output directory after --.")
   quit(2)
   return
- var selection=args.slice(1)
+ var selection=Array(args.slice(1))
  var valid=Encounters.SCENES.map(func(scene):return scene.id)
  if not selection.all(func(id):return id in valid):
   push_error("Unknown combat starter. Choose from "+", ".join(valid))
@@ -113,6 +113,9 @@ func play_exchange(healing: bool,target: Vector2i):
 func frame_phase(id: String,started: bool) -> String:
  if not started:return "map"
  if not app.stage.visible:return "return" if finished else "transition"
+ var healing=app.stage.get_node_or_null("CombatHeal")
+ if healing!=null:return "blessing" if healing.has_arrived else "invocation"
+ if app.stage.has_node("CombatProjectile"):return "flight"
  for unit in app.stage.get_children():
   if unit is not Fighter or unit.model.get_meta("character_identity","")!=id:continue
   return "arena" if unit.pose_name=="idle" else unit.pose_name

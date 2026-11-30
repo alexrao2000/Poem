@@ -523,7 +523,8 @@ func run():
     var promotion_mapping=actor.poses.down
     for fraction in [0.0,.39,.46,.52,.75,1.0]:
      actor.player.stop();actor.player.play(promotion_mapping.clip,0);actor.player.seek(lerpf(promotion_mapping.from,promotion_mapping.to,fraction),true,true);actor.player.pause();actor.refresh_skeleton()
-     assert(Vertices.minimum(actor,promotion_cache)-actor.global_position.y>(-.0001 if actor is Rider else .01),"Packaged promoted bodies and mounted hooves retain their fitted floor support")
+     var minimum=Vertices.minimum(actor,promotion_cache)-actor.global_position.y
+     assert(minimum>(-.0001 if actor is Rider else .01),"Packaged floor support for %s as %s at %.2f: %.6f m"%[unit.id,promotion,fraction,minimum])
     await actor.pose("idle").finished
     var promotion_rig=actor.model.get_node("Rig/Armature/Skeleton3D");assert(promotion_rig.get_bone_pose_position(promotion_rig.find_bone("root")).is_equal_approx(Vector3.ZERO))
    promotion_gaze_target.queue_free();actor.queue_free();await process_frame

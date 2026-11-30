@@ -101,6 +101,22 @@ static func build_staff(painter,hand: Node3D,look: Dictionary):
  var cross_band=painter.geo.mesh(hand,staff_band(radii.back()),STAFF_CROWN_CENTER,Vector3.ONE,brass)
  cross_band.name="StaffCrossBand"
  cross_band.rotation=Vector3(PI/2,PI/2,0)
+ match look.get("crown",""):
+  "fork":
+   for side in [-1,1]:
+    var prong=painter.geo.block(hand,STAFF_CROWN_CENTER+Vector3(.116*side,.010,0),Vector3(.018,.206,.034),Color(look.accent))
+    prong.rotation.z=-side*.24
+  "petal":
+   for side in [-1,1]:
+    var leaf=painter.ellipsoid(hand,STAFF_CROWN_CENTER+Vector3(side*.106,.018,0),Vector3(.036,.092,.026),Color(look.accent))
+    leaf.rotation.z=-side*.47
+  "lantern":
+   for index in range(4):
+    var angle=PI*.25+TAU*index/4
+    var corner=Vector3(cos(angle),0,sin(angle))
+    painter.geo.block(hand,STAFF_CROWN_CENTER+corner*.123,Vector3(.015,.213,.015),Color(look.accent))
+    var top=painter.geo.block(hand,STAFF_CROWN_CENTER+corner*.067+Vector3.UP*.111,Vector3(.016,.015,.134),Color(look.steel))
+    top.rotation.y=atan2(corner.x,corner.z)
  var color=Color(look.core)
  var glow=painter.geo.material(color).duplicate() as StandardMaterial3D
  glow.emission_enabled=true

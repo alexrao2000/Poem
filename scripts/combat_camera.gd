@@ -3,6 +3,10 @@ extends Node
 
 const MIN_SHOT_ASPECT = 1.4
 const MELEE_RADIUS = 4.78
+const ARCHERY_SPACING=3.65
+
+static func archery_spacing(tiles: int) -> float:
+ return ARCHERY_SPACING+.62*clampf(tiles-2,0,2)
 
 var camera: Camera3D
 var anchor=Vector3.ZERO
@@ -86,6 +90,21 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  for subject in subjects:
   if is_instance_valid(subject) and subject.has_method("camera_padding_for"):padding=maxf(padding,subject.camera_padding_for(phase))
  frame.anchor=frame.focus+(frame.anchor-frame.focus)*padding
+ if phase in ["invoke","blessing"]:
+  var subject=attacker if phase=="invoke" else defender
+  var shift=(subject-frame.focus)*Vector3(.23,0,.23)+Vector3.UP*.14
+  frame.anchor+=shift
+  frame.focus+=shift
+  return frame
+ if weapon=="bow" and phase in ["windup","release","impact"]:
+  var archer_on_left=defender.x>=attacker.x
+  var along=1.0 if archer_on_left else -1.0
+  var lane=attacker.distance_to(defender)
+  var subject=attacker.lerp(defender,.37 if phase=="windup" else .54 if phase=="release" else .61)
+  var aim=subject+Vector3.UP*(1.19 if mounted else .93)
+  var radius=maxf(6.65 if mounted else 5.95,lane*(1.17 if phase!="impact" else 1.12))
+  var angle=.78 if phase=="windup" else .63
+  return {"anchor":aim+Vector3(along*sin(angle)*radius,.68,cos(angle)*radius),"focus":aim,"lens":45.0}
  if company_models and phase in ["windup","release","impact"]:
   # Follow the preparation and release while keeping the full travel lane in frame.
   # The longer the exchange, the less room there is to push toward the actors.

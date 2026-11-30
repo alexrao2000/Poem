@@ -35,11 +35,13 @@ func run():
   var mesh=Body.mesh(neck);verify_closed(mesh)
   assert(mesh==Body.mesh(neck),"All mounted identities share immutable shaped torso/neck resources")
   assert(mesh.get_aabb().position.x>=-.341 and mesh.get_aabb().end.x<=.341,"Body retains saddle and stirrup width")
- for muzzle in [false,true]:
-  var mesh=Head.mesh(muzzle);verify_closed(mesh)
-  var arrays=mesh.surface_get_arrays(0);var points=arrays[Mesh.ARRAY_VERTEX];var indices=arrays[Mesh.ARRAY_INDEX]
-  for index in range(0,indices.size(),3):triangles.append([points[indices[index]],points[indices[index+1]],points[indices[index+2]]])
-  assert(mesh.get_aabb().position.x>=-.16 and mesh.get_aabb().end.x<=.16,"Tapered silhouette retains the bridle/eye attachment envelope")
+ var skull=Head.mesh(Color("a58164"),Color("4c3932"));verify_closed(skull)
+ var arrays=skull.surface_get_arrays(0);var points=arrays[Mesh.ARRAY_VERTEX];var indices=arrays[Mesh.ARRAY_INDEX]
+ var pigment=arrays[Mesh.ARRAY_COLOR]
+ for index in range(0,indices.size(),3):triangles.append([points[indices[index]],points[indices[index+1]],points[indices[index+2]]])
+ assert(skull.get_aabb().position.x>=-.16 and skull.get_aabb().end.x<=.16,"Tapered silhouette retains the bridle/eye attachment envelope")
+ assert(pigment.size()==points.size() and pigment.has(Color("a58164")),"The closed head carries color per vertex")
+ for lower in [false,true]:verify_closed(Body.limb(lower,Color.WHITE,Color.GRAY))
  verify_closed(Head.bridle())
  var samples=0
  for vertex in Head.bridle().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
@@ -65,7 +67,8 @@ func run():
   assert(torso.scale==Vector3.ONE and neck.scale==Vector3.ONE,"Profile meshes use their authored full dimensions instead of the old ellipsoid scaling")
   assert(torso.mesh.get_aabb().size.z>1.35 and neck.mesh.get_aabb().size.y>.70,"Chest, haunches and sloped neck retain their complete silhouette")
   var head=actor.bones.HorseHead
-  assert(head.has_node("HorseSkull") and head.has_node("HorseMuzzle") and head.has_node("FittedBridle"),"All rider identities use the fitted head assembly")
+  assert(head.has_node("HorseSkull") and head.has_node("FittedBridle"),"All rider identities use the fitted head assembly")
+  assert(head.get_node("HorseSkull").material_override.vertex_color_use_as_albedo)
   for key in ["idle","advance","windup","strike","critical_hit","down","victory"]:
    actor.pose(key,1).custom_step(1)
    for step in range(8):

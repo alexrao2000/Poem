@@ -5,8 +5,12 @@ const Company=preload("res://scripts/company_art.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Commanders=preload("res://scripts/commanders.gd")
 const Cut=preload("res://assets/models/lyra/sword_motion.gd")
+const Vertices=preload("helpers/authored_vertices.gd")
+const EXTRA_PHASES=["critical_windup","critical_throw_windup","revive"]
+const RELEASES=["strike","cast","throw","critical_throw","critical_strike"]
 var looks_seen={}
 var phases=0
+var adjusted=0
 
 func _initialize():call_deferred("run")
 
@@ -48,7 +52,7 @@ func run():
  assert(not plain is Imported,"The existing presentation choice remains available")
  plain.queue_free()
  await Shutdown.dispose(app)
- print("PASS: 26 recruits, ",gifts," promotions, 8 class enemies, 12 commanders, ",phases," posed weapon and skin samples, private blink and fallback")
+ print("PASS: 26 recruits, ",gifts," promotions, 8 class enemies, 12 commanders, ",phases," posed weapon and skin samples, ",adjusted," checked motion phases, private blink and fallback")
  quit()
 
 func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
@@ -75,6 +79,8 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
    var painted_jewel=range(head.mesh.get_surface_count()).any(func(surface):
     return head.mesh.surface_get_material(surface).resource_name=="Jewel")
    assert(head.visible and painted_jewel,"The visible commander portrait keeps its jeweled circlet")
+ check_motion(actor,layer,id)
+ if unit.job=="Corsair":check_fall(actor,id)
  if verify_poses:
   if unit.weapon=="sword" and unit.item!="estoc":assert(actor.poses.windup.clip==Cut.CLIP)
   for key in ["idle","windup","strike","recover"]:
@@ -85,3 +91,37 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   layer.identity.blink.set_closed(true);layer._process(0)
   assert(layer.face.get_shader_parameter("eyes_closed"))
  actor.queue_free();await process_frame
+
+func check_motion(actor,layer,id: String):
+ var motion=layer.motion
+ assert(motion.chest>=0 and motion.neck>=0 and motion.player==actor.player)
+ var phases_for_unit=actor.poses.keys()
+ for key in EXTRA_PHASES:
+  if not key in phases_for_unit:phases_for_unit.append(key)
+ for key in phases_for_unit:
+  actor.pose(key,.025)
+  assert(motion.phase==key and motion.end>motion.start,id+" samples "+key+" from the active clip interval")
+  var offset=motion.offsets(.52)
+  assert(offset[0].is_finite() and offset[1].is_finite(),id+" has finite motion for "+key)
+  assert(offset[0].length()+offset[1].length()>.001,id+" has a distinct motion adjustment for "+key)
+  if key in RELEASES:
+   assert(motion.offsets(1.0)==[Vector3.ZERO,Vector3.ZERO],id+" keeps the source weapon release")
+  adjusted+=1
+ if actor.stride_length>0:
+  actor.pose("advance",.025)
+  actor.advance_stride(actor.stride_length*.24)
+  assert(is_equal_approx(motion.progress(),actor.stride_phase),"A paused stride samples the same cursor as its feet")
+
+func check_fall(actor,id: String):
+ for listener in actor.pose_listeners:listener.combat_pose("down")
+ actor.model.get_node("Identity").hair_motion.update(0,"down",2)
+ var surfaces=Vertices.prepare(actor,func(material):
+  return not (material is ShaderMaterial and material.shader.resource_path.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
+ var mapping=actor.poses.down
+ actor.player.stop()
+ actor.player.play(mapping.clip,0.0)
+ for fraction in [0.0,.27,.33,.39,.46,.52,.58,.65,.75,.87,1.0]:
+  actor.player.seek(lerpf(mapping.from,mapping.to,fraction),true,true)
+  actor.player.pause()
+  actor.refresh_skeleton()
+  assert(Vertices.minimum(actor,surfaces)-actor.global_position.y>.01,id+" keeps the rebuilt outfit above the floor throughout the fall")

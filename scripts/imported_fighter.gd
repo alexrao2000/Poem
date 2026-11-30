@@ -13,6 +13,7 @@ var contact: SkeletonModifier3D
 var pose_listeners=[]
 var material_listeners=[]
 var pose_constraints=[]
+var portrait_art: Node
 signal travel_contact(index: int)
 var stride_length=0.0
 var stride_contacts=[]
@@ -52,7 +53,7 @@ func configure(scene: Node3D,spec: Dictionary) -> String:
   if appearance.has_method("configure_animations"):
    var error=appearance.configure_animations(player)
    if not error.is_empty():return error
- var portrait_art=model.get_node_or_null("CompanyPortraitArt")
+ portrait_art=model.get_node_or_null("CompanyPortraitArt")
  if portrait_art!=null:
   var error=portrait_art.configure_animations(player)
   if not error.is_empty():return error
@@ -136,7 +137,9 @@ func advance_stride(travelled: float):
  # Manual seeks alone leave a paused crossfade pinned to its outgoing pose.
  # Advance its blend clock by the clip-time equivalent of actual ground travel.
  player.advance(absf(travelled/world_length)*(mapping.to-mapping.from))
- player.seek(lerpf(mapping.from,mapping.to,stride_phase),true,true);player.pause();refresh_skeleton()
+ player.seek(lerpf(mapping.from,mapping.to,stride_phase),true,true);player.pause()
+ if portrait_art!=null:portrait_art.motion.held_progress=stride_phase
+ refresh_skeleton()
  for step in range(crossings):travel_contact.emit(contact_index);contact_index+=1
 
 func ground_contact_position() -> Vector3:
@@ -210,6 +213,7 @@ func pose(key: String,duration=.18) -> Tween:
  var seconds=maxf(float(duration),.001)
  var speed=1.0 if looping else (mapping.to-mapping.from)/seconds
  var reversing=key=="revive"
+ if portrait_art!=null:portrait_art.begin_motion(key,mapping,reversing)
  player.play_section(mapping.clip,mapping.from,mapping.to,0.0 if reversing else minf(.06,seconds*.25),-speed if reversing else speed,reversing)
  player.seek(mapping.to if reversing else mapping.from,true,true)
  if key=="advance" and stride_length>0:player.pause()
@@ -219,7 +223,9 @@ func pose(key: String,duration=.18) -> Tween:
   pose_tween.tween_property(contact,"influence",1.0 if key=="strike" and contact.has_target else 0.0,seconds)
  else:pose_tween.tween_interval(seconds)
  if not looping:pose_tween.tween_callback(func():
-  player.seek(mapping.from if reversing else mapping.to,true,true);player.pause();refresh_skeleton()
+  player.seek(mapping.from if reversing else mapping.to,true,true);player.pause()
+  if portrait_art!=null:portrait_art.motion.held_progress=1.0
+  refresh_skeleton()
   for listener in pose_listeners:
    if listener.has_method("pose_finished"):listener.pose_finished(key))
  return pose_tween

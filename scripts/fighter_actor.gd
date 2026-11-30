@@ -64,14 +64,13 @@ func _process(dt):
  face_blink.update(dt,pose_name)
  hair_motion.update(elapsed,pose_name,dt)
  cape_motion.update(elapsed,pose_name,dt)
- if bones.has("HorseTail"):bones.HorseTail.rotation.z=sin(elapsed*2.3)*(.10 if pose_name=="advance" else .045)
  if bones.has("Cape"):
   bones.Cape.rotation.x=sin(elapsed*2.7)*.07+(.18 if pose_name in ["advance","strike","recover"] else .04)
  if pose_name=="idle":
   if bones.has("Body"):bones.Body.position.y=rest.Body.position.y+support_height+sin(elapsed*2.4)*.006
   if bones.has("Head"):bones.Head.rotation.z=sin(elapsed*1.3)*.012
  elif pose_name=="advance":update_locomotion()
- if bones.has("HorseHead"):bones.HorseHead.rotation.x=rest.HorseHead.rotation.x+sin(gait_phase*2 if pose_name=="advance" else elapsed*1.6)*(.04 if pose_name=="advance" else .015)
+ if bones.has("HorseHead"):Mount.animate_head(bones.HorseHead,bones.HorseTail,elapsed,gait_phase,pose_name)
  apply_constraints()
  gaze_motion.update(pose_name,dt)
 
@@ -358,7 +357,8 @@ func pose(key: String,duration=.18) -> Tween:
  elif key in ["cast_windup","cast"]:
   target.Body=Vector3(0,-.08,0)
   target.Arm=Vector3(-1.1 if key=="cast_windup" else -.9,0,-.18);target.Elbow=Vector3(-.55,0,0)
-  target.LeftArm=Vector3(-.6 if key=="cast_windup" else -1.0,0,.3);target.LeftElbow=Vector3(-.35,0,0)
+  target.LeftArm=Vector3(-.58 if key=="cast_windup" else -.46,0,.28)
+  target.LeftElbow=Vector3(-.40 if key=="cast_windup" else -.63,0,0)
  elif key in ["throw_windup","critical_throw_windup"]:
   target.Body=Vector3(.08,-.4,0);target.Arm=Vector3(-2.5,0,-.25);target.Elbow=Vector3(-1.1,0,0)
   if key=="critical_throw_windup":

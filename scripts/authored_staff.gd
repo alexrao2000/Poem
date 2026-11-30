@@ -30,5 +30,24 @@ func configure_equipment(kind: String,item: String) -> String:
 
 func configure_animations(player: AnimationPlayer) -> String:
  var result=preload("res://scripts/authored_hand_pose.gd").configure(player,get_parent().get_parent(),.2,.1,grip_rotations)
- if result.error.is_empty():grip_rotations=result.rotations
+ if result.error.is_empty():
+  grip_rotations=result.rotations
+  shape_invocation(player)
  return result.error
+
+func shape_invocation(player: AnimationPlayer):
+ if not player.has_animation("Spell_Simple_Enter") or not player.has_animation("Spell_Simple_Shoot"):return
+ var ready=player.get_animation("Spell_Simple_Enter")
+ var release=player.get_animation("Spell_Simple_Shoot")
+ for track in range(release.get_track_count()):
+  if release.track_get_type(track)!=Animation.TYPE_ROTATION_3D:continue
+  var path=release.track_get_path(track)
+  if path.get_concatenated_subnames() not in ["upperarm_l","lowerarm_l","hand_l"]:continue
+  var hold_track=ready.find_track(path,Animation.TYPE_ROTATION_3D)
+  if hold_track<0:continue
+  var gathered=ready.rotation_track_interpolate(hold_track,ready.length*.48)
+  for key in range(release.track_get_key_count(track)):
+   var time=release.track_get_key_time(track,key)
+   var weight=smoothstep(.012,.12,time)*.89
+   var source: Quaternion=release.track_get_key_value(track,key)
+   release.track_set_key_value(track,key,source.slerp(gathered,weight))

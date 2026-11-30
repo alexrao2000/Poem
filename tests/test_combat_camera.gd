@@ -44,6 +44,18 @@ func run():
     var scale=shot.anchor.distance_to(shot.focus)/baseline.anchor.distance_to(baseline.focus)
     assert(is_equal_approx(scale,1.0) if pair[3] else scale>=.90 and scale<.97,"Foot shots close in while mounted shots leave room for the horse")
  director.company_models=false
+ var arrow_lane=Director.archery_spacing(2)
+ var archer=Vector3(35-arrow_lane,0,0);var mark=Vector3(35+arrow_lane,0,0)
+ assert(arrow_lane*2>7 and Director.archery_spacing(3)>arrow_lane,"The shot lane reads longer and grows for longbows")
+ for direction in [-1,1]:
+  var shooter=archer if direction==1 else mark
+  var target=mark if direction==1 else archer
+  var draw=director.frame_for(shooter,target,"windup",true,false,"bow")
+  var impact=director.frame_for(shooter,target,"impact",true,false,"bow")
+  assert(draw.anchor.z>0 and impact.anchor.z>0 and draw.focus.distance_to(shooter)<impact.focus.distance_to(shooter))
+ var invoke=director.frame_for(a,b,"invoke",true)
+ var blessing=director.frame_for(a,b,"blessing",true)
+ assert(invoke.focus.distance_to(a)<invoke.focus.distance_to(b) and blessing.focus.distance_to(b)<blessing.focus.distance_to(a))
  var entrance=director.enter(a,b,true,false,1);entrance.pause()
  var start=camera.position
  assert(start.is_equal_approx(Director.entrance_frame(wide,0).anchor),"Arena reveal begins slightly higher and wider than the combat composition")

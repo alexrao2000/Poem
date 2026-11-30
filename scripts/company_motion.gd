@@ -1,0 +1,138 @@
+extends SkeletonModifier3D
+## Layer weight shifts and head movement over the fitted clips. The hips,
+## feet and hands retain their source tracks. The upper body returns to the
+## source pose at contact or release so weapon sockets and hit timing agree.
+## All motion samples follow the clip cursor, including stride seeks and hit-stop.
+
+const PROFILES={
+ "Vanguard":{"ready":Vector3(.046,-.062,.035),"load":Vector3(.106,-.13,.083),"recover":Vector3(.12,.18,-.095)},
+ "Duelist":{"ready":Vector3(.068,-.13,.048),"load":Vector3(.14,-.26,.13),"recover":Vector3(.15,.23,-.16)},
+ "Knight":{"ready":Vector3(.031,.082,-.04),"load":Vector3(.066,-.11,-.084),"recover":Vector3(.074,.14,.08)},
+ "Corsair":{"ready":Vector3(.082,-.09,.064),"load":Vector3(.17,-.19,.14),"recover":Vector3(.18,.26,-.18)},
+ "Ranger":{"ready":Vector3(.050,-.15,.06),"load":Vector3(.058,-.12,-.11),"recover":Vector3(.067,.11,.055)},
+ "Arcanist":{"ready":Vector3(-.04,.09,-.045),"load":Vector3(-.12,.14,-.11),"recover":Vector3(.055,-.12,.08)},
+ "Warden":{"ready":Vector3(-.017,.068,-.03),"load":Vector3(-.078,.09,-.052),"recover":Vector3(.087,-.075,.062)},
+ "Rider":{"ready":Vector3(.033,.045,-.025),"load":Vector3(.041,-.058,-.044),"recover":Vector3(.068,.068,.052)},
+}
+const PROMOTIONS={
+ "standard_bearer":.92,"dawnblade":1.09,"sword_dancer":1.14,"oathkeeper":.91,
+ "bastion":.82,"sentinel":.96,"stormbreaker":1.13,"trailguard":.93,
+ "sharpshooter":.87,"pathfinder":1.05,"star_sage":1.12,"spellwarden":.86,
+ "luminary":.88,"wayfarer":1.06,"outrider":1.09,"iron_lancer":.84,
+}
+## Commitment, shoulder bias, and breathing phase for each named fighter.
+const IDENTITIES={
+ "lyra":Vector3(.94,.014,.21), "oren":Vector3(.76,.008,.69), "sera":Vector3(.92,-.028,1.35),
+ "ivo":Vector3(.75,.019,2.14), "mara":Vector3(1.20,-.014,.54), "tarin":Vector3(1.02,.015,1.72),
+ "nell":Vector3(1.05,.007,3.08), "bram":Vector3(1.08,-.013,3.46), "esme":Vector3(.81,.023,4.03),
+ "rook":Vector3(1.00,-.006,2.63), "faye":Vector3(.88,.017,5.41), "cassian":Vector3(.83,-.011,4.81),
+ "vela":Vector3(1.13,-.029,1.06), "dax":Vector3(1.18,.029,5.84), "una":Vector3(.91,.015,2.68),
+ "silas":Vector3(.91,-.024,.89), "petra":Vector3(.96,.021,2.34), "ari":Vector3(.85,-.010,4.42),
+ "noor":Vector3(1.06,-.008,3.72), "galen":Vector3(.68,-.004,5.18), "yuna":Vector3(1.16,.025,2.95),
+ "hale":Vector3(1.06,.018,.43), "elian":Vector3(.80,-.022,4.63), "rhea":Vector3(1.05,-.016,3.45),
+ "maelin":Vector3(.90,-.023,5.68), "tovin":Vector3(.98,.027,2.47),
+ "voss":Vector3(1.07,.016,.64), "renn":Vector3(.83,-.008,1.30), "cale":Vector3(1.13,-.026,2.54),
+ "ash":Vector3(1.14,.021,3.22), "orr":Vector3(1.18,-.018,3.89), "vale":Vector3(.95,-.014,4.19),
+ "kest":Vector3(.79,.012,4.58), "mal":Vector3(1.06,-.021,5.21), "sen":Vector3(.86,.028,5.86),
+ "flint":Vector3(1.16,-.012,1.10), "regent_guard":Vector3(.92,.005,1.84), "vael":Vector3(1.18,.025,2.92),
+}
+
+var player: AnimationPlayer
+var profile: Dictionary
+var style: Vector3
+var chest: int
+var neck: int
+var mounted: bool
+var phase="idle"
+var start=0.0
+var end=1.0
+var backwards=false
+var held_progress=0.0
+var settling=false
+var previous_body=Vector3.ZERO
+var previous_head=Vector3.ZERO
+
+func configure(rig: Skeleton3D,unit: Dictionary,id: String):
+ profile=PROFILES[unit.job]
+ style=IDENTITIES.get(id,Vector3(.94,0,0))
+ style.x*=PROMOTIONS.get(unit.get("promotion",""),1.0)
+ mounted=unit.job=="Rider"
+ chest=rig.find_bone("spine_02")
+ neck=rig.find_bone("neck_01")
+
+func enter(key: String,section: Dictionary,reverse: bool):
+ if player!=null:
+  var before=offsets(progress())
+  previous_body=before[0]
+  previous_head=before[1]
+ phase=key
+ start=section.from
+ end=section.to
+ backwards=reverse
+ held_progress=0.0
+ settling=true
+
+func progress() -> float:
+ if player!=null and player.is_playing():
+  var value=clampf(inverse_lerp(start,end,player.current_animation_position),0,1)
+  held_progress=1.0-value if backwards else value
+ return held_progress
+
+func offsets(t: float) -> Array[Vector3]:
+ var body=Vector3.ZERO
+ var head=Vector3.ZERO
+ var envelope=maxf(0.0,sin(t*PI))
+ match phase:
+  "idle","victory":
+   var breathe=sin(t*TAU+style.z)
+   body=profile.ready+Vector3(.017*breathe,.012*breathe,style.y)
+   head=Vector3(-body.x*.48+.011*breathe,-body.y*.32,-body.z*.43)
+  "advance":
+   body=Vector3(.055+.020*sin(t*TAU+style.z),.019*sin(t*TAU),.042*sin(t*TAU))
+   head=Vector3(-body.x*.63,0,-body.z*.67)
+  "windup","throw_windup","cast_windup","critical_windup","critical_throw_windup":
+   var commitment=smoothstep(.05,.76,t)*(.73+.18*envelope)
+   if phase.begins_with("critical"):commitment*=1.18
+   body=profile.load*commitment
+   head=Vector3(-body.x*.39,-body.y*.50,-body.z*.60)
+  "strike","throw","cast","critical_strike","critical_throw":
+   var release=1.0-smoothstep(.04,.88,t)
+   body=profile.load*release*.67
+   head=Vector3(-body.x*.36,-body.y*.56,-body.z*.49)
+  "recover","critical_recover","throw_recover","cast_recover","victory_flourish":
+   var follow=pow(envelope,.90)*(1.19-.37*t)
+   body=profile.recover*follow
+   head=Vector3(-body.x*.55,-body.y*.68,-body.z*.50)
+  "guard":
+   body=Vector3(.069,.078,-.03)*envelope
+   head=Vector3(.032,-.052,.02)*envelope
+  "evade":
+   body=Vector3(.079,-.10,.123)*envelope
+   head=Vector3(-.021,.051,-.068)*envelope
+  "hit","critical_hit":
+   var recoil=sin(PI*pow(t,.57))
+   var force=1.25 if phase=="critical_hit" else .78
+   body=Vector3(-.13,.10,-.10)*recoil*force
+   head=Vector3(-.09,-.035,.115)*recoil*force
+  "down","revive":
+   head=Vector3(.061,style.y,-.064)*envelope
+ if mounted:body*=.38
+ body*=style.x
+ head*=style.x
+ var blend=smoothstep(0.0,.22,t) if settling else 1.0
+ return [previous_body.lerp(body,blend),previous_head.lerp(head,blend)]
+
+func _process_modification():
+ var rig=get_skeleton()
+ if rig==null or chest<0 or neck<0 or player==null:return
+ var time=progress()
+ if time>=.22:settling=false
+ var motion=offsets(time)
+ turn(rig,chest,motion[0])
+ turn(rig,neck,motion[1])
+
+func turn(rig: Skeleton3D,bone: int,angles: Vector3):
+ var parent=rig.get_bone_global_pose(rig.get_bone_parent(bone)).basis.orthonormalized()
+ var relative=parent.inverse()*Basis.from_euler(angles)*parent
+ var original=rig.get_bone_pose_rotation(bone)
+ rig.set_bone_pose_rotation(bone,(relative.get_rotation_quaternion()*original).normalized())

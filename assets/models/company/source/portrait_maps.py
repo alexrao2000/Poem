@@ -4,7 +4,7 @@ import json
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = Path(__file__).resolve().parent
@@ -102,18 +102,29 @@ def bake(entry, landmarks):
     if entry.get("team")=="enemy" and entry["job"]=="Knight" and not landmarks:
         Image.new("RGB",(width,height),tuple(np.rint(tint*135).astype(int))).save(TEXTURES/f"{id}.png")
         return
-    # Feather to the sculpt at the temples and below the jaw. Preserve exact
-    # pigments around eyes and lips, while the cheeks use a matching skin tint.
     weight=np.clip((.865-np.sqrt(((xs-.5)/.36)**2+((ys-.585)/.40)**2))/.17,0,1)
-    # Paint only the exposed face. The 3D sculpt supplies the bangs and jaw.
     forehead=np.clip((ys-.263)/.105,0,1)
     weight=weight*weight*(3-2*weight)*rgb[...,3]*forehead
-    # The source bust has light baked into it. Reduce its broadest lighting
-    # differences so the game’s own light still reads on the sculpt.
     mask=(abs(xs-.5)<.055)&(ys>.513)&(ys<.556)&(rgb[...,3]>.8)
     neutral=np.median(rgb[mask][:,:3],axis=0) if mask.any() else tint
     corrected=np.clip(rgb[...,:3]*np.clip(tint/max_rgb(neutral),.74,1.32),0,1)
-    val=tint+(corrected-tint)*weight[...,None]
+    low=np.asarray(Image.fromarray(np.rint(corrected*255).astype(np.uint8))
+                   .filter(ImageFilter.GaussianBlur(10)),dtype=float)/255
+    features=np.maximum.reduce([
+        np.exp(-((abs(xs-.5)-.120)/.083)**4-((ys-.458)/.080)**4),
+        .80*np.exp(-((xs-.5)/.083)**4-((ys-.711)/.053)**4),
+        .52*np.exp(-((xs-.5)/.095)**4-((ys-.590)/.079)**4),
+    ])
+    detail=corrected-low
+    paint=tint+(low-tint)*(.16+.56*features[...,None])+detail*(.24+.75*features[...,None])
+    cheek=np.exp(-((abs(xs-.5)-.154)/.079)**2-((ys-.619)/.077)**2)
+    paint+=cheek[...,None]*np.array([.018,-.012,-.010])
+    if "stubble" in entry:
+        jaw=np.exp(-((ys-.754-.25*(xs-.5)**2)/.112)**4)*np.exp(-((xs-.5)/.205)**4)
+        growth=.15+.06*np.sin(xs*479+ys*331)*np.cos(xs*602-ys*109)
+        hair=np.array([int(entry["stubble"][i:i+2],16) for i in (0,2,4)])/255
+        paint+=(hair-paint)*(jaw*growth)[...,None]
+    val=np.clip(tint+(paint-tint)*weight[...,None],0,1)
     Image.fromarray(np.rint(val*255).astype(np.uint8)).save(TEXTURES / f"{id}.png")
 
 def max_rgb(color):

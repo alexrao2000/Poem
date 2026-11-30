@@ -88,6 +88,12 @@ def main():
    v.shape([(19,20),(20,17),(28,17),(29,20),(26,22),(22,22)],steel)
    rings=int(p['rings']);radius=4.4+1.35*rings
    for i in range(rings):v.circle((24,11),radius-i*1.65,None,accent,1.1)
+   if p.get('crown')=='fork':
+    for side in [-1,1]:v.shape([(24+4*side,18),(24+8*side,12),(24+9*side,4)],None,accent,2.0,False)
+   elif p.get('crown')=='petal':
+    for side in [-1,1]:v.shape([(24+4*side,16),(24+7*side,7),(24+10*side,4),(24+10*side,12),(24+7*side,17)],accent)
+   elif p.get('crown')=='lantern':
+    v.shape([(16,17),(16,6),(24,2),(32,6),(32,17)],None,accent,1.75,False)
    v.circle((24,11),3.1,'#'+p['core'],INK,.9);v.circle((23,10),.85,LIGHT,None)
   elif kind=='bow':
    long=item['id']=='longbow';top=3 if long else 6;bottom=45 if long else 42
@@ -113,7 +119,7 @@ def main():
  if args.review:
   font=ImageFont.truetype(str(ROOT/'assets/fonts/CormorantGaramond.ttf'),21)
   small=ImageFont.load_default(size=13)
-  sheet=Image.new('RGB',(6*230,4*182+74),'#ebe4d4');draw=ImageDraw.Draw(sheet)
+  sheet=Image.new('RGB',(6*230,math.ceil(len(items)/6)*182+74),'#ebe4d4');draw=ImageDraw.Draw(sheet)
   draw.text((22,12),'Poem · individual inventory icons',font=ImageFont.truetype(str(ROOT/'assets/fonts/CormorantGaramond.ttf'),30),fill=INK)
   draw.text((22,48),'Source-art review only. Large glyph plus 28 / 20 px on light and dark UI backgrounds; not an in-game capture.',font=small,fill=INK)
   for n,(item,img) in enumerate(zip(items,images)):

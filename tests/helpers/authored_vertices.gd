@@ -1,7 +1,7 @@
 extends RefCounted
 # CPU reference sampling for fitted-outfit checks and offline calibration.
 # Shader-clamped cloth is covered separately by its own motion/floor suites.
-static func prepare(actor) -> Array:
+static func prepare(actor,include_surface: Callable=Callable()) -> Array:
  var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var result=[]
  for mesh in actor.find_children("*","MeshInstance3D",true,false):
   if not mesh.is_visible_in_tree() or str(mesh.get_path()).contains("Cloak"):continue
@@ -9,7 +9,9 @@ static func prepare(actor) -> Array:
   if mesh.skin!=null:
    assert(mesh.transform.is_equal_approx(Transform3D.IDENTITY))
    for bind in range(mesh.skin.get_bind_count()):bones.append(rig.find_bone(mesh.skin.get_bind_name(bind)))
-  for surface in range(mesh.mesh.get_surface_count()):result.append([mesh,mesh.mesh.surface_get_arrays(surface),bones])
+  for surface in range(mesh.mesh.get_surface_count()):
+   if not include_surface.is_valid() or include_surface.call(mesh.get_active_material(surface)):
+    result.append([mesh,mesh.mesh.surface_get_arrays(surface),bones])
  return result
 static func minimum(actor,cache: Array) -> float:
  var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var originals=[]

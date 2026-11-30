@@ -105,7 +105,7 @@ func run():
    if map_effect!=null:record_cast(map_effect,crystal,cast_modes.map,healer.item)
    if map_effect!=null and not map_effect.has_arrived:
     saw_map_flight=true
-    assert(not map_effect.rings[0].visible and app.ui.get_node_or_null("MapRecoveryCue")==null,"Map recovery waits for staff light to arrive")
+    assert(not map_effect.glow.visible and app.ui.get_node_or_null("MapRecoveryCue")==null,"Map recovery waits for the recipient seal to open")
     if app.unit_nodes.has(patient.id) and sample[0]!="normal":assert(app.unit_nodes[patient.id].hp_ratio==0)
    var cue=app.ui.get_node_or_null("MapRecoveryCue")
    if cue!=null:
@@ -157,7 +157,7 @@ func run():
 
 func record_cast(effect,crystal: Color,seen: Dictionary,item: String):
  if seen.has(item):return
- var fringes=effect.trails.filter(func(entry):return entry.strand!=0 and entry.step==0)
- assert(fringes.size()==2 and fringes.all(func(entry):return entry.tint==crystal),
-  "The actual staff action uses the equipped crystal hue")
+ assert(effect.source_spark!=null and effect.crystal==crystal,
+  "The actual staff invocation uses the equipped crystal hue")
+ assert(effect.source_spark.global_position.is_equal_approx(effect.origin),"The crown flash stays anchored")
  seen[item]=true

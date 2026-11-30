@@ -33,4 +33,4 @@ godot --path . --script "$PWD/assets/models/lyra/source/capture_fight.gd" \
   -- "$PWD/build/review/company-art/fight" --production
 ```
 
-The first command renders the actual combat models in a village arena. Add character IDs after the output directory to select a subset. Add `--variants` to include enemy classes, commanders, and promotions. A promotion uses the character and promotion IDs joined by an underscore, such as `lyra_dawnblade`. The second records a complete first-chapter exchange with the campaign's normal art setting, including the map transition, sword strike, counterattack and return.
+The first command renders the actual combat models in a village arena. Add character IDs after the output directory to select a subset. Add `--variants` to include enemy classes, commanders, and promotions, and `--full-body` for a wider view of the costume and mount. A promotion uses the character and promotion IDs joined by the underscore, such as `lyra_dawnblade`. The second records a complete first-chapter exchange with the campaign's normal art setting, including the map transition, sword strike, counterattack and return.

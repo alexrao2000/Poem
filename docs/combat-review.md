@@ -10,7 +10,11 @@ Poem’s eight Debug starters were recorded through the actual tactical selectio
 | Staff | The shot follows the transfer from the caster to the patient, with the recovery cue and full patient stance in view. |
 | Mounted lance | Retains room for the mount while giving the moving fighter a small framing shift. |
 
-The pass keeps the fitted class animations and the existing combat event timing. Further character-specific animation can use the same eight starters as a comparison.
+The roster pass keeps the fitted contact poses and adds separate class movement for preparation, release, recovery and reactions. Individual fighters and promotions vary their stance and commitment. The motion follows animation progress while stepping and pauses with the fighters during hit-stop.
+
+Staff users raise the staff and gather their free hand. A flash at the crystal is followed by a seal and rising light around the recipient. The health display starts rising when the seal opens. Quick map healing uses the same cue at tile scale.
+
+Bow shots stage the archer and target farther apart in the arena. The camera starts with the draw, follows the visible arrow and favors the target at impact. The longer lane grows for three-tile shots. Equipment range on the tactical map still comes from the equipped bow.
 
 From the project root, run the capture script in graphical Godot. Optional names after the output directory select a subset of the starters.
 

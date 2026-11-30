@@ -15,6 +15,7 @@ const KNEE_CENTER=Vector3(0,-.41,0)
 const LOWER_HOOF_CENTER=HOOF_CENTER-KNEE_CENTER
 const FOOT_CENTER=Vector3(0,-.45,0)
 const LEVEL_HOOF_CENTER=Vector3(0,0,-.015)
+static var painted_coat: StandardMaterial3D
 
 static func palette(id: String) -> Dictionary:
  return {
@@ -27,12 +28,16 @@ static func build(painter,actor,id,cloth_color,gold,leather):
  var colors=palette(id);actor.set_meta("mount_appearance",colors)
  var coat=Color(colors.coat);var mane=Color(colors.mane);var muzzle=Color(colors.muzzle)
  var geo=painter.geo
+ if painted_coat==null:
+  painted_coat=StandardMaterial3D.new()
+  painted_coat.vertex_color_use_as_albedo=true
+  painted_coat.vertex_color_is_srgb=true
+  painted_coat.roughness=.89
  var horse=painter.joint(actor,"Horse",Vector3(0,BODY_HEIGHT,0));actor.register_bone("Horse",horse)
  var body=geo.mesh(horse,Body.mesh(),Vector3.ZERO,Vector3.ONE,geo.material(coat));body.name="HorseBody"
  var neck=geo.mesh(horse,Body.mesh(true),Vector3.ZERO,Vector3.ONE,geo.material(coat));neck.name="HorseNeck"
  var head=painter.joint(horse,"HorseHead",Vector3(0,.63,-.66));head.rotation.x=HEAD_PITCH;actor.register_bone("HorseHead",head)
- var skull=painter.geo.mesh(head,Head.mesh(),Vector3.ZERO,Vector3.ONE,geo.material(coat));skull.name="HorseSkull"
- var nose=painter.geo.mesh(head,Head.mesh(true),Vector3.ZERO,Vector3.ONE,geo.material(muzzle));nose.name="HorseMuzzle"
+ var skull=painter.geo.mesh(head,Head.mesh(coat,muzzle),Vector3.ZERO,Vector3.ONE,painted_coat);skull.name="HorseSkull"
  for side in [-1,1]:
   var ear=painter.ellipsoid(head,Vector3(side*.10,.205,.03),Vector3(.040,.105,.055),coat);ear.rotation.z=side*-.16
   painter.ellipsoid(head,Vector3(side*.10,.21,-.018),Vector3(.020,.065,.012),muzzle)
@@ -41,10 +46,12 @@ static func build(painter,actor,id,cloth_color,gold,leather):
   painter.ellipsoid(head,Vector3(side*.08,-.055,-.335),Vector3(.02,.016,.008),Color("302d2d"))
   painter.ellipsoid(head,Vector3(side*.15,-.025,-.22),Vector3(.022,.03,.028),gold)
  var bridle=geo.mesh(head,Head.bridle(),Vector3.ZERO,Vector3.ONE,geo.material(leather));bridle.name="FittedBridle"
- for i in range(7):
-  var y=.70-i*.075;var z=Body.neck_back(y)
-  painter.hair_lock(horse,[Vector3(0,y,z),Vector3(.055,y-.06,z+.06),Vector3(.09,y-.20,z+.09)],.055,mane)
- painter.hair_lock(head,[Vector3(0,.20,.03),Vector3(.02,.15,-.15),Vector3(.035,.07,-.23)],.06,mane)
+ for i in range(9):
+  var y=.72-i*.061;var z=Body.neck_back(y)
+  var drift=sin(float(i)*.70)*.014
+  painter.hair_lock(horse,[Vector3(0,y,z),Vector3(.042,y-.045,z+.045),Vector3(.092+drift,y-.158,z+.083)],.040,mane.lightened(.04*(i%2)))
+ for side in [-1,1]:
+  painter.hair_lock(head,[Vector3(side*.014,.196,.039),Vector3(side*.025,.157,-.119),Vector3(side*.044,.084,-.219)],.032,mane)
  for side in [-1,1]:
   painter.cloth(horse,[Vector3(side*.14,.36,-.25),Vector3(side*.14,.36,.35),Vector3(side*.36,-.10,.35),Vector3(side*.36,-.10,-.25)],cloth_color)
   painter.cloth(horse,[Vector3(side*.355,-.065,-.25),Vector3(side*.355,-.065,.35),Vector3(side*.36,-.10,.35),Vector3(side*.36,-.10,-.25)],gold)
@@ -64,12 +71,20 @@ static func build(painter,actor,id,cloth_color,gold,leather):
  for x in [-.23,.23]:
   for z in [-.4,.43]:
    var leg=painter.joint(horse,"Leg"+str(index),Vector3(x,-.12,z));actor.register_bone("HorseLeg"+str(index),leg)
-   geo.cylinder(leg,Vector3(0,-.205,0),.41,.065,coat,.085)
-   painter.ellipsoid(leg,Vector3(0,-.41,0),Vector3(.07,.075,.07),coat)
+   geo.mesh(leg,Body.limb(false,coat,muzzle),Vector3.ZERO,Vector3.ONE,painted_coat).name="UpperLeg"
    var knee=painter.joint(leg,"HorseKnee",KNEE_CENTER);actor.register_bone("HorseKnee"+str(index),knee)
-   geo.cylinder(knee,Vector3(0,-.22,0),.44,.045,muzzle,.06)
+   geo.mesh(knee,Body.limb(true,coat,muzzle),Vector3.ZERO,Vector3.ONE,painted_coat).name="LowerLeg"
    var foot=painter.joint(knee,"HorseFoot",FOOT_CENTER);actor.register_bone("HorseFoot"+str(index),foot)
    var hoof=painter.ellipsoid(foot,LEVEL_HOOF_CENTER,HOOF_RADII,Color("30333a"));hoof.name="Hoof";index+=1
 
  actor.reins=preload("res://scripts/mounted_reins.gd").new();actor.add_child(actor.reins)
  actor.reins.configure(actor,painter.painted(Color("b1a797"),3))
+
+static func animate_head(head: Node3D,tail: Node3D,elapsed: float,clock: float,pose_name: String):
+ var moving=pose_name=="advance"
+ var cycle=clock*2 if moving else elapsed*1.52
+ var amplitude=.034 if moving else .013
+ head.rotation.x=HEAD_PITCH+sin(cycle)*amplitude
+ head.rotation.y=sin(cycle*.5+.35)*(.026 if moving else .015)
+ head.rotation.z=sin(cycle*.5)*.014
+ tail.rotation.z=sin(elapsed*2.3)*(.091 if moving else .045)

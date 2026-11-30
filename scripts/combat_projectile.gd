@@ -40,7 +40,8 @@ func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",ap
  name="CombatProjectile";origin=from;destination=to;kind=weapon;spell=spell_id
  visual_scale=maxf(.01,size)
  global_basis=Basis.IDENTITY
- arc=(.14 if kind=="bow" else .08 if kind=="lance" else .04)*visual_scale
+ var bow_arc=lerpf(.14,.43,smoothstep(4.5,8.7,from.distance_to(to)))
+ arc=(bow_arc if kind=="bow" else .08 if kind=="lance" else .04)*visual_scale
  body=Node3D.new();body.name="FlightBody";body.scale=Vector3.ONE*visual_scale;add_child(body)
  if kind=="lance" and is_instance_valid(source) and source.has_node("TrailTip"):
   # Snapshot the fitted held weapon before its actor is recovered or removed.

@@ -1,6 +1,6 @@
 extends RefCounted
 # A continuous tapered skull and broad muzzle replace overlapping head ovals.
-# Both closed regions share the seam; bridles and eyes keep their attachments.
+# One closed mesh carries the coat into the muzzle without a hard seam.
 
 const SIDES=16
 const PROFILE=[
@@ -18,21 +18,25 @@ static func point(row: int,side: int) -> Vector3:
  var ring=PROFILE[row];var angle=float(side%SIDES)*TAU/SIDES
  return Vector3(cos(angle)*ring[2],ring[1]+sin(angle)*ring[3],ring[0])
 
-static func triangle(surface: SurfaceTool,points: Array):
+static func triangle(surface: SurfaceTool,points: Array,coat=Color.WHITE,muzzle=Color.WHITE):
  for vertex in points:
-  surface.set_uv(Vector2(vertex.x/.32+.5,(.23-vertex.z)/.60));surface.add_vertex(vertex)
+  surface.set_uv(Vector2(vertex.x/.32+.5,(.23-vertex.z)/.60))
+  var tint=smoothstep(.115,.34,-vertex.z-vertex.y*.32)
+  surface.set_color(coat.lerp(muzzle,tint))
+  surface.add_vertex(vertex)
 
-static func mesh(muzzle=false) -> ArrayMesh:
- if shapes.has(muzzle):return shapes[muzzle]
- var start=4 if muzzle else 0;var end=6 if muzzle else 4
+static func mesh(coat=Color.WHITE,muzzle=Color.WHITE) -> ArrayMesh:
+ var key=coat.to_html()+":"+muzzle.to_html()
+ if shapes.has(key):return shapes[key]
+ var last=PROFILE.size()-1
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  for side in range(SIDES):
-  triangle(surface,[Vector3(0,PROFILE[start][1],PROFILE[start][0]),point(start,side+1),point(start,side)])
-  for row in range(start,end):
+  triangle(surface,[Vector3(0,PROFILE[0][1],PROFILE[0][0]),point(0,side+1),point(0,side)],coat,muzzle)
+  for row in range(last):
    var a=point(row,side);var b=point(row,side+1);var c=point(row+1,side+1);var d=point(row+1,side)
-   triangle(surface,[a,b,c]);triangle(surface,[a,c,d])
-  triangle(surface,[Vector3(0,PROFILE[end][1],PROFILE[end][0]),point(end,side),point(end,side+1)])
- surface.generate_normals();surface.generate_tangents();surface.index();shapes[muzzle]=surface.commit();return shapes[muzzle]
+   triangle(surface,[a,b,c],coat,muzzle);triangle(surface,[a,c,d],coat,muzzle)
+  triangle(surface,[Vector3(0,PROFILE[last][1],PROFILE[last][0]),point(last,side),point(last,side+1)],coat,muzzle)
+ surface.generate_normals();surface.generate_tangents();surface.index();shapes[key]=surface.commit();return shapes[key]
 
 static func surface_point(z: float,angle: float) -> Vector3:
  var row=0

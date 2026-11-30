@@ -21,6 +21,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 - [x] Built portrait-based 3D heads and costumes for all 26 recruits, eight enemy classes, and all 12 commanders. The live combat models retain their fitted gear, mounts, and promotion outfits across all 52 recruit promotion combinations. [Combat model guide](docs/combat-models.md) · [Blender source guide](assets/models/company/source/README.md)
 - [x] Staged ordinary allied sword attacks around a planted passing step, animated blade contact, and a camera that stays on the same side when the defender counters. Ranged and mounted exchanges keep more room around their subjects.
 - [x] Reviewed all eight combat starters in the running game. Tuned the non-sword camera beats, opened the view of the harbor, and added soft light on fighters in the observatory and furnace arenas. [Motion review](docs/combat-review.md)
+- [x] Refined the combat roster’s faces, hair, costumes and motion across all base and promoted recruits, enemy classes and commanders. Staff invocations open a recovery seal at the recipient, and bows fire across a longer close-up lane. [Motion review](docs/combat-review.md)
 
 ### To do
 
@@ -139,7 +140,9 @@ Click an enemy to inspect its stats and reach. **Track [T]** keeps that enemy’
 
 ### Equipment and combat
 
-Open a recruit's portrait at the war council, then **Equipment**, to choose from 24 weapons and staves. Supplies unlock by chapter, and equipment is freely shared. Each alternative previews the recruit’s resulting attack or healing and effective speed, with changes from their equipped item. Enemy equipment appears in models, inspection panels, and forecasts.
+Open a recruit's portrait at the war council, then **Equipment**, to choose from 27 weapons and staves. Supplies unlock by chapter, and equipment is freely shared. Each alternative previews the recruit’s resulting attack or healing and effective speed, with changes from their equipped item. Enemy equipment appears in models, inspection panels, and forecasts.
+
+Wardens have seven staves. Waymark reaches three tiles with a light heal, Solace provides strong treatment up close, and Horizon trades nearby coverage for strong healing at exactly three tiles.
 
 Every item has its own inventory artwork. The arsenal, company cards, selected-unit panel, forecasts and combat HUD show the icon for the actual equipped weapon, spellbook or staff. Legacy supplies and the Debug equipment chooser use the same icons.
 

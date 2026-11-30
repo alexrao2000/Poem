@@ -21,6 +21,8 @@ func run():
   app.game.initialize_recruit(recruit);roster.append(recruit)
  var requests=args.slice(1)
  var shots={}
+ var full_body="--full-body" in requests
+ requests.erase("--full-body")
  for unit in roster:
   unit.team="player"
   shots[unit.id]=unit
@@ -28,7 +30,11 @@ func run():
   requests.remove_at(requests.find("--variants"))
   append_variants(app,roster,shots)
  for id in shots:
-  if requests.is_empty() or id in requests:await capture(app,shots[id],out.path_join(id+".png"))
+  if requests.is_empty() or id in requests:
+   if not await capture(app,shots[id],out.path_join(id+".png"),full_body):
+    await Shutdown.dispose(app)
+    quit(1)
+    return
  print("PASS: native portraits from the installed battle builder")
  await Shutdown.dispose(app)
  quit()
@@ -48,19 +54,25 @@ func append_variants(app,roster: Array,shots: Dictionary):
   var commander=Commanders.profiles[title]
   shots[commander.id]=templates[commander.job].merged({"id":commander.id,"name":title,"boss":true},true)
 
-func capture(app,unit: Dictionary,path: String):
+func capture(app,unit: Dictionary,path: String,full_body: bool) -> bool:
  var actor=app.make_fighter(unit,Vector3(35,0,0))
- assert(actor.model.has_meta("company_art"),unit.id)
+ if not actor.model.has_meta("company_art"):
+  push_error("Could not load the portrait model for "+unit.id)
+  actor.queue_free()
+  return false
  var mounted=unit.job=="Rider"
  actor.rotation.y=PI-(.68 if mounted else .16)
  actor.pose("idle",.02);await create_timer(.11).timeout
  actor.player.pause();actor.refresh_skeleton()
  var aim=actor.socket_position("gaze")-Vector3.UP*(.76 if mounted else .27)
+ if full_body:aim=actor.global_position+Vector3.UP*(1.48 if mounted else 1.02)
  app.camera.projection=Camera3D.PROJECTION_PERSPECTIVE
  app.camera.h_offset=0;app.camera.v_offset=0
- app.camera.global_position=aim+Vector3(.21,.09,5.45 if mounted else 2.68)
+ var distance=7.30 if mounted and full_body else 5.70 if mounted else 5.4 if full_body else 2.68
+ app.camera.global_position=aim+Vector3(.21,.09,distance)
  app.camera.look_at(aim);app.camera.fov=25.5
  await process_frame
  RenderingServer.force_draw(false)
- root.get_texture().get_image().save_png(path)
+ var saved=root.get_texture().get_image().save_png(path)
  actor.queue_free();await process_frame
+ return saved==OK

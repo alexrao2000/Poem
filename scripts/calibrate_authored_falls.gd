@@ -1,8 +1,11 @@
 extends SceneTree
-# Offline fit only. Run with --script scripts/calibrate_authored_falls.gd -- OUTPUT.json
+# Offline fit only. Pass OUTPUT.json for original studies, or OUTPUT.json --company JOB for the live portrait rigs of one infantry class.
 # Samples every styled infantry outfit, including hair and enemy headgear, then conservatively smooths the
 # required root lift. Verify all floor/pose suites before replacing shipped data.
 const Vertices=preload("res://tests/helpers/authored_vertices.gd")
+const Company=preload("res://scripts/company_art.gd")
+const Commanders=preload("res://scripts/commanders.gd")
+const Shutdown=preload("res://tests/helpers/game_shutdown.gd")
 const COUNT=257
 const RADIUS=6
 const SIGMA=3.0
@@ -30,7 +33,22 @@ func smooth_lift(rows: Array) -> Array:
  return reduce_curve(result)
 func run():
  var arguments=OS.get_cmdline_user_args()
- if arguments.size()!=1:push_error("Pass one output JSON path after --");quit(1);return
+ var output={}
+ if arguments.size()==3 and arguments[1]=="--company":
+  output=await fit_company(arguments[2])
+ elif arguments.size()==1:
+  output=await fit_studies()
+ if output.is_empty():
+  push_error("Pass OUTPUT.json or OUTPUT.json --company JOB after --.")
+  quit(1);return
+ var file=FileAccess.open(arguments[0],FileAccess.WRITE)
+ if file==null:
+  quit(1);return
+ file.store_string(JSON.stringify(output,"  ")+"\n");file.close()
+ print("PASS: generated ",output.size()," measured outfit fall curves; verify dense poses before shipping")
+ quit()
+
+func fit_studies() -> Dictionary:
  var world=Node3D.new();root.add_child(world);var rules=load("res://scripts/rules.gd").new();var output={};var entries={}
  var studies=JSON.parse_string(FileAccess.get_file_as_string("res://data/model_studies.json"))
  for key in studies:
@@ -47,21 +65,67 @@ func run():
   if key.begins_with("enemy:"):unit.id=key;unit.job=spec.study_enemy_class
   var models=load("res://scripts/combat_models.gd").new("");models.catalog={"characters":{unit.id:spec}}
   var actor=models.build(world,unit,Vector3.ZERO);assert(actor!=null and models.issues.is_empty(),str(models.issues));await process_frame;actor.set_process(false)
-  var identity=actor.model.get_node("Identity");identity.set_process(false);identity.hair_motion.update(0,"down",2)
-  var animation=actor.player.get_animation("Death01");animation.loop_mode=Animation.LOOP_NONE
-  var path=NodePath("Armature/Skeleton3D:root");var track=animation.find_track(path,Animation.TYPE_POSITION_3D)
-  if track>=0:animation.remove_track(track)
-  track=animation.add_track(Animation.TYPE_POSITION_3D);animation.track_set_path(track,path);animation.track_insert_key(track,0,Vector3.ZERO)
-  var cache=Vertices.prepare(actor).filter(func(entry):
-   var material=entry[0].get_active_material(0)
-   return not (material is ShaderMaterial and material.shader.resource_path.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
-  var rows=[]
-  for listener in actor.pose_listeners:listener.combat_pose("down")
-  for index in range(COUNT):
-   var time=animation.length*index/(COUNT-1);actor.player.stop();actor.player.play("Death01",0);actor.player.seek(time,true,true);actor.player.pause();actor.refresh_skeleton()
-   rows.append([time,maxf(0,.012-Vertices.minimum(actor,cache))])
-  output[key]=smooth_lift(rows)
+  output[key]=fit_actor(actor,.012)
   print(key,": ",COUNT," full-outfit poses -> ",output[key].size()," conservative root-height keys")
   actor.queue_free();await process_frame
- var file=FileAccess.open(arguments[0],FileAccess.WRITE);assert(file!=null);file.store_string(JSON.stringify(output,"  ")+"\n");file.close()
- world.queue_free();await process_frame;print("PASS: generated ",output.size()," measured outfit fall curves; verify dense poses before shipping");quit()
+ world.queue_free();await process_frame
+ return output
+
+func fit_company(job: String) -> Dictionary:
+ if job=="Rider":return {}
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ app.preferences.values.character_models="revised"
+ app.prepare_stage_preview({"environment":"village"})
+ var roster=app.game.roster.duplicate(true)
+ roster.append_array(app.game.content.legacy_recruits.map(func(legacy):return legacy.unit.duplicate(true)))
+ roster=roster.filter(func(unit):return unit.job==job)
+ if roster.is_empty():
+  await Shutdown.dispose(app)
+  return {}
+ var units=[]
+ for unit in roster:
+  app.game.initialize_recruit(unit);unit.team="player"
+  units.append(unit)
+  for promotion in app.game.promotions.filter(func(path):return path.base==unit.job):
+   units.append(unit.merged({"promotion":promotion.id},true))
+ units.append(roster[0].merged({"id":"crown_probe","team":"enemy"},true))
+ for title in Commanders.profiles:
+  if Commanders.profiles[title].job==job:
+   units.append(roster[0].merged({"id":"commander_probe","team":"enemy","name":title,"boss":true},true))
+ var output={}
+ for unit in units:
+  var actor=app.make_fighter(unit,Vector3(35,0,0))
+  if not actor.get("model") is Node3D or not actor.model.has_meta("company_art"):
+   push_error("Missing portrait model for "+unit.id)
+   await Shutdown.dispose(app)
+   return {}
+  await process_frame
+  actor.set_process(false)
+  var key=Company.fall_curve_key(actor.model.get_meta("company_art"),unit.get("promotion",""))
+  output[key]=fit_actor(actor)
+  print(key,": ",COUNT," live outfit poses -> ",output[key].size()," conservative root-height keys")
+  actor.queue_free();await process_frame
+ await Shutdown.dispose(app)
+ return output
+
+func fit_actor(actor,clearance=.015) -> Array:
+ var identity=actor.model.get_node("Identity")
+ identity.set_process(false);identity.hair_motion.update(0,"down",2)
+ var animation=actor.player.get_animation("Death01");animation.loop_mode=Animation.LOOP_NONE
+ var path=NodePath("Armature/Skeleton3D:root");var track=animation.find_track(path,Animation.TYPE_POSITION_3D)
+ if track>=0:animation.remove_track(track)
+ track=animation.add_track(Animation.TYPE_POSITION_3D);animation.track_set_path(track,path);animation.track_insert_key(track,0,Vector3.ZERO)
+ var cache=Vertices.prepare(actor,func(material):
+  if material is not ShaderMaterial:return true
+  var shader=material.shader.resource_path
+  if shader.ends_with("cape_floor.gdshader"):return false
+  return not (shader.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
+ for listener in actor.pose_listeners:listener.combat_pose("down")
+ var rows=[]
+ for index in range(COUNT):
+  var time=animation.length*index/(COUNT-1)
+  actor.player.stop();actor.player.play("Death01",0);actor.player.seek(time,true,true);actor.player.pause();actor.refresh_skeleton()
+  rows.append([time,maxf(0,clearance-Vertices.minimum(actor,cache))])
+ return smooth_lift(rows)

@@ -688,7 +688,10 @@
       "field_staff",
       "mend_staff",
       "beacon_staff",
-      "vigil_staff"
+      "vigil_staff",
+      "waymark_staff",
+      "solace_staff",
+      "horizon_staff"
     ],
     "stride": {
       "length": 5.6643,
@@ -789,7 +792,10 @@
       "field_staff",
       "mend_staff",
       "beacon_staff",
-      "vigil_staff"
+      "vigil_staff",
+      "waymark_staff",
+      "solace_staff",
+      "horizon_staff"
     ],
     "stride": {
       "length": 5.4124,
@@ -2180,7 +2186,10 @@
       "field_staff",
       "mend_staff",
       "beacon_staff",
-      "vigil_staff"
+      "vigil_staff",
+      "waymark_staff",
+      "solace_staff",
+      "horizon_staff"
     ],
     "stride": {
       "length": 5.4124,

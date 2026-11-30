@@ -57,6 +57,7 @@ const CombatHitStop=preload("res://scripts/combat_hit_stop.gd")
 const CombatHeal=preload("res://scripts/combat_heal.gd")
 const CombatProjectile=preload("res://scripts/combat_projectile.gd")
 const PROJECTILE_FLIGHT_TIME=.23
+const BOW_FLIGHT_TIME=.39
 const DODGE_STEP_TIME=.12
 const CombatCamera=preload("res://scripts/combat_camera.gd")
 const CombatHUD=preload("res://scripts/combat_hud.gd")
@@ -2206,6 +2207,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 	world.hide();pieces.hide()
 	var ranged=events[0].has("healing") or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
 	var spacing=2.0 if ranged else 1.6
+	if not events[0].has("healing") and events.any(func(event):return (a if event.actor==a.id else b).weapon=="bow"):
+		spacing=CombatCamera.archery_spacing(game.distance(a,b))
 	var actor=make_fighter(a,Vector3(35-opening_direction*spacing,0,0))
 	var defender=make_fighter(b,Vector3(35+opening_direction*spacing,0,0))
 	actor.rotation.y=-opening_direction*PI/2;defender.rotation.y=opening_direction*PI/2
@@ -2259,7 +2262,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		if event.has("healing"):
 			caption.hide()
 			banner.mark_actor(unit.id)
-			director.shot(who.position,whom.position,"windup",true,mounted,.28)
+			director.shot(who.position,whom.position,"invoke",true,mounted,.28)
 			await combat_wait(who.pose("cast_windup",.36))
 			if skip_combat:break
 			await combat_wait(who.pose("cast",.18))
@@ -2268,7 +2271,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			var recovery_point=whom.socket_position("recovery" if event.get("revived",false) else "impact")
 			var crystal=fighters.EquipmentVisuals.staff_core(unit.get("item",""))
 			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal)
-			if director.company_models:director.shot(who.position,whom.position,"release",true,mounted,.24)
+			director.shot(who.position,whom.position,"blessing",true,mounted,CombatHeal.INVOCATION_TIME)
 			if event.get("revived",false):recovery.follow_recipient(whom)
 			while not recovery.has_arrived and not skip_combat:await get_tree().process_frame
 			if skip_combat:recovery.queue_free();break
@@ -2277,7 +2280,6 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			banner.set_health(event.target,int(displayed_hp[event.target]))
 			if event.get("revived",false):
 				whom.pose("revive",.45);caption.show_line("REVIVED · ACTION SPENT","revival")
-			director.shot(who.position,whom.position,"impact",true,mounted,.24)
 			if not await combat_wait(healing_motion):
 				if is_instance_valid(recovery):recovery.queue_free()
 				break
@@ -2312,7 +2314,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 				if skip_combat:break
 				if who.has_method("update_locomotion"):who.update_locomotion()
 		if who.has_method("aim_at"):who.aim_at(whom.socket_position(contact_socket))
-		director.shot(who.position,whom.position,"windup",is_ranged,mounted,.28)
+		director.shot(who.position,whom.position,"windup",is_ranged,mounted,.28,unit.weapon)
 		var preparation="throw_windup" if is_ranged and unit.weapon=="lance" else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var gathering: Node3D
@@ -2354,10 +2356,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			if who.has_method("release_projectile"):who.release_projectile()
 			if is_instance_valid(gathering):gathering.release()
 			play_sfx(combat_release_sound(unit))
-			if director.company_models:director.shot(who.position,whom.position,"release",true,mounted,PROJECTILE_FLIGHT_TIME)
-			if not event.hit:dodge=combat_dodge(whom,true)
-			if not await projectile(release,contact_point,unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source):break
-		director.shot(who.position,whom.position,"impact",is_ranged,mounted,.16)
+			var flight_time=BOW_FLIGHT_TIME if unit.weapon=="bow" else PROJECTILE_FLIGHT_TIME
+			if director.company_models or unit.weapon=="bow":director.shot(who.position,whom.position,"release",true,mounted,flight_time,unit.weapon)
+			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
+			if not await projectile(release,contact_point,unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
+		director.shot(who.position,whom.position,"impact",is_ranged,mounted,.16,unit.weapon)
 		if event.hit:
 			play_combat_contact(unit,event)
 			if not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
@@ -2542,10 +2545,10 @@ func combat_pause(duration: float) -> bool:
 	var motion=create_tween();motion.tween_interval(duration)
 	return await combat_wait(motion)
 
-func combat_dodge(defender: Node3D,ranged: bool) -> Tween:
+func combat_dodge(defender: Node3D,ranged: bool,flight_time=PROJECTILE_FLIGHT_TIME) -> Tween:
 	var motion=create_tween()
 	if ranged:
-		motion.tween_interval(PROJECTILE_FLIGHT_TIME-DODGE_STEP_TIME-.03)
+		motion.tween_interval(flight_time-DODGE_STEP_TIME-.03)
 		motion.tween_callback(defender.pose.bind("evade",DODGE_STEP_TIME))
 	else:defender.pose("evade",DODGE_STEP_TIME)
 	motion.tween_property(defender,"position:z",-.32,DODGE_STEP_TIME)
@@ -2553,9 +2556,9 @@ func combat_dodge(defender: Node3D,ranged: bool) -> Tween:
 	motion.tween_property(defender,"position:z",0.0,.16)
 	return motion
 
-func projectile(from: Vector3,to: Vector3,kind: String,spell="",appearance={},miss=false,source: Node3D=null) -> bool:
+func projectile(from: Vector3,to: Vector3,kind: String,spell="",appearance={},miss=false,source: Node3D=null,flight_time=PROJECTILE_FLIGHT_TIME) -> bool:
 	var visual=CombatProjectile.new();stage.add_child(visual)
-	var completed=await combat_wait(visual.launch(from,to,kind,PROJECTILE_FLIGHT_TIME,spell,appearance,miss,source))
+	var completed=await combat_wait(visual.launch(from,to,kind,flight_time,spell,appearance,miss,source))
 	if is_instance_valid(visual):visual.queue_free()
 	return completed
 
@@ -4313,7 +4316,7 @@ func map_heal_feedback(healer,recipient,amount: int,revived=false):
 	var healer_point=map_contact_point(actor) if actor!=null else map_position(game.pos(healer))+camera.global_basis.y*.55
 	var recovery=preload("res://scripts/map_heal.gd").new();pieces.add_child(recovery)
 	var connection=healer.id!=recipient.id
-	var crystal=fighters.EquipmentVisuals.staff_core(healer.get("item","")) if connection else CombatHeal.TRAIL_FRINGE
+	var crystal=fighters.EquipmentVisuals.staff_core(healer.get("item","")) if connection else CombatHeal.RECOVERY_TINT
 	recovery.cast(healer_point,recipient_point,map_position(game.pos(recipient)),connection,crystal)
 	await recovery.arrived
 	var text_label=map_recovery_label(recipient,cue_text,28);text_label.name="MapRecoveryCue"

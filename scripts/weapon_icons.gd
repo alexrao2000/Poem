@@ -33,7 +33,10 @@ const ITEM_TEXTURES={
  "riders_bane":preload("res://assets/ui/items/riders_bane.svg"),
  "war_hammer":preload("res://assets/ui/items/war_hammer.svg"),
  "rally_lance":preload("res://assets/ui/items/rally_lance.svg"),
- "vigil_staff":preload("res://assets/ui/items/vigil_staff.svg")
+ "vigil_staff":preload("res://assets/ui/items/vigil_staff.svg"),
+ "waymark_staff":preload("res://assets/ui/items/waymark_staff.svg"),
+ "solace_staff":preload("res://assets/ui/items/solace_staff.svg"),
+ "horizon_staff":preload("res://assets/ui/items/horizon_staff.svg")
 }
 static func get_icon(kind: String) -> Texture2D:return TEXTURES.get(kind)
 static func get_item_icon(item_id: String,kind: String="") -> Texture2D:return ITEM_TEXTURES.get(item_id,get_icon(kind))

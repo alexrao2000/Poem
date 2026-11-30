@@ -343,5 +343,47 @@
     "unlock": 10,
     "heal": 16,
     "description": "Strong healing across two tiles. Its weight slows the healer more than a Beacon staff."
+  },
+  {
+    "id": "waymark_staff",
+    "name": "Waymark staff",
+    "kind": "staff",
+    "might": 0,
+    "hit": 0,
+    "crit": 0,
+    "weight": 1,
+    "min_range": 1,
+    "max_range": 3,
+    "unlock": 6,
+    "heal": 7,
+    "description": "A light long-range staff. Restores a small amount from up to three tiles away."
+  },
+  {
+    "id": "solace_staff",
+    "name": "Solace staff",
+    "kind": "staff",
+    "might": 0,
+    "hit": 0,
+    "crit": 0,
+    "weight": 5,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 8,
+    "heal": 24,
+    "description": "A heavy staff for urgent treatment. Restores the most health to an adjacent ally."
+  },
+  {
+    "id": "horizon_staff",
+    "name": "Horizon staff",
+    "kind": "staff",
+    "might": 0,
+    "hit": 0,
+    "crit": 0,
+    "weight": 4,
+    "min_range": 3,
+    "max_range": 3,
+    "unlock": 10,
+    "heal": 16,
+    "description": "Strong healing at exactly three tiles. Bring a closer-range healer for nearby allies."
   }
 ]

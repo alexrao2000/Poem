@@ -48,7 +48,7 @@ PALETTE = {
     "Face": material("LyraFace", "e7a781", .88),
     "Skin": material("Warm skin", "dfa380", .84),
     "Navy": material("Indigo wool", "365982", .89),
-    "Ivory": material("Ivory mantle", "e3dac1", .94),
+    "Ivory": material("Ivory mantle", "d7ccad", .94),
     "Gold": material("Antique gold", "b78b49", .48, .35),
     "Leather": material("Oxblood leather", "613b2c", .83),
     "Boot": material("Dark leather", "49342a", .78),
@@ -293,7 +293,7 @@ def skull(z,a,extra=0):
     depth=front**1.5
     eye=relief(abs(x),z,.039,1.645,.022,.016)
     cheek=relief(abs(x),z,.056,1.621,.025,.020)
-    nose=.020*relief(x,z,0,1.603,.016,.013)+.010*relief(x,z,0,1.633,.012,.033)
+    nose=.020*relief(x,z,0,1.610,.016,.013)+.009*relief(x,z,0,1.632,.013,.029)
     lips=.006*relief(x,z,0,1.578,.030,.010)
     return Vector((x,y+depth*(.009*eye-.008*cheek-nose-lips),z))
 
@@ -353,7 +353,7 @@ for row in range(18):
         start=mix(1.554,1.714,smooth(-.34,.96,math.cos(a)))+.012*math.sin(a)
         z=mix(start,1.766,t)
         p=skull(z,a,.007+.008*(1-t)) + Vector((0,.002,.007+.009*t))
-        ridge=.92+.20*math.sin(a*7-t*4)+.09*math.cos(a*18+t*8)
+        ridge=.94+.12*math.sin(a*7-t*4)+.075*math.cos(a*19+t*8)
         ring.append((p,fixed("Head"),(ridge,.012)))
     cap.append(ring)
 art.surface(cap,"Hair")
@@ -367,8 +367,8 @@ for i in range(12):
     x=mix(-.121,.121,t)
     ribbon([(x*.30,.044,1.766),(x*.70,.082,1.688),
             (x,.114+abs(x)*.22,1.546),(x*1.27,.139,1.399),
-            (x*1.39+.022*math.sin(i),.161,1.287+.064*(t-.53)**2)],
-           .026,.016,"Hair",hair_skin,.87+.039*(i%5))
+            (x*1.34+.022*math.sin(i),.151,1.280+.085*(t-.53)**2)],
+           .023,.013,"Hair",hair_skin,.90+.036*(i%5))
 for side in (-1,1):
     for i in range(4):
         f=i/3

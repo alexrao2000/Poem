@@ -28,12 +28,28 @@ func compare_catalog():
     assert(comparison.power_change==actual_power-old_power and comparison.speed_change==game.attack_speed(unit)-old_speed)
     assert(comparison.text.contains("Healing" if unit.weapon=="staff" else "Attack") and not comparison.text.contains("(+0)"))
     count+=1
- assert(count==306,"Every compatible item across the full base and promoted roster is compared with actual equip results")
+ assert(count==333,"Every compatible item across the full base and promoted roster is compared with actual equip results")
  var slow=catalog.roster.filter(func(unit):return unit.id=="oren")[0];catalog.chapter=11;assert(catalog.equip(slow,"pike"))
  var rally=catalog.equipment.filter(func(item):return item.id=="rally_lance")[0]
  assert(Comparison.preview(catalog,slow,rally).speed_change==1,"A weight change cannot imply speed below the zero floor")
+
+func compare_staves():
+ var game=Rules.new();game.chapter=10;game.start_battle()
+ var patient=game.living("player")[0]
+ var warden=game.living("player").filter(func(unit):return unit.weapon=="staff")[0]
+ warden.x=2;warden.y=3;patient.y=3
+ for example in [["waymark_staff",[1,2,3],7],["solace_staff",[1],24],["horizon_staff",[3],16]]:
+  warden.item=example[0];game.normalize_equipment(warden)
+  warden.acted=false;patient.hp=1
+  for distance in range(1,5):
+   patient.x=2+distance
+   assert(game.can_heal(warden,patient)==(distance in example[1]),"Each staff keeps its own legal reach")
+  patient.x=2+example[1].back()
+  assert(game.heal(warden,patient) and patient.hp==mini(patient.max_hp,1+example[2]))
+
 func run():
  compare_catalog()
+ compare_staves()
  var g=Rules.new();var sword=g.roster[0];var bow=g.roster[2]
  assert(g.item_for(sword).might==3 and g.attack_speed(sword)==sword.speed,"Defaults retain original combat values")
  assert(not g.equip(sword,"longbow"),"Cannot equip another weapon class")
@@ -81,5 +97,5 @@ func run():
  assert(app.game.save_data("camp")==unchanged and FileAccess.get_file_as_string(app.save_path)==saved)
  app.show_dossier(app.game.roster[0]);assert(app.screen=="dossier","Return to record")
  await Shutdown.dispose(app);await process_frame
- print("PASS: loadout compatibility, chapter unlocks, weight, range, healing and save persistence; 306 actual base/promoted equip comparisons, zero-speed floor and read-only locked-item UI totals")
+ print("PASS: loadout compatibility, chapter unlocks, weight, range, seven staves and save persistence; 333 actual base/promoted equip comparisons, zero-speed floor and read-only locked-item UI totals")
  quit()

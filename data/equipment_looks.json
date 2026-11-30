@@ -189,5 +189,32 @@
     "steel": "d6d9e3",
     "grip": "49455b",
     "accent": "d4c18e"
+  },
+  "waymark_staff": {
+    "kind": "staff",
+    "core": "79a2ef",
+    "rings": 1,
+    "crown": "fork",
+    "steel": "b9c7d9",
+    "grip": "405269",
+    "accent": "bfc9d5"
+  },
+  "solace_staff": {
+    "kind": "staff",
+    "core": "f3ab8e",
+    "rings": 2,
+    "crown": "petal",
+    "steel": "ead3bd",
+    "grip": "724842",
+    "accent": "deb68c"
+  },
+  "horizon_staff": {
+    "kind": "staff",
+    "core": "8bdbca",
+    "rings": 1,
+    "crown": "lantern",
+    "steel": "b8d3c8",
+    "grip": "285856",
+    "accent": "a9cfb6"
   }
 }

@@ -23,7 +23,7 @@ func watch_effect(node):
   await process_frame
   if not is_instance_valid(node):return
   var casters=node.get_parent().get_children().filter(func(actor):return (actor is Actor or actor is Imported) and actor.pose_name=="cast")
-  assert(casters.size()==1 and node.origin.distance_to(casters[0].socket_position("projectile"))<.001,"Actual healing leaves the equipped staff crown")
+  assert(casters.size()==1 and node.origin.distance_to(casters[0].socket_position("projectile"))<.001,"The invocation starts on the equipped staff crown")
   if revised_models:assert(casters[0].model.get_node("Identity").gaze.modifier.active,"Actual revised healing keeps looking toward the recipient")
  if node is Impact or node is HitStop:harmful_count+=1
 
@@ -39,19 +39,18 @@ func run():
     while motion.is_running():
      await process_frame
      assert(actor.bone("Weapon").global_basis.y.dot(Vector3.UP)>.999,"Raised staff remains upright through the entire cast")
-     assert(actor.socket_position("projectile").distance_to(actor.bone("Weapon").to_global(Vector3(0,.78,0)))<.0001,"Healing departs from the staff's luminous crown")
+     assert(actor.socket_position("projectile").distance_to(actor.bone("Weapon").to_global(Vector3(0,.78,0)))<.0001,"The invocation is anchored to the staff’s luminous crown")
    actor.queue_free();await process_frame
  for height in [1.1,1.85]:
   var from=Vector3(5,2.0,4);var to=Vector3(9,height,4)
   var effect=Heal.new();world.add_child(effect);var motion=effect.play(from,to,Vector3(9,0,4),12)
   var reference=weakref(effect)
-  assert(not effect.amount.visible,"Healing number waits for light to arrive")
+  assert(not effect.amount.visible,"Healing number waits for the recipient’s seal")
   assert(effect.glow.material_override.billboard_keep_scale and effect.glow.material_override.disable_fog,"Recovery bloom retains animated scale without fog revealing its transparent rectangle")
-  for strand in range(3):
-   assert(effect.flight_point(0,strand)==from and effect.flight_point(1,strand).distance_to(to)<.0001,"All three strands connect actual world-space sockets")
+  assert(effect.source_spark.global_position.is_equal_approx(from), "Cast light stays at the crown")
   await effect.arrived
-  assert(effect.amount.visible and effect.amount.text=="+12" and effect.trails.all(func(entry):return not entry.node.visible),"Recovery cue replaces travel at contact")
-  assert(effect.rings[0].global_position.distance_to(Vector3(9,.06,4))<.0001,"Recovery circle stays at the feet even for mounted allies")
+  assert(effect.amount.visible and effect.amount.text=="+12" and not effect.source_spark.visible,"Recovery cue appears when the seal opens")
+  assert(effect.seal.global_position.distance_to(Vector3(9,.055,4))<.0001,"Recovery circle stays at the feet even for mounted allies")
   assert(effect.glow.global_position.distance_to(to)<.0001,"Bloom follows recipient height under transformed parents")
   await motion.finished;await process_frame
   assert(reference.get_ref()==null,"Completed recovery releases all temporary geometry")
@@ -59,11 +58,11 @@ func run():
   var effect=MapHeal.new();world.add_child(effect)
   var from=Vector3(3,.65,4);var to=Vector3(5,1.1,5)
   var flight=effect.cast(from,to,Vector3(5,.4,5),connected);flight.pause()
-  assert(effect.trails.size()==(12 if connected else 0) and not effect.rings[0].visible)
+  assert((effect.source_spark!=null)==connected and is_zero_approx(effect.seal.material_override.albedo_color.a))
   assert(effect.find_children("*","MeshInstance3D",true,false).all(func(mesh):return mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and mesh.material_override.no_depth_test and mesh.material_override.depth_draw_mode==BaseMaterial3D.DEPTH_DRAW_DISABLED))
   flight.custom_step(.11);assert(not effect.has_arrived and not effect.glow.visible)
-  flight.custom_step(.02);assert(effect.has_arrived and effect.rings[0].visible and effect.trails.all(func(entry):return not entry.node.visible))
-  assert(effect.rings[0].global_position.distance_to(Vector3(5,.48,5))<.0001 and effect.glow.global_position.distance_to(to)<.0001)
+  flight.custom_step(.02);assert(effect.has_arrived and effect.seal.material_override.albedo_color.a>0 and (effect.source_spark==null or not effect.source_spark.visible))
+  assert(effect.seal.global_position.distance_to(Vector3(5,.48,5))<.0001 and effect.glow.global_position.distance_to(to)<.0001)
   var reference=weakref(effect);flight.custom_step(.36);await process_frame
   assert(reference.get_ref()==null,"Map staff and self-use effects release at the end of the existing recovery interval")
  await verify_staff_light(world,fighters.EquipmentVisuals)
@@ -137,29 +136,29 @@ func verify_staff_light(world: Node3D,looks):
  var tints={}
  var from=Vector3(4,1.5,4)
  var to=Vector3(6,1,5)
- for item in ["field_staff","mend_staff","beacon_staff","vigil_staff"]:
-  var crystal=looks.staff_core(item)
+ for item in Rules.new().equipment.filter(func(entry):return entry.kind=="staff"):
+  var crystal=looks.staff_core(item.id)
   tints[crystal.to_html()]=true
   for on_map in [false,true]:
    var effect=MapHeal.new() if on_map else Heal.new()
    world.add_child(effect)
    var ground=Vector3(to.x,0,to.z)
-   var flight=effect.cast(from,to,ground,true,crystal) if on_map else effect.play(from,to,ground,10,crystal)
-   flight.pause()
-   var flight_time=MapHeal.FLIGHT_TIME if on_map else .32
-   var fringes=effect.trails.filter(func(entry):return entry.strand!=0 and entry.step==0)
-   flight.custom_step(flight_time*.30)
-   for entry in fringes:
-    assert(Color(entry.node.material_override.albedo_color,1).is_equal_approx(crystal),"Travelling light has the equipped crystal hue")
-   flight.custom_step(flight_time*.67)
-   for entry in fringes:
-    assert(Color(entry.node.material_override.albedo_color,1).is_equal_approx(Heal.TRAIL_FRINGE),"Lead motes return to common recovery green near the patient")
-   assert(not effect.has_arrived and not effect.glow.visible)
-   flight.custom_step(flight_time*.05)
-   assert(effect.has_arrived and effect.glow.visible and effect.trails.all(func(entry):return not entry.node.visible))
-   assert(Color(effect.glow.material_override.albedo_color,1).is_equal_approx(Color("a0e6c0")))
-   flight.kill()
+   var invocation=effect.cast(from,to,ground,true,crystal) if on_map else effect.play(from,to,ground,10,crystal)
+   invocation.pause()
+   var delay=MapHeal.MAP_INVOCATION_TIME if on_map else Heal.INVOCATION_TIME
+   invocation.custom_step(delay*.44)
+   var source=effect.source_spark
+   assert(Color(source.material_override.albedo_color,1).is_equal_approx(crystal))
+   assert(source.global_position.is_equal_approx(from))
+   assert(Vector2(effect.seal.global_position.x,effect.seal.global_position.z).is_equal_approx(Vector2(to.x,to.z)))
+   assert(effect.seal.material_override.albedo_color.a>0 and not effect.has_arrived and not effect.glow.visible)
+   invocation.custom_step(delay*.60)
+   assert(effect.has_arrived and effect.glow.visible and not source.visible)
+   assert(Color(effect.glow.material_override.albedo_color,1).is_equal_approx(Heal.RECOVERY_TINT))
+   for mote in effect.motes:
+    assert(absf(mote.global_position.x-to.x)<.6 and absf(mote.global_position.z-to.z)<.6,"Healing motes stay around the recipient")
+   invocation.kill()
    effect.queue_free()
    await process_frame
- assert(tints.size()==4 and looks.staff_core("missing")==looks.staff_core("field_staff"))
- print("PASS: four distinct crystal hues in both travel paths, shared contact glow and existing arrival timing")
+ assert(tints.size()==7 and looks.staff_core("missing")==looks.staff_core("field_staff"))
+ print("PASS: seven distinct crystal hues, anchored staff flashes and recipient seals in both presentations")

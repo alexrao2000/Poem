@@ -8,6 +8,8 @@ const Face=preload("res://assets/models/lyra/face.gdshader")
 const SkinShade=preload("res://assets/models/company/skin.gdshader")
 const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const CapeFloor=preload("res://assets/models/lyra/cape_floor.gd")
+const Motion=preload("res://scripts/company_motion.gd")
+const FallFit=preload("res://scripts/authored_fall_fit.gd")
 const COMPANY_DIR="res://assets/models/company/"
 const CAPACITY=20
 
@@ -19,6 +21,8 @@ var closed=false
 var passing_cut=false
 var critical=false
 var rig: Skeleton3D
+var motion: SkeletonModifier3D
+var fall_key: String
 
 static func key_for(unit: Dictionary) -> String:
  if unit.get("team","")=="player":return str(unit.get("id",""))
@@ -111,11 +115,26 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  model.set_meta("company_art",id)
  passing_cut=unit.get("team","")=="player" and unit.get("weapon","")=="sword" and unit.get("item","")!="estoc"
  model.set_meta("passing_cut",passing_cut)
+ motion=Motion.new();motion.name="CompanyMotion"
+ var first_modifier=rig.get_children().find_custom(func(child):return child is SkeletonModifier3D)
+ rig.add_child(motion)
+ if first_modifier>=0:rig.move_child(motion,first_modifier)
+ motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
+ fall_key=fall_curve_key(id,str(unit.get("promotion","")))
  process_priority=1
  return true
 
 func configure_animations(player: AnimationPlayer) -> String:
+ motion.player=player
+ var floor_error=FallFit.apply(player,fall_key)
+ if not floor_error.is_empty():return floor_error
  return Cut.configure(player,rig) if passing_cut else ""
+
+static func fall_curve_key(id: String,promotion: String) -> String:
+ return "company:"+id+(":"+promotion if not promotion.is_empty() else "")
+
+func begin_motion(key: String,section: Dictionary,reversing: bool):
+ motion.enter(key,section,reversing)
 
 func pose_overrides() -> Dictionary:
  if not passing_cut:return {}
