@@ -273,6 +273,14 @@ Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supp
 
 In battle, select **Field pack** to ready a carried weapon or staff for free, or spend the selected fighter’s action to give, take or swap equipment with an adjacent ally. A recruit who receives a weapon can equip it and use it on their own turn. Remaining uses and forge tiers travel with each copy. Gear on a permanently fallen recruit stays out of circulation. The ordinary retry restores the deployment loadout, and a section restart restores that section’s opening stock.
 
+## Siege bells
+
+Enable **Siege bells** and visit the east pontoon at Lantern Quay in Chapter 18. The **Quay sounder** has two charges for the whole battle. Either army can move a unit onto its square and ring it against one visible target at a distance of three to six tiles. The forecast lists each target and their resulting HP. The shot deals 15 damage minus half resistance (rounded down) and terrain cover, with a minimum of one. A braced partner can take the hit. There is no counter or follow-up. The bell uses its own charges and spends the operator’s action.
+
+Enemy range overlays include bell shots from reachable stations. A pursuing enemy can move onto an empty platform and fire in the same action. Remaining charges resume from a battle save. A new deployment replenishes the station. The first ring at Lantern Quay changes the following chapter’s weighhouse scene.
+
+In the campaign editor, add a **Tile dialogue** scene on a reachable square, enable **Place a siege bell**, name it and give it 1–5 charges. The tile’s dialogue plays the first time either army rings the bell. Use its event in later scenes.
+
 ## Breakable walls
 
 With **Breakable walls** enabled, Chapter 19’s scale partition separates the west office from the counterseal desk. Inspect the wall to see its remaining strength. Select a fighter in weapon range and click the amber wall tile for a forecast, or choose **Strike Scale partition** from the command panel. Each blow spends the fighter’s action and one weapon use when durability is enabled. Axes and magic remove two strength. Other attacking weapons remove one. Staves cannot strike a wall.
@@ -299,7 +307,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
-| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls | Siege engines, hazardous weather |
+| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells | Hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 

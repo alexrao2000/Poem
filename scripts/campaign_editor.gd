@@ -1076,6 +1076,15 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   else:scene.erase("refill_tonics")
   changed())
  if layout.presentation!="valley_table":
+  var siege=CheckButton.new();siege.name="EditorSiegeBell";siege.text="Place a siege bell"
+  siege.button_pressed=scene.has("siege");panel.add_child(siege)
+  siege.toggled.connect(func(enabled):
+   if enabled:scene.siege={"name":"Tide bell","charges":2}
+   else:scene.erase("siege")
+   build_tile_dialogue(panel,layout);changed())
+  if scene.has("siege"):
+   field_label(panel,"Bell name",line_edit(scene.siege.name,"Name on the map",40,func(value):scene.siege.name=value;changed()))
+   field_label(panel,"Charges",spin(scene.siege.charges,1,5,func(value):scene.siege.charges=int(value);changed()))
   var wall=CheckButton.new();wall.name="EditorBreakableWall";wall.text="Place a breakable wall"
   wall.button_pressed=scene.has("barrier");panel.add_child(wall)
   wall.toggled.connect(func(enabled):

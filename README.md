@@ -35,6 +35,8 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
 
+- [x] Made the east pontoon at Lantern Quay a contested siege position, and the partition behind the west scale in Weights and Measures a breakable shortcut. Both encounters have campaign-editor controls and later story consequences. [Siege bells](docs/campaign-experiments.md#siege-bells) · [Breakable walls](docs/campaign-experiments.md#breakable-walls)
+
 ### To do
 
 - [ ] Continue the playable mechanics experiments. [Mechanics and outstanding work](docs/campaign-experiments.md#mechanics-backlog)

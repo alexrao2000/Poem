@@ -574,7 +574,7 @@
         "route_position": [0.395833, 0.78125],
         "route_note": "The crews leave a single amber lamp to guide witnesses to shore.",
         "intro": "The contracted fleet is in reach. Keep the quay lamp lit until the last captain gets a copy of the orders.",
-        "tactical_brief": "Both pontoons lead to the lamp. Keep a reserve for the road and the lower pier.",
+        "tactical_brief": "Both pontoons lead to the lamp. Keep a reserve for the road and the lower pier. With siege bells enabled, the east pontoon holds the sounder. Its two charges reach past the mooring posts. Whoever holds the platform can use them.",
         "outro": "Four captains cut their pennants loose. They agree to carry witnesses up the coast.",
         "map": [
           "~~~~~~......~~~~",
@@ -588,6 +588,16 @@
           "~~~~........~~~~",
           "~~~..........~~~",
           "~~~~~.....~~~~~~"
+        ],
+        "site_scenes": [
+          {
+            "id": "quay_sounder",
+            "position": [9, 4],
+            "siege": {"name": "Quay sounder", "charges": 2},
+            "lines": [
+              {"speaker": "narrator", "text": "The bronze tongue hardly moves. Out past the moorings a hump runs across the water. All four captains take off their hats and hold them over the lamps."}
+            ]
+          }
         ],
         "objective": "defend",
         "objective_position": [6, 4],
@@ -764,6 +774,13 @@
         ]
       },
       "outcomes": [
+        {
+          "at": "opening", "chapter": "quay", "event": "quay_sounder", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "One of the captains has brought a cracked lantern to be weighed. The sounder broke the glass. The tariff pays for a lost light by weight, and the clerk wants the missing pieces."},
+            {"speaker": "lyra", "text": "Here’s my lamp. They came ashore because I asked them to keep theirs lit."}
+          ]
+        },
         {
           "at": "closing",
           "chapter": "kiln",

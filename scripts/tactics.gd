@@ -11,7 +11,7 @@ func _attack_offsets(game,unit: Dictionary) -> Array[Vector2i]:
 
 func threatened_tiles(game,unit: Dictionary) -> Dictionary:
  var result={}
- if unit.hp<=0 or unit.weapon=="staff":return result
+ if unit.hp<=0 or (unit.weapon=="staff" and not game.trials.flags.siege_bells):return result
  var occupants=game.occupied_tiles()
  if game.Fog.active(game) and unit.team=="enemy":
   var seen=game.Fog.sight(game)
@@ -19,11 +19,14 @@ func threatened_tiles(game,unit: Dictionary) -> Dictionary:
   for tile in occupants.keys():
    if not seen.has(tile):occupants.erase(tile)
  var moves={game.pos(unit):0} if unit.get("ai","")=="guard" else game.reachable(unit,occupants)
- var steps=_attack_offsets(game,unit)
+ var steps=[] if unit.weapon=="staff" else _attack_offsets(game,unit)
+ var stations=game.Bells.active(game).map(game.Bells.point)
  for p in moves:
   var occupied=occupants.get(p)
   if occupied!=null and occupied.id!=unit.id:continue
-  for step in steps:
+  var reach=steps
+  if p in stations:reach=steps+Array(ActionRange.offsets(game.Bells.MIN_RANGE,game.Bells.MAX_RANGE,game.Bells.MAX_RANGE))
+  for step in reach:
    var target=p+step
    if not result.has(target) and game.terrain(target) not in ["#","~"]:result[target]=true
  return result
@@ -188,7 +191,12 @@ func plan(game,unit: Dictionary) -> Dictionary:
  if unit.team=="enemy" and unit.hp<unit.max_hp*.4 and unit.get("held_tonics",0)>0:
   return {"position":here,"action":"tonic","target":"","alert":true}
  if foes.is_empty():return idle
- if unit.team=="enemy" and unit.weapon=="staff":return plan_healer(game,unit,free,foes)
+ if unit.team=="enemy" and unit.weapon=="staff":
+  var aid=plan_healer(game,unit,free,foes)
+  if aid.action=="wait" and game.trials.flags.siege_bells:
+   var cannon=game.Bells.best_order(game,unit,free,options,-INF)
+   if not cannon.is_empty():return cannon
+  return aid
  var best=idle;var best_score=-INF
  var try_arts=unit.team=="enemy" and game.CombatArts.ready(game,unit)
  var probe=unit.duplicate(true)
@@ -210,6 +218,9 @@ func plan(game,unit: Dictionary) -> Dictionary:
    if value>best_score:
     best_score=value;best={"position":p,"action":"attack","target":foe.id,"alert":true}
     if use_art:best.use_art=true
+ if unit.team=="enemy" and game.trials.flags.siege_bells:
+  var siege=game.Bells.best_order(game,unit,free,options,best_score)
+  if not siege.is_empty():return siege
  if best.action=="attack":return best
  if unit.team=="enemy" and unit.get("ai","")=="pursue":
   if game.trials.flags.barriers:
@@ -324,6 +335,8 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
  var candidates=game.units.filter(func(other):return other.id==choice.target)
  var target=candidates[0] if not candidates.is_empty() else null
  match choice.action:
+  "siege":
+   if target!=null:return game.Bells.fire(game,unit,target)
   "breach":
    if not game.Barriers.strike(game,unit,choice.barrier).is_empty():return []
   "attack":

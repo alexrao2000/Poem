@@ -225,6 +225,18 @@ def render_table_approach():
     return np.rint(stereo * 32767).astype("<i2")
 
 
+def render_tide_bell():
+    """A bronze strike with a low, slow beating tail."""
+    t = np.arange(round(RATE * 1.65)) / RATE
+    stereo = np.zeros((len(t), 2))
+    for i, (multiple, gain, decay) in enumerate([(1, .35, 2.5), (2.38, .18, 4), (3.09, .11, 5), (4.21, .09, 7)]):
+        for channel in range(2):
+            hz = 215 * multiple + channel * (.8 + i * .17)
+            stereo[:, channel] += gain * np.exp(-decay*t) * np.sin(2*np.pi*hz*t+.26*i)
+    envelope = np.minimum(1, t/.009) * np.minimum(1, (t[-1]-t)/.18)
+    return np.rint(stereo * envelope[:, None] * 32767).astype("<i2")
+
+
 def render_mill_round():
     """A two-part field call, with a lower voice answering one beat later."""
     score = np.zeros((int(RATE * 2.45), 2))
@@ -261,6 +273,7 @@ def main():
     for field, profile in PROFILES.items():
         write_audio(destination / f"field-{field}.wav", render(profile))
     write_audio(destination / "mill-round.wav", render_mill_round())
+    write_audio(destination / "tide-bell.wav", render_tide_bell())
     write_audio(destination / "valley-unroll.wav", render_table_unroll())
     write_audio(destination / "valley-approach.wav", render_table_approach())
 

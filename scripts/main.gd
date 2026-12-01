@@ -235,7 +235,7 @@ func setup_audio():
 	add_child(field_audio)
 	score_director=ScoreDirector.new();add_child(score_director);score_director.configure(preferences.volume_db("music"),campaign_score_profile(game.chapter))
 	music=score_director.player;score=score_director.score
-	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round"]:
+	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell"]:
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
 	for family in ["sword","axe","lance","bow","ember","gale","thunder"]:
 		sfx_streams["release_"+family]=load("res://assets/audio/release_"+family+".wav")
@@ -300,7 +300,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","rally_song","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -450,9 +450,10 @@ func make_map(change_score=true):
 	var level=game.info()
 	var theme="valley_table" if level.get("presentation","")=="valley_table" else level.get("environment","village")
 	battle_lighting(theme,false,level.get("field_setting",""))
-	world.set_meta("barriers",game.trials.flags.barriers);world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
+	world.set_meta("siege_bells",game.trials.flags.siege_bells);world.set_meta("barriers",game.trials.flags.barriers);world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
 	scenery.landscape(world,game)
 	game.Treasure.fixtures(scenery,world,game,map_height)
+	game.Bells.fixtures(scenery,world,game)
 	refresh_pieces()
 
 func refresh_pieces():
@@ -802,7 +803,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1492,7 +1493,7 @@ func update_side():
 			var intent=("Heals nearby allies" if selected.get("ai","")=="guard" else "Moves to heal wounded allies") if selected.weapon=="staff" else behavior.get(selected.get("ai","pursue"),"Advances")
 			label_in(side,intent,17,GOLD)
 			if selected.has("held_tonics"):label_in(side,"Held tonics: %d%s"%[selected.held_tonics," · Raider" if selected.get("raider",false) else ""],16,GOLD)
-			label_in(side,"Staff support: cannot attack. Red and purple overlays show attack reach." if selected.weapon=="staff" else "Red: possible attacks after moving. Other units can block the route.",16)
+			label_in(side,("Can crew a siege bell. Red tiles include its reach." if not game.Bells.active(game).is_empty() else "Staff support: cannot attack. Red and purple overlays show attack reach.") if selected.weapon=="staff" else "Red: possible attacks after moving. Other units can block the route.",16)
 			var ranges=HBoxContainer.new();ranges.add_theme_constant_override("separation",6);side.add_child(ranges)
 			var all_ranges=button_in(ranges,"All [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
 			all_ranges.size_flags_horizontal=Control.SIZE_EXPAND_FILL;all_ranges.tooltip_text="Show every enemy’s attack reach in red. Tracked enemies stay purple."
@@ -1555,6 +1556,9 @@ func update_side():
 					button_in(side,"Offer terms to "+enemy.name,show_surrender.bind(enemy),busy)
 				if game.Parley.can_talk(game,selected,enemy):
 					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
+			var siege=game.Bells.station(game,selected)
+			if not siege.is_empty():
+				button_in(side,"%s · %d charges"%[siege.siege.name,game.Bells.remaining(game,siege)],show_siege_bell.bind(siege),busy or game.Bells.targets(game,selected,siege).is_empty())
 			for site in game.Barriers.targets(game,selected):
 				var left=game.Barriers.remaining(game,site)
 				var after=maxi(0,left-game.Barriers.power(selected))
@@ -1787,6 +1791,10 @@ func highlight():
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height)
 	if selected!=null and selected.team=="player":
+		var siege=game.Bells.station(game,selected)
+		if not siege.is_empty():
+			var targets=game.Bells.targets(game,selected,siege).map(game.pos)
+			if not targets.is_empty():MapOverlay.tiles(markers,targets,Color(.39,.82,.88,.65),.052,"SiegeTargets",map_height)
 		var walls=game.Barriers.targets(game,selected).map(game.Barriers.point)
 		if not walls.is_empty():MapOverlay.tiles(markers,walls,Color(.92,.62,.28,.66),.051,"ReachableWalls",map_height)
 	if game.Evac.active(game):MapOverlay.tiles(markers,game.Evac.points(game),Color(.24,.88,.70,.62),.046,"EscapeRoutes",map_height)
@@ -1937,7 +1945,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","rally_song","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -2077,6 +2085,39 @@ func click_tile(p: Vector2i,unit_id=""):
 			await animate_map_move(selected,path)
 			busy=false;refresh_pieces();highlight();update_side()
 		else:origin=null
+
+func show_siege_bell(site: Dictionary):
+	if busy or selected==null or game.Bells.station(game,selected)!=site:return
+	screen="siege_bell";reset_ui()
+	var frame=menu_panel(700);var list=scrolling_column(frame)
+	label_in(list,site.siege.name,32,GOLD)
+	label_in(list,"%d charges · range 3–6 · no counter"%game.Bells.remaining(game,site),19)
+	for foe in game.Bells.targets(game,selected,site):
+		var damage=game.Bells.damage(game,foe)
+		var result="Partner guard" if damage==0 else "HP %d → %d"%[foe.hp,foe.hp-damage]
+		button_in(list,"Ring for %s · %s"%[foe.name,result],fire_siege_bell.bind(foe))
+	button_in(frame,"Return to battle",show_battle)
+
+func fire_siege_bell(foe: Dictionary):
+	if selected==null or busy or not action_save_ready():return
+	var growth=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
+	var operator_id=selected.id
+	var events=game.Bells.fire(game,selected,foe)
+	if events.is_empty() or not checkpoint_action("siege"):return
+	busy=true;show_battle()
+	await present_siege_bell(events)
+	await show_progress(growth,bonds,operator_id)
+	busy=false;finish_action()
+
+func present_siege_bell(events: Array):
+	play_sfx("tide-bell");await map_combat_feedback(events)
+	if not events[0].first_ring:return
+	var site=game.info().site_scenes.filter(func(entry):return entry.id==events[0].bell_id)[0]
+	if site.lines.is_empty():return
+	var done=[false]
+	show_dialogue(site.lines,func():done[0]=true)
+	while not done[0]:await get_tree().process_frame
+	show_battle()
 
 func show_wall_forecast(site: Dictionary):
 	screen="barrier";reset_ui()
@@ -2310,6 +2351,8 @@ func end_turn(resuming=false):
 			await staff_healing(e,chosen,int(chosen.hp-initial_hp[chosen.id]),before)
 		elif chosen!=null and choice.action=="invoke" and (not night or seen.has(game.pos(chosen))):
 			await staff_healing(e,chosen,0,before,choice.art)
+		elif choice.action=="siege" and chosen!=null and not events.is_empty():
+			await present_siege_bell(events)
 		elif chosen!=null and not events.is_empty():
 			await cinematic(e,chosen,events,initial_hp,challenge)
 			await show_progress(before,bonds_before,chosen.id)
@@ -4024,7 +4067,7 @@ func close_music_room():
 func close_options():
 	var saved=preferences.save_file(settings_path)
 	if options_return=="battle":
-		if world.get_meta("barriers",false)!=game.trials.flags.barriers or world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game) or world.get_meta("treasure",false)!=game.trials.flags.treasure:
+		if world.get_meta("siege_bells",false)!=game.trials.flags.siege_bells or world.get_meta("barriers",false)!=game.trials.flags.barriers or world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game) or world.get_meta("treasure",false)!=game.trials.flags.treasure:
 			selected=null;target=null;origin=null;make_map(false)
 		else:refresh_pieces()
 		show_battle()
@@ -4850,6 +4893,7 @@ func map_combat_feedback(events: Array):
 		var attackers=game.units.filter(func(other):return other.id==event.actor)
 		var actor=unit_nodes.get(event.actor);var victim=unit_nodes.get(event.target)
 		var cue_text="GUARD" if event.has("guard_id") else "BREAK · "+str(int(event.damage)) if event.get("weapon_break",false) else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
+		if event.has("emplacement"):cue_text="%s · %s"%[event.emplacement,cue_text]
 		if event.has("combat_art"):cue_text="%s · %s"%[event.combat_art,cue_text]
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
 		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))
@@ -4862,7 +4906,10 @@ func map_combat_feedback(events: Array):
 		var flight: Tween
 		if actor!=null and victim!=null and not attackers.is_empty():
 			var attacker=attackers[0]
-			if attacker.weapon in ["bow","magic"] or (attacker.weapon=="lance" and game.distance(attacker,unit)>1):
+			if event.has("emplacement"):
+				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
+				flight=shot.fly(map_contact_point(actor),map_contact_point(victim),"magic","gale")
+			elif attacker.weapon in ["bow","magic"] or (attacker.weapon=="lance" and game.distance(attacker,unit)>1):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
 				flight=shot.fly(map_contact_point(actor),map_contact_point(victim),attacker.weapon,game.item_for(attacker).id if attacker.weapon=="magic" else "",fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
 		if flight!=null:await flight.finished
@@ -4871,7 +4918,7 @@ func map_combat_feedback(events: Array):
 		if victim!=null and event.hit:
 			var contact=preload("res://scripts/map_impact.gd").new();pieces.add_child(contact)
 			var spell=game.item_for(attackers[0]).id if not attackers.is_empty() and attackers[0].weapon=="magic" else ""
-			contact.contact(map_contact_point(victim),camera,event,spell)
+			contact.contact(map_contact_point(victim),camera,event,"gale" if event.has("emplacement") else spell)
 		if victim!=null:
 			if wounded:victim.fall_wounded(unit.bleed_turns)
 			else:victim.react(event.hit and event.damage>0,int(event.remaining))
