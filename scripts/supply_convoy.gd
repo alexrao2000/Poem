@@ -14,7 +14,7 @@ static func pack(game,unit: Dictionary) -> Array:
  if not current.is_empty() and current!=game.DEFAULT_ITEMS.get(unit.weapon,"") and current not in ids:ids.append(current)
  for key in ["weapon_uses","forge_levels"]:
   for id in unit.get(key,{}):
-   if id!=game.DEFAULT_ITEMS.get(unit.weapon,"") and id not in ids:ids.append(id)
+   if id not in game.DEFAULT_ITEMS.values() and id not in ids:ids.append(id)
  return ids
 
 static func owns(game,unit: Dictionary,id: String) -> bool:

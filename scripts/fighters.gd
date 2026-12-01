@@ -49,6 +49,9 @@ func joint(parent,node_name,p):
 func build(parent,u,p) -> Node3D:
  var imported=models.build(parent,u,p)
  if imported!=null:return imported
+ if u.has("class_transfer") and u.has("company_identity"):
+  u=u.duplicate()
+  u.id=preload("res://scripts/charter_art.gd").rig_for(u.company_identity)
  shading_cache.clear();strand_materials.clear()
  var actor=Actor.new();parent.add_child(actor);actor.position=p;actor.kind=u.weapon;actor.shaped_boots=u.job!="Rider"
  actor.attack_style=EquipmentVisuals.profiles[EquipmentVisuals.resolve(u.weapon,str(u.get("item","")))].get("motion","slash")
@@ -58,6 +61,8 @@ func build(parent,u,p) -> Node3D:
  var palette={"Vanguard":"354c77","Knight":"394651","Ranger":"405c49","Arcanist":"434369","Warden":"c8c2ae","Rider":"3d566d","Corsair":"62463f","Duelist":"3b4355"}
  var company=u.team=="player"
  var appearance=profiles.get(u.id,{}).get("appearance",{}) if company else enemy_looks.get(u.job,{})
+ if company and u.has("class_transfer"):
+  appearance=appearance.merged(preload("res://scripts/charter_art.gd").cast.get(u.get("company_identity",""),{}),true)
  var commander=Commanders.profile(u)
  if not commander.is_empty():
   appearance=appearance.duplicate(true);appearance.merge(commander.appearance,true);actor.set_meta("commander",commander.id)

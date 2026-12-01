@@ -23,7 +23,7 @@ static func eligible(unit: Dictionary,key: String) -> bool:
 
 static func known(game,unit: Dictionary,key: String) -> bool:
  if game.trials.flags.get(key,false):return true
- if game.trials.flags.family_traditions and unit.get("inheritance",{}).get("skill")==key:return true
+ if game.trials.flags.family_traditions and unit.get("inheritance",{}).get("skill")==key and eligible(unit,key):return true
  return game.trials.flags.skill_assignment and key in unit.get("assigned_skills",[])
 
 static func toggle(game,unit: Dictionary,key: String) -> bool:

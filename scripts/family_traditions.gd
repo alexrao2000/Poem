@@ -43,4 +43,7 @@ static func valid(game,unit: Dictionary) -> bool:
 	var record=unit.inheritance
 	if unit.get("team","player")!="player" or not record is Dictionary:return false
 	var source=game.recruit_templates.get(unit.id,{}).get("family_elder","")
-	return not source.is_empty() and record.get("elder")==source and record.get("skill") is String and game.Skills.eligible(unit,record.skill) and game.trials.integer(record.get("practice"),0,8) and int(unit.get("weapon_exp",0))>=record.practice
+	if source.is_empty() or record.get("elder")!=source or not record.get("skill") is String or not game.trials.integer(record.get("practice"),0,8):return false
+	var former=game.recruit_templates[unit.id]
+	if game.Skills.eligible(unit,record.skill) and int(unit.get("weapon_exp",0))>=record.practice:return true
+	return unit.has("class_transfer") and game.Skills.eligible(former,record.skill) and int(unit.class_transfer.former_practice)>=record.practice

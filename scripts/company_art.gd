@@ -68,7 +68,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rig=model.get_node_or_null("Rig/Armature/Skeleton3D") as Skeleton3D
  if identity==null or rig==null:return false
  if identity.get("head")==null:return false
- var use_lyra=id=="lyra" and str(unit.get("promotion","")).is_empty()
+ var use_lyra=id=="lyra" and not unit.has("class_transfer") and str(unit.get("promotion","")).is_empty()
  # Only Lyra's full bespoke outfit replaces the base kit. Her alternate
  # promotions use the existing fitted costumes and the calibrated head.
  if id=="lyra" and not use_lyra:id="lyra_promotion"
@@ -120,7 +120,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rig.add_child(motion)
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
- fall_key=fall_curve_key(id,str(unit.get("promotion","")))
+ fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")))
  process_priority=1
  return true
 

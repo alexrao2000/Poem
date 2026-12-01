@@ -1500,7 +1500,7 @@ func update_side():
 		if game.trials.flags.skill_assignment:
 			var prepared=skill_names(selected)
 			if not prepared.is_empty():label_in(side,"Skills · "+", ".join(prepared),16,GOLD)
-		if game.trials.flags.family_traditions and selected.has("inheritance"):
+		if game.trials.flags.family_traditions and selected.has("inheritance") and game.Skills.eligible(selected,selected.inheritance.skill):
 			label_in(side,"Inherited · "+game.Skills.BOOK[selected.inheritance.skill].name,16,GOLD)
 		var bond_rank=game.supports.nearby_rank(game,selected)
 		label_in(details,("Lv %d / MAX"%selected.level if selected.level>=game.MAX_LEVEL else "Lv %d / XP %d"%[selected.level,selected.xp])+(" · Bond "+game.supports.RANKS[bond_rank] if bond_rank>0 else ""),15)
@@ -2556,6 +2556,10 @@ func prefetch_battle_models():
 		for unit in visuals:builder.prefetch(unit,true)
 
 func model_identity(unit: Dictionary) -> Dictionary:
+	if unit.has("class_transfer"):
+		var uniform=unit.duplicate()
+		uniform.id=game.Retraining.rig(unit);uniform.company_identity=CharterArt.identity(unit)
+		return uniform
 	if not unit.has("art_id"):return unit
 	var visual=unit.duplicate()
 	visual.id=unit.art_id
@@ -3467,6 +3471,10 @@ func show_dossier(unit):
 		var prepared=skill_names(unit)
 		button_in(info,"Prepare skills · %d/%d"%[prepared.size(),game.Skills.slots(unit)],show_skill_book.bind(unit),unit.get("fallen",false)).name="PrepareSkills"
 		if not prepared.is_empty():label_in(info,", ".join(prepared),18,GOLD)
+	if game.trials.flags.class_transfer and game.Retraining.ready(game,unit):
+		button_in(info,"Change class",show_class_transfer.bind(unit)).name="ClassTransfer"
+	if unit.has("class_transfer"):
+		label_in(info,"Transferred from "+unit.class_transfer.from+" to "+unit.job,18,GOLD)
 	if game.trials.flags.family_traditions:
 		var relative=game.Families.elder(game,unit)
 		if not relative.is_empty():
@@ -3485,6 +3493,43 @@ func show_dossier(unit):
 	button_in(actions,"Advanced training",func():show_promotions(unit),unit.get("fallen",false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(panel,"Return to war council",show_camp)
 
+func show_class_transfer(unit: Dictionary,selected_job: String=""):
+	if not game.Retraining.ready(game,unit):show_dossier(unit);return
+	var options=game.content.classes.keys().filter(func(job):return job!=unit.job)
+	if selected_job not in options:selected_job=options[0]
+	screen="class_transfer";reset_ui()
+	var frame=menu_panel(740)
+	label_in(frame,unit.name+" · Change class",34,GOLD)
+	var page=scrolling_column(frame)
+	label_in(page,"One transfer before promotion. Your level and XP carry over.",19)
+	var select=OptionButton.new();select.name="TransferClassChoice";select.custom_minimum_size.y=44
+	page.add_child(select)
+	for job in options:select.add_item(job)
+	select.select(options.find(selected_job))
+	select.item_selected.connect(func(index):show_class_transfer(unit,options[index]))
+	label_in(page,unit.job+"  →  "+selected_job,26,GOLD)
+	var stats=game.Retraining.preview(game,unit,selected_job)
+	var changes=[]
+	for stat in stats:
+		if int(unit[stat])!=stats[stat]:changes.append("%s  %d → %d"%[game.Retraining.STAT_NAMES[stat],unit[stat],stats[stat]])
+	label_in(page,"     ".join(changes),19)
+	var weapon=game.content.classes[selected_job].weapon
+	if weapon==unit.weapon:label_in(page,"Keep "+game.item_for(unit).name+" and all "+weapon+" practice.",18)
+	else:
+		label_in(page,"Take up "+weapon+" at rank E. Your current equipment stays with the company member.",18)
+	var abilities=unit.get("assigned_skills",[]).duplicate()
+	if unit.has("inheritance"):abilities.append(unit.inheritance.skill)
+	for key in abilities:
+		if not game.Skills.eligible({"job":selected_job,"weapon":weapon},key):
+			label_in(page,game.Skills.BOOK[key].name+" cannot be used in this class.",17,GOLD)
+	button_in(frame,"Transfer to "+selected_job,func():
+		if game.Retraining.transfer(game,unit,selected_job):
+			show_dossier(unit)
+			if not persist_campaign("camp",false):show_notice("Transfer could not be saved. Keep the campaign open and save again at the council.")
+	).name="ConfirmClassTransfer"
+	button_in(frame,"Return to company record",show_dossier.bind(unit))
+	select.grab_focus()
+
 func show_family_notebook(unit: Dictionary):
 	var relative=game.Families.elder(game,unit)
 	if relative.is_empty():return
@@ -3498,6 +3543,7 @@ func show_family_notebook(unit: Dictionary):
 		var record=unit.inheritance
 		label_in(pages,unit.name+" inherited "+game.Skills.BOOK[record.skill].name,24,GOLD)
 		label_in(pages,game.Skills.BOOK[record.skill].text,19)
+		if not game.Skills.eligible(unit,record.skill):label_in(pages,"Dormant in this class.",18,GOLD)
 		if record.practice>0:label_in(pages,"%d %s practice recorded."%[int(record.practice),unit.weapon],18)
 	elif game.Families.ready(game,unit,relative):
 		if relative.get("fallen",false):label_in(pages,"The company kept the notebook after "+relative.name+" fell.",18,GOLD)

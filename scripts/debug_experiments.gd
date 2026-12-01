@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
+ {"id":"second_colors","title":"A second set of colors","chapter":0,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["class_transfer","proficiency","skill_assignment"],"rules":"The crossing needs a mounted scout or a second staff. The four recruits at Cinderford can train for a different post.","steps":"Open a company record and choose Change class. Compare the new movement, defenses and weapon before committing. Deploy the recruit to use the new class. Restart the setup to try another posting."},
  {"id":"gate_notebook","title":"The gatekeeper’s notebook","chapter":3,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["family_traditions","proficiency","skill_assignment"],"rules":"Rook arrives at the gate with his foster father’s old roster. Oren has earned twelve lance practice and prepared Steady hand.","steps":"Open Rook’s company record and read the family notebook. Choose a technique, then deploy him and inspect his inherited skill. Restart the setup to compare another choice."},
  {"id":"salt_wings","title":"Wings over the salt piers","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["reedwings","canto"],"rules":"Bram rides a reedwing off the quay. The archer on the middle pier covers the water around him.","steps":"Choose Bram and move over the open water between the bridges. Inspect the pier archer’s range before throwing a javelin. A bow triples its weapon might against a reedwing. At camp, use a Rider’s company record to change mounts."},
  {"id":"first_lesson","title":"At Oren’s shoulder","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_lessons"],"rules":"Lyra and Oren have reached support rank C. They hold neighboring squares at Cinderford.","steps":"Select Oren and choose Assist an ally to teach Lyra Set your feet. Leave her in place for four extra defense against physical attacks. Restart the setup and have Lyra teach Oren Find the opening for extra damage on player phase."},
@@ -34,6 +35,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   for chapter in range(setup.chapter):game.story_seen.append("opening_"+str(chapter))
   game.trials.arrive(game);game.trials.capture_section(game)
  game.chapter=setup.chapter
+ if id=="second_colors":
+  game.story_seen.append("opening_"+str(game.chapter))
+  return true
  if id=="gate_notebook":
   var rook=game.roster.filter(func(unit):return unit.id=="rook")[0]
   var oren=game.Families.elder(game,rook)

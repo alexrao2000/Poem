@@ -72,7 +72,7 @@ func prefetch(unit: Dictionary,portrait_art=false):
  for spec in specs:source_scene(spec)
  if portrait_art and not specs.is_empty():
   var key=Company.key_for(unit)
-  if key=="lyra" and not str(unit.get("promotion","")).is_empty():key="lyra_promotion"
+  if key=="lyra" and (unit.has("class_transfer") or not str(unit.get("promotion","")).is_empty()):key="lyra_promotion"
   Company.read_parts(key)
 
 func build(parent: Node3D,unit: Dictionary,position: Vector3,portrait_art=false) -> Node3D:

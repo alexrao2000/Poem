@@ -327,7 +327,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, capture with surrender terms | — |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
-| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing, personal skill slots and starting assignments, flying routes and anti-air bows | Reclassing |
+| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
@@ -531,3 +531,11 @@ Enable **Family traditions** and open the heir’s company record at the war cou
 If the two use the same weapon, the heir receives one practice point for every two earned by the elder, up to eight and within the weapon rank cap. The elder keeps their training. Switching the experiment off suspends the inherited technique. Already credited practice stays on the weapon record and affects combat when **Weapon proficiency** is enabled.
 
 In Debug, start **The gatekeeper’s notebook**, then open Rook’s company record. His foster father Oren has earned twelve lance practice. Choosing any technique passes six points to Rook. Campaign authors can set the elder and write the passage in the recruit editor.
+
+### Class transfers
+
+Enable **Class transfers**, open a recruit’s company record, and choose **Change class**. Compare the movement, weapon and stat changes before confirming. Each living recruit may transfer once before promotion. Individual growth, level and XP carry over. The new class determines terrain costs, weapon, promotion paths and combat animations. Switching off the experiment closes further transfers. Existing postings stand.
+
+A Knight transferring to Rider keeps their lance, rank and practice. A Ranger transferring to Rider starts with an iron lance at rank E and keeps the bow among their possessions. Forging and durability stay with the original weapon. Incompatible prepared skills clear their slots. An incompatible inherited technique stays recorded in the notebook and becomes dormant. The new class uses its field sprite and the recruit keeps their portrait and revised combat identity.
+
+Try **Debug → A second set of colors** to change a member of the starting company and deploy them at Cinderford.

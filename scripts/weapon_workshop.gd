@@ -6,7 +6,9 @@ const THRESHOLDS=[0,4,10,20,35,55]
 const MAX_FORGE=3
 
 static func points(unit: Dictionary) -> int:
- return mini(55,mini(20,maxi(0,int(unit.get("join",0)))*2)+int(unit.get("weapon_exp",0)))
+ var base=mini(20,maxi(0,int(unit.get("join",0)))*2)
+ if unit.get("class_transfer",{}).get("changed_weapon",false):base=0
+ return mini(55,base+int(unit.get("weapon_exp",0)))
 
 static func rank(unit: Dictionary) -> int:
  var result=0
@@ -79,6 +81,11 @@ static func valid(game,unit: Dictionary) -> bool:
  if unit.has("weapon_exp") and not game.trials.integer(unit.weapon_exp,0,55):return false
  if not unit.has("forge_levels"):return true
  if not unit.forge_levels is Dictionary or unit.forge_levels.size()>game.equipment.size():return false
+ var former_basic=""
+ if unit.has("class_transfer"):
+  var original=game.recruit_templates.get(unit.id,{})
+  former_basic=game.DEFAULT_ITEMS.get(original.get("weapon",""),"")
  for id in unit.forge_levels:
-  if not game.trials.integer(unit.forge_levels[id],1,MAX_FORGE) or not game.equipment.any(func(item):return item.id==id and (item.kind==unit.weapon or id in unit.get("pack",[]))):return false
+  if not game.trials.integer(unit.forge_levels[id],1,MAX_FORGE):return false
+  if not game.equipment.any(func(item):return item.id==id and (item.kind==unit.weapon or id in unit.get("pack",[]) or id==former_basic)):return false
  return true
