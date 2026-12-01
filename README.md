@@ -33,6 +33,8 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added optional campaign fatigue, a finite supply convoy and adjacent field trades. Weapons retain their uses and smithwork when passed between recruits. [Supply convoy and trading](docs/campaign-experiments.md#supply-convoy-and-trading)
 
+- [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
+
 ### To do
 
 - [ ] Continue the playable mechanics experiments. [Mechanics and outstanding work](docs/campaign-experiments.md#mechanics-backlog)

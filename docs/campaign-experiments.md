@@ -273,13 +273,21 @@ Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supp
 
 In battle, select **Field pack** to ready a carried weapon or staff for free, or spend the selected fighter’s action to give, take or swap equipment with an adjacent ally. A recruit who receives a weapon can equip it and use it on their own turn. Remaining uses and forge tiers travel with each copy. Gear on a permanently fallen recruit stays out of circulation. The ordinary retry restores the deployment loadout, and a section restart restores that section’s opening stock.
 
+## Field surrender
+
+Enable **Field surrender**. Inspect a soldier to see the HP threshold. At one-third health or less, the soldier will accept terms if two standing allies occupy adjacent tiles. The ally who makes the offer spends their action. The other ally can have already acted. Commanders and named recruits available for a field conversation keep their own encounters.
+
+**Grant safe conduct** removes the soldier alive and reveals the approach of one unreported enemy reserve, if one remains. Deselect the active unit and choose **Reserve reports** to focus its entry tile. **Impound** is available when the convoy is enabled and the soldier carries a specialty weapon or staff. Win the battle to collect that copy with its remaining uses. Either agreement recovers any chest keys currently held by the soldier. Accepted surrenders count toward clearing the field.
+
+At the Bent Mile, the terms offered change whom Lyra meets at the kiln. In the campaign editor, a later opening or closing can respond to **Granted safe conduct** or **Impounded surrendered arms** in an earlier chapter.
+
 ## Mechanics backlog
 
 This list tracks independently playable experiments for Poem. Checking an item means its rules can be reached from the game. Difficulty and player preference still need human judgment.
 
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
-| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes | Capture an opponent |
+| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, capture with surrender terms | — |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |

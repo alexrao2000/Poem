@@ -481,6 +481,20 @@
       },
       "outcomes": [
         {
+          "at": "opening", "chapter": "bent_mile", "event": "@safe_conduct", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "A soldier from the toll road steps out from behind the woodpile. He has folded his pass into a little fan. His daughter holds it over the brickmaker’s burnt hand."},
+            {"speaker": "lyra", "text": "Keep the paper. She’s doing more with my seal than I ever did."}
+          ]
+        },
+        {
+          "at": "opening", "chapter": "bent_mile", "event": "@impound_arms", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The wagon boy brings a tally stick from the toll road. A woman by the kiln fits her half against his. There is a nick across both pieces for the weapon her son handed in."},
+            {"speaker": "lyra", "text": "You want to know whether he walked away. He did. Sit by the wagon and I’ll tell you where we parted."}
+          ]
+        },
+        {
           "at": "opening",
           "chapter": "bent_mile",
           "event": "@escape_chalk_road",

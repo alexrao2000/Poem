@@ -128,7 +128,11 @@ static func valid_pack(game,unit: Dictionary) -> bool:
 static func valid_stock(game,stock) -> bool:
  if not stock is Dictionary:return false
  var issued=stock.get("issued",[]);var stored=stock.get("stored",[])
- if not issued is Array or issued.size()>game.equipment.size() or not stored is Array or stored.size()>(game.recruit_templates.size()+1)*game.equipment.size():return false
+ if not issued is Array or issued.size()>game.equipment.size() or not stored is Array:return false
+ var max_stored=(game.recruit_templates.size()+1)*game.equipment.size()
+ if stored.size()>max_stored:
+  for level in game.content.chapters:max_stored+=level.enemies.size()+level.get("hard_enemies",[]).size()
+  if stored.size()>max_stored:return false
  var seen={}
  for id in issued:
   if not id is String or seen.has(id) or stock_item(game,id).is_empty():return false

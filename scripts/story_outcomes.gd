@@ -12,9 +12,11 @@ static func events(level: Dictionary) -> Array:
   if enemy.has("parley"):ids.append("@talk_"+enemy.parley.recruit)
  for gate in level.get("exits",[]):ids.append("@escape_"+gate.id)
  if level.has("dispatch"):ids.append(DISPATCH)
+ if level.get("enemies",[]).size()+level.get("hard_enemies",[]).size()>1:ids.append_array(["@safe_conduct","@impound_arms"])
  return ids
 
 static func token(index: int,event: String) -> String:
+ if event in ["@safe_conduct","@impound_arms"]:return preload("res://scripts/field_surrender.gd").story_token(index,"pass" if event=="@safe_conduct" else "arms")
  if event.begins_with("@detained_"):return "civilian_taken_%d_%s"%[index,event.trim_prefix("@detained_")]
  if event.begins_with("@escape_"):return preload("res://scripts/field_evacuation.gd").token(index,event.trim_prefix("@escape_"))
  if event.begins_with("@talk_"):return "parley_%d_%s"%[index,event.trim_prefix("@talk_")]
@@ -30,6 +32,8 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if str(event).begins_with("@detained_"):title="Detained · "+str(event).trim_prefix("@detained_").replace("_"," ").capitalize()
    elif chapter.level.get("site_scenes",[]).any(func(site):return site.has("escort") and site.id==event):title="Sheltered · "+title
    if str(event).begins_with("@talk_"):title="Recruited "+str(event).trim_prefix("@talk_").trim_prefix("recruit_").capitalize()
+   if event=="@safe_conduct":title="Granted safe conduct"
+   if event=="@impound_arms":title="Impounded surrendered arms"
    result.append({"chapter":chapter.key,"event":event,"label":"%02d · %s · %s"%[source+1,chapter.level.place,title]})
  return result
 

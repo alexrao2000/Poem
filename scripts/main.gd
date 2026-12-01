@@ -300,7 +300,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","rally_song","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","rally_song","surrender","reserve_reports","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -802,7 +802,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1480,6 +1480,8 @@ func update_side():
 		label_in(side,"DEF %d · RES %d · SPD %d"%[game.combat_defense(selected,false),game.combat_defense(selected,true),game.attack_speed(selected)],17)
 		weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+game.range_text(selected)+" tiles"+(" · "+game.Wear.description(game,selected,game.item_for(selected)) if game.trials.flags.durability else ""),15,game.item_for(selected).id)
 		if selected.team=="enemy":
+			if game.trials.flags.surrender and game.Surrender.eligible(selected):
+				label_in(side,"Accepts terms at %d HP with two allies beside them."%game.Surrender.limit(selected),16,GOLD)
 			for chest in game.Treasure.held_keys(game,selected):label_in(side,"Carries the key to the "+chest.chest.name+".",16,GOLD)
 			if selected.has("parley_id"):
 				var speaker_id=game.Parley.entry_for(game,selected).get("speaker","")
@@ -1549,6 +1551,8 @@ func update_side():
 			for enemy in game.Fog.enemies(game):
 				for what in game.Treasure.commands(game,selected,enemy):
 					button_in(side,"Steal "+what+" from "+enemy.name,func():steal_field_item(enemy,what),busy)
+				if game.Surrender.can_accept(game,selected,enemy):
+					button_in(side,"Offer terms to "+enemy.name,show_surrender.bind(enemy),busy)
 				if game.Parley.can_talk(game,selected,enemy):
 					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
 			var invocation=game.StaffArts.name_for(game,selected)
@@ -1611,6 +1615,7 @@ func update_side():
 		label_in(side,"%d allies  ·  %d enemies%s"%[game.living("player").size(),game.Fog.enemies(game).size()," in sight" if game.Fog.active(game) else ""],18)
 		label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"] if not tracked_threats.units.is_empty() else "Choose an ally to move or inspect a foe.",17,Color("6f6c5e"))
 		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
+		if not game.Surrender.reports(game).is_empty():button_in(side,"Reserve reports",show_reserve_reports,busy)
 		if game.Evac.active(game):
 			button_in(side,"Next exit [G]",focus_next_standard,busy or game.phase!="player").name="NextExit"
 		elif game.Courier.active(game):
@@ -1925,7 +1930,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","rally_song","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","rally_song","surrender","reserve_reports","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -2061,6 +2066,40 @@ func click_tile(p: Vector2i,unit_id=""):
 			await animate_map_move(selected,path)
 			busy=false;refresh_pieces();highlight();update_side()
 		else:origin=null
+
+func show_surrender(foe: Dictionary):
+	if busy or selected==null or not game.Surrender.can_accept(game,selected,foe):return
+	screen="surrender";reset_ui()
+	var frame=menu_panel(690);var list=scrolling_column(frame)
+	label_in(list,"Terms for "+foe.name,32,GOLD)
+	label_in(list,"%s spends their action. The prisoner leaves the field alive and hands over any chest keys."%selected.name,19)
+	var reserve=game.Surrender.next_report(game)
+	var hint="The soldier can mark an approaching reserve on your map." if not reserve.is_empty() else "There are no further reserves to report."
+	label_in(list,hint,17)
+	button_in(list,"Grant safe conduct",accept_surrender.bind(foe,game.Surrender.PASS))
+	if game.Surrender.can_impound(game,foe):
+		var kit=game.Supply.item_label(game,game.Supply.record(foe,foe.item))
+		label_in(list,"The wagon will collect the weapon if the company wins.",17)
+		button_in(list,"Impound "+kit,accept_surrender.bind(foe,game.Surrender.ARMS))
+	button_in(frame,"Return to battle",show_battle)
+
+func accept_surrender(foe: Dictionary,terms: String):
+	if busy or selected==null or not action_save_ready():return
+	if not game.Surrender.accept(game,selected,foe,terms) or not checkpoint_action("surrender"):return
+	var note=foe.name+" accepted safe conduct." if terms==game.Surrender.PASS else foe.name+" surrendered "+game.item_for(foe).name+"."
+	if game.surrenders[foe.id].has("reserve"):note+=" A reserve report is on the map."
+	play_sfx("select");show_battle();show_notice(note);finish_action()
+
+func show_reserve_reports():
+	if busy:return
+	screen="reserve_reports";reset_ui()
+	var frame=menu_panel(720);var list=scrolling_column(frame)
+	label_in(list,"Reserve reports",32,GOLD)
+	for wave in game.Surrender.reports(game):
+		var tile=game.pos(wave.unit)
+		button_in(list,game.Surrender.report_line(wave),func():
+			show_battle();focus_map_point(tile))
+	button_in(frame,"Return to battle",show_battle)
 
 func steal_field_item(foe: Dictionary,what: String):
 	if busy or selected==null or not action_save_ready():return
@@ -2905,6 +2944,12 @@ func show_battle_result(outcome: String):
 		var allies=game.living("player").size()
 		var defeated=game.units.filter(func(u):return u.team=="enemy" and u.hp<=0).size()
 		label_in(v,"%s  ·  %d %s standing  ·  %d %s defeated"%[turn_count,allies,"ally" if allies==1 else "allies",defeated,"foe" if defeated==1 else "foes"],18,GOLD)
+		if not game.surrenders.is_empty():
+			var recovered=[]
+			for receipt in game.surrenders.values():
+				if receipt.has("kit"):recovered.append(game.Supply.item_label(game,receipt.kit))
+			label_in(v,"Surrendered alive · %d"%game.surrenders.size(),18,GOLD)
+			if not recovered.is_empty():label_in(v,"For the convoy · "+", ".join(recovered),16)
 		var summary=GridContainer.new();summary.columns=2;summary.add_theme_constant_override("h_separation",24);summary.add_theme_constant_override("v_separation",8);v.add_child(summary)
 		var next_chapter=game.chapter+1
 		for unit in game.units:

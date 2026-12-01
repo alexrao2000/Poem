@@ -43,6 +43,8 @@ var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
+var surrenders: Dictionary={}
+const Surrender=preload("res://scripts/field_surrender.gd")
 var convoy: Dictionary={}
 const Supply=preload("res://scripts/supply_convoy.gd")
 const Fatigue=preload("res://scripts/campaign_fatigue.gd")
@@ -71,7 +73,7 @@ func _init(campaign: Dictionary={}):
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
 		var level=content.chapters[index]
-		story_limit+=level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
+		story_limit+=2+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
 	for template in content.roster:recruit_templates[template.id]=template
 	for legacy in content.legacy_recruits:recruit_templates[legacy.unit.id]=legacy.unit
@@ -90,7 +92,7 @@ func new_campaign(permadeath_enabled=false):
 	run_id=""
 	permadeath=permadeath_enabled
 	death_door=false;action_saves=false;trials.reset()
-	convoy.clear()
+	surrenders.clear();convoy.clear()
 	chapter = 0
 	turn = 1
 	phase = "player"
@@ -306,6 +308,8 @@ func enemy_formation() -> Array:
 	return formation
 
 func start_battle():
+	surrenders.clear()
+	for terms in [Surrender.PASS,Surrender.ARMS]:story_seen.erase(Surrender.story_token(chapter,terms))
 	civilian_tiles.clear();evacuated.clear()
 	for gate in info().get("exits",[]):story_seen.erase(Evac.token(chapter,gate.id))
 	dispatch={}
@@ -772,6 +776,7 @@ func finish_chapter():
 	if permadeath and result()!="victory":return
 	if dispatch.get("delivered",false):Courier.record_delivery(self)
 	Parley.mark_lost(self)
+	Surrender.settle(self)
 	Fatigue.settle(self)
 	for u in units+evacuated:
 		if u.team!="player": continue
@@ -861,6 +866,7 @@ func matches_layout_signature(signature: String) -> bool:
 
 func save_data(stage: String) -> Dictionary:
 	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units if evacuated.is_empty() else units+evacuated,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}
+	if stage=="battle" and not surrenders.is_empty():saved.surrenders=surrenders.duplicate(true)
 	if not convoy.is_empty():saved.convoy=convoy.duplicate(true)
 	if content.has("authoring_signature"):saved.campaign_id=content.authoring_signature
 	if not run_id.is_empty():saved.run_id=run_id
@@ -1011,7 +1017,7 @@ func valid_current_save(data) -> bool:
 			if ids[unit.id].get("fallen",false) and unit.hp>0:return false
 		if unit.x<0 or unit.y<0:return false
 		if not old_authored_camp and (unit.x>=bounds[0].length() or unit.y>=bounds.size()):return false
-	if not Courier.valid(self,data) or not valid_enemy_waves(data,combat_ids):return false
+	if not Courier.valid(self,data) or not valid_enemy_waves(data,combat_ids) or not Surrender.valid(self,data,combat_ids):return false
 	for unit in data.units:
 		if not unit.get("carried_by","").is_empty():
 			if not combat_ids.has(unit.carried_by):return false
@@ -1111,6 +1117,7 @@ func restore_save(data) -> String:
 	data=migrate_chronicle_save(data)
 	if not valid_current_save(data):return ""
 	data=data.duplicate(true)
+	surrenders=data.get("surrenders",{})
 	convoy=data.get("convoy",{})
 	run_id=data.get("run_id","")
 	permadeath=data.get("permadeath",false)
