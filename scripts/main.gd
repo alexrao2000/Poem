@@ -783,7 +783,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2397,7 +2397,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 	for n in stage.get_children():stage.remove_child(n);n.queue_free()
 	stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.visible=true
 	var arena_context=scenery.combat_context(game,a,b,opening_direction)
-	var old_lighting=battle_lighting(arena_context.environment)
+	var old_lighting=battle_lighting(arena_context.environment,true,arena_context.get("field_setting",""))
 	veil.set_horizon(environment.sky.sky_material.sky_horizon_color)
 	field_audio.select(arena_context.environment)
 	scenery.battle_landscape(stage,Vector3(35,0,0),arena_context)
@@ -2717,12 +2717,14 @@ func lighting_state() -> Dictionary:
 	for field in FOG_FIELDS:fog[field]=environment.get(field)
 	return {"energy":sunlight.light_energy,"color":sunlight.light_color,"ambient":environment.ambient_light_energy,"top":sky.sky_top_color,"horizon":sky.sky_horizon_color,"ground":sky.ground_horizon_color,"clouds":sky.sky_cover_modulate,"sky_cover":sky.sky_cover,"fog":fog}
 
-func battlefield_palette(theme: String) -> Dictionary:
+func battlefield_palette(theme: String,setting: String="") -> Dictionary:
 	if theme=="valley_table":return WAR_TABLE_LIGHTING
+	if setting.is_empty():setting=game.info().get("field_setting","standard") if theme==game.info().get("environment","village") else "standard"
+	if setting=="print_room":return {"sun":"e2e7e5","energy":.91,"ambient":.64,"top":"818e99","horizon":"a4a9a1","haze":.11}
+	if setting=="grain_yard":return {"sun":"ffdcaf","energy":1.01,"ambient":.63,"top":"aeb5b2","horizon":"cbc3ae","haze":.19}
+	if setting=="night_beacon":return {"sun":"a3bbdc","energy":.61,"ambient":.55,"top":"172843","horizon":"627791","haze":.49}
 	var palette=CHAPTER_LIGHTING.get(theme,{})
 	if palette.is_empty() or theme!=game.info().get("environment","village"):return palette
-	if game.info().get("field_setting","")=="night_beacon":
-		return {"sun":"a3bbdc","energy":.61,"ambient":.55,"top":"172843","horizon":"627791","haze":.49}
 	var authored=game.info().get("lighting",{})
 	if not authored is Dictionary or authored.is_empty():return palette
 	var result=palette.duplicate()
@@ -2735,13 +2737,13 @@ func battlefield_palette(theme: String) -> Dictionary:
 			result[key]=float(amount)
 	return result
 
-func battle_lighting(theme: String,arena=true) -> Dictionary:
+func battle_lighting(theme: String,arena=true,setting="") -> Dictionary:
 	var old=lighting_state()
 	if not default_lighting.is_empty():restore_lighting(default_lighting)
 	var sky=environment.sky.sky_material
 	sky.sky_cover=null if theme=="valley_table" else CloudSky.texture(theme=="observatory" or game.info().get("field_setting","")=="night_beacon")
 	sky.sky_cover_modulate=CloudSky.tint(theme)
-	var palette=battlefield_palette(theme)
+	var palette=battlefield_palette(theme,setting)
 	if not palette.is_empty():
 		sunlight.light_color=Color(palette.sun)
 		sunlight.light_energy=palette.energy
@@ -3188,7 +3190,7 @@ func make_preview_fighter(unit,position,model_choice: String) -> Dictionary:
 func prepare_stage_preview(context: Dictionary):
 	for child in stage.get_children():stage.remove_child(child);child.queue_free()
 	world.hide();pieces.hide();markers.hide();stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.show()
-	battle_lighting(context.environment)
+	battle_lighting(context.environment,true,context.get("field_setting",""))
 	scenery.battle_landscape(stage,Vector3(35,0,0),context)
 
 func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_choice="",editor_context: Dictionary={}):

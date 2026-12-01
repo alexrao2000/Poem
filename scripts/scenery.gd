@@ -38,6 +38,7 @@ const ABBEY_GROVE_SITES=[
 ]
 const KingsroadHoist=preload("res://scripts/kingsroad_hoist.gd")
 const StarfallChart=preload("res://scripts/starfall_chart.gd")
+const Workrooms=preload("res://scripts/charter_workrooms.gd")
 const StarfallTerrain=preload("res://scripts/starfall_terrain.gd")
 const AqueductWheel=preload("res://scripts/aqueduct_waterwheel.gd")
 const AqueductReservoir=preload("res://scripts/aqueduct_reservoir.gd")
@@ -371,10 +372,10 @@ func landscape(parent,game):
  var extent=maxf(72,64*maxf(board.x/14.0,board.y/10.0))
  var field_setting=game.info().get("field_setting","standard")
  var engineered_gates=preload("res://scripts/field_winch.gd").fixtures(self,parent,game)
- var ground_paint=MapGround.material(game,atlas)
+ var ground_paint=Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")
  var outer_paint=ground_material(0) if theme=="abbey" else ground_paint
- if theme=="observatory":
+ if theme=="observatory" and field_setting!="print_room":
   StarfallTerrain.build_map(self,parent,Vector3(center.x,-.15,center.y),board)
  else:
   if theme=="furnace":outer_paint=ReddeepWorks.ash(self)
@@ -412,6 +413,7 @@ func landscape(parent,game):
    elif t=="=":bridge(parent,p,theme in ["harbor","road"])
    elif t=="f":tree(parent,p+Vector3(.22,0,-.22),x+y*17,theme)
    elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32)
+   elif t=="#" and field_setting=="print_room":Workrooms.type_case(self,parent,p,1.02)
    elif t=="#" and theme=="mountain":boulder(parent,p+Vector3(0,.2,0),.8)
    elif t=="#" and not building_cells.has(Vector2i(x,y)):
     if theme=="abbey" and y==ABBEY_COURT_BACK_ROW:continue
@@ -652,6 +654,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   candidates.append({"kind":item.kind,"map_site":site,"roof_variant":Architecture.variant_at(Vector3(site.x,0,site.y)),"distance":delta.length(),"x":clampf(delta.dot(axis)*2.2,-11,11),"z":backdrop_edge-clampf(absf(delta.dot(depth))*1.8,0,10)})
  candidates.sort_custom(func(left,right):return left.distance<right.distance)
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
+  "field_setting":earlier_site.get("field_setting","standard") if tabletop else game.info().get("field_setting","standard"),
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
  if theme=="village":
   context.chimney_wind=Vector2(ChimneySmoke.WIND.dot(axis),ChimneySmoke.WIND.dot(depth))
@@ -1058,6 +1061,11 @@ func battle_landscape(parent,center,context={}):
  parent.set_meta("environment",theme)
  var tile=context.get("terrain","p")
  parent.set_meta("terrain",tile)
+ var setting=context.get("field_setting","standard")
+ if setting in ["print_room","grain_yard"]:
+  Workrooms.arena(self,parent,center,setting,tile)
+  if batching_enabled:batcher.combine(parent)
+  return theme
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]
  var wooden_floor=tile=="="
  var continuous_floor=not wooden_floor and theme in MapGround.CONTINUOUS_ARENAS

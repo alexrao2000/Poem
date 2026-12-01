@@ -490,10 +490,34 @@
           "speaker": "hale",
           "text": "We baked bricks here after every flood. That smell is hot pitch, not bread.",
           "when_absent": [
-            {"speaker": "narrator", "text": "Hot pitch is already running under the inner door."}
+            {
+              "speaker": "narrator",
+              "text": "Hot pitch is already running under the inner door."
+            }
           ]
         },
-        {"speaker": "lyra", "text": "Save the stores first. Anyone who puts down a torch gets to walk out."}
+        {
+          "speaker": "narrator",
+          "text": "A brickmaker is squatting by the loading gate with her apron wrapped around one hand. She has kept the goose stamp in the other. She uses it to prop the gate ajar."
+        },
+        {
+          "speaker": "recruit_meret",
+          "text": "Give me the apron. Keep your good hand on that goose. When you feel it shake, the little flue door is going to fall.",
+          "when_absent": [
+            {
+              "speaker": "narrator",
+              "text": "The brickmaker nods to the wagon driver. When the goose shakes, he is to get clear of the little flue door."
+            }
+          ]
+        },
+        {
+          "speaker": "narrator",
+          "text": "The brickmaker says the little door has never fallen. Then, under her breath, she says she used to be able to hear it coming."
+        },
+        {
+          "speaker": "lyra",
+          "text": "Save the stores first. Anyone who puts down a torch gets to walk out."
+        }
       ],
       "closing": [
         {"speaker": "narrator", "text": "The quartermaster opens the last bin himself. Each sack bears a child’s thumbprint in blue dye."},
@@ -696,6 +720,30 @@
           }
         ]
       },
+      "outcomes": [
+        {
+          "at": "closing",
+          "chapter": "kiln",
+          "event": "stamp_drawer",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "The clerk asks for a witness to the stamp on the brickmakers’ receipt. The brickmaker with her hand in a sling sets a goose-stamped brick on the desk. Its foot is missing a toe. So is the goose on the receipt."
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "I told you to keep that hand dry. I never said anything about the other one.",
+              "when_absent": [
+                {
+                  "speaker": "narrator",
+                  "text": "The brickmaker shifts the brick to her good hand and waits for the clerk to finish."
+                }
+              ]
+            }
+          ]
+        }
+      ],
       "opening": [
         {"speaker": "recruit_tem", "text": "Half these numbers are written twice. One set for the river, one set for the capital."},
         {"speaker": "lyra", "text": "Get both originals. No one is going to convince those towns with a story about a ledger we left behind."}
@@ -1297,6 +1345,7 @@
       "level": {
         "title": "Beneath the Flood Line",
         "place": "Drowned Archive",
+        "field_setting": "print_room",
         "environment": "observatory",
         "score_theme": "starfall",
         "presentation": "battlefield",
@@ -1391,16 +1440,78 @@
           "speaker": "noor",
           "text": "See those scratched marks under the gold? They were there before the borders.",
           "when_absent": [
-            {"speaker": "narrator", "text": "The plates carry older marks under the paint. Each names the town that paid for a crossing."}
+            {
+              "speaker": "narrator",
+              "text": "The plates carry older marks under the paint. Each names the town that paid for a crossing."
+            }
           ]
         },
-        {"speaker": "lyra", "text": "Copy the marks. Leave the gold."}
+        {
+          "speaker": "recruit_linnet",
+          "text": "Those short cuts are mine. We used one nick for a bed and two for a blanket. I thought we lent this tray to the abbey kitchen.",
+          "when_absent": [
+            {
+              "speaker": "narrator",
+              "text": "On the letter tray, a hand from the abbey has cut one nick for a bed and two for a blanket."
+            }
+          ]
+        },
+        {
+          "speaker": "narrator",
+          "text": "A printer unlocks the tray. On the underside, someone has entered a charge for every nick. A bed and a blanket bought on credit against the next flood."
+        },
+        {
+          "speaker": "lyra",
+          "text": "How many of the people we took in are still paying for their beds?"
+        },
+        {
+          "speaker": "recruit_linnet",
+          "text": "Give me dry paper. I wrote down where every one of them went. I can still find them.",
+          "when_absent": [
+            {
+              "speaker": "narrator",
+              "text": "The printer brings dry paper. The abbey discharge book still has the forwarding addresses."
+            }
+          ]
+        },
+        {
+          "speaker": "lyra",
+          "text": "Copy the marks. Leave the gold."
+        }
       ],
       "closing": [
-        {"speaker": "narrator", "text": "The oldest plate has holes worn through it at the crossings. Families used to hang their keys there when they sent a crew to mend a road."},
-        {"speaker": "recruit_linnet", "text": "I wondered why the abbey key was too big for any lock we had.", "when_absent": [{"speaker": "narrator", "text": "The abbey’s iron key fits through the hole at the eastern crossing."}]},
-        {"speaker": "lyra", "text": "Pass the keys out. Leave one for the quarry and one for the Ward. They both have people coming home by this road."},
-        {"speaker": "narrator", "text": "The surveyors turn the plate round. Viewed from the landing, the old keyholes make a line through the whole valley."}
+        {
+          "speaker": "narrator",
+          "text": "The oldest plate has holes worn through it at the crossings. Families used to hang their keys there when they sent a crew to mend a road."
+        },
+        {
+          "speaker": "recruit_linnet",
+          "text": "I wondered why the abbey key was too big for any lock we had.",
+          "when_absent": [
+            {
+              "speaker": "narrator",
+              "text": "The abbey’s iron key fits through the hole at the eastern crossing."
+            }
+          ]
+        },
+        {
+          "speaker": "recruit_linnet",
+          "text": "I kept this on my belt for eleven years. I could open the clinic every morning and never know what the key was for.",
+          "when_absent": [
+            {
+              "speaker": "narrator",
+              "text": "The old abbey key has a pale groove where an infirmarian’s belt wore against it."
+            }
+          ]
+        },
+        {
+          "speaker": "lyra",
+          "text": "Pass the keys out. Leave one for the quarry and one for the Ward. They both have people coming home by this road."
+        },
+        {
+          "speaker": "narrator",
+          "text": "The surveyors turn the plate round. Viewed from the landing, the old keyholes make a line through the whole valley."
+        }
       ]
     },
     {
@@ -1487,6 +1598,28 @@
         ]
       },
       "outcomes": [
+        {
+          "at": "opening",
+          "chapter": "archive",
+          "event": "type_case",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "At the landing a printer pulls a proof before the voting begins. The F in FREE has a little nick at the top. Each delegate runs a finger over it before passing the sheet along."
+            },
+            {
+              "speaker": "recruit_linnet",
+              "text": "Put the cost of my own blanket down first. I want to know exactly what we are forgiving.",
+              "when_absent": [
+                {
+                  "speaker": "narrator",
+                  "text": "The abbey’s first discharge slip goes down beside the proof. The clerk writes off a blanket."
+                }
+              ]
+            }
+          ]
+        },
         {
           "at": "opening",
           "chapter": "archive",

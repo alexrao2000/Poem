@@ -11,6 +11,7 @@ static func build(scenery,parent,game):
  match game.info().get("field_setting",""):
   "canal":canal(scenery,parent,game,board)
   "grain_yard":grain_yard(scenery,parent,board)
+  "print_room":preload("res://scripts/charter_workrooms.gd").archive_map(scenery,parent,board)
   "night_beacon":
    var signals=game.info().get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
    if signals.is_empty():shutter_lamp(scenery,parent,game,Vector2i(board.x-1,board.y/2),true)
