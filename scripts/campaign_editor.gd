@@ -1277,7 +1277,20 @@ func build_recruit_kit(panel: Control,person: Dictionary,refresh_art: Callable):
  gear.name="EditorRecruitEquipment";gear.custom_minimum_size.y=42
  gear.fit_to_longest_item=false;gear.clip_text=true
  field_label(panel,"Starting equipment",gear)
+ var skill=OptionButton.new();skill.name="EditorStartingSkill";skill.custom_minimum_size.y=42
+ field_label(panel,"Starting skill",skill)
+ skill.item_selected.connect(func(index):
+  var key=skill.get_item_metadata(index)
+  if key.is_empty():person.erase("starting_skill")
+  else:person.starting_skill=key
+  changed())
  var refresh_gear=func():
+  var kit={"job":person.job,"weapon":draft.templates.classes[person.job].weapon}
+  skill.clear();skill.add_item("None");skill.set_item_metadata(0,"")
+  for key in Draft.Rules.Skills.BOOK:
+   if Draft.Rules.Skills.eligible(kit,key):
+    skill.add_item(Draft.Rules.Skills.BOOK[key].name);skill.set_item_metadata(skill.item_count-1,key)
+    if person.get("starting_skill","")==key:skill.select(skill.item_count-1)
   gear.clear()
   gear.add_item("Use default");gear.set_item_metadata(0,"")
   gear.select(0)
@@ -1295,6 +1308,8 @@ func build_recruit_kit(panel: Control,person: Dictionary,refresh_art: Callable):
   person.job=job.get_item_metadata(index)
   if person.has("item") and not draft.gear_for(person.job).any(func(item):return item.id==person.item):
    person.erase("item")
+  if person.has("starting_skill") and not Draft.Rules.Skills.eligible({"job":person.job,"weapon":draft.templates.classes[person.job].weapon},person.starting_skill):
+   person.erase("starting_skill")
   refresh_gear.call()
   refresh_art.call()
   changed())

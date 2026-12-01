@@ -43,6 +43,7 @@ var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
+const Skills=preload("res://scripts/camp_skills.gd")
 const Flood=preload("res://scripts/flood_surge.gd")
 var last_surge: Dictionary={}
 var bell_uses: Dictionary={}
@@ -653,7 +654,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	var defense = combat_defense(b,a.weapon=="magic")
 	var effective=effectiveness(a,b)
 	var damage=maxi(1,attack_power(a)+int(item_for(a).might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover)
-	if trials.flags.pavise and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
+	if Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
 	var guard_ready=Pair.ready_guard(self,b)!=null
 	var item=item_for(a)
 	var group=2 if art.is_empty() and trials.flags.consecutive and a.team==phase and item.get("consecutive",false) else 1
@@ -662,8 +663,10 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	var faster=attack_speed(a)-attack_speed(b)>=4
 	var followup=mini(group,maxi(0,available-opening)) if available>=0 else group
 	if not faster or not art.is_empty():followup=0
-	var wrath=20 if trials.flags.wrath and (a.hp-cost)*2<=a.max_hp else 0
-	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
+	var wrath=20 if Skills.known(self,a,"wrath") and (a.hp-cost)*2<=a.max_hp else 0
+	var skill_hit=8 if Skills.known(self,a,"steady_hand") else 0
+	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
+	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
 	if include_support and not use_art and trials.flags.support_strikes:
 		var shot=SupportStrikes.partner_shot(self,a,b)
 		if not shot.is_empty():form.support=shot
@@ -679,7 +682,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 		damage=0;crit=false;guard.erase("braced")
 	b.hp -= damage
 	Wear.spend(self,a);Workshop.practice(self,a);Fatigue.exert(self,a,1)
-	var restored=mini(int(a.max_hp-a.hp),damage/2) if trials.flags.sol and crit else 0
+	var restored=mini(int(a.max_hp-a.hp),damage/2) if Skills.known(self,a,"sol") and crit else 0
 	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
 	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
@@ -1093,6 +1096,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if not (unit.get(key) is float or unit.get(key) is int):return false
 		if not is_finite(float(unit[key])) or unit[key]<0 or unit[key]!=int(unit[key]):return false
 	if unit.max_hp<=0 or unit.max_hp>STAT_CAPS.max_hp or unit.hp>unit.max_hp or unit.move<1 or unit.move>STAT_CAPS.move or unit.reach<1 or unit.reach>10:return false
+	if not Skills.valid(unit):return false
 	if unit.level<1 or unit.level>MAX_LEVEL or unit.xp>=100 or unit.pow>STAT_CAPS.pow or unit.defense>STAT_CAPS.defense or unit.speed>STAT_CAPS.speed:return false
 	if unit.has("resistance") and (not (unit.resistance is int or unit.resistance is float) or not is_finite(float(unit.resistance)) or unit.resistance<0 or unit.resistance>STAT_CAPS.resistance or unit.resistance!=int(unit.resistance)):return false
 	if unit.has("fallen") and not unit.fallen is bool:return false
@@ -1131,6 +1135,9 @@ func restore_save(data) -> String:
 	data=migrate_chronicle_save(data)
 	if not valid_current_save(data):return ""
 	data=data.duplicate(true)
+	if data.has("trials") and not data.trials.get("flags",{}).has("skill_assignment"):
+		Skills.restore_starting_skills(self,data)
+		if has_save_header(data.trials.get("checkpoint")):Skills.restore_starting_skills(self,data.trials.checkpoint)
 	bell_uses=data.get("bell_uses",{})
 	wall_damage=data.get("wall_damage",{})
 	surrenders=data.get("surrenders",{})
@@ -1233,7 +1240,7 @@ func promotion_bonus(unit: Dictionary,key: String) -> int:
 
 func healing_power(unit: Dictionary) -> int:
 	var training=int(Workshop.rank(unit)/2) if trials.flags.proficiency and unit.get("team","player")=="player" else 0
-	return int(item_for(unit).heal)+promotion_bonus(unit,"heal")+training
+	return int(item_for(unit).heal)+promotion_bonus(unit,"heal")+training+(3 if Skills.known(self,unit,"field_dressing") else 0)
 
 func promotion_options(unit: Dictionary) -> Array:
 	return promotions.filter(func(path):return path.base==unit.job)

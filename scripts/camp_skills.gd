@@ -1,0 +1,52 @@
+extends RefCounted
+## Optional teaching slots on the company record. Whole-army trials still grant
+## their original skills, and a second source never doubles an effect.
+const BOOK={
+ "wrath":{"name":"Wrath","text":"Gain 20 critical points at half HP or below."},
+ "sol":{"name":"Sol","text":"Critical weapon hits restore half the HP actually taken from the foe."},
+ "pavise":{"name":"Pavise","text":"A Knight who holds position halves incoming sword, axe and lance damage.","job":"Knight"},
+ "steady_hand":{"name":"Steady hand","text":"Gain eight points of weapon accuracy."},
+ "light_step":{"name":"Light step","text":"Gain ten avoid on ground with no terrain avoid bonus.","any":true},
+ "field_dressing":{"name":"Field dressing","text":"Restore three extra HP on each staff heal.","weapon":"staff"}
+}
+
+static func slots(unit: Dictionary) -> int:
+ return 2 if int(unit.level)>=10 else 1
+
+static func eligible(unit: Dictionary,key: String) -> bool:
+ if not BOOK.has(key):return false
+ var entry=BOOK[key]
+ if entry.get("any",false):return true
+ if entry.has("job") and unit.get("job")!=entry.job:return false
+ if entry.has("weapon"):return unit.get("weapon")==entry.weapon
+ return unit.get("weapon")!="staff"
+
+static func known(game,unit: Dictionary,key: String) -> bool:
+ if game.trials.flags.get(key,false):return true
+ return game.trials.flags.skill_assignment and key in unit.get("assigned_skills",[])
+
+static func toggle(game,unit: Dictionary,key: String) -> bool:
+ if not game.trials.flags.skill_assignment or game.completed or unit not in game.roster or unit.get("fallen",false) or not game.trials.joined(game,unit):return false
+ if not eligible(unit,key):return false
+ var list: Array=unit.get("assigned_skills",[]).duplicate()
+ if key in list:list.erase(key)
+ elif list.size()<slots(unit) and not game.trials.flags.get(key,false):list.append(key)
+ else:return false
+ if list.is_empty():unit.erase("assigned_skills")
+ else:unit.assigned_skills=list
+ return true
+
+static func valid(unit: Dictionary) -> bool:
+ if not unit.has("assigned_skills"):return true
+ var list=unit.assigned_skills
+ if not list is Array or list.size()>slots(unit) or unit.get("team","player")!="player":return false
+ for key in list:
+  if not key is String or not eligible(unit,key) or list.count(key)!=1:return false
+ return true
+
+static func restore_starting_skills(game,saved: Dictionary):
+ for unit in saved.roster+saved.units:
+  if unit.get("team","player")!="player" or unit.has("assigned_skills"):continue
+  var starting=game.recruit_templates.get(unit.id,{}).get("assigned_skills",[])
+  if not starting.is_empty() and starting.all(func(key):return eligible(unit,key)):
+   unit.assigned_skills=starting.duplicate()

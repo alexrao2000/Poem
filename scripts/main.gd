@@ -803,7 +803,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1472,6 +1472,9 @@ func update_side():
 			if font_size!=unit_name.get_theme_font_size("font_size"):unit_name.add_theme_font_size_override("font_size",font_size))
 		unit_name.tooltip_text=selected.name;unit_name.mouse_filter=Control.MOUSE_FILTER_PASS
 		label_in(details,game.class_name_for(selected)+(" · Commander" if selected.get("boss",false) and selected.team=="enemy" else ""),16)
+		if game.trials.flags.skill_assignment:
+			var prepared=skill_names(selected)
+			if not prepared.is_empty():label_in(side,"Skills · "+", ".join(prepared),16,GOLD)
 		var bond_rank=game.supports.nearby_rank(game,selected)
 		label_in(details,("Lv %d / MAX"%selected.level if selected.level>=game.MAX_LEVEL else "Lv %d / XP %d"%[selected.level,selected.xp])+(" · Bond "+game.supports.RANKS[bond_rank] if bond_rank>0 else ""),15)
 		var health_row=HBoxContainer.new();health_row.add_theme_constant_override("separation",8);side.add_child(health_row)
@@ -3358,6 +3361,10 @@ func show_dossier(unit):
 	label_in(info,unit.bio if game.content.has("authoring_signature") else profile.get("biography",unit.bio),22)
 	label_in(info,"PERSONAL NOTE",16,GOLD);label_in(info,profile.get("note",""),20)
 	if unit.get("fallen",false):label_in(info,"IN MEMORIAM · Fell in chapter %02d — %s"%[int(unit.fallen_chapter)+1,game.content.chapters[int(unit.fallen_chapter)].title],22,GOLD)
+	if game.trials.flags.skill_assignment:
+		var prepared=skill_names(unit)
+		button_in(info,"Prepare skills · %d/%d"%[prepared.size(),game.Skills.slots(unit)],show_skill_book.bind(unit),unit.get("fallen",false)).name="PrepareSkills"
+		if not prepared.is_empty():label_in(info,", ".join(prepared),18,GOLD)
 	var records=HBoxContainer.new();records.add_theme_constant_override("separation",12);panel.add_child(records)
 	button_in(records,"Equipment · "+game.item_for(unit).name,func():show_equipment(unit),unit.get("fallen",false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(records,"Support conversations"+(" · Ready" if supports_ready(unit) else ""),func():show_supports(unit)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -3365,6 +3372,34 @@ func show_dossier(unit):
 	button_in(actions,"View character",func():show_model_view(unit)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(actions,"Advanced training",func():show_promotions(unit),unit.get("fallen",false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(panel,"Return to war council",show_camp)
+
+func skill_names(unit: Dictionary) -> Array:
+	return unit.get("assigned_skills",[]).map(func(key):return game.Skills.BOOK[key].name)
+
+func show_skill_book(unit: Dictionary,focus_skill=""):
+	screen="skill_book";reset_ui()
+	var panel=menu_panel(760)
+	label_in(panel,unit.name+" · Field training",36,GOLD)
+	var prepared=unit.get("assigned_skills",[])
+	var slots=game.Skills.slots(unit)
+	label_in(panel,"%d of %d slots filled"%[prepared.size(),slots]+(" · Second slot at level 10" if slots==1 else ""),20)
+	var book=scrolling_column(panel)
+	for key in game.Skills.BOOK:
+		if not game.Skills.eligible(unit,key):continue
+		var entry=game.Skills.BOOK[key]
+		var assigned=key in prepared
+		var army=game.trials.flags.get(key,false)
+		label_in(book,entry.name,23,GOLD)
+		label_in(book,entry.text+(" Already active for the whole army." if army else ""),17)
+		var action=button_in(book,("Remove " if assigned else "Prepare ")+entry.name,change_prepared_skill.bind(unit,key),not assigned and (army or prepared.size()>=slots))
+		action.name="Skill_"+key
+		if key==focus_skill:action.grab_focus()
+	button_in(panel,"Return to company record",show_dossier.bind(unit))
+
+func change_prepared_skill(unit: Dictionary,key: String):
+	if not game.Skills.toggle(game,unit,key):return
+	show_skill_book(unit,key)
+	if not persist_campaign("camp",false):show_notice("Training could not be saved. Keep this campaign open and retry from the council.")
 
 func load_campaign():
 	var saved=game.load_game(campaign_save_path())

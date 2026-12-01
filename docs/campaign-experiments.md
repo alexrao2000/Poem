@@ -273,6 +273,12 @@ Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supp
 
 In battle, select **Field pack** to ready a carried weapon or staff for free, or spend the selected fighter’s action to give, take or swap equipment with an adjacent ally. A recruit who receives a weapon can equip it and use it on their own turn. Remaining uses and forge tiers travel with each copy. Gear on a permanently fallen recruit stays out of circulation. The ordinary retry restores the deployment loadout, and a section restart restores that section’s opening stock.
 
+## Assign combat skills
+
+Enable **Assign combat skills** and open a recruit’s company record at the war council. **Prepare skills** offers one slot from level one and a second at level ten. Remove a skill to free its slot. Changes carry into deployment, saves and later chapters. Turning the switch off suspends personal skills and keeps the loadout. Whole-army Wrath, Sol and Pavise can still be enabled separately.
+
+The six Charter recruits each bring a starting skill. Sable can hold position with Pavise. Meret’s Field dressing adds three HP to each staff heal. Jory gains critical chance at low HP with Wrath. Tem’s Steady hand adds eight hit. Linnet gains ten avoid with Light step on ground that grants no avoid. Arden can recover HP on a critical hit through Sol. Camp training can change each of these. In the campaign editor, set **Company → Starting skill** to choose a recruit’s first assignment.
+
 ## Flood surges
 
 Turn on **Flood surges** for Chapter 14, **The Lower Flood**. Six HP are at stake on the five marked planks of the south bridge after enemy phases two and five. The north bridge stays above the water. The ferry rope on the far bank is reachable before the second surge. A fighter can cross at any time. Where they stand when the enemy phase ends determines whether they take damage.
@@ -313,7 +319,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, capture with surrender terms | — |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
-| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, skill assignment, reclassing |
+| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing, personal skill slots and starting assignments | Flying routes and anti-air weapons, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |

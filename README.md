@@ -35,6 +35,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
 
+- [x] Gave all six Charter recruits a distinct starting skill. The company can prepare different skills at camp and unlock a second slot at level ten. [Assign combat skills](docs/campaign-experiments.md#assign-combat-skills)
 - [x] Gave Lowwater two distinct crossings. The south bridge takes forecast surges while the north bridge stays dry. Campaign authors can paint their own floodplain and set its schedule. [Flood surges](docs/campaign-experiments.md#flood-surges)
 - [x] Made the east pontoon at Lantern Quay a contested siege position, and the partition behind the west scale in Weights and Measures a breakable shortcut. Both encounters have campaign-editor controls and later story consequences. [Siege bells](docs/campaign-experiments.md#siege-bells) · [Breakable walls](docs/campaign-experiments.md#breakable-walls)
 

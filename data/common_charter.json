@@ -1880,6 +1880,7 @@
   "recruits": [
     {
       "id": "recruit_sable",
+      "starting_skill": "pavise",
       "name": "Sable",
       "art_id": "petra",
       "chapter": "lowwater",
@@ -1891,6 +1892,7 @@
     },
     {
       "id": "recruit_meret",
+      "starting_skill": "field_dressing",
       "name": "Meret",
       "art_id": "esme",
       "chapter": "needle",
@@ -1902,6 +1904,7 @@
     },
     {
       "id": "recruit_jory",
+      "starting_skill": "wrath",
       "name": "Jory",
       "art_id": "bram",
       "chapter": "quay",
@@ -1913,6 +1916,7 @@
     },
     {
       "id": "recruit_tem",
+      "starting_skill": "steady_hand",
       "name": "Tem",
       "art_id": "ari",
       "chapter": "measures",
@@ -1924,6 +1928,7 @@
     },
     {
       "id": "recruit_linnet",
+      "starting_skill": "light_step",
       "name": "Linnet",
       "art_id": "galen",
       "chapter": "witness",
@@ -1935,6 +1940,7 @@
     },
     {
       "id": "recruit_arden",
+      "starting_skill": "sol",
       "name": "Arden",
       "art_id": "cassian",
       "chapter": "mill",
