@@ -714,5 +714,29 @@
         724
       ]
     }
+  },
+  "recruit_sable": {
+    "concerned": {"path": "res://assets/portraits/dialogue-charter-sable-v1.png", "region": [0, 0, 724, 724]},
+    "relieved": {"path": "res://assets/portraits/dialogue-charter-sable-v1.png", "region": [724, 0, 724, 724]}
+  },
+  "recruit_meret": {
+    "concerned": {"path": "res://assets/portraits/dialogue-charter-meret-v1.png", "region": [0, 0, 724, 724]},
+    "relieved": {"path": "res://assets/portraits/dialogue-charter-meret-v1.png", "region": [724, 0, 724, 724]}
+  },
+  "recruit_jory": {
+    "concerned": {"path": "res://assets/portraits/dialogue-charter-jory-v1.png", "region": [0, 0, 724, 724]},
+    "relieved": {"path": "res://assets/portraits/dialogue-charter-jory-v1.png", "region": [724, 0, 724, 724]}
+  },
+  "recruit_tem": {
+    "resolute": {"path": "res://assets/portraits/dialogue-charter-tem-v1.png", "region": [0, 0, 724, 724]},
+    "delighted": {"path": "res://assets/portraits/dialogue-charter-tem-v1.png", "region": [724, 0, 724, 724]}
+  },
+  "recruit_linnet": {
+    "somber": {"path": "res://assets/portraits/dialogue-charter-linnet-v1.png", "region": [0, 0, 724, 724]},
+    "delighted": {"path": "res://assets/portraits/dialogue-charter-linnet-v1.png", "region": [724, 0, 724, 724]}
+  },
+  "recruit_arden": {
+    "somber": {"path": "res://assets/portraits/dialogue-charter-arden-v1.png", "region": [0, 0, 724, 724]},
+    "resolute": {"path": "res://assets/portraits/dialogue-charter-arden-v1.png", "region": [724, 0, 724, 724]}
   }
 }

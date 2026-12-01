@@ -200,7 +200,7 @@
               "lines": [
                 {
                   "speaker": "recruit_sable",
-                  "text": "I know that mare. Your sister lent her to the flood watch when both our horses went lame."
+                  "expression": "relieved", "text": "I know that mare. Your sister lent her to the flood watch when both our horses went lame."
                 },
                 {
                   "speaker": "recruit_jory",
@@ -212,7 +212,7 @@
                 },
                 {
                   "speaker": "recruit_jory",
-                  "text": "It’s her ferry. Who signed this for her?"
+                  "expression": "concerned", "text": "It’s her ferry. Who signed this for her?"
                 },
                 {
                   "speaker": "recruit_sable",
@@ -220,7 +220,7 @@
                 },
                 {
                   "speaker": "recruit_jory",
-                  "text": "Let me turn the mare. She likes to see the river before she puts a foot on the boards."
+                  "expression": "relieved", "text": "Let me turn the mare. She likes to see the river before she puts a foot on the boards."
                 }
               ]
             }
@@ -251,8 +251,8 @@
         ]
       },
       "opening": [
-        {"speaker": "recruit_meret", "text": "The woman in my wagon has river weed in her lungs. She went back for the toll book."},
-        {"speaker": "recruit_sable", "text": "Ada went back? She told me she was fetching a blanket."},
+        {"speaker": "recruit_meret", "expression": "concerned", "text": "The woman in my wagon has river weed in her lungs. She went back for the toll book."},
+        {"speaker": "recruit_sable", "expression": "concerned", "text": "Ada went back? She told me she was fetching a blanket."},
         {"speaker": "recruit_meret", "text": "She wanted a grandson upriver to inherit her ferry share. That book is the only place his name appears.", "when_absent": [{"speaker": "narrator", "text": "The ferryman lays a wet toll book on the wagon seat. Several pages have dried together."}]},
         {"speaker": "lyra", "text": "Get the water off the road. Give her the key when we take the weir. I want to see that boy meet her wagon."}
       ],
@@ -463,7 +463,7 @@
             "opens_tile": [8, 5],
             "lines": [
               {"speaker": "narrator", "text": "The red chain opens the oven flue. Beside it a smaller chain is worn smooth at a child’s height. A mill hand takes that one. Daylight shows under the delivery shutter."},
-              {"speaker": "recruit_meret", "text": "Wide enough for my wagon. Hold the shutter there.", "when_absent": [{"speaker": "narrator", "text": "The delivery lane opens into the quartermaster’s yard."}]}
+              {"speaker": "recruit_meret", "expression": "relieved", "text": "Wide enough for my wagon. Hold the shutter there.", "when_absent": [{"speaker": "narrator", "text": "The delivery lane opens into the quartermaster’s yard."}]}
             ]
           },
           {
@@ -572,7 +572,7 @@
       ],
       "closing": [
         {"speaker": "narrator", "text": "The quartermaster opens the last bin himself. Each sack bears a child’s thumbprint in blue dye."},
-        {"speaker": "recruit_meret", "text": "There are children in the quarry huts above the capital. They touch the bags before their parents send them back for filling.", "when_absent": [{"speaker": "narrator", "text": "A miller knows the prints. Children in the quarry huts mark the sacks their families send back for filling."}]},
+        {"speaker": "recruit_meret", "expression": "concerned", "text": "There are children in the quarry huts above the capital. They touch the bags before their parents send them back for filling.", "when_absent": [{"speaker": "narrator", "text": "A miller knows the prints. Children in the quarry huts mark the sacks their families send back for filling."}]},
         {"speaker": "lyra", "text": "How many days did I just take from them?"},
         {"speaker": "narrator", "text": "Four, says the quartermaster. He has the figures in his head."},
         {"speaker": "lyra", "text": "Load four days on the first ship. Want to come and count the sacks when they get there?"}
@@ -667,7 +667,7 @@
         }
       ],
       "opening": [
-        {"speaker": "recruit_jory", "text": "One lamp means we can land. Two means a fight. I told them to look for one."},
+        {"speaker": "recruit_jory", "expression": "concerned", "text": "One lamp means we can land. Two means a fight. I told them to look for one."},
         {"speaker": "lyra", "text": "Then keep the second dark. Put your riders where the road meets the pier."}
       ],
       "closing": [
@@ -853,7 +853,7 @@
         }
       ],
       "opening": [
-        {"speaker": "recruit_tem", "text": "Half these numbers are written twice. One set for the river, one set for the capital."},
+        {"speaker": "recruit_tem", "expression": "resolute", "text": "Half these numbers are written twice. One set for the river, one set for the capital."},
         {"speaker": "lyra", "text": "Get both originals. No one is going to convince those towns with a story about a ledger we left behind."}
       ],
       "closing": [
@@ -1090,7 +1090,7 @@
                 },
                 {
                   "speaker": "recruit_arden",
-                  "text": "If I put this sword down, does she have to see me?"
+                  "expression": "somber", "text": "If I put this sword down, does she have to see me?"
                 },
                 {
                   "speaker": "recruit_tem",
@@ -1406,7 +1406,7 @@
         }
       ],
       "opening": [
-        {"speaker": "recruit_arden", "text": "I stood at this gate for the Ward. The wheel squeaks on every fourth turn. I used to count it while the women waited.", "when_absent": [{"speaker": "narrator", "text": "The fourth spoke hits the sluice board. A boy on the bank mouths the squeak a moment before it comes."}]},
+        {"speaker": "recruit_arden", "expression": "somber", "text": "I stood at this gate for the Ward. The wheel squeaks on every fourth turn. I used to count it while the women waited.", "when_absent": [{"speaker": "narrator", "text": "The fourth spoke hits the sluice board. A boy on the bank mouths the squeak a moment before it comes."}]},
         {"speaker": "lyra", "text": "The millers are on the levy roll too. Which bell sends them home? I’d like to cross this yard without meeting them under arms."}
       ],
       "closing": [
@@ -1598,7 +1598,7 @@
               },
               {
                 "speaker": "recruit_arden",
-                "text": "I recognize these names. Give them a signed copy each. If the Ward wants them to march, it can start by paying what it owes."
+                "expression": "resolute", "text": "I recognize these names. Give them a signed copy each. If the Ward wants them to march, it can start by paying what it owes."
               }
             ]
           },
@@ -1664,7 +1664,7 @@
       },
       "opening": [
         {"speaker": "narrator", "text": "Brann has the emergency notices set in type. He has left one letter out of every copy. The order still reads LEA E YOUR HOUSES."},
-        {"speaker": "recruit_tem", "text": "I know where that V is. A printer pushed it into my hand at the quay. She said I could bring it back when the people upstairs had somewhere dry to go.", "when_absent": [{"speaker":"narrator","text":"The quay printer puts a little V on Lyra’s palm. She has carried it in her cheek all the way down the stairs."}]},
+        {"speaker": "recruit_tem", "expression": "delighted", "text": "I know where that V is. A printer pushed it into my hand at the quay. She said I could bring it back when the people upstairs had somewhere dry to go.", "when_absent": [{"speaker":"narrator","text":"The quay printer puts a little V on Lyra’s palm. She has carried it in her cheek all the way down the stairs."}]},
         {
           "speaker": "noor",
           "text": "See those scratched marks under the gold? They were there before the borders.",
@@ -1725,7 +1725,7 @@
         },
         {
           "speaker": "recruit_linnet",
-          "text": "I kept this on my belt for eleven years. I could open the clinic every morning and never know what the key was for.",
+          "expression": "somber", "text": "I kept this on my belt for eleven years. I could open the clinic every morning and never know what the key was for.",
           "when_absent": [
             {
               "speaker": "narrator",
@@ -2141,7 +2141,7 @@
             {"speaker": "recruit_jory", "text": "You can tell a merchant’s stamp from that far out?"},
             {"speaker": "recruit_tem", "text": "Only when you stand out of my light."},
             {"speaker": "recruit_jory", "text": "There. Is it the Ward seal?"},
-            {"speaker": "recruit_tem", "text": "Look at the crease. Someone opened the packet and tied it up again with wet cord."},
+            {"speaker": "recruit_tem", "expression": "resolute", "text": "Look at the crease. Someone opened the packet and tied it up again with wet cord."},
             {"speaker": "recruit_jory", "text": "I carried that under my coat all morning."},
             {"speaker": "recruit_tem", "text": "Then it happened before you took it. Hold the light for me. We can still read the first address."}
           ]
@@ -2154,7 +2154,7 @@
             {"speaker": "recruit_jory", "text": "Put your hand here in her mane. She hates anyone pulling on her mouth."},
             {"speaker": "recruit_tem", "text": "If you count to three I might change my mind."},
             {"speaker": "recruit_jory", "text": "You’re already up. Now ask her to walk."},
-            {"speaker": "recruit_tem", "text": "Oh. Up here I can see the lamp at both ends of the quay."}
+            {"speaker": "recruit_tem", "expression": "delighted", "text": "Oh. Up here I can see the lamp at both ends of the quay."}
           ]
         },
         {
@@ -2200,10 +2200,10 @@
           "lines": [
             {"speaker": "recruit_linnet", "text": "Our register used to have one column for the Ward and another for everyone else."},
             {"speaker": "recruit_arden", "text": "Put me wherever there is room. I have been in both columns."},
-            {"speaker": "recruit_linnet", "text": "I ruled those lines myself. They told me the levy needed a count. I gave them addresses as well."},
+            {"speaker": "recruit_linnet", "expression": "somber", "text": "I ruled those lines myself. They told me the levy needed a count. I gave them addresses as well."},
             {"speaker": "recruit_arden", "text": "My patrol used one of those lists. I remember one door with a blue fish painted on it."},
             {"speaker": "recruit_linnet", "text": "So do I. She comes on market days. Let me tell her what I did."},
-            {"speaker": "recruit_arden", "text": "I remember how to get there. I’ll tell her my part myself."}
+            {"speaker": "recruit_arden", "expression": "resolute", "text": "I remember how to get there. I’ll tell her my part myself."}
           ]
         },
         {
@@ -2211,7 +2211,7 @@
           "lines": [
             {"speaker": "recruit_linnet", "text": "When we get back, help me carry the benches to the windows."},
             {"speaker": "recruit_arden", "text": "I can bring more benches. The grain guard left a whole room of them at the mill."},
-            {"speaker": "recruit_linnet", "text": "The woman with the fish on her door sent something for the new room."},
+            {"speaker": "recruit_linnet", "expression": "delighted", "text": "The woman with the fish on her door sent something for the new room."},
             {"speaker": "recruit_arden", "text": "A curtain?"},
             {"speaker": "recruit_linnet", "text": "Two, and she wants her good needles back. Will you take them over after the benches are in?"},
             {"speaker": "recruit_arden", "text": "Yes. I can knock and wait like anybody else."}
@@ -2272,7 +2272,7 @@
             },
             {
               "speaker": "recruit_sable",
-              "text": "What happens when it’s a child on the far bank?"
+              "expression": "concerned", "text": "What happens when it’s a child on the far bank?"
             },
             {
               "speaker": "oren",
@@ -2297,7 +2297,7 @@
             },
             {
               "speaker": "recruit_sable",
-              "text": "You. You’ve volunteered for the other sleeve."
+              "expression": "relieved", "text": "You. You’ve volunteered for the other sleeve."
             }
           ]
         }
@@ -2377,7 +2377,7 @@
             },
             {
               "speaker": "recruit_meret",
-              "text": "Everyone in this wagon keeps trying to feed everyone else."
+              "expression": "relieved", "text": "Everyone in this wagon keeps trying to feed everyone else."
             },
             {
               "speaker": "ivo",
@@ -2457,7 +2457,7 @@
             },
             {
               "speaker": "recruit_jory",
-              "text": "She can. Boot polish on a hoof. The postmaster dismissed me for doing that once."
+              "expression": "relieved", "text": "She can. Boot polish on a hoof. The postmaster dismissed me for doing that once."
             },
             {
               "speaker": "nell",
@@ -2583,7 +2583,7 @@
             },
             {
               "speaker": "recruit_linnet",
-              "text": "There’s a cradle hung between the last two. I ran out of squares in the book."
+              "expression": "delighted", "text": "There’s a cradle hung between the last two. I ran out of squares in the book."
             },
             {
               "speaker": "noor",

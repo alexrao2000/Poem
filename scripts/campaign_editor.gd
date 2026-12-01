@@ -1680,7 +1680,7 @@ func dialogue_editor(panel: Control,field_name: String,height: int,read: Callabl
  var field=multiline(dialogue_text(read.call()),height,Callable())
  field.name=field_name;panel.add_child(field)
  var actions=row(panel)
- var options=action(actions,"Edit loss dialogue",Callable(),read.call().is_empty())
+ var options=action(actions,"Edit line details",Callable(),read.call().is_empty())
  options.name=field_name+"LossOptions"
  var loss_preview=action(actions,"Preview after losses",Callable(),dialogue_loss_candidates(read.call()).is_empty())
  loss_preview.name=field_name+"LossPreview"
@@ -1735,7 +1735,7 @@ func show_dialogue_loss_preview(lines: Array,kind: String,opener: Button,revisit
 
 func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
  var lines=source.duplicate(true)
- var dialog=AcceptDialog.new();dialog.name="EditorLossDialogue";dialog.title="Dialogue after a loss"
+ var dialog=AcceptDialog.new();dialog.name="EditorLossDialogue";dialog.title="Dialogue line details"
  dialog.ok_button_text="Apply changes";dialog.dialog_hide_on_ok=false;add_child(dialog)
  dialog.canceled.connect(dialog.queue_free)
  var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)
@@ -1744,6 +1744,8 @@ func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
  for index in lines.size():
   var line=lines[index]
   picker.add_item("%d · %s · %s"%[index+1,line.speaker,line.text.replace("\n"," ").left(64)])
+ var faces=OptionButton.new();faces.name="EditorLineExpression";faces.custom_minimum_size.y=40
+ field_label(row(panel),"Portrait expression",faces)
  var words=multiline("",84,Callable());words.name="EditorLossWords";panel.add_child(words)
  heading(panel,"Also requires these recruits to survive",16,false)
  var needs=line_edit("","Recruit IDs separated by commas",1800,Callable());needs.name="EditorLossRequires";panel.add_child(needs)
@@ -1753,6 +1755,16 @@ func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
  var error=heading(panel,"",15);error.name="EditorLossError"
  var select_line=func(index):
   var line=lines[index]
+  var people=draft.data.recruits.filter(func(person):return person.id==line.speaker)
+  var identity=line.speaker if people.is_empty() else Draft.CharterArt.identity(people[0])
+  var keys=portrait_library.dialogue_expressions.get(identity,{}).keys()
+  var current=line.get("expression","")
+  if not current.is_empty() and current not in keys:keys.append(current)
+  faces.clear();faces.add_item("Neutral");faces.set_item_metadata(0,"")
+  for key in keys:
+   faces.add_item(key.capitalize());faces.set_item_metadata(faces.item_count-1,key)
+   if key==current:faces.select(faces.item_count-1)
+  faces.disabled=keys.is_empty()
   words.text=line.text;needs.text=", ".join(line.get("requires",[]))
   alternatives.text=dialogue_text(line.get("when_absent",[]));error.text=""
  picker.item_selected.connect(select_line);picker.select(0);select_line.call(0)
@@ -1772,6 +1784,9 @@ func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
   line.text=words.text.strip_edges()
   if line.text.is_empty() or not Draft.dialogue_valid(substitutions) or not Draft.valid_text(line.text,1800):
    error.text="Enter dialogue with up to 1,800 characters in each line.";return
+  var expression=faces.get_item_metadata(faces.selected)
+  if expression.is_empty():line.erase("expression")
+  else:line.expression=expression
   if required.is_empty():line.erase("requires")
   else:line.requires=required
   if substitutions.is_empty():line.erase("when_absent")
@@ -1779,11 +1794,13 @@ func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
   write.call(lines)
   field.set_block_signals(true);field.text=dialogue_text(lines);field.set_block_signals(false)
   dialog.hide();dialog.queue_free())
- popup_editor_dialog(dialog,Vector2i(560,540))
+ popup_editor_dialog(dialog,Vector2i(560,590))
 
 func dialogue_text(lines: Array) -> String:
  var rows=[]
- for line in lines:rows.append(line.speaker+" | "+line.text.replace("\n"," "))
+ for line in lines:
+  var emotion=" ["+line.expression+"]" if not line.get("expression","").is_empty() else ""
+  rows.append(line.speaker+emotion+" | "+line.text.replace("\n"," "))
  return "\n".join(rows)
 
 func parse_dialogue(text: String,original: Array) -> Array:
@@ -1792,11 +1809,19 @@ func parse_dialogue(text: String,original: Array) -> Array:
  for row_text in text.split("\n",false):
   var parts=row_text.split("|",true,1)
   var speaker=parts[0].strip_edges() if parts.size()==2 else "narrator"
+  var expression=""
+  var bracket=speaker.find(" [")
+  if bracket>0 and speaker.ends_with("]"):
+   expression=speaker.substr(bracket+2,speaker.length()-bracket-3).strip_edges()
+   speaker=speaker.left(bracket)
   if speaker.is_empty():speaker="narrator"
   var words=parts[-1].strip_edges()
   if words.is_empty():continue
   var previous=remaining.find_custom(func(line):return line.speaker==speaker and line.text.replace("\n"," ")==words)
-  lines.append(remaining.pop_at(previous) if previous>=0 else {"speaker":speaker,"text":words})
+  var line=remaining.pop_at(previous).duplicate(true) if previous>=0 else {"speaker":speaker,"text":words}
+  if expression.is_empty():line.erase("expression")
+  else:line.expression=expression
+  lines.append(line)
  return lines
 
 func select_chapter(index: int):

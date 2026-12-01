@@ -1055,3 +1055,7 @@ The [shared mechanism](../scripts/clockwork_orbit.gd) gives the observatory and 
 ## Tactical ground contacts
 
 Walking sprites use the existing terrain contact timing for small dust accents, scaled to 55 percent of the close-up combat effect. Infantry produces two puffs and mounted movement three, with quieter stone color and no dust on wooden bridges. Effects drift behind the step, stay above the contact plane and fade within 0.3 seconds. They remain visible when sound is muted and are removed when their map is hidden or rebuilt. The cue uses no campaign randomness and changes no movement or save timing.
+
+### Common Charter dialogue expressions
+
+Each of the six Charter recruits now has a pair of expression portraits drawn from their original bust. Sable’s worried look appears when she learns Ada went back for the toll book. Tem narrows his eyes at the duplicated cargo figures and brightens when he recognizes the printer’s letter. Arden looks down when he remembers guarding the mill and meets the delegates’ eyes when he asks for signed wage receipts. The campaign and friendships use 24 expression cues across the six sheets.
