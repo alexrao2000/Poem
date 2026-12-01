@@ -27,7 +27,7 @@ const ROADS_BETWEEN_PRIOR_RELEASE={
 const TERRAIN_UNDO_LIMIT=32
 const SECTION_SCENES={"relief":"Relief arrivals","retreat":"Withdrawal","memorial":"Memorial"}
 const MAX_DRAFT_LENGTH=1000000
-const FIELD_SETTINGS=["standard","canal","grain_yard"]
+const FIELD_SETTINGS=["standard","canal","grain_yard","night_beacon"]
 const ENVIRONMENTS=["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine"]
 const OBJECTIVES=["rout","boss","seize","survive","defend"]
 const STRATEGIES=["pursue","sentry","guard"]
@@ -138,6 +138,8 @@ func recruit_in_use(id: String) -> bool:
  for chapter in data.chapters:
   if id in chapter.get("relief_company",[]):return true
   if dialogue_uses(chapter.opening,id) or dialogue_uses(chapter.closing,id):return true
+  for enemy in chapter.level.enemies+chapter.level.get("hard_enemies",[]):
+   if enemy.has("parley") and (id in [enemy.parley.recruit,enemy.parley.speaker] or dialogue_uses(enemy.parley.lines,id)):return true
   if chapter.get("outcomes",[]).any(func(beat):return dialogue_uses(beat.lines,id)):return true
   for scene in chapter.get("phase_scenes",[])+chapter.level.get("site_scenes",[]):
    if scene.get("recruit","")==id or dialogue_uses(scene.lines,id):return true
@@ -721,6 +723,9 @@ func map_structure_problem(level: Dictionary) -> String:
    if not enemy is Dictionary or not templates.classes.has(enemy.get("job")) or not point_valid(enemy.get("position")):
     return "An enemy needs a class and a tile."
    if enemy.get("ai","pursue") not in STRATEGIES or not valid_text(enemy.get("name",""),80):return "An enemy has an invalid strategy or name."
+   if enemy.has("parley"):
+    var talk=enemy.parley
+    if not talk is Dictionary or not valid_text(talk.get("recruit"),40) or not valid_text(talk.get("speaker"),40) or not dialogue_valid(talk.get("lines")):return "A field talk needs a recruit, a speaker and valid dialogue."
    if enemy.has("raider") and not enemy.raider is bool:return "Choose a valid enemy retry behavior."
    if not integer(enemy.get("level",0),0,Rules.MAX_LEVEL):return "Set an enemy level from 0 to 99."
    if not integer(enemy.get("arrival_turn",1),1,99) or enemy.get("arrival_phase","player") not in ["player","enemy"]:
@@ -845,6 +850,16 @@ func standard_pin_tiles(index: int) -> Array:
  return positions
 
 func route_link_problem(index: int) -> String:
+ var chapter=data.chapters[index]
+ var candidates=[]
+ for enemy in chapter.level.enemies+chapter.level.hard_enemies:
+  if not enemy.has("parley"):continue
+  var talk=enemy.parley
+  var recruits=data.recruits.filter(func(person):return person.id==talk.recruit)
+  if recruits.is_empty() or recruits[0].job!=enemy.job or talk.recruit=="lyra" or (not recruits[0].chapter.is_empty() and index_for(recruits[0].chapter)<=index):return "Choose a future recruit of the same class for the field talk."
+  if (not chapter.level.enemies.is_empty() and chapter.level.enemies[0]==enemy) or talk.recruit in candidates:return "A field talk needs a unique recruit on a non-commander enemy."
+  candidates.append(talk.recruit)
+  if not talk.speaker.is_empty() and not data.recruits.any(func(person):return person.id==talk.speaker and not person.chapter.is_empty() and index_for(person.chapter)<=index):return "Choose a speaker available by this chapter."
  for beat in data.chapters[index].get("outcomes",[]):
   var source=index_for(beat.chapter)
   if source<0 or source>index or (source==index and beat.at=="opening"):return "Choose a battlefield event that happens before this conversation."

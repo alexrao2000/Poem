@@ -39,6 +39,7 @@ var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var run_id=""
 const StaffArts=preload("res://scripts/staff_arts.gd")
+const Parley=preload("res://scripts/field_parley.gd")
 const Pair=preload("res://scripts/paired_formation.gd")
 const DeathDoor=preload("res://scripts/death_door.gd")
 var rescue_window: int
@@ -114,6 +115,7 @@ func lost_ids(include_current=false) -> Array:
 	if include_current and permadeath:
 		for u in units:
 			if u.team=="player" and u.hp<=0 and not DeathDoor.downed(u) and u.id not in ids:ids.append(u.id)
+			if u.has("parley_id") and u.hp<=0 and u.parley_id not in ids:ids.append(u.parley_id)
 	return ids
 
 func bond_available(entry: Dictionary) -> bool:
@@ -326,6 +328,7 @@ func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	enemy.x=int(entry.position[0]);enemy.y=int(entry.position[1])
 	enemy.item=entry.get("item",DEFAULT_ITEMS[enemy.weapon])
 	normalize_equipment(enemy)
+	Parley.prepare(self,entry,enemy)
 	return enemy
 
 static func delayed_enemy(entry: Dictionary) -> bool:
@@ -651,7 +654,7 @@ func commits_losses_during_battle() -> bool:
 	return permadeath and (action_saves or trials.flags.section_restarts or trials.flags.death_legacies)
 
 func forecast_fall(unit: Dictionary) -> StringName:
-	if unit.team!="player":return &"fall"
+	if unit.team!="player":return &"permanent" if unit.has("parley_id") and permadeath else &"fall"
 	if unit.id=="lyra" and not death_door and leader_fall_is_defeat():return &"defeat"
 	if living("player").size()==1:
 		# Falling releases a passenger. A healed passenger can keep the fight going.
@@ -683,6 +686,7 @@ func result() -> String:
 func finish_chapter():
 	if permadeath and result()!="victory":return
 	if dispatch.get("delivered",false):Courier.record_delivery(self)
+	Parley.mark_lost(self)
 	for u in units:
 		if u.team!="player": continue
 		for r in roster:
@@ -731,6 +735,7 @@ func commit_casualties() -> Dictionary:
 			if unit.hp<=0 and Courier.carrying(self,unit):Courier.drop_on_fall(self,unit)
 	var consequences=trials.record_losses(self)
 	if not commits_losses_during_battle():return consequences
+	Parley.mark_lost(self)
 	for unit in units:
 		if unit.team!="player" or unit.id=="lyra" or unit.hp>0 or DeathDoor.downed(unit):continue
 		for recruit in roster:
@@ -744,7 +749,7 @@ const MAX_SAVE_CODE_LENGTH=1000000
 func layout_data() -> Array:
 	# Equipment changes are safe for an existing battle: each unit saves its item.
 	var placement=info().enemies.duplicate(true)
-	for entry in placement:entry.erase("item")
+	for entry in placement:entry.erase("item");entry.erase("parley")
 	var result=[info().map,info().deployment_positions,placement,info().objective_position]
 	var standards=info().get("extra_standards",[])
 	if not standards.is_empty():result.append(standards)
@@ -898,7 +903,7 @@ func valid_current_save(data) -> bool:
 	var bounds=content.chapters[int(data.chapter)].map
 	var old_authored_camp=data.stage=="camp" and content.has("authoring_signature")
 	for unit in data.units:
-		if not valid_unit(unit,true) or combat_ids.has(unit.id):return false
+		if not valid_unit(unit,true) or combat_ids.has(unit.id) or not Parley.valid(self,unit,content.chapters[int(data.chapter)]):return false
 		combat_ids[unit.id]=true
 		if unit.team=="player":
 			if not ids.has(unit.id):return false
@@ -929,6 +934,7 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 	for wave in waves:
 		if not wave is Dictionary or not valid_unit(wave.get("unit"),true):return false
 		var unit=wave.unit
+		if not Parley.valid(self,unit,level):return false
 		if unit.team!="enemy" or not unit.id.begins_with("enemy_") or seen.has(unit.id) or unit.hp<=0:return false
 		var index=unit.id.trim_prefix("enemy_")
 		if not index.is_valid_int() or int(index)<1 or int(index)>=formation.size():return false
@@ -948,6 +954,7 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
+	if not in_battle and unit.has("parley_id"):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
 	if not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
 	for key in ["id","name","job","weapon","color"]:

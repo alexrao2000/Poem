@@ -778,7 +778,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1438,6 +1438,11 @@ func update_side():
 		label_in(side,"DEF %d · RES %d · SPD %d"%[game.combat_defense(selected,false),game.combat_defense(selected,true),game.attack_speed(selected)],17)
 		weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+game.range_text(selected)+" tiles"+(" · "+game.Wear.description(game,selected,game.item_for(selected)) if game.trials.flags.durability else ""),15,game.item_for(selected).id)
 		if selected.team=="enemy":
+			if selected.has("parley_id"):
+				var speaker_id=game.Parley.entry_for(game,selected).get("speaker","")
+				var members=game.roster.filter(func(member):return member.id==speaker_id)
+				var caller=members[0].name if not members.is_empty() else "any ally"
+				label_in(side,"Will speak to "+caller+" from an adjacent tile.",16,GOLD)
 			var behavior={"guard":"Holds position","sentry":"Waits until approached","pursue":"Advances toward the company"}
 			var intent=("Heals nearby allies" if selected.get("ai","")=="guard" else "Moves to heal wounded allies") if selected.weapon=="staff" else behavior.get(selected.get("ai","pursue"),"Advances")
 			label_in(side,intent,17,GOLD)
@@ -1476,6 +1481,9 @@ func update_side():
 			if not courier_action.is_empty():
 				var verb="Deliver " if courier_action=="deliver" else "Collect "
 				InterfaceSkin.primary(button_in(side,verb+game.info().dispatch.name,perform_courier_action,busy))
+			for enemy in game.living("enemy"):
+				if game.Parley.can_talk(game,selected,enemy):
+					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
 			var invocation=game.StaffArts.name_for(game,selected)
 			if not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.living("player").any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
@@ -1529,6 +1537,8 @@ func update_side():
 			button_in(side,"Inspect defense [G]",focus_next_standard,busy or game.phase!="player").name="InspectDefense"
 		elif game.capture_tiles().size()>1:
 			button_in(side,"Next standard [G]",focus_next_standard,busy or game.phase!="player").name="NextStandard"
+		for foe in game.living("enemy"):
+			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
 		if not game.available_site_scenes().is_empty():
 			button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player").name="NextSite"
 		if not patients.is_empty():
@@ -2123,6 +2133,7 @@ func model_identity(unit: Dictionary) -> Dictionary:
 	var visual=unit.duplicate()
 	visual.id=unit.art_id
 	visual.company_identity=CharterArt.identity(unit)
+	if unit.has("parley_id"):visual.team="player"
 	return visual
 
 func make_fighter(u,position) -> Node3D:
@@ -2594,6 +2605,8 @@ func battlefield_palette(theme: String) -> Dictionary:
 	if theme=="valley_table":return WAR_TABLE_LIGHTING
 	var palette=CHAPTER_LIGHTING.get(theme,{})
 	if palette.is_empty() or theme!=game.info().get("environment","village"):return palette
+	if game.info().get("field_setting","")=="night_beacon":
+		return {"sun":"a3bbdc","energy":.61,"ambient":.55,"top":"172843","horizon":"627791","haze":.49}
 	var authored=game.info().get("lighting",{})
 	if not authored is Dictionary or authored.is_empty():return palette
 	var result=palette.duplicate()
@@ -2610,7 +2623,7 @@ func battle_lighting(theme: String,arena=true) -> Dictionary:
 	var old=lighting_state()
 	if not default_lighting.is_empty():restore_lighting(default_lighting)
 	var sky=environment.sky.sky_material
-	sky.sky_cover=null if theme=="valley_table" else CloudSky.texture(theme=="observatory")
+	sky.sky_cover=null if theme=="valley_table" else CloudSky.texture(theme=="observatory" or game.info().get("field_setting","")=="night_beacon")
 	sky.sky_cover_modulate=CloudSky.tint(theme)
 	var palette=battlefield_palette(theme)
 	if not palette.is_empty():
@@ -4156,6 +4169,19 @@ func show_tile_units(tile: Vector2i):
 		var condition="Downed · %d phases left"%unit.bleed_turns if game.DeathDoor.downed(unit) else "HP %d/%d"%[unit.hp,unit.max_hp]
 		var choice=button_in(panel,unit.name+" · "+condition,func():show_battle();click_tile(tile,unit.id));choice.name="TileUnit_"+unit.id
 	button_in(frame,"Return to battle",show_battle)
+
+func field_talk(foe: Dictionary):
+	if busy or selected==null or not action_save_ready():return
+	var speaker=selected;var invitation=game.Parley.entry_for(game,foe)
+	var joined=game.Parley.recruit(game,speaker,foe)
+	if joined.is_empty() or not checkpoint_action("recruit_opponent"):return
+	busy=true;refresh_pieces()
+	if not invitation.lines.is_empty():
+		var done=[false]
+		show_dialogue(invitation.lines,func():done[0]=true)
+		while not done[0]:await get_tree().process_frame
+	show_battle();play_sfx("heal");busy=false;finish_action()
+	show_notice(joined.name+" joined the company.")
 
 func show_staff_arts():
 	if selected==null or not game.can_act(selected):return

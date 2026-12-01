@@ -6,10 +6,13 @@ const LIMIT=8
 
 static func events(level: Dictionary) -> Array:
  var ids=level.get("site_scenes",[]).map(func(site):return site.id)
+ for enemy in level.get("enemies",[])+level.get("hard_enemies",[]):
+  if enemy.has("parley"):ids.append("@talk_"+enemy.parley.recruit)
  if level.has("dispatch"):ids.append(DISPATCH)
  return ids
 
 static func token(index: int,event: String) -> String:
+ if event.begins_with("@talk_"):return "parley_%d_%s"%[index,event.trim_prefix("@talk_")]
  return "dispatch_delivered_%d"%index if event==DISPATCH else "site_scene_%d_%s"%[index,event]
 
 static func branches(document: Dictionary,index: int,kind: String) -> Array:
@@ -18,6 +21,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
   var chapter=document.chapters[source]
   for event in events(chapter.level):
    var title="Delivered "+chapter.level.dispatch.name if event==DISPATCH else str(event).replace("_"," ").capitalize()
+   if str(event).begins_with("@talk_"):title="Recruited "+str(event).trim_prefix("@talk_").trim_prefix("recruit_").capitalize()
    result.append({"chapter":chapter.key,"event":event,"label":"%02d · %s · %s"%[source+1,chapter.level.place,title]})
  return result
 

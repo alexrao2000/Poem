@@ -43,7 +43,7 @@ func get_forecast_portrait(unit: Dictionary) -> Texture2D:
  return get_unit_portrait(unit) if unit.get("team","player")=="enemy" else get_dialogue_portrait(CharterArt.identity(unit))
 
 func get_unit_portrait(unit: Dictionary) -> Texture2D:
- if unit.get("team","player")!="enemy":return get_portrait(CharterArt.identity(unit))
+ if unit.get("team","player")!="enemy" or unit.has("parley_id"):return get_portrait(CharterArt.identity(unit))
  var commander=Commanders.profile(unit)
  if not commander.is_empty():
   var identity="commander."+commander.id

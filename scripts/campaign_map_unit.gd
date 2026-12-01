@@ -68,8 +68,10 @@ func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="
   shared_marker.pixel_size=1.0/80;shared_marker.position.y=(sprite.texture.get_height()+sprite.offset.y)*sprite.pixel_size*sprite.scale.y+.77
   shared_marker.no_depth_test=true;shared_marker.render_priority=5;shared_marker.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   add_child(shared_marker)
- if unit.get("boss",false) and team=="enemy":
+ if team=="enemy" and (unit.get("boss",false) or unit.has("parley_id")):
   var insignia=Sprite3D.new();insignia.name="CommanderInsignia";insignia.texture=preload("res://assets/ui/commander.svg")
+  if unit.has("parley_id"):
+   insignia.name="TalkMarker";insignia.texture=preload("res://assets/ui/parley.png")
   insignia.billboard=BaseMaterial3D.BILLBOARD_ENABLED;insignia.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR
   insignia.pixel_size=1.0/100;insignia.position=Vector3(.30,.93,0);insignia.no_depth_test=true;insignia.render_priority=3
   insignia.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(insignia)

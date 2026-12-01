@@ -276,7 +276,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove | Canto, flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door | Convoy and full item trading, keys and chests, status ailments and cures, fatigue |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches | Fog and scouting, escape and evacuation, neutral allies, siege engines, breakable terrain, hazardous weather |
-| Campaign | Chapter sections, reserve recruits, tile recruitment, support endings, battlefield-dependent story scenes, persistent deaths, tactical world atlas | In-battle talks with opponents, optional chapters and route choices, variable objectives from earlier choices, limited tactical rewinds compatible with committed deaths |
+| Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes, persistent deaths, tactical world atlas | Optional chapters and route choices, variable objectives from earlier choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 
 Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)
@@ -303,4 +303,10 @@ The caster spends their action, gains 15 experience and spends one use if durabi
 
 The Bent Mile’s drivers remember the boat at Lowwater. The north weir crew gives different evidence depending on the scales ledger. Ada’s ferry mark and the final landing register also respond to earlier map actions. These branches use the company’s actual campaign history when the chapter or its Debug replay opens.
 
-In **Campaign editor → Story → Battlefield consequences**, add an opening or closing beat, choose a chapter and event, select **Completed** or **Missed**, and write the dialogue. The condition can refer to a visited tile or delivered dispatch. The chapter’s opening can read earlier battles. Its closing can also read the battle just fought. The dialogue editor can preview either passage directly.
+In **Campaign editor → Story → Battlefield consequences**, add an opening or closing beat, choose a chapter and event, select **Completed** or **Missed**, and write the dialogue. The condition can refer to a visited tile, delivered dispatch or named opponent recruited. The chapter’s opening can read earlier battles. Its closing can also read the battle just fought. The dialogue editor can preview either passage directly.
+
+## Recruiting an opponent
+
+Enable **Field talks** before deployment in *The Roads Between*. In chapter 15, keep Sable near the north road when the mounted courier arrives on enemy turn three. In chapter 21, take Tem to the beacon guard. A speech bubble marks the opponent. Select the named ally on an adjacent tile and choose **Talk**. The opponent joins on that square with their remaining health proportion and both units spend their actions. Killing a prospective recruit can cost the company that person permanently when permadeath is enabled. Surviving recruits who never spoke still have their later scheduled arrival.
+
+The quay and mill bridge remember those conversations. In the campaign editor, choose a noncommander under **Encounters**, pick the future recruit and their speaker, and write their exchange. The opponent and recruit must share a class. A campaign can use the recruitment as a condition in its story editor.

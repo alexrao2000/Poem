@@ -509,6 +509,7 @@ func build_encounters():
  strength.name="EditorEncounterLevel";field_label(fields,"Level override",strength)
  heading(encounter_panel,"Use 0 to inherit the chapter’s default level.",15)
  var is_commander=enemy_index==0 and not layout.enemies.is_empty()
+ if not is_commander:build_field_talk(encounter_panel,enemy)
  var hard_only=enemy_index>=layout.enemies.size()
  var group=layout.hard_enemies if hard_only else layout.enemies
  var other=layout.enemies if hard_only else layout.hard_enemies
@@ -622,6 +623,27 @@ func show_deployment_preview():
  field_label(row(panel),"Starting retry pressure",pressure)
  panel.add_child(scroll);refresh.call(start_pressure)
  popup_editor_dialog(dialog,Vector2i(560,420))
+
+func build_field_talk(panel: Control,enemy: Dictionary):
+ var people={"":"No field talk"}
+ for person in draft.data.recruits:
+  if person.job==enemy.job and person.id!="lyra" and (person.chapter.is_empty() or draft.index_for(person.chapter)>selected):people[person.id]=person.name
+ var recruit=choice(people.keys(),enemy.get("parley",{}).get("recruit",""),func(id):
+  if id.is_empty():enemy.erase("parley")
+  else:enemy.parley={"recruit":id,"speaker":"lyra","lines":enemy.get("parley",{}).get("lines",[])}
+  changed();build_encounters())
+ recruit.name="FieldTalkRecruit"
+ for index in recruit.item_count:recruit.set_item_text(index,people[recruit.get_item_metadata(index)])
+ field_label(row(panel),"Recruit by talking",recruit)
+ if not enemy.has("parley"):return
+ var talk=enemy.parley
+ var callers={"":"Any ally"}
+ for person in draft.data.recruits:
+  if not person.chapter.is_empty() and draft.index_for(person.chapter)<=selected:callers[person.id]=person.name
+ var speaker=choice(callers.keys(),talk.speaker,func(id):talk.speaker=id;changed())
+ for index in speaker.item_count:speaker.set_item_text(index,callers[speaker.get_item_metadata(index)])
+ field_label(row(panel),"Who can talk",speaker)
+ dialogue_editor(panel,"FieldTalkDialogue",100,func():return talk.lines,func(lines):talk.lines=lines;changed())
 
 func deployment_change(enemy: Dictionary,key: String) -> String:
  var previous=enemy.before[key];var current=enemy.after[key]

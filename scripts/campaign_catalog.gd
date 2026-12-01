@@ -61,7 +61,7 @@ func asset_id_for(unit: Dictionary) -> String:
  var individual="recruit."+identity
  var enemy="enemy."+unit.job.to_lower()
  var team=unit.get("team","player")
- if team=="player" and assets.has(individual):return individual
+ if (team=="player" or unit.has("parley_id")) and assets.has(individual):return individual
  if team=="enemy" and assets.has(enemy):return enemy
  return "unit."+unit.job.to_lower()
 

@@ -146,7 +146,7 @@
         "route_position": [0.354167, 0.53125],
         "route_note": "Two catwalks cross the regulating channel. The eastern winch controls the lower river.",
         "intro": "The levy has bought time by shutting the Needle Weir. Open the eastern gate before the lower crossings wash out.",
-        "tactical_brief": "The upper catwalk is exposed to the marksman. The southern bridge skirts the guard. With field engineering enabled, the west-bank winch lowers a third crossing within reach of the gate surveyor.",
+        "tactical_brief": "With field talks enabled, Sable can speak to the rider arriving from the north on turn three. The upper catwalk is exposed to the marksman. The southern bridge skirts the guard. With field engineering enabled, the west-bank winch lowers a third crossing within reach of the gate surveyor.",
         "outro": "The river drops below the window ledges. The lockkeeper’s book shows where the Granite Ward has sent the next orders.",
         "map": [
           "....#...~..h....",
@@ -179,7 +179,48 @@
           {"position": [11, 3], "job": "Ranger", "ai": "sentry", "name": "Sluice marksman", "item": "longbow"},
           {"position": [11, 4], "job": "Arcanist", "ai": "sentry", "name": "Gate surveyor", "item": "gale"},
           {"position": [13, 7], "job": "Vanguard", "ai": "pursue", "name": "Weir guard", "item": "tempered_sword"},
-          {"position": [14, 1], "job": "Rider", "ai": "pursue", "name": "Granite courier", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"}
+          {
+            "position": [
+              14,
+              1
+            ],
+            "job": "Rider",
+            "ai": "pursue",
+            "name": "Granite courier",
+            "item": "javelin",
+            "arrival_turn": 3,
+            "arrival_phase": "enemy",
+            "parley": {
+              "recruit": "recruit_jory",
+              "speaker": "recruit_sable",
+              "lines": [
+                {
+                  "speaker": "recruit_sable",
+                  "text": "I know that mare. Your sister lent her to the flood watch when both our horses went lame."
+                },
+                {
+                  "speaker": "recruit_jory",
+                  "text": "She still has the white patch where your saddle rubbed. Get out of the road, Captain. I have an order to close the landing."
+                },
+                {
+                  "speaker": "recruit_sable",
+                  "text": "Ada is down there in my wagon. Look at the name at the top of your order."
+                },
+                {
+                  "speaker": "recruit_jory",
+                  "text": "It’s her ferry. Who signed this for her?"
+                },
+                {
+                  "speaker": "recruit_sable",
+                  "text": "Come and ask her. You can give her the reins yourself."
+                },
+                {
+                  "speaker": "recruit_jory",
+                  "text": "Let me turn the mare. She likes to see the river before she puts a foot on the boards."
+                }
+              ]
+            }
+          }
         ],
         "hard_enemies": [
           {"position": [12, 9], "job": "Corsair", "ai": "pursue", "name": "Southern winch crew", "item": "great_axe", "arrival_turn": 2, "arrival_phase": "enemy"}
@@ -466,6 +507,28 @@
         "route_terrain": "=",
         "route_arena": true
       },
+      "outcomes": [
+        {
+          "at": "opening",
+          "chapter": "needle",
+          "event": "@talk_recruit_jory",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "A woman at the hitching rail takes a folded order from inside her boot. She has mended the split down its middle with blue thread. It is the original order to keep the landing open."
+            },
+            {
+              "speaker": "lyra",
+              "text": "You walked here with that under your heel?"
+            },
+            {
+              "speaker": "narrator",
+              "text": "“My brother sent the mare home without a rider. That means fetch me yourself.” She hands Lyra the paper and asks for a dry pair of socks."
+            }
+          ]
+        }
+      ],
       "opening": [
         {"speaker": "recruit_jory", "text": "One lamp means we can land. Two means a fight. I told them to look for one."},
         {"speaker": "lyra", "text": "Then keep the second dark. Put your riders where the road meets the pier."}
@@ -716,13 +779,14 @@
       "level": {
         "title": "Three Fires in the Dark",
         "place": "West Beacon",
+        "field_setting": "night_beacon",
         "environment": "mountain",
         "score_theme": "windscar",
         "presentation": "battlefield",
         "route_position": [0.1875, 0.21875],
         "route_note": "A signal tower watches the two ridges above the western road.",
         "intro": "Keep the signal house manned until three copies of the town’s answer have gone out.",
-        "tactical_brief": "Use the protected rise to blunt the first attack. Save a runner for the southern path when the late reinforcements arrive. Reach the shutter lamp east of the ridge before enemy phase six to send the signal corps down the empty road.",
+        "tactical_brief": "Use the protected rise to blunt the first attack. Save a runner for the southern path when the late reinforcements arrive. Reach the shutter lamp east of the ridge before enemy phase six to send the signal corps down the empty road. With field talks enabled, Tem can approach the guard by the beacon.",
         "outro": "Three fires answer from the valley. The first delegates are bound for the abbey with their own copies.",
         "site_scenes": [
           {
@@ -773,7 +837,46 @@
         "enemies": [
           {"position": [12, 5], "job": "Rider", "ai": "guard", "name": "Picket Chief Linn", "item": "riders_bane"},
           {"position": [9, 0], "job": "Ranger", "ai": "sentry", "name": "High path watcher", "item": "longbow"},
-          {"position": [11, 3], "job": "Vanguard", "ai": "pursue", "name": "Beacon guard", "item": "tempered_sword"},
+          {
+            "position": [
+              11,
+              3
+            ],
+            "job": "Vanguard",
+            "ai": "pursue",
+            "name": "Beacon guard",
+            "item": "tempered_sword",
+            "parley": {
+              "recruit": "recruit_arden",
+              "speaker": "recruit_tem",
+              "lines": [
+                {
+                  "speaker": "recruit_tem",
+                  "text": "I heard a guard on the mill bridge once. He sang to a boy while the collector searched his mother’s cart. What was the last line?"
+                },
+                {
+                  "speaker": "recruit_arden",
+                  "text": "“Mind the wheel when the white mare turns.” He had a little brass button on his coat."
+                },
+                {
+                  "speaker": "recruit_tem",
+                  "text": "His mother is down by the beacon. She’s threading a signal lamp in the dark."
+                },
+                {
+                  "speaker": "recruit_arden",
+                  "text": "If I put this sword down, does she have to see me?"
+                },
+                {
+                  "speaker": "recruit_tem",
+                  "text": "No. You can start by holding the lamp."
+                },
+                {
+                  "speaker": "recruit_arden",
+                  "text": "Show me the wick."
+                }
+              ]
+            }
+          },
           {"position": [11, 4], "job": "Corsair", "ai": "pursue", "name": "Torchrush crew", "item": "great_axe"},
           {"position": [0, 9], "job": "Rider", "ai": "pursue", "name": "North road relief", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
           {"position": [10, 9], "job": "Arcanist", "ai": "pursue", "name": "Granite signal corps", "item": "gale", "arrival_turn": 6, "arrival_phase": "enemy"}
@@ -988,6 +1091,24 @@
         ],
         "route_arena": true
       },
+      "outcomes": [
+        {
+          "at": "opening",
+          "chapter": "beacon",
+          "event": "@talk_recruit_arden",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "A boy has tied a brass button to the bridge rail with fishing line. Every guard who puts down a sword has to walk past it. The button bumps softly against the wood."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Leave it there. His mother said he wanted the men to know he saw them come back."
+            }
+          ]
+        }
+      ],
       "opening": [
         {"speaker": "recruit_arden", "text": "I used to hold a gate like this for the Ward. You look straight ahead when the people ask you to open it."},
         {"speaker": "lyra", "text": "Take the bridge with me. We will give the guards somewhere to go when they put down their arms."}
