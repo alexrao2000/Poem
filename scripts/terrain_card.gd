@@ -58,6 +58,8 @@ func inspect(game,point: Vector2i,selected=null):
  var protection=game.defensive_terrain(selected,point) if selected!=null else terrain
  values.text="Move %d   Cover %d   Avoid +%d"%[move_cost,protection.cover,protection.avoid] if move_cost>0 else "Cannot enter"
  detail.text="Air route" if selected!=null and selected.get("airborne",false) and move_cost>0 else "Restores %d HP each turn"%protection.heal if protection.heal>0 else "Slows movement" if move_cost>1 else "Passable ground" if terrain.move>0 else "Find a route around"
+ if game.high_ground(point) and (selected==null or not selected.get("airborne",false)):
+  detail.text+="\nHigh ground · +%d hit and +%d damage downhill"%[game.RIDGE_HIT,game.RIDGE_DAMAGE]
  if not game.Fog.known(game,point):detail.text="Unscouted · advance or raise a lantern"
  if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   detail.text="Floodplain · up to %d HP"%game.info().flood.damage+"\n"+game.Flood.forecast(game)

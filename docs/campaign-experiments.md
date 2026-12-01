@@ -289,6 +289,12 @@ Enable **Assign combat skills** and open a recruit’s company record at the war
 
 The six Charter recruits each bring a starting skill. Sable can hold position with Pavise. Meret’s Field dressing adds three HP to each staff heal. Jory gains critical chance at low HP with Wrath. Tem’s Steady hand adds eight hit. Linnet gains ten avoid with Light step on ground that grants no avoid. Arden can recover HP on a critical hit through Sol. Camp training can change each of these. In the campaign editor, set **Company → Starting skill** to choose a recruit’s first assignment.
 
+## High ground
+
+Enable **High ground** to raise the marked ridges at West Beacon and the terraces at Charter Steps. A grounded fighter attacking downhill gets +15 hit and +2 damage before defenses. Attacking uphill costs 15 hit. Same-height exchanges and exchanges involving an airborne fighter use the ordinary forecast. Both armies use the same rule. The terraces keep the movement cost of the ground underneath.
+
+At West Beacon, contest the northern rise before the watcher can fire into the road, or take the low route past the sanctuary and leave a defender on the southern ridge. At Charter Steps, the outside approach avoids the stair guard’s terrace but exposes a unit to the reserve road. Inspect the terrain to identify high ground and compare the forecasts before taking either route.
+
 ## Flood surges
 
 Turn on **Flood surges** for Chapter 14, **The Lower Flood**. Six HP are at stake on the five marked planks of the south bridge after enemy phases two and five. The north bridge stays above the water. The ferry rope on the far bank is reachable before the second surge. A fighter can cross at any time. Where they stand when the enemy phase ends determines whether they take damage.

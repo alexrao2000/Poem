@@ -1,18 +1,22 @@
 extends RefCounted
 # Presentation height is independent of movement costs and cover. Shared values
 # keep raised scenery, units and tactical ink on the same walkable surface.
+const RIDGE_HEIGHT=.44
 const BRIDGE_HEIGHT=.08
 const SANCTUARY_HEIGHT=.10
 
 static func height_for(tile: String) -> float:
  return BRIDGE_HEIGHT if tile=="=" else SANCTUARY_HEIGHT if tile=="+" else 0.0
 
+static func height_at(game,point: Vector2i) -> float:
+ return RIDGE_HEIGHT if game.high_ground(point) else height_for(game.terrain(point))
+
 # Test the few distinct walkable levels, choosing the first visible tile surface.
 # A flat-plane projection slips across cell edges on raised bridges and shrines.
 static func tile_at_ray(origin: Vector3,direction: Vector3,bounds: Vector2i,height: Callable):
  var nearest=INF
  var selected=null
- for elevation in [0.0,BRIDGE_HEIGHT,SANCTUARY_HEIGHT]:
+ for elevation in [0.0,BRIDGE_HEIGHT,SANCTUARY_HEIGHT,RIDGE_HEIGHT]:
   var point=Plane(Vector3.UP,elevation).intersects_ray(origin,direction)
   if point==null:continue
   var cell=Vector2i(floori(point.x+.5),floori(point.z+.5))

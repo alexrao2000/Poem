@@ -35,6 +35,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
 
+- [x] Added optional high-ground combat on the West Beacon ridges and Charter Steps terraces. Both armies see the effects in battle forecasts, and campaign authors can paint their own high ground. [High ground](docs/campaign-experiments.md#high-ground)
 - [x] Added a three-tile bridge the player can lower at Lowwater. It shortens the trip to the raiders’ ferry and gives the Ward a new approach to the refuge. [Gates and drawbridges](docs/campaign-experiments.md#gates-and-drawbridges)
 - [x] Timed all six Charter recruits’ map actions to their release poses and fitted their field selection bounds. Debug can stage each recruit with either promotion or their original class in the expanded campaign.
 - [x] Linked the scales ledger to a usable northern bridge at Pale Weir. All six Charter recruits also have battlefield-dependent epilogues and memorials. Both changes can be authored in the campaign editor. [Battlefield consequences](docs/campaign-experiments.md#battlefield-consequences)

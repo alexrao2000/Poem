@@ -15,6 +15,9 @@ const DEFAULT_COMBAT_SEED=472019
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
 const Winch=preload("res://scripts/field_winch.gd")
+const RIDGE_HIT=15
+const RIDGE_DAMAGE=2
+const RIDGE_TERRAIN=[".","p","h"]
 const TERRAIN_PROFILES={
  ".":{"name":"Plain","move":1,"cover":0,"avoid":0,"heal":0},
  "p":{"name":"Path","move":1,"cover":0,"avoid":0,"heal":0},
@@ -84,6 +87,7 @@ var battle_supports: Dictionary={}
 var trials=preload("res://scripts/campaign_trials.gd").new()
 var story_seen: Array = []
 var story_limit=128
+var ridges_by_chapter={}
 
 func _init(campaign: Dictionary={}):
 	content = JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json")) if campaign.is_empty() else campaign.duplicate(true)
@@ -91,6 +95,10 @@ func _init(campaign: Dictionary={}):
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
 		var level=content.chapters[index]
+		if level.has("ridges"):
+			var ridges={}
+			for tile in level.ridges:ridges[Vector2i(tile[0],tile[1])]=true
+			ridges_by_chapter[index]=ridges
 		if level.has("march_fork"):story_limit+=1
 		story_limit+=2+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
@@ -470,6 +478,13 @@ func pos(u: Dictionary) -> Vector2i:
 func terrain_profile(p: Vector2i) -> Dictionary:
 	return TERRAIN_PROFILES.get(terrain(p),TERRAIN_PROFILES["."])
 
+func high_ground(tile: Vector2i) -> bool:
+	return trials.flags.high_ground and ridges_by_chapter.get(chapter,{}).has(tile)
+
+func elevation_advantage(attacker: Dictionary,defender: Dictionary) -> int:
+	if attacker.get("airborne",false) or defender.get("airborne",false):return 0
+	return int(high_ground(pos(attacker)))-int(high_ground(pos(defender)))
+
 func defensive_terrain(unit: Dictionary,tile: Vector2i) -> Dictionary:
 	return TERRAIN_PROFILES["."] if unit.get("airborne",false) else terrain_profile(tile)
 
@@ -693,9 +708,11 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	if beats.get(b.weapon,"")==a.weapon: advantage=-1
 	var terrain_stats=defensive_terrain(b,pos(b));var cover=terrain_stats.cover
 	var defense = combat_defense(b,a.weapon=="magic")
+	var elevation=elevation_advantage(a,b)
+	var downhill=RIDGE_DAMAGE if elevation>0 else 0
 	var effective=effectiveness(a,b)
 	var opening_bonus=3 if a.get("field_lesson","")=="opening" and a.team==phase else 0
-	var damage=maxi(1,attack_power(a)+opening_bonus+int(item_for(a).might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover)
+	var damage=maxi(1,attack_power(a)+opening_bonus+downhill+int(item_for(a).might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover)
 	if Press.part(b) and a.weapon==Press.PARTS[b.press_role].weak:damage+=Press.WEAK_BONUS
 	if not Press.part(b) and Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
 	var guard_ready=Pair.ready_guard(self,b)!=null
@@ -711,7 +728,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	if a.get("field_lesson","")=="sight" and terrain_stats.avoid>0:skill_hit+=15
 	if b.get("field_lesson","")=="footwork" and phase=="enemy":skill_hit-=12
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
-	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
+	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
 	if include_support and not use_art and trials.flags.support_strikes:
 		var shot=SupportStrikes.partner_shot(self,a,b)
 		if not shot.is_empty():form.support=shot

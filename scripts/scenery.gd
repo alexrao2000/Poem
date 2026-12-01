@@ -297,6 +297,22 @@ func conifer(parent,p,seed_value,theme):
  crown.extra_cull_margin=.02
  crown.set_meta("conifer_variant",variant)
 
+func ridge_edges(parent,game,point: Vector2i):
+ var height=MapSurface.RIDGE_HEIGHT
+ for side in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+  if game.high_ground(point+side):continue
+  var outward=Vector3(side.x,0,side.y)
+  var center=Vector3(point.x,height*.5,point.y)+outward*.485
+  var ledge=block(parent,center,Vector3(.07,height,1) if side.x!=0 else Vector3(1,height,.07),Color.WHITE)
+  ledge.name="RidgeFace";ledge.material_override=detail_material(3)
+  if game.terrain(point)=="p" and game.terrain(point+side)=="p":
+   for tread in 3:
+    var step_height=height*(3-tread)/4.0
+    var step_center=Vector3(point.x,step_height*.5,point.y)+outward*(.536+tread*.081)
+    var stair=block(parent,step_center,Vector3(.086,step_height,.53) if side.x!=0 else Vector3(.53,step_height,.086),Color("8a7962"))
+    stair.name="RidgeStair"
+
+
 func bridge(parent,p,vertical=false):
  var root=Node3D.new();parent.add_child(root);root.position=p
  if vertical:root.rotation.y=PI/2
@@ -401,7 +417,11 @@ func landscape(parent,game):
   mesh(parent,river,Vector3(5.5,MAP_WATER_LEVEL,center.y),Vector3.ONE,water)
  for y in range(board.y):
   for x in range(board.x):
-   var t=game.terrain(Vector2i(x,y));var p=Vector3(x,0,y)
+   var point=Vector2i(x,y)
+   var t=game.terrain(point)
+   var raised=game.high_ground(point)
+   var p=Vector3(x,MapSurface.RIDGE_HEIGHT if raised else 0.0,y)
+   if raised:ridge_edges(parent,game,point)
    if t in ["~","="]:
     var water=water_material(theme)
     var water_cell=mesh(parent,plane_shape(Vector2.ONE),p+Vector3.UP*MAP_WATER_LEVEL,Vector3.ONE,water);water_cell.name="MapWater"

@@ -157,12 +157,21 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
    note_text="If no Break" if attack.get("opening_hits",1)>1 else "If opener misses"
   elif index==0 and result.get("break_on_hit",false) and attack.counter:
    note_text="Break on hit"
+  var elevation=int(result.get("elevation",0))
+  var incline=""
+  if available and elevation!=0:
+   incline="Downhill · +%d hit · +%d damage"%[rules.RIDGE_HIT,rules.RIDGE_DAMAGE] if elevation>0 else "Uphill · −%d hit"%rules.RIDGE_HIT
+   if note_text==rules.class_name_for(unit):
+    note_text="Downhill" if elevation>0 else "Uphill"
+    note_color=Color("375f4b") if elevation>0 else Color("8d4942")
+   card.tooltip_text=incline if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+incline
   var note=label(card,note_text,14,note_color)
   var stats=[]
   var values=["0 → %d"%int(result.damage) if result.get("first_guard",false) and result.get("hit_count",2 if result.double else 1)>1 else "0" if result.get("first_guard",false) else str(result.damage),str(result.hit)+"%",str(result.crit)+"%"] if available else ["—","—","—"]
   for i in range(3):
    var title=label(card,["DAMAGE","HIT","CRIT"][i],12,Color("766546"));title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    var value=label(card,values[i],23);value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+   if i<2 and not incline.is_empty():value.tooltip_text=incline
    stats.append({"title":title,"value":value})
   var repeat=PanelContainer.new();repeat.name="FollowUp";repeat.mouse_filter=Control.MOUSE_FILTER_IGNORE
   var strikes=result.get("hit_count",2 if result.double else 1)

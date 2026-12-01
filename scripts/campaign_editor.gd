@@ -16,13 +16,14 @@ const DebugSession=preload("res://scripts/debug_session.gd")
 const LocalTextExport=preload("res://scripts/local_text_export.gd")
 const StorySurvivors=preload("res://scripts/story_survivors.gd")
 const MAX_CAMPAIGN_FILE_BYTES=4*Draft.MAX_DRAFT_LENGTH
-const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain"]
+const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain","High ground"]
 const OBJECTIVE_PLACEMENT=4
 const MOVE_PLACEMENT=5
 const EXTRA_STANDARD=6
 const COPY_PLACEMENT=7
 const REVEAL_ORIGIN=8
 const FLOODPLAIN=9
+const RIDGE=10
 const GOLD=Color("896937")
 var draft: RefCounted
 var section_theme: Theme
@@ -200,7 +201,9 @@ func build_battle(panel: VBoxContainer):
  var tools=row(panel)
  var available=TOOLS.slice(0,REVEAL_ORIGIN)
  if fixed_chart:available.append(TOOLS[REVEAL_ORIGIN])
- elif layout.has("flood"):available.append(TOOLS[FLOODPLAIN])
+ else:
+  if layout.has("flood"):available.append(TOOLS[FLOODPLAIN])
+  available.append(TOOLS[RIDGE])
  if TOOLS[brush] not in available:brush=0
  var mode=choice(available,TOOLS[brush],func(value):brush=TOOLS.find(value);show_brush_options())
  mode.name="EditorBrush";tools.add_child(mode)
@@ -325,6 +328,8 @@ func show_brush_options():
   grid_help.text="Choose the tile to defend. An enemy occupying it ends the battle."
  if brush==FLOODPLAIN:
   grid_help.text="Paint the squares reached by high water. Right-click or Backspace erases them."
+ if brush==RIDGE:
+  grid_help.text="Mark high ground on plain, path, or hill. Right-click or Backspace erases it."
  if brush==EXTRA_STANDARD:
   grid_help.text="Place an extra standard. Right-click or Backspace removes it." if level().objective=="seize" else "Choose the seize objective to place standards."
  if brush==REVEAL_ORIGIN:
@@ -451,6 +456,15 @@ func edit_tile(point: Vector2i,erase: bool):
   if erase and at>=0:tiles.remove_at(at)
   elif not erase and at<0 and draft.walkable(layout,position):tiles.append(position)
   else:return
+  grid.queue_redraw();changed();return
+ if brush==RIDGE:
+  var ridges=layout.get("ridges",[])
+  var marked=ridges.find_custom(func(tile):return same_tile(tile,point))
+  if erase and marked>=0:ridges.remove_at(marked)
+  elif not erase and marked<0 and layout.map[point.y][point.x] in Draft.Rules.RIDGE_TERRAIN:ridges.append(position)
+  else:return
+  if ridges.is_empty():layout.erase("ridges")
+  else:layout.ridges=ridges
   grid.queue_redraw();changed();return
  if brush==REVEAL_ORIGIN:
   if erase:layout.erase("reveal_position")

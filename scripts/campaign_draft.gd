@@ -34,7 +34,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","march_fork","press_facing"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","ridges","march_fork","press_facing"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(32,24)
 
@@ -397,6 +397,11 @@ func resize_map(level: Dictionary,dimensions: Vector2i):
   rows.append(row.rpad(dimensions.x,"."))
  level.map=rows
  if level.has("flood"):level.flood.tiles=level.flood.tiles.filter(func(tile):return int(tile[0])<dimensions.x and int(tile[1])<dimensions.y)
+ var ridges=level.get("ridges",[])
+ if not ridges.is_empty():
+  level.ridges=ridges.filter(func(tile):return int(tile[0])<dimensions.x and int(tile[1])<dimensions.y)
+  if level.ridges.is_empty():level.erase("ridges")
+
 
 func paint(level: Dictionary,point: Vector2i,symbol: String):
  var row: String=level.map[point.y]
@@ -759,6 +764,15 @@ func map_structure_problem(level: Dictionary) -> String:
   if not row is String or row.length()!=width:return "Terrain rows must have the same width."
   for symbol in row:
    if not Rules.TERRAIN_PROFILES.has(symbol):return "A battle contains an unknown terrain tile."
+ if level.has("ridges"):
+  var ridges=level.ridges
+  if level.presentation=="valley_table" or not ridges is Array or ridges.size()>width*level.map.size():return "Mark high ground on a battlefield map."
+  var used={}
+  for tile in ridges:
+   if not point_valid(tile) or tile[0]>=width or tile[1]>=level.map.size():return "Keep high ground inside the battlefield."
+   var position=Vector2i(tile[0],tile[1])
+   if used.has(position):return "Mark each high ground tile once."
+   used[position]=true
  if level.has("press_facing") and (not Rules.Press.FACINGS.has(level.press_facing) or level.presentation=="valley_table"):
   return "Choose a command press facing on a battlefield map."
  if level.has("march_fork"):
@@ -827,6 +841,8 @@ func gear_for(job: String) -> Array:
 
 func battle_problem(level: Dictionary) -> String:
  var occupied={}
+ for tile in level.get("ridges",[]):
+  if level.map[int(tile[1])][int(tile[0])] not in Rules.RIDGE_TERRAIN:return "Mark high ground on plain, path, or hill."
  if level.has("flood") and (level.flood.tiles.is_empty() or not level.flood.tiles.all(func(tile):return walkable(level,tile))):
   return "Paint the floodplain on at least one passable tile."
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."

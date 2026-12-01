@@ -48,7 +48,7 @@ static func canal(scenery,parent,game,board: Vector2i):
 
 static func shutter_lamp(scenery,parent,game,station: Vector2i,lit: bool):
  var lamp=Node3D.new();lamp.name="ShutterLamp";parent.add_child(lamp)
- lamp.position=Vector3(station.x+.37,preload("res://scripts/map_surface.gd").height_for(game.terrain(station)),station.y-.33)
+ lamp.position=Vector3(station.x+.37,preload("res://scripts/map_surface.gd").height_at(game,station),station.y-.33)
  scenery.cylinder(lamp,Vector3.UP*.08,.16,.19,Color("797a76"),.16)
  scenery.cylinder(lamp,Vector3.UP*.39,.64,.045,OAK)
  var paint=StandardMaterial3D.new();paint.albedo_color=Color("ffbf60") if lit else Color("644b37")
@@ -68,7 +68,7 @@ static func exit_signs(scenery,parent,game,board: Vector2i):
   var point=Vector2i(gate.position[0],gate.position[1])
   var outward=Vector2i.UP if point.y==0 else Vector2i.DOWN if point.y==board.y-1 else Vector2i.LEFT if point.x==0 else Vector2i.RIGHT
   var post=Node3D.new();post.name="WaysideSign";parent.add_child(post)
-  post.position=Vector3(point.x,preload("res://scripts/map_surface.gd").height_for(game.terrain(point)),point.y)+Vector3(outward.x,0,outward.y)*.61
+  post.position=Vector3(point.x,preload("res://scripts/map_surface.gd").height_at(game,point),point.y)+Vector3(outward.x,0,outward.y)*.61
   post.rotation.y=atan2(-outward.y,outward.x)
   scenery.block(post,Vector3(0,.48,0),Vector3(.079,.96,.079),OAK)
   scenery.block(post,Vector3(.04,.76,0),Vector3(.55,.154,.066),Color("bad0bc"))

@@ -76,6 +76,14 @@ func _draw():
    for i in 5:wave.append(corner+Vector2(.12+.19*i,y+.065*(i%2))*cell)
    draw_polyline(wave,Color("254d5e"),3,true)
    draw_polyline(wave,Color("c5eee4"),1,true)
+ for position in level.get("ridges",[]):
+  var tile=Vector2i(position[0],position[1])
+  if not Rect2i(Vector2i.ZERO,board_size()).has_point(tile):continue
+  var corner=rect.position+Vector2(tile)*cell
+  var ridge=PackedVector2Array([corner+Vector2(.12,.84)*cell,corner+Vector2(.33,.62)*cell,corner+Vector2(.54,.84)*cell])
+  var ink=Color("795540") if terrain_at(tile) in Rules.RIDGE_TERRAIN else Color("a94450")
+  draw_polyline(ridge,Color("f5e5aa"),4,true)
+  draw_polyline(ridge,ink,2,true)
  for site in level.get("site_scenes",[]):
   if not site.has("floodgate"):continue
   for point in Rules.Winch.water_span(site):

@@ -1055,6 +1055,7 @@
             ]
           }
         ],
+        "ridges": [[4,3],[5,3],[5,2],[8,2],[9,2],[8,3],[9,3],[9,0],[10,0],[3,9],[4,9],[4,8]],
         "map": [
           "hhhh............",
           "h..h.pppppph....",
@@ -1452,6 +1453,7 @@
         "intro": "The Ward has posted its seal above the council stairs. Take the two standards and hold them while the towns enter the square.",
         "tactical_brief": "The lower stand can be held from the street. Leave a reserve for a counterattack once both flags go up.",
         "outro": "The delegates read the charter in the open square. The Ward claims the old royal maps still give it control of the crossings.",
+        "ridges": [[7,2],[8,2],[9,2],[9,3],[9,4],[12,4],[12,5],[13,3],[14,2],[14,3]],
         "map": [
           "........#...#...",
           "...p....#...#...",

@@ -9,7 +9,7 @@ static func fixtures(scenery,parent,game):
 	for site in game.Readings.stations(game.info()):
 		var tile=Vector2i(site.position[0],site.position[1])
 		var lectern=Node3D.new();lectern.name="ReadingDesk_"+site.id;parent.add_child(lectern)
-		lectern.position=Vector3(tile.x+.29,preload("res://scripts/map_surface.gd").height_for(game.terrain(tile)),tile.y-.29)
+		lectern.position=Vector3(tile.x+.29,preload("res://scripts/map_surface.gd").height_at(game,tile),tile.y-.29)
 		lectern.rotation.y=.18 if tile.x<game.objective_position().x else -.32
 		var oak=Color("845939");var edge=Color("4e4035")
 		scenery.block(lectern,Vector3(0,.035,0),Vector3(.30,.07,.21),edge)

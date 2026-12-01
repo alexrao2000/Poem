@@ -599,7 +599,9 @@ func verify_custom_atlas(app,scratch: String):
  editor.find_child("EditorRestoreAtlas",true,false).pressed.emit();await process_frame
  assert(editor.find_child("EditorRouteChart",true,false).map_picture==Route.MAP)
  editor.select_chapter(ordinary);await process_frame
- assert(editor.find_child("EditorBrush",true,false).item_count==reveal_tool)
+ var ordinary_brushes=editor.find_child("EditorBrush",true,false)
+ var brushes=range(ordinary_brushes.item_count).map(func(index):return ordinary_brushes.get_item_text(index))
+ assert("Reveal origin" not in brushes and "High ground" in brushes)
  var chapters=editor.find_child("EditorChapter",true,false)
  chapters.select(start-1);chapters.item_selected.emit(start-1)
  await process_frame

@@ -17,6 +17,7 @@ func run():
  await verify_experiment_fall_results()
  await verify_sacrifice_opening()
  await verify_compact_cards()
+ await verify_high_ground()
  var game=Rules.new();game.chapter=5;game.start_battle();var portraits=Portraits.new()
  var favorable=[["sword","axe"],["axe","lance"],["lance","sword"]]
  for left in ["sword","axe","lance","bow","magic","staff"]:
@@ -337,3 +338,82 @@ func verify_compact_cards():
   panel.free()
  host.free()
  print("PASS: %d compact equipment and follow-up layouts, separate fall rows, full HP labels, and campaign/RNG isolation"%layouts)
+
+func verify_high_ground():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-high-ground-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var compiled=app.roads_between_campaign()
+ app.game=Rules.new(compiled.content);app.story=compiled.story
+ var game=app.game;game.chapter=20;game.start_battle()
+ var lead=game.living("player")[0];var foe=game.living("enemy")[0]
+ lead.x=5;lead.y=3;foe.x=5;foe.y=4
+ for unit in [lead,foe]:
+  unit.weapon="sword";unit.item="iron_sword";unit.speed=12;unit.pow=20;unit.defense=10
+ var attacking=game.forecast(lead,foe);var counter=game.forecast(foe,lead)
+ assert(attacking.elevation==0 and counter.elevation==0 and attacking.hit==85)
+ var ridge=game.pos(lead);var lower=game.pos(foe)
+ game.trials.flags.high_ground=true
+ var downhill=game.forecast(lead,foe);var uphill=game.forecast(foe,lead)
+ assert(downhill.elevation==1 and downhill.hit==100 and downhill.damage==attacking.damage+2)
+ assert(uphill.elevation==-1 and uphill.hit==70 and uphill.damage==counter.damage)
+ foe.airborne=true
+ assert(game.forecast(lead,foe).elevation==0 and game.forecast(foe,lead).elevation==0)
+ foe.erase("airborne");foe.y=2
+ assert(game.forecast(lead,foe).elevation==0 and game.forecast(foe,lead).elevation==0)
+ foe.y=4
+ app.scenery.batching_enabled=false
+ app.make_map();app.selected=lead;app.target=foe;app.show_battle()
+ for width in [840,1440]:
+  app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=Vector2(width,720)
+  app.terrain_card.inspect(game,ridge,lead)
+  await process_frame;await process_frame
+  var report=app.ui.find_child("ElevationForecast",true,false)
+  assert(report.text.contains("+15 hit") and app.terrain_card.detail.text.contains("High ground"))
+  assert(app.forecast_panel.records[0].card.tooltip_text.contains("Downhill"))
+  assert(app.forecast_panel.records[1].card.tooltip_text.contains("Uphill"))
+  assert(app.forecast_panel.records[0].note.get_rect().end.x<=app.forecast_panel.records[0].card.size.x)
+  assert(app.map_tile_at(app.camera.unproject_position(app.map_position(ridge)))==ridge)
+ assert(is_equal_approx(app.unit_nodes[lead.id].position.y,app.MapSurface.RIDGE_HEIGHT))
+ assert(app.world.find_children("RidgeFace*", "MeshInstance3D",true,false).size()>0)
+ assert(app.world.find_children("RidgeStair*", "MeshInstance3D",true,false).size()>0)
+ var original=Rules.new(compiled.content);original.chapter=20;original.start_battle();original.trials.flags.high_ground=true
+ var saved=JSON.parse_string(JSON.stringify(original.save_data("battle")))
+ var copy=Rules.new(compiled.content)
+ assert(copy.restore_save(saved)=="battle" and copy.high_ground(ridge))
+ saved.campaign_id="f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60"
+ saved.trials.flags.erase("high_ground")
+ assert(copy.restore_save(saved)=="battle" and not copy.high_ground(ridge))
+ app.game=original;app.selected=null;app.target=null
+ app.show_options("battle")
+ app.ui.find_child("high_ground",true,false).button_pressed=false
+ app.close_options()
+ assert(app.map_height(ridge)==0 and app.map_height(lower)==0 and app.world.find_children("RidgeFace*", "MeshInstance3D",true,false).is_empty())
+ var practice=Rules.new(compiled.content);practice.chapter=20;practice.start_battle()
+ var archer=practice.living("enemy")[0];var target=practice.living("player")[0]
+ archer.job="Ranger";archer.ai="pursue";archer.weapon="bow";archer.item="longbow";archer.x=7;archer.y=0;archer.move=3
+ target.weapon="sword";target.item="iron_sword";target.x=9;target.y=1
+ practice.units=[archer,target];practice.phase="enemy"
+ var tactics=preload("res://scripts/tactics.gd").new()
+ assert(tactics.plan(practice,archer).position==Vector2i(7,0))
+ practice.trials.flags.high_ground=true
+ var plan=tactics.plan(practice,archer)
+ assert(plan.action=="attack" and practice.high_ground(plan.position))
+ var editor=preload("res://scripts/campaign_editor.gd")
+ var draft=preload("res://scripts/campaign_draft.gd").new();draft.load_roads_between_template()
+ var authored=draft.data.chapters[20].level
+ var palette=editor.new();palette.draft=draft;palette.selected=20
+ var grid=preload("res://scripts/campaign_editor_grid.gd").new();root.add_child(grid);grid.configure(authored,{})
+ palette.grid=grid;palette.brush=palette.RIDGE
+ palette.edit_tile(lower,false)
+ assert(draft.playtest_problem().is_empty() and authored.ridges.has([lower.x,lower.y]))
+ var roundtrip=draft.compile().content
+ var converted=Rules.new(roundtrip);converted.chapter=20;converted.trials.flags.high_ground=true
+ assert(converted.high_ground(lower))
+ palette.edit_tile(lower,true)
+ assert(not authored.ridges.has([lower.x,lower.y]))
+ authored.ridges.append([5,3]);assert(draft.structural_problem(draft.data).contains("once"))
+ authored.ridges.pop_back()
+ palette.free();grid.free()
+ await Shutdown.dispose(app)
+ print("PASS: both directions’ height effects, airborne and same-level exemptions, visible raised paths and forecast labels, old saves, live toggle and the high-ground brush")

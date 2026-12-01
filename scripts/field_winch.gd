@@ -70,7 +70,7 @@ static func fixtures(scenery,parent,game) -> Dictionary:
    if game.terrain(tile) in ["#","~"]:gates[tile]=true
   var winch=Node3D.new();winch.name="FloodgateCrank" if floodgate else "FieldWinch";parent.add_child(winch)
   var latch=Vector2i(scene.position[0],scene.position[1])
-  winch.position=Vector3(latch.x-.32,MapSurface.height_for(game.terrain(latch)),latch.y-.27)
+  winch.position=Vector3(latch.x-.32,MapSurface.height_at(game,latch),latch.y-.27)
   winch.scale=Vector3.ONE*.65
   for x in [-.22,.22]:
    scenery.block(winch,Vector3(x,.27,0),Vector3(.08,.54,.25),WOOD)

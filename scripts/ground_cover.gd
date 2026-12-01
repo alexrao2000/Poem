@@ -55,7 +55,8 @@ static func map_entries(game,building_cells={}) -> Array:
     offset=Vector2(shore)*.36+Vector2(-shore.y,shore.x)*(.26 if rng.randf()>.5 else -.26)
    if terrain=="h" and offset.distance_to(Vector2(.22,-.2))<.4:
     offset=Vector2(shore)*.72-offset if kind==2 else Vector2(-.36,offset.y)
-   entries.append({"cell":cell,"kind":kind,"position":Vector3(x+offset.x,0,y+offset.y),"height":HEIGHTS[kind]*rng.randf_range(.85,1.08),"yaw":rng.randf()*TAU})
+   var elevation=preload("res://scripts/map_surface.gd").height_at(game,cell)
+   entries.append({"cell":cell,"kind":kind,"position":Vector3(x+offset.x,elevation,y+offset.y),"height":HEIGHTS[kind]*rng.randf_range(.85,1.08),"yaw":rng.randf()*TAU})
  return entries
 
 func add_map(parent: Node3D,game,building_cells={}):

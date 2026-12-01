@@ -5,7 +5,7 @@ const MapSurface=preload("res://scripts/map_surface.gd")
 static func build(scenery,parent: Node3D,game):
  var office=Node3D.new();office.name="DispatchOffice";parent.add_child(office)
  var desk=game.objective_position()
- office.position=Vector3(desk.x-.28,MapSurface.height_for(game.terrain(desk)),desk.y-.28)
+ office.position=Vector3(desk.x-.28,MapSurface.height_at(game,desk),desk.y-.28)
  office.scale=Vector3.ONE*.54
  var timber=Color("70513c");var gold=Color("c7a451")
  for x in [-.35,.35]:
@@ -21,7 +21,7 @@ static func build(scenery,parent: Node3D,game):
  var station=game.Courier.destination(game)
  var post=Node3D.new();post.name="ReceivingStation";parent.add_child(post)
  var offset=Vector2(-.72,0) if station.x==0 else Vector2(.72,0) if station.x==game.board_size().x-1 else Vector2(.3,-.33)
- post.position=Vector3(station.x+offset.x,MapSurface.height_for(game.terrain(station)),station.y+offset.y)
+ post.position=Vector3(station.x+offset.x,MapSurface.height_at(game,station),station.y+offset.y)
  post.scale=Vector3.ONE*(.62 if absf(offset.x)>.5 else .32)
  scenery.cart(post,Vector3.ZERO)
  scenery.cylinder(post,Vector3(.40,.94,-.56),1.65,.037,timber)
