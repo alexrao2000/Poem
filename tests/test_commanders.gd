@@ -117,6 +117,7 @@ func verify_charter_officers(app):
  var resumed=Rules.new(campaign.content)
  assert(resumed.restore_save(old)=="battle" and app.portraits.get_unit_portrait(resumed.living("enemy")[0])==portrait)
  await verify_vey_combat(app,resumed.living("enemy")[0])
+ await verify_edrin_combat(app)
  print("PASS: thirteen Charter commanders across four isolated atlases, eye crops, unique greetings, ordinary-unit fallbacks, Dame Vey’s finale dialogue, and old save migration")
 
 func verify_vey_combat(app,vey: Dictionary):
@@ -164,3 +165,36 @@ func verify_vey_combat(app,vey: Dictionary):
  app.close_model_view();app.debug_session.end(app.game)
  assert(app.game.save_data("battle")==before,"Preview leaves the active campaign unchanged")
  print("PASS: Vey’s finale and Debug use her fitted rig, javelin pose, weapon and shield sockets, and 17 checked fall poses")
+
+func verify_edrin_combat(app):
+ app.game.chapter=23;app.game.start_battle()
+ var edrin=app.game.living("enemy")[0]
+ app.prepare_stage_preview({"environment":"castle"})
+ var actor=app.make_fighter(edrin,Vector3.ZERO)
+ await process_frame
+ assert(actor.get_meta("commander","")=="edrin" and actor.model.get_meta("company_art","")=="edrin")
+ var skeleton=actor.model.get_node("Rig/Armature/Skeleton3D")
+ assert(not skeleton.get_node("KnightCuirass").is_visible_in_tree() and skeleton.get_node("CompanyCostume").is_visible_in_tree())
+ var costume=skeleton.get_node("CompanyCostume").mesh
+ var visible_materials=[]
+ for index in costume.get_surface_count():visible_materials.append(costume.surface_get_material(index).resource_name)
+ assert("SashSeam" in visible_materials and "Steel" in visible_materials)
+ assert(skeleton.get_node("WeaponHand/Grip/Weapon").get_meta("equipment")=="estoc")
+ actor.aim_at(Vector3(0,1.1,-1.4))
+ var strike=actor.pose("strike",.1);strike.custom_step(.1);actor.refresh_skeleton()
+ var trail=actor.weapon_trail_points()
+ assert(is_equal_approx(trail[0].distance_to(trail[1]),.032))
+ var surfaces=Vertices.prepare(actor)
+ actor.set_process(false);actor.pose("down",.01)
+ var fall=actor.player.get_animation("Death01")
+ var track=fall.find_track(NodePath("Armature/Skeleton3D:root"),Animation.TYPE_POSITION_3D)
+ assert(track>=0 and fall.track_get_key_count(track)>2)
+ for index in range(17):
+  actor.player.seek(fall.length*index/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
+  assert(Vertices.minimum(actor,surfaces)>.006,"Edrin's fitted armor stays above the arena floor")
+ actor.queue_free();await process_frame
+ app.debug_session.begin(app.game,"battle")
+ app.show_commander_model_view(23);await process_frame
+ assert(app.preview_actor.model.get_meta("company_art","")=="edrin")
+ app.close_model_view();app.debug_session.end(app.game)
+ print("PASS: Edrin’s Charter Steps and Debug models use the stitched sash, fitted estoc contact, and calibrated fall")

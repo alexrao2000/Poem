@@ -222,6 +222,20 @@
   "Gate Captain Edrin": {
     "id": "edrin",
     "job": "Vanguard",
+    "appearance": {
+      "skin": "b98b6e",
+      "hair": "422f26",
+      "steel": "a8a19c",
+      "cloth": "35323a",
+      "cape": "682c3e",
+      "metal": "bd9564",
+      "face_shape": "angular",
+      "hair_style": "curls",
+      "hair_detail": "ringlets",
+      "hair_fringe": "tousled",
+      "face_variant": 4,
+      "open_head": true
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-abbey-v1.png",
       "region": [

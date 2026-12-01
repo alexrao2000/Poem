@@ -72,8 +72,10 @@ func run():
  assert(standard_chronicle.selected==1 and standard_chronicle.get_item_text(1)=="The Roads Between · 26 chapters")
  var expanded=app.roads_between_campaign()
  var painted=load("res://scripts/rules.gd").new(expanded.content)
+ var edrin={}
  for chapter in range(13,26):
   painted.chapter=chapter;painted.start_battle()
+  if chapter==23:edrin=painted.living("enemy")[0]
   var portrait=app.portraits.get_unit_portrait(painted.living("enemy")[0])
   assert(portrait is AtlasTexture and portrait.atlas.resource_path.contains("charter-commanders-"))
  assert(app.portraits.get_dialogue_portrait("dame_vey")==app.portraits.get_unit_portrait(painted.living("enemy")[0]))
@@ -109,6 +111,9 @@ func run():
  assert(vey.get_meta("source_model","").ends_with("/study_vey.tscn") and vey.model.get_meta("company_art","")=="dame_vey")
  assert(vey.socket_node("guard")!=null and vey.socket_node("projectile")!=null)
  vey.queue_free()
+ var captain=app.make_fighter(edrin,Vector3.ZERO)
+ assert(captain.get_meta("commander","")=="edrin" and captain.model.get_meta("company_art","")=="edrin")
+ captain.queue_free()
  fresh_lyra.queue_free();await process_frame
  app.preferences.values.character_models="current"
  assert(app.ui.get_node("TitleBackdrop").ART.get_width()==1536,"Release includes the original dawn title illustration")
