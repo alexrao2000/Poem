@@ -1,7 +1,8 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["commander_arts","convoy","fatigue","status_staves","support_strikes","handoffs","civilians","combat_arts","treasure","evacuation","consecutive","proficiency","forging","local_companies","fog","canto","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
+const OPTIONAL=["rally_song","commander_arts","convoy","fatigue","status_staves","support_strikes","handoffs","civilians","combat_arts","treasure","evacuation","consecutive","proficiency","forging","local_companies","fog","canto","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
 const SWITCHES=[
+ {"key":"rally_song","name":"Millwheel Round","text":"Once per battle, a Warden can sing to refresh all adjacent spent allies except Wardens and Duelists. Silence prevents singing. The song spends the singer’s action."},
  {"key":"commander_arts","name":"Commander combat arts","text":"Enemy commanders weigh a single HP-cost strike against their regular attack and the counter they risk. Inspect a commander to see their art and its price."},
  {"key":"convoy","name":"Supply convoy and trading","text":"The company receives one spare of each new specialty weapon or staff. Carry three per recruit. Trade with adjacent allies in battle. The fighter giving the order spends their action."},
  {"key":"fatigue","name":"Campaign fatigue","text":"Each weapon strike adds one fatigue and each staff action adds two. Recruits at their limit must sit out a chapter. Resting clears fatigue. Lyra can always lead."},

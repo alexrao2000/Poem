@@ -225,6 +225,24 @@ def render_table_approach():
     return np.rint(stereo * 32767).astype("<i2")
 
 
+def render_mill_round():
+    """A two-part field call, with a lower voice answering one beat later."""
+    score = np.zeros((int(RATE * 2.45), 2))
+    phrase = [(0, 62, .29), (.32, 65, .16), (.52, 64, .32),
+              (.89, 69, .40), (1.36, 67, .21), (1.62, 62, .50)]
+    for delay, transpose, pan, gain in [(0, 0, -.28, .26), (.27, -7, .32, .17)]:
+        for onset, pitch, length in phrase:
+            t = np.arange(round(RATE * length)) / RATE
+            frequency = 440 * 2 ** ((pitch + transpose - 69) / 12)
+            vibrato = .09 * np.sin(2 * np.pi * 5.1 * t)
+            phase = 2 * np.pi * frequency * t + vibrato
+            voice = np.sin(phase) + .31 * np.sin(2 * phase) + .16 * np.sin(3 * phase)
+            envelope = np.minimum(t / .045, 1) * np.minimum((length - t) / .11, 1)
+            start = round((onset + delay) * RATE)
+            score[start:start + len(t)] += (gain * envelope * voice)[:, None] * np.sqrt([(1-pan)/2, (1+pan)/2])
+    return np.rint(score * 32767).astype("<i2")
+
+
 def write_audio(path, samples):
     with wave.open(str(path), "wb") as stream:
         stream.setnchannels(2)
@@ -242,6 +260,7 @@ def main():
     destination.mkdir(parents=True, exist_ok=True)
     for field, profile in PROFILES.items():
         write_audio(destination / f"field-{field}.wav", render(profile))
+    write_audio(destination / "mill-round.wav", render_mill_round())
     write_audio(destination / "valley-unroll.wav", render_table_unroll())
     write_audio(destination / "valley-approach.wav", render_table_approach())
 

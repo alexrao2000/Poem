@@ -49,7 +49,9 @@ The campaign editor, new-campaign screen and Options offer these combat and move
 
 Enable **Shove and swap**, **Dance**, or **Pass field tonics** to add **Assist an ally** to the tactical command panel. Choose an adjacent ally to see the available actions. Shove displays the destination and checks terrain and occupancy. Swap exchanges both positions, including carried patients. Dance lets a Duelist refresh a spent ally of another class. Passing a tonic transfers a single dose, up to two per ally. Each command spends the helper’s action.
 
-In the Common Charter, a fighter can spend their action at the raiders’ ferry in Chapter 14, the beacon shutter in Chapter 21, or the muster roll in Chapter 25. Reaching the site before its named reinforcement arrives cancels that arrival. Campaign authors can assign this effect to their own tile events.
+Enable **Millwheel Round** to give Wardens the mill workers’ two-part call. Once per deployment, a Warden can sing it to refresh every adjacent spent ally except other Wardens and Duelists. Select **Sing Millwheel Round** to see exactly who will act again. The singer spends their action. Silence prevents singing. The opportunity returns at the next deployment.
+
+In the Common Charter, a fighter can spend their action at the raiders’ ferry in Chapter 14, the beacon shutter in Chapter 21, the mill’s shift bell in Chapter 23, or the muster roll in Chapter 25. Reaching the site before its named reinforcement arrives cancels that arrival. Campaign authors can assign this effect to their own tile events.
 
 ## Weapon and staff durability
 
@@ -279,7 +281,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes | Capture an opponent |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
-| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, refresh songs, skill assignment, reclassing |
+| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts | Siege engines, breakable terrain, hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |

@@ -235,7 +235,7 @@ func setup_audio():
 	add_child(field_audio)
 	score_director=ScoreDirector.new();add_child(score_director);score_director.configure(preferences.volume_db("music"),campaign_score_profile(game.chapter))
 	music=score_director.player;score=score_director.score
-	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach"]:
+	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round"]:
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
 	for family in ["sword","axe","lance","bow","ember","gale","thunder"]:
 		sfx_streams["release_"+family]=load("res://assets/audio/release_"+family+".wav")
@@ -300,7 +300,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","rally_song","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -1555,6 +1555,9 @@ func update_side():
 			if not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
 			if game.trials.flags.convoy:button_in(side,"Field pack · equip or trade",show_field_pack,busy)
+			var listeners=FieldAssists.chorus(game,selected)
+			if not listeners.is_empty():
+				button_in(side,"Sing Millwheel Round · %d"%listeners.size(),show_rally_song,busy)
 			button_in(side,"Wait / secure position",wait_action,busy)
 			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy)
@@ -1922,7 +1925,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","rally_song","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -4485,6 +4488,24 @@ func cast_staff_art(ally: Dictionary,tile: Vector2i):
 			await fade.finished
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
+
+func show_rally_song():
+	if selected==null:return
+	var listeners=FieldAssists.chorus(game,selected)
+	if listeners.is_empty():return
+	screen="rally_song";reset_ui()
+	var frame=menu_panel(680);var list=scrolling_column(frame)
+	label_in(list,"Millwheel Round",32,GOLD)
+	label_in(list,"The company can sing this round once per battle. These allies will be ready to act again.",19)
+	for unit in listeners:label_in(list,unit.name+" · "+game.class_name_for(unit),22,GOLD)
+	button_in(frame,"Sing with "+selected.name,func():
+		if not action_save_ready():return
+		var refreshed=FieldAssists.sing(game,selected)
+		if refreshed.is_empty() or not checkpoint_action("rally_song"):return
+		play_sfx("mill-round")
+		show_battle();show_notice("Ready again · "+", ".join(refreshed.map(func(unit):return unit.name)))
+		finish_action())
+	button_in(frame,"Return to battle",show_battle)
 
 func show_field_pack():
 	if selected==null or not game.can_act(selected) or not game.trials.flags.convoy:return

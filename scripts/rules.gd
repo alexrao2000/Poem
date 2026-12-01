@@ -1055,6 +1055,7 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
 	if not in_battle and (unit.has("parley_id") or unit.has("escaped_via")):return false
+	if unit.has("sang_round") and (not in_battle or unit.get("team")!="player" or unit.get("job")!="Warden" or not unit.sang_round is bool or not unit.sang_round):return false
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
 	if unit.has("fatigue") and (unit.get("team","player")!="player" or unit.get("id")=="lyra" or not trials.integer(unit.fatigue,0,999)):return false

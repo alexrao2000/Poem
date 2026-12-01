@@ -48,9 +48,27 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
    place(game,actor,end)
    place(game,ally,start)
   "refresh":
-   ally.acted=false;ally.moved=false;ally.erase("move_origin");ally.erase("ride_cost");ally.erase("canto_steps")
+   refresh(ally)
   "supply":
    actor.potions-=1;ally.potions+=1
  actor.acted=true
  game.supports.earn(game,actor)
  return true
+
+static func refresh(ally: Dictionary):
+ ally.acted=false;ally.moved=false
+ for key in ["move_origin","ride_cost","canto_steps"]:ally.erase(key)
+
+static func chorus(game,singer: Dictionary) -> Array:
+ if not game.trials.flags.rally_song or singer not in game.units or singer.team!="player" or singer.job!="Warden" or not game.can_act(singer):return []
+ if game.units.any(func(u):return u.get("sang_round",false)) or game.evacuated.any(func(u):return u.get("sang_round",false)):return []
+ if game.Conditions.muted(game,singer):return []
+ return game.living("player").filter(func(ally):return ally.acted and ally.job not in ["Warden","Duelist"] and ally.get("carried_by","").is_empty() and game.distance(singer,ally)==1)
+
+static func sing(game,singer: Dictionary) -> Array:
+ var listeners=chorus(game,singer)
+ if listeners.is_empty():return []
+ for ally in listeners:refresh(ally)
+ singer.sang_round=true;singer.acted=true
+ game.supports.earn(game,singer)
+ return listeners
