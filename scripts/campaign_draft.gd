@@ -654,6 +654,7 @@ func site_scenes_valid(scenes) -> bool:
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
   if not scene.get("refill_tonics",false) is bool or not valid_text(scene.get("stop_reserve",""),80):return false
+  if scene.has("shared_order") and (not valid_text(scene.shared_order,40) or scene.shared_order.strip_edges().is_empty()):return false
   if scene.has("reading_prop") and (not scene.has("reading") or scene.reading_prop not in preload("res://scripts/reading_desks.gd").PLACES):return false
   if scene.has("reading") and (not valid_text(scene.reading,40) or scene.reading.strip_edges().is_empty()):return false
   if scene.has("escort"):
@@ -831,6 +832,7 @@ func battle_problem(level: Dictionary) -> String:
   var pickup=Vector2i(desk[0],desk[1])
   if not route_from_deployment(level,pickup) or not route_between(level,Vector2i(station[0],station[1]),[pickup]):
    return "Connect the dispatch to the deployment area and its receiving station."
+ if not Rules.ReserveOrders.valid_orders(level):return "A shared order needs at least two sites on different tiles, each stopping a different reserve."
  var opened={};var emplacements={};var reading_tiles={}
  for site in level.get("site_scenes",[]):
   if site.has("reading"):

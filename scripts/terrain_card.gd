@@ -95,6 +95,7 @@ func inspect(game,point: Vector2i,selected=null):
    var wave=waves[0]
    var arrival="before the standards are held" if wave.get("arrive_on_defense",false) else "before %s phase %d"%[wave.phase,wave.turn]
    dialogue.text="Stop "+reserve+"\n"+arrival.capitalize()
+   if deadline[0].has("shared_order"):dialogue.text+="\nSpend "+deadline[0].shared_order
  if game.Fog.active(game) and events.any(func(scene):return scene.get("signal_light",false)):
   dialogue.text=("Light signal · five tiles" if deadline.is_empty() else dialogue.text+" · light signal")
  var chests=events.filter(func(site):return site.has("chest"))

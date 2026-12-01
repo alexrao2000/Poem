@@ -35,6 +35,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
 
+- [x] Gave the final war table one wagon warrant to spend on feeding the quarry or closing the southern bridge. [The wagon warrant](docs/campaign-experiments.md#the-wagon-warrant)
 - [x] Added camp class transfers with stat previews, rank and equipment handling, and fitted combat identities. [Class transfers](docs/campaign-experiments.md#class-transfers)
 - [x] Added seven family notebooks with inheritable techniques and earned weapon practice. [Family traditions](docs/campaign-experiments.md#family-traditions)
 - [x] Added reedwing mounts, flight paths over water, bow effectiveness and airborne patrols at two crossings. [Reedwing riders](docs/campaign-experiments.md#reedwing-riders)

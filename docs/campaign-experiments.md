@@ -539,3 +539,9 @@ Enable **Class transfers**, open a recruit’s company record, and choose **Chan
 A Knight transferring to Rider keeps their lance, rank and practice. A Ranger transferring to Rider starts with an iron lance at rank E and keeps the bow among their possessions. Forging and durability stay with the original weapon. Incompatible prepared skills clear their slots. An incompatible inherited technique stays recorded in the notebook and becomes dormant. The new class uses its field sprite and the recruit keeps their portrait and revised combat identity.
 
 Try **Debug → A second set of colors** to change a member of the starting company and deploy them at Cinderford.
+
+### The wagon warrant
+
+Chapter 26 gives the millers one train of wagons and two places to send it. Spend a recruit’s action at the Warm Granary before enemy phase four to deliver winter grain to the quarry. The Ash road riders take the sacks home and the signed receipt comes back at the charter meeting. Or reach the mill before enemy phase seven to turn the wagons across the bridge and cut off the Southern levy company. The other reserve still arrives. Keeping the wagons out of the fight leaves both reserves in play.
+
+The sealed-page symbols on the war table mark the two orders. Inspect a tile for its reserve and deadline. Campaign authors can link two or more interception sites by giving them the same **Shared order** name.

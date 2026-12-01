@@ -1211,6 +1211,11 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   changed())
  intercept.set_item_text(0,"None")
  field_label(panel,"Stop a reinforcement on visit",intercept)
+ var order=line_edit(scene.get("shared_order",""),"Same name links alternative orders",40,func(value):
+  if value.strip_edges().is_empty():scene.erase("shared_order")
+  else:scene.shared_order=value.strip_edges()
+  changed())
+ order.name="EditorSharedOrder";field_label(panel,"Shared order",order)
  var recruit_names={"":"No recruit"}
  for person in draft.data.recruits:
   if person.id==scene.get("recruit","") or person.chapter.is_empty() or draft.index_for(person.chapter)>selected:

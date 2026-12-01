@@ -45,6 +45,7 @@ const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
 const Forks=preload("res://scripts/campaign_forks.gd")
 const Flight=preload("res://scripts/reedwing_flight.gd")
+const ReserveOrders=preload("res://scripts/reserve_orders.gd")
 const Readings=preload("res://scripts/public_readings.gd")
 const Lessons=preload("res://scripts/field_lessons.gd")
 const Press=preload("res://scripts/armored_press.gd")
@@ -179,6 +180,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 	return {}
 
 func unread_site_scene(scene: Dictionary) -> bool:
+	if ReserveOrders.spent(self,scene):return false
 	if scene.has("siege"):return trials.flags.siege_bells
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
 	if scene.has("barrier"):return trials.flags.barriers
@@ -1049,6 +1051,7 @@ func valid_current_save(data) -> bool:
 	if data.units.size()>64 or data.get("story_seen",[]).size()>story_limit:return false
 	for flag in data.get("story_seen",[]):
 		if not flag is String or flag.length()>64:return false
+	if not ReserveOrders.valid_history(content.chapters,data.get("story_seen",[])):return false
 	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	var ids={}

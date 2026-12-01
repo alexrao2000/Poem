@@ -1756,7 +1756,7 @@
         "route_position": [0.854167, 0.09375],
         "route_note": "The original survey became the battlefield for the towns’ final stand.",
         "intro": "Vey has closed the charter roads by force. Hold the abbey junction and the council post through an enemy phase so the towns can sign together.",
-        "tactical_brief": "The abbey has sanctuary and the long roads bypass the flooded fields. Keep your two flag holders in relief range for Vey’s last counterattack.",
+        "tactical_brief": "The wagon train can take one order. Act at the Warm Granary before enemy phase 4 to feed the quarry and stand down the Ash road riders, or at the mill before enemy phase 7 to block the Southern levy. Then hold the abbey and council standards through the counterattack.",
         "outro": "The charter is signed in the open square. Each town keeps a copy, and no single seal can close the roads again. Above the river, morning comes on its own.",
         "map": [
           ".....hhh..........hhhh..",
@@ -1817,16 +1817,37 @@
             "route_key": "pale_weir"
           },
           {
-            "id": "mill_wagons",
+            "id": "quarry_receipt",
+            "route_key": "kiln",
+            "position": [6, 11],
+            "shared_order": "the wagon warrant",
+            "stop_reserve": "Ash road reserve",
+            "lines": [
+              {"speaker": "narrator", "text": "At the granary the first rider has a little girl on the saddle in front of him. She holds a bowl with both hands. The bowl is bigger than her face."},
+              {"speaker": "lyra", "text": "Fill hers first. The warrant is for the whole winter. Turn it over. The space on the back is for your names."},
+              {"speaker": "narrator", "text": "The riders take the sacks off the wagons and tie them across their saddles. When the levy horn sounds, the last horse is already on the quarry road."}
+            ]
+          },
+          {
+            "id": "mill_blockade",
             "route_key": "mill",
+            "shared_order": "the wagon warrant",
+            "stop_reserve": "Southern levy company",
             "position": [12, 11],
             "lines": [
-              {"speaker": "narrator", "text": "The millers have drawn flour wagons across the bridge. The levy has to go around, one rider at a time."}
+              {"speaker": "narrator", "text": "They get the first cart sideways. Arden’s old shift knew the trick of unhitching a team in the dark. The teams go home, the axles stay on the bridge, and the southern levy has nowhere to cross."}
             ]
           }
         ]
       },
       "outcomes": [
+        {
+          "at": "closing", "chapter": "council_roads", "event": "quarry_receipt", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "Vey looks for the quarry’s signature under the seals. The little girl turns the warrant over for her. Four hundred names in six hands, and one round mark where a wet bowl stood."},
+            {"speaker": "lyra", "text": "Leave the mark. That was the first delivery."}
+          ]
+        },
         {
           "at": "opening", "chapter": "archive", "event": "@press_broken", "seen": true,
           "lines": [
@@ -1938,7 +1959,7 @@
             {"speaker": "narrator", "text": "On the new survey the quay and the mill are joined by the same road."}
           ]
         },
-        {"speaker": "lyra", "text": "Hold the meeting places. The people who built the crossings are already on their way."}
+        {"speaker": "lyra", "text": "There’s one wagon train. Send it west and the quarry riders can take bread home. Send it east and the millers can close the levy bridge. Whoever gets there first carries my warrant."}
       ],
       "closing": [
         {"speaker": "narrator", "text": "The last levy company lowers its flag. The delegates lay their copies of the charter across the survey and sign where their roads meet."},
@@ -1950,7 +1971,7 @@
           "turn": 4,
           "phase": "player",
           "lines": [
-            {"speaker": "lyra", "text": "The reserve is moving on the south road. Let it commit before we leave the crossings."}
+            {"speaker": "lyra", "text": "I can see the south road from here. Keep somebody where the bridge joins the abbey track. We still need two flags."}
           ]
         },
         {

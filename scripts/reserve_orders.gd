@@ -1,0 +1,28 @@
+extends RefCounted
+## Several interception sites can draw on the same signed order. Visiting
+## one commits the order for the chapter, even after suspending a battle.
+static func spent(game,scene: Dictionary) -> bool:
+	if not scene.has("shared_order"):return false
+	for site in game.info().get("site_scenes",[]):
+		if site.get("shared_order")==scene.shared_order and game.site_scene_token(site) in game.story_seen:return true
+	return false
+
+static func valid_orders(level: Dictionary) -> bool:
+	var groups={}
+	for site in level.get("site_scenes",[]):
+		if not site.has("shared_order"):continue
+		if site.get("stop_reserve","").is_empty():return false
+		var others=groups.get(site.shared_order,[])
+		for other in others:
+			if site.position==other.position or site.stop_reserve==other.stop_reserve:return false
+		others.append(site);groups[site.shared_order]=others
+	return groups.values().all(func(group):return group.size()>=2)
+
+static func valid_history(chapters: Array,history: Array) -> bool:
+	for index in chapters.size():
+		var committed={}
+		for site in chapters[index].get("site_scenes",[]):
+			if not site.has("shared_order") or "site_scene_%d_%s"%[index,site.id] not in history:continue
+			if committed.has(site.shared_order):return false
+			committed[site.shared_order]=true
+	return true

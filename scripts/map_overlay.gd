@@ -79,7 +79,11 @@ static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -
   rectangle(surface,center,Vector2.ONE*.16,height,Color("233a3b"))
   rectangle(surface,center,Vector2.ONE*.132,height+.002,badge_color)
   var face=Color("fff2cf")
-  if effect=="chest":
+  if effect=="warrant":
+   rectangle(surface,center,Vector2(.084,.102),height+.004,face)
+   rectangle(surface,center+Vector2.UP*.025,Vector2(.049,.011),height+.005,badge_color)
+   rectangle(surface,center+Vector2(.020,.022),Vector2.ONE*.029,height+.006,Color("974b43"))
+  elif effect=="chest":
    rectangle(surface,center,Vector2(.084,.060),height+.004,face)
    rectangle(surface,center+Vector2.UP*.010,Vector2(.084,.014),height+.005,badge_color)
    rectangle(surface,center,Vector2(.016,.022),height+.006,face)
