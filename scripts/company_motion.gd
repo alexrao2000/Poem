@@ -76,7 +76,7 @@ func configure(rig: Skeleton3D,unit: Dictionary,id: String):
  profile=PROFILES[unit.job]
  style=IDENTITIES.get(id,Vector3(.94,0,0))
  style.x*=PROMOTIONS.get(unit.get("promotion",""),1.0)
- mounted=unit.job=="Rider"
+ mounted=unit.job=="Rider" and not unit.get("dismounted",false)
  chest=rig.find_bone("spine_02")
  neck=rig.find_bone("neck_01")
 

@@ -122,7 +122,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rig.add_child(motion)
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
- fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")))
+ fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))
  process_priority=1
  return true
 
@@ -132,8 +132,8 @@ func configure_animations(player: AnimationPlayer) -> String:
  if not floor_error.is_empty():return floor_error
  return Cut.configure(player,rig) if passing_cut else ""
 
-static func fall_curve_key(id: String,promotion: String) -> String:
- return "company:"+id+(":"+promotion if not promotion.is_empty() else "")
+static func fall_curve_key(id: String,promotion: String,dismounted=false) -> String:
+ return "company:"+("foot:" if dismounted else "")+id+(":"+promotion if not promotion.is_empty() else "")
 
 func begin_motion(key: String,section: Dictionary,reversing: bool):
  motion.enter(key,section,reversing)

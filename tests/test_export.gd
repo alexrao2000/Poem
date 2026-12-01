@@ -114,6 +114,12 @@ func run():
  var captain=app.make_fighter(edrin,Vector3.ZERO)
  assert(captain.get_meta("commander","")=="edrin" and captain.model.get_meta("company_art","")=="edrin")
  captain.queue_free()
+ for id in ["bram","una"]:
+  var rider=app.game.recruit_templates[id].merged({"team":"player","dismounted":true},true)
+  app.game.normalize_equipment(rider)
+  var foot=app.make_fighter(rider,Vector3.ZERO)
+  assert(foot.get_meta("source_model","").contains("study_rider_foot_") and foot.model.get_meta("company_art","")==id)
+  foot.queue_free()
  fresh_lyra.queue_free();await process_frame
  app.preferences.values.character_models="current"
  assert(app.ui.get_node("TitleBackdrop").ART.get_width()==1536,"Release includes the original dawn title illustration")

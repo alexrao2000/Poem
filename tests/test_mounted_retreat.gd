@@ -47,5 +47,71 @@ func run():
  var raider=practice.living("enemy").filter(func(u):return u.id=="enemy_1")[0]
  assert(practice.move_unit(bram,Vector2i(4,5)) and practice.can_attack(bram,raider))
  assert(not practice.combat(bram,raider).is_empty() and practice.Canto.destinations(practice,bram).has(Vector2i(4,3)))
+ await verify_dismount()
  print("PASS: Jory retains actual movement spent after attacking, can hold or retreat once, respects terrain and blockers, resumes across saves and never gains a second combat action")
  quit()
+
+func verify_dismount():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-dismount-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ app.preferences.values.auto_end=false
+ var compiled=app.roads_between_campaign()
+ var game=Rules.new(compiled.content);app.game=game;app.story=compiled.story
+ game.chapter=20;game.deployed=["lyra","recruit_jory","una"];game.action_saves=true
+ game.trials.flags.canto=true;game.trials.flags.class_terrain=true
+ game.start_battle()
+ var rider=game.living("player").filter(func(unit):return unit.id=="recruit_jory")[0]
+ var original=app.map_catalog.asset_id_for(rider)
+ var lance=game.living("enemy")[0].merged({"weapon":"lance","item":"riders_bane"},true)
+ assert(game.effectiveness(lance,rider)==3 and game.travel_cost(rider,"f")==3)
+ assert(not game.Riding.can_change(game,rider))
+ game.trials.flags.dismount=true
+ assert(not game.Riding.can_change(game,rider.merged({"airborne":true},true)))
+ app.make_map();app.selected=rider;app.show_battle()
+ var button=app.ui.find_child("ChangeRiderStance",true,false)
+ assert(button!=null and button.text=="Dismount")
+ button.pressed.emit()
+ await process_frame
+ assert(rider.dismounted and rider.acted and not game.Riding.can_change(game,rider))
+ assert(game.movement_allowance(rider)==int(rider.move)-2 and game.travel_cost(rider,"f")==2)
+ assert(game.effectiveness(lance,rider)==1 and not game.class_name_for(rider).is_empty())
+ assert(app.map_catalog.asset_id_for(rider)=="uniform.recruit_jory.knight" and app.map_catalog.asset_id_for(rider)!=original)
+ var contacts=[]
+ app.travel_audio.step_played.connect(func(family):contacts.append(family))
+ app.map_step_feedback(rider,game.pos(rider),Vector2i.RIGHT,0)
+ assert(contacts.size()==1 and contacts[0].begins_with("foot_"))
+ game.Canto.budget_after_attack(game,rider)
+ assert(not game.Canto.eligible(game,rider) and not rider.has("canto_steps"))
+ var restored=Rules.new(compiled.content)
+ assert(restored.load_game(app.save_path)=="battle" and restored.at(game.pos(rider)).dismounted)
+ var impossible=restored.save_data("battle").duplicate(true)
+ impossible.units.filter(func(unit):return unit.id==rider.id)[0].canto_steps=1
+ assert(not restored.valid_save(impossible))
+ app.prepare_stage_preview({"environment":"village"})
+ for unit in game.living("player").filter(func(member):return member.job=="Rider"):
+  var on_foot=unit.merged({"dismounted":true},true)
+  var actor=app.make_fighter(on_foot,Vector3.ZERO)
+  assert(actor.model.get_meta("company_art","")==unit.id)
+  assert(actor.get_meta("source_model","").contains("study_rider_foot_") and actor.model.get_node_or_null("Mount")==null)
+  assert(actor.socket_node("projectile")!=null and actor.poses.has("throw"))
+  var track=actor.player.get_animation("Death01").find_track(NodePath("Armature/Skeleton3D:root"),Animation.TYPE_POSITION_3D)
+  assert(track>=0 and actor.player.get_animation("Death01").track_get_key_count(track)>2)
+  actor.queue_free()
+ app.preferences.values.character_models="current"
+ var fallback=app.make_fighter(rider,Vector3.ZERO)
+ assert(not fallback.mounted and not fallback.bones.has("Horse"))
+ fallback.queue_free()
+ game.begin_enemy_phase();game.next_player_turn();game.trials.flags.dismount=false
+ app.make_map();app.selected=rider;app.show_battle()
+ button=app.ui.find_child("ChangeRiderStance",true,false)
+ assert(button!=null and button.text=="Remount")
+ button.pressed.emit();await process_frame
+ assert(not rider.has("dismounted") and rider.acted and game.effectiveness(lance,rider)==3)
+ assert(app.map_catalog.asset_id_for(rider)==original and game.movement_allowance(rider)==rider.move)
+ app.map_step_feedback(rider,game.pos(rider),Vector2i.RIGHT,0)
+ assert(contacts.size()==2 and contacts[1].begins_with("hoof_"))
+ game.start_battle()
+ assert(game.living("player").all(func(unit):return not unit.has("dismounted")))
+ await preload("helpers/game_shutdown.gd").dispose(app)
+ print("PASS: Rider stance action, brush travel and anti-cavalry, fitted models on foot, active map sprite, suspended save, remount after disabling and fresh deployment")

@@ -77,6 +77,7 @@ const Evac=preload("res://scripts/field_evacuation.gd")
 const Workshop=preload("res://scripts/weapon_workshop.gd")
 const Fog=preload("res://scripts/field_visibility.gd")
 const Canto=preload("res://scripts/mounted_retreat.gd")
+const Riding=preload("res://scripts/field_dismount.gd")
 const Parley=preload("res://scripts/field_parley.gd")
 const Pair=preload("res://scripts/paired_formation.gd")
 const DeathDoor=preload("res://scripts/death_door.gd")
@@ -527,7 +528,7 @@ func travel_cost(unit: Dictionary,tile: String) -> int:
 	if tile!="#" and unit.get("airborne",false):return 1
 	if trials.flags.class_terrain and unit.has("job"):
 		if (unit.job=="Ranger" and tile=="f") or (unit.job=="Corsair" and tile=="h"):return 1
-		if unit.job=="Rider" and tile in ["f","h"]:return 3
+		if Riding.mounted(unit) and tile in ["f","h"]:return 3
 	return TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
 
 func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
@@ -581,7 +582,8 @@ func movement_path(unit: Dictionary,destination: Vector2i) -> Array:
 func movement_allowance(u: Dictionary) -> int:
 	if u.has("press_role") or u.get("pinned",false) or Conditions.has(self,u,"frozen"):return 0
 	var passenger=DeathDoor.passenger(self,u)
-	return maxi(1,int(u.move)+(Battalions.MOVE_BONUS if u.get("guided",false) else 0)-(2 if passenger!=null and not passenger.get("paired",false) else 0))
+	var allowance=int(u.move)-(Riding.MOVEMENT_LOSS if u.get("dismounted",false) else 0)
+	return maxi(1,allowance+(Battalions.MOVE_BONUS if u.get("guided",false) else 0)-(2 if passenger!=null and not passenger.get("paired",false) else 0))
 
 func can_act(u: Dictionary) -> bool:
 	return not Press.part(u) and u.get("carried_by","").is_empty() and u.hp>0 and u.team==phase and not u.acted
@@ -591,7 +593,7 @@ func move_unit(u: Dictionary,destination: Vector2i) -> bool:
 	if destination!=pos(u) and at(destination)!=null:return false
 	var costs=reachable(u)
 	if not costs.has(destination):return false
-	if trials.flags.canto and u.team=="player" and u.job=="Rider":u.ride_cost=costs[destination]
+	if trials.flags.canto and u.team=="player" and Riding.mounted(u):u.ride_cost=costs[destination]
 	u.move_origin=[u.x,u.y];u.x=destination.x;u.y=destination.y;u.moved=true
 	DeathDoor.synchronize(self,u)
 	return true
@@ -1183,6 +1185,7 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
+	if not Riding.valid(unit,in_battle):return false
 	if not in_battle and (unit.has("press_role") or unit.has("parley_id") or unit.has("escaped_via")):return false
 	if unit.has("sang_round") and (not in_battle or unit.get("team")!="player" or unit.get("job")!="Warden" or not unit.sang_round is bool or not unit.sang_round):return false
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
@@ -1342,7 +1345,8 @@ func promotion_for(unit: Dictionary) -> Dictionary:
 
 func class_name_for(unit: Dictionary) -> String:
 	if Press.part(unit):return "Press armor"
-	return promotion_for(unit).get("name",unit.job)
+	var base=promotion_for(unit).get("name",unit.job)
+	return base+" · on foot" if unit.get("dismounted",false) else base
 
 func promotion_bonus(unit: Dictionary,key: String) -> int:
 	return int(promotion_for(unit).get("bonuses",{}).get(key,0))
@@ -1373,6 +1377,7 @@ func effectiveness(attacker: Dictionary,defender: Dictionary) -> int:
 	if attacker.weapon=="bow" and defender.get("airborne",false):return 3
 	var tags=content.classes[defender.job].get("tags",[])
 	for tag in item_for(attacker).get("effective_against",[]):
+		if tag=="mounted" and defender.get("dismounted",false):continue
 		if tag in tags:return 3
 	return 1
 

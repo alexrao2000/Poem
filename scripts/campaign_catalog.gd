@@ -61,6 +61,8 @@ func add_supplement(path: String,prefix: String,issues: Array[String]) -> bool:
  return true
 
 func asset_id_for(unit: Dictionary) -> String:
+ if unit.get("dismounted",false):
+  return preload("res://scripts/class_uniform_sprites.gd").register(self,unit.merged({"job":"Knight"},true))
  if unit.has("class_transfer") and unit.get("team","player")=="player":
   return preload("res://scripts/class_uniform_sprites.gd").register(self,unit)
  var identity=CharterArt.identity(unit) if unit.get("art_job",unit.job)==unit.job else ""

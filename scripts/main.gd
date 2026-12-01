@@ -1586,6 +1586,11 @@ func update_side():
 			button_in(side,"Hold position",func():mounted_retreat(game.pos(selected)),busy).name="HoldCanto"
 		elif selected.team=="player" and game.can_act(selected):
 			if game.Fog.active(game):button_in(side,"Raise lantern",raise_field_lantern,busy).name="RaiseLantern"
+			if game.Riding.can_change(game,selected):
+				var mounted=game.Riding.mounted(selected)
+				var stance=button_in(side,"Dismount" if mounted else "Remount",change_rider_stance,busy)
+				stance.name="ChangeRiderStance"
+				stance.tooltip_text="Spend an action to fight on foot. Lose two movement and Canto. Anti-cavalry weapons deal ordinary damage." if mounted else "Spend an action to regain mounted movement and become vulnerable to anti-cavalry weapons."
 			for site in game.Treasure.unopened(game):
 				if game.Treasure.near(game,selected,site):
 					var allowed=game.Treasure.can_open(game,selected,site)
@@ -2398,6 +2403,11 @@ func mounted_retreat(tile: Vector2i):
 	if path.size()>1:await animate_map_move(rider,path)
 	busy=false;finish_action()
 
+func change_rider_stance():
+	if busy or selected==null or not action_save_ready():return
+	if game.Riding.change(game,selected) and checkpoint_action("rider_stance"):
+		play_sfx("select");finish_action()
+
 func select_pending_rider() -> bool:
 	for rider in game.living("player"):
 		if game.Canto.eligible(game,rider):
@@ -2777,19 +2787,19 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 	actor.rotation.y=-opening_direction*PI/2;defender.rotation.y=opening_direction*PI/2
 	var contact_terrain=arena_context.terrain
 	for pair in [[actor,a],[defender,b]]:
-		var combatant=pair[0];var job=pair[1].job
+		var combatant=pair[0];var on_horse=game.Riding.mounted(pair[1])
 		if combatant.has_signal("travel_contact"):
 			combatant.travel_contact.connect(func(index):
 				if not stage.visible or skip_combat:return
-				travel_audio.step(contact_terrain,job,index,arena_context.environment)
+				travel_audio.step(contact_terrain,"Rider" if on_horse else "",index,arena_context.environment)
 				if combatant.has_method("ground_contact_position"):
-					preload("res://scripts/combat_dust.gd").spawn(stage,combatant.ground_contact_position(),combatant.travel_direction,job=="Rider",travel_audio.surface_for(contact_terrain,arena_context.environment),index))
+					preload("res://scripts/combat_dust.gd").spawn(stage,combatant.ground_contact_position(),combatant.travel_direction,on_horse,travel_audio.surface_for(contact_terrain,arena_context.environment),index))
 	if actor.has_method("face_opponent"):actor.face_opponent(defender)
 	if defender.has_method("face_opponent"):defender.face_opponent(actor)
 	if events[0].get("revived",false):defender.pose("down",.01)
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender])
 	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor,defender])
-	var mounted=a.job=="Rider" or b.job=="Rider"
+	var mounted=game.Riding.mounted(a) or game.Riding.mounted(b)
 	# The next frame owns the time spent building the arena. Keep the cut
 	# covered through that frame so it cannot advance either entrance tween.
 	await get_tree().process_frame
@@ -2861,7 +2871,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			if event.get("revived",false):whom.pose("idle",.18)
 			if not await combat_wait(who.pose("idle",.18)):break
 			continue
-		var shot_mounted=(unit.job=="Rider" or b.job=="Rider") if assisting else mounted
+		var shot_mounted=(game.Riding.mounted(unit) or game.Riding.mounted(b)) if assisting else mounted
 		var spell=game.item_for(unit).id if unit.weapon=="magic" else ""
 		banner.mark_actor(a.id if assisting else unit.id)
 		if event.has("combat_art"):
@@ -2990,7 +3000,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			var line=finish.quote_for(unit,fighters.profiles)
 			var finish_line=fallen.name+" · NEEDS RESCUE" if rescuable else unit.name+(" — "+line if not line.is_empty() else "")
 			caption.show_line(finish_line,"rescue" if rescuable else "finish")
-			director.shot(who.position,whom.position,"wide" if rescuable else "finish",is_ranged,shot_mounted if rescuable else unit.job=="Rider",.28,unit.weapon)
+			director.shot(who.position,whom.position,"wide" if rescuable else "finish",is_ranged,shot_mounted if rescuable else game.Riding.mounted(unit),.28,unit.weapon)
 			await finish.play(who,func():return skip_combat,.95 if not line.is_empty() else .60)
 			if departure!=null:departure.finish();departure.queue_free()
 			finish.queue_free()
@@ -4231,8 +4241,9 @@ func map_step_feedback(unit,point: Vector2i,direction: Vector2i,index: int):
 		travel_audio.step("=","",index)
 		return
 	var terrain=game.terrain(point);var theme=game.info().get("environment","village")
-	travel_audio.step(terrain,unit.job,index,theme)
-	var dust=preload("res://scripts/combat_dust.gd").spawn(pieces,map_position(point),Vector3(direction.x,0,direction.y),unit.job=="Rider",travel_audio.surface_for(terrain,theme),index)
+	var on_horse=game.Riding.mounted(unit)
+	travel_audio.step(terrain,"Rider" if on_horse else "",index,theme)
+	var dust=preload("res://scripts/combat_dust.gd").spawn(pieces,map_position(point),Vector3(direction.x,0,direction.y),on_horse,travel_audio.surface_for(terrain,theme),index)
 	if dust!=null:dust.name="MapFootstep";dust.scale=Vector3.ONE*.55
 
 func animate_map_move(unit,path: Array):

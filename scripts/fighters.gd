@@ -5,6 +5,7 @@ var models=preload("res://scripts/combat_models.gd").new()
 const FACE_INDICES={"lyra":0,"sera":1,"mara":3,"nell":2,"esme":2,"faye":3,"vela":1,"una":0,"petra":3,"noor":2,"yuna":1,"rhea":0,"maelin":3,"oren":5,"ivo":4,"tarin":6,"bram":4,"rook":5,"cassian":6,"dax":5,"silas":6,"ari":4,"galen":7,"hale":7,"elian":6}
 const Actor=preload("res://scripts/fighter_actor.gd")
 const Mount=preload("res://scripts/mount_visuals.gd")
+const Riding=preload("res://scripts/field_dismount.gd")
 const Capes=preload("res://scripts/character_cape.gd")
 const Hair=preload("res://scripts/character_hair.gd")
 const EnemyHeadgear=preload("res://scripts/enemy_headgear.gd")
@@ -53,7 +54,7 @@ func build(parent,u,p) -> Node3D:
   u=u.duplicate()
   u.id=preload("res://scripts/charter_art.gd").rig_for(u.company_identity)
  shading_cache.clear();strand_materials.clear()
- var actor=Actor.new();parent.add_child(actor);actor.position=p;actor.kind=u.weapon;actor.shaped_boots=u.job!="Rider"
+ var actor=Actor.new();parent.add_child(actor);actor.position=p;actor.kind=u.weapon;actor.shaped_boots=not Riding.mounted(u)
  actor.attack_style=EquipmentVisuals.profiles[EquipmentVisuals.resolve(u.weapon,str(u.get("item","")))].get("motion","slash")
  actor.trail_edge=EquipmentVisuals.trail_edge(u.weapon,str(u.get("item","")))
  var body=joint(actor,"Body",Vector3(0,1.1,0));actor.register_bone("Body",body)
@@ -190,7 +191,7 @@ func build(parent,u,p) -> Node3D:
     var rim=geo.cylinder(head,Vector3(x,.13,-.10),.035,.05,gold);rim.rotation.x=PI/2
     var lens=geo.cylinder(head,Vector3(x,.13,-.122),.015,.037,Color("445d6b"));lens.rotation.x=PI/2
  if u.team=="enemy":EnemyHeadgear.build(self,head,u.job,steel,gold,appearance)
- if u.job=="Rider":
+ if Riding.mounted(u):
   actor.mounted=true
   for name_value in ["Body","LeftLeg","RightLeg"]:
    actor.bones[name_value].position.y+=.75

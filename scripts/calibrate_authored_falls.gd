@@ -1,5 +1,5 @@
 extends SceneTree
-# Offline fit only. Pass OUTPUT.json for original studies, or OUTPUT.json --company JOB for the live portrait rigs of one infantry class.
+# Offline fit only. Pass OUTPUT.json for original studies or OUTPUT.json --company JOB for fitted portraits on foot.
 # Samples every styled infantry outfit, including hair and enemy headgear, then conservatively smooths the
 # required root lift. Verify all floor/pose suites before replacing shipped data.
 const Vertices=preload("res://tests/helpers/authored_vertices.gd")
@@ -72,10 +72,10 @@ func fit_studies() -> Dictionary:
  return output
 
 func fit_company(job: String) -> Dictionary:
- if job=="Rider":return {}
  var app=load("res://main.tscn").instantiate()
  app.settings_path="";app.save_path=""
  root.add_child(app);await process_frame
+ if job=="Rider":app.game=load("res://scripts/rules.gd").new(app.roads_between_campaign().content)
  app.preferences.values.character_models="revised"
  app.prepare_stage_preview({"environment":"village"})
  var roster=app.game.roster.duplicate(true)
@@ -87,13 +87,15 @@ func fit_company(job: String) -> Dictionary:
  var units=[]
  for unit in roster:
   app.game.initialize_recruit(unit);unit.team="player"
+  if job=="Rider":unit.dismounted=true
   units.append(unit)
   for promotion in app.game.promotions.filter(func(path):return path.base==unit.job):
    units.append(unit.merged({"promotion":promotion.id},true))
- units.append(roster[0].merged({"id":"crown_probe","team":"enemy"},true))
- for title in Commanders.profiles.keys()+Commanders.charter_portraits.keys():
-  var unit=roster[0].merged({"id":"commander_probe","team":"enemy","name":title,"boss":true},true)
-  if not Commanders.profile(unit).is_empty():units.append(unit)
+ if job!="Rider":
+  units.append(roster[0].merged({"id":"crown_probe","team":"enemy"},true))
+  for title in Commanders.profiles.keys()+Commanders.charter_portraits.keys():
+   var unit=roster[0].merged({"id":"commander_probe","team":"enemy","name":title,"boss":true},true)
+   if not Commanders.profile(unit).is_empty():units.append(unit)
  var output={}
  for unit in units:
   var actor=app.make_fighter(unit,Vector3(35,0,0))
@@ -103,7 +105,7 @@ func fit_company(job: String) -> Dictionary:
    return {}
   await process_frame
   actor.set_process(false)
-  var key=Company.fall_curve_key(actor.model.get_meta("company_art"),unit.get("promotion",""))
+  var key=Company.fall_curve_key(actor.model.get_meta("company_art"),unit.get("promotion",""),unit.get("dismounted",false))
   output[key]=fit_actor(actor)
   print(key,": ",COUNT," live outfit poses -> ",output[key].size()," conservative root-height keys")
   actor.queue_free();await process_frame

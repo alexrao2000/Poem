@@ -1,9 +1,10 @@
 extends RefCounted
 ## A mounted attacker can spend unused movement once after a player-initiated
 ## exchange. Movement already spent includes terrain costs and traveling allies.
+const Riding=preload("res://scripts/field_dismount.gd")
 
 static func budget_after_attack(game,rider: Dictionary):
- if not game.trials.flags.canto or game.phase!="player" or rider.team!="player" or rider.job!="Rider" or rider.hp<=0 or not rider.get("carried_by","").is_empty():return
+ if not game.trials.flags.canto or game.phase!="player" or rider.team!="player" or not Riding.mounted(rider) or rider.hp<=0 or not rider.get("carried_by","").is_empty():return
  var allowance=game.movement_allowance(rider)
  # Older saves have no receipt for the movement leading to this attack.
  var paid=int(rider.get("ride_cost",allowance if rider.get("moved",false) else 0))
@@ -12,7 +13,7 @@ static func budget_after_attack(game,rider: Dictionary):
  if destinations(game,rider).size()<=1:rider.erase("canto_steps")
 
 static func eligible(game,rider: Dictionary) -> bool:
- return game.phase=="player" and game.trials.flags.canto and rider.team=="player" and rider.job=="Rider" and rider.hp>0 and rider.acted and rider.get("carried_by","").is_empty() and rider.get("canto_steps",0)>0
+ return game.phase=="player" and game.trials.flags.canto and rider.team=="player" and Riding.mounted(rider) and rider.hp>0 and rider.acted and rider.get("carried_by","").is_empty() and rider.get("canto_steps",0)>0
 
 static func destinations(game,rider: Dictionary) -> Dictionary:
  if not eligible(game,rider):return {}
