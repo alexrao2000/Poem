@@ -473,7 +473,7 @@ func refresh_pieces():
 	var first_occupants=game.occupied_tiles()
 	var tabletop=game.info().get("presentation","")=="valley_table"
 	if tabletop:
-		ValleyBattle.update_standard_claims(world,game.mission_tiles(),first_occupants,scenery)
+		ValleyBattle.update_standard_claims(world,game.mission_tiles(),first_occupants,scenery,game.local_companies())
 		if is_instance_valid(terrain_card) and screen=="battle":terrain_card.inspect(game,terrain_card.tile,selected)
 	for u in visible_units:
 		var tile=game.pos(u)
@@ -782,7 +782,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1171,7 +1171,7 @@ func show_campaign_route(view: String="campaign_route"):
 					var seen=game.Fog.sight(game)
 					for tile in positions.keys():
 						if not seen.has(tile):positions.erase(tile)
-				route.set_battle_positions(positions,game.mission_tiles())
+				route.set_battle_positions(positions,game.mission_tiles(),game.local_companies())
 			else:route.set_battle_positions({},[])
 			if atlas_reach_enabled and not enemy_reach.has("tiles"):
 				var counts={}
@@ -1225,7 +1225,9 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 		if passenger!=null:health+=(", paired with " if passenger.get("paired",false) else ", carrying ")+passenger.name
 		parts.append(health)
 	if game.is_defense_tile(tile):parts.append(TerrainCard.DEFENSE_STATUS[ValleyBattle.standard_claim(game.at(tile))])
-	elif tile in game.capture_tiles():parts.append(TerrainCard.STANDARD_STATUS[ValleyBattle.standard_claim(game.at(tile))])
+	elif tile in game.capture_tiles():
+		var claim=game.standard_claim(tile)
+		parts.append("Held by "+str(game.local_companies().get(tile,"")) if claim=="local" else TerrainCard.STANDARD_STATUS[claim])
 	if threats==0:parts.append("Outside enemy reach")
 	elif threats==1:parts.append("1 enemy can attack here")
 	elif threats>1:parts.append("%d enemies can attack here"%threats)
@@ -1277,10 +1279,12 @@ func battle_objective_text() -> String:
 		"seize":
 			var points=game.capture_tiles()
 			var held=points.filter(game.ally_holds_standard).size()
+			var local_count=points.filter(func(point):return game.standard_claim(point)=="local").size()
+			var aid=" · %d local"%local_count if local_count>0 else ""
 			if Rules.standard_hold_required(game.info()):
 				var status="Defending" if game.phase=="enemy" and game.standard_hold_turn==game.turn and held==points.size() else "Hold through enemy phase"
-				return "%d/%d held · %s"%[held,points.size(),status]
-			if points.size()>1:return "%d/%d standards held"%[held,points.size()]
+				return "%d/%d held%s · %s"%[held,points.size(),aid,status]
+			if points.size()>1:return "%d/%d standards held%s"%[held,points.size(),aid]
 			return objective_text()
 		_:return objective_text()
 
@@ -3736,6 +3740,7 @@ func close_options():
 	if options_return=="battle":
 		if world.get_meta("night_fog",false)!=game.Fog.active(game):
 			selected=null;target=null;origin=null;make_map(false)
+		else:refresh_pieces()
 		show_battle()
 	elif options_return=="camp":show_camp()
 	else:show_title()

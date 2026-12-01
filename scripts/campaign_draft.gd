@@ -357,6 +357,8 @@ func remove_chapter(index: int) -> int:
  for chapter in data.chapters:
   if chapter.has("outcomes"):
    chapter.outcomes=chapter.outcomes.filter(func(beat):return beat.chapter!=removed.key)
+   for beat in chapter.outcomes:
+    if beat.get("guard",{}).get("standard","")==removed.key:beat.guard.standard="%d,%d"%[tile.x,tile.y]
    if chapter.outcomes.is_empty():chapter.erase("outcomes")
   for scene in chapter.level.get("site_scenes",[]):
    if scene.get("route_key","")!=removed.key:continue
@@ -494,6 +496,9 @@ func structural_problem(document) -> String:
   var outcomes=chapter.get("outcomes",[])
   if not outcomes is Array or outcomes.size()>Outcomes.LIMIT:return "A chapter can have at most eight story consequences."
   for beat in outcomes:
+   if beat is Dictionary and beat.has("guard"):
+    var guard=beat.guard
+    if not guard is Dictionary or not valid_text(guard.get("standard"),64) or not valid_text(guard.get("company"),55):return "Choose a standard and name its local company."
    if not beat is Dictionary or beat.get("at") not in ["opening","closing"] or not valid_text(beat.get("chapter"),64) or not valid_text(beat.get("event"),40) or not beat.get("seen") is bool or not dialogue_valid(beat.get("lines")):
     return "A story consequence needs a scene, a battlefield event, a condition and dialogue."
   if not phase_scenes_valid(chapter.get("phase_scenes",[])):return "A chapter has an invalid phase scene."
@@ -839,6 +844,20 @@ func site_position(index: int,site: Dictionary) -> Array:
  var tile=Valley.route_tile(data.chapters[anchor].level.route_position)
  return [tile.x,tile.y]
 
+func local_guard_posts(index: int) -> Dictionary:
+ var posts={}
+ var level=data.chapters[index].level
+ if level.objective!="seize":return posts
+ for tile in level.get("extra_standards",[]):
+  posts["%d,%d"%tile]={"tile":tile,"label":"Standard at (%d, %d)"%tile}
+ for key in level.get("extra_standard_pins",[]):
+  var anchor=earlier_route_index(index,key)
+  if anchor<0:continue
+  var place=data.chapters[anchor].level
+  var tile=Valley.route_tile(place.route_position)
+  posts[key]={"tile":[tile.x,tile.y],"label":place.place}
+ return posts
+
 func standard_pin_tiles(index: int) -> Array:
  var level=data.chapters[index].level
  var positions=[]
@@ -864,6 +883,8 @@ func route_link_problem(index: int) -> String:
  for beat in data.chapters[index].get("outcomes",[]):
   var source=index_for(beat.chapter)
   if source<0 or source>index or (source==index and beat.at=="opening"):return "Choose a battlefield event that happens before this conversation."
+  if beat.has("guard") and (beat.at!="opening" or not local_guard_posts(index).has(beat.guard.standard) or beat.guard.company.strip_edges().is_empty()):
+   return "Assign a named local company to an existing secondary standard during the opening."
   if beat.event not in Outcomes.events(data.chapters[source].level):return "Choose an existing battlefield event for the story consequence."
  var level=data.chapters[index].level
  for scene in level.get("site_scenes",[]):
@@ -981,6 +1002,9 @@ func compile(include_save_signature=true) -> Dictionary:
   if chapter.has("outcomes"):
    cinematic.outcomes=[]
    for beat in chapter.outcomes:
+    if beat.has("guard"):
+     if not level.has("local_companies"):level.local_companies=[]
+     level.local_companies.append({"token":Outcomes.token(index_for(beat.chapter),beat.event),"seen":beat.seen,"position":local_guard_posts(index)[beat.guard.standard].tile.duplicate(),"company":beat.guard.company})
     cinematic.outcomes.append({"at":beat.at,"token":Outcomes.token(index_for(beat.chapter),beat.event),"seen":beat.seen,"lines":beat.lines.duplicate(true)})
   scenes.append(cinematic)
  var roster_by_id={}

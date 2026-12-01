@@ -1199,6 +1199,28 @@
           }
         ]
       },
+      "outcomes": [
+        {
+          "at": "opening",
+          "chapter": "beacon",
+          "event": "widows_wick",
+          "seen": true,
+          "guard": {
+            "standard": "6,3",
+            "company": "West Ridge Lamplighters"
+          },
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "A woman has brought the lamp-oil book down from the ridge. Its owners have sewn their tin measures along the hem of a small green flag. You can hear them when the wind comes up."
+            },
+            {
+              "speaker": "lyra",
+              "text": "“Our name for the next tin.” I did say that. Give the woman the company oil, and show her the way to the bench."
+            }
+          ]
+        }
+      ],
       "opening": [
         {
           "speaker": "rhea",
@@ -1391,6 +1413,26 @@
         ]
       },
       "outcomes": [
+        {
+          "at": "opening",
+          "chapter": "archive",
+          "event": "roll_call",
+          "seen": true,
+          "guard": {
+            "standard": "witness",
+            "company": "Witness Plain Carters"
+          },
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "A canvas shade goes up on Witness Plain. From this height it looks like a single green stitch. Under it the carters lay out eleven places at a plank table. Their copy of the roll is already creased at every name."
+            },
+            {
+              "speaker": "lyra",
+              "text": "I thought they would want the original. They wanted to know how many chairs to bring."
+            }
+          ]
+        },
         {
           "at": "closing",
           "chapter": "archive",

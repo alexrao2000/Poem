@@ -79,12 +79,14 @@ func set_war_table_overlay(battle: Dictionary):
  survey_standards=Rules.marked_objective_tiles(battle)
  queue_redraw()
 
-func set_battle_positions(occupants: Dictionary,standards: Array[Vector2i]):
+func set_battle_positions(occupants: Dictionary,standards: Array[Vector2i],local_posts: Dictionary={}):
  battle_counters.clear();battle_claims.clear()
  for tile in occupants:
   var unit=occupants[tile]
   battle_counters[tile]={"team":unit.team,"downed":Rules.DeathDoor.downed(unit)}
- for tile in standards:battle_claims[tile]=Valley.standard_claim(occupants.get(tile))
+ for tile in standards:
+  var claim=Valley.standard_claim(occupants.get(tile))
+  battle_claims[tile]="local" if claim=="unheld" and local_posts.has(tile) else claim
  queue_redraw()
 
 func set_battle_enemy_reach(tiles: Dictionary):

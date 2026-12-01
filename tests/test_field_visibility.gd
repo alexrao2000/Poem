@@ -30,6 +30,7 @@ func run():
  assert(resumed.Fog.sight(resumed)==game.Fog.sight(game))
  var path=[Vector2i(0,0),Vector2i(1,0),Vector2i(2,0),Vector2i(3,0)]
  assert(game.Fog.seen_segments(path,{path[1]:true,path[3]:true})==[[path[1]],[path[3]]])
+ resumed.start_battle();assert(resumed.site_scene_token(lamp) not in resumed.story_seen and not resumed.Fog.known(resumed,Vector2i(14,4)))
  game.trials.flags.fog=false;assert(game.Fog.known(game,Vector2i(15,10)) and game.Fog.enemies(game)==game.living("enemy"))
  game.chapter=0;game.trials.flags.fog=true;assert(not game.Fog.active(game))
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")

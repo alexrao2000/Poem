@@ -8,7 +8,7 @@ const SURVEY_COLUMNS="ABCDEFGHIJKLMNOPQRSTUVWX"
 const REVEAL_SECONDS=1.75
 const WIDTH=24
 const HEIGHT=16
-const STANDARD_COLORS={"player":Color("456d87"),"enemy":Color("a95143"),"unheld":Color("c4a16a")}
+const STANDARD_COLORS={"local":Color("41987e"),"player":Color("456d87"),"enemy":Color("a95143"),"unheld":Color("c4a16a")}
 const WATER=[
  [[.2,8.2],[2,8.8],[4,9.5],[6,9.1],[8,9.4],[10,9.8],[12,10.3],[15,10.7],[17,11.4],
   [17.5,12.6],[16,13.3],[14,13],[12,11.8],[9.5,10.7],[7,10.4],[5,11],[3,12.1],[2.3,11.1],[3,10],[1,9.3]],
@@ -145,7 +145,7 @@ static func build(parent: Node3D,game,scenery):
   var flag=preload("res://scripts/wind_cloth.gd").new()
   marker.add_child(flag);flag.position=Vector3(0,.39,0)
   flag.configure(Vector2(.26,.19),STANDARD_COLORS.unheld,true,1.4)
- update_standard_claims(parent,standards,game.occupied_tiles(),scenery)
+ update_standard_claims(parent,standards,game.occupied_tiles(),scenery,game.local_companies())
 
 static func build_table(parent: Node3D,size: Vector2,center: Vector3,scenery):
  scenery.block(parent,center+Vector3.DOWN*.95,Vector3(84,.27,84),Color("382c3b")).name="ValleyRoomFloor"
@@ -212,16 +212,38 @@ static func standard_node_name(index: int) -> String:
 static func standard_claim(occupant) -> String:
  return occupant.team if occupant!=null and occupant.hp>0 else "unheld"
 
-static func update_standard_claims(world: Node3D,standards: Array[Vector2i],occupants: Dictionary,scenery):
+static func update_standard_claims(world: Node3D,standards: Array[Vector2i],occupants: Dictionary,scenery,local_posts: Dictionary={}):
  for index in standards.size():
   var marker=world.get_node(standard_node_name(index))
   var claim=standard_claim(occupants.get(standards[index]))
+  if claim=="unheld" and local_posts.has(standards[index]):claim="local"
+  var watch=marker.get_node_or_null("LocalWatch")
+  if local_posts.has(standards[index]) and watch==null:
+   watch=build_local_watch(marker,scenery)
+  if watch!=null:watch.visible=local_posts.has(standards[index]) and claim!="enemy"
   var tint=STANDARD_COLORS[claim]
   var flag=marker.get_node("WindStandard")
   flag.material.set_shader_parameter("tint",tint)
   flag.rotation.y=PI if claim=="enemy" else 0.0
   flag.scale.x=.46 if claim=="unheld" else 1.0
   marker.get_node("ClaimInlay").material_override=scenery.material(tint)
+
+static func build_local_watch(marker: Node3D,scenery) -> Node3D:
+ var camp=Node3D.new();camp.name="LocalWatch";marker.add_child(camp)
+ camp.position=Vector3(-.53,0,.28)
+ var wood=Color("875e40");var canvas=Color("537e68")
+ for x in [-.115,.115]:
+  for z in [-.075,.075]:
+   scenery.block(camp,Vector3(x,.095,z),Vector3(.018,.19,.018),wood)
+ for side in [-1,1]:
+  var roof=scenery.block(camp,Vector3(0,.208,side*.052),Vector3(.30,.013,.118),canvas.lightened(.06 if side==1 else 0.0))
+  roof.rotation.x=side*.35
+ scenery.block(camp,Vector3(0,.068,0),Vector3(.21,.018,.08),wood)
+ scenery.block(camp,Vector3(0,.079,0),Vector3(.081,.009,.055),Color("e4cc94"))
+ for x in [-.106,0,.106]:
+  scenery.cylinder(camp,Vector3(x,.034,.145),.066,.023,Color("885a41"),.027)
+  scenery.cylinder(camp,Vector3(x,.078,.145),.022,.021,Color("deb083"))
+ return camp
 
 static func build_landmarks(parent: Node3D,game,scenery):
  var group=Node3D.new();group.name="ValleyLandmarks";parent.add_child(group)

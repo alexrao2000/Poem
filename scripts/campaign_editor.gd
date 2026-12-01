@@ -725,6 +725,18 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
     list.remove_at(index)
     if list.is_empty():record.erase("outcomes")
     build_outcomes(panel,record);changed())
+   if kind=="opening":
+    var posts=draft.local_guard_posts(selected)
+    if not posts.is_empty() or beat.has("guard"):
+     var guard=beat.get("guard",{})
+     var assigned=choice([""]+posts.keys(),guard.get("standard",""),func(key):
+      if key.is_empty():beat.erase("guard")
+      else:beat.guard={"standard":key,"company":guard.get("company","Local watch")}
+      build_outcomes(panel,record);changed())
+     assigned.set_item_text(0,"No local company")
+     for n in posts.size():assigned.set_item_text(n+1,posts[posts.keys()[n]].label)
+     field_label(panel,"Local company holds",assigned)
+     if not guard.is_empty():field_label(panel,"Company name",line_edit(guard.company,"Name on the standard",55,func(value):guard.company=value;changed()))
    dialogue_editor(panel,"OutcomeDialogue"+str(index),76,func():return beat.lines,func(lines):beat.lines=lines;changed(),kind)
   action(panel,"Add "+kind+" consequence",func():
    var source=sources[-1]

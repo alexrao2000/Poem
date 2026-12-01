@@ -230,9 +230,20 @@ func defense_lost() -> bool:
 static func standard_hold_required(level: Dictionary) -> bool:
 	return level.objective=="seize" and level.get("hold_enemy_phase",false)
 
-func ally_holds_standard(tile: Vector2i) -> bool:
+func local_companies() -> Dictionary:
+	var result={}
+	if not trials.flags.local_companies:return result
+	for aid in info().get("local_companies",[]):
+		if (aid.token in story_seen)==aid.seen:result[Vector2i(aid.position[0],aid.position[1])]=aid.company
+	return result
+
+func standard_claim(tile: Vector2i) -> String:
 	var occupant=at(tile)
-	return occupant!=null and occupant.team=="player" and occupant.hp>0
+	if occupant!=null and occupant.hp>0:return occupant.team
+	return "local" if local_companies().has(tile) else "unheld"
+
+func ally_holds_standard(tile: Vector2i) -> bool:
+	return standard_claim(tile) in ["player","local"]
 
 func ensure_leader():
 	if not (trials.flags.reset_pressure or (trials.flags.section_restarts and permadeath)):return
@@ -281,7 +292,7 @@ func start_battle():
 	dispatch={}
 	story_seen.erase("dispatch_delivered_%d"%chapter)
 	for site in info().get("site_scenes",[]):
-		if site.has("stop_reserve") or site.has("opens_tile"):story_seen.erase(site_scene_token(site))
+		if site.has("stop_reserve") or site.has("opens_tile") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
 	battle_supports=supports.state.duplicate(true)

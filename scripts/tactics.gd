@@ -132,6 +132,12 @@ func plan(game,unit: Dictionary) -> Dictionary:
  var objective=game.objective_position() if can_pursue_objective else Vector2i(-1,-1)
  if can_pursue_objective and objective in free:
   return {"position":objective,"action":"wait","target":"","alert":true}
+ if unit.team=="enemy" and unit.weapon!="staff" and unit.get("ai","pursue")=="pursue":
+  for post in game.local_companies():
+   if post==here:
+    free=[here];break
+   if post in free and not occupants.has(post):
+    return {"position":post,"action":"wait","target":"","alert":true}
  var foes=game.living("enemy" if unit.team=="player" else "player")
  if unit.team=="player":
   var goals=game.capture_tiles()

@@ -3,7 +3,7 @@ extends PanelContainer
 const Icons=preload("res://scripts/terrain_icons.gd")
 const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 const Valley=preload("res://scripts/world_map_battle.gd")
-const STANDARD_STATUS={"player":"Standard held by your company","enemy":"Standard occupied by enemy","unheld":"Standard unheld"}
+const STANDARD_STATUS={"local":"Standard held by local defenders","player":"Standard held by your company","enemy":"Standard occupied by enemy","unheld":"Standard unheld"}
 const DEFENSE_STATUS={"player":"Defense position held by your company","enemy":"Defense position captured","unheld":"Defense position unguarded"}
 var heading: Label
 var icon: TextureRect
@@ -66,7 +66,9 @@ func inspect(game,point: Vector2i,selected=null):
  var defense=game.is_defense_tile(point)
  standard.visible=defense or (show_survey and point in game.capture_tiles())
  if standard.visible and not game.Fog.known(game,point):standard.text="Position unscouted"
- elif standard.visible:standard.text=(DEFENSE_STATUS if defense else STANDARD_STATUS)[Valley.standard_claim(game.at(point))]
+ elif standard.visible:
+  var claim=game.standard_claim(point)
+  standard.text="Held by "+str(game.local_companies().get(point,"")) if claim=="local" else (DEFENSE_STATUS if defense else STANDARD_STATUS)[claim]
  var events=game.site_events_at(point)
  var can_refill=events.any(func(scene):return scene.get("refill_tonics",false))
  var has_dialogue=events.any(func(scene):return not scene.lines.is_empty())
