@@ -187,6 +187,8 @@
     },
     {
       "id": "rook",
+      "family_elder": "oren",
+      "family_note": "Rook knows his foster father’s handwriting by the square dots over each i. The gate roster has one beside every name, even the names Oren had orders to strike. On the blank final page Rook starts a list of people he owes a visit.",
       "name": "Rook",
       "job": "Knight",
       "bio": "A deserter searching for the people his regiment displaced.",

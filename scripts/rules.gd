@@ -49,6 +49,7 @@ const Readings=preload("res://scripts/public_readings.gd")
 const Lessons=preload("res://scripts/field_lessons.gd")
 const Press=preload("res://scripts/armored_press.gd")
 const Battalions=preload("res://scripts/battalions.gd")
+const Families=preload("res://scripts/family_traditions.gd")
 const Skills=preload("res://scripts/camp_skills.gd")
 const Flood=preload("res://scripts/flood_surge.gd")
 var rewind=preload("res://scripts/tactical_rewind.gd").new()
@@ -1093,6 +1094,7 @@ func valid_current_save(data) -> bool:
 		if unit.team=="player":
 			if not ids.has(unit.id):return false
 			if data.stage=="battle" and ids[unit.id].get("battalion","")!=unit.get("battalion",""):return false
+			if data.stage=="battle" and unit.get("inheritance",{})!=ids[unit.id].get("inheritance",{}):return false
 			if not matches_appearance(unit,ids[unit.id]):return false
 			if ids[unit.id].get("fallen",false) and unit.hp>0:return false
 		if unit.x<0 or unit.y<0:return false
@@ -1161,7 +1163,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if not (unit.get(key) is float or unit.get(key) is int):return false
 		if not is_finite(float(unit[key])) or unit[key]<0 or unit[key]!=int(unit[key]):return false
 	if unit.max_hp<=0 or unit.max_hp>STAT_CAPS.max_hp or unit.hp>unit.max_hp or unit.move<1 or unit.move>STAT_CAPS.move or unit.reach<1 or unit.reach>10:return false
-	if not Flight.valid(unit,in_battle) or not Skills.valid(unit) or not Battalions.valid(unit,in_battle) or not Lessons.valid(unit,in_battle):return false
+	if not Families.valid(self,unit) or not Flight.valid(unit,in_battle) or not Skills.valid(unit) or not Battalions.valid(unit,in_battle) or not Lessons.valid(unit,in_battle):return false
 	if unit.level<1 or unit.level>MAX_LEVEL or unit.xp>=100 or unit.pow>STAT_CAPS.pow or unit.defense>STAT_CAPS.defense or unit.speed>STAT_CAPS.speed:return false
 	if unit.has("resistance") and (not (unit.resistance is int or unit.resistance is float) or not is_finite(float(unit.resistance)) or unit.resistance<0 or unit.resistance>STAT_CAPS.resistance or unit.resistance!=int(unit.resistance)):return false
 	if unit.has("fallen") and not unit.fallen is bool:return false

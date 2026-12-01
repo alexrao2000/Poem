@@ -1968,6 +1968,8 @@
   "recruits": [
     {
       "id": "recruit_sable",
+      "family_elder": "petra",
+      "family_note": "Aunt Petra drew a line across the plans at boot height. As a girl Sable thought it marked the flood. The words beside it read: Put the handrail here so a child can reach it.",
       "starting_skill": "pavise",
       "name": "Sable",
       "art_id": "petra",
@@ -1980,6 +1982,8 @@
     },
     {
       "id": "recruit_meret",
+      "family_elder": "galen",
+      "family_note": "Uncle Galen folded the page four times. It fits under the short leg of the wagon cot. Meret smooths it out to read his planting dates, then folds it again. The child asleep on the cot never stirs.",
       "starting_skill": "field_dressing",
       "name": "Meret",
       "art_id": "esme",
@@ -1992,6 +1996,8 @@
     },
     {
       "id": "recruit_jory",
+      "family_elder": "bram",
+      "family_note": "His father left a greasy thumbprint beside the drawing of a broken axle. Jory puts his own thumb over it. Same hand, he thinks, except his father always bit that nail.",
       "starting_skill": "wrath",
       "name": "Jory",
       "art_id": "bram",
@@ -2004,6 +2010,8 @@
     },
     {
       "id": "recruit_tem",
+      "family_elder": "sera",
+      "family_note": "Aunt Sera drew the quay from the height of a child on her shoulders. Tem knows because the roofs hide the tide gauge. He adds the view from the signal tower on the facing page.",
       "starting_skill": "steady_hand",
       "name": "Tem",
       "art_id": "ari",
@@ -2016,6 +2024,8 @@
     },
     {
       "id": "recruit_linnet",
+      "family_elder": "esme",
+      "family_note": "Mother Esme kept the names of missing singers in the margins. Linnet recognizes the woman in bed six by the little rest she takes in the third line. They pencil a bed number beside her name.",
       "starting_skill": "light_step",
       "name": "Linnet",
       "art_id": "galen",
@@ -2028,6 +2038,8 @@
     },
     {
       "id": "recruit_arden",
+      "family_elder": "cassian",
+      "family_note": "His uncle’s first fencing lesson was written on the back of a rent roll. Arden turns it over. Beside the miller’s name someone has rubbed the debt out so hard there is a hole.",
       "starting_skill": "sol",
       "name": "Arden",
       "art_id": "cassian",

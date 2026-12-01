@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
+ {"id":"gate_notebook","title":"The gatekeeper’s notebook","chapter":3,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["family_traditions","proficiency","skill_assignment"],"rules":"Rook arrives at the gate with his foster father’s old roster. Oren has earned twelve lance practice and prepared Steady hand.","steps":"Open Rook’s company record and read the family notebook. Choose a technique, then deploy him and inspect his inherited skill. Restart the setup to compare another choice."},
  {"id":"salt_wings","title":"Wings over the salt piers","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["reedwings","canto"],"rules":"Bram rides a reedwing off the quay. The archer on the middle pier covers the water around him.","steps":"Choose Bram and move over the open water between the bridges. Inspect the pier archer’s range before throwing a javelin. A bow triples its weapon might against a reedwing. At camp, use a Rider’s company record to change mounts."},
  {"id":"first_lesson","title":"At Oren’s shoulder","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_lessons"],"rules":"Lyra and Oren have reached support rank C. They hold neighboring squares at Cinderford.","steps":"Select Oren and choose Assist an ally to teach Lyra Set your feet. Leave her in place for four extra defense against physical attacks. Restart the setup and have Lyra teach Oren Find the opening for extra damage on player phase."},
  {"id":"press_room","title":"The furnace press","chapter":9,"permadeath":false,"action_saves":true,"death_door":false,"flags":["armored_press"],"rules":"Flint works a four-square carriage on the east bank. Each of its three sections braces him against both weapon and magical attacks.","steps":"Inspect each section. Mara’s axe has leverage on the wheel, Tarin’s magic opens the type bed, and Oren’s lance can spring the latch. Attack the plates in any order, or take your chances with the armored captain."},
@@ -24,6 +25,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  var matches=SETUPS.filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
+ if id=="gate_notebook" and (game.recruit_templates.get("rook",{}).get("family_elder")!="oren" or game.content.chapters.size()<=setup.chapter):return false
  game.new_campaign(setup.permadeath);game.rng.seed=seed_value
  game.action_saves=setup.action_saves;game.death_door=setup.death_door
  for flag in setup.flags:game.trials.flags[flag]=true
@@ -32,6 +34,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   for chapter in range(setup.chapter):game.story_seen.append("opening_"+str(chapter))
   game.trials.arrive(game);game.trials.capture_section(game)
  game.chapter=setup.chapter
+ if id=="gate_notebook":
+  var rook=game.roster.filter(func(unit):return unit.id=="rook")[0]
+  var oren=game.Families.elder(game,rook)
+  oren.weapon_exp=12;oren.assigned_skills=["steady_hand"]
+  game.deployed=["lyra","rook","oren","ivo"];game.story_seen.append("opening_"+str(game.chapter))
+  return true
  if id=="first_lesson":
   var bond=game.supports.progress("lyra_oren").duplicate()
   bond.points=1;bond.rank=1;game.supports.state["lyra_oren"]=bond

@@ -331,7 +331,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
-| Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques | Generational inheritance |
+| Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques, family notebooks with skill and practice inheritance | — |
 
 Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)
 
@@ -523,3 +523,11 @@ In the campaign editor, choose a defense chapter, add a tile scene, and select *
 Enable **Reedwing riders**. At camp, open a Rider’s company record and change **Mount** to **Reedwing** before deployment. A reedwing crosses open water, forest and hill for one movement point per tile. Walls and occupied enemy squares still block it. Its wings carry it above ground cover, sanctuary healing and flood surges. Any bow triples its weapon might against a reedwing. Switching the experiment off during battle leaves deployed mounts in place until the next deployment.
 
 At Needle Weir, watch the Granite courier. At the Lantern Quay, the road patrol can cross the water. The same mount choice is available to campaign authors under **Encounters → Rider → Mount**. In Debug, **Wings over the salt piers** starts Bram on a reedwing with a javelin, within riding distance of an archer on the middle pier. Open enemy ranges before choosing where to end the flight.
+
+### Family traditions
+
+Enable **Family traditions** and open the heir’s company record at the war council. Rook and each of the six Common Charter recruits have a notebook from an older relative. A fallen elder can still pass one down. The heir chooses one permanent technique. Light step and a class technique are available even if the elder never prepared a skill. With **Assign combat skills** enabled, the heir can also choose a compatible technique the elder has prepared.
+
+If the two use the same weapon, the heir receives one practice point for every two earned by the elder, up to eight and within the weapon rank cap. The elder keeps their training. Switching the experiment off suspends the inherited technique. Already credited practice stays on the weapon record and affects combat when **Weapon proficiency** is enabled.
+
+In Debug, start **The gatekeeper’s notebook**, then open Rook’s company record. His foster father Oren has earned twelve lance practice. Choosing any technique passes six points to Rook. Campaign authors can set the elder and write the passage in the recruit editor.

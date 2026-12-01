@@ -1306,6 +1306,7 @@ func build_company(panel: VBoxContainer):
   person.name=value;picker.set_item_text(selected_person,value+" · "+person.id);changed())
  display.name="EditorRecruitName";field_label(identity,"Display name",display)
  build_recruit_kit(identity,person,refresh_art)
+ build_family_record(identity,person)
  refresh_art.call()
  heading(panel,"Introduction",17)
  panel.add_child(multiline(person.bio,96,func(value):person.bio=value;changed()))
@@ -1336,6 +1337,28 @@ func build_company(panel: VBoxContainer):
   var limits=Draft.RECRUIT_STATS[stat]
   field_label(attributes,stat_names[stat],spin(int(person.stats[stat]),limits[0],limits[1],func(value):
    person.stats[stat]=value;changed()))
+
+func build_family_record(panel: Control,person: Dictionary):
+ var elder=OptionButton.new();elder.name="EditorFamilyElder"
+ elder.add_item("None");elder.set_item_metadata(0,"")
+ for relative in draft.data.recruits:
+  if relative.id==person.id:continue
+  elder.add_item(relative.name);elder.set_item_metadata(elder.item_count-1,relative.id)
+  if relative.id==person.get("family_elder",""):elder.select(elder.item_count-1)
+ field_label(panel,"Family elder",elder)
+ var note=multiline(person.get("family_note",""),82,func(value):
+  if value.is_empty():person.erase("family_note")
+  else:person.family_note=value
+  changed())
+ note.name="EditorFamilyNote";note.editable=person.has("family_elder")
+ field_label(panel,"Notebook passage",note)
+ elder.item_selected.connect(func(index):
+  var id=elder.get_item_metadata(index)
+  if id==person.get("family_elder",""):return
+  if id.is_empty():person.erase("family_elder")
+  else:person.family_elder=id
+  person.erase("family_note");note.text="";note.editable=not id.is_empty()
+  changed())
 
 func build_recruit_kit(panel: Control,person: Dictionary,refresh_art: Callable):
  var job=choice(draft.templates.classes.keys(),person.job,Callable())

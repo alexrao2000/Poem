@@ -114,6 +114,9 @@ func verify_roads_chronicle(app,normal_disk: String):
  assert(app.screen=="battle" and canonical(app.game.save_data("battle"))==first)
 
  var old_draft=Draft.new();old_draft.load_poem_template(true)
+ # Rebuild the shipped thirteen-chapter document, before family notebooks.
+ for member in old_draft.data.recruits:
+  member.erase("family_elder");member.erase("family_note")
  var old_chronicle=old_draft.compile()
  var expanded=app.roads_between_campaign()
  assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)

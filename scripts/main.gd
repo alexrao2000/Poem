@@ -810,7 +810,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
+		roads_between_template.content.prior_charter_signatures=["e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1500,6 +1500,8 @@ func update_side():
 		if game.trials.flags.skill_assignment:
 			var prepared=skill_names(selected)
 			if not prepared.is_empty():label_in(side,"Skills · "+", ".join(prepared),16,GOLD)
+		if game.trials.flags.family_traditions and selected.has("inheritance"):
+			label_in(side,"Inherited · "+game.Skills.BOOK[selected.inheritance.skill].name,16,GOLD)
 		var bond_rank=game.supports.nearby_rank(game,selected)
 		label_in(details,("Lv %d / MAX"%selected.level if selected.level>=game.MAX_LEVEL else "Lv %d / XP %d"%[selected.level,selected.xp])+(" · Bond "+game.supports.RANKS[bond_rank] if bond_rank>0 else ""),15)
 		var health_row=HBoxContainer.new();health_row.add_theme_constant_override("separation",8);side.add_child(health_row)
@@ -3465,6 +3467,10 @@ func show_dossier(unit):
 		var prepared=skill_names(unit)
 		button_in(info,"Prepare skills · %d/%d"%[prepared.size(),game.Skills.slots(unit)],show_skill_book.bind(unit),unit.get("fallen",false)).name="PrepareSkills"
 		if not prepared.is_empty():label_in(info,", ".join(prepared),18,GOLD)
+	if game.trials.flags.family_traditions:
+		var relative=game.Families.elder(game,unit)
+		if not relative.is_empty():
+			button_in(info,"Family notebook · "+relative.name,show_family_notebook.bind(unit)).name="FamilyNotebook"
 	if game.trials.flags.reedwings and unit.job=="Rider":
 		var saddle=button_in(info,"Mount · "+("Reedwing" if unit.get("wing_mount",false) else "Ground horse"),toggle_reedwing.bind(unit),unit not in game.available())
 		saddle.name="ReedwingSaddle";saddle.tooltip_text="Change mounts for the next deployment."
@@ -3478,6 +3484,38 @@ func show_dossier(unit):
 	button_in(actions,"View character",func():show_model_view(unit)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(actions,"Advanced training",func():show_promotions(unit),unit.get("fallen",false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(panel,"Return to war council",show_camp)
+
+func show_family_notebook(unit: Dictionary):
+	var relative=game.Families.elder(game,unit)
+	if relative.is_empty():return
+	screen="family_notebook";reset_ui()
+	var frame=menu_panel(760)
+	label_in(frame,relative.name+"’s notebook",36,GOLD)
+	var pages=scrolling_column(frame)
+	var note=game.recruit_templates[unit.id].get("family_note","")
+	if not note.is_empty():label_in(pages,note,23)
+	if unit.has("inheritance"):
+		var record=unit.inheritance
+		label_in(pages,unit.name+" inherited "+game.Skills.BOOK[record.skill].name,24,GOLD)
+		label_in(pages,game.Skills.BOOK[record.skill].text,19)
+		if record.practice>0:label_in(pages,"%d %s practice recorded."%[int(record.practice),unit.weapon],18)
+	elif game.Families.ready(game,unit,relative):
+		if relative.get("fallen",false):label_in(pages,"The company kept the notebook after "+relative.name+" fell.",18,GOLD)
+		label_in(pages,"Choose one technique for "+unit.name+" to keep. It has its own slot.",19)
+		var credit=mini(game.Families.practice(unit,relative),55-game.Workshop.points(unit))
+		if credit>0:label_in(pages,"Either choice also grants %d %s practice."%[credit,unit.weapon],18,GOLD)
+		for key in game.Families.options(game,unit,relative):
+			var skill=game.Skills.BOOK[key]
+			label_in(pages,skill.text,18)
+			button_in(pages,"Inherit "+skill.name,claim_family_skill.bind(unit,key)).name="Inherit_"+key
+	else:
+		label_in(pages,"The notebook can pass to a living heir once both relatives have joined the company.",18)
+	button_in(frame,"Return to company record",show_dossier.bind(unit))
+
+func claim_family_skill(unit: Dictionary,key: String):
+	if not game.Families.claim(game,unit,key):return
+	show_family_notebook(unit)
+	if not persist_campaign("camp",false):show_notice("The notebook could not be saved. Keep the campaign open and save again at the council.")
 
 func show_battalions(unit: Dictionary,focus_key=""):
 	screen="battalions";reset_ui()
@@ -4573,7 +4611,11 @@ func show_debug_experiments():
 		label_in(panel,setup.steps,18)
 		button_in(panel,"Start · "+setup.title,func():
 			if debug_session.start_experiment(game,setup.id):
-				make_map();show_battle();persist_campaign("battle",true,"experiment:"+setup.id)
+				var stage=setup.get("stage","battle")
+				if stage=="camp":show_camp()
+				else:make_map();show_battle()
+				persist_campaign(stage,true,"experiment:"+setup.id)
+			else:show_notice("This setup needs its original campaign chapter and family record.")
 		).name="StartExperiment_"+setup.id
 	button_in(frame,"Return to debug tools",func():show_debug_tools(options_return))
 

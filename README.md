@@ -35,6 +35,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
 
+- [x] Added seven family notebooks with inheritable techniques and earned weapon practice. [Family traditions](docs/campaign-experiments.md#family-traditions)
 - [x] Added reedwing mounts, flight paths over water, bow effectiveness and airborne patrols at two crossings. [Reedwing riders](docs/campaign-experiments.md#reedwing-riders)
 - [x] Gave the abbey defense three public lecterns and an early victory that changes the following chapter. [Public readings](docs/campaign-experiments.md#public-readings)
 - [x] Added five class-specific battlefield lessons that ranked partners can teach each other for one turn. [Battlefield lessons](docs/campaign-experiments.md#battlefield-lessons)

@@ -94,6 +94,8 @@ func new_document(stock: bool) -> Dictionary:
   for field in RECRUIT_STATS:stats[field]=recruit[field]
   result.recruits.append({"id":recruit.id,"name":recruit.name,"bio":recruit.bio,"chapter":chapter_key,
    "job":recruit.job,"stats":stats,"ending":base_profiles[recruit.id].get("ending",recruit.bio)})
+  for field in ["family_elder","family_note"]:
+   if recruit.has(field):result.recruits[-1][field]=recruit[field]
  return result.duplicate(true)
 
 func section_scene_defaults(source: int) -> Dictionary:
@@ -123,12 +125,13 @@ func add_recruit(source: Dictionary,arrival: String) -> int:
  var recruit=source.duplicate(true)
  recruit.id="recruit_%02d"%number
  CharterArt.assign(recruit,CharterArt.identity(source))
+ recruit.erase("family_elder");recruit.erase("family_note")
  recruit.name="New recruit";recruit.bio="";recruit.ending="";recruit.chapter=arrival
  data.recruits.append(recruit)
  return data.recruits.size()-1
 
 func recruit_in_use(id: String) -> bool:
- if id in data.opening_company:return true
+ if id in data.opening_company or data.recruits.any(func(person):return person.get("family_elder")==id):return true
  for bond in data.get("bonds",[]):
   if id in bond.members:return true
   for scene in bond.scenes:
@@ -544,6 +547,18 @@ func structural_problem(document) -> String:
     return "A recruit has an invalid base stat."
   if not recruit.chapter.is_empty() and not keys.has(recruit.chapter):return "A recruit arrives in a missing chapter."
   people[recruit.id]=true
+ var elders={}
+ for person in document.recruits:
+  if person.has("family_note") and (not person.has("family_elder") or not valid_text(person.family_note,500)):return "A family notebook needs an elder and a note of up to 500 characters."
+  if person.has("family_elder"):
+   if not person.family_elder is String or not people.has(person.family_elder):return "Choose an elder from the campaign roster."
+   elders[person.id]=person.family_elder
+ for heir in elders:
+  var branch={}
+  var id=heir
+  while elders.has(id):
+   if branch.has(id):return "A recruit cannot be their own ancestor."
+   branch[id]=true;id=elders[id]
  if document.has("legacy_stock") and not valid_legacy_stock(document.legacy_stock,people.size()+templates.legacy_recruits.size()-1):
   return "Choose unique legacy items with valid loss thresholds and credit costs."
  if document.has("legacy_arrivals") and not valid_legacy_arrivals(document.legacy_arrivals,people):
@@ -1197,6 +1212,9 @@ func apply_recruit(recruit: Dictionary,authored: Dictionary):
   var job=templates.classes[authored.job]
   recruit.job=authored.job;recruit.weapon=job.weapon;recruit.reach=job.reach
   recruit.item=Rules.DEFAULT_ITEMS[recruit.weapon]
+ for field in ["family_elder","family_note"]:
+  if authored.has(field):recruit[field]=authored[field]
+  else:recruit.erase(field)
  if authored.has("starting_skill"):recruit.assigned_skills=[authored.starting_skill]
  if authored.has("item"):recruit.item=authored.item
  for field in RECRUIT_STATS:recruit[field]=authored.stats[field]
