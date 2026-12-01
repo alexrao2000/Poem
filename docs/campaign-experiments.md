@@ -272,7 +272,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard | Adjacent follow-up attacks, transfer a partner, capture an opponent |
-| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break | Weapon proficiency, forging, brave attacks, combat arts with explicit costs |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging | Brave attacks, combat arts with explicit costs |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto | Flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door | Convoy and full item trading, keys and chests, status ailments and cures, fatigue |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting | Escape and evacuation, neutral allies, siege engines, breakable terrain, hazardous weather |
@@ -326,3 +326,9 @@ Send a runner to the north watch rail or the shutter east of the ridge to light 
 With **Local companies hold standards** enabled, reading the north watch’s oil book in chapter 21 brings the West Ridge Lamplighters to the secondary standard in chapter 24. Taking the roll call in chapter 25 brings the Witness Plain Carters to their own town on the final war table. An empty standard that the locals guard flies green. A friendly unit can reinforce it. An enemy can take it, and clears the locals’ hold for as long as they occupy it. Lyra’s army still has to claim the primary standard and survive the required enemy phase.
 
 In the story editor, an opening battlefield consequence can assign a named local company to any secondary standard. A post linked to a route pin follows the town when the author moves it. The same saved deeds drive both the opening conversation and the battle objective.
+
+## Weapon proficiency and camp forging
+
+**Weapon proficiency** awards one training point for each strike, restorative casting or staff invocation. Late arrivals start with training in their class weapon. The six grades run from E to S. Advanced gear lists its required rank in the company arsenal. Previously equipped gear stays usable when enabling the experiment on an existing save. Each weapon rank adds two hit over E. With a staff, reaching C and A adds one healing each.
+
+**Camp forging** gives the company two starting ingots and one more for each chapter advanced. Select a recruit’s equipment in camp and use **Forge** on a weapon or staff. Its three upgrades cost one, two and three ingots. Each weapon tier adds one might and two hit. Each staff tier adds one healing. The smith improves that recruit’s copy. Returning to an earlier chapter cannot generate extra ingots.

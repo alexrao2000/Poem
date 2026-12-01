@@ -3080,10 +3080,17 @@ func show_equipment(unit):
 	label_in(summary,"EQUIPPED",16,GOLD);weapon_label(summary,unit.weapon,game.item_for(unit).name,25,game.item_for(unit).id)
 	label_in(summary,"%s %d   Speed %d\nRange %s"%["Healing" if unit.weapon=="staff" else "Attack",game.healing_power(unit) if unit.weapon=="staff" else game.attack_power(unit),game.attack_speed(unit),game.range_text(unit)],21)
 	label_in(summary,"Weight reduces speed. A 4-point speed lead grants a follow-up attack.",17)
+	if game.trials.flags.proficiency:
+		label_in(summary,game.Workshop.progress_label(unit),18,GOLD)
+		label_in(summary,"Earn one point with each strike, heal or staff invocation.",16)
+	if game.trials.flags.forging:
+		label_in(summary,"Company ingots · %d"%game.Workshop.ingots(game),18,GOLD).name="ForgeBalance"
+		label_in(summary,"One ingot arrives with each new chapter. Smithwork stays with the owner.",16)
 	var scroll=ScrollContainer.new();scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;row.add_child(scroll)
 	var list=VBoxContainer.new();list.size_flags_horizontal=Control.SIZE_EXPAND_FILL;list.add_theme_constant_override("separation",12);scroll.add_child(list)
-	for item in game.equipment:
-		if item.kind!=unit.weapon:continue
+	for stock_item in game.equipment:
+		if stock_item.kind!=unit.weapon:continue
+		var item=game.Workshop.adjusted(game,unit,stock_item)
 		var card=PanelContainer.new();list.add_child(card)
 		var details=VBoxContainer.new();details.add_theme_constant_override("separation",5);card.add_child(details)
 		weapon_label(details,item.kind,item.name,26,item.id);label_in(details,item.description,17)
@@ -3100,15 +3107,27 @@ func show_equipment(unit):
 		if item.kind=="staff":label_in(details,"Heal %d   Weight %d   Range %s"%[int(item.heal)+game.promotion_bonus(unit,"heal"),item.weight,reach],18)
 		else:label_in(details,"Might %d   Hit %+d   Crit +%d   Weight %d   Range %s"%[item.might,item.hit,item.crit,item.weight,reach],18)
 		var locked=not game.item_accessible(item);var equipped=unit.item==item.id
+		var trained=game.Workshop.trained(game,unit,item)
+		var grade=game.Workshop.GRADES[game.Workshop.requirement(item)]
+		if game.trials.flags.proficiency:label_in(details,"Weapon rank "+grade,16,GOLD)
+		if game.trials.flags.forging and not locked and trained:
+			var level=game.Workshop.tier(unit,item)
+			if level<game.Workshop.MAX_FORGE:
+				var forge=button_in(details,"Forge +%d · %d ingot%s"%[level+1,level+1,"" if level==0 else "s"],func():
+					if game.Workshop.forge(game,unit,item.id):persist_campaign("camp");show_equipment(unit)
+				,not game.Workshop.can_forge(game,unit,item))
+				forge.name="Forge_"+item.id
+				forge.tooltip_text="+1 healing per tier." if item.kind=="staff" else "+1 might and +2 hit per tier."
+			else:label_in(details,"Fully forged",16,GOLD)
 		if not equipped:
 			var comparison=label_in(details,EquipmentComparison.preview(game,unit,item).text,18)
 			comparison.name="EquipmentComparison_"+item.id
 		var label="Legacy purchase required" if game.trials.legacy_only(item.id) else "Available in chapter %d"%(int(item.unlock)+1)
-		var action_label="Equipped" if equipped else label if locked else "Equip"
+		var action_label="Equipped" if equipped else label if locked else "Requires rank "+grade if not trained else "Equip"
 		var broken=game.trials.flags.durability and game.Wear.remaining(game,unit,item)==0
 		button_in(details,"Needs repair" if broken else action_label,func():
 			if game.equip(unit,item.id):show_equipment(unit);persist_campaign("camp")
-		,locked or equipped or broken)
+		,locked or not trained or equipped or broken)
 	button_in(panel,"Return to company record",func():show_dossier(unit))
 	button_in(panel,"Return to war council",show_camp)
 
@@ -3276,6 +3295,13 @@ func close_model_view():
 
 func show_progress(before: Dictionary,bonds_before=null,participant=""):
 	var changes=game.progress_since(before)
+	var grades=PackedStringArray()
+	if game.trials.flags.proficiency:
+		for unit in game.living("player"):
+			var rank=game.Workshop.rank(unit)
+			if before.get(unit.id,{}).get("weapon_rank",rank)<rank:
+				grades.append("%s reached %s rank %s."%[unit.name,unit.weapon,game.Workshop.GRADES[rank]])
+	if not grades.is_empty():show_notice(" ".join(grades))
 	var bond={}
 	if bonds_before is Dictionary:
 		for gained in game.supports.gains_since(bonds_before):

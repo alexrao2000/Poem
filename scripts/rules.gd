@@ -39,6 +39,7 @@ var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var run_id=""
 const StaffArts=preload("res://scripts/staff_arts.gd")
+const Workshop=preload("res://scripts/weapon_workshop.gd")
 const Fog=preload("res://scripts/field_visibility.gd")
 const Canto=preload("res://scripts/mounted_retreat.gd")
 const Parley=preload("res://scripts/field_parley.gd")
@@ -517,9 +518,9 @@ func wait_unit(u: Dictionary) -> bool:
 func item_for(u: Dictionary) -> Dictionary:
 	var id=u.get("item",DEFAULT_ITEMS.get(u.weapon,"iron_sword"))
 	for item in equipment:
-		if item.id==id and item.kind==u.weapon:return item
+		if item.id==id and item.kind==u.weapon:return Workshop.adjusted(self,u,item)
 	for item in equipment:
-		if item.id==DEFAULT_ITEMS.get(u.weapon,"iron_sword"):return item
+		if item.id==DEFAULT_ITEMS.get(u.weapon,"iron_sword"):return Workshop.adjusted(self,u,item)
 	return equipment[0]
 
 func normalize_equipment(u: Dictionary):
@@ -531,7 +532,7 @@ func item_accessible(item: Dictionary) -> bool:
 func equip(u: Dictionary,id: String) -> bool:
 	if not roster.has(u) or not trials.joined(self,u) or u.get("fallen",false):return false
 	for item in equipment:
-		if item.id==id and item.kind==u.weapon and item_accessible(item) and (not trials.flags.durability or Wear.remaining(self,u,item)!=0):
+		if item.id==id and item.kind==u.weapon and item_accessible(item) and Workshop.trained(self,u,item) and (not trials.flags.durability or Wear.remaining(self,u,item)!=0):
 			u.item=id;u.reach=int(item.max_range);return true
 	return false
 
@@ -557,7 +558,7 @@ func can_heal(a: Dictionary,b: Dictionary) -> bool:
 func heal(a: Dictionary,b: Dictionary) -> bool:
 	if not can_heal(a,b):return false
 	b.hp=mini(b.max_hp,b.hp+healing_power(a));DeathDoor.recover(self,b);a.acted=true
-	Wear.spend(self,a)
+	Wear.spend(self,a);Workshop.practice(self,a)
 	if a.team=="player":award_xp(a,30)
 	supports.earn(self,a)
 	return true
@@ -604,7 +605,7 @@ func forecast(a: Dictionary,b: Dictionary) -> Dictionary:
 	if trials.flags.pavise and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
 	var guard_ready=Pair.ready_guard(self,b)!=null
 	var wrath=20 if trials.flags.wrath and a.hp*2<=a.max_hp else 0
-	return {"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and not guard_ready,"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":attack_speed(a)-attack_speed(b)>=4 and Wear.usable(self,a,2),"counter":can_attack(b,a)}
+	return {"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and not guard_ready,"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":attack_speed(a)-attack_speed(b)>=4 and Wear.usable(self,a,2),"counter":can_attack(b,a)}
 
 func strike(a: Dictionary,b: Dictionary) -> Dictionary:
 	var f = forecast(a,b)
@@ -615,7 +616,7 @@ func strike(a: Dictionary,b: Dictionary) -> Dictionary:
 	if guard!=null:
 		damage=0;crit=false;guard.erase("braced")
 	b.hp -= damage
-	Wear.spend(self,a)
+	Wear.spend(self,a);Workshop.practice(self,a)
 	var restored=mini(int(a.max_hp-a.hp),damage/2) if trials.flags.sol and crit else 0
 	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
@@ -714,6 +715,7 @@ func finish_chapter():
 			if r.id==u.id:
 				for key in ["level","xp","max_hp","pow","defense","resistance","speed","item","reach"]:r[key]=u[key]
 				if u.has("weapon_uses"):r.weapon_uses=u.weapon_uses.duplicate()
+				if u.has("weapon_exp"):r.weapon_exp=u.weapon_exp
 				if permadeath and u.hp<=0 and not DeathDoor.downed(u):
 					r.fallen=true;r.fallen_chapter=chapter;r.hp=0;deployed.erase(r.id)
 	advance_chapter()
@@ -982,7 +984,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if not unit.get(key) is String:return false
 	if unit.name.length()>80 or not Color.html_is_valid(unit.color):return false
 	if not content.classes.has(unit.job):return false
-	if unit.weapon!=content.classes[unit.job].weapon or not Wear.valid(self,unit):return false
+	if unit.weapon!=content.classes[unit.job].weapon or not Wear.valid(self,unit) or not Workshop.valid(self,unit):return false
 	if unit.has("item") and (not unit.item is String or not equipment.any(func(item):return item.id==unit.item and item.kind==unit.weapon)):return false
 	if unit.has("promotion"):
 		if not unit.promotion is String:return false
@@ -1070,6 +1072,7 @@ func progress_snapshot() -> Dictionary:
 	var snapshot={}
 	for unit in living("player"):
 		snapshot[unit.id]={}
+		if trials.flags.proficiency:snapshot[unit.id].weapon_rank=Workshop.rank(unit)
 		for key in ["level","xp","max_hp","pow","defense","resistance","speed"]:snapshot[unit.id][key]=int(unit[key])
 	return snapshot
 
@@ -1122,7 +1125,8 @@ func promotion_bonus(unit: Dictionary,key: String) -> int:
 	return int(promotion_for(unit).get("bonuses",{}).get(key,0))
 
 func healing_power(unit: Dictionary) -> int:
-	return int(item_for(unit).heal)+promotion_bonus(unit,"heal")
+	var training=int(Workshop.rank(unit)/2) if trials.flags.proficiency and unit.get("team","player")=="player" else 0
+	return int(item_for(unit).heal)+promotion_bonus(unit,"heal")+training
 
 func promotion_options(unit: Dictionary) -> Array:
 	return promotions.filter(func(path):return path.base==unit.job)

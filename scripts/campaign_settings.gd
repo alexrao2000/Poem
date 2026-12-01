@@ -1,7 +1,9 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["local_companies","fog","canto","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
+const OPTIONAL=["proficiency","forging","local_companies","fog","canto","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
 const SWITCHES=[
+ {"key":"proficiency","name":"Weapon proficiency","text":"Each strike, heal or staff invocation builds the user’s rank. Advanced equipment requires training. Weapon ranks improve hit. Staff ranks C and A each add one healing."},
+ {"key":"forging","name":"Camp forging","text":"Spend shared ingots in the arsenal to improve an individual recruit’s weapon or staff. Start with two ingots and receive one for each chapter advanced."},
  {"key":"local_companies","name":"Local companies hold standards","text":"Earlier battlefield deeds can rally local companies to a secondary standard. Enemy occupation interrupts their hold. Your army must take the primary standard."},
  {"key":"fog","name":"Fog and scouting","text":"On night beacon maps the company moves through scouted ground. Rangers see five tiles, other allies three. Raising a lantern spends an action for three extra tiles of sight until the next player phase."},
  {"key":"canto","name":"Mounted retreat (Canto)","text":"After initiating combat, a surviving allied Rider may spend unused movement to reposition once. Terrain and carried allies still cost movement."},
