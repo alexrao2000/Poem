@@ -26,13 +26,14 @@ const ROADS_BETWEEN_PRIOR_RELEASE={
 const TERRAIN_UNDO_LIMIT=32
 const SECTION_SCENES={"relief":"Relief arrivals","retreat":"Withdrawal","memorial":"Memorial"}
 const MAX_DRAFT_LENGTH=1000000
+const FIELD_SETTINGS=["standard","canal","grain_yard"]
 const ENVIRONMENTS=["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine"]
 const OBJECTIVES=["rout","boss","seize","survive","defend"]
 const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(32,24)
 
@@ -615,6 +616,7 @@ func site_scenes_valid(scenes) -> bool:
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
   if not scene.get("refill_tonics",false) is bool or not valid_text(scene.get("stop_reserve",""),80):return false
+  if scene.has("opens_tile") and not point_valid(scene.opens_tile):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
   if scene.has("route_key") and (not valid_text(scene.route_key,64) or not scene.route_key.is_valid_identifier()):return false
   identities[scene.id]=true
@@ -648,6 +650,7 @@ func bond_structure_problem(bonds,people: Dictionary,chapter_keys: Dictionary) -
 func map_structure_problem(level: Dictionary) -> String:
  for field in ["title","place","intro","outro","tactical_brief"]:
   if not valid_text(level.get(field,""),1800):return "A chapter contains invalid text."
+ if level.get("field_setting","standard") not in FIELD_SETTINGS:return "Choose a field setting from the map scenery list."
  if level.get("environment") not in ENVIRONMENTS or level.get("score_theme") not in music_ids:
   return "A chapter references an unknown environment or score."
  if level.get("presentation") not in ["battlefield","valley_table"] or level.get("objective") not in OBJECTIVES:
@@ -730,7 +733,16 @@ func battle_problem(level: Dictionary) -> String:
   var pickup=Vector2i(desk[0],desk[1])
   if not route_from_deployment(level,pickup) or not route_between(level,Vector2i(station[0],station[1]),[pickup]):
    return "Connect the dispatch to the deployment area and its receiving station."
+ var opened={}
  for site in level.get("site_scenes",[]):
+  if site.has("opens_tile"):
+   var latch=Vector2i(site.position[0],site.position[1])
+   var gate=Vector2i(site.opens_tile[0],site.opens_tile[1])
+   if level.presentation=="valley_table":return "Place winches on a battlefield chapter."
+   if gate.y>=level.map.size() or gate.x>=level.map[gate.y].length() or level.map[gate.y][gate.x] not in ["~","#"]:return "Point the winch at a wall or water tile."
+   if opened.has(gate):return "Give each winch its own crossing."
+   if not walkable(level,site.position) or not route_from_deployment(level,latch):return "Connect the winch to a deployment tile."
+   opened[gate]=true
   if not site.get("stop_reserve","").is_empty():
    var reserves=(level.enemies+level.hard_enemies).filter(func(enemy):return Rules.delayed_enemy(enemy) and enemy.get("name","")==site.stop_reserve)
    if reserves.size()!=1:return "A reserve interception needs a unique named reinforcement."

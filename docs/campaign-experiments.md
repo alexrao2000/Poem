@@ -252,3 +252,31 @@ A revival is a successful staff action that returns a downed unit to positive HP
 ```sh
 godot --headless --log-file /tmp/poem-rescue-probe.log --path . --script scripts/benchmark_trials.gd -- --death-door
 ```
+
+## Pair up
+
+Choose **Debug → Choose an experiment setup → Two at the bridge**. Select Oren, open **Assist an ally**, and pair up behind Lyra. Oren lends her two defense. She can cross the bridge at her normal pace and still act if she had her action when he joined. **Switch lead** puts Oren in front and changes the bonus to Lyra’s two attack. **Separate** lets the lead choose an open adjacent square. Either command spends both partners’ actions. If the lead falls, the supporting fighter returns to the battlefield.
+
+A Knight lends defense. Wardens and Arcanists lend resistance. Rangers, Riders and Duelists lend speed. Vanguards and Corsairs lend attack. A dispatch stays with the lead when partners switch. A wounded patient still uses the ordinary rescue rules.
+
+## Gates and drawbridges
+
+With **Gates and drawbridges** enabled, finish a unit’s action at Needle Weir’s west-bank winch in Chapter 15 to lower the keeper’s plank. It gives the company a third crossing and gives the Ward surveyor a route back across the water. In Chapter 17 the chain south of the kiln opens the delivery shutter into the inner yard. Each passage stays open for both armies, resumes with the battle save and closes on redeployment.
+
+For an authored map, choose **Story → Tile dialogue → Open a gate or lower a footbridge**. Set the visiting square to the winch and the target to water for a bridge or a wall for a gate. The editor checks that the winch can be reached from deployment.
+
+## Mechanics backlog
+
+This list tracks independently playable experiments for Poem. Checking an item means its rules can be reached from the game. Difficulty and player preference still need human judgment.
+
+| Area | Playable now | Experiments still to build |
+| --- | --- | --- |
+| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop | Partner guards, adjacent follow-up attacks, transfer a partner, capture an opponent |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair | Break, weapon proficiency, forging, brave attacks, combat arts with explicit costs |
+| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove | Canto, flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
+| Field logistics | Tonics and handoffs, legacy shop, healing staves, dispatch relay, death’s door | Convoy and full item trading, keys and chests, repositioning staves, status ailments and cures, fatigue |
+| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches | Fog and scouting, escape and evacuation, neutral allies, siege engines, breakable terrain, hazardous weather |
+| Campaign | Chapter sections, reserve recruits, tile recruitment, support endings, persistent deaths, tactical world atlas | In-battle talks with opponents, optional chapters and route choices, variable objectives from earlier choices, limited tactical rewinds compatible with committed deaths |
+| Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
+
+Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)

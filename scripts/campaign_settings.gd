@@ -1,7 +1,9 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier"]
+const OPTIONAL=["class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering"]
 const SWITCHES=[
+ {"key":"engineering","name":"Gates and drawbridges","text":"Finish an action at a marked winch to open its gate or lower a footbridge. Both armies can use the new route until the next deployment."},
+ {"key":"pair_up","name":"Pair up","text":"Join an adjacent ally on their tile. The supporting class grants +2 attack, defense, resistance or speed. Changing lead or separating spends the formation’s action."},
  {"key":"courier","name":"Courier objectives","text":"On a chapter with a dispatch, recover it from the marked tile and carry it to the receiving station. Allies can pass it along. A fallen courier drops it."},
  {"key":"durability","name":"Weapon and staff durability","text":"Advanced weapons wear on each strike and staves on each heal. Both armies draw basic spares at the next friendly phase. Each recruit can repair one item per chapter at camp."},
  {"key":"field_maneuvers","name":"Shove and swap","text":"Spend an action to push an adjacent ally one tile into open ground or exchange places with them. Carried patients travel with their carrier."},

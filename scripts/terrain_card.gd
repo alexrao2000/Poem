@@ -83,6 +83,11 @@ func inspect(game,point: Vector2i,selected=null):
    var wave=waves[0]
    var arrival="before the standards are held" if wave.get("arrive_on_defense",false) else "before %s phase %d"%[wave.phase,wave.turn]
    dialogue.text="Stop "+reserve+"\n"+arrival.capitalize()
+ var controls=events.filter(func(scene):return scene.has("opens_tile"))
+ if not controls.is_empty():
+  var gate=controls[0].opens_tile
+  var operation="Lower footbridge" if game.info().map[int(gate[1])][int(gate[0])]=="~" else "Open gate"
+  dialogue.text=operation+" at (%d, %d)"%gate
  dialogue.visible=not events.is_empty()
  if game.Courier.active(game):
   if point==game.Courier.destination(game):

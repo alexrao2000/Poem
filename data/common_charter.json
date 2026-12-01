@@ -139,13 +139,14 @@
       "level": {
         "title": "A Gate for the River",
         "place": "Needle Weir",
+        "field_setting": "canal",
         "environment": "aqueduct",
         "score_theme": "aqueduct",
         "presentation": "battlefield",
         "route_position": [0.354167, 0.53125],
         "route_note": "Two catwalks cross the regulating channel. The eastern winch controls the lower river.",
         "intro": "The levy has bought time by shutting the Needle Weir. Open the eastern gate before the lower crossings wash out.",
-        "tactical_brief": "The upper catwalk is short and exposed. The southern bridge leads around the gate guard.",
+        "tactical_brief": "The upper catwalk is exposed to the marksman. The southern bridge skirts the guard. With field engineering enabled, the west-bank winch lowers a third crossing within reach of the gate surveyor.",
         "outro": "The river drops below the window ledges. The lockkeeper’s book shows where the Granite Ward has sent the next orders.",
         "map": [
           "....#...~..h....",
@@ -185,6 +186,15 @@
         ],
         "route_arena": true,
         "site_scenes": [
+          {
+            "id": "needle_drawbridge",
+            "position": [7, 5],
+            "opens_tile": [8, 5],
+            "lines": [
+              {"speaker": "narrator", "text": "Someone tied a second loop in the handle, low enough for a child to reach. The keeper’s plank settles across the current."},
+              {"speaker": "recruit_sable", "text": "Ada put that loop there. Look at the knot. Mind the far bank now. They can use this plank too.", "when_absent": [{"speaker": "narrator", "text": "A boot touches the far end. The Ward can use the new crossing too."}]}
+            ]
+          },
           {
             "id": "spare_locker",
             "position": [2, 6],
@@ -282,13 +292,14 @@
       "level": {
         "title": "The Warm Granary",
         "place": "Kiln Court",
+        "field_setting": "grain_yard",
         "environment": "furnace",
         "score_theme": "dawnless",
         "presentation": "battlefield",
         "route_position": [0.270833, 0.71875],
         "route_note": "Its brick sheds were built far enough above the river to stay dry.",
         "intro": "The old brick kilns are full of stolen grain. Bring down the quartermaster before his crew burns the stores.",
-        "tactical_brief": "Circle the long kiln wall or push through the gate. The surgeon has to see the quartermaster to hold the inner yard.",
+        "tactical_brief": "The roof bow covers the northern lane. With field engineering enabled, sending someone south to the delivery chain opens a side entrance into the quartermaster’s yard. His surgeon can reach him there.",
         "outro": "The ovens stay cold. Behind the grain sacks are shipping orders for the Ward’s winter fleet.",
         "map": [
           ".###..###.......",
@@ -328,6 +339,15 @@
         ],
         "route_arena": true,
         "site_scenes": [
+          {
+            "id": "kiln_shutter",
+            "position": [6, 7],
+            "opens_tile": [8, 5],
+            "lines": [
+              {"speaker": "narrator", "text": "The red chain opens the oven flue. Beside it a smaller chain is worn smooth at a child’s height. A mill hand takes that one. Daylight shows under the delivery shutter."},
+              {"speaker": "recruit_meret", "text": "Wide enough for my wagon. Hold the shutter there.", "when_absent": [{"speaker": "narrator", "text": "The delivery lane opens into the quartermaster’s yard."}]}
+            ]
+          },
           {
             "id": "kiln_supply",
             "position": [5, 7],
@@ -545,6 +565,7 @@
       "level": {
         "title": "The Dry Channel",
         "place": "Pale Weir",
+        "field_setting": "canal",
         "environment": "river",
         "score_theme": "reed_crossing",
         "presentation": "battlefield",
@@ -1263,21 +1284,32 @@
           "title": "Grease on the Axle",
           "lines": [
             {"speaker": "recruit_sable", "text": "You keep your axle grease in the medicine box?"},
-            {"speaker": "recruit_meret", "text": "I keep it everywhere. Have you heard my wagon?"}
+            {"speaker": "recruit_meret", "text": "I keep it everywhere. Have you heard my wagon?"},
+            {"speaker": "recruit_sable", "text": "I heard it at Lowwater. We knew a boat was in when the squeak stopped."},
+            {"speaker": "recruit_meret", "text": "Ada greased the left wheel before she took the ferry. The right one was mine."},
+            {"speaker": "recruit_sable", "text": "Then hand me the little tin. You can listen for the boats."}
           ]
         },
         {
           "title": "The High-water Mark",
           "lines": [
             {"speaker": "recruit_sable", "text": "When I was a girl, the flood got as far as the second beam. We painted a line."},
-            {"speaker": "recruit_meret", "text": "Then help me hang the bandages above the third."}
+            {"speaker": "recruit_meret", "text": "Then help me hang the bandages above the third."},
+            {"speaker": "recruit_meret", "text": "There. Higher. The second beam has a nail in it."},
+            {"speaker": "recruit_sable", "text": "That nail was my brother’s height. Father measured us against the flood line for years."},
+            {"speaker": "recruit_meret", "text": "How tall did he get?"},
+            {"speaker": "recruit_sable", "text": "Half an inch past me. He comes home on Thursday. Leave room for another mark."}
           ]
         },
         {
           "title": "The Winter Circuit",
           "lines": [
             {"speaker": "recruit_sable", "text": "The charter could put a watch at both ends of the dike."},
-            {"speaker": "recruit_meret", "text": "It could put a wagon there too. I know one with a very quiet axle."}
+            {"speaker": "recruit_meret", "text": "It could put a wagon there too. I know one with a very quiet axle."},
+            {"speaker": "recruit_sable", "text": "And a doctor who ought to get one evening off. Ada gave me your Thursday route."},
+            {"speaker": "recruit_meret", "text": "She gave you the route? It took me years to get the ferrymen to tell me their names."},
+            {"speaker": "recruit_sable", "text": "She gave me those too. The man with the bad knee likes to be asked about his geese."},
+            {"speaker": "recruit_meret", "text": "Thursday, then. Wake me if anything more serious happens to the geese."}
           ]
         }
       ]
@@ -1300,21 +1332,33 @@
           "title": "Unlit Lantern",
           "lines": [
             {"speaker": "recruit_jory", "text": "You can tell a merchant’s stamp from that far out?"},
-            {"speaker": "recruit_tem", "text": "Only when you stand out of my light."}
+            {"speaker": "recruit_tem", "text": "Only when you stand out of my light."},
+            {"speaker": "recruit_jory", "text": "There. Is it the Ward seal?"},
+            {"speaker": "recruit_tem", "text": "Look at the crease. Someone opened the packet and tied it up again with wet cord."},
+            {"speaker": "recruit_jory", "text": "I carried that under my coat all morning."},
+            {"speaker": "recruit_tem", "text": "Then it happened before you took it. Hold the light for me. We can still read the first address."}
           ]
         },
         {
           "title": "The Spare Reins",
           "lines": [
             {"speaker": "recruit_jory", "text": "If I fall behind, take the mare and give the message to the abbey."},
-            {"speaker": "recruit_tem", "text": "Show me where the foot rests. I am a lookout, not a rider."}
+            {"speaker": "recruit_tem", "text": "Show me where the foot rests. I am a lookout, not a rider."},
+            {"speaker": "recruit_jory", "text": "Put your hand here in her mane. She hates anyone pulling on her mouth."},
+            {"speaker": "recruit_tem", "text": "If you count to three I might change my mind."},
+            {"speaker": "recruit_jory", "text": "You’re already up. Now ask her to walk."},
+            {"speaker": "recruit_tem", "text": "Oh. Up here I can see the lamp at both ends of the quay."}
           ]
         },
         {
           "title": "Home Lamp",
           "lines": [
             {"speaker": "recruit_jory", "text": "Next message we carry should have something good to say."},
-            {"speaker": "recruit_tem", "text": "Take it all the way to the last post. I will light the lamp when I see you."}
+            {"speaker": "recruit_tem", "text": "Take it all the way to the last post. I will light the lamp when I see you."},
+            {"speaker": "recruit_jory", "text": "I have one. My mother’s next-door neighbour had twins. She’s asked me to tell the coast road."},
+            {"speaker": "recruit_tem", "text": "All of it?"},
+            {"speaker": "recruit_jory", "text": "Her exact words were everyone who has ever fed me. That takes us past the abbey."},
+            {"speaker": "recruit_tem", "text": "Leave me the bay mare. If I take the lower bank we can tell them before supper."}
           ]
         }
       ]
@@ -1337,21 +1381,33 @@
           "title": "A Place for the Sword",
           "lines": [
             {"speaker": "recruit_linnet", "text": "If you leave your sword on that bench, nobody can sit."},
-            {"speaker": "recruit_arden", "text": "Say where you want it. I used to get orders about this sort of thing."}
+            {"speaker": "recruit_arden", "text": "Say where you want it. I used to get orders about this sort of thing."},
+            {"speaker": "recruit_linnet", "text": "Under your chair. Keep your hand on it if you like."},
+            {"speaker": "recruit_arden", "text": "Won’t that frighten the people coming in?"},
+            {"speaker": "recruit_linnet", "text": "The man waiting outside has a broken wrist. What frightens him is a guard across the only seat."},
+            {"speaker": "recruit_arden", "text": "I’ll fetch him. The chair is his."}
           ]
         },
         {
           "title": "What a Door Is For",
           "lines": [
             {"speaker": "recruit_linnet", "text": "Our register used to have one column for the Ward and another for everyone else."},
-            {"speaker": "recruit_arden", "text": "Put me wherever there is room. I have been in both columns."}
+            {"speaker": "recruit_arden", "text": "Put me wherever there is room. I have been in both columns."},
+            {"speaker": "recruit_linnet", "text": "I ruled those lines myself. They told me the levy needed a count. I gave them addresses as well."},
+            {"speaker": "recruit_arden", "text": "My patrol used one of those lists. I remember one door with a blue fish painted on it."},
+            {"speaker": "recruit_linnet", "text": "So do I. She comes on market days. Let me tell her what I did."},
+            {"speaker": "recruit_arden", "text": "I remember how to get there. I’ll tell her my part myself."}
           ]
         },
         {
           "title": "Room Near the Window",
           "lines": [
             {"speaker": "recruit_linnet", "text": "When we get back, help me carry the benches to the windows."},
-            {"speaker": "recruit_arden", "text": "I can bring more benches. The grain guard left a whole room of them at the mill."}
+            {"speaker": "recruit_arden", "text": "I can bring more benches. The grain guard left a whole room of them at the mill."},
+            {"speaker": "recruit_linnet", "text": "The woman with the fish on her door sent something for the new room."},
+            {"speaker": "recruit_arden", "text": "A curtain?"},
+            {"speaker": "recruit_linnet", "text": "Two, and she wants her good needles back. Will you take them over after the benches are in?"},
+            {"speaker": "recruit_arden", "text": "Yes. I can knock and wait like anybody else."}
           ]
         }
       ]

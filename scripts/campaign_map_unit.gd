@@ -37,7 +37,7 @@ var tactical_details_visible=true
 var cutaway_dim=0.0
 var on_war_table=false
 
-func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="",shared_count=0,war_table=false):
+func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="",shared_count=0,war_table=false,paired=false):
  unit_id=unit.id;team=unit.team;spent=unit.acted;downed=unit.get("downed",false)
  on_war_table=war_table
  hp_ratio=clampf(float(unit.hp)/maxf(1,unit.max_hp),0,1)
@@ -55,7 +55,7 @@ func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="
  rest_pose(facing)
  if downed:show_rescue_countdown(unit.get("bleed_turns",2))
  elif not carried_name.is_empty():
-  carry_marker=Sprite3D.new();carry_marker.name="CarriedAlly";carry_marker.texture=preload("res://assets/ui/carrying.svg")
+  carry_marker=Sprite3D.new();carry_marker.name="CarriedAlly";carry_marker.texture=preload("res://assets/ui/shared-allies.svg") if paired else preload("res://assets/ui/carrying.svg")
   carry_marker.set_meta("passenger",carried_name)
   carry_marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;carry_marker.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR
   carry_marker.pixel_size=1.0/80;carry_marker.position.y=(sprite.texture.get_height()+sprite.offset.y)*sprite.pixel_size*sprite.scale.y+.29

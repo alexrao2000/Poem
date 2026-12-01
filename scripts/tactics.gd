@@ -27,7 +27,7 @@ func phase_aid_choices(game,patients: Array,only_ally="") -> Dictionary:
  # Check real rescue and revive rules after each hypothetical move. A separate
  # board keeps shared tiles, carried units, and the live selection untouched.
  var probe=game.get_script().new(game.content)
- probe.trials.flags=game.trials.flags.duplicate();probe.chapter=game.chapter;probe.phase=game.phase;probe.units=game.units.duplicate(true)
+ probe.story_seen=game.story_seen.duplicate();probe.trials.flags=game.trials.flags.duplicate();probe.chapter=game.chapter;probe.phase=game.phase;probe.units=game.units.duplicate(true)
  var wanted=patients.map(func(patient):return patient.id)
  var subjects=probe.units.filter(func(unit):return unit.id in wanted)
  var occupied=probe.occupied_tiles()

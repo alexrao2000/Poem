@@ -164,6 +164,12 @@ func build_battle(panel: VBoxContainer):
  arena.name="EditorPreviewArena";arena.size_flags_horizontal=SIZE_FILL
  arena.tooltip_text="Show the close-up scenery for the highlighted tile."
  field_label(parameters,"Environment",environment_controls)
+ var setting=choice(Draft.FIELD_SETTINGS,layout.get("field_setting","standard"),func(value):
+  if value=="standard":layout.erase("field_setting")
+  else:layout.field_setting=value
+  changed())
+ for index in setting.item_count:setting.set_item_text(index,str(setting.get_item_metadata(index)).capitalize())
+ field_label(parameters,"Map scenery",setting)
  var score_controls=HBoxContainer.new();score_controls.add_theme_constant_override("separation",8)
  var theme=choice(draft.music_ids,layout.score_theme,func(value):layout.score_theme=value;changed())
  theme.name="EditorScoreTheme";theme.size_flags_horizontal=SIZE_EXPAND_FILL;score_controls.add_child(theme)
@@ -944,6 +950,19 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   if value:scene.refill_tonics=true
   else:scene.erase("refill_tonics")
   changed())
+ if layout.presentation!="valley_table":
+  var winch=CheckButton.new();winch.name="EditorSiteWinch";winch.text="Open a gate or lower a footbridge"
+  winch.button_pressed=scene.has("opens_tile");panel.add_child(winch)
+  winch.toggled.connect(func(enabled):
+   if enabled:scene.opens_tile=scene.position.duplicate()
+   else:scene.erase("opens_tile")
+   build_tile_dialogue(panel,layout);changed())
+  if scene.has("opens_tile"):
+   var target_row=row(panel)
+   for axis in 2:
+    var coordinate=spin(scene.opens_tile[axis],0,(layout.map[0].length() if axis==0 else layout.map.size())-1,func(value):
+     scene.opens_tile[axis]=int(value);changed())
+    field_label(target_row,"Target X" if axis==0 else "Target Y",coordinate)
  var reserves=[""]
  for foe in layout.enemies+layout.hard_enemies:
   if Draft.Rules.delayed_enemy(foe) and not foe.get("name","").is_empty():reserves.append(foe.name)

@@ -23,11 +23,19 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 - [x] Reviewed all eight combat starters in the running game. Tuned the non-sword camera beats, opened the view of the harbor, and added soft light on fighters in the observatory and furnace arenas. [Motion review](docs/combat-review.md)
 - [x] Refined the combat roster’s faces, hair, costumes and motion across all base and promoted recruits, enemy classes and commanders. Staff invocations open a recovery seal at the recipient, and bows fire across a longer close-up lane. [Motion review](docs/combat-review.md)
 
+- [x] Gave Sable, Meret, Jory, Tem, Linnet and Arden individual portraits, four-facing map sheets, 3D combat models, and class-specific actions. Their nine support scenes have three ranks across three pairs.
+- [x] Added optional pair formations, class bonuses, courier handoffs, weapon wear and repairs, ally maneuvers, dance, terrain costs, Wrath, Sol and Pavise.
+- [x] Added controllable crossings to Needle Weir and Kiln Court. Both armies can use an open passage. The campaign editor can author the winch, target and map scenery.
+
 ### To do
+
+- [ ] Continue the playable mechanics experiments. [Mechanics and outstanding work](docs/campaign-experiments.md#mechanics-backlog)
 
 - [ ] Playtest difficulty with people. Compare permadeath on and off and check whether rescue, retry pressure, and sacrifice create worthwhile decisions. [Playtest sheet and automated comparison](docs/balance-playtest.md)
 
 ## Screenshots
+
+![Sable, Meret, Jory, Tem, Linnet and Arden with their portraits, battle models and tactical sprites](docs/screenshots/common-charter-company.jpg)
 
 **Tactical battles.** Plan movement and attacks across the campaign's textured battlefields.
 
@@ -170,7 +178,7 @@ Turn on **Face the chapter commander** to stage an attack against the named comm
 
 Enable **Debug mode · temporary sandbox**, then open **Debug tools**, to try these safely. Tools load any chapter, set a reproducible combat seed or reset pressure, heal or revive the company, make a selected ally fall, and exercise the actual reset/section-retreat path. Experiment reports include a restore code for the current position and up to 64 recent battle/checkpoint changes, with RNG before/after and save outcomes. This history is held only for the current Debug session and is not included in save-transfer codes.
 
-**Choose an experiment setup** offers ten seeded starting positions, including a last-use weapon and a dance relay. The last-chance rescue begins with Oren one tick from bleeding out and Ivo’s action already spent, so carrying Oren preserves the chance to heal him next turn. **Rescue or retry at Old Aqueduct** starts Chapter 8 at pressure one. You can save Lyra and Tarin through healing and carrying, or let the phase end and redeploy on the same map at pressure two. Each setup explains its switches and actions. Starting one replaces the temporary sandbox, where you can still change every rule independently. Debug saves use a separate slot. Turning Debug mode off restores the campaign state from when you enabled it, including unsaved progress.
+**Choose an experiment setup** offers eleven seeded starting positions, including a last-use weapon, a dance relay and a paired bridge defense. The last-chance rescue begins with Oren one tick from bleeding out and Ivo’s action already spent, so carrying Oren preserves the chance to heal him next turn. **Rescue or retry at Old Aqueduct** starts Chapter 8 at pressure one. You can save Lyra and Tarin through healing and carrying, or let the phase end and redeploy on the same map at pressure two. Each setup explains its switches and actions. Starting one replaces the temporary sandbox, where you can still change every rule independently. Debug saves use a separate slot. Turning Debug mode off restores the campaign state from when you enabled it, including unsaved progress.
 
 Combat includes weighted terrain movement, occupancy, the weapon triangle, two-roll hit checks, critical hits, counters, and speed follow-ups. Equipment weight reduces combat speed; a four-point speed advantage grants a follow-up. Physical attacks check Defense, while magic checks Resistance.
 

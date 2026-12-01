@@ -1,11 +1,12 @@
 extends RefCounted
 ## Adjacent ally actions. Displacing a carrier also displaces their passenger.
-const LABELS={"dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","refresh":"Dance","supply":"Give tonic"}
+const LABELS={"pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","refresh":"Dance","supply":"Give tonic"}
 
 static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
  var commands: Array[String]=[]
  if actor.team!="player" or not game.can_act(actor) or ally.team!=actor.team or ally.hp<=0:return commands
  if not ally.get("carried_by","").is_empty() or game.distance(actor,ally)!=1:return commands
+ if game.Pair.can_join(game,actor,ally):commands.append("pair")
  if game.Courier.active(game) and game.Courier.carrying(game,actor):commands.append("dispatch")
  if game.trials.flags.field_maneuvers:
   var beyond=game.pos(ally)*2-game.pos(actor)
@@ -25,6 +26,7 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
  var start=game.pos(actor)
  var end=game.pos(ally)
  match command:
+  "pair":game.Pair.join(game,actor,ally)
   "dispatch":game.dispatch={"carrier":ally.id}
   "shove":place(game,ally,end*2-start)
   "swap":

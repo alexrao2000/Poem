@@ -369,6 +369,8 @@ func landscape(parent,game):
  var board=game.board_size()
  var center=Vector2(board)*.5
  var extent=maxf(72,64*maxf(board.x/14.0,board.y/10.0))
+ var field_setting=game.info().get("field_setting","standard")
+ var engineered_gates=preload("res://scripts/field_winch.gd").fixtures(self,parent,game)
  var ground_paint=MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")
  var outer_paint=ground_material(0) if theme=="abbey" else ground_paint
@@ -406,7 +408,8 @@ func landscape(parent,game):
        block(parent,p+Vector3(direction.x*.48,.015,direction.y*.48),Vector3(.08 if direction.x else 1,.16,.08 if direction.y else 1),Color("9d9e8e"))
    else:
     var floor=ground(parent,p,Vector2.ONE,0,ground_paint);floor.name="MapGround"
-   if t=="=":bridge(parent,p,theme in ["harbor","road"])
+   if engineered_gates.has(Vector2i(x,y)):preload("res://scripts/field_winch.gd").gate(self,parent,p,t=="~")
+   elif t=="=":bridge(parent,p,theme in ["harbor","road"])
    elif t=="f":tree(parent,p+Vector3(.22,0,-.22),x+y*17,theme)
    elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32)
    elif t=="#" and theme=="mountain":boulder(parent,p+Vector3(0,.2,0),.8)
@@ -447,9 +450,9 @@ func landscape(parent,game):
  if theme=="road":
   KingsroadHoist.build(self,parent,KingsroadHoist.MAP_SITE,KingsroadHoist.MAP_SCALE,-.16)
   KingsroadHoist.build_landing(self,parent,KingsroadHoist.MAP_LANDING,KingsroadHoist.MAP_LANDING_SCALE)
- if theme=="aqueduct":AqueductWheel.new().build(self,parent,AqueductWheel.MAP_SITE,AqueductWheel.MAP_SCALE,-.28)
+ if theme=="aqueduct" and field_setting=="standard":AqueductWheel.new().build(self,parent,AqueductWheel.MAP_SITE,AqueductWheel.MAP_SCALE,-.28)
  if theme=="castle":Fortification.build_map_gate(self,parent)
- if theme=="furnace":
+ if theme=="furnace" and field_setting=="standard":
   ReddeepCart.build(self,parent,ReddeepCart.MAP_SITE,ReddeepCart.MAP_SCALE)
   reddeep_works.fringe(self,parent,board)
  if theme=="forest":TrailLanterns.roadside(parent)
@@ -472,7 +475,7 @@ func landscape(parent,game):
    var position=Vector3(-3+(i*9)%22,0,-6-i%3)
    position.y=PassEscarpment.height_at(slope,position)
    tree(parent,position,i*31,theme)
- elif theme=="aqueduct":
+ elif theme=="aqueduct" and field_setting=="standard":
   AqueductReservoir.build(self,parent,board,extent)
  elif theme=="harbor":
   var sea=plane_shape(Vector2(55,35))
@@ -480,6 +483,7 @@ func landscape(parent,game):
   HarborBreakwater.build(self,parent,HarborBreakwater.MAP_SITE,HarborBreakwater.MAP_SCALE,PI)
  elif theme=="engine":EngineVault.build(self,parent,Vector3(center.x-.5,-.15,-.88),EngineVault.MAP_SCALE)
 
+ preload("res://scripts/charter_landscape.gd").build(self,parent,game)
  if game.info().has("dispatch"):preload("res://scripts/dispatch_station.gd").build(self,parent,game)
  ground_cover.add_map(parent,game,building_cells)
  if batching_enabled:batcher.combine(parent)

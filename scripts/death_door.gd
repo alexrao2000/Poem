@@ -10,6 +10,7 @@ static func downed(unit: Dictionary) -> bool:
 
 static func fall(game,unit: Dictionary):
  if unit.team!="player":return
+ if unit.get("paired",false):unit.erase("paired");unit.erase("carried_by")
  game.Courier.drop_on_fall(game,unit)
  release_passenger(game,unit)
  if not game.death_door:return
@@ -23,6 +24,7 @@ static func passenger(game,carrier: Dictionary):
 static func release_passenger(game,carrier: Dictionary):
  var unit=passenger(game,carrier)
  if unit!=null:
+  if unit.get("paired",false):unit.erase("paired");unit.acted=true
   unit.erase("carried_by");unit.x=carrier.x;unit.y=carrier.y
   var free=drop_positions(game,carrier)
   if not free.is_empty():unit.x=free[0].x;unit.y=free[0].y
@@ -45,6 +47,7 @@ static func drop_positions(game,carrier: Dictionary) -> Array:
 static func drop(game,carrier: Dictionary,tile: Vector2i) -> bool:
  var unit=passenger(game,carrier)
  if not game.can_act(carrier) or unit==null or tile not in drop_positions(game,carrier):return false
+ if unit.get("paired",false):unit.erase("paired");unit.acted=true;unit.erase("move_origin")
  unit.erase("carried_by");unit.x=tile.x;unit.y=tile.y;carrier.acted=true
  return true
 
@@ -79,6 +82,7 @@ static func end_player_phase(game):
   if unit.bleed_turns<=0:unit.erase("downed");unit.erase("bleed_turns")
 
 static func valid(unit: Dictionary,rescue_window=DEFAULT_RESCUE_WINDOW) -> bool:
+ if unit.has("paired") and (not unit.paired is bool or not unit.paired or not unit.has("carried_by") or unit.get("hp",0)<=0):return false
  if unit.has("downed") and not unit.downed is bool:return false
  if unit.has("carried_by") and (not unit.carried_by is String or unit.carried_by.is_empty()):return false
  if downed(unit):

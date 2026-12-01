@@ -454,10 +454,12 @@ func refresh_pieces():
 	sprites.clear();unit_nodes.clear()
 	var visible_units=[]
 	var passenger_names={}
+	var paired_leads={}
 	var tile_counts={}
 	for unit in game.units:
 		var carrier=unit.get("carried_by","")
 		if not carrier.is_empty():
+			if unit.get("paired",false):paired_leads[carrier]=true
 			if not passenger_names.has(carrier):passenger_names[carrier]=unit.name
 			continue
 		if unit.hp<=0 and not game.DeathDoor.downed(unit):continue
@@ -473,7 +475,7 @@ func refresh_pieces():
 		var tile=game.pos(u)
 		var visual=MapUnit.new();visual.name=str(u.id).validate_node_name();visual.position=map_position(tile)
 		var count=tile_counts[tile] if first_occupants[tile].id==u.id else 0
-		pieces.add_child(visual);visual.configure(map_catalog,u,map_facings.get(u.id,"south"),passenger_names.get(u.id,""),count,tabletop)
+		pieces.add_child(visual);visual.configure(map_catalog,u,map_facings.get(u.id,"south"),passenger_names.get(u.id,""),count,tabletop,paired_leads.has(u.id))
 		var old_visual=previous.get(u.id)
 		if is_instance_valid(old_visual):visual.retain_idle_phase(old_visual)
 		visual.selected=selected!=null and selected.id==u.id
@@ -775,7 +777,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1208,7 +1210,7 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 			continue
 		var health="%s %d/%d HP"%[unit.name,unit.hp,unit.max_hp]
 		var passenger=game.DeathDoor.passenger(game,unit)
-		if passenger!=null:health+=", carrying "+passenger.name
+		if passenger!=null:health+=(", paired with " if passenger.get("paired",false) else ", carrying ")+passenger.name
 		parts.append(health)
 	if game.is_defense_tile(tile):parts.append(TerrainCard.DEFENSE_STATUS[ValleyBattle.standard_claim(game.at(tile))])
 	elif tile in game.capture_tiles():parts.append(TerrainCard.STANDARD_STATUS[ValleyBattle.standard_claim(game.at(tile))])
@@ -1349,12 +1351,17 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		show_dialogue(scene.lines,func():finished[0]=true,"opening",game.chapter,true,revisit)
 		while not finished[0]:await get_tree().process_frame
 	var effects={}
-	if site:effects=game.complete_site_scene(scene)
+	if site:
+		effects=game.complete_site_scene(scene)
+		if effects.has("opened"):make_map(false)
 	else:game.story_seen.append(token)
 	show_battle()
 	if not persist_campaign("battle",true,reason) and game.action_saves:
 		busy=false;update_side();return false
 	var notices=PackedStringArray()
+	if effects.has("opened"):
+		var point=effects.opened
+		notices.append(("Footbridge lowered" if game.info().map[int(point[1])][int(point[0])]=="~" else "Gate open")+" at (%d, %d)."%point)
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
@@ -1427,7 +1434,7 @@ func update_side():
 		meter.accent=Color("96bd82") if ratio>.5 else Color("e0b366") if ratio>.25 else Color("d47d6e")
 		health_row.add_child(meter);meter.change_to(selected.hp,true)
 		var attack_text=label_in(health_row,"HEAL %d"%game.healing_power(selected) if selected.weapon=="staff" else "ATK %d"%game.attack_power(selected),16);attack_text.autowrap_mode=TextServer.AUTOWRAP_OFF
-		label_in(side,"DEF %d · RES %d · SPD %d"%[selected.defense,game.resistance_for(selected),game.attack_speed(selected)],17)
+		label_in(side,"DEF %d · RES %d · SPD %d"%[game.combat_defense(selected,false),game.combat_defense(selected,true),game.attack_speed(selected)],17)
 		weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+game.range_text(selected)+" tiles"+(" · "+game.Wear.description(game,selected,game.item_for(selected)) if game.trials.flags.durability else ""),15,game.item_for(selected).id)
 		if selected.team=="enemy":
 			var behavior={"guard":"Holds position","sentry":"Waits until approached","pursue":"Advances toward the company"}
@@ -1469,7 +1476,7 @@ func update_side():
 				var verb="Deliver " if courier_action=="deliver" else "Collect "
 				InterfaceSkin.primary(button_in(side,verb+game.info().dispatch.name,perform_courier_action,busy))
 			button_in(side,"Wait / secure position",wait_action,busy)
-			if (game.trials.flags.field_maneuvers or game.trials.flags.dance or game.trials.flags.trade_tonics or game.Courier.active(game)) and game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
+			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy)
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff":label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
@@ -1478,7 +1485,14 @@ func update_side():
 			conditions.append("Downed · %d %s left"%[selected.bleed_turns,"phase" if selected.bleed_turns==1 else "phases"])
 			condition_help.append("Rescue or heal this ally. Bleeding continues at the end of each player phase; %d remain. Carrying pauses the countdown."%selected.bleed_turns)
 		var passenger=game.DeathDoor.passenger(game,selected)
-		if passenger!=null:
+		if passenger!=null and passenger.get("paired",false):
+			conditions.append("Paired with "+passenger.name)
+			if game.trials.flags.pair_up:conditions.append("+2 "+game.Pair.CLASS_STATS.get(passenger.job,"ATK"))
+			condition_help.append("The partners move together at the lead’s normal pace.")
+			if not drop_mode and game.can_act(selected):
+				if game.trials.flags.pair_up:button_in(side,"Switch lead to "+passenger.name,switch_pair_lead,busy)
+				button_in(side,"Separate",begin_drop,busy or game.DeathDoor.drop_positions(game,selected).is_empty())
+		elif passenger!=null:
 			conditions.append("Carrying "+passenger.name)
 			condition_help.append("Carrying %s: movement %d. Rescue & triage offers healing or a drop position."%[passenger.name,game.movement_allowance(selected)])
 		if selected.get("resolve_until",0)>=game.turn:
@@ -1494,7 +1508,7 @@ func update_side():
 			var condition_label=label_in(side," · ".join(conditions),16,GOLD);condition_label.name="UnitConditions"
 			condition_label.mouse_filter=Control.MOUSE_FILTER_PASS
 			condition_label.autowrap_mode=TextServer.AUTOWRAP_OFF;condition_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;condition_label.tooltip_text="\n".join(condition_help)
-		if not drop_mode and game.can_act(selected) and (game.DeathDoor.passenger(game,selected)!=null or game.units.any(func(patient):return game.DeathDoor.can_rescue(game,selected,patient) or (game.can_heal(selected,patient) and (game.DeathDoor.downed(patient) or not patient.get("carried_by","").is_empty())))):
+		if not drop_mode and game.can_act(selected) and ((passenger!=null and not passenger.get("paired",false)) or game.units.any(func(patient):return game.DeathDoor.can_rescue(game,selected,patient) or (game.can_heal(selected,patient) and (game.DeathDoor.downed(patient) or not patient.get("carried_by","").is_empty())))):
 			button_in(side,"Rescue & triage",show_triage,busy)
 	else:
 		label_in(side,"The Company",22,GOLD).add_theme_font_override("font",InterfaceSkin.display())
@@ -3741,7 +3755,8 @@ func show_debug_report():
 	var summary=["Fallen: %d"%game.lost_ids(stage_name=="battle").size()]
 	if stage_name=="battle":
 		summary.append("Awaiting rescue: %d"%game.units.filter(func(unit):return unit.team=="player" and game.DeathDoor.downed(unit) and unit.get("carried_by","").is_empty()).size())
-		summary.append("Carried: %d"%game.units.filter(func(unit):return unit.team=="player" and not unit.get("carried_by","").is_empty()).size())
+		summary.append("Carried: %d"%game.units.filter(func(unit):return unit.team=="player" and not unit.get("paired",false) and not unit.get("carried_by","").is_empty()).size())
+		if game.trials.flags.pair_up:summary.append("Pairs: %d"%game.units.filter(func(unit):return unit.get("paired",false)).size())
 	summary.append("Recovering next: %d"%game.available().filter(func(unit):return game.trials.deployment_condition(game,unit).recovering).size())
 	summary.append("Pressure: %d"%game.trials.pressure);summary.append("Credits: %d"%game.trials.credits)
 	label_in(panel," · ".join(summary),16).name="DebugReportSummary"
@@ -4119,6 +4134,7 @@ func show_field_assists():
 		for command in commands:
 			var description=""
 			match command:
+				"pair":description=" · "+ally.name+" leads (+2 "+game.Pair.CLASS_STATS.get(selected.job,"ATK")+")"
 				"shove":
 					var destination=game.pos(ally)*2-game.pos(selected)
 					description=" to (%d, %d)"%[destination.x,destination.y]
@@ -4142,7 +4158,7 @@ func show_triage(focus_patient: Dictionary={}):
 	var frame=menu_panel(720);var panel=scrolling_column(frame)
 	label_in(panel,"RESCUE & TRIAGE",18,GOLD);label_in(panel,selected.name,36,GOLD)
 	label_in(panel,"Carrying pauses bleeding and costs 2 movement. Healing revives the ally with their action spent. Rescue and drop each use your action.",20)
-	if not focus_patient.is_empty():
+	if not focus_patient.is_empty() and game.DeathDoor.downed(focus_patient):
 		var phases=int(focus_patient.get("bleed_turns",0))
 		var remaining="%d player phase%s left"%[phases,"" if phases==1 else "s"]
 		var timing=remaining if focus_patient.get("carried_by","").is_empty() else "Bleeding paused · "+remaining
@@ -4151,11 +4167,11 @@ func show_triage(focus_patient: Dictionary={}):
 		if not focus_patient.is_empty() and patient.id!=focus_patient.id:continue
 		if game.DeathDoor.can_rescue(game,selected,patient):button_in(panel,"Rescue "+patient.name,func():rescue_ally(patient))
 		if game.can_heal(selected,patient) and (game.DeathDoor.downed(patient) or not patient.get("carried_by","").is_empty()):
-			button_in(panel,("Heal carried " if not patient.get("carried_by","").is_empty() else "Revive ")+patient.name,func():heal_carried_ally(patient))
+			button_in(panel,("Heal partner " if patient.get("paired",false) else "Heal carried " if not patient.get("carried_by","").is_empty() else "Revive ")+patient.name,func():heal_carried_ally(patient))
 		elif game.DeathDoor.downed(patient) and not game.DeathDoor.can_recover(game,patient) and selected.weapon=="staff" and game.in_weapon_range(selected,maxi(1,game.distance(selected,patient))):
 			label_in(panel,"No adjacent tile is free for %s to stand. Rescue them or clear a tile first."%patient.name,17)
 	var carried=game.DeathDoor.passenger(game,selected)
-	if carried!=null:
+	if carried!=null and not carried.get("paired",false):
 		label_in(panel,"Carrying "+carried.name,22,GOLD)
 		var blocked=game.DeathDoor.drop_positions(game,selected).is_empty()
 		button_in(panel,"Choose drop tile",begin_drop,blocked)
@@ -4222,6 +4238,11 @@ func guide_phase_aid(option: Dictionary,patient: Dictionary):
 	battle_hint.text=("Move to the cursor, then select " if option.cost>0 else "Select ")+patient.name+"."
 	arrange_battle_hint()
 
+func switch_pair_lead():
+	if busy or selected==null or not action_save_ready():return
+	if not game.Pair.switch_lead(game,selected) or not checkpoint_action("switch_lead"):return
+	refresh_pieces();finish_action()
+
 func begin_drop():
 	if busy or selected==null or not game.can_act(selected) or game.DeathDoor.passenger(game,selected)==null:return
 	var positions=game.DeathDoor.drop_positions(game,selected)
@@ -4242,9 +4263,11 @@ func rescue_ally(patient: Dictionary):
 func drop_ally(tile: Vector2i):
 	if busy or selected==null or not action_save_ready():return
 	var carrier=selected;var patient=game.DeathDoor.passenger(game,carrier)
+	var was_paired=patient!=null and patient.get("paired",false)
 	if game.DeathDoor.drop(game,selected,tile):
 		drop_mode=false
-		if not checkpoint_action("drop"):return
+		if not checkpoint_action("separate" if was_paired else "drop"):return
+		if was_paired:refresh_pieces();finish_action();return
 		busy=true;skip_combat=false;show_battle();refresh_pieces()
 		await map_rescue_feedback(carrier,patient,patient,false)
 		busy=false;finish_action()

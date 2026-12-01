@@ -49,18 +49,25 @@ func complete_scene(id: String,chapter: int) -> bool:
 func earn(game,unit: Dictionary):
  if unit.get("team","")!="player" or unit.hp<=0:return
  for entry in for_unit(unit.id):
-  var partner=game.living("player").filter(func(other):return other.id!=unit.id and other.id in entry.members)
+  var partner=support_partners(game,unit).filter(func(other):return other.id!=unit.id and other.id in entry.members)
   if partner.is_empty() or game.distance(unit,partner[0])>2:continue
   var record=progress(entry.id).duplicate()
   if record.chapter!=game.chapter:record.chapter=game.chapter;record.earned=0;record.turn=-1
   if record.earned>=3 or record.turn==game.turn:continue
   record.points=mini(6,int(record.points)+1);record.earned+=1;record.turn=game.turn;state[entry.id]=record
 
+func support_partners(game,unit: Dictionary) -> Array:
+ var available=game.living("player")
+ if game.trials.flags.pair_up:
+  var partner=game.Pair.partner(game,unit)
+  if partner!=null:available.append(partner)
+ return available
+
 func nearby_rank(game,unit: Dictionary) -> int:
  if unit.get("team","")!="player" or unit.hp<=0:return 0
  var best=0
  for entry in for_unit(unit.id):
-  for other in game.living("player"):
+  for other in support_partners(game,unit):
    if other.id!=unit.id and other.id in entry.members and game.distance(unit,other)<=2:
     best=maxi(best,int(progress(entry.id).rank))
  return best

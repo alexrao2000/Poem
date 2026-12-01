@@ -38,6 +38,7 @@ var formation_order: Array = []
 var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var run_id=""
+const Pair=preload("res://scripts/paired_formation.gd")
 const DeathDoor=preload("res://scripts/death_door.gd")
 var rescue_window: int
 var death_door=false
@@ -141,6 +142,8 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 
 func unread_site_scene(scene: Dictionary) -> bool:
 	if site_scene_token(scene) in story_seen:return false
+	if scene.has("opens_tile") and not trials.flags.engineering:return false
+	if scene.has("opens_tile"):return true
 	if not scene.get("stop_reserve","").is_empty():
 		return enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve)
 	return not scene.lines.is_empty() or scene.get("refill_tonics",false) or not site_recruit(scene).is_empty()
@@ -155,7 +158,7 @@ func site_visitor(scene: Dictionary):
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted:return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
-	if scene.lines.is_empty() and not can_refill and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty():return null
+	if scene.lines.is_empty() and not can_refill and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile"):return null
 	return unit
 
 func pending_site_scenes() -> Array:
@@ -168,6 +171,7 @@ func complete_site_scene(scene: Dictionary) -> Dictionary:
 	if visitor==null:return {}
 	story_seen.append(site_scene_token(scene))
 	var result={}
+	if scene.has("opens_tile"):result.opened=scene.opens_tile.duplicate()
 	if not scene.get("stop_reserve","").is_empty():
 		enemy_waves=enemy_waves.filter(func(wave):return wave.unit.name!=scene.stop_reserve)
 		result.intercepted=scene.stop_reserve
@@ -270,7 +274,7 @@ func enemy_formation() -> Array:
 func start_battle():
 	dispatch={}
 	for site in info().get("site_scenes",[]):
-		if site.has("stop_reserve"):story_seen.erase(site_scene_token(site))
+		if site.has("stop_reserve") or site.has("opens_tile"):story_seen.erase(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
 	battle_supports=supports.state.duplicate(true)
@@ -365,7 +369,15 @@ func wave_tile(anchor: Vector2i,occupied: Dictionary) -> Vector2i:
 
 func terrain(p: Vector2i) -> String:
 	if p.x<0 or p.y<0 or p.x>=board_size().x or p.y>=board_size().y: return "#"
-	return info().map[p.y][p.x]
+	return field_terrain(info(),p,chapter,story_seen)
+
+static func field_terrain(level: Dictionary,tile: Vector2i,index: int,seen: Array) -> String:
+	var base=level.map[tile.y][tile.x]
+	if base in ["#","~"]:
+		for scene in level.get("site_scenes",[]):
+			if scene.has("opens_tile") and Vector2i(scene.opens_tile[0],scene.opens_tile[1])==tile and "site_scene_%d_%s"%[index,scene.id] in seen:
+				return "=" if base=="~" else "p"
+	return base
 
 func pos(u: Dictionary) -> Vector2i:
 	return Vector2i(int(u.x),int(u.y))
@@ -455,7 +467,8 @@ func movement_path(unit: Dictionary,destination: Vector2i) -> Array:
 	return path
 
 func movement_allowance(u: Dictionary) -> int:
-	return maxi(1,int(u.move)-(2 if DeathDoor.passenger(self,u)!=null else 0))
+	var passenger=DeathDoor.passenger(self,u)
+	return maxi(1,int(u.move)-(2 if passenger!=null and not passenger.get("paired",false) else 0))
 
 func can_act(u: Dictionary) -> bool:
 	return u.get("carried_by","").is_empty() and u.hp>0 and u.team==phase and not u.acted
@@ -500,10 +513,10 @@ func equip(u: Dictionary,id: String) -> bool:
 	return false
 
 func attack_power(u: Dictionary) -> int:
-	return int(u.pow)+int(item_for(u).might)+(int(trials.sacrifice_tuning.attack) if u.get("resolve_until",-1)>=turn else 0)
+	return int(u.pow)+Pair.bonus(self,u,"ATK")+int(item_for(u).might)+(int(trials.sacrifice_tuning.attack) if u.get("resolve_until",-1)>=turn else 0)
 
 func attack_speed(u: Dictionary) -> int:
-	return maxi(0,int(u.speed)-int(item_for(u).weight))
+	return maxi(0,int(u.speed)+Pair.bonus(self,u,"SPD")-int(item_for(u).weight))
 
 func in_weapon_range(u: Dictionary,tiles: int) -> bool:
 	if not Wear.usable(self,u):return false
@@ -548,6 +561,9 @@ func can_attack(a: Dictionary,b: Dictionary) -> bool:
 	var d = distance(a,b)
 	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and a.team!=b.team and in_weapon_range(a,d) and a.weapon!="staff"
 
+func combat_defense(unit: Dictionary,magical: bool) -> int:
+	return resistance_for(unit)+Pair.bonus(self,unit,"RES") if magical else int(unit.defense)+Pair.bonus(self,unit,"DEF")
+
 func forecast(a: Dictionary,b: Dictionary) -> Dictionary:
 	var support_attack=supports.nearby_rank(self,a);var support_defense=supports.nearby_rank(self,b)
 	var advantage = 0
@@ -555,7 +571,7 @@ func forecast(a: Dictionary,b: Dictionary) -> Dictionary:
 	if beats.get(a.weapon,"")==b.weapon: advantage=1
 	if beats.get(b.weapon,"")==a.weapon: advantage=-1
 	var terrain_stats=terrain_profile(pos(b));var cover=terrain_stats.cover
-	var defense = resistance_for(b) if a.weapon=="magic" else int(b.defense)
+	var defense = combat_defense(b,a.weapon=="magic")
 	var effective=effectiveness(a,b)
 	var damage=maxi(1,attack_power(a)+int(item_for(a).might)*(effective-1)+advantage+(1 if support_attack==3 else 0)-defense-cover)
 	if trials.flags.pavise and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
@@ -920,7 +936,7 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
-	if not DeathDoor.valid(unit,rescue_window):return false
+	if not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
 	for key in ["id","name","job","weapon","color"]:
 		if not unit.get(key) is String:return false
 	if unit.name.length()>80 or not Color.html_is_valid(unit.color):return false

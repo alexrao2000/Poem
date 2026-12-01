@@ -53,4 +53,4 @@ static func valid(game,save: Dictionary) -> bool:
  var tile=state.get("ground")
  if not tile is Array or tile.size()!=2:return false
  if not game.trials.integer(tile[0],0,level.map[0].length()-1) or not game.trials.integer(tile[1],0,level.map.size()-1):return false
- return level.map[int(tile[1])][int(tile[0])] not in ["#","~"]
+ return game.field_terrain(level,Vector2i(tile[0],tile[1]),int(save.chapter),save.get("story_seen",[])) not in ["#","~"]
