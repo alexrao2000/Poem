@@ -13,6 +13,11 @@ func threatened_tiles(game,unit: Dictionary) -> Dictionary:
  var result={}
  if unit.hp<=0 or unit.weapon=="staff":return result
  var occupants=game.occupied_tiles()
+ if game.Fog.active(game) and unit.team=="enemy":
+  var seen=game.Fog.sight(game)
+  if not seen.has(game.pos(unit)):return {}
+  for tile in occupants.keys():
+   if not seen.has(tile):occupants.erase(tile)
  var moves={game.pos(unit):0} if unit.get("ai","")=="guard" else game.reachable(unit,occupants)
  var steps=_attack_offsets(game,unit)
  for p in moves:

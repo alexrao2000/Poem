@@ -446,10 +446,13 @@ func make_map(change_score=true):
 	var level=game.info()
 	var theme="valley_table" if level.get("presentation","")=="valley_table" else level.get("environment","village")
 	battle_lighting(theme,false)
+	world.set_meta("night_fog",game.Fog.active(game))
 	scenery.landscape(world,game)
 	refresh_pieces()
 
 func refresh_pieces():
+	var limited=game.Fog.active(game)
+	var seen=game.Fog.sight(game) if limited else {}
 	var previous=unit_nodes.duplicate()
 	for n in pieces.get_children():n.queue_free()
 	sprites.clear();unit_nodes.clear()
@@ -479,6 +482,7 @@ func refresh_pieces():
 		pieces.add_child(visual);visual.configure(map_catalog,u,map_facings.get(u.id,"south"),passenger_names.get(u.id,""),count,tabletop,paired_leads.has(u.id))
 		var old_visual=previous.get(u.id)
 		if is_instance_valid(old_visual):visual.retain_idle_phase(old_visual)
+		visual.visible=not limited or u.team=="player" or seen.has(tile)
 		visual.selected=selected!=null and selected.id==u.id
 		unit_nodes[u.id]=visual;sprites.append(visual.sprite)
 
@@ -778,7 +782,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1161,11 +1165,17 @@ func show_campaign_route(view: String="campaign_route"):
 			atlas_units_enabled=company.button_pressed
 			atlas_reach_enabled=reach.button_pressed
 			route.set_war_table_overlay(game.info() if atlas_grid_enabled else {})
-			if atlas_units_enabled:route.set_battle_positions(game.occupied_tiles(),game.mission_tiles())
+			if atlas_units_enabled:
+				var positions=game.occupied_tiles()
+				if game.Fog.active(game):
+					var seen=game.Fog.sight(game)
+					for tile in positions.keys():
+						if not seen.has(tile):positions.erase(tile)
+				route.set_battle_positions(positions,game.mission_tiles())
 			else:route.set_battle_positions({},[])
 			if atlas_reach_enabled and not enemy_reach.has("tiles"):
 				var counts={}
-				for enemy in game.living("enemy"):
+				for enemy in game.Fog.enemies(game):
 					for tile in tactics.threatened_tiles(game,enemy):counts[tile]=int(counts.get(tile,0))+1
 				enemy_reach.tiles=counts
 			route.set_battle_enemy_reach(enemy_reach.get("tiles",{}) if atlas_reach_enabled else {})
@@ -1204,6 +1214,7 @@ func show_campaign_route(view: String="campaign_route"):
 	fit_route.call()
 
 func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> String:
+	if not game.Fog.known(game,tile):return game.terrain_profile(tile).name+" · Unscouted"
 	var parts=PackedStringArray([ValleyBattle.survey_mark(tile),game.terrain_profile(tile).name])
 	for unit in game.occupants(tile):
 		if game.DeathDoor.downed(unit):
@@ -1257,6 +1268,7 @@ func battle_objective_text() -> String:
 		return "Collect "+game.info().dispatch.name
 	match game.info().objective:
 		"rout":
+			if game.Fog.active(game):return "Defeat every enemy · %d in sight"%game.Fog.enemies(game).size()
 			var standing=game.living("enemy").size()
 			if standing==0 and not game.enemy_waves.is_empty():return "Defeat every enemy · Reinforcements expected"
 			return "Defeat every enemy · %d remaining"%standing
@@ -1354,7 +1366,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	var effects={}
 	if site:
 		effects=game.complete_site_scene(scene)
-		if effects.has("opened"):make_map(false)
+		if effects.has("opened") or effects.has("lit"):make_map(false)
 	else:game.story_seen.append(token)
 	show_battle()
 	if not persist_campaign("battle",true,reason) and game.action_saves:
@@ -1363,6 +1375,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if effects.has("opened"):
 		var point=effects.opened
 		notices.append(("Footbridge lowered" if game.info().map[int(point[1])][int(point[0])]=="~" else "Gate open")+" at (%d, %d)."%point)
+	if effects.has("lit"):notices.append("Signal lit. The surrounding ground is visible.")
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
@@ -1481,11 +1494,12 @@ func update_side():
 			label_in(side,"Choose a blue tile to ride on.",17)
 			button_in(side,"Hold position",func():mounted_retreat(game.pos(selected)),busy).name="HoldCanto"
 		elif selected.team=="player" and game.can_act(selected):
+			if game.Fog.active(game):button_in(side,"Raise lantern",raise_field_lantern,busy).name="RaiseLantern"
 			var courier_action=game.Courier.action(game,selected)
 			if not courier_action.is_empty():
 				var verb="Deliver " if courier_action=="deliver" else "Collect "
 				InterfaceSkin.primary(button_in(side,verb+game.info().dispatch.name,perform_courier_action,busy))
-			for enemy in game.living("enemy"):
+			for enemy in game.Fog.enemies(game):
 				if game.Parley.can_talk(game,selected,enemy):
 					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
 			var invocation=game.StaffArts.name_for(game,selected)
@@ -1532,7 +1546,7 @@ func update_side():
 			button_in(side,"Rescue & triage",show_triage,busy)
 	else:
 		label_in(side,"The Company",22,GOLD).add_theme_font_override("font",InterfaceSkin.display())
-		label_in(side,"%d allies  ·  %d enemies"%[game.living("player").size(),game.living("enemy").size()],18)
+		label_in(side,"%d allies  ·  %d enemies%s"%[game.living("player").size(),game.Fog.enemies(game).size()," in sight" if game.Fog.active(game) else ""],18)
 		label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"] if not tracked_threats.units.is_empty() else "Choose an ally to move or inspect a foe.",17,Color("6f6c5e"))
 		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
 		if game.Courier.active(game):
@@ -1543,7 +1557,7 @@ func update_side():
 			button_in(side,"Next standard [G]",focus_next_standard,busy or game.phase!="player").name="NextStandard"
 		if game.living("player").any(func(rider):return game.Canto.eligible(game,rider)):
 			button_in(side,"Continue mounted retreat",select_pending_rider,busy)
-		for foe in game.living("enemy"):
+		for foe in game.Fog.enemies(game):
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
 		if not game.available_site_scenes().is_empty():
 			button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player").name="NextSite"
@@ -1693,6 +1707,7 @@ func highlight():
 	route_preview=null;last_hover=Vector2i(-1,-1)
 	for n in markers.get_children():
 		markers.remove_child(n);n.queue_free()
+	game.Fog.draw(markers,game,map_height)
 	var standards=game.capture_tiles()
 	if game.Courier.active(game):
 		MapOverlay.tiles(markers,[game.Courier.position(game)],Color(.98,.68,.16,.66),.048,"DispatchPosition",map_height)
@@ -1713,7 +1728,7 @@ func highlight():
 	MapOverlay.site_badges(markers,events,map_height)
 	var danger={}
 	if show_danger:
-		for enemy in game.living("enemy"):danger.merge(tactics.threatened_tiles(game,enemy))
+		for enemy in game.Fog.enemies(game):danger.merge(tactics.threatened_tiles(game,enemy))
 	if selected!=null and selected.team=="enemy":danger.merge(tactics.threatened_tiles(game,selected))
 	var tracked=tracked_threats.tiles(game,tactics)
 	for point in tracked:danger.erase(point)
@@ -1732,9 +1747,13 @@ func highlight():
 	var healing=selected.weapon=="staff"
 	var reach=ActionRange.tiles(game,selected,range_map)
 	for point in range_map:reach.erase(point)
+	if game.Fog.active(game):
+		var seen=game.Fog.sight(game)
+		for point in reach.keys():
+			if not seen.has(point):reach.erase(point)
 	MapOverlay.tiles(markers,reach.keys(),Color(.22,.68,.45,.23) if healing else Color(.88,.40,.14,.23),.035,"HealingReach" if healing else "ActionReach",map_height)
 	var targets=[]
-	var candidates=game.units.filter(func(unit):return unit.team==selected.team) if healing else game.living("enemy")
+	var candidates=game.units.filter(func(unit):return unit.team==selected.team) if healing else game.Fog.enemies(game)
 	for unit in candidates:
 		if game.can_heal(selected,unit) if healing else game.can_attack(selected,unit):targets.append(game.pos(unit))
 	MapOverlay.tiles(markers,targets,Color(.25,.78,.49,.40) if healing else Color(.87,.29,.16,.38),.039,"HealingTargets" if healing else "AttackRange",map_height)
@@ -1908,6 +1927,7 @@ func pick_map_unit(point: Vector2):
 	for unit in game.units:
 		if (unit.hp<=0 and not game.DeathDoor.downed(unit)) or not unit_nodes.has(unit.id):continue
 		var actor=unit_nodes[unit.id]
+		if not actor.visible:continue
 		if actor.commander_screen_bounds(camera).has_point(point) or actor.rescue_screen_bounds(camera).has_point(point) or actor.carry_screen_bounds(camera).has_point(point) or actor.shared_screen_bounds(camera).has_point(point):return unit
 		if not actor.screen_bounds(camera).has_point(point):continue
 		var depth=camera.unproject_position(actor.global_position).y
@@ -1934,6 +1954,7 @@ func click_tile(p: Vector2i,unit_id=""):
 		return
 	if selected!=null and game.Canto.eligible(game,selected) and (p==game.pos(selected) or game.at(p)==null):
 		mounted_retreat(p);return
+	if not game.Fog.known(game,p):return
 	var occupants=game.occupants(p)
 	if occupants.size()>1 and unit_id.is_empty():show_tile_units(p);return
 	var u=game.at(p)
@@ -1965,6 +1986,11 @@ func click_tile(p: Vector2i,unit_id=""):
 			await animate_map_move(selected,path)
 			busy=false;refresh_pieces();highlight();update_side()
 		else:origin=null
+
+func raise_field_lantern():
+	if busy or selected==null or not action_save_ready():return
+	if game.Fog.raise_lantern(game,selected) and checkpoint_action("lantern"):
+		play_sfx("select");finish_action()
 
 func perform_courier_action():
 	if busy or selected==null or not action_save_ready():return
@@ -2067,16 +2093,28 @@ func end_turn(resuming=false):
 		var before=game.progress_snapshot()
 		var bonds_before=game.supports.state.duplicate(true)
 		var path=game.movement_path(e,choice.position)
+		var night=game.Fog.active(game)
+		var seen=game.Fog.sight(game) if night else {}
 		var events=tactics.apply_plan(game,e,choice)
 		var challenge=commander_challenge(e,chosen,events)
 		if not checkpoint_action("enemy_"+choice.action):return
 		# Keep the whole action durable before its first presentation await.
 		# Existing map figures retain pre-action health until feedback completes.
-		await animate_map_move(e,path)
+		if night:
+			var figure=unit_nodes.get(e.id)
+			if is_instance_valid(figure):
+				for stretch in game.Fog.seen_segments(path,seen):
+					figure.position=map_position(stretch[0]);figure.visible=true
+					await animate_map_move(e,stretch)
+				figure.position=map_position(game.pos(e));figure.visible=seen.has(game.pos(e))
+			if not seen.has(game.pos(e)) and (chosen==null or chosen.team!="player" or events.is_empty()):
+				refresh_pieces();continue
+			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
+		else:await animate_map_move(e,path)
 		if choice.action=="tonic" and e.hp>initial_hp[e.id]:
 			play_sfx("heal");await map_heal_feedback(e,e,int(e.hp-initial_hp[e.id]))
 		highlight();await get_tree().create_timer(.12).timeout
-		if chosen!=null and choice.action=="heal" and chosen.hp>initial_hp[chosen.id]:
+		if chosen!=null and choice.action=="heal" and chosen.hp>initial_hp[chosen.id] and (not night or seen.has(game.pos(chosen))):
 			await staff_healing(e,chosen,int(chosen.hp-initial_hp[chosen.id]),before)
 		elif chosen!=null and not events.is_empty():
 			await cinematic(e,chosen,events,initial_hp,challenge)
@@ -3695,7 +3733,10 @@ func close_music_room():
 
 func close_options():
 	var saved=preferences.save_file(settings_path)
-	if options_return=="battle":show_battle()
+	if options_return=="battle":
+		if world.get_meta("night_fog",false)!=game.Fog.active(game):
+			selected=null;target=null;origin=null;make_map(false)
+		show_battle()
 	elif options_return=="camp":show_camp()
 	else:show_title()
 	if options_return in ["camp","battle"]:persist_campaign(options_return)
@@ -4526,7 +4567,7 @@ func show_terrain_recovery(previous_hp: Dictionary):
 	var effects: Array[Node3D]=[]
 	for unit in game.units:
 		var gain=int(unit.hp)-int(previous_hp.get(unit.id,unit.hp))
-		if gain<=0:continue
+		if gain<=0 or (unit.team=="enemy" and not game.Fog.known(game,game.pos(unit))):continue
 		var tile=game.pos(unit)
 		var ground=map_position(tile)
 		var anchor=camera.unproject_position(ground+Vector3.UP*1.1)

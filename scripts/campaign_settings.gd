@@ -1,7 +1,8 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["canto","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
+const OPTIONAL=["fog","canto","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
 const SWITCHES=[
+ {"key":"fog","name":"Fog and scouting","text":"On night beacon maps the company moves through scouted ground. Rangers see five tiles, other allies three. Raising a lantern spends an action for three extra tiles of sight until the next player phase."},
  {"key":"canto","name":"Mounted retreat (Canto)","text":"After initiating combat, a surviving allied Rider may spend unused movement to reposition once. Terrain and carried allies still cost movement."},
  {"key":"field_talks","name":"Recruit opponents by talking","text":"On deployment, designated enemies may be future recruits. Send their named speaker beside them to talk. If they fall before joining with permadeath enabled, the company loses them."},
  {"key":"staff_arts","name":"Staff invocations","text":"Waymark can Recall a distant ally beside the caster. Solace can Ward an adjacent ally against magic. Horizon can Warp an adjacent ally up to four tiles from the caster. Each invocation spends one action and one use when durability is enabled."},

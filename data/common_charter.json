@@ -786,11 +786,21 @@
         "route_position": [0.1875, 0.21875],
         "route_note": "A signal tower watches the two ridges above the western road.",
         "intro": "Keep the signal house manned until three copies of the town’s answer have gone out.",
-        "tactical_brief": "Use the protected rise to blunt the first attack. Save a runner for the southern path when the late reinforcements arrive. Reach the shutter lamp east of the ridge before enemy phase six to send the signal corps down the empty road. With field talks enabled, Tem can approach the guard by the beacon.",
+        "tactical_brief": "Use the protected rise to blunt the first attack. Save a runner for the southern path when the late reinforcements arrive. Reach the shutter lamp east of the ridge before enemy phase six to send the signal corps down the empty road. With field talks enabled, Tem can approach the guard by the beacon. In fog, the old watch lantern on the north path and the shutter lamp east of the ridge each light five tiles.",
         "outro": "Three fires answer from the valley. The first delegates are bound for the abbey with their own copies.",
         "site_scenes": [
           {
+            "id": "widows_wick",
+            "position": [5, 1],
+            "signal_light": true,
+            "lines": [
+              {"speaker": "narrator", "text": "A little tin of lamp oil sits on the north rail beside a widow’s grocery book. Every household on the ridge has signed for a spoonful. At the bottom somebody has drawn a thumb with a bandage on it."},
+              {"speaker": "lyra", "text": "We spent three days asking who pays for this watch. Here they all are. Put our name down for the next tin."}
+            ]
+          },
+          {
             "id": "hooded_lamp",
+            "signal_light": true,
             "position": [
               10,
               6

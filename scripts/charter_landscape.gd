@@ -10,7 +10,11 @@ static func build(scenery,parent,game):
  match game.info().get("field_setting",""):
   "canal":canal(scenery,parent,game,board)
   "grain_yard":grain_yard(scenery,parent,board)
-  "night_beacon":shutter_lamp(scenery,parent,game,board)
+  "night_beacon":
+   var signals=game.info().get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
+   if signals.is_empty():shutter_lamp(scenery,parent,game,Vector2i(board.x-1,board.y/2),true)
+   for site in signals:
+    shutter_lamp(scenery,parent,game,Vector2i(site.position[0],site.position[1]),not game.Fog.active(game) or game.site_scene_token(site) in game.story_seen)
 
 static func canal(scenery,parent,game,board: Vector2i):
  for edge in [0,board.y-1]:
@@ -55,21 +59,19 @@ static func grain_yard(scenery,parent,board: Vector2i):
   for j in 3:scenery.barrel(parent,Vector3(board.x+.38,-.1,2.9+3.45*n+j*.36),.53)
  for n in 2:scenery.cart(parent,Vector3(2.7+n*3.1,-.13,board.y+.42))
 
-static func shutter_lamp(scenery,parent,game,board: Vector2i):
- var station=Vector2i(board.x-1,board.y/2)
- for site in game.info().get("site_scenes",[]):
-  if site.id=="hooded_lamp":station=Vector2i(site.position[0],site.position[1])
+static func shutter_lamp(scenery,parent,game,station: Vector2i,lit: bool):
  var lamp=Node3D.new();lamp.name="ShutterLamp";parent.add_child(lamp)
- lamp.position=Vector3(station.x+.37,0,station.y-.33)
+ lamp.position=Vector3(station.x+.37,preload("res://scripts/map_surface.gd").height_for(game.terrain(station)),station.y-.33)
  scenery.cylinder(lamp,Vector3.UP*.08,.16,.19,Color("797a76"),.16)
  scenery.cylinder(lamp,Vector3.UP*.39,.64,.045,OAK)
- var paint=StandardMaterial3D.new();paint.albedo_color=Color("ffbf60")
- paint.emission_enabled=true;paint.emission=Color("ffae4f");paint.emission_energy_multiplier=1.1
+ var paint=StandardMaterial3D.new();paint.albedo_color=Color("ffbf60") if lit else Color("644b37")
+ paint.emission_enabled=lit;paint.emission=Color("ffae4f");paint.emission_energy_multiplier=1.1
  var pane=scenery.cylinder(lamp,Vector3.UP*.84,.23,.095,Color.WHITE)
  pane.material_override=paint
  for x in [-.10,.10]:
   scenery.block(lamp,Vector3(x,.84,0),Vector3(.027,.26,.18),IRON)
  scenery.cylinder(lamp,Vector3.UP*.72,.04,.14,IRON)
  scenery.cylinder(lamp,Vector3.UP*.99,.10,.14,IRON,.055)
+ if not lit:return
  var glow=OmniLight3D.new();lamp.add_child(glow);glow.position.y=1.1
  glow.light_color=Color("ffad62");glow.light_energy=1.8;glow.omni_range=2.5

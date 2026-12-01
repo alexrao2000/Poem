@@ -57,6 +57,7 @@ func inspect(game,point: Vector2i,selected=null):
  var move_cost=game.travel_cost(selected,game.terrain(point)) if selected!=null else terrain.move
  values.text="Move %d   Cover %d   Avoid +%d"%[move_cost,terrain.cover,terrain.avoid] if terrain.move>0 else "Cannot enter"
  detail.text="Restores %d HP each turn"%terrain.heal if terrain.heal>0 else "Slows movement" if move_cost>1 else "Passable ground" if terrain.move>0 else "Find a route around"
+ if not game.Fog.known(game,point):detail.text="Unscouted · advance or raise a lantern"
  var had_place=place.visible
  var had_standard=standard.visible
  var had_dialogue=dialogue.visible
@@ -64,7 +65,8 @@ func inspect(game,point: Vector2i,selected=null):
  place.visible=not place.text.is_empty()
  var defense=game.is_defense_tile(point)
  standard.visible=defense or (show_survey and point in game.capture_tiles())
- if standard.visible:standard.text=(DEFENSE_STATUS if defense else STANDARD_STATUS)[Valley.standard_claim(game.at(point))]
+ if standard.visible and not game.Fog.known(game,point):standard.text="Position unscouted"
+ elif standard.visible:standard.text=(DEFENSE_STATUS if defense else STANDARD_STATUS)[Valley.standard_claim(game.at(point))]
  var events=game.site_events_at(point)
  var can_refill=events.any(func(scene):return scene.get("refill_tonics",false))
  var has_dialogue=events.any(func(scene):return not scene.lines.is_empty())
@@ -83,6 +85,8 @@ func inspect(game,point: Vector2i,selected=null):
    var wave=waves[0]
    var arrival="before the standards are held" if wave.get("arrive_on_defense",false) else "before %s phase %d"%[wave.phase,wave.turn]
    dialogue.text="Stop "+reserve+"\n"+arrival.capitalize()
+ if game.Fog.active(game) and events.any(func(scene):return scene.get("signal_light",false)):
+  dialogue.text=("Light signal · five tiles" if deadline.is_empty() else dialogue.text+" · light signal")
  var controls=events.filter(func(scene):return scene.has("opens_tile"))
  if not controls.is_empty():
   var gate=controls[0].opens_tile

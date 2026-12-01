@@ -7,6 +7,7 @@ shader_type spatial;
 const float WANG_FAR_MIP = 4.0;
 uniform sampler2D atlas_texture : source_color, filter_linear_mipmap;
 uniform sampler2D wang_texture : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool night_field = false;
 uniform bool wang_enabled = false;
 uniform int natural_surface = 0;
 uniform float wang_scale = 2.44921875;
@@ -108,5 +109,9 @@ void fragment() {
 		vec3 soot = gray * vec3(0.52, 0.55, 0.59);
 		vec3 ash = mix(exposed_stone, soot, dust) * (0.93 + variation * 0.07);
 		ALBEDO = mix(ALBEDO, ash, paving);
+	}
+	if (night_field) {
+		float luminance = dot(ALBEDO, vec3(0.21, 0.72, 0.07));
+		ALBEDO = mix(ALBEDO, vec3(luminance), 0.28) * vec3(0.46, 0.59, 0.81);
 	}
 }

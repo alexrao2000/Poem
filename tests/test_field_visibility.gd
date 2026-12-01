@@ -1,0 +1,36 @@
+extends SceneTree
+const Rules=preload("res://scripts/rules.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
+const Tracks=preload("res://scripts/tracked_threats.gd")
+func _initialize():call_deferred("run")
+func run():
+ var draft=Draft.new();draft.load_roads_between_template()
+ assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
+ var built=draft.compile();var game=Rules.new(built.content)
+ game.chapter=20;game.deployed=["lyra","recruit_tem"];game.trials.flags.fog=true;game.start_battle()
+ var lyra=game.living("player")[0];var tem=game.living("player")[1]
+ lyra.x=1;lyra.y=5;tem.x=1;tem.y=4
+ var foe=game.living("enemy")[0];foe.x=8;foe.y=4
+ assert(game.Fog.active(game) and game.Fog.known(game,Vector2i(6,4)) and not game.Fog.known(game,game.pos(foe)))
+ assert(foe not in game.Fog.enemies(game) and not game.reachable(lyra).has(Vector2i(7,5)))
+ var tracked=Tracks.new();assert(not tracked.toggle(game,foe))
+ assert(game.Fog.raise_lantern(game,tem) and tem.acted and foe in game.Fog.enemies(game) and tracked.toggle(game,foe))
+ var restored=Rules.new(built.content);assert(restored.restore_save(game.save_data("battle").duplicate(true))=="battle")
+ assert(restored.Fog.sight(restored)==game.Fog.sight(game))
+ game.next_player_turn();tracked.prune(game);assert(tracked.units.is_empty() and not tem.has("lantern_raised"))
+ var lamp=game.info().site_scenes.filter(func(site):return site.id=="widows_wick")[0]
+ lyra.x=lamp.position[0];lyra.y=lamp.position[1];assert(game.wait_unit(lyra))
+ assert(game.complete_site_scene(lamp).lit and game.Fog.known(game,Vector2i(9,1)))
+ lyra.x=0;lyra.y=9;assert(game.Fog.known(game,Vector2i(9,1)))
+ var other=game.info().site_scenes.filter(func(site):return site.id=="hooded_lamp")[0]
+ game.enemy_waves.clear();lyra.x=other.position[0];lyra.y=other.position[1]
+ assert(other in game.available_site_scenes());var effects=game.complete_site_scene(other)
+ assert(effects.lit and not effects.has("intercepted"))
+ var resumed=Rules.new(built.content);assert(resumed.restore_save(game.save_data("battle").duplicate(true))=="battle")
+ assert(resumed.Fog.sight(resumed)==game.Fog.sight(game))
+ var path=[Vector2i(0,0),Vector2i(1,0),Vector2i(2,0),Vector2i(3,0)]
+ assert(game.Fog.seen_segments(path,{path[1]:true,path[3]:true})==[[path[1]],[path[3]]])
+ game.trials.flags.fog=false;assert(game.Fog.known(game,Vector2i(15,10)) and game.Fog.enemies(game)==game.living("enemy"))
+ game.chapter=0;game.trials.flags.fog=true;assert(not game.Fog.active(game))
+ print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
+ quit()

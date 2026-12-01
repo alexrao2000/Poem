@@ -39,6 +39,7 @@ var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var run_id=""
 const StaffArts=preload("res://scripts/staff_arts.gd")
+const Fog=preload("res://scripts/field_visibility.gd")
 const Canto=preload("res://scripts/mounted_retreat.gd")
 const Parley=preload("res://scripts/field_parley.gd")
 const Pair=preload("res://scripts/paired_formation.gd")
@@ -147,7 +148,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 func unread_site_scene(scene: Dictionary) -> bool:
 	if site_scene_token(scene) in story_seen:return false
 	if scene.has("opens_tile") and not trials.flags.engineering:return false
-	if scene.has("opens_tile"):return true
+	if scene.has("opens_tile") or (scene.get("signal_light",false) and Fog.active(self)):return true
 	if not scene.get("stop_reserve","").is_empty():
 		return enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve)
 	return not scene.lines.is_empty() or scene.get("refill_tonics",false) or not site_recruit(scene).is_empty()
@@ -162,7 +163,7 @@ func site_visitor(scene: Dictionary):
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
-	if scene.lines.is_empty() and not can_refill and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile"):return null
+	if scene.lines.is_empty() and not can_refill and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)):return null
 	return unit
 
 func pending_site_scenes() -> Array:
@@ -175,8 +176,9 @@ func complete_site_scene(scene: Dictionary) -> Dictionary:
 	if visitor==null:return {}
 	story_seen.append(site_scene_token(scene))
 	var result={}
+	if scene.get("signal_light",false) and Fog.active(self):result.lit=true
 	if scene.has("opens_tile"):result.opened=scene.opens_tile.duplicate()
-	if not scene.get("stop_reserve","").is_empty():
+	if not scene.get("stop_reserve","").is_empty() and enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve):
 		enemy_waves=enemy_waves.filter(func(wave):return wave.unit.name!=scene.stop_reserve)
 		result.intercepted=scene.stop_reserve
 	if scene.get("refill_tonics",false) and visitor.potions<2:
@@ -430,6 +432,8 @@ func travel_cost(unit: Dictionary,tile: String) -> int:
 
 func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
 	if occupied==null:occupied=occupied_tiles()
+	var limited=u.team=="player" and Fog.active(self)
+	var visible=Fog.sight(self) if limited else {}
 	var start = pos(u)
 	var costs = {start:0}
 	var step_costs = {}
@@ -445,7 +449,7 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
 			if step_cost < 0:
 				var tile = terrain(q)
 				step_cost = 0
-				if tile not in ["#","~"]:
+				if tile not in ["#","~"] and (not limited or visible.has(q)):
 					var other = occupied.get(q)
 					if other==null or other.team==u.team:
 						step_cost = travel_cost(u,tile)
@@ -567,6 +571,7 @@ func begin_enemy_phase() -> Dictionary:
 	return consequences
 
 func can_attack(a: Dictionary,b: Dictionary) -> bool:
+	if phase=="player" and a.team=="player" and not Fog.known(self,pos(b)):return false
 	var d = distance(a,b)
 	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and a.team!=b.team and in_weapon_range(a,d) and a.weapon!="staff"
 
@@ -729,7 +734,7 @@ func next_player_turn():
 	phase="player"
 	for u in units:
 		if u.team=="player":Wear.draw_spare(self,u)
-		u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
+		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
 		var recovery=terrain_profile(pos(u)).heal
 		if u.hp>0 and recovery>0:u.hp=mini(u.max_hp,u.hp+recovery)
 	bring_in_enemy_waves()
@@ -990,6 +995,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if unit.has("potions") and (not (unit.potions is int or unit.potions is float) or unit.potions<0 or unit.potions>2):return false
 		for key in ["held_tonics","reset_supplies_spent"]:
 			if unit.has(key) and not trials.integer(unit[key],0,2):return false
+		if unit.has("lantern_raised") and (unit.team!="player" or not unit.lantern_raised is bool):return false
 		for key in ["ride_cost","canto_steps"]:
 			if unit.has(key) and (unit.team!="player" or unit.job!="Rider" or not trials.integer(unit[key],1 if key=="canto_steps" else 0,unit.move)):return false
 		if unit.has("canto_steps") and (not unit.acted or unit.hp<=0):return false

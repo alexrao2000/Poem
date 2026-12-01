@@ -275,7 +275,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break | Weapon proficiency, forging, brave attacks, combat arts with explicit costs |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto | Flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door | Convoy and full item trading, keys and chests, status ailments and cures, fatigue |
-| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches | Fog and scouting, escape and evacuation, neutral allies, siege engines, breakable terrain, hazardous weather |
+| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting | Escape and evacuation, neutral allies, siege engines, breakable terrain, hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes, persistent deaths, tactical world atlas | Optional chapters and route choices, variable objectives from earlier choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 
@@ -314,3 +314,9 @@ The quay and mill bridge remember those conversations. In the campaign editor, c
 ## Mounted retreat
 
 In **Debug → Choose an experiment setup → The narrow pier**, Bram can ride onto a bridge, throw his javelin and retreat onto the quay. Turn on **Mounted retreat (Canto)** to use the same rule with Jory or any allied Rider in the campaign. After an initiated fight the surviving rider may spend the movement they have left or choose **Hold position**. Rough terrain, other units and carried patients affect the remaining range. The rider gets one attack. Action saves record both the exchange and the chosen stopping point.
+
+## Night fog and signal lamps
+
+Enable **Fog and scouting** for chapter 21, *Three Fires in the Dark*. Each standing ally scouts three tiles in every direction. Rangers scout five. **Raise lantern** spends the selected ally’s action and extends their sight by three through the enemy phase. The company can move and target within its shared sight. Hostile patrols know the ground and can attack from outside it.
+
+Send a runner to the north watch rail or the shutter east of the ridge to light that signal. Each lit station reveals a five-tile radius for the rest of the battle. The eastern shutter also diverts the signal corps if you reach it before their arrival. Later visitors can still light it. Both the current lanterns and permanent signals survive a mid-battle save. In the campaign editor, use **Night Beacon** map scenery and enable **Light five tiles around this signal** on any tile scene to use the same rules.

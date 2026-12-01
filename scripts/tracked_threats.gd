@@ -7,12 +7,12 @@ func contains(unit) -> bool:
  return unit!=null and units.any(func(entry):return is_same(entry,unit))
 
 func prune(game):
- var living=game.living("enemy")
+ var living=game.Fog.enemies(game)
  units=units.filter(func(entry):return living.any(func(unit):return is_same(entry,unit)))
 
 func toggle(game,unit) -> bool:
  prune(game)
- if unit==null or not game.living("enemy").any(func(entry):return is_same(entry,unit)):return false
+ if unit==null or not game.Fog.enemies(game).any(func(entry):return is_same(entry,unit)):return false
  if contains(unit):units=units.filter(func(entry):return not is_same(entry,unit))
  else:units.append(unit)
  return true

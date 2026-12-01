@@ -33,7 +33,7 @@ static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[
  return result
 
 static func open_tile(game,tile: Vector2i) -> bool:
- return game.terrain(tile) not in ["#","~"] and game.at(tile)==null
+ return game.Fog.known(game,tile) and game.terrain(tile) not in ["#","~"] and game.at(tile)==null
 
 static func invoke(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) -> bool:
  if tile not in destinations(game,actor,recipient):return false

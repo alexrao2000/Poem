@@ -998,6 +998,12 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   coordinate.editable=not scene.has("route_key")
   coordinate.name="EditorTileScene"+str(axis)
   field_label(trigger,title,coordinate)
+ var signal_control=CheckButton.new();signal_control.name="EditorSignalLight";signal_control.text="Light five tiles around this signal in night fog"
+ signal_control.button_pressed=scene.get("signal_light",false);panel.add_child(signal_control)
+ signal_control.toggled.connect(func(enabled):
+  if enabled:scene.signal_light=true
+  else:scene.erase("signal_light")
+  changed())
  var refill=CheckButton.new();refill.name="EditorTileSceneTonics";refill.text="Refill the visiting ally’s field tonics"
  refill.button_pressed=scene.get("refill_tonics",false);panel.add_child(refill)
  refill.toggled.connect(func(value):
