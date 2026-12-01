@@ -118,6 +118,13 @@ func _pursuit(game,unit: Dictionary,foes: Array,free: Array,options: Dictionary,
    nearest=value;nearest_priority=rank;destination=tile
  return {"position":destination,"cost":nearest}
 
+static func expected_damage(form: Dictionary) -> float:
+ var p=form.hit*.01
+ var count=int(form.hit_count)
+ var hits=p*count
+ if form.first_guard:hits-=1-pow(1-p,count)
+ return form.damage*maxf(0,hits)
+
 func plan(game,unit: Dictionary) -> Dictionary:
  var here=game.pos(unit)
  var idle={"position":here,"action":"wait","target":"","alert":false}
@@ -167,14 +174,15 @@ func plan(game,unit: Dictionary) -> Dictionary:
    if not game.can_attack(probe,foe):continue
    var forecast=game.forecast(probe,foe)
    var hit_chance=forecast.hit*.01
-   var expected=forecast.damage*hit_chance*(2 if forecast.double else 1)
-   if forecast.first_guard:expected=forecast.damage*hit_chance*hit_chance if forecast.double else 0.0
+   var expected=expected_damage(forecast)
    var risk=0.0
    if forecast.counter:
     var counter=game.forecast(foe,probe)
-    risk=counter.damage*counter.hit*.01*(2 if counter.double else 1)
-    if counter.first_guard:risk=counter.damage*pow(counter.hit*.01,2) if counter.double else 0.0
-    if forecast.break_on_hit:risk*=1.0-hit_chance
+    risk=expected_damage(counter)
+    if forecast.break_on_hit:
+     var no_break=pow(1-hit_chance,forecast.opening_hits)
+     if forecast.first_guard:no_break+=forecast.opening_hits*hit_chance*pow(1-hit_chance,forecast.opening_hits-1)
+     risk*=no_break
    var cover=2 if game.terrain(p) in ["f","h","o"] else 0
    var value=expected*3-risk*.8+cover-float(options[p])*.05
    if expected>=foe.hp:value+=30

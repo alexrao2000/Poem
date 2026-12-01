@@ -1488,7 +1488,7 @@ func update_side():
 				if camera.is_position_behind(figure.global_position):return Vector2(-1000,-1000)
 				var bounds=figure.screen_bounds(camera)
 				return Vector2(bounds.get_center().x,bounds.position.y))
-			label_in(side,("Counter only if the opening strike misses." if f.break_on_hit else "Foe has an effective counter!" if counter.effective else "Counter if both survive.") if f.counter else "Foe cannot counter at this range.",14,GOLD)
+			label_in(side,(("Counter if neither opening hit breaks the foe." if f.opening_hits>1 else "Counter only if the opening strike misses.") if f.break_on_hit else "Foe has an effective counter!" if counter.effective else "Counter if both survive.") if f.counter else "Foe cannot counter at this range.",14,GOLD)
 			InterfaceSkin.primary(button_in(side,"Confirm attack",func():player_attack(),busy))
 		if drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
@@ -3094,6 +3094,7 @@ func show_equipment(unit):
 		var card=PanelContainer.new();list.add_child(card)
 		var details=VBoxContainer.new();details.add_theme_constant_override("separation",5);card.add_child(details)
 		weapon_label(details,item.kind,item.name,26,item.id);label_in(details,item.description,17)
+		if game.trials.flags.consecutive and item.get("consecutive",false):label_in(details,"Strikes twice before a counter when initiating.",17,GOLD)
 		if game.trials.flags.staff_arts and game.StaffArts.NAMES.has(item.id):
 			label_in(details,"Field invocation · "+game.StaffArts.NAMES[item.id],17,GOLD)
 		if game.trials.flags.durability:

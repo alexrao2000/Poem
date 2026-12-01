@@ -56,10 +56,11 @@ class OrderStrip extends Control:
  func configure(a: Dictionary,b: Dictionary,attack: Dictionary,counter: Dictionary):
   name="StrikeOrder";mouse_filter=Control.MOUSE_FILTER_IGNORE
   caption=text_node("ORDER",Color("685b43"))
-  var planned=[a]
+  var planned=[]
+  for i in attack.get("opening_hits",1):planned.append(a)
   if attack.counter and not attack.get("break_on_hit",false):planned.append(b)
-  if attack.double:planned.append(a)
-  elif attack.counter and not attack.get("break_on_hit",false) and counter.double:planned.append(b)
+  for i in attack.get("followup_hits",1 if attack.double else 0):planned.append(a)
+  if attack.counter and not attack.get("break_on_hit",false) and counter.double:planned.append(b)
   condition=text_node("If opener hits" if attack.get("break_on_hit",false) and attack.counter else "If both survive" if planned.size()>1 else "No counter",Color("685b43"))
   for i in range(planned.size()):
    var unit=planned[i];order.append(unit.id)
@@ -149,23 +150,24 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array):
   if available and result.get("first_guard",false):
    note_text="First hit guarded";card.tooltip_text="The paired defender blocks the first hit. A second hit can deal normal damage."
   elif index==1 and attack.get("break_on_hit",false) and available:
-   note_text="If opener misses"
+   note_text="If no Break" if attack.get("opening_hits",1)>1 else "If opener misses"
   elif index==0 and result.get("break_on_hit",false) and attack.counter:
    note_text="Break on hit"
   var note=label(card,note_text,14,note_color)
   var stats=[]
-  var values=["0 → %d"%int(result.damage) if result.get("first_guard",false) and result.double else "0" if result.get("first_guard",false) else str(result.damage),str(result.hit)+"%",str(result.crit)+"%"] if available else ["—","—","—"]
+  var values=["0 → %d"%int(result.damage) if result.get("first_guard",false) and result.get("hit_count",2 if result.double else 1)>1 else "0" if result.get("first_guard",false) else str(result.damage),str(result.hit)+"%",str(result.crit)+"%"] if available else ["—","—","—"]
   for i in range(3):
    var title=label(card,["DAMAGE","HIT","CRIT"][i],12,Color("766546"));title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    var value=label(card,values[i],23);value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    stats.append({"title":title,"value":value})
   var repeat=PanelContainer.new();repeat.name="FollowUp";repeat.mouse_filter=Control.MOUSE_FILTER_IGNORE
-  repeat.visible=available and result.double
+  var strikes=result.get("hit_count",2 if result.double else 1)
+  repeat.visible=available and strikes>1
   var repeat_style=StyleBoxFlat.new();repeat_style.bg_color=Color("427b59");repeat_style.border_color=Color("a3c58a")
   repeat_style.set_border_width_all(1);repeat_style.set_corner_radius_all(3)
   repeat_style.content_margin_left=3;repeat_style.content_margin_right=3;repeat_style.content_margin_top=1;repeat_style.content_margin_bottom=1
   repeat.add_theme_stylebox_override("panel",repeat_style);card.add_child(repeat)
-  var multiplier=label(repeat,"×2",14,Color("f5f3d8"));multiplier.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+  var multiplier=label(repeat,"×%d"%strikes,14,Color("f5f3d8"));multiplier.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   stats[0].repeat=repeat;stats[0].multiplier=multiplier
   records.append({"unit":unit.id,"card":card,"name":heading,"weapon":weapon,"icon":icon,"matchup":matchup,"portrait":portrait,"hp":hp,"caption":caption,"meter":meter,"note":note,"fall":null,"stats":stats})
  strike_order=OrderStrip.new();add_child(strike_order)

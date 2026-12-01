@@ -68,7 +68,10 @@ class StatStrip extends Control:
  func configure(source: Dictionary):
   data=source.duplicate(true);mouse_filter=Control.MOUSE_FILTER_IGNORE
   var available=data.get("available",true)
-  var damage_text="0 → %d"%int(data.get("damage",0)) if data.get("first_guard",false) and data.get("double",false) else "0" if data.get("first_guard",false) else str(data.get("damage",0))+("×2" if data.get("double",false) else "")
+  var count=int(data.get("hit_count",2 if data.get("double",false) else 1))
+  var damage_text=str(data.get("damage",0))+("×%d"%count if count>1 else "")
+  if data.get("first_guard",false):
+   damage_text="0 → %d"%int(data.get("damage",0))+("×%d"%(count-1) if count>2 else "") if count>1 else "0"
   var values=[damage_text,str(data.get("hit",0))+"%",str(data.get("crit",0))+"%"] if available else ["—","—","—"]
   for index in range(3):
    var title=Label.new();title.text=["DMG","HIT","CRIT"][index];title.add_theme_font_size_override("font_size",12);title.add_theme_color_override("font_color",Color("685b43"));title.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(title)

@@ -272,7 +272,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard | Adjacent follow-up attacks, transfer a partner, capture an opponent |
-| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging | Brave attacks, combat arts with explicit costs |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks | Combat arts with explicit costs |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto | Flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door | Convoy and full item trading, keys and chests, status ailments and cures, fatigue |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting | Escape and evacuation, neutral allies, siege engines, breakable terrain, hazardous weather |
@@ -332,3 +332,7 @@ In the story editor, an opening battlefield consequence can assign a named local
 **Weapon proficiency** awards one training point for each strike, restorative casting or staff invocation. Late arrivals start with training in their class weapon. The six grades run from E to S. Advanced gear lists its required rank in the company arsenal. Previously equipped gear stays usable when enabling the experiment on an existing save. Each weapon rank adds two hit over E. With a staff, reaching C and A adds one healing each.
 
 **Camp forging** gives the company two starting ingots and one more for each chapter advanced. Select a recruit’s equipment in camp and use **Forge** on a weapon or staff. Its three upgrades cost one, two and three ingots. Each weapon tier adds one might and two hit. Each staff tier adds one healing. The smith improves that recruit’s copy. Returning to an earlier chapter cannot generate extra ingots.
+
+## Consecutive weapon strikes
+
+Switch on **Consecutive weapon strikes** to try brave-style exchanges with the **Dueling blade**, **Willow lance** or **Ash recurve**. The initiating wielder strikes twice before the defender answers. A four-point speed lead allows a second pair after retaliation, for as many as four strikes. A defender using the same weapon gets a normal counter. The order strip shows each possible strike, with one durability use required for each. A fall ends the exchange immediately and a partner’s guard blocks only the first landed hit.

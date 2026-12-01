@@ -604,8 +604,15 @@ func forecast(a: Dictionary,b: Dictionary) -> Dictionary:
 	var damage=maxi(1,attack_power(a)+int(item_for(a).might)*(effective-1)+advantage+(1 if support_attack==3 else 0)-defense-cover)
 	if trials.flags.pavise and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
 	var guard_ready=Pair.ready_guard(self,b)!=null
+	var item=item_for(a)
+	var group=2 if trials.flags.consecutive and a.team==phase and item.get("consecutive",false) else 1
+	var available=Wear.remaining(self,a,item) if trials.flags.durability else -1
+	var opening=group if available<0 else mini(group,available)
+	var faster=attack_speed(a)-attack_speed(b)>=4
+	var followup=mini(group,maxi(0,available-opening)) if available>=0 else group
+	if not faster:followup=0
 	var wrath=20 if trials.flags.wrath and a.hp*2<=a.max_hp else 0
-	return {"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and not guard_ready,"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":attack_speed(a)-attack_speed(b)>=4 and Wear.usable(self,a,2),"counter":can_attack(b,a)}
+	return {"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
 
 func strike(a: Dictionary,b: Dictionary) -> Dictionary:
 	var f = forecast(a,b)
@@ -632,12 +639,20 @@ func combat(a: Dictionary,b: Dictionary) -> Array:
 	var exchange_forecast={a.id:f.duplicate(true),b.id:forecast(b,a)}
 	exchange_forecast[a.id].available=true;exchange_forecast[b.id].available=f.counter
 	exchange_forecast[a.id].max_hp=a.max_hp;exchange_forecast[b.id].max_hp=b.max_hp
-	var result = [strike(a,b)]
-	var broken=f.break_on_hit and result[0].damage>0 and b.hp>0
-	if broken:result[0].weapon_break=true
+	var result=[]
+	var broken=false
+	for swing in f.opening_hits:
+		if b.hp<=0 or not can_attack(a,b):break
+		var hit=strike(a,b)
+		result.append(hit)
+		if f.break_on_hit and not broken and hit.damage>0 and b.hp>0:
+			hit.weapon_break=true;broken=true
 	if not broken and b.hp>0 and can_attack(b,a): result.append(strike(b,a))
 	if a.hp>0 and b.hp>0:
-		if f.double and can_attack(a,b):result.append(strike(a,b))
+		if f.double:
+			for swing in f.followup_hits:
+				if b.hp<=0 or not can_attack(a,b):break
+				result.append(strike(a,b))
 		elif not broken and attack_speed(b)-attack_speed(a)>=4 and can_attack(b,a): result.append(strike(b,a))
 	a.acted = true
 	Canto.budget_after_attack(self,a)

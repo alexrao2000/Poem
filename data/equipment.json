@@ -15,6 +15,7 @@
   },
   {
     "id": "dueling_sword",
+    "consecutive": true,
     "name": "Dueling blade",
     "kind": "sword",
     "might": 2,
@@ -57,6 +58,7 @@
   },
   {
     "id": "light_lance",
+    "consecutive": true,
     "name": "Willow lance",
     "kind": "lance",
     "might": 2,
@@ -155,6 +157,7 @@
   },
   {
     "id": "recurve",
+    "consecutive": true,
     "name": "Ash recurve",
     "kind": "bow",
     "might": 2,
