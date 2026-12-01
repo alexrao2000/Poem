@@ -1,6 +1,6 @@
 # Company combat art
 
-The Blender generator builds an outfit and skinned head for each of the 26 company members, eight class enemies and twelve named commanders. Lyra uses her separately sculpted costume before promotion. She uses the company fitting for Standard Bearer and Dawnblade. The game attaches the meshes to its existing combat skeleton and keeps class equipment, promotion details and mounts on their established sockets.
+The Blender generator builds an outfit and skinned head for each of the 32 company members, eight class enemies and twelve named commanders. Lyra uses her separately sculpted costume before promotion. She uses the company fitting for Standard Bearer and Dawnblade. The game attaches the meshes to its existing combat skeleton and keeps class equipment, promotion details and mounts on their established sockets.
 
 ## Regenerate
 
@@ -34,3 +34,5 @@ godot --path . --script "$PWD/assets/models/lyra/source/capture_fight.gd" \
 ```
 
 The first command renders the actual combat models in a village arena. Add character IDs after the output directory to select a subset. Add `--variants` to include enemy classes, commanders, and promotions, and `--full-body` for a wider view of the costume and mount. A promotion uses the character and promotion IDs joined by the underscore, such as `lyra_dawnblade`. The second records a complete first-chapter exchange with the campaign's normal art setting, including the map transition, sword strike, counterattack and return.
+
+The six Common Charter identities use portraits from `assets/portraits/charter-*.png` and appearance data from `data/charter_cast.json`. After importing the rebuilt GLBs, run Godot with `--script assets/models/company/source/render_charter_sprites.gd` using its native renderer. It writes their six four-direction atlases and `charter_visuals.json`. The capture script accepts `--charter --full-body` after its output path for a combat gallery.

@@ -137,6 +137,8 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 
 func unread_site_scene(scene: Dictionary) -> bool:
 	if site_scene_token(scene) in story_seen:return false
+	if not scene.get("stop_reserve","").is_empty():
+		return enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve)
 	return not scene.lines.is_empty() or scene.get("refill_tonics",false) or not site_recruit(scene).is_empty()
 
 func available_site_scenes() -> Array:
@@ -149,7 +151,7 @@ func site_visitor(scene: Dictionary):
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted:return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
-	if scene.lines.is_empty() and not can_refill and site_recruit(scene).is_empty():return null
+	if scene.lines.is_empty() and not can_refill and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty():return null
 	return unit
 
 func pending_site_scenes() -> Array:
@@ -162,6 +164,9 @@ func complete_site_scene(scene: Dictionary) -> Dictionary:
 	if visitor==null:return {}
 	story_seen.append(site_scene_token(scene))
 	var result={}
+	if not scene.get("stop_reserve","").is_empty():
+		enemy_waves=enemy_waves.filter(func(wave):return wave.unit.name!=scene.stop_reserve)
+		result.intercepted=scene.stop_reserve
 	if scene.get("refill_tonics",false) and visitor.potions<2:
 		visitor.potions=2
 		result.resupplied=visitor.name
@@ -254,6 +259,8 @@ func enemy_formation() -> Array:
 	return formation
 
 func start_battle():
+	for site in info().get("site_scenes",[]):
+		if site.has("stop_reserve"):story_seen.erase(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
 	battle_supports=supports.state.duplicate(true)
@@ -386,6 +393,12 @@ func occupied_tiles() -> Dictionary:
 		if previous==null or (previous.hp<=0 and unit.hp>0):result[tile]=unit
 	return result
 
+func travel_cost(unit: Dictionary,tile: String) -> int:
+	if trials.flags.class_terrain:
+		if (unit.job=="Ranger" and tile=="f") or (unit.job=="Corsair" and tile=="h"):return 1
+		if unit.job=="Rider" and tile in ["f","h"]:return 3
+	return TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
+
 func reachable(u: Dictionary, occupied=null) -> Dictionary:
 	if occupied==null:occupied=occupied_tiles()
 	var start = pos(u)
@@ -406,7 +419,7 @@ func reachable(u: Dictionary, occupied=null) -> Dictionary:
 				if tile not in ["#","~"]:
 					var other = occupied.get(q)
 					if other==null or other.team==u.team:
-						step_cost = TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
+						step_cost = travel_cost(u,tile)
 				step_costs[q] = step_cost
 			if step_cost == 0: continue
 			var cost = costs[p]+step_cost
@@ -421,7 +434,7 @@ func movement_path(unit: Dictionary,destination: Vector2i) -> Array:
 	if destination!=start and at(destination)!=null:return []
 	var path=[destination];var point=destination
 	while point!=start:
-		var cost=terrain_profile(point).move
+		var cost=travel_cost(unit,terrain(point))
 		var previous=point
 		for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
 			var neighbor=point+direction
@@ -530,7 +543,10 @@ func forecast(a: Dictionary,b: Dictionary) -> Dictionary:
 	var terrain_stats=terrain_profile(pos(b));var cover=terrain_stats.cover
 	var defense = resistance_for(b) if a.weapon=="magic" else int(b.defense)
 	var effective=effectiveness(a,b)
-	return {"triangle":advantage,"effective":effective>1,"damage":maxi(1,attack_power(a)+int(item_for(a).might)*(effective-1)+advantage+(1 if support_attack==3 else 0)-defense-cover),"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":attack_speed(a)-attack_speed(b)>=4,"counter":can_attack(b,a)}
+	var damage=maxi(1,attack_power(a)+int(item_for(a).might)*(effective-1)+advantage+(1 if support_attack==3 else 0)-defense-cover)
+	if trials.flags.pavise and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
+	var wrath=20 if trials.flags.wrath and a.hp*2<=a.max_hp else 0
+	return {"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":attack_speed(a)-attack_speed(b)>=4,"counter":can_attack(b,a)}
 
 func strike(a: Dictionary,b: Dictionary) -> Dictionary:
 	var f = forecast(a,b)
@@ -538,8 +554,12 @@ func strike(a: Dictionary,b: Dictionary) -> Dictionary:
 	var crit = hit and rng.randi_range(0,99)<f.crit
 	var damage = mini(int(b.hp),int(f.damage)*(3 if crit else 1)) if hit else 0
 	b.hp -= damage
+	var restored=mini(int(a.max_hp-a.hp),damage/2) if trials.flags.sol and crit else 0
+	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
-	return {"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
+	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
+	if restored>0:event.sol=restored;event.attacker_hp=a.hp
+	return event
 
 func combat(a: Dictionary,b: Dictionary) -> Array:
 	if a.team!=phase or a.acted or not can_attack(a,b): return []
@@ -738,6 +758,13 @@ func valid_save(data) -> bool:
 	return valid_current_save(migrate_chronicle_save(data))
 
 func migrate_chronicle_save(data):
+	if content.has("prior_charter_signature") and has_save_header(data) and data.get("campaign_id")==content.prior_charter_signature:
+		var updated=data.duplicate(true)
+		updated.campaign_id=content.authoring_signature
+		if updated.get("trials") is Dictionary and updated.trials.get("checkpoint") is Dictionary:
+			var checkpoint=updated.trials.checkpoint
+			if checkpoint.get("campaign_id")==content.prior_charter_signature:checkpoint.campaign_id=content.authoring_signature
+		return updated
 	var previous=content.get("previous_chronicle",{})
 	if previous.is_empty() or not has_save_header(data) or data.get("campaign_id")!=previous.signature:
 		return data

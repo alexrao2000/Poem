@@ -556,7 +556,7 @@ func structural_problem(document) -> String:
   deployed[id]=true
  if not deployed.has("lyra"):return "The company leader must deploy in the opening chapter."
  for key in (["permadeath"]+Settings.SWITCHES.map(func(setting):return setting.key)):
-  if not document.settings.get(key) is bool:return "A campaign rules switch is missing."
+  if not document.settings.get(key,false if key in Settings.OPTIONAL else null) is bool:return "A campaign rules switch is missing."
  return ""
 
 func legacy_items() -> Array:
@@ -609,7 +609,7 @@ func site_scenes_valid(scenes) -> bool:
   if not scene is Dictionary or not valid_text(scene.get("id"),32) or not scene.id.is_valid_identifier() or identities.has(scene.id):
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
-  if not scene.get("refill_tonics",false) is bool:return false
+  if not scene.get("refill_tonics",false) is bool or not valid_text(scene.get("stop_reserve",""),80):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
   if scene.has("route_key") and (not valid_text(scene.route_key,64) or not scene.route_key.is_valid_identifier()):return false
   identities[scene.id]=true
@@ -714,6 +714,10 @@ func battle_problem(level: Dictionary) -> String:
  var occupied={}
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
+ for site in level.get("site_scenes",[]):
+  if not site.get("stop_reserve","").is_empty():
+   var reserves=(level.enemies+level.hard_enemies).filter(func(enemy):return Rules.delayed_enemy(enemy) and enemy.get("name","")==site.stop_reserve)
+   if reserves.size()!=1:return "A reserve interception needs a unique named reinforcement."
  if Rules.delayed_enemy(level.enemies[0]):return "The commander must start on the board."
  if level.objective=="defend":
   if not walkable(level,level.objective_position):return "Put the defense position on passable terrain."
@@ -728,7 +732,7 @@ func battle_problem(level: Dictionary) -> String:
   if not walkable(level,[goal.x,goal.y]):return "Put the seize objective on passable terrain." if goals.size()==1 else "Put all standards on passable terrain."
   standard_tiles[goal]=true
  for scene in level.get("site_scenes",[]):
-  if (not scene.lines.is_empty() or scene.get("refill_tonics",false) or scene.has("recruit")) and not walkable(level,scene.position):
+  if (not scene.lines.is_empty() or scene.get("refill_tonics",false) or scene.has("recruit") or not scene.get("stop_reserve","").is_empty()) and not walkable(level,scene.position):
    var event="recruitment site" if scene.has("recruit") else "tonic cache" if scene.lines.is_empty() else "tile dialogue"
    return "Move the %s at %d, %d to passable terrain."%[event,scene.position[0],scene.position[1]]
  var positions=level.deployment_positions+level.enemies.map(func(enemy):return enemy.position)+level.hard_enemies.map(func(enemy):return enemy.position)
@@ -868,7 +872,10 @@ func company_problem() -> String:
  return ""
 
 func save_signature() -> String:
- return JSON.stringify(JSON.parse_string(encode()),"",true,true).sha256_text()
+ var canonical=JSON.parse_string(encode())
+ for key in Settings.OPTIONAL:
+  if not canonical.settings.get(key,false):canonical.settings.erase(key)
+ return JSON.stringify(canonical,"",true,true).sha256_text()
 
 func compile(include_save_signature=true) -> Dictionary:
  var content=templates.duplicate(true)
@@ -928,7 +935,7 @@ func compile(include_save_signature=true) -> Dictionary:
 
 static func prepare_playtest(game,settings: Dictionary,start: int,seed_value: int,pressure: int,deploy_company=true):
  game.new_campaign(settings.permadeath);game.chapter=start
- for setting in Settings.SWITCHES:Settings.set_enabled(game,setting.key,settings[setting.key])
+ for setting in Settings.SWITCHES:Settings.set_enabled(game,setting.key,settings.get(setting.key,false))
  if seed_value>=0:game.rng.seed=seed_value
  game.trials.pressure=pressure
  if deploy_company and start>0:

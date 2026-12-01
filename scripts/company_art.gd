@@ -25,7 +25,7 @@ var motion: SkeletonModifier3D
 var fall_key: String
 
 static func key_for(unit: Dictionary) -> String:
- if unit.get("team","")=="player":return str(unit.get("id",""))
+ if unit.get("team","")=="player":return str(unit.get("company_identity",unit.get("id","")))
  var commander=Commanders.profile(unit)
  return commander.id if not commander.is_empty() else "imperial_"+str(unit.get("job","")).to_lower()
 

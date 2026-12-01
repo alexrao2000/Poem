@@ -45,7 +45,7 @@ func configure(parent: Control):
  column.add_child(dialogue)
  for label in [heading,values,detail,place,standard,dialogue,survey]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
-func inspect(game,point: Vector2i):
+func inspect(game,point: Vector2i,selected=null):
  tile=point
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
  if not visible:return
@@ -54,8 +54,9 @@ func inspect(game,point: Vector2i):
  heading.text=terrain.name.to_upper()
  survey.visible=show_survey
  if show_survey:survey.text=Valley.survey_mark(point)
- values.text="Move %d   Cover %d   Avoid +%d"%[terrain.move,terrain.cover,terrain.avoid] if terrain.move>0 else "Cannot enter"
- detail.text="Restores %d HP each turn"%terrain.heal if terrain.heal>0 else "Slows movement" if terrain.move>1 else "Passable ground" if terrain.move>0 else "Find a route around"
+ var move_cost=game.travel_cost(selected,game.terrain(point)) if selected!=null else terrain.move
+ values.text="Move %d   Cover %d   Avoid +%d"%[move_cost,terrain.cover,terrain.avoid] if terrain.move>0 else "Cannot enter"
+ detail.text="Restores %d HP each turn"%terrain.heal if terrain.heal>0 else "Slows movement" if move_cost>1 else "Passable ground" if terrain.move>0 else "Find a route around"
  var had_place=place.visible
  var had_standard=standard.visible
  var had_dialogue=dialogue.visible
@@ -74,5 +75,13 @@ func inspect(game,point: Vector2i):
   if has_dialogue:benefits.append("Dialogue")
   if can_refill:benefits.append("Tonic refill")
   dialogue.text=" · ".join(benefits) if benefits.size()>1 else "Recruit on action"
+ var deadline=events.filter(func(scene):return not scene.get("stop_reserve","").is_empty())
+ if not deadline.is_empty():
+  var reserve=deadline[0].stop_reserve
+  var waves=game.enemy_waves.filter(func(wave):return wave.unit.name==reserve)
+  if not waves.is_empty():
+   var wave=waves[0]
+   var arrival="before the standards are held" if wave.get("arrive_on_defense",false) else "before %s phase %d"%[wave.phase,wave.turn]
+   dialogue.text="Stop "+reserve+"\n"+arrival.capitalize()
  dialogue.visible=not events.is_empty()
  if had_place!=place.visible or had_standard!=standard.visible or had_dialogue!=dialogue.visible:reset_size()

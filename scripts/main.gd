@@ -1,4 +1,6 @@
 extends Node3D
+const FieldAssists=preload("res://scripts/field_assists.gd")
+const CharterArt=preload("res://scripts/charter_art.gd")
 const Rules = preload("res://scripts/rules.gd")
 const CampaignDraftModel=preload("res://scripts/campaign_draft.gd")
 const CampaignSettings=preload("res://scripts/campaign_settings.gd")
@@ -293,7 +295,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -466,7 +468,7 @@ func refresh_pieces():
 	var tabletop=game.info().get("presentation","")=="valley_table"
 	if tabletop:
 		ValleyBattle.update_standard_claims(world,Rules.marked_objective_tiles(game.info()),first_occupants,scenery)
-		if is_instance_valid(terrain_card) and screen=="battle":terrain_card.inspect(game,terrain_card.tile)
+		if is_instance_valid(terrain_card) and screen=="battle":terrain_card.inspect(game,terrain_card.tile,selected)
 	for u in visible_units:
 		var tile=game.pos(u)
 		var visual=MapUnit.new();visual.name=str(u.id).validate_node_name();visual.position=map_position(tile)
@@ -773,6 +775,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
+		roads_between_template.content.prior_charter_signature="70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b"
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1214,7 +1217,7 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 	elif threats>1:parts.append("%d enemies can attack here"%threats)
 	if path.size()>1:
 		var cost=0
-		for step in path.slice(1):cost+=game.terrain_profile(step).move
+		for step in path.slice(1):cost+=game.travel_cost(selected,game.terrain(step))
 		parts.append("%s uses %d of %d movement"%[selected.name,cost,game.movement_allowance(selected)])
 	return " · ".join(parts)
 
@@ -1336,6 +1339,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if not persist_campaign("battle",true,reason) and game.action_saves:
 		busy=false;update_side();return false
 	var notices=PackedStringArray()
+	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
 	if not notices.is_empty():show_notice(" ".join(notices))
@@ -1362,11 +1366,12 @@ func show_battle():
 		terrain_card.show_survey=true
 		terrain_card.places=ValleyBattle.reached_places(game.content.chapters,game.chapter)
 	var inspected=game.pos(selected) if selected!=null else game.pos(game.living("player")[0]) if not game.living("player").is_empty() else Vector2i.ZERO
-	terrain_card.inspect(game,cursor_tile if cursor_visible else inspected)
+	terrain_card.inspect(game,cursor_tile if cursor_visible else inspected,selected)
 	ui.resized.connect(arrange_battle_side)
 	update_side();highlight()
 
 func update_side():
+	if screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,terrain_card.tile,selected)
 	if is_instance_valid(objective_label):objective_label.text=battle_objective_text()
 	tracked_threats.prune(game)
 	var had_forecast=is_instance_valid(forecast_panel)
@@ -1444,6 +1449,8 @@ func update_side():
 			button_in(side,"Cancel drop",cancel_drop,busy)
 		elif selected.team=="player" and game.can_act(selected):
 			button_in(side,"Wait / secure position",wait_action,busy)
+			if (game.trials.flags.field_maneuvers or game.trials.flags.dance or game.trials.flags.trade_tonics) and game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
+				button_in(side,"Assist an ally",show_field_assists,busy)
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff":label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
 		var conditions=[];var condition_help=[]
@@ -1756,7 +1763,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -1851,7 +1858,7 @@ func selection_can_move() -> bool:
 
 func click_tile(p: Vector2i,unit_id=""):
 	if busy or not action_save_ready():return
-	if is_instance_valid(terrain_card):terrain_card.inspect(game,p)
+	if is_instance_valid(terrain_card):terrain_card.inspect(game,p,selected)
 	if drop_mode:
 		if selected!=null and p in game.DeathDoor.drop_positions(game,selected):drop_ally(p)
 		return
@@ -2060,6 +2067,7 @@ func model_identity(unit: Dictionary) -> Dictionary:
 	if not unit.has("art_id"):return unit
 	var visual=unit.duplicate()
 	visual.id=unit.art_id
+	visual.company_identity=CharterArt.identity(unit)
 	return visual
 
 func make_fighter(u,position) -> Node3D:
@@ -2368,6 +2376,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			if not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
 		displayed_hp[event.target]=maxi(0,displayed_hp[event.target]-event.damage)
 		banner.set_health(event.target,int(displayed_hp[event.target]))
+		if event.has("sol"):
+			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 		show_impact(contact_point,event,spell,whom.global_position)
 		if event.hit and event.damage>0:director.impact(event.crit,whom.position.x-who.position.x)
 		var hold=CombatHitStop.duration_for(event)
@@ -2818,7 +2828,7 @@ func refresh_dialogue():
 	var line=dialogue_lines[dialogue_index]
 	var display_name=dialogue_speaker_name(line.speaker)
 	var speaker=dialogue_preview_cast.get(line.speaker,game.recruit_templates.get(line.speaker,{}))
-	var identity=speaker.get("art_id",line.speaker)
+	var identity=CharterArt.identity(speaker) if speaker.has("id") else line.speaker
 	dialogue_portrait=dialogue_stage.show_speaker(line.speaker,display_name,portraits.get_dialogue_portrait(identity,line.get("expression","")))
 	dialogue_label.text=line.text;dialogue_label.visible_characters=-1 if preferences.values.text_speed==0 else 0;dialogue_reveal=0.0
 	dialogue_stage.refresh_prompt()
@@ -3098,7 +3108,7 @@ func show_progress(before: Dictionary,bonds_before=null,participant=""):
 		if not bond.is_empty() and change.unit.id==participant:change.bond=bond
 		reward_skip=false
 		reward_panel=ProgressReward.new()
-		reward_panel.configure(ui,change,portraits.get_dialogue_portrait(change.unit.get("art_id",change.unit.id)),game.class_name_for(change.unit),game.MAX_LEVEL,profiles.get(change.unit.id,{}).get("growth_quote",""))
+		reward_panel.configure(ui,change,portraits.get_dialogue_portrait(CharterArt.identity(change.unit)),game.class_name_for(change.unit),game.MAX_LEVEL,profiles.get(change.unit.id,{}).get("growth_quote",""))
 		interface_audio.watch_navigation(reward_panel.close_button)
 		reward_panel.continue_requested.connect(func():interface_audio.cue("confirm"))
 		reward_panel.begin(func():play_sfx("levelup"))
@@ -3198,13 +3208,13 @@ func import_pasted_save():
 	var campaign_id=data.get("campaign_id","")
 	var receiving=game
 	var compiled={}
-	if campaign_id is String and campaign_id!=game.content.get("authoring_signature","") and game.has_save_header(data):
+	if campaign_id is String and campaign_id not in [game.content.get("authoring_signature",""),game.content.get("prior_charter_signature",null)] and game.has_save_header(data):
 		if campaign_id.is_empty():
 			show_notice("This code belongs to Poem’s main campaign. Open Transfer a local save from the title screen.",7.0)
 			return
 		if campaign_id.length()==64 and campaign_id.is_valid_hex_number():
 			if transfer_return=="title" and not debug_session.active:compiled=roads_between_campaign()
-			if compiled.is_empty() or campaign_id not in [compiled.content.authoring_signature,compiled.content.previous_chronicle.signature]:
+			if compiled.is_empty() or campaign_id not in [compiled.content.authoring_signature,compiled.content.previous_chronicle.signature,compiled.content.prior_charter_signature]:
 				show_notice("This code belongs to a different campaign. Open the matching draft or war table, then import from its war council.",7.0)
 				return
 			receiving=Rules.new(compiled.content)
@@ -3375,7 +3385,7 @@ func animate_map_move(unit,path: Array):
 	moving_id=""
 
 func preview_route(destination: Vector2i):
-	if screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,destination)
+	if screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,destination,selected)
 	if destination==last_hover:return
 	last_hover=destination
 	if is_instance_valid(route_preview):
@@ -4048,6 +4058,35 @@ func show_tile_units(tile: Vector2i):
 		var choice=button_in(panel,unit.name+" · "+condition,func():show_battle();click_tile(tile,unit.id));choice.name="TileUnit_"+unit.id
 	button_in(frame,"Return to battle",show_battle)
 
+func show_field_assists():
+	if selected==null or not game.can_act(selected):return
+	screen="field_assists";reset_ui()
+	var frame=menu_panel(720);var panel=scrolling_column(frame)
+	label_in(panel,selected.name+" · Assist an ally",32,GOLD)
+	for ally in game.living("player"):
+		var commands=FieldAssists.choices(game,selected,ally)
+		if commands.is_empty():continue
+		label_in(panel,ally.name+" · "+game.class_name_for(ally),22,GOLD)
+		for command in commands:
+			var description=""
+			match command:
+				"shove":
+					var destination=game.pos(ally)*2-game.pos(selected)
+					description=" to (%d, %d)"%[destination.x,destination.y]
+				"swap":description=" positions"
+				"refresh":description=" · act again"
+				"supply":description=" · %d → %d"%[ally.potions,ally.potions+1]
+			button_in(panel,FieldAssists.LABELS[command]+description,func():perform_field_assist(ally,command))
+	button_in(frame,"Return to battle",show_battle)
+
+func perform_field_assist(ally: Dictionary,command: String):
+	if busy or selected==null or not action_save_ready():return
+	if not FieldAssists.apply(game,selected,ally,command):return
+	if not checkpoint_action(command):return
+	play_sfx("heal" if command=="refresh" else "select")
+	show_battle()
+	finish_action()
+
 func show_triage(focus_patient: Dictionary={}):
 	if selected==null or not game.can_act(selected):return
 	screen="triage";reset_ui()
@@ -4245,6 +4284,9 @@ func map_combat_feedback(events: Array):
 			victim.hp_ratio=clampf(float(event.remaining)/maxf(1,unit.max_hp),0,1);victim.refresh_health()
 			if event.hit and event.damage>0 and not attackers.is_empty():reaction=victim.recoil_from(game.pos(attackers[0]),game.pos(unit),event.crit)
 			if event.hit and event.damage>0 and event.remaining<=0 and not wounded:victim.fade_defeat()
+		if event.has("sol") and actor!=null:
+			actor.hp_ratio=float(event.attacker_hp)/attackers[0].max_hp;actor.refresh_health()
+			cue_text+=" · Sol +%d"%int(event.sol)
 		var text_label=Label.new();ui.add_child(text_label)
 		text_label.text=cue_text
 		text_label.add_theme_font_size_override("font_size",28);text_label.add_theme_color_override("font_color",Color("ffe5a1"));text_label.add_theme_color_override("font_outline_color",Color("30353a"));text_label.add_theme_constant_override("outline_size",5)

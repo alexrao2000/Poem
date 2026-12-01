@@ -1,6 +1,14 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
+const OPTIONAL=["class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics"]
 const SWITCHES=[
+ {"key":"field_maneuvers","name":"Shove and swap","text":"Spend an action to push an adjacent ally one tile into open ground or exchange places with them. Carried patients travel with their carrier."},
+ {"key":"dance","name":"Dance","text":"A Duelist can spend an action to give an adjacent ally another move and action. Other Duelists cannot receive a dance."},
+ {"key":"trade_tonics","name":"Pass field tonics","text":"Spend an action to give one tonic to an adjacent ally. Each ally can hold two."},
+ {"key":"class_terrain","name":"Class terrain costs","text":"Rangers cross forest and Corsairs cross hills for 1 movement. Riders spend 3 movement in forests and hills."},
+ {"key":"wrath","name":"Wrath","text":"At half health or lower, a fighter gains 20 critical points. Both armies use this rule."},
+ {"key":"sol","name":"Sol","text":"A critical hit restores half the damage actually dealt to the attacker, rounded down."},
+ {"key":"pavise","name":"Pavise","text":"An unmoved Knight takes half damage from swords, axes and lances. Magic and bows bypass the guard."},
  {
   "key": "action_saves",
   "name": "Save every action",

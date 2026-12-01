@@ -20,6 +20,10 @@ func run():
   var recruit=legacy.unit.duplicate(true)
   app.game.initialize_recruit(recruit);roster.append(recruit)
  var requests=args.slice(1)
+ if "--charter" in requests:
+  requests.erase("--charter")
+  var charter=load("res://scripts/rules.gd").new(app.roads_between_campaign().content)
+  roster=charter.roster.filter(func(unit):return app.CharterArt.cast.has(unit.id))
  var shots={}
  var full_body="--full-body" in requests
  requests.erase("--full-body")

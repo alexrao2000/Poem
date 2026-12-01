@@ -43,9 +43,9 @@ func configure_unit_identity(unit: Dictionary) -> String:
   var supported={"Vanguard":["standard_bearer","dawnblade"],"Duelist":["sword_dancer","oathkeeper"],"Ranger":["sharpshooter","pathfinder"],"Corsair":["stormbreaker","trailguard"],"Knight":["bastion","sentinel"],"Arcanist":["star_sage","spellwarden"],"Warden":["luminary","wayfarer"],"Rider":["outrider","iron_lancer"]}
   if unit.get("team","")!="player" or unit.promotion not in supported.get(unit.get("job",""),[]):return "Unsupported fitted promotion"
   promotion_unit=unit.duplicate(true)
- return configure_identity(str(unit.id),commander)
+ return configure_identity(str(unit.id),commander,preload("res://scripts/charter_art.gd").cast.get(unit.get("company_identity",""),{}))
 
-func configure_identity(id: String,commander: Dictionary={}) -> String:
+func configure_identity(id: String,commander: Dictionary={},personal_look: Dictionary={}) -> String:
  if not identity.is_empty():return "Identity is already configured"
  var painter=load("res://scripts/fighters.gd").new()
  if enemy_job.is_empty() and not painter.profiles.has(id):return "Unknown character identity: "+id
@@ -54,6 +54,7 @@ func configure_identity(id: String,commander: Dictionary={}) -> String:
  var face_anchor=model.get_node_or_null("Rig/Armature/Skeleton3D/Face") as BoneAttachment3D
  if rig==null or face_anchor==null:return "The source identity needs its head attachment"
  var appearance=painter.profiles[id].appearance if enemy_job.is_empty() else painter.enemy_looks[enemy_job]
+ if not personal_look.is_empty():appearance=appearance.merged(personal_look,true)
  if not commander.is_empty():
   appearance=appearance.duplicate(true);appearance.merge(commander.appearance,true);model.set_meta("commander",commander.id)
  if enemy_job.is_empty() and id=="ivo":

@@ -920,6 +920,15 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   if value:scene.refill_tonics=true
   else:scene.erase("refill_tonics")
   changed())
+ var reserves=[""]
+ for foe in layout.enemies+layout.hard_enemies:
+  if Draft.Rules.delayed_enemy(foe) and not foe.get("name","").is_empty():reserves.append(foe.name)
+ var intercept=choice(reserves,scene.get("stop_reserve",""),func(value):
+  if value.is_empty():scene.erase("stop_reserve")
+  else:scene.stop_reserve=value
+  changed())
+ intercept.set_item_text(0,"None")
+ field_label(panel,"Stop a reinforcement on visit",intercept)
  var recruit_names={"":"No recruit"}
  for person in draft.data.recruits:
   if person.id==scene.get("recruit","") or person.chapter.is_empty() or draft.index_for(person.chapter)>selected:
@@ -1089,7 +1098,7 @@ func build_rules(panel: VBoxContainer):
  var pressure_option: CheckButton
  for setting in [{"key":"permadeath","name":"Permadeath","text":"Committed fallen allies stay lost."}]+Settings.SWITCHES:
   var key=setting.key
-  var enabled=CheckButton.new();enabled.text=setting.name;enabled.button_pressed=draft.data.settings[key];panel.add_child(enabled)
+  var enabled=CheckButton.new();enabled.text=setting.name;enabled.button_pressed=draft.data.settings.get(key,false);panel.add_child(enabled)
   enabled.name="EditorRule_"+key
   enabled.toggled.connect(func(value):draft.data.settings[key]=value;changed())
   if key=="reset_pressure":pressure_option=enabled

@@ -1,0 +1,57 @@
+{
+  "recruit_sable": {
+    "rig": "petra",
+    "skin": "855738",
+    "hair": "d3c9bb",
+    "hair_style": "curls",
+    "cloth": "315d64",
+    "cape": "c4a14a",
+    "face_shape": "broad"
+  },
+  "recruit_meret": {
+    "rig": "esme",
+    "skin": "b98261",
+    "hair": "532b25",
+    "hair_style": "short",
+    "cloth": "704453",
+    "cape": "767750",
+    "face_shape": "soft"
+  },
+  "recruit_jory": {
+    "rig": "bram",
+    "skin": "d89562",
+    "hair": "a65b33",
+    "hair_style": "curls",
+    "cloth": "293b54",
+    "cape": "c98c3b",
+    "face_shape": "angular"
+  },
+  "recruit_tem": {
+    "rig": "ari",
+    "skin": "935b3f",
+    "hair": "234340",
+    "hair_style": "ponytail",
+    "cloth": "536342",
+    "cape": "a55838",
+    "face_shape": "tapered"
+  },
+  "recruit_linnet": {
+    "rig": "galen",
+    "skin": "e2be9f",
+    "hair": "c5ac85",
+    "hair_style": "short",
+    "cloth": "454061",
+    "cape": "b58a78",
+    "face_shape": "tapered"
+  },
+  "recruit_arden": {
+    "rig": "cassian",
+    "skin": "bc8460",
+    "hair": "352922",
+    "hair_style": "curls",
+    "cloth": "80483a",
+    "cape": "385372",
+    "face_shape": "broad",
+    "stubble": "392f2a"
+  }
+}

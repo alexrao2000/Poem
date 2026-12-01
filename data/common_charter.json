@@ -13,7 +13,7 @@
         "route_position": [0.104167, 0.71875],
         "route_note": "The flood watch marked the last landing that could take the mill boats.",
         "intro": "Three days after the Sun Engine goes dark, the river overtops its banks. Captain Strake claims the evacuation boats under an old levy order.",
-        "tactical_brief": "Keep the enemy off the landing for six turns. The south bridge gives late arrivals a direct line to the boats.",
+        "tactical_brief": "Keep the enemy off the landing for six turns. The south bridge gives late arrivals a direct line to the boats. A volunteer at the east end of the south bridge can cut the raiders’ ferry loose before enemy phase five.",
         "outro": "The last boat clears the landing. The levy order bears a fresh seal from the Granite Ward.",
         "map": [
           "fff....~~~~..hhh",
@@ -55,6 +55,24 @@
         "route_terrain": "p",
         "site_scenes": [
           {
+            "id": "ferry_painter",
+            "position": [
+              11,
+              7
+            ],
+            "stop_reserve": "Dike raider",
+            "lines": [
+              {
+                "speaker": "narrator",
+                "text": "A girl in the stern has both hands around the rope. Across the water a levy corporal is shouting for his boat."
+              },
+              {
+                "speaker": "lyra",
+                "text": "Let it drift down to the landing. Tell Sable she has one more boat."
+              }
+            ]
+          },
+          {
             "id": "dry_store",
             "position": [5, 1],
             "lines": [
@@ -66,8 +84,8 @@
       },
       "opening": [
         {"speaker": "narrator", "text": "Coal still glows inside the quiet engine. At Lowwater, the flood has already reached the window ledges."},
-        {"speaker": "recruit_sable", "text": "Strake has a seal and three boats. I have sixty people on a roof. Which one sounds like a reason to wait?"},
-        {"speaker": "lyra", "text": "Take our boats as well. We will keep the landing clear."}
+        {"speaker": "recruit_sable", "text": "Strake wants the ferry list. I gave him the one from last winter. In ten minutes he’ll notice that half the passengers are goats."},
+        {"speaker": "lyra", "text": "Give me the real list. When the first boat comes back, I want to know whose roof we missed."}
       ],
       "closing": [
         {
@@ -178,8 +196,10 @@
         ]
       },
       "opening": [
-        {"speaker": "recruit_meret", "text": "Most of my patients are sick because they have spent three days in the river."},
-        {"speaker": "lyra", "text": "Then the weir opens today. We can argue about who owns the key when the water goes down."}
+        {"speaker": "recruit_meret", "text": "The woman in my wagon has river weed in her lungs. She went back for the toll book."},
+        {"speaker": "recruit_sable", "text": "Ada went back? She told me she was fetching a blanket."},
+        {"speaker": "recruit_meret", "text": "She wanted a grandson upriver to inherit her ferry share. That book is the only place his name appears.", "when_absent": [{"speaker": "narrator", "text": "The ferryman lays a wet toll book on the wagon seat. Several pages have dried together."}]},
+        {"speaker": "lyra", "text": "Get the water off the road. Give her the key when we take the weir. I want to see that boy meet her wagon."}
       ],
       "closing": [
         {"speaker": "narrator", "text": "The gates climb a quarter turn at a time. By dusk, the first stakes of the old road show above the water."},
@@ -329,8 +349,11 @@
         {"speaker": "lyra", "text": "Save the stores first. Anyone who puts down a torch gets to walk out."}
       ],
       "closing": [
-        {"speaker": "narrator", "text": "The towns send for wagons. The Ward’s quartermaster hands over a list of its contracted ships."},
-        {"speaker": "lyra", "text": "If we want those captains to go home, someone has to show them who they signed for."}
+        {"speaker": "narrator", "text": "The quartermaster opens the last bin himself. Each sack bears a child’s thumbprint in blue dye."},
+        {"speaker": "recruit_meret", "text": "There are children in the quarry huts above the capital. They touch the bags before their parents send them back for filling.", "when_absent": [{"speaker": "narrator", "text": "A miller knows the prints. Children in the quarry huts mark the sacks their families send back for filling."}]},
+        {"speaker": "lyra", "text": "How many days did I just take from them?"},
+        {"speaker": "narrator", "text": "Four, says the quartermaster. He has the figures in his head."},
+        {"speaker": "lyra", "text": "Load four days on the first ship. Want to come and count the sacks when they get there?"}
       ]
     },
     {
@@ -394,8 +417,10 @@
         {"speaker": "lyra", "text": "Then keep the second dark. Put your riders where the road meets the pier."}
       ],
       "closing": [
-        {"speaker": "narrator", "text": "One by one, the shoremen hear mooring ropes drop. The ships turn toward the towns instead of the capital."},
-        {"speaker": "lyra", "text": "We will need the scales office. Every receipt we found carries its stamp."}
+        {"speaker": "narrator", "text": "The quarry boat draws too much water for the night crossing. The other captains begin to cast off without it."},
+        {"speaker": "recruit_jory", "text": "Unload six sacks. My mare can take two if I walk, and my sister has a cart at the next lock.", "when_absent": [{"speaker": "narrator", "text": "A courier offers a cart at the next lock. Hands pass six sacks ashore."}]},
+        {"speaker": "lyra", "text": "Who signs for those six?"},
+        {"speaker": "narrator", "text": "Three shoremen leave the same blue thumbprint. They have children in the quarry huts too."}
       ],
       "relief_company": [
         "recruit_jory",
@@ -506,8 +531,10 @@
         {"speaker": "lyra", "text": "Get both originals. No one is going to convince those towns with a story about a ledger we left behind."}
       ],
       "closing": [
-        {"speaker": "narrator", "text": "The clerks seal two copies in wax. The original stays on the scales where every driver can compare their receipt."},
-        {"speaker": "lyra", "text": "Take our copy to the north weir. If they have heard from the Ward first, the road will already be barred."}
+        {"speaker": "recruit_tem", "text": "Come and look. Same barge, same day, same six sacks. Our own cargo is in both ledgers.", "when_absent": [{"speaker": "narrator", "text": "A clerk finds yesterday’s six sacks entered twice, once at the quay and once at the next lock."}]},
+        {"speaker": "lyra", "text": "I thought the second entry was theft. Which copy would you have me burn?"},
+        {"speaker": "narrator", "text": "The clerk lays the driver’s receipt between the books. Only the receipt says a single load changed hands."},
+        {"speaker": "lyra", "text": "Then take all three to the north weir. Leave copies on the scale for the drivers."}
       ]
     },
     {
@@ -601,8 +628,28 @@
         "route_position": [0.1875, 0.21875],
         "route_note": "A signal tower watches the two ridges above the western road.",
         "intro": "Keep the signal house manned until three copies of the town’s answer have gone out.",
-        "tactical_brief": "Use the protected rise to blunt the first attack. Save a runner for the southern path when the late reinforcements arrive.",
+        "tactical_brief": "Use the protected rise to blunt the first attack. Save a runner for the southern path when the late reinforcements arrive. Reach the shutter lamp east of the ridge before enemy phase six to send the signal corps down the empty road.",
         "outro": "Three fires answer from the valley. The first delegates are bound for the abbey with their own copies.",
+        "site_scenes": [
+          {
+            "id": "hooded_lamp",
+            "position": [
+              10,
+              6
+            ],
+            "stop_reserve": "Granite signal corps",
+            "lines": [
+              {
+                "speaker": "narrator",
+                "text": "Someone has pasted a levy order over the lamp code. Under the paste, the old red shutter still means a washout."
+              },
+              {
+                "speaker": "recruit_tem",
+                "text": "Leave the red showing. Even a Granite rider knows what a washed-out bridge costs a horse."
+              }
+            ]
+          }
+        ],
         "map": [
           "hhhh............",
           "h..h.pppppph....",
@@ -727,8 +774,10 @@
         {"speaker": "lyra", "text": "Good. The Ward has to get through the company before it gets to their pens."}
       ],
       "closing": [
-        {"speaker": "narrator", "text": "The clerk leaves the names off the first public copy. The three witnesses leave through different doors."},
-        {"speaker": "lyra", "text": "There is a mill to the east still paying the levy. Take the first copy there."}
+        {"speaker": "narrator", "text": "Ada dips her thumb in lampblack. Where a witness should put her name she draws a small square with one side open."},
+        {"speaker": "recruit_linnet", "text": "That is the landing on her ferry map. Her grandson can find it before he can read.", "when_absent": [{"speaker": "narrator", "text": "The clerk recognizes Lowwater landing from the ferry map."}]},
+        {"speaker": "lyra", "text": "Write that beside her mark. Anyone who wants this road closed has to go there and ask her in person."},
+        {"speaker": "narrator", "text": "The other witnesses draw a mill wheel and a boat hook. The clerk takes a clean sheet and starts again."}
       ],
       "relief_company": [
         "recruit_linnet",
@@ -824,8 +873,10 @@
         {"speaker": "lyra", "text": "Take the bridge with me. We will give the guards somewhere to go when they put down their arms."}
       ],
       "closing": [
-        {"speaker": "narrator", "text": "Flour dust drifts out across the river. Someone has opened all the windows."},
-        {"speaker": "lyra", "text": "We have terms and enough food to make them worth hearing. Time to let the capital read them."}
+        {"speaker": "recruit_arden", "text": "There’s a little boy at the flour chute. I took a brass button off him last winter. His mother had nothing else for the toll."},
+        {"speaker": "narrator", "text": "A woman at the mill asks whose orders the watch will take tomorrow. Nobody reaches for Lyra’s standard."},
+        {"speaker": "lyra", "text": "Yours, if you’ll stand for the watch. His too when he’s grown. Put it in the margin before we bring this to the capital."},
+        {"speaker": "recruit_arden", "text": "I still have the button. Will you take the first watch while I go and give it back?"}
       ]
     },
     {
@@ -908,8 +959,10 @@
         {"speaker": "lyra", "text": "Then someone can read this one while they are open."}
       ],
       "closing": [
-        {"speaker": "narrator", "text": "As the last clause is read, the Ward’s gate captain sends a rider toward the drowned archive."},
-        {"speaker": "lyra", "text": "If Vey has a second copy of the border survey, I want the one that was here before she was."}
+        {"speaker": "narrator", "text": "Vey sends down one question in her own hand. If the towns refuse the levy, who feeds the quarry in winter?"},
+        {"speaker": "lyra", "text": "Give her our six receipts. If my seal ever comes back on an empty sack, take it to those steps and read it aloud."},
+        {"speaker": "narrator", "text": "The captain reads the answer twice. Then he turns the sheet over. On its back Vey has drawn a stair beneath the archive."},
+        {"speaker": "lyra", "text": "She wants us to find something there. Take a lamp."}
       ]
     },
     {
@@ -925,8 +978,28 @@
         "route_position": [0.729167, 0.59375],
         "route_note": "The archive preserves the survey from before the river towns were placed under one seal.",
         "intro": "The original valley survey is in the archive. Break the guard around its door before the Ward takes the plates.",
-        "tactical_brief": "Broken stairs divide the vault. The lower bridges are the longer approach, but they keep you out of the gallery’s first volley.",
+        "tactical_brief": "Broken stairs divide the vault. The lower bridges are the longer approach, but they keep you out of the gallery’s first volley. Reach the muster roll beside the low stair before enemy phase three to stand down the sweep.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
+        "site_scenes": [
+          {
+            "id": "roll_call",
+            "position": [
+              2,
+              7
+            ],
+            "stop_reserve": "Low stair sweep",
+            "lines": [
+              {
+                "speaker": "narrator",
+                "text": "The roll lists eleven men under a company dissolved last winter. Their pay stopped the day it dissolved."
+              },
+              {
+                "speaker": "recruit_arden",
+                "text": "I recognize these names. Give them a signed copy each. If the Ward wants them to march, it can start by paying what it owes."
+              }
+            ]
+          }
+        ],
         "map": [
           "~~..#......#...~",
           "~...#..........~",
@@ -977,8 +1050,10 @@
         {"speaker": "lyra", "text": "Copy the marks. Leave the gold."}
       ],
       "closing": [
-        {"speaker": "narrator", "text": "Surveyors scrape a copy onto lampblack paper. Above the marks are the routes the towns have just agreed to defend."},
-        {"speaker": "lyra", "text": "Send a company down each road. We will meet them on the old map."}
+        {"speaker": "narrator", "text": "The oldest plate has holes worn through it at the crossings. Families used to hang their keys there when they sent a crew to mend a road."},
+        {"speaker": "recruit_linnet", "text": "I wondered why the abbey key was too big for any lock we had.", "when_absent": [{"speaker": "narrator", "text": "The abbey’s iron key fits through the hole at the eastern crossing."}]},
+        {"speaker": "lyra", "text": "Pass the keys out. Leave one for the quarry and one for the Ward. They both have people coming home by this road."},
+        {"speaker": "narrator", "text": "The surveyors turn the plate round. Viewed from the landing, the old keyholes make a line through the whole valley."}
       ]
     },
     {
@@ -1065,7 +1140,7 @@
         ]
       },
       "opening": [
-        {"speaker": "lyra", "text": "The regent’s map only told us who could close a road. Read this one from the other side of the table."},
+        {"speaker": "lyra", "text": "Turn the map round. I learned that river from the capital end. The boat crews read it from the landing."},
         {
           "speaker": "oren",
           "text": "There is the quay. And the mill. From here you can see where the roads touch.",
@@ -1077,7 +1152,7 @@
       ],
       "closing": [
         {"speaker": "narrator", "text": "The last levy company lowers its flag. The delegates lay their copies of the charter across the survey and sign where their roads meet."},
-        {"speaker": "lyra", "text": "Send a copy home with every wagon. And when they mend the first bridge, ask them whose names they want on it."}
+        {"speaker": "lyra", "text": "Give the first copy to the landing. There was a blank line at the bottom of the ferry list for the people we couldn’t find. I want them counted here, too."}
       ],
       "phase_scenes": [
         {

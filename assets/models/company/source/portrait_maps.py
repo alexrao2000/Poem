@@ -27,6 +27,11 @@ def crop_portraits():
     entries = {unit["id"]: {**unit, **appearance[unit["id"]]["appearance"],
                "portrait": portraits[unit["id"]]} for unit in company}
 
+    for recruit in data("common_charter.json")["recruits"]:
+        identity = recruit["id"]
+        look = data("charter_cast.json")[identity]
+        entries[identity] = {**recruit, **look, "portrait": {
+            "path": "res://assets/portraits/charter-" + identity.removeprefix("recruit_") + ".png"}}
     commander = data("commanders.json")
     army = data("enemy_looks.json")
     for title, p in commander.items():

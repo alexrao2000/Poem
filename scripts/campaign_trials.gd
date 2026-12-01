@@ -3,7 +3,7 @@ extends RefCounted
 # Section snapshots exclude this ledger: casualties, purchases, injuries and reset
 # pressure survive a rewind. Default settings leave the original campaign intact.
 
-const FLAGS={"section_restarts":false,"reset_pressure":false,"hard_campaign":false,"death_legacies":false,"sacrifice_cost":false}
+const FLAGS={"field_maneuvers":false,"dance":false,"trade_tonics":false,"class_terrain":false,"wrath":false,"sol":false,"pavise":false,"section_restarts":false,"reset_pressure":false,"hard_campaign":false,"death_legacies":false,"sacrifice_cost":false}
 const SACRIFICE_ATTACK=2
 const RECOVERY_HP_PENALTY=4
 const RECOVERY_TONICS=1
@@ -338,16 +338,16 @@ func from_data(data: Dictionary):
  reset()
  if data.is_empty():return
  earned_scenes=data.get("earned_scenes",[]).duplicate();read_scenes=data.get("read_scenes",[]).duplicate()
- flags=data.flags.duplicate();pressure=int(data.pressure);losses=data.losses.duplicate();injuries=data.injuries.duplicate();volunteers=data.volunteers.duplicate();purchases=data.purchases.duplicate();credits=int(data.credits);events=data.events.duplicate();checkpoint=data.checkpoint.duplicate(true)
+ flags.merge(data.flags,true);pressure=int(data.pressure);losses=data.losses.duplicate();injuries=data.injuries.duplicate();volunteers=data.volunteers.duplicate();purchases=data.purchases.duplicate();credits=int(data.credits);events=data.events.duplicate();checkpoint=data.checkpoint.duplicate(true)
 
 func valid(game,data) -> bool:
  if not data is Dictionary:return false
  if data.is_empty():return true
  for key in ["flags","pressure","losses","injuries","volunteers","purchases","credits","events","checkpoint"]:
   if not data.has(key):return false
- if not data.flags is Dictionary or data.flags.size()!=FLAGS.size():return false
+ if not data.flags is Dictionary or not data.flags.keys().all(func(key):return FLAGS.has(key)):return false
  for key in FLAGS:
-  if not data.flags.get(key) is bool:return false
+  if not data.flags.get(key,false if key in preload("res://scripts/campaign_settings.gd").OPTIONAL else null) is bool:return false
  for key in ["pressure","credits"]:
   if not integer(data[key],0,10 if key=="pressure" else game.recruit_templates.size()):return false
  var ids=game.recruit_templates.keys()

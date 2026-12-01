@@ -24,5 +24,11 @@
   "yuna": {"downed":"A missed step. Help me find my feet.","retreat":"I'll leave by the quiet passage. Keep their eyes on you.","death":"No more counted steps... I wanted to dance freely."},
   "hale": {"downed":"Still air in my lungs. Dig me out of this.","retreat":"Bad footing. I'm going back for solid ground.","death":"Seal that engine... let the mountain sleep."},
   "elian": {"downed":"Hold formation. Someone... help me up.","retreat":"I owe you better than a useless death. I'm withdrawing.","death":"These were the right people... to stand beside."},
-  "rhea": {"downed":"The letter... don't let it fall. And don't leave me.","retreat":"I haven't answered him yet. I cannot stop here.","death":"Tell him... I chose the people he forgot."}
+  "rhea": {"downed":"The letter... don't let it fall. And don't leave me.","retreat":"I haven't answered him yet. I cannot stop here.","death":"Tell him... I chose the people he forgot."},
+  "recruit_sable": {"downed":"Sound the flood bell twice. They'll know which bank.","retreat":"Put my coat on the post. In this fog they'll follow the yellow.","death":"When the water goes down, count them again. By name this time."},
+  "recruit_meret": {"downed":"Here. Put your fingers where mine are. Press.","retreat":"Get me to the wagon. I can still tell you which drawer.","death":"That boy with the bad hand comes on Thursdays. He'll say it doesn't hurt."},
+  "recruit_jory": {"downed":"Get her reins. She thinks she's done something wrong.","retreat":"I can ride if someone gets my foot into the iron.","death":"There's a letter inside my boot. I kept meaning to take it home myself."},
+  "recruit_tem": {"downed":"One short flash, two long. Let the quay know where I am.","retreat":"Give me the glass. I can keep watch from the bank.","death":"My brother's boat has a patch like a crooked tooth. Light him in."},
+  "recruit_linnet": {"downed":"Break a tally for me. Someone will come looking for its other half.","retreat":"Keep the bed by the window free. I think I'll want it.","death":"My stick's the one with the crooked notch. I've slept in that bed before."},
+  "recruit_arden": {"downed":"I know that whistle. Get me behind the wheel before the next one.","retreat":"Tell the miller I bent his good gate pin. I'll put it right.","death":"I used to stand in that gate and ask children for papers. Leave it open."}
 }

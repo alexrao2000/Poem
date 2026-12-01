@@ -2,7 +2,7 @@
 
 These are independent switches on the new-campaign screen and in Options. Fresh settings start off; existing saves retain their chosen switches. Permadeath remains a separate toggle. Debug mode creates a temporary sandbox with a different save slot; disabling it restores the original live campaign. Use **Open debug tools** to load a chapter, make a selected ally fall, heal/revive units, or test the real retreat path.
 
-Before **Begin the chronicle**, choose any combination of the seven experiment switches and permadeath. The screen starts with the current rule choices, including selections made in title Options. Editing this screen is a draft: cancelling changes no chosen rules or save file. Beginning creates a fresh company with those switches, clearing earlier casualties, credits, pressure and other consequences. The first deployment saves the selected configuration. Starting inside Debug still uses only its separate slot.
+Before **Begin the chronicle**, choose any combination of the experiment switches and permadeath. The screen starts with the current rule choices, including selections made in title Options. Editing this screen is a draft: cancelling changes no chosen rules or save file. Beginning creates a fresh company with those switches, clearing earlier casualties, credits, pressure and other consequences. The first deployment saves the selected configuration. Starting inside Debug still uses only its separate slot.
 
 Debug opens with campaign controls first. The fixed **Campaign experiments** and **Character studies** buttons jump between sections and move keyboard focus to the first control. Model comparisons and rig previews remain available below the campaign tools.
 
@@ -35,6 +35,21 @@ With a ready staff user selected, a carrier’s tile turns green when their pass
 **Choose an experiment setup → Who answers the loss** places Ivo and Sera at Hallow Abbey with one phase ending left. Select Esme and heal Ivo to test Tovin’s arrival, or heal Sera to test Maelin’s arrival. Lyra can move beside the other patient and rescue them before the phase ends. Save an experiment checkpoint to try both choices from the same position and seed. Return to the war council to read the earned arrival scenes.
 
 In Quick map battles, a lethal hit that leaves an ally at death’s door keeps their figure visible in the wounded pose and shows the countdown immediately. A fallen carrier’s carrying badge clears when the passenger is released. Ordinary defeated units still fade away.
+
+## Terrain and combat skills
+
+The campaign editor, new-campaign screen and Options offer these combat and movement experiments. Both armies use the terrain and combat skills.
+
+| Switch | In battle |
+| --- | --- |
+| Class terrain costs | Rangers spend one movement in forest and Corsairs spend one on hills. Riders spend three on either terrain. Movement highlights and enemy reach use these costs. |
+| Wrath | At half health or lower, the fighter gains 20 critical points. The forecast includes the bonus. |
+| Sol | A critical hit heals its attacker for half the HP actually removed, rounded down. Overkill adds no healing. |
+| Pavise | A Knight who has not moved takes half damage from a sword, axe or lance. Bows and magic bypass the guard. |
+
+Enable **Shove and swap**, **Dance**, or **Pass field tonics** to add **Assist an ally** to the tactical command panel. Choose an adjacent ally to see the available actions. Shove displays the destination and checks terrain and occupancy. Swap exchanges both positions, including carried patients. Dance lets a Duelist refresh a spent ally of another class. Passing a tonic transfers a single dose, up to two per ally. Each command spends the helper’s action.
+
+In the Common Charter, a fighter can spend their action at the raiders’ ferry in Chapter 14, the beacon shutter in Chapter 21, or the muster roll in Chapter 25. Reaching the site before its named reinforcement arrives cancels that arrival. Campaign authors can assign this effect to their own tile events.
 
 ## Starting positions
 

@@ -24,6 +24,8 @@ func run():
  var rng=app.game.rng.state
  var fixture=JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
  var units=fixture.roster+fixture.legacy_recruits.map(func(legacy):return legacy.unit)
+ var expanded=app.roads_between_campaign()
+ units.append_array(expanded.content.roster.filter(func(unit):return app.CharterArt.cast.has(unit.id)))
  var gifts=0
  for entry in units:
   var unit=entry.duplicate(true)
@@ -45,14 +47,14 @@ func run():
   var unit=samples[commander.job].duplicate(true)
   unit.name=title;unit.boss=true;unit.id="commander_"+commander.id
   await inspect(app,unit,commander.id,false)
- assert(looks_seen.size()==47 and Company.cache.size()<=Company.CAPACITY)
+ assert(looks_seen.size()==53 and Company.cache.size()<=Company.CAPACITY)
  assert(app.game.save_data("camp")==progress and app.game.rng.state==rng)
  app.preferences.values.character_models="current"
  var plain=app.make_fighter(units[0].merged({"team":"player"},true),Vector3.ZERO)
  assert(not plain is Imported,"The existing presentation choice remains available")
  plain.queue_free()
  await Shutdown.dispose(app)
- print("PASS: 26 recruits, ",gifts," promotions, 8 class enemies, 12 commanders, ",phases," posed weapon and skin samples, ",adjusted," checked motion phases, private blink and fallback")
+ print("PASS: 32 recruits, ",gifts," promotions, 8 class enemies, 12 commanders, ",phases," posed weapon and skin samples, ",adjusted," checked motion phases, private blink and fallback")
  quit()
 
 func inspect(app,unit: Dictionary,id: String,verify_poses: bool):

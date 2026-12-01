@@ -1,4 +1,5 @@
 extends RefCounted
+const CharterArt=preload("res://scripts/charter_art.gd")
 # Keep expression textures separate so a closed conversation can release its
 # sheets while forecast, reward and neutral portraits stay available.
 const Commanders=preload("res://scripts/commanders.gd")
@@ -12,7 +13,7 @@ var dialogue_expressions=JSON.parse_string(FileAccess.get_file_as_string("res://
 var critical_focus=JSON.parse_string(FileAccess.get_file_as_string("res://data/critical_portraits.json"))
 
 func get_critical_portrait(unit: Dictionary) -> Texture2D:
- var identity="enemy."+unit.job if unit.get("team","player")=="enemy" else unit.get("art_id",unit.id)
+ var identity="enemy."+unit.job if unit.get("team","player")=="enemy" else CharterArt.identity(unit)
  var commander=Commanders.profile(unit)
  if not commander.is_empty():identity="commander."+commander.id
  var key="critical."+identity
@@ -39,10 +40,10 @@ func get_dialogue_portrait(id: String,expression="") -> Texture2D:
  cache[key]=texture;return texture
 
 func get_forecast_portrait(unit: Dictionary) -> Texture2D:
- return get_unit_portrait(unit) if unit.get("team","player")=="enemy" else get_dialogue_portrait(unit.get("art_id",unit.id))
+ return get_unit_portrait(unit) if unit.get("team","player")=="enemy" else get_dialogue_portrait(CharterArt.identity(unit))
 
 func get_unit_portrait(unit: Dictionary) -> Texture2D:
- if unit.get("team","player")!="enemy":return get_portrait(unit.get("art_id",unit.id))
+ if unit.get("team","player")!="enemy":return get_portrait(CharterArt.identity(unit))
  var commander=Commanders.profile(unit)
  if not commander.is_empty():
   var identity="commander."+commander.id
@@ -63,6 +64,9 @@ func get_unit_portrait(unit: Dictionary) -> Texture2D:
 
 func get_portrait(id: String) -> Texture2D:
  if textures.has(id):return textures[id]
+ if CharterArt.cast.has(id):
+  textures[id]=load("res://assets/portraits/charter-"+id.trim_prefix("recruit_")+".png")
+  return textures[id]
  if INDIVIDUAL_PORTRAITS.has(id):
   textures[id]=load(INDIVIDUAL_PORTRAITS[id])
   return textures[id]

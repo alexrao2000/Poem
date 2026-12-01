@@ -1,4 +1,5 @@
 extends "res://visuals/catalog.gd"
+const CharterArt=preload("res://scripts/charter_art.gd")
 # Recruit and enemy artwork extend the campaign catalog without changing the
 # portable class package. Invalid optional art falls back to those class sheets.
 
@@ -13,6 +14,9 @@ func open(path: String) -> bool:
  var recruit_path="res://campaign_visuals.json"
  if FileAccess.file_exists(recruit_path) and not add_recruits(recruit_path):
   push_warning("Using class sprites: "+"; ".join(recruit_errors))
+ var charter_path="res://charter_visuals.json"
+ if FileAccess.file_exists(charter_path) and not add_recruits(charter_path):
+  push_warning("Charter sprites: "+"; ".join(recruit_errors))
  var enemy_path="res://enemy_visuals.json"
  if FileAccess.file_exists(enemy_path) and not add_enemies(enemy_path):
   push_warning("Using tinted enemy class sprites: "+"; ".join(enemy_errors))
@@ -53,7 +57,7 @@ func add_supplement(path: String,prefix: String,issues: Array[String]) -> bool:
  return true
 
 func asset_id_for(unit: Dictionary) -> String:
- var identity=unit.get("art_id",unit.id) if unit.get("art_job",unit.job)==unit.job else unit.id
+ var identity=CharterArt.identity(unit) if unit.get("art_job",unit.job)==unit.job else ""
  var individual="recruit."+identity
  var enemy="enemy."+unit.job.to_lower()
  var team=unit.get("team","player")

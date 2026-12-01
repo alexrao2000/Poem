@@ -50,7 +50,7 @@ func run():
    assert(not setup.is_empty())
    var actor=roster_rules.units.filter(func(u):return u.id==setup.actor)[0];var recipient=roster_rules.units.filter(func(u):return u.id==setup.target)[0]
    assert(actor.item==item.id and roster_rules.distance(actor,recipient)==int(item.max_range) and roster_rules.valid_save(roster_rules.save_data("battle")),"Packed equipment starters retain all catalogued legal item/recruit pairs")
- assert(load("res://scripts/casualty_card.gd").lines.size()==26,"Export includes all recruit casualty dialogue")
+ assert(load("res://scripts/casualty_card.gd").lines.size()==32,"Export includes all recruit casualty dialogue")
  for id in ["maelin","tovin"]:
   var portrait=load("res://assets/portraits/"+id+"-v1.png") as Texture2D
   assert(portrait!=null and maxf(portrait.get_width(),portrait.get_height())==768)
@@ -71,6 +71,13 @@ func run():
  var standard_chronicle=app.ui.find_child("ChronicleChoice",true,false)
  assert(standard_chronicle.selected==1 and standard_chronicle.get_item_text(1)=="The Roads Between · 26 chapters")
  var expanded=app.roads_between_campaign()
+ for recruit in expanded.content.roster:
+  if app.CharterArt.cast.has(recruit.id):
+   assert(app.CharterArt.identity(recruit)==recruit.id)
+   assert(app.portraits.get_unit_portrait(recruit) is Texture2D)
+   var entry=app.map_catalog.assets["recruit."+recruit.id]
+   assert(entry.frames.size()==32 and entry.clips.act.size()==4)
+   assert(ResourceLoader.exists("res://assets/models/company/"+recruit.id+".glb"))
  assert(expanded.content.roster.size()==30 and expanded.story.chapters.size()==26)
  assert(expanded.content.chapters.back().presentation=="valley_table" and expanded.content.chapters.back().extra_standards.size()==1)
  app.show_title()

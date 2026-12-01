@@ -7,7 +7,7 @@ const Rules=preload("res://scripts/rules.gd")
 func _initialize():call_deferred("run")
 func run():
  var catalog=Catalog.new();assert(catalog.open("res://visuals/units.json") and catalog.recruit_errors.is_empty())
- assert(catalog.assets.size()==42,"The company, two optional recruits and enemy army extend eight base classes")
+ assert(catalog.assets.size()==48,"The company, two optional recruits and enemy army extend eight base classes")
  var game=Rules.new();var stage=Node3D.new();root.add_child(stage)
  var recruits=game.roster.duplicate()
  for legacy in game.content.legacy_recruits:

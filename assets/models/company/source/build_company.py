@@ -14,7 +14,7 @@ OUT = HERE.parent
 TAU = math.tau
 WIDE = {"Knight":1.15,"Corsair":1.13,"Rider":1.04,"Vanguard":1.0,
         "Warden":.94,"Arcanist":.96,"Ranger":.91,"Duelist":.93}
-FEMALE = set("lyra lyra_promotion sera mara nell esme faye vela una petra noor yuna rhea maelin".split())
+FEMALE = set("lyra lyra_promotion sera mara nell esme faye vela una petra noor yuna rhea maelin recruit_sable recruit_meret".split())
 ENEMY_FEMALE = {"Arcanist","Warden"}
 FRINGES = {
     "cropped": (.174, .010, .027, 0.00, 9),
@@ -326,6 +326,37 @@ def make_outfit(bone,entry,gender):
               ((0,neck.y+.006,neck.z+collar_height),.060,.054),
               ((0,neck.y+.006,neck.z+collar_height+.007),.058,.053)],
          lambda i,j:"Thread" if i==2 else "Trim",collar_weight,sides=28,fold=.0012)
+    identity=entry["id"]
+    if identity in {"recruit_sable","recruit_jory","recruit_linnet","recruit_tem"}:
+        mantle=identity in {"recruit_linnet","recruit_tem"}
+        cloth="Cloth" if mantle else "Trim"
+        panels=[]
+        for index in range(9):
+            t=index/8
+            row=[]
+            for side in range(40):
+                a=TAU*side/40
+                front=max(0,math.cos(a))
+                width=lerp(.066,chest*(1.32 if mantle else .71),t)
+                radius=lerp(.065,depth*(1.35 if mantle else 1.19),t)
+                drape=.13+.16*front**3 if mantle else .056+.20*max(0,math.cos(a-.62))**8
+                point=Vector((width*math.sin(a),neck.y-radius*math.cos(a),neck.z+.022-t*drape))
+                row.append((point,spine(point),(side/40,t),.94+.13*math.cos(a*9+t*3)))
+            panels.append(row)
+        art.rings(panels,lambda i,j:"Thread" if mantle and i==6 else cloth,reverse=True)
+    if identity=="recruit_meret":
+        # The surgeon keeps two rolled dressings in the flap of her hip bag.
+        center=Vector((chest*.89,-depth*.97,waist-.035))
+        tube(art,[(center+Vector((0,0,z)),w,d) for z,w,d in
+             [(-.105,.059,.032),(-.091,.083,.044),(.025,.084,.043),(.040,.067,.040)]],
+             lambda i,j:"Trim" if i==2 else "Leather",spine,sides=14)
+        for offset in [-.044,.043]:
+            tube(art,[(center+Vector((offset,y,z)),.031,.024) for y,z in
+                 [(-.027,.013),(-.030,.055),(-.026,.065)]],"Linen",spine,sides=16)
+    if identity=="recruit_arden":
+        for t in [.34,.51,.68]:
+            tube(art,[make_row(t, .92+t*.18,1.10),make_row(t+.013,.93+t*.18,1.11)],
+                 "Leather",spine,sides=32)
     return art
 
 def make_head(bone,entry,gender):
@@ -502,6 +533,20 @@ def make_head(bone,entry,gender):
                 row.append((p,fixed(p),(j/38,t),.89+.13*math.sin(a*6+t*4)))
             hood.append(row)
         art.rings(hood,lambda i,j:"Thread" if j in (0,37) else "Hood",False)
+    if entry["id"] in {"recruit_meret","recruit_tem"}:
+        coif=entry["id"]=="recruit_meret"
+        rows=[]
+        for i in range(12):
+            t=i/11;row=[]
+            for j in range(48):
+                a=TAU*j/48
+                low=lerp(.064,.170,smooth(-.72,.88,math.cos(a))) if coif else .151+.009*math.sin(a)
+                z=lerp(low,.243 if coif else low+.025,t)
+                p=skull(z,a,.019+.003*math.sin(a*6+t*.9))
+                if coif:p+=Vector((0,.025+.021*(1-math.cos(a)),.019*t))
+                row.append((p,fixed(p),(j/48,t),.91+.13*math.cos(a*8+t*2)))
+            rows.append(row)
+        art.rings(rows,"Linen" if coif else "Trim")
     if "circlet" in entry:
         band=[]
         for j,z in enumerate((.150,.155,.167,.172)):
@@ -534,7 +579,7 @@ def generate(entry):
         return "".join(f"{min(255,round(int(hex_code[i:i+2],16)*factor)):02x}" for i in (0,2,4))
     palette={"CompanyFace":entry["skin"],"Skin":entry["skin"],"Hair":lit(entry["hair"],1.14),
              "Cloth":lit(entry["cloth"],1.10),"Pants":lit(entry["cloth"],.77),"Trim":lit(entry["cape"],1.08),
-             "Leather":"513429","Boot":"47342a","Thread":entry.get("metal","bca36b"),
+             "Linen":"e8dac0","Leather":"513429","Boot":"47342a","Thread":entry.get("metal","bca36b"),
              "HairTie":entry.get("hair_tie",entry["cape"]),
              "Mask":entry["cape"] if entry["job"]=="Ranger" else "473b3a",
              "Hood":entry.get("hood",entry["cloth"]),

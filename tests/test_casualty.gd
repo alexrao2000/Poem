@@ -17,7 +17,7 @@ func watch(node):
 func run():
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-casualty-test.json";root.add_child(app);await process_frame
  var rules=Rules.new();var host=Control.new();host.theme=app.ui.theme;root.add_child(host)
- assert(Card.lines.size()==26 and Card.lines.has("maelin") and Card.lines.has("tovin"))
+ assert(Card.lines.size()==32 and Card.lines.has("maelin") and Card.lines.has("tovin"))
  for legacy in rules.content.legacy_recruits:rules.enlist_legacy_recruit(legacy.unit)
  var layouts=0
  for dimensions in [Vector2(1024,640),Vector2(1280,720),Vector2(1440,900)]:

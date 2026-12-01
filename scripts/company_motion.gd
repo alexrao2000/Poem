@@ -22,6 +22,9 @@ const PROMOTIONS={
 }
 ## Commitment, shoulder bias, and breathing phase for each named fighter.
 const IDENTITIES={
+ "recruit_sable":Vector3(1.08,-.025,.015),"recruit_meret":Vector3(.90,.035,-.018),
+ "recruit_jory":Vector3(1.12,.02,.025),"recruit_tem":Vector3(.92,-.04,.022),
+ "recruit_linnet":Vector3(.83,.005,-.012),"recruit_arden":Vector3(1.10,-.02,.032),
  "lyra":Vector3(.94,.014,.21), "oren":Vector3(.76,.008,.69), "sera":Vector3(.92,-.028,1.35),
  "ivo":Vector3(.75,.019,2.14), "mara":Vector3(1.20,-.014,.54), "tarin":Vector3(1.02,.015,1.72),
  "nell":Vector3(1.05,.007,3.08), "bram":Vector3(1.08,-.013,3.46), "esme":Vector3(.81,.023,4.03),

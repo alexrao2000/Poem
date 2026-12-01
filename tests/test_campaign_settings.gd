@@ -22,7 +22,10 @@ func verify_campaign_expansion(compiled: Dictionary,previous: Dictionary):
  var editor=Draft.new()
  editor.load_roads_between_template()
  var reopened=Draft.new()
- assert(reopened.decode(editor.encode()).is_empty() and reopened.playtest_problem().is_empty())
+ var problem=reopened.decode(editor.encode())
+ assert(problem.is_empty(),problem)
+ problem=reopened.playtest_problem()
+ assert(problem.is_empty(),problem)
  assert(reopened.compile().content.authoring_signature==compiled.content.authoring_signature)
  assert(compiled.content.section_starts==[0,4,8,13,17,21])
  var prior=Rules.new(previous.content)
@@ -207,7 +210,7 @@ func run():
     var toggle=app.ui.find_child(setting.key,true,false);assert(toggle.button_pressed==(setting.key in enabled))
     toggle.button_pressed=not toggle.button_pressed;assert(Settings.enabled(app.game,setting.key)==toggle.button_pressed)
    starts+=1
- assert(starts==18)
+ assert(starts==profiles.size()*2)
  # Starting another chronicle inside Debug still writes only the sandbox slot.
  app.show_battle();var original=app.game.save_data("battle").duplicate(true);var saved_original=FileAccess.get_file_as_string(app.save_path)
  app.debug_session.begin(app.game,"battle");app.show_campaign_rules()
@@ -218,5 +221,5 @@ func run():
  assert(FileAccess.get_file_as_string(app.save_path)==saved_original and app.debug_session.end(app.game)=="battle" and app.game.save_data("battle")==original)
  await verify_roads_chronicle(app,saved_original)
  await Shutdown.dispose(app);await process_frame
- print("PASS: 18 actual new-campaign rule combinations, title-option inheritance, draft/cancel/file isolation, three-size reachable choices and fixed actions, exact first deployments/checkpoints, shared live Options and Debug-only new campaigns")
+ print("PASS: all new-campaign rule combinations, title-option inheritance, draft/cancel/file isolation, three-size reachable choices and fixed actions, exact first deployments/checkpoints, shared live Options and Debug-only new campaigns")
  quit()
