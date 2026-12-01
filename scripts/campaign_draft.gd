@@ -506,7 +506,7 @@ func structural_problem(document) -> String:
   if not level_issue.is_empty():return level_issue
   if not dialogue_valid(chapter.get("opening")) or not dialogue_valid(chapter.get("closing")):return "A chapter has an invalid dialogue line."
   var outcomes=chapter.get("outcomes",[])
-  if not outcomes is Array or outcomes.size()>Outcomes.LIMIT:return "A chapter can have at most eight story consequences."
+  if not outcomes is Array or outcomes.size()>Outcomes.BRANCH_LIMIT:return "A chapter can have at most twelve story consequences."
   for beat in outcomes:
    if beat is Dictionary and beat.has("bridge") and not point_valid(beat.bridge):return "Choose a water tile for the promised bridge."
    if beat is Dictionary and beat.has("guard"):
@@ -515,7 +515,7 @@ func structural_problem(document) -> String:
    if not beat is Dictionary or beat.get("at") not in ["opening","closing"] or not valid_text(beat.get("chapter"),64) or not valid_text(beat.get("event"),100) or not beat.get("seen") is bool or not dialogue_valid(beat.get("lines")):
     return "A story consequence needs a scene, a battlefield event, a condition and dialogue."
   var exchanges=chapter.get("exchanges",[])
-  if not exchanges is Array or exchanges.size()>Outcomes.LIMIT:return "A chapter can have at most eight personal encounters."
+  if not exchanges is Array or exchanges.size()>Outcomes.ENCOUNTER_LIMIT:return "A chapter can have at most eight personal encounters."
   var used_exchanges={}
   for scene in exchanges:
    if not scene is Dictionary or not valid_text(scene.get("recruit"),40) or not scene.recruit.is_valid_identifier() or scene.get("kind") not in ["commander","heal"]:return "Choose a recruit and trigger for each personal encounter."
@@ -1169,6 +1169,12 @@ func save_signature() -> String:
   if not canonical.settings.get(key,false):canonical.settings.erase(key)
  return JSON.stringify(canonical,"",true,true).sha256_text()
 
+func compiled_outcome_token(content: Dictionary,chapter_key: String,event: String) -> String:
+ var source=index_for(chapter_key)
+ if event in Outcomes.COMMANDER_EVENTS and source>=0 and source<content.chapters.size():
+  content.chapters[source].track_commander_fate=true
+ return Outcomes.token(source,event)
+
 func compile(include_save_signature=true) -> Dictionary:
  var content=templates.duplicate(true)
  content.title=data.title
@@ -1210,13 +1216,14 @@ func compile(include_save_signature=true) -> Dictionary:
   if chapter.has("outcomes"):
    cinematic.outcomes=[]
    for beat in chapter.outcomes:
+    var outcome_token=compiled_outcome_token(content,beat.chapter,beat.event)
     if beat.has("bridge"):
      if not level.has("promised_bridges"):level.promised_bridges=[]
-     level.promised_bridges.append({"token":Outcomes.token(index_for(beat.chapter),beat.event),"seen":beat.seen,"position":beat.bridge.duplicate()})
+     level.promised_bridges.append({"token":outcome_token,"seen":beat.seen,"position":beat.bridge.duplicate()})
     if beat.has("guard"):
      if not level.has("local_companies"):level.local_companies=[]
-     level.local_companies.append({"token":Outcomes.token(index_for(beat.chapter),beat.event),"seen":beat.seen,"position":local_guard_posts(index)[beat.guard.standard].tile.duplicate(),"company":beat.guard.company})
-    cinematic.outcomes.append({"at":beat.at,"token":Outcomes.token(index_for(beat.chapter),beat.event),"seen":beat.seen,"lines":beat.lines.duplicate(true)})
+     level.local_companies.append({"token":outcome_token,"seen":beat.seen,"position":local_guard_posts(index)[beat.guard.standard].tile.duplicate(),"company":beat.guard.company})
+    cinematic.outcomes.append({"at":beat.at,"token":outcome_token,"seen":beat.seen,"lines":beat.lines.duplicate(true)})
   scenes.append(cinematic)
  var roster_by_id={}
  content.epilogue_events={}
@@ -1224,7 +1231,7 @@ func compile(include_save_signature=true) -> Dictionary:
  for authored in data.recruits:
   if authored.has("epilogue_event"):
    var passage=authored.epilogue_event
-   content.epilogue_events[authored.id]={"token":Outcomes.token(index_for(passage.chapter),passage.event),"living":passage.living.strip_edges(),"memorial":passage.memorial.strip_edges()}
+   content.epilogue_events[authored.id]={"token":compiled_outcome_token(content,passage.chapter,passage.event),"living":passage.living.strip_edges(),"memorial":passage.memorial.strip_edges()}
   if roster_by_id.has(authored.id):
    apply_recruit(roster_by_id[authored.id],authored)
   else:

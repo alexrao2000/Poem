@@ -70,6 +70,7 @@ func verify_epilogues(draft,earlier):
  var app=load("res://main.tscn").instantiate()
  app.settings_path="";app.save_path="/private/tmp/poem-epilogue-%d.json"%Time.get_ticks_usec()
  root.add_child(app);await process_frame
+ verify_commander_fate(app,draft)
  var game=Rules.new(app.roads_between_campaign().content);app.game=game
  earlier.campaign_id="b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79"
  assert(game.restore_save(earlier)=="battle")
@@ -119,3 +120,56 @@ func verify_epilogues(draft,earlier):
  assert(not person.has("epilogue_event"))
  editor.free();panel.free()
  print("PASS: all six battlefield passages, memorial and paired credits, saved event migration, editor controls and chapter removal")
+
+func verify_commander_fate(app,draft):
+ var compiled=app.roads_between_campaign()
+ app.story=compiled.story
+ var finale=draft.index_for("council_roads")
+ var outcome_ids=Draft.Outcomes.COMMANDER_EVENTS
+ var survived=Draft.Outcomes.token(finale,outcome_ids[0])
+ var fallen=Draft.Outcomes.token(finale,outcome_ids[1])
+ var editor=preload("res://scripts/campaign_editor.gd").new()
+ editor.draft=draft;editor.selected=finale
+ var panel=VBoxContainer.new();root.add_child(panel)
+ var chapter=draft.data.chapters[finale]
+ editor.build_outcomes(panel,chapter)
+ for event in outcome_ids:
+  var index=chapter.outcomes.find_custom(func(beat):return beat.event==event)
+  var picker=panel.find_child("OutcomeSource"+str(index),true,false)
+  assert(picker.selected>0 and picker.get_item_text(picker.selected).contains("Commander"))
+ editor.free();panel.free()
+ for commander_lives in [true,false]:
+  var game=Rules.new(compiled.content);game.chapter=finale;game.start_battle()
+  app.game=game
+  var vey=game.living("enemy")[0]
+  var guards=game.living("player")
+  var standards=game.capture_tiles()
+  var hazards=game.occupied_tiles()
+  for tile in preload("res://scripts/tactics.gd").new().threatened_tiles(game,vey):hazards[tile]=vey
+  var ridge_route=game.reachable(guards[0],hazards,100)
+  assert(standards.all(func(tile):return ridge_route.has(tile)),"Both standards are reachable outside Vey’s javelin range")
+  for i in standards.size():
+   guards[i].x=standards[i].x;guards[i].y=standards[i].y
+  if not commander_lives:vey.hp=0
+  assert(Draft.Outcomes.commander_victory_token(game).is_empty())
+  game.begin_enemy_phase()
+  assert(game.result().is_empty() and Draft.Outcomes.commander_victory_token(game).is_empty())
+  game.next_player_turn()
+  assert(game.result()=="victory")
+  var suspended=game.save_data("battle").duplicate(true)
+  suspended.campaign_id="118a4cb200428acc472831b059ffb1230caa4242e2d913a53208b1e4c3d184c8"
+  var resumed=Rules.new(compiled.content)
+  assert(resumed.restore_save(suspended)=="battle" and resumed.result()=="victory")
+  app.game=resumed
+  var lines=app.chapter_dialogue(finale,"closing")
+  assert(lines.any(func(line):return line.text.contains("comes to the table bareheaded"))==commander_lives)
+  assert(lines.any(func(line):return line.text.contains("chair stays empty"))!=commander_lives)
+  assert(survived not in resumed.story_seen and fallen not in resumed.story_seen,"Reading the outcome leaves the save unchanged")
+  assert(resumed.finish_chapter() and resumed.completed)
+  var completed=Rules.new(compiled.content)
+  assert(completed.restore_save(resumed.save_data("camp"))=="camp")
+  assert((survived in completed.story_seen)==commander_lives and (fallen in completed.story_seen)!=commander_lives)
+  var conflicting=completed.save_data("camp").duplicate(true)
+  conflicting.story_seen.append(fallen if commander_lives else survived)
+  assert(not completed.valid_save(conflicting))
+ print("PASS: a route past Vey’s javelins, both standards held through the enemy phase, distinct commander endings, old save migration and editor links")

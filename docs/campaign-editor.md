@@ -72,6 +72,8 @@ In a battlefield’s tile scenes, place a floodgate control on a reachable bank.
 
 In **Story → Personal encounters**, choose a recruit and write what they say the first time they face the commander or heal an ally on that map. You can set a portrait expression and add a reply. The encounter becomes available as a condition under **Battlefield consequences**, so a later opening, closing, or epilogue can refer back to it.
 
+Seize, Defend, and Survive chapters can branch on **Commander survived the victory** or **Commander fell before victory**. Choose the condition under **Battlefield consequences** for a closing scene or a later chapter. The Roads Between uses both at the final council. The northern ridge goes around Vey’s javelin range, and holding both flags with her alive changes who takes the first bridge watch.
+
 An opening consequence can also place a bridge at deployment. Under **Battlefield consequences**, choose the earlier battle event and set **Bridge ready at deployment**. The list offers water between two walkable banks. A tile already served by a field winch has its own controls. The bridge carries both armies whenever the chosen condition holds.
 
 In **Company**, choose a battle under **Battle remembered in epilogue** to add a passage to that recruit’s ending. Write the survivor passage, the memorial, or both. The passage appears when the company completed the chosen event. A surviving recruit can have both a Rank A ending and a battlefield passage. Removing the source chapter clears the link. If you delete the event itself, the editor asks you to choose a replacement before starting the campaign.

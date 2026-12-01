@@ -26,6 +26,7 @@ func _initialize():
 		var saved=game.save_data("battle").duplicate(true);var resumed=Rules.new(compiled.content)
 		assert(resumed.restore_save(saved)=="battle" and other not in resumed.available_site_scenes())
 		assert(Draft.Outcomes.lines(compiled.story,index,"closing",game.story_seen).any(func(line):return "wet bowl" in line.text)==(id=="quarry_receipt"))
+		assert(Draft.Outcomes.lines(compiled.story,index,"closing",game.story_seen).any(func(line):return "cost of the nails" in line.text)==(id=="mill_blockade"))
 		saved.story_seen.append(game.site_scene_token(other));assert(not game.valid_save(saved))
 		resumed.start_battle();assert(other in resumed.available_site_scenes() and chosen in resumed.available_site_scenes())
 		resumed.turn=deadline;resumed.begin_enemy_phase()

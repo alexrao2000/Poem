@@ -1807,7 +1807,7 @@
         "route_position": [0.854167, 0.09375],
         "route_note": "The original survey became the battlefield for the towns’ final stand.",
         "intro": "Vey has closed the charter roads by force. Hold the abbey junction and the council post through an enemy phase so the towns can sign together.",
-        "tactical_brief": "The wagon train can take one order. Act at the Warm Granary before enemy phase 4 to feed the quarry and stand down the Ash road riders, or at the mill before enemy phase 7 to block the Southern levy. Then hold the abbey and council standards through the counterattack.",
+        "tactical_brief": "Hold the abbey and council standards through the counterattack. Vey’s javelins guard the paved approach. The northern ridge reaches the council beyond her range, but the signal company watches it. The wagon train can feed the quarry and stand down the Ash road riders at the Warm Granary before enemy phase 4, or block the Southern levy at the mill before enemy phase 7.",
         "outro": "The charter is signed in the open square. Each town keeps a copy, and no single seal can close the roads again. Above the river, morning comes on its own.",
         "map": [
           ".....hhh..........hhhh..",
@@ -1895,8 +1895,15 @@
         {
           "at": "closing", "chapter": "council_roads", "event": "quarry_receipt", "seen": true,
           "lines": [
-            {"speaker": "narrator", "text": "Vey looks for the quarry’s signature under the seals. The little girl turns the warrant over for her. Four hundred names in six hands, and one round mark where a wet bowl stood."},
+            {"speaker": "narrator", "text": "The clerk looks for the quarry’s signature under the seals. The little girl turns the warrant over for him. Four hundred names in six hands, and one round mark where a wet bowl stood."},
             {"speaker": "lyra", "text": "Leave the mark. That was the first delivery."}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "council_roads", "event": "mill_blockade", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "At first light the millers pull the wagons clear of the crossing. The first team to come through is a Southern levy team. Its driver has three loose shoes and the miller has a box of nails."},
+            {"speaker": "lyra", "text": "Let the driver set the shoes. Put his name down for the cost of the nails when he has work again."}
           ]
         },
         {
@@ -1999,6 +2006,21 @@
               "text": "A soldier brings the baby to the first meeting. The person who carried her is still in custody. Linnet’s old clinic takes her in, and the first order signed under the charter asks the Ward to produce the apprentice."
             }
           ]
+        },
+        {
+          "at": "closing", "chapter": "council_roads", "event": "@commander_survives", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "Vey comes to the table bareheaded. Her adjutant sets the Ward seal in front of her. She pushes it aside to make room for the bridge crew’s list."},
+            {"speaker": "dame_vey", "text": "Put me down for the first watch. My people know the piers. If we miss a shift, the carters can strike our name through."},
+            {"speaker": "lyra", "text": "Leave the key at the landing. Any of the crews can fetch it there."}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "council_roads", "event": "@commander_falls", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "Vey’s chair stays empty. A Ward corporal lays a roll of bridge tools across it while the clerk reads her order a second time."},
+            {"speaker": "lyra", "text": "Take the tools to the landing. Ask the crews what the first watch needs, then come back and tell the council yourself."}
+          ]
         }
       ],
       "opening": [
@@ -2010,7 +2032,8 @@
             {"speaker": "narrator", "text": "On the new survey the quay and the mill are joined by the same road."}
           ]
         },
-        {"speaker": "lyra", "text": "There’s one wagon train. Send it west and the quarry riders can take bread home. Send it east and the millers can close the levy bridge. Whoever gets there first carries my warrant."}
+        {"speaker": "lyra", "text": "There’s one wagon train. Send it west and the quarry riders can take bread home. Send it east and the millers can close the levy bridge. Whoever gets there first carries my warrant."},
+        {"speaker": "lyra", "text": "Vey has sight of the paved road. The ridge comes down behind her, at the council steps. We need the two flags still flying when the delegates cross."}
       ],
       "closing": [
         {"speaker": "narrator", "text": "The last levy company lowers its flag. The delegates lay their copies of the charter across the survey and sign where their roads meet."},

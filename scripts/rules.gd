@@ -66,6 +66,7 @@ var wall_damage: Dictionary={}
 const Barriers=preload("res://scripts/field_barriers.gd")
 var surrenders: Dictionary={}
 const Surrender=preload("res://scripts/field_surrender.gd")
+const Outcomes=preload("res://scripts/story_outcomes.gd")
 var convoy: Dictionary={}
 const Supply=preload("res://scripts/supply_convoy.gd")
 const Fatigue=preload("res://scripts/campaign_fatigue.gd")
@@ -100,6 +101,7 @@ func _init(campaign: Dictionary={}):
 			for tile in level.ridges:ridges[Vector2i(tile[0],tile[1])]=true
 			ridges_by_chapter[index]=ridges
 		if level.has("march_fork"):story_limit+=1
+		if level.get("track_commander_fate",false):story_limit+=1
 		story_limit+=2+level.get("exchanges",[]).size()+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
 	for template in content.roster:recruit_templates[template.id]=template
@@ -344,6 +346,8 @@ func start_battle():
 	last_surge.clear()
 	bell_uses.clear();wall_damage.clear();surrenders.clear()
 	for terms in [Surrender.PASS,Surrender.ARMS]:story_seen.erase(Surrender.story_token(chapter,terms))
+	if info().get("track_commander_fate",false):
+		for event in Outcomes.COMMANDER_EVENTS:story_seen.erase(Outcomes.token(chapter,event))
 	civilian_tiles.clear();evacuated.clear()
 	for gate in info().get("exits",[]):story_seen.erase(Evac.token(chapter,gate.id))
 	dispatch={}
@@ -855,6 +859,8 @@ func finish_chapter(road: int=-1) -> bool:
 		if road not in [0,1]:return false
 		story_seen.append(Forks.token(chapter,road))
 	elif road!=-1:return false
+	var commander_event=Outcomes.commander_victory_token(self)
+	if not commander_event.is_empty() and commander_event not in story_seen:story_seen.append(commander_event)
 	if dispatch.get("delivered",false):Courier.record_delivery(self)
 	Parley.mark_lost(self)
 	Surrender.settle(self)
@@ -1077,6 +1083,7 @@ func valid_current_save(data) -> bool:
 		if not flag is String or flag.length()>64:return false
 	if not ReserveOrders.valid_history(content.chapters,data.get("story_seen",[])):return false
 	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
+	if not Outcomes.valid_commander_history(content.chapters,data.get("story_seen",[])):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	var ids={}
 	var company_captains={}

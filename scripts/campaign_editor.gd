@@ -830,7 +830,7 @@ func build_encounter_dialogue(panel: VBoxContainer,record: Dictionary):
    for kind in ["commander","heal"]:
     if scenes.any(func(scene):return scene.recruit==person.id and scene.kind==kind):continue
     scenes.append({"recruit":person.id,"kind":kind,"line":"","reply":""})
-    record.exchanges=scenes;build_encounter_dialogue(panel,record);changed();return,scenes.size()>=Draft.Outcomes.LIMIT)
+    record.exchanges=scenes;build_encounter_dialogue(panel,record);changed();return,scenes.size()>=Draft.Outcomes.ENCOUNTER_LIMIT)
 
 func build_outcomes(panel: VBoxContainer,record: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()
@@ -887,7 +887,7 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
   action(panel,"Add "+kind+" consequence",func():
    var source=sources[-1]
    list.append({"at":kind,"chapter":source.chapter,"event":source.event,"seen":true,"lines":[]})
-   record.outcomes=list;build_outcomes(panel,record);changed(),sources.is_empty() or list.size()>=Draft.Outcomes.LIMIT)
+   record.outcomes=list;build_outcomes(panel,record);changed(),sources.is_empty() or list.size()>=Draft.Outcomes.BRANCH_LIMIT)
 
 func build_section_relief(panel: VBoxContainer,record: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()

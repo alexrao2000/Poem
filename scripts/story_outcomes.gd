@@ -2,7 +2,11 @@ extends RefCounted
 ## Linked story beats reference stable draft chapter keys. Runtime tokens use
 ## the same chapter indices and site identities already present in battle saves.
 const DISPATCH="@dispatch"
-const LIMIT=8
+const COMMANDER_SURVIVES="@commander_survives"
+const COMMANDER_FALLS="@commander_falls"
+const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
+const BRANCH_LIMIT=12
+const ENCOUNTER_LIMIT=8
 
 static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  var ids=level.get("site_scenes",[]).map(func(site):return site.id)
@@ -18,6 +22,8 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  if level.has("march_fork"):ids.append_array(preload("res://scripts/campaign_forks.gd").EVENTS)
  if level.has("dispatch"):ids.append(DISPATCH)
  if level.get("enemies",[]).size()+level.get("hard_enemies",[]).size()>1:ids.append_array(["@safe_conduct","@impound_arms"])
+ if not level.get("enemies",[]).is_empty() and level.get("objective") in ["seize","defend","survive"]:
+  ids.append_array(COMMANDER_EVENTS)
  return ids
 
 static func token(index: int,event: String) -> String:
@@ -27,6 +33,7 @@ static func token(index: int,event: String) -> String:
  var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
  if road>=0:return preload("res://scripts/campaign_forks.gd").token(index,road)
  if event in ["@safe_conduct","@impound_arms"]:return preload("res://scripts/field_surrender.gd").story_token(index,"pass" if event=="@safe_conduct" else "arms")
+ if event in COMMANDER_EVENTS:return "victory_%d_%s"%[index,event.trim_prefix("@")]
  if event.begins_with("@detained_"):return "civilian_taken_%d_%s"%[index,event.trim_prefix("@detained_")]
  if event.begins_with("@escape_"):return preload("res://scripts/field_evacuation.gd").token(index,event.trim_prefix("@escape_"))
  if event.begins_with("@talk_"):return "parley_%d_%s"%[index,event.trim_prefix("@talk_")]
@@ -54,8 +61,23 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if event=="@press_broken":title="Broke all three press sections"
    if event=="@safe_conduct":title="Granted safe conduct"
    if event=="@impound_arms":title="Impounded surrendered arms"
+   if event==COMMANDER_SURVIVES:title="Commander survived the victory"
+   if event==COMMANDER_FALLS:title="Commander fell before victory"
    result.append({"chapter":chapter.key,"event":event,"label":"%02d · %s · %s"%[source+1,chapter.level.place,title]})
  return result
+
+static func commander_victory_token(game) -> String:
+ if not game.info().get("track_commander_fate",false) or game.completed or game.result()!="victory":return ""
+ for unit in game.units:
+  if unit.team=="enemy" and unit.get("boss",false):
+   return token(game.chapter,COMMANDER_SURVIVES if unit.hp>0 else COMMANDER_FALLS)
+ return ""
+
+static func valid_commander_history(chapters: Array,seen: Array) -> bool:
+ for index in chapters.size():
+  if not chapters[index].get("track_commander_fate",false):continue
+  if token(index,COMMANDER_SURVIVES) in seen and token(index,COMMANDER_FALLS) in seen:return false
+ return true
 
 static func lines(story: Dictionary,index: int,kind: String,seen: Array) -> Array:
  var chapter=story.chapters[index]
