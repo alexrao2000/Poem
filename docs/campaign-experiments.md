@@ -511,3 +511,9 @@ Enable **Battlefield lessons** and stand next to someone with whom the recruit h
 | Vanguard or Corsair | Find the opening | Gain 3 weapon damage on player phase. |
 
 Try **At Oren’s shoulder** in Debug. Oren can teach Lyra how to take a charge at the ford. Reverse their roles and Lyra can show Oren how to lead a charge across the ford.
+
+### Public readings
+
+In Chapter 22, *Three Witnesses*, the army can defend the writing room for eight enemy phases, rout the Ward, or carry the draft charter out to the public. Finish an ally’s action beside the lectern on its marked square. The three readings can happen in any order. The western scales sit on the riders’ approach, the east steps are within reach of the cloister guard’s javelin, and the kitchen stile lies near the lower gate soldiers’ arrival. Each visit is recorded once. If all three crowds have heard the terms and a standing ally occupies the writing room at the end of an enemy phase, the defense succeeds. The next chapter shows what the millers did with the public copy.
+
+In the campaign editor, choose a defense chapter, add a tile scene, and select **Count toward a public reading victory**. Name the place, choose its landmark, write the exchange and mark a reachable square. Every lectern in that chapter counts toward the same victory. Later dialogue can depend on **Secured every public reading**.

@@ -35,6 +35,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
 
+- [x] Gave the abbey defense three public lecterns and an early victory that changes the following chapter. [Public readings](docs/campaign-experiments.md#public-readings)
 - [x] Added five class-specific battlefield lessons that ranked partners can teach each other for one turn. [Battlefield lessons](docs/campaign-experiments.md#battlefield-lessons)
 - [x] Wrote six friendships connecting the Charter recruits to the original company. Each has three support conversations. All six recruits have individual company notes, growth lines and critical portraits framed on their eyes. [Charter friendships](docs/campaign-experiments.md#charter-friendships)
 - [x] Added a four-square command press to the furnace and archive, with three destructible sections and a story payoff for breaking the armor. [Armored command press](docs/campaign-experiments.md#armored-command-press)

@@ -810,7 +810,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
+		roads_between_template.content.prior_charter_signatures=["f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1296,7 +1296,10 @@ func objective_text(chapter: Dictionary={}) -> String:
 			if required>1:return "Hold all %d standards with standing allies"%required
 			return "Occupy the golden standard with any standing ally"
 		"survive":return "Survive %d enemy phases or defeat every enemy"%chapter.turn_limit
-		"defend":return "Keep enemies off the marked position for %d enemy phase%s or defeat every enemy"%[chapter.turn_limit,"" if chapter.turn_limit==1 else "s"]
+		"defend":
+			if not Rules.Readings.stations(chapter).is_empty():
+				return "Defend for %d phases, defeat every enemy, or visit each lectern and end an enemy phase with an ally holding the defense tile."%chapter.turn_limit
+			return "Keep enemies off the marked position for %d enemy phase%s or defeat every enemy"%[chapter.turn_limit,"" if chapter.turn_limit==1 else "s"]
 		_:return "Defeat "+chapter.boss
 
 func battle_objective_text() -> String:
@@ -1315,7 +1318,13 @@ func battle_objective_text() -> String:
 			if standing==0 and not game.enemy_waves.is_empty():return "Defeat every enemy · Reinforcements expected"
 			return "Defeat every enemy · %d remaining"%standing
 		"survive":return "Survive · %d/%d enemy phases · or defeat every enemy"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
-		"defend":return "Defend the position · %d/%d phases"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
+		"defend":
+			var status="Defend the position · %d/%d phases"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
+			var sites=Rules.Readings.stations(game.info())
+			if sites.is_empty():return status
+			var heard=Rules.Readings.heard(game,sites)
+			if heard==sites.size():return "All readings heard · Hold the defense tile at the end of enemy phase"
+			return status+" · Readings %d/%d"%[heard,sites.size()]
 		"seize":
 			var points=game.capture_tiles()
 			var held=points.filter(game.ally_holds_standard).size()

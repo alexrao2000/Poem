@@ -376,6 +376,7 @@ func landscape(parent,game):
  for site in game.info().get("site_scenes",[]):
   if site.has("barrier") and (game.trials.flags.barriers or game.site_scene_token(site) in game.story_seen):
    barriers[game.Barriers.point(site)]=site
+ preload("res://scripts/reading_desks.gd").fixtures(self,parent,game)
  var engineered_gates=preload("res://scripts/field_winch.gd").fixtures(self,parent,game)
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")

@@ -11,6 +11,7 @@ static func events(level: Dictionary) -> Array:
  for enemy in level.get("enemies",[])+level.get("hard_enemies",[]):
   if enemy.has("parley"):ids.append("@talk_"+enemy.parley.recruit)
  for gate in level.get("exits",[]):ids.append("@escape_"+gate.id)
+ if not preload("res://scripts/public_readings.gd").stations(level).is_empty():ids.append("@public_record")
  if level.has("press_facing"):ids.append("@press_broken")
  if level.has("march_fork"):ids.append_array(preload("res://scripts/campaign_forks.gd").EVENTS)
  if level.has("dispatch"):ids.append(DISPATCH)
@@ -18,6 +19,7 @@ static func events(level: Dictionary) -> Array:
  return ids
 
 static func token(index: int,event: String) -> String:
+ if event=="@public_record":return preload("res://scripts/public_readings.gd").token(index)
  if event=="@press_broken":return preload("res://scripts/armored_press.gd").token(index)
  var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
  if road>=0:return preload("res://scripts/campaign_forks.gd").token(index,road)
@@ -40,6 +42,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if str(event).begins_with("@talk_"):title="Recruited "+str(event).trim_prefix("@talk_").trim_prefix("recruit_").capitalize()
    var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
    if road>=0:title="Led the march · "+chapter.level.march_fork.roads[road].mission
+   if event=="@public_record":title="Secured every public reading"
    if event=="@press_broken":title="Broke all three press sections"
    if event=="@safe_conduct":title="Granted safe conduct"
    if event=="@impound_arms":title="Impounded surrendered arms"

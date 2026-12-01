@@ -1137,6 +1137,21 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     var coord=spin(scene.escort.shelter[axis],0,(layout.map[0].length() if axis==0 else layout.map.size())-1,func(value):
      scene.escort.shelter[axis]=int(value);changed())
     field_label(shelter,"Shelter X" if axis==0 else "Shelter Y",coord)
+ if layout.objective=="defend" or scene.has("reading"):
+  var reading=CheckButton.new();reading.name="EditorReading";reading.text="Count toward a public reading victory"
+  reading.button_pressed=scene.has("reading");panel.add_child(reading)
+  reading.toggled.connect(func(enabled):
+   if enabled:scene.reading="Public lectern"
+   else:scene.erase("reading");scene.erase("reading_prop")
+   build_tile_dialogue(panel,layout);changed())
+  if scene.has("reading"):
+   var props=preload("res://scripts/reading_desks.gd").PLACES
+   var landmark=choice(props,scene.get("reading_prop","lectern"),func(value):
+    if value=="lectern":scene.erase("reading_prop")
+    else:scene.reading_prop=value
+    changed())
+   field_label(panel,"Lectern landmark",landmark)
+   field_label(panel,"Reading place",line_edit(scene.reading,"Name on the map",40,func(value):scene.reading=value;changed()))
  var signal_control=CheckButton.new();signal_control.name="EditorSignalLight";signal_control.text="Light five tiles around this signal in night fog"
  signal_control.button_pressed=scene.get("signal_light",false);panel.add_child(signal_control)
  signal_control.toggled.connect(func(enabled):

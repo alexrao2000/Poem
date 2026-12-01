@@ -639,6 +639,8 @@ func site_scenes_valid(scenes) -> bool:
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
   if not scene.get("refill_tonics",false) is bool or not valid_text(scene.get("stop_reserve",""),80):return false
+  if scene.has("reading_prop") and (not scene.has("reading") or scene.reading_prop not in preload("res://scripts/reading_desks.gd").PLACES):return false
+  if scene.has("reading") and (not valid_text(scene.reading,40) or scene.reading.strip_edges().is_empty()):return false
   if scene.has("escort"):
    var escort=scene.escort
    if not escort is Dictionary or not valid_text(escort.get("name"),40) or escort.name.strip_edges().is_empty() or not point_valid(escort.get("shelter")):return false
@@ -813,8 +815,14 @@ func battle_problem(level: Dictionary) -> String:
   var pickup=Vector2i(desk[0],desk[1])
   if not route_from_deployment(level,pickup) or not route_between(level,Vector2i(station[0],station[1]),[pickup]):
    return "Connect the dispatch to the deployment area and its receiving station."
- var opened={};var emplacements={}
+ var opened={};var emplacements={};var reading_tiles={}
  for site in level.get("site_scenes",[]):
+  if site.has("reading"):
+   if level.objective!="defend" or level.has("dispatch") or level.has("exits"):return "Public readings need a defense chapter with a single position to protect."
+   var tile=Vector2i(site.position[0],site.position[1])
+   if not walkable(level,site.position) or not route_from_deployment(level,tile) or reading_tiles.has(tile):return "Give each public reading its own reachable tile."
+   if site.lines.is_empty() or site.has("chest") or site.has("escort") or site.has("siege") or site.has("barrier") or site.has("opens_tile") or site.has("stop_reserve") or site.has("route_key"):return "Give each public reading its own spoken tile scene."
+   reading_tiles[tile]=true
   if site.has("siege"):
    var tile=Rules.Bells.point(site)
    if level.presentation=="valley_table" or not walkable(level,site.position) or not route_from_deployment(level,tile):return "Put the siege bell on a reachable battlefield tile."

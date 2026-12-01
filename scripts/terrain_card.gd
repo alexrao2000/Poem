@@ -84,6 +84,8 @@ func inspect(game,point: Vector2i,selected=null):
   if has_dialogue:benefits.append("Dialogue")
   if can_refill:benefits.append("Tonic refill")
   dialogue.text=" · ".join(benefits) if benefits.size()>1 else "Recruit on action"
+ var readings=events.filter(func(site):return site.has("reading"))
+ if not readings.is_empty():dialogue.text=readings[0].reading+" · Read on action"
  var deadline=events.filter(func(scene):return not scene.get("stop_reserve","").is_empty())
  if not deadline.is_empty():
   var reserve=deadline[0].stop_reserve

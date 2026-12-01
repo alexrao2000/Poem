@@ -1150,20 +1150,43 @@
         "route_position": [0.479167, 0.28125],
         "route_note": "The abbey’s old scriptorium has doors onto three roads.",
         "intro": "The witnesses have come to the abbey precinct to draft a charter. Hold the writing room while they read their terms into the record.",
-        "tactical_brief": "Three approaches lead to the close. Relieve the far gates early so the defenders can fall back before the riders arrive.",
+        "tactical_brief": "Keep the Ward out of the writing room for eight phases. For an early victory, finish an action at the west scales, east ferry steps and south kitchen stile. Then have an ally in the writing room when the enemy phase ends. The east lectern is within javelin reach.",
         "outro": "The witnesses agree that food and ferry traffic cannot be pledged by any single ruler. Somebody still has to carry that promise to each town.",
         "map": [
           "....#...#.......",
-          "....p...p.......",
-          "....pp.p+.......",
-          "....#.+.#.......",
-          ".p......#.......",
-          ".ppppp.pppppp...",
-          "....#.p.#.......",
-          "....#.p.#.......",
-          "....#.p.#.......",
-          "......p.........",
-          "....ff.........."
+          "....p...p....fff",
+          "....pp.p+.....ff",
+          "..p.#.+.#.p.....",
+          "fpp.....#.ppp...",
+          ".ppppp.pppppppp.",
+          "ffff#.p.#.......",
+          ".ff.#.p.#.......",
+          "....#fp.#.......",
+          "..pppppf........",
+          "....ff.ff......."
+        ],
+        "site_scenes": [
+          {
+            "id": "west_scale", "position": [2, 5], "reading": "The public scales", "reading_prop": "scales",
+            "lines": [
+              {"speaker": "narrator", "text": "At the west scales a flour porter unhooks his apron long enough to hear the grain clause. “Which weight?” he asks. The brass one in the abbey and the iron one at his stall have disagreed for years."},
+              {"speaker": "recruit_meret", "text": "Bring both to the ovens on Monday. I’ll put the same loaf in each pan. You can bring the first complaint against me if I read it wrong.", "when_absent": [{"speaker": "narrator", "text": "The porter lends the reader his iron weight, provided someone brings it back before he opens on Monday."}]}
+            ]
+          },
+          {
+            "id": "east_steps", "position": [11, 5], "reading": "The ferry steps", "reading_prop": "ferry",
+            "lines": [
+              {"speaker": "narrator", "text": "The ferry clause reaches the east steps. A boatwoman makes the reader say “the last boat” twice. Her son works past the evening bell. On paper he has always made it home."},
+              {"speaker": "recruit_tem", "text": "Which bank does he come from? Give him my name. I’ll take the first late crossing myself.", "when_absent": [{"speaker": "narrator", "text": "The boatwoman writes the boy’s finishing time on the back of the copy. A ferryman waiting beside her puts his name beneath it."}]}
+            ]
+          },
+          {
+            "id": "south_stile", "position": [6, 9], "reading": "The kitchen stile", "reading_prop": "kitchen",
+            "lines": [
+              {"speaker": "narrator", "text": "An oven boy carries the last clause from the south stile to his mother, who cannot leave her pot. He brings back a question. Does a thumbprint count if a burn has taken off the ridges?"},
+              {"speaker": "lyra", "text": "Ask her to draw the ladle. The people who eat here know whose hand that is."}
+            ]
+          }
         ],
         "objective": "defend",
         "objective_position": [6, 3],
@@ -1247,8 +1270,8 @@
         }
       ],
       "opening": [
-        {"speaker": "recruit_linnet", "text": "We have one miller, one boat captain, and a woman who has kept the same toll book for forty years."},
-        {"speaker": "lyra", "text": "Good. The Ward has to get through the company before it gets to their pens."}
+        {"speaker": "recruit_linnet", "text": "The miller has put flour on the clean copy. The boat captain has read the ferry clause four times. Ada still has her thumb over the place where we want her mark.", "when_absent": [{"speaker": "narrator", "text": "The clerk calls for the third signature. Ada folds the paper back over the first two."}]},
+        {"speaker": "lyra", "text": "Ada says she won’t sign a rule her neighbors hear for the first time tomorrow. Make three copies. Who can get them outside?"}
       ],
       "closing": [
         {"speaker": "narrator", "text": "Ada dips her thumb in lampblack. Where a witness should put her name she draws a small square with one side open."},
@@ -1286,7 +1309,7 @@
           "turn": 5,
           "phase": "player",
           "lines": [
-            {"speaker": "narrator", "text": "Inside the close, the witnesses read aloud the clause on grain and ferries."}
+            {"speaker": "narrator", "text": "The miller reads the grain clause a second time. Through the west window he can still see the scales where his father paid toll on an empty sack. He puts a finger under the words “weight of the load.”"}
           ]
         }
       ]
@@ -1358,6 +1381,13 @@
         "route_arena": true
       },
       "outcomes": [
+        {
+          "at": "opening", "chapter": "witness", "event": "@public_record", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The mill door is locked. Pinned to it is a copy of the charter with a ladle drawn in the margin. Someone has threaded a small iron weight through the string to keep the page from blowing over."},
+            {"speaker": "lyra", "text": "She’s drawn a second ladle. Look under it. Those are the hours you can appeal a short measure. We didn’t put those in."}
+          ]
+        },
         {
           "at": "opening",
           "chapter": "beacon",

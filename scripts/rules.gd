@@ -44,6 +44,7 @@ const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
 const Forks=preload("res://scripts/campaign_forks.gd")
+const Readings=preload("res://scripts/public_readings.gd")
 const Lessons=preload("res://scripts/field_lessons.gd")
 const Press=preload("res://scripts/armored_press.gd")
 const Battalions=preload("res://scripts/battalions.gd")
@@ -331,12 +332,13 @@ func start_battle():
 	civilian_tiles.clear();evacuated.clear()
 	for gate in info().get("exits",[]):story_seen.erase(Evac.token(chapter,gate.id))
 	dispatch={}
+	story_seen.erase(Readings.token(chapter))
 	story_seen.erase("dispatch_delivered_%d"%chapter)
 	for site in info().get("site_scenes",[]):
 		if site.has("escort"):
 			story_seen.erase(Civilians.taken(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
-		if site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
+		if site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
 	battle_supports=supports.state.duplicate(true)
@@ -803,6 +805,7 @@ func result() -> String:
 		"boss":
 			if not boss_alive: return "victory"
 		"survive","defend":
+			if Readings.token(chapter) in story_seen:return "victory"
 			if turn>info().turn_limit or (enemy_waves.is_empty() and living("enemy").is_empty()):return "victory"
 		"seize":
 			var defended=phase=="player" and turn>1 and standard_hold_turn==turn-1
@@ -863,6 +866,7 @@ func next_player_turn() -> Array:
 	if standard_hold_turn>0 and not capture_tiles().all(ally_holds_standard):
 		standard_hold_turn=0
 	last_surge=Flood.apply(self)
+	Readings.secure(self)
 	turn+=1
 	phase="player"
 	for u in units:
@@ -911,6 +915,7 @@ func layout_signature() -> String:
 
 func matches_layout_signature(signature: String) -> bool:
 	var current=layout_signature()
+	if signature=="030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4" and current=="084ef5b2704ea7beebb8e2188c61fa4a8b618014af55c90ac63721e9a72f77b7":return true
 	# The Bent Mile now marks the drovers’ lane across formerly plain squares.
 	if signature=="e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2" and current=="1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014":return true
 	# Mill Gate gained two footbridges over water. Every previously occupied square remains legal.
