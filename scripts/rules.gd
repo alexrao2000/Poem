@@ -710,17 +710,19 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	var beats = {"sword":"axe","axe":"lance","lance":"sword"}
 	if beats.get(a.weapon,"")==b.weapon: advantage=1
 	if beats.get(b.weapon,"")==a.weapon: advantage=-1
+	var item=item_for(a)
+	var triangle_reversed=advantage!=0 and item.get("reverses_triangle",false)!=item_for(b).get("reverses_triangle",false)
+	if triangle_reversed:advantage=-advantage
 	var terrain_stats=defensive_terrain(b,pos(b));var cover=terrain_stats.cover
 	var defense = combat_defense(b,a.weapon=="magic")
 	var elevation=elevation_advantage(a,b)
 	var downhill=RIDGE_DAMAGE if elevation>0 else 0
 	var effective=effectiveness(a,b)
 	var opening_bonus=3 if a.get("field_lesson","")=="opening" and a.team==phase else 0
-	var damage=maxi(1,attack_power(a)+opening_bonus+downhill+int(item_for(a).might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover)
+	var damage=maxi(1,attack_power(a)+opening_bonus+downhill+int(item.might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover)
 	if Press.part(b) and a.weapon==Press.PARTS[b.press_role].weak:damage+=Press.WEAK_BONUS
 	if not Press.part(b) and Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
 	var guard_ready=Pair.ready_guard(self,b)!=null
-	var item=item_for(a)
 	var group=2 if art.is_empty() and trials.flags.consecutive and a.team==phase and item.get("consecutive",false) else 1
 	var available=Wear.remaining(self,a,item) if trials.flags.durability else -1
 	var opening=group if available<0 else mini(group,available)
@@ -732,7 +734,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	if a.get("field_lesson","")=="sight" and terrain_stats.avoid>0:skill_hit+=15
 	if b.get("field_lesson","")=="footwork" and phase=="enemy":skill_hit-=12
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
-	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
+	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
+	if triangle_reversed:form.triangle_reversed=true
 	if include_support and not use_art and trials.flags.support_strikes:
 		var shot=SupportStrikes.partner_shot(self,a,b)
 		if not shot.is_empty():form.support=shot

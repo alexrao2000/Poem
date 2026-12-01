@@ -80,7 +80,8 @@
       "iron_sword",
       "dueling_sword",
       "tempered_sword",
-      "estoc"
+      "estoc",
+      "hookguard_sword"
     ],
     "stride": {
       "length": 5.4124,
@@ -191,7 +192,8 @@
       "iron_sword",
       "dueling_sword",
       "tempered_sword",
-      "estoc"
+      "estoc",
+      "hookguard_sword"
     ],
     "stride": {
       "length": 5.6643,
@@ -476,7 +478,8 @@
       "iron_sword",
       "dueling_sword",
       "tempered_sword",
-      "estoc"
+      "estoc",
+      "hookguard_sword"
     ],
     "stride": {
       "length": 5.4124,
@@ -587,7 +590,8 @@
       "iron_sword",
       "dueling_sword",
       "tempered_sword",
-      "estoc"
+      "estoc",
+      "hookguard_sword"
     ],
     "stride": {
       "length": 5.6643,
@@ -903,7 +907,8 @@
       "iron_axe",
       "hatchet",
       "great_axe",
-      "war_hammer"
+      "war_hammer",
+      "bearded_axe"
     ],
     "stride": {
       "length": 5.4124,
@@ -1013,7 +1018,8 @@
       "iron_axe",
       "hatchet",
       "great_axe",
-      "war_hammer"
+      "war_hammer",
+      "bearded_axe"
     ],
     "stride": {
       "length": 5.6643,
@@ -1300,7 +1306,8 @@
       "pike",
       "riders_bane",
       "javelin",
-      "rally_lance"
+      "rally_lance",
+      "forkhead_lance"
     ],
     "stride": {
       "length": 5.4124,
@@ -1406,7 +1413,8 @@
       "pike",
       "riders_bane",
       "javelin",
-      "rally_lance"
+      "rally_lance",
+      "forkhead_lance"
     ],
     "stride": {
       "length": 5.6643,
@@ -1516,7 +1524,8 @@
       "pike",
       "riders_bane",
       "javelin",
-      "rally_lance"
+      "rally_lance",
+      "forkhead_lance"
     ],
     "study_character": "una",
     "study_label": "female Rider",
@@ -1612,7 +1621,8 @@
       "pike",
       "riders_bane",
       "javelin",
-      "rally_lance"
+      "rally_lance",
+      "forkhead_lance"
     ],
     "study_character": "bram",
     "study_label": "male Rider",
@@ -1715,7 +1725,8 @@
       "iron_sword",
       "dueling_sword",
       "tempered_sword",
-      "estoc"
+      "estoc",
+      "hookguard_sword"
     ],
     "stride": {
       "length": 5.6643,
@@ -1819,7 +1830,8 @@
       "iron_sword",
       "dueling_sword",
       "tempered_sword",
-      "estoc"
+      "estoc",
+      "hookguard_sword"
     ],
     "stride": {
       "length": 5.6643,
@@ -1920,7 +1932,8 @@
       "pike",
       "riders_bane",
       "javelin",
-      "rally_lance"
+      "rally_lance",
+      "forkhead_lance"
     ],
     "stride": {
       "length": 5.6643,
@@ -2286,7 +2299,8 @@
       "pike",
       "riders_bane",
       "javelin",
-      "rally_lance"
+      "rally_lance",
+      "forkhead_lance"
     ],
     "study_character": "bram",
     "study_label": "enemy Rider",
@@ -2383,7 +2397,8 @@
       "iron_axe",
       "hatchet",
       "great_axe",
-      "war_hammer"
+      "war_hammer",
+      "bearded_axe"
     ],
     "stride": {
       "length": 5.6643,

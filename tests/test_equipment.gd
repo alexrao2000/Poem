@@ -28,7 +28,7 @@ func compare_catalog():
     assert(comparison.power_change==actual_power-old_power and comparison.speed_change==game.attack_speed(unit)-old_speed)
     assert(comparison.text.contains("Healing" if unit.weapon=="staff" else "Attack") and not comparison.text.contains("(+0)"))
     count+=1
- assert(count==333,"Every compatible item across the full base and promoted roster is compared with actual equip results")
+ assert(count==378,"Every compatible item across the full base and promoted roster is compared with actual equip results")
  var slow=catalog.roster.filter(func(unit):return unit.id=="oren")[0];catalog.chapter=11;assert(catalog.equip(slow,"pike"))
  var rally=catalog.equipment.filter(func(item):return item.id=="rally_lance")[0]
  assert(Comparison.preview(catalog,slow,rally).speed_change==1,"A weight change cannot imply speed below the zero floor")
@@ -97,5 +97,5 @@ func run():
  assert(app.game.save_data("camp")==unchanged and FileAccess.get_file_as_string(app.save_path)==saved)
  app.show_dossier(app.game.roster[0]);assert(app.screen=="dossier","Return to record")
  await Shutdown.dispose(app);await process_frame
- print("PASS: loadout compatibility, chapter unlocks, weight, range, seven staves and save persistence; 333 actual base/promoted equip comparisons, zero-speed floor and read-only locked-item UI totals")
+ print("PASS: loadout compatibility, chapter unlocks, weight, range, seven staves and save persistence; 378 actual base/promoted equip comparisons, zero-speed floor and read-only locked-item UI totals")
  quit()

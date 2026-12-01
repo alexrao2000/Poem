@@ -27,6 +27,7 @@ static func blade(item: String) -> Mesh:
  elif look.kind=="lance":shape=Blades.spear(-1.34,-1.43,-1.62,look.width)
  elif look.shape=="hammer":shape=Blades.hammer()
  elif look.shape=="hatchet":shape=Blades.hatchet()
+ elif look.shape=="bearded":shape=Blades.bearded_axe()
  else:shape=Blades.axe()
  shapes[item]=shape;return shape
 
@@ -69,12 +70,22 @@ static func build(painter,arm: Node3D,kind: String,item: String) -> Node3D:
    var tip=painter.geo.mesh(hand,blade(item),Vector3.ZERO,Vector3.ONE,metal);tip.name="SpearBlade"
    if look.get("lugs",false):
     painter.geo.block(hand,Vector3(0,0,-1.38),Vector3(.30,.045,.045),gold)
+   if look.get("prongs",false):
+    painter.geo.block(hand,Vector3(0,0,-1.33),Vector3(.22,.038,.046),gold)
+    for side in [-1,1]:
+     var tine=painter.geo.block(hand,Vector3(.094*side,0,-1.40),Vector3(.043,.039,.166),steel)
+     tine.rotation.y=-.19*side
   elif kind=="axe":
    var shaft=painter.geo.cylinder(hand,Vector3(0,0,-.35),.9,.029,wood);shaft.name="AxeShaft";shaft.rotation.x=PI/2
    var head=painter.geo.mesh(hand,blade(item),Vector3.ZERO,Vector3(float(look.width),1,1),metal)
    head.name="HammerHead" if look.shape=="hammer" else "AxeBlade"
   else:
-   if look.guard=="swept":
+   if look.guard=="hook":
+    painter.geo.block(hand,Vector3(0,0,-.216),Vector3(.23,.04,.044),gold)
+    for side in [-1,1]:
+     var hook=painter.geo.block(hand,Vector3(side*.096,0,-.249),Vector3(.046,.036,.098),gold)
+     hook.rotation.y=side*.40
+   elif look.guard=="swept":
     for side in [-1,1]:
      var guard=painter.geo.block(hand,Vector3(side*.07,0,-.21+side*.025),Vector3(.15,.035,.045),gold);guard.rotation.y=side*.35
    elif look.guard=="ring":

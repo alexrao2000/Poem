@@ -52,5 +52,64 @@ func run():
    assert(events.size()>1 and events[1].actor==defender.id);countered=true
   if landed and countered:break
  assert(landed and countered)
+ await verify_reversal_weapons()
  print("PASS: partner guard saves and expires, misses preserve it, a hit consumes it, triangle break prevents retaliation and a missed opener still allows it")
  quit()
+
+func verify_reversal_weapons():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="";root.add_child(app);await process_frame
+ var game=app.game
+ var reversed={"sword":"hookguard_sword","lance":"forkhead_lance","axe":"bearded_axe"}
+ var standard=game.DEFAULT_ITEMS
+ var ranks=[["sword","axe",1],["axe","lance",1],["lance","sword",1],["lance","axe",-1],
+  ["sword","sword",0],["axe","bow",0],["lance","magic",0],["sword","staff",0]]
+ game.trials.flags.weapon_break=true
+ for row in ranks:
+  var a=game.roster.filter(func(unit):return unit.weapon==row[0])[0].duplicate(true)
+  var b=game.roster.filter(func(unit):return unit.weapon==row[1])[0].duplicate(true)
+  a.team="player";b.team="enemy";a.x=4;a.y=4;b.x=5;b.y=4
+  for left in [false,true]:
+   for right in [false,true]:
+    a.item=reversed[row[0]] if left else standard[row[0]]
+    b.item=reversed.get(row[1],standard[row[1]]) if right else standard[row[1]]
+    game.normalize_equipment(a);game.normalize_equipment(b)
+    var active=row[2]!=0 and left!=right
+    var advantage=-int(row[2]) if active else int(row[2])
+    var forecast=game.forecast(a,b)
+    assert(forecast.triangle==advantage and forecast.break_on_hit==(advantage>0))
+    assert(forecast.get("triangle_reversed",false)==active and game.forecast(b,a).triangle==-advantage)
+ game.chapter=4
+ var lyra=game.roster[0]
+ assert(not game.equip(lyra,reversed.sword))
+ game.chapter=5
+ assert(game.equip(lyra,reversed.sword))
+ game.start_battle()
+ var equipped=member(game,"lyra")
+ var saved=game.save_data("battle").duplicate(true)
+ var loaded=Rules.new();assert(loaded.restore_save(saved)=="battle" and member(loaded,"lyra").item==reversed.sword)
+ var lance=game.roster.filter(func(unit):return unit.weapon=="lance")[0].duplicate(true)
+ lance.team="enemy";lance.x=equipped.x+1;lance.y=equipped.y;lance.item=standard.lance
+ var shell=Control.new();shell.size=Vector2(1280,720);root.add_child(shell)
+ var preview=Forecast.new();preview.configure(shell,game,equipped,lance,[null,null])
+ assert(preview.records[0].matchup.advantage==1 and preview.records[0].matchup.tooltip_text.contains("Reversed weapon triangle"))
+ assert(preview.records[0].icon.texture.resource_path.ends_with("hookguard_sword.svg"))
+ lance.id="lance_reversal_probe";lance.hp=160;lance.max_hp=160
+ equipped.speed=80;game.units.append(lance)
+ var exchange=game.combat(equipped,lance)
+ assert(not exchange.is_empty() and exchange[0].get("weapon_break",false))
+ assert(exchange.all(func(event):return event.actor==equipped.id))
+ assert(exchange[0].exchange_forecast[equipped.id].triangle_reversed)
+ shell.queue_free()
+ app.prepare_stage_preview({"environment":"village"})
+ for kind in reversed:
+  var unit=game.roster.filter(func(entry):return entry.weapon==kind)[0].duplicate(true)
+  for team in ["player","enemy"]:
+   unit.team=team;unit.item=reversed[kind]
+   var actor=app.make_fighter(unit,Vector3.ZERO)
+   assert(actor.has_meta("source_model"),"Reversal weapons retain their fitted combat model")
+   var equipment_node=actor.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Grip")
+   assert(equipment_node.get_node("Weapon").get_meta("equipment")==unit.item)
+   actor.queue_free()
+ await preload("helpers/game_shutdown.gd").dispose(app)
+ print("PASS: three reversal weapons, both attack directions, cancelling reversals, neutral matchups, weapon break, chapter unlock, resumed equipment, forecast and six revised rigs")

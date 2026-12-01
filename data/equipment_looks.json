@@ -216,5 +216,29 @@
     "steel": "b8d3c8",
     "grip": "285856",
     "accent": "a9cfb6"
+  },
+  "hookguard_sword": {
+    "kind": "sword",
+    "width": 0.87,
+    "guard": "hook",
+    "steel": "ccd6da",
+    "grip": "344b48",
+    "accent": "c89f61"
+  },
+  "forkhead_lance": {
+    "kind": "lance",
+    "width": 0.056,
+    "prongs": true,
+    "steel": "c5d4cf",
+    "grip": "344b48",
+    "accent": "c89f61"
+  },
+  "bearded_axe": {
+    "kind": "axe",
+    "shape": "bearded",
+    "width": 0.94,
+    "steel": "b6c8c4",
+    "grip": "344b48",
+    "accent": "c89f61"
   }
 }

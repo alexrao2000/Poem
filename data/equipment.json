@@ -388,5 +388,50 @@
     "unlock": 10,
     "heal": 16,
     "description": "Strong healing at exactly three tiles. Bring a closer-range healer for nearby allies."
+  },
+  {
+    "id": "hookguard_sword",
+    "name": "Hookguard sword",
+    "kind": "sword",
+    "might": 3,
+    "hit": -5,
+    "crit": 0,
+    "weight": 1,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 5,
+    "heal": 0,
+    "reverses_triangle": true,
+    "description": "Its hooked guard catches a lance. Reverses the weapon triangle against lances and axes. Two reversal weapons cancel out."
+  },
+  {
+    "id": "forkhead_lance",
+    "name": "Forkhead lance",
+    "kind": "lance",
+    "might": 3,
+    "hit": -5,
+    "crit": 0,
+    "weight": 1,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 5,
+    "heal": 0,
+    "reverses_triangle": true,
+    "description": "Two side prongs trap an axe haft. Reverses the weapon triangle against axes and swords. Two reversal weapons cancel out."
+  },
+  {
+    "id": "bearded_axe",
+    "name": "Bearded axe",
+    "kind": "axe",
+    "might": 3,
+    "hit": -5,
+    "crit": 0,
+    "weight": 1,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 5,
+    "heal": 0,
+    "reverses_triangle": true,
+    "description": "The deep edge binds a sword. Reverses the weapon triangle against swords and lances. Two reversal weapons cancel out."
   }
 ]

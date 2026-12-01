@@ -46,6 +46,11 @@ static func hammer() -> ArrayMesh:
 static func hatchet() -> ArrayMesh:
  return beveled(PackedVector2Array([Vector2(.06,-.66),Vector2(-.12,-.66),Vector2(-.28,-.72),Vector2(-.33,-.86),Vector2(-.24,-.97),Vector2(-.09,-.91),Vector2(-.04,-.82),Vector2(.06,-.82)]))
 
+static func bearded_axe() -> ArrayMesh:
+ return beveled(PackedVector2Array([Vector2(.06,-.90),Vector2(-.22,-.97),Vector2(-.37,-.89),
+  Vector2(-.41,-.73),Vector2(-.36,-.57),Vector2(-.23,-.51),Vector2(-.24,-.65),
+  Vector2(-.15,-.76),Vector2(.06,-.79)]),.038,.016)
+
 static func beveled(outline: PackedVector2Array,thickness=.035,bevel=.018) -> ArrayMesh:
  var inset=PackedVector2Array();var winding=-1.0 if Geometry2D.is_polygon_clockwise(outline) else 1.0
  for i in range(outline.size()):
