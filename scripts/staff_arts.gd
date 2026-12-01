@@ -7,11 +7,24 @@ const WARP_RANGE=4
 const DIRECTIONS=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
 
 static func name_for(game,actor: Dictionary) -> String:
- if not game.trials.flags.staff_arts or actor.get("weapon","")!="staff":return ""
- return NAMES.get(game.item_for(actor).id,"")
+ if actor.get("weapon","")!="staff" or game.Conditions.muted(game,actor):return ""
+ return item_art(game,game.item_for(actor).id)
+
+static func item_art(game,id: String) -> String:
+ if game.trials.flags.status_staves and id in game.Conditions.FORMS:return game.Conditions.FORMS[id]
+ return NAMES.get(id,"") if game.trials.flags.staff_arts else ""
+
+static func candidates(game,actor: Dictionary) -> Array:
+ var art=name_for(game,actor)
+ if art in ["Silence","Freeze"]:return game.Fog.enemies(game) if actor.team=="player" else game.living("player")
+ return game.living(actor.team)
 
 static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[Vector2i]:
  var result: Array[Vector2i]=[]
+ var art=name_for(game,actor)
+ if art in game.Conditions.HELP:
+  if game.Conditions.can_cast(game,actor,recipient,art):result.append(game.pos(recipient))
+  return result
  if actor.team!="player" or actor.team!=recipient.team or actor.id==recipient.id or recipient.hp<=0:return result
  if not game.can_act(actor) or not recipient.get("carried_by","").is_empty() or not game.Wear.usable(game,actor):return result
  var range_to_friend=game.distance(actor,recipient)
@@ -37,10 +50,14 @@ static func open_tile(game,tile: Vector2i) -> bool:
 
 static func invoke(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) -> bool:
  if tile not in destinations(game,actor,recipient):return false
- if name_for(game,actor)=="Ward":recipient.warded=true
+ var art=name_for(game,actor)
+ if art in game.Conditions.HELP:game.Conditions.apply(recipient,art)
+ elif art=="Ward":recipient.warded=true
  else:
   recipient.x=tile.x;recipient.y=tile.y;recipient.erase("move_origin")
   game.DeathDoor.synchronize(game,recipient)
  actor.acted=true
- game.Wear.spend(game,actor);game.Workshop.practice(game,actor);game.award_xp(actor,15);game.supports.earn(game,actor)
+ game.Wear.spend(game,actor);game.Workshop.practice(game,actor)
+ if actor.team=="player":game.award_xp(actor,15)
+ game.supports.earn(game,actor)
  return true

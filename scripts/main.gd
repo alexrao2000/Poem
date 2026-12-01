@@ -485,6 +485,14 @@ func refresh_pieces():
 		var visual=MapUnit.new();visual.name=str(u.id).validate_node_name();visual.position=map_position(tile)
 		var count=tile_counts[tile] if first_occupants[tile].id==u.id else 0
 		pieces.add_child(visual);visual.configure(map_catalog,u,map_facings.get(u.id,"south"),passenger_names.get(u.id,""),count,tabletop,paired_leads.has(u.id))
+		if game.Conditions.has(game,u,"silenced") or game.Conditions.has(game,u,"frozen"):
+			var seal=Label3D.new();seal.name="StaffCondition"
+			var silenced=game.Conditions.has(game,u,"silenced");var frozen=game.Conditions.has(game,u,"frozen")
+			seal.text="SEAL / ICE" if silenced and frozen else "SEAL" if silenced else "ICE"
+			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
+			seal.modulate=CombatHeal.invocation_tint("Silence" if silenced else "Freeze").lightened(.24)
+			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
 		var old_visual=previous.get(u.id)
 		if is_instance_valid(old_visual):visual.retain_idle_phase(old_visual)
 		visual.visible=not limited or u.team=="player" or seen.has(tile)
@@ -794,7 +802,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1542,13 +1550,15 @@ func update_side():
 					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
 			var invocation=game.StaffArts.name_for(game,selected)
 			if not invocation.is_empty():
-				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.living("player").any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
+				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
 			button_in(side,"Wait / secure position",wait_action,busy)
 			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy)
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
-			if selected.weapon=="staff":label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
+			if selected.weapon=="staff" and not game.Conditions.muted(game,selected):label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
 		var conditions=[];var condition_help=[]
+		if game.Conditions.has(game,selected,"silenced"):conditions.append("Silenced");condition_help.append("Magic and staff commands return at the end of this unit’s next friendly phase.")
+		if game.Conditions.has(game,selected,"frozen"):conditions.append("Frozen");condition_help.append("Movement returns at the end of this unit’s next friendly phase.")
 		if game.DeathDoor.downed(selected):
 			conditions.append("Downed · %d %s left"%[selected.bleed_turns,"phase" if selected.bleed_turns==1 else "phases"])
 			condition_help.append("Rescue or heal this ally. Bleeding continues at the end of each player phase; %d remain. Carrying pauses the countdown."%selected.bleed_turns)
@@ -2195,6 +2205,8 @@ func end_turn(resuming=false):
 		highlight();await get_tree().create_timer(.12).timeout
 		if chosen!=null and choice.action=="heal" and chosen.hp>initial_hp[chosen.id] and (not night or seen.has(game.pos(chosen))):
 			await staff_healing(e,chosen,int(chosen.hp-initial_hp[chosen.id]),before)
+		elif chosen!=null and choice.action=="invoke" and (not night or seen.has(game.pos(chosen))):
+			await staff_healing(e,chosen,0,before,choice.art)
 		elif chosen!=null and not events.is_empty():
 			await cinematic(e,chosen,events,initial_hp,challenge)
 			await show_progress(before,bonds_before,chosen.id)
@@ -3201,8 +3213,8 @@ func show_equipment(unit):
 		var details=VBoxContainer.new();details.add_theme_constant_override("separation",5);card.add_child(details)
 		weapon_label(details,item.kind,item.name,26,item.id);label_in(details,item.description,17)
 		if game.trials.flags.consecutive and item.get("consecutive",false):label_in(details,"Strikes twice before a counter when initiating.",17,GOLD)
-		if game.trials.flags.staff_arts and game.StaffArts.NAMES.has(item.id):
-			label_in(details,"Field invocation · "+game.StaffArts.NAMES[item.id],17,GOLD)
+		var invocation=game.StaffArts.item_art(game,item.id)
+		if not invocation.is_empty():label_in(details,"Field invocation · "+invocation,17,GOLD)
 		if game.trials.flags.durability:
 			label_in(details,game.Wear.description(game,unit,item),17,GOLD)
 			if game.Wear.can_repair(game,unit,item):
@@ -4401,12 +4413,12 @@ func show_staff_arts():
 	var frame=menu_panel(720);var panel=scrolling_column(frame)
 	label_in(panel,selected.name+" · "+art,32,GOLD)
 	var help={"Recall":"Bring an ally two or three tiles away to an open square beside the caster.","Ward":"Grant an adjacent ally five resistance until the next player phase.","Warp":"Send an adjacent ally to an open tile within four spaces of the caster."}
-	label_in(panel,help.get(art,""),19)
-	for ally in game.living("player"):
+	label_in(panel,help.get(art,game.Conditions.HELP.get(art,"")),19)
+	for ally in game.StaffArts.candidates(game,selected):
 		var tiles=game.StaffArts.destinations(game,selected,ally)
 		if tiles.is_empty():continue
 		button_in(panel,art+" "+ally.name,func():
-			if art=="Ward":cast_staff_art(ally,tiles[0]);return
+			if art not in ["Recall","Warp"]:cast_staff_art(ally,tiles[0]);return
 			staff_recipient=ally;drop_mode=true;target=null;cursor_visible=true;cursor_tile=tiles[0]
 			show_battle())
 	button_in(frame,"Return to battle",show_battle)
@@ -4421,7 +4433,7 @@ func cast_staff_art(ally: Dictionary,tile: Vector2i):
 	busy=true;show_battle()
 	await staff_healing(caster,previous,0,before,art)
 	refresh_pieces()
-	if art!="Ward":
+	if art in ["Recall","Warp"]:
 		var arrival=unit_nodes.get(ally.id)
 		if is_instance_valid(arrival):
 			arrival.begin_rescue_transfer(0.0)
@@ -4754,7 +4766,7 @@ func map_heal_feedback(healer,recipient,amount: int,revived=false,art=""):
 	var recovery=preload("res://scripts/map_heal.gd").new();pieces.add_child(recovery)
 	var connection=healer.id!=recipient.id
 	var crystal=fighters.EquipmentVisuals.staff_core(healer.get("item","")) if connection else CombatHeal.RECOVERY_TINT
-	recovery.cast(healer_point,recipient_point,map_position(game.pos(recipient)),connection,crystal)
+	recovery.cast(healer_point,recipient_point,map_position(game.pos(recipient)),connection,crystal,art)
 	await recovery.arrived
 	var text_label=map_recovery_label(recipient,cue_text,28);text_label.name="MapRecoveryCue"
 	if patient!=null:patient.recover_health(float(recipient.hp)/maxf(1,recipient.max_hp),revived)

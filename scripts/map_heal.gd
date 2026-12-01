@@ -4,11 +4,13 @@ extends "res://scripts/combat_heal.gd"
 const MAP_INVOCATION_TIME=.12
 const BLOOM_TIME=.35
 
-func cast(from: Vector3,to: Vector3,ground: Vector3,has_staff=true,hue=RECOVERY_TINT) -> Tween:
+func cast(from: Vector3,to: Vector3,ground: Vector3,has_staff=true,hue=RECOVERY_TINT,invocation="") -> Tween:
  name="MapHeal";global_basis=Basis.IDENTITY
- prepare(from,to,ground,has_staff,hue)
+ var tint=invocation_tint(invocation)
+ seal_tint=tint.lightened(.34) if invocation in ["Silence","Freeze"] else PALE_TINT
+ prepare(from,to,ground,has_staff,tint if invocation in ["Silence","Freeze"] else hue)
  seal.position.y+=.025
- glow=light(.55,RECOVERY_TINT);glow.name="RecoveryGlow";glow.global_position=to;glow.hide()
+ glow=light(.55,tint);glow.name="RecoveryGlow";glow.global_position=to;glow.hide()
  for mesh in find_children("*","MeshInstance3D",true,false):
   mesh.material_override.no_depth_test=true;mesh.material_override.depth_draw_mode=BaseMaterial3D.DEPTH_DRAW_DISABLED
   mesh.material_override.render_priority=1 if mesh==seal else 3
@@ -21,5 +23,5 @@ func cast(from: Vector3,to: Vector3,ground: Vector3,has_staff=true,hue=RECOVERY_
  return motion
 
 func map_bloom(progress: float):
- paint_seal(.68+progress*.45,(1-progress)*.84,PALE_TINT)
+ paint_seal(.68+progress*.45,(1-progress)*.84,seal_tint)
  glow.show();glow.scale=Vector3.ONE*(.65+progress*.65);glow.material_override.albedo_color.a=sin(PI*progress)*.4

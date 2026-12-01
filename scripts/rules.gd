@@ -43,6 +43,7 @@ var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
+const Conditions=preload("res://scripts/staff_conditions.gd")
 const StaffArts=preload("res://scripts/staff_arts.gd")
 const Treasure=preload("res://scripts/field_treasure.gd")
 const Evac=preload("res://scripts/field_evacuation.gd")
@@ -463,6 +464,7 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
 	var visible=Fog.sight(self) if limited else {}
 	var start = pos(u)
 	var costs = {start:0}
+	if Conditions.has(self,u,"frozen"):return costs
 	var step_costs = {}
 	var allowance = movement_allowance(u) if budget<0 else budget
 	var queue = [start]
@@ -504,6 +506,7 @@ func movement_path(unit: Dictionary,destination: Vector2i) -> Array:
 	return path
 
 func movement_allowance(u: Dictionary) -> int:
+	if Conditions.has(self,u,"frozen"):return 0
 	var passenger=DeathDoor.passenger(self,u)
 	return maxi(1,int(u.move)-(2 if passenger!=null and not passenger.get("paired",false) else 0))
 
@@ -558,7 +561,7 @@ func attack_speed(u: Dictionary) -> int:
 	return maxi(0,int(u.speed)+Pair.bonus(self,u,"SPD")-int(item_for(u).weight))
 
 func in_weapon_range(u: Dictionary,tiles: int) -> bool:
-	if not Wear.usable(self,u):return false
+	if Conditions.muted(self,u) or not Wear.usable(self,u):return false
 	var item=item_for(u)
 	return tiles>=int(item.min_range) and tiles<=int(item.max_range)
 
@@ -585,6 +588,8 @@ func use_tonic(u: Dictionary) -> bool:
 	return true
 
 func begin_enemy_phase() -> Dictionary:
+	for unit in units:
+		if unit.team=="player":Conditions.clear(unit)
 	DeathDoor.end_player_phase(self)
 	var consequences=commit_casualties()
 	if standard_hold_required(info()):
@@ -791,6 +796,7 @@ func next_player_turn() -> Array:
 	turn+=1
 	phase="player"
 	for u in units:
+		if u.team=="enemy":Conditions.clear(u)
 		if u.team=="player":
 			Wear.draw_spare(self,u);u.erase("assisted_strike")
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
@@ -1030,7 +1036,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	if not in_battle and (unit.has("parley_id") or unit.has("escaped_via")):return false
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
-	if not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
+	if not Conditions.valid(unit,in_battle) or not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
 	for key in ["id","name","job","weapon","color"]:
 		if not unit.get(key) is String:return false
 	if unit.name.length()>80 or not Color.html_is_valid(unit.color):return false

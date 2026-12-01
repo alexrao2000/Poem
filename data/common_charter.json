@@ -410,7 +410,7 @@
           {"position": [12, 5], "job": "Arcanist", "ai": "guard", "name": "Quartermaster Olt", "item": "thunder"},
           {"position": [9, 1], "job": "Ranger", "ai": "sentry", "name": "Granary roof bow", "item": "longbow"},
           {"position": [6, 5], "job": "Knight", "ai": "guard", "name": "Kiln door guard", "item": "pike"},
-          {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "field_staff"},
+          {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "beacon_staff"},
           {"position": [14, 8], "job": "Corsair", "ai": "pursue", "name": "Night watch", "item": "great_axe", "arrival_turn": 4, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [
@@ -1490,7 +1490,7 @@
           {"position": [14, 4], "job": "Knight", "ai": "guard", "name": "Archivist’s Guard Brann", "item": "riders_bane"},
           {"position": [8, 1], "job": "Arcanist", "ai": "sentry", "name": "Upper gallery reader", "item": "thunder"},
           {"position": [10, 3], "job": "Ranger", "ai": "sentry", "name": "Gallery bow", "item": "longbow"},
-          {"position": [12, 6], "job": "Warden", "ai": "sentry", "name": "Archive medic", "item": "mend_staff"},
+          {"position": [12, 6], "job": "Warden", "ai": "sentry", "name": "Archive medic", "item": "vigil_staff"},
           {"position": [3, 8], "job": "Corsair", "ai": "pursue", "name": "Low stair sweep", "item": "war_hammer", "arrival_turn": 3, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [

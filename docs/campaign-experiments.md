@@ -274,7 +274,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes | Capture an opponent |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts | Enemy commanders choosing arts |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, refresh songs, skill assignment, reclassing |
-| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests | Convoy and full item trading, status ailments and cures, fatigue |
+| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze and Restore | Convoy and full item trading, fatigue |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts | Siege engines, breakable terrain, hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
@@ -382,3 +382,11 @@ Enable **Partner and patient handoffs**, then choose **Assist an ally** beside a
 With **Adjacent support strikes** enabled, an unpaired ally standing beside the attacker can strike between the opening attack and the defender’s first counter. They need a usable weapon that can reach the target from their own tile or the lead’s tile. The forecast names the supporter and shows their damage, hit chance and position in the exchange. When several neighbors qualify, the one with the highest expected damage lends a hand.
 
 The helper gets one attempt per friendly phase, even if their own action has already been spent. A support blow uses one weapon charge, can miss, grants training and deals half their usual damage with a minimum of one on a landed hit. A braced guard can block it. It cannot critical, double or break a weapon triangle. Enemy formations can assist each other too. Paired formations, patient carriers and HP-cost combat arts use their own combat rules.
+
+## Status staves and cures
+
+Enable **Status staves and cures** to unlock three additional invocations on existing staves. The Beacon staff’s **Silence** stops a caster from attacking with magic, countering with magic, healing or invoking a staff within three tiles. The Vigil staff’s **Freeze** stops an enemy within two tiles from moving under their own power. They can still attack, counter or use a tonic from that square. A condition lasts through the afflicted unit’s next friendly phase. The Mending staff’s **Restore** clears both conditions on an ally within two tiles, including an ally at full HP.
+
+Choose the invocation on the command panel and select its target. The caster spends one action and one staff use when durability is enabled. Both armies use these rules. Enemy healers give an injured ally priority over binding a foe. The target’s inspection panel shows the active conditions.
+
+At Kiln Court the granary surgeon carries a Beacon staff. In the Drowned Archive the gallery medic carries a Vigil staff. With the experiment enabled, protecting a caster in the kiln and keeping the archive crossings clear require different approaches.

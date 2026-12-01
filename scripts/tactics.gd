@@ -4,7 +4,7 @@ const DIRECTIONS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
 const ActionRange=preload("res://scripts/action_range.gd")
 
 func _attack_offsets(game,unit: Dictionary) -> Array[Vector2i]:
- if not game.Wear.usable(game,unit):return []
+ if game.Conditions.muted(game,unit) or not game.Wear.usable(game,unit):return []
  var item=game.item_for(unit)
  # Existing battle saves can have reach bounds that differ from the item range.
  return ActionRange.offsets(int(item.min_range),int(item.max_range),int(unit.reach))
@@ -247,6 +247,19 @@ func plan_healer(game,unit: Dictionary,free: Array,foes: Array) -> Dictionary:
    if value>best_score:
     best_score=value;best={"position":p,"action":"heal","target":ally.id,"alert":true}
  if best.action=="heal":return best
+ var art=game.StaffArts.name_for(game,unit)
+ if art in game.Conditions.HELP:
+  var candidates=game.living(unit.team) if art=="Restore" else foes
+  var best_priority=-INF
+  for ally in candidates:
+   for tile in free:
+    probe.x=tile.x;probe.y=tile.y
+    if not game.Conditions.can_cast(game,probe,ally,art):continue
+    var priority=game.attack_power(ally)+int(ally.move) if art=="Freeze" else int(ally.pow)
+    if art=="Silence" and ally.weapon=="staff":priority+=12
+    var score=priority-game.pos(unit).distance_to(tile)*.10
+    if score>best_priority:best_priority=score;best={"position":tile,"action":"invoke","target":ally.id,"art":art,"alert":true}
+  if best.action=="invoke":return best
  if unit.hp<unit.max_hp*.6 and unit.get("potions",0)>0:
   best.action="tonic";return best
  # Reach a downed patient even if the standing company has moved away.
@@ -278,6 +291,8 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
  match choice.action:
   "attack":
    if target!=null:return game.combat(unit,target)
+  "invoke":
+   if target!=null and game.StaffArts.invoke(game,unit,target,game.pos(target)):return []
   "heal":
    if target!=null and game.heal(unit,target):return []
   "tonic":
