@@ -1,0 +1,53 @@
+extends RefCounted
+## Each recruit owns one working copy of each issued item. Basic equipment
+## remains available when an advanced weapon or staff needs the camp smith.
+static func capacity(game,item: Dictionary) -> int:
+ if game.DEFAULT_ITEMS.get(item.kind)==item.id:return -1
+ if item.kind=="staff":return 8
+ if item.kind=="magic" or int(item.max_range)>=2:return 12
+ return 18
+
+static func remaining(game,unit: Dictionary,item: Dictionary) -> int:
+ var maximum=capacity(game,item)
+ return int(unit.get("weapon_uses",{}).get(item.id,maximum)) if maximum>0 else -1
+
+static func usable(game,unit: Dictionary,uses=1) -> bool:
+ if not game.trials.flags.durability:return true
+ var available=remaining(game,unit,game.item_for(unit))
+ return available<0 or available>=uses
+
+static func spend(game,unit: Dictionary):
+ if not game.trials.flags.durability:return
+ var item=game.item_for(unit)
+ var available=remaining(game,unit,item)
+ if available<=0:return
+ if not unit.has("weapon_uses"):unit.weapon_uses={}
+ unit.weapon_uses[item.id]=available-1
+
+static func draw_spare(game,unit: Dictionary):
+ if usable(game,unit):return
+ unit.item=game.DEFAULT_ITEMS[unit.weapon]
+ game.normalize_equipment(unit)
+
+static func can_repair(game,unit: Dictionary,item: Dictionary) -> bool:
+ if not game.trials.flags.durability or unit.get("last_repair",-1)==game.chapter:return false
+ return game.roster.has(unit) and game.trials.joined(game,unit) and not unit.get("fallen",false) and item.kind==unit.weapon and remaining(game,unit,item)<capacity(game,item)
+
+static func repair(game,unit: Dictionary,item: Dictionary) -> bool:
+ if not can_repair(game,unit,item):return false
+ unit.weapon_uses.erase(item.id)
+ unit.last_repair=game.chapter
+ return true
+
+static func description(game,unit: Dictionary,item: Dictionary) -> String:
+ var available=remaining(game,unit,item)
+ return "%d/%d uses"%[available,capacity(game,item)] if available>=0 else "Unlimited uses"
+
+static func valid(game,unit: Dictionary) -> bool:
+ if unit.has("last_repair") and not game.trials.integer(unit.last_repair,0,game.content.chapters.size()-1):return false
+ if not unit.has("weapon_uses"):return true
+ if not unit.weapon_uses is Dictionary or unit.weapon_uses.size()>game.equipment.size():return false
+ for id in unit.weapon_uses:
+  var index=game.equipment.find_custom(func(item):return item.id==id and item.kind==unit.weapon)
+  if index<0 or not game.trials.integer(unit.weapon_uses[id],0,capacity(game,game.equipment[index])):return false
+ return true

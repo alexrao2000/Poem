@@ -40,6 +40,19 @@ const IDENTITIES={
  "flint":Vector3(1.16,-.012,1.10), "regent_guard":Vector3(.92,.005,1.84), "vael":Vector3(1.18,.025,2.92),
 }
 
+# Torso inclination, gaze and free-arm accents are in skeleton space. The
+# key poses crest before contact so they leave the class weapon sockets intact.
+const CHARTER_GESTURES={
+ "recruit_sable":{"body":Vector3(.15,-.06,-.08),"head":Vector3(.08,.11,-.05),"arm":Vector3(-.12,.03,.19),"wrist":Vector3.ZERO,"peak":.30},
+ "recruit_jory":{"body":Vector3(.13,.15,-.09),"head":Vector3(-.12,-.19,.06),"arm":Vector3.ZERO,"wrist":Vector3.ZERO,"peak":.42},
+ "recruit_tem":{"body":Vector3(.045,-.18,.08),"head":Vector3(.09,.12,-.13),"arm":Vector3.ZERO,"wrist":Vector3.ZERO,"peak":.72},
+ "recruit_arden":{"body":Vector3(.12,-.22,-.08),"head":Vector3(-.07,.14,.02),"arm":Vector3(.16,-.08,-.20),"wrist":Vector3.ZERO,"peak":.64},
+ "recruit_meret":{"body":Vector3(.23,-.06,.045),"head":Vector3(.12,.04,-.04),"arm":Vector3(.34,-.09,.18),"wrist":Vector3(-.28,.15,.26),"peak":.35},
+ "recruit_linnet":{"body":Vector3(-.08,.14,-.05),"head":Vector3(-.08,-.13,.09),"arm":Vector3(-.16,.32,.22),"wrist":Vector3(.26,-.34,-.10),"peak":.67},
+}
+var gesture: Dictionary
+var free_arm: int
+var free_hand: int
 var player: AnimationPlayer
 var profile: Dictionary
 var style: Vector3
@@ -56,6 +69,8 @@ var previous_body=Vector3.ZERO
 var previous_head=Vector3.ZERO
 
 func configure(rig: Skeleton3D,unit: Dictionary,id: String):
+ gesture=CHARTER_GESTURES.get(id,{})
+ free_arm=rig.find_bone("upperarm_l");free_hand=rig.find_bone("hand_l")
  profile=PROFILES[unit.job]
  style=IDENTITIES.get(id,Vector3(.94,0,0))
  style.x*=PROMOTIONS.get(unit.get("promotion",""),1.0)
@@ -125,14 +140,31 @@ func offsets(t: float) -> Array[Vector3]:
  var blend=smoothstep(0.0,.22,t) if settling else 1.0
  return [previous_body.lerp(body,blend),previous_head.lerp(head,blend)]
 
+func gesture_weight(t: float) -> float:
+ if gesture.is_empty():return 0.0
+ var peak: float=gesture.peak
+ var shape=smoothstep(0.0,peak,t)*(1.0-smoothstep(peak,1.0,t))
+ match phase:
+  "windup","cast_windup","throw_windup","critical_windup","critical_throw_windup":return shape
+  "strike","cast","throw","critical_strike","critical_throw":return shape*.35
+  "recover","cast_recover","throw_recover","critical_recover":return -shape*.45
+ return 0.0
+
 func _process_modification():
  var rig=get_skeleton()
  if rig==null or chest<0 or neck<0 or player==null:return
  var time=progress()
  if time>=.22:settling=false
  var motion=offsets(time)
+ var weight=gesture_weight(time)
+ if weight!=0:
+  motion[0]+=gesture.body*weight
+  motion[1]+=gesture.head*weight
  turn(rig,chest,motion[0])
  turn(rig,neck,motion[1])
+ if weight!=0 and free_arm>=0 and free_hand>=0:
+  turn(rig,free_arm,gesture.arm*weight)
+  turn(rig,free_hand,gesture.wrist*weight)
 
 func turn(rig: Skeleton3D,bone: int,angles: Vector3):
  var parent=rig.get_bone_global_pose(rig.get_bone_parent(bone)).basis.orthonormalized()

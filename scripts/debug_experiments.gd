@@ -1,6 +1,8 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
+ {"id":"last_edge","title":"One edge left at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["durability"],"rules":"Lyra faces a bridge raider with one use left on her dueling blade. Her basic sword is in reserve.","steps":"Select Lyra beside the raider and attack. The last strike spends the blade even on a miss. End the enemy phase to draw a company sword. Winning the map carries wear home to the smith."},
+ {"id":"ford_relay","title":"Nell’s relay at Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_maneuvers","dance","trade_tonics","class_terrain"],"rules":"Sera has finished scouting and holds one tonic. Nell and Oren have reached her side.","steps":"Choose Nell and open Assist an ally. Dance for Sera to grant another move and action. Compare the Ranger’s movement across forest with the road, or have Oren push her to the edge of the trees."},
  {"id":"committed_losses","title":"Committed losses & legacies","chapter":2,"permadeath":true,"action_saves":true,"death_door":false,"flags":["section_restarts","reset_pressure","hard_campaign","death_legacies"],"rules":"Chapter 3 · Permadeath and action saves ON. Harder forces, death legacies, section restarts and reset preparation ON.","steps":"In Debug, test Oren falling to earn a legacy credit and an early volunteer. Test Lyra falling, then retry: return to chapter 1 with the loss and credit retained. Visit Campaign experiments at the war council to spend the credit."},
  {"id":"reset_pressure","title":"Enemies prepare after Lyra falls","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["reset_pressure"],"rules":"Cinderford · Permadeath OFF. Action saves and reset preparation ON. Lyra starts exposed at 1 HP.","steps":"End the phase with Lyra exposed on the bridge approach. Regroup and deploy. Enemies gain 2 HP and 1 attack, spend one tonic and give raiders up to one move. Retreat again to see two moves and empty tonic stocks."},
  {"id":"section_retreat","title":"Retreat with a permanent loss","chapter":5,"permadeath":true,"action_saves":true,"death_door":false,"flags":["section_restarts","reset_pressure","hard_campaign","death_legacies"],"rules":"Glass Harbor · Permadeath, action saves, section restarts, reset preparation, Hard forces and death legacies ON. Oren has fallen and earned one legacy credit.","steps":"Open the battle menu and choose War council (restart section). Read the company scenes and deploy at Kingsroad. Oren’s loss and the credit survive the return to Chapter 5. The new attempt adds one level of pressure."},
@@ -23,12 +25,25 @@ static func start(game,id: String,seed_value: int) -> bool:
   for chapter in range(setup.chapter):game.story_seen.append("opening_"+str(chapter))
   game.trials.arrive(game);game.trials.capture_section(game)
  game.chapter=setup.chapter
+ if id=="ford_relay":game.deployed=["lyra","oren","sera","nell"]
+ if id=="last_edge":
+  var leader=game.roster[0]
+  game.equip(leader,"dueling_sword");leader.weapon_uses={"dueling_sword":1}
  if id=="legacy_recruits":game.deployed=["lyra","sera","ivo","esme"]
  if id=="aqueduct_retry":
   game.deployed=["lyra","oren","sera","ivo","tarin","ari"]
   game.trials.pressure=1
  game.story_seen.append("opening_"+str(game.chapter));game.start_battle()
- if id=="reset_pressure":
+ if id=="last_edge":
+  var leader=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+  leader.x=8;leader.y=4
+ elif id=="ford_relay":
+  var positions={"lyra":Vector2i(2,5),"oren":Vector2i(3,4),"sera":Vector2i(3,3),"nell":Vector2i(2,3)}
+  for ally in game.living("player"):
+   var tile=positions[ally.id]
+   ally.x=tile.x;ally.y=tile.y
+   if ally.id=="sera":ally.acted=true;ally.moved=true;ally.potions=1
+ elif id=="reset_pressure":
   var lyra=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
   lyra.x=8;lyra.y=4;lyra.hp=1
  elif id=="section_retreat":

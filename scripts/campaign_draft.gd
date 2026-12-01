@@ -1,6 +1,7 @@
 extends RefCounted
 ## A draft uses stable chapter keys. Only its compiled copy uses runtime indices.
 const Rules=preload("res://scripts/rules.gd")
+const CharterArt=preload("res://scripts/charter_art.gd")
 const Settings=preload("res://scripts/campaign_settings.gd")
 const Supports=preload("res://scripts/supports.gd")
 const Trials=preload("res://scripts/campaign_trials.gd")
@@ -118,8 +119,8 @@ func add_recruit(source: Dictionary,arrival: String) -> int:
  var number=1
  while "recruit_%02d"%number in ids:number+=1
  var recruit=source.duplicate(true)
- recruit.art_id=source.get("art_id",source.id)
  recruit.id="recruit_%02d"%number
+ CharterArt.assign(recruit,CharterArt.identity(source))
  recruit.name="New recruit";recruit.bio="";recruit.ending="";recruit.chapter=arrival
  data.recruits.append(recruit)
  return data.recruits.size()-1
@@ -504,6 +505,10 @@ func structural_problem(document) -> String:
    if recruit.has("art_id"):return "Catalogue recruits retain their original appearance."
   elif not recruit.id.begins_with("recruit_") or not recruit.id.is_valid_identifier() or recruit.get("art_id") not in known:
    return "Each new recruit needs a valid identity and catalogue appearance."
+  if recruit.has("appearance_id"):
+   var appearance=recruit.appearance_id
+   if not recruit.has("art_id") or not appearance is String or (appearance not in known and not CharterArt.cast.has(appearance)) or CharterArt.rig_for(appearance)!=recruit.art_id:
+    return "A recruit’s portrait needs a matching catalogue outfit."
   if not valid_text(recruit.get("name"),80) or not valid_text(recruit.get("bio"),800) or not recruit.get("chapter") is String:
    return "A recruit is missing a name, introduction, or arrival."
   if not valid_text(recruit.get("ending"),1200):return "A recruit has an invalid epilogue."
@@ -979,6 +984,7 @@ func build_recruit(authored: Dictionary) -> Dictionary:
   recruit.id=authored.id
   recruit.art_id=art_id
   recruit.art_job=recruit.job
+  if authored.has("appearance_id"):recruit.appearance_id=authored.appearance_id
  apply_recruit(recruit,authored)
  return recruit
 

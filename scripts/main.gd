@@ -1412,7 +1412,7 @@ func update_side():
 		health_row.add_child(meter);meter.change_to(selected.hp,true)
 		var attack_text=label_in(health_row,"HEAL %d"%game.healing_power(selected) if selected.weapon=="staff" else "ATK %d"%game.attack_power(selected),16);attack_text.autowrap_mode=TextServer.AUTOWRAP_OFF
 		label_in(side,"DEF %d · RES %d · SPD %d"%[selected.defense,game.resistance_for(selected),game.attack_speed(selected)],17)
-		weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+game.range_text(selected)+" tiles",15,game.item_for(selected).id)
+		weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+game.range_text(selected)+" tiles"+(" · "+game.Wear.description(game,selected,game.item_for(selected)) if game.trials.flags.durability else ""),15,game.item_for(selected).id)
 		if selected.team=="enemy":
 			var behavior={"guard":"Holds position","sentry":"Waits until approached","pursue":"Advances toward the company"}
 			var intent=("Heals nearby allies" if selected.get("ai","")=="guard" else "Moves to heal wounded allies") if selected.weapon=="staff" else behavior.get(selected.get("ai","pursue"),"Advances")
@@ -2083,11 +2083,15 @@ func staff_healing(healer,recipient,amount: int,before: Dictionary={}):
 	# A newly placed patient starts in the wounded pose until treatment arrives.
 	if revived and patient!=null and not patient.downed:patient.show_wounded_pose()
 	if not preferences.show_cinematic(healer.team):
-		play_sfx("heal");await map_heal_feedback(healer,recipient,amount,revived);return
+		play_sfx("heal");await map_heal_feedback(healer,recipient,amount,revived)
+		if not game.Wear.usable(game,healer):announce_broken_gear([{"broken":game.item_for(healer).name}])
+		return
 	var old_max=before.get(healer.id,{}).get("max_hp",healer.max_hp)
 	var old_hp=healer.hp-(healer.max_hp-old_max)
 	var limits={healer.id:old_max,recipient.id:recipient.max_hp}
-	await cinematic(healer,recipient,[{"actor":healer.id,"target":recipient.id,"healing":amount,"health_limits":limits,"revived":revived}],{healer.id:old_hp,recipient.id:recipient.hp-amount})
+	var event={"actor":healer.id,"target":recipient.id,"healing":amount,"health_limits":limits,"revived":revived}
+	if not game.Wear.usable(game,healer):event.broken=game.item_for(healer).name
+	await cinematic(healer,recipient,[event],{healer.id:old_hp,recipient.id:recipient.hp-amount})
 
 func commander_challenge(attacker: Dictionary,defender,events: Array) -> Dictionary:
 	if defender==null or events.is_empty() or events[0].has("healing"):return {}
@@ -2151,6 +2155,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		await map_combat_feedback(events)
 		music_mix(false)
 		await present_casualties(events)
+		announce_broken_gear(events)
 		return
 	# A patient who stays carried is represented by the carrier on the map.
 	var target_sprite_id=b.get("carried_by","")
@@ -2434,6 +2439,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 	veil.set_horizon(old_lighting.horizon)
 	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units)
 	await present_casualties(events)
+	announce_broken_gear(events)
+
+func announce_broken_gear(events: Array):
+	var names=PackedStringArray()
+	for event in events:
+		if event.has("broken"):names.append(event.broken)
+	if not names.is_empty():show_notice("Equipment spent · "+", ".join(names)+". Basic spares are ready next friendly phase.")
 
 func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array):
 	music_mix(false)
@@ -2897,7 +2909,7 @@ func show_equipment(unit):
 	var panel=menu_panel()
 	label_in(panel,"COMPANY ARSENAL",17,GOLD)
 	label_in(panel,unit.name+"  /  "+game.class_name_for(unit),40,GOLD)
-	label_in(panel,"Equipment is shared freely. New supplies become available as the campaign advances.",19)
+	label_in(panel,"Each recruit may repair one item per chapter. Basic gear has unlimited uses." if game.trials.flags.durability else "Equipment is shared freely. New supplies become available as the campaign advances.",19)
 	var row=HBoxContainer.new();row.add_theme_constant_override("separation",28);row.size_flags_vertical=Control.SIZE_EXPAND_FILL;panel.add_child(row)
 	var summary=scrolling_column(row,250);summary.get_parent().size_flags_horizontal=Control.SIZE_FILL
 	var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(unit);portrait.custom_minimum_size=Vector2(230,200)
@@ -2912,6 +2924,12 @@ func show_equipment(unit):
 		var card=PanelContainer.new();list.add_child(card)
 		var details=VBoxContainer.new();details.add_theme_constant_override("separation",5);card.add_child(details)
 		weapon_label(details,item.kind,item.name,26,item.id);label_in(details,item.description,17)
+		if game.trials.flags.durability:
+			label_in(details,game.Wear.description(game,unit,item),17,GOLD)
+			if game.Wear.can_repair(game,unit,item):
+				button_in(details,"Repair "+item.name,func():
+					if game.Wear.repair(game,unit,item):
+						persist_campaign("camp");show_equipment(unit))
 		if item.has("effective_against"):label_in(details,"Triple weapon might against "+", ".join(item.effective_against)+" foes.",17,GOLD)
 		var reach=str(int(item.min_range)) if item.min_range==item.max_range else "%d–%d"%[item.min_range,item.max_range]
 		if item.kind=="staff":label_in(details,"Heal %d   Weight %d   Range %s"%[int(item.heal)+game.promotion_bonus(unit,"heal"),item.weight,reach],18)
@@ -2922,9 +2940,10 @@ func show_equipment(unit):
 			comparison.name="EquipmentComparison_"+item.id
 		var label="Legacy purchase required" if game.trials.legacy_only(item.id) else "Available in chapter %d"%(int(item.unlock)+1)
 		var action_label="Equipped" if equipped else label if locked else "Equip"
-		button_in(details,action_label,func():
+		var broken=game.trials.flags.durability and game.Wear.remaining(game,unit,item)==0
+		button_in(details,"Needs repair" if broken else action_label,func():
 			if game.equip(unit,item.id):show_equipment(unit);persist_campaign("camp")
-		,locked or equipped)
+		,locked or equipped or broken)
 	button_in(panel,"Return to company record",func():show_dossier(unit))
 	button_in(panel,"Return to war council",show_camp)
 

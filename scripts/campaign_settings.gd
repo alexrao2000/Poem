@@ -1,7 +1,8 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics"]
+const OPTIONAL=["class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability"]
 const SWITCHES=[
+ {"key":"durability","name":"Weapon and staff durability","text":"Advanced weapons wear on each strike and staves on each heal. Both armies draw basic spares at the next friendly phase. Each recruit can repair one item per chapter at camp."},
  {"key":"field_maneuvers","name":"Shove and swap","text":"Spend an action to push an adjacent ally one tile into open ground or exchange places with them. Carried patients travel with their carrier."},
  {"key":"dance","name":"Dance","text":"A Duelist can spend an action to give an adjacent ally another move and action. Other Duelists cannot receive a dance."},
  {"key":"trade_tonics","name":"Pass field tonics","text":"Spend an action to give one tonic to an adjacent ally. Each ally can hold two."},

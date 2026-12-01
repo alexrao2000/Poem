@@ -3963,11 +3963,11 @@
   ],
   "schema_version": 1,
   "sources": {
-    "assets/sprites/recruit_arden.png": "1bfb2f6ff978b53cebc39eef2b29819236c95761832295c2fd4407c5026394ff",
-    "assets/sprites/recruit_jory.png": "eb60e8066f0f2c168c2788f24dc98e8bfae40740cc1898d1af92596488e105ca",
-    "assets/sprites/recruit_linnet.png": "483ad2339bf30f942089604408965a725e8ccbd37136afc6828390359f9e9e4c",
-    "assets/sprites/recruit_meret.png": "0b46356006f7f241d25147b26bd622ce2ea9c4c6d92419b548e627ec007d5e42",
-    "assets/sprites/recruit_sable.png": "f4a9b3dc19bc1d95c53147bbde0b50469de3a960c7adb6b9fa2e4cbc1657f8d3",
-    "assets/sprites/recruit_tem.png": "d48b5177e0e62fbc28254dda04119e22c63065f52eff6ae1cd3f2e42884bb6c2"
+    "assets/sprites/recruit_arden.png": "344217fecd9c206f948db80623fe7e39f1f3cb4e0ff1f2623f758c1d0d7ec04b",
+    "assets/sprites/recruit_jory.png": "2bbd0cf1808e74cc8f62d71ab8c2e0f637ce8ef323d0788586cf7720caef3e75",
+    "assets/sprites/recruit_linnet.png": "c823fa2187dd1171fdaf83f7e566831485926e302ab01175aae9dfca3e89f597",
+    "assets/sprites/recruit_meret.png": "29ad5e07e174903ade9b1f9198a123362a23d730ad774ef081aeeb039f7a578f",
+    "assets/sprites/recruit_sable.png": "fff25ecb5615ea5da3bbe8a5d07bfbdd4c0b59d63b1530d8a45795556747744d",
+    "assets/sprites/recruit_tem.png": "8a2f18f61cf47881454406066b5113e9222ad4235e1cb9c8919ef6e860c1f203"
   }
 }

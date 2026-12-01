@@ -1012,9 +1012,11 @@ func build_company(panel: VBoxContainer):
   portrait.texture=portrait_library.get_unit_portrait(recruit)
   sprite.texture=sprite_catalog.preview_sprite(recruit)
  if person.has("art_id"):
-  var references=draft.templates.roster
-  var appearance=choice(references.map(func(recruit):return recruit.id),person.art_id,func(value):
-   person.art_id=value;refresh_art.call();changed())
+  var references=draft.templates.roster.duplicate()
+  for id in Draft.CharterArt.cast:
+   references.append({"id":id,"name":str(id).trim_prefix("recruit_").capitalize()})
+  var appearance=choice(references.map(func(recruit):return recruit.id),Draft.CharterArt.identity(person),func(value):
+   Draft.CharterArt.assign(person,value);refresh_art.call();changed())
   appearance.fit_to_longest_item=false;appearance.clip_text=true
   for index in references.size():appearance.set_item_text(index,references[index].name)
   appearance.name="EditorRecruitAppearance";field_label(identity,"Catalogue appearance",appearance)

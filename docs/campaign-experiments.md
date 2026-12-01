@@ -51,6 +51,14 @@ Enable **Shove and swap**, **Dance**, or **Pass field tonics** to add **Assist a
 
 In the Common Charter, a fighter can spend their action at the raiders’ ferry in Chapter 14, the beacon shutter in Chapter 21, or the muster roll in Chapter 25. Reaching the site before its named reinforcement arrives cancels that arrival. Campaign authors can assign this effect to their own tile events.
 
+## Weapon and staff durability
+
+With **Weapon and staff durability** switched on, a specialty melee weapon starts with 18 uses, magic and ranged weapons with 12, and staves with 8. Each attempted strike costs one use, including counterattacks and misses. A successful staff action costs one use. The last use can stop a follow-up or leave a fighter unable to counter again that phase. Both armies draw their unlimited basic gear when their next phase begins.
+
+Each recruit keeps the remaining uses for each weapon across chapters and equipment changes. At the war council, open the recruit’s **Equipment** page and choose **Repair** beside a worn item. Each recruit may restore one item per chapter. Turning off durability suspends wear and permits use of exhausted items. Turning it back on restores the saved counts.
+
+The Debug setups **One edge left at Cinderford** and **Nell’s relay at Greywood** put the last strike and the battlefield assists within reach on the opening turn.
+
 ## Starting positions
 
 At the war council, choose **Positions** to arrange the selected company before deployment. Select two numbered tiles or list entries to swap them; empty starting tiles can be used too. The preview includes Hard reinforcements and any raider advance from reset pressure. Select a red marker or use the enemy chooser to inspect the prepared enemy’s portrait, equipment, health, effective stats and possible attack reach. Stationary guards show attacks from their own tile; mobile foes include reachable positions. Staff users show healing power and no attack overlay. Selecting a blue starting tile returns to swapping. **All enemy reach** or **R** adds pale red coverage for every prepared enemy while keeping an inspected foe’s reach darker. A **!** on a blue slot marks possible enemy attack reach, including empty starting tiles. These overlays update with the draft and reset when the planning screen closes. Preparing the draft does not advance the live campaign, countdowns or random stream. **Restore default positions** resets the draft; **Cancel** or Escape discards it; **Apply formation** keeps the positions and saves the camp.

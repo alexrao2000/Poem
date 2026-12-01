@@ -4,6 +4,7 @@ extends RefCounted
 var content: Dictionary
 var equipment: Array
 var promotions: Array
+const Wear=preload("res://scripts/weapon_wear.gd")
 const Supports=preload("res://scripts/supports.gd")
 var supports: Supports
 var browser_journal=preload("res://scripts/browser_journal.gd").new()
@@ -281,6 +282,7 @@ func start_battle():
 		v.acted = false
 		v.moved = false
 		v.potions = 2
+		Wear.draw_spare(self,v)
 		units.append(v)
 	var formation=enemy_formation()
 	for i in range(formation.size()):
@@ -484,7 +486,7 @@ func item_accessible(item: Dictionary) -> bool:
 func equip(u: Dictionary,id: String) -> bool:
 	if not roster.has(u) or not trials.joined(self,u) or u.get("fallen",false):return false
 	for item in equipment:
-		if item.id==id and item.kind==u.weapon and item_accessible(item):
+		if item.id==id and item.kind==u.weapon and item_accessible(item) and (not trials.flags.durability or Wear.remaining(self,u,item)!=0):
 			u.item=id;u.reach=int(item.max_range);return true
 	return false
 
@@ -495,6 +497,7 @@ func attack_speed(u: Dictionary) -> int:
 	return maxi(0,int(u.speed)-int(item_for(u).weight))
 
 func in_weapon_range(u: Dictionary,tiles: int) -> bool:
+	if not Wear.usable(self,u):return false
 	var item=item_for(u)
 	return tiles>=int(item.min_range) and tiles<=int(item.max_range)
 
@@ -509,6 +512,7 @@ func can_heal(a: Dictionary,b: Dictionary) -> bool:
 func heal(a: Dictionary,b: Dictionary) -> bool:
 	if not can_heal(a,b):return false
 	b.hp=mini(b.max_hp,b.hp+healing_power(a));DeathDoor.recover(self,b);a.acted=true
+	Wear.spend(self,a)
 	if a.team=="player":award_xp(a,30)
 	supports.earn(self,a)
 	return true
@@ -527,6 +531,7 @@ func begin_enemy_phase() -> Dictionary:
 	phase="enemy"
 	bring_in_enemy_waves()
 	for u in living("enemy"):
+		Wear.draw_spare(self,u)
 		u.acted=false;u.moved=false;u.erase("move_origin")
 	return consequences
 
@@ -546,7 +551,7 @@ func forecast(a: Dictionary,b: Dictionary) -> Dictionary:
 	var damage=maxi(1,attack_power(a)+int(item_for(a).might)*(effective-1)+advantage+(1 if support_attack==3 else 0)-defense-cover)
 	if trials.flags.pavise and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
 	var wrath=20 if trials.flags.wrath and a.hp*2<=a.max_hp else 0
-	return {"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":attack_speed(a)-attack_speed(b)>=4,"counter":can_attack(b,a)}
+	return {"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":attack_speed(a)-attack_speed(b)>=4 and Wear.usable(self,a,2),"counter":can_attack(b,a)}
 
 func strike(a: Dictionary,b: Dictionary) -> Dictionary:
 	var f = forecast(a,b)
@@ -554,11 +559,13 @@ func strike(a: Dictionary,b: Dictionary) -> Dictionary:
 	var crit = hit and rng.randi_range(0,99)<f.crit
 	var damage = mini(int(b.hp),int(f.damage)*(3 if crit else 1)) if hit else 0
 	b.hp -= damage
+	Wear.spend(self,a)
 	var restored=mini(int(a.max_hp-a.hp),damage/2) if trials.flags.sol and crit else 0
 	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
 	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
 	if restored>0:event.sol=restored;event.attacker_hp=a.hp
+	if not Wear.usable(self,a):event.broken=item_for(a).name
 	return event
 
 func combat(a: Dictionary,b: Dictionary) -> Array:
@@ -570,7 +577,7 @@ func combat(a: Dictionary,b: Dictionary) -> Array:
 	var result = [strike(a,b)]
 	if b.hp>0 and can_attack(b,a): result.append(strike(b,a))
 	if a.hp>0 and b.hp>0:
-		if f.double: result.append(strike(a,b))
+		if f.double and can_attack(a,b):result.append(strike(a,b))
 		elif attack_speed(b)-attack_speed(a)>=4 and can_attack(b,a): result.append(strike(b,a))
 	a.acted = true
 	var consequences=commit_casualties()
@@ -643,6 +650,7 @@ func finish_chapter():
 		for r in roster:
 			if r.id==u.id:
 				for key in ["level","xp","max_hp","pow","defense","resistance","speed","item","reach"]:r[key]=u[key]
+				if u.has("weapon_uses"):r.weapon_uses=u.weapon_uses.duplicate()
 				if permadeath and u.hp<=0 and not DeathDoor.downed(u):
 					r.fallen=true;r.fallen_chapter=chapter;r.hp=0;deployed.erase(r.id)
 	advance_chapter()
@@ -672,6 +680,7 @@ func next_player_turn():
 	turn+=1
 	phase="player"
 	for u in units:
+		if u.team=="player":Wear.draw_spare(self,u)
 		u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
 		var recovery=terrain_profile(pos(u)).heal
 		if u.hp>0 and recovery>0:u.hp=mini(u.max_hp,u.hp+recovery)
@@ -891,7 +900,7 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 	return true
 
 func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
-	return unit.get("art_id","")==original.get("art_id","") and unit.get("art_job","")==original.get("art_job","")
+	return unit.get("art_id","")==original.get("art_id","") and unit.get("art_job","")==original.get("art_job","") and unit.get("appearance_id","")==original.get("appearance_id","")
 
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
@@ -900,7 +909,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if not unit.get(key) is String:return false
 	if unit.name.length()>80 or not Color.html_is_valid(unit.color):return false
 	if not content.classes.has(unit.job):return false
-	if unit.weapon!=content.classes[unit.job].weapon:return false
+	if unit.weapon!=content.classes[unit.job].weapon or not Wear.valid(self,unit):return false
 	if unit.has("item") and (not unit.item is String or not equipment.any(func(item):return item.id==unit.item and item.kind==unit.weapon)):return false
 	if unit.has("promotion"):
 		if not unit.promotion is String:return false

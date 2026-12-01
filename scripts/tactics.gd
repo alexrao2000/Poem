@@ -4,6 +4,7 @@ const DIRECTIONS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
 const ActionRange=preload("res://scripts/action_range.gd")
 
 func _attack_offsets(game,unit: Dictionary) -> Array[Vector2i]:
+ if not game.Wear.usable(game,unit):return []
  var item=game.item_for(unit)
  # Existing battle saves can have reach bounds that differ from the item range.
  return ActionRange.offsets(int(item.min_range),int(item.max_range),int(unit.reach))
@@ -26,7 +27,7 @@ func phase_aid_choices(game,patients: Array,only_ally="") -> Dictionary:
  # Check real rescue and revive rules after each hypothetical move. A separate
  # board keeps shared tiles, carried units, and the live selection untouched.
  var probe=game.get_script().new(game.content)
- probe.chapter=game.chapter;probe.phase=game.phase;probe.units=game.units.duplicate(true)
+ probe.trials.flags=game.trials.flags.duplicate();probe.chapter=game.chapter;probe.phase=game.phase;probe.units=game.units.duplicate(true)
  var wanted=patients.map(func(patient):return patient.id)
  var subjects=probe.units.filter(func(unit):return unit.id in wanted)
  var occupied=probe.occupied_tiles()
@@ -56,9 +57,6 @@ func phase_aid_choices(game,patients: Array,only_ally="") -> Dictionary:
     choices[patient.id].append({"ally":ally.id,"name":ally.name,"action":action,"tile":tile,"cost":steps[tile]})
  return choices
 
-func step_cost(game,p: Vector2i) -> int:
- return 2 if game.terrain(p) in ["f","h"] else 1
-
 func distance_field(game,unit: Dictionary,goals: Array) -> Dictionary:
  return _reverse_field(game,unit,goals,game.occupied_tiles())
 
@@ -71,7 +69,7 @@ func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goa
  var next=0
  while next<queue.size():
   var p=queue[next];next+=1
-  var value=costs[p]+step_cost(game,p)*cost_scale
+  var value=costs[p]+game.travel_cost(unit,game.terrain(p))*cost_scale
   for direction in DIRECTIONS:
    var q=p+direction
    if game.terrain(q) in ["#","~"]:continue

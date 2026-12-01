@@ -3,7 +3,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Session=preload("res://scripts/debug_session.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
-const SETUP_IDS=["committed_losses","reset_pressure","section_retreat","rescue","last_rescue","legacy_recruits","sacrifice","aqueduct_retry"]
+const SETUP_IDS=["committed_losses","last_edge","ford_relay","reset_pressure","section_retreat","rescue","last_rescue","legacy_recruits","sacrifice","aqueduct_retry"]
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
 func unit(game,id):return game.units.filter(func(u):return u.id==id)[0]
@@ -27,6 +27,14 @@ func consequences(game,session,id):
   assert(session.fall_unit(game,"lyra") and game.result()=="defeat")
   assert(game.retry_battle() and game.chapter==0 and game.trials.pressure==1 and "oren" in game.lost_ids())
   assert(game.trials.buy(game,"tempered_sword"))
+ elif id=="last_edge":
+  var lyra=unit(game,"lyra");var raider=unit(game,"enemy_1")
+  assert(game.can_attack(lyra,raider) and game.combat(lyra,raider)[0].has("broken"))
+ elif id=="ford_relay":
+  var acts=preload("res://scripts/field_assists.gd")
+  var sera=unit(game,"sera")
+  assert(acts.apply(game,unit(game,"nell"),sera,"refresh") and game.can_act(sera))
+  assert(acts.apply(game,unit(game,"oren"),sera,"shove") and game.pos(sera)==Vector2i(3,2))
  elif id=="reset_pressure":
   assert(unit(game,"lyra").hp==1 and game.pos(unit(game,"lyra"))==Vector2i(8,4))
   var positions={}
@@ -270,5 +278,5 @@ func run():
  app.show_options("battle");app.ui.find_child("DebugMode",true,false).button_pressed=false
  assert(not app.debug_session.active and app.game.save_data("camp")==live and FileAccess.get_file_as_string(app.save_path)==disk)
  await Shutdown.dispose(app);await process_frame
- print("PASS: eight deterministic experiment starters, five-seed rescue/bleed-out branches, matched Warden and Ranger replacement paths, recoverable late retry, carrier badge triage, four-size menus, separate saves, traces and exact campaign restoration")
+ print("PASS: ten deterministic experiment starters, five-seed rescue/bleed-out branches, matched Warden and Ranger replacement paths, recoverable late retry, carrier badge triage, four-size menus, separate saves, traces and exact campaign restoration")
  quit()

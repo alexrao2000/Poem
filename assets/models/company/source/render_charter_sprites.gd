@@ -48,10 +48,16 @@ func render_company():
    actor.rotation.y=ANGLES[row]
    for col in POSES.size():
     var pose=POSES[col]
-    if unit.job=="Warden" and col in [4,5]:pose="cast_windup" if col==4 else "cast"
+    if col in [4,5]:
+     if unit.job=="Warden":pose="cast_windup" if col==4 else "cast"
+     elif unit.item=="javelin":pose="throw_windup" if col==4 else "throw"
     actor.pose(pose,1.)
-    var mapping=actor.poses[pose]
-    actor.player.play(mapping.clip,0.0);actor.player.seek(lerpf(mapping.from,mapping.to,TIMES[col]),true);actor.player.pause()
+    var motion=actor.model.get_node("CompanyPortraitArt").motion
+    var clip=actor.player.assigned_animation
+    actor.player.stop(true)
+    actor.player.play(clip,0);actor.player.advance(0)
+    actor.player.seek(lerpf(motion.start,motion.end,TIMES[col]),true);actor.player.pause()
+    motion.held_progress=TIMES[col]
     if mounted and pose=="advance":actor.mount.set_clock(TIMES[col]*TAU)
     actor.refresh_skeleton()
     await process_frame

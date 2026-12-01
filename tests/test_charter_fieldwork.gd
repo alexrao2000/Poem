@@ -10,6 +10,16 @@ func run():
  var draft=Draft.new();draft.load_roads_between_template()
  var problem=draft.playtest_problem()
  assert(problem.is_empty(),problem)
+ var source=draft.data.recruits.filter(func(unit):return unit.id=="recruit_meret")[0]
+ var copy_index=draft.add_recruit(source,source.chapter)
+ var copy=draft.data.recruits[copy_index]
+ assert(draft.CharterArt.identity(draft.build_recruit(copy))=="recruit_meret")
+ draft.CharterArt.assign(source,"esme")
+ assert(draft.CharterArt.identity(draft.build_recruit(source))=="esme")
+ draft.CharterArt.assign(source,"recruit_meret")
+ assert(not source.has("appearance_id") and draft.CharterArt.identity(source)=="recruit_meret")
+ assert(draft.decode(draft.encode()).is_empty())
+ draft.load_roads_between_template()
  var content=draft.compile().content
  var game=Rules.new(content)
  for chapter in [13,20,24]:
