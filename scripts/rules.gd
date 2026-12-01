@@ -38,6 +38,7 @@ var formation_order: Array = []
 var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var run_id=""
+const StaffArts=preload("res://scripts/staff_arts.gd")
 const Pair=preload("res://scripts/paired_formation.gd")
 const DeathDoor=preload("res://scripts/death_door.gd")
 var rescue_window: int
@@ -55,7 +56,7 @@ func _init(campaign: Dictionary={}):
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
 		var level=content.chapters[index]
-		story_limit+=level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()
+		story_limit+=level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
 	for template in content.roster:recruit_templates[template.id]=template
 	for legacy in content.legacy_recruits:recruit_templates[legacy.unit.id]=legacy.unit
@@ -273,6 +274,7 @@ func enemy_formation() -> Array:
 
 func start_battle():
 	dispatch={}
+	story_seen.erase("dispatch_delivered_%d"%chapter)
 	for site in info().get("site_scenes",[]):
 		if site.has("stop_reserve") or site.has("opens_tile"):story_seen.erase(site_scene_token(site))
 	ensure_leader()
@@ -562,7 +564,9 @@ func can_attack(a: Dictionary,b: Dictionary) -> bool:
 	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and a.team!=b.team and in_weapon_range(a,d) and a.weapon!="staff"
 
 func combat_defense(unit: Dictionary,magical: bool) -> int:
-	return resistance_for(unit)+Pair.bonus(self,unit,"RES") if magical else int(unit.defense)+Pair.bonus(self,unit,"DEF")
+	if not magical:return int(unit.defense)+Pair.bonus(self,unit,"DEF")
+	var ward=StaffArts.WARD_RESISTANCE if trials.flags.staff_arts and unit.get("warded",false) else 0
+	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward
 
 func forecast(a: Dictionary,b: Dictionary) -> Dictionary:
 	var support_attack=supports.nearby_rank(self,a);var support_defense=supports.nearby_rank(self,b)
@@ -678,6 +682,7 @@ func result() -> String:
 
 func finish_chapter():
 	if permadeath and result()!="victory":return
+	if dispatch.get("delivered",false):Courier.record_delivery(self)
 	for u in units:
 		if u.team!="player": continue
 		for r in roster:
@@ -715,7 +720,7 @@ func next_player_turn():
 	phase="player"
 	for u in units:
 		if u.team=="player":Wear.draw_spare(self,u)
-		u.erase("braced");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
+		u.erase("braced");u.erase("warded");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
 		var recovery=terrain_profile(pos(u)).heal
 		if u.hp>0 and recovery>0:u.hp=mini(u.max_hp,u.hp+recovery)
 	bring_in_enemy_waves()
@@ -943,6 +948,7 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
+	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
 	if not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
 	for key in ["id","name","job","weapon","color"]:
 		if not unit.get(key) is String:return false

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
+ {"id":"three_staves","title":"Three staves at the gate","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["staff_arts","durability"],"rules":"Ivo carries Waymark, Esme carries Solace, and Galen carries Horizon. Each staff also retains its usual healing spell.","steps":"Use Ivo’s Recall on Sera and pick an arrival square beside him. Esme can Ward Lyra against magic. Galen can Warp Oren onto a free tile up to four spaces from himself. Each caster spends one staff use."},
  {"id":"shield_pair","title":"Two at the bridge","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard"],"rules":"Oren and Lyra are side by side below the ford. Only one fighter can stand at the bridgehead.","steps":"Select Oren and use Assist an ally to pair up behind Lyra. Her defense rises by two. Move them as one formation. Use Brace together to have Oren intercept the next hit. Switch lead to give Oren an attack bonus, or separate onto an open bank."},
  {"id":"last_edge","title":"One edge left at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["durability"],"rules":"Lyra faces a bridge raider with one use left on her dueling blade. Her basic sword is in reserve.","steps":"Select Lyra beside the raider and attack. The last strike spends the blade even on a miss. End the enemy phase to draw a company sword. Winning the map carries wear home to the smith."},
  {"id":"ford_relay","title":"Nell’s relay at Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_maneuvers","dance","trade_tonics","class_terrain"],"rules":"Sera has finished scouting and holds one tonic. Nell and Oren have reached her side.","steps":"Choose Nell and open Assist an ally. Dance for Sera to grant another move and action. Compare the Ranger’s movement across forest with the road, or have Oren push her to the edge of the trees."},
@@ -26,6 +27,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for chapter in range(setup.chapter):game.story_seen.append("opening_"+str(chapter))
   game.trials.arrive(game);game.trials.capture_section(game)
  game.chapter=setup.chapter
+ if id=="three_staves":
+  game.deployed=["lyra","oren","sera","ivo","esme","galen"]
+  var staves={"ivo":"waymark_staff","esme":"solace_staff","galen":"horizon_staff"}
+  for member in game.roster:
+   if staves.has(member.id):game.equip(member,staves[member.id])
  if id=="ford_relay":game.deployed=["lyra","oren","sera","nell"]
  if id=="last_edge":
   var leader=game.roster[0]
@@ -38,6 +44,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="last_edge":
   var leader=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
   leader.x=8;leader.y=4
+ elif id=="three_staves":
+  var positions={"lyra":Vector2i(3,4),"oren":Vector2i(4,6),"sera":Vector2i(3,1),"ivo":Vector2i(2,3),"esme":Vector2i(3,5),"galen":Vector2i(3,6)}
+  for member in game.living("player"):
+   member.x=positions[member.id].x;member.y=positions[member.id].y
  elif id=="ford_relay":
   var positions={"lyra":Vector2i(2,5),"oren":Vector2i(3,4),"sera":Vector2i(3,3),"nell":Vector2i(2,3)}
   for ally in game.living("player"):

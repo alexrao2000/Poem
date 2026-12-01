@@ -3,7 +3,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Session=preload("res://scripts/debug_session.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
-const SETUP_IDS=["committed_losses","last_edge","shield_pair","ford_relay","reset_pressure","section_retreat","rescue","last_rescue","legacy_recruits","sacrifice","aqueduct_retry"]
+const SETUP_IDS=["committed_losses","last_edge","shield_pair","three_staves","ford_relay","reset_pressure","section_retreat","rescue","last_rescue","legacy_recruits","sacrifice","aqueduct_retry"]
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
 func unit(game,id):return game.units.filter(func(u):return u.id==id)[0]
@@ -27,6 +27,8 @@ func consequences(game,session,id):
   assert(session.fall_unit(game,"lyra") and game.result()=="defeat")
   assert(game.retry_battle() and game.chapter==0 and game.trials.pressure==1 and "oren" in game.lost_ids())
   assert(game.trials.buy(game,"tempered_sword"))
+ elif id=="three_staves":
+  assert(not game.StaffArts.destinations(game,unit(game,"ivo"),unit(game,"sera")).is_empty())
  elif id=="shield_pair":
   assert(game.Pair.join(game,unit(game,"oren"),unit(game,"lyra")) and game.Pair.bonus(game,unit(game,"lyra"),"DEF")==2)
  elif id=="last_edge":
@@ -280,5 +282,5 @@ func run():
  app.show_options("battle");app.ui.find_child("DebugMode",true,false).button_pressed=false
  assert(not app.debug_session.active and app.game.save_data("camp")==live and FileAccess.get_file_as_string(app.save_path)==disk)
  await Shutdown.dispose(app);await process_frame
- print("PASS: eleven deterministic experiment starters, five-seed rescue/bleed-out branches, matched Warden and Ranger replacement paths, recoverable late retry, carrier badge triage, four-size menus, separate saves, traces and exact campaign restoration")
+ print("PASS: twelve deterministic experiment starters, five-seed rescue/bleed-out branches, matched Warden and Ranger replacement paths, recoverable late retry, carrier badge triage, four-size menus, separate saves, traces and exact campaign restoration")
  quit()

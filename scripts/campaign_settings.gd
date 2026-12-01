@@ -1,7 +1,8 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break"]
+const OPTIONAL=["class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts"]
 const SWITCHES=[
+ {"key":"staff_arts","name":"Staff invocations","text":"Waymark can Recall a distant ally beside the caster. Solace can Ward an adjacent ally against magic. Horizon can Warp an adjacent ally up to four tiles from the caster. Each invocation spends one action and one use when durability is enabled."},
  {"key":"partner_guard","name":"Partner guard","text":"A paired lead may spend an action to brace together. Their partner blocks the next hit before the next friendly phase. A miss leaves the guard ready."},
  {"key":"weapon_break","name":"Weapon triangle break","text":"Landing a damaging opening strike with sword over axe, axe over lance, or lance over sword prevents retaliation for this exchange. Either army can inflict break."},
  {"key":"engineering","name":"Gates and drawbridges","text":"Finish an action at a marked winch to open its gate or lower a footbridge. Both armies can use the new route until the next deployment."},

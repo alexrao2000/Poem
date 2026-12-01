@@ -64,7 +64,7 @@ func prepare(from: Vector3,to: Vector3,ground: Vector3,has_staff: bool,hue: Colo
  add_child(seal)
  seal.global_position=ground_point+Vector3.UP*.055
 
-func play(from: Vector3,to: Vector3,ground: Vector3,healing: int,hue=RECOVERY_TINT) -> Tween:
+func play(from: Vector3,to: Vector3,ground: Vector3,healing: int,hue=RECOVERY_TINT,invocation="") -> Tween:
  name="CombatHeal"
  prepare(from,to,ground,true,hue)
  glow=light(1.03,RECOVERY_TINT);glow.global_position=destination;glow.hide()
@@ -73,7 +73,7 @@ func play(from: Vector3,to: Vector3,ground: Vector3,healing: int,hue=RECOVERY_TI
   var mote=light(.11 if index%3 else .17,PALE_TINT)
   mote.hide()
   motes.append(mote)
- amount=FloatingText.new();amount.name="Recovery";amount.text="+"+str(healing);amount.font_size=80;amount.pixel_size=.0055
+ amount=FloatingText.new();amount.name="Recovery";amount.text=invocation.to_upper() if not invocation.is_empty() else "+"+str(healing);amount.font_size=52 if not invocation.is_empty() else 80;amount.pixel_size=.0055
  amount.billboard=BaseMaterial3D.BILLBOARD_ENABLED;amount.modulate=Color("c6f6d2");amount.outline_modulate=Color("263e36");amount.outline_size=14;amount.no_depth_test=true
  add_child(amount);amount.follow(get_viewport().get_camera_3d(),destination);amount.hide()
  invoke(0)

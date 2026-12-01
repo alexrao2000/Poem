@@ -1,6 +1,7 @@
 extends RefCounted
 ## A draft uses stable chapter keys. Only its compiled copy uses runtime indices.
 const Rules=preload("res://scripts/rules.gd")
+const Outcomes=preload("res://scripts/story_outcomes.gd")
 const CharterArt=preload("res://scripts/charter_art.gd")
 const Settings=preload("res://scripts/campaign_settings.gd")
 const Supports=preload("res://scripts/supports.gd")
@@ -137,6 +138,7 @@ func recruit_in_use(id: String) -> bool:
  for chapter in data.chapters:
   if id in chapter.get("relief_company",[]):return true
   if dialogue_uses(chapter.opening,id) or dialogue_uses(chapter.closing,id):return true
+  if chapter.get("outcomes",[]).any(func(beat):return dialogue_uses(beat.lines,id)):return true
   for scene in chapter.get("phase_scenes",[])+chapter.level.get("site_scenes",[]):
    if scene.get("recruit","")==id or dialogue_uses(scene.lines,id):return true
   for scene in chapter.get("section_scenes",{}).values():
@@ -234,6 +236,9 @@ func insert_chapter(after: int,copy_current: bool,valley_table=false) -> int:
  var number=1
  while index_for("chapter_%02d"%number)>=0:number+=1
  record.key="chapter_%02d"%number
+ if copy_current:
+  for beat in record.get("outcomes",[]):
+   if beat.chapter==data.chapters[after].key:beat.chapter=record.key
  data.chapters.insert(after+1,record)
  return after+1
 
@@ -348,6 +353,9 @@ func remove_chapter(index: int) -> int:
  var next=mini(index,data.chapters.size()-1)
  var tile=Valley.route_tile(removed.level.route_position)
  for chapter in data.chapters:
+  if chapter.has("outcomes"):
+   chapter.outcomes=chapter.outcomes.filter(func(beat):return beat.chapter!=removed.key)
+   if chapter.outcomes.is_empty():chapter.erase("outcomes")
   for scene in chapter.level.get("site_scenes",[]):
    if scene.get("route_key","")!=removed.key:continue
    scene.position=[tile.x,tile.y]
@@ -481,6 +489,11 @@ func structural_problem(document) -> String:
   var level_issue=map_structure_problem(chapter.level)
   if not level_issue.is_empty():return level_issue
   if not dialogue_valid(chapter.get("opening")) or not dialogue_valid(chapter.get("closing")):return "A chapter has an invalid dialogue line."
+  var outcomes=chapter.get("outcomes",[])
+  if not outcomes is Array or outcomes.size()>Outcomes.LIMIT:return "A chapter can have at most eight story consequences."
+  for beat in outcomes:
+   if not beat is Dictionary or beat.get("at") not in ["opening","closing"] or not valid_text(beat.get("chapter"),64) or not valid_text(beat.get("event"),40) or not beat.get("seen") is bool or not dialogue_valid(beat.get("lines")):
+    return "A story consequence needs a scene, a battlefield event, a condition and dialogue."
   if not phase_scenes_valid(chapter.get("phase_scenes",[])):return "A chapter has an invalid phase scene."
   var section=chapter.get("section_scenes",{})
   if not section is Dictionary:return "A chapter has invalid section dialogue."
@@ -832,6 +845,10 @@ func standard_pin_tiles(index: int) -> Array:
  return positions
 
 func route_link_problem(index: int) -> String:
+ for beat in data.chapters[index].get("outcomes",[]):
+  var source=index_for(beat.chapter)
+  if source<0 or source>index or (source==index and beat.at=="opening"):return "Choose a battlefield event that happens before this conversation."
+  if beat.event not in Outcomes.events(data.chapters[source].level):return "Choose an existing battlefield event for the story consequence."
  var level=data.chapters[index].level
  for scene in level.get("site_scenes",[]):
   if scene.has("route_key") and earlier_route_index(index,scene.route_key)<0:
@@ -944,7 +961,12 @@ func compile(include_save_signature=true) -> Dictionary:
    content.section_starts.append(index)
    if chapter.has("relief_company"):relief[index]=chapter.relief_company.duplicate()
   content.chapters.append(level)
-  scenes.append({"opening":chapter.opening.duplicate(true),"closing":chapter.closing.duplicate(true)})
+  var cinematic={"opening":chapter.opening.duplicate(true),"closing":chapter.closing.duplicate(true)}
+  if chapter.has("outcomes"):
+   cinematic.outcomes=[]
+   for beat in chapter.outcomes:
+    cinematic.outcomes.append({"at":beat.at,"token":Outcomes.token(index_for(beat.chapter),beat.event),"seen":beat.seen,"lines":beat.lines.duplicate(true)})
+  scenes.append(cinematic)
  var roster_by_id={}
  for recruit in content.roster:roster_by_id[recruit.id]=recruit
  for authored in data.recruits:

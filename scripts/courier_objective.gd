@@ -36,8 +36,14 @@ static func take_action(game,unit: Dictionary) -> bool:
  var command=action(game,unit)
  if command.is_empty():return false
  game.dispatch={"delivered":true} if command=="deliver" else {"carrier":unit.id}
+ if command=="deliver":record_delivery(game)
  unit.acted=true
  return true
+
+static func record_delivery(game):
+ var outcomes=preload("res://scripts/story_outcomes.gd")
+ var key=outcomes.token(game.chapter,outcomes.DISPATCH)
+ if key not in game.story_seen:game.story_seen.append(key)
 
 static func drop_on_fall(game,unit: Dictionary):
  if carrying(game,unit):game.dispatch={"ground":[unit.x,unit.y]}

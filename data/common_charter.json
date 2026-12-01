@@ -270,6 +270,40 @@
         ],
         "route_terrain": "p"
       },
+      "outcomes": [
+        {
+          "at": "opening",
+          "chapter": "lowwater",
+          "event": "ferry_painter",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "A barefoot girl jumps down from the first cart. She is wearing the red painter from the dike boat as a belt. The drivers want to know which loads go upriver."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Give her the chalk. She got a boat to the right roof in the dark. She can mark a cart."
+            }
+          ]
+        },
+        {
+          "at": "opening",
+          "chapter": "lowwater",
+          "event": "ferry_painter",
+          "seen": false,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "The first driver has a roof tile on the seat beside him. His sister sent it down from Lowwater so he would know which house to look for."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Put it beside my bedroll. We pass that turning on the way back."
+            }
+          ]
+        }
+      ],
       "opening": [
         {
           "speaker": "cassian",
@@ -622,6 +656,44 @@
           }
         ]
       },
+      "outcomes": [
+        {
+          "at": "opening",
+          "chapter": "measures",
+          "event": "@dispatch",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "A carpenter waiting at the head of the column has the blue ledger under his arm. He recognizes the mark on its cover. His crew built the missing bridge."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Where is it?"
+            },
+            {
+              "speaker": "narrator",
+              "text": "Below us, he says. In summer you could walk over the planks. He takes them down to the water and lets them feel the first bolt."
+            }
+          ]
+        },
+        {
+          "at": "opening",
+          "chapter": "measures",
+          "event": "@dispatch",
+          "seen": false,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "The lock crew lays out its pay slips. Eleven men were paid to build the third bridge. Five took their pay in timber after the lower bank washed away."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Anyone here who worked on it? Walk beside me. I’ve had enough of asking maps."
+            }
+          ]
+        }
+      ],
       "opening": [
         {
           "speaker": "petra",
@@ -791,6 +863,32 @@
         ],
         "route_terrain": "+"
       },
+      "outcomes": [
+        {
+          "at": "closing",
+          "chapter": "needle",
+          "event": "needle_drawbridge",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "Ada catches the clerk drawing her square closed. She straightens his wrist and makes him leave a little gap. Her grandson has been crossing the little plank alone for three days."
+            }
+          ]
+        },
+        {
+          "at": "closing",
+          "chapter": "needle",
+          "event": "needle_drawbridge",
+          "seen": false,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "Ada asks for the first copy. She folds it into the oilskin pocket where her grandson keeps the ferry key."
+            }
+          ]
+        }
+      ],
       "opening": [
         {"speaker": "recruit_linnet", "text": "We have one miller, one boat captain, and a woman who has kept the same toll book for forty years."},
         {"speaker": "lyra", "text": "Good. The Ward has to get through the company before it gets to their pens."}
@@ -1161,6 +1259,36 @@
           }
         ]
       },
+      "outcomes": [
+        {
+          "at": "closing",
+          "chapter": "archive",
+          "event": "roll_call",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "One of the eleven men named on the muster roll comes forward with a stub of blue chalk. One by one the people waiting at the landing write their own names on the bottom line."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Turn it over. There’s room on the other side."
+            }
+          ]
+        },
+        {
+          "at": "closing",
+          "chapter": "archive",
+          "event": "roll_call",
+          "seen": false,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "The bottom line fills before the first cart has unloaded. The ferryman stitches a second page to the list with sail thread. They leave enough thread for another page."
+            }
+          ]
+        }
+      ],
       "opening": [
         {"speaker": "lyra", "text": "Turn the map round. I learned that river from the capital end. The boat crews read it from the landing."},
         {

@@ -274,9 +274,9 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard | Adjacent follow-up attacks, transfer a partner, capture an opponent |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break | Weapon proficiency, forging, brave attacks, combat arts with explicit costs |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove | Canto, flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
-| Field logistics | Tonics and handoffs, legacy shop, healing staves, dispatch relay, death’s door | Convoy and full item trading, keys and chests, repositioning staves, status ailments and cures, fatigue |
+| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door | Convoy and full item trading, keys and chests, status ailments and cures, fatigue |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches | Fog and scouting, escape and evacuation, neutral allies, siege engines, breakable terrain, hazardous weather |
-| Campaign | Chapter sections, reserve recruits, tile recruitment, support endings, persistent deaths, tactical world atlas | In-battle talks with opponents, optional chapters and route choices, variable objectives from earlier choices, limited tactical rewinds compatible with committed deaths |
+| Campaign | Chapter sections, reserve recruits, tile recruitment, support endings, battlefield-dependent story scenes, persistent deaths, tactical world atlas | In-battle talks with opponents, optional chapters and route choices, variable objectives from earlier choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 
 Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)
@@ -286,3 +286,21 @@ Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion 
 Enable **Pair up** and **Partner guard** to give a paired lead the **Brace together** command. The supporting recruit physically steps in during 3D combat. The next hit deals zero damage, including a critical. A miss preserves the guard. The brace expires at the start of the next player phase. The guard also appears in forecasts and quick map battles.
 
 **Weapon triangle break** works for both armies. When the initiating fighter lands a damaging strike at triangle advantage, the opponent loses their counter and follow-up for that exchange. A missed or intercepted opener leaves the opponent able to retaliate. The forecast names this condition before you commit.
+
+## Staff invocations
+
+Choose **Debug → Choose an experiment setup → Three staves at the gate**. The original healing action stays on the map. Each of these staves also has an independent command when **Staff invocations** is enabled.
+
+| Staff | Command | Effect |
+| --- | --- | --- |
+| Waymark | Recall | Draw a standing ally two or three tiles away to a free square beside the caster. |
+| Solace | Ward | Give an adjacent ally five resistance until the next player phase. |
+| Horizon | Warp | Send an adjacent ally to any free, passable square within four tiles of the caster. |
+
+The caster spends their action, gains 15 experience and spends one use if durability is enabled. A relocated ally retains their action state, their paired companion and any dispatch. The arrival square is chosen on the battle map before the invocation.
+
+## Battlefield consequences
+
+The Bent Mile’s drivers remember the boat at Lowwater. The north weir crew gives different evidence depending on the scales ledger. Ada’s ferry mark and the final landing register also respond to earlier map actions. These branches use the company’s actual campaign history when the chapter or its Debug replay opens.
+
+In **Campaign editor → Story → Battlefield consequences**, add an opening or closing beat, choose a chapter and event, select **Completed** or **Missed**, and write the dialogue. The condition can refer to a visited tile or delivered dispatch. The chapter’s opening can read earlier battles. Its closing can also read the battle just fought. The dialogue editor can preview either passage directly.

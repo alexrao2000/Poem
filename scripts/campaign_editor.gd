@@ -665,6 +665,7 @@ func build_story(panel: VBoxContainer):
   heading(panel,kind.capitalize()+" dialogue",17)
   dialogue_editor(panel,"EditorChapterDialogue_"+kind,132,func():return record[kind],func(lines):
    record[kind]=lines;changed(),kind)
+ var aftermath=VBoxContainer.new();panel.add_child(aftermath);build_outcomes(aftermath,record)
  var events=VBoxContainer.new();events.add_theme_constant_override("separation",8);panel.add_child(events)
  build_phase_scenes(events,record)
  var tile_events=VBoxContainer.new();tile_events.add_theme_constant_override("separation",8);panel.add_child(tile_events)
@@ -676,6 +677,37 @@ func build_story(panel: VBoxContainer):
   var relief=VBoxContainer.new();relief.add_theme_constant_override("separation",8);section_story.add_child(relief)
   build_section_relief(relief,record)
  build_section_story(section_story,record)
+
+func build_outcomes(panel: VBoxContainer,record: Dictionary):
+ for child in panel.get_children():panel.remove_child(child);child.queue_free()
+ heading(panel,"Battlefield consequences",21)
+ var list=record.get("outcomes",[])
+ for kind in ["opening","closing"]:
+  var sources=Draft.Outcomes.branches(draft.data,selected,kind)
+  for index in list.size():
+   var beat=list[index]
+   if beat.at!=kind:continue
+   var controls=row(panel)
+   var picker=OptionButton.new();picker.name="OutcomeSource"+str(index);controls.add_child(picker)
+   picker.clip_text=true;picker.fit_to_longest_item=false;picker.size_flags_horizontal=SIZE_EXPAND_FILL
+   picker.add_item("Choose a battle event")
+   for source in sources:
+    picker.add_item(source.label)
+    if source.chapter==beat.chapter and source.event==beat.event:picker.select(picker.item_count-1)
+   picker.item_selected.connect(func(value):
+    if value<1:return
+    beat.chapter=sources[value-1].chapter;beat.event=sources[value-1].event;changed())
+   var condition=choice(["Completed","Missed"],"Completed" if beat.seen else "Missed",func(value):beat.seen=value=="Completed";changed())
+   controls.add_child(condition)
+   action(controls,"Remove",func():
+    list.remove_at(index)
+    if list.is_empty():record.erase("outcomes")
+    build_outcomes(panel,record);changed())
+   dialogue_editor(panel,"OutcomeDialogue"+str(index),76,func():return beat.lines,func(lines):beat.lines=lines;changed(),kind)
+  action(panel,"Add "+kind+" consequence",func():
+   var source=sources[-1]
+   list.append({"at":kind,"chapter":source.chapter,"event":source.event,"seen":true,"lines":[]})
+   record.outcomes=list;build_outcomes(panel,record);changed(),sources.is_empty() or list.size()>=Draft.Outcomes.LIMIT)
 
 func build_section_relief(panel: VBoxContainer,record: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()

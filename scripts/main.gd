@@ -141,6 +141,7 @@ var clock = 0.0
 var skip_combat = false
 var show_danger = false
 var tracked_threats=preload("res://scripts/tracked_threats.gd").new()
+var staff_recipient: Dictionary={}
 var drop_mode=false
 var preview_actor: Node3D
 var preview_unit: Dictionary
@@ -295,7 +296,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -777,7 +778,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -882,7 +883,7 @@ func show_camp():
 	var story_key="opening_"+str(game.chapter)
 	if story_key not in game.story_seen:
 		game.story_seen.append(story_key)
-		show_dialogue(story.chapters[game.chapter].opening,show_camp)
+		show_dialogue(chapter_dialogue(game.chapter,"opening"),show_camp)
 		return
 	var trial_scene=game.trials.next_scene(game)
 	if not trial_scene.is_empty():
@@ -1468,13 +1469,16 @@ func update_side():
 			label_in(side,("Counter only if the opening strike misses." if f.break_on_hit else "Foe has an effective counter!" if counter.effective else "Counter if both survive.") if f.counter else "Foe cannot counter at this range.",14,GOLD)
 			InterfaceSkin.primary(button_in(side,"Confirm attack",func():player_attack(),busy))
 		if drop_mode:
-			label_in(side,"Choose an adjacent gold tile to put your ally down.",17,GOLD)
-			button_in(side,"Cancel drop",cancel_drop,busy)
+			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
+			button_in(side,"Cancel invocation" if not staff_recipient.is_empty() else "Cancel drop",cancel_drop,busy)
 		elif selected.team=="player" and game.can_act(selected):
 			var courier_action=game.Courier.action(game,selected)
 			if not courier_action.is_empty():
 				var verb="Deliver " if courier_action=="deliver" else "Collect "
 				InterfaceSkin.primary(button_in(side,verb+game.info().dispatch.name,perform_courier_action,busy))
+			var invocation=game.StaffArts.name_for(game,selected)
+			if not invocation.is_empty():
+				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.living("player").any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
 			button_in(side,"Wait / secure position",wait_action,busy)
 			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy)
@@ -1497,6 +1501,8 @@ func update_side():
 		elif passenger!=null:
 			conditions.append("Carrying "+passenger.name)
 			condition_help.append("Carrying %s: movement %d. Rescue & triage offers healing or a drop position."%[passenger.name,game.movement_allowance(selected)])
+		if selected.get("warded",false) and game.trials.flags.staff_arts:
+			conditions.append("Ward · RES +5");condition_help.append("Ward ends at the start of the next player phase.")
 		if selected.get("resolve_until",0)>=game.turn:
 			var bonus=int(game.trials.sacrifice_tuning.attack)
 			conditions.append("ATK +%d"%bonus)
@@ -1558,7 +1564,8 @@ func update_side():
 			if selected.get("moved",false):battle_hint.text=battle_hint.text.trim_prefix("Blue: move · ")
 			if target!=null:battle_hint.text="Enter: confirm attack · Esc: undo"
 			if game.action_saves:battle_hint.text=battle_hint.text.replace("Esc: undo","Esc: deselect")
-		if drop_mode:battle_hint.text="Gold: drop ally · Arrows / Enter: choose · Esc / right-click: cancel drop"
+		if drop_mode and not staff_recipient.is_empty():battle_hint.text="Gold: arrival tiles · Enter: cast · Esc: cancel"
+		elif drop_mode:battle_hint.text="Gold: drop ally · Arrows / Enter: choose · Esc / right-click: cancel drop"
 	arrange_battle_side()
 	if not busy and (had_forecast or target!=null) and TacticalCamera.needs_map_clearance(camera.get_viewport().get_visible_rect().size) and map_navigation.at_home():
 		map_camera()
@@ -1698,7 +1705,7 @@ func highlight():
 	if cursor_visible:draw_map_cursor()
 	if selected==null or selected.team!="player" or selected.acted:return
 	if drop_mode:
-		MapOverlay.tiles(markers,game.DeathDoor.drop_positions(game,selected),Color(.86,.66,.23,.42),.039,"DropTargets",map_height)
+		MapOverlay.tiles(markers,game.DeathDoor.drop_positions(game,selected) if staff_recipient.is_empty() else game.StaffArts.destinations(game,selected,staff_recipient),Color(.86,.66,.23,.42),.039,"DropTargets",map_height)
 		return
 	var range_map=game.reachable(selected) if selection_can_move() else {game.pos(selected):0}
 	MapOverlay.tiles(markers,range_map.keys(),Color(.18,.49,.85,.30),.032,"MovementRange",map_height)
@@ -1804,7 +1811,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -1888,7 +1895,7 @@ func pick_map_unit(point: Vector2):
 	return picked
 
 func cancel_selection():
-	drop_mode=false
+	staff_recipient={};drop_mode=false
 	var moved_back=selected!=null and origin!=null and game.undo_move(selected)
 	selected=null;target=null;origin=null
 	if moved_back:refresh_pieces()
@@ -1901,7 +1908,9 @@ func click_tile(p: Vector2i,unit_id=""):
 	if busy or not action_save_ready():return
 	if is_instance_valid(terrain_card):terrain_card.inspect(game,p,selected)
 	if drop_mode:
-		if selected!=null and p in game.DeathDoor.drop_positions(game,selected):drop_ally(p)
+		if not staff_recipient.is_empty():
+			if p in game.StaffArts.destinations(game,selected,staff_recipient):cast_staff_art(staff_recipient,p)
+		elif selected!=null and p in game.DeathDoor.drop_positions(game,selected):drop_ally(p)
 		return
 	var occupants=game.occupants(p)
 	if occupants.size()>1 and unit_id.is_empty():show_tile_units(p);return
@@ -1967,7 +1976,7 @@ func player_attack():
 	busy=false;finish_action()
 
 func finish_action():
-	drop_mode=false
+	staff_recipient={};drop_mode=false
 	selected=null;target=null;origin=null;refresh_pieces();highlight();update_side()
 	if not await present_site_scenes():return
 	if await check_result():return
@@ -2123,19 +2132,20 @@ func make_fighter(u,position) -> Node3D:
 		if actor!=null:return actor
 	return fighters.build(stage,visual,position)
 
-func staff_healing(healer,recipient,amount: int,before: Dictionary={}):
+func staff_healing(healer,recipient,amount: int,before: Dictionary={},art=""):
 	var revived=amount>0 and recipient.hp==amount
 	var patient=unit_nodes.get(recipient.id)
 	# A newly placed patient starts in the wounded pose until treatment arrives.
 	if revived and patient!=null and not patient.downed:patient.show_wounded_pose()
 	if not preferences.show_cinematic(healer.team):
-		play_sfx("heal");await map_heal_feedback(healer,recipient,amount,revived)
+		play_sfx("heal");await map_heal_feedback(healer,recipient,amount,revived,art)
 		if not game.Wear.usable(game,healer):announce_broken_gear([{"broken":game.item_for(healer).name}])
 		return
 	var old_max=before.get(healer.id,{}).get("max_hp",healer.max_hp)
 	var old_hp=healer.hp-(healer.max_hp-old_max)
 	var limits={healer.id:old_max,recipient.id:recipient.max_hp}
 	var event={"actor":healer.id,"target":recipient.id,"healing":amount,"health_limits":limits,"revived":revived}
+	if not art.is_empty():event.staff_art=art
 	if not game.Wear.usable(game,healer):event.broken=game.item_for(healer).name
 	await cinematic(healer,recipient,[event],{healer.id:old_hp,recipient.id:recipient.hp-amount})
 
@@ -2331,7 +2341,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			var recovery=CombatHeal.new();stage.add_child(recovery)
 			var recovery_point=whom.socket_position("recovery" if event.get("revived",false) else "impact")
 			var crystal=fighters.EquipmentVisuals.staff_core(unit.get("item",""))
-			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal)
+			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal,event.get("staff_art",""))
 			director.shot(who.position,whom.position,"blessing",true,mounted,CombatHeal.INVOCATION_TIME)
 			if event.get("revived",false):recovery.follow_recipient(whom)
 			while not recovery.has_arrived and not skip_combat:await get_tree().process_frame
@@ -2339,6 +2349,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			var recipient=b if who==actor else a
 			play_sfx("heal");displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]))
+			if event.has("staff_art"):caption.show_line(event.staff_art+" · "+recipient.name,"revival")
 			if event.get("revived",false):
 				whom.pose("revive",.45);caption.show_line("REVIVED · ACTION SPENT","revival")
 			if not await combat_wait(healing_motion):
@@ -2702,7 +2713,7 @@ func show_battle_result(outcome: String):
 				persist_campaign("ending" if game.completed else "camp")
 				if game.completed:show_ending()
 				else:show_camp()
-			show_dialogue(story.chapters[game.chapter].closing,onward,"closing"))
+			show_dialogue(chapter_dialogue(game.chapter,"closing"),onward,"closing"))
 	else:
 		label_in(v,"THE STANDARD FALLS",38,GOLD)
 		if game.defense_lost():label_in(v,"The enemy captured the defense position.",24).name="DefeatDefensePosition"
@@ -2879,6 +2890,9 @@ func show_ending():
 	if not game.trials.read_scenes.is_empty() or not game.trials.events.is_empty():button_in(v,"Company memories",show_campaign_trials)
 	button_in(v,"Return to title" if campaign_preview.is_empty() or campaign_preview.return=="title" else "Return to editor",show_title)
 
+func chapter_dialogue(index: int,kind: String) -> Array:
+	return CampaignDraftModel.Outcomes.lines(story,index,kind,game.story_seen)
+
 func show_dialogue(lines: Array,on_complete: Callable,kind="opening",backdrop_chapter=-1,use_losses=true,revisit=-1):
 	screen="dialogue";reset_ui()
 	var losses=game.lost_ids(kind=="closing") if use_losses else []
@@ -2987,6 +3001,8 @@ func show_equipment(unit):
 		var card=PanelContainer.new();list.add_child(card)
 		var details=VBoxContainer.new();details.add_theme_constant_override("separation",5);card.add_child(details)
 		weapon_label(details,item.kind,item.name,26,item.id);label_in(details,item.description,17)
+		if game.trials.flags.staff_arts and game.StaffArts.NAMES.has(item.id):
+			label_in(details,"Field invocation · "+game.StaffArts.NAMES[item.id],17,GOLD)
 		if game.trials.flags.durability:
 			label_in(details,game.Wear.description(game,unit,item),17,GOLD)
 			if game.Wear.can_repair(game,unit,item):
@@ -3971,7 +3987,7 @@ func show_debug_dialogue(selection: Dictionary={}):
 		var button_name="Replay"+kind.capitalize()
 		var button=button_in(chapter_actions,"Replay "+kind,func():
 			var state: Dictionary=picker_state.call(button_name)
-			show_dialogue(story.chapters[state.chapter][kind],show_debug_dialogue.bind(state),kind,state.chapter,state.losses))
+			show_dialogue(chapter_dialogue(state.chapter,kind),show_debug_dialogue.bind(state),kind,state.chapter,state.losses))
 		button.name=button_name;button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var replay_support=button_in(panel,"Replay support",func():
 		var state: Dictionary=picker_state.call("ReplaySupport")
@@ -4141,6 +4157,43 @@ func show_tile_units(tile: Vector2i):
 		var choice=button_in(panel,unit.name+" · "+condition,func():show_battle();click_tile(tile,unit.id));choice.name="TileUnit_"+unit.id
 	button_in(frame,"Return to battle",show_battle)
 
+func show_staff_arts():
+	if selected==null or not game.can_act(selected):return
+	var art=game.StaffArts.name_for(game,selected)
+	screen="staff_arts";reset_ui()
+	var frame=menu_panel(720);var panel=scrolling_column(frame)
+	label_in(panel,selected.name+" · "+art,32,GOLD)
+	var help={"Recall":"Bring an ally two or three tiles away to an open square beside the caster.","Ward":"Grant an adjacent ally five resistance until the next player phase.","Warp":"Send an adjacent ally to an open tile within four spaces of the caster."}
+	label_in(panel,help.get(art,""),19)
+	for ally in game.living("player"):
+		var tiles=game.StaffArts.destinations(game,selected,ally)
+		if tiles.is_empty():continue
+		button_in(panel,art+" "+ally.name,func():
+			if art=="Ward":cast_staff_art(ally,tiles[0]);return
+			staff_recipient=ally;drop_mode=true;target=null;cursor_visible=true;cursor_tile=tiles[0]
+			show_battle())
+	button_in(frame,"Return to battle",show_battle)
+
+func cast_staff_art(ally: Dictionary,tile: Vector2i):
+	if busy or selected==null or not action_save_ready():return
+	var caster=selected;var previous=ally.duplicate(true);var art=game.StaffArts.name_for(game,caster)
+	var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
+	if not game.StaffArts.invoke(game,caster,ally,tile):return
+	staff_recipient={};drop_mode=false
+	if not checkpoint_action("staff_"+art.to_lower()):return
+	busy=true;show_battle()
+	await staff_healing(caster,previous,0,before,art)
+	refresh_pieces()
+	if art!="Ward":
+		var arrival=unit_nodes.get(ally.id)
+		if is_instance_valid(arrival):
+			arrival.begin_rescue_transfer(0.0)
+			var fade=arrival.create_tween()
+			fade.tween_method(arrival.set_rescue_opacity,0.0,1.0,.26)
+			await fade.finished
+	await show_progress(before,bonds,caster.id)
+	busy=false;finish_action()
+
 func show_field_assists():
 	if selected==null or not game.can_act(selected):return
 	screen="field_assists";reset_ui()
@@ -4267,13 +4320,14 @@ func switch_pair_lead():
 	refresh_pieces();finish_action()
 
 func begin_drop():
+	staff_recipient={}
 	if busy or selected==null or not game.can_act(selected) or game.DeathDoor.passenger(game,selected)==null:return
 	var positions=game.DeathDoor.drop_positions(game,selected)
 	if positions.is_empty():return
 	drop_mode=true;target=null;cursor_visible=true;cursor_tile=positions[0];show_battle()
 
 func cancel_drop():
-	drop_mode=false;show_battle()
+	staff_recipient={};drop_mode=false;show_battle()
 
 func rescue_ally(patient: Dictionary):
 	if busy or selected==null or not action_save_ready():return
@@ -4440,8 +4494,8 @@ func show_terrain_recovery(previous_hp: Dictionary):
 	for effect in effects:
 		if is_instance_valid(effect):effect.queue_free()
 
-func map_heal_feedback(healer,recipient,amount: int,revived=false):
-	var cue_text=("Revived · +" if revived else "+")+str(amount)
+func map_heal_feedback(healer,recipient,amount: int,revived=false,art=""):
+	var cue_text=art if not art.is_empty() else ("Revived · +" if revived else "+")+str(amount)
 	var actor=unit_nodes.get(healer.id);var patient=unit_nodes.get(recipient.id)
 	if patient!=null:
 		patient.hp_ratio=clampf(float(recipient.hp-amount)/maxf(1,recipient.max_hp),0,1);patient.refresh_health()

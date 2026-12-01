@@ -1,0 +1,46 @@
+extends RefCounted
+## Alternate invocations share their staff's ordinary durability. Destinations
+## are checked again when the cast is committed, including other formations.
+const NAMES={"waymark_staff":"Recall","solace_staff":"Ward","horizon_staff":"Warp"}
+const WARD_RESISTANCE=5
+const WARP_RANGE=4
+const DIRECTIONS=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
+
+static func name_for(game,actor: Dictionary) -> String:
+ if not game.trials.flags.staff_arts or actor.get("weapon","")!="staff":return ""
+ return NAMES.get(game.item_for(actor).id,"")
+
+static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[Vector2i]:
+ var result: Array[Vector2i]=[]
+ if actor.team!="player" or actor.team!=recipient.team or actor.id==recipient.id or recipient.hp<=0:return result
+ if not game.can_act(actor) or not recipient.get("carried_by","").is_empty() or not game.Wear.usable(game,actor):return result
+ var range_to_friend=game.distance(actor,recipient)
+ var center=game.pos(actor)
+ match name_for(game,actor):
+  "Ward":
+   if range_to_friend==1 and not recipient.get("warded",false):result.append(game.pos(recipient))
+  "Recall":
+   if range_to_friend<2 or range_to_friend>3:return result
+   for direction in DIRECTIONS:
+    var tile=center+direction
+    if open_tile(game,tile):result.append(tile)
+  "Warp":
+   if range_to_friend!=1:return result
+   for y in range(-WARP_RANGE,WARP_RANGE+1):
+    for x in range(-WARP_RANGE+absi(y),WARP_RANGE-absi(y)+1):
+     var tile=center+Vector2i(x,y)
+     if open_tile(game,tile):result.append(tile)
+ return result
+
+static func open_tile(game,tile: Vector2i) -> bool:
+ return game.terrain(tile) not in ["#","~"] and game.at(tile)==null
+
+static func invoke(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) -> bool:
+ if tile not in destinations(game,actor,recipient):return false
+ if name_for(game,actor)=="Ward":recipient.warded=true
+ else:
+  recipient.x=tile.x;recipient.y=tile.y;recipient.erase("move_origin")
+  game.DeathDoor.synchronize(game,recipient)
+ actor.acted=true
+ game.Wear.spend(game,actor);game.award_xp(actor,15);game.supports.earn(game,actor)
+ return true
