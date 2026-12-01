@@ -62,6 +62,9 @@ func inspect(game,point: Vector2i,selected=null):
  var had_standard=standard.visible
  var had_dialogue=dialogue.visible
  place.text=" · ".join(places.get(point,[]))
+ if game.Evac.active(game):
+  for gate in game.info().exits:
+   if point==Vector2i(gate.position[0],gate.position[1]):place.text="Exit · "+gate.name
  place.visible=not place.text.is_empty()
  var defense=game.is_defense_tile(point)
  standard.visible=defense or (show_survey and point in game.capture_tiles())

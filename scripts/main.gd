@@ -446,7 +446,7 @@ func make_map(change_score=true):
 	var level=game.info()
 	var theme="valley_table" if level.get("presentation","")=="valley_table" else level.get("environment","village")
 	battle_lighting(theme,false)
-	world.set_meta("night_fog",game.Fog.active(game))
+	world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
 	scenery.landscape(world,game)
 	refresh_pieces()
 
@@ -782,7 +782,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1246,6 +1246,7 @@ func mission_brief(chapter: Dictionary) -> String:
 
 func objective_text(chapter: Dictionary={}) -> String:
 	if chapter.is_empty():chapter=game.info()
+	if chapter.has("exits") and (game.trials.flags.evacuation or (chapter==game.info() and game.Evac.active(game))):return "Withdraw the company through a marked exit"
 	if game.trials.flags.courier and chapter.has("dispatch"):
 		return "Recover "+chapter.dispatch.name+" and deliver it to the receiving station"
 	match chapter.objective:
@@ -1261,6 +1262,7 @@ func objective_text(chapter: Dictionary={}) -> String:
 		_:return "Defeat "+chapter.boss
 
 func battle_objective_text() -> String:
+	if game.Evac.active(game):return "Withdraw the company · %d off the road"%game.evacuated.size()
 	if game.Courier.active(game):
 		if game.dispatch.has("carrier"):
 			var tile=game.Courier.destination(game)
@@ -1499,6 +1501,10 @@ func update_side():
 			button_in(side,"Hold position",func():mounted_retreat(game.pos(selected)),busy).name="HoldCanto"
 		elif selected.team=="player" and game.can_act(selected):
 			if game.Fog.active(game):button_in(side,"Raise lantern",raise_field_lantern,busy).name="RaiseLantern"
+			var gate=game.Evac.gate_at(game,selected)
+			if not gate.is_empty():
+				var stranded=game.Evac.last_patient(game,selected)
+				var withdraw=button_in(side,"Rescue the remaining wounded" if stranded else "Escape via "+gate.name,withdraw_unit,busy or stranded);withdraw.name="EscapeRoad"
 			var courier_action=game.Courier.action(game,selected)
 			if not courier_action.is_empty():
 				var verb="Deliver " if courier_action=="deliver" else "Collect "
@@ -1553,7 +1559,9 @@ func update_side():
 		label_in(side,"%d allies  ·  %d enemies%s"%[game.living("player").size(),game.Fog.enemies(game).size()," in sight" if game.Fog.active(game) else ""],18)
 		label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"] if not tracked_threats.units.is_empty() else "Choose an ally to move or inspect a foe.",17,Color("6f6c5e"))
 		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
-		if game.Courier.active(game):
+		if game.Evac.active(game):
+			button_in(side,"Next exit [G]",focus_next_standard,busy or game.phase!="player").name="NextExit"
+		elif game.Courier.active(game):
 			button_in(side,"Locate dispatch [G]",focus_next_standard,busy or game.phase!="player").name="InspectDispatch"
 		elif game.info().objective=="defend":
 			button_in(side,"Inspect defense [G]",focus_next_standard,busy or game.phase!="player").name="InspectDefense"
@@ -1712,6 +1720,7 @@ func highlight():
 	for n in markers.get_children():
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height)
+	if game.Evac.active(game):MapOverlay.tiles(markers,game.Evac.points(game),Color(.24,.88,.70,.62),.046,"EscapeRoutes",map_height)
 	var standards=game.capture_tiles()
 	if game.Courier.active(game):
 		MapOverlay.tiles(markers,[game.Courier.position(game)],Color(.98,.68,.16,.66),.048,"DispatchPosition",map_height)
@@ -1990,6 +1999,13 @@ func click_tile(p: Vector2i,unit_id=""):
 			await animate_map_move(selected,path)
 			busy=false;refresh_pieces();highlight();update_side()
 		else:origin=null
+
+func withdraw_unit():
+	if busy or selected==null or not action_save_ready():return
+	var rider=selected
+	if not game.Evac.depart(game,rider) or not checkpoint_action("withdraw"):return
+	play_sfx("select");finish_action()
+	if game.result().is_empty():show_notice(rider.name+" is clear of the field.")
 
 func raise_field_lantern():
 	if busy or selected==null or not action_save_ready():return
@@ -3765,7 +3781,7 @@ func close_music_room():
 func close_options():
 	var saved=preferences.save_file(settings_path)
 	if options_return=="battle":
-		if world.get_meta("night_fog",false)!=game.Fog.active(game):
+		if world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game):
 			selected=null;target=null;origin=null;make_map(false)
 		else:refresh_pieces()
 		show_battle()
@@ -4684,6 +4700,7 @@ func cycle_ready_ally(direction: int):
 	map_navigation.keep_visible(map_position(cursor_tile),terrain_card.get_global_rect() if is_instance_valid(terrain_card) else Rect2())
 
 func focus_next_standard():
+	if game.Evac.active(game):focus_next_map_point(game.Evac.points(game));return
 	if game.Courier.active(game):
 		var tile=game.Courier.destination(game) if game.dispatch.has("carrier") else game.Courier.position(game)
 		focus_next_map_point([tile]);return

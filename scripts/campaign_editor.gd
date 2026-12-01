@@ -187,6 +187,7 @@ func build_battle(panel: VBoxContainer):
  field_label(parameters,"Width",width);field_label(parameters,"Height",height)
  panel.add_child(hold)
  build_dispatch_controls(panel,layout)
+ build_evacuation_controls(panel,layout)
  action(panel,"Resize map",func():
   var dimensions=Vector2i(width.value,height.value)
   if dimensions==grid.board_size():return
@@ -264,6 +265,33 @@ func build_dispatch_controls(panel: VBoxContainer,layout: Dictionary):
   value.prefix="X " if axis==0 else "Y "
   station.add_child(value)
  field_label(form,"Receiving station",station)
+
+func build_evacuation_controls(panel: VBoxContainer,layout: Dictionary):
+ if layout.objective!="rout" and not layout.has("exits"):return
+ heading(panel,"Evacuation routes",19)
+ var exits=layout.get("exits",[])
+ for index in exits.size():
+  var gate=exits[index]
+  var form=HBoxContainer.new();panel.add_child(form)
+  var title=line_edit(gate.name,"Exit name",45,func(value):gate.name=value;changed())
+  title.size_flags_horizontal=SIZE_EXPAND_FILL;form.add_child(title)
+  for axis in 2:
+   var bound=layout.map[0].length() if axis==0 else layout.map.size()
+   var coordinate=spin(gate.position[axis],0,bound-1,func(value):gate.position[axis]=int(value);grid.queue_redraw();changed())
+   coordinate.prefix="X " if axis==0 else "Y ";form.add_child(coordinate)
+  action(form,"Remove",func():
+   exits.remove_at(index)
+   if exits.is_empty():layout.erase("exits")
+   changed();rebuild())
+ action(panel,"Add an edge exit",func():
+  var number=1
+  while exits.any(func(gate):return gate.id=="exit_"+str(number)):number+=1
+  var position=[0,0]
+  for x in layout.map[0].length():
+   if draft.walkable(layout,[x,0]) and not exits.any(func(gate):return gate.position==[x,0]):
+    position=[x,0];break
+  exits.append({"id":"exit_"+str(number),"name":"Passage "+str(number),"position":position})
+  layout.exits=exits;changed();rebuild(),exits.size()>=4 or layout.has("dispatch") or layout.presentation=="valley_table" or layout.objective!="rout")
 
 func show_brush_options():
  var enemy=brush in [2,3]

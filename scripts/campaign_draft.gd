@@ -34,7 +34,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(32,24)
 
@@ -705,6 +705,14 @@ func map_structure_problem(level: Dictionary) -> String:
   if not row is String or row.length()!=width:return "Terrain rows must have the same width."
   for symbol in row:
    if not Rules.TERRAIN_PROFILES.has(symbol):return "A battle contains an unknown terrain tile."
+ if level.has("exits"):
+  if not level.exits is Array or level.exits.size()<1 or level.exits.size()>4 or level.has("dispatch") or level.objective!="rout" or level.presentation=="valley_table":return "Use one to four evacuation exits on a rout battlefield without a dispatch."
+  var exit_ids=[]
+  var exit_tiles=[]
+  for gate in level.exits:
+   if not gate is Dictionary or not valid_text(gate.get("id"),24) or not str(gate.id).is_valid_identifier() or not valid_text(gate.get("name"),45) or gate.name.strip_edges().is_empty() or not point_valid(gate.get("position")):return "Each evacuation exit needs a unique key, a name and a position."
+   if gate.id in exit_ids or gate.position in exit_tiles:return "Give each exit a distinct tile and key."
+   exit_ids.append(gate.id);exit_tiles.append(gate.position)
  if level.has("dispatch"):
   var dispatch=level.dispatch
   if not dispatch is Dictionary or not valid_text(dispatch.get("name"),45) or dispatch.name.strip_edges().is_empty() or not point_valid(dispatch.get("destination")):return "A dispatch needs a name and a receiving station."
@@ -749,6 +757,10 @@ func battle_problem(level: Dictionary) -> String:
  var occupied={}
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
+ for gate in level.get("exits",[]):
+  var at=Vector2i(gate.position[0],gate.position[1])
+  if not walkable(level,gate.position) or not route_from_deployment(level,at):return "Connect each evacuation exit to a deployment tile."
+  if at.x not in [0,level.map[0].length()-1] and at.y not in [0,level.map.size()-1]:return "Place the exit on the edge of the field."
  if level.has("dispatch"):
   var station=level.dispatch.destination
   if station==level.objective_position:return "Separate the dispatch and its receiving station."

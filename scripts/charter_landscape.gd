@@ -7,6 +7,7 @@ const ASH=Color("403d35")
 
 static func build(scenery,parent,game):
  var board=game.board_size()
+ if game.Evac.active(game):exit_signs(scenery,parent,game,board)
  match game.info().get("field_setting",""):
   "canal":canal(scenery,parent,game,board)
   "grain_yard":grain_yard(scenery,parent,board)
@@ -75,3 +76,18 @@ static func shutter_lamp(scenery,parent,game,station: Vector2i,lit: bool):
  if not lit:return
  var glow=OmniLight3D.new();lamp.add_child(glow);glow.position.y=1.1
  glow.light_color=Color("ffad62");glow.light_energy=1.8;glow.omni_range=2.5
+
+static func exit_signs(scenery,parent,game,board: Vector2i):
+ for gate in game.info().exits:
+  var point=Vector2i(gate.position[0],gate.position[1])
+  var outward=Vector2i.UP if point.y==0 else Vector2i.DOWN if point.y==board.y-1 else Vector2i.LEFT if point.x==0 else Vector2i.RIGHT
+  var post=Node3D.new();post.name="WaysideSign";parent.add_child(post)
+  post.position=Vector3(point.x,preload("res://scripts/map_surface.gd").height_for(game.terrain(point)),point.y)+Vector3(outward.x,0,outward.y)*.61
+  post.rotation.y=atan2(-outward.y,outward.x)
+  scenery.block(post,Vector3(0,.48,0),Vector3(.079,.96,.079),OAK)
+  scenery.block(post,Vector3(.04,.76,0),Vector3(.55,.154,.066),Color("bad0bc"))
+  for sign_side in [-1,1]:
+   var tip=scenery.block(post,Vector3(.275,.76+sign_side*.033,0),Vector3(.17,.045,.067),Color("356052"))
+   tip.rotation.z=sign_side*-.45
+  scenery.block(post,Vector3(.07,.76,.037),Vector3(.29,.031,.012),Color("356052"))
+  scenery.cylinder(post,Vector3.UP*.048,.095,.15,Color("999786"),.12)

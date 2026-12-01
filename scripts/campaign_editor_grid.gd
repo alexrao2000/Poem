@@ -81,6 +81,7 @@ func _draw():
   var mark=rect.position+Vector2(tile)*cell+Vector2.ONE*cell*.18
   draw_circle(mark,maxf(2.5,cell*.13),Color("246966"))
   draw_circle(mark,maxf(1.0,cell*.07),Color("cbf1da"))
+ for gate in level.get("exits",[]):draw_token(gate.position,"E",Color("277961"))
  if level.has("dispatch"):draw_token(level.dispatch.destination,"D",Color("247369"))
  var standards=Rules.marked_objective_tiles(level)
  standards.append_array(linked_standards)

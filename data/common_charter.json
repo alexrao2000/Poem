@@ -270,8 +270,8 @@
         "route_position": [0.229167, 0.53125],
         "route_note": "The mills used the Bent Mile after the river towpath failed.",
         "intro": "The toll crew is impounding every third grain cart. Clear the levies from the road so the flooded towns can get flour.",
-        "tactical_brief": "The toll wall breaks the center lane. Keep a rear guard when the foragers return from the southwest.",
-        "outro": "The grain rolls west. One driver stays behind to testify about the Ward’s granaries.",
+        "tactical_brief": "The toll wall breaks the center lane. Keep a rear guard when the foragers return from the southwest. During a withdrawal, the short chalk road turns north through the toll wall. The broad wagon road runs east under the reeve’s position.",
+        "outro": "The grain is moving again. One driver stays behind to testify about the Ward’s granaries.",
         "map": [
           "ffff....ppp.....",
           "f..ff...p..hhh..",
@@ -284,6 +284,10 @@
           "...f....pppf....",
           "...........ff...",
           "....h.....h....."
+        ],
+        "exits": [
+          {"id":"chalk_road","name":"the chalk road","position":[8,0]},
+          {"id":"wagon_road","name":"the wagon road","position":[15,5]}
         ],
         "objective": "rout",
         "objective_position": [13, 4],
@@ -433,6 +437,32 @@
           }
         ]
       },
+      "outcomes": [
+        {
+          "at": "opening",
+          "chapter": "bent_mile",
+          "event": "@escape_chalk_road",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "The convoy comes down white with dust. A driver has tucked a square of slate under every axle strap. At each blind turn on the chalk road a child waited for the scrape before waving the next team through."
+            }
+          ]
+        },
+        {
+          "at": "opening",
+          "chapter": "bent_mile",
+          "event": "@escape_wagon_road",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "The lead driver has nailed a toll receipt to his splashboard. Behind him every cart carries another. The reeve stood beside the broad road and counted his own signature going past until the ink ran out."
+            }
+          ]
+        }
+      ],
       "opening": [
         {
           "speaker": "hale",

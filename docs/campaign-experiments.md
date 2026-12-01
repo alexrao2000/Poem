@@ -275,7 +275,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks | Combat arts with explicit costs |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto | Flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door | Convoy and full item trading, keys and chests, status ailments and cures, fatigue |
-| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting | Escape and evacuation, neutral allies, siege engines, breakable terrain, hazardous weather |
+| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation | Neutral allies, siege engines, breakable terrain, hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 
@@ -336,3 +336,9 @@ In the story editor, an opening battlefield consequence can assign a named local
 ## Consecutive weapon strikes
 
 Switch on **Consecutive weapon strikes** to try brave-style exchanges with the **Dueling blade**, **Willow lance** or **Ash recurve**. The initiating wielder strikes twice before the defender answers. A four-point speed lead allows a second pair after retaliation, for as many as four strikes. A defender using the same weapon gets a normal counter. The order strip shows each possible strike, with one durability use required for each. A fall ends the exchange immediately and a partner’s guard blocks only the first landed hit.
+
+## Evacuation roads
+
+Enable **Evacuation objectives** for chapter 16, *The Bent Mile*. The short chalk road leaves the map north through the toll wall. The longer wagon road runs east close to the reeve. Move a recruit onto a marked edge and choose **Escape**. A carrier takes their paired ally or rescued patient with them. Departed units leave the map and retain their equipment, training and wounds for chapter resolution. The last standing unit must collect any stranded survivor before leaving. Fallen units remain subject to the campaign’s usual loss rules. After the first unit leaves, this battle stays a withdrawal even if the option changes.
+
+The road taken by the last unit determines what the company sees at Kiln Court. Authors can add up to four named edge exits to a rout map in the campaign editor. Each exit becomes a selectable event in the story editor.

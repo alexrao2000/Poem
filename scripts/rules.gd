@@ -32,6 +32,7 @@ var standard_hold_turn: int = 0
 var roster: Array = []
 var recruit_templates: Dictionary = {}
 var units: Array = []
+var evacuated: Array=[]
 var enemy_waves: Array = []
 var deployed: Array = []
 var formation_order: Array = []
@@ -39,6 +40,7 @@ var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var run_id=""
 const StaffArts=preload("res://scripts/staff_arts.gd")
+const Evac=preload("res://scripts/field_evacuation.gd")
 const Workshop=preload("res://scripts/weapon_workshop.gd")
 const Fog=preload("res://scripts/field_visibility.gd")
 const Canto=preload("res://scripts/mounted_retreat.gd")
@@ -84,7 +86,7 @@ func new_campaign(permadeath_enabled=false):
 	phase = "player"
 	standard_hold_turn = 0
 	dispatch={}
-	units.clear()
+	evacuated.clear();units.clear()
 	enemy_waves.clear()
 	completed = false
 	story_seen.clear()
@@ -213,11 +215,12 @@ static func marked_objective_tiles(level: Dictionary) -> Array[Vector2i]:
 	return standard_tiles(level)
 
 func mission_tiles() -> Array[Vector2i]:
+	if Evac.active(self):return Evac.points(self)
 	if Courier.active(self):return [Courier.position(self),Courier.destination(self)]
 	return marked_objective_tiles(info())
 
 func capture_tiles() -> Array[Vector2i]:
-	if Courier.active(self):return []
+	if Evac.active(self) or Courier.active(self):return []
 	return standard_tiles(info())
 
 func is_defense_tile(tile: Vector2i) -> bool:
@@ -290,6 +293,8 @@ func enemy_formation() -> Array:
 	return formation
 
 func start_battle():
+	evacuated.clear()
+	for gate in info().get("exits",[]):story_seen.erase(Evac.token(chapter,gate.id))
 	dispatch={}
 	story_seen.erase("dispatch_delivered_%d"%chapter)
 	for site in info().get("site_scenes",[]):
@@ -703,7 +708,9 @@ func forecast_fall(unit: Dictionary) -> StringName:
 
 func result() -> String:
 	if leader_fall_is_defeat() and units.any(func(u):return u.id=="lyra" and u.team=="player" and u.hp<=0 and not DeathDoor.downed(u)):return "defeat"
+	if Evac.completed(self):return "victory"
 	if living("player").is_empty(): return "defeat"
+	if Evac.active(self):return ""
 	if Courier.active(self):return "victory" if dispatch.get("delivered",false) else ""
 	if defense_lost():return "defeat"
 	var boss_alive = units.any(func(u): return u.get("boss",false) and u.hp>0)
@@ -724,7 +731,7 @@ func finish_chapter():
 	if permadeath and result()!="victory":return
 	if dispatch.get("delivered",false):Courier.record_delivery(self)
 	Parley.mark_lost(self)
-	for u in units:
+	for u in units+evacuated:
 		if u.team!="player": continue
 		for r in roster:
 			if r.id==u.id:
@@ -744,7 +751,7 @@ func advance_chapter():
 		completed=true
 		chapter=content.chapters.size()-1
 	else:
-		units.clear()
+		units.clear();evacuated.clear()
 	trials.arrive(self)
 	var capacity=int(info().deployment)
 	deployed=deployed.slice(0,capacity)
@@ -801,7 +808,7 @@ func matches_layout_signature(signature: String) -> bool:
 	return signature==layout_signature() or signature==JSON.stringify(layout_data()).sha256_text()
 
 func save_data(stage: String) -> Dictionary:
-	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}
+	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units if evacuated.is_empty() else units+evacuated,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}
 	if content.has("authoring_signature"):saved.campaign_id=content.authoring_signature
 	if not run_id.is_empty():saved.run_id=run_id
 	if stage=="battle" and not dispatch.is_empty():saved.dispatch=dispatch.duplicate(true)
@@ -941,7 +948,7 @@ func valid_current_save(data) -> bool:
 	var bounds=content.chapters[int(data.chapter)].map
 	var old_authored_camp=data.stage=="camp" and content.has("authoring_signature")
 	for unit in data.units:
-		if not valid_unit(unit,true) or combat_ids.has(unit.id) or not Parley.valid(self,unit,content.chapters[int(data.chapter)]):return false
+		if not valid_unit(unit,true) or combat_ids.has(unit.id) or not Evac.valid(self,data,unit) or not Parley.valid(self,unit,content.chapters[int(data.chapter)]):return false
 		combat_ids[unit.id]=true
 		if unit.team=="player":
 			if not ids.has(unit.id):return false
@@ -956,7 +963,7 @@ func valid_current_save(data) -> bool:
 			var carriers=data.units.filter(func(other):return other.id==unit.carried_by)
 			var carrier=carriers[0]
 			if carrier.hp<=0 or carrier.team!="player" or unit.team!="player" or not carrier.get("carried_by","").is_empty() or carrier.id==unit.id:return false
-			if carrier.x!=unit.x or carrier.y!=unit.y:return false
+			if carrier.x!=unit.x or carrier.y!=unit.y or carrier.get("escaped_via","")!=unit.get("escaped_via",""):return false
 			if data.units.filter(func(other):return other.get("carried_by","")==carrier.id).size()!=1:return false
 	return true
 
@@ -992,7 +999,7 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
-	if not in_battle and unit.has("parley_id"):return false
+	if not in_battle and (unit.has("parley_id") or unit.has("escaped_via")):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
 	if not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
 	for key in ["id","name","job","weapon","color"]:
@@ -1073,14 +1080,16 @@ func restore_save(data) -> String:
 		unit.moved=unit.get("moved",false)
 		if unit.team=="player":unit.potions=int(unit.get("potions",2))
 		if unit.team=="enemy":unit.ai=unit.get("ai","guard" if unit.get("boss",false) else "pursue")
+	evacuated=units.filter(func(unit):return unit.has("escaped_via"))
+	if not evacuated.is_empty():units=units.filter(func(unit):return not unit.has("escaped_via"))
 	if continue_chronicle:
-		completed=false
+		evacuated.clear();completed=false
 		units.clear();enemy_waves.clear();dispatch={};standard_hold_turn=0;phase="player";turn=1
 		advance_chapter()
 		return "camp"
 	# Old layouts cannot safely resume units on redesigned walls or water.
 	if data.stage=="battle" and not matches_layout_signature(data.get("layout_signature","")):
-		units.clear();enemy_waves.clear();dispatch={};standard_hold_turn=0;phase="player";return "camp"
+		units.clear();evacuated.clear();enemy_waves.clear();dispatch={};standard_hold_turn=0;phase="player";return "camp"
 	return data.stage
 
 func progress_snapshot() -> Dictionary:
