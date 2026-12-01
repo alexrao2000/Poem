@@ -1901,8 +1901,8 @@ func show_loss_dialogue(field: TextEdit,source: Array,write: Callable):
     error.text="Unknown recruit ID · "+recruit;return
    required.append(recruit)
   var substitutions=parse_dialogue(alternatives.text,line.get("when_absent",[]))
-  if substitutions.any(func(alternate):return alternate.speaker not in members and alternate.speaker!="narrator"):
-   error.text="Use a recruit ID or narrator for each alternate line.";return
+  if substitutions.any(func(alternate):return alternate.speaker not in members and alternate.speaker!="narrator" and preload("res://scripts/commanders.gd").speaker_name(alternate.speaker).is_empty()):
+   error.text="Use a recruit ID, a named commander’s ID, or narrator for each alternate line.";return
   line.text=words.text.strip_edges()
   if line.text.is_empty() or not Draft.dialogue_valid(substitutions) or not Draft.valid_text(line.text,1800):
    error.text="Enter dialogue with up to 1,800 characters in each line.";return

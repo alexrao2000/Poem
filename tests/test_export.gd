@@ -71,6 +71,12 @@ func run():
  var standard_chronicle=app.ui.find_child("ChronicleChoice",true,false)
  assert(standard_chronicle.selected==1 and standard_chronicle.get_item_text(1)=="The Roads Between · 26 chapters")
  var expanded=app.roads_between_campaign()
+ var painted=load("res://scripts/rules.gd").new(expanded.content)
+ for chapter in range(13,26):
+  painted.chapter=chapter;painted.start_battle()
+  var portrait=app.portraits.get_unit_portrait(painted.living("enemy")[0])
+  assert(portrait is AtlasTexture and portrait.atlas.resource_path.contains("charter-commanders-"))
+ assert(app.portraits.get_dialogue_portrait("dame_vey")==app.portraits.get_unit_portrait(painted.living("enemy")[0]))
  for recruit in expanded.content.roster:
   if app.CharterArt.cast.has(recruit.id):
    assert(app.CharterArt.identity(recruit)==recruit.id)

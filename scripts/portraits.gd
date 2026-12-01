@@ -14,7 +14,7 @@ var critical_focus=JSON.parse_string(FileAccess.get_file_as_string("res://data/c
 
 func get_critical_portrait(unit: Dictionary) -> Texture2D:
  var identity="enemy."+unit.job if unit.get("team","player")=="enemy" else CharterArt.identity(unit)
- var commander=Commanders.profile(unit)
+ var commander=Commanders.portrait_profile(unit)
  if not commander.is_empty():identity="commander."+commander.id
  var key="critical."+identity
  if textures.has(key):return textures[key]
@@ -48,13 +48,9 @@ func get_unit_portrait(unit: Dictionary) -> Texture2D:
   if not textures.has(section):textures[section]=load("res://assets/portraits/"+section+".png")
   return textures[section]
  if unit.get("team","player")!="enemy" or unit.has("parley_id"):return get_portrait(CharterArt.identity(unit))
- var commander=Commanders.profile(unit)
+ var commander=Commanders.portrait_profile(unit)
  if not commander.is_empty():
-  var identity="commander."+commander.id
-  if not textures.has(identity):
-   var entry=commander.portrait;var picture=AtlasTexture.new();picture.atlas=load(entry.path);picture.filter_clip=true
-   picture.region=Rect2(entry.region[0],entry.region[1],entry.region[2],entry.region[3]);textures[identity]=picture
-  return textures[identity]
+  return commander_portrait(commander)
  var index=ENEMY_CLASSES.find(unit.job)
  if index<0:return null
  var key="enemy."+unit.job
@@ -66,8 +62,18 @@ func get_unit_portrait(unit: Dictionary) -> Texture2D:
  texture.region=Rect2(Vector2(index%4,index/4)*cell+Vector2(8,8),cell-Vector2(16,16))
  textures[key]=texture;return texture
 
+func commander_portrait(commander: Dictionary) -> Texture2D:
+ var identity="commander."+commander.id
+ if not textures.has(identity):
+  var entry=commander.portrait
+  var picture=AtlasTexture.new();picture.atlas=load(entry.path);picture.filter_clip=true
+  picture.region=Rect2(entry.region[0],entry.region[1],entry.region[2],entry.region[3]);textures[identity]=picture
+ return textures[identity]
+
 func get_portrait(id: String) -> Texture2D:
  if textures.has(id):return textures[id]
+ var commander_name=Commanders.speaker_name(id)
+ if not commander_name.is_empty():return commander_portrait(Commanders.charter_portraits[commander_name])
  if CharterArt.cast.has(id):
   textures[id]=load("res://assets/portraits/charter-"+id.trim_prefix("recruit_")+".png")
   return textures[id]

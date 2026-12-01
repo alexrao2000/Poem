@@ -72,6 +72,47 @@ func run():
  await app.critical_cutin(boss)
  await process_frame
  assert(observed_cutin and not app.ui.has_node("CriticalCutin"),"Commander cut-in cleans up through the real presentation path")
+ await verify_charter_officers(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: twelve isolated named commander portraits/model palettes, %d critical layouts, ordinary/custom fallbacks, shared-class isolation, clickable map crowns and real unique critical call"%layouts)
  quit()
+
+func verify_charter_officers(app):
+ var campaign=app.roads_between_campaign()
+ var rules=Rules.new(campaign.content);app.game=rules;app.story=campaign.story
+ var atlas_regions={}
+ assert(Commanders.charter_portraits.size()==13)
+ for chapter in range(13,26):
+  rules.chapter=chapter;rules.start_battle()
+  var boss=rules.living("enemy")[0]
+  var profile=Commanders.portrait_profile(boss)
+  var portrait=app.portraits.get_forecast_portrait(boss)
+  assert(profile.job==boss.job and portrait.filter_clip and portrait.atlas.resource_path==profile.portrait.path)
+  assert(Rect2(Vector2.ZERO,portrait.atlas.get_size()).encloses(portrait.region))
+  var occupied=atlas_regions.get(profile.portrait.path,[])
+  assert(not occupied.any(func(region):return region.intersects(portrait.region)))
+  occupied.append(portrait.region);atlas_regions[profile.portrait.path]=occupied
+  var critical=app.portraits.get_critical_portrait(boss)
+  var focus=Vector2(profile.critical_focus[0],profile.critical_focus[1])*portrait.get_size()
+  assert(critical.atlas==portrait and critical.region.has_point(focus) and critical.region.end.y<portrait.get_height()*.50)
+  var ordinary=boss.duplicate();ordinary.boss=false
+  assert(app.portraits.get_unit_portrait(ordinary)!=portrait and Commanders.portrait_profile(ordinary).is_empty())
+  var wrong_job=boss.duplicate();wrong_job.job="Warden"
+  assert(Commanders.portrait_profile(wrong_job).is_empty())
+  var opponent=rules.living("player")[0];var seen=[]
+  var greeting=Commanders.take_challenge(opponent,boss,rules.info().boss,seen)
+  assert(greeting.line==profile.challenge.default and greeting.unit.name==boss.name)
+  assert(Commanders.take_challenge(boss,opponent,rules.info().boss,seen).is_empty())
+ assert(atlas_regions.size()==4)
+ app.make_map();app.show_battle()
+ var vey=rules.living("enemy")[0];var portrait=app.portraits.get_unit_portrait(vey)
+ var verdict=app.chapter_dialogue(25,"closing").filter(func(line):return line.speaker=="dame_vey")
+ assert(verdict.size()==1 and verdict[0].text.contains("east bridge"))
+ app.show_dialogue(verdict,func():app.show_battle(),"closing",25)
+ await process_frame
+ assert(app.dialogue_name.text=="Dame Vey" and app.dialogue_portrait.texture==portrait)
+ app.finish_dialogue();await process_frame
+ var old=rules.save_data("battle");old.campaign_id="3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9"
+ var resumed=Rules.new(campaign.content)
+ assert(resumed.restore_save(old)=="battle" and app.portraits.get_unit_portrait(resumed.living("enemy")[0])==portrait)
+ print("PASS: thirteen Charter commanders across four isolated atlases, eye crops, unique greetings, ordinary-unit fallbacks, Dame Vey’s finale dialogue, and old save migration")

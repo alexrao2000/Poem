@@ -2,6 +2,19 @@ extends RefCounted
 ## A presentation identity requires the actual enemy commander flag, matching
 ## chapter name and class. Ordinary foes and old/custom saves retain fallbacks.
 static var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
+static var charter_portraits=JSON.parse_string(FileAccess.get_file_as_string("res://data/charter_commanders.json"))
+
+static func portrait_profile(unit: Dictionary) -> Dictionary:
+ if unit.get("team","")!="enemy" or not unit.get("boss",false):return {}
+ var entry=charter_portraits.get(unit.get("name",""),{})
+ if not entry.is_empty() and entry.job==unit.get("job",""):return entry
+ return profile(unit)
+
+static func speaker_name(id: String) -> String:
+ for name in charter_portraits:
+  if charter_portraits[name].id==id:return name
+ return ""
+
 
 static func profile(unit: Dictionary) -> Dictionary:
  if unit.get("team","")!="enemy" or not unit.get("boss",false):return {}
@@ -12,7 +25,7 @@ static func take_challenge(attacker: Dictionary,defender: Dictionary,chapter_bos
  var commander=attacker if attacker.get("team","")=="enemy" else defender
  var opponent=defender if commander==attacker else attacker
  if commander.get("name","")!=chapter_boss or opponent.get("team","")!="player":return {}
- var entry=profile(commander)
+ var entry=portrait_profile(commander)
  if not entry.has("challenge"):return {}
  var key="challenge_"+entry.id
  if key in seen:return {}

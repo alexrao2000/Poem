@@ -1,0 +1,288 @@
+{
+  "Captain Strake": {
+    "id": "strake",
+    "job": "Knight",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-river-v1.png",
+      "region": [
+        6,
+        6,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.6321,
+      0.254
+    ],
+    "critical_quote": "For the levy!",
+    "challenge": {
+      "default": "There are six boats on my requisition. Clear the landing.",
+      "opponents": {}
+    }
+  },
+  "Keeper Hedd": {
+    "id": "hedd",
+    "job": "Knight",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-river-v1.png",
+      "region": [
+        567,
+        6,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.6485,
+      0.283
+    ],
+    "critical_quote": "Mind the wheel!",
+    "challenge": {
+      "default": "The gate stays shut until the stamped order comes downriver.",
+      "opponents": {}
+    }
+  },
+  "Reeve Durn": {
+    "id": "durn",
+    "job": "Corsair",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-river-v1.png",
+      "region": [
+        6,
+        707,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.5883,
+      0.2017
+    ],
+    "critical_quote": "The toll is due!",
+    "challenge": {
+      "default": "Count the axles on those flour carts. There’s a toll for every one.",
+      "opponents": {}
+    }
+  },
+  "Quartermaster Olt": {
+    "id": "olt",
+    "job": "Arcanist",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-river-v1.png",
+      "region": [
+        567,
+        707,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.6794,
+      0.2104
+    ],
+    "critical_quote": "Seal the doors!",
+    "challenge": {
+      "default": "Those sacks are in my care. Show me a receipt for every one.",
+      "opponents": {}
+    }
+  },
+  "Captain Fennel": {
+    "id": "fennel",
+    "job": "Corsair",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-coast-v1.png",
+      "region": [
+        6,
+        6,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.6885,
+      0.2845
+    ],
+    "critical_quote": "Put up the red lamp!",
+    "challenge": {
+      "default": "The docks are closed. Tell the next boat before it hits the boom.",
+      "opponents": {}
+    }
+  },
+  "Assayer Pell": {
+    "id": "pell",
+    "job": "Knight",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-coast-v1.png",
+      "region": [
+        567,
+        6,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.6521,
+      0.2351
+    ],
+    "critical_quote": "Keep the seals!",
+    "challenge": {
+      "default": "Bring your receipt to the scale. A witness cannot take the place of a seal.",
+      "opponents": {}
+    }
+  },
+  "Surveyor Noll": {
+    "id": "noll",
+    "job": "Arcanist",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-coast-v1.png",
+      "region": [
+        6,
+        707,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.643,
+      0.2685
+    ],
+    "critical_quote": "Open the upper lock!",
+    "challenge": {
+      "default": "My orders are for the upstream works. Get your crew off the beams.",
+      "opponents": {}
+    }
+  },
+  "Picket Chief Linn": {
+    "id": "linn",
+    "job": "Rider",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-coast-v1.png",
+      "region": [
+        567,
+        707,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.6958,
+      0.2409
+    ],
+    "critical_quote": "Ride for the lamp!",
+    "challenge": {
+      "default": "Those signal fires can be seen two towns away. Put them out.",
+      "opponents": {}
+    }
+  },
+  "Dame Vey’s Herald": {
+    "id": "vey_herald",
+    "job": "Arcanist",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-abbey-v1.png",
+      "region": [
+        6,
+        6,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.6539,
+      0.2366
+    ],
+    "critical_quote": "Clear the lecterns!",
+    "challenge": {
+      "default": "Her ladyship can hear one witness at a time. Who sent for all three?",
+      "opponents": {}
+    }
+  },
+  "Provost Barrow": {
+    "id": "barrow",
+    "job": "Corsair",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-abbey-v1.png",
+      "region": [
+        567,
+        6,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.6485,
+      0.2496
+    ],
+    "critical_quote": "The bell is mine!",
+    "challenge": {
+      "default": "The next shift waits outside. Shut that wicket.",
+      "opponents": {}
+    }
+  },
+  "Gate Captain Edrin": {
+    "id": "edrin",
+    "job": "Vanguard",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-abbey-v1.png",
+      "region": [
+        6,
+        707,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.6594,
+      0.254
+    ],
+    "critical_quote": "Hold the steps!",
+    "challenge": {
+      "default": "I was told to keep the square clear. Where were you going to put all these people?",
+      "opponents": {}
+    }
+  },
+  "Archivist’s Guard Brann": {
+    "id": "brann",
+    "job": "Knight",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-abbey-v1.png",
+      "region": [
+        567,
+        707,
+        549,
+        689
+      ]
+    },
+    "critical_focus": [
+      0.6685,
+      0.2351
+    ],
+    "critical_quote": "Away from the press!",
+    "challenge": {
+      "default": "The order still needs a letter. It stays here until I can read the whole thing.",
+      "opponents": {}
+    }
+  },
+  "Dame Vey": {
+    "id": "dame_vey",
+    "job": "Knight",
+    "portrait": {
+      "path": "res://assets/portraits/charter-commanders-vey-v1.png",
+      "region": [
+        6,
+        6,
+        1110,
+        1390
+      ]
+    },
+    "critical_focus": [
+      0.6153,
+      0.2331
+    ],
+    "critical_quote": "Hold the crossings!",
+    "challenge": {
+      "default": "If I give up this road, tell me who keeps it open through the winter.",
+      "opponents": {}
+    }
+  }
+}

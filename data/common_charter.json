@@ -1588,7 +1588,8 @@
         {"speaker": "lyra", "text": "Then someone can read this one while they are open."}
       ],
       "closing": [
-        {"speaker": "narrator", "text": "Vey sends down one question in her own hand. If the towns refuse the levy, who feeds the quarry in winter?"},
+        {"speaker": "narrator", "text": "Vey’s letter comes down folded around a pinch of quarry dust."},
+        {"speaker": "dame_vey", "text": "If the towns refuse the levy, who feeds the quarry in winter?"},
         {"speaker": "lyra", "text": "Give her our six receipts. If my seal ever comes back on an empty sack, take it to those steps and read it aloud."},
         {"speaker": "narrator", "text": "The captain reads the answer twice. Then he turns the sheet over. On its back Vey has drawn a stair beneath the archive."},
         {"speaker": "lyra", "text": "She wants us to find something there. Take a lamp."}
@@ -2013,6 +2014,8 @@
       ],
       "closing": [
         {"speaker": "narrator", "text": "The last levy company lowers its flag. The delegates lay their copies of the charter across the survey and sign where their roads meet."},
+        {"speaker": "narrator", "text": "A clerk unfolds Vey’s final order from the pocket of the levy flag."},
+        {"speaker": "dame_vey", "text": "If we lose the standard, put the Ward down for the east bridge. The names of the people who know how to mend it are on the back."},
         {"speaker": "lyra", "text": "Give the first copy to the landing. There was a blank line at the bottom of the ferry list for the people we couldn’t find. I want them counted here, too."}
       ],
       "phase_scenes": [
