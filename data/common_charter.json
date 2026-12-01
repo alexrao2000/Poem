@@ -877,7 +877,7 @@
         "route_position": [0.6875, 0.34375],
         "route_note": "The inner island offers cover until a company has to commit to one bank.",
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
-        "tactical_brief": "The middle bank has two ways on and one easy way off. Keep ranged units far enough apart to cover both.",
+        "tactical_brief": "The middle crossing leads into the sluice mage’s range. The south footbridge reaches the far towpath. If the scales ledger reached the carpenter, a third crossing links the north causeway straight to the surveyor’s bank. His longbow covers the far end.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
         "map": [
           ".....~..hh......",
@@ -941,6 +941,7 @@
           "chapter": "measures",
           "event": "@dispatch",
           "seen": true,
+          "bridge": [9, 2],
           "lines": [
             {
               "speaker": "narrator",
@@ -952,7 +953,7 @@
             },
             {
               "speaker": "narrator",
-              "text": "Below us, he says. In summer you could walk over the planks. He takes them down to the water and lets them feel the first bolt."
+              "text": "Below us, he says. He reaches into the water and closes Lyra’s hand around the first bolt. His crew floats two spare lock beams across the old footings. By the time the last pin goes in, a bowman on the far bank has seen them."
             }
           ]
         },

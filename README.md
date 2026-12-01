@@ -35,6 +35,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
 
+- [x] Linked the scales ledger to a usable northern bridge at Pale Weir. All six Charter recruits also have battlefield-dependent epilogues and memorials. Both changes can be authored in the campaign editor. [Battlefield consequences](docs/campaign-experiments.md#battlefield-consequences)
 - [x] Composed a synchronized Calm/Ablaze work song for Lowwater, the weighing house and the abbey readings.
 - [x] Painted two dialogue expressions for each Common Charter recruit and used them in campaign and friendship scenes.
 - [x] Gave the final war table one wagon warrant to spend on feeding the quarry or closing the southern bridge. [The wagon warrant](docs/campaign-experiments.md#the-wagon-warrant)

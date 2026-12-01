@@ -502,6 +502,7 @@ func structural_problem(document) -> String:
   var outcomes=chapter.get("outcomes",[])
   if not outcomes is Array or outcomes.size()>Outcomes.LIMIT:return "A chapter can have at most eight story consequences."
   for beat in outcomes:
+   if beat is Dictionary and beat.has("bridge") and not point_valid(beat.bridge):return "Choose a water tile for the promised bridge."
    if beat is Dictionary and beat.has("guard"):
     var guard=beat.guard
     if not guard is Dictionary or not valid_text(guard.get("standard"),64) or not valid_text(guard.get("company"),55):return "Choose a standard and name its local company."
@@ -962,6 +963,19 @@ func site_position(index: int,site: Dictionary) -> Array:
  var tile=Valley.route_tile(data.chapters[anchor].level.route_position)
  return [tile.x,tile.y]
 
+func bridge_sites(index: int) -> Array[Vector2i]:
+ var level=battle_level(index)
+ var sites:Array[Vector2i]=[]
+ for y in level.map.size():
+  for x in level.map[y].length():
+   if level.map[y][x]!="~":continue
+   var horizontal=walkable(level,[x-1,y]) and walkable(level,[x+1,y])
+   var vertical=walkable(level,[x,y-1]) and walkable(level,[x,y+1])
+   if horizontal or vertical:sites.append(Vector2i(x,y))
+ for scene in level.get("site_scenes",[]):
+  if scene.has("opens_tile"):sites.erase(Vector2i(scene.opens_tile[0],scene.opens_tile[1]))
+ return sites
+
 func local_guard_posts(index: int) -> Dictionary:
  var posts={}
  var level=data.chapters[index].level
@@ -1015,6 +1029,8 @@ func route_link_problem(index: int) -> String:
  for beat in data.chapters[index].get("outcomes",[]):
   var source=index_for(beat.chapter)
   if source<0 or source>index or (source==index and beat.at=="opening"):return "Choose a battlefield event that happens before this conversation."
+  if beat.has("bridge") and (beat.at!="opening" or Vector2i(beat.bridge[0],beat.bridge[1]) not in bridge_sites(index)):
+   return "Choose water between two passable banks for the opening bridge."
   if beat.has("guard") and (beat.at!="opening" or not local_guard_posts(index).has(beat.guard.standard) or beat.guard.company.strip_edges().is_empty()):
    return "Assign a named local company to an existing secondary standard during the opening."
   if source==index and beat.event in Rules.Forks.EVENTS:return "A march choice can affect story scenes after leaving its council."
@@ -1146,6 +1162,9 @@ func compile(include_save_signature=true) -> Dictionary:
   if chapter.has("outcomes"):
    cinematic.outcomes=[]
    for beat in chapter.outcomes:
+    if beat.has("bridge"):
+     if not level.has("promised_bridges"):level.promised_bridges=[]
+     level.promised_bridges.append({"token":Outcomes.token(index_for(beat.chapter),beat.event),"seen":beat.seen,"position":beat.bridge.duplicate()})
     if beat.has("guard"):
      if not level.has("local_companies"):level.local_companies=[]
      level.local_companies.append({"token":Outcomes.token(index_for(beat.chapter),beat.event),"seen":beat.seen,"position":local_guard_posts(index)[beat.guard.standard].tile.duplicate(),"company":beat.guard.company})

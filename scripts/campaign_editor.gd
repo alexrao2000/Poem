@@ -796,6 +796,20 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
     if list.is_empty():record.erase("outcomes")
     build_outcomes(panel,record);changed())
    if kind=="opening":
+    var sites=draft.bridge_sites(selected)
+    if not sites.is_empty() or beat.has("bridge"):
+     var bridge=OptionButton.new();bridge.name="OutcomeBridge"+str(index)
+     bridge.add_item("None")
+     for tile in sites:
+      bridge.add_item("Bridge at (%d, %d)"%[tile.x,tile.y])
+      if beat.has("bridge") and same_tile(beat.bridge,tile):bridge.select(bridge.item_count-1)
+     if beat.has("bridge") and bridge.selected==0:
+      bridge.add_item("Missing crossing");bridge.select(bridge.item_count-1);bridge.set_item_disabled(bridge.selected,true)
+     bridge.item_selected.connect(func(value):
+      if value==0:beat.erase("bridge")
+      else:beat.bridge=[sites[value-1].x,sites[value-1].y]
+      changed())
+     field_label(panel,"Bridge ready at deployment",bridge)
     var posts=draft.local_guard_posts(selected)
     if not posts.is_empty() or beat.has("guard"):
      var guard=beat.get("guard",{})

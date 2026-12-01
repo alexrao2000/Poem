@@ -355,6 +355,8 @@ The caster spends their action, gains 15 experience and spends one use if durabi
 
 ## Battlefield consequences
 
+Deliver the scales ledger in **Weights and Measures** and the carpenter meets the company at **Pale Weir**. His beams give infantry a direct northern crossing to the surveyor. The Ward’s north-bank longbow covers the landing, and enemy infantry can cross the same beams on their turn. If the ledger stays behind, the channel keeps its middle and southern crossings.
+
 At Mill Gate in Chapter 23, the north and south footbridges each cross both channels. Reach the shift bell at the north crossing before the dock crew arrives on enemy phase five. The crew will lay down their axes and bring the bell clapper to the council. If they march, a child brings the night shift’s thumbprints instead.
 
 The Bent Mile’s drivers remember the boat at Lowwater. The north weir crew gives different evidence depending on the scales ledger. Ada’s ferry mark and the final landing register also respond to earlier map actions. These branches use the company’s actual campaign history when the chapter or its Debug replay opens.

@@ -22,6 +22,7 @@ func run():
  var end=game.Courier.destination(game);courier.x=end.x;courier.y=end.y;assert(game.Courier.take_action(game,courier))
  game.finish_chapter()
  assert(game.chapter==19 and Draft.Outcomes.lines(built.story,19,"opening",game.story_seen)[-1].text.contains("bolt"))
+ verify_promised_bridge(game,reopened)
  var beat=reopened.data.chapters[15].outcomes[0];beat.chapter="council_roads"
  assert(reopened.battle_readiness(15).title=="Needs edits")
  beat.chapter="lowwater";beat.event="not_a_site"
@@ -29,6 +30,41 @@ func run():
  await verify_epilogues(draft,earlier)
  print("PASS: actual intercepted reserves and delivered dispatches choose distinct later story scenes, survive resume and chapter advance, and the editor rejects impossible event references")
  quit()
+
+func verify_promised_bridge(game,draft):
+ game.start_battle()
+ var bridge=Vector2i(9,2)
+ var player=game.living("player")[0]
+ var enemy=game.living("enemy")[0]
+ player.x=8;player.y=2;enemy.x=10;enemy.y=2
+ assert(game.terrain(bridge)=="=" and game.reachable(player).get(bridge)==1 and game.reachable(enemy).get(bridge)==1)
+ player.x=9
+ var checkpoint=JSON.parse_string(JSON.stringify(game.save_data("battle")))
+ var loaded=Rules.new(game.content)
+ assert(loaded.restore_save(checkpoint)=="battle" and loaded.at(bridge).id==player.id and loaded.terrain(bridge)=="=")
+ player.x=8
+ var promise=game.info().promised_bridges[0]
+ game.story_seen.erase(promise.token)
+ assert(game.terrain(bridge)=="~" and not game.reachable(player).has(bridge) and not game.reachable(enemy).has(bridge))
+ assert(game.terrain(Vector2i(9,4))=="=" and game.terrain(Vector2i(9,8))=="=")
+ var index=draft.index_for("pale_weir")
+ var beat=draft.data.chapters[index].outcomes.filter(func(entry):return entry.has("bridge"))[0]
+ var editor=preload("res://scripts/campaign_editor.gd").new()
+ editor.draft=draft;editor.selected=index
+ var panel=VBoxContainer.new();root.add_child(panel)
+ editor.build_outcomes(panel,draft.data.chapters[index])
+ var picker=panel.find_child("OutcomeBridge1",true,false)
+ var chosen=picker.selected
+ assert(chosen>0 and picker.get_item_text(chosen)=="Bridge at (9, 2)")
+ picker.select(0);picker.item_selected.emit(0);assert(not beat.has("bridge"))
+ picker.select(chosen);picker.item_selected.emit(chosen);assert(draft.route_link_problem(index).is_empty())
+ beat.bridge=[5,2];assert(not draft.route_link_problem(index).is_empty())
+ beat.bridge=[9,2];beat.seen=false
+ var inverse=Rules.new(draft.compile().content);inverse.chapter=index
+ assert(inverse.terrain(bridge)=="=")
+ inverse.story_seen.append(promise.token);assert(inverse.terrain(bridge)=="~")
+ beat.seen=true;editor.free();panel.free()
+ print("PASS: a delivered ledger opens the northern crossing for both armies, including mid-crossing saves and editor changes")
 
 func verify_epilogues(draft,earlier):
  var app=load("res://main.tscn").instantiate()

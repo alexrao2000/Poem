@@ -449,6 +449,9 @@ func terrain(p: Vector2i) -> String:
 
 static func field_terrain(level: Dictionary,tile: Vector2i,index: int,seen: Array) -> String:
 	var base=level.map[tile.y][tile.x]
+	if base=="~":
+		for bridge in level.get("promised_bridges",[]):
+			if tile==Vector2i(bridge.position[0],bridge.position[1]) and (bridge.token in seen)==bridge.seen:return "="
 	if base in ["#","~"]:
 		for scene in level.get("site_scenes",[]):
 			if scene.has("barrier") or scene.has("opens_tile"):
