@@ -954,7 +954,7 @@ func show_camp():
 	label_in(briefing,limit_hint+" Open a portrait to inspect equipment and support conversations. Wardens heal within staff range; field tonics restore 12 HP. Cards show starting health and supplies.",16,Color("766e5e"))
 	label_in(left,"OBJECTIVE  /  "+objective_text(),18,GOLD)
 	label_in(left,"%s  ·  Available %d  ·  Deployed %d / %d"%[
-		"Permadeath ON" if game.permadeath else "Permadeath OFF",game.available().size(),game.deployed.size(),deployment_limit],18).name="DeploymentCount"
+		"Permadeath ON" if game.permadeath else "Permadeath OFF",game.available().filter(func(member):return not game.Fatigue.resting(game,member)).size(),game.deployed.size(),deployment_limit],18).name="DeploymentCount"
 	var deployment_row=HBoxContainer.new();deployment_row.add_theme_constant_override("separation",8);left.add_child(deployment_row)
 	InterfaceSkin.primary(button_in(deployment_row,"Deploy company  >",deploy_company,game.deployed.is_empty())).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(deployment_row,"Positions",show_formation,game.deployed.is_empty()).name="OpenFormation"
@@ -998,16 +998,19 @@ func show_camp():
 		var unlocked=game.trials.joined(game,u) and not u.get("fallen",false)
 		var card=preload("res://scripts/company_card.gd").new();cards.add_child(card)
 		var portrait=portraits.get_unit_portrait(u) if unlocked or u.get("fallen",false) else map_catalog.preview_sprite(u)
+		var condition=game.trials.deployment_condition(game,u)
+		if game.trials.flags.fatigue and unlocked and u.id!="lyra":
+			condition.fatigue=int(u.get("fatigue",0));condition.limit=game.Fatigue.limit(u);condition.resting=game.Fatigue.resting(game,u)
 		card.configure(u,game.class_name_for(u),portrait,game.item_for(u),u.id in game.deployed,unlocked,
 			unlocked and supports_ready(u),game.deployed.size()>=deployment_limit,game.content.chapters.size(),
-			game.trials.deployment_condition(game,u))
+			condition)
 		if u.id=="lyra" and (game.trials.flags.reset_pressure or (game.trials.flags.section_restarts and game.permadeath)):
 			card.deploy_button.disabled=true;card.deploy_button.tooltip_text="The lord leads the company in this experiment."
 		interface_audio.watch(card.portrait_button);interface_audio.watch(card.deploy_button)
 		card.inspect_requested.connect(func():show_dossier(u))
 		card.deployment_requested.connect(func():
 			if u.id in game.deployed:game.deployed.erase(u.id)
-			elif unlocked and game.deployed.size()<deployment_limit:game.deployed.append(u.id)
+			elif unlocked and not game.Fatigue.resting(game,u) and game.deployed.size()<deployment_limit:game.deployed.append(u.id)
 			var previous_scroll=scroll.scroll_vertical
 			show_camp()
 			# The new grid must finish layout before restoring its reading position.
@@ -1557,6 +1560,8 @@ func update_side():
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff" and not game.Conditions.muted(game,selected):label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
 		var conditions=[];var condition_help=[]
+		if game.trials.flags.fatigue and selected.team=="player" and selected.id!="lyra":
+			conditions.append("Fatigue %d/%d"%[int(selected.get("fatigue",0)),game.Fatigue.limit(selected)]);condition_help.append("At the limit, this recruit sits out the next chapter.")
 		if game.Conditions.has(game,selected,"silenced"):conditions.append("Silenced");condition_help.append("Magic and staff commands return at the end of this unit’s next friendly phase.")
 		if game.Conditions.has(game,selected,"frozen"):conditions.append("Frozen");condition_help.append("Movement returns at the end of this unit’s next friendly phase.")
 		if game.DeathDoor.downed(selected):
@@ -3165,6 +3170,9 @@ func show_dossier(unit):
 	label_in(info,"%s  /  Level %d  /  %s"%[game.class_name_for(unit),unit.level,"MAX" if unit.level>=game.MAX_LEVEL else "%d XP"%unit.xp],20)
 	label_in(info,"HP %d    ATK %d    DEF %d    RES %d    SPD %d    MOV %d"%[unit.max_hp,game.attack_power(unit),unit.defense,game.resistance_for(unit),game.attack_speed(unit),unit.move],21)
 	var condition=game.trials.deployment_condition(game,unit)
+	if game.trials.flags.fatigue and unit.id!="lyra":
+		var rest=" · Resting this chapter" if game.Fatigue.resting(game,unit) else ""
+		label_in(info,"Fatigue %d / %d%s"%[int(unit.get("fatigue",0)),game.Fatigue.limit(unit),rest],18,GOLD)
 	if condition.recovering:label_in(info,"RECOVERY · Next deployment starts at %d/%d HP with %d tonic. Healing can restore full health."%[condition.hp,unit.max_hp,condition.tonics],19,GOLD)
 	label_in(info,unit.bio if game.content.has("authoring_signature") else profile.get("biography",unit.bio),22)
 	label_in(info,"PERSONAL NOTE",16,GOLD);label_in(info,profile.get("note",""),20)

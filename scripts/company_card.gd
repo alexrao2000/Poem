@@ -25,6 +25,8 @@ func configure(unit: Dictionary,class_title: String,portrait: Texture2D,weapon: 
  if condition.get("recovering",false) and available:
   state_label.text+=" · RECOVERING";state_label.mouse_filter=Control.MOUSE_FILTER_PASS
   state_label.tooltip_text="Next deployment: %d/%d HP and %d tonic. Healing can restore full health."%[condition.hp,unit.max_hp,condition.tonics]
+ if condition.has("fatigue"):
+  state_label.text+=" · "+"RESTING" if condition.resting else " · Fatigue %d/%d"%[condition.fatigue,condition.limit]
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);column.add_child(row)
  portrait_button=Button.new();portrait_button.icon=portrait;portrait_button.expand_icon=true
  portrait_button.custom_minimum_size=Vector2(82,94);portrait_button.disabled=not available and not fallen
@@ -55,4 +57,6 @@ func configure(unit: Dictionary,class_title: String,portrait: Texture2D,weapon: 
  deploy_button.custom_minimum_size.y=36;deploy_button.disabled=not available or (full and not deployed)
  deploy_button.size_flags_horizontal=Control.SIZE_SHRINK_END
  deploy_button.tooltip_text="Fell in chapter %02d"%[int(unit.fallen_chapter)+1] if fallen else "Return "+unit.name+" to reserve" if deployed else "All deployment slots are in use" if full else "Deploy "+unit.name
+ if condition.get("resting",false):
+  deploy_button.text="Resting";deploy_button.disabled=true;deploy_button.tooltip_text="Sitting out this chapter clears fatigue."
  deploy_button.pressed.connect(func():deployment_requested.emit());actions.add_child(deploy_button)

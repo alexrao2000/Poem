@@ -43,6 +43,7 @@ var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
+const Fatigue=preload("res://scripts/campaign_fatigue.gd")
 const Conditions=preload("res://scripts/staff_conditions.gd")
 const StaffArts=preload("res://scripts/staff_arts.gd")
 const Treasure=preload("res://scripts/field_treasure.gd")
@@ -258,6 +259,7 @@ func ally_holds_standard(tile: Vector2i) -> bool:
 	return standard_claim(tile) in ["player","local"]
 
 func ensure_leader():
+	Fatigue.replace_resting(self)
 	if not (trials.flags.reset_pressure or (trials.flags.section_restarts and permadeath)):return
 	deployed.erase("lyra");deployed.push_front("lyra");deployed=deployed.slice(0,int(info().deployment))
 
@@ -265,7 +267,7 @@ func deployment_slots(use_formation=true) -> Array:
 	var chosen=deployed.duplicate()
 	if trials.flags.reset_pressure or (trials.flags.section_restarts and permadeath):
 		chosen.erase("lyra");chosen.push_front("lyra");chosen=chosen.slice(0,6)
-	var ready=available().filter(func(unit):return unit.id in chosen).slice(0,int(info().deployment)).map(func(unit):return unit.id)
+	var ready=available().filter(func(unit):return unit.id in chosen and not Fatigue.resting(self,unit)).slice(0,int(info().deployment)).map(func(unit):return unit.id)
 	var slots=[];slots.resize(int(info().deployment));slots.fill("")
 	if use_formation:
 		for index in range(mini(slots.size(),formation_order.size())):
@@ -576,7 +578,7 @@ func can_heal(a: Dictionary,b: Dictionary) -> bool:
 func heal(a: Dictionary,b: Dictionary) -> bool:
 	if not can_heal(a,b):return false
 	b.hp=mini(b.max_hp,b.hp+healing_power(a));DeathDoor.recover(self,b);a.acted=true
-	Wear.spend(self,a);Workshop.practice(self,a)
+	Wear.spend(self,a);Workshop.practice(self,a);Fatigue.exert(self,a,2)
 	if a.team=="player":award_xp(a,30)
 	supports.earn(self,a)
 	return true
@@ -649,7 +651,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	if guard!=null:
 		damage=0;crit=false;guard.erase("braced")
 	b.hp -= damage
-	Wear.spend(self,a);Workshop.practice(self,a)
+	Wear.spend(self,a);Workshop.practice(self,a);Fatigue.exert(self,a,1)
 	var restored=mini(int(a.max_hp-a.hp),damage/2) if trials.flags.sol and crit else 0
 	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
@@ -758,6 +760,7 @@ func finish_chapter():
 	if permadeath and result()!="victory":return
 	if dispatch.get("delivered",false):Courier.record_delivery(self)
 	Parley.mark_lost(self)
+	Fatigue.settle(self)
 	for u in units+evacuated:
 		if u.team!="player": continue
 		for r in roster:
@@ -782,8 +785,9 @@ func advance_chapter():
 	trials.arrive(self)
 	var capacity=int(info().deployment)
 	deployed=deployed.slice(0,capacity)
+	Fatigue.replace_resting(self)
 	for u in available():
-		if deployed.size()<capacity and u.id not in deployed:deployed.append(u.id)
+		if deployed.size()<capacity and u.id not in deployed and not Fatigue.resting(self,u):deployed.append(u.id)
 
 func retry_battle() -> bool:
 	if result()!="defeat":return false
@@ -1036,6 +1040,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	if not in_battle and (unit.has("parley_id") or unit.has("escaped_via")):return false
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
+	if unit.has("fatigue") and (unit.get("team","player")!="player" or unit.get("id")=="lyra" or not trials.integer(unit.fatigue,0,999)):return false
 	if not Conditions.valid(unit,in_battle) or not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
 	for key in ["id","name","job","weapon","color"]:
 		if not unit.get(key) is String:return false

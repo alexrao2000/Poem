@@ -1,7 +1,8 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["status_staves","support_strikes","handoffs","civilians","combat_arts","treasure","evacuation","consecutive","proficiency","forging","local_companies","fog","canto","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
+const OPTIONAL=["fatigue","status_staves","support_strikes","handoffs","civilians","combat_arts","treasure","evacuation","consecutive","proficiency","forging","local_companies","fog","canto","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
 const SWITCHES=[
+ {"key":"fatigue","name":"Campaign fatigue","text":"Each weapon strike adds one fatigue and each staff action adds two. Recruits at their limit must sit out a chapter. Resting clears fatigue. Lyra can always lead."},
  {"key":"status_staves","name":"Status staves and cures","text":"Beacon staves can silence casters, Vigil staves can freeze movement, and Mending staves can restore an afflicted ally. Both armies can cast them."},
  {"key":"support_strikes","name":"Adjacent support strikes","text":"An unpaired neighbor can add a half-damage strike after the opener, once per friendly phase. Both armies can assist. The combat forecast names the helper and shows the order."},
  {"key":"handoffs","name":"Partner and patient handoffs","text":"Two adjacent allies can pass a paired fighter or carried patient directly between them. The one issuing the command spends their action. A new formation must brace again."},

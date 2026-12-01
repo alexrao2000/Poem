@@ -274,7 +274,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes | Capture an opponent |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts | Enemy commanders choosing arts |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, refresh songs, skill assignment, reclassing |
-| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze and Restore | Convoy and full item trading, fatigue |
+| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore and campaign fatigue | Convoy and full item trading |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts | Siege engines, breakable terrain, hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
@@ -390,3 +390,9 @@ Enable **Status staves and cures** to unlock three additional invocations on exi
 Choose the invocation on the command panel and select its target. The caster spends one action and one staff use when durability is enabled. Both armies use these rules. Enemy healers give an injured ally priority over binding a foe. The target’s inspection panel shows the active conditions.
 
 At Kiln Court the granary surgeon carries a Beacon staff. In the Drowned Archive the gallery medic carries a Vigil staff. With the experiment enabled, protecting a caster in the kiln and keeping the archive crossings clear require different approaches.
+
+## Campaign fatigue
+
+Each attempted weapon strike adds one fatigue, including counters, support strikes and misses. A successful staff action adds two. Lyra is exempt. Everyone else has a personal limit of one quarter of maximum HP rounded up, with a minimum of five. Crossing the limit leaves the recruit free to finish the current battle.
+
+When the army returns to camp, an exhausted recruit must sit out the next chapter. A ready reserve fills their place when one is available. You can still visit their dossier, equip them and read their supports. Sitting out one completed chapter clears all fatigue, even below the limit. Mid-battle saves retain fatigue already earned, including by recruits who have escaped the map. Turning the experiment off suspends fatigue gain, rest and deployment restrictions.

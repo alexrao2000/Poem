@@ -57,7 +57,7 @@ static func invoke(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) 
   recipient.x=tile.x;recipient.y=tile.y;recipient.erase("move_origin")
   game.DeathDoor.synchronize(game,recipient)
  actor.acted=true
- game.Wear.spend(game,actor);game.Workshop.practice(game,actor)
+ game.Wear.spend(game,actor);game.Workshop.practice(game,actor);game.Fatigue.exert(game,actor,2)
  if actor.team=="player":game.award_xp(actor,15)
  game.supports.earn(game,actor)
  return true
