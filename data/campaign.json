@@ -1765,6 +1765,7 @@
     {
       "id": 9,
       "title": "Beneath the Furnace",
+      "press_facing": "Southwest",
       "place": "Reddeep",
       "route_position": [0.73, 0.20],
       "score_theme": "dawnless",

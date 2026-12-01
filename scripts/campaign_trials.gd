@@ -3,7 +3,7 @@ extends RefCounted
 # Section snapshots exclude this ledger: casualties, purchases, injuries and reset
 # pressure survive a rewind. Default settings leave the original campaign intact.
 
-const FLAGS={"battalions":false,"tactical_rewind":false,"route_choices":false,"skill_assignment":false,"flood_surges":false,"siege_bells":false,"barriers":false,"surrender":false,"rally_song":false,"commander_arts":false,"convoy":false,"fatigue":false,"status_staves":false,"support_strikes":false,"handoffs":false,"civilians":false,"combat_arts":false,"treasure":false,"evacuation":false,"consecutive":false,"proficiency":false,"forging":false,"local_companies":false,"fog":false,"canto":false,"field_talks":false,"staff_arts":false,"partner_guard":false,"weapon_break":false,"engineering":false,"pair_up":false,"courier":false,"durability":false,"field_maneuvers":false,"dance":false,"trade_tonics":false,"class_terrain":false,"wrath":false,"sol":false,"pavise":false,"section_restarts":false,"reset_pressure":false,"hard_campaign":false,"death_legacies":false,"sacrifice_cost":false}
+const FLAGS={"armored_press":false,"battalions":false,"tactical_rewind":false,"route_choices":false,"skill_assignment":false,"flood_surges":false,"siege_bells":false,"barriers":false,"surrender":false,"rally_song":false,"commander_arts":false,"convoy":false,"fatigue":false,"status_staves":false,"support_strikes":false,"handoffs":false,"civilians":false,"combat_arts":false,"treasure":false,"evacuation":false,"consecutive":false,"proficiency":false,"forging":false,"local_companies":false,"fog":false,"canto":false,"field_talks":false,"staff_arts":false,"partner_guard":false,"weapon_break":false,"engineering":false,"pair_up":false,"courier":false,"durability":false,"field_maneuvers":false,"dance":false,"trade_tonics":false,"class_terrain":false,"wrath":false,"sol":false,"pavise":false,"section_restarts":false,"reset_pressure":false,"hard_campaign":false,"death_legacies":false,"sacrifice_cost":false}
 const SACRIFICE_ATTACK=2
 const RECOVERY_HP_PENALTY=4
 const RECOVERY_TONICS=1
@@ -241,6 +241,7 @@ func prepare_battle(game):
  if modifiers.raiders_advance:advance_raiders(game,modifiers.raider_moves)
 
 func prepare_enemy(game,unit: Dictionary,modifiers: Dictionary):
+ if game.Press.part(unit):return
  for key in ["max_hp","pow","speed","defense"]:game.raise_stat(unit,key,modifiers[key])
  unit.hp=unit.max_hp
  if not flags.reset_pressure:return

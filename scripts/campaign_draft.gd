@@ -34,7 +34,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","march_fork"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","march_fork","press_facing"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(32,24)
 
@@ -721,6 +721,8 @@ func map_structure_problem(level: Dictionary) -> String:
   if not row is String or row.length()!=width:return "Terrain rows must have the same width."
   for symbol in row:
    if not Rules.TERRAIN_PROFILES.has(symbol):return "A battle contains an unknown terrain tile."
+ if level.has("press_facing") and (not Rules.Press.FACINGS.has(level.press_facing) or level.presentation=="valley_table"):
+  return "Choose a command press facing on a battlefield map."
  if level.has("march_fork"):
   var fork=level.march_fork
   if not fork is Dictionary or not valid_text(fork.get("brief"),800) or not fork.get("roads") is Array or fork.roads.size()!=2:return "A fork needs a council briefing and two roads."
@@ -861,6 +863,12 @@ func battle_problem(level: Dictionary) -> String:
   var point=Vector2i(position[0],position[1])
   if occupied.has(point):return "Two deployments or enemies share tile %d, %d."%position
   occupied[point]=true
+ if level.has("press_facing"):
+  var footprint=Rules.Press.tiles(level)
+  for key in Rules.Press.PARTS:
+   var tile=footprint[key]
+   if not walkable(level,[tile.x,tile.y]) or occupied.has(tile) or not route_from_deployment(level,tile):
+    return "Give the press three reachable, unoccupied tiles beside the commander."
  return ""
 
 func valley_marks(index: int) -> Dictionary:

@@ -35,6 +35,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
 
+- [x] Added a four-square command press to the furnace and archive, with three destructible sections and a story payoff for breaking the armor. [Armored command press](docs/campaign-experiments.md#armored-command-press)
 - [x] Added three recruit-led battalions, forecasts for their field orders and a playable ford encounter in Debug. [Battalions and gambits](docs/campaign-experiments.md#battalions-and-gambits)
 - [x] Added two optional phase recalls per battle. Charges persist across saves, and a permanent casualty locks the current phase. [Tactical rewinds](docs/campaign-experiments.md#tactical-rewinds)
 - [x] Added a campaign fork at the scales. Lead the lock crews to Pale Weir or the west villages to the beacon. The choice changes the battle, testimony and reinforcements at the abbey. [Campaign route choices](docs/campaign-experiments.md#campaign-route-choices)

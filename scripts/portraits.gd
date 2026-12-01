@@ -43,6 +43,10 @@ func get_forecast_portrait(unit: Dictionary) -> Texture2D:
  return get_unit_portrait(unit) if unit.get("team","player")=="enemy" else get_dialogue_portrait(CharterArt.identity(unit))
 
 func get_unit_portrait(unit: Dictionary) -> Texture2D:
+ if preload("res://scripts/armored_press.gd").part(unit):
+  var section="press-"+str(unit.press_role)
+  if not textures.has(section):textures[section]=load("res://assets/portraits/"+section+".png")
+  return textures[section]
  if unit.get("team","player")!="enemy" or unit.has("parley_id"):return get_portrait(CharterArt.identity(unit))
  var commander=Commanders.profile(unit)
  if not commander.is_empty():

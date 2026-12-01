@@ -5,7 +5,7 @@ const PASS="pass"
 const ARMS="arms"
 
 static func eligible(foe: Dictionary) -> bool:
- return foe.team=="enemy" and not foe.get("boss",false) and not foe.has("parley_id") and foe.hp>0
+ return not foe.has("press_role") and foe.team=="enemy" and not foe.get("boss",false) and not foe.has("parley_id") and foe.hp>0
 
 static func limit(foe: Dictionary) -> int:
  return maxi(1,floori(foe.max_hp/3.0))

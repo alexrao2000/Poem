@@ -5,7 +5,7 @@ static func partner_shot(game,lead: Dictionary,foe: Dictionary) -> Dictionary:
  if not lead.get("carried_by","").is_empty() or game.DeathDoor.passenger(game,lead)!=null:return {}
  var best={};var best_score=-1
  for helper in game.living(lead.team):
-  if helper.id==lead.id or helper.weapon=="staff" or helper.get("assisted_strike",false) or game.distance(lead,helper)!=1 or game.DeathDoor.passenger(game,helper)!=null:continue
+  if game.Press.part(helper) or helper.id==lead.id or helper.weapon=="staff" or helper.get("assisted_strike",false) or game.distance(lead,helper)!=1 or game.DeathDoor.passenger(game,helper)!=null:continue
   var distance=game.distance(helper,foe)
   if not game.in_weapon_range(helper,distance):distance=game.distance(lead,foe)
   if not game.in_weapon_range(helper,distance):continue

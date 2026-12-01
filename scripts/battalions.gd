@@ -43,7 +43,7 @@ static func forecast(game,unit: Dictionary,facing="") -> Array:
 			for enemy in game.Fog.enemies(game):
 				if game.pos(enemy) not in [front-flank,front,front+flank]:continue
 				var hp=maxi(1,int(enemy.hp)-4)
-				var pin=not enemy.get("boss",false) and not enemy.get("pinned",false)
+				var pin=not enemy.has("press_role") and not enemy.get("boss",false) and not enemy.get("pinned",false)
 				if hp!=enemy.hp or pin:affected.append({"unit":enemy,"hp":hp,"pin":pin})
 		"cooks","runners":
 			if facing!="":return []

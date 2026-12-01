@@ -331,7 +331,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
-| Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits | Multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
+| Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits, four-square command presses with breakable armor | Temporary partner abilities, generational inheritance |
 
 Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)
 
@@ -474,3 +474,11 @@ Enable **Battalions and gambits**. At the war council, open a recruit’s compan
 | Field Kitchens | Pass the bowls | Standing allies within two tiles, including the captain, recover up to 8 HP. A downed recruit needs rescue or staff healing. |
 
 **Debug → Choose an experiment setup → Three companies at the ford** starts with all three companies deployed. Turning the experiment off prevents further orders. An order already issued lasts its announced duration. A new deployment replenishes each company.
+
+### Armored command press
+
+Enable **Armored command press** before deploying in *Beneath the Furnace* or *Beneath the Flood Line*. The captain and three press sections occupy a two-by-two square. Each intact section gives the captain four additional points of defense and resistance. Breaking a section frees its tile. The feed wheel takes six extra damage from axes, the type bed from magic, and the return latch from lances. Each section has its own HP and cannot retaliate. Breaking all three leaves the captain unable to counter, though they still attack during their own phase. Defeating the captain directly stops the whole press.
+
+The archive’s two approaches reach different parts of the carriage. Dismantle it while Brann is still standing to learn what the printers did with its type in the final chapter. Encounter setup and current damage survive a suspend or a change of experiment settings. To try it directly, choose **The furnace press** in Debug.
+
+Campaign authors can select a commander in **Encounters** and set **Command press extends** to one of four diagonals. Leave the three adjoining squares passable and clear of deployments. A later story scene can respond to **Broke all three press sections**.

@@ -44,6 +44,7 @@ const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
 const Forks=preload("res://scripts/campaign_forks.gd")
+const Press=preload("res://scripts/armored_press.gd")
 const Battalions=preload("res://scripts/battalions.gd")
 const Skills=preload("res://scripts/camp_skills.gd")
 const Flood=preload("res://scripts/flood_surge.gd")
@@ -368,6 +369,7 @@ func start_battle():
 		else:
 			wave.unit=enemy
 			enemy_waves.append(wave)
+	Press.deploy(self)
 	trials.prepare_battle(self)
 	rewind.begin_phase(self)
 
@@ -494,7 +496,7 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
 	var visible=Fog.sight(self) if limited else {}
 	var start = pos(u)
 	var costs = {start:0}
-	if u.get("pinned",false) or Conditions.has(self,u,"frozen"):return costs
+	if u.has("press_role") or u.get("pinned",false) or Conditions.has(self,u,"frozen"):return costs
 	var step_costs = {}
 	var allowance = movement_allowance(u) if budget<0 else budget
 	var queue = [start]
@@ -536,12 +538,12 @@ func movement_path(unit: Dictionary,destination: Vector2i) -> Array:
 	return path
 
 func movement_allowance(u: Dictionary) -> int:
-	if u.get("pinned",false) or Conditions.has(self,u,"frozen"):return 0
+	if u.has("press_role") or u.get("pinned",false) or Conditions.has(self,u,"frozen"):return 0
 	var passenger=DeathDoor.passenger(self,u)
 	return maxi(1,int(u.move)+(Battalions.MOVE_BONUS if u.get("guided",false) else 0)-(2 if passenger!=null and not passenger.get("paired",false) else 0))
 
 func can_act(u: Dictionary) -> bool:
-	return u.get("carried_by","").is_empty() and u.hp>0 and u.team==phase and not u.acted
+	return not Press.part(u) and u.get("carried_by","").is_empty() and u.hp>0 and u.team==phase and not u.acted
 
 func move_unit(u: Dictionary,destination: Vector2i) -> bool:
 	if not can_act(u) or u.get("moved",false):return false
@@ -610,7 +612,7 @@ func range_text(u: Dictionary) -> String:
 
 func can_heal(a: Dictionary,b: Dictionary) -> bool:
 	var reach=1 if b.get("carried_by","")==a.id or (DeathDoor.downed(b) and pos(a)==pos(b)) else distance(a,b)
-	return can_act(a) and a.weapon=="staff" and a.team==b.team and a.id!=b.id and (b.hp>0 or DeathDoor.downed(b)) and b.hp<b.max_hp and in_weapon_range(a,reach) and DeathDoor.can_recover(self,b)
+	return not Press.part(b) and can_act(a) and a.weapon=="staff" and a.team==b.team and a.id!=b.id and (b.hp>0 or DeathDoor.downed(b)) and b.hp<b.max_hp and in_weapon_range(a,reach) and DeathDoor.can_recover(self,b)
 
 func heal(a: Dictionary,b: Dictionary) -> bool:
 	if not can_heal(a,b):return false
@@ -641,18 +643,20 @@ func begin_enemy_phase() -> Dictionary:
 	bring_in_enemy_waves()
 	for u in living("enemy"):
 		Wear.draw_spare(self,u)
-		u.erase("assisted_strike");u.acted=false;u.moved=false;u.erase("move_origin")
+		u.erase("assisted_strike");u.acted=Press.part(u);u.moved=false;u.erase("move_origin")
 	return consequences
 
 func can_attack(a: Dictionary,b: Dictionary) -> bool:
+	if Press.part(a):return false
+	if a.get("press_role","")==Press.CORE and a.team!=phase and Press.remaining(units)==0:return false
 	if phase=="player" and a.team=="player" and not Fog.known(self,pos(b)):return false
 	var d = distance(a,b)
 	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and a.team!=b.team and in_weapon_range(a,d) and a.weapon!="staff"
 
 func combat_defense(unit: Dictionary,magical: bool) -> int:
-	if not magical:return int(unit.defense)+Pair.bonus(self,unit,"DEF")
+	if not magical:return int(unit.defense)+Pair.bonus(self,unit,"DEF")+Press.armor(self,unit)
 	var ward=StaffArts.WARD_RESISTANCE if trials.flags.staff_arts and unit.get("warded",false) else 0
-	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward
+	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)
 
 func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) -> Dictionary:
 	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a) else {}
@@ -666,7 +670,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	var defense = combat_defense(b,a.weapon=="magic")
 	var effective=effectiveness(a,b)
 	var damage=maxi(1,attack_power(a)+int(item_for(a).might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover)
-	if Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
+	if Press.part(b) and a.weapon==Press.PARTS[b.press_role].weak:damage+=Press.WEAK_BONUS
+	if not Press.part(b) and Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
 	var guard_ready=Pair.ready_guard(self,b)!=null
 	var item=item_for(a)
 	var group=2 if art.is_empty() and trials.flags.consecutive and a.team==phase and item.get("consecutive",false) else 1
@@ -857,14 +862,15 @@ func next_player_turn() -> Array:
 		if u.team=="enemy":Conditions.clear(u);u.erase("pinned")
 		if u.team=="player":
 			Wear.draw_spare(self,u);u.erase("assisted_strike")
-		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
+		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
 		var recovery=terrain_profile(pos(u)).heal
-		if u.hp>0 and recovery>0:u.hp=mini(u.max_hp,u.hp+recovery)
+		if u.hp>0 and recovery>0 and not Press.part(u):u.hp=mini(u.max_hp,u.hp+recovery)
 	bring_in_enemy_waves()
 	rewind.begin_phase(self)
 	return civilian_updates
 
 func commit_casualties() -> Dictionary:
+	Press.settle(self)
 	Treasure.recover_keys(self)
 	if dispatch.has("carrier"):
 		for unit in units:
@@ -1080,7 +1086,7 @@ func valid_current_save(data) -> bool:
 			if carrier.hp<=0 or carrier.team!="player" or unit.team!="player" or not carrier.get("carried_by","").is_empty() or carrier.id==unit.id:return false
 			if carrier.x!=unit.x or carrier.y!=unit.y or carrier.get("escaped_via","")!=unit.get("escaped_via",""):return false
 			if data.units.filter(func(other):return other.get("carried_by","")==carrier.id).size()!=1:return false
-	return rewind.valid(self,data)
+	return Press.valid(self,data) and rewind.valid(self,data)
 
 func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 	var waves=data.get("enemy_waves",[])
@@ -1116,7 +1122,7 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
-	if not in_battle and (unit.has("parley_id") or unit.has("escaped_via")):return false
+	if not in_battle and (unit.has("press_role") or unit.has("parley_id") or unit.has("escaped_via")):return false
 	if unit.has("sang_round") and (not in_battle or unit.get("team")!="player" or unit.get("job")!="Warden" or not unit.sang_round is bool or not unit.sang_round):return false
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
@@ -1274,6 +1280,7 @@ func promotion_for(unit: Dictionary) -> Dictionary:
 	return {}
 
 func class_name_for(unit: Dictionary) -> String:
+	if Press.part(unit):return "Press armor"
 	return promotion_for(unit).get("name",unit.job)
 
 func promotion_bonus(unit: Dictionary,key: String) -> int:

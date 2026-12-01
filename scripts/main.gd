@@ -486,6 +486,9 @@ func refresh_pieces():
 		var visual=MapUnit.new();visual.name=str(u.id).validate_node_name();visual.position=map_position(tile)
 		var count=tile_counts[tile] if first_occupants[tile].id==u.id else 0
 		pieces.add_child(visual);visual.configure(map_catalog,u,map_facings.get(u.id,"south"),passenger_names.get(u.id,""),count,tabletop,paired_leads.has(u.id))
+		if u.has("press_role"):
+			preload("res://scripts/press_model.gd").build(scenery,visual,u.press_role,game.Press.FACINGS[game.info().press_facing])
+			if game.Press.part(u):visual.sprite.hide()
 		if game.trials.flags.battalions and u.has("battalion"):
 			var pennant=preload("res://scripts/company_pennant.gd").new()
 			pennant.name="CompanyPennant";visual.add_child(pennant)
@@ -807,7 +810,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
+		roads_between_template.content.prior_charter_signatures=["6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1491,9 +1494,9 @@ func update_side():
 		var ratio=float(selected.hp)/meter.maximum
 		meter.accent=Color("96bd82") if ratio>.5 else Color("e0b366") if ratio>.25 else Color("d47d6e")
 		health_row.add_child(meter);meter.change_to(selected.hp,true)
-		var attack_text=label_in(health_row,"HEAL %d"%game.healing_power(selected) if selected.weapon=="staff" else "ATK %d"%game.attack_power(selected),16);attack_text.autowrap_mode=TextServer.AUTOWRAP_OFF
+		var attack_text=label_in(health_row,"ARMOR" if game.Press.part(selected) else "HEAL %d"%game.healing_power(selected) if selected.weapon=="staff" else "ATK %d"%game.attack_power(selected),16);attack_text.autowrap_mode=TextServer.AUTOWRAP_OFF
 		label_in(side,"DEF %d · RES %d · SPD %d"%[game.combat_defense(selected,false),game.combat_defense(selected,true),game.attack_speed(selected)],17)
-		weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+game.range_text(selected)+" tiles"+(" · "+game.Wear.description(game,selected,game.item_for(selected)) if game.trials.flags.durability else ""),15,game.item_for(selected).id)
+		if not game.Press.part(selected):weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+game.range_text(selected)+" tiles"+(" · "+game.Wear.description(game,selected,game.item_for(selected)) if game.trials.flags.durability else ""),15,game.item_for(selected).id)
 		if selected.team=="enemy":
 			if game.trials.flags.surrender and game.Surrender.eligible(selected):
 				label_in(side,"Accepts terms at %d HP with two allies beside them."%game.Surrender.limit(selected),16,GOLD)
@@ -1505,9 +1508,14 @@ func update_side():
 				label_in(side,"Will speak to "+caller+" from an adjacent tile.",16,GOLD)
 			var behavior={"guard":"Holds position","sentry":"Waits until approached","pursue":"Advances toward the company"}
 			var intent=("Heals nearby allies" if selected.get("ai","")=="guard" else "Moves to heal wounded allies") if selected.weapon=="staff" else behavior.get(selected.get("ai","pursue"),"Advances")
+			if selected.has("press_role"):
+				var left=game.Press.remaining(game.units)
+				label_in(side,"Command press · %d/3 sections · +%d DEF/RES to captain"%[left,left*game.Press.ARMOR],17,GOLD)
+				if game.Press.part(selected):intent="Inert armor · "+game.Press.PARTS[selected.press_role].weak.capitalize()+" gains +6 damage"
+				elif left==0:intent="Exposed · can attack on enemy phase, cannot counter"
 			label_in(side,intent,17,GOLD)
 			if selected.has("held_tonics"):label_in(side,"Held tonics: %d%s"%[selected.held_tonics," · Raider" if selected.get("raider",false) else ""],16,GOLD)
-			label_in(side,("Can crew a siege bell. Red tiles include its reach." if not game.Bells.active(game).is_empty() else "Staff support: cannot attack. Red and purple overlays show attack reach.") if selected.weapon=="staff" else "Red: possible attacks after moving. Other units can block the route.",16)
+			if not game.Press.part(selected):label_in(side,("Can crew a siege bell. Red tiles include its reach." if not game.Bells.active(game).is_empty() else "Staff support: cannot attack. Red and purple overlays show attack reach.") if selected.weapon=="staff" else "Red: possible attacks after moving. Other units can block the route.",16)
 			var ranges=HBoxContainer.new();ranges.add_theme_constant_override("separation",6);side.add_child(ranges)
 			var all_ranges=button_in(ranges,"All [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
 			all_ranges.size_flags_horizontal=Control.SIZE_EXPAND_FILL;all_ranges.tooltip_text="Show every enemy’s attack reach in red. Tracked enemies stay purple."
@@ -1518,6 +1526,11 @@ func update_side():
 			var form=game.CombatArts.for_unit(game,selected)
 			if not game.CombatArts.ready(game,selected):attack_with_art=false
 			var f=game.forecast(selected,target,attack_with_art)
+			if game.Press.part(target):
+				label_in(side,"Break this section to remove 4 DEF and RES from the captain.",16,GOLD)
+			elif target.get("press_role","")==game.Press.CORE:
+				var left=game.Press.remaining(game.units)
+				label_in(side,"Armor · +%d DEF/RES from %d sections"%[left*game.Press.ARMOR,left] if left>0 else "Armor broken · no retaliation",16,GOLD)
 			var versus=label_in(side,("Effective vs " if f.effective else "VS  ")+target.name,19,GOLD)
 			versus.autowrap_mode=TextServer.AUTOWRAP_OFF;versus.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;versus.tooltip_text=versus.text
 			var counter=game.forecast(target,selected)
@@ -1599,7 +1612,7 @@ func update_side():
 			label_in(side,company.name+(" · Order spent" if selected.get("gambit_spent",false) else " · Order ready"),16,GOLD)
 		if selected.team=="enemy":
 			var form=game.CombatArts.for_unit(game,selected)
-			if not form.is_empty():
+			if not form.is_empty() and not game.Press.part(selected):
 				conditions.append("%s · %d HP"%[form.name,form.cost])
 				condition_help.append("May spend %d HP for one strike when initiating. The commander needs at least %d HP."%[form.cost,form.cost+1])
 		if game.trials.flags.fatigue and selected.team=="player" and selected.id!="lyra":
@@ -2305,6 +2318,9 @@ func player_attack():
 	await cinematic(a,b,events,initial_hp,challenge)
 	await show_progress(before,bonds_before,a.id)
 	busy=false;finish_action()
+	if game.Press.part(b) and b.hp==0:
+		var left=game.Press.remaining(game.units)
+		show_notice(b.name+" broken · "+("%d sections left"%left if left>0 else "Commander exposed"))
 
 func mounted_retreat(tile: Vector2i):
 	if busy or selected==null or not action_save_ready():return
@@ -2512,7 +2528,7 @@ func prefetch_battle_models():
 	if preferences.values.combat=="map":return
 	# Pay first-use source loading during setup, before chapter/phase animations.
 	# This also covers restored battles and enabling revised models in Options.
-	var visuals=game.units.map(model_identity)
+	var visuals=game.units.filter(func(unit):return not game.Press.part(unit)).map(model_identity)
 	for builder in selected_model_builders():
 		for unit in visuals:builder.prefetch(unit,true)
 
@@ -2604,7 +2620,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 	if events.is_empty():return
 	skip_combat=false
 	map_navigation.stop()
-	if not preferences.show_cinematic(a.team):
+	if game.Press.part(a) or game.Press.part(b) or not preferences.show_cinematic(a.team):
 		music_mix(true)
 		if not challenge.is_empty():await present_commander_challenge(challenge,true)
 		await map_combat_feedback(events)

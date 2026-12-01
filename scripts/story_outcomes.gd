@@ -11,12 +11,14 @@ static func events(level: Dictionary) -> Array:
  for enemy in level.get("enemies",[])+level.get("hard_enemies",[]):
   if enemy.has("parley"):ids.append("@talk_"+enemy.parley.recruit)
  for gate in level.get("exits",[]):ids.append("@escape_"+gate.id)
+ if level.has("press_facing"):ids.append("@press_broken")
  if level.has("march_fork"):ids.append_array(preload("res://scripts/campaign_forks.gd").EVENTS)
  if level.has("dispatch"):ids.append(DISPATCH)
  if level.get("enemies",[]).size()+level.get("hard_enemies",[]).size()>1:ids.append_array(["@safe_conduct","@impound_arms"])
  return ids
 
 static func token(index: int,event: String) -> String:
+ if event=="@press_broken":return preload("res://scripts/armored_press.gd").token(index)
  var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
  if road>=0:return preload("res://scripts/campaign_forks.gd").token(index,road)
  if event in ["@safe_conduct","@impound_arms"]:return preload("res://scripts/field_surrender.gd").story_token(index,"pass" if event=="@safe_conduct" else "arms")
@@ -38,6 +40,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if str(event).begins_with("@talk_"):title="Recruited "+str(event).trim_prefix("@talk_").trim_prefix("recruit_").capitalize()
    var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
    if road>=0:title="Led the march · "+chapter.level.march_fork.roads[road].mission
+   if event=="@press_broken":title="Broke all three press sections"
    if event=="@safe_conduct":title="Granted safe conduct"
    if event=="@impound_arms":title="Impounded surrendered arms"
    result.append({"chapter":chapter.key,"event":event,"label":"%02d · %s · %s"%[source+1,chapter.level.place,title]})

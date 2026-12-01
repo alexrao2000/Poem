@@ -1520,6 +1520,7 @@
       "section": false,
       "level": {
         "title": "Beneath the Flood Line",
+        "press_facing": "Southwest",
         "place": "Drowned Archive",
         "field_setting": "print_room",
         "environment": "observatory",
@@ -1528,7 +1529,7 @@
         "route_position": [0.729167, 0.59375],
         "route_note": "The archive preserves the survey from before the river towns were placed under one seal.",
         "intro": "The original valley survey is in the archive. Break the guard around its door before the Ward takes the plates.",
-        "tactical_brief": "Broken stairs divide the vault. The lower bridges are the longer approach, but they keep you out of the gallery’s first volley. Reach the muster roll beside the low stair before enemy phase three to stand down the sweep.",
+        "tactical_brief": "Broken stairs divide the vault. The lower bridges are the longer approach, but they keep you out of the gallery’s first volley. Reach the muster roll beside the low stair before enemy phase three to stand down the sweep. When the command press is deployed, its wheel faces the upper bridge. The low bridge reaches the return latch before the gallery can cover it.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
         "site_scenes": [
           {
@@ -1632,6 +1633,8 @@
         "route_arena": true
       },
       "opening": [
+        {"speaker": "narrator", "text": "Brann has the emergency notices set in type. He has left one letter out of every copy. The order still reads LEA E YOUR HOUSES."},
+        {"speaker": "recruit_tem", "text": "I know where that V is. A printer pushed it into my hand at the quay. She said I could bring it back when the people upstairs had somewhere dry to go.", "when_absent": [{"speaker":"narrator","text":"The quay printer puts a little V on Lyra’s palm. She has carried it in her cheek all the way down the stairs."}]},
         {
           "speaker": "noor",
           "text": "See those scratched marks under the gold? They were there before the borders.",
@@ -1794,6 +1797,13 @@
         ]
       },
       "outcomes": [
+        {
+          "at": "opening", "chapter": "archive", "event": "@press_broken", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "A sheet comes up from the archive with the ink still wet. Every other line sits crooked. The printers took the type out of Brann’s broken carriage and pulled this copy by hand."},
+            {"speaker": "recruit_linnet", "text": "That upside-down e is mine. They let me set the names. I wanted to mend it and the woman at the table said, ‘Leave it. Your sister will know who made it.’", "when_absent": [{"speaker": "narrator", "text": "One of the lowercase letters sits upside down. A printer’s daughter finds it at once and puts her finger on her father’s name."}]}
+          ]
+        },
         {
           "at": "opening",
           "chapter": "archive",

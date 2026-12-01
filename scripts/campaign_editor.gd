@@ -566,6 +566,12 @@ func build_encounters():
  strength.name="EditorEncounterLevel";field_label(fields,"Level override",strength)
  heading(encounter_panel,"Use 0 to inherit the chapter’s default level.",15)
  var is_commander=enemy_index==0 and not layout.enemies.is_empty()
+ if is_commander and layout.presentation!="valley_table":
+  var press=choice(["None"]+Draft.Rules.Press.FACINGS.keys(),layout.get("press_facing","None"),func(value):
+   if value=="None":layout.erase("press_facing")
+   else:layout.press_facing=value
+   changed())
+  press.name="EditorCommandPress";field_label(fields,"Command press extends",press)
  if not is_commander:build_field_talk(encounter_panel,enemy)
  var hard_only=enemy_index>=layout.enemies.size()
  var group=layout.hard_enemies if hard_only else layout.enemies

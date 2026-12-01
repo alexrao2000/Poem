@@ -16,7 +16,7 @@ static func clear(unit: Dictionary):
 
 static func can_cast(game,actor: Dictionary,recipient: Dictionary,art: String) -> bool:
  if not game.trials.flags.status_staves or art not in HELP or not game.can_act(actor) or muted(game,actor) or not game.Wear.usable(game,actor):return false
- if recipient.hp<=0 or recipient.id==actor.id or not recipient.get("carried_by","").is_empty():return false
+ if game.Press.part(recipient) or recipient.hp<=0 or recipient.id==actor.id or not recipient.get("carried_by","").is_empty():return false
  var distance=game.distance(actor,recipient)
  if distance<1 or distance>(3 if art=="Silence" else 2):return false
  if art=="Restore":return actor.team==recipient.team and (has(game,recipient,"frozen") or has(game,recipient,"silenced"))
