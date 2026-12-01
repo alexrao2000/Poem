@@ -1,4 +1,46 @@
 {
+  "recruit_sable": {
+    "title": "The yellow sleeve",
+    "note": "Sable makes new watch captains stand on the bank in their good clothes. When the first wet passenger reaches for them, she watches to see which hand they offer. Her own coat has been patched from the inside for eleven years.",
+    "critical_quote": "Take my ground!",
+    "finish_quote": "Watch the far bank.",
+    "growth_quote": "I felt the bank give and held."
+  },
+  "recruit_meret": {
+    "title": "Last bowl at the wagon",
+    "note": "Meret boils her spoons in three separate pots. The small red one is for breakfast. She shakes it before pouring. The last time her orderly put a coat button in the red pot, she found it between her teeth.",
+    "critical_quote": "Make room here!",
+    "finish_quote": "Another bed, please.",
+    "growth_quote": "Steadier hands. That will do."
+  },
+  "recruit_jory": {
+    "title": "The supper post",
+    "note": "Jory knows which ferry landings have a lip too high for an old horse. His mare steps over all of them. He still dismounts and leads her across, even when the entire company is standing on the opposite bank watching.",
+    "critical_quote": "Straight through!",
+    "finish_quote": "Easy, girl.",
+    "growth_quote": "She felt that turn before I did."
+  },
+  "recruit_tem": {
+    "title": "Third watch at the quay",
+    "note": "Tem puts a thumb across the lens when he passes his lookout glass to a child. They have to find the right ship with their own eyes before he lets them look. He learned this from a brother who could never hold the glass steady.",
+    "critical_quote": "There you are.",
+    "finish_quote": "Clear water.",
+    "growth_quote": "Saw it a breath sooner."
+  },
+  "recruit_linnet": {
+    "title": "Half a line in the ledger",
+    "note": "Linnet keeps the matching halves of old bed tallies in a tea tin. People sometimes come back years later to return one. The abbey has changed its blankets twice since Linnet last changed the tin.",
+    "critical_quote": "Hold still for me.",
+    "finish_quote": "I have your name.",
+    "growth_quote": "I can take the next round."
+  },
+  "recruit_arden": {
+    "title": "The spare coat",
+    "note": "Arden spent his first pay from the mill watch buying his predecessor’s coat. It had a better lining than anything he owned. It bothered him for years that the man had left a crust of bread in the pocket and never come back for it.",
+    "critical_quote": "Gate’s open!",
+    "finish_quote": "Anyone still outside?",
+    "growth_quote": "I know where to stand now."
+  },
   "maelin": {
     "title": "The hospice road",
     "biography": "Maelin keeps a spare bed and a pot of broth at a hospice above the flood line. During the occupation she walked a circuit of nearby villages with splints, clean linen, and a book of addresses. She takes up the fallen Warden's unfinished rounds when the company brings word that they will not return.",

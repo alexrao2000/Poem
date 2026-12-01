@@ -482,3 +482,18 @@ Enable **Armored command press** before deploying in *Beneath the Furnace* or *B
 The archive’s two approaches reach different parts of the carriage. Dismantle it while Brann is still standing to learn what the printers did with its type in the final chapter. Encounter setup and current damage survive a suspend or a change of experiment settings. To try it directly, choose **The furnace press** in Debug.
 
 Campaign authors can select a commander in **Encounters** and set **Command press extends** to one of four diagonals. Leave the three adjoining squares passable and clear of deployments. A later story scene can respond to **Broke all three press sections**.
+
+### Charter friendships
+
+Each of the six Common Charter recruits can build a three-rank friendship with an earlier companion. Keep the two within two tiles while fighting, healing or issuing orders. Open **Support conversations** in either recruit’s company record to read a ready scene. Nearby support bonuses use the strongest rank. Friendships and paired epilogues progress independently.
+
+| Recruits | First conversation | Final conversation |
+| --- | --- | --- |
+| Sable and Oren | The Other Sleeve | Half the Bell |
+| Meret and Ivo | The Empty Place | The Late Sitting |
+| Jory and Nell | Wrong Door | Post Paid |
+| Tem and Sera | Blind Bend | Two Bearings |
+| Linnet and Noor | Sixteen and a Half | Room on the Page |
+| Arden and Rhea | The Brass Hook | Off Duty |
+
+In the campaign editor, **Bonds → Add friendship** creates three conversations. Either member may have other friendships and one paired bond. Each pair has one set of scenes. **Add bond** creates a relationship that can also have a shared epilogue.

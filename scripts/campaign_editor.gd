@@ -1533,33 +1533,54 @@ func save_legacy_arrivals(arrivals: Array):
  draft.data.legacy_arrivals=arrivals
  changed()
 
+func bond_choices(bonds: Array,partner: String,friendship: bool,editing="") -> Array:
+ var result=draft.bond_members()
+ result.erase(partner)
+ for entry in bonds:
+  if entry.id==editing:continue
+  if not friendship and not entry.get("friendship",false):
+   if partner in entry.members:return []
+   for member in entry.members:result.erase(member)
+  elif partner in entry.members:
+   for member in entry.members:result.erase(member)
+ return result
+
+func fresh_bond_pair(bonds: Array,friendship: bool) -> Array:
+ for member in draft.bond_members():
+  var others=bond_choices(bonds,member,friendship)
+  if not others.is_empty():return [member,others[0]]
+ return []
+
+func add_company_bond(bonds: Array,pair: Array,friendship: bool):
+ if pair.size()!=2:return
+ var number=1
+ var keys=bonds.map(func(bond):return bond.id)
+ while "bond_%02d"%number in keys:number+=1
+ var scenes=[]
+ for title in ["First conversation","Second conversation","Third conversation"]:scenes.append({"title":title,"lines":[]})
+ var chapter_key=chapter().key
+ var record={"id":"bond_%02d"%number,"members":pair,"chapters":[chapter_key,chapter_key,chapter_key],"points":[1,3,6],"scenes":scenes,"ending":""}
+ if friendship:record.friendship=true
+ bonds.append(record);selected_bond=bonds.size()-1
+ save_bond_edits(bonds);rebuild()
+
 func build_bonds(panel: VBoxContainer):
  var bonds=draft.data.bonds if draft.data.has("bonds") else draft.stock_bonds(draft.data.chapters)
  var names={}
  for person in draft.data.recruits:names[person.id]=person.name
  for legacy in draft.templates.legacy_recruits:names[legacy.unit.id]=legacy.unit.name
- var paired=[]
- for bond in bonds:paired.append_array(bond.members)
- var unpaired=draft.bond_members().filter(func(id):return id not in paired)
  var actions=row(panel)
- action(actions,"Add bond",func():
-  var number=1
-  var keys=bonds.map(func(bond):return bond.id)
-  while "bond_%02d"%number in keys:number+=1
-  var scenes=[]
-  for rank in 3:scenes.append({"title":["First conversation","Second conversation","Third conversation"][rank],"lines":[]})
-  var chapter_key=chapter().key
-  bonds.append({"id":"bond_%02d"%number,"members":unpaired.slice(0,2),"chapters":[chapter_key,chapter_key,chapter_key],
-   "points":[1,3,6],"scenes":scenes,"ending":""})
-  selected_bond=bonds.size()-1
-  save_bond_edits(bonds);rebuild(),unpaired.size()<2).name="EditorAddBond"
+ var fresh_pair=fresh_bond_pair(bonds,false)
+ action(actions,"Add bond",add_company_bond.bind(bonds,fresh_pair,false),fresh_pair.is_empty()).name="EditorAddBond"
+ var friends=fresh_bond_pair(bonds,true)
+ action(actions,"Add friendship",add_company_bond.bind(bonds,friends,true),friends.is_empty()).name="EditorAddFriendship"
  if bonds.is_empty():
   heading(panel,"Add a bond to write conversations and a paired epilogue for two recruits.",17)
   return
  selected_bond=clampi(selected_bond,0,bonds.size()-1)
  action(actions,"Remove bond",func():
   var dialog=ConfirmationDialog.new();dialog.title="Remove this bond?"
-  dialog.dialog_text="This removes its three conversations and paired epilogue."
+  dialog.dialog_text="This removes the selected relationship and its conversations."
   add_child(dialog);dialog.popup_centered()
   dialog.confirmed.connect(func():bonds.remove_at(selected_bond);save_bond_edits(bonds);rebuild())
   dialog.canceled.connect(dialog.queue_free))
@@ -1571,14 +1592,17 @@ func build_bonds(panel: VBoxContainer):
  panel.add_child(picker)
  var members=GridContainer.new();members.columns=2;members.add_theme_constant_override("h_separation",12);panel.add_child(members)
  for index in 2:
-  var options=[bond.members[index]]+unpaired
+  var options=bond_choices(bonds,bond.members[1-index],bond.get("friendship",false),bond.id)
   var member=choice(options,bond.members[index],func(value):bond.members[index]=value;save_bond_edits(bonds);rebuild())
   member.fit_to_longest_item=false;member.clip_text=true
   for entry in options.size():member.set_item_text(entry,names[options[entry]])
   field_label(members,"Member %d"%(index+1),member)
- heading(panel,"Paired epilogue",17)
- var ending=multiline(bond.ending,90,func(value):bond.ending=value;save_bond_edits(bonds));ending.name="EditorBondEnding"
- panel.add_child(ending)
+ if bond.get("friendship",false):
+  heading(panel,"Friendship · C, B and A conversations",17)
+ else:
+  heading(panel,"Paired epilogue",17)
+  var ending=multiline(bond.ending,90,func(value):bond.ending=value;save_bond_edits(bonds));ending.name="EditorBondEnding"
+  panel.add_child(ending)
  heading(panel,"Enter each line as a speaker ID, a vertical bar, then their words.",15)
  var chapter_keys=draft.data.chapters.map(func(record):return record.key)
  for rank in 3:

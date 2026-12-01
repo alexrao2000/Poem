@@ -2155,6 +2155,510 @@
           ]
         }
       ]
+    },
+    {
+      "id": "wrong_bank",
+      "members": [
+        "recruit_sable",
+        "oren"
+      ],
+      "friendship": true,
+      "chapters": [
+        "needle",
+        "quay",
+        "witness"
+      ],
+      "points": [
+        1,
+        3,
+        5
+      ],
+      "ending": "",
+      "scenes": [
+        {
+          "title": "The Other Sleeve",
+          "lines": [
+            {
+              "speaker": "oren",
+              "text": "Why’s your coat worn through on the left? Your shield goes on the right peg."
+            },
+            {
+              "speaker": "recruit_sable",
+              "text": "People hang onto that sleeve when they come off the boats. I had a new coat once and an old man stood there looking for the yellow patch."
+            },
+            {
+              "speaker": "oren",
+              "text": "I was about to sew you a fresh one."
+            },
+            {
+              "speaker": "recruit_sable",
+              "text": "Put it inside. He’ll still know where to put his hand."
+            }
+          ]
+        },
+        {
+          "title": "A Quiet Watch",
+          "lines": [
+            {
+              "speaker": "recruit_sable",
+              "text": "You heard three knocks and opened the wicket. We use three knocks to mean the far bank is under."
+            },
+            {
+              "speaker": "oren",
+              "text": "At my gate it meant a child was out after the bell. Saved them having to shout their name down the whole street."
+            },
+            {
+              "speaker": "recruit_sable",
+              "text": "What happens when it’s a child on the far bank?"
+            },
+            {
+              "speaker": "oren",
+              "text": "I suppose we’d better practise listening to the fourth knock."
+            }
+          ]
+        },
+        {
+          "title": "Half the Bell",
+          "lines": [
+            {
+              "speaker": "oren",
+              "text": "I tried your new bell outside the gate. Nobody on this bank heard a thing."
+            },
+            {
+              "speaker": "recruit_sable",
+              "text": "Good. Go across. I turned the mouth toward the cottages where the people sleep through the first warning."
+            },
+            {
+              "speaker": "oren",
+              "text": "What wakes us up?"
+            },
+            {
+              "speaker": "recruit_sable",
+              "text": "You. You’ve volunteered for the other sleeve."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "supper_rounds",
+      "members": [
+        "recruit_meret",
+        "ivo"
+      ],
+      "friendship": true,
+      "chapters": [
+        "needle",
+        "measures",
+        "steps"
+      ],
+      "points": [
+        1,
+        3,
+        5
+      ],
+      "ending": "",
+      "scenes": [
+        {
+          "title": "The Empty Place",
+          "lines": [
+            {
+              "speaker": "recruit_meret",
+              "text": "Six bowls, five beds. Is somebody outside?"
+            },
+            {
+              "speaker": "ivo",
+              "text": "Me. If I don’t put my bowl down before the rounds, I come back to a scrubbed pot."
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "Sit. You can tell me which patient will complain about my hands."
+            },
+            {
+              "speaker": "ivo",
+              "text": "All of them. You’ve just been holding the milk jug."
+            }
+          ]
+        },
+        {
+          "title": "A Supper Left Cold",
+          "lines": [
+            {
+              "speaker": "ivo",
+              "text": "There’s a man in your wagon who won’t eat until his wife comes. The bridge is still out."
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "The last time I told him that, he ate his soup and thanked me. Then I saw him scrape a whole second helping into his sleeve."
+            },
+            {
+              "speaker": "ivo",
+              "text": "I could put a lid on her bowl."
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "That’s what I needed. I’ve been trying to talk him out of being married."
+            }
+          ]
+        },
+        {
+          "title": "The Late Sitting",
+          "lines": [
+            {
+              "speaker": "recruit_meret",
+              "text": "His wife’s here. Did you see what she brought across in a flour tin?"
+            },
+            {
+              "speaker": "ivo",
+              "text": "Two dumplings. He gave me half of his. I think he’s worried about my ribs."
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "Everyone in this wagon keeps trying to feed everyone else."
+            },
+            {
+              "speaker": "ivo",
+              "text": "There’s a sixth bowl on the step. Take it before I count the beds again."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "the_back_of_the_letter",
+      "members": [
+        "recruit_jory",
+        "nell"
+      ],
+      "friendship": true,
+      "chapters": [
+        "quay",
+        "witness",
+        "archive"
+      ],
+      "points": [
+        1,
+        3,
+        5
+      ],
+      "ending": "",
+      "scenes": [
+        {
+          "title": "Wrong Door",
+          "lines": [
+            {
+              "speaker": "nell",
+              "text": "What do you do with a letter when the house has been washed away?"
+            },
+            {
+              "speaker": "recruit_jory",
+              "text": "Write ‘no door’ on the back and take it home. Same fee either way."
+            },
+            {
+              "speaker": "nell",
+              "text": "I used to go to the woman who sold candles. She knew where everybody slept."
+            },
+            {
+              "speaker": "recruit_jory",
+              "text": "I’ve been carrying one of those letters for six weeks. Where does your candle woman sleep?"
+            }
+          ]
+        },
+        {
+          "title": "Supper Address",
+          "lines": [
+            {
+              "speaker": "recruit_jory",
+              "text": "Found the candle seller. She gave me an address that changes every night."
+            },
+            {
+              "speaker": "nell",
+              "text": "Read it."
+            },
+            {
+              "speaker": "recruit_jory",
+              "text": "‘Whoever has the blue stewpot.’ The children go round the cottages taking turns at supper."
+            },
+            {
+              "speaker": "nell",
+              "text": "Give it here. That handwriting’s too good for a courier. Somebody taught the whole table."
+            }
+          ]
+        },
+        {
+          "title": "Post Paid",
+          "lines": [
+            {
+              "speaker": "nell",
+              "text": "Your letter got there. The little boy wanted to know why the horse didn’t sign for it."
+            },
+            {
+              "speaker": "recruit_jory",
+              "text": "She can. Boot polish on a hoof. The postmaster dismissed me for doing that once."
+            },
+            {
+              "speaker": "nell",
+              "text": "Then who took you back?"
+            },
+            {
+              "speaker": "recruit_jory",
+              "text": "His daughter. She’s the one who wrote to the boy. Hold the envelope flat while I lift this foot."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "the_sound_between",
+      "members": [
+        "recruit_tem",
+        "sera"
+      ],
+      "friendship": true,
+      "chapters": [
+        "measures",
+        "witness",
+        "archive"
+      ],
+      "points": [
+        1,
+        3,
+        5
+      ],
+      "ending": "",
+      "scenes": [
+        {
+          "title": "Blind Bend",
+          "lines": [
+            {
+              "speaker": "recruit_tem",
+              "text": "I could see the ship’s mast for a mile. What made you stop before I raised my hand?"
+            },
+            {
+              "speaker": "sera",
+              "text": "The birds went round the bend and came back without settling. Somebody was under those willows."
+            },
+            {
+              "speaker": "recruit_tem",
+              "text": "I spend half the night polishing this glass."
+            },
+            {
+              "speaker": "sera",
+              "text": "Keep at it. Ducks are hopeless with flags."
+            }
+          ]
+        },
+        {
+          "title": "Fog Signal",
+          "lines": [
+            {
+              "speaker": "sera",
+              "text": "Someone on the bank is knocking wood against wood. Always two beats late for the ferry."
+            },
+            {
+              "speaker": "recruit_tem",
+              "text": "My brother does that when he rows. One oar’s a foot shorter. He thinks it makes him go faster round corners."
+            },
+            {
+              "speaker": "sera",
+              "text": "Want to call to him?"
+            },
+            {
+              "speaker": "recruit_tem",
+              "text": "Not while there’s a bow on that ridge. Just stand here a minute. I haven’t heard him since the quay."
+            }
+          ]
+        },
+        {
+          "title": "Two Bearings",
+          "lines": [
+            {
+              "speaker": "recruit_tem",
+              "text": "He says he could hear you laughing from the boat."
+            },
+            {
+              "speaker": "sera",
+              "text": "I wasn’t laughing. A nettle went down my boot."
+            },
+            {
+              "speaker": "recruit_tem",
+              "text": "I told him you could find his way home next fog. He wants to know what you charge."
+            },
+            {
+              "speaker": "sera",
+              "text": "One good long oar. I’d like to see him get round the corner without it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "an_empty_bed",
+      "members": [
+        "recruit_linnet",
+        "noor"
+      ],
+      "friendship": true,
+      "chapters": [
+        "witness",
+        "steps",
+        "council_roads"
+      ],
+      "points": [
+        1,
+        3,
+        5
+      ],
+      "ending": "",
+      "scenes": [
+        {
+          "title": "Sixteen and a Half",
+          "lines": [
+            {
+              "speaker": "noor",
+              "text": "Sixteen beds in the west room. You’ve written sixteen and a half."
+            },
+            {
+              "speaker": "recruit_linnet",
+              "text": "There’s a cradle hung between the last two. I ran out of squares in the book."
+            },
+            {
+              "speaker": "noor",
+              "text": "Put it on a separate line."
+            },
+            {
+              "speaker": "recruit_linnet",
+              "text": "They’ll send me another blanket if I do. Can I have your pencil?"
+            }
+          ]
+        },
+        {
+          "title": "The Remainder",
+          "lines": [
+            {
+              "speaker": "recruit_linnet",
+              "text": "You’ve crossed out every one of my averages. In ink."
+            },
+            {
+              "speaker": "noor",
+              "text": "You asked how many blankets you need for the crossing. No family gets cold by an average amount."
+            },
+            {
+              "speaker": "recruit_linnet",
+              "text": "I also use that book to claim my ration of lamp oil."
+            },
+            {
+              "speaker": "noor",
+              "text": "Oh. Hand me the ink knife. We can still save the last page."
+            }
+          ]
+        },
+        {
+          "title": "Room on the Page",
+          "lines": [
+            {
+              "speaker": "noor",
+              "text": "The new ledger came. I left the right-hand page blank. The figures are all on the left."
+            },
+            {
+              "speaker": "recruit_linnet",
+              "text": "You could fit another twenty beds over there."
+            },
+            {
+              "speaker": "noor",
+              "text": "It’s for the things I keep forgetting to count. Start me off."
+            },
+            {
+              "speaker": "recruit_linnet",
+              "text": "‘A mother who won’t sleep unless she can hear the cradle.’ You’ll want the whole line."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coats_on_hooks",
+      "members": [
+        "recruit_arden",
+        "rhea"
+      ],
+      "friendship": true,
+      "chapters": [
+        "mill",
+        "archive",
+        "council_roads"
+      ],
+      "points": [
+        1,
+        3,
+        5
+      ],
+      "ending": "",
+      "scenes": [
+        {
+          "title": "The Brass Hook",
+          "lines": [
+            {
+              "speaker": "recruit_arden",
+              "text": "Your cloak’s on the floor."
+            },
+            {
+              "speaker": "rhea",
+              "text": "I know. If I hang it by the door, a guard stands up every time I reach for it."
+            },
+            {
+              "speaker": "recruit_arden",
+              "text": "We used to tell which officer was in by the cut of his coat. Saved us from saluting an empty room."
+            },
+            {
+              "speaker": "rhea",
+              "text": "You can hang yours there. I’d rather people came in expecting you."
+            }
+          ]
+        },
+        {
+          "title": "A Name in the Seam",
+          "lines": [
+            {
+              "speaker": "rhea",
+              "text": "There’s a name in this hem. It isn’t yours."
+            },
+            {
+              "speaker": "recruit_arden",
+              "text": "My predecessor. Made me buy his coat. Took me a winter to finish paying."
+            },
+            {
+              "speaker": "rhea",
+              "text": "Why keep wearing it?"
+            },
+            {
+              "speaker": "recruit_arden",
+              "text": "A fellow at the mill keeps asking what happened to his brother. Tomorrow I’ll show him the seam. I wish I had more to give him."
+            }
+          ]
+        },
+        {
+          "title": "Off Duty",
+          "lines": [
+            {
+              "speaker": "recruit_arden",
+              "text": "His brother didn’t die. He took the coat off in a hayloft and went home in his shirt. The fellow laughed until he had to sit down."
+            },
+            {
+              "speaker": "rhea",
+              "text": "Will he want the coat back?"
+            },
+            {
+              "speaker": "recruit_arden",
+              "text": "He sent me two coppers. Says his brother always did overcharge. Would you sew your name underneath mine?"
+            },
+            {
+              "speaker": "rhea",
+              "text": "Only if we pass it on for nothing."
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -660,17 +660,26 @@ func site_scenes_valid(scenes) -> bool:
  return true
 
 func bond_structure_problem(bonds,people: Dictionary,chapter_keys: Dictionary) -> String:
- if not bonds is Array or bonds.size()>people.size()/2.0:return "A company member can have one authored bond."
+ if not bonds is Array or bonds.size()>people.size()*(people.size()-1)/2:return "Each pair of company members can share one bond."
  var identities={}
  var paired={}
+ var connections={}
  for bond in bonds:
   if not bond is Dictionary or not valid_text(bond.get("id"),64) or not bond.id.is_valid_identifier() or identities.has(bond.id):
    return "Every bond needs a unique key."
   identities[bond.id]=true
-  if not bond.get("members") is Array or bond.members.size()!=2:return "A bond needs two company members."
+  if not bond.get("friendship",false) is bool:return "Choose a friendship or a paired bond."
+  if not bond.get("members") is Array or bond.members.size()!=2 or bond.members[0]==bond.members[1]:return "A bond needs two different company members."
   for member in bond.members:
-   if not member is String or not people.has(member) or paired.has(member):return "Choose two unpaired company members for each bond."
-   paired[member]=true
+   if not member is String or not people.has(member):return "Choose an existing company member for each bond."
+   if not bond.get("friendship",false):
+    if paired.has(member):return "Choose two unpaired company members for a paired bond."
+    paired[member]=true
+  if bond.get("friendship",false) and bond.get("ending","")!="":return "A friendship uses the recruits’ individual or paired epilogues."
+  var members=bond.members.duplicate();members.sort()
+  var connection="|".join(members)
+  if connections.has(connection):return "These two recruits already have conversations together."
+  connections[connection]=true
   if not valid_text(bond.get("ending"),1200):return "A bond has an invalid paired epilogue."
   for field in ["chapters","points","scenes"]:
    if not bond.get(field) is Array or bond[field].size()!=3:return "Every bond needs C, B, and A rank settings."
