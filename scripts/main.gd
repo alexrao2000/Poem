@@ -449,7 +449,7 @@ func make_map(change_score=true):
 	map_camera()
 	var level=game.info()
 	var theme="valley_table" if level.get("presentation","")=="valley_table" else level.get("environment","village")
-	battle_lighting(theme,false)
+	battle_lighting(theme,false,level.get("field_setting",""))
 	world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
 	scenery.landscape(world,game)
 	game.Treasure.fixtures(scenery,world,game,map_height)
@@ -4427,6 +4427,11 @@ func show_field_assists():
 		for command in commands:
 			var description=""
 			match command:
+				"give_passenger","take_passenger":
+					var sender=selected if command=="give_passenger" else ally
+					var receiver=ally if command=="give_passenger" else selected
+					var passenger=game.DeathDoor.passenger(game,sender)
+					description=" "+passenger.name+" · "+receiver.name+" "+("leads" if passenger.get("paired",false) else "carries")
 				"pair":description=" · "+ally.name+" leads (+2 "+game.Pair.CLASS_STATS.get(selected.job,"ATK")+")"
 				"shove":
 					var destination=game.pos(ally)*2-game.pos(selected)

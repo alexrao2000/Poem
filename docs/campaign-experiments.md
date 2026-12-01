@@ -271,7 +271,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
-| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard | Adjacent follow-up attacks, transfer a partner, capture an opponent |
+| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients | Adjacent follow-up attacks, capture an opponent |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts | Enemy commanders choosing arts |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests | Convoy and full item trading, status ailments and cures, fatigue |
@@ -372,3 +372,7 @@ At Kiln Court, Pella is carrying seventeen clay buttons out of the granary. In t
 After the enemy finishes acting, each civilian walks one square toward shelter along a passable route. Hostile troops can block a road. If an armed foe is on or beside the civilian at the end of that phase, a standing ally must also be on or beside the civilian to keep them free. Pursuing foes can move to intercept a civilian when they have no attack. A staff user can protect a civilian. Enemy healers cannot detain one.
 
 Winning the map early leaves their journey unresolved. Getting them to shelter or letting them be detained changes the later scene at the scales or the final assembly. In the editor, enable **Escort a civilian to shelter** on a dedicated tile scene, set their name and shelter coordinates, and write their arrival dialogue. The story editor offers both outcomes to later chapters.
+
+## Partner and patient handoffs
+
+Enable **Partner and patient handoffs**, then choose **Assist an ally** beside another standing ally. **Hand over** gives your passenger to the neighbor. **Take over** collects theirs. The recruit issuing the command spends one action. The receiving carrier must have room. A partner immediately lends their class bonus to the new lead and must brace again to guard them. A patient keeps their remaining bleeding time and stays protected in transit. A dispatch stays with its bearer. Try the exchange with Oren, Lyra and Ivo in **Debug → Two at the bridge**.

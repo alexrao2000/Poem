@@ -10,7 +10,7 @@ static func build(scenery,parent,game):
  if game.Evac.active(game):exit_signs(scenery,parent,game,board)
  match game.info().get("field_setting",""):
   "canal":canal(scenery,parent,game,board)
-  "grain_yard":grain_yard(scenery,parent,board)
+  "grain_yard":preload("res://scripts/kiln_yard.gd").yardside(scenery,parent,board)
   "print_room":preload("res://scripts/charter_workrooms.gd").archive_map(scenery,parent,board)
   "night_beacon":
    var signals=game.info().get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
@@ -45,21 +45,6 @@ static func canal(scenery,parent,game,board: Vector2i):
   if not obstructs_channel:scenery.house(parent,Vector3(x,-.08,-1.65-(x%3)*.24),.86,x%3)
  for n in 12:
   scenery.conifer(parent,Vector3(board.x+1+(n%3)*1.15,-.14,-3+n*1.36),n+110,"forest")
-
-static func grain_yard(scenery,parent,board: Vector2i):
- for n in 3:
-  var kiln=Node3D.new();kiln.name="BrickKiln";parent.add_child(kiln)
-  kiln.position=Vector3(1.5+n*3.45,-.12,-2.0)
-  scenery.cylinder(kiln,Vector3.UP*.56,1.12,.94,BRICK,.85)
-  scenery.cylinder(kiln,Vector3.UP*1.42,.68,.85,BRICK.darkened(.11),.37)
-  scenery.cylinder(kiln,Vector3.UP*1.88,.34,.38,BRICK,.31)
-  scenery.cylinder(kiln,Vector3.UP*2.065,.04,.24,ASH)
-  scenery.block(kiln,Vector3(0,.34,.87),Vector3(.46,.55,.045),ASH)
-  for y in [.22,.69,1.03]:scenery.cylinder(kiln,Vector3.UP*y,.07,.94-.08*y,IRON)
- for n in 2:
-  scenery.house(parent,Vector3(board.x+1.34,-.12,2.2+3.45*n),1.32,n+1,true)
-  for j in 3:scenery.barrel(parent,Vector3(board.x+.38,-.1,2.9+3.45*n+j*.36),.53)
- for n in 2:scenery.cart(parent,Vector3(2.7+n*3.1,-.13,board.y+.42))
 
 static func shutter_lamp(scenery,parent,game,station: Vector2i,lit: bool):
  var lamp=Node3D.new();lamp.name="ShutterLamp";parent.add_child(lamp)

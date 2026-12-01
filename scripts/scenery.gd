@@ -38,6 +38,7 @@ const ABBEY_GROVE_SITES=[
 ]
 const KingsroadHoist=preload("res://scripts/kingsroad_hoist.gd")
 const StarfallChart=preload("res://scripts/starfall_chart.gd")
+const KilnYard=preload("res://scripts/kiln_yard.gd")
 const Workrooms=preload("res://scripts/charter_workrooms.gd")
 const StarfallTerrain=preload("res://scripts/starfall_terrain.gd")
 const AqueductWheel=preload("res://scripts/aqueduct_waterwheel.gd")
@@ -372,13 +373,13 @@ func landscape(parent,game):
  var extent=maxf(72,64*maxf(board.x/14.0,board.y/10.0))
  var field_setting=game.info().get("field_setting","standard")
  var engineered_gates=preload("res://scripts/field_winch.gd").fixtures(self,parent,game)
- var ground_paint=Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
+ var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")
  var outer_paint=ground_material(0) if theme=="abbey" else ground_paint
  if theme=="observatory" and field_setting!="print_room":
   StarfallTerrain.build_map(self,parent,Vector3(center.x,-.15,center.y),board)
  else:
-  if theme=="furnace":outer_paint=ReddeepWorks.ash(self)
+  if theme=="furnace" and field_setting!="grain_yard":outer_paint=ReddeepWorks.ash(self)
   ground(parent,Vector3(center.x,-.15,center.y),Vector2.ONE*extent,0,outer_paint)
  var building_cells={}
  for item in game.info().get("landmarks",[]):
@@ -413,6 +414,7 @@ func landscape(parent,game):
    elif t=="=":bridge(parent,p,theme in ["harbor","road"])
    elif t=="f":tree(parent,p+Vector3(.22,0,-.22),x+y*17,theme)
    elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32)
+   elif t=="#" and field_setting=="grain_yard":KilnYard.brick_stack(self,parent,game,Vector2i(x,y))
    elif t=="#" and field_setting=="print_room":Workrooms.type_case(self,parent,p,1.02)
    elif t=="#" and theme=="mountain":boulder(parent,p+Vector3(0,.2,0),.8)
    elif t=="#" and not building_cells.has(Vector2i(x,y)):
