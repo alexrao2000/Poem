@@ -854,7 +854,10 @@ func layout_signature() -> String:
 	return JSON.stringify(JSON.parse_string(JSON.stringify(layout_data(),"",true,true))).sha256_text()
 
 func matches_layout_signature(signature: String) -> bool:
-	return signature==layout_signature() or signature==JSON.stringify(layout_data()).sha256_text()
+	var current=layout_signature()
+	# Mill Gate gained two footbridges over water. Every previously occupied square remains legal.
+	if signature=="7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201" and current=="87380ae44357f3ff3739c4debeec23e59e935a858a3b7936b4b84e2f911f0fa3":return true
+	return signature==current or signature==JSON.stringify(layout_data()).sha256_text()
 
 func save_data(stage: String) -> Dictionary:
 	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units if evacuated.is_empty() else units+evacuated,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}

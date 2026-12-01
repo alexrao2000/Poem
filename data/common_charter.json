@@ -1204,20 +1204,32 @@
         "route_position": [0.520833, 0.71875],
         "route_note": "A timber causeway reaches the mill yard between two narrow foot crossings.",
         "intro": "The millers have refused a levy order and the provost has locked the mill. Clear his soldiers from all three crossings.",
-        "tactical_brief": "The main bridge is wide open to the roof bow. Two narrow crossings give a slower route into the yard.",
+        "tactical_brief": "The main cartway leads straight into the mill watch. North, two timber footbridges lead to the shift bell beneath the marksman’s roof. Reach the bell before enemy phase five to give the dock crew a way home. The south crossing runs past the infirmary and the levy patrol.",
         "outro": "The millstones begin to turn. The millers post the charter beside the flour tally and send a copy upriver.",
         "map": [
           "...~~~~.........",
           "...~..~.........",
-          "...~..===.......",
+          "...=..===.......",
           "...~..~.........",
           "...~..~....##...",
           "...~..~....#....",
           "...ppppppppppppp",
           "...~..~....#....",
           "...~..~..+.#....",
-          "...~..===.......",
+          "...=..===.......",
           "...~~~~........."
+        ],
+        "site_scenes": [
+          {
+            "id": "shift_bell",
+            "position": [8, 2],
+            "stop_reserve": "Granite dock crew",
+            "lines": [
+              {"speaker": "narrator", "text": "The mill bell has two ropes. The one greasy from a hundred hands rings the change of shift. The provost’s new rope still smells of tar."},
+              {"speaker": "lyra", "text": "Let the woman at the scales ring it. I don’t know the count."},
+              {"speaker": "narrator", "text": "Two strokes, a pause, then one. Across the yard a man hangs his levy axe on a nail. The others stack theirs beside it and go through the wicket in their floury aprons."}
+            ]
+          }
         ],
         "objective": "rout",
         "objective_position": [12, 5],
@@ -1254,7 +1266,7 @@
           "lines": [
             {
               "speaker": "narrator",
-              "text": "A boy has tied a brass button to the bridge rail with fishing line. Every guard who puts down a sword has to walk past it. The button bumps softly against the wood."
+              "text": "A boy has tied a wooden button to the bridge rail with fishing line. Every guard who puts down a sword has to walk past it. The button bumps softly against the wood."
             },
             {
               "speaker": "lyra",
@@ -1264,14 +1276,14 @@
         }
       ],
       "opening": [
-        {"speaker": "recruit_arden", "text": "I used to hold a gate like this for the Ward. You look straight ahead when the people ask you to open it."},
-        {"speaker": "lyra", "text": "Take the bridge with me. We will give the guards somewhere to go when they put down their arms."}
+        {"speaker": "recruit_arden", "text": "I stood at this gate for the Ward. The wheel squeaks on every fourth turn. I used to count it while the women waited.", "when_absent": [{"speaker": "narrator", "text": "The fourth spoke hits the sluice board. A boy on the bank mouths the squeak a moment before it comes."}]},
+        {"speaker": "lyra", "text": "The millers are on the levy roll too. Which bell sends them home? I’d like to cross this yard without meeting them under arms."}
       ],
       "closing": [
-        {"speaker": "recruit_arden", "text": "There’s a little boy at the flour chute. I took a brass button off him last winter. His mother had nothing else for the toll."},
+        {"speaker": "recruit_arden", "text": "There’s a little boy at the flour chute. I took a brass button off him last winter. His mother had nothing else for the toll.", "when_absent": [{"speaker": "narrator", "text": "At the flour chute a boy points out the notch in the sill where the provost used to measure a child’s coat for toll."}]},
         {"speaker": "narrator", "text": "A woman at the mill asks whose orders the watch will take tomorrow. Nobody reaches for Lyra’s standard."},
         {"speaker": "lyra", "text": "Yours, if you’ll stand for the watch. His too when he’s grown. Put it in the margin before we bring this to the capital."},
-        {"speaker": "recruit_arden", "text": "I still have the button. Will you take the first watch while I go and give it back?"}
+        {"speaker": "recruit_arden", "text": "I still have the button. Will you take the first watch while I go and give it back?", "when_absent": [{"speaker": "narrator", "text": "The boy takes the chalk and marks the height of his little sister on the other side of the sill."}]}
       ]
     },
     {
@@ -1344,6 +1356,26 @@
         ]
       },
       "outcomes": [
+        {
+          "at": "opening",
+          "chapter": "mill",
+          "event": "shift_bell",
+          "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The man who hung his axe on the mill wall has brought the brass clapper. He puts it on the council steps. His apron leaves a white crescent on the stone."},
+            {"speaker": "lyra", "text": "You carried that all the way here?"},
+            {"speaker": "narrator", "text": "He says the night shift wants a vote. They can’t all leave the wheel at once. Could the clerk come down when the bell goes?"}
+          ]
+        },
+        {
+          "at": "opening",
+          "chapter": "mill",
+          "event": "shift_bell",
+          "seen": false,
+          "lines": [
+            {"speaker": "narrator", "text": "A child has carried a mill apron up the steps. Inside it are the night shift’s thumbprints in flour paste. The clerk asks her to stay while he learns which way up to hold it."}
+          ]
+        },
         {
           "at": "opening",
           "chapter": "beacon",

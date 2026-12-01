@@ -22,13 +22,24 @@ func run():
  draft.load_roads_between_template()
  var content=draft.compile().content
  var game=Rules.new(content)
- for chapter in [13,20,24]:
+ for chapter in [13,20,22,24]:
   game.chapter=chapter;game.start_battle()
   var site=game.available_site_scenes().filter(func(scene):return scene.has("stop_reserve"))[0]
   var ally=game.living("player")[0]
   ally.x=site.position[0];ally.y=site.position[1]
   assert(game.complete_site_scene(site).is_empty())
   assert(game.wait_unit(ally) and site in game.pending_site_scenes())
+  if chapter==22:
+   for y in [2,9]:assert(game.terrain(Vector2i(3,y))=="=" and game.terrain(Vector2i(6,y))=="=")
+   var old_battle=game.save_data("battle").duplicate(true)
+   old_battle.layout_signature="7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201"
+   var previous=Rules.new(content)
+   assert(previous.restore_save(old_battle)=="battle" and previous.units.size()==game.units.size() and previous.turn==game.turn)
+   for i in game.units.size():
+    assert(game.units[i].id==previous.units[i].id and game.pos(game.units[i])==previous.pos(previous.units[i]) and game.units[i].acted==previous.units[i].acted)
+   var story=draft.compile().story
+   assert(Draft.Outcomes.lines(story,23,"opening",[]).any(func(line):return "thumbprints in flour" in line.text))
+   assert(Draft.Outcomes.lines(story,23,"opening",[game.site_scene_token(site)]).any(func(line):return "brass clapper" in line.text))
   var count=game.enemy_waves.size()
   assert(game.complete_site_scene(site).intercepted==site.stop_reserve and game.enemy_waves.size()==count-1)
   assert(game.complete_site_scene(site).is_empty())
@@ -39,7 +50,7 @@ func run():
   var reserve_wave=restored.enemy_waves.filter(func(wave):return wave.unit.name==site.stop_reserve)[0]
   restored.turn=int(reserve_wave.turn);restored.begin_enemy_phase()
   assert(site not in restored.available_site_scenes())
- print("PASS: all three reserve interceptions require a spent ally, survive a saved turn, expire after arrival, and return on redeployment")
+ print("PASS: all four reserve interceptions require a spent ally, survive a saved turn, expire after arrival, and return on redeployment")
  game=Rules.new();game.chapter=3;game.start_battle()
  var allies=game.living("player")
  var actor=allies[0];var ally=allies[1]
