@@ -16,12 +16,13 @@ const DebugSession=preload("res://scripts/debug_session.gd")
 const LocalTextExport=preload("res://scripts/local_text_export.gd")
 const StorySurvivors=preload("res://scripts/story_survivors.gd")
 const MAX_CAMPAIGN_FILE_BYTES=4*Draft.MAX_DRAFT_LENGTH
-const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin"]
+const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain"]
 const OBJECTIVE_PLACEMENT=4
 const MOVE_PLACEMENT=5
 const EXTRA_STANDARD=6
 const COPY_PLACEMENT=7
 const REVEAL_ORIGIN=8
+const FLOODPLAIN=9
 const GOLD=Color("896937")
 var draft: RefCounted
 var section_theme: Theme
@@ -188,6 +189,7 @@ func build_battle(panel: VBoxContainer):
  panel.add_child(hold)
  build_dispatch_controls(panel,layout)
  build_evacuation_controls(panel,layout)
+ build_flood_controls(panel,layout)
  action(panel,"Resize map",func():
   var dimensions=Vector2i(width.value,height.value)
   if dimensions==grid.board_size():return
@@ -196,9 +198,11 @@ func build_battle(panel: VBoxContainer):
   grid.cursor=grid.cursor.clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
   grid.queue_redraw();update_terrain_history();changed(),fixed_chart)
  var tools=row(panel)
- var available=TOOLS if fixed_chart else TOOLS.slice(0,REVEAL_ORIGIN)
- if brush>=available.size():brush=0
- var mode=choice(available,available[brush],func(value):brush=TOOLS.find(value);show_brush_options())
+ var available=TOOLS.slice(0,REVEAL_ORIGIN)
+ if fixed_chart:available.append(TOOLS[REVEAL_ORIGIN])
+ elif layout.has("flood"):available.append(TOOLS[FLOODPLAIN])
+ if TOOLS[brush] not in available:brush=0
+ var mode=choice(available,TOOLS[brush],func(value):brush=TOOLS.find(value);show_brush_options())
  mode.name="EditorBrush";tools.add_child(mode)
  var terrains=Draft.Rules.TERRAIN_PROFILES.keys()
  terrain_choice=OptionButton.new();terrain_choice.name="EditorTerrain";terrain_choice.custom_minimum_size.y=42;tools.add_child(terrain_choice)
@@ -242,6 +246,22 @@ func build_battle(panel: VBoxContainer):
   grid.tile_inspected.connect(show_tile)
   show_tile.call(grid.cursor)
  show_brush_options()
+
+func build_flood_controls(panel: VBoxContainer,layout: Dictionary):
+ if layout.presentation=="valley_table":return
+ var toggle=CheckButton.new();toggle.name="EditorFlood";toggle.text="Mark a floodplain"
+ toggle.button_pressed=layout.has("flood");panel.add_child(toggle)
+ toggle.toggled.connect(func(enabled):
+  if enabled:
+   layout.flood={"first":2,"interval":3,"damage":6,"tiles":[]};brush=FLOODPLAIN
+  else:layout.erase("flood")
+  changed();rebuild())
+ if not layout.has("flood"):return
+ var form=GridContainer.new();form.columns=2;panel.add_child(form)
+ var flood=layout.flood
+ field_label(form,"First enemy phase",spin(flood.first,1,99,func(value):flood.first=int(value);changed()))
+ field_label(form,"Phases between surges",spin(flood.interval,1,9,func(value):flood.interval=int(value);changed()))
+ field_label(form,"HP lost to high water",spin(flood.damage,1,20,func(value):flood.damage=int(value);changed()))
 
 func build_dispatch_controls(panel: VBoxContainer,layout: Dictionary):
  var toggle=CheckButton.new();toggle.name="EditorDispatch";toggle.text="Add a courier objective"
@@ -303,6 +323,8 @@ func show_brush_options():
  grid_help.text="Click or use the arrow keys and Enter. Right-click or Backspace erases. C marks the commander."
  if brush==OBJECTIVE_PLACEMENT and level().objective=="defend":
   grid_help.text="Choose the tile to defend. An enemy occupying it ends the battle."
+ if brush==FLOODPLAIN:
+  grid_help.text="Paint the squares reached by high water. Right-click or Backspace erases them."
  if brush==EXTRA_STANDARD:
   grid_help.text="Place an extra standard. Right-click or Backspace removes it." if level().objective=="seize" else "Choose the seize objective to place standards."
  if brush==REVEAL_ORIGIN:
@@ -423,6 +445,13 @@ func edit_tile(point: Vector2i,erase: bool):
   use_placement_tool(point,erase);return
  var layout=level()
  var position=[point.x,point.y]
+ if brush==FLOODPLAIN:
+  var tiles=layout.flood.tiles
+  var at=tiles.find_custom(func(tile):return same_tile(tile,point))
+  if erase and at>=0:tiles.remove_at(at)
+  elif not erase and at<0 and draft.walkable(layout,position):tiles.append(position)
+  else:return
+  grid.queue_redraw();changed();return
  if brush==REVEAL_ORIGIN:
   if erase:layout.erase("reveal_position")
   else:layout.reveal_position=position

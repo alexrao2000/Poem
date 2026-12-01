@@ -58,6 +58,8 @@ func inspect(game,point: Vector2i,selected=null):
  values.text="Move %d   Cover %d   Avoid +%d"%[move_cost,terrain.cover,terrain.avoid] if terrain.move>0 else "Cannot enter"
  detail.text="Restores %d HP each turn"%terrain.heal if terrain.heal>0 else "Slows movement" if move_cost>1 else "Passable ground" if terrain.move>0 else "Find a route around"
  if not game.Fog.known(game,point):detail.text="Unscouted · advance or raise a lantern"
+ if game.Flood.active(game) and point in game.Flood.points(game.info().flood):
+  detail.text="Floodplain · up to %d HP"%game.info().flood.damage+"\n"+game.Flood.forecast(game)
  var had_place=place.visible
  var had_standard=standard.visible
  var had_dialogue=dialogue.visible

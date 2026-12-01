@@ -6,6 +6,7 @@
       "section": true,
       "level": {
         "title": "The Lower Flood",
+        "flood": {"first": 2, "interval": 3, "damage": 6, "tiles": [[6,7],[7,7],[8,7],[9,7],[10,7]]},
         "place": "Lowwater Camp",
         "environment": "village",
         "score_theme": "reed_crossing",
@@ -85,6 +86,8 @@
       "opening": [
         {"speaker": "narrator", "text": "Coal still glows inside the quiet engine. At Lowwater, the flood has already reached the window ledges."},
         {"speaker": "recruit_sable", "text": "Strake wants the ferry list. I gave him the one from last winter. In ten minutes he’ll notice that half the passengers are goats."},
+        {"speaker": "recruit_meret", "text": "Mrs. Ware marked two beds on this list. One is hers. The other is a door on bricks. Six people slept on it last night."},
+        {"speaker": "recruit_sable", "text": "I can land under her window. Send the stretcher down the north bridge. See the weed caught in the south rail? That was yesterday’s water."},
         {"speaker": "lyra", "text": "Give me the real list. When the first boat comes back, I want to know whose roof we missed."}
       ],
       "closing": [
@@ -95,6 +98,7 @@
             {"speaker": "narrator", "text": "The ferrymen pull the last boat onto higher ground."}
           ]
         },
+        {"speaker": "narrator", "text": "Mrs. Ware comes ashore last. She makes the soldiers go back for the door. By supper it is dry enough to lay across two barrels, and six bowls fit on it."},
         {"speaker": "lyra", "text": "Get this order to the towns. Let them ask why the Granite Ward is collecting in a dead king’s name."}
       ],
       "relief_company": [

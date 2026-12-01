@@ -69,6 +69,13 @@ func _draw():
     var marker=square.position+Vector2(cell*.78,cell*.22)
     draw_circle(marker,maxf(1.5,cell*.13),Color("4a332c"))
     draw_circle(marker,maxf(1.0,cell*.085),Color("ffe8a5"))
+ for pair in level.get("flood",{}).get("tiles",[]):
+  var corner=rect.position+Vector2(pair[0],pair[1])*cell
+  for y in [.63,.78]:
+   var wave=PackedVector2Array()
+   for i in 5:wave.append(corner+Vector2(.12+.19*i,y+.065*(i%2))*cell)
+   draw_polyline(wave,Color("254d5e"),3,true)
+   draw_polyline(wave,Color("c5eee4"),1,true)
  for index in level.deployment_positions.size():
   draw_token(level.deployment_positions[index],str(index+1),Color("294f70"))
  for index in level.enemies.size():

@@ -34,7 +34,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(32,24)
 
@@ -391,6 +391,7 @@ func resize_map(level: Dictionary,dimensions: Vector2i):
   var row=level.map[y].left(dimensions.x) if y<level.map.size() else ""
   rows.append(row.rpad(dimensions.x,"."))
  level.map=rows
+ if level.has("flood"):level.flood.tiles=level.flood.tiles.filter(func(tile):return int(tile[0])<dimensions.x and int(tile[1])<dimensions.y)
 
 func paint(level: Dictionary,point: Vector2i,symbol: String):
  var row: String=level.map[point.y]
@@ -718,6 +719,16 @@ func map_structure_problem(level: Dictionary) -> String:
   if not row is String or row.length()!=width:return "Terrain rows must have the same width."
   for symbol in row:
    if not Rules.TERRAIN_PROFILES.has(symbol):return "A battle contains an unknown terrain tile."
+ if level.has("flood"):
+  var flood=level.flood
+  if level.presentation=="valley_table" or not flood is Dictionary or not integer(flood.get("first"),1,99) or not integer(flood.get("interval"),1,9) or not integer(flood.get("damage"),1,20):return "Set the flood’s first phase, interval and HP loss on a battlefield map."
+  if not flood.get("tiles") is Array or flood.tiles.size()>width*level.map.size():return "Choose floodplain tiles inside the battlefield."
+  var marked={}
+  for pair in flood.tiles:
+   if not point_valid(pair) or int(pair[0])>=width or int(pair[1])>=level.map.size():return "Place floodplain tiles inside the battlefield."
+   var coord=Vector2i(pair[0],pair[1])
+   if marked.has(coord):return "Each floodplain square can be marked once."
+   marked[coord]=true
  if level.has("exits"):
   if not level.exits is Array or level.exits.size()<1 or level.exits.size()>4 or level.has("dispatch") or level.objective!="rout" or level.presentation=="valley_table":return "Use one to four evacuation exits on a rout battlefield without a dispatch."
   var exit_ids=[]
@@ -768,6 +779,8 @@ func gear_for(job: String) -> Array:
 
 func battle_problem(level: Dictionary) -> String:
  var occupied={}
+ if level.has("flood") and (level.flood.tiles.is_empty() or not level.flood.tiles.all(func(tile):return walkable(level,tile))):
+  return "Paint the floodplain on at least one passable tile."
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
  for gate in level.get("exits",[]):

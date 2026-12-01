@@ -39,6 +39,35 @@ static func tiles(parent: Node3D,points: Array,color: Color,height: float,label:
    rectangle(surface,Vector2(point)+Vector2(step)*.445,half,level+.001,edge)
  return finish(parent,surface,label)
 
+static func flood_marks(parent: Node3D,points: Array,imminent: bool,elevation: Callable):
+ if points.is_empty():return
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var color=Color("e9ffef") if imminent else Color("a2d9d2")
+ for point in points:
+  var height=float(elevation.call(point))+.080
+  for offset in [-.13,.02]:
+   var start=Vector3(point.x-.36,height,point.y+.23+offset)
+   for index in 4:
+    var end=start+Vector3(.18,0,.065 if index%2==0 else -.065)
+    ribbon(surface,start,end,.038,0,Color("346c79"))
+    ribbon(surface,start,end,.017,.002,color)
+    start=end
+ return finish(parent,surface,"FloodMarks")
+
+static func surge_crests(parent: Node3D,points: Array,elevation: Callable) -> Array:
+ var crests=[]
+ for point in points:
+  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for i in 8:
+   var a=Vector3(-.48+.12*i,0,.032*cos(i*PI/2))
+   var b=Vector3(-.48+.12*(i+1),0,.032*cos((i+1)*PI/2))
+   quad(surface,[a,b,b+Vector3.BACK*.19,a+Vector3.BACK*.19],Color(.18,.62,.68,.65))
+   ribbon(surface,a,b,.022,.002,Color("d4f2e8"))
+  var crest=finish(parent,surface,"SurgeCrest")
+  crest.position=Vector3(point.x,float(elevation.call(point))+.095,point.y-.42)
+  crests.append(crest)
+ return crests
+
 static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -> MeshInstance3D:
  if events.is_empty():return null
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)

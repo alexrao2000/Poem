@@ -273,6 +273,14 @@ Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supp
 
 In battle, select **Field pack** to ready a carried weapon or staff for free, or spend the selected fighter’s action to give, take or swap equipment with an adjacent ally. A recruit who receives a weapon can equip it and use it on their own turn. Remaining uses and forge tiers travel with each copy. Gear on a permanently fallen recruit stays out of circulation. The ordinary retry restores the deployment loadout, and a section restart restores that section’s opening stock.
 
+## Flood surges
+
+Turn on **Flood surges** for Chapter 14, **The Lower Flood**. Six HP are at stake on the five marked planks of the south bridge after enemy phases two and five. The north bridge stays above the water. The ferry rope on the far bank is reachable before the second surge. A fighter can cross at any time. Where they stand when the enemy phase ends determines whether they take damage.
+
+Wave marks identify exposed squares. Select the forecast above **End player phase** to cycle through them. On a surge turn the command panel names exposed allies. Water leaves each standing fighter at one HP or more. Paired companions and carried patients stay sheltered. Saving and resuming preserves the phase and its schedule.
+
+In the campaign editor, enable **Mark a floodplain**, set the first phase, interval and HP loss, and paint passable tiles with the **Floodplain** brush. Right-click or Backspace erases a square. The same hazard applies to both armies.
+
 ## Siege bells
 
 Enable **Siege bells** and visit the east pontoon at Lantern Quay in Chapter 18. The **Quay sounder** has two charges for the whole battle. Either army can move a unit onto its square and ring it against one visible target at a distance of three to six tiles. The forecast lists each target and their resulting HP. The shot deals 15 damage minus half resistance (rounded down) and terrain cover, with a minimum of one. A braced partner can take the hit. There is no counter or follow-up. The bell uses its own charges and spends the operator’s action.
@@ -307,7 +315,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
-| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells | Hazardous weather |
+| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 

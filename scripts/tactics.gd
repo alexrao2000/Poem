@@ -99,6 +99,7 @@ func _attack_positions(game,unit: Dictionary,center: Vector2i,steps: Array[Vecto
 
 func _pursuit(game,unit: Dictionary,foes: Array,free: Array,options: Dictionary,occupants: Dictionary) -> Dictionary:
  var priority={}
+ var flood_risk=game.Flood.risk(game,unit)
  var steps=_attack_offsets(game,unit)
  for index in foes.size():
   for tile in _attack_positions(game,unit,game.pos(foes[index]),steps,occupants):
@@ -115,7 +116,7 @@ func _pursuit(game,unit: Dictionary,foes: Array,free: Array,options: Dictionary,
   var cost=int(field[tile])
   @warning_ignore("integer_division")
   var distance=cost/scale_value
-  var value=distance+float(options[tile])*.03
+  var value=distance+float(options[tile])*.03+flood_risk.get(tile,0)
   var rank=cost%scale_value
   if value<nearest or (value==nearest and rank<nearest_priority):
    nearest=value;nearest_priority=rank;destination=tile
@@ -197,6 +198,7 @@ func plan(game,unit: Dictionary) -> Dictionary:
    var cannon=game.Bells.best_order(game,unit,free,options,-INF)
    if not cannon.is_empty():return cannon
   return aid
+ var flood_risk=game.Flood.risk(game,unit)
  var best=idle;var best_score=-INF
  var try_arts=unit.team=="enemy" and game.CombatArts.ready(game,unit)
  var probe=unit.duplicate(true)
@@ -213,7 +215,7 @@ func plan(game,unit: Dictionary) -> Dictionary:
     if art_value>value:
      value=art_value;use_art=true
    var cover=2 if game.terrain(p) in ["f","h","o"] else 0
-   value+=cover-float(options[p])*.05
+   value+=cover-float(options[p])*.05-flood_risk.get(p,0)
    if can_pursue_objective and game.pos(foe)==objective:value+=40
    if value>best_score:
     best_score=value;best={"position":p,"action":"attack","target":foe.id,"alert":true}
@@ -239,10 +241,11 @@ func plan(game,unit: Dictionary) -> Dictionary:
  if can_pursue_objective:
   var goals=_attack_positions(game,unit,objective,_attack_offsets(game,unit),occupants) if occupants.has(objective) else [objective]
   var field=_reverse_field(game,unit,goals,occupants)
-  var remaining=field.get(here,INF)
+  var remaining=field.get(here,INF)+flood_risk.get(here,0)
   for p in free:
-   if field.get(p,INF)<remaining:
-    remaining=field[p];best.position=p
+   var cost=field.get(p,INF)+flood_risk.get(p,0)
+   if cost<remaining:
+    remaining=cost;best.position=p
   if best.position!=here:
    best.alert=true
    return best
@@ -275,6 +278,7 @@ func plan_healer(game,unit: Dictionary,free: Array,foes: Array) -> Dictionary:
  var injured=game.units.filter(func(ally):return ally.team==unit.team and ally.id!=unit.id and (ally.hp>0 or game.DeathDoor.downed(ally)) and ally.hp<ally.max_hp)
  var probe=unit.duplicate(true)
  var threat_by_tile={}
+ var flood_risk=game.Flood.risk(game,unit)
  var healing=game.healing_power(unit)
  for ally in injured:
   for p in free:
@@ -286,7 +290,7 @@ func plan_healer(game,unit: Dictionary,free: Array,foes: Array) -> Dictionary:
     for foe in foes:
      if absi(p.x-int(foe.x))+absi(p.y-int(foe.y))<=foe.reach:threat+=10
     threat_by_tile[p]=threat
-   var value=mini(healing,ally.max_hp-ally.hp)*4-threat
+   var value=mini(healing,ally.max_hp-ally.hp)*4-threat-flood_risk.get(p,0)
    if game.DeathDoor.downed(ally):
     value+=100
     if ally.get("carried_by","").is_empty():value+=maxi(0,3-int(ally.bleed_turns))*30
@@ -325,7 +329,7 @@ func plan_healer(game,unit: Dictionary,free: Array,foes: Array) -> Dictionary:
   for ally in company:
    if ally.id!=unit.id:nearest_ally=mini(nearest_ally,absi(p.x-int(ally.x))+absi(p.y-int(ally.y)))
   for foe in foes:nearest_foe=mini(nearest_foe,absi(p.x-int(foe.x))+absi(p.y-int(foe.y)))
-  var value=-absf(nearest_ally-1)*2+minf(nearest_foe,5)-game.pos(unit).distance_to(p)*.03
+  var value=-absf(nearest_ally-1)*2+minf(nearest_foe,5)-game.pos(unit).distance_to(p)*.03-flood_risk.get(p,0)
   if value>best_score:best_score=value;best.position=p
  return best
 

@@ -43,6 +43,8 @@ var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
+const Flood=preload("res://scripts/flood_surge.gd")
+var last_surge: Dictionary={}
 var bell_uses: Dictionary={}
 const Bells=preload("res://scripts/tide_bells.gd")
 var wall_damage: Dictionary={}
@@ -314,6 +316,7 @@ func enemy_formation() -> Array:
 	return formation
 
 func start_battle():
+	last_surge.clear()
 	bell_uses.clear();wall_damage.clear();surrenders.clear()
 	for terms in [Surrender.PASS,Surrender.ARMS]:story_seen.erase(Surrender.story_token(chapter,terms))
 	civilian_tiles.clear();evacuated.clear()
@@ -823,6 +826,7 @@ func next_player_turn() -> Array:
 	var civilian_updates=Civilians.advance(self) if phase=="enemy" else []
 	if standard_hold_turn>0 and not capture_tiles().all(ally_holds_standard):
 		standard_hold_turn=0
+	last_surge=Flood.apply(self)
 	turn+=1
 	phase="player"
 	for u in units:
