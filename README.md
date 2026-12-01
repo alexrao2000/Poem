@@ -1,6 +1,6 @@
 # Poem
 
-A playable tactical RPG prototype built with Godot 4.5.1 and GDScript. Lead a company of 24 regular recruits through the 12-chapter original campaign or the 13-chapter Roads Between. Choose equipment and promotions, and build relationships between battles. The death legacies experiment can also enlist Maelin or Tovin after a permanent Warden or Ranger loss.
+A playable tactical RPG prototype built with Godot 4.5.1 and GDScript. Lead a company of 30 regular recruits through the 26 chapters of **The Roads Between**, or play the original 12-chapter **Poem** campaign. Choose equipment and promotions, and build relationships between battles. The death legacies experiment can also enlist Maelin or Tovin after a permanent Warden or Ranger loss.
 
 The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enlarge the sprites with tactical indicators hidden. The fighters emerge before the surrounding 3D arena, and the return opens on the same spot on the map with updated health and status. Browser and macOS exports run locally.
 
@@ -10,14 +10,14 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 ### Completed
 
-- [x] Built **The Roads Between**, the default 13-chapter campaign with 24 regular recruits, equipment, promotions, and bond conversations. The earlier 12-chapter campaign has a separate save.
-- [x] Turned the world atlas into Chapter 12’s tactical battlefield. Earlier locations become terrain and landmarks, and the battle atlas can show enemy reach and replay the reveal.
+- [x] Built **The Roads Between**, the default 26-chapter campaign with 30 regular recruits, equipment, promotions, and bond conversations. The original 12-chapter campaign has a separate save.
+- [x] Turned the world atlas into a tactical battlefield in Chapters 12 and 26. Earlier locations become terrain and landmarks, and the battle atlas can show enemy reach and replay the reveal.
 - [x] Added animated 2D map sprites on 3D terrain, a zoom into animated 3D combat, and paired Calm and Ablaze arrangements that share a playhead.
 - [x] Implemented the campaign experiment switches. They cover permadeath, action saves, casualty rewards and recruits, chapter-section retreats, enemy preparations after retries, rescue and revival, and sacrifice effects.
 - [x] Added Debug mode with isolated test saves, reports, and restore codes.
 - [x] Built a campaign editor for chapters, maps, encounters, rosters, story scenes, rules, and custom atlases. Drafts support local playtests and JSON transfer. [Campaign editor guide](docs/campaign-editor.md)
 - [x] Added timed position defense and Riverwatch, a one-chapter defense template you can play or edit from Open drafts. [Defense objective](docs/campaign-editor.md#authoring)
-- [x] Built local Web and macOS playtest packages. Headless replays reached the ending on Standard and Hard permadeath.
+- [x] Built local Web and macOS packages. The [difficulty playtest notes](docs/balance-playtest.md) cover the original 13-chapter route.
 - [x] Built portrait-based 3D heads and costumes for all 26 recruits, eight enemy classes, and all 12 commanders. The live combat models retain their fitted gear, mounts, and promotion outfits across all 52 recruit promotion combinations. [Combat model guide](docs/combat-models.md) · [Blender source guide](assets/models/company/source/README.md)
 - [x] Staged ordinary allied sword attacks around a planted passing step, animated blade contact, and a camera that stays on the same side when the defender counters. Ranged and mounted exchanges keep more room around their subjects.
 - [x] Reviewed all eight combat starters in the running game. Tuned the non-sword camera beats, opened the view of the harbor, and added soft light on fighters in the observatory and furnace arenas. [Motion review](docs/combat-review.md)
@@ -80,7 +80,11 @@ Exports are generated locally and ignored by Git. If `build/web/index.html` or t
 
 ## The Roads Between
 
-**Begin the chronicle** preselects the 13-chapter **The Roads Between**. **Continue The Roads Between** opens its local save. Late in the campaign, the same atlas used in briefings becomes the Valley battlefield. Mountains and crossings shape how the companies advance, and the capital holds the standard. Press **V** to review the atlas during that battle. Use **Show enemy reach** to plan around exposed tiles or choose **Replay reveal** to see the transformation again. Choose **Poem · 12 chapters** in the chronicle selector to start the shorter route.
+**Begin the chronicle** preselects the 26-chapter **The Roads Between**. The second half, **The Common Charter**, follows the company from a flood evacuation to a struggle over control of the valley’s crossings. Six recruits join across three new sections, with early relief arrivals when permadeath and section restarts are enabled.
+
+**Continue The Roads Between** opens its local save. A save from the first 13 chapters resumes in place, and a completed 13-chapter run resumes at **The Lower Flood** in Chapter 14. Older save codes can also be imported from the title. Choose **Poem · 12 chapters** in the chronicle selector to start the shorter route.
+
+The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the company to seize the capital standard, and Chapter 26 asks it to keep two standards through an enemy phase. Press **V** during either battle to review the atlas, show enemy reach, or replay the reveal.
 
 ## Campaign editor
 
@@ -88,7 +92,7 @@ Open **Campaign editor** from the title screen or Debug tools. Start a new draft
 
 Use **Save draft** for the local library and **Transfer JSON** to copy a campaign between the browser and macOS builds. **Play from start**, **Play chapter**, and **Resume playtest** use a save tied to that edition of the draft. Return to the editor from the war council, battle menu, or ending.
 
-**Open drafts → Copy Poem with the Valley battle** puts the war table between Crown Approach and the Sun Engine in a 13-chapter draft. **Add valley battle** inserts that tactical board in any draft. Set terrain in Route to carry earlier chapter pins onto later war tables. In Poem’s regular campaign, reach Crown Approach and open **Route → Unroll the war table** to try the encounter with the current company.
+**Open drafts → Copy The Roads Between** opens the complete 26-chapter chronicle for editing or individual chapter playtests. **Copy Poem with the Valley battle** opens the earlier 13-chapter route. **Add valley battle** inserts that tactical board in any draft. Set terrain in Route to carry earlier chapter pins onto later war tables. In Poem’s original campaign, reach Crown Approach and open **Route → Unroll the war table** to try the encounter with the current company.
 
 On the war table, each standard shows its current holder on its flag and terrain card. A furled flag marks an unheld standard. After a Valley victory the camera returns to the atlas as the grid fades and earlier chapter seals reappear. Click or press **Tab** to go directly to the result.
 

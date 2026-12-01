@@ -68,7 +68,11 @@ func run():
  assert("CC0" in metadata.samples and metadata.frames==1568000,"Export uses the current orchestral arrangement")
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-export-test.json";root.add_child(app);await process_frame
  app.show_campaign_rules()
- assert(app.ui.find_child("ChronicleChoice",true,false).selected==1,"The packed default includes the Valley battle")
+ var standard_chronicle=app.ui.find_child("ChronicleChoice",true,false)
+ assert(standard_chronicle.selected==1 and standard_chronicle.get_item_text(1)=="The Roads Between · 26 chapters")
+ var expanded=app.roads_between_campaign()
+ assert(expanded.content.roster.size()==30 and expanded.story.chapters.size()==26)
+ assert(expanded.content.chapters.back().presentation=="valley_table" and expanded.content.chapters.back().extra_standards.size()==1)
  app.show_title()
  var wordmark=app.ui.find_child("TitleWordmark",true,false)
  assert(wordmark.get_theme_font("font").get_font_name()=="Poem Standard","The packed title uses the original font")

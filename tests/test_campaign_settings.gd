@@ -1,6 +1,7 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Settings=preload("res://scripts/campaign_settings.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
@@ -17,16 +18,84 @@ func finish_presentation(app):
   skip(app);await process_frame
  assert(not app.busy and app.screen!="dialogue")
 
+func verify_campaign_expansion(compiled: Dictionary,previous: Dictionary):
+ var editor=Draft.new()
+ editor.load_roads_between_template()
+ var reopened=Draft.new()
+ assert(reopened.decode(editor.encode()).is_empty() and reopened.playtest_problem().is_empty())
+ assert(reopened.compile().content.authoring_signature==compiled.content.authoring_signature)
+ assert(compiled.content.section_starts==[0,4,8,13,17,21])
+ var prior=Rules.new(previous.content)
+ var standard=Rules.new(compiled.content)
+ var harder=Rules.new(compiled.content)
+ harder.trials.flags.hard_campaign=true
+ var terrain=[]
+ var objectives=[]
+ for index in compiled.content.chapters.size():
+  standard.chapter=index;harder.chapter=index
+  if index<previous.content.chapters.size():
+   prior.chapter=index
+   assert(standard.layout_signature()==prior.layout_signature())
+   continue
+  var chapter=standard.info()
+  assert(chapter.map not in terrain and reopened.battle_readiness(index).title=="Ready")
+  assert(not compiled.story.chapters[index].opening.is_empty() and not compiled.story.chapters[index].closing.is_empty())
+  terrain.append(chapter.map);objectives.append(chapter.objective)
+  for game in [standard,harder]:
+   game.deployed=game.available().slice(0,6).map(func(unit):return unit.id)
+   game.start_battle()
+   assert(game.valid_save(canonical(game.save_data("battle"))))
+   assert(game.living("enemy").size()+game.enemy_waves.size()==game.enemy_formation().size())
+  assert(harder.enemy_formation().size()>standard.enemy_formation().size())
+ assert(terrain.size()==13 and Draft.OBJECTIVES.all(func(kind):return kind in objectives))
+ assert(harder.info().presentation=="valley_table" and harder.capture_tiles().size()==2)
+ assert(harder.info().site_scenes[0].revisit_chapter==19 and harder.info().site_scenes[1].revisit_chapter==22)
+ for index in harder.capture_tiles().size():
+  var point=harder.capture_tiles()[index]
+  var ally=harder.living("player")[index]
+  ally.x=point.x;ally.y=point.y
+ assert(harder.result()=="")
+ harder.begin_enemy_phase()
+ assert(harder.living("enemy").any(func(unit):return unit.name=="Capital relief infantry"))
+ assert(harder.pending_phase_scenes().any(func(scene):return scene.id=="charter_defense"))
+ harder.next_player_turn()
+ assert(harder.result()=="victory")
+ harder.finish_chapter()
+ assert(harder.completed and harder.chapter==25 and harder.valid_save(harder.save_data("ending")))
+ print("PASS: 13 new legal battle definitions in five objective types, editable JSON, Hard reserves, timed support and the final two-standard defense")
+
+func verify_prior_ending(compiled: Dictionary,previous: Dictionary,path: String):
+ var earlier=Rules.new(previous.content)
+ earlier.new_campaign(true);earlier.action_saves=true;earlier.death_door=true
+ earlier.trials.flags.section_restarts=true;earlier.trials.flags.reset_pressure=true
+ earlier.trials.pressure=2;earlier.chapter=12;earlier.story_seen.append("opening_12")
+ earlier.start_battle()
+ earlier.at(earlier.objective_position()).hp=0
+ earlier.living("player")[0].xp=47
+ earlier.finish_chapter()
+ assert(earlier.completed and earlier.save_game(path,"ending"))
+ var expanded=Rules.new(compiled.content)
+ assert(expanded.load_game(path)=="camp" and not expanded.completed and expanded.chapter==13)
+ assert(expanded.action_saves and expanded.death_door and expanded.permadeath and expanded.trials.pressure==2)
+ assert(expanded.roster[0].xp==47 and "opening_12" in expanded.story_seen and expanded.units.is_empty())
+ assert(expanded.trials.checkpoint.chapter==8 and expanded.trials.checkpoint.roster.size()==30)
+ assert(expanded.trials.earned_scenes.has("relief_13") and expanded.trials.volunteers.has("recruit_meret"))
+ assert(expanded.available().any(func(unit):return unit.id=="recruit_sable"))
+ assert(expanded.save_game(path,"camp") and int(expanded.read_saved_data(path).save_sequence)==2)
+ assert(Rules.new(compiled.content).load_game(path)=="camp")
+ for candidate in [path,path+".bak",path+".tmp"]:DirAccess.remove_absolute(candidate)
+ print("PASS: a finished 13-chapter save loads Chapter 14 with its veterans, options, retry pressure, and converted section checkpoint")
+
 func verify_roads_chronicle(app,normal_disk: String):
  app.show_title();await process_frame
  assert(app.ui.find_children("*","Button",true,false).all(func(button):return button.text!="Continue The Roads Between"))
  press(app,"Begin the chronicle")
  var chronicle=app.ui.find_child("ChronicleChoice",true,false)
- assert(chronicle.item_count==2 and chronicle.selected==1)
+ assert(chronicle.item_count==2 and chronicle.selected==1 and chronicle.get_item_text(1)=="The Roads Between · 26 chapters")
  app.ui.find_child("Permadeath",true,false).button_pressed=true
  app.ui.find_child("action_saves",true,false).button_pressed=true
  press(app,"Begin the chronicle");await finish_presentation(app)
- assert(app.screen=="camp" and app.game.chapter==0 and app.game.content.chapters.size()==13)
+ assert(app.screen=="camp" and app.game.chapter==0 and app.game.content.chapters.size()==26)
  assert(app.game.permadeath and app.game.action_saves and app.game.run_id.length()==24)
  var path=app.campaign_save_path()
  assert(path==app.save_path+".roads-between" and not FileAccess.file_exists(path))
@@ -41,7 +110,13 @@ func verify_roads_chronicle(app,normal_disk: String):
  press(app,"Continue The Roads Between");await finish_presentation(app)
  assert(app.screen=="battle" and canonical(app.game.save_data("battle"))==first)
 
- var late=Rules.new(app.game.content)
+ var old_draft=Draft.new();old_draft.load_poem_template(true)
+ var old_chronicle=old_draft.compile()
+ var expanded=app.roads_between_campaign()
+ assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)
+ verify_campaign_expansion(expanded,old_chronicle)
+ verify_prior_ending(expanded,old_chronicle,app.save_path+".old-ending")
+ var late=Rules.new(old_chronicle.content)
  late.new_campaign(true);late.action_saves=true;late.chapter=11;late.start_battle()
  var goal=late.objective_position()
  var marshal=late.at(goal);marshal.x=22;marshal.y=3
@@ -53,7 +128,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  press(app,"Transfer a local save");await process_frame
  app.transfer_text.text=near_capital
  press(app,"Import pasted code");await finish_presentation(app)
- assert(app.screen=="battle" and canonical(app.game.save_data("battle"))==late.decode_save_code(near_capital))
+ assert(app.screen=="battle" and canonical(app.game.save_data("battle"))==canonical(app.game.migrate_chronicle_save(late.decode_save_code(near_capital))))
  assert(app.campaign_save_path()==path)
  assert(app.world.has_node("ValleyChart") and app.game.info().presentation=="valley_table")
  app.click_tile(Vector2i(22,2),"lyra");app.click_tile(goal);await finish_presentation(app)
@@ -61,11 +136,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  assert(app.screen=="result" and app.game.result()=="victory")
  press(app,"Continue the chronicle");await finish_presentation(app)
  assert(app.screen=="camp" and app.game.chapter==12 and app.game.info().title=="Dawn Without Kings")
- assert(late.load_game(path)=="camp" and late.chapter==12)
+ var after_valley=Rules.new(expanded.content)
+ assert(after_valley.load_game(path)=="camp" and after_valley.chapter==12)
  press(app,"Save and return to title");await process_frame
  assert(FileAccess.get_file_as_string(app.save_path)==normal_disk)
- print("PASS: The Roads Between starts and resumes from title, imports into its own slot, and reaches the Sun Engine after the Valley battle")
- print("PASS: beginning with the default chronicle includes the Valley as Chapter 12")
+ print("PASS: The Roads Between starts and resumes from title, accepts an older battle code, and reaches Chapter 13 after the Valley battle")
 
 func run():
  root.size=Vector2i(1440,900)

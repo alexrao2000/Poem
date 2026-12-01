@@ -1,0 +1,1284 @@
+{
+  "chapters": [
+    {
+      "key": "lowwater",
+      "source": -1,
+      "section": true,
+      "level": {
+        "title": "The Lower Flood",
+        "place": "Lowwater Camp",
+        "environment": "village",
+        "score_theme": "reed_crossing",
+        "presentation": "battlefield",
+        "route_position": [0.104167, 0.71875],
+        "route_note": "The flood watch marked the last landing that could take the mill boats.",
+        "intro": "Three days after the Sun Engine goes dark, the river overtops its banks. Captain Strake claims the evacuation boats under an old levy order.",
+        "tactical_brief": "Keep the enemy off the landing for six turns. The south bridge gives late arrivals a direct line to the boats.",
+        "outro": "The last boat clears the landing. The levy order bears a fresh seal from the Granite Ward.",
+        "map": [
+          "fff....~~~~..hhh",
+          "ff...+.~~~....hh",
+          "..f....~~~~.....",
+          ".....pp====pp...",
+          ".....p.~~~.....f",
+          ".....+.~~~....ff",
+          "......~~~~~.....",
+          "hh...p=====ppp..",
+          "hhh..~.~~~~.....",
+          "hh..~..~~~ff....",
+          "......~~~~~....."
+        ],
+        "objective": "defend",
+        "objective_position": [5, 4],
+        "turn_limit": 6,
+        "enemy_level": 12,
+        "hard_bonuses": {"max_hp": 16, "pow": 6, "speed": 2, "defense": 2},
+        "deployment_positions": [
+          [3, 2],
+          [4, 2],
+          [3, 3],
+          [4, 3],
+          [3, 4],
+          [4, 4]
+        ],
+        "enemies": [
+          {"position": [13, 2], "job": "Knight", "ai": "guard", "name": "Captain Strake", "item": "javelin"},
+          {"position": [11, 2], "job": "Ranger", "ai": "sentry", "name": "Levy bow", "item": "longbow"},
+          {"position": [13, 5], "job": "Corsair", "ai": "pursue", "name": "Toll cutter", "item": "great_axe"},
+          {"position": [14, 7], "job": "Vanguard", "ai": "pursue", "name": "South-bank infantry", "item": "tempered_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [11, 1], "job": "Rider", "ai": "sentry", "name": "North road escort", "item": "javelin"},
+          {"position": [13, 9], "job": "Corsair", "ai": "pursue", "name": "Dike raider", "item": "great_axe", "arrival_turn": 5, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [14, 4], "job": "Arcanist", "ai": "pursue", "name": "Flood ward Arcanist", "item": "gale", "arrival_turn": 2, "arrival_phase": "enemy"}
+        ],
+        "route_terrain": "p",
+        "site_scenes": [
+          {
+            "id": "dry_store",
+            "position": [5, 1],
+            "lines": [
+              {"speaker": "narrator", "text": "A cooper has set out surviving medicine in sealed clay jars."}
+            ],
+            "refill_tonics": true
+          }
+        ]
+      },
+      "opening": [
+        {"speaker": "narrator", "text": "Coal still glows inside the quiet engine. At Lowwater, the flood has already reached the window ledges."},
+        {"speaker": "recruit_sable", "text": "Strake has a seal and three boats. I have sixty people on a roof. Which one sounds like a reason to wait?"},
+        {"speaker": "lyra", "text": "Take our boats as well. We will keep the landing clear."}
+      ],
+      "closing": [
+        {
+          "speaker": "mara",
+          "text": "They would have charged a toll on the last inch of dry ground.",
+          "when_absent": [
+            {"speaker": "narrator", "text": "The ferrymen pull the last boat onto higher ground."}
+          ]
+        },
+        {"speaker": "lyra", "text": "Get this order to the towns. Let them ask why the Granite Ward is collecting in a dead king’s name."}
+      ],
+      "relief_company": [
+        "recruit_sable",
+        "recruit_meret"
+      ],
+      "section_scenes": {
+        "relief": {
+          "title": "Relief at the rally",
+          "lines": [
+            {"speaker": "narrator", "text": "Sable brings the flood watch and Meret brings the infirmary wagon. Both take the oath to defend the landing."}
+          ]
+        },
+        "retreat": {
+          "title": "The road back",
+          "lines": [
+            {"speaker": "lyra", "text": "We rally on the dry bank. Count the boats and read me the names from the last dispatch."}
+          ]
+        },
+        "memorial": {
+          "title": "Names kept",
+          "lines": [
+            {"speaker": "lyra", "text": "Write their names on the first page of the flood roll. The people we brought out will want to see them."}
+          ]
+        }
+      },
+      "phase_scenes": [
+        {
+          "id": "south_fording",
+          "turn": 3,
+          "phase": "player",
+          "lines": [
+            {"speaker": "lyra", "text": "Soldiers are heading for the south bridge. Keep a clear path from the tents to the boats."}
+          ]
+        }
+      ]
+    },
+    {
+      "key": "needle",
+      "source": -1,
+      "section": false,
+      "level": {
+        "title": "A Gate for the River",
+        "place": "Needle Weir",
+        "environment": "aqueduct",
+        "score_theme": "aqueduct",
+        "presentation": "battlefield",
+        "route_position": [0.354167, 0.53125],
+        "route_note": "Two catwalks cross the regulating channel. The eastern winch controls the lower river.",
+        "intro": "The levy has bought time by shutting the Needle Weir. Open the eastern gate before the lower crossings wash out.",
+        "tactical_brief": "The upper catwalk is short and exposed. The southern bridge leads around the gate guard.",
+        "outro": "The river drops below the window ledges. The lockkeeper’s book shows where the Granite Ward has sent the next orders.",
+        "map": [
+          "....#...~..h....",
+          "....#.p.~..h....",
+          "....#.p.=.pp....",
+          "......p.~....o..",
+          "....ppp.~.......",
+          "....#.p.~..#....",
+          "..+.#...~..#....",
+          "....#..p=ppp....",
+          "....#...~.......",
+          ".......f~.......",
+          "..ff...f~......."
+        ],
+        "objective": "seize",
+        "objective_position": [13, 3],
+        "turn_limit": 8,
+        "enemy_level": 13,
+        "hard_bonuses": {"max_hp": 16, "pow": 6, "speed": 2, "defense": 2},
+        "deployment_positions": [
+          [2, 2],
+          [3, 2],
+          [2, 3],
+          [3, 3],
+          [2, 4],
+          [3, 4]
+        ],
+        "enemies": [
+          {"position": [13, 4], "job": "Knight", "ai": "guard", "name": "Keeper Hedd", "item": "pike"},
+          {"position": [11, 3], "job": "Ranger", "ai": "sentry", "name": "Sluice marksman", "item": "longbow"},
+          {"position": [11, 4], "job": "Arcanist", "ai": "sentry", "name": "Gate surveyor", "item": "gale"},
+          {"position": [13, 7], "job": "Vanguard", "ai": "pursue", "name": "Weir guard", "item": "tempered_sword"},
+          {"position": [14, 1], "job": "Rider", "ai": "pursue", "name": "Granite courier", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [12, 9], "job": "Corsair", "ai": "pursue", "name": "Southern winch crew", "item": "great_axe", "arrival_turn": 2, "arrival_phase": "enemy"}
+        ],
+        "route_arena": true,
+        "site_scenes": [
+          {
+            "id": "spare_locker",
+            "position": [2, 6],
+            "lines": [
+              {"speaker": "narrator", "text": "The lock crews kept field dressings in a sealed tool locker."}
+            ],
+            "refill_tonics": true
+          }
+        ]
+      },
+      "opening": [
+        {"speaker": "recruit_meret", "text": "Most of my patients are sick because they have spent three days in the river."},
+        {"speaker": "lyra", "text": "Then the weir opens today. We can argue about who owns the key when the water goes down."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "The gates climb a quarter turn at a time. By dusk, the first stakes of the old road show above the water."},
+        {"speaker": "lyra", "text": "The Ward sent its collectors to the Bent Mile. Let us get there before the grain does."}
+      ]
+    },
+    {
+      "key": "bent_mile",
+      "source": -1,
+      "section": false,
+      "level": {
+        "title": "No Toll on Bread",
+        "place": "The Bent Mile",
+        "environment": "road",
+        "score_theme": "road",
+        "presentation": "battlefield",
+        "route_position": [0.229167, 0.53125],
+        "route_note": "The mills used the Bent Mile after the river towpath failed.",
+        "intro": "The toll crew is impounding every third grain cart. Clear the levies from the road so the flooded towns can get flour.",
+        "tactical_brief": "The toll wall breaks the center lane. Keep a rear guard when the foragers return from the southwest.",
+        "outro": "The grain rolls west. One driver stays behind to testify about the Ward’s granaries.",
+        "map": [
+          "ffff....ppp.....",
+          "f..ff...p..hhh..",
+          "..ff....p.hh....",
+          ".....###p#......",
+          "........p.......",
+          "...ppppppppppppp",
+          ".....f..p.......",
+          "...fff..p..f....",
+          "...f....pppf....",
+          "...........ff...",
+          "....h.....h....."
+        ],
+        "objective": "rout",
+        "objective_position": [13, 4],
+        "turn_limit": 8,
+        "enemy_level": 13,
+        "hard_bonuses": {"max_hp": 17, "pow": 6, "speed": 2, "defense": 2},
+        "deployment_positions": [
+          [1, 4],
+          [2, 4],
+          [1, 5],
+          [2, 5],
+          [1, 6],
+          [2, 6]
+        ],
+        "enemies": [
+          {"position": [13, 4], "job": "Corsair", "ai": "guard", "name": "Reeve Durn", "item": "war_hammer"},
+          {"position": [2, 1], "job": "Ranger", "ai": "sentry", "name": "Hedgerow bow", "item": "longbow"},
+          {"position": [12, 3], "job": "Arcanist", "ai": "sentry", "name": "Levy assessor", "item": "ember"},
+          {"position": [11, 6], "job": "Rider", "ai": "pursue", "name": "Wagon outrider", "item": "javelin"},
+          {"position": [1, 9], "job": "Corsair", "ai": "pursue", "name": "Foraging gang", "item": "hatchet", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [14, 9], "job": "Vanguard", "ai": "sentry", "name": "Granite rearguard", "item": "tempered_sword", "arrival_turn": 4, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [12, 10], "job": "Duelist", "ai": "pursue", "name": "Toll captain", "item": "dueling_sword", "arrival_turn": 2, "arrival_phase": "enemy"}
+        ],
+        "route_terrain": "p"
+      },
+      "opening": [
+        {
+          "speaker": "cassian",
+          "text": "I have seen hungry soldiers take bread. They did not generally stop to write receipts.",
+          "when_absent": [
+            {"speaker": "narrator", "text": "The drivers have kept every receipt. Each carries the same fresh seal."}
+          ]
+        },
+        {"speaker": "lyra", "text": "Keep those receipts. Get every cart on the road before we ride."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "A driver cuts the levy chain and hangs the receipts from it. The next wagon passes without stopping."},
+        {"speaker": "lyra", "text": "If the granaries are full, why is the valley still hungry?"}
+      ]
+    },
+    {
+      "key": "kiln",
+      "source": -1,
+      "section": false,
+      "level": {
+        "title": "The Warm Granary",
+        "place": "Kiln Court",
+        "environment": "furnace",
+        "score_theme": "dawnless",
+        "presentation": "battlefield",
+        "route_position": [0.270833, 0.71875],
+        "route_note": "Its brick sheds were built far enough above the river to stay dry.",
+        "intro": "The old brick kilns are full of stolen grain. Bring down the quartermaster before his crew burns the stores.",
+        "tactical_brief": "Circle the long kiln wall or push through the gate. The surgeon has to see the quartermaster to hold the inner yard.",
+        "outro": "The ovens stay cold. Behind the grain sacks are shipping orders for the Ward’s winter fleet.",
+        "map": [
+          ".###..###.......",
+          "...#..#.........",
+          "...#....#.......",
+          "...pppppp..#....",
+          "...#....#..#....",
+          "...#....#..#....",
+          "...###..#..#....",
+          ".....+..#ppp....",
+          ".hhh.#..........",
+          ".hhh.##..#......",
+          "......f........."
+        ],
+        "objective": "boss",
+        "objective_position": [12, 5],
+        "turn_limit": 8,
+        "enemy_level": 14,
+        "hard_bonuses": {"max_hp": 17, "pow": 6, "speed": 2, "defense": 2},
+        "deployment_positions": [
+          [1, 2],
+          [2, 2],
+          [1, 3],
+          [2, 3],
+          [1, 4],
+          [2, 4]
+        ],
+        "enemies": [
+          {"position": [12, 5], "job": "Arcanist", "ai": "guard", "name": "Quartermaster Olt", "item": "thunder"},
+          {"position": [9, 1], "job": "Ranger", "ai": "sentry", "name": "Granary roof bow", "item": "longbow"},
+          {"position": [6, 5], "job": "Knight", "ai": "guard", "name": "Kiln door guard", "item": "pike"},
+          {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "field_staff"},
+          {"position": [14, 8], "job": "Corsair", "ai": "pursue", "name": "Night watch", "item": "great_axe", "arrival_turn": 4, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [13, 10], "job": "Duelist", "ai": "pursue", "name": "West kiln swords", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"}
+        ],
+        "route_arena": true,
+        "site_scenes": [
+          {
+            "id": "kiln_supply",
+            "position": [5, 7],
+            "lines": [
+              {"speaker": "narrator", "text": "Work aprons and a box of spare tonics are tucked into a cooling alcove."}
+            ],
+            "refill_tonics": true
+          }
+        ]
+      },
+      "opening": [
+        {
+          "speaker": "hale",
+          "text": "We baked bricks here after every flood. That smell is hot pitch, not bread.",
+          "when_absent": [
+            {"speaker": "narrator", "text": "Hot pitch is already running under the inner door."}
+          ]
+        },
+        {"speaker": "lyra", "text": "Save the stores first. Anyone who puts down a torch gets to walk out."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "The towns send for wagons. The Ward’s quartermaster hands over a list of its contracted ships."},
+        {"speaker": "lyra", "text": "If we want those captains to go home, someone has to show them who they signed for."}
+      ]
+    },
+    {
+      "key": "quay",
+      "source": -1,
+      "section": true,
+      "level": {
+        "title": "The Lantern Quay",
+        "place": "Lantern Quay",
+        "environment": "harbor",
+        "score_theme": "glass_harbor",
+        "presentation": "battlefield",
+        "route_position": [0.395833, 0.78125],
+        "route_note": "The crews leave a single amber lamp to guide witnesses to shore.",
+        "intro": "The contracted fleet is in reach. Keep the quay lamp lit until the last captain gets a copy of the orders.",
+        "tactical_brief": "Both pontoons lead to the lamp. Keep a reserve for the road and the lower pier.",
+        "outro": "Four captains cut their pennants loose. They agree to carry witnesses up the coast.",
+        "map": [
+          "~~~~~~......~~~~",
+          "~~~~==....==~~~~",
+          "...p.......p....",
+          "...p.......p....",
+          "...pppp.pppp....",
+          "...p..+....p....",
+          "...p.......p....",
+          "~~~~===.====~~~~",
+          "~~~~........~~~~",
+          "~~~..........~~~",
+          "~~~~~.....~~~~~~"
+        ],
+        "objective": "defend",
+        "objective_position": [6, 4],
+        "turn_limit": 7,
+        "enemy_level": 14,
+        "hard_bonuses": {"max_hp": 18, "pow": 7, "speed": 2, "defense": 2},
+        "deployment_positions": [
+          [6, 1],
+          [6, 2],
+          [7, 2],
+          [6, 3],
+          [7, 3],
+          [7, 4]
+        ],
+        "enemies": [
+          {"position": [8, 9], "job": "Corsair", "ai": "guard", "name": "Captain Fennel", "item": "hatchet"},
+          {"position": [14, 3], "job": "Ranger", "ai": "sentry", "name": "Contract bow", "item": "longbow"},
+          {"position": [14, 4], "job": "Corsair", "ai": "pursue", "name": "East quay boarder", "item": "great_axe"},
+          {"position": [0, 4], "job": "Rider", "ai": "pursue", "name": "Road patrol", "item": "light_lance", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [6, 8], "job": "Knight", "ai": "pursue", "name": "Dock marines", "item": "javelin"},
+          {"position": [8, 8], "job": "Duelist", "ai": "pursue", "name": "Contract swords", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [4, 9], "job": "Corsair", "ai": "pursue", "name": "South quay boarder", "item": "great_axe", "arrival_turn": 6, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [10, 9], "job": "Arcanist", "ai": "pursue", "name": "Shipboard signaler", "item": "gale", "arrival_turn": 5, "arrival_phase": "enemy"}
+        ],
+        "route_terrain": "=",
+        "route_arena": true
+      },
+      "opening": [
+        {"speaker": "recruit_jory", "text": "One lamp means we can land. Two means a fight. I told them to look for one."},
+        {"speaker": "lyra", "text": "Then keep the second dark. Put your riders where the road meets the pier."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "One by one, the shoremen hear mooring ropes drop. The ships turn toward the towns instead of the capital."},
+        {"speaker": "lyra", "text": "We will need the scales office. Every receipt we found carries its stamp."}
+      ],
+      "relief_company": [
+        "recruit_jory",
+        "recruit_tem"
+      ],
+      "section_scenes": {
+        "relief": {
+          "title": "Relief at the rally",
+          "lines": [
+            {"speaker": "narrator", "text": "Jory’s outriders and Tem’s coast scouts answer the harbor call. They bring charts and a second path out of the quay."}
+          ]
+        },
+        "retreat": {
+          "title": "The road back",
+          "lines": [
+            {"speaker": "lyra", "text": "Pull back to the quay. We will count the ships that can still answer the lamp."}
+          ]
+        },
+        "memorial": {
+          "title": "Names kept",
+          "lines": [
+            {"speaker": "lyra", "text": "Hang one lamp for the dead. Leave it lit until the last ship puts in."}
+          ]
+        }
+      },
+      "phase_scenes": [
+        {
+          "id": "pier_watch",
+          "turn": 4,
+          "phase": "player",
+          "lines": [
+            {"speaker": "lyra", "text": "The levy riders have come around behind us. Move someone to the road."}
+          ]
+        }
+      ]
+    },
+    {
+      "key": "measures",
+      "source": -1,
+      "section": false,
+      "level": {
+        "title": "Weights and Measures",
+        "place": "House of Measures",
+        "environment": "castle",
+        "score_theme": "crown",
+        "presentation": "battlefield",
+        "route_position": [0.729167, 0.15625],
+        "route_note": "The original receipts and counterseals were held in separate offices.",
+        "intro": "Two offices hold the town receipts and the royal counterseals. Take both standards and keep them through the enemy phase.",
+        "tactical_brief": "Securing the west office first opens a place to heal. Keep enough units free to push around to the counterseal room.",
+        "outro": "The original book shows that the Ward added the royal seals after the engine fell. The towns now have evidence they can share.",
+        "map": [
+          "....#.......#...",
+          "....#.......#...",
+          ".......#....#o..",
+          "...pppo#....#...",
+          "....#..#pp..p...",
+          "....#..#....#...",
+          "....#..#..#.##..",
+          "....p..p..#.....",
+          "....pppppp#.....",
+          "..........#.....",
+          ".......+........"
+        ],
+        "objective": "seize",
+        "objective_position": [13, 2],
+        "turn_limit": 8,
+        "enemy_level": 15,
+        "hard_bonuses": {"max_hp": 18, "pow": 7, "speed": 2, "defense": 3},
+        "deployment_positions": [
+          [1, 1],
+          [2, 1],
+          [1, 2],
+          [2, 2],
+          [1, 3],
+          [2, 3]
+        ],
+        "enemies": [
+          {"position": [13, 3], "job": "Knight", "ai": "guard", "name": "Assayer Pell", "item": "javelin"},
+          {"position": [7, 1], "job": "Ranger", "ai": "sentry", "name": "Weights office bow", "item": "longbow"},
+          {"position": [9, 2], "job": "Vanguard", "ai": "sentry", "name": "Clerk’s guard", "item": "estoc"},
+          {"position": [10, 5], "job": "Arcanist", "ai": "sentry", "name": "Seal guard", "item": "gale"},
+          {"position": [2, 8], "job": "Duelist", "ai": "pursue", "name": "Late escort", "item": "dueling_sword", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [13, 8], "job": "Rider", "ai": "pursue", "name": "Court riding reserve", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [12, 10], "job": "Knight", "ai": "pursue", "name": "Lower court relief", "item": "riders_bane", "arrival_turn": 5, "arrival_phase": "enemy"}
+        ],
+        "route_terrain": "o",
+        "route_arena": true,
+        "hold_enemy_phase": true,
+        "extra_standards": [
+          [6, 3]
+        ],
+        "site_scenes": [
+          {
+            "id": "survey_cupboard",
+            "position": [7, 10],
+            "lines": [
+              {"speaker": "narrator", "text": "The night clerk left his spare medicines in the weights cupboard."}
+            ],
+            "refill_tonics": true
+          }
+        ]
+      },
+      "opening": [
+        {"speaker": "recruit_tem", "text": "Half these numbers are written twice. One set for the river, one set for the capital."},
+        {"speaker": "lyra", "text": "Get both originals. No one is going to convince those towns with a story about a ledger we left behind."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "The clerks seal two copies in wax. The original stays on the scales where every driver can compare their receipt."},
+        {"speaker": "lyra", "text": "Take our copy to the north weir. If they have heard from the Ward first, the road will already be barred."}
+      ]
+    },
+    {
+      "key": "pale_weir",
+      "source": -1,
+      "section": false,
+      "level": {
+        "title": "The Dry Channel",
+        "place": "Pale Weir",
+        "environment": "river",
+        "score_theme": "reed_crossing",
+        "presentation": "battlefield",
+        "route_position": [0.6875, 0.34375],
+        "route_note": "The inner island offers cover until a company has to commit to one bank.",
+        "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
+        "tactical_brief": "The middle bank has two ways on and one easy way off. Keep ranged units far enough apart to cover both.",
+        "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
+        "map": [
+          ".....~..hh......",
+          ".....~..hh......",
+          ".....=ppp~......",
+          ".....~..p~......",
+          ".....~..p=ppp...",
+          ".....~..p~......",
+          "..+pp=ppp~......",
+          ".....~...~......",
+          "..hhh~...=ppp...",
+          ".....~...~......",
+          ".........~......"
+        ],
+        "objective": "boss",
+        "objective_position": [12, 3],
+        "turn_limit": 8,
+        "enemy_level": 16,
+        "hard_bonuses": {"max_hp": 19, "pow": 7, "speed": 3, "defense": 3},
+        "deployment_positions": [
+          [2, 2],
+          [3, 2],
+          [2, 3],
+          [3, 3],
+          [2, 4],
+          [3, 4]
+        ],
+        "enemies": [
+          {"position": [12, 3], "job": "Arcanist", "ai": "guard", "name": "Surveyor Noll", "item": "thunder"},
+          {"position": [12, 1], "job": "Ranger", "ai": "sentry", "name": "North bank bow", "item": "longbow"},
+          {"position": [12, 5], "job": "Arcanist", "ai": "sentry", "name": "Sluice spark", "item": "ember"},
+          {"position": [12, 6], "job": "Knight", "ai": "guard", "name": "Winch guard", "item": "pike"},
+          {"position": [0, 1], "job": "Corsair", "ai": "pursue", "name": "Canal foreman", "item": "great_axe", "arrival_turn": 3, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [13, 9], "job": "Rider", "ai": "sentry", "name": "Stone road escort", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"}
+        ],
+        "route_terrain": "=",
+        "site_scenes": [
+          {
+            "id": "work_party",
+            "position": [2, 6],
+            "lines": [
+              {"speaker": "narrator", "text": "The gate crew shares its dry supplies with the company."}
+            ],
+            "refill_tonics": true
+          }
+        ]
+      },
+      "opening": [
+        {
+          "speaker": "petra",
+          "text": "There are three bridges on the plan and only two across the whole channel.",
+          "when_absent": [
+            {"speaker": "narrator", "text": "Two of the bridges cross only to the central island."}
+          ]
+        },
+        {"speaker": "lyra", "text": "Then we make the enemy commit to a bank before we cross."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "The work bell sounds. For the first time that week the upper gates open on the lock crews’ own count."},
+        {"speaker": "lyra", "text": "Send the next copy to the West Beacon. Make sure it has room for more than one town’s answer."}
+      ]
+    },
+    {
+      "key": "beacon",
+      "source": -1,
+      "section": false,
+      "level": {
+        "title": "Three Fires in the Dark",
+        "place": "West Beacon",
+        "environment": "mountain",
+        "score_theme": "windscar",
+        "presentation": "battlefield",
+        "route_position": [0.1875, 0.21875],
+        "route_note": "A signal tower watches the two ridges above the western road.",
+        "intro": "Keep the signal house manned until three copies of the town’s answer have gone out.",
+        "tactical_brief": "Use the protected rise to blunt the first attack. Save a runner for the southern path when the late reinforcements arrive.",
+        "outro": "Three fires answer from the valley. The first delegates are bound for the abbey with their own copies.",
+        "map": [
+          "hhhh............",
+          "h..h.pppppph....",
+          ".....p..hh......",
+          "f...hp..hh......",
+          "....ppp.........",
+          ".....p.+........",
+          ".....p..h#......",
+          ".....p...#......",
+          "....hp..........",
+          "...hhpp.........",
+          "...hh.fff......."
+        ],
+        "objective": "survive",
+        "objective_position": [12, 5],
+        "turn_limit": 7,
+        "enemy_level": 16,
+        "hard_bonuses": {"max_hp": 19, "pow": 7, "speed": 3, "defense": 3},
+        "deployment_positions": [
+          [2, 4],
+          [3, 4],
+          [2, 5],
+          [3, 5],
+          [2, 6],
+          [3, 6]
+        ],
+        "enemies": [
+          {"position": [12, 5], "job": "Rider", "ai": "guard", "name": "Picket Chief Linn", "item": "riders_bane"},
+          {"position": [9, 0], "job": "Ranger", "ai": "sentry", "name": "High path watcher", "item": "longbow"},
+          {"position": [11, 3], "job": "Vanguard", "ai": "pursue", "name": "Beacon guard", "item": "tempered_sword"},
+          {"position": [11, 4], "job": "Corsair", "ai": "pursue", "name": "Torchrush crew", "item": "great_axe"},
+          {"position": [0, 9], "job": "Rider", "ai": "pursue", "name": "North road relief", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [10, 9], "job": "Arcanist", "ai": "pursue", "name": "Granite signal corps", "item": "gale", "arrival_turn": 6, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [14, 1], "job": "Duelist", "ai": "pursue", "name": "Ridge flankers", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"}
+        ],
+        "route_terrain": "h"
+      },
+      "opening": [
+        {
+          "speaker": "vela",
+          "text": "Fire for the abbey. Fire for the mill. Fire for anyone who still has a way north.",
+          "when_absent": [
+            {"speaker": "narrator", "text": "A signal plan links the beacon, the abbey, and the mills."}
+          ]
+        },
+        {"speaker": "lyra", "text": "Light all three. Let the Ward spend the night wondering which road they missed."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "The last fire is nearly down when a point of light appears on the abbey roof."},
+        {"speaker": "lyra", "text": "We can ask the towns for a charter now. They need somewhere safe to decide what goes in it."}
+      ],
+      "phase_scenes": [
+        {
+          "id": "third_fire",
+          "turn": 6,
+          "phase": "player",
+          "lines": [
+            {"speaker": "narrator", "text": "The last signal goes up. A reserve crew comes over the south ridge."}
+          ]
+        }
+      ]
+    },
+    {
+      "key": "witness",
+      "source": -1,
+      "section": true,
+      "level": {
+        "title": "Three Witnesses",
+        "place": "Scribe’s Close",
+        "environment": "abbey",
+        "score_theme": "abbey",
+        "presentation": "battlefield",
+        "route_position": [0.479167, 0.28125],
+        "route_note": "The abbey’s old scriptorium has doors onto three roads.",
+        "intro": "The witnesses have come to the abbey precinct to draft a charter. Hold the writing room while they read their terms into the record.",
+        "tactical_brief": "Three approaches lead to the close. Relieve the far gates early so the defenders can fall back before the riders arrive.",
+        "outro": "The witnesses agree that food and ferry traffic cannot be pledged by any single ruler. Somebody still has to carry that promise to each town.",
+        "map": [
+          "....#...#.......",
+          "....p...p.......",
+          "....pp.p+.......",
+          "....#.+.#.......",
+          ".p......#.......",
+          ".ppppp.pppppp...",
+          "....#.p.#.......",
+          "....#.p.#.......",
+          "....#.p.#.......",
+          "......p.........",
+          "....ff.........."
+        ],
+        "objective": "defend",
+        "objective_position": [6, 3],
+        "turn_limit": 8,
+        "enemy_level": 17,
+        "hard_bonuses": {"max_hp": 20, "pow": 8, "speed": 3, "defense": 3},
+        "deployment_positions": [
+          [6, 2],
+          [5, 3],
+          [7, 3],
+          [5, 4],
+          [6, 4],
+          [6, 5]
+        ],
+        "enemies": [
+          {"position": [14, 5], "job": "Arcanist", "ai": "guard", "name": "Dame Vey’s Herald", "item": "thunder"},
+          {"position": [2, 1], "job": "Ranger", "ai": "sentry", "name": "West cloister bow", "item": "longbow"},
+          {"position": [12, 1], "job": "Duelist", "ai": "pursue", "name": "Counterseal cutter", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [11, 3], "job": "Knight", "ai": "sentry", "name": "East cloister guard", "item": "javelin"},
+          {"position": [11, 6], "job": "Corsair", "ai": "pursue", "name": "East road raider", "item": "great_axe"},
+          {"position": [0, 5], "job": "Rider", "ai": "pursue", "name": "West road reserve", "item": "javelin", "arrival_turn": 5, "arrival_phase": "enemy"},
+          {"position": [2, 9], "job": "Vanguard", "ai": "pursue", "name": "Lower gate soldiers", "item": "tempered_sword", "arrival_turn": 7, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [12, 9], "job": "Arcanist", "ai": "pursue", "name": "Ward relief Arcanist", "item": "gale", "arrival_turn": 4, "arrival_phase": "enemy"}
+        ],
+        "route_terrain": "+"
+      },
+      "opening": [
+        {"speaker": "recruit_linnet", "text": "We have one miller, one boat captain, and a woman who has kept the same toll book for forty years."},
+        {"speaker": "lyra", "text": "Good. The Ward has to get through the company before it gets to their pens."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "The clerk leaves the names off the first public copy. The three witnesses leave through different doors."},
+        {"speaker": "lyra", "text": "There is a mill to the east still paying the levy. Take the first copy there."}
+      ],
+      "relief_company": [
+        "recruit_linnet",
+        "recruit_arden"
+      ],
+      "section_scenes": {
+        "relief": {
+          "title": "Relief at the rally",
+          "lines": [
+            {"speaker": "narrator", "text": "Linnet and Arden bring the abbey escort to the writing room. The new guards take the two hall doors."}
+          ]
+        },
+        "retreat": {
+          "title": "The road back",
+          "lines": [
+            {"speaker": "lyra", "text": "Fall back to the abbey precinct. If they hold the outer steps, go through the herb garden."}
+          ]
+        },
+        "memorial": {
+          "title": "Names kept",
+          "lines": [
+            {"speaker": "lyra", "text": "Leave space in the register for the names of everyone who died getting these witnesses here."}
+          ]
+        }
+      },
+      "phase_scenes": [
+        {
+          "id": "charter_clause",
+          "turn": 5,
+          "phase": "player",
+          "lines": [
+            {"speaker": "narrator", "text": "Inside the close, the witnesses read aloud the clause on grain and ferries."}
+          ]
+        }
+      ]
+    },
+    {
+      "key": "mill",
+      "source": -1,
+      "section": false,
+      "level": {
+        "title": "The Unlocked Mill",
+        "place": "Mill Gate",
+        "environment": "village",
+        "score_theme": "standard",
+        "presentation": "battlefield",
+        "route_position": [0.520833, 0.71875],
+        "route_note": "A timber causeway reaches the mill yard between two narrow foot crossings.",
+        "intro": "The millers have refused a levy order and the provost has locked the mill. Clear his soldiers from all three crossings.",
+        "tactical_brief": "The main bridge is wide open to the roof bow. Two narrow crossings give a slower route into the yard.",
+        "outro": "The millstones begin to turn. The millers post the charter beside the flour tally and send a copy upriver.",
+        "map": [
+          "...~~~~.........",
+          "...~..~.........",
+          "...~..===.......",
+          "...~..~.........",
+          "...~..~....##...",
+          "...~..~....#....",
+          "...ppppppppppppp",
+          "...~..~....#....",
+          "...~..~..+.#....",
+          "...~..===.......",
+          "...~~~~........."
+        ],
+        "objective": "rout",
+        "objective_position": [12, 5],
+        "turn_limit": 9,
+        "enemy_level": 18,
+        "hard_bonuses": {"max_hp": 20, "pow": 8, "speed": 3, "defense": 3},
+        "deployment_positions": [
+          [1, 4],
+          [2, 4],
+          [1, 5],
+          [2, 5],
+          [1, 6],
+          [2, 6]
+        ],
+        "enemies": [
+          {"position": [12, 5], "job": "Corsair", "ai": "guard", "name": "Provost Barrow", "item": "war_hammer"},
+          {"position": [9, 1], "job": "Ranger", "ai": "sentry", "name": "Roof marksman", "item": "longbow"},
+          {"position": [9, 3], "job": "Arcanist", "ai": "sentry", "name": "Wheel house guard", "item": "gale"},
+          {"position": [9, 7], "job": "Knight", "ai": "sentry", "name": "Mill watch", "item": "javelin"},
+          {"position": [13, 9], "job": "Rider", "ai": "pursue", "name": "Outlying levy patrol", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [13, 3], "job": "Corsair", "ai": "pursue", "name": "Granite dock crew", "item": "hatchet", "arrival_turn": 5, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [13, 10], "job": "Warden", "ai": "pursue", "name": "Mobile field surgeon", "item": "mend_staff", "arrival_turn": 4, "arrival_phase": "enemy"}
+        ],
+        "route_arena": true
+      },
+      "opening": [
+        {"speaker": "recruit_arden", "text": "I used to hold a gate like this for the Ward. You look straight ahead when the people ask you to open it."},
+        {"speaker": "lyra", "text": "Take the bridge with me. We will give the guards somewhere to go when they put down their arms."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "Flour dust drifts out across the river. Someone has opened all the windows."},
+        {"speaker": "lyra", "text": "We have terms and enough food to make them worth hearing. Time to let the capital read them."}
+      ]
+    },
+    {
+      "key": "steps",
+      "source": -1,
+      "section": false,
+      "level": {
+        "title": "Room for Every Banner",
+        "place": "Charter Steps",
+        "environment": "castle",
+        "score_theme": "crown",
+        "presentation": "battlefield",
+        "route_position": [0.8125, 0.28125],
+        "route_note": "The lower square and the upper council door can each be barricaded.",
+        "intro": "The Ward has posted its seal above the council stairs. Take the two standards and hold them while the towns enter the square.",
+        "tactical_brief": "The lower stand can be held from the street. Leave a reserve for a counterattack once both flags go up.",
+        "outro": "The delegates read the charter in the open square. The Ward claims the old royal maps still give it control of the crossings.",
+        "map": [
+          "........#...#...",
+          "...p....#...#...",
+          "...p..pppp..#o..",
+          "....ppo.#...#...",
+          "........#...p...",
+          "........#...p...",
+          "....#...#...#...",
+          "....#...ppppp...",
+          "....#.......#...",
+          "....#+......#...",
+          "................"
+        ],
+        "objective": "seize",
+        "objective_position": [13, 2],
+        "turn_limit": 9,
+        "enemy_level": 18,
+        "hard_bonuses": {"max_hp": 21, "pow": 8, "speed": 3, "defense": 4},
+        "deployment_positions": [
+          [2, 2],
+          [2, 3],
+          [3, 3],
+          [2, 4],
+          [3, 4],
+          [2, 5]
+        ],
+        "enemies": [
+          {"position": [13, 3], "job": "Vanguard", "ai": "guard", "name": "Gate Captain Edrin", "item": "estoc"},
+          {"position": [2, 0], "job": "Ranger", "ai": "sentry", "name": "North parapet bow", "item": "longbow"},
+          {"position": [9, 3], "job": "Knight", "ai": "guard", "name": "Upper stair guard", "item": "javelin"},
+          {"position": [9, 5], "job": "Arcanist", "ai": "guard", "name": "Ward seal bearer", "item": "gale"},
+          {"position": [2, 7], "job": "Duelist", "ai": "pursue", "name": "Watch relief", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [14, 7], "job": "Rider", "ai": "pursue", "name": "Granite reserve", "item": "riders_bane", "arrival_turn": 5, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [13, 9], "job": "Vanguard", "ai": "pursue", "name": "East watch relief", "item": "estoc", "arrive_on_defense": true}
+        ],
+        "route_terrain": "o",
+        "route_arena": true,
+        "hold_enemy_phase": true,
+        "extra_standards": [
+          [6, 3]
+        ],
+        "site_scenes": [
+          {
+            "id": "petitioners_bench",
+            "position": [5, 9],
+            "lines": [
+              {"speaker": "narrator", "text": "The families waiting below the steps have brought enough field tonics to share."}
+            ],
+            "refill_tonics": true
+          }
+        ]
+      },
+      "opening": [
+        {
+          "speaker": "rhea",
+          "text": "Petitions used to be read out on those steps after the gates shut.",
+          "when_absent": [
+            {"speaker": "narrator", "text": "The town was once made to leave its petitions outside these very gates."}
+          ]
+        },
+        {"speaker": "lyra", "text": "Then someone can read this one while they are open."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "As the last clause is read, the Ward’s gate captain sends a rider toward the drowned archive."},
+        {"speaker": "lyra", "text": "If Vey has a second copy of the border survey, I want the one that was here before she was."}
+      ]
+    },
+    {
+      "key": "archive",
+      "source": -1,
+      "section": false,
+      "level": {
+        "title": "Beneath the Flood Line",
+        "place": "Drowned Archive",
+        "environment": "observatory",
+        "score_theme": "starfall",
+        "presentation": "battlefield",
+        "route_position": [0.729167, 0.59375],
+        "route_note": "The archive preserves the survey from before the river towns were placed under one seal.",
+        "intro": "The original valley survey is in the archive. Break the guard around its door before the Ward takes the plates.",
+        "tactical_brief": "Broken stairs divide the vault. The lower bridges are the longer approach, but they keep you out of the gallery’s first volley.",
+        "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
+        "map": [
+          "~~..#......#...~",
+          "~...#..........~",
+          "~...ppp#.......~",
+          "~...#..#.......~",
+          "~...#..=pppp...~",
+          "~..~#..~..~#...~",
+          "~..~#..~..~#...~",
+          "~..~#..=ppp#...~",
+          "~.......~..#....",
+          "~.......~.......",
+          "~~~~.....~~~...."
+        ],
+        "objective": "boss",
+        "objective_position": [14, 4],
+        "turn_limit": 9,
+        "enemy_level": 19,
+        "hard_bonuses": {"max_hp": 21, "pow": 8, "speed": 3, "defense": 4},
+        "deployment_positions": [
+          [2, 1],
+          [3, 1],
+          [2, 2],
+          [3, 2],
+          [2, 3],
+          [3, 3]
+        ],
+        "enemies": [
+          {"position": [14, 4], "job": "Knight", "ai": "guard", "name": "Archivist’s Guard Brann", "item": "riders_bane"},
+          {"position": [8, 1], "job": "Arcanist", "ai": "sentry", "name": "Upper gallery reader", "item": "thunder"},
+          {"position": [10, 3], "job": "Ranger", "ai": "sentry", "name": "Gallery bow", "item": "longbow"},
+          {"position": [12, 6], "job": "Warden", "ai": "sentry", "name": "Archive medic", "item": "mend_staff"},
+          {"position": [3, 8], "job": "Corsair", "ai": "pursue", "name": "Low stair sweep", "item": "war_hammer", "arrival_turn": 3, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [13, 9], "job": "Duelist", "ai": "pursue", "name": "Ward map escort", "item": "dueling_sword", "arrival_turn": 5, "arrival_phase": "enemy"}
+        ],
+        "route_terrain": "h",
+        "route_arena": true
+      },
+      "opening": [
+        {
+          "speaker": "noor",
+          "text": "See those scratched marks under the gold? They were there before the borders.",
+          "when_absent": [
+            {"speaker": "narrator", "text": "The plates carry older marks under the paint. Each names the town that paid for a crossing."}
+          ]
+        },
+        {"speaker": "lyra", "text": "Copy the marks. Leave the gold."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "Surveyors scrape a copy onto lampblack paper. Above the marks are the routes the towns have just agreed to defend."},
+        {"speaker": "lyra", "text": "Send a company down each road. We will meet them on the old map."}
+      ]
+    },
+    {
+      "key": "council_roads",
+      "source": -1,
+      "section": false,
+      "level": {
+        "title": "The Roads We Keep",
+        "place": "Council War Table",
+        "environment": "castle",
+        "score_theme": "valley",
+        "presentation": "valley_table",
+        "route_position": [0.854167, 0.09375],
+        "route_note": "The original survey became the battlefield for the towns’ final stand.",
+        "intro": "Vey has closed the charter roads by force. Hold the abbey junction and the council post through an enemy phase so the towns can sign together.",
+        "tactical_brief": "The abbey has sanctuary and the long roads bypass the flooded fields. Keep your two flag holders in relief range for Vey’s last counterattack.",
+        "outro": "The charter is signed in the open square. Each town keeps a copy, and no single seal can close the roads again. Above the river, morning comes on its own.",
+        "map": [
+          ".....hhh..........hhhh..",
+          "....hhhh...ff......hho..",
+          ".fhh...hh...f.....o.pp..",
+          ".ff.p.ppppppp......p.p..",
+          ".fffppf.f..+ppppppppp...",
+          "..ffpf....+p.fff+..p....",
+          "...fpfff..p.fff.....p.hh",
+          "....ppp...p....~...pphhh",
+          ".....ppp=ppp...~=ppp.hhh",
+          "ff....p~~.p.=ppp~..h.hhh",
+          "...pppp~~...~.p..~.h....",
+          ".....p=..pp~=pp=.~p.....",
+          "....~p..h=ppp..~~~~.....",
+          "....p...hh......~.~~~~..",
+          ".....hhh..hhh..~~~.~~~~.",
+          "...............~~~......"
+        ],
+        "objective": "seize",
+        "objective_position": [21, 1],
+        "turn_limit": 12,
+        "enemy_level": 20,
+        "hard_bonuses": {"max_hp": 22, "pow": 9, "speed": 4, "defense": 4},
+        "deployment_positions": [
+          [2, 11],
+          [3, 11],
+          [2, 12],
+          [3, 12],
+          [2, 13],
+          [3, 13]
+        ],
+        "enemies": [
+          {"position": [20, 4], "job": "Knight", "ai": "guard", "name": "Dame Vey", "item": "javelin"},
+          {"position": [15, 2], "job": "Ranger", "ai": "sentry", "name": "North signal company", "item": "longbow"},
+          {"position": [17, 5], "job": "Arcanist", "ai": "sentry", "name": "Granite survey corps", "item": "thunder"},
+          {"position": [16, 11], "job": "Knight", "ai": "sentry", "name": "Mill road garrison", "item": "pike"},
+          {"position": [12, 13], "job": "Rider", "ai": "pursue", "name": "Ash road reserve", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [11, 15], "job": "Corsair", "ai": "pursue", "name": "Southern levy company", "item": "war_hammer", "arrival_turn": 7, "arrival_phase": "enemy"}
+        ],
+        "hard_enemies": [
+          {"position": [23, 0], "job": "Vanguard", "ai": "pursue", "name": "Capital relief infantry", "item": "estoc", "arrive_on_defense": true},
+          {"position": [22, 3], "job": "Warden", "ai": "sentry", "name": "Granite surgeons", "item": "mend_staff", "arrival_turn": 4, "arrival_phase": "enemy"}
+        ],
+        "hold_enemy_phase": true,
+        "extra_standard_pins": [
+          "witness"
+        ],
+        "reveal_position": [3, 10],
+        "site_scenes": [
+          {
+            "id": "pale_lock",
+            "position": [16, 5],
+            "lines": [
+              {"speaker": "narrator", "text": "The lock crews cross the lower river with fresh medicine for the charter companies."}
+            ],
+            "refill_tonics": true,
+            "route_key": "pale_weir"
+          },
+          {
+            "id": "mill_wagons",
+            "route_key": "mill",
+            "position": [12, 11],
+            "lines": [
+              {"speaker": "narrator", "text": "The millers have drawn flour wagons across the bridge. The levy has to go around, one rider at a time."}
+            ]
+          }
+        ]
+      },
+      "opening": [
+        {"speaker": "lyra", "text": "The regent’s map only told us who could close a road. Read this one from the other side of the table."},
+        {
+          "speaker": "oren",
+          "text": "There is the quay. And the mill. From here you can see where the roads touch.",
+          "when_absent": [
+            {"speaker": "narrator", "text": "On the new survey the quay and the mill are joined by the same road."}
+          ]
+        },
+        {"speaker": "lyra", "text": "Hold the meeting places. The people who built the crossings are already on their way."}
+      ],
+      "closing": [
+        {"speaker": "narrator", "text": "The last levy company lowers its flag. The delegates lay their copies of the charter across the survey and sign where their roads meet."},
+        {"speaker": "lyra", "text": "Send a copy home with every wagon. And when they mend the first bridge, ask them whose names they want on it."}
+      ],
+      "phase_scenes": [
+        {
+          "id": "companies_answer",
+          "turn": 4,
+          "phase": "player",
+          "lines": [
+            {"speaker": "lyra", "text": "The reserve is moving on the south road. Let it commit before we leave the crossings."}
+          ]
+        },
+        {
+          "id": "charter_defense",
+          "turn": 1,
+          "phase": "enemy",
+          "on_defense": true,
+          "lines": [
+            {"speaker": "lyra", "text": "Both flags are up. Keep them up until the delegates are across."}
+          ]
+        }
+      ]
+    }
+  ],
+  "recruits": [
+    {
+      "id": "recruit_sable",
+      "name": "Sable",
+      "art_id": "petra",
+      "chapter": "lowwater",
+      "job": "Knight",
+      "item": "javelin",
+      "bio": "Lowwater’s flood-watch captain. She can tell the age of a dike from its reeds.",
+      "ending": "Sable opened the flood watch to every town that shared a dike. The night patrols met each spring to trade songs.",
+      "stats": {"hp": 33, "pow": 9, "defense": 10, "resistance": 4, "speed": 5, "move": 4}
+    },
+    {
+      "id": "recruit_meret",
+      "name": "Meret",
+      "art_id": "esme",
+      "chapter": "needle",
+      "job": "Warden",
+      "item": "mend_staff",
+      "bio": "A travelling surgeon who kept an infirmary in a mill wagon.",
+      "ending": "Meret’s wagon became the first travelling infirmary funded by the charter. Every mill on her route kept a room for her.",
+      "stats": {"hp": 25, "pow": 9, "defense": 4, "resistance": 8, "speed": 8, "move": 5}
+    },
+    {
+      "id": "recruit_jory",
+      "name": "Jory",
+      "art_id": "bram",
+      "chapter": "quay",
+      "job": "Rider",
+      "item": "light_lance",
+      "bio": "A coastal dispatch rider. His horse will board a ferry before a passenger has found their feet.",
+      "ending": "Jory marked inland ferries on the coastal courier charts. His last route took him home for supper every night.",
+      "stats": {"hp": 29, "pow": 8, "defense": 6, "resistance": 4, "speed": 9, "move": 7}
+    },
+    {
+      "id": "recruit_tem",
+      "name": "Tem",
+      "art_id": "ari",
+      "chapter": "measures",
+      "job": "Ranger",
+      "item": "longbow",
+      "bio": "A signals lookout who can read a sailmaker’s stamp through sea mist.",
+      "ending": "Tem kept the quay logs as a public tide almanac. He added the name of every witness ship to its first edition.",
+      "stats": {"hp": 24, "pow": 8, "defense": 5, "resistance": 5, "speed": 10, "move": 5}
+    },
+    {
+      "id": "recruit_linnet",
+      "name": "Linnet",
+      "art_id": "galen",
+      "chapter": "witness",
+      "job": "Warden",
+      "item": "vigil_staff",
+      "bio": "The abbey’s infirmarian. They use spare tally sticks to track medicines and beds.",
+      "ending": "Linnet turned the old scriptorium into a clinic. The delegates supplied it in rotation, just as the charter required.",
+      "stats": {"hp": 27, "pow": 8, "defense": 5, "resistance": 9, "speed": 7, "move": 5}
+    },
+    {
+      "id": "recruit_arden",
+      "name": "Arden",
+      "art_id": "cassian",
+      "chapter": "mill",
+      "job": "Vanguard",
+      "item": "tempered_sword",
+      "bio": "A former Ward escort who took the millers’ side when the levy came for their flour.",
+      "ending": "Arden trained the mill watch to let carts through during an alarm. The flour tally still records the week they opened the gate.",
+      "stats": {"hp": 28, "pow": 8, "defense": 7, "resistance": 6, "speed": 9, "move": 5}
+    }
+  ],
+  "bonds": [
+    {
+      "id": "flood_watch",
+      "members": [
+        "recruit_sable",
+        "recruit_meret"
+      ],
+      "chapters": [
+        "needle",
+        "kiln",
+        "witness"
+      ],
+      "points": [1, 3, 5],
+      "ending": "Sable and Meret rode the lower bank together each winter. They took the long way home so they could check on both sides of the river.",
+      "scenes": [
+        {
+          "title": "Grease on the Axle",
+          "lines": [
+            {"speaker": "recruit_sable", "text": "You keep your axle grease in the medicine box?"},
+            {"speaker": "recruit_meret", "text": "I keep it everywhere. Have you heard my wagon?"}
+          ]
+        },
+        {
+          "title": "The High-water Mark",
+          "lines": [
+            {"speaker": "recruit_sable", "text": "When I was a girl, the flood got as far as the second beam. We painted a line."},
+            {"speaker": "recruit_meret", "text": "Then help me hang the bandages above the third."}
+          ]
+        },
+        {
+          "title": "The Winter Circuit",
+          "lines": [
+            {"speaker": "recruit_sable", "text": "The charter could put a watch at both ends of the dike."},
+            {"speaker": "recruit_meret", "text": "It could put a wagon there too. I know one with a very quiet axle."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coast_post",
+      "members": [
+        "recruit_jory",
+        "recruit_tem"
+      ],
+      "chapters": [
+        "measures",
+        "beacon",
+        "steps"
+      ],
+      "points": [1, 3, 5],
+      "ending": "Jory and Tem established the first route between the inland relays and the coast. When the bells rang at both ends, each knew the other had made it home.",
+      "scenes": [
+        {
+          "title": "Unlit Lantern",
+          "lines": [
+            {"speaker": "recruit_jory", "text": "You can tell a merchant’s stamp from that far out?"},
+            {"speaker": "recruit_tem", "text": "Only when you stand out of my light."}
+          ]
+        },
+        {
+          "title": "The Spare Reins",
+          "lines": [
+            {"speaker": "recruit_jory", "text": "If I fall behind, take the mare and give the message to the abbey."},
+            {"speaker": "recruit_tem", "text": "Show me where the foot rests. I am a lookout, not a rider."}
+          ]
+        },
+        {
+          "title": "Home Lamp",
+          "lines": [
+            {"speaker": "recruit_jory", "text": "Next message we carry should have something good to say."},
+            {"speaker": "recruit_tem", "text": "Take it all the way to the last post. I will light the lamp when I see you."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "open_gates",
+      "members": [
+        "recruit_linnet",
+        "recruit_arden"
+      ],
+      "chapters": [
+        "mill",
+        "steps",
+        "council_roads"
+      ],
+      "points": [1, 3, 5],
+      "ending": "Linnet kept the clinic registers and Arden kept its doors open. In winter they moved the waiting benches so people could see the river.",
+      "scenes": [
+        {
+          "title": "A Place for the Sword",
+          "lines": [
+            {"speaker": "recruit_linnet", "text": "If you leave your sword on that bench, nobody can sit."},
+            {"speaker": "recruit_arden", "text": "Say where you want it. I used to get orders about this sort of thing."}
+          ]
+        },
+        {
+          "title": "What a Door Is For",
+          "lines": [
+            {"speaker": "recruit_linnet", "text": "Our register used to have one column for the Ward and another for everyone else."},
+            {"speaker": "recruit_arden", "text": "Put me wherever there is room. I have been in both columns."}
+          ]
+        },
+        {
+          "title": "Room Near the Window",
+          "lines": [
+            {"speaker": "recruit_linnet", "text": "When we get back, help me carry the benches to the windows."},
+            {"speaker": "recruit_arden", "text": "I can bring more benches. The grain guard left a whole room of them at the mill."}
+          ]
+        }
+      ]
+    }
+  ]
+}

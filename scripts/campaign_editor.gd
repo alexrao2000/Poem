@@ -1523,6 +1523,7 @@ func open_library():
  var list=VBoxContainer.new();list.size_flags_horizontal=SIZE_EXPAND_FILL;scroll.add_child(list)
  heading(list,"Campaign templates",21)
  action(list,"Copy Poem’s campaign",open_template.bind(draft.load_poem_template.bind(false)))
+ action(list,"Copy The Roads Between",open_template.bind(draft.load_roads_between_template)).name="EditorRoadsBetweenTemplate"
  action(list,"Copy Poem with the Valley battle",open_template.bind(draft.load_poem_template.bind(true))).name="EditorValleyTemplate"
  action(list,"Copy Riverwatch",open_template.bind(draft.load_riverwatch_template)).name="EditorRiverwatchTemplate"
  action(list,"Copy Hold the Valley Roads",open_template.bind(draft.load_valley_roads_trial,true))

@@ -19,6 +19,9 @@ const MAX_EXTRA_STANDARDS=5
 const MAX_ENEMY_PLACEMENTS=24
 const MAX_DEPLOYMENTS=6
 const MAX_ROUTE_NOTE=240
+const ROADS_BETWEEN_PRIOR_RELEASE={
+ "signature":"090514d1d0d02955c7d461de4f37010638669873bd4dfa2b62fb1fc35670aecd",
+ "chapter_count":13}
 const TERRAIN_UNDO_LIMIT=32
 const SECTION_SCENES={"relief":"Relief arrivals","retreat":"Withdrawal","memorial":"Memorial"}
 const MAX_DRAFT_LENGTH=1000000
@@ -250,6 +253,13 @@ func load_poem_template(valley: bool):
   data.title="Poem · The Roads Between"
   var stage=insert_chapter(data.chapters.size()-2,false,true)
   data.chapters[stage].level.site_scenes=Valley.route_dialogue(data.chapters.slice(0,stage))
+
+func load_roads_between_template():
+ load_poem_template(true)
+ var expansion=JSON.parse_string(FileAccess.get_file_as_string("res://data/common_charter.json"))
+ data.chapters.append_array(expansion.chapters)
+ data.recruits.append_array(expansion.recruits)
+ data.bonds.append_array(expansion.bonds)
 
 func load_riverwatch_template():
  data=new_document(false)
@@ -857,13 +867,16 @@ func company_problem() -> String:
  if not data.opening_company.all(func(id):return id in starting):return "The opening company can only use recruits who have arrived."
  return ""
 
+func save_signature() -> String:
+ return JSON.stringify(JSON.parse_string(encode()),"",true,true).sha256_text()
+
 func compile(include_save_signature=true) -> Dictionary:
  var content=templates.duplicate(true)
  content.title=data.title
  var picture=route_texture()
  if picture!=null:content.route_atlas=picture
  if include_save_signature:
-  content.authoring_signature=JSON.stringify(JSON.parse_string(encode()),"",true,true).sha256_text()
+  content.authoring_signature=save_signature()
  content.opening_company=data.opening_company.duplicate()
  content.chapters=[]
  content.section_starts=[]

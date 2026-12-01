@@ -625,6 +625,9 @@ func finish_chapter():
 				for key in ["level","xp","max_hp","pow","defense","resistance","speed","item","reach"]:r[key]=u[key]
 				if permadeath and u.hp<=0 and not DeathDoor.downed(u):
 					r.fallen=true;r.fallen_chapter=chapter;r.hp=0;deployed.erase(r.id)
+	advance_chapter()
+
+func advance_chapter():
 	chapter+=1
 	standard_hold_turn=0
 	enemy_waves.clear()
@@ -732,6 +735,30 @@ func has_save_header(data) -> bool:
 	return data.roster is Array and data.units is Array and data.deployed is Array
 
 func valid_save(data) -> bool:
+	return valid_current_save(migrate_chronicle_save(data))
+
+func migrate_chronicle_save(data):
+	var previous=content.get("previous_chronicle",{})
+	if previous.is_empty() or not has_save_header(data) or data.get("campaign_id")!=previous.signature:
+		return data
+	if int(data.chapter)>=int(previous.chapter_count):return {}
+	var upgraded=data.duplicate(true)
+	add_chronicle_recruits(upgraded,int(previous.chapter_count))
+	if upgraded.get("trials") is Dictionary:
+		var rally=upgraded.trials.get("checkpoint")
+		if has_save_header(rally) and rally.get("campaign_id")==previous.signature and int(rally.chapter)<int(previous.chapter_count):
+			add_chronicle_recruits(rally,int(previous.chapter_count))
+	return upgraded
+
+func add_chronicle_recruits(saved: Dictionary,first_new_chapter: int):
+	saved.campaign_id=content.authoring_signature
+	for template in content.roster:
+		if int(template.join)<first_new_chapter:continue
+		var recruit=template.duplicate(true)
+		initialize_recruit(recruit)
+		saved.roster.append(recruit)
+
+func valid_current_save(data) -> bool:
 	if not has_save_header(data):return false
 	var saved_run=data.get("run_id","")
 	if not saved_run is String:return false
@@ -883,7 +910,11 @@ func load_game(path: String) -> String:
 	return restore_save(read_saved_data(path))
 
 func restore_save(data) -> String:
-	if not valid_save(data):return ""
+	var previous=content.get("previous_chronicle",{})
+	var continue_chronicle=not previous.is_empty() and has_save_header(data) and data.get("campaign_id")==previous.signature \
+		and data.completed and data.stage=="ending" and int(data.chapter)==int(previous.chapter_count)-1
+	data=migrate_chronicle_save(data)
+	if not valid_current_save(data):return ""
 	data=data.duplicate(true)
 	run_id=data.get("run_id","")
 	permadeath=data.get("permadeath",false)
@@ -911,6 +942,11 @@ func restore_save(data) -> String:
 		unit.moved=unit.get("moved",false)
 		if unit.team=="player":unit.potions=int(unit.get("potions",2))
 		if unit.team=="enemy":unit.ai=unit.get("ai","guard" if unit.get("boss",false) else "pursue")
+	if continue_chronicle:
+		completed=false
+		units.clear();enemy_waves.clear();standard_hold_turn=0;phase="player";turn=1
+		advance_chapter()
+		return "camp"
 	# Old layouts cannot safely resume units on redesigned walls or water.
 	if data.stage=="battle" and not matches_layout_signature(data.get("layout_signature","")):
 		units.clear();enemy_waves.clear();standard_hold_turn=0;phase="player";return "camp"

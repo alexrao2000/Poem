@@ -487,7 +487,7 @@ func show_title():
 	var mark=label_in(v,"A TACTICAL CHRONICLE"+(" / DEBUG" if debug_session.active else ""),15,InterfaceSkin.GOLD)
 	mark.add_theme_font_override("font",InterfaceSkin.display())
 	var title=label_in(v,"POEM",88,InterfaceSkin.LIGHT);title.name="TitleWordmark"
-	var motto=label_in(v,"A broken banner. A borrowed sun.\nTwenty-four lives caught between them.",25,Color("eee1bd"))
+	var motto=label_in(v,"A broken banner. A borrowed sun.\nA company caught between them.",25,Color("eee1bd"))
 	motto.add_theme_font_override("font",InterfaceSkin.reading_font())
 	v.add_child(InterfaceSkin.Divider.new())
 	var begin=InterfaceSkin.primary(button_in(v,"Begin the chronicle",show_campaign_rules))
@@ -519,7 +519,8 @@ func show_campaign_rules():
 	label_in(panel,"A NEW CHRONICLE",17,GOLD)
 	label_in(panel,"Campaign options",38)
 	var chronicle=OptionButton.new();chronicle.name="ChronicleChoice"
-	chronicle.add_item("Poem · 12 chapters");chronicle.add_item("The Roads Between · 13 chapters")
+	chronicle.add_item("Poem · 12 chapters")
+	chronicle.add_item("The Roads Between · %d chapters"%roads_between_campaign().content.chapters.size())
 	chronicle.select(0 if debug_session.active else 1);chronicle.custom_minimum_size.y=42;chronicle.visible=not debug_session.active
 	label_in(panel,"Chronicle",17,GOLD).visible=chronicle.visible
 	panel.add_child(chronicle)
@@ -769,8 +770,9 @@ func close_campaign_editor():
 func roads_between_campaign() -> Dictionary:
 	if roads_between_template.is_empty():
 		var draft=CampaignDraftModel.new()
-		draft.load_poem_template(true)
+		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
+		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -3202,7 +3204,7 @@ func import_pasted_save():
 			return
 		if campaign_id.length()==64 and campaign_id.is_valid_hex_number():
 			if transfer_return=="title" and not debug_session.active:compiled=roads_between_campaign()
-			if compiled.is_empty() or campaign_id!=compiled.content.authoring_signature:
+			if compiled.is_empty() or campaign_id not in [compiled.content.authoring_signature,compiled.content.previous_chronicle.signature]:
 				show_notice("This code belongs to a different campaign. Open the matching draft or war table, then import from its war council.",7.0)
 				return
 			receiving=Rules.new(compiled.content)

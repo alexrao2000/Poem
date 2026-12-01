@@ -16,7 +16,7 @@ For each pair, note experience with tactics games, the two choices made, the act
 
 ## Automated comparison
 
-Five matched seeds on the 13-chapter Roads Between used the same legal planner on both sides, with carrying allowed when a patient could otherwise bleed out before reaching a healer. The nine profiles produced 45 campaign records.
+Five matched seeds on the original 13-chapter Roads Between used the same legal planner on both sides, with carrying allowed when a patient could otherwise bleed out before reaching a healer. The nine profiles produced 45 campaign records. The figures describe the route through the Sun Engine. The 13 Common Charter chapters need their own difficulty review.
 
 | Profile | Finished | Observed effects |
 | --- | --- | --- |
