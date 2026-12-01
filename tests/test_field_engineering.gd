@@ -91,5 +91,46 @@ func verify_floodgate(draft):
  var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty())
  assert(copy.data.chapters[13].level.site_scenes[editor.selected_site_scene].floodgate.direction=="east")
  editor.free();panel.free()
+ await verify_charter_steps(app,compiled)
  await Shutdown.dispose(app)
  print("PASS: explicit Lowwater order, preview, three textured deck tiles, both armies’ shorter paths, closing dialogue, action save, phase recall, old save and editor round trip")
+
+func verify_charter_steps(app,compiled):
+ var game=Rules.new(compiled.content)
+ app.game=game;app.story=compiled.story
+ game.chapter=23;game.action_saves=true
+ game.trials.flags.engineering=true;game.trials.flags.hard_campaign=true
+ game.start_battle()
+ var site=game.info().site_scenes.filter(func(entry):return entry.id=="petitioners_gate")[0]
+ var guards=game.living("player");var mover=guards[0]
+ var latch=Vector2i(7,6);var gate=Vector2i(8,6);var yard=Vector2i(10,6)
+ mover.x=latch.x;mover.y=latch.y
+ assert(game.terrain(gate)=="#" and not game.reachable(mover,{},3).has(yard))
+ var old=game.save_data("battle").duplicate(true)
+ old.campaign_id="98b13040c798ffa32cecbb0c48dd504e11d857bdbad098204b7e63a5cbdb2c1b"
+ var old_relief=old.enemy_waves.filter(func(wave):return wave.unit.name=="East watch relief")[0]
+ old_relief.unit.item="estoc"
+ var resumed=Rules.new(game.content)
+ assert(resumed.restore_save(old)=="battle" and resumed.terrain(gate)=="#")
+ assert(resumed.enemy_waves.any(func(wave):return wave.unit.name=="East watch relief" and wave.unit.item=="estoc"))
+ app.make_map();app.show_battle()
+ assert(game.wait_unit(mover) and site in game.pending_site_scenes())
+ app.present_site_scenes()
+ assert(app.screen=="dialogue")
+ app.finish_dialogue();await process_frame;await process_frame
+ assert(app.screen=="battle" and game.terrain(gate)=="p" and game.reachable(mover,{},3).get(yard)==3)
+ assert(resumed.load_game(app.save_path)=="battle" and resumed.terrain(gate)=="p")
+ var ward=game.living("enemy").filter(func(unit):return unit.name=="Ward seal bearer")[0]
+ assert(preload("res://scripts/tactics.gd").new().threatened_tiles(game,ward).has(Vector2i(9,6)))
+ assert(app.chapter_dialogue(23,"closing").any(func(line):return line.text.contains("Give her a chair")))
+ var standards=game.capture_tiles()
+ for index in standards.size():
+  guards[index].x=standards[index].x;guards[index].y=standards[index].y
+ game.begin_enemy_phase()
+ assert(game.pending_phase_scenes().any(func(scene):return scene.id=="steps_counterattack"))
+ assert(game.living("enemy").any(func(unit):return unit.name=="East watch relief" and unit.item=="hookguard_sword"))
+ game.next_player_turn()
+ assert(game.result()=="victory" and app.chapter_dialogue(23,"closing").any(func(line):return line.speaker=="edrin"))
+ game.start_battle()
+ assert(game.terrain(gate)=="#" and game.site_scene_token(site) not in game.story_seen)
+ print("PASS: the Charter Steps side gate, the seal bearer’s firing lane, saved crossing, prior hard save, defense relief and council testimony")

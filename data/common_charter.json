@@ -1469,7 +1469,7 @@
         "route_position": [0.8125, 0.28125],
         "route_note": "The lower square and the upper council door can each be barricaded.",
         "intro": "The Ward has posted its seal above the council stairs. Take the two standards and hold them while the towns enter the square.",
-        "tactical_brief": "The lower stand can be held from the street. Leave a reserve for a counterattack once both flags go up.",
+        "tactical_brief": "Hold the lower stand from the street. The upper stair passes the javelin guard. The southern road goes around him. With field engineering enabled, finish an action at the petitioners’ gate to shorten that route through the seal bearer’s range. Both flags must stay up through the Ward counterattack.",
         "outro": "The delegates read the charter in the open square. The Ward claims the old royal maps still give it control of the crossings.",
         "ridges": [[7,2],[8,2],[9,2],[9,3],[9,4],[12,4],[12,5],[13,3],[14,2],[14,3]],
         "map": [
@@ -1507,7 +1507,7 @@
           {"position": [14, 7], "job": "Rider", "ai": "pursue", "name": "Granite reserve", "item": "riders_bane", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [
-          {"position": [13, 9], "job": "Vanguard", "ai": "pursue", "name": "East watch relief", "item": "estoc", "arrive_on_defense": true}
+          {"position": [13, 9], "job": "Vanguard", "ai": "pursue", "name": "East watch relief", "item": "hookguard_sword", "arrive_on_defense": true}
         ],
         "route_terrain": "o",
         "route_arena": true,
@@ -1523,6 +1523,15 @@
               {"speaker": "narrator", "text": "The families waiting below the steps have brought enough field tonics to share."}
             ],
             "refill_tonics": true
+          },
+          {
+            "id": "petitioners_gate",
+            "position": [7, 6],
+            "opens_tile": [8, 6],
+            "lines": [
+              {"speaker": "narrator", "text": "The woman at the side gate keeps a slate under her shawl. She made one mark each time the watch turned a petitioner away. The slate is full on both sides."},
+              {"speaker": "narrator", "text": "She lifts the bar out of its brackets. In the inner yard the seal bearer stops reading and looks up."}
+            ]
           }
         ]
       },
@@ -1575,6 +1584,19 @@
               "text": "“Our name for the next tin.” I did say that. Give the woman the company oil, and show her the way to the bench."
             }
           ]
+        },
+        {
+          "at": "closing", "chapter": "steps", "event": "petitioners_gate", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The gate attendant brings the slate to the clerk. He counts the marks and pulls a fresh sheet for the total. The woman puts a finger where the first mark went."},
+            {"speaker": "lyra", "text": "Start with the first name. Give her a chair while she thinks of it."}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "steps", "event": "@commander_survives", "seen": true,
+          "lines": [
+            {"speaker": "edrin", "text": "I signed the nightly return. It said the square was empty. Put my name under that before you read the names of the people we sent away."}
+          ]
         }
       ],
       "opening": [
@@ -1591,8 +1613,17 @@
         {"speaker": "narrator", "text": "Vey’s letter comes down folded around a pinch of quarry dust."},
         {"speaker": "dame_vey", "text": "If the towns refuse the levy, who feeds the quarry in winter?"},
         {"speaker": "lyra", "text": "Give her our six receipts. If my seal ever comes back on an empty sack, take it to those steps and read it aloud."},
-        {"speaker": "narrator", "text": "The captain reads the answer twice. Then he turns the sheet over. On its back Vey has drawn a stair beneath the archive."},
+        {"speaker": "narrator", "text": "The clerk reads the answer twice. Then he turns the sheet over. On its back Vey has drawn a stair beneath the archive."},
         {"speaker": "lyra", "text": "She wants us to find something there. Take a lamp."}
+      ],
+      "phase_scenes": [
+        {
+          "id": "steps_counterattack", "turn": 1, "phase": "enemy", "on_defense": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The upper bell rings once. They hear it in both streets, and in the old watch barracks."},
+            {"speaker": "lyra", "text": "Keep both flags where people can see them until the last name is called."}
+          ]
+        }
       ]
     },
     {
