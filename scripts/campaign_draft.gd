@@ -144,6 +144,7 @@ func recruit_in_use(id: String) -> bool:
   if dialogue_uses(chapter.opening,id) or dialogue_uses(chapter.closing,id):return true
   for enemy in chapter.level.enemies+chapter.level.get("hard_enemies",[]):
    if enemy.has("parley") and (id in [enemy.parley.recruit,enemy.parley.speaker] or dialogue_uses(enemy.parley.lines,id)):return true
+  if chapter.get("exchanges",[]).any(func(exchange):return exchange.recruit==id):return true
   if chapter.get("outcomes",[]).any(func(beat):return dialogue_uses(beat.lines,id)):return true
   for scene in chapter.get("phase_scenes",[])+chapter.level.get("site_scenes",[]):
    if scene.get("recruit","")==id or dialogue_uses(scene.lines,id):return true
@@ -511,8 +512,17 @@ func structural_problem(document) -> String:
    if beat is Dictionary and beat.has("guard"):
     var guard=beat.guard
     if not guard is Dictionary or not valid_text(guard.get("standard"),64) or not valid_text(guard.get("company"),55):return "Choose a standard and name its local company."
-   if not beat is Dictionary or beat.get("at") not in ["opening","closing"] or not valid_text(beat.get("chapter"),64) or not valid_text(beat.get("event"),40) or not beat.get("seen") is bool or not dialogue_valid(beat.get("lines")):
+   if not beat is Dictionary or beat.get("at") not in ["opening","closing"] or not valid_text(beat.get("chapter"),64) or not valid_text(beat.get("event"),100) or not beat.get("seen") is bool or not dialogue_valid(beat.get("lines")):
     return "A story consequence needs a scene, a battlefield event, a condition and dialogue."
+  var exchanges=chapter.get("exchanges",[])
+  if not exchanges is Array or exchanges.size()>Outcomes.LIMIT:return "A chapter can have at most eight personal encounters."
+  var used_exchanges={}
+  for scene in exchanges:
+   if not scene is Dictionary or not valid_text(scene.get("recruit"),40) or not scene.recruit.is_valid_identifier() or scene.get("kind") not in ["commander","heal"]:return "Choose a recruit and trigger for each personal encounter."
+   if not valid_text(scene.get("line"),160) or not valid_text(scene.get("reply"),160) or not valid_text(scene.get("expression",""),40):return "Personal encounters have up to 160 characters per speaker."
+   var match_key=scene.recruit+"|"+scene.kind
+   if used_exchanges.has(match_key):return "A recruit can have one encounter per trigger in a chapter."
+   used_exchanges[match_key]=true
   if not phase_scenes_valid(chapter.get("phase_scenes",[])):return "A chapter has an invalid phase scene."
   var section=chapter.get("section_scenes",{})
   if not section is Dictionary:return "A chapter has invalid section dialogue."
@@ -590,6 +600,8 @@ func structural_problem(document) -> String:
    if not integer(tuning.get(key),0,Trials.RETRY_PARAMETERS[key].maximum):return "Set retry values within their limits."
  if not known.all(func(id):return people.has(id)):return "The company roster is incomplete."
  for chapter in document.chapters:
+  for encounter in chapter.get("exchanges",[]):
+   if not people.has(encounter.recruit):return "Choose a company member for each personal encounter."
   for scene in chapter.level.get("site_scenes",[]):
    if scene.has("recruit") and not people.has(scene.recruit):
     return "A recruitment site needs a recruit from the company roster."
@@ -1069,7 +1081,7 @@ func route_link_problem(index: int) -> String:
   if beat.has("guard") and (beat.at!="opening" or not local_guard_posts(index).has(beat.guard.standard) or beat.guard.company.strip_edges().is_empty()):
    return "Assign a named local company to an existing secondary standard during the opening."
   if source==index and beat.event in Rules.Forks.EVENTS:return "A march choice can affect story scenes after leaving its council."
-  if beat.event not in Outcomes.events(data.chapters[source].level):return "Choose an existing battlefield event for the story consequence."
+  if beat.event not in Outcomes.events(data.chapters[source].level,data.chapters[source].get("exchanges",[])):return "Choose an existing battlefield event for the story consequence."
  var level=data.chapters[index].level
  for scene in level.get("site_scenes",[]):
   if scene.has("route_key") and earlier_route_index(index,scene.route_key)<0:
@@ -1139,7 +1151,7 @@ func company_problem() -> String:
   if not person.has("epilogue_event"):continue
   var passage=person.epilogue_event
   var source=index_for(passage.chapter)
-  if source<0 or passage.event not in Outcomes.events(data.chapters[source].level):
+  if source<0 or passage.event not in Outcomes.events(data.chapters[source].level,data.chapters[source].get("exchanges",[])):
    return "Choose an existing battlefield event for %s’s epilogue."%person.name
   if passage.living.strip_edges().is_empty() and passage.memorial.strip_edges().is_empty():
    return "Write a survivor or memorial passage for %s’s epilogue."%person.name
@@ -1179,6 +1191,7 @@ func compile(include_save_signature=true) -> Dictionary:
   var note=route_note(index)
   if not note.is_empty():level.route_note=note
   if chapter.has("phase_scenes"):level.phase_scenes=chapter.phase_scenes.duplicate(true)
+  if chapter.has("exchanges"):level.exchanges=chapter.exchanges.duplicate(true)
   level.id=index
   level.boss=level.enemies[0].get("name","") if not level.enemies.is_empty() else ""
   if level.boss.is_empty():level.boss="Garrison commander"

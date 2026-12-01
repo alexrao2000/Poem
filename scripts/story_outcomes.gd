@@ -4,8 +4,10 @@ extends RefCounted
 const DISPATCH="@dispatch"
 const LIMIT=8
 
-static func events(level: Dictionary) -> Array:
+static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  var ids=level.get("site_scenes",[]).map(func(site):return site.id)
+ for exchange in exchanges:
+  if not exchange.line.strip_edges().is_empty():ids.append("@exchange_%s_%s"%[exchange.kind,exchange.recruit])
  for site in level.get("site_scenes",[]):
   if site.has("escort"):ids.append("@detained_"+site.id)
  for enemy in level.get("enemies",[])+level.get("hard_enemies",[]):
@@ -19,6 +21,7 @@ static func events(level: Dictionary) -> Array:
  return ids
 
 static func token(index: int,event: String) -> String:
+ if event.begins_with("@exchange_"):return "exchange_%d_%s"%[index,event.trim_prefix("@exchange_")]
  if event=="@public_record":return preload("res://scripts/public_readings.gd").token(index)
  if event=="@press_broken":return preload("res://scripts/armored_press.gd").token(index)
  var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
@@ -33,13 +36,18 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
  var result=[]
  for source in range(index+(1 if kind=="closing" else 0)):
   var chapter=document.chapters[source]
-  for event in events(chapter.level):
+  for event in events(chapter.level,chapter.get("exchanges",[])):
    if source==index and event in preload("res://scripts/campaign_forks.gd").EVENTS:continue
    var title="Delivered "+chapter.level.dispatch.name if event==DISPATCH else str(event).replace("_"," ").capitalize()
    if str(event).begins_with("@escape_"):title="Last unit escaped via "+str(event).trim_prefix("@escape_").replace("_"," ").capitalize()
    if str(event).begins_with("@detained_"):title="Detained · "+str(event).trim_prefix("@detained_").replace("_"," ").capitalize()
    elif chapter.level.get("site_scenes",[]).any(func(site):return site.has("escort") and site.id==event):title="Sheltered · "+title
    if str(event).begins_with("@talk_"):title="Recruited "+str(event).trim_prefix("@talk_").trim_prefix("recruit_").capitalize()
+   if str(event).begins_with("@exchange_"):
+    var exchange=event.trim_prefix("@exchange_").split("_",true,1)
+    var people=document.recruits.filter(func(person):return person.id==exchange[1])
+    var who=people[0].name if not people.is_empty() else exchange[1]
+    title=who+(" faced the commander" if exchange[0]=="commander" else " treated an ally")
    var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
    if road>=0:title="Led the march · "+chapter.level.march_fork.roads[road].mission
    if event=="@public_record":title="Secured every public reading"

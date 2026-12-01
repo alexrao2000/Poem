@@ -19,3 +19,24 @@ static func take_challenge(attacker: Dictionary,defender: Dictionary,chapter_bos
  var lines=entry.challenge
  seen.append(key)
  return {"unit":commander,"line":lines.opponents.get(opponent.get("id",""),lines.default)}
+
+static func exchange_token(chapter: int,kind: String,recruit: String) -> String:
+ return "exchange_%d_%s_%s"%[chapter,kind,recruit]
+
+static func take_exchange(game,kind: String,first: Dictionary,second: Dictionary) -> Dictionary:
+ var recruit=second if first.team=="enemy" else first
+ var counterpart=first if first.team=="enemy" else second
+ if recruit.team!="player":return {}
+ if kind=="commander" and (counterpart.team!="enemy" or not counterpart.get("boss",false) or counterpart.name!=game.info().boss):
+  return {}
+ if kind=="heal" and (first.team!="player" or second.team!="player" or first.id==second.id):
+  return {}
+ for exchange in game.info().get("exchanges",[]):
+  if exchange.kind!=kind or exchange.recruit!=recruit.id or exchange.line.strip_edges().is_empty():continue
+  var token=exchange_token(game.chapter,kind,recruit.id)
+  if token in game.story_seen:return {}
+  game.story_seen.append(token)
+  var entries=[{"unit":recruit,"line":exchange.line,"expression":exchange.get("expression","")}]
+  if not exchange.reply.strip_edges().is_empty():entries.append({"unit":counterpart,"line":exchange.reply})
+  return {"lines":entries}
+ return {}

@@ -774,6 +774,8 @@ func build_story(panel: VBoxContainer):
  var aftermath=VBoxContainer.new();panel.add_child(aftermath);build_outcomes(aftermath,record)
  var events=VBoxContainer.new();events.add_theme_constant_override("separation",8);panel.add_child(events)
  build_phase_scenes(events,record)
+ var encounters=VBoxContainer.new();encounters.add_theme_constant_override("separation",8);panel.add_child(encounters)
+ build_encounter_dialogue(encounters,record)
  var tile_events=VBoxContainer.new();tile_events.add_theme_constant_override("separation",8);panel.add_child(tile_events)
  build_tile_dialogue(tile_events,layout)
  var section_story=VBoxContainer.new();section_story.add_theme_constant_override("separation",8);panel.add_child(section_story)
@@ -783,6 +785,52 @@ func build_story(panel: VBoxContainer):
   var relief=VBoxContainer.new();relief.add_theme_constant_override("separation",8);section_story.add_child(relief)
   build_section_relief(relief,record)
  build_section_story(section_story,record)
+
+func build_encounter_dialogue(panel: VBoxContainer,record: Dictionary):
+ for child in panel.get_children():panel.remove_child(child);child.queue_free()
+ heading(panel,"Personal encounters",21)
+ var scenes=record.get("exchanges",[])
+ var people=draft.data.recruits
+ var names=people.map(func(person):return person.id)
+ for index in scenes.size():
+  var scene=scenes[index]
+  var row_controls=row(panel)
+  var recruit=choice(names,scene.recruit,func(value):
+   scene.recruit=value;scene.erase("expression");build_encounter_dialogue(panel,record);changed())
+  recruit.name="EditorEncounterSpeaker"+str(index)
+  recruit.fit_to_longest_item=false;recruit.clip_text=true;recruit.size_flags_horizontal=SIZE_EXPAND_FILL
+  for option in people.size():recruit.set_item_text(option,people[option].name)
+  row_controls.add_child(recruit)
+  var trigger=choice(["commander","heal"],scene.kind,func(value):scene.kind=value;build_encounter_dialogue(panel,record);changed())
+  trigger.name="EditorEncounterTrigger"+str(index)
+  trigger.set_item_text(0,"Faces the commander");trigger.set_item_text(1,"Heals an ally")
+  row_controls.add_child(trigger)
+  action(row_controls,"Remove",func():
+   scenes.remove_at(index)
+   if scenes.is_empty():record.erase("exchanges")
+   build_encounter_dialogue(panel,record);changed())
+  var identity=Draft.CharterArt.identity(people[names.find(scene.recruit)])
+  var moods=portrait_library.dialogue_expressions.get(identity,{}).keys()
+  if not moods.is_empty():
+   var expression=choice([""]+moods,scene.get("expression",""),func(value):
+    if value.is_empty():scene.erase("expression")
+    else:scene.expression=value
+    changed())
+   expression.set_item_text(0,"Neutral")
+   expression.name="EditorEncounterExpression"+str(index)
+   field_label(panel,"Recruit expression",expression)
+  var opening=line_edit(scene.line,"What the recruit says",160,func(value):scene.line=value;changed())
+  opening.name="EditorEncounterLine"+str(index)
+  field_label(panel,"Recruit’s line",opening)
+  var reply=line_edit(scene.reply,"Optional reply",160,func(value):scene.reply=value;changed())
+  reply.name="EditorEncounterReply"+str(index)
+  field_label(panel,"Commander’s reply" if scene.kind=="commander" else "Patient’s reply",reply)
+ action(panel,"Add personal encounter",func():
+  for person in people:
+   for kind in ["commander","heal"]:
+    if scenes.any(func(scene):return scene.recruit==person.id and scene.kind==kind):continue
+    scenes.append({"recruit":person.id,"kind":kind,"line":"","reply":""})
+    record.exchanges=scenes;build_encounter_dialogue(panel,record);changed();return,scenes.size()>=Draft.Outcomes.LIMIT)
 
 func build_outcomes(panel: VBoxContainer,record: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()

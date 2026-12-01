@@ -126,7 +126,81 @@ func run():
  assert(not app.ui.has_node("CommanderChallenge") and app.game.phase=="player")
  app.debug_session.end(app.game)
  assert(app.game.story_seen==normal_save.story_seen and FileAccess.get_file_as_string(app.save_path)==normal_disk)
+ await verify_charter_exchanges(app,viewport)
  await Shutdown.dispose(app)
  viewport.queue_free();await process_frame
  print("PASS: 24 commander lines, 288 mode/viewport captions, live resize through 720, genuine player 3D and enemy Quick battles, durable before presentation, skip/restore and Debug isolation")
  quit()
+
+func verify_charter_exchanges(app,viewport):
+ var compiled=app.roads_between_campaign()
+ var encounters=preload("res://scripts/debug_encounters.gd")
+ var draft_model=preload("res://scripts/campaign_draft.gd")
+ var draft=draft_model.new();draft.load_roads_between_template()
+ var reopened=draft_model.new();assert(reopened.decode(draft.encode()).is_empty())
+ assert(reopened.playtest_problem().is_empty())
+ var game=Rules.new(compiled.content);app.game=game;app.story=compiled.story
+ app.preferences.values.combat_speed="fast"
+ var heard=0
+ for index in game.content.chapters.size():
+  var authored=game.content.chapters[index].get("exchanges",[])
+  if authored.is_empty():continue
+  var scene=authored[0]
+  var heal=scene.kind=="heal"
+  var arena=scene.recruit in ["recruit_sable","recruit_linnet"]
+  app.preferences.values.combat="all" if arena else "map"
+  viewport.size=Vector2i(1280,720) if arena else Vector2i(720,640)
+  var setup=encounters.start_recruit(game,scene.recruit,"",309,"",index,not heal)
+  assert(not setup.is_empty() and game.chapter==index)
+  var actor=game.units.filter(func(unit):return unit.id==setup.actor)[0]
+  var other=game.units.filter(func(unit):return unit.id==setup.target)[0]
+  app.selected=actor;app.target=null
+  app.make_map();app.show_battle();await process_frame
+  var token=Commanders.exchange_token(index,scene.kind,actor.id)
+  assert(token not in game.story_seen)
+  if not heal:
+   var decoy=other.duplicate();decoy.boss=false
+   assert(Commanders.take_exchange(game,"commander",actor,decoy).is_empty())
+   app.target=other;app.player_attack()
+  else:app.click_tile(game.pos(other))
+  var caption=await wait_for_caption(app)
+  assert(app.stage.visible==arena and caption.find_child("Speaker",true,false).text==actor.name)
+  assert(caption.find_child("ChallengeLine",true,false).text==scene.line)
+  assert(caption.find_child("CommanderPortrait",true,false).texture==app.portraits.get_dialogue_portrait(actor.id,scene.expression))
+  var old_save=Rules.new(compiled.content);assert(old_save.load_game(app.save_path)=="battle")
+  assert(old_save.story_seen.count(token)==1 and old_save.units.any(func(unit):return unit.id==actor.id and unit.acted))
+  assert(Commanders.take_exchange(game,scene.kind,actor,other).is_empty())
+  var reply_seen=false
+  var deadline=Time.get_ticks_msec()+14000
+  while app.busy and Time.get_ticks_msec()<deadline:
+   await process_frame
+   var card=app.ui.get_node_or_null("CommanderChallenge")
+   if card!=null and card.find_child("ChallengeLine",true,false).text==scene.reply:
+    assert(card.find_child("Speaker",true,false).text==other.name)
+    reply_seen=true
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+   var loss=app.ui.get_node_or_null("CasualtyCard")
+   if loss!=null:loss.dismissed=true
+  assert(reply_seen and not app.busy and app.ui.get_node_or_null("CommanderChallenge")==null)
+  if not heal:
+   var seen=game.story_seen.duplicate()
+   game.story_seen.erase(token)
+   assert(not Commanders.take_exchange(game,"commander",other,actor).is_empty())
+   assert(game.story_seen==seen)
+  if scene.recruit=="recruit_arden":
+   assert(app.chapter_dialogue(index+1,"opening").any(func(line):return line.text.contains("mutineers")))
+  heard+=1
+ assert(heard==6)
+ var editor=preload("res://scripts/campaign_editor.gd").new()
+ editor.draft=reopened;editor.portrait_library=app.portraits
+ var page=VBoxContainer.new();root.add_child(page)
+ var chapter=reopened.data.chapters[13]
+ editor.build_encounter_dialogue(page,chapter)
+ assert(page.find_child("EditorEncounterTrigger0",true,false).get_item_metadata(0)=="commander")
+ assert(page.find_child("EditorEncounterExpression0",true,false).get_item_metadata(1)=="concerned")
+ page.find_child("EditorEncounterLine0",true,false).text_changed.emit("Let the boats pass.")
+ assert(reopened.compile().content.chapters[13].exchanges[0].line=="Let the boats pass.")
+ chapter.exchanges.append(chapter.exchanges[0].duplicate())
+ assert(reopened.structural_problem(reopened.data).contains("one encounter per trigger"))
+ editor.free();page.free()
+ print("PASS: twelve original Charter lines in six real combat and healing actions, expressive portraits, checkpoints before both captions, opponent initiation, linked story and editor authoring")

@@ -70,6 +70,8 @@ Use the **High ground** brush on plain, path or hill tiles to paint raised terra
 
 In a battlefield’s tile scenes, place a floodgate control on a reachable bank. Set the direction and the number of water tiles the deck spans. Its far end needs a passable bank. Enable **Gates and drawbridges** to make the command available during battle. The tile scene can also supply the dialogue read when the deck is lowered.
 
+In **Story → Personal encounters**, choose a recruit and write what they say the first time they face the commander or heal an ally on that map. You can set a portrait expression and add a reply. The encounter becomes available as a condition under **Battlefield consequences**, so a later opening, closing, or epilogue can refer back to it.
+
 An opening consequence can also place a bridge at deployment. Under **Battlefield consequences**, choose the earlier battle event and set **Bridge ready at deployment**. The list offers water between two walkable banks. A tile already served by a field winch has its own controls. The bridge carries both armies whenever the chosen condition holds.
 
 In **Company**, choose a battle under **Battle remembered in epilogue** to add a passage to that recruit’s ending. Write the survivor passage, the memorial, or both. The passage appears when the company completed the chosen event. A surviving recruit can have both a Rank A ending and a battlefield passage. Removing the source chapter clears the link. If you delete the event itself, the editor asks you to choose a replacement before starting the campaign.

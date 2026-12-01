@@ -371,6 +371,10 @@ The Bent Mile’s drivers remember the boat at Lowwater. The north weir crew giv
 
 In **Campaign editor → Story → Battlefield consequences**, add an opening or closing beat, choose a chapter and event, select **Completed** or **Missed**, and write the dialogue. The condition can refer to a visited tile, delivered dispatch or named opponent recruited. The chapter’s opening can read earlier battles. Its closing can also read the battle just fought. The dialogue editor can preview either passage directly.
 
+## Personal encounters
+
+Each Charter recruit has an exchange in their arrival chapter. Sable, Jory, Tem and Arden speak with their chapter’s commander the first time either initiates combat. Meret and Linnet have an exchange on their first successful staff heal. The same captions play before combat in both presentation modes. The save records each encounter together with the action, so it plays once unless the action is recalled. Arden’s encounter changes the opening at Charter Steps.
+
 ## Recruiting an opponent
 
 Enable **Field talks** before deployment in *The Roads Between*. In chapter 15, keep Sable near the north road when the mounted courier arrives on enemy turn three. In chapter 21, take Tem to the beacon guard. A speech bubble marks the opponent. Select the named ally on an adjacent tile and choose **Talk**. The opponent joins on that square with their remaining health proportion and both units spend their actions. Killing a prospective recruit can cost the company that person permanently when permadeath is enabled. Surviving recruits who never spoke still have their later scheduled arrival.

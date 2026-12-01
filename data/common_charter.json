@@ -92,6 +92,9 @@
           }
         ]
       },
+      "exchanges": [
+        {"recruit": "recruit_sable", "kind": "commander", "expression": "concerned", "line": "You’re blocking the landing. The people in those boats have been standing on their roofs since dawn.", "reply": "The levy has six boats on paper. I intend to take six boats."}
+      ],
       "opening": [
         {"speaker": "narrator", "text": "Coal still glows inside the quiet engine. At Lowwater, the flood has already reached the window ledges."},
         {"speaker": "recruit_sable", "text": "Strake wants the ferry list. I gave him the one from last winter. In ten minutes he’ll notice that half the passengers are goats."},
@@ -270,6 +273,9 @@
           }
         ]
       },
+      "exchanges": [
+        {"recruit": "recruit_meret", "kind": "heal", "expression": "concerned", "line": "Breathe while I count. The woman in the wagon made it to six this morning. Can you give me seven?", "reply": "Seven. Count it again."}
+      ],
       "opening": [
         {"speaker": "recruit_meret", "expression": "concerned", "text": "The woman in my wagon has river weed in her lungs. She went back for the toll book."},
         {"speaker": "recruit_sable", "expression": "concerned", "text": "Ada went back? She told me she was fetching a blanket."},
@@ -686,6 +692,9 @@
           ]
         }
       ],
+      "exchanges": [
+        {"recruit": "recruit_jory", "kind": "commander", "expression": "concerned", "line": "You know the lantern code. Put one light up, and the grain boats will keep coming.", "reply": "I know it well enough to hang the second one myself."}
+      ],
       "opening": [
         {"speaker": "recruit_jory", "expression": "concerned", "text": "One lamp means we can land. Two means a fight. I told them to look for one."},
         {"speaker": "lyra", "text": "Then keep the second dark. Put your riders where the road meets the pier."}
@@ -871,6 +880,9 @@
             }
           ]
         }
+      ],
+      "exchanges": [
+        {"recruit": "recruit_tem", "kind": "commander", "expression": "resolute", "line": "Your clerk counted the same sacks at both locks. I was on the signal tower. Only one boat went through.", "reply": "You read the water. I have to read what carries a seal."}
       ],
       "opening": [
         {"speaker": "recruit_tem", "expression": "resolute", "text": "Half these numbers are written twice. One set for the river, one set for the capital."},
@@ -1291,6 +1303,9 @@
           ]
         }
       ],
+      "exchanges": [
+        {"recruit": "recruit_linnet", "kind": "heal", "expression": "somber", "line": "The ink hasn’t dried where Ada signed. Hold still a moment. I need both hands for the bandage.", "reply": "I’ll hold still. Tell me where she put her mark."}
+      ],
       "opening": [
         {"speaker": "recruit_linnet", "text": "The miller has put flour on the clean copy. The boat captain has read the ferry clause four times. Ada still has her thumb over the place where we want her mark.", "when_absent": [{"speaker": "narrator", "text": "The clerk calls for the third signature. Ada folds the paper back over the first two."}]},
         {"speaker": "lyra", "text": "Ada says she won’t sign a rule her neighbors hear for the first time tomorrow. Make three copies. Who can get them outside?"}
@@ -1427,6 +1442,9 @@
           ]
         }
       ],
+      "exchanges": [
+        {"recruit": "recruit_arden", "kind": "commander", "expression": "resolute", "line": "I still know the change-of-shift count. Let me ring it and see how many of your watch go home.", "reply": "The bell is for hands on the wheel. The watch answers to me."}
+      ],
       "opening": [
         {"speaker": "recruit_arden", "expression": "somber", "text": "I stood at this gate for the Ward. The wheel squeaks on every fourth turn. I used to count it while the women waited.", "when_absent": [{"speaker": "narrator", "text": "The fourth spoke hits the sluice board. A boy on the bank mouths the squeak a moment before it comes."}]},
         {"speaker": "lyra", "text": "The millers are on the levy roll too. Which bell sends them home? I’d like to cross this yard without meeting them under arms."}
@@ -1509,6 +1527,15 @@
         ]
       },
       "outcomes": [
+        {
+          "at": "opening",
+          "chapter": "mill",
+          "event": "@exchange_commander_recruit_arden",
+          "seen": true,
+          "lines": [
+            {"speaker": "recruit_arden", "text": "Barrow said the night watch answered to him. Put that in the record before anyone calls the millers mutineers.", "when_absent": [{"speaker": "narrator", "text": "A clerk enters Arden’s testimony. It was Barrow who claimed the night watch answered to him. The millers ask for a copy."}]}
+          ]
+        },
         {
           "at": "opening",
           "chapter": "mill",
