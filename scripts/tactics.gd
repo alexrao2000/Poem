@@ -132,6 +132,22 @@ static func expected_damage(form: Dictionary) -> float:
   if form.followup_hits>0:result+=form.damage*guard_survives*support_hit*(1.0-pow(1-p,form.followup_hits))
  return result
 
+func exchange_value(game,attacker: Dictionary,defender: Dictionary,forecast: Dictionary) -> float:
+ var expected=expected_damage(forecast)
+ var risk=0.0
+ if forecast.counter:
+  risk=expected_damage(game.forecast(defender,attacker))
+  if forecast.break_on_hit:
+   var chance=forecast.hit*.01
+   var no_break=pow(1-chance,forecast.opening_hits)
+   if forecast.first_guard:no_break+=forecast.opening_hits*chance*pow(1-chance,forecast.opening_hits-1)
+   risk*=no_break
+ var useful_damage=minf(expected,defender.hp) if attacker.get("boss",false) and game.trials.flags.commander_arts else expected
+ var value=useful_damage*3-risk*.8-forecast.art_cost
+ if expected>=defender.hp:value+=30
+ if risk>=attacker.hp-forecast.art_cost:value-=50
+ return value
+
 func plan(game,unit: Dictionary) -> Dictionary:
  var here=game.pos(unit)
  var idle={"position":here,"action":"wait","target":"","alert":false}
@@ -174,29 +190,26 @@ func plan(game,unit: Dictionary) -> Dictionary:
  if foes.is_empty():return idle
  if unit.team=="enemy" and unit.weapon=="staff":return plan_healer(game,unit,free,foes)
  var best=idle;var best_score=-INF
+ var try_arts=unit.team=="enemy" and game.CombatArts.ready(game,unit)
  var probe=unit.duplicate(true)
  for p in free:
   probe.x=p.x;probe.y=p.y
   for foe in foes:
    if not game.can_attack(probe,foe):continue
    var forecast=game.forecast(probe,foe)
-   var hit_chance=forecast.hit*.01
-   var expected=expected_damage(forecast)
-   var risk=0.0
-   if forecast.counter:
-    var counter=game.forecast(foe,probe)
-    risk=expected_damage(counter)
-    if forecast.break_on_hit:
-     var no_break=pow(1-hit_chance,forecast.opening_hits)
-     if forecast.first_guard:no_break+=forecast.opening_hits*hit_chance*pow(1-hit_chance,forecast.opening_hits-1)
-     risk*=no_break
+   var value=exchange_value(game,probe,foe,forecast)
+   var use_art=false
+   if try_arts:
+    var committed=game.forecast(probe,foe,true)
+    var art_value=exchange_value(game,probe,foe,committed)
+    if art_value>value:
+     value=art_value;use_art=true
    var cover=2 if game.terrain(p) in ["f","h","o"] else 0
-   var value=expected*3-risk*.8+cover-float(options[p])*.05
-   if expected>=foe.hp:value+=30
-   if risk>=unit.hp:value-=50
+   value+=cover-float(options[p])*.05
    if can_pursue_objective and game.pos(foe)==objective:value+=40
    if value>best_score:
     best_score=value;best={"position":p,"action":"attack","target":foe.id,"alert":true}
+    if use_art:best.use_art=true
  if best.action=="attack":return best
  if unit.team=="enemy" and unit.get("ai","")=="pursue":
   var civilians=game.Civilians.active(game)
@@ -290,7 +303,7 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
  var target=candidates[0] if not candidates.is_empty() else null
  match choice.action:
   "attack":
-   if target!=null:return game.combat(unit,target)
+   if target!=null:return game.combat(unit,target,choice.get("use_art",false))
   "invoke":
    if target!=null and game.StaffArts.invoke(game,unit,target,game.pos(target)):return []
   "heal":

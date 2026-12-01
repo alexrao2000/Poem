@@ -1561,6 +1561,11 @@ func update_side():
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff" and not game.Conditions.muted(game,selected):label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
 		var conditions=[];var condition_help=[]
+		if selected.team=="enemy":
+			var form=game.CombatArts.for_unit(game,selected)
+			if not form.is_empty():
+				conditions.append("%s · %d HP"%[form.name,form.cost])
+				condition_help.append("May spend %d HP for one strike when initiating. The commander needs at least %d HP."%[form.cost,form.cost+1])
 		if game.trials.flags.fatigue and selected.team=="player" and selected.id!="lyra":
 			conditions.append("Fatigue %d/%d"%[int(selected.get("fatigue",0)),game.Fatigue.limit(selected)]);condition_help.append("At the limit, this recruit sits out the next chapter.")
 		if game.Conditions.has(game,selected,"silenced"):conditions.append("Silenced");condition_help.append("Magic and staff commands return at the end of this unit’s next friendly phase.")

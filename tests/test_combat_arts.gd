@@ -35,5 +35,36 @@ func run():
   a.weapon=weapon;a.item=game.DEFAULT_ITEMS[weapon];a.hp=15
   assert(game.CombatArts.ready(game,a) and game.forecast(a,b,true).hit_count==1)
  a.weapon="staff";assert(not game.CombatArts.ready(game,a))
+ check_commander()
  print("PASS: five weapon arts, HP and action costs, refusal of lethal payments, post-cost Wrath, ordinary counters, single use and honest forecasts across saved battles")
  quit()
+
+func check_commander():
+ var game=Rules.new()
+ game.start_battle();game.begin_enemy_phase()
+ var boss=game.living("enemy")[0];var foe=game.living("player")[0]
+ boss.weapon="lance";boss.job="Knight";boss.item="iron_lance";game.normalize_equipment(boss)
+ boss.ai="guard";boss.x=3;boss.y=4;foe.x=4;foe.y=4
+ game.units=[boss,foe]
+ boss.hp=50;boss.max_hp=50;boss.pow=10;boss.speed=9;boss.defense=8
+ foe.hp=40;foe.max_hp=40;foe.speed=9;foe.defense=8;foe.pow=3
+ var planner=preload("res://scripts/tactics.gd").new()
+ assert(not planner.plan(game,boss).get("use_art",false))
+ game.trials.flags.commander_arts=true
+ var before=game.rng.state
+ var art=planner.plan(game,boss)
+ assert(art.get("use_art",false) and before==game.rng.state and boss.hp==50 and not boss.acted)
+ foe.hp=1
+ assert(not planner.plan(game,boss).get("use_art",false))
+ foe.hp=40;boss.hp=4
+ assert(not planner.plan(game,boss).get("use_art",false))
+ boss.hp=50;boss.boss=false
+ assert(not planner.plan(game,boss).get("use_art",false))
+ boss.boss=true
+ var result=planner.apply_plan(game,boss,planner.plan(game,boss))
+ assert(result[0].combat_art=="Set the Point" and result[0].art_cost==4 and boss.acted)
+ var after_payment=46
+ for event in result:
+  if event.target==boss.id:after_payment-=event.damage
+ assert(boss.hp==after_payment)
+ print("PASS: a commander can choose a useful art, save the HP against a weak target, and pay the forecast cost without spending RNG on planning")

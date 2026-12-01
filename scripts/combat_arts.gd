@@ -9,7 +9,9 @@ const FORMS={
 }
 
 static func for_unit(game,unit: Dictionary) -> Dictionary:
- if not game.trials.flags.combat_arts or unit.team!="player":return {}
+ if unit.team=="enemy":
+  if not game.trials.flags.commander_arts or not unit.get("boss",false):return {}
+ elif unit.team!="player" or not game.trials.flags.combat_arts:return {}
  return FORMS.get(unit.weapon,{})
 
 static func ready(game,unit: Dictionary) -> bool:

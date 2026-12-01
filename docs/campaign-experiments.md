@@ -278,7 +278,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes | Capture an opponent |
-| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts | Enemy commanders choosing arts |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts | Siege engines, breakable terrain, hazardous weather |
@@ -360,6 +360,8 @@ Kiln Court’s drawer holds two smithing ingots. The printers’ case holds thre
 The evidence also travels. At the scales in chapter 19, opening the stamp drawer lets an injured brickmaker identify her missing-toed goose on the Ward’s receipt. Recovering the printers’ case puts a damaged letter F in the final assembly’s first proof. Meret and Linnet each recognize a different piece of the record. If either has fallen, the witnesses can still speak for themselves. The Kiln Court and Drowned Archive each have their own painted dialogue setting and close-combat scenery. Choose **Grain Yard** or **Print Room** in the editor to use those locations.
 
 ## HP-cost combat arts
+
+Enable **Commander combat arts** to allow an enemy commander to choose an art on their turn. Inspect the commander on the map to see its name and HP cost. The commander compares its normal strikes with a single committed strike, accounting for support, guards, a possible counter and the health it would spend. The player and commander switches work independently.
 
 In the attack forecast, select the art to see the fighter’s HP after payment, new damage and hit rates, and the actual strike order. Select **Use ordinary attack** to compare. Only confirming the attack spends HP. A missed or guarded art still costs HP and one ordinary weapon use when durability is enabled. An art cannot take the fighter’s last HP. Paying can put the fighter into Wrath range before the blow. The defender keeps all eligible counters.
 
