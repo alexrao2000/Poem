@@ -58,6 +58,7 @@ class OrderStrip extends Control:
   caption=text_node("ORDER",Color("685b43"))
   var planned=[]
   for i in attack.get("opening_hits",1):planned.append(a)
+  if attack.has("support"):planned.append(attack.support)
   if attack.counter and not attack.get("break_on_hit",false):planned.append(b)
   for i in attack.get("followup_hits",1 if attack.double else 0):planned.append(a)
   if attack.counter and not attack.get("break_on_hit",false) and counter.double:planned.append(b)
@@ -65,6 +66,7 @@ class OrderStrip extends Control:
   for i in range(planned.size()):
    var unit=planned[i];order.append(unit.id)
    var chip=text_node("%d · %s"%[i+1,unit.name],Color("fff2d3"))
+   if unit.has("range"):chip.tooltip_text="%s assists · %d damage · %d%% hit"%[unit.name,unit.damage,unit.hit]
    chip.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    chip.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
    var style=StyleBoxFlat.new();style.bg_color=Color("773d46") if unit.team=="enemy" else Color("304f6a")
@@ -77,9 +79,9 @@ class OrderStrip extends Control:
   var hp={a.id:int(a.hp)-int(attack.get("art_cost",0)),b.id:int(b.hp)}
   var protected={a.id:counter.get("first_guard",false),b.id:attack.get("first_guard",false)}
   for actor in order:
-   var target=b.id if actor==a.id else a.id
+   var target=a.id if actor==b.id else b.id
    if protected[target]:protected[target]=false;continue
-   hp[target]-=int(attack.damage if actor==a.id else counter.damage)
+   hp[target]-=int(attack.damage if actor==a.id else counter.damage if actor==b.id else attack.support.damage)
    if hp[target]<=0:return target
   return ""
  func arrange():

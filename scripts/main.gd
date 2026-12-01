@@ -1506,6 +1506,8 @@ func update_side():
 				var bounds=figure.screen_bounds(camera)
 				return Vector2(bounds.get_center().x,bounds.position.y))
 			label_in(side,(("Counter if neither opening hit breaks the foe." if f.opening_hits>1 else "Counter only if the opening strike misses.") if f.break_on_hit else "Foe has an effective counter!" if counter.effective else "Counter if both survive.") if f.counter else "Foe cannot counter at this range.",14,GOLD)
+			if f.has("support"):
+				label_in(side,"%s assists · %d damage · %d%% hit"%[f.support.name,f.support.damage,f.support.hit],16,GOLD)
 			if not form.is_empty():
 				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,form.cost],toggle_attack_art,busy or not game.CombatArts.ready(game,selected))
 				select_art.name="ChooseCombatArt";select_art.tooltip_text="One strike · %s might · %+d hit · %+d critical. Leave at least 1 HP."%[str(form.might),form.hit,form.crit]
@@ -2447,7 +2449,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 	world.hide();pieces.hide()
 	var ranged=events[0].has("healing") or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
 	var spacing=2.0 if ranged else 1.6
-	if not events[0].has("healing") and events.any(func(event):return (a if event.actor==a.id else b).weapon=="bow"):
+	if not events[0].has("healing") and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
 		spacing=CombatCamera.archery_spacing(game.distance(a,b))
 	var actor=make_fighter(a,Vector3(35-opening_direction*spacing,0,0))
 	var defender=make_fighter(b,Vector3(35+opening_direction*spacing,0,0))
@@ -2496,9 +2498,20 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 	else:await present_commander_challenge(challenge,false)
 	for event in events:
 		if skip_combat:break
-		var who=actor if event.actor==a.id else defender
-		var whom=defender if who==actor else actor
-		var unit=a if who==actor else b
+		var assisting=event.get("support_strike",false)
+		var attacking_side=event.actor==a.id or assisting
+		var who=actor if attacking_side else defender
+		var whom=defender if attacking_side else actor
+		var unit=a if attacking_side else b
+		if assisting:
+			unit=game.units.filter(func(member):return member.id==event.actor)[0]
+			var lane=2.0*CombatCamera.archery_spacing(event.support_range) if unit.weapon=="bow" else maxf(3.8,absf(actor.position.x-defender.position.x))
+			var entry=defender.position+Vector3(-opening_direction*lane,0,.10)
+			who=make_fighter(unit,entry)
+			who.name="SupportStriker";who.rotation.y=actor.rotation.y
+			if who.has_method("face_opponent"):who.face_opponent(whom)
+			actor.hide()
+			caption.show_line(unit.name+" · supporting strike","revival")
 		if event.has("healing"):
 			caption.hide()
 			banner.mark_actor(unit.id)
@@ -2527,8 +2540,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			if event.get("revived",false):whom.pose("idle",.18)
 			if not await combat_wait(who.pose("idle",.18)):break
 			continue
+		var shot_mounted=(unit.job=="Rider" or b.job=="Rider") if assisting else mounted
 		var spell=game.item_for(unit).id if unit.weapon=="magic" else ""
-		banner.mark_actor(unit.id)
+		banner.mark_actor(a.id if assisting else unit.id)
 		if event.has("combat_art"):
 			displayed_hp[event.actor]-=event.art_cost;banner.set_health(event.actor,displayed_hp[event.actor])
 			caption.show_line("%s  ·  −%d HP"%[event.combat_art,event.art_cost],"finish")
@@ -2547,12 +2561,12 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 				step.tween_property(interception,"position",destination,.22)
 				interception.rotation.y=whom.rotation.y
 				interception.pose("guard",.16)
-				caption.show_line(event.guard_name+" covers "+(b.name if who==actor else a.name),"revival")
+				caption.show_line(event.guard_name+" covers "+(b.name if attacking_side else a.name),"revival")
 		elif blocked:whom.pose("guard",.18)
 		var base=who.position
 		var direction=signf(whom.position.x-base.x)
-		var is_ranged=unit.weapon in ["bow","magic"] or (unit.weapon=="lance" and game.distance(a,b)>1)
-		var studied_duel=director.follows_studied_duel(is_ranged,mounted)
+		var is_ranged=unit.weapon in ["bow","magic"] or (unit.weapon=="lance" and event.get("support_range",game.distance(a,b))>1)
+		var studied_duel=director.follows_studied_duel(is_ranged,shot_mounted)
 		var passing_cut=studied_duel and who==director.studied_sword and not event.crit
 		if not is_ranged:
 			var distance_to_close=absf(contact_lane-who.position.x)-who.approach_spacing(unit.get("item",""))
@@ -2572,7 +2586,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 				if skip_combat:break
 				if who.has_method("update_locomotion"):who.update_locomotion()
 		if who.has_method("aim_at"):who.aim_at((interception if is_instance_valid(interception) else whom).socket_position(contact_socket))
-		director.shot(who.position,whom.position,"windup",is_ranged,mounted,.28,unit.weapon)
+		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,unit.weapon)
 		var preparation="throw_windup" if is_ranged and unit.weapon=="lance" else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var gathering: Node3D
@@ -2615,10 +2629,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			if is_instance_valid(gathering):gathering.release()
 			play_sfx(combat_release_sound(unit))
 			var flight_time=BOW_FLIGHT_TIME if unit.weapon=="bow" else PROJECTILE_FLIGHT_TIME
-			if director.company_models or unit.weapon=="bow":director.shot(who.position,whom.position,"release",true,mounted,flight_time,unit.weapon)
+			if director.company_models or unit.weapon=="bow":director.shot(who.position,whom.position,"release",true,shot_mounted,flight_time,unit.weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
 			if not await projectile(release,contact_point,unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
-		director.shot(who.position,whom.position,"impact",is_ranged,mounted,.16,unit.weapon)
+		director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,unit.weapon)
 		if event.hit:
 			play_combat_contact(unit,event)
 			if not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
@@ -2627,7 +2641,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		if event.has("sol"):
 			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 		show_impact(contact_point,event,spell,whom.global_position)
-		if event.get("weapon_break",false):caption.show_line("BREAK · "+(b.name if who==actor else a.name),"finish")
+		if event.get("weapon_break",false):caption.show_line("BREAK · "+(b.name if attacking_side else a.name),"finish")
 		if event.hit and event.damage>0:director.impact(event.crit,whom.position.x-who.position.x)
 		var hold=CombatHitStop.duration_for(event)
 		if hold>0:
@@ -2646,7 +2660,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			await combat_wait(whom.pose("down",.3))
 			if skip_combat:break
 			finished_exchange=true
-			var fallen=b if who==actor else a
+			var fallen=b if attacking_side else a
 			var rescuable=game.DeathDoor.downed(fallen)
 			var departure
 			if not rescuable:
@@ -2655,7 +2669,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			var line=finish.quote_for(unit,fighters.profiles)
 			var finish_line=fallen.name+" · NEEDS RESCUE" if rescuable else unit.name+(" — "+line if not line.is_empty() else "")
 			caption.show_line(finish_line,"rescue" if rescuable else "finish")
-			director.shot(who.position,whom.position,"wide" if rescuable else "finish",is_ranged,mounted if rescuable else unit.job=="Rider",.28,unit.weapon)
+			director.shot(who.position,whom.position,"wide" if rescuable else "finish",is_ranged,shot_mounted if rescuable else unit.job=="Rider",.28,unit.weapon)
 			await finish.play(who,func():return skip_combat,.95 if not line.is_empty() else .60)
 			if departure!=null:departure.finish();departure.queue_free()
 			finish.queue_free()
@@ -2665,6 +2679,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		if skip_combat:break
 		if passing_cut and not await combat_wait(recover):break
 		await combat_wait(who.pose("idle",.12))
+		if assisting:
+			who.hide();who.queue_free();actor.show();caption.hide()
 	if not finished_exchange:
 		director.shot(actor.position,defender.position,"wide",ranged,mounted,.2)
 		if not skip_combat:await combat_pause(.18)
@@ -4634,6 +4650,7 @@ func map_combat_feedback(events: Array):
 		var actor=unit_nodes.get(event.actor);var victim=unit_nodes.get(event.target)
 		var cue_text="GUARD" if event.has("guard_id") else "BREAK · "+str(int(event.damage)) if event.get("weapon_break",false) else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
 		if event.has("combat_art"):cue_text="%s · %s"%[event.combat_art,cue_text]
+		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
 		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))
 		var reaction: Tween
 		if victim!=null and not attackers.is_empty():

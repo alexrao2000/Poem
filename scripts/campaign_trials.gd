@@ -3,7 +3,7 @@ extends RefCounted
 # Section snapshots exclude this ledger: casualties, purchases, injuries and reset
 # pressure survive a rewind. Default settings leave the original campaign intact.
 
-const FLAGS={"handoffs":false,"civilians":false,"combat_arts":false,"treasure":false,"evacuation":false,"consecutive":false,"proficiency":false,"forging":false,"local_companies":false,"fog":false,"canto":false,"field_talks":false,"staff_arts":false,"partner_guard":false,"weapon_break":false,"engineering":false,"pair_up":false,"courier":false,"durability":false,"field_maneuvers":false,"dance":false,"trade_tonics":false,"class_terrain":false,"wrath":false,"sol":false,"pavise":false,"section_restarts":false,"reset_pressure":false,"hard_campaign":false,"death_legacies":false,"sacrifice_cost":false}
+const FLAGS={"support_strikes":false,"handoffs":false,"civilians":false,"combat_arts":false,"treasure":false,"evacuation":false,"consecutive":false,"proficiency":false,"forging":false,"local_companies":false,"fog":false,"canto":false,"field_talks":false,"staff_arts":false,"partner_guard":false,"weapon_break":false,"engineering":false,"pair_up":false,"courier":false,"durability":false,"field_maneuvers":false,"dance":false,"trade_tonics":false,"class_terrain":false,"wrath":false,"sol":false,"pavise":false,"section_restarts":false,"reset_pressure":false,"hard_campaign":false,"death_legacies":false,"sacrifice_cost":false}
 const SACRIFICE_ATTACK=2
 const RECOVERY_HP_PENALTY=4
 const RECOVERY_TONICS=1

@@ -41,6 +41,7 @@ var completed: bool = false
 var run_id=""
 var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
+const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
 const StaffArts=preload("res://scripts/staff_arts.gd")
 const Treasure=preload("res://scripts/field_treasure.gd")
@@ -593,7 +594,7 @@ func begin_enemy_phase() -> Dictionary:
 	bring_in_enemy_waves()
 	for u in living("enemy"):
 		Wear.draw_spare(self,u)
-		u.acted=false;u.moved=false;u.erase("move_origin")
+		u.erase("assisted_strike");u.acted=false;u.moved=false;u.erase("move_origin")
 	return consequences
 
 func can_attack(a: Dictionary,b: Dictionary) -> bool:
@@ -606,7 +607,7 @@ func combat_defense(unit: Dictionary,magical: bool) -> int:
 	var ward=StaffArts.WARD_RESISTANCE if trials.flags.staff_arts and unit.get("warded",false) else 0
 	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward
 
-func forecast(a: Dictionary,b: Dictionary,use_art=false) -> Dictionary:
+func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) -> Dictionary:
 	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a) else {}
 	var cost=int(art.get("cost",0))
 	var support_attack=supports.nearby_rank(self,a);var support_defense=supports.nearby_rank(self,b)
@@ -628,10 +629,14 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false) -> Dictionary:
 	var followup=mini(group,maxi(0,available-opening)) if available>=0 else group
 	if not faster or not art.is_empty():followup=0
 	var wrath=20 if trials.flags.wrath and (a.hp-cost)*2<=a.max_hp else 0
-	return {"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
+	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
+	if include_support and not use_art and trials.flags.support_strikes:
+		var shot=SupportStrikes.partner_shot(self,a,b)
+		if not shot.is_empty():form.support=shot
+	return form
 
 func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
-	var f=forecast(a,b) if opening.is_empty() else opening
+	var f=forecast(a,b,false,false) if opening.is_empty() else opening
 	var hit = (rng.randi_range(0,99)+rng.randi_range(0,99))/2 < f.hit
 	var crit = hit and rng.randi_range(0,99)<f.crit
 	var damage = mini(int(b.hp),int(f.damage)*(3 if crit else 1)) if hit else 0
@@ -668,6 +673,7 @@ func combat(a: Dictionary,b: Dictionary,use_art=false) -> Array:
 		result.append(hit)
 		if f.break_on_hit and not broken and hit.damage>0 and b.hp>0:
 			hit.weapon_break=true;broken=true
+	if f.has("support") and b.hp>0:result.append(SupportStrikes.resolve(self,f.support,b))
 	if not broken and b.hp>0 and can_attack(b,a): result.append(strike(b,a))
 	if a.hp>0 and b.hp>0:
 		if f.double:
@@ -785,7 +791,8 @@ func next_player_turn() -> Array:
 	turn+=1
 	phase="player"
 	for u in units:
-		if u.team=="player":Wear.draw_spare(self,u)
+		if u.team=="player":
+			Wear.draw_spare(self,u);u.erase("assisted_strike")
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
 		var recovery=terrain_profile(pos(u)).heal
 		if u.hp>0 and recovery>0:u.hp=mini(u.max_hp,u.hp+recovery)
@@ -1021,6 +1028,7 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
 	if not in_battle and (unit.has("parley_id") or unit.has("escaped_via")):return false
+	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
 	if not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
 	for key in ["id","name","job","weapon","color"]:

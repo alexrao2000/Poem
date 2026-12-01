@@ -271,7 +271,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
-| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients | Adjacent follow-up attacks, capture an opponent |
+| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes | Capture an opponent |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts | Enemy commanders choosing arts |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests | Convoy and full item trading, status ailments and cures, fatigue |
@@ -376,3 +376,9 @@ Winning the map early leaves their journey unresolved. Getting them to shelter o
 ## Partner and patient handoffs
 
 Enable **Partner and patient handoffs**, then choose **Assist an ally** beside another standing ally. **Hand over** gives your passenger to the neighbor. **Take over** collects theirs. The recruit issuing the command spends one action. The receiving carrier must have room. A partner immediately lends their class bonus to the new lead and must brace again to guard them. A patient keeps their remaining bleeding time and stays protected in transit. A dispatch stays with its bearer. Try the exchange with Oren, Lyra and Ivo in **Debug → Two at the bridge**.
+
+## Adjacent support strikes
+
+With **Adjacent support strikes** enabled, an unpaired ally standing beside the attacker can strike between the opening attack and the defender’s first counter. They need a usable weapon that can reach the target from their own tile or the lead’s tile. The forecast names the supporter and shows their damage, hit chance and position in the exchange. When several neighbors qualify, the one with the highest expected damage lends a hand.
+
+The helper gets one attempt per friendly phase, even if their own action has already been spent. A support blow uses one weapon charge, can miss, grants training and deals half their usual damage with a minimum of one on a landed hit. A braced guard can block it. It cannot critical, double or break a weapon triangle. Enemy formations can assist each other too. Paired formations, patient carriers and HP-cost combat arts use their own combat rules.

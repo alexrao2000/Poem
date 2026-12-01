@@ -123,7 +123,14 @@ static func expected_damage(form: Dictionary) -> float:
  var count=int(form.hit_count)
  var hits=p*count
  if form.first_guard:hits-=1-pow(1-p,count)
- return form.damage*maxf(0,hits)
+ var result=form.damage*maxf(0,hits)
+ if form.has("support"):
+  var assisting=form.support;var support_hit=assisting.hit*.01
+  var guard_survives=pow(1-p,form.opening_hits) if form.first_guard else 0.0
+  result+=assisting.damage*support_hit*(1.0-guard_survives)
+  # A guard spent on the helper is unavailable for the lead's later strikes.
+  if form.followup_hits>0:result+=form.damage*guard_survives*support_hit*(1.0-pow(1-p,form.followup_hits))
+ return result
 
 func plan(game,unit: Dictionary) -> Dictionary:
  var here=game.pos(unit)
