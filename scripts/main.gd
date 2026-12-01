@@ -1729,7 +1729,7 @@ func arrange_battle_hint():
 	var reserved=44 if TacticalCamera.needs_map_clearance(ui.size) and below_commands else 365
 	help.offset_right=help.offset_left+minf(ceilf(width+padding),maxf(1,ui.size.x-reserved))
 
-func show_battle_menu(landmark_index=false):
+func show_battle_menu(landmark_index=false,recall_order=false):
 	if screen!="battle" or busy or game.phase!="player":return
 	map_navigation.stop();interface_audio.cue("confirm");screen="battle_menu"
 	battle_menu=Control.new();battle_menu.name="BattleMenu";ui.add_child(battle_menu)
@@ -1738,13 +1738,25 @@ func show_battle_menu(landmark_index=false):
 	var frame=PanelContainer.new();frame.name="MenuFrame";battle_menu.add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER);frame.offset_left=-280;frame.offset_right=280;frame.offset_top=-250;frame.offset_bottom=250
 	var commands=VBoxContainer.new();commands.add_theme_constant_override("separation",8);frame.add_child(commands)
+	if recall_order:
+		label_in(commands,"Recall turn %d"%game.turn,38,GOLD)
+		label_in(commands,"Return every fighter, item and order to the start of this player phase. You have %d of %d recalls left for this battle."%[game.rewind.LIMIT-game.rewind.spent,game.rewind.LIMIT],20)
+		button_in(commands,"Keep current orders",func():close_battle_menu();show_battle_menu()).grab_focus()
+		button_in(commands,"Spend one recall",recall_player_phase)
+		return
 	if landmark_index:
 		build_landmark_index(commands)
 		return
 	label_in(commands,"Battle menu"+(" / DEBUG" if debug_session.active else ""),40,GOLD)
 	label_in(commands,"Turn %d · %s"%[game.turn,game.info().title],17)
 	button_in(commands,"Return to battle",close_battle_menu).grab_focus()
-	button_in(commands,"Save",func():close_battle_menu();save_with_feedback("battle"))
+	var save_row=HBoxContainer.new();commands.add_child(save_row)
+	button_in(save_row,"Save",func():close_battle_menu();save_with_feedback("battle")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if game.trials.flags.tactical_rewind:
+		var recall=button_in(save_row,"Recall phase · %d/%d"%[game.rewind.LIMIT-game.rewind.spent,game.rewind.LIMIT],func():close_battle_menu();show_battle_menu(false,true))
+		recall.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		recall.tooltip_text=game.rewind.reason(game)
+		recall.disabled=not recall.tooltip_text.is_empty()
 	button_in(commands,"Transfer code",func():close_battle_menu();show_save_transfer("battle"))
 	var return_to=campaign_preview.get("return","")
 	if return_to in ["route","title"]:
@@ -1760,7 +1772,7 @@ func show_battle_menu(landmark_index=false):
 	var control_guide="Arrows / Enter: select · Q/E: allies · W: wait\nR: ranges · T: track · Space: end · Esc: undo\nWheel / + −: zoom · Middle drag: pan · Home: reset\nTab: skip animation · M / Esc: close menu"
 	if game.action_saves:control_guide=control_guide.replace("Esc: undo","Esc: deselect")
 	label_in(commands,control_guide,14,Color("777163"))
-	var buttons=commands.find_children("*","Button",true,false)
+	var buttons=commands.find_children("*","Button",true,false).filter(func(b):return not b.disabled)
 	for i in range(buttons.size()):
 		var button=buttons[i]
 		button.focus_next=button.get_path_to(buttons[(i+1)%buttons.size()]);button.focus_neighbor_bottom=button.focus_next
@@ -1769,6 +1781,13 @@ func show_battle_menu(landmark_index=false):
 	if encounter_button!=null:
 		option_button.focus_neighbor_right=option_button.get_path_to(encounter_button)
 		encounter_button.focus_neighbor_left=encounter_button.get_path_to(option_button)
+
+func recall_player_phase():
+	if not action_save_ready() or not game.rewind.use(game):return
+	close_battle_menu()
+	selected=null;target=null;origin=null;drop_mode=false
+	persist_campaign("battle",true,"phase recall")
+	await resume_saved_battle()
 
 func build_landmark_index(commands: VBoxContainer):
 	label_in(commands,"Landmarks",40,GOLD)

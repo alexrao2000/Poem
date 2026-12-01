@@ -35,6 +35,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
 
+- [x] Added two optional phase recalls per battle. Charges persist across saves, and a permanent casualty locks the current phase. [Tactical rewinds](docs/campaign-experiments.md#tactical-rewinds)
 - [x] Added a campaign fork at the scales. Lead the lock crews to Pale Weir or the west villages to the beacon. The choice changes the battle, testimony and reinforcements at the abbey. [Campaign route choices](docs/campaign-experiments.md#campaign-route-choices)
 - [x] Gave all six Charter recruits a distinct starting skill. The company can prepare different skills at camp and unlock a second slot at level ten. [Assign combat skills](docs/campaign-experiments.md#assign-combat-skills)
 - [x] Gave Lowwater two distinct crossings. The south bridge takes forecast surges while the north bridge stays dry. Campaign authors can paint their own floodplain and set its schedule. [Flood surges](docs/campaign-experiments.md#flood-surges)

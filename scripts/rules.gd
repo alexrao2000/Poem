@@ -46,6 +46,7 @@ const CombatArts=preload("res://scripts/combat_arts.gd")
 const Forks=preload("res://scripts/campaign_forks.gd")
 const Skills=preload("res://scripts/camp_skills.gd")
 const Flood=preload("res://scripts/flood_surge.gd")
+var rewind=preload("res://scripts/tactical_rewind.gd").new()
 var last_surge: Dictionary={}
 var bell_uses: Dictionary={}
 const Bells=preload("res://scripts/tide_bells.gd")
@@ -98,6 +99,7 @@ func _init(campaign: Dictionary={}):
 	new_campaign()
 
 func new_campaign(permadeath_enabled=false):
+	rewind.reset()
 	run_id=""
 	permadeath=permadeath_enabled
 	death_door=false;action_saves=false;trials.reset()
@@ -319,6 +321,7 @@ func enemy_formation() -> Array:
 	return formation
 
 func start_battle():
+	rewind.reset()
 	last_surge.clear()
 	bell_uses.clear();wall_damage.clear();surrenders.clear()
 	for terms in [Surrender.PASS,Surrender.ARMS]:story_seen.erase(Surrender.story_token(chapter,terms))
@@ -365,6 +368,7 @@ func start_battle():
 			wave.unit=enemy
 			enemy_waves.append(wave)
 	trials.prepare_battle(self)
+	rewind.begin_phase(self)
 
 func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	var enemy=content.classes[entry.job].duplicate(true)
@@ -622,6 +626,7 @@ func use_tonic(u: Dictionary) -> bool:
 	return true
 
 func begin_enemy_phase() -> Dictionary:
+	rewind.close_phase()
 	for unit in units:
 		if unit.team=="player":Conditions.clear(unit)
 	DeathDoor.end_player_phase(self)
@@ -853,6 +858,7 @@ func next_player_turn() -> Array:
 		var recovery=terrain_profile(pos(u)).heal
 		if u.hp>0 and recovery>0:u.hp=mini(u.max_hp,u.hp+recovery)
 	bring_in_enemy_waves()
+	rewind.begin_phase(self)
 	return civilian_updates
 
 func commit_casualties() -> Dictionary:
@@ -861,6 +867,7 @@ func commit_casualties() -> Dictionary:
 		for unit in units:
 			if unit.hp<=0 and Courier.carrying(self,unit):Courier.drop_on_fall(self,unit)
 	var consequences=trials.record_losses(self)
+	rewind.protect(self)
 	if not commits_losses_during_battle():return consequences
 	Parley.mark_lost(self)
 	for unit in units:
@@ -892,7 +899,7 @@ func matches_layout_signature(signature: String) -> bool:
 	if signature=="7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201" and current=="87380ae44357f3ff3739c4debeec23e59e935a858a3b7936b4b84e2f911f0fa3":return true
 	return signature==current or signature==JSON.stringify(layout_data()).sha256_text()
 
-func save_data(stage: String) -> Dictionary:
+func save_data(stage: String,include_rewind=true) -> Dictionary:
 	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units if evacuated.is_empty() else units+evacuated,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}
 	if stage=="battle" and not bell_uses.is_empty():saved.bell_uses=bell_uses.duplicate()
 	if stage=="battle" and not wall_damage.is_empty():saved.wall_damage=wall_damage.duplicate()
@@ -904,6 +911,10 @@ func save_data(stage: String) -> Dictionary:
 	if stage=="battle" and not dispatch.is_empty():saved.dispatch=dispatch.duplicate(true)
 	if stage=="battle" and not enemy_waves.is_empty():saved.enemy_waves=enemy_waves
 	if stage=="battle" and standard_hold_turn>0:saved.standard_hold_turn=standard_hold_turn
+	if stage=="battle" and include_rewind:
+		rewind.protect(self)
+		var record=rewind.to_data()
+		if not record.is_empty():saved.rewind=record
 	return saved
 
 func save_game(path: String,stage: String) -> bool:
@@ -954,6 +965,8 @@ func migrate_chronicle_save(data):
 	if has_save_header(data) and data.get("campaign_id") in previous_ids:
 		var updated=data.duplicate(true)
 		updated.campaign_id=content.authoring_signature
+		if updated.get("rewind") is Dictionary and updated.rewind.get("opening") is Dictionary:
+			if updated.rewind.opening.get("campaign_id")==data.campaign_id:updated.rewind.opening.campaign_id=content.authoring_signature
 		if updated.get("trials") is Dictionary and updated.trials.get("checkpoint") is Dictionary:
 			var checkpoint=updated.trials.checkpoint
 			if checkpoint.get("campaign_id") in previous_ids:checkpoint.campaign_id=content.authoring_signature
@@ -1057,7 +1070,7 @@ func valid_current_save(data) -> bool:
 			if carrier.hp<=0 or carrier.team!="player" or unit.team!="player" or not carrier.get("carried_by","").is_empty() or carrier.id==unit.id:return false
 			if carrier.x!=unit.x or carrier.y!=unit.y or carrier.get("escaped_via","")!=unit.get("escaped_via",""):return false
 			if data.units.filter(func(other):return other.get("carried_by","")==carrier.id).size()!=1:return false
-	return true
+	return rewind.valid(self,data)
 
 func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 	var waves=data.get("enemy_waves",[])
@@ -1154,6 +1167,7 @@ func restore_save(data) -> String:
 	if data.has("trials") and not data.trials.get("flags",{}).has("skill_assignment"):
 		Skills.restore_starting_skills(self,data)
 		if has_save_header(data.trials.get("checkpoint")):Skills.restore_starting_skills(self,data.trials.checkpoint)
+	rewind.from_data(data.get("rewind",{}))
 	bell_uses=data.get("bell_uses",{})
 	wall_damage=data.get("wall_damage",{})
 	surrenders=data.get("surrenders",{})
