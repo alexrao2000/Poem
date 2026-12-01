@@ -1,11 +1,12 @@
 extends RefCounted
 ## Adjacent ally actions. Displacing a carrier also displaces their passenger.
-const LABELS={"give_passenger":"Hand over","take_passenger":"Take over","pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","refresh":"Dance","supply":"Give tonic"}
+const LABELS={"teach_lesson":"Teach","give_passenger":"Hand over","take_passenger":"Take over","pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","refresh":"Dance","supply":"Give tonic"}
 
 static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
  var commands: Array[String]=[]
  if actor.team!="player" or not game.can_act(actor) or ally.team!=actor.team or ally.hp<=0:return commands
  if not ally.get("carried_by","").is_empty() or game.distance(actor,ally)!=1:return commands
+ if game.Lessons.can_teach(game,actor,ally):commands.append("teach_lesson")
  if game.trials.flags.handoffs:
   var carried=game.DeathDoor.passenger(game,actor);var other=game.DeathDoor.passenger(game,ally)
   if carried!=null and other==null:commands.append("give_passenger")
@@ -30,6 +31,9 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
  var start=game.pos(actor)
  var end=game.pos(ally)
  match command:
+  "teach_lesson":
+   actor.lesson_spent=true
+   ally.field_lesson=game.Lessons.BY_CLASS[actor.job]
   "give_passenger","take_passenger":
    var sender=actor if command=="give_passenger" else ally
    var recipient=ally if command=="give_passenger" else actor

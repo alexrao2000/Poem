@@ -1635,6 +1635,11 @@ func update_side():
 		elif passenger!=null:
 			conditions.append("Carrying "+passenger.name)
 			condition_help.append("Carrying %s: movement %d. Rescue & triage offers healing or a drop position."%[passenger.name,game.movement_allowance(selected)])
+		if selected.has("field_lesson"):
+			var lesson=game.Lessons.LESSONS[selected.field_lesson]
+			conditions.append(lesson.name);condition_help.append(lesson.text+" Ends at the next player phase.")
+		if selected.get("lesson_spent",false) and game.trials.flags.field_lessons:
+			conditions.append("Lesson given");condition_help.append("Can teach again next battle.")
 		if selected.get("warded",false) and game.trials.flags.staff_arts:
 			conditions.append("Ward · RES +5");condition_help.append("Ward ends at the start of the next player phase.")
 		if selected.get("resolve_until",0)>=game.turn:
@@ -4926,6 +4931,9 @@ func show_field_assists():
 					var receiver=ally if command=="give_passenger" else selected
 					var passenger=game.DeathDoor.passenger(game,sender)
 					description=" "+passenger.name+" · "+receiver.name+" "+("leads" if passenger.get("paired",false) else "carries")
+				"teach_lesson":
+					var lesson=game.Lessons.LESSONS[game.Lessons.BY_CLASS[selected.job]]
+					description=" "+lesson.name+" · "+lesson.text
 				"pair":description=" · "+ally.name+" leads (+2 "+game.Pair.CLASS_STATS.get(selected.job,"ATK")+")"
 				"shove":
 					var destination=game.pos(ally)*2-game.pos(selected)

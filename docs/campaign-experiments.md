@@ -331,7 +331,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
-| Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits, four-square command presses with breakable armor | Temporary partner abilities, generational inheritance |
+| Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques | Generational inheritance |
 
 Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)
 
@@ -497,3 +497,17 @@ Each of the six Common Charter recruits can build a three-rank friendship with a
 | Arden and Rhea | The Brass Hook | Off Duty |
 
 In the campaign editor, **Bonds → Add friendship** creates three conversations. Either member may have other friendships and one paired bond. Each pair has one set of scenes. **Add bond** creates a relationship that can also have a shared epilogue.
+
+### Battlefield lessons
+
+Enable **Battlefield lessons** and stand next to someone with whom the recruit has read a C, B or A support. Under **Assist an ally**, the teacher can spend their action to pass on a technique. The student keeps their own action and can move away. Each teacher can give one lesson per map, and each student can use one technique at a time. The technique lasts until the next player phase. A staff user can learn a defensive technique.
+
+| Teacher | Technique | When it helps |
+| --- | --- | --- |
+| Knight | Set your feet | Gain 4 defense while holding position. |
+| Arcanist or Warden | Read the signs | Gain 4 resistance against magical attacks. |
+| Ranger | Pick a seam | Gain 15 accuracy against foes on terrain with an avoid bonus. |
+| Rider or Duelist | Slip the line | Gain 12 avoid on enemy phase. |
+| Vanguard or Corsair | Find the opening | Gain 3 weapon damage on player phase. |
+
+Try **At Oren’s shoulder** in Debug. Oren can teach Lyra how to take a charge at the ford. Reverse their roles and Lyra can show Oren how to lead a charge across the ford.
