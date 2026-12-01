@@ -263,6 +263,8 @@ A Knight lends defense. Wardens and Arcanists lend resistance. Rangers, Riders a
 
 ## Gates and drawbridges
 
+At **Lowwater** in the expanded chronicle, a grounded ally at the floodgate can spend an action to lower a three-tile deck across the middle of the channel. The highlighted span previews the new route. The deck makes it easier to reach the raiders’ ferry before it brings reinforcements, but Strake’s troops gain a short route toward the beds. Waiting at the control leaves the arms up. The deck stays down through a save and resume and rises again on a fresh deployment.
+
 With **Gates and drawbridges** enabled, finish a unit’s action at Needle Weir’s west-bank winch in Chapter 15 to lower the keeper’s plank. It gives the company a third crossing and gives the Ward surveyor a route back across the water. In Chapter 17 the chain south of the kiln opens the delivery shutter into the inner yard. Each passage stays open for both armies, resumes with the battle save and closes on redeployment.
 
 For an authored map, choose **Story → Tile dialogue → Open a gate or lower a footbridge**. Set the visiting square to the winch and the target to water for a bridge or a wall for a gate. The editor checks that the winch can be reached from deployment.

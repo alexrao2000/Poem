@@ -76,6 +76,12 @@ func _draw():
    for i in 5:wave.append(corner+Vector2(.12+.19*i,y+.065*(i%2))*cell)
    draw_polyline(wave,Color("254d5e"),3,true)
    draw_polyline(wave,Color("c5eee4"),1,true)
+ for site in level.get("site_scenes",[]):
+  if not site.has("floodgate"):continue
+  for point in Rules.Winch.water_span(site):
+   if not Rect2i(Vector2i.ZERO,board_size()).has_point(point):continue
+   var square=Rect2(rect.position+Vector2(point)*cell,Vector2.ONE*cell).grow(-2)
+   draw_rect(square,Color("d2af77") if terrain_at(point)=="~" else Color("ca7473"),false,2)
  for index in level.deployment_positions.size():
   draw_token(level.deployment_positions[index],str(index+1),Color("294f70"))
  for index in level.enemies.size():

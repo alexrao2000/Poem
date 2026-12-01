@@ -1114,10 +1114,10 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   selected_site_scene=scenes.size()-1;refresh_tile_scene_markers();changed()
   build_tile_dialogue(panel,layout),scenes.size()>=Draft.MAX_SITE_SCENES).name="EditorAddTileScene"
  if scenes.is_empty():return
- heading(panel,"Triggers when a standing ally finishes an action on the tile.",15)
  selected_site_scene=clampi(selected_site_scene,0,scenes.size()-1)
  var index=selected_site_scene
  var scene=scenes[index]
+ heading(panel,"Use the floodgate command while standing on this tile." if scene.has("floodgate") else "Triggers when a standing ally finishes an action on the tile.",15)
  action(actions,"Remove tile scene",func():confirm_remove_battle_scene(scenes,index,"tile",build_tile_dialogue.bind(panel,layout)))
  var picker=OptionButton.new();picker.name="EditorTileScene";picker.custom_minimum_size.y=42
  for stored in scenes:picker.add_item(tile_scene_label(stored))
@@ -1216,6 +1216,20 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     var coordinate=spin(scene.opens_tile[axis],0,(layout.map[0].length() if axis==0 else layout.map.size())-1,func(value):
      scene.opens_tile[axis]=int(value);changed())
     field_label(target_row,"Target X" if axis==0 else "Target Y",coordinate)
+  var floodgate=CheckButton.new();floodgate.name="EditorFloodgate";floodgate.text="Lower a floodgate deck"
+  floodgate.button_pressed=scene.has("floodgate");panel.add_child(floodgate)
+  floodgate.toggled.connect(func(enabled):
+   if enabled:scene.floodgate={"direction":"east","length":Draft.Rules.Winch.MIN_SPAN}
+   else:scene.erase("floodgate")
+   build_tile_dialogue(panel,layout);refresh_floodgate_drawing();changed())
+  if scene.has("floodgate"):
+   var gate=scene.floodgate
+   var direction=choice(Draft.Rules.Winch.FLOOD_DIRECTIONS.keys(),gate.direction,func(value):gate.direction=value;refresh_floodgate_drawing();changed())
+   direction.name="EditorFloodgateDirection"
+   field_label(panel,"Direction from the control",direction)
+   var length=spin(gate.length,Draft.Rules.Winch.MIN_SPAN,Draft.Rules.Winch.MAX_SPAN,func(value):gate.length=int(value);refresh_floodgate_drawing();changed())
+   length.name="EditorFloodgateLength"
+   field_label(panel,"Water tiles to span",length)
  var reserves=[""]
  for foe in layout.enemies+layout.hard_enemies:
   if Draft.Rules.delayed_enemy(foe) and not foe.get("name","").is_empty():reserves.append(foe.name)
@@ -1243,6 +1257,9 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  field_label(row(panel),"Recruit on visit",recruit)
  var revisit=draft.earlier_route_index(selected,scene.get("route_key",""))
  dialogue_editor(panel,"EditorTileSceneLines",132,func():return scene.lines,func(lines):scene.lines=lines;changed(),"opening",revisit)
+
+func refresh_floodgate_drawing():
+ if is_instance_valid(grid):grid.queue_redraw()
 
 func tile_scene_label(scene: Dictionary) -> String:
  return "Tile %d, %d"%draft.site_position(selected,scene)

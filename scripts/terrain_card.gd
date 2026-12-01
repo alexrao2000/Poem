@@ -116,6 +116,10 @@ func inspect(game,point: Vector2i,selected=null):
   var gate=controls[0].opens_tile
   var operation="Lower footbridge" if game.info().map[int(gate[1])][int(gate[0])]=="~" else "Open gate"
   dialogue.text=operation+" at (%d, %d)"%gate
+ var gates=events.filter(func(scene):return scene.has("floodgate"))
+ if not gates.is_empty():
+  var gate=gates[0].floodgate
+  dialogue.text="Floodgate deck · %d tiles %s\nCosts one action · both armies can cross"%[gate.length,gate.direction]
  dialogue.visible=not events.is_empty()
  if game.Courier.active(game):
   if point==game.Courier.destination(game):

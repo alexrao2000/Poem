@@ -75,7 +75,7 @@ static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -
   var center=Vector2(tile)+Vector2(-.27,-.27)
   var height=float(elevation.call(tile))+.074
   var effect=events[tile]
-  var badge_color=Color("3d8269") if effect=="tonic" else Color("3e6d88") if effect=="recruit" else Color("a9814d")
+  var badge_color=Color("3d8269") if effect=="tonic" else Color("3e6d88") if effect=="recruit" else Color("257b84") if effect=="floodgate" else Color("a9814d")
   rectangle(surface,center,Vector2.ONE*.16,height,Color("233a3b"))
   rectangle(surface,center,Vector2.ONE*.132,height+.002,badge_color)
   var face=Color("fff2cf")
@@ -83,6 +83,10 @@ static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -
    rectangle(surface,center,Vector2(.084,.102),height+.004,face)
    rectangle(surface,center+Vector2.UP*.025,Vector2(.049,.011),height+.005,badge_color)
    rectangle(surface,center+Vector2(.020,.022),Vector2.ONE*.029,height+.006,Color("974b43"))
+  elif effect=="floodgate":
+   for offset in [-.026,.0,.026]:
+    rectangle(surface,center+Vector2(offset,0),Vector2(.012,.089),height+.004,face)
+   rectangle(surface,center,Vector2(.09,.014),height+.005,face)
   elif effect=="chest":
    rectangle(surface,center,Vector2(.084,.060),height+.004,face)
    rectangle(surface,center+Vector2.UP*.010,Vector2(.084,.014),height+.005,badge_color)

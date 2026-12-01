@@ -1,6 +1,7 @@
 extends SceneTree
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
@@ -26,5 +27,69 @@ func run():
   var broken=draft.data.chapters[stage].level.duplicate(true)
   broken.site_scenes.filter(func(scene):return scene.has("opens_tile"))[0].opens_tile=site.position
   assert(draft.battle_problem(broken).contains("wall or water"))
+ await verify_floodgate(draft)
  print("PASS: both authored winches change real terrain after an action, persist through saves and toggles, and reset on deployment")
  quit()
+
+func verify_floodgate(draft):
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-floodgate-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ app.preferences.values.auto_end=false
+ var compiled=app.roads_between_campaign()
+ app.game=Rules.new(compiled.content);app.story=compiled.story
+ var game=app.game
+ game.chapter=13;game.action_saves=true;game.trials.flags.engineering=true;game.trials.flags.tactical_rewind=true
+ game.start_battle()
+ var station=game.info().site_scenes.filter(func(site):return site.has("floodgate"))[0]
+ var ally=game.living("player")[0];ally.x=6;ally.y=5
+ var enemy=game.living("enemy").filter(func(unit):return unit.name=="Toll cutter")[0]
+ var stretch=game.Winch.water_span(station)
+ assert(stretch==[Vector2i(7,5),Vector2i(8,5),Vector2i(9,5)])
+ var bank=Vector2i(10,5);var near_bank=Vector2i(6,5)
+ assert(not game.reachable(ally,{},4).has(bank) and not game.reachable(enemy,{},7).has(near_bank))
+ assert(game.wait_unit(ally) and game.Winch.control(game,ally).is_empty() and station not in game.pending_site_scenes())
+ assert(game.complete_site_scene(station).is_empty() and game.terrain(stretch[0])=="~")
+ ally.acted=false;game.rewind.begin_phase(game)
+ app.make_map();app.selected=ally;app.cursor_tile=near_bank;app.cursor_visible=true;app.show_battle()
+ var stage=app.ui.find_child("LowerFloodgate",true,false)
+ assert(stage!=null and app.markers.get_node_or_null("FloodgateSpan")!=null)
+ assert(app.world.find_children("FloodgateCrank","Node3D",true,false).size()==1)
+ assert(app.terrain_card.dialogue.text.contains("both armies can cross"))
+ app.camera.position.x+=.25;app.camera.size+=.7
+ var view=app.map_navigation.capture_view()
+ stage.pressed.emit()
+ assert(app.screen=="dialogue" and app.busy and ally.acted)
+ var loaded=Rules.new(compiled.content)
+ assert(loaded.load_game(app.save_path)=="battle")
+ assert(stretch.all(func(tile):return game.terrain(tile)=="=" and loaded.terrain(tile)=="="))
+ assert(game.reachable(ally,{},4).get(bank)==4 and game.reachable(enemy,{},7).get(near_bank)==7)
+ assert(app.world.find_children("FloodgateDeck*","Node3D",true,false).size()==3)
+ assert(app.chapter_dialogue(13,"closing")[-1].text.contains("tablecloth"))
+ app.finish_dialogue();await process_frame;await process_frame
+ assert(app.screen=="battle" and app.map_navigation.capture_view()==view and not app.busy)
+ assert(app.ui.find_child("LowerFloodgate",true,false)==null)
+ loaded.trials.flags.engineering=false
+ assert(stretch.all(func(tile):return loaded.terrain(tile)=="="))
+ assert(loaded.rewind.use(loaded) and stretch.all(func(tile):return loaded.terrain(tile)=="~"))
+ var old=game.save_data("battle")
+ old.campaign_id="c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806"
+ old.erase("rewind");old.story_seen=old.story_seen.filter(func(token):return token!=game.site_scene_token(station))
+ assert(loaded.restore_save(old)=="battle" and loaded.terrain(stretch[0])=="~")
+ game.start_battle();assert(stretch.all(func(tile):return game.terrain(tile)=="~"))
+ var layout=draft.data.chapters[13].level
+ var editor=preload("res://scripts/campaign_editor.gd").new()
+ editor.draft=draft;editor.selected=13
+ editor.selected_site_scene=layout.site_scenes.find(layout.site_scenes.filter(func(site):return site.has("floodgate"))[0])
+ var panel=VBoxContainer.new();root.add_child(panel)
+ editor.build_tile_dialogue(panel,layout)
+ var heading=panel.find_child("EditorFloodgateDirection",true,false)
+ var length=panel.find_child("EditorFloodgateLength",true,false)
+ assert(heading.get_item_metadata(heading.selected)=="east" and length.value==3)
+ length.value=2;assert(draft.battle_problem(layout).contains("passable bank"))
+ length.value=3;assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
+ var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty())
+ assert(copy.data.chapters[13].level.site_scenes[editor.selected_site_scene].floodgate.direction=="east")
+ editor.free();panel.free()
+ await Shutdown.dispose(app)
+ print("PASS: explicit Lowwater order, preview, three textured deck tiles, both armies’ shorter paths, closing dialogue, action save, phase recall, old save and editor round trip")

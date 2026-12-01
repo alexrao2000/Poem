@@ -4,13 +4,71 @@ const WOOD=Color("77523d")
 const BRASS=Color("c8a65e")
 const IRON=Color("45545a")
 
+const FLOOD_DIRECTIONS={"east":Vector2i.RIGHT,"south":Vector2i.DOWN,"west":Vector2i.LEFT,"north":Vector2i.UP}
+const MIN_SPAN=2
+const MAX_SPAN=6
+
+static func point(coords: Array) -> Vector2i:
+ return Vector2i(coords[0],coords[1])
+
+static func water_span(site: Dictionary) -> Array[Vector2i]:
+ var result:Array[Vector2i]=[]
+ var start=point(site.position)
+ var step:Vector2i=FLOOD_DIRECTIONS[site.floodgate.direction]
+ for distance in range(1,int(site.floodgate.length)+1):result.append(start+step*distance)
+ return result
+
+static func spans_tile(site: Dictionary,tile: Vector2i) -> bool:
+ var offset=tile-point(site.position)
+ var step:Vector2i=FLOOD_DIRECTIONS[site.floodgate.direction]
+ var distance=offset.x*step.x+offset.y*step.y
+ return distance>=1 and distance<=int(site.floodgate.length) and offset==step*distance
+
+static func lowered_decks(game) -> Dictionary:
+ var tiles={}
+ for site in game.info().get("site_scenes",[]):
+  if not site.has("floodgate") or game.site_scene_token(site) not in game.story_seen:continue
+  var vertical=site.floodgate.direction in ["north","south"]
+  for tile in water_span(site):tiles[tile]=vertical
+ return tiles
+
+static func deck(scenery,parent,at: Vector3,vertical: bool):
+ var section=Node3D.new();section.name="FloodgateDeck_%d_%d"%[int(at.x),int(at.z)];parent.add_child(section)
+ section.position=at
+ if vertical:section.rotation.y=PI/2
+ var height=MapSurface.BRIDGE_HEIGHT
+ for index in 5:
+  scenery.block(section,Vector3((index-2)*.19,height-.04,0),Vector3(.184,.08,.83),WOOD)
+ for z in [-.35,.35]:
+  scenery.block(section,Vector3(0,height+.018,z),Vector3(.98,.036,.06),IRON)
+  for x in [-.38,.38]:
+   scenery.block(section,Vector3(x,height+.044,z),Vector3(.064,.04,.07),BRASS)
+
+static func control(game,unit: Dictionary) -> Dictionary:
+ if unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return {}
+ for site in game.site_events_at(game.pos(unit)):
+  if site.has("floodgate"):return site
+ return {}
+
+static func lower(game,unit: Dictionary) -> Dictionary:
+ var site=control(game,unit)
+ if site.is_empty():return {}
+ game.story_seen.append(game.site_scene_token(site))
+ unit.acted=true
+ game.supports.earn(game,unit)
+ return site
+
 static func fixtures(scenery,parent,game) -> Dictionary:
  var gates={}
  for scene in game.info().get("site_scenes",[]):
-  if not scene.has("opens_tile"):continue
-  var tile=Vector2i(scene.opens_tile[0],scene.opens_tile[1])
-  if game.terrain(tile) in ["#","~"]:gates[tile]=true
-  var winch=Node3D.new();winch.name="FieldWinch";parent.add_child(winch)
+  var floodgate=scene.has("floodgate")
+  if not scene.has("opens_tile") and not floodgate:continue
+  if floodgate:
+   if not game.trials.flags.engineering and game.site_scene_token(scene) not in game.story_seen:continue
+  else:
+   var tile=point(scene.opens_tile)
+   if game.terrain(tile) in ["#","~"]:gates[tile]=true
+  var winch=Node3D.new();winch.name="FloodgateCrank" if floodgate else "FieldWinch";parent.add_child(winch)
   var latch=Vector2i(scene.position[0],scene.position[1])
   winch.position=Vector3(latch.x-.32,MapSurface.height_for(game.terrain(latch)),latch.y-.27)
   winch.scale=Vector3.ONE*.65

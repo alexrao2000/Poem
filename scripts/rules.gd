@@ -14,6 +14,7 @@ const MAX_LEVEL=99
 const DEFAULT_COMBAT_SEED=472019
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
+const Winch=preload("res://scripts/field_winch.gd")
 const TERRAIN_PROFILES={
  ".":{"name":"Plain","move":1,"cover":0,"avoid":0,"heal":0},
  "p":{"name":"Path","move":1,"cover":0,"avoid":0,"heal":0},
@@ -185,6 +186,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
 	if scene.has("barrier"):return trials.flags.barriers
 	if scene.has("chest"):return trials.flags.treasure
+	if scene.has("floodgate"):return trials.flags.engineering
 	if scene.has("opens_tile") and not trials.flags.engineering:return false
 	if scene.has("opens_tile") or (scene.get("signal_light",false) and Fog.active(self)):return true
 	if not scene.get("stop_reserve","").is_empty():
@@ -198,7 +200,7 @@ func site_events_at(tile: Vector2i) -> Array:
 	return available_site_scenes().filter(func(scene):return Vector2i(scene.position[0],scene.position[1])==tile)
 
 func site_visitor(scene: Dictionary):
-	if scene.has("chest") or scene.has("barrier") or scene.has("siege"):return null
+	if scene.has("chest") or scene.has("barrier") or scene.has("siege") or scene.has("floodgate"):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
@@ -343,7 +345,7 @@ func start_battle():
 		if site.has("escort"):
 			story_seen.erase(Civilians.taken(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
-		if site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
+		if site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
 	battle_supports=supports.state.duplicate(true)
@@ -450,6 +452,8 @@ func terrain(p: Vector2i) -> String:
 static func field_terrain(level: Dictionary,tile: Vector2i,index: int,seen: Array) -> String:
 	var base=level.map[tile.y][tile.x]
 	if base=="~":
+		for site in level.get("site_scenes",[]):
+			if site.has("floodgate") and "site_scene_%d_%s"%[index,site.id] in seen and Winch.spans_tile(site,tile):return "="
 		for bridge in level.get("promised_bridges",[]):
 			if tile==Vector2i(bridge.position[0],bridge.position[1]) and (bridge.token in seen)==bridge.seen:return "="
 	if base in ["#","~"]:

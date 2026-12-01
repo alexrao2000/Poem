@@ -14,7 +14,7 @@
         "route_position": [0.104167, 0.71875],
         "route_note": "The flood watch marked the last landing that could take the mill boats.",
         "intro": "Three days after the Sun Engine goes dark, the river overtops its banks. Captain Strake claims the evacuation boats under an old levy order.",
-        "tactical_brief": "Keep the enemy off the landing for six turns. The south bridge gives late arrivals a direct line to the boats. A volunteer at the east end of the south bridge can cut the raiders’ ferry loose before enemy phase five.",
+        "tactical_brief": "Keep the enemy off the landing for six turns. The south bridge gives late arrivals a direct line to the boats. A volunteer can cut the raiders’ ferry loose at the south bridge’s east end before enemy phase five. With field engineering enabled, an ally at the floodgate can lay a shorter deck across the middle. Strake’s toll cutter can take it straight to the landing.",
         "outro": "The last boat clears the landing. The levy order bears a fresh seal from the Granite Ward.",
         "map": [
           "fff....~~~~..hhh",
@@ -74,6 +74,15 @@
             ]
           },
           {
+            "id": "floodgate_deck",
+            "position": [6, 5],
+            "floodgate": {"direction": "east", "length": 3},
+            "lines": [
+              {"speaker": "narrator", "text": "The watch leaves the floodgate’s arms high so rescue boats can pass. Lowered together, the three arms make a deck across the channel."},
+              {"speaker": "recruit_sable", "text": "That’s our shortcut to the ferry. It’s also Strake’s shortest road to the beds. Leave somebody at this end.", "when_absent": [{"speaker": "narrator", "text": "The ferrymen send a runner to warn the landing. The Ward can cross the deck too."}]}
+            ]
+          },
+          {
             "id": "dry_store",
             "position": [5, 1],
             "lines": [
@@ -89,6 +98,17 @@
         {"speaker": "recruit_meret", "text": "Mrs. Ware marked two beds on this list. One is hers. The other is a door on bricks. Six people slept on it last night."},
         {"speaker": "recruit_sable", "text": "I can land under her window. Send the stretcher down the north bridge. See the weed caught in the south rail? That was yesterday’s water."},
         {"speaker": "lyra", "text": "Give me the real list. When the first boat comes back, I want to know whose roof we missed."}
+      ],
+      "outcomes": [
+        {
+          "at": "closing",
+          "chapter": "lowwater",
+          "event": "floodgate_deck",
+          "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "When the last boat is safely moored, the watch winds the three arms high again. Mrs. Ware gives the crank handle a strip torn from her good tablecloth. Now the next watch can find it in the dark."}
+          ]
+        }
       ],
       "closing": [
         {

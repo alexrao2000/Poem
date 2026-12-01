@@ -680,6 +680,9 @@ func site_scenes_valid(scenes) -> bool:
    if box.name.strip_edges().is_empty() or box.keeper.strip_edges().is_empty():return false
   if not scene.get("signal_light",false) is bool:return false
   if scene.has("opens_tile") and not point_valid(scene.opens_tile):return false
+  if scene.has("floodgate"):
+   var gate=scene.floodgate
+   if not gate is Dictionary or gate.get("direction") not in Rules.Winch.FLOOD_DIRECTIONS or not integer(gate.get("length"),Rules.Winch.MIN_SPAN,Rules.Winch.MAX_SPAN):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
   if scene.has("route_key") and (not valid_text(scene.route_key,64) or not scene.route_key.is_valid_identifier()):return false
   identities[scene.id]=true
@@ -841,7 +844,7 @@ func battle_problem(level: Dictionary) -> String:
   if not route_from_deployment(level,pickup) or not route_between(level,Vector2i(station[0],station[1]),[pickup]):
    return "Connect the dispatch to the deployment area and its receiving station."
  if not Rules.ReserveOrders.valid_orders(level):return "A shared order needs at least two sites on different tiles, each stopping a different reserve."
- var opened={};var emplacements={};var reading_tiles={}
+ var opened={};var emplacements={};var reading_tiles={};var flood_controls={}
  for site in level.get("site_scenes",[]):
   if site.has("reading"):
    if level.objective!="defend" or level.has("dispatch") or level.has("exits"):return "Public readings need a defense chapter with a single position to protect."
@@ -872,6 +875,20 @@ func battle_problem(level: Dictionary) -> String:
    if site.has("opens_tile") or site.has("recruit") or site.has("stop_reserve") or site.get("signal_light",false) or site.get("refill_tonics",false):return "Use a separate tile scene for chest rewards and other field actions."
    var spot=Vector2i(site.position[0],site.position[1])
    if not walkable(level,site.position) or not route_from_deployment(level,spot):return "Connect the chest to a deployment tile."
+  if site.has("floodgate"):
+   if level.presentation=="valley_table" or site.has("route_key") or site.has("opens_tile") or site.has("barrier") or site.has("siege") or site.has("escort") or site.has("chest") or site.has("reading") or site.has("recruit") or site.has("shared_order") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the floodgate its own site on a battlefield map."
+   var control=Rules.Winch.point(site.position)
+   if flood_controls.has(control):return "Give each floodgate its own control tile."
+   flood_controls[control]=true
+   var span=Rules.Winch.water_span(site)
+   if not walkable(level,site.position) or not route_from_deployment(level,control):return "Connect the floodgate control to a deployment tile."
+   var far_bank=span[-1]+Rules.Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
+   if not walkable(level,[far_bank.x,far_bank.y]):return "End the floodgate span at a passable bank."
+   for tile in span:
+    if tile.x<0 or tile.y<0 or tile.y>=level.map.size() or tile.x>=level.map[tile.y].length() or level.map[tile.y][tile.x]!="~":
+     return "The floodgate must cross a continuous stretch of water."
+    if opened.has(tile):return "Give each floodgate its own crossing."
+    opened[tile]=true
   if site.has("opens_tile"):
    var latch=Vector2i(site.position[0],site.position[1])
    var gate=Vector2i(site.opens_tile[0],site.opens_tile[1])
@@ -974,6 +991,8 @@ func bridge_sites(index: int) -> Array[Vector2i]:
    if horizontal or vertical:sites.append(Vector2i(x,y))
  for scene in level.get("site_scenes",[]):
   if scene.has("opens_tile"):sites.erase(Vector2i(scene.opens_tile[0],scene.opens_tile[1]))
+  if scene.has("floodgate"):
+   for tile in Rules.Winch.water_span(scene):sites.erase(tile)
  return sites
 
 func local_guard_posts(index: int) -> Dictionary:
