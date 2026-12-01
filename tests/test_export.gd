@@ -105,6 +105,10 @@ func run():
  var fresh_unit=app.game.roster[0].duplicate(true);fresh_unit.team="player"
  var fresh_lyra=app.make_fighter(fresh_unit,Vector3.ZERO)
  assert(fresh_lyra.has_meta("source_model") and fresh_lyra.model.get_meta("company_art","")=="lyra","Packaged fresh profiles select Lyra’s skinned portrait costume")
+ var vey=app.make_fighter(painted.living("enemy")[0],Vector3.ZERO)
+ assert(vey.get_meta("source_model","").ends_with("/study_vey.tscn") and vey.model.get_meta("company_art","")=="dame_vey")
+ assert(vey.socket_node("guard")!=null and vey.socket_node("projectile")!=null)
+ vey.queue_free()
  fresh_lyra.queue_free();await process_frame
  app.preferences.values.character_models="current"
  assert(app.ui.get_node("TitleBackdrop").ART.get_width()==1536,"Release includes the original dawn title illustration")

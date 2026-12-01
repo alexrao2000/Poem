@@ -266,6 +266,19 @@
   "Dame Vey": {
     "id": "dame_vey",
     "job": "Knight",
+    "appearance": {
+      "skin": "bf937b",
+      "hair": "a8a8ad",
+      "steel": "575351",
+      "cloth": "34292f",
+      "cape": "754451",
+      "metal": "ad8d5c",
+      "face_shape": "angular",
+      "hair_style": "braided_bun",
+      "hair_fringe": "swept",
+      "hair_tie": "836846",
+      "open_head": true
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-vey-v1.png",
       "region": [

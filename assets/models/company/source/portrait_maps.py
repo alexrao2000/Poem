@@ -32,9 +32,11 @@ def crop_portraits():
         look = data("charter_cast.json")[identity]
         entries[identity] = {**recruit, **look, "portrait": {
             "path": "res://assets/portraits/charter-" + identity.removeprefix("recruit_") + ".png"}}
-    commander = data("commanders.json")
+    commanders = data("commanders.json")
+    commanders.update({name: entry for name, entry in data("charter_commanders.json").items()
+                       if "appearance" in entry})
     army = data("enemy_looks.json")
-    for title, p in commander.items():
+    for p in commanders.values():
         entries[p["id"]] = {"id": p["id"], "team": "enemy", "job": p["job"],
                             **army[p["job"]], **p["appearance"], **p}
     enemy_classes = ["Vanguard","Knight","Ranger","Arcanist","Warden","Rider","Corsair","Duelist"]

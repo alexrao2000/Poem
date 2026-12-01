@@ -3810,7 +3810,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	else:
 		var library=preload("res://scripts/combat_models.gd").new("")
 		library.catalog={"characters":{unit.id:model_spec}}
-		preview_actor=library.build(stage,actor_data,Vector3(35,0,0))
+		preview_actor=library.build(stage,actor_data,Vector3(35,0,0),model_spec.get("portrait_art",false))
 		if preview_actor==null:
 			close_model_view();show_notice("The model study could not load.");return
 	preview_actor.rotation.y=PI-.35
@@ -3932,9 +3932,15 @@ func show_source_model_view(gender: String,item="",styled=false):
 
 func show_commander_model_view(chapter: int):
 	if not debug_session.active or chapter<0 or chapter>=game.content.chapters.size():return
-	var study_rules=Rules.new();study_rules.chapter=chapter;study_rules.start_battle()
-	var unit=study_rules.living("enemy").filter(func(value):return value.get("boss",false))[0].duplicate(true)
-	var spec=revised_enemies.models.catalog.enemy_classes[unit.job].duplicate(true)
+	var study_rules=Rules.new(game.content);study_rules.chapter=chapter;study_rules.start_battle()
+	var bosses=study_rules.living("enemy").filter(func(value):return value.get("boss",false))
+	if bosses.is_empty():show_notice("This chapter has no commander to preview.");return
+	var unit=bosses[0]
+	var builder=revised_enemies.builder(unit,true)
+	var spec=builder.catalog.enemy_classes.get(unit.job,{}).duplicate(true)
+	if spec.is_empty() or unit.item not in spec.supported_items:
+		show_notice("No fitted rig is available for this commander’s equipment.");return
+	spec.portrait_art=Commanders.profile(unit).get("id","")=="dame_vey"
 	spec.erase("study_id");spec.styled=true;spec.study_commander=chapter
 	var return_to=options_return
 	show_model_view(unit,func():show_debug_tools(return_to),spec)

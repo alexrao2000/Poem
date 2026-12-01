@@ -18,7 +18,9 @@ static func speaker_name(id: String) -> String:
 
 static func profile(unit: Dictionary) -> Dictionary:
  if unit.get("team","")!="enemy" or not unit.get("boss",false):return {}
- var entry=profiles.get(unit.get("name",""),{})
+ var name_value=unit.get("name","")
+ var entry=charter_portraits.get(name_value,{})
+ if not entry.has("appearance"):entry=profiles.get(name_value,{})
  return entry if entry.get("job","")==unit.get("job","") else {}
 
 static func take_challenge(attacker: Dictionary,defender: Dictionary,chapter_boss: String,seen: Array) -> Dictionary:

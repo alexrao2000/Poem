@@ -90,6 +90,9 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
   var fittings=rig.get_node_or_null("PortraitCostume")
   if fittings!=null:fittings.hide()
+ if id=="dame_vey":
+  rig.get_node("KnightCuirass").hide()
+  rig.get_node("KnightFauld").hide()
  var skin_shade=ShaderMaterial.new()
  skin_shade.shader=SkinShade
  skin_shade.set_shader_parameter("skin_tint",Color(looks[id].skin))

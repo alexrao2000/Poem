@@ -5,6 +5,7 @@ const Fighters=preload("res://scripts/fighters.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Cutin=preload("res://scripts/critical_cutin.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
+const Vertices=preload("helpers/authored_vertices.gd")
 var observed_cutin=false
 
 func _initialize():call_deferred("run")
@@ -115,4 +116,51 @@ func verify_charter_officers(app):
  var old=rules.save_data("battle");old.campaign_id="3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9"
  var resumed=Rules.new(campaign.content)
  assert(resumed.restore_save(old)=="battle" and app.portraits.get_unit_portrait(resumed.living("enemy")[0])==portrait)
+ await verify_vey_combat(app,resumed.living("enemy")[0])
  print("PASS: thirteen Charter commanders across four isolated atlases, eye crops, unique greetings, ordinary-unit fallbacks, Dame Vey’s finale dialogue, and old save migration")
+
+func verify_vey_combat(app,vey: Dictionary):
+ app.preferences.values.character_models="revised"
+ app.prepare_stage_preview({"environment":"village"})
+ app.revised_enemies.prefetch(vey,true)
+ var actor=app.make_fighter(vey,Vector3.ZERO)
+ await process_frame
+ assert(actor.get_meta("source_model","").ends_with("/study_vey.tscn") and actor.model.get_meta("company_art","")=="dame_vey")
+ assert(actor.get_meta("commander","")=="dame_vey" and actor.get_meta("costume_colors").cape==Color("754451"))
+ var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+ assert(rig.get_node("CompanyHead").is_visible_in_tree() and not rig.get_node("KnightCuirass").is_visible_in_tree())
+ var costume=rig.get_node("CompanyCostume").mesh
+ var materials=[]
+ for index in costume.get_surface_count():materials.append(costume.surface_get_material(index).resource_name)
+ assert("Linen" in materials and "ScarfStripe" in materials and "Steel" in materials)
+ assert(actor.socket_node("guard").is_visible_in_tree() and actor.socket_node("projectile").is_visible_in_tree())
+ for key in ["guard","strike","throw","hit","down"]:assert(actor.poses.has(key))
+ assert(actor.poses.throw.clip=="LanceThrow")
+ var surfaces=Vertices.prepare(actor)
+ actor.set_process(false);actor.pose("down",.01)
+ var clip=actor.player.get_animation("Death01")
+ var track=clip.find_track(NodePath("Armature/Skeleton3D:root"),Animation.TYPE_POSITION_3D)
+ assert(track>=0 and clip.track_get_key_count(track)>2,"Vey uses her own calibrated armor fall")
+ for i in range(17):
+  actor.player.seek(clip.length*i/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
+  assert(Vertices.minimum(actor,surfaces)>.006,"Vey's visible armor stays above the arena floor")
+ actor.queue_free()
+ var ordinary=vey.merged({"boss":false},true)
+ actor=app.make_fighter(ordinary,Vector3.ZERO)
+ assert(actor.model.get_meta("company_art","")=="imperial_knight" and not actor.has_meta("commander"))
+ actor.queue_free();await process_frame
+ var before=app.game.save_data("battle").duplicate(true)
+ app.debug_session.begin(app.game,"battle")
+ app.show_debug_tools("battle")
+ var selector=app.ui.find_child("CommanderStudy",true,false)
+ assert(selector.item_count==26 and selector.get_item_text(25)=="Dame Vey")
+ selector.select(25)
+ app.ui.find_child("ViewCommanderStudy",true,false).pressed.emit()
+ await process_frame
+ assert(app.preview_actor.model.get_meta("company_art","")=="dame_vey" and app.preview_unit.item=="javelin")
+ var actions=app.stage.get_node("PreviewActionPlayer")
+ actions.play("throw");await actions.finished
+ assert(app.preview_actor.pose_name=="throw" and app.preview_actor.socket_position("projectile").is_finite())
+ app.close_model_view();app.debug_session.end(app.game)
+ assert(app.game.save_data("battle")==before,"Preview leaves the active campaign unchanged")
+ print("PASS: Vey’s finale and Debug use her fitted rig, javelin pose, weapon and shield sockets, and 17 checked fall poses")

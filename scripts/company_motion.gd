@@ -38,6 +38,7 @@ const IDENTITIES={
  "ash":Vector3(1.14,.021,3.22), "orr":Vector3(1.18,-.018,3.89), "vale":Vector3(.95,-.014,4.19),
  "kest":Vector3(.79,.012,4.58), "mal":Vector3(1.06,-.021,5.21), "sen":Vector3(.86,.028,5.86),
  "flint":Vector3(1.16,-.012,1.10), "regent_guard":Vector3(.92,.005,1.84), "vael":Vector3(1.18,.025,2.92),
+ "dame_vey":Vector3(.76,-.037,2.51),
 }
 
 # Torso inclination, gaze and free-arm accents are in skeleton space. The
