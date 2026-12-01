@@ -78,6 +78,18 @@ func run():
    var entry=app.map_catalog.assets["recruit."+recruit.id]
    assert(entry.frames.size()==32 and entry.clips.act.size()==4)
    assert(ResourceLoader.exists("res://assets/models/company/"+recruit.id+".glb"))
+   for mood in app.portraits.dialogue_expressions[recruit.id]:
+    var expression=app.portraits.get_dialogue_portrait(recruit.id,mood)
+    assert(expression is AtlasTexture and expression.atlas.get_size()==Vector2(1448,724))
+ app.portraits.expression_textures.clear()
+ var chorus=app.score_director.profile_for(13,"common_measure")
+ assert(chorus.id=="common_measure")
+ var chorus_pair=app.score_director.make_pair(chorus)
+ for mode in 2:
+  var recording=chorus_pair.get_sync_stream(mode)
+  assert(roundi(recording.get_length()*recording.mix_rate)==1176000 and recording.loop_end==1176000)
+ var chorus_chapters=expanded.content.chapters.filter(func(level):return level.score_theme=="common_measure")
+ assert(chorus_chapters.map(func(level):return level.title)==["The Lower Flood","Weights and Measures","Three Witnesses"])
  assert(expanded.content.roster.size()==30 and expanded.story.chapters.size()==26)
  assert(expanded.content.chapters.back().presentation=="valley_table" and expanded.content.chapters.back().extra_standards.size()==1)
  app.show_title()

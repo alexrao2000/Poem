@@ -250,6 +250,28 @@ THEMES = [
                  [(73,0,1),(76,1,1.5),(81,2.5,1.5)],
                  [(78,0,1.5),(75,1.5,.5),(71,2,1.5),(75,3.5,.5)],
                  [(76,0,2.5),(71,3,.5)]]),
+    # A work song in G Dorian. The lead leaves space for a second singer
+    # on the return through the verse, just as a crew answers a tally call.
+    dict(id='common_measure', title='The Weight of One Sack', bpm=108, beats_per_bar=3, seed=24173,
+         melody_instruments=(('harp','flute'),('strings','horn')),
+         harp_pattern=(0,2,1,0,1,2), ablaze_harp_pattern=(0,1,2,2,1,2),
+         ablaze_bass_pattern=(-12,0,-5,-12,-5,0), percussion_pattern=((0,),(.75,2.5)),
+         chords=[(43,46,50),(48,52,55),(41,45,48),(43,46,50),
+                 (46,50,53),(48,52,55),(45,48,52),(50,53,57),
+                 (43,46,50),(41,45,48),(48,52,55),(46,50,53),
+                 (43,46,50),(48,52,55),(50,53,57),(43,46,50)],
+         melody=[[(62,.5,.5),(67,1,1),(70,2,.75)],[(69,0,.75),(67,.75,.75),(64,1.5,1)],
+                 [(65,0,1.5),(69,2,.5),(67,2.5,.5)],[(62,0,1.75)],
+                 [(65,.5,.5),(70,1,1),(74,2,.75)],[(72,0,.75),(67,.75,.75),(64,1.5,1)],
+                 [(69,0,1),(72,1.5,.75),(71,2.25,.5)],[(69,0,1),(65,1,1.25)],
+                 [(74,0,1.5),(77,1.5,.5),(74,2,.75)],[(72,0,1),(69,1,.75),(65,2,.5)],
+                 [(64,.5,.5),(67,1,1),(72,2,.75)],[(70,0,.75),(65,1,1.5)],
+                 [(67,0,1),(70,1,.5),(69,1.5,.5),(67,2,.75)],[(64,0,1.5),(67,2,.75)],
+                 [(65,0,.75),(69,.75,.75),(62,1.5,1.25)],[(67,0,2)]],
+         responses={1:[(60,1.5,.5),(64,2,1)],3:[(58,1,.5),(62,1.5,1),(65,2.5,.5)],
+                    5:[(60,1.5,.5),(64,2,1)],7:[(62,1.5,.5),(65,2,.5),(69,2.5,.5)],
+                    9:[(60,1,.5),(65,1.5,1)],11:[(62,1,.5),(65,1.5,1)],
+                    13:[(60,1.5,.5),(64,2,1)],15:[(58,1,.75),(62,1.75,.75)]}),
 ]
 
 
@@ -289,7 +311,10 @@ def render(theme,bank):
             for step,degree in enumerate(pattern):note(chord[degree]+12,start+step*.5,.85,'harp',.07 if intense else .12,-.4)
             for pitch,offset,length in theme['melody'][bar%16]:
                 note(pitch,start+offset,length*.94,lead,.23 if intense else .2,.12)
-                if bar>=16 and bar%4 in (2,3):note(pitch-12,start+offset,length*.9,answer,.09,-.25)
+                if 'responses' not in theme and bar>=16 and bar%4 in (2,3):note(pitch-12,start+offset,length*.9,answer,.09,-.25)
+            if bar>=16:
+                for pitch,offset,length in theme.get('responses',{}).get(bar%16,[]):
+                    note(pitch,start+offset,length*.94,answer,.15,-.25)
             if intense:
                 for step in range(beats*2):note(chord[0]+bass_pattern[step%len(bass_pattern)],start+step*.5,.44,'bass',.19,.05)
                 for beat in downbeats:percussion(start+beat)
@@ -311,8 +336,10 @@ def render(theme,bank):
     profile=dict(id=theme['id'],title=theme['title'])
     if 'first_chapter' in theme:profile['first_chapter']=theme['first_chapter']
     if beats!=4:profile['beats_per_bar']=beats
+    music=[theme['chords'],theme['melody']]
+    if 'responses' in theme:music.append(theme['responses'])
     profile.update(bpm=theme['bpm'],bars=BARS,frames=frames,sample_rate=RATE,channels=2,arrangements=results,
-                   composition_sha256=hashlib.sha256(json.dumps([theme['chords'],theme['melody']]).encode()).hexdigest())
+                   composition_sha256=hashlib.sha256(json.dumps(music).encode()).hexdigest())
     return profile
 
 

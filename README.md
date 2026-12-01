@@ -35,6 +35,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Added commander combat arts, the Wardens’ Millwheel Round and field surrender. A prisoner can disclose a reserve approach or leave a weapon for the convoy. The player’s terms at the Bent Mile change the next chapter’s opening. [Field surrender](docs/campaign-experiments.md#field-surrender)
 
+- [x] Composed a synchronized Calm/Ablaze work song for Lowwater, the weighing house and the abbey readings.
 - [x] Painted two dialogue expressions for each Common Charter recruit and used them in campaign and friendship scenes.
 - [x] Gave the final war table one wagon warrant to spend on feeding the quarry or closing the southern bridge. [The wagon warrant](docs/campaign-experiments.md#the-wagon-warrant)
 - [x] Added camp class transfers with stat previews, rank and equipment handling, and fitted combat identities. [Class transfers](docs/campaign-experiments.md#class-transfers)
@@ -411,7 +412,7 @@ Run [pack_web.py](scripts/pack_web.py) after every Web export. It compresses the
 
 ## Assets and credits
 
-Story, music composition, raster illustrations, and procedural 3D figures are original prototype work. Each of the twelve chapters has a 32-bar stereo theme with Calm and Ablaze arrangements sharing a sample timeline. Combat, healing, and phase cues have separate effects.
+Story, music composition, raster illustrations, and procedural 3D figures are original prototype work. The campaign draws on fourteen 32-bar stereo themes. Each has Calm and Ablaze arrangements on the same sample timeline. *The Weight of One Sack* returns in chapters 14, 19 and 22 as the grain moves from the landing to the scales and the witnesses read its tally aloud. Combat, healing, and phase cues have separate effects.
 
 - Font license: [SIL Open Font License](assets/fonts/OFL.txt).
 - Instrument recordings: [CC0 license](assets/audio/VSCO-LICENSE.txt), [credits](assets/audio/VSCO-CREDITS.txt), and [source paths and hashes](assets/audio/orchestra-sources.json).

@@ -314,6 +314,31 @@
         }
       },
       "composition_sha256": "94c3bf5c81ee28b851c93f1346f6cce9ecf4fbdbdf559e605ccb6b5390249c25"
+    },
+    {
+      "id": "common_measure",
+      "title": "The Weight of One Sack",
+      "beats_per_bar": 3,
+      "bpm": 108,
+      "bars": 32,
+      "frames": 1176000,
+      "sample_rate": 22050,
+      "channels": 2,
+      "arrangements": {
+        "calm": {
+          "path": "res://assets/audio/common_measure-calm.wav",
+          "peak": 0.7100311400933306,
+          "rms": 0.11999999999999997,
+          "boundary_step": 0.008324307525003793
+        },
+        "ablaze": {
+          "path": "res://assets/audio/common_measure-ablaze.wav",
+          "peak": 0.8660921918039184,
+          "rms": 0.14999999999999997,
+          "boundary_step": 0.01368212303455843
+        }
+      },
+      "composition_sha256": "2ef19c7bc59d8fcfcaae9f0d78cf020b61d58c955fe7011e58ee91ef84febc03"
     }
   ]
 }

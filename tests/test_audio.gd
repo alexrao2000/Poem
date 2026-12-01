@@ -46,12 +46,12 @@ func run():
  app.game=regular_game
  await verify_quick_battles(app)
  await Shutdown.dispose(app);await process_frame
- print("PASS: thirteen exact Calm/Ablaze pairs, 12 main chapter mappings plus the Valley, compensated arrangement curve and seamless reversal, continuous combat mixing, bounded theme crossfades, mute/interruption and independent effects")
+ print("PASS: fourteen exact Calm/Ablaze pairs, 12 main chapter mappings plus the Valley, compensated arrangement curve and seamless reversal, continuous combat mixing, bounded theme crossfades, mute/interruption and independent effects")
  quit()
 
 func verify_themes(app):
  var director=app.score_director
- assert(director.profiles.size()==13)
+ assert(director.profiles.size()==14)
  for profile in director.profiles:
   var pair=director.make_pair(profile)
   var calm=pair.get_sync_stream(0);var ablaze=pair.get_sync_stream(1)
