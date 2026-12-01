@@ -463,6 +463,7 @@
       "section": false,
       "level": {
         "title": "Weights and Measures",
+        "dispatch": {"name": "scales ledger", "destination": [0, 8]},
         "place": "House of Measures",
         "environment": "castle",
         "score_theme": "crown",

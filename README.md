@@ -88,6 +88,8 @@ The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the c
 
 ## Campaign editor
 
+Chapter 19 has an optional courier mission. Enable **Courier objectives** to take the scales ledger out of the eastern office and carry or relay it to the west road. **G** locates the ledger and its receiving station.
+
 Open **Campaign editor** from the title screen or Debug tools. Start a new draft or copy Poem’s campaign from **Open drafts**. Organize up to 32 chapters, paint terrain, place enemies and reinforcements, and write briefings and dialogue. Edit the roster and bonds, choose the recruits who arrive at section breaks, and set the starting rules, legacy supplies, and rewards for permanent losses. [Campaign editor guide](docs/campaign-editor.md)
 
 Use **Save draft** for the local library and **Transfer JSON** to copy a campaign between the browser and macOS builds. **Play from start**, **Play chapter**, and **Resume playtest** use a save tied to that edition of the draft. Return to the editor from the war council, battle menu, or ending.

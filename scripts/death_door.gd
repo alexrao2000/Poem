@@ -10,6 +10,7 @@ static func downed(unit: Dictionary) -> bool:
 
 static func fall(game,unit: Dictionary):
  if unit.team!="player":return
+ game.Courier.drop_on_fall(game,unit)
  release_passenger(game,unit)
  if not game.death_door:return
  unit.downed=true;unit.bleed_turns=game.rescue_window;unit.acted=true

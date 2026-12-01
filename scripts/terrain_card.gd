@@ -84,4 +84,9 @@ func inspect(game,point: Vector2i,selected=null):
    var arrival="before the standards are held" if wave.get("arrive_on_defense",false) else "before %s phase %d"%[wave.phase,wave.turn]
    dialogue.text="Stop "+reserve+"\n"+arrival.capitalize()
  dialogue.visible=not events.is_empty()
+ if game.Courier.active(game):
+  if point==game.Courier.destination(game):
+   standard.text="Receiving station · "+game.info().dispatch.name;standard.show()
+  elif point==game.Courier.position(game):
+   standard.text="Dispatch · "+game.info().dispatch.name;standard.show()
  if had_place!=place.visible or had_standard!=standard.visible or had_dialogue!=dialogue.visible:reset_size()

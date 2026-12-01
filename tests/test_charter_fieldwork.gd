@@ -77,7 +77,7 @@ func run():
  print("PASS: adjacent assists, refresh restrictions, terrain costs, previewed Wrath/Pavise and actual-damage Sol recovery")
  game=Rules.new(content);game.start_battle()
  var legacy=game.save_data("battle").duplicate(true)
- content.prior_charter_signature="old-charter"
+ content.prior_charter_signatures=["old-charter"]
  legacy.campaign_id="old-charter"
  for flag in Settings.OPTIONAL:legacy.trials.flags.erase(flag)
  var resumed=Rules.new(content)

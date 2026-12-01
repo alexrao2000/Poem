@@ -59,6 +59,14 @@ Each recruit keeps the remaining uses for each weapon across chapters and equipm
 
 The Debug setups **One edge left at Cinderford** and **Nell’s relay at Greywood** put the last strike and the battlefield assists within reach on the opening turn.
 
+## Courier objectives
+
+Enable **Courier objectives** for Chapter 19, **Weights and Measures**. The original desks and soldiers stay in place. The scales ledger begins in the eastern counterseal room at (13, 2). Bring it to the receiving station on the west road at (0, 8). Look for the brass balance at the office and the green-pennant cart at the handoff. The late escort enters near that road on enemy phase four.
+
+On the pickup square, choose **Collect scales ledger**. A carrier can spend an action on **Assist an ally → Pass dispatch**, or carry the ledger all the way to the station and choose **Deliver scales ledger**. A downed courier drops the ledger immediately. A standing ally can recover a dropped dispatch on its tile or from an adjacent tile while the drop is clear of enemies. Press **G** to locate the dispatch or its destination. A resumed battle keeps the holder or drop position.
+
+To author a mission, choose **Add a courier objective** on the editor’s Battle tab. Name the dispatch and set the receiving station. The objective brush places the pickup point. Enable **Courier objectives** on the Rules tab to start the draft with this victory condition. The editor checks that a route connects the deployment area, dispatch and receiving station.
+
 ## Starting positions
 
 At the war council, choose **Positions** to arrange the selected company before deployment. Select two numbered tiles or list entries to swap them; empty starting tiles can be used too. The preview includes Hard reinforcements and any raider advance from reset pressure. Select a red marker or use the enemy chooser to inspect the prepared enemy’s portrait, equipment, health, effective stats and possible attack reach. Stationary guards show attacks from their own tile; mobile foes include reachable positions. Staff users show healing power and no attack overlay. Selecting a blue starting tile returns to swapping. **All enemy reach** or **R** adds pale red coverage for every prepared enemy while keeping an inspected foe’s reach darker. A **!** on a blue slot marks possible enemy attack reach, including empty starting tiles. These overlays update with the draft and reset when the planning screen closes. Preparing the draft does not advance the live campaign, countdowns or random stream. **Restore default positions** resets the draft; **Cancel** or Escape discards it; **Apply formation** keeps the positions and saves the camp.

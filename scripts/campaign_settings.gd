@@ -1,7 +1,8 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability"]
+const OPTIONAL=["class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier"]
 const SWITCHES=[
+ {"key":"courier","name":"Courier objectives","text":"On a chapter with a dispatch, recover it from the marked tile and carry it to the receiving station. Allies can pass it along. A fallen courier drops it."},
  {"key":"durability","name":"Weapon and staff durability","text":"Advanced weapons wear on each strike and staves on each heal. Both armies draw basic spares at the next friendly phase. Each recruit can repair one item per chapter at camp."},
  {"key":"field_maneuvers","name":"Shove and swap","text":"Spend an action to push an adjacent ally one tile into open ground or exchange places with them. Carried patients travel with their carrier."},
  {"key":"dance","name":"Dance","text":"A Duelist can spend an action to give an adjacent ally another move and action. Other Duelists cannot receive a dance."},

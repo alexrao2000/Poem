@@ -32,7 +32,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(32,24)
 
@@ -681,6 +681,9 @@ func map_structure_problem(level: Dictionary) -> String:
   if not row is String or row.length()!=width:return "Terrain rows must have the same width."
   for symbol in row:
    if not Rules.TERRAIN_PROFILES.has(symbol):return "A battle contains an unknown terrain tile."
+ if level.has("dispatch"):
+  var dispatch=level.dispatch
+  if not dispatch is Dictionary or not valid_text(dispatch.get("name"),45) or dispatch.name.strip_edges().is_empty() or not point_valid(dispatch.get("destination")):return "A dispatch needs a name and a receiving station."
  if not point_valid(level.get("objective_position")):return "An objective needs a tile."
  var additional=level.get("extra_standards",[])
  if not additional is Array or additional.size()>MAX_EXTRA_STANDARDS or not additional.all(point_valid):
@@ -719,6 +722,14 @@ func battle_problem(level: Dictionary) -> String:
  var occupied={}
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
+ if level.has("dispatch"):
+  var station=level.dispatch.destination
+  if station==level.objective_position:return "Separate the dispatch and its receiving station."
+  var desk=level.objective_position
+  if not walkable(level,station) or not walkable(level,desk):return "Place the dispatch and its receiving station on passable tiles."
+  var pickup=Vector2i(desk[0],desk[1])
+  if not route_from_deployment(level,pickup) or not route_between(level,Vector2i(station[0],station[1]),[pickup]):
+   return "Connect the dispatch to the deployment area and its receiving station."
  for site in level.get("site_scenes",[]):
   if not site.get("stop_reserve","").is_empty():
    var reserves=(level.enemies+level.hard_enemies).filter(func(enemy):return Rules.delayed_enemy(enemy) and enemy.get("name","")==site.stop_reserve)
@@ -836,11 +847,14 @@ func seize_route_exists(level: Dictionary) -> bool:
 
 func route_from_deployment(level: Dictionary,goal: Vector2i) -> bool:
  var deployments=level.deployment_positions.map(func(point):return Vector2i(point[0],point[1]))
+ return route_between(level,goal,deployments)
+
+func route_between(level: Dictionary,goal: Vector2i,origins: Array) -> bool:
  var frontier=[goal]
  var visited={goal:true}
  while not frontier.is_empty():
   var point=frontier.pop_back()
-  if point in deployments:return true
+  if point in origins:return true
   for direction in Tactics.DIRECTIONS:
    var next=point+direction
    if not visited.has(next) and walkable(level,[next.x,next.y]):

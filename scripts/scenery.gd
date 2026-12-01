@@ -480,6 +480,7 @@ func landscape(parent,game):
   HarborBreakwater.build(self,parent,HarborBreakwater.MAP_SITE,HarborBreakwater.MAP_SCALE,PI)
  elif theme=="engine":EngineVault.build(self,parent,Vector3(center.x-.5,-.15,-.88),EngineVault.MAP_SCALE)
 
+ if game.info().has("dispatch"):preload("res://scripts/dispatch_station.gd").build(self,parent,game)
  ground_cover.add_map(parent,game,building_cells)
  if batching_enabled:batcher.combine(parent)
  cylinders.clear()

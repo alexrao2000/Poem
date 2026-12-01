@@ -467,7 +467,7 @@ func refresh_pieces():
 	var first_occupants=game.occupied_tiles()
 	var tabletop=game.info().get("presentation","")=="valley_table"
 	if tabletop:
-		ValleyBattle.update_standard_claims(world,Rules.marked_objective_tiles(game.info()),first_occupants,scenery)
+		ValleyBattle.update_standard_claims(world,game.mission_tiles(),first_occupants,scenery)
 		if is_instance_valid(terrain_card) and screen=="battle":terrain_card.inspect(game,terrain_card.tile,selected)
 	for u in visible_units:
 		var tile=game.pos(u)
@@ -775,7 +775,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signature="70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b"
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -920,7 +920,7 @@ func show_camp():
 			conditions.add_theme_constant_override("separation",4);briefing.add_child(conditions)
 			for line in preparation:label_in(conditions,line,16,GOLD)
 		button_in(briefing,"Campaign experiments & legacy supplies",show_campaign_trials)
-	label_in(briefing,game.info().get("tactical_brief",""),18,Color("6f6c5e"))
+	label_in(briefing,mission_brief(game.info()),18,Color("6f6c5e"))
 	if game.trials.flags.hard_campaign and not game.info().get("hard_brief","").is_empty():
 		label_in(briefing,game.info().hard_brief,17,GOLD).name="HardFormationBrief"
 	var limit_hint="Select up to %d %s."%[deployment_limit,"ally" if deployment_limit==1 else "allies"]
@@ -1110,7 +1110,7 @@ func show_campaign_route(view: String="campaign_route"):
 		var start=game.trials.section_start(index)
 		var last=game.trials.section_end(index,game.content.chapters.size())
 		section_label.text="SECTION %d · CHAPTERS %02d–%02d"%[game.trials.section_index(index)+1,start+1,last+1]
-		briefing.text=chapter.intro;tactics_text.text=chapter.get("tactical_brief","")
+		briefing.text=chapter.intro;tactics_text.text=mission_brief(chapter)
 		note.text=chapter.get("route_note","")
 		note.visible=not note.text.is_empty();note_heading.visible=note.visible
 		memorial.visible=chapter_losses.has(index)
@@ -1158,7 +1158,7 @@ func show_campaign_route(view: String="campaign_route"):
 			atlas_units_enabled=company.button_pressed
 			atlas_reach_enabled=reach.button_pressed
 			route.set_war_table_overlay(game.info() if atlas_grid_enabled else {})
-			if atlas_units_enabled:route.set_battle_positions(game.occupied_tiles(),Rules.marked_objective_tiles(game.info()))
+			if atlas_units_enabled:route.set_battle_positions(game.occupied_tiles(),game.mission_tiles())
 			else:route.set_battle_positions({},[])
 			if atlas_reach_enabled and not enemy_reach.has("tiles"):
 				var counts={}
@@ -1221,8 +1221,17 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 		parts.append("%s uses %d of %d movement"%[selected.name,cost,game.movement_allowance(selected)])
 	return " · ".join(parts)
 
+func mission_brief(chapter: Dictionary) -> String:
+	if game.trials.flags.courier and chapter.has("dispatch"):
+		var pickup=chapter.objective_position
+		var station=chapter.dispatch.destination
+		return "Collect %s at (%d, %d). Carry it to (%d, %d), or spend an action to pass it to an adjacent ally. A fallen courier drops it."%[chapter.dispatch.name,pickup[0],pickup[1],station[0],station[1]]
+	return chapter.get("tactical_brief","")
+
 func objective_text(chapter: Dictionary={}) -> String:
 	if chapter.is_empty():chapter=game.info()
+	if game.trials.flags.courier and chapter.has("dispatch"):
+		return "Recover "+chapter.dispatch.name+" and deliver it to the receiving station"
 	match chapter.objective:
 		"rout":return "Defeat every enemy"
 		"seize":
@@ -1236,6 +1245,13 @@ func objective_text(chapter: Dictionary={}) -> String:
 		_:return "Defeat "+chapter.boss
 
 func battle_objective_text() -> String:
+	if game.Courier.active(game):
+		if game.dispatch.has("carrier"):
+			var tile=game.Courier.destination(game)
+			var holder=game.units.filter(func(unit):return game.Courier.carrying(game,unit))
+			if not holder.is_empty():return "%s · Deliver to (%d, %d)"%[holder[0].name,tile.x,tile.y]
+		if game.dispatch.has("ground"):return "Recover the dropped "+game.info().dispatch.name
+		return "Collect "+game.info().dispatch.name
 	match game.info().objective:
 		"rout":
 			var standing=game.living("enemy").size()
@@ -1448,8 +1464,12 @@ func update_side():
 			label_in(side,"Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			button_in(side,"Cancel drop",cancel_drop,busy)
 		elif selected.team=="player" and game.can_act(selected):
+			var courier_action=game.Courier.action(game,selected)
+			if not courier_action.is_empty():
+				var verb="Deliver " if courier_action=="deliver" else "Collect "
+				InterfaceSkin.primary(button_in(side,verb+game.info().dispatch.name,perform_courier_action,busy))
 			button_in(side,"Wait / secure position",wait_action,busy)
-			if (game.trials.flags.field_maneuvers or game.trials.flags.dance or game.trials.flags.trade_tonics) and game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
+			if (game.trials.flags.field_maneuvers or game.trials.flags.dance or game.trials.flags.trade_tonics or game.Courier.active(game)) and game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy)
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff":label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
@@ -1481,7 +1501,9 @@ func update_side():
 		label_in(side,"%d allies  ·  %d enemies"%[game.living("player").size(),game.living("enemy").size()],18)
 		label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"] if not tracked_threats.units.is_empty() else "Choose an ally to move or inspect a foe.",17,Color("6f6c5e"))
 		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
-		if game.info().objective=="defend":
+		if game.Courier.active(game):
+			button_in(side,"Locate dispatch [G]",focus_next_standard,busy or game.phase!="player").name="InspectDispatch"
+		elif game.info().objective=="defend":
 			button_in(side,"Inspect defense [G]",focus_next_standard,busy or game.phase!="player").name="InspectDefense"
 		elif game.capture_tiles().size()>1:
 			button_in(side,"Next standard [G]",focus_next_standard,busy or game.phase!="player").name="NextStandard"
@@ -1632,7 +1654,10 @@ func highlight():
 	for n in markers.get_children():
 		markers.remove_child(n);n.queue_free()
 	var standards=game.capture_tiles()
-	if game.info().objective=="defend" and game.info().get("presentation","")!="valley_table":
+	if game.Courier.active(game):
+		MapOverlay.tiles(markers,[game.Courier.position(game)],Color(.98,.68,.16,.66),.048,"DispatchPosition",map_height)
+		MapOverlay.tiles(markers,[game.Courier.destination(game)],Color(.18,.83,.75,.61),.049,"DispatchDestination",map_height)
+	if not game.Courier.active(game) and game.info().objective=="defend" and game.info().get("presentation","")!="valley_table":
 		MapOverlay.tiles(markers,[game.objective_position()],Color(.91,.69,.23,.49),.044,"DefensePosition",map_height)
 	if standards.size()>1:
 		var held=standards.filter(game.ally_holds_standard)
@@ -1720,7 +1745,7 @@ func _input(event):
 			cycle_ready_ally(-1 if event.keycode==KEY_Q else 1);get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_T and not event.echo:
 			toggle_tracked_threat();get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_G and not event.echo and (game.info().objective=="defend" or game.capture_tiles().size()>1):
+		if event.keycode==KEY_G and not event.echo and (game.Courier.active(game) or game.info().objective=="defend" or game.capture_tiles().size()>1):
 			focus_next_standard();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_J and not event.echo and not game.available_site_scenes().is_empty():
 			focus_next_site();get_viewport().set_input_as_handled();return
@@ -1893,6 +1918,11 @@ func click_tile(p: Vector2i,unit_id=""):
 			await animate_map_move(selected,path)
 			busy=false;refresh_pieces();highlight();update_side()
 		else:origin=null
+
+func perform_courier_action():
+	if busy or selected==null or not action_save_ready():return
+	if game.Courier.take_action(game,selected) and checkpoint_action("dispatch"):
+		play_sfx("select");finish_action()
 
 func wait_action():
 	if busy or drop_mode or selected==null or not action_save_ready():return
@@ -3227,13 +3257,13 @@ func import_pasted_save():
 	var campaign_id=data.get("campaign_id","")
 	var receiving=game
 	var compiled={}
-	if campaign_id is String and campaign_id not in [game.content.get("authoring_signature",""),game.content.get("prior_charter_signature",null)] and game.has_save_header(data):
+	if campaign_id is String and campaign_id!=game.content.get("authoring_signature","") and campaign_id not in game.content.get("prior_charter_signatures",[]) and game.has_save_header(data):
 		if campaign_id.is_empty():
 			show_notice("This code belongs to Poem’s main campaign. Open Transfer a local save from the title screen.",7.0)
 			return
 		if campaign_id.length()==64 and campaign_id.is_valid_hex_number():
 			if transfer_return=="title" and not debug_session.active:compiled=roads_between_campaign()
-			if compiled.is_empty() or campaign_id not in [compiled.content.authoring_signature,compiled.content.previous_chronicle.signature,compiled.content.prior_charter_signature]:
+			if compiled.is_empty() or campaign_id not in ([compiled.content.authoring_signature,compiled.content.previous_chronicle.signature]+compiled.content.prior_charter_signatures):
 				show_notice("This code belongs to a different campaign. Open the matching draft or war table, then import from its war council.",7.0)
 				return
 			receiving=Rules.new(compiled.content)
@@ -4423,7 +4453,10 @@ func cycle_ready_ally(direction: int):
 	map_navigation.keep_visible(map_position(cursor_tile),terrain_card.get_global_rect() if is_instance_valid(terrain_card) else Rect2())
 
 func focus_next_standard():
-	var goals=Rules.marked_objective_tiles(game.info())
+	if game.Courier.active(game):
+		var tile=game.Courier.destination(game) if game.dispatch.has("carrier") else game.Courier.position(game)
+		focus_next_map_point([tile]);return
+	var goals=game.mission_tiles()
 	if game.info().objective=="defend" or goals.size()>1:focus_next_map_point(goals)
 
 func focus_next_site():

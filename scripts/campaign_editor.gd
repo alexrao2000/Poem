@@ -180,6 +180,7 @@ func build_battle(panel: VBoxContainer):
  width.editable=not fixed_chart;height.editable=not fixed_chart
  field_label(parameters,"Width",width);field_label(parameters,"Height",height)
  panel.add_child(hold)
+ build_dispatch_controls(panel,layout)
  action(panel,"Resize map",func():
   var dimensions=Vector2i(width.value,height.value)
   if dimensions==grid.board_size():return
@@ -234,6 +235,29 @@ func build_battle(panel: VBoxContainer):
   grid.tile_inspected.connect(show_tile)
   show_tile.call(grid.cursor)
  show_brush_options()
+
+func build_dispatch_controls(panel: VBoxContainer,layout: Dictionary):
+ var toggle=CheckButton.new();toggle.name="EditorDispatch";toggle.text="Add a courier objective"
+ toggle.button_pressed=layout.has("dispatch");panel.add_child(toggle)
+ toggle.toggled.connect(func(enabled):
+  if enabled:
+   var landing=layout.deployment_positions[0].duplicate() if not layout.deployment_positions.is_empty() else [0,0]
+   layout.dispatch={"name":"sealed orders","destination":landing}
+  else:layout.erase("dispatch")
+  changed();rebuild())
+ if not layout.has("dispatch"):return
+ heading(panel,"The courier collects the dispatch at the objective tile. Enable Courier objectives in Rules to play this variant.",16)
+ var form=GridContainer.new();form.columns=2;panel.add_child(form)
+ var title=line_edit(layout.dispatch.name,"Dispatch name",45,func(value):layout.dispatch.name=value;changed())
+ field_label(form,"Dispatch",title)
+ var station=HBoxContainer.new()
+ for axis in 2:
+  var span=layout.map[0].length() if axis==0 else layout.map.size()
+  var value=spin(layout.dispatch.destination[axis],0,span-1,func(number):
+   layout.dispatch.destination[axis]=int(number);grid.queue_redraw();changed())
+  value.prefix="X " if axis==0 else "Y "
+  station.add_child(value)
+ field_label(form,"Receiving station",station)
 
 func show_brush_options():
  var enemy=brush in [2,3]

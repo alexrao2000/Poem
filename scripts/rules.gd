@@ -4,6 +4,8 @@ extends RefCounted
 var content: Dictionary
 var equipment: Array
 var promotions: Array
+const Courier=preload("res://scripts/courier_objective.gd")
+var dispatch: Dictionary={}
 const Wear=preload("res://scripts/weapon_wear.gd")
 const Supports=preload("res://scripts/supports.gd")
 var supports: Supports
@@ -75,6 +77,7 @@ func new_campaign(permadeath_enabled=false):
 	turn = 1
 	phase = "player"
 	standard_hold_turn = 0
+	dispatch={}
 	units.clear()
 	enemy_waves.clear()
 	completed = false
@@ -198,11 +201,16 @@ static func marked_objective_tiles(level: Dictionary) -> Array[Vector2i]:
 		return [Vector2i(point[0],point[1])]
 	return standard_tiles(level)
 
+func mission_tiles() -> Array[Vector2i]:
+	if Courier.active(self):return [Courier.position(self),Courier.destination(self)]
+	return marked_objective_tiles(info())
+
 func capture_tiles() -> Array[Vector2i]:
+	if Courier.active(self):return []
 	return standard_tiles(info())
 
 func is_defense_tile(tile: Vector2i) -> bool:
-	return info().objective=="defend" and tile==objective_position()
+	return not Courier.active(self) and info().objective=="defend" and tile==objective_position()
 
 func defense_lost() -> bool:
 	if info().objective!="defend":return false
@@ -260,6 +268,7 @@ func enemy_formation() -> Array:
 	return formation
 
 func start_battle():
+	dispatch={}
 	for site in info().get("site_scenes",[]):
 		if site.has("stop_reserve"):story_seen.erase(site_scene_token(site))
 	ensure_leader()
@@ -527,7 +536,7 @@ func begin_enemy_phase() -> Dictionary:
 	DeathDoor.end_player_phase(self)
 	var consequences=commit_casualties()
 	if standard_hold_required(info()):
-		standard_hold_turn=turn if capture_tiles().all(ally_holds_standard) else 0
+		standard_hold_turn=turn if not Courier.active(self) and capture_tiles().all(ally_holds_standard) else 0
 	phase="enemy"
 	bring_in_enemy_waves()
 	for u in living("enemy"):
@@ -628,6 +637,7 @@ func forecast_fall(unit: Dictionary) -> StringName:
 func result() -> String:
 	if leader_fall_is_defeat() and units.any(func(u):return u.id=="lyra" and u.team=="player" and u.hp<=0 and not DeathDoor.downed(u)):return "defeat"
 	if living("player").is_empty(): return "defeat"
+	if Courier.active(self):return "victory" if dispatch.get("delivered",false) else ""
 	if defense_lost():return "defeat"
 	var boss_alive = units.any(func(u): return u.get("boss",false) and u.hp>0)
 	match info().objective:
@@ -656,6 +666,7 @@ func finish_chapter():
 	advance_chapter()
 
 func advance_chapter():
+	dispatch={}
 	chapter+=1
 	standard_hold_turn=0
 	enemy_waves.clear()
@@ -687,6 +698,9 @@ func next_player_turn():
 	bring_in_enemy_waves()
 
 func commit_casualties() -> Dictionary:
+	if dispatch.has("carrier"):
+		for unit in units:
+			if unit.hp<=0 and Courier.carrying(self,unit):Courier.drop_on_fall(self,unit)
 	var consequences=trials.record_losses(self)
 	if not commits_losses_during_battle():return consequences
 	for unit in units:
@@ -719,6 +733,7 @@ func save_data(stage: String) -> Dictionary:
 	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}
 	if content.has("authoring_signature"):saved.campaign_id=content.authoring_signature
 	if not run_id.is_empty():saved.run_id=run_id
+	if stage=="battle" and not dispatch.is_empty():saved.dispatch=dispatch.duplicate(true)
 	if stage=="battle" and not enemy_waves.is_empty():saved.enemy_waves=enemy_waves
 	if stage=="battle" and standard_hold_turn>0:saved.standard_hold_turn=standard_hold_turn
 	return saved
@@ -767,12 +782,13 @@ func valid_save(data) -> bool:
 	return valid_current_save(migrate_chronicle_save(data))
 
 func migrate_chronicle_save(data):
-	if content.has("prior_charter_signature") and has_save_header(data) and data.get("campaign_id")==content.prior_charter_signature:
+	var previous_ids=content.get("prior_charter_signatures",[])
+	if has_save_header(data) and data.get("campaign_id") in previous_ids:
 		var updated=data.duplicate(true)
 		updated.campaign_id=content.authoring_signature
 		if updated.get("trials") is Dictionary and updated.trials.get("checkpoint") is Dictionary:
 			var checkpoint=updated.trials.checkpoint
-			if checkpoint.get("campaign_id")==content.prior_charter_signature:checkpoint.campaign_id=content.authoring_signature
+			if checkpoint.get("campaign_id") in previous_ids:checkpoint.campaign_id=content.authoring_signature
 		return updated
 	var previous=content.get("previous_chronicle",{})
 	if previous.is_empty() or not has_save_header(data) or data.get("campaign_id")!=previous.signature:
@@ -862,7 +878,7 @@ func valid_current_save(data) -> bool:
 			if ids[unit.id].get("fallen",false) and unit.hp>0:return false
 		if unit.x<0 or unit.y<0:return false
 		if not old_authored_camp and (unit.x>=bounds[0].length() or unit.y>=bounds.size()):return false
-	if not valid_enemy_waves(data,combat_ids):return false
+	if not Courier.valid(self,data) or not valid_enemy_waves(data,combat_ids):return false
 	for unit in data.units:
 		if not unit.get("carried_by","").is_empty():
 			if not combat_ids.has(unit.carried_by):return false
@@ -961,6 +977,7 @@ func restore_save(data) -> String:
 	battle_supports=data.get("battle_supports",{}).duplicate(true)
 	chapter=int(data.chapter);turn=int(data.turn);phase=data.phase;roster=data.roster;units=data.units;deployed=data.deployed;completed=data.completed;rng.state=int(data.rng)
 	formation_order=data.get("formation_order",[])
+	dispatch=data.get("dispatch",{})
 	enemy_waves=data.get("enemy_waves",[])
 	standard_hold_turn=int(data.get("standard_hold_turn",0))
 	# Older authored camps let the player select six allies on smaller maps.
@@ -980,12 +997,12 @@ func restore_save(data) -> String:
 		if unit.team=="enemy":unit.ai=unit.get("ai","guard" if unit.get("boss",false) else "pursue")
 	if continue_chronicle:
 		completed=false
-		units.clear();enemy_waves.clear();standard_hold_turn=0;phase="player";turn=1
+		units.clear();enemy_waves.clear();dispatch={};standard_hold_turn=0;phase="player";turn=1
 		advance_chapter()
 		return "camp"
 	# Old layouts cannot safely resume units on redesigned walls or water.
 	if data.stage=="battle" and not matches_layout_signature(data.get("layout_signature","")):
-		units.clear();enemy_waves.clear();standard_hold_turn=0;phase="player";return "camp"
+		units.clear();enemy_waves.clear();dispatch={};standard_hold_turn=0;phase="player";return "camp"
 	return data.stage
 
 func progress_snapshot() -> Dictionary:
