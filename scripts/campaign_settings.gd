@@ -1,7 +1,8 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["combat_arts","treasure","evacuation","consecutive","proficiency","forging","local_companies","fog","canto","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
+const OPTIONAL=["civilians","combat_arts","treasure","evacuation","consecutive","proficiency","forging","local_companies","fog","canto","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
 const SWITCHES=[
+ {"key":"civilians","name":"Escort civilians","text":"Civilians move one square toward shelter after each enemy phase. An adjacent ally protects them from capture by armed foes. A blocked road can hold them up."},
  {"key":"combat_arts","name":"HP-cost combat arts","text":"Choose an art on the attack forecast. The fighter pays HP to make one deliberate strike. Arts replace brave and speed follow-ups. A foe may still counter."},
  {"key":"treasure","name":"Locks, keys and theft","text":"Defeat a keyholder or steal their key. A Duelist can also pick a chest directly. Faster Duelists and Corsairs may steal enemy keys and spare tonics. Chest ingots fund camp forging."},
  {"key":"evacuation","name":"Evacuation objectives","text":"On marked maps, leave through the posted exits with every surviving ally. Carry wounded companions out. After the first departure, finish the withdrawal even if the switch is turned off."},

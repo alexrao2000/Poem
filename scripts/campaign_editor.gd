@@ -1050,6 +1050,19 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    field_label(panel,"Chest name",line_edit(box.name,"Name on the lid",40,func(value):box.name=value;changed()))
    field_label(panel,"Keyholder",choice(keepers,box.keeper,func(value):box.keeper=value;changed()))
    field_label(panel,"Smithing ingots",spin(box.ingots,1,5,func(value):box.ingots=int(value);changed()))
+ if layout.presentation!="valley_table":
+  var traveling=CheckButton.new();traveling.text="Escort a civilian to shelter";traveling.button_pressed=scene.has("escort");panel.add_child(traveling)
+  traveling.toggled.connect(func(enabled):
+   if enabled:scene.escort={"name":"Town runner","shelter":scene.position.duplicate()}
+   else:scene.erase("escort")
+   build_tile_dialogue(panel,layout);changed())
+  if scene.has("escort"):
+   field_label(panel,"Civilian name",line_edit(scene.escort.name,"Name on the field",40,func(value):scene.escort.name=value;changed()))
+   var shelter=row(panel)
+   for axis in 2:
+    var coord=spin(scene.escort.shelter[axis],0,(layout.map[0].length() if axis==0 else layout.map.size())-1,func(value):
+     scene.escort.shelter[axis]=int(value);changed())
+    field_label(shelter,"Shelter X" if axis==0 else "Shelter Y",coord)
  var signal_control=CheckButton.new();signal_control.name="EditorSignalLight";signal_control.text="Light five tiles around this signal in night fog"
  signal_control.button_pressed=scene.get("signal_light",false);panel.add_child(signal_control)
  signal_control.toggled.connect(func(enabled):

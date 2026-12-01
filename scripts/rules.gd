@@ -39,6 +39,8 @@ var formation_order: Array = []
 var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var run_id=""
+var civilian_tiles={}
+const Civilians=preload("res://scripts/civilian_escort.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
 const StaffArts=preload("res://scripts/staff_arts.gd")
 const Treasure=preload("res://scripts/field_treasure.gd")
@@ -88,7 +90,7 @@ func new_campaign(permadeath_enabled=false):
 	phase = "player"
 	standard_hold_turn = 0
 	dispatch={}
-	evacuated.clear();units.clear()
+	civilian_tiles.clear();evacuated.clear();units.clear()
 	enemy_waves.clear()
 	completed = false
 	story_seen.clear()
@@ -151,7 +153,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 	return {}
 
 func unread_site_scene(scene: Dictionary) -> bool:
-	if site_scene_token(scene) in story_seen:return false
+	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
 	if scene.has("chest"):return trials.flags.treasure
 	if scene.has("opens_tile") and not trials.flags.engineering:return false
 	if scene.has("opens_tile") or (scene.get("signal_light",false) and Fog.active(self)):return true
@@ -297,11 +299,13 @@ func enemy_formation() -> Array:
 	return formation
 
 func start_battle():
-	evacuated.clear()
+	civilian_tiles.clear();evacuated.clear()
 	for gate in info().get("exits",[]):story_seen.erase(Evac.token(chapter,gate.id))
 	dispatch={}
 	story_seen.erase("dispatch_delivered_%d"%chapter)
 	for site in info().get("site_scenes",[]):
+		if site.has("escort"):
+			story_seen.erase(Civilians.taken(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
 		if site.has("stop_reserve") or site.has("opens_tile") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	ensure_leader()
@@ -755,7 +759,7 @@ func finish_chapter():
 	advance_chapter()
 
 func advance_chapter():
-	dispatch={}
+	civilian_tiles.clear();dispatch={}
 	chapter+=1
 	standard_hold_turn=0
 	enemy_waves.clear()
@@ -774,7 +778,8 @@ func retry_battle() -> bool:
 	if result()!="defeat":return false
 	return trials.restart(self)
 
-func next_player_turn():
+func next_player_turn() -> Array:
+	var civilian_updates=Civilians.advance(self) if phase=="enemy" else []
 	if standard_hold_turn>0 and not capture_tiles().all(ally_holds_standard):
 		standard_hold_turn=0
 	turn+=1
@@ -785,6 +790,7 @@ func next_player_turn():
 		var recovery=terrain_profile(pos(u)).heal
 		if u.hp>0 and recovery>0:u.hp=mini(u.max_hp,u.hp+recovery)
 	bring_in_enemy_waves()
+	return civilian_updates
 
 func commit_casualties() -> Dictionary:
 	Treasure.recover_keys(self)
@@ -824,6 +830,7 @@ func save_data(stage: String) -> Dictionary:
 	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units if evacuated.is_empty() else units+evacuated,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}
 	if content.has("authoring_signature"):saved.campaign_id=content.authoring_signature
 	if not run_id.is_empty():saved.run_id=run_id
+	if stage=="battle" and not civilian_tiles.is_empty():saved.civilian_tiles=civilian_tiles.duplicate(true)
 	if stage=="battle" and not dispatch.is_empty():saved.dispatch=dispatch.duplicate(true)
 	if stage=="battle" and not enemy_waves.is_empty():saved.enemy_waves=enemy_waves
 	if stage=="battle" and standard_hold_turn>0:saved.standard_hold_turn=standard_hold_turn
@@ -926,6 +933,7 @@ func valid_current_save(data) -> bool:
 	if data.units.size()>64 or data.get("story_seen",[]).size()>story_limit:return false
 	for flag in data.get("story_seen",[]):
 		if not flag is String or flag.length()>64:return false
+	if not Civilians.valid(self,data):return false
 	var ids={}
 	for unit in data.roster:
 		if not valid_unit(unit,false) or ids.has(unit.id):return false
@@ -1075,6 +1083,7 @@ func restore_save(data) -> String:
 	battle_supports=data.get("battle_supports",{}).duplicate(true)
 	chapter=int(data.chapter);turn=int(data.turn);phase=data.phase;roster=data.roster;units=data.units;deployed=data.deployed;completed=data.completed;rng.state=int(data.rng)
 	formation_order=data.get("formation_order",[])
+	civilian_tiles=data.get("civilian_tiles",{})
 	dispatch=data.get("dispatch",{})
 	enemy_waves=data.get("enemy_waves",[])
 	standard_hold_turn=int(data.get("standard_hold_turn",0))

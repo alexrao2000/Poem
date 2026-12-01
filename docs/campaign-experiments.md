@@ -275,7 +275,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts | Enemy commanders choosing arts |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests | Convoy and full item trading, status ailments and cures, fatigue |
-| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation | Neutral allies, siege engines, breakable terrain, hazardous weather |
+| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts | Siege engines, breakable terrain, hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 
@@ -364,3 +364,11 @@ In the attack forecast, select the art to see the fighter’s HP after payment, 
 | Magic | Draw the Ember | 4 | +4 might, +10 critical |
 
 All five use the equipped weapon’s reach. An ordinary attack can still be better when a fighter qualifies for multiple strikes.
+
+## Escort civilians
+
+At Kiln Court, Pella is carrying seventeen clay buttons out of the granary. In the Drowned Archive, Kes is trying to reach the bindery. Switch on **Escort civilians** to put them on the field. Choose their name in the company command panel to locate them, then press it again to locate shelter. Their green diamond marks the person. They can share a military unit’s square.
+
+After the enemy finishes acting, each civilian walks one square toward shelter along a passable route. Hostile troops can block a road. If an armed foe is on or beside the civilian at the end of that phase, a standing ally must also be on or beside the civilian to keep them free. Pursuing foes can move to intercept a civilian when they have no attack. A staff user can protect a civilian. Enemy healers cannot detain one.
+
+Winning the map early leaves their journey unresolved. Getting them to shelter or letting them be detained changes the later scene at the scales or the final assembly. In the editor, enable **Escort a civilian to shelter** on a dedicated tile scene, set their name and shelter coordinates, and write their arrival dialogue. The story editor offers both outcomes to later chapters.

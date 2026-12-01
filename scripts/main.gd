@@ -459,7 +459,7 @@ func refresh_pieces():
 	var limited=game.Fog.active(game)
 	var seen=game.Fog.sight(game) if limited else {}
 	var previous=unit_nodes.duplicate()
-	for n in pieces.get_children():n.queue_free()
+	for n in pieces.get_children():pieces.remove_child(n);n.queue_free()
 	sprites.clear();unit_nodes.clear()
 	var visible_units=[]
 	var passenger_names={}
@@ -490,6 +490,13 @@ func refresh_pieces():
 		visual.visible=not limited or u.team=="player" or seen.has(tile)
 		visual.selected=selected!=null and selected.id==u.id
 		unit_nodes[u.id]=visual;sprites.append(visual.sprite)
+
+	for site in game.Civilians.active(game):
+		var point=game.Civilians.position(game,site)
+		if limited and not seen.has(point):continue
+		var civilian=preload("res://scripts/civilian_marker.gd").new()
+		civilian.build(site,game.info().get("field_setting",""),first_occupants.has(point))
+		pieces.add_child(civilian);civilian.position=map_position(point)
 
 func show_title():
 	if not campaign_preview.is_empty():close_campaign_preview();return
@@ -787,7 +794,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1588,6 +1595,11 @@ func update_side():
 			button_in(side,"Next standard [G]",focus_next_standard,busy or game.phase!="player").name="NextStandard"
 		if game.living("player").any(func(rider):return game.Canto.eligible(game,rider)):
 			button_in(side,"Continue mounted retreat",select_pending_rider,busy)
+		for site in game.Civilians.active(game):
+			var point=game.Civilians.position(game,site)
+			if game.Fog.known(game,point):
+				var find_civilian=button_in(side,"Escort "+site.escort.name,func():focus_next_map_point([point,game.Civilians.point(site.escort.shelter)]),busy)
+				find_civilian.tooltip_text="Find the civilian and shelter. Keep an ally within one tile when enemies approach."
 		for foe in game.Fog.enemies(game):
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
 		if not game.available_site_scenes().is_empty():
@@ -1740,6 +1752,10 @@ func highlight():
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height)
 	if game.Evac.active(game):MapOverlay.tiles(markers,game.Evac.points(game),Color(.24,.88,.70,.62),.046,"EscapeRoutes",map_height)
+	for site in game.Civilians.active(game):
+		var goal=game.Civilians.point(site.escort.shelter);var person=game.Civilians.position(game,site)
+		if game.Fog.known(game,person):MapOverlay.tiles(markers,[person],Color(.28,.83,.52,.55),.047,"CivilianSquare",map_height)
+		if game.Fog.known(game,goal):MapOverlay.tiles(markers,[goal],Color(.61,.91,.69,.68),.048,"CivilianShelter",map_height)
 	var standards=game.capture_tiles()
 	if game.Courier.active(game):
 		MapOverlay.tiles(markers,[game.Courier.position(game)],Color(.98,.68,.16,.66),.048,"DispatchPosition",map_height)
@@ -2187,8 +2203,20 @@ func end_turn(resuming=false):
 	for unit in game.units:
 		if unit.hp>0 and unit.hp<unit.max_hp:recovery_before[unit.id]=unit.hp
 	var pending=game.enemy_waves.size()
-	game.next_player_turn();update_side();refresh_pieces();highlight()
+	var travels=game.next_player_turn()
 	if not checkpoint_action("player_phase"):return
+	for travel in travels:
+		var figure=pieces.get_node_or_null("Civilian_"+travel.id)
+		if is_instance_valid(figure) and travel.from!=travel.to:
+			await figure.walk(map_position(travel.to)).finished
+	update_side();refresh_pieces();highlight()
+	for travel in travels:
+		if not travel.lines.is_empty():
+			var closed=[false]
+			show_dialogue(travel.lines,func():closed[0]=true,"closing")
+			while not closed[0]:await get_tree().process_frame
+			show_battle()
+		if not travel.notice.is_empty():show_notice(travel.notice)
 	if await check_result():busy=false;return
 	var allies=game.living("player")
 	if not allies.is_empty():await frame_map_action([allies[0]])

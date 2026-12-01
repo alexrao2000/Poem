@@ -191,6 +191,15 @@ func plan(game,unit: Dictionary) -> Dictionary:
    if value>best_score:
     best_score=value;best={"position":p,"action":"attack","target":foe.id,"alert":true}
  if best.action=="attack":return best
+ if unit.team=="enemy" and unit.get("ai","")=="pursue":
+  var civilians=game.Civilians.active(game)
+  if not civilians.is_empty():
+   var goals=civilians.map(func(site):return game.Civilians.position(game,site))
+   var field=_reverse_field(game,unit,goals,occupants)
+   var closest=field.get(here,INF);var intercept=here
+   for tile in free:
+    if field.get(tile,INF)<closest:intercept=tile;closest=field[tile]
+   if intercept!=here or here in goals:return {"position":intercept,"action":"wait","target":"","alert":true}
  if unit.get("ai","")=="guard":return idle
  if can_pursue_objective:
   var goals=_attack_positions(game,unit,objective,_attack_offsets(game,unit),occupants) if occupants.has(objective) else [objective]

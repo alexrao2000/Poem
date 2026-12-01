@@ -456,6 +456,26 @@
               {"speaker": "narrator", "text": "Work aprons and a box of spare tonics are tucked into a cooling alcove."}
             ],
             "refill_tonics": true
+          },
+          {
+            "id": "pella",
+            "position": [
+              6,
+              4
+            ],
+            "escort": {
+              "name": "Pella",
+              "shelter": [
+                1,
+                6
+              ]
+            },
+            "lines": [
+              {
+                "speaker": "narrator",
+                "text": "Pella slips inside the cooling shed and empties her apron into a mixing bowl. Seventeen clay buttons, all different. Each belongs to a worker who went up to the quarry. She has been carrying them loose because nobody searches an apron full of rubble."
+              }
+            ]
           }
         ]
       },
@@ -740,6 +760,30 @@
                   "text": "The brickmaker shifts the brick to her good hand and waits for the clerk to finish."
                 }
               ]
+            }
+          ]
+        },
+        {
+          "at": "closing",
+          "chapter": "kiln",
+          "event": "pella",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "A quarry wife recognizes the crescent button in Pella’s bowl. There is a crescent worn into the third bench at the weighhouse, where her husband used to sit. She makes the clerk write down his given name."
+            }
+          ]
+        },
+        {
+          "at": "closing",
+          "chapter": "kiln",
+          "event": "@detained_pella",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "The Ward sends a bill for one apron and seventeen buttons, confiscated from a kiln hand. The quarry families pass it along the bench. By supper they have written a name beside all but two."
             }
           ]
         }
@@ -1394,6 +1438,26 @@
                 "text": "I recognize these names. Give them a signed copy each. If the Ward wants them to march, it can start by paying what it owes."
               }
             ]
+          },
+          {
+            "id": "kes",
+            "position": [
+              6,
+              3
+            ],
+            "escort": {
+              "name": "Kes",
+              "shelter": [
+                2,
+                8
+              ]
+            },
+            "lines": [
+              {
+                "speaker": "narrator",
+                "text": "Kes shuts the bindery door with one heel. The parcel starts to cry. Inside, beside the baby, are six damp pages of forwarding addresses. The apprentice spreads them by the stove before he takes off his own wet coat."
+              }
+            ]
           }
         ],
         "map": [
@@ -1665,6 +1729,30 @@
             {
               "speaker": "narrator",
               "text": "The bottom line fills before the first cart has unloaded. The ferryman stitches a second page to the list with sail thread. They leave enough thread for another page."
+            }
+          ]
+        },
+        {
+          "at": "opening",
+          "chapter": "archive",
+          "event": "kes",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "Six letters come back to the bindery. Five hold addresses. The sixth holds a train of little paper boats, folded from the old levy notice. Kes hangs them over the stove where he dried the originals."
+            }
+          ]
+        },
+        {
+          "at": "opening",
+          "chapter": "archive",
+          "event": "@detained_kes",
+          "seen": true,
+          "lines": [
+            {
+              "speaker": "narrator",
+              "text": "A soldier brings the baby to the first meeting. The person who carried her is still in custody. Linnet’s old clinic takes her in, and the first order signed under the charter asks the Ward to produce the apprentice."
             }
           ]
         }

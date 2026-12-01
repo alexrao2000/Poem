@@ -636,6 +636,9 @@ func site_scenes_valid(scenes) -> bool:
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
   if not scene.get("refill_tonics",false) is bool or not valid_text(scene.get("stop_reserve",""),80):return false
+  if scene.has("escort"):
+   var escort=scene.escort
+   if not escort is Dictionary or not valid_text(escort.get("name"),40) or escort.name.strip_edges().is_empty() or not point_valid(escort.get("shelter")):return false
   if scene.has("chest"):
    var box=scene.chest
    if not box is Dictionary or not valid_text(box.get("name"),40) or not valid_text(box.get("keeper"),80) or not integer(box.get("ingots"),1,5):return false
@@ -775,6 +778,10 @@ func battle_problem(level: Dictionary) -> String:
    return "Connect the dispatch to the deployment area and its receiving station."
  var opened={}
  for site in level.get("site_scenes",[]):
+  if site.has("escort"):
+   if level.presentation=="valley_table" or site.has("route_key") or site.has("chest") or site.has("recruit") or site.has("opens_tile") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the civilians their own battlefield tile scene."
+   var start=Rules.Civilians.point(site.position);var goal=Rules.Civilians.point(site.escort.shelter)
+   if start==goal or not walkable(level,site.position) or not walkable(level,site.escort.shelter) or not route_between(level,goal,[start]) or not route_from_deployment(level,start):return "Connect the civilians, their shelter and the deployment area on passable terrain."
   if site.has("chest"):
    var keeper=level.enemies.slice(1).filter(func(foe):return foe.get("name","")==site.chest.keeper and not foe.has("parley"))
    if keeper.size()!=1:return "Assign each chest a uniquely named ordinary keyholder available on all difficulties."
