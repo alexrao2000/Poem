@@ -134,6 +134,19 @@
   "Surveyor Noll": {
     "id": "noll",
     "job": "Arcanist",
+    "appearance": {
+      "skin": "cf9d84",
+      "hair": "62302a",
+      "cloth": "30314a",
+      "cape": "373b56",
+      "hood": "30354e",
+      "metal": "c0a06a",
+      "face_shape": "tapered",
+      "hair_style": "curls",
+      "hair_detail": "ringlets",
+      "hair_fringe": "tousled",
+      "face_variant": 2
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-coast-v1.png",
       "region": [

@@ -118,6 +118,7 @@ func verify_charter_officers(app):
  assert(resumed.restore_save(old)=="battle" and app.portraits.get_unit_portrait(resumed.living("enemy")[0])==portrait)
  await verify_vey_combat(app,resumed.living("enemy")[0])
  await verify_edrin_combat(app)
+ await verify_noll_combat(app)
  print("PASS: thirteen Charter commanders across four isolated atlases, eye crops, unique greetings, ordinary-unit fallbacks, Dame Vey’s finale dialogue, and old save migration")
 
 func verify_vey_combat(app,vey: Dictionary):
@@ -198,3 +199,33 @@ func verify_edrin_combat(app):
  assert(app.preview_actor.model.get_meta("company_art","")=="edrin")
  app.close_model_view();app.debug_session.end(app.game)
  print("PASS: Edrin’s Charter Steps and Debug models use the stitched sash, fitted estoc contact, and calibrated fall")
+
+func verify_noll_combat(app):
+ app.game.chapter=19;app.game.start_battle()
+ var noll=app.game.living("enemy")[0]
+ app.prepare_stage_preview({"environment":"village"})
+ var actor=app.make_fighter(noll,Vector3.ZERO)
+ await process_frame
+ assert(actor.get_meta("commander","")=="noll" and actor.model.get_meta("company_art","")=="noll")
+ var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+ var costume=rig.get_node("CompanyCostume").mesh
+ var layers=[]
+ for index in costume.get_surface_count():layers.append(costume.surface_get_material(index).resource_name)
+ assert("SurveySeam" in layers and "Hood" in layers and "Thread" in layers)
+ assert(actor.socket_node("projectile")==rig.get_node("CastingHand/Release") and noll.item=="thunder")
+ var surfaces=Vertices.prepare(actor,func(material):
+  return not (material is ShaderMaterial and material.shader.resource_path.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
+ actor.set_process(false);actor.pose("down",.01)
+ var fall=actor.player.get_animation("Death01")
+ for index in range(17):
+  actor.player.seek(fall.length*index/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
+  assert(Vertices.minimum(actor,surfaces)>.006,"Noll's surveying mantle stays above the arena floor")
+ actor.queue_free();await process_frame
+ app.debug_session.begin(app.game,"battle")
+ app.show_commander_model_view(19);await process_frame
+ assert(app.preview_actor.model.get_meta("company_art","")=="noll")
+ var actions=app.stage.get_node("PreviewActionPlayer")
+ actions.play("strike");await actions.finished
+ assert(app.preview_actor.pose_name=="strike" and app.preview_actor.socket_position("projectile").is_finite())
+ app.close_model_view();app.debug_session.end(app.game)
+ print("PASS: Noll’s field and Debug models use the surveyor’s compass and hood, hand-cast thunder, and checked fall poses")

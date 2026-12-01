@@ -73,8 +73,10 @@ func run():
  var expanded=app.roads_between_campaign()
  var painted=load("res://scripts/rules.gd").new(expanded.content)
  var edrin={}
+ var noll={}
  for chapter in range(13,26):
   painted.chapter=chapter;painted.start_battle()
+  if chapter==19:noll=painted.living("enemy")[0]
   if chapter==23:edrin=painted.living("enemy")[0]
   var portrait=app.portraits.get_unit_portrait(painted.living("enemy")[0])
   assert(portrait is AtlasTexture and portrait.atlas.resource_path.contains("charter-commanders-"))
@@ -114,6 +116,10 @@ func run():
  var captain=app.make_fighter(edrin,Vector3.ZERO)
  assert(captain.get_meta("commander","")=="edrin" and captain.model.get_meta("company_art","")=="edrin")
  captain.queue_free()
+ var surveyor=app.make_fighter(noll,Vector3.ZERO)
+ assert(surveyor.get_meta("commander","")=="noll" and surveyor.model.get_meta("company_art","")=="noll")
+ assert(surveyor.socket_node("projectile")!=null)
+ surveyor.queue_free()
  for id in ["bram","una"]:
   var rider=app.game.recruit_templates[id].merged({"team":"player","dismounted":true},true)
   app.game.normalize_equipment(rider)
