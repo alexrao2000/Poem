@@ -35,6 +35,7 @@ static func can_repair(game,unit: Dictionary,item: Dictionary) -> bool:
 
 static func repair(game,unit: Dictionary,item: Dictionary) -> bool:
  if not can_repair(game,unit,item):return false
+ if game.trials.flags.convoy:unit.pack=game.Supply.pack(game,unit)
  unit.weapon_uses.erase(item.id)
  unit.last_repair=game.chapter
  return true
@@ -48,6 +49,6 @@ static func valid(game,unit: Dictionary) -> bool:
  if not unit.has("weapon_uses"):return true
  if not unit.weapon_uses is Dictionary or unit.weapon_uses.size()>game.equipment.size():return false
  for id in unit.weapon_uses:
-  var index=game.equipment.find_custom(func(item):return item.id==id and item.kind==unit.weapon)
+  var index=game.equipment.find_custom(func(item):return item.id==id and (item.kind==unit.weapon or id in unit.get("pack",[])))
   if index<0 or not game.trials.integer(unit.weapon_uses[id],0,capacity(game,game.equipment[index])):return false
  return true

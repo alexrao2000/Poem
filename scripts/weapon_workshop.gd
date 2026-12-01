@@ -41,6 +41,9 @@ static func ingots(game) -> int:
   for value in member.get("forge_levels",{}).values():
    var tier=int(value)
    spent+=int(tier*(tier+1)/2)
+ for copy in game.convoy.get("stored",[]):
+  var level=int(copy.get("forge",0))
+  spent+=int(level*(level+1)/2)
  return maxi(0,2+game.chapter+game.Treasure.bonus_ingots(game)-spent)
 
 static func tier(unit: Dictionary,item: Dictionary) -> int:
@@ -58,7 +61,7 @@ static func adjusted(game,unit: Dictionary,item: Dictionary) -> Dictionary:
 
 static func can_forge(game,unit: Dictionary,item: Dictionary) -> bool:
  if not game.trials.flags.forging or unit not in game.roster or unit.get("fallen",false) or not game.trials.joined(game,unit):return false
- if unit.weapon!=item.kind or not game.item_accessible(item) or not trained(game,unit,item):return false
+ if unit.weapon!=item.kind or not game.equipment_available(unit,item) or not trained(game,unit,item):return false
  var level=tier(unit,item)
  return level<MAX_FORGE and ingots(game)>=level+1
 
@@ -76,5 +79,5 @@ static func valid(game,unit: Dictionary) -> bool:
  if not unit.has("forge_levels"):return true
  if not unit.forge_levels is Dictionary or unit.forge_levels.size()>game.equipment.size():return false
  for id in unit.forge_levels:
-  if not game.trials.integer(unit.forge_levels[id],1,MAX_FORGE) or not game.equipment.any(func(item):return item.id==id and item.kind==unit.weapon):return false
+  if not game.trials.integer(unit.forge_levels[id],1,MAX_FORGE) or not game.equipment.any(func(item):return item.id==id and (item.kind==unit.weapon or id in unit.get("pack",[]))):return false
  return true

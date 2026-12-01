@@ -265,6 +265,12 @@ With **Gates and drawbridges** enabled, finish a unit’s action at Needle Weir�
 
 For an authored map, choose **Story → Tile dialogue → Open a gate or lower a footbridge**. Set the visiting square to the winch and the target to water for a bridge or a wall for a gate. The editor checks that the winch can be reached from deployment.
 
+## Supply convoy and trading
+
+Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supply convoy**. There is one additional copy of each specialty weapon or staff as its chapter or legacy unlock arrives. Existing equipped, worn and forged gear stays with its owner. Each recruit can carry up to three different specialty items, including equipment for another class. Class basics are always available.
+
+In battle, select **Field pack** to ready a carried weapon or staff for free, or spend the selected fighter’s action to give, take or swap equipment with an adjacent ally. A recruit who receives a weapon can equip it and use it on their own turn. Remaining uses and forge tiers travel with each copy. Gear on a permanently fallen recruit stays out of circulation. The ordinary retry restores the deployment loadout, and a section restart restores that section’s opening stock.
+
 ## Mechanics backlog
 
 This list tracks independently playable experiments for Poem. Checking an item means its rules can be reached from the game. Difficulty and player preference still need human judgment.
@@ -274,7 +280,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes | Capture an opponent |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts | Enemy commanders choosing arts |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, refresh songs, skill assignment, reclassing |
-| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore and campaign fatigue | Convoy and full item trading |
+| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts | Siege engines, breakable terrain, hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |

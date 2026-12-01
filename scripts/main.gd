@@ -300,7 +300,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -1554,6 +1554,7 @@ func update_side():
 			var invocation=game.StaffArts.name_for(game,selected)
 			if not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
+			if game.trials.flags.convoy:button_in(side,"Field pack · equip or trade",show_field_pack,busy)
 			button_in(side,"Wait / secure position",wait_action,busy)
 			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy)
@@ -1916,7 +1917,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -3198,7 +3199,9 @@ func show_equipment(unit):
 	var panel=menu_panel()
 	label_in(panel,"COMPANY ARSENAL",17,GOLD)
 	label_in(panel,unit.name+"  /  "+game.class_name_for(unit),40,GOLD)
-	label_in(panel,"Each recruit may repair one item per chapter. Basic gear has unlimited uses." if game.trials.flags.durability else "Equipment is shared freely. New supplies become available as the campaign advances.",19)
+	if game.trials.flags.convoy:
+		button_in(panel,"Supply convoy · %d/%d carried"%[game.Supply.pack(game,unit).size(),game.Supply.CAPACITY],show_convoy.bind(unit))
+	else:label_in(panel,"Each recruit may repair one item per chapter. Basic gear has unlimited uses." if game.trials.flags.durability else "Equipment is shared freely. New supplies become available as the campaign advances.",19)
 	var row=HBoxContainer.new();row.add_theme_constant_override("separation",28);row.size_flags_vertical=Control.SIZE_EXPAND_FILL;panel.add_child(row)
 	var summary=scrolling_column(row,250);summary.get_parent().size_flags_horizontal=Control.SIZE_FILL
 	var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(unit);portrait.custom_minimum_size=Vector2(230,200)
@@ -3211,7 +3214,7 @@ func show_equipment(unit):
 		label_in(summary,"Earn one point with each strike, heal or staff invocation.",16)
 	if game.trials.flags.forging:
 		label_in(summary,"Company ingots · %d"%game.Workshop.ingots(game),18,GOLD).name="ForgeBalance"
-		label_in(summary,"One ingot arrives with each new chapter. Smithwork stays with the owner.",16)
+		label_in(summary,"One ingot arrives with each new chapter. Smithwork stays with the item.",16)
 	var scroll=ScrollContainer.new();scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;row.add_child(scroll)
 	var list=VBoxContainer.new();list.size_flags_horizontal=Control.SIZE_EXPAND_FILL;list.add_theme_constant_override("separation",12);scroll.add_child(list)
 	for stock_item in game.equipment:
@@ -3233,7 +3236,7 @@ func show_equipment(unit):
 		var reach=str(int(item.min_range)) if item.min_range==item.max_range else "%d–%d"%[item.min_range,item.max_range]
 		if item.kind=="staff":label_in(details,"Heal %d   Weight %d   Range %s"%[int(item.heal)+game.promotion_bonus(unit,"heal"),item.weight,reach],18)
 		else:label_in(details,"Might %d   Hit %+d   Crit +%d   Weight %d   Range %s"%[item.might,item.hit,item.crit,item.weight,reach],18)
-		var locked=not game.item_accessible(item);var equipped=unit.item==item.id
+		var locked=not game.equipment_available(unit,item);var equipped=unit.item==item.id
 		var trained=game.Workshop.trained(game,unit,item)
 		var grade=game.Workshop.GRADES[game.Workshop.requirement(item)]
 		if game.trials.flags.proficiency:label_in(details,"Weapon rank "+grade,16,GOLD)
@@ -3250,6 +3253,7 @@ func show_equipment(unit):
 			var comparison=label_in(details,EquipmentComparison.preview(game,unit,item).text,18)
 			comparison.name="EquipmentComparison_"+item.id
 		var label="Legacy purchase required" if game.trials.legacy_only(item.id) else "Available in chapter %d"%(int(item.unlock)+1)
+		if game.trials.flags.convoy and game.item_accessible(item):label="Collect from the convoy" if game.Supply.available(game).any(func(choice):return choice.copy.id==item.id) else "Issued to the company"
 		var action_label="Equipped" if equipped else label if locked else "Requires rank "+grade if not trained else "Equip"
 		var broken=game.trials.flags.durability and game.Wear.remaining(game,unit,item)==0
 		button_in(details,"Needs repair" if broken else action_label,func():
@@ -3257,6 +3261,32 @@ func show_equipment(unit):
 		,locked or not trained or equipped or broken)
 	button_in(panel,"Return to company record",func():show_dossier(unit))
 	button_in(panel,"Return to war council",show_camp)
+
+func show_convoy(unit: Dictionary):
+	screen="convoy";reset_ui()
+	var frame=menu_panel(760)
+	label_in(frame,"Supply convoy",34,GOLD)
+	var list=scrolling_column(frame)
+	var pack=game.Supply.pack(game,unit)
+	label_in(list,"%s’s pack · %d/%d"%[unit.name,pack.size(),game.Supply.CAPACITY],24,GOLD)
+	label_in(list,"Any recruit can carry supplies. Equipping a weapon requires a matching class.",17)
+	for id in pack:
+		var copy=game.Supply.record(unit,id)
+		button_in(list,"Deposit "+game.Supply.item_label(game,copy),func():
+			if game.Supply.deposit(game,unit,id):
+				persist_campaign("camp")
+				show_convoy(unit))
+	label_in(list,"Company stock",24,GOLD)
+	var stock=game.Supply.available(game)
+	if stock.is_empty():label_in(list,"All available supplies have been issued.",18)
+	for choice in stock:
+		var caption="Withdraw "+game.Supply.item_label(game,choice.copy)
+		button_in(list,caption,func():
+			if game.Supply.withdraw(game,unit,choice.slot,choice.copy):
+				persist_campaign("camp")
+				show_convoy(unit)
+		,pack.size()>=game.Supply.CAPACITY or choice.copy.id in pack)
+	button_in(frame,"Return to arsenal",show_equipment.bind(unit))
 
 func make_preview_fighter(unit,position,model_choice: String) -> Dictionary:
 	if model_choice=="current":return {"actor":fighters.build(stage,model_identity(unit),position),"available":true}
@@ -4450,6 +4480,36 @@ func cast_staff_art(ally: Dictionary,tile: Vector2i):
 			await fade.finished
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
+
+func show_field_pack():
+	if selected==null or not game.can_act(selected) or not game.trials.flags.convoy:return
+	screen="field_pack";reset_ui()
+	var frame=menu_panel(720);var list=scrolling_column(frame)
+	label_in(list,selected.name+" · Field pack",32,GOLD)
+	var pack=game.Supply.pack(game,selected)
+	for id in [game.DEFAULT_ITEMS[selected.weapon]]+pack:
+		var item=game.equipment[game.equipment.find_custom(func(entry):return entry.id==id)]
+		var wield=item.kind==selected.weapon and game.Workshop.trained(game,selected,item)
+		var usable=not game.trials.flags.durability or game.Wear.remaining(game,selected,item)!=0
+		var caption=game.Supply.item_label(game,game.Supply.record(selected,id))
+		var verb="Equipped · " if selected.item==id else "Carrying · " if not wield else "Broken · " if not usable else "Equip "
+		button_in(list,verb+caption,func():
+			if action_save_ready() and game.Supply.equip_field(game,selected,id) and checkpoint_action("equip"):
+				show_battle()
+		,not wield or not usable or selected.item==id)
+	for ally in game.living("player"):
+		var trades=game.Supply.options(game,selected,ally)
+		if trades.is_empty():continue
+		label_in(list,"Trade with "+ally.name,24,GOLD)
+		for trade in trades:
+			var give=game.Supply.item_label(game,game.Supply.record(selected,trade.give))
+			var take=game.Supply.item_label(game,game.Supply.record(ally,trade.take))
+			var caption="Give "+give if take.is_empty() else "Take "+take if give.is_empty() else "Swap "+give+" for "+take
+			button_in(list,caption,func():
+				if action_save_ready() and game.Supply.trade(game,selected,ally,trade.give,trade.take) and checkpoint_action("trade_equipment"):
+					show_battle()
+					finish_action())
+	button_in(frame,"Return to battle",show_battle)
 
 func show_field_assists():
 	if selected==null or not game.can_act(selected):return

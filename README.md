@@ -31,6 +31,8 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 - [x] Added weapon proficiency, personal forging, consecutive attacks, five HP-cost combat arts, adjacent support strikes, and direct partner or patient handoffs. [Combat arts](docs/campaign-experiments.md#hp-cost-combat-arts)
 - [x] Added Recall, Ward, Warp, Silence, Freeze and Restore staff invocations. Enemy medics can use binding and restorative magic. [Status staves and cures](docs/campaign-experiments.md#status-staves-and-cures)
 
+- [x] Added optional campaign fatigue, a finite supply convoy and adjacent field trades. Weapons retain their uses and smithwork when passed between recruits. [Supply convoy and trading](docs/campaign-experiments.md#supply-convoy-and-trading)
+
 ### To do
 
 - [ ] Continue the playable mechanics experiments. [Mechanics and outstanding work](docs/campaign-experiments.md#mechanics-backlog)
@@ -158,7 +160,7 @@ Click an enemy to inspect its stats and reach. **Track [T]** keeps that enemy’
 
 ### Equipment and combat
 
-Open a recruit's portrait at the war council, then **Equipment**, to choose from 27 weapons and staves. Supplies unlock by chapter, and equipment is freely shared. Each alternative previews the recruit’s resulting attack or healing and effective speed, with changes from their equipped item. Enemy equipment appears in models, inspection panels, and forecasts.
+Open a recruit's portrait at the war council, then **Equipment**, to choose from 27 weapons and staves. Supplies unlock by chapter. Enable **Supply convoy and trading** to limit specialty stock and pass individual items between recruits. Each alternative previews the recruit’s resulting attack or healing and effective speed, with changes from their equipped item. Enemy equipment appears in models, inspection panels, and forecasts.
 
 Wardens have seven staves. Waymark reaches three tiles with a light heal, Solace provides strong treatment up close, and Horizon trades nearby coverage for strong healing at exactly three tiles.
 
@@ -230,7 +232,7 @@ The title screen's **Character & map workshop** runs a separate skirmish with th
 
 ### Prototype status
 
-The full campaign is implemented, but visual quality and balance still need review. Combat figures combine original procedural outfits with optional licensed skeletal bodies and fitted animations. Portraits are generated illustrations. Character art and animation need further refinement. There is no voice acting, weapon durability, or multiplayer.
+The full campaign is implemented, but visual quality and balance still need review. Combat figures combine original procedural outfits with optional licensed skeletal bodies and fitted animations. Portraits are generated illustrations. Character art and animation need further refinement. Voice acting and multiplayer are outside the current build.
 
 Automated campaign coverage does not replace a complete human balance playthrough. Rendered review of the latest presentation changes and browser performance measurement are also pending.
 

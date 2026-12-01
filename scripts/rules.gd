@@ -43,6 +43,8 @@ var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
+var convoy: Dictionary={}
+const Supply=preload("res://scripts/supply_convoy.gd")
 const Fatigue=preload("res://scripts/campaign_fatigue.gd")
 const Conditions=preload("res://scripts/staff_conditions.gd")
 const StaffArts=preload("res://scripts/staff_arts.gd")
@@ -88,6 +90,7 @@ func new_campaign(permadeath_enabled=false):
 	run_id=""
 	permadeath=permadeath_enabled
 	death_door=false;action_saves=false;trials.reset()
+	convoy.clear()
 	chapter = 0
 	turn = 1
 	phase = "player"
@@ -551,9 +554,18 @@ func item_accessible(item: Dictionary) -> bool:
 
 func equip(u: Dictionary,id: String) -> bool:
 	if not roster.has(u) or not trials.joined(self,u) or u.get("fallen",false):return false
+	return ready_equipment(u,id)
+
+func equipment_available(u: Dictionary,item: Dictionary) -> bool:
+	return Supply.owns(self,u,item.id) if trials.flags.convoy else item_accessible(item)
+
+func ready_equipment(u: Dictionary,id: String) -> bool:
 	for item in equipment:
-		if item.id==id and item.kind==u.weapon and item_accessible(item) and Workshop.trained(self,u,item) and (not trials.flags.durability or Wear.remaining(self,u,item)!=0):
-			u.item=id;u.reach=int(item.max_range);return true
+		if item.id!=id or item.kind!=u.weapon or not equipment_available(u,item):continue
+		if not Workshop.trained(self,u,item) or (trials.flags.durability and Wear.remaining(self,u,item)==0):return false
+		if trials.flags.convoy:u.pack=Supply.pack(self,u)
+		u.item=id;u.reach=int(item.max_range)
+		return true
 	return false
 
 func attack_power(u: Dictionary) -> int:
@@ -766,7 +778,8 @@ func finish_chapter():
 		for r in roster:
 			if r.id==u.id:
 				for key in ["level","xp","max_hp","pow","defense","resistance","speed","item","reach"]:r[key]=u[key]
-				if u.has("weapon_uses"):r.weapon_uses=u.weapon_uses.duplicate()
+				for key in ["weapon_uses","forge_levels","pack"]:
+					if u.has(key):r[key]=u[key].duplicate()
 				if u.has("weapon_exp"):r.weapon_exp=u.weapon_exp
 				if permadeath and u.hp<=0 and not DeathDoor.downed(u):
 					r.fallen=true;r.fallen_chapter=chapter;r.hp=0;deployed.erase(r.id)
@@ -845,6 +858,7 @@ func matches_layout_signature(signature: String) -> bool:
 
 func save_data(stage: String) -> Dictionary:
 	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units if evacuated.is_empty() else units+evacuated,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}
+	if not convoy.is_empty():saved.convoy=convoy.duplicate(true)
 	if content.has("authoring_signature"):saved.campaign_id=content.authoring_signature
 	if not run_id.is_empty():saved.run_id=run_id
 	if stage=="battle" and not civilian_tiles.is_empty():saved.civilian_tiles=civilian_tiles.duplicate(true)
@@ -936,7 +950,7 @@ func valid_current_save(data) -> bool:
 		if int(data.version)>=5 and not data.has(flag):return false
 	if int(data.version)>=4 and not data.has("permadeath"):return false
 	if int(data.version)>=6 and not data.has("trials"):return false
-	if not trials.valid(self,data.get("trials",{})):return false
+	if not trials.valid(self,data.get("trials",{})) or not Supply.valid_stock(self,data.get("convoy",{})):return false
 	if not trials.integer(data.get("save_sequence",0),0,9007199254740990):return false
 	if int(data.chapter)>=content.chapters.size():return false
 	if data.has("standard_hold_turn"):
@@ -1046,7 +1060,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if not unit.get(key) is String:return false
 	if unit.name.length()>80 or not Color.html_is_valid(unit.color):return false
 	if not content.classes.has(unit.job):return false
-	if unit.weapon!=content.classes[unit.job].weapon or not Wear.valid(self,unit) or not Workshop.valid(self,unit):return false
+	if unit.weapon!=content.classes[unit.job].weapon or not Supply.valid_pack(self,unit) or not Wear.valid(self,unit) or not Workshop.valid(self,unit):return false
 	if unit.has("item") and (not unit.item is String or not equipment.any(func(item):return item.id==unit.item and item.kind==unit.weapon)):return false
 	if unit.has("promotion"):
 		if not unit.promotion is String:return false
@@ -1093,6 +1107,7 @@ func restore_save(data) -> String:
 	data=migrate_chronicle_save(data)
 	if not valid_current_save(data):return ""
 	data=data.duplicate(true)
+	convoy=data.get("convoy",{})
 	run_id=data.get("run_id","")
 	permadeath=data.get("permadeath",false)
 	death_door=data.get("death_door",false);action_saves=data.get("action_saves",false)
