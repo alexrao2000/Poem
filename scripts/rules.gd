@@ -39,6 +39,7 @@ var formation_order: Array = []
 var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var run_id=""
+const CombatArts=preload("res://scripts/combat_arts.gd")
 const StaffArts=preload("res://scripts/staff_arts.gd")
 const Treasure=preload("res://scripts/field_treasure.gd")
 const Evac=preload("res://scripts/field_evacuation.gd")
@@ -601,7 +602,9 @@ func combat_defense(unit: Dictionary,magical: bool) -> int:
 	var ward=StaffArts.WARD_RESISTANCE if trials.flags.staff_arts and unit.get("warded",false) else 0
 	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward
 
-func forecast(a: Dictionary,b: Dictionary) -> Dictionary:
+func forecast(a: Dictionary,b: Dictionary,use_art=false) -> Dictionary:
+	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a) else {}
+	var cost=int(art.get("cost",0))
 	var support_attack=supports.nearby_rank(self,a);var support_defense=supports.nearby_rank(self,b)
 	var advantage = 0
 	var beats = {"sword":"axe","axe":"lance","lance":"sword"}
@@ -610,21 +613,21 @@ func forecast(a: Dictionary,b: Dictionary) -> Dictionary:
 	var terrain_stats=terrain_profile(pos(b));var cover=terrain_stats.cover
 	var defense = combat_defense(b,a.weapon=="magic")
 	var effective=effectiveness(a,b)
-	var damage=maxi(1,attack_power(a)+int(item_for(a).might)*(effective-1)+advantage+(1 if support_attack==3 else 0)-defense-cover)
+	var damage=maxi(1,attack_power(a)+int(item_for(a).might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover)
 	if trials.flags.pavise and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
 	var guard_ready=Pair.ready_guard(self,b)!=null
 	var item=item_for(a)
-	var group=2 if trials.flags.consecutive and a.team==phase and item.get("consecutive",false) else 1
+	var group=2 if art.is_empty() and trials.flags.consecutive and a.team==phase and item.get("consecutive",false) else 1
 	var available=Wear.remaining(self,a,item) if trials.flags.durability else -1
 	var opening=group if available<0 else mini(group,available)
 	var faster=attack_speed(a)-attack_speed(b)>=4
 	var followup=mini(group,maxi(0,available-opening)) if available>=0 else group
-	if not faster:followup=0
-	var wrath=20 if trials.flags.wrath and a.hp*2<=a.max_hp else 0
-	return {"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
+	if not faster or not art.is_empty():followup=0
+	var wrath=20 if trials.flags.wrath and (a.hp-cost)*2<=a.max_hp else 0
+	return {"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
 
-func strike(a: Dictionary,b: Dictionary) -> Dictionary:
-	var f = forecast(a,b)
+func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
+	var f=forecast(a,b) if opening.is_empty() else opening
 	var hit = (rng.randi_range(0,99)+rng.randi_range(0,99))/2 < f.hit
 	var crit = hit and rng.randi_range(0,99)<f.crit
 	var damage = mini(int(b.hp),int(f.damage)*(3 if crit else 1)) if hit else 0
@@ -642,9 +645,12 @@ func strike(a: Dictionary,b: Dictionary) -> Dictionary:
 	if not Wear.usable(self,a):event.broken=item_for(a).name
 	return event
 
-func combat(a: Dictionary,b: Dictionary) -> Array:
+func combat(a: Dictionary,b: Dictionary,use_art=false) -> Array:
 	if a.team!=phase or a.acted or not can_attack(a,b): return []
-	var f = forecast(a,b)
+	if use_art and not CombatArts.ready(self,a):return []
+	var f=forecast(a,b,use_art)
+	var art=CombatArts.for_unit(self,a) if use_art else {}
+	a.hp-=f.art_cost
 	var exchange_forecast={a.id:f.duplicate(true),b.id:forecast(b,a)}
 	exchange_forecast[a.id].available=true;exchange_forecast[b.id].available=f.counter
 	exchange_forecast[a.id].max_hp=a.max_hp;exchange_forecast[b.id].max_hp=b.max_hp
@@ -652,7 +658,9 @@ func combat(a: Dictionary,b: Dictionary) -> Array:
 	var broken=false
 	for swing in f.opening_hits:
 		if b.hp<=0 or not can_attack(a,b):break
-		var hit=strike(a,b)
+		var hit=strike(a,b,f if use_art else {})
+		if use_art:
+			hit.combat_art=art.name;hit.art_cost=f.art_cost
 		result.append(hit)
 		if f.break_on_hit and not broken and hit.damage>0 and b.hp>0:
 			hit.weapon_break=true;broken=true

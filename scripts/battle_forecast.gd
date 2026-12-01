@@ -74,7 +74,7 @@ class OrderStrip extends Control:
     var arrow=text_node("→",Color("685b43"));arrow.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;arrows.append(arrow)
   resized.connect(arrange);arrange()
  func ordinary_hit_fall(a: Dictionary,b: Dictionary,attack: Dictionary,counter: Dictionary) -> String:
-  var hp={a.id:int(a.hp),b.id:int(b.hp)}
+  var hp={a.id:int(a.hp)-int(attack.get("art_cost",0)),b.id:int(b.hp)}
   var protected={a.id:counter.get("first_guard",false),b.id:attack.get("first_guard",false)}
   for actor in order:
    var target=b.id if actor==a.id else a.id
@@ -119,30 +119,32 @@ class Card extends Control:
   draw_colored_polygon(band,Color(1,.9,.7,.13),uv,ORNAMENT)
   draw_line(Vector2(14,size.y-56),Vector2(size.x-14,size.y-56),Color("baa779"),1)
 
-func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array):
+func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,use_art=false):
  name="BattleForecast";mouse_filter=Control.MOUSE_FILTER_IGNORE
  parent.add_child(self);set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- var attack=rules.forecast(a,b);var counter=rules.forecast(b,a)
+ var attack=rules.forecast(a,b,use_art);var counter=rules.forecast(b,a)
  for index in range(2):
   var unit=a if index==0 else b;var result=attack if index==0 else counter
   var available=index==0 or attack.counter
   var card=Card.new();card.enemy=unit.team=="enemy";card.mouse_filter=Control.MOUSE_FILTER_STOP;add_child(card)
   var heading=label(card,unit.name,26,Color("fff2d3"));heading.add_theme_font_override("font",InterfaceSkin.display())
-  var weapon=label(card,rules.item_for(unit).name,16)
+  var art=rules.CombatArts.for_unit(rules,a) if index==0 and attack.art_cost>0 else {}
+  var weapon=label(card,art.get("name",rules.item_for(unit).name),16)
   var icon=TextureRect.new();icon.name="WeaponIcon";icon.texture=Icons.get_item_icon(rules.item_for(unit).id,unit.weapon);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;card.add_child(icon)
   var matchup=MatchupMarker.new();matchup.advantage=result.triangle;matchup.visible=available and result.triangle!=0
   matchup.tooltip_text="Weapon advantage" if result.triangle>0 else "Weapon disadvantage";card.add_child(matchup)
   var portrait=TextureRect.new();portrait.texture=faces[index];portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(portrait);move_child(portrait,0)
   portrait.flip_h=index==1
-  var hp=label(card,"%d / %d"%[unit.hp,unit.max_hp],29)
+  var starting_hp=unit.hp-int(result.art_cost)
+  var hp=label(card,"%d / %d"%[starting_hp,unit.max_hp],29)
   var caption=label(card,"HP",13,Color("766546"))
-  var meter=HUD.HealthMeter.new();meter.maximum=unit.max_hp;meter.accent=Color("b96268") if card.enemy else Color("5f9d91");card.add_child(meter);meter.change_to(unit.hp,true)
+  var meter=HUD.HealthMeter.new();meter.maximum=unit.max_hp;meter.accent=Color("b96268") if card.enemy else Color("5f9d91");card.add_child(meter);meter.change_to(starting_hp,true)
   var note_text="No counter" if not available else "Effective!" if result.effective else rules.class_name_for(unit)
   var note_color=Color("8d4942") if result.effective else Color("766546")
   var opponent=b if index==0 else a
   if available and unit.team=="player" and unit.get("resolve_until",-1)>=rules.turn and rules.can_attack(unit,opponent):
    var ordinary=unit.duplicate();ordinary.erase("resolve_until")
-   var added_damage=int(result.damage)-int(rules.forecast(ordinary,opponent).damage)
+   var added_damage=int(result.damage)-int(rules.forecast(ordinary,opponent,index==0 and use_art).damage)
    if added_damage>0:
     note_text=("Effective · +%d" if result.effective else "Opening +%d")%added_damage
     if not result.effective:note_color=Color("375f4b")

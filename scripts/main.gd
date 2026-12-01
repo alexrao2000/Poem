@@ -117,7 +117,11 @@ var battle_hint: Label
 var status: Label
 var objective_label: Label
 var selected = null
-var target = null
+var attack_with_art=false
+var target = null:
+	set(value):
+		if target!=value:attack_with_art=false
+		target=value
 var origin = null
 var busy = false
 var screen = "title"
@@ -1476,14 +1480,16 @@ func update_side():
 			track.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			track.name="TrackEnemyRange";track.tooltip_text="Keep this enemy’s reach visible in purple while choosing allies. Updates with movement and disappears when the enemy falls or a new attempt starts."
 		if target!=null:
-			var f=game.forecast(selected,target)
+			var form=game.CombatArts.for_unit(game,selected)
+			if not game.CombatArts.ready(game,selected):attack_with_art=false
+			var f=game.forecast(selected,target,attack_with_art)
 			var versus=label_in(side,("Effective vs " if f.effective else "VS  ")+target.name,19,GOLD)
 			versus.autowrap_mode=TextServer.AUTOWRAP_OFF;versus.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;versus.tooltip_text=versus.text
 			var counter=game.forecast(target,selected)
 			var faces=[]
 			for unit in [selected,target]:
 				var face=portraits.get_forecast_portrait(unit);faces.append(face if face!=null else map_catalog.preview_sprite(unit))
-			forecast_panel=BattleForecast.new();forecast_panel.configure(ui,game,selected,target,faces)
+			forecast_panel=BattleForecast.new();forecast_panel.configure(ui,game,selected,target,faces,attack_with_art)
 			forecast_panel.resized.connect(resize_map_home)
 			var target_id=target.id
 			forecast_panel.track_target(func():
@@ -1493,7 +1499,10 @@ func update_side():
 				var bounds=figure.screen_bounds(camera)
 				return Vector2(bounds.get_center().x,bounds.position.y))
 			label_in(side,(("Counter if neither opening hit breaks the foe." if f.opening_hits>1 else "Counter only if the opening strike misses.") if f.break_on_hit else "Foe has an effective counter!" if counter.effective else "Counter if both survive.") if f.counter else "Foe cannot counter at this range.",14,GOLD)
-			InterfaceSkin.primary(button_in(side,"Confirm attack",func():player_attack(),busy))
+			if not form.is_empty():
+				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,form.cost],toggle_attack_art,busy or not game.CombatArts.ready(game,selected))
+				select_art.name="ChooseCombatArt";select_art.tooltip_text="One strike · %s might · %+d hit · %+d critical. Leave at least 1 HP."%[str(form.might),form.hit,form.crit]
+			InterfaceSkin.primary(button_in(side,"Confirm "+form.name if attack_with_art else "Confirm attack",func():player_attack(),busy))
 		if drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			button_in(side,"Cancel invocation" if not staff_recipient.is_empty() else "Cancel drop",cancel_drop,busy)
@@ -2055,6 +2064,10 @@ func tonic():
 		if not checkpoint_action("tonic"):return
 		busy=true;play_sfx("heal");update_side();await map_heal_feedback(unit,unit,unit.hp-old_hp);busy=false;finish_action()
 
+func toggle_attack_art():
+	if busy or selected==null or target==null or not game.CombatArts.ready(game,selected):return
+	attack_with_art=not attack_with_art;update_side()
+
 func player_attack():
 	if busy or selected==null or target==null or not action_save_ready():return
 	busy=true
@@ -2063,7 +2076,8 @@ func player_attack():
 	var initial_hp={a.id:a.hp,b.id:b.hp}
 	var before=game.progress_snapshot()
 	var bonds_before=game.supports.state.duplicate(true)
-	var events=game.combat(a,b)
+	var events=game.combat(a,b,attack_with_art)
+	if events.is_empty():busy=false;update_side();return
 	var challenge=commander_challenge(a,b,events)
 	if not checkpoint_action("attack"):return
 	await cinematic(a,b,events,initial_hp,challenge)
@@ -2487,6 +2501,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			continue
 		var spell=game.item_for(unit).id if unit.weapon=="magic" else ""
 		banner.mark_actor(unit.id)
+		if event.has("combat_art"):
+			displayed_hp[event.actor]-=event.art_cost;banner.set_health(event.actor,displayed_hp[event.actor])
+			caption.show_line("%s  ·  −%d HP"%[event.combat_art,event.art_cost],"finish")
 		var blocked=event.hit and event.damage<=0
 		var contact_socket="guard" if blocked else "impact"
 		var interception: Node3D
@@ -2595,7 +2612,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
 		if is_instance_valid(interception):interception.queue_free();caption.hide()
-		if event.get("weapon_break",false):caption.hide()
+		if event.get("weapon_break",false) or event.has("combat_art"):caption.hide()
 		var recover=who.pose("recover",.29 if passing_cut else .16)
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))
@@ -4583,6 +4600,7 @@ func map_combat_feedback(events: Array):
 		var attackers=game.units.filter(func(other):return other.id==event.actor)
 		var actor=unit_nodes.get(event.actor);var victim=unit_nodes.get(event.target)
 		var cue_text="GUARD" if event.has("guard_id") else "BREAK · "+str(int(event.damage)) if event.get("weapon_break",false) else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
+		if event.has("combat_art"):cue_text="%s · %s"%[event.combat_art,cue_text]
 		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))
 		var reaction: Tween
 		if victim!=null and not attackers.is_empty():
