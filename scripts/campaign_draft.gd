@@ -34,7 +34,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","march_fork"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(32,24)
 
@@ -721,6 +721,11 @@ func map_structure_problem(level: Dictionary) -> String:
   if not row is String or row.length()!=width:return "Terrain rows must have the same width."
   for symbol in row:
    if not Rules.TERRAIN_PROFILES.has(symbol):return "A battle contains an unknown terrain tile."
+ if level.has("march_fork"):
+  var fork=level.march_fork
+  if not fork is Dictionary or not valid_text(fork.get("brief"),800) or not fork.get("roads") is Array or fork.roads.size()!=2:return "A fork needs a council briefing and two roads."
+  for road in fork.roads:
+   if not road is Dictionary or not valid_text(road.get("mission"),64) or not valid_text(road.get("order"),360) or not valid_text(road.get("stop_reserve",""),80):return "Give each road a chapter and a company order."
  if level.has("flood"):
   var flood=level.flood
   if level.presentation=="valley_table" or not flood is Dictionary or not integer(flood.get("first"),1,99) or not integer(flood.get("interval"),1,9) or not integer(flood.get("damage"),1,20):return "Set the flood’s first phase, interval and HP loss on a battlefield map."
@@ -934,6 +939,20 @@ func standard_pin_tiles(index: int) -> Array:
 
 func route_link_problem(index: int) -> String:
  var chapter=data.chapters[index]
+ if chapter.level.has("march_fork"):
+  if index+3>=data.chapters.size():return "A fork needs two battles and a chapter where the roads meet."
+  var fork=chapter.level.march_fork
+  if fork.brief.strip_edges().is_empty():return "Write the question facing the company at the fork."
+  for road in 2:
+   var mission=data.chapters[index+road+1]
+   var order=fork.roads[road]
+   if mission.key!=order.mission:return "Reconnect the fork to the next two battles in Route."
+   if mission.section or mission.level.has("march_fork"):return "Put both fork battles in the same section before another split."
+   if order.order.strip_edges().is_empty():return "Write the order for each road."
+   if not order.get("stop_reserve","").is_empty():
+    var reunion=data.chapters[index+3].level
+    var matches=(reunion.enemies+reunion.hard_enemies).filter(func(enemy):return enemy.get("name","")==order.stop_reserve)
+    if matches.size()!=1 or not Rules.delayed_enemy(matches[0]):return "Choose one named reinforcement from the chapter where the roads meet."
  var candidates=[]
  for enemy in chapter.level.enemies+chapter.level.hard_enemies:
   if not enemy.has("parley"):continue
@@ -948,6 +967,7 @@ func route_link_problem(index: int) -> String:
   if source<0 or source>index or (source==index and beat.at=="opening"):return "Choose a battlefield event that happens before this conversation."
   if beat.has("guard") and (beat.at!="opening" or not local_guard_posts(index).has(beat.guard.standard) or beat.guard.company.strip_edges().is_empty()):
    return "Assign a named local company to an existing secondary standard during the opening."
+  if source==index and beat.event in Rules.Forks.EVENTS:return "A march choice can affect story scenes after leaving its council."
   if beat.event not in Outcomes.events(data.chapters[source].level):return "Choose an existing battlefield event for the story consequence."
  var level=data.chapters[index].level
  for scene in level.get("site_scenes",[]):

@@ -16,6 +16,7 @@ const STANDARD_INSET=41.0
 var positions=PackedVector2Array()
 var survey_cells: Array[Vector2i]=[]
 var markers: Array[Button]=[]
+var local_fronts: Array=[]
 var current=0
 var selected=0
 var complete=false
@@ -38,7 +39,8 @@ var battle_tile_picker=false
 var battle_tile=Vector2i(-1,-1)
 var battle_path: Array[Vector2i]
 
-func configure(chapters: Array,index: int,finished=false,rallies=PackedInt32Array(),retreat=0,atlas: Texture2D=null):
+func configure(chapters: Array,index: int,finished=false,rallies=PackedInt32Array(),retreat=0,atlas: Texture2D=null,detached: Array=[]):
+ local_fronts=detached.duplicate()
  map_picture=MAP if atlas==null else atlas
  for chapter in chapters:
   var pin=chapter.get("route_position",[])
@@ -53,6 +55,7 @@ func configure(chapters: Array,index: int,finished=false,rallies=PackedInt32Arra
  for i in positions.size():
   var marker=Button.new();marker.name="Chapter"+str(i+1);marker.text=str(i+1)
   marker.tooltip_text=chapters[i].place+" · "+chapters[i].title if i<=current or complete else "Unreached destination"
+  if i in local_fronts:marker.tooltip_text=chapters[i].place+" · Assigned to local crews"
   if rally_points.has(i) and (i<=current or complete):marker.tooltip_text+="\nSection %d start%s"%[rally_points.find(i)+1," · Current retreat point" if i==retreat_chapter and not complete else ""]
   marker.disabled=i>current and not complete;marker.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
   for state in ["normal","hover","pressed","disabled"]:marker.add_theme_stylebox_override(state,StyleBoxEmpty.new())
@@ -245,7 +248,11 @@ func _draw():
   draw_line(Vector2(mark.x,map_rect.end.y-7),Vector2(mark.x,map_rect.end.y),stamp,2)
   draw_line(Vector2(map_rect.position.x,mark.y),Vector2(map_rect.position.x+7,mark.y),stamp,2)
  for i in range(positions.size()-1):
-  var a=point(i);var b=point(i+1);var delta=b-a
+  if i in local_fronts:continue
+  var next=i+1
+  while next in local_fronts:next+=1
+  if next>=positions.size():continue
+  var a=point(i);var b=point(next);var delta=b-a
   var side=Vector2(-delta.y,delta.x).normalized()*minf(18,delta.length()*.1)
   var reached=i<current or complete
   var withdrawal=show_retreat_path and i>=retreat_chapter and i<current
@@ -269,7 +276,7 @@ func _draw():
    draw_colored_polygon(PackedVector2Array([tip,base+wing,base-wing]),color)
  for i in range(markers.size()):
   draw_set_transform(point(i),0,Vector2.ONE*seal_scale)
-  var reached=i<=current or complete
+  var reached=(i<=current or complete) and i not in local_fronts
   if rally_points.has(i) and reached:
    var corners=PackedVector2Array([Vector2(0,-20),Vector2(20,0),Vector2(0,20),Vector2(-20,0),Vector2(0,-20)])
    draw_polyline(corners,Color("f5dc94") if i==retreat_chapter and not complete else Color("a88b55"),2,true)

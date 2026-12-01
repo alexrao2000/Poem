@@ -704,6 +704,13 @@
       "section": false,
       "level": {
         "title": "Weights and Measures",
+        "march_fork": {
+          "brief": "At the scales a lamplighter and a lock hand wait with the same petition. One needs the west lantern lit before the fog rolls in. The other needs a hand on the upper sluice before the Ward chains it shut. There is one company and one hour of daylight.",
+          "roads": [
+            {"mission": "pale_weir", "order": "Take the upper sluice with the lock hands. They can float the footbridge off its pins before the Ward’s lower gate soldiers cross. Leave the lanterns to the west-bank families.", "stop_reserve": "Lower gate soldiers"},
+            {"mission": "beacon", "order": "Stand watch over the beacon fires. With an hour’s warning the west villages can bring their wagons across the road and turn back the Ward’s mounted reserve. The lock hands will work alone.", "stop_reserve": "West road reserve"}
+          ]
+        },
         "dispatch": {"name": "scales ledger", "destination": [0, 8]},
         "place": "House of Measures",
         "environment": "castle",
@@ -840,7 +847,7 @@
         {"speaker": "recruit_tem", "text": "Come and look. Same barge, same day, same six sacks. Our own cargo is in both ledgers.", "when_absent": [{"speaker": "narrator", "text": "A clerk finds yesterday’s six sacks entered twice, once at the quay and once at the next lock."}]},
         {"speaker": "lyra", "text": "I thought the second entry was theft. Which copy would you have me burn?"},
         {"speaker": "narrator", "text": "The clerk lays the driver’s receipt between the books. Only the receipt says a single load changed hands."},
-        {"speaker": "lyra", "text": "Then take all three to the north weir. Leave copies on the scale for the drivers."}
+        {"speaker": "lyra", "text": "Then take all three. Leave copies on the scale for the drivers. They ought to have the same evidence we carry."}
       ]
     },
     {
@@ -1173,6 +1180,20 @@
         "route_terrain": "+"
       },
       "outcomes": [
+        {
+          "at": "opening", "chapter": "measures", "event": "@first_road", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The lock hand delivers a bridge pin to the abbey. A dark ring in the iron marks the depth of the water. The Ward’s lower gate soldiers are still on the far bank."},
+            {"speaker": "lyra", "text": "Give the pin back when the reading ends. Last night it kept an army out. Tomorrow someone needs it to get home."}
+          ]
+        },
+        {
+          "at": "opening", "chapter": "measures", "event": "@second_road", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "A carter sets a bent lynchpin beside the ink. On the beacon signal, her neighbors tipped three wagons across the west road. The Ward’s horses never reached the abbey."},
+            {"speaker": "lyra", "text": "Whose wagons? Put their names down. If the charter can borrow three wagons, it can pay for three axles."}
+          ]
+        },
         {
           "at": "closing",
           "chapter": "needle",

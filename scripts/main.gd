@@ -803,7 +803,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1093,7 +1093,7 @@ func show_campaign_route(view: String="campaign_route"):
 	var sectioned=game.permadeath and game.trials.flags.section_restarts
 	var rallies=game.trials.section_starts if sectioned else PackedInt32Array()
 	route.show_retreat_path=retreat_view
-	route.configure(game.content.chapters,game.chapter,game.completed,rallies,retreat,game.content.get("route_atlas"))
+	route.configure(game.content.chapters,game.chapter,game.completed,rallies,retreat,game.content.get("route_atlas"),game.Forks.local_fronts(game))
 	for marker in route.markers:interface_audio.watch(marker)
 	var details=VBoxContainer.new();details.custom_minimum_size.x=260;row.add_child(details)
 	var progress=label_in(details,"",16,GOLD)
@@ -1134,6 +1134,7 @@ func show_campaign_route(view: String="campaign_route"):
 	var refresh=func(index):
 		var chapter=game.content.chapters[index]
 		var state="COMPLETED" if index<game.chapter or game.completed else "CURRENT"
+		if index in route.local_fronts:state="LOCAL CREWS"
 		if retreat_view and index==retreat:state="RALLY DESTINATION"
 		progress.text="CHAPTER %02d / %02d · %s"%[index+1,game.content.chapters.size(),state]
 		title.text=chapter.title;place.text=chapter.place.to_upper()
@@ -1267,6 +1268,8 @@ func mission_brief(chapter: Dictionary) -> String:
 		var station=chapter.dispatch.destination
 		return "Collect %s at (%d, %d). Carry it to (%d, %d), or spend an action to pass it to an adjacent ally. A fallen courier drops it."%[chapter.dispatch.name,pickup[0],pickup[1],station[0],station[1]]
 	var brief=chapter.get("tactical_brief","")
+	var reserve=game.Forks.intercepted(game.content.chapters,int(chapter.get("id",0)),game.story_seen)
+	if not reserve.is_empty():brief+=" Your march cut off the "+reserve+" before this battle."
 	if game.trials.flags.flood_surges and chapter.has("flood"):
 		var flood=chapter.flood
 		brief+=" Marked tiles flood after enemy phase %d and every %d phases thereafter. High water costs up to %d HP."%[flood.first,flood.interval,flood.damage]
@@ -3061,6 +3064,38 @@ func check_result(present_victory=true) -> bool:
 	show_battle_result(outcome)
 	return true
 
+func finish_march(road: int=-1):
+	if not game.finish_chapter(road):return
+	var saved=persist_campaign("ending" if game.completed else "camp",false,"march")
+	if game.completed:show_ending()
+	else:show_camp()
+	if not saved:show_notice("The march could not be saved. Keep the campaign open and retry at the council.")
+
+func show_march_fork():
+	screen="march_fork";reset_ui()
+	var frame=menu_panel(940)
+	var list=scrolling_column(frame)
+	label_in(list,"Orders at "+game.info().place,34,GOLD)
+	label_in(list,game.info().march_fork.brief,21)
+	var first: Button
+	for road in 2:
+		var mission=game.content.chapters[game.chapter+road+1]
+		var order=game.info().march_fork.roads[road]
+		var card=PanelContainer.new();list.add_child(card)
+		var row=HBoxContainer.new();row.add_theme_constant_override("separation",16);card.add_child(row)
+		var landscape=TextureRect.new();landscape.name="RoadPainting"+str(road+1)
+		landscape.texture=DialogueBackdrop.location_texture(mission,game.chapter+road+1,"opening",game.content.get("route_atlas"))
+		landscape.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;landscape.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		landscape.custom_minimum_size=Vector2(146,116);row.add_child(landscape)
+		var details=VBoxContainer.new();details.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(details)
+		label_in(details,mission.title,25,GOLD)
+		label_in(details,order.order,19)
+		label_in(details,objective_text(mission),17)
+		if not order.get("stop_reserve","").is_empty():label_in(details,"Reserve cut off at "+game.content.chapters[game.chapter+3].place+" · "+order.stop_reserve,16)
+		var depart=button_in(details,"Lead the march to "+mission.place,finish_march.bind(road));depart.name="MarchRoad"+str(road+1)
+		if road==0:first=depart
+	first.grab_focus()
+
 func show_battle_result(outcome: String):
 	screen="result";reset_ui()
 	var frame=menu_panel(1000)
@@ -3102,10 +3137,8 @@ func show_battle_result(outcome: String):
 			if not action_save_ready():return
 			var onward=func():
 				if single_battle or campaign_preview.get("return","")=="route":close_campaign_preview();return
-				game.finish_chapter()
-				persist_campaign("ending" if game.completed else "camp")
-				if game.completed:show_ending()
-				else:show_camp()
+				if game.Forks.offered(game):show_march_fork()
+				else:finish_march()
 			show_dialogue(chapter_dialogue(game.chapter,"closing"),onward,"closing"))
 	else:
 		label_in(v,"THE STANDARD FALLS",38,GOLD)

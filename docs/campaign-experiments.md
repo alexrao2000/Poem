@@ -273,6 +273,14 @@ Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supp
 
 In battle, select **Field pack** to ready a carried weapon or staff for free, or spend the selected fighter’s action to give, take or swap equipment with an adjacent ally. A recruit who receives a weapon can equip it and use it on their own turn. Remaining uses and forge tiers travel with each copy. Gear on a permanently fallen recruit stays out of circulation. The ordinary retry restores the deployment loadout, and a section restart restores that section’s opening stock.
 
+## Campaign route choices
+
+Enable **Campaign route choices** before finishing Chapter 19, **Weights and Measures**. At the council you can take the lock hands to Pale Weir or lead the west villages to the beacon. The first route is a daylight fight against Surveyor Noll. The second asks you to hold the signal house overnight. Local crews take responsibility for the other operation.
+
+Both routes reach **Three Witnesses** in Chapter 22. At the abbey the lock hands can cut off the Lower gate soldiers, or the beacon villages can stop the West road reserve. The witnesses bring different physical evidence into the writing room. The atlas marks the local crews’ front and traces the company’s actual march. Recruits scheduled to arrive during the split remain available at the next council. A wounded recruit still pays their recovery cost on the next deployment the company actually reaches.
+
+In the campaign editor’s **Route** tab, enable the two-operation choice on the chapter that hosts the council. Write the briefing and both orders. The next two chapters supply the alternate battles. The third is the reunion, where each road can intercept a named reinforcement. In **Story**, a later scene can respond to which road the company took. Disabling the experiment after a council preserves its decision.
+
 ## Assign combat skills
 
 Enable **Assign combat skills** and open a recruit’s company record at the war council. **Prepare skills** offers one slot from level one and a second at level ten. Remove a skill to free its slot. Changes carry into deployment, saves and later chapters. Turning the switch off suspends personal skills and keeps the loadout. Whole-army Wrath, Sol and Pavise can still be enabled separately.
@@ -322,7 +330,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing, personal skill slots and starting assignments | Flying routes and anti-air weapons, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges | — |
-| Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |
+| Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles and campaign route choices | Limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 
 Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)

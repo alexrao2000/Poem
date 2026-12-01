@@ -870,6 +870,7 @@ func build_route(panel: VBoxContainer) -> Callable:
   level().route_note=value.strip_edges();changed())
  note.name="EditorRouteNote"
  field_label(row(panel),"Atlas note",note)
+ build_fork_controls(panel)
  chart.pin_placed.connect(func(index,point):
   draft.data.chapters[index].level.route_position=[point.x,point.y]
   x.set_value_no_signal(roundi(point.x*100));y.set_value_no_signal(roundi(point.y*100))
@@ -896,6 +897,44 @@ func build_route(panel: VBoxContainer) -> Callable:
    refresh_survey.call();changed())
  refresh_survey.call()
  return refresh_survey
+
+func build_fork_controls(panel: VBoxContainer):
+ var layout=level()
+ var fits=selected+3<draft.data.chapters.size()
+ if not fits and not layout.has("march_fork"):return
+ var toggle=CheckButton.new();toggle.name="EditorMarchFork";toggle.text="Offer a choice of two operations after victory"
+ toggle.button_pressed=layout.has("march_fork");panel.add_child(toggle)
+ toggle.toggled.connect(func(enabled):
+  if enabled:
+   var roads=[]
+   for offset in [1,2]:
+    var record=draft.data.chapters[selected+offset]
+    roads.append({"mission":record.key,"order":"Lead the company to "+record.level.place+"."})
+   layout.march_fork={"brief":"Two operations need a company. Where will you lead the march?","roads":roads}
+  else:layout.erase("march_fork")
+  changed();rebuild())
+ if not layout.has("march_fork") or not fits:return
+ var fork=layout.march_fork
+ heading(panel,"Council briefing",17)
+ panel.add_child(multiline(fork.brief,80,func(value):fork.brief=value;changed()))
+ var reunion=draft.data.chapters[selected+3].level
+ heading(panel,"The roads meet at "+reunion.place+".",16)
+ var reserves=[""]
+ for enemy in reunion.enemies+reunion.hard_enemies:
+  if Draft.Rules.delayed_enemy(enemy) and not enemy.get("name","").is_empty():reserves.append(enemy.name)
+ for road in 2:
+  var order=fork.roads[road]
+  var record=draft.data.chapters[selected+road+1]
+  heading(panel,"Road %d · %s"%[road+1,record.level.title],20)
+  if order.mission!=record.key:
+   action(panel,"Reconnect to "+record.level.title,func():order.mission=record.key;changed();rebuild())
+  panel.add_child(multiline(order.order,64,func(value):order.order=value;changed()))
+  var reserve=choice(reserves,order.get("stop_reserve",""),func(value):
+   if value.is_empty():order.erase("stop_reserve")
+   else:order.stop_reserve=value
+   changed())
+  reserve.name="EditorMarchReserve"+str(road+1);reserve.set_item_text(0,"None")
+  field_label(row(panel),"Reserve cut off at reunion",reserve)
 
 func build_route_survey(panel: VBoxContainer,chart: Control) -> Callable:
  var tables=draft.data.chapters.filter(func(record):return record.level.presentation=="valley_table")

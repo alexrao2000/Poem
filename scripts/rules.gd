@@ -43,6 +43,7 @@ var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
+const Forks=preload("res://scripts/campaign_forks.gd")
 const Skills=preload("res://scripts/camp_skills.gd")
 const Flood=preload("res://scripts/flood_surge.gd")
 var last_surge: Dictionary={}
@@ -80,6 +81,7 @@ func _init(campaign: Dictionary={}):
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
 		var level=content.chapters[index]
+		if level.has("march_fork"):story_limit+=1
 		story_limit+=2+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
 	for template in content.roster:recruit_templates[template.id]=template
@@ -352,8 +354,10 @@ func start_battle():
 		Wear.draw_spare(self,v)
 		units.append(v)
 	var formation=enemy_formation()
+	var stopped=Forks.intercepted(content.chapters,chapter,story_seen)
 	for i in range(formation.size()):
 		var entry=formation[i]
+		if not stopped.is_empty() and entry.get("name","")==stopped and delayed_enemy(entry):continue
 		var enemy=build_enemy(entry,i)
 		var wave=reinforcement_schedule(entry,info())
 		if wave.is_empty():units.append(enemy)
@@ -786,8 +790,12 @@ func result() -> String:
 				return "victory"
 	return ""
 
-func finish_chapter():
-	if permadeath and result()!="victory":return
+func finish_chapter(road: int=-1) -> bool:
+	if completed or ((permadeath or road>=0) and result()!="victory"):return false
+	if Forks.offered(self):
+		if road not in [0,1]:return false
+		story_seen.append(Forks.token(chapter,road))
+	elif road!=-1:return false
 	if dispatch.get("delivered",false):Courier.record_delivery(self)
 	Parley.mark_lost(self)
 	Surrender.settle(self)
@@ -803,10 +811,15 @@ func finish_chapter():
 				if permadeath and u.hp<=0 and not DeathDoor.downed(u):
 					r.fallen=true;r.fallen_chapter=chapter;r.hp=0;deployed.erase(r.id)
 	advance_chapter()
+	return true
 
 func advance_chapter():
 	civilian_tiles.clear();dispatch={}
-	chapter+=1
+	var next=Forks.next_chapter(self)
+	if next>chapter+1:
+		for id in trials.injuries:
+			if trials.injuries[id]==chapter+1:trials.injuries[id]=next
+	chapter=next
 	standard_hold_turn=0
 	enemy_waves.clear()
 	if chapter>=content.chapters.size():
@@ -990,6 +1003,7 @@ func valid_current_save(data) -> bool:
 	if data.units.size()>64 or data.get("story_seen",[]).size()>story_limit:return false
 	for flag in data.get("story_seen",[]):
 		if not flag is String or flag.length()>64:return false
+	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	var ids={}
 	for unit in data.roster:
@@ -1050,6 +1064,7 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 	if not waves is Array:return false
 	if waves.is_empty():return true
 	if data.stage!="battle":return false
+	var stopped=Forks.intercepted(content.chapters,int(data.chapter),data.get("story_seen",[]))
 	var level=content.chapters[int(data.chapter)]
 	var formation=level.enemies+level.get("hard_enemies",[])
 	if waves.size()>formation.size():return false
@@ -1063,6 +1078,7 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 		if not index.is_valid_int() or int(index)<1 or int(index)>=formation.size():return false
 		if unit.id!="enemy_"+str(int(index)):return false
 		var authored=formation[int(index)]
+		if not stopped.is_empty() and authored.get("name","")==stopped:return false
 		var schedule=reinforcement_schedule(authored,level)
 		if schedule.is_empty() or unit.job!=authored.job or unit.get("boss",false):return false
 		if wave.get("turn")!=schedule.turn or wave.get("phase")!=schedule.phase:return false
