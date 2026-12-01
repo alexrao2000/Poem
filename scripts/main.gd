@@ -1812,7 +1812,7 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 	var option_row=HBoxContainer.new();option_row.add_theme_constant_override("separation",8);commands.add_child(option_row)
 	var option_button=button_in(option_row,"Options / audio",func():close_battle_menu();show_options("battle"));option_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var encounter_button: Button
-	if debug_session.active and campaign_preview.is_empty():
+	if debug_session.active:
 		encounter_button=button_in(option_row,"Combat encounters",func():close_battle_menu();show_debug_encounters("battle_menu"));encounter_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var retreat=label_in(commands,restart_summary(),15,GOLD);retreat.name="RestartPreview"
 	button_in(commands,("War council (restart section)" if game.trials.flags.section_restarts and game.permadeath else "War council (restart map)"),func():close_battle_menu();restart_campaign_attempt())
@@ -4410,7 +4410,7 @@ func show_debug_tools(return_to: String):
 	if campaign_preview.is_empty():
 		button_in(panel,"Choose an experiment setup",show_debug_experiments)
 		button_in(panel,"Campaign editor",func():show_campaign_editor("debug_tools"))
-		button_in(panel,"Stage a combat encounter",show_debug_encounters)
+	button_in(panel,"Stage a combat encounter",show_debug_encounters).name="OpenCombatEncounters"
 	button_in(panel,"Replay dialogue",show_debug_dialogue).name="DebugDialogueScenes"
 	var chapters=OptionButton.new();chapters.name="DebugChapter";chapters.custom_minimum_size.y=42
 	for index in range(game.content.chapters.size()):chapters.add_item("%02d · %s"%[index+1,game.content.chapters[index].title])
@@ -4751,6 +4751,8 @@ func show_debug_encounters(return_to="debug_tools"):
 	refresh_models.call()
 	label_in(panel,"Choose anyone in the company",24,GOLD)
 	var recruit_choice=OptionButton.new();recruit_choice.name="EncounterRecruit";recruit_choice.custom_minimum_size.y=42;panel.add_child(recruit_choice)
+	if not game.content.roster.any(func(unit):return unit.id==encounter_recruit):
+		encounter_recruit="lyra";encounter_training="";encounter_item=""
 	for recruit in game.content.roster:
 		recruit_choice.add_item(recruit.name+" · "+recruit.job)
 		recruit_choice.set_item_metadata(recruit_choice.item_count-1,recruit.id)
@@ -4767,6 +4769,12 @@ func show_debug_encounters(return_to="debug_tools"):
 	commander_choice.text="Face the chapter commander"
 	panel.add_child(commander_choice);interface_audio.watch(commander_choice)
 	var encounter_detail=label_in(panel,"",17);encounter_detail.name="EncounterDetail"
+	var stage_button=button_in(panel,"Stage chosen recruit",func():
+		var setup=debug_session.start_recruit_encounter(game,encounter_recruit,encounter_training,encounter_item,encounter_chapter,encounter_commander)
+		var opponent=":commander" if encounter_commander else ""
+		open_debug_encounter(setup,"encounter:recruit:"+encounter_recruit+":"+(encounter_training if not encounter_training.is_empty() else "base")+(":"+encounter_item if not encounter_item.is_empty() else "")+opponent+(":chapter:"+str(encounter_chapter+1) if encounter_chapter>=0 else ""))
+	)
+	stage_button.name="StageRecruitEncounter"
 	var update_detail=func():
 		var recruit=game.content.roster.filter(func(unit):return unit.id==encounter_recruit)[0]
 		var scene=preload("res://scripts/debug_encounters.gd").scene_for_recruit(game.content.roster,encounter_recruit)
@@ -4774,7 +4782,12 @@ func show_debug_encounters(return_to="debug_tools"):
 		if encounter_chapter not in available:encounter_chapter=-1
 		battlefield_choice.select(encounter_chapter+1)
 		for index in game.content.chapters.size():battlefield_choice.set_item_disabled(index+1,index not in available)
-		var chapter=maxi(scene.chapter,available[0]) if encounter_chapter==-1 else encounter_chapter
+		stage_button.disabled=available.is_empty() or scene.is_empty()
+		if stage_button.disabled:
+			commander_choice.disabled=true
+			encounter_detail.text="The recruit or selected equipment has no scheduled arrival in this campaign."
+			return
+		var chapter=clampi(scene.chapter,available[0],available.back()) if encounter_chapter==-1 else encounter_chapter
 		commander_choice.disabled=recruit.weapon=="staff"
 		if commander_choice.disabled:encounter_commander=false
 		commander_choice.set_pressed_no_signal(encounter_commander)
@@ -4796,6 +4809,8 @@ func show_debug_encounters(return_to="debug_tools"):
 			equipment_choice.add_icon_item(WeaponIcons.get_item_icon(item.id,item.kind),item.name+" · range "+str(int(item.min_range))+("–"+str(int(item.max_range)) if item.min_range!=item.max_range else ""))
 			equipment_choice.set_item_metadata(equipment_choice.item_count-1,item.id)
 			if item.id==encounter_item:equipment_choice.select(equipment_choice.item_count-1)
+		encounter_training=training_choice.get_item_metadata(training_choice.selected)
+		encounter_item=equipment_choice.get_item_metadata(equipment_choice.selected)
 		update_detail.call()
 	recruit_choice.item_selected.connect(func(index):encounter_recruit=recruit_choice.get_item_metadata(index);encounter_training="";encounter_item="";update_recruit.call())
 	training_choice.item_selected.connect(func(index):encounter_training=training_choice.get_item_metadata(index))
@@ -4803,16 +4818,12 @@ func show_debug_encounters(return_to="debug_tools"):
 	battlefield_choice.item_selected.connect(func(index):encounter_chapter=battlefield_choice.get_item_metadata(index);update_detail.call())
 	commander_choice.toggled.connect(func(value):encounter_commander=value;update_detail.call())
 	update_recruit.call()
-	button_in(panel,"Stage chosen recruit",func():
-		var setup=debug_session.start_recruit_encounter(game,encounter_recruit,encounter_training,encounter_item,encounter_chapter,encounter_commander)
-		var opponent=":commander" if encounter_commander else ""
-		open_debug_encounter(setup,"encounter:recruit:"+encounter_recruit+":"+(encounter_training if not encounter_training.is_empty() else "base")+(":"+encounter_item if not encounter_item.is_empty() else "")+opponent+(":chapter:"+str(encounter_chapter+1) if encounter_chapter>=0 else ""))
-	).name="StageRecruitEncounter"
-	label_in(panel,"Quick starters",24,GOLD)
-	for scene in preload("res://scripts/debug_encounters.gd").SCENES:
-		button_in(panel,"Stage · "+scene.title,func():
-			open_debug_encounter(debug_session.start_encounter(game,scene.id),"encounter:"+scene.id)
-		).name="StageEncounter_"+scene.id
+	if campaign_preview.is_empty():
+		label_in(panel,"Quick starters",24,GOLD)
+		for scene in preload("res://scripts/debug_encounters.gd").SCENES:
+			button_in(panel,"Stage · "+scene.title,func():
+				open_debug_encounter(debug_session.start_encounter(game,scene.id),"encounter:"+scene.id)
+			).name="StageEncounter_"+scene.id
 	button_in(frame,"Return to battle menu [Esc]" if encounter_return=="battle_menu" else "Return to debug tools [Esc]",close_debug_encounters)
 
 func open_debug_encounter(setup: Dictionary,reason: String):
@@ -5241,6 +5252,13 @@ func map_contact_point(visual) -> Vector3:
 	var height=(visual.sprite.texture.get_height()+visual.sprite.offset.y)*visual.sprite.pixel_size*visual.sprite.scale.y
 	return visual.sprite.global_position+camera.global_basis.y*height*.55
 
+func map_release_point(visual) -> Vector3:
+	var frame=visual.player.asset.frames[visual.player.frame_index()]
+	if not frame.has("release_px"):return map_contact_point(visual)
+	var socket=Vector2(frame.release_px[0],-frame.release_px[1])*visual.sprite.pixel_size
+	if visual.sprite.flip_h:socket.x=-socket.x
+	return visual.sprite.global_position+camera.global_basis.x*socket.x*visual.sprite.scale.x+camera.global_basis.y*socket.y*visual.sprite.scale.y
+
 func map_bleedout_feedback(losses: Array):
 	for loss in losses:
 		if skip_combat:return
@@ -5250,6 +5268,20 @@ func map_bleedout_feedback(losses: Array):
 		await frame_map_action(patients)
 		if skip_combat:return
 		await combat_wait(visual.fade_defeat())
+
+func wait_for_map_contact(actor):
+	var clip=actor.player.clip()
+	var contact=0
+	for cue in clip.cues:
+		if cue.name=="contact":
+			contact=int(cue.frame_index)
+			break
+	while is_instance_valid(actor) and actor.player.state=="act" and actor.player.index<contact:
+		if actor.player.complete or actor.player.speed<=0 or not actor.is_visible_in_tree() or not actor.is_processing() or not actor.can_process():return
+		await get_tree().process_frame
+	if is_instance_valid(actor) and actor.player.state=="act" and actor.player.index>contact:
+		actor.player.index=contact;actor.player.elapsed_ms=0;actor.player.complete=false
+		actor.update_frame()
 
 func map_combat_feedback(events: Array):
 	for event in events:
@@ -5266,9 +5298,11 @@ func map_combat_feedback(events: Array):
 		var reaction: Tween
 		if victim!=null and not attackers.is_empty():
 			victim.face_toward(game.pos(attackers[0]),game.pos(unit));map_facings[event.target]=victim.player.facing
-			if not event.hit:reaction=victim.evade_from(game.pos(attackers[0]),game.pos(unit))
 		if actor!=null and not attackers.is_empty():
 			actor.act_toward(game.pos(unit),game.pos(attackers[0]));map_facings[event.actor]=actor.player.facing
+			await wait_for_map_contact(actor)
+		if victim!=null and not attackers.is_empty() and not event.hit:
+			reaction=victim.evade_from(game.pos(attackers[0]),game.pos(unit))
 		var flight: Tween
 		if actor!=null and victim!=null and not attackers.is_empty():
 			var attacker=attackers[0]
@@ -5277,9 +5311,8 @@ func map_combat_feedback(events: Array):
 				flight=shot.fly(map_contact_point(actor),map_contact_point(victim),"magic","gale")
 			elif attacker.weapon in ["bow","magic"] or (attacker.weapon=="lance" and game.distance(attacker,unit)>1):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
-				flight=shot.fly(map_contact_point(actor),map_contact_point(victim),attacker.weapon,game.item_for(attacker).id if attacker.weapon=="magic" else "",fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
+				flight=shot.fly(map_release_point(actor),map_contact_point(victim),attacker.weapon,game.item_for(attacker).id if attacker.weapon=="magic" else "",fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
 		if flight!=null:await flight.finished
-		else:await get_tree().create_timer(.12).timeout
 		var wounded=event.hit and event.damage>0 and event.remaining<=0 and game.DeathDoor.downed(unit)
 		if victim!=null and event.hit:
 			var contact=preload("res://scripts/map_impact.gd").new();pieces.add_child(contact)
@@ -5362,9 +5395,10 @@ func map_heal_feedback(healer,recipient,amount: int,revived=false,art=""):
 		if healer.id!=recipient.id:actor.act_toward(game.pos(recipient),game.pos(healer))
 		else:actor.player.play("act","",true)
 		map_facings[healer.id]=actor.player.facing
+		if healer.id!=recipient.id:await wait_for_map_contact(actor)
 	var contact=patient if patient!=null else unit_nodes.get(recipient.get("carried_by",""))
 	var recipient_point=map_contact_point(contact) if contact!=null else map_position(game.pos(recipient))+camera.global_basis.y*.55
-	var healer_point=map_contact_point(actor) if actor!=null else map_position(game.pos(healer))+camera.global_basis.y*.55
+	var healer_point=map_release_point(actor) if actor!=null else map_position(game.pos(healer))+camera.global_basis.y*.55
 	var recovery=preload("res://scripts/map_heal.gd").new();pieces.add_child(recovery)
 	var connection=healer.id!=recipient.id
 	var crystal=fighters.EquipmentVisuals.staff_core(healer.get("item","")) if connection else CombatHeal.RECOVERY_TINT

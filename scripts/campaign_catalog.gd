@@ -47,6 +47,10 @@ func add_supplement(path: String,prefix: String,issues: Array[String]) -> bool:
    if not (frame is int or frame is float) or not is_finite(float(frame)) or frame!=int(frame) or frame<0 or frame>=extra.assets[id].frames.size():
     issues.append(id+": invalid right-facing frame");return false
   for frame in extra.assets[id].frames:
+   if frame.has("release_px"):
+    var offset=frame.release_px
+    if not offset is Array or offset.size()!=2 or not offset.all(func(value):return (value is int or value is float) and is_finite(float(value)) and absf(value)<=256):
+     issues.append(id+": invalid weapon release point");return false
    if not frame.has("hoof_span_px"):continue
    var span=frame.hoof_span_px
    if not span is Array or span.size()!=2 or not span.all(func(edge):
