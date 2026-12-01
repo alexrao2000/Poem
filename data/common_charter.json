@@ -274,7 +274,7 @@
         "route_position": [0.229167, 0.53125],
         "route_note": "The mills used the Bent Mile after the river towpath failed.",
         "intro": "The toll crew is impounding every third grain cart. Clear the levies from the road so the flooded towns can get flour.",
-        "tactical_brief": "The toll wall breaks the center lane. Keep a rear guard when the foragers return from the southwest. During a withdrawal, the short chalk road turns north through the toll wall. The broad wagon road runs east under the reeve’s position.",
+        "tactical_brief": "The toll wall breaks the center lane. Keep a rear guard when the foragers return from the southwest. During a withdrawal, the short chalk road turns north through the toll wall. The broad wagon road runs east under the reeve’s position. With civilian escorts enabled, leave someone on the southern drovers’ lane to get the flour sampler past the returning foragers.",
         "outro": "The grain is moving again. One driver stays behind to testify about the Ward’s granaries.",
         "map": [
           "ffff....ppp.....",
@@ -285,8 +285,8 @@
           "...ppppppppppppp",
           ".....f..p.......",
           "...fff..p..f....",
-          "...f....pppf....",
-          "...........ff...",
+          "...f.ppppppf....",
+          "..pppp.....ff...",
           "....h.....h....."
         ],
         "exits": [
@@ -316,6 +316,18 @@
         ],
         "hard_enemies": [
           {"position": [12, 10], "job": "Duelist", "ai": "pursue", "name": "Toll captain", "item": "dueling_sword", "arrival_turn": 2, "arrival_phase": "enemy"}
+        ],
+        "site_scenes": [
+          {
+            "id": "flour_sampler",
+            "position": [7, 8],
+            "escort": {"name": "Kit, the flour sampler", "shelter": [2, 9]},
+            "lines": [
+              {"speaker": "narrator", "text": "Inside the cooper’s shed, Kit tips three cups of flour onto the black lid of a barrel. Two little heaps are white. The third is grey with grit. She lays the reeve’s receipt beside it."},
+              {"speaker": "recruit_jory", "text": "I carried those receipts. Eighteen full sacks every Thursday. I remember because the horse got an apple on Thursdays.", "when_absent": [{"speaker": "narrator", "text": "The courier’s receipt says eighteen full sacks. There is no space on it to write what was inside them."}]},
+              {"speaker": "narrator", "text": "Kit folds the lid into a piece of sacking and ties the whole thing shut. At the abbey, she says, they can weigh what a full sack means."}
+            ]
+          }
         ],
         "route_terrain": "p"
       },
@@ -361,6 +373,7 @@
             {"speaker": "narrator", "text": "The drivers have kept every receipt. Each carries the same fresh seal."}
           ]
         },
+        {"speaker": "narrator", "text": "A girl has punched a small brass cup through the seam of a flour sack. The reeve says she is stealing. She spits a white pebble into his palm."},
         {"speaker": "lyra", "text": "Keep those receipts. Get every cart on the road before we ride."}
       ],
       "closing": [
@@ -1180,6 +1193,20 @@
         "route_terrain": "+"
       },
       "outcomes": [
+        {
+          "at": "closing", "chapter": "bent_mile", "event": "flour_sampler", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "Kit unties her barrel lid. One of the witnesses recognizes the grit at once. His wife broke a tooth on that week’s loaf. He asks the clerk for the little brass cup."},
+            {"speaker": "recruit_linnet", "text": "He’s crossed out ‘full weight’. Look what he’s written underneath. ‘Fit to bake.’", "when_absent": [{"speaker": "narrator", "text": "The clerk leaves the old wording visible. Under ‘full weight’, in the miller’s hand, are the words ‘fit to bake’."}]}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "bent_mile", "event": "@detained_flour_sampler", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The last paper is an invoice for a brass cup seized at the Bent Mile. Kit’s father has come to pay it. He brings six pennies and asks which gate his daughter will come out through."},
+            {"speaker": "lyra", "text": "Keep the pennies. I signed the order to move on that day. Give me the gate list. I’ll sit here with you."}
+          ]
+        },
         {
           "at": "opening", "chapter": "measures", "event": "@first_road", "seen": true,
           "lines": [

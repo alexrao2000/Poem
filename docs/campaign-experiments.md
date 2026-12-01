@@ -458,3 +458,7 @@ When the army returns to camp, an exhausted recruit must sit out the next chapte
 ### Tactical rewinds
 
 Enable **Tactical rewinds** before deployment to start with two recalls. After issuing an order, open the battle menu and choose **Recall phase** to spend one. The whole player phase starts again with its original positions, supplies, combat rolls and objective state. The opening position and remaining charges travel with suspended battles and transfer codes. A permanent loss closes the current phase, including its memorial and rewards. A fighter on death’s door can still be saved. Turning on the rule during battle first records the next player phase.
+
+### The sampler at the Bent Mile
+
+With **Escort civilians** enabled, Kit takes the southern drovers’ lane in Chapter 16. The cooper’s shed is close to the southwest reinforcement point. Keeping a rear guard there takes a fighter away from the escape routes and the attack on the reeve. If Kit reaches the shed, her flour sample changes the wording of the charter in Chapter 22. If the levy detains her, her father brings the seizure invoice to the hearing. Finishing the map early leaves the hearing without either encounter.

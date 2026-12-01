@@ -895,6 +895,8 @@ func layout_signature() -> String:
 
 func matches_layout_signature(signature: String) -> bool:
 	var current=layout_signature()
+	# The Bent Mile now marks the drovers’ lane across formerly plain squares.
+	if signature=="e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2" and current=="1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014":return true
 	# Mill Gate gained two footbridges over water. Every previously occupied square remains legal.
 	if signature=="7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201" and current=="87380ae44357f3ff3739c4debeec23e59e935a858a3b7936b4b84e2f911f0fa3":return true
 	return signature==current or signature==JSON.stringify(layout_data()).sha256_text()
@@ -1210,6 +1212,7 @@ func restore_save(data) -> String:
 	# Old layouts cannot safely resume units on redesigned walls or water.
 	if data.stage=="battle" and not matches_layout_signature(data.get("layout_signature","")):
 		units.clear();evacuated.clear();enemy_waves.clear();dispatch={};standard_hold_turn=0;phase="player";return "camp"
+	if data.stage=="battle" and not rewind.opening.is_empty():rewind.opening.layout_signature=layout_signature()
 	return data.stage
 
 func progress_snapshot() -> Dictionary:
