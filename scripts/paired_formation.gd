@@ -23,10 +23,23 @@ static func bonus(game,lead: Dictionary,stat: String) -> int:
  var unit=partner(game,lead)
  return 2 if unit!=null and CLASS_STATS.get(unit.job,"")==stat else 0
 
+static func ready_guard(game,lead: Dictionary):
+ if not game.trials.flags.partner_guard or not game.trials.flags.pair_up:return null
+ var unit=partner(game,lead)
+ return unit if unit!=null and unit.get("braced",false) else null
+
+static func brace(game,lead: Dictionary) -> bool:
+ if not game.can_act(lead) or not game.trials.flags.partner_guard or not game.trials.flags.pair_up:return false
+ var unit=partner(game,lead)
+ if unit==null or unit.get("braced",false):return false
+ unit.braced=true;lead.acted=true
+ game.supports.earn(game,lead)
+ return true
+
 static func switch_lead(game,lead: Dictionary) -> bool:
  var next=partner(game,lead)
  if next==null or not game.can_act(lead) or not game.trials.flags.pair_up:return false
- next.erase("carried_by");next.erase("paired")
+ next.erase("carried_by");next.erase("paired");next.erase("braced")
  lead.paired=true;lead.carried_by=next.id
  for unit in [next,lead]:
   unit.acted=true;unit.moved=true;unit.erase("move_origin")

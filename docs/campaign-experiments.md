@@ -271,8 +271,8 @@ This list tracks independently playable experiments for Poem. Checking an item m
 
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
-| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop | Partner guards, adjacent follow-up attacks, transfer a partner, capture an opponent |
-| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair | Break, weapon proficiency, forging, brave attacks, combat arts with explicit costs |
+| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard | Adjacent follow-up attacks, transfer a partner, capture an opponent |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break | Weapon proficiency, forging, brave attacks, combat arts with explicit costs |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove | Canto, flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, dispatch relay, death’s door | Convoy and full item trading, keys and chests, repositioning staves, status ailments and cures, fatigue |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches | Fog and scouting, escape and evacuation, neutral allies, siege engines, breakable terrain, hazardous weather |
@@ -280,3 +280,9 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 
 Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)
+
+## Guard and break
+
+Enable **Pair up** and **Partner guard** to give a paired lead the **Brace together** command. The supporting recruit physically steps in during 3D combat. The next hit deals zero damage, including a critical. A miss preserves the guard. The brace expires at the start of the next player phase. The guard also appears in forecasts and quick map battles.
+
+**Weapon triangle break** works for both armies. When the initiating fighter lands a damaging strike at triangle advantage, the opponent loses their counter and follow-up for that exchange. A missed or intercepted opener leaves the opponent able to retaliate. The forecast names this condition before you commit.

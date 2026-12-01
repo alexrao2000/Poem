@@ -575,20 +575,25 @@ func forecast(a: Dictionary,b: Dictionary) -> Dictionary:
 	var effective=effectiveness(a,b)
 	var damage=maxi(1,attack_power(a)+int(item_for(a).might)*(effective-1)+advantage+(1 if support_attack==3 else 0)-defense-cover)
 	if trials.flags.pavise and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
+	var guard_ready=Pair.ready_guard(self,b)!=null
 	var wrath=20 if trials.flags.wrath and a.hp*2<=a.max_hp else 0
-	return {"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":attack_speed(a)-attack_speed(b)>=4 and Wear.usable(self,a,2),"counter":can_attack(b,a)}
+	return {"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and not guard_ready,"triangle":advantage,"effective":effective>1,"damage":damage,"hit":clampi(85+(attack_speed(a)-attack_speed(b))*2+int(item_for(a).hit)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(a.speed)/2+int(item_for(a).crit)+promotion_bonus(a,"crit"),0,50),"double":attack_speed(a)-attack_speed(b)>=4 and Wear.usable(self,a,2),"counter":can_attack(b,a)}
 
 func strike(a: Dictionary,b: Dictionary) -> Dictionary:
 	var f = forecast(a,b)
 	var hit = (rng.randi_range(0,99)+rng.randi_range(0,99))/2 < f.hit
 	var crit = hit and rng.randi_range(0,99)<f.crit
 	var damage = mini(int(b.hp),int(f.damage)*(3 if crit else 1)) if hit else 0
+	var guard=Pair.ready_guard(self,b) if hit else null
+	if guard!=null:
+		damage=0;crit=false;guard.erase("braced")
 	b.hp -= damage
 	Wear.spend(self,a)
 	var restored=mini(int(a.max_hp-a.hp),damage/2) if trials.flags.sol and crit else 0
 	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
 	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
+	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name
 	if restored>0:event.sol=restored;event.attacker_hp=a.hp
 	if not Wear.usable(self,a):event.broken=item_for(a).name
 	return event
@@ -600,10 +605,12 @@ func combat(a: Dictionary,b: Dictionary) -> Array:
 	exchange_forecast[a.id].available=true;exchange_forecast[b.id].available=f.counter
 	exchange_forecast[a.id].max_hp=a.max_hp;exchange_forecast[b.id].max_hp=b.max_hp
 	var result = [strike(a,b)]
-	if b.hp>0 and can_attack(b,a): result.append(strike(b,a))
+	var broken=f.break_on_hit and result[0].damage>0 and b.hp>0
+	if broken:result[0].weapon_break=true
+	if not broken and b.hp>0 and can_attack(b,a): result.append(strike(b,a))
 	if a.hp>0 and b.hp>0:
 		if f.double and can_attack(a,b):result.append(strike(a,b))
-		elif attack_speed(b)-attack_speed(a)>=4 and can_attack(b,a): result.append(strike(b,a))
+		elif not broken and attack_speed(b)-attack_speed(a)>=4 and can_attack(b,a): result.append(strike(b,a))
 	a.acted = true
 	var consequences=commit_casualties()
 	for event in result:
@@ -708,7 +715,7 @@ func next_player_turn():
 	phase="player"
 	for u in units:
 		if u.team=="player":Wear.draw_spare(self,u)
-		u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
+		u.erase("braced");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
 		var recovery=terrain_profile(pos(u)).heal
 		if u.hp>0 and recovery>0:u.hp=mini(u.max_hp,u.hp+recovery)
 	bring_in_enemy_waves()

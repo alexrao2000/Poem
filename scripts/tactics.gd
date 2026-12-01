@@ -155,11 +155,15 @@ func plan(game,unit: Dictionary) -> Dictionary:
   for foe in foes:
    if not game.can_attack(probe,foe):continue
    var forecast=game.forecast(probe,foe)
-   var expected=forecast.damage*forecast.hit*.01*(2 if forecast.double else 1)
+   var hit_chance=forecast.hit*.01
+   var expected=forecast.damage*hit_chance*(2 if forecast.double else 1)
+   if forecast.first_guard:expected=forecast.damage*hit_chance*hit_chance if forecast.double else 0.0
    var risk=0.0
    if forecast.counter:
     var counter=game.forecast(foe,probe)
     risk=counter.damage*counter.hit*.01*(2 if counter.double else 1)
+    if counter.first_guard:risk=counter.damage*pow(counter.hit*.01,2) if counter.double else 0.0
+    if forecast.break_on_hit:risk*=1.0-hit_chance
    var cover=2 if game.terrain(p) in ["f","h","o"] else 0
    var value=expected*3-risk*.8+cover-float(options[p])*.05
    if expected>=foe.hp:value+=30

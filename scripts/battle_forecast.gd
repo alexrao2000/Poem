@@ -57,10 +57,10 @@ class OrderStrip extends Control:
   name="StrikeOrder";mouse_filter=Control.MOUSE_FILTER_IGNORE
   caption=text_node("ORDER",Color("685b43"))
   var planned=[a]
-  if attack.counter:planned.append(b)
+  if attack.counter and not attack.get("break_on_hit",false):planned.append(b)
   if attack.double:planned.append(a)
-  elif attack.counter and counter.double:planned.append(b)
-  condition=text_node("If both survive" if planned.size()>1 else "No counter",Color("685b43"))
+  elif attack.counter and not attack.get("break_on_hit",false) and counter.double:planned.append(b)
+  condition=text_node("If opener hits" if attack.get("break_on_hit",false) and attack.counter else "If both survive" if planned.size()>1 else "No counter",Color("685b43"))
   for i in range(planned.size()):
    var unit=planned[i];order.append(unit.id)
    var chip=text_node("%d · %s"%[i+1,unit.name],Color("fff2d3"))
@@ -74,8 +74,10 @@ class OrderStrip extends Control:
   resized.connect(arrange);arrange()
  func ordinary_hit_fall(a: Dictionary,b: Dictionary,attack: Dictionary,counter: Dictionary) -> String:
   var hp={a.id:int(a.hp),b.id:int(b.hp)}
+  var protected={a.id:counter.get("first_guard",false),b.id:attack.get("first_guard",false)}
   for actor in order:
    var target=b.id if actor==a.id else a.id
+   if protected[target]:protected[target]=false;continue
    hp[target]-=int(attack.damage if actor==a.id else counter.damage)
    if hp[target]<=0:return target
   return ""
@@ -144,9 +146,15 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array):
     note_text=("Effective · +%d" if result.effective else "Opening +%d")%added_damage
     if not result.effective:note_color=Color("375f4b")
     card.tooltip_text="The forecast includes %d extra damage from the sacrifice opening."%added_damage
+  if available and result.get("first_guard",false):
+   note_text="First hit guarded";card.tooltip_text="The paired defender blocks the first hit. A second hit can deal normal damage."
+  elif index==1 and attack.get("break_on_hit",false) and available:
+   note_text="If opener misses"
+  elif index==0 and result.get("break_on_hit",false) and attack.counter:
+   note_text="Break on hit"
   var note=label(card,note_text,14,note_color)
   var stats=[]
-  var values=[str(result.damage),str(result.hit)+"%",str(result.crit)+"%"] if available else ["—","—","—"]
+  var values=["0 → %d"%int(result.damage) if result.get("first_guard",false) and result.double else "0" if result.get("first_guard",false) else str(result.damage),str(result.hit)+"%",str(result.crit)+"%"] if available else ["—","—","—"]
   for i in range(3):
    var title=label(card,["DAMAGE","HIT","CRIT"][i],12,Color("766546"));title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    var value=label(card,values[i],23);value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER

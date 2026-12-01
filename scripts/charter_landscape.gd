@@ -31,8 +31,11 @@ static func canal(scenery,parent,game,board: Vector2i):
    var gauge=Vector3(x+.77,0,edge+direction*.68)
    scenery.block(parent,gauge+Vector3.UP*.48,Vector3(.11,.96,.11),Color("d8ccab"))
    for n in 5:scenery.block(parent,gauge+Vector3(0,.13+n*.15,.062),Vector3(.085,.035,.018),IRON)
- for n in 3:
-  scenery.house(parent,Vector3(2+n*2.8,-.08,-1.65-(n%2)*.52),.86,n)
+ for x in range(2,board.x-1,4):
+  var obstructs_channel=false
+  for offset in [-1,0,1]:
+   if game.terrain(Vector2i(x+offset,0)) in ["~","="]:obstructs_channel=true
+  if not obstructs_channel:scenery.house(parent,Vector3(x,-.08,-1.65-(x%3)*.24),.86,x%3)
  for n in 12:
   scenery.conifer(parent,Vector3(board.x+1+(n%3)*1.15,-.14,-3+n*1.36),n+110,"forest")
 

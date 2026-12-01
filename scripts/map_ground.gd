@@ -21,7 +21,9 @@ static func control_image(game) -> Image:
 	control.fill(WEIGHTS[0])
 	for y in range(board.y):
 		for x in range(board.x):
-			var surface=surface_for(game.terrain(Vector2i(x,y)),theme)
+			var symbol=game.terrain(Vector2i(x,y))
+			var surface=surface_for(symbol,theme)
+			if game.info().get("field_setting","")=="canal" and symbol==".":surface=0
 			control.set_pixel(x+PADDING,y+PADDING,Color(0,0,0,0) if surface<0 else WEIGHTS[surface])
 	return control
 

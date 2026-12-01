@@ -21,7 +21,7 @@ static var burst_geometry={}
 func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=null):
  name="CombatImpact";position=point;camera=view
  var blocked=event.hit and event.damage<=0
- amount=FloatingText.new();amount.name="Damage";amount.text=("NO DAMAGE" if blocked else str(int(event.damage))) if event.hit else "MISS"
+ amount=FloatingText.new();amount.name="Damage";amount.text=("GUARD" if event.has("guard_id") else "NO DAMAGE" if blocked else str(int(event.damage))) if event.hit else "MISS"
  amount.font_size=52 if blocked else 110 if event.crit else 80;amount.pixel_size=.0055;amount.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  amount.modulate=Color("ffdb73") if event.crit else Color("fff8e3") if event.hit else Color("d4e6ec")
  amount.outline_modulate=Color("302a35");amount.outline_size=14;amount.no_depth_test=true

@@ -1465,7 +1465,7 @@ func update_side():
 				if camera.is_position_behind(figure.global_position):return Vector2(-1000,-1000)
 				var bounds=figure.screen_bounds(camera)
 				return Vector2(bounds.get_center().x,bounds.position.y))
-			label_in(side,("Foe has an effective counter!" if counter.effective else "Counter if both survive.") if f.counter else "Foe cannot counter at this range.",14,GOLD)
+			label_in(side,("Counter only if the opening strike misses." if f.break_on_hit else "Foe has an effective counter!" if counter.effective else "Counter if both survive.") if f.counter else "Foe cannot counter at this range.",14,GOLD)
 			InterfaceSkin.primary(button_in(side,"Confirm attack",func():player_attack(),busy))
 		if drop_mode:
 			label_in(side,"Choose an adjacent gold tile to put your ally down.",17,GOLD)
@@ -1487,9 +1487,11 @@ func update_side():
 		var passenger=game.DeathDoor.passenger(game,selected)
 		if passenger!=null and passenger.get("paired",false):
 			conditions.append("Paired with "+passenger.name)
+			if game.Pair.ready_guard(game,selected)!=null:condition_help.append(passenger.name+" will block the next hit.");conditions.append("Guard ready")
 			if game.trials.flags.pair_up:conditions.append("+2 "+game.Pair.CLASS_STATS.get(passenger.job,"ATK"))
 			condition_help.append("The partners move together at the lead’s normal pace.")
 			if not drop_mode and game.can_act(selected):
+				if game.trials.flags.pair_up and game.trials.flags.partner_guard and game.Pair.ready_guard(game,selected)==null:button_in(side,"Brace together",brace_pair,busy)
 				if game.trials.flags.pair_up:button_in(side,"Switch lead to "+passenger.name,switch_pair_lead,busy)
 				button_in(side,"Separate",begin_drop,busy or game.DeathDoor.drop_positions(game,selected).is_empty())
 		elif passenger!=null:
@@ -2349,14 +2351,28 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		banner.mark_actor(unit.id)
 		var blocked=event.hit and event.damage<=0
 		var contact_socket="guard" if blocked else "impact"
-		if blocked:whom.pose("guard",.18)
+		var interception: Node3D
+		var contact_lane=whom.position.x
+		if event.has("guard_id"):
+			var guards=game.units.filter(func(member):return member.id==event.guard_id)
+			if not guards.is_empty():
+				var front=signf(who.position.x-whom.position.x)
+				var destination=whom.position+Vector3(front*.85,0,.17)
+				contact_lane=destination.x
+				interception=make_fighter(guards[0],whom.position+Vector3(-front*.22,0,-.48))
+				var step=interception.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				step.tween_property(interception,"position",destination,.22)
+				interception.rotation.y=whom.rotation.y
+				interception.pose("guard",.16)
+				caption.show_line(event.guard_name+" covers "+(b.name if who==actor else a.name),"revival")
+		elif blocked:whom.pose("guard",.18)
 		var base=who.position
 		var direction=signf(whom.position.x-base.x)
 		var is_ranged=unit.weapon in ["bow","magic"] or (unit.weapon=="lance" and game.distance(a,b)>1)
 		var studied_duel=director.follows_studied_duel(is_ranged,mounted)
 		var passing_cut=studied_duel and who==director.studied_sword and not event.crit
 		if not is_ranged:
-			var distance_to_close=absf(whom.position.x-who.position.x)-who.approach_spacing(unit.get("item",""))
+			var distance_to_close=absf(contact_lane-who.position.x)-who.approach_spacing(unit.get("item",""))
 			if absf(distance_to_close)>.08:
 				who.pose("advance",.2)
 				var travel_duration=Fighters.Actor.approach_duration(distance_to_close)
@@ -2372,7 +2388,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 					await get_tree().process_frame
 				if skip_combat:break
 				if who.has_method("update_locomotion"):who.update_locomotion()
-		if who.has_method("aim_at"):who.aim_at(whom.socket_position(contact_socket))
+		if who.has_method("aim_at"):who.aim_at((interception if is_instance_valid(interception) else whom).socket_position(contact_socket))
 		director.shot(who.position,whom.position,"windup",is_ranged,mounted,.28,unit.weapon)
 		var preparation="throw_windup" if is_ranged and unit.weapon=="lance" else "windup"
 		if event.crit:preparation="critical_"+preparation
@@ -2391,7 +2407,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 				if is_instance_valid(gathering):gathering.queue_free()
 				break
 		if not is_ranged:play_sfx(combat_release_sound(unit))
-		var contact_point=whom.socket_position(contact_socket)
+		var contact_point=interception.socket_position("guard") if is_instance_valid(interception) else whom.socket_position(contact_socket)
 		if who.has_method("aim_at"):who.aim_at(contact_point)
 		if not event.hit and not is_ranged:dodge=combat_dodge(whom,false)
 		var blade_trail: Node3D
@@ -2428,6 +2444,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		if event.has("sol"):
 			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 		show_impact(contact_point,event,spell,whom.global_position)
+		if event.get("weapon_break",false):caption.show_line("BREAK · "+(b.name if who==actor else a.name),"finish")
 		if event.hit and event.damage>0:director.impact(event.crit,whom.position.x-who.position.x)
 		var hold=CombatHitStop.duration_for(event)
 		if hold>0:
@@ -2439,6 +2456,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
+		if is_instance_valid(interception):interception.queue_free();caption.hide()
+		if event.get("weapon_break",false):caption.hide()
 		var recover=who.pose("recover",.29 if passing_cut else .16)
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))
@@ -4238,6 +4257,10 @@ func guide_phase_aid(option: Dictionary,patient: Dictionary):
 	battle_hint.text=("Move to the cursor, then select " if option.cost>0 else "Select ")+patient.name+"."
 	arrange_battle_hint()
 
+func brace_pair():
+	if busy or selected==null or not action_save_ready():return
+	if game.Pair.brace(game,selected) and checkpoint_action("brace_pair"):finish_action()
+
 func switch_pair_lead():
 	if busy or selected==null or not action_save_ready():return
 	if not game.Pair.switch_lead(game,selected) or not checkpoint_action("switch_lead"):return
@@ -4329,7 +4352,7 @@ func map_combat_feedback(events: Array):
 		var unit=targets[0]
 		var attackers=game.units.filter(func(other):return other.id==event.actor)
 		var actor=unit_nodes.get(event.actor);var victim=unit_nodes.get(event.target)
-		var cue_text="MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
+		var cue_text="GUARD" if event.has("guard_id") else "BREAK · "+str(int(event.damage)) if event.get("weapon_break",false) else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
 		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))
 		var reaction: Tween
 		if victim!=null and not attackers.is_empty():

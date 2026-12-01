@@ -68,7 +68,8 @@ class StatStrip extends Control:
  func configure(source: Dictionary):
   data=source.duplicate(true);mouse_filter=Control.MOUSE_FILTER_IGNORE
   var available=data.get("available",true)
-  var values=[str(data.get("damage",0))+("×2" if data.get("double",false) else ""),str(data.get("hit",0))+"%",str(data.get("crit",0))+"%"] if available else ["—","—","—"]
+  var damage_text="0 → %d"%int(data.get("damage",0)) if data.get("first_guard",false) and data.get("double",false) else "0" if data.get("first_guard",false) else str(data.get("damage",0))+("×2" if data.get("double",false) else "")
+  var values=[damage_text,str(data.get("hit",0))+"%",str(data.get("crit",0))+"%"] if available else ["—","—","—"]
   for index in range(3):
    var title=Label.new();title.text=["DMG","HIT","CRIT"][index];title.add_theme_font_size_override("font_size",12);title.add_theme_color_override("font_color",Color("685b43"));title.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(title)
    var value=Label.new();value.text=values[index];value.add_theme_font_size_override("font_size",14);value.add_theme_color_override("font_color",Color("8d4942") if index==0 and available and data.get("effective",false) else Color("303c48") if available else Color("68604e"));value.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(value)
