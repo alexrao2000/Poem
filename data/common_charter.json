@@ -1999,6 +1999,12 @@
       "item": "javelin",
       "bio": "Lowwater’s flood-watch captain. She can tell the age of a dike from its reeds.",
       "ending": "Sable opened the flood watch to every town that shared a dike. The night patrols met each spring to trade songs.",
+      "epilogue_event": {
+        "chapter": "lowwater",
+        "event": "ferry_painter",
+        "living": "The girl who brought the levy boat downriver took Sable out in it each spring. At the first bend they traded seats. By the third spring the girl let her steer past the rocks.",
+        "memorial": "The Lowwater boat still carries Sable’s name. The girl who first brought it in charges a song for the crossing. Anyone who knew the captain gets to choose hers."
+      },
       "stats": {"hp": 33, "pow": 9, "defense": 10, "resistance": 4, "speed": 5, "move": 4}
     },
     {
@@ -2013,6 +2019,12 @@
       "item": "mend_staff",
       "bio": "A travelling surgeon who kept an infirmary in a mill wagon.",
       "ending": "Meret’s wagon became the first travelling infirmary funded by the charter. Every mill on her route kept a room for her.",
+      "epilogue_event": {
+        "chapter": "kiln",
+        "event": "pella",
+        "living": "Pella kept one clay button after the families claimed the other sixteen. Meret sewed it onto the wagon curtain. A year later a quarryman waiting for a dressing recognized his wife’s thumbprint in the clay.",
+        "memorial": "Pella carried her buttons along Meret’s old rounds. At each mill someone could name another worker. The wagon went on making those stops long after the last button found its way home."
+      },
       "stats": {"hp": 25, "pow": 9, "defense": 4, "resistance": 8, "speed": 8, "move": 5}
     },
     {
@@ -2027,6 +2039,12 @@
       "item": "light_lance",
       "bio": "A coastal dispatch rider. His horse will board a ferry before a passenger has found their feet.",
       "ending": "Jory marked inland ferries on the coastal courier charts. His last route took him home for supper every night.",
+      "epilogue_event": {
+        "chapter": "measures",
+        "event": "@dispatch",
+        "living": "A carter came to Jory with two bills for the same six sacks. With the scales ledger open between them, they got one struck out before dinner. The carter paid for the meal and kept the receipt.",
+        "memorial": "The scale clerks kept Jory’s usual stool by the door. Drivers sat there to check their receipts against the ledger. The wood wore smooth a second time."
+      },
       "stats": {"hp": 29, "pow": 8, "defense": 6, "resistance": 4, "speed": 9, "move": 7}
     },
     {
@@ -2041,6 +2059,12 @@
       "item": "longbow",
       "bio": "A signals lookout who can read a sailmaker’s stamp through sea mist.",
       "ending": "Tem kept the quay logs as a public tide almanac. He added the name of every witness ship to its first edition.",
+      "epilogue_event": {
+        "chapter": "beacon",
+        "event": "widows_wick",
+        "living": "Tem put the ridge households in his almanac under the heading “Keepers of the light.” The widow sent back his proof with a greasy thumbprint beside one omission. He had left himself out.",
+        "memorial": "The ridge households took turns buying oil for Tem’s lamp. In lean years a spoonful counted as a turn. The widow kept the grocery book open so anyone could see whose turn came next."
+      },
       "stats": {"hp": 24, "pow": 8, "defense": 5, "resistance": 5, "speed": 10, "move": 5}
     },
     {
@@ -2055,6 +2079,12 @@
       "item": "vigil_staff",
       "bio": "The abbey’s infirmarian. They use spare tally sticks to track medicines and beds.",
       "ending": "Linnet turned the old scriptorium into a clinic. The delegates supplied it in rotation, just as the charter required.",
+      "epilogue_event": {
+        "chapter": "witness",
+        "event": "@public_record",
+        "living": "At Linnet’s clinic a patient could sign with any mark from the three public readings. One boy drew a boat hook like his grandfather’s, then added a fish. Linnet entered the fish in the register too.",
+        "memorial": "When the abbey put up a board for Linnet, families came with copies of the three readings. They filled the bottom edge with the marks they had used that day. There was just room for the boat hook."
+      },
       "stats": {"hp": 27, "pow": 8, "defense": 5, "resistance": 9, "speed": 7, "move": 5}
     },
     {
@@ -2069,6 +2099,12 @@
       "item": "tempered_sword",
       "bio": "A former Ward escort who took the millers’ side when the levy came for their flour.",
       "ending": "Arden trained the mill watch to let carts through during an alarm. The flour tally still records the week they opened the gate.",
+      "epilogue_event": {
+        "chapter": "mill",
+        "event": "shift_bell",
+        "living": "At the millers’ invitation Arden took the bell for one shift a week. He rang the count too fast the first morning. An old dockhand stood beside him at noon and tapped the pause out on his wrist.",
+        "memorial": "The dock crew melted one of their stacked axes to replace the clapper in the shift bell. Arden’s initials went on the iron, where only the person oiling the bell could see them."
+      },
       "stats": {"hp": 28, "pow": 8, "defense": 7, "resistance": 6, "speed": 9, "move": 5}
     }
   ],

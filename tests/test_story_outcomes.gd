@@ -26,5 +26,60 @@ func run():
  assert(reopened.battle_readiness(15).title=="Needs edits")
  beat.chapter="lowwater";beat.event="not_a_site"
  assert(reopened.battle_readiness(15).title=="Needs edits")
+ await verify_epilogues(draft,earlier)
  print("PASS: actual intercepted reserves and delivered dispatches choose distinct later story scenes, survive resume and chapter advance, and the editor rejects impossible event references")
  quit()
+
+func verify_epilogues(draft,earlier):
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-epilogue-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var game=Rules.new(app.roads_between_campaign().content);app.game=game
+ earlier.campaign_id="b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79"
+ assert(game.restore_save(earlier)=="battle")
+ var passages=game.content.epilogue_events
+ assert(passages.size()==6 and passages.recruit_sable.token in game.story_seen)
+ game.chapter=game.content.chapters.size()-1;game.completed=true;game.trials.read_scenes=game.trials.earned_scenes.duplicate()
+ app.show_ending()
+ assert(app.ui.find_children("BattlefieldEpilogue_*","Label",true,false).size()==1)
+ var pair=game.supports.for_unit("recruit_sable").filter(func(bond):return not bond.get("friendship",false))[0]
+ game.supports.state[pair.id]={"rank":3,"points":6,"chapter":20,"earned":0,"turn":4}
+ for passage in passages.values():
+  if passage.token not in game.story_seen:game.story_seen.append(passage.token)
+ app.show_ending()
+ assert(app.ui.find_child("PairedEnding_"+pair.id,true,false).text==pair.ending)
+ for id in passages:
+  assert(app.ui.find_child("BattlefieldEpilogue_"+id,true,false).text==passages[id].living)
+ var meret=game.roster.filter(func(person):return person.id=="recruit_meret")[0]
+ meret.fallen=true;meret.fallen_chapter=18
+ var reserve=game.roster.filter(func(person):return person.id=="recruit_arden")[0]
+ reserve.join=game.chapter+1
+ app.show_ending()
+ assert(app.ui.find_child("PairedEnding_"+pair.id,true,false)==null)
+ assert(app.ui.find_child("Ending_recruit_meret",true,false).text.contains("Fell in chapter 19"))
+ assert(app.ui.find_child("BattlefieldEpilogue_recruit_meret",true,false).text==passages.recruit_meret.memorial)
+ assert(app.ui.find_child("BattlefieldEpilogue_recruit_arden",true,false)==null)
+ for width in [720,1280]:
+  app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=Vector2(width,720)
+  await process_frame;await process_frame
+  for body in app.ui.find_children("BattlefieldEpilogue_*","Label",true,false):
+   assert(body.get_visible_line_count()==body.get_line_count())
+ var editor=preload("res://scripts/campaign_editor.gd").new()
+ editor.draft=draft
+ var panel=VBoxContainer.new();root.add_child(panel)
+ var person=draft.data.recruits.filter(func(member):return member.id=="recruit_meret")[0]
+ editor.build_epilogue_event(panel,person)
+ var picker=panel.find_child("EpilogueEvent",true,false)
+ var survivor=panel.find_child("EpilogueSurvivor",true,false)
+ assert(picker.selected>0 and survivor.text==person.epilogue_event.living)
+ picker.select(0);picker.item_selected.emit(0)
+ assert(not person.has("epilogue_event") and not survivor.is_visible_in_tree())
+ picker.select(1);picker.item_selected.emit(1)
+ assert(survivor.is_visible_in_tree() and not draft.company_problem().is_empty())
+ survivor.text="The ferryman kept a seat for Meret.";survivor.text_changed.emit()
+ assert(draft.company_problem().is_empty())
+ person.epilogue_event.event="missing_event";assert(not draft.company_problem().is_empty())
+ draft.remove_chapter(draft.index_for(person.epilogue_event.chapter))
+ assert(not person.has("epilogue_event"))
+ editor.free();panel.free()
+ print("PASS: all six battlefield passages, memorial and paired credits, saved event migration, editor controls and chapter removal")

@@ -221,7 +221,7 @@ The roster has 39 support conversations across 13 partnerships, including Maelin
 
 Read support ranks grant +5 Hit/Avoid per rank while the partner is nearby. Rank A also adds one damage.
 
-Pairs who read their Rank A conversation and both reach the ending share an epilogue. The company record also keeps the names of recruits lost along the way.
+Pairs who read their Rank A conversation and both reach the ending share an epilogue. The company record also keeps the names of recruits lost along the way. Each of the six Common Charter recruits has a survivor passage and a memorial tied to a specific battlefield event. For example, escorting Pella to shelter at the kiln changes what the company remembers about Meret.
 
 ### Character viewer and workshop
 

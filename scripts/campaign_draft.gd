@@ -126,6 +126,7 @@ func add_recruit(source: Dictionary,arrival: String) -> int:
  recruit.id="recruit_%02d"%number
  CharterArt.assign(recruit,CharterArt.identity(source))
  recruit.erase("family_elder");recruit.erase("family_note")
+ recruit.erase("epilogue_event")
  recruit.name="New recruit";recruit.bio="";recruit.ending="";recruit.chapter=arrival
  data.recruits.append(recruit)
  return data.recruits.size()-1
@@ -376,6 +377,7 @@ func remove_chapter(index: int) -> int:
    if position not in standards:standards.append(position)
    chapter.level.extra_standards=standards
  for recruit in data.recruits:
+  if recruit.get("epilogue_event",{}).get("chapter")==removed.key:recruit.erase("epilogue_event")
   if recruit.chapter==removed.key:recruit.chapter=data.chapters[next].key
  for bond in data.get("bonds",[]):
   for rank in bond.chapters.size():
@@ -537,6 +539,11 @@ func structural_problem(document) -> String:
   if not valid_text(recruit.get("name"),80) or not valid_text(recruit.get("bio"),800) or not recruit.get("chapter") is String:
    return "A recruit is missing a name, introduction, or arrival."
   if not valid_text(recruit.get("ending"),1200):return "A recruit has an invalid epilogue."
+  if recruit.has("epilogue_event"):
+   var passage=recruit.epilogue_event
+   if not passage is Dictionary or not valid_text(passage.get("chapter"),64) or not valid_text(passage.get("event"),100):return "Choose a battle event for the recruit’s epilogue."
+   for field in ["living","memorial"]:
+    if not valid_text(passage.get(field),800):return "Epilogue passages can contain up to 800 characters each."
   if not templates.classes.has(recruit.get("job")) or not recruit.get("stats") is Dictionary:return "A recruit has an unknown class or missing stats."
   if recruit.has("starting_skill") and (not recruit.starting_skill is String or not Rules.Skills.eligible({"job":recruit.job,"weapon":templates.classes[recruit.job].weapon},recruit.starting_skill)):
    return "Choose a starting skill the recruit’s class can use."
@@ -1077,6 +1084,14 @@ func _playtest_content_problem(selected: int) -> String:
  return company_problem()
 
 func company_problem() -> String:
+ for person in data.recruits:
+  if not person.has("epilogue_event"):continue
+  var passage=person.epilogue_event
+  var source=index_for(passage.chapter)
+  if source<0 or passage.event not in Outcomes.events(data.chapters[source].level):
+   return "Choose an existing battlefield event for %s’s epilogue."%person.name
+  if passage.living.strip_edges().is_empty() and passage.memorial.strip_edges().is_empty():
+   return "Write a survivor or memorial passage for %s’s epilogue."%person.name
  var leader=data.recruits.filter(func(recruit):return recruit.id=="lyra")[0]
  if leader.chapter!=data.chapters[0].key:return "Set the company leader’s arrival to the first chapter."
  if data.opening_company.size()>data.chapters[0].level.deployment_positions.size():
@@ -1137,8 +1152,12 @@ func compile(include_save_signature=true) -> Dictionary:
     cinematic.outcomes.append({"at":beat.at,"token":Outcomes.token(index_for(beat.chapter),beat.event),"seen":beat.seen,"lines":beat.lines.duplicate(true)})
   scenes.append(cinematic)
  var roster_by_id={}
+ content.epilogue_events={}
  for recruit in content.roster:roster_by_id[recruit.id]=recruit
  for authored in data.recruits:
+  if authored.has("epilogue_event"):
+   var passage=authored.epilogue_event
+   content.epilogue_events[authored.id]={"token":Outcomes.token(index_for(passage.chapter),passage.event),"living":passage.living.strip_edges(),"memorial":passage.memorial.strip_edges()}
   if roster_by_id.has(authored.id):
    apply_recruit(roster_by_id[authored.id],authored)
   else:

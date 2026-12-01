@@ -1317,6 +1317,7 @@ func build_company(panel: VBoxContainer):
  panel.add_child(multiline(person.bio,96,func(value):person.bio=value;changed()))
  heading(panel,"Epilogue",17)
  panel.add_child(multiline(person.ending,96,func(value):person.ending=value;changed()))
+ build_epilogue_event(panel,person)
  heading(panel,"Arrival",17)
  var arrivals=[""]+draft.data.chapters.map(func(record):return record.key)
  var arrival=choice(arrivals,person.chapter,func(value):
@@ -1342,6 +1343,34 @@ func build_company(panel: VBoxContainer):
   var limits=Draft.RECRUIT_STATS[stat]
   field_label(attributes,stat_names[stat],spin(int(person.stats[stat]),limits[0],limits[1],func(value):
    person.stats[stat]=value;changed()))
+
+func build_epilogue_event(panel: Control,person: Dictionary):
+ var sources=Draft.Outcomes.branches(draft.data,draft.data.chapters.size(),"opening")
+ var passage=person.get("epilogue_event",{})
+ var picker=OptionButton.new()
+ picker.name="EpilogueEvent";picker.fit_to_longest_item=false;picker.clip_text=true
+ picker.add_item("None")
+ for source in sources:
+  picker.add_item(source.label)
+  if source.chapter==passage.get("chapter") and source.event==passage.get("event"):picker.select(picker.item_count-1)
+ if not passage.is_empty() and picker.selected==0:
+  picker.add_item("Missing event · choose a replacement");picker.select(picker.item_count-1);picker.set_item_disabled(picker.selected,true)
+ field_label(panel,"Battle remembered in epilogue",picker)
+ var passages=VBoxContainer.new();panel.add_child(passages)
+ passages.visible=not passage.is_empty()
+ var living=multiline(passage.get("living",""),76,func(value):person.epilogue_event.living=value;changed())
+ var memorial=multiline(passage.get("memorial",""),76,func(value):person.epilogue_event.memorial=value;changed())
+ living.name="EpilogueSurvivor";memorial.name="EpilogueMemorial"
+ field_label(passages,"If the recruit survives",living)
+ field_label(passages,"If the recruit falls",memorial)
+ picker.item_selected.connect(func(index):
+  passages.visible=index>0
+  if index==0:
+   person.erase("epilogue_event");living.text="";memorial.text=""
+  else:
+   var source=sources[index-1]
+   person.epilogue_event={"chapter":source.chapter,"event":source.event,"living":living.text,"memorial":memorial.text}
+  changed())
 
 func build_family_record(panel: Control,person: Dictionary):
  var elder=OptionButton.new();elder.name="EditorFamilyElder"
