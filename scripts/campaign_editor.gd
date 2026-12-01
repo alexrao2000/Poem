@@ -1076,6 +1076,15 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   else:scene.erase("refill_tonics")
   changed())
  if layout.presentation!="valley_table":
+  var wall=CheckButton.new();wall.name="EditorBreakableWall";wall.text="Place a breakable wall"
+  wall.button_pressed=scene.has("barrier");panel.add_child(wall)
+  wall.toggled.connect(func(enabled):
+   if enabled:scene.barrier={"name":"Timber partition","strength":3}
+   else:scene.erase("barrier")
+   build_tile_dialogue(panel,layout);changed())
+  if scene.has("barrier"):
+   field_label(panel,"Wall name",line_edit(scene.barrier.name,"Name on the map",40,func(value):scene.barrier.name=value;changed()))
+   field_label(panel,"Wall strength",spin(scene.barrier.strength,1,9,func(value):scene.barrier.strength=int(value);changed()))
   var winch=CheckButton.new();winch.name="EditorSiteWinch";winch.text="Open a gate or lower a footbridge"
   winch.button_pressed=scene.has("opens_tile");panel.add_child(winch)
   winch.toggled.connect(func(enabled):

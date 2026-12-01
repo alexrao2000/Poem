@@ -300,7 +300,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","rally_song","surrender","reserve_reports","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","rally_song","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -450,7 +450,7 @@ func make_map(change_score=true):
 	var level=game.info()
 	var theme="valley_table" if level.get("presentation","")=="valley_table" else level.get("environment","village")
 	battle_lighting(theme,false,level.get("field_setting",""))
-	world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
+	world.set_meta("barriers",game.trials.flags.barriers);world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
 	scenery.landscape(world,game)
 	game.Treasure.fixtures(scenery,world,game,map_height)
 	refresh_pieces()
@@ -802,7 +802,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1555,6 +1555,10 @@ func update_side():
 					button_in(side,"Offer terms to "+enemy.name,show_surrender.bind(enemy),busy)
 				if game.Parley.can_talk(game,selected,enemy):
 					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
+			for site in game.Barriers.targets(game,selected):
+				var left=game.Barriers.remaining(game,site)
+				var after=maxi(0,left-game.Barriers.power(selected))
+				button_in(side,"Strike %s · %d → %d"%[site.barrier.name,left,after],strike_wall.bind(site),busy)
 			var invocation=game.StaffArts.name_for(game,selected)
 			if not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
@@ -1782,6 +1786,9 @@ func highlight():
 	for n in markers.get_children():
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height)
+	if selected!=null and selected.team=="player":
+		var walls=game.Barriers.targets(game,selected).map(game.Barriers.point)
+		if not walls.is_empty():MapOverlay.tiles(markers,walls,Color(.92,.62,.28,.66),.051,"ReachableWalls",map_height)
 	if game.Evac.active(game):MapOverlay.tiles(markers,game.Evac.points(game),Color(.24,.88,.70,.62),.046,"EscapeRoutes",map_height)
 	for site in game.Civilians.active(game):
 		var goal=game.Civilians.point(site.escort.shelter);var person=game.Civilians.position(game,site)
@@ -1930,7 +1937,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","rally_song","surrender","reserve_reports","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","rally_song","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -2035,6 +2042,10 @@ func click_tile(p: Vector2i,unit_id=""):
 	if selected!=null and game.Canto.eligible(game,selected) and (p==game.pos(selected) or game.at(p)==null):
 		mounted_retreat(p);return
 	if not game.Fog.known(game,p):return
+	if selected!=null and selected.team=="player":
+		for site in game.Barriers.targets(game,selected):
+			if game.Barriers.point(site)==p:
+				show_wall_forecast(site);return
 	var occupants=game.occupants(p)
 	if occupants.size()>1 and unit_id.is_empty():show_tile_units(p);return
 	var u=game.at(p)
@@ -2066,6 +2077,42 @@ func click_tile(p: Vector2i,unit_id=""):
 			await animate_map_move(selected,path)
 			busy=false;refresh_pieces();highlight();update_side()
 		else:origin=null
+
+func show_wall_forecast(site: Dictionary):
+	screen="barrier";reset_ui()
+	var frame=menu_panel(640)
+	label_in(frame,site.barrier.name,32,GOLD)
+	var left=game.Barriers.remaining(game,site)
+	var after=maxi(0,left-game.Barriers.power(selected))
+	label_in(frame,"%s · %s"%[selected.name,game.item_for(selected).name],22)
+	label_in(frame,"Strength %d → %d"%[left,after],24,GOLD)
+	label_in(frame,"The passage will open to both armies." if after==0 else "The wall will still block passage.",18)
+	button_in(frame,"Strike wall",func():show_battle();strike_wall(site)).grab_focus()
+	button_in(frame,"Return to battle",show_battle)
+
+func strike_wall(site: Dictionary):
+	if busy or selected==null or not action_save_ready():return
+	if game.Barriers.strike(game,selected,site.id).is_empty() or not checkpoint_action("breach"):return
+	busy=true;await present_breach(site);busy=false
+	finish_action()
+
+func present_breach(site: Dictionary):
+	var left=game.Barriers.remaining(game,site)
+	var tile=game.Barriers.point(site)
+	var old=world.get_node_or_null("FieldBarrier_"+site.id)
+	if left==0:make_map(false)
+	elif is_instance_valid(old):
+		world.remove_child(old);old.queue_free()
+		game.Barriers.build(scenery,world,game,site)
+	var visible=game.Fog.known(game,tile)
+	if not visible:return
+	play_sfx("hit")
+	show_notice("%s · %d strength left"%[site.barrier.name,left] if left>0 else site.barrier.name+" is open.")
+	if left==0 and not site.lines.is_empty():
+		var done=[false]
+		show_dialogue(site.lines,func():done[0]=true)
+		while not done[0]:await get_tree().process_frame
+		show_battle()
 
 func show_surrender(foe: Dictionary):
 	if busy or selected==null or not game.Surrender.can_accept(game,selected,foe):return
@@ -2249,10 +2296,13 @@ func end_turn(resuming=false):
 					figure.position=map_position(stretch[0]);figure.visible=true
 					await animate_map_move(e,stretch)
 				figure.position=map_position(game.pos(e));figure.visible=seen.has(game.pos(e))
-			if not seen.has(game.pos(e)) and (chosen==null or chosen.team!="player" or events.is_empty()):
+			if choice.action!="breach" and not seen.has(game.pos(e)) and (chosen==null or chosen.team!="player" or events.is_empty()):
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path)
+		if choice.action=="breach":
+			var site=game.info().site_scenes.filter(func(entry):return entry.id==choice.barrier)[0]
+			await present_breach(site)
 		if choice.action=="tonic" and e.hp>initial_hp[e.id]:
 			play_sfx("heal");await map_heal_feedback(e,e,int(e.hp-initial_hp[e.id]))
 		highlight();await get_tree().create_timer(.12).timeout
@@ -3974,7 +4024,7 @@ func close_music_room():
 func close_options():
 	var saved=preferences.save_file(settings_path)
 	if options_return=="battle":
-		if world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game) or world.get_meta("treasure",false)!=game.trials.flags.treasure:
+		if world.get_meta("barriers",false)!=game.trials.flags.barriers or world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game) or world.get_meta("treasure",false)!=game.trials.flags.treasure:
 			selected=null;target=null;origin=null;make_map(false)
 		else:refresh_pieces()
 		show_battle()

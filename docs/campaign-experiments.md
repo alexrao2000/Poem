@@ -273,6 +273,14 @@ Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supp
 
 In battle, select **Field pack** to ready a carried weapon or staff for free, or spend the selected fighter’s action to give, take or swap equipment with an adjacent ally. A recruit who receives a weapon can equip it and use it on their own turn. Remaining uses and forge tiers travel with each copy. Gear on a permanently fallen recruit stays out of circulation. The ordinary retry restores the deployment loadout, and a section restart restores that section’s opening stock.
 
+## Breakable walls
+
+With **Breakable walls** enabled, Chapter 19’s scale partition separates the west office from the counterseal desk. Inspect the wall to see its remaining strength. Select a fighter in weapon range and click the amber wall tile for a forecast, or choose **Strike Scale partition** from the command panel. Each blow spends the fighter’s action and one weapon use when durability is enabled. Axes and magic remove two strength. Other attacking weapons remove one. Staves cannot strike a wall.
+
+When the partition opens, the courier and the guards can both cross. Pursuing enemies can choose to break through when the shortcut is worth the actions it costs. Partial damage survives a save. An open passage stays open if the experiment is turned off mid-battle. A new deployment restores the wall. Opening the weighhouse partition exposes a water mark that the lock keeper recognizes in Chapter 20.
+
+In the campaign editor, add a **Tile dialogue** scene on a wall square and enable **Place a breakable wall**. Set its name, strength (1–9), and any dialogue to play when it opens. Later scenes can respond to the wall’s event.
+
 ## Field surrender
 
 Enable **Field surrender**. Inspect a soldier to see the HP threshold. At one-third health or less, the soldier will accept terms if two standing allies occupy adjacent tiles. The ally who makes the offer spends their action. The other ally can have already acted. Commanders and named recruits available for a field conversation keep their own encounters.
@@ -291,7 +299,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
-| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts | Siege engines, breakable terrain, hazardous weather |
+| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls | Siege engines, hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 

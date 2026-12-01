@@ -97,6 +97,10 @@ func inspect(game,point: Vector2i,selected=null):
   var chest=chests[0]
   var key_ready=game.Treasure.key_token(game,chest) in game.story_seen
   dialogue.text=chest.chest.name.capitalize()+" · "+("key recovered" if key_ready else "key held by "+chest.chest.keeper)
+ var barriers=events.filter(func(site):return site.has("barrier"))
+ if not barriers.is_empty():
+  var site=barriers[0]
+  dialogue.text="%s · %d/%d strength"%[site.barrier.name,game.Barriers.remaining(game,site),site.barrier.strength]
  var controls=events.filter(func(scene):return scene.has("opens_tile"))
  if not controls.is_empty():
   var gate=controls[0].opens_tile

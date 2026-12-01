@@ -372,6 +372,10 @@ func landscape(parent,game):
  var center=Vector2(board)*.5
  var extent=maxf(72,64*maxf(board.x/14.0,board.y/10.0))
  var field_setting=game.info().get("field_setting","standard")
+ var barriers={}
+ for site in game.info().get("site_scenes",[]):
+  if site.has("barrier") and (game.trials.flags.barriers or game.site_scene_token(site) in game.story_seen):
+   barriers[game.Barriers.point(site)]=site
  var engineered_gates=preload("res://scripts/field_winch.gd").fixtures(self,parent,game)
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")
@@ -410,7 +414,8 @@ func landscape(parent,game):
        block(parent,p+Vector3(direction.x*.48,.015,direction.y*.48),Vector3(.08 if direction.x else 1,.16,.08 if direction.y else 1),Color("9d9e8e"))
    else:
     var floor=ground(parent,p,Vector2.ONE,0,ground_paint);floor.name="MapGround"
-   if engineered_gates.has(Vector2i(x,y)):preload("res://scripts/field_winch.gd").gate(self,parent,p,t=="~")
+   if barriers.has(Vector2i(x,y)):game.Barriers.build(self,parent,game,barriers[Vector2i(x,y)])
+   elif engineered_gates.has(Vector2i(x,y)):preload("res://scripts/field_winch.gd").gate(self,parent,p,t=="~")
    elif t=="=":bridge(parent,p,theme in ["harbor","road"])
    elif t=="f":tree(parent,p+Vector3(.22,0,-.22),x+y*17,theme)
    elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32)

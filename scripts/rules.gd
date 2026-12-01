@@ -43,6 +43,8 @@ var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
+var wall_damage: Dictionary={}
+const Barriers=preload("res://scripts/field_barriers.gd")
 var surrenders: Dictionary={}
 const Surrender=preload("res://scripts/field_surrender.gd")
 var convoy: Dictionary={}
@@ -92,7 +94,7 @@ func new_campaign(permadeath_enabled=false):
 	run_id=""
 	permadeath=permadeath_enabled
 	death_door=false;action_saves=false;trials.reset()
-	surrenders.clear();convoy.clear()
+	wall_damage.clear();surrenders.clear();convoy.clear()
 	chapter = 0
 	turn = 1
 	phase = "player"
@@ -162,6 +164,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 
 func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
+	if scene.has("barrier"):return trials.flags.barriers
 	if scene.has("chest"):return trials.flags.treasure
 	if scene.has("opens_tile") and not trials.flags.engineering:return false
 	if scene.has("opens_tile") or (scene.get("signal_light",false) and Fog.active(self)):return true
@@ -176,7 +179,7 @@ func site_events_at(tile: Vector2i) -> Array:
 	return available_site_scenes().filter(func(scene):return Vector2i(scene.position[0],scene.position[1])==tile)
 
 func site_visitor(scene: Dictionary):
-	if scene.has("chest"):return null
+	if scene.has("chest") or scene.has("barrier"):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
@@ -308,7 +311,7 @@ func enemy_formation() -> Array:
 	return formation
 
 func start_battle():
-	surrenders.clear()
+	wall_damage.clear();surrenders.clear()
 	for terms in [Surrender.PASS,Surrender.ARMS]:story_seen.erase(Surrender.story_token(chapter,terms))
 	civilian_tiles.clear();evacuated.clear()
 	for gate in info().get("exits",[]):story_seen.erase(Evac.token(chapter,gate.id))
@@ -318,7 +321,7 @@ func start_battle():
 		if site.has("escort"):
 			story_seen.erase(Civilians.taken(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
-		if site.has("stop_reserve") or site.has("opens_tile") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
+		if site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
 	battle_supports=supports.state.duplicate(true)
@@ -420,8 +423,10 @@ static func field_terrain(level: Dictionary,tile: Vector2i,index: int,seen: Arra
 	var base=level.map[tile.y][tile.x]
 	if base in ["#","~"]:
 		for scene in level.get("site_scenes",[]):
-			if scene.has("opens_tile") and Vector2i(scene.opens_tile[0],scene.opens_tile[1])==tile and "site_scene_%d_%s"%[index,scene.id] in seen:
-				return "=" if base=="~" else "p"
+			if scene.has("barrier") or scene.has("opens_tile"):
+				var target=scene.position if scene.has("barrier") else scene.opens_tile
+				if Vector2i(target[0],target[1])==tile and "site_scene_%d_%s"%[index,scene.id] in seen:
+					return "=" if base=="~" else "p"
 	return base
 
 func pos(u: Dictionary) -> Vector2i:
@@ -866,6 +871,7 @@ func matches_layout_signature(signature: String) -> bool:
 
 func save_data(stage: String) -> Dictionary:
 	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units if evacuated.is_empty() else units+evacuated,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}
+	if stage=="battle" and not wall_damage.is_empty():saved.wall_damage=wall_damage.duplicate()
 	if stage=="battle" and not surrenders.is_empty():saved.surrenders=surrenders.duplicate(true)
 	if not convoy.is_empty():saved.convoy=convoy.duplicate(true)
 	if content.has("authoring_signature"):saved.campaign_id=content.authoring_signature
@@ -973,7 +979,7 @@ func valid_current_save(data) -> bool:
 	if data.units.size()>64 or data.get("story_seen",[]).size()>story_limit:return false
 	for flag in data.get("story_seen",[]):
 		if not flag is String or flag.length()>64:return false
-	if not Civilians.valid(self,data):return false
+	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data):return false
 	var ids={}
 	for unit in data.roster:
 		if not valid_unit(unit,false) or ids.has(unit.id):return false
@@ -1117,6 +1123,7 @@ func restore_save(data) -> String:
 	data=migrate_chronicle_save(data)
 	if not valid_current_save(data):return ""
 	data=data.duplicate(true)
+	wall_damage=data.get("wall_damage",{})
 	surrenders=data.get("surrenders",{})
 	convoy=data.get("convoy",{})
 	run_id=data.get("run_id","")

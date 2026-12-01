@@ -698,7 +698,7 @@
         "route_position": [0.729167, 0.15625],
         "route_note": "The original receipts and counterseals were held in separate offices.",
         "intro": "Two offices hold the town receipts and the royal counterseals. Take both standards and keep them through the enemy phase.",
-        "tactical_brief": "Securing the west office first opens a place to heal. Keep enough units free to push around to the counterseal room.",
+        "tactical_brief": "Securing the west office first opens a place to heal. The wall behind the west scale separates it from the counterseal desk. With breakable walls enabled, opening the lath partition gives the ledger carrier a shorter way out. The guards can use it too.",
         "outro": "The original book shows that the Ward added the royal seals after the engine fell. The towns now have evidence they can share.",
         "map": [
           "....#.......#...",
@@ -744,6 +744,15 @@
           [6, 3]
         ],
         "site_scenes": [
+          {
+            "id": "scale_partition",
+            "position": [7, 3],
+            "barrier": {"name": "Scale partition", "strength": 3},
+            "lines": [
+              {"speaker": "narrator", "text": "Behind the plaster, the upright has pencil marks all the way up it. Beside the top one someone has written ‘water in my left boot’. The bottom one is dated three days later."},
+              {"speaker": "lyra", "text": "Leave the post standing. I want to ask the lock crew what happened in those three days."}
+            ]
+          },
           {
             "id": "survey_cupboard",
             "position": [7, 10],
@@ -878,6 +887,14 @@
         ]
       },
       "outcomes": [
+        {
+          "at": "opening", "chapter": "measures", "event": "scale_partition", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The lock keeper takes off his left boot. The leather has split at the toe. He remembers standing by the scale for three nights while the upper gates let the water out."},
+            {"speaker": "lyra", "text": "Is that how long the lower mill had to move its sacks?"},
+            {"speaker": "narrator", "text": "Less, he says. The dry mark was on his way home. Nobody had come to take the next watch."}
+          ]
+        },
         {
           "at": "opening",
           "chapter": "measures",

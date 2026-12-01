@@ -639,6 +639,9 @@ func site_scenes_valid(scenes) -> bool:
   if scene.has("escort"):
    var escort=scene.escort
    if not escort is Dictionary or not valid_text(escort.get("name"),40) or escort.name.strip_edges().is_empty() or not point_valid(escort.get("shelter")):return false
+  if scene.has("barrier"):
+   var wall=scene.barrier
+   if not wall is Dictionary or not valid_text(wall.get("name"),40) or wall.name.strip_edges().is_empty() or not integer(wall.get("strength"),1,9):return false
   if scene.has("chest"):
    var box=scene.chest
    if not box is Dictionary or not valid_text(box.get("name"),40) or not valid_text(box.get("keeper"),80) or not integer(box.get("ingots"),1,5):return false
@@ -778,6 +781,13 @@ func battle_problem(level: Dictionary) -> String:
    return "Connect the dispatch to the deployment area and its receiving station."
  var opened={}
  for site in level.get("site_scenes",[]):
+  if site.has("barrier"):
+   var wall=Rules.Barriers.point(site)
+   if level.presentation=="valley_table" or not wall_tile(level,wall):return "Put the breakable wall on a wall tile in a battlefield chapter."
+   if site.has("escort") or site.has("chest") or site.has("recruit") or site.has("route_key") or site.has("opens_tile") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Use a separate tile scene for a breakable wall."
+   if opened.has(wall):return "Give each barrier or winch its own tile."
+   if not [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].any(func(offset):return walkable(level,[wall.x+offset.x,wall.y+offset.y]) and route_from_deployment(level,wall+offset)):return "Connect an approach to the breakable wall to the deployment area."
+   opened[wall]=true
   if site.has("escort"):
    if level.presentation=="valley_table" or site.has("route_key") or site.has("chest") or site.has("recruit") or site.has("opens_tile") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the civilians their own battlefield tile scene."
    var start=Rules.Civilians.point(site.position);var goal=Rules.Civilians.point(site.escort.shelter)
@@ -813,7 +823,7 @@ func battle_problem(level: Dictionary) -> String:
   if not walkable(level,[goal.x,goal.y]):return "Put the seize objective on passable terrain." if goals.size()==1 else "Put all standards on passable terrain."
   standard_tiles[goal]=true
  for scene in level.get("site_scenes",[]):
-  if (scene.get("signal_light",false) or not scene.lines.is_empty() or scene.get("refill_tonics",false) or scene.has("recruit") or not scene.get("stop_reserve","").is_empty()) and not walkable(level,scene.position):
+  if not scene.has("barrier") and (scene.get("signal_light",false) or not scene.lines.is_empty() or scene.get("refill_tonics",false) or scene.has("recruit") or not scene.get("stop_reserve","").is_empty()) and not walkable(level,scene.position):
    var event="recruitment site" if scene.has("recruit") else "tonic cache" if scene.lines.is_empty() else "tile dialogue"
    return "Move the %s at %d, %d to passable terrain."%[event,scene.position[0],scene.position[1]]
  var positions=level.deployment_positions+level.enemies.map(func(enemy):return enemy.position)+level.hard_enemies.map(func(enemy):return enemy.position)
@@ -939,6 +949,9 @@ func battle_readiness(index: int) -> Dictionary:
 
 func seize_route_exists(level: Dictionary) -> bool:
  return Rules.standard_tiles(level).all(func(goal):return route_from_deployment(level,goal))
+
+func wall_tile(level: Dictionary,tile: Vector2i) -> bool:
+ return tile.y>=0 and tile.y<level.map.size() and tile.x>=0 and tile.x<level.map[tile.y].length() and level.map[tile.y][tile.x]=="#"
 
 func route_from_deployment(level: Dictionary,goal: Vector2i) -> bool:
  var deployments=level.deployment_positions.map(func(point):return Vector2i(point[0],point[1]))

@@ -65,7 +65,7 @@ func phase_aid_choices(game,patients: Array,only_ally="") -> Dictionary:
 func distance_field(game,unit: Dictionary,goals: Array) -> Dictionary:
  return _reverse_field(game,unit,goals,game.occupied_tiles())
 
-func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goal_costs: Dictionary={},cost_scale: int=1) -> Dictionary:
+func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goal_costs: Dictionary={},cost_scale: int=1,opening=Vector2i(-10,-10)) -> Dictionary:
  # Reverse weighted flood: cost at q is the cost of moving from q to a goal.
  var costs={};var queue=[]
  for p in goals:
@@ -74,10 +74,10 @@ func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goa
  var next=0
  while next<queue.size():
   var p=queue[next];next+=1
-  var value=costs[p]+game.travel_cost(unit,game.terrain(p))*cost_scale
+  var value=costs[p]+game.travel_cost(unit,"p" if p==opening else game.terrain(p))*cost_scale
   for direction in DIRECTIONS:
    var q=p+direction
-   if game.terrain(q) in ["#","~"]:continue
+   if q!=opening and game.terrain(q) in ["#","~"]:continue
    var occupant=occupants.get(q)
    if occupant!=null and occupant.team!=unit.team:continue
    if not costs.has(q) or value<costs[q]:costs[q]=value;queue.append(q)
@@ -212,6 +212,10 @@ func plan(game,unit: Dictionary) -> Dictionary:
     if use_art:best.use_art=true
  if best.action=="attack":return best
  if unit.team=="enemy" and unit.get("ai","")=="pursue":
+  if game.trials.flags.barriers:
+   var goals=[objective] if can_pursue_objective else foes.map(game.pos)
+   var breach=plan_breach(game,unit,goals,free,options,occupants)
+   if not breach.is_empty():return breach
   var civilians=game.Civilians.active(game)
   if not civilians.is_empty():
    var goals=civilians.map(func(site):return game.Civilians.position(game,site))
@@ -235,6 +239,24 @@ func plan(game,unit: Dictionary) -> Dictionary:
  if unit.get("ai","")=="sentry" and not unit.get("alerted",false) and pursuit.cost>3:return idle
  if pursuit.cost==INF:return idle
  return {"position":pursuit.position,"action":"wait","target":"","alert":true}
+
+func plan_breach(game,unit: Dictionary,goals: Array,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:
+ var walls=game.Barriers.closed(game)
+ if walls.is_empty():return {}
+ var detour=_reverse_field(game,unit,goals,occupants).get(game.pos(unit),INF)
+ var best={};var best_cost=detour
+ for site in walls:
+  var approaches=free.filter(func(tile):return game.Barriers.within_reach(game,unit,tile,site))
+  if approaches.is_empty():continue
+  var opened=_reverse_field(game,unit,goals,occupants,{},1,game.Barriers.point(site))
+  var strikes=ceili(float(game.Barriers.remaining(game,site))/game.Barriers.power(unit))
+  for tile in approaches:
+   if not opened.has(tile):continue
+   var cost=moves[tile]+opened[tile]+strikes*game.movement_allowance(unit)
+   if cost<best_cost:
+    best_cost=cost
+    best={"position":tile,"action":"breach","target":"","barrier":site.id,"alert":true}
+ return best
 
 func plan_healer(game,unit: Dictionary,free: Array,foes: Array) -> Dictionary:
  var best={"position":game.pos(unit),"action":"wait","target":"","alert":true}
@@ -302,6 +324,8 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
  var candidates=game.units.filter(func(other):return other.id==choice.target)
  var target=candidates[0] if not candidates.is_empty() else null
  match choice.action:
+  "breach":
+   if not game.Barriers.strike(game,unit,choice.barrier).is_empty():return []
   "attack":
    if target!=null:return game.combat(unit,target,choice.get("use_art",false))
   "invoke":
