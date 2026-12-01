@@ -92,6 +92,11 @@ func inspect(game,point: Vector2i,selected=null):
    dialogue.text="Stop "+reserve+"\n"+arrival.capitalize()
  if game.Fog.active(game) and events.any(func(scene):return scene.get("signal_light",false)):
   dialogue.text=("Light signal · five tiles" if deadline.is_empty() else dialogue.text+" · light signal")
+ var chests=events.filter(func(site):return site.has("chest"))
+ if not chests.is_empty():
+  var chest=chests[0]
+  var key_ready=game.Treasure.key_token(game,chest) in game.story_seen
+  dialogue.text=chest.chest.name.capitalize()+" · "+("key recovered" if key_ready else "key held by "+chest.chest.keeper)
  var controls=events.filter(func(scene):return scene.has("opens_tile"))
  if not controls.is_empty():
   var gate=controls[0].opens_tile

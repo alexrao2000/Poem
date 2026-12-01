@@ -273,8 +273,8 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard | Adjacent follow-up attacks, transfer a partner, capture an opponent |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks | Combat arts with explicit costs |
-| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto | Flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
-| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door | Convoy and full item trading, keys and chests, status ailments and cures, fatigue |
+| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto, stealing | Flying routes and anti-air weapons, refresh songs, skill assignment, reclassing |
+| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests | Convoy and full item trading, status ailments and cures, fatigue |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation | Neutral allies, siege engines, breakable terrain, hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas | Optional chapters and route choices, limited tactical rewinds compatible with committed deaths |
 | Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
@@ -342,3 +342,9 @@ Switch on **Consecutive weapon strikes** to try brave-style exchanges with the *
 Enable **Evacuation objectives** for chapter 16, *The Bent Mile*. The short chalk road leaves the map north through the toll wall. The longer wagon road runs east close to the reeve. Move a recruit onto a marked edge and choose **Escape**. A carrier takes their paired ally or rescued patient with them. Departed units leave the map and retain their equipment, training and wounds for chapter resolution. The last standing unit must collect any stranded survivor before leaving. Fallen units remain subject to the campaign’s usual loss rules. After the first unit leaves, this battle stays a withdrawal even if the option changes.
 
 The road taken by the last unit determines what the company sees at Kiln Court. Authors can add up to four named edge exits to a rout map in the campaign editor. Each exit becomes a selectable event in the story editor.
+
+## Keys, chests and stealing
+
+At Kiln Court the door guard carries the key to the stamp drawer. The gallery archer carries the printers’ key at the Archive. Enable **Locks, keys and theft** to open those chests. A Duelist can pick a chest from its tile or an adjacent square. Any ally can open it with the right key once the enemy on its tile has been driven off. Keys drop when their holder falls. Faster Duelists and Corsairs can also take a key directly from an adjacent foe, or take one of the enemy’s actual held tonics if they have room for it. Opening and stealing each spend one action.
+
+Kiln Court’s drawer holds two smithing ingots. The printers’ case holds three. The same ingots enter the company’s forge balance, and a chest can pay out once per campaign. The option, the open lid, the kit and the script for reading its contents can all be tried independently of forging. In the campaign editor, choose **Place a locked chest** on a tile scene, then name the box, choose the enemy who holds its key, and set the reward.

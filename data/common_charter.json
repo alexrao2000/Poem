@@ -419,6 +419,28 @@
         "route_arena": true,
         "site_scenes": [
           {
+            "id": "stamp_drawer",
+            "position": [
+              7,
+              2
+            ],
+            "chest": {
+              "name": "stamp drawer",
+              "keeper": "Kiln door guard",
+              "ingots": 2
+            },
+            "lines": [
+              {
+                "speaker": "narrator",
+                "text": "Two short billets lie under a nest of stamping irons. One iron leaves a goose on the wet brick, one a five-point star, and one a crooked thumb. A child has drawn the same shapes beside the families’ names."
+              },
+              {
+                "speaker": "lyra",
+                "text": "Take the iron stock. Leave the stamps. The families can mark what goes back into their walls."
+              }
+            ]
+          },
+          {
             "id": "kiln_shutter",
             "position": [6, 7],
             "opens_tile": [8, 5],
@@ -1284,6 +1306,28 @@
         "tactical_brief": "Broken stairs divide the vault. The lower bridges are the longer approach, but they keep you out of the gallery’s first volley. Reach the muster roll beside the low stair before enemy phase three to stand down the sweep.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
         "site_scenes": [
+          {
+            "id": "type_case",
+            "position": [
+              13,
+              8
+            ],
+            "chest": {
+              "name": "printers’ case",
+              "keeper": "Gallery bow",
+              "ingots": 3
+            },
+            "lines": [
+              {
+                "speaker": "narrator",
+                "text": "The top tray holds the metal letters used on the toll notices. Three lengths of clean steel press down a scrap below it. Someone has been practising the word FREE, first backwards and then the right way round."
+              },
+              {
+                "speaker": "lyra",
+                "text": "Give the steel to our smith. Put that scrap back where the next printer will find it."
+              }
+            ]
+          },
           {
             "id": "roll_call",
             "position": [

@@ -40,6 +40,7 @@ var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var run_id=""
 const StaffArts=preload("res://scripts/staff_arts.gd")
+const Treasure=preload("res://scripts/field_treasure.gd")
 const Evac=preload("res://scripts/field_evacuation.gd")
 const Workshop=preload("res://scripts/weapon_workshop.gd")
 const Fog=preload("res://scripts/field_visibility.gd")
@@ -150,6 +151,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 
 func unread_site_scene(scene: Dictionary) -> bool:
 	if site_scene_token(scene) in story_seen:return false
+	if scene.has("chest"):return trials.flags.treasure
 	if scene.has("opens_tile") and not trials.flags.engineering:return false
 	if scene.has("opens_tile") or (scene.get("signal_light",false) and Fog.active(self)):return true
 	if not scene.get("stop_reserve","").is_empty():
@@ -163,6 +165,7 @@ func site_events_at(tile: Vector2i) -> Array:
 	return available_site_scenes().filter(func(scene):return Vector2i(scene.position[0],scene.position[1])==tile)
 
 func site_visitor(scene: Dictionary):
+	if scene.has("chest"):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
@@ -298,6 +301,7 @@ func start_battle():
 	dispatch={}
 	story_seen.erase("dispatch_delivered_%d"%chapter)
 	for site in info().get("site_scenes",[]):
+		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
 		if site.has("stop_reserve") or site.has("opens_tile") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
@@ -775,6 +779,7 @@ func next_player_turn():
 	bring_in_enemy_waves()
 
 func commit_casualties() -> Dictionary:
+	Treasure.recover_keys(self)
 	if dispatch.has("carrier"):
 		for unit in units:
 			if unit.hp<=0 and Courier.carrying(self,unit):Courier.drop_on_fall(self,unit)

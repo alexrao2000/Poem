@@ -636,6 +636,10 @@ func site_scenes_valid(scenes) -> bool:
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
   if not scene.get("refill_tonics",false) is bool or not valid_text(scene.get("stop_reserve",""),80):return false
+  if scene.has("chest"):
+   var box=scene.chest
+   if not box is Dictionary or not valid_text(box.get("name"),40) or not valid_text(box.get("keeper"),80) or not integer(box.get("ingots"),1,5):return false
+   if box.name.strip_edges().is_empty() or box.keeper.strip_edges().is_empty():return false
   if not scene.get("signal_light",false) is bool:return false
   if scene.has("opens_tile") and not point_valid(scene.opens_tile):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
@@ -771,6 +775,12 @@ func battle_problem(level: Dictionary) -> String:
    return "Connect the dispatch to the deployment area and its receiving station."
  var opened={}
  for site in level.get("site_scenes",[]):
+  if site.has("chest"):
+   var keeper=level.enemies.slice(1).filter(func(foe):return foe.get("name","")==site.chest.keeper and not foe.has("parley"))
+   if keeper.size()!=1:return "Assign each chest a uniquely named ordinary keyholder available on all difficulties."
+   if site.has("opens_tile") or site.has("recruit") or site.has("stop_reserve") or site.get("signal_light",false) or site.get("refill_tonics",false):return "Use a separate tile scene for chest rewards and other field actions."
+   var spot=Vector2i(site.position[0],site.position[1])
+   if not walkable(level,site.position) or not route_from_deployment(level,spot):return "Connect the chest to a deployment tile."
   if site.has("opens_tile"):
    var latch=Vector2i(site.position[0],site.position[1])
    var gate=Vector2i(site.opens_tile[0],site.opens_tile[1])

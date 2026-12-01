@@ -1,0 +1,80 @@
+extends RefCounted
+
+static func unopened(game) -> Array:
+ if not game.trials.flags.treasure:return []
+ return game.info().get("site_scenes",[]).filter(func(site):return site.has("chest") and game.site_scene_token(site) not in game.story_seen)
+
+static func key_token(game,site: Dictionary) -> String:
+ return "chest_key_%d_%s"%[game.chapter,site.id]
+
+static func held_keys(game,foe: Dictionary) -> Array:
+ if foe.team!="enemy":return []
+ return unopened(game).filter(func(site):return site.chest.keeper==foe.name and key_token(game,site) not in game.story_seen)
+
+static func award_keys(game,sites: Array):
+ for site in sites:
+  game.story_seen.append(key_token(game,site))
+  game.trials.log_event("Recovered the key to the "+site.chest.name+".")
+
+static func recover_keys(game):
+ if not game.trials.flags.treasure:return
+ for unit in game.units:
+  if unit.team=="enemy" and unit.hp<=0:award_keys(game,held_keys(game,unit))
+
+static func commands(game,actor: Dictionary,foe: Dictionary) -> Array[String]:
+ var result: Array[String]=[]
+ if not game.trials.flags.treasure or not game.can_act(actor) or actor.team!="player" or actor.job not in ["Duelist","Corsair"]:return result
+ if foe.team!="enemy" or foe.hp<=0 or game.distance(actor,foe)!=1 or game.attack_speed(actor)<=game.attack_speed(foe):return result
+ if not held_keys(game,foe).is_empty():result.append("key")
+ if foe.get("held_tonics",0)>0 and actor.get("potions",0)<2:result.append("tonic")
+ return result
+
+static func steal(game,actor: Dictionary,foe: Dictionary,what: String) -> bool:
+ if actor not in game.units or foe not in game.units or what not in commands(game,actor,foe):return false
+ if what=="key":award_keys(game,held_keys(game,foe))
+ else:foe.held_tonics-=1;actor.potions=actor.get("potions",0)+1
+ actor.acted=true;game.supports.earn(game,actor)
+ return true
+
+static func near(game,actor: Dictionary,site: Dictionary) -> bool:
+ var point=site.position
+ return absi(actor.x-int(point[0]))+absi(actor.y-int(point[1]))<=1
+
+static func can_open(game,actor: Dictionary,site: Dictionary) -> bool:
+ return site in unopened(game) and actor.team=="player" and game.can_act(actor) and near(game,actor,site) and not guarded(game,site) and (actor.job=="Duelist" or key_token(game,site) in game.story_seen)
+
+static func open_chest(game,actor: Dictionary,site: Dictionary) -> bool:
+ if actor not in game.units or not can_open(game,actor,site):return false
+ game.story_seen.append(game.site_scene_token(site));game.story_seen.erase(key_token(game,site))
+ actor.acted=true;game.supports.earn(game,actor)
+ game.trials.log_event("%s opened the %s and recovered %d ingots."%[actor.name,site.chest.name,site.chest.ingots])
+ return true
+
+static func bonus_ingots(game) -> int:
+ var found=0
+ for i in game.content.chapters.size():
+  for site in game.content.chapters[i].get("site_scenes",[]):
+   if site.has("chest") and "site_scene_%d_%s"%[i,site.id] in game.story_seen:found+=int(site.chest.ingots)
+ return found
+
+static func guarded(game,site: Dictionary) -> bool:
+ var unit=game.at(Vector2i(site.position[0],site.position[1]))
+ return unit!=null and unit.team=="enemy" and unit.hp>0
+
+static func fixtures(scenery,parent,game,height_at: Callable):
+ if not game.trials.flags.treasure:return
+ for site in game.info().get("site_scenes",[]):
+  if not site.has("chest"):continue
+  var tile=Vector2i(site.position[0],site.position[1])
+  var chest=Node3D.new();chest.name="FieldChest_"+site.id;parent.add_child(chest)
+  chest.position=Vector3(tile.x+.25,height_at.call(tile),tile.y+.26);chest.rotation.y=-.3
+  var wood=Color("885d3e");var brass=Color("cfaf62");var iron=Color("444b4c")
+  scenery.block(chest,Vector3(0,.10,0),Vector3(.39,.20,.25),wood)
+  scenery.block(chest,Vector3(0,.2,0),Vector3(.34,.015,.20),Color("393128"))
+  var lid=Node3D.new();lid.name="Lid";lid.position=Vector3(0,.21,-.12);chest.add_child(lid)
+  if game.site_scene_token(site) in game.story_seen:lid.rotation.x=-1.80
+  scenery.block(lid,Vector3(0,.022,.12),Vector3(.41,.046,.265),wood.lightened(.11))
+  for x in [-.118,.118]:
+   scenery.block(lid,Vector3(x,.049,.12),Vector3(.034,.013,.26),iron)
+   scenery.block(chest,Vector3(x,.095,.13),Vector3(.033,.15,.009),iron)
+  scenery.block(lid,Vector3(0,.006,.259),Vector3(.062,.067,.016),brass)

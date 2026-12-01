@@ -41,7 +41,7 @@ static func ingots(game) -> int:
   for value in member.get("forge_levels",{}).values():
    var tier=int(value)
    spent+=int(tier*(tier+1)/2)
- return maxi(0,2+game.chapter-spent)
+ return maxi(0,2+game.chapter+game.Treasure.bonus_ingots(game)-spent)
 
 static func tier(unit: Dictionary,item: Dictionary) -> int:
  return int(unit.get("forge_levels",{}).get(item.id,0))

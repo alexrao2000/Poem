@@ -446,8 +446,9 @@ func make_map(change_score=true):
 	var level=game.info()
 	var theme="valley_table" if level.get("presentation","")=="valley_table" else level.get("environment","village")
 	battle_lighting(theme,false)
-	world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
+	world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
 	scenery.landscape(world,game)
+	game.Treasure.fixtures(scenery,world,game,map_height)
 	refresh_pieces()
 
 func refresh_pieces():
@@ -782,7 +783,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388"]
+		roads_between_template.content.prior_charter_signatures=["70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1457,6 +1458,7 @@ func update_side():
 		label_in(side,"DEF %d · RES %d · SPD %d"%[game.combat_defense(selected,false),game.combat_defense(selected,true),game.attack_speed(selected)],17)
 		weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+game.range_text(selected)+" tiles"+(" · "+game.Wear.description(game,selected,game.item_for(selected)) if game.trials.flags.durability else ""),15,game.item_for(selected).id)
 		if selected.team=="enemy":
+			for chest in game.Treasure.held_keys(game,selected):label_in(side,"Carries the key to the "+chest.chest.name+".",16,GOLD)
 			if selected.has("parley_id"):
 				var speaker_id=game.Parley.entry_for(game,selected).get("speaker","")
 				var members=game.roster.filter(func(member):return member.id==speaker_id)
@@ -1501,6 +1503,12 @@ func update_side():
 			button_in(side,"Hold position",func():mounted_retreat(game.pos(selected)),busy).name="HoldCanto"
 		elif selected.team=="player" and game.can_act(selected):
 			if game.Fog.active(game):button_in(side,"Raise lantern",raise_field_lantern,busy).name="RaiseLantern"
+			for site in game.Treasure.unopened(game):
+				if game.Treasure.near(game,selected,site):
+					var allowed=game.Treasure.can_open(game,selected,site)
+					var caption="Pick "+site.chest.name if selected.job=="Duelist" else "Unlock "+site.chest.name if allowed else "Key held by "+site.chest.keeper
+					if game.Treasure.guarded(game,site):caption="Clear the chest tile"
+					button_in(side,caption,func():open_field_chest(site),busy or not allowed).name="OpenChest_"+site.id
 			var gate=game.Evac.gate_at(game,selected)
 			if not gate.is_empty():
 				var stranded=game.Evac.last_patient(game,selected)
@@ -1510,6 +1518,8 @@ func update_side():
 				var verb="Deliver " if courier_action=="deliver" else "Collect "
 				InterfaceSkin.primary(button_in(side,verb+game.info().dispatch.name,perform_courier_action,busy))
 			for enemy in game.Fog.enemies(game):
+				for what in game.Treasure.commands(game,selected,enemy):
+					button_in(side,"Steal "+what+" from "+enemy.name,func():steal_field_item(enemy,what),busy)
 				if game.Parley.can_talk(game,selected,enemy):
 					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
 			var invocation=game.StaffArts.name_for(game,selected)
@@ -1735,7 +1745,8 @@ func highlight():
 	var events={}
 	for scene in game.available_site_scenes():
 		var tile=Vector2i(scene.position[0],scene.position[1])
-		if not game.site_recruit(scene).is_empty():events[tile]="recruit"
+		if scene.has("chest"):events[tile]="chest"
+		elif not game.site_recruit(scene).is_empty():events[tile]="recruit"
 		elif events.get(tile)!="recruit" and scene.get("refill_tonics",false):events[tile]="tonic"
 		elif not events.has(tile):events[tile]="dialogue"
 	MapOverlay.site_badges(markers,events,map_height)
@@ -1999,6 +2010,22 @@ func click_tile(p: Vector2i,unit_id=""):
 			await animate_map_move(selected,path)
 			busy=false;refresh_pieces();highlight();update_side()
 		else:origin=null
+
+func steal_field_item(foe: Dictionary,what: String):
+	if busy or selected==null or not action_save_ready():return
+	if game.Treasure.steal(game,selected,foe,what) and checkpoint_action("steal"):
+		play_sfx("select");finish_action();show_notice("Recovered "+what+" from "+foe.name+".")
+
+func open_field_chest(site: Dictionary):
+	if busy or selected==null or not action_save_ready():return
+	if not game.Treasure.open_chest(game,selected,site) or not checkpoint_action("open_chest"):return
+	busy=true;make_map(false)
+	if not site.lines.is_empty():
+		var done=[false]
+		show_dialogue(site.lines,func():done[0]=true)
+		while not done[0]:await get_tree().process_frame
+	show_battle();busy=false;finish_action()
+	show_notice("%d smithing ingots recovered."%site.chest.ingots)
 
 func withdraw_unit():
 	if busy or selected==null or not action_save_ready():return
@@ -3781,7 +3808,7 @@ func close_music_room():
 func close_options():
 	var saved=preferences.save_file(settings_path)
 	if options_return=="battle":
-		if world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game):
+		if world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game) or world.get_meta("treasure",false)!=game.trials.flags.treasure:
 			selected=null;target=null;origin=null;make_map(false)
 		else:refresh_pieces()
 		show_battle()

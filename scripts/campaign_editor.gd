@@ -1038,6 +1038,18 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   coordinate.editable=not scene.has("route_key")
   coordinate.name="EditorTileScene"+str(axis)
   field_label(trigger,title,coordinate)
+ var keepers=layout.enemies.slice(1).filter(func(foe):return not foe.get("name","").is_empty() and not foe.has("parley")).map(func(foe):return foe.name)
+ if not keepers.is_empty() or scene.has("chest"):
+  var locked=CheckButton.new();locked.text="Place a locked chest";locked.button_pressed=scene.has("chest");panel.add_child(locked)
+  locked.toggled.connect(func(enabled):
+   if enabled:scene.chest={"name":"supply chest","keeper":keepers[0],"ingots":1}
+   else:scene.erase("chest")
+   build_tile_dialogue(panel,layout);changed())
+  if scene.has("chest"):
+   var box=scene.chest
+   field_label(panel,"Chest name",line_edit(box.name,"Name on the lid",40,func(value):box.name=value;changed()))
+   field_label(panel,"Keyholder",choice(keepers,box.keeper,func(value):box.keeper=value;changed()))
+   field_label(panel,"Smithing ingots",spin(box.ingots,1,5,func(value):box.ingots=int(value);changed()))
  var signal_control=CheckButton.new();signal_control.name="EditorSignalLight";signal_control.text="Light five tiles around this signal in night fog"
  signal_control.button_pressed=scene.get("signal_light",false);panel.add_child(signal_control)
  signal_control.toggled.connect(func(enabled):
