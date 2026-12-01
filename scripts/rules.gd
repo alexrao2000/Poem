@@ -44,6 +44,7 @@ const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
 const Forks=preload("res://scripts/campaign_forks.gd")
+const Battalions=preload("res://scripts/battalions.gd")
 const Skills=preload("res://scripts/camp_skills.gd")
 const Flood=preload("res://scripts/flood_surge.gd")
 var rewind=preload("res://scripts/tactical_rewind.gd").new()
@@ -493,7 +494,7 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
 	var visible=Fog.sight(self) if limited else {}
 	var start = pos(u)
 	var costs = {start:0}
-	if Conditions.has(self,u,"frozen"):return costs
+	if u.get("pinned",false) or Conditions.has(self,u,"frozen"):return costs
 	var step_costs = {}
 	var allowance = movement_allowance(u) if budget<0 else budget
 	var queue = [start]
@@ -535,9 +536,9 @@ func movement_path(unit: Dictionary,destination: Vector2i) -> Array:
 	return path
 
 func movement_allowance(u: Dictionary) -> int:
-	if Conditions.has(self,u,"frozen"):return 0
+	if u.get("pinned",false) or Conditions.has(self,u,"frozen"):return 0
 	var passenger=DeathDoor.passenger(self,u)
-	return maxi(1,int(u.move)-(2 if passenger!=null and not passenger.get("paired",false) else 0))
+	return maxi(1,int(u.move)+(Battalions.MOVE_BONUS if u.get("guided",false) else 0)-(2 if passenger!=null and not passenger.get("paired",false) else 0))
 
 func can_act(u: Dictionary) -> bool:
 	return u.get("carried_by","").is_empty() and u.hp>0 and u.team==phase and not u.acted
@@ -628,7 +629,9 @@ func use_tonic(u: Dictionary) -> bool:
 func begin_enemy_phase() -> Dictionary:
 	rewind.close_phase()
 	for unit in units:
-		if unit.team=="player":Conditions.clear(unit)
+		if unit.team=="player":
+			Conditions.clear(unit)
+			if unit.has("guided"):unit.erase("guided");unit.erase("ride_cost")
 	DeathDoor.end_player_phase(self)
 	var consequences=commit_casualties()
 	if standard_hold_required(info()):
@@ -851,7 +854,7 @@ func next_player_turn() -> Array:
 	turn+=1
 	phase="player"
 	for u in units:
-		if u.team=="enemy":Conditions.clear(u)
+		if u.team=="enemy":Conditions.clear(u);u.erase("pinned")
 		if u.team=="player":
 			Wear.draw_spare(self,u);u.erase("assisted_strike")
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
@@ -1021,8 +1024,12 @@ func valid_current_save(data) -> bool:
 	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	var ids={}
+	var company_captains={}
 	for unit in data.roster:
 		if not valid_unit(unit,false) or ids.has(unit.id):return false
+		if unit.has("battalion"):
+			if company_captains.has(unit.battalion):return false
+			company_captains[unit.battalion]=unit.id
 		var original=recruit_templates.get(unit.id,{})
 		if original.is_empty():return false
 		if not matches_appearance(unit,original):return false
@@ -1059,6 +1066,7 @@ func valid_current_save(data) -> bool:
 		combat_ids[unit.id]=true
 		if unit.team=="player":
 			if not ids.has(unit.id):return false
+			if data.stage=="battle" and ids[unit.id].get("battalion","")!=unit.get("battalion",""):return false
 			if not matches_appearance(unit,ids[unit.id]):return false
 			if ids[unit.id].get("fallen",false) and unit.hp>0:return false
 		if unit.x<0 or unit.y<0:return false
@@ -1127,7 +1135,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if not (unit.get(key) is float or unit.get(key) is int):return false
 		if not is_finite(float(unit[key])) or unit[key]<0 or unit[key]!=int(unit[key]):return false
 	if unit.max_hp<=0 or unit.max_hp>STAT_CAPS.max_hp or unit.hp>unit.max_hp or unit.move<1 or unit.move>STAT_CAPS.move or unit.reach<1 or unit.reach>10:return false
-	if not Skills.valid(unit):return false
+	if not Skills.valid(unit) or not Battalions.valid(unit,in_battle):return false
 	if unit.level<1 or unit.level>MAX_LEVEL or unit.xp>=100 or unit.pow>STAT_CAPS.pow or unit.defense>STAT_CAPS.defense or unit.speed>STAT_CAPS.speed:return false
 	if unit.has("resistance") and (not (unit.resistance is int or unit.resistance is float) or not is_finite(float(unit.resistance)) or unit.resistance<0 or unit.resistance>STAT_CAPS.resistance or unit.resistance!=int(unit.resistance)):return false
 	if unit.has("fallen") and not unit.fallen is bool:return false
@@ -1145,7 +1153,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 			if unit.has(key) and not trials.integer(unit[key],0,2):return false
 		if unit.has("lantern_raised") and (unit.team!="player" or not unit.lantern_raised is bool):return false
 		for key in ["ride_cost","canto_steps"]:
-			if unit.has(key) and (unit.team!="player" or unit.job!="Rider" or not trials.integer(unit[key],1 if key=="canto_steps" else 0,unit.move)):return false
+			if unit.has(key) and (unit.team!="player" or unit.job!="Rider" or not trials.integer(unit[key],1 if key=="canto_steps" else 0,int(unit.move)+(Battalions.MOVE_BONUS if unit.get("guided",false) else 0))):return false
 		if unit.has("canto_steps") and (not unit.acted or unit.hp<=0):return false
 		if unit.has("resolve_until") and not trials.integer(unit.resolve_until,0,9007199254740990):return false
 		if unit.has("carried_by") and unit.hp==0 and not DeathDoor.downed(unit):return false

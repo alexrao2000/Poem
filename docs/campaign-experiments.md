@@ -331,7 +331,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Restore, campaign fatigue, supply convoy and field equipment trades | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
-| Army systems | Large-scale atlas battles with deployments and standards | Battalions and gambits, multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
+| Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits | Multi-tile foes with armor breaks, temporary partner abilities, generational inheritance |
 
 Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)
 
@@ -462,3 +462,15 @@ Enable **Tactical rewinds** before deployment to start with two recalls. After i
 ### The sampler at the Bent Mile
 
 With **Escort civilians** enabled, Kit takes the southern drovers’ lane in Chapter 16. The cooper’s shed is close to the southwest reinforcement point. Keeping a rear guard there takes a fighter away from the escape routes and the attack on the reeve. If Kit reaches the shed, her flour sample changes the wording of the charter in Chapter 22. If the levy detains her, her father brings the seizure invoice to the hearing. Finishing the map early leaves the hearing without either encounter.
+
+### Battalions and gambits
+
+Enable **Battalions and gambits**. At the war council, open a recruit’s company record and choose a battalion. A recruit can captain one company. Taking a company from another captain transfers command immediately. Each captain can give one order per battle. The forecast lists every affected fighter and square before you commit.
+
+| Company | Order | Battlefield effect |
+| --- | --- | --- |
+| Bridge Wardens | Hold the line | Face a three-square rank immediately in front of the captain. Visible enemies lose up to 4 HP and keep at least 1 HP. Ordinary foes stay pinned through their next phase and can still fight from their square. Commanders take damage and remain mobile. |
+| Post Runners | Mark the road | Other standing allies within two tiles who still have their move and action gain two movement for the current phase. The extra movement also counts toward a Rider’s Canto. |
+| Field Kitchens | Pass the bowls | Standing allies within two tiles, including the captain, recover up to 8 HP. A downed recruit needs rescue or staff healing. |
+
+**Debug → Choose an experiment setup → Three companies at the ford** starts with all three companies deployed. Turning the experiment off prevents further orders. An order already issued lasts its announced duration. A new deployment replenishes each company.

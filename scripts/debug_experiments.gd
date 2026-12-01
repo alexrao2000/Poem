@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
+ {"id":"bridge_companies","title":"Three companies at the ford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["battalions"],"rules":"Oren leads the Bridge Wardens at the mouth of the bridge. Lyra’s Post Runners and Ivo’s Field Kitchens wait on the western approach.","steps":"Open Oren’s Hold the line and preview the east-facing rank. Before committing him, try Lyra’s Mark the road to extend fresh allies’ movement. Ivo can heal both wounded captains with one order. Use the company records at camp to change captains."},
  {"id":"pier_canto","title":"The narrow pier","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["canto","class_terrain"],"rules":"Bram has a javelin. The raider’s hatchet can answer an attack at range. Open Enemy ranges to check how far the second archer reaches along the pier.","steps":"Ride two tiles south from the quay onto the first bridge tile. Throw at the raider two tiles farther south. After the exchange choose a blue retreat tile or hold the bridge."},
  {"id":"three_staves","title":"Three staves at the gate","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["staff_arts","durability"],"rules":"Ivo carries Waymark, Esme carries Solace, and Galen carries Horizon. Each staff also retains its usual healing spell.","steps":"Use Ivo’s Recall on Sera and pick an arrival square beside him. Esme can Ward Lyra against magic. Galen can Warp Oren onto a free tile up to four spaces from himself. Each caster spends one staff use."},
  {"id":"shield_pair","title":"Two at the bridge","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard","handoffs"],"rules":"Oren and Lyra are side by side below the ford. Only one fighter can stand at the bridgehead.","steps":"Select Oren and use Assist an ally to pair up behind Lyra. Her defense rises by two. Move them as one formation. Use Brace together to have Oren intercept the next hit. Switch lead to give Oren an attack bonus, or separate onto an open bank. From beside Lyra, Ivo can also take over Oren’s formation."},
@@ -28,6 +29,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   for chapter in range(setup.chapter):game.story_seen.append("opening_"+str(chapter))
   game.trials.arrive(game);game.trials.capture_section(game)
  game.chapter=setup.chapter
+ if id=="bridge_companies":
+  var commands={"lyra":"runners","oren":"wardens","ivo":"cooks"}
+  for member in game.roster:
+   if commands.has(member.id):game.Battalions.assign(game,member,commands[member.id])
  if id=="three_staves":
   game.deployed=["lyra","oren","sera","ivo","esme","galen"]
   var staves={"ivo":"waymark_staff","esme":"solace_staff","galen":"horizon_staff"}
@@ -49,6 +54,12 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="last_edge":
   var leader=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
   leader.x=8;leader.y=4
+ elif id=="bridge_companies":
+  var positions={"lyra":Vector2i(7,4),"oren":Vector2i(8,4),"ivo":Vector2i(6,4),"sera":Vector2i(6,5),"enemy_1":Vector2i(9,4),"enemy_2":Vector2i(9,3),"enemy_3":Vector2i(9,5)}
+  for fighter in game.units:
+   if positions.has(fighter.id):
+    fighter.x=positions[fighter.id].x;fighter.y=positions[fighter.id].y
+   if fighter.id in ["lyra","oren"]:fighter.hp-=7
  elif id=="pier_canto":
   var bram=game.living("player").filter(func(unit):return unit.id=="bram")[0]
   bram.x=4;bram.y=3

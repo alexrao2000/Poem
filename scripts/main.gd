@@ -300,7 +300,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","battalion_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -486,6 +486,10 @@ func refresh_pieces():
 		var visual=MapUnit.new();visual.name=str(u.id).validate_node_name();visual.position=map_position(tile)
 		var count=tile_counts[tile] if first_occupants[tile].id==u.id else 0
 		pieces.add_child(visual);visual.configure(map_catalog,u,map_facings.get(u.id,"south"),passenger_names.get(u.id,""),count,tabletop,paired_leads.has(u.id))
+		if game.trials.flags.battalions and u.has("battalion"):
+			var pennant=preload("res://scripts/company_pennant.gd").new()
+			pennant.name="CompanyPennant";visual.add_child(pennant)
+			pennant.configure(u.battalion,u.get("gambit_spent",false))
 		if game.Conditions.has(game,u,"silenced") or game.Conditions.has(game,u,"frozen"):
 			var seal=Label3D.new();seal.name="StaffCondition"
 			var silenced=game.Conditions.has(game,u,"silenced");var frozen=game.Conditions.has(game,u,"frozen")
@@ -1577,6 +1581,8 @@ func update_side():
 			if not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
 			if game.trials.flags.convoy:button_in(side,"Field pack · equip or trade",show_field_pack,busy)
+			if game.Battalions.ready(game,selected):
+				button_in(side,game.Battalions.COMPANIES[selected.battalion].order,show_battalion_order,busy).name="BattalionOrder"
 			var listeners=FieldAssists.chorus(game,selected)
 			if not listeners.is_empty():
 				button_in(side,"Sing Millwheel Round · %d"%listeners.size(),show_rally_song,busy)
@@ -1586,6 +1592,11 @@ func update_side():
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff" and not game.Conditions.muted(game,selected):label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
 		var conditions=[];var condition_help=[]
+		if selected.get("pinned",false):conditions.append("Pinned");condition_help.append("Can fight from this square. Movement returns after enemy phase.")
+		if selected.get("guided",false):conditions.append("Road marked");condition_help.append("+2 movement for this player phase.")
+		if game.trials.flags.battalions and selected.has("battalion"):
+			var company=game.Battalions.COMPANIES[selected.battalion]
+			label_in(side,company.name+(" · Order spent" if selected.get("gambit_spent",false) else " · Order ready"),16,GOLD)
 		if selected.team=="enemy":
 			var form=game.CombatArts.for_unit(game,selected)
 			if not form.is_empty():
@@ -1987,7 +1998,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","battalion_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -3417,6 +3428,9 @@ func show_dossier(unit):
 		var prepared=skill_names(unit)
 		button_in(info,"Prepare skills · %d/%d"%[prepared.size(),game.Skills.slots(unit)],show_skill_book.bind(unit),unit.get("fallen",false)).name="PrepareSkills"
 		if not prepared.is_empty():label_in(info,", ".join(prepared),18,GOLD)
+	if game.trials.flags.battalions:
+		var company=game.Battalions.COMPANIES.get(unit.get("battalion",""),{})
+		button_in(info,"Battalion · "+company.get("name","Choose a company"),show_battalions.bind(unit),unit.get("fallen",false)).name="ChooseBattalion"
 	var records=HBoxContainer.new();records.add_theme_constant_override("separation",12);panel.add_child(records)
 	button_in(records,"Equipment · "+game.item_for(unit).name,func():show_equipment(unit),unit.get("fallen",false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(records,"Support conversations"+(" · Ready" if supports_ready(unit) else ""),func():show_supports(unit)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -3424,6 +3438,30 @@ func show_dossier(unit):
 	button_in(actions,"View character",func():show_model_view(unit)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(actions,"Advanced training",func():show_promotions(unit),unit.get("fallen",false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(panel,"Return to war council",show_camp)
+
+func show_battalions(unit: Dictionary,focus_key=""):
+	screen="battalions";reset_ui()
+	var panel=menu_panel(740)
+	label_in(panel,unit.name+" · Battalion command",34,GOLD)
+	var list=scrolling_column(panel)
+	var current=unit.get("battalion","")
+	var first: Button
+	for key in game.Battalions.COMPANIES:
+		var company=game.Battalions.COMPANIES[key]
+		label_in(list,company.name,24,GOLD)
+		label_in(list,company.order+" · "+company.brief,17)
+		var captain=game.Battalions.captain(game.roster,key)
+		var caption="Relieve "+unit.name if key==current else "Take command from "+captain.name if not captain.is_empty() else "Assign to "+unit.name
+		var choice=button_in(list,caption,assign_battalion.bind(unit,"" if key==current else key,key))
+		choice.name="Battalion_"+key
+		if first==null or key==focus_key:first=choice
+	button_in(panel,"Return to company record",show_dossier.bind(unit))
+	first.grab_focus()
+
+func assign_battalion(unit: Dictionary,key: String,focus_key: String):
+	if not game.Battalions.assign(game,unit,key):return
+	show_battalions(unit,focus_key)
+	if not persist_campaign("camp",false):show_notice("Command could not be saved. Keep the campaign open and retry at the council.")
 
 func skill_names(unit: Dictionary) -> Array:
 	return unit.get("assigned_skills",[]).map(func(key):return game.Skills.BOOK[key].name)
@@ -4747,6 +4785,64 @@ func cast_staff_art(ally: Dictionary,tile: Vector2i):
 			await fade.finished
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
+
+func show_battalion_order():
+	if selected==null or not game.Battalions.ready(game,selected):return
+	screen="battalion_order";reset_ui()
+	var panel=menu_panel(740)
+	var company=game.Battalions.COMPANIES[selected.battalion]
+	label_in(panel,company.order,36,GOLD)
+	label_in(panel,company.name+" · "+selected.name+" · One order this battle",18,GOLD)
+	label_in(panel,company.brief,18)
+	var list=scrolling_column(panel)
+	var options=game.Battalions.FACINGS.keys() if selected.battalion=="wardens" else [""]
+	var first: Button
+	for facing in options:
+		var rows=game.Battalions.forecast(game,selected,facing)
+		if rows.is_empty():continue
+		if facing!="":label_in(list,"Face "+facing.to_lower(),23,GOLD)
+		for row in rows:
+			var effect="+2 movement" if row.get("guide",false) else "%d → %d HP"%[row.unit.hp,row.hp]
+			if row.get("pin",false):effect+=" · pinned"
+			label_in(list,"%s · %s · %s"%[row.unit.name,ValleyBattle.survey_mark(game.pos(row.unit)),effect],18)
+		var issue=button_in(list,"Give order"+(" · "+facing if facing!="" else ""),issue_battalion_order.bind(facing))
+		issue.name="GiveOrder"+facing
+		if first==null:first=issue
+	if first==null:label_in(list,"No fighters in this formation can benefit or be affected here.",19)
+	var back=button_in(panel,"Return to battle",show_battle)
+	if first!=null:first.grab_focus()
+	else:back.grab_focus()
+
+func issue_battalion_order(facing: String):
+	if selected==null or busy or not action_save_ready():return
+	var captain=selected
+	var company=game.Battalions.COMPANIES[captain.battalion]
+	var rows=game.Battalions.forecast(game,captain,facing)
+	var captions=[]
+	for row in rows:
+		var caption="MOV +2" if row.get("guide",false) else "%+d HP"%int(row.hp-row.unit.hp)
+		if row.get("pin",false):caption="Pinned" if row.hp==row.unit.hp else caption+" · Pinned"
+		captions.append(caption)
+	if not game.Battalions.order(game,captain,facing):return
+	if not checkpoint_action("gambit"):return
+	busy=true;skip_combat=false
+	show_battle()
+	var fighters_in_order=rows.map(func(row):return row.unit)
+	await frame_map_action([captain]+fighters_in_order,map_cue_padding("−4 HP · Pinned"))
+	var tint=preload("res://scripts/company_pennant.gd").DYES[captain.battalion].lightened(.3)
+	var marked=MapOverlay.tiles(markers,fighters_in_order.map(func(unit):return game.pos(unit)),Color(tint,.56),.068,"GambitSquares",map_height)
+	var labels=[]
+	var fade=create_tween().set_parallel(true)
+	for index in rows.size():
+		var cue=map_recovery_label(rows[index].unit,captions[index],21)
+		cue.add_theme_color_override("font_color",tint.lightened(.36));labels.append(cue)
+		fade.tween_property(cue,"position:y",cue.position.y-18,.56)
+		fade.tween_property(cue,"modulate:a",0.0,.26).set_delay(.30)
+	play_sfx("select")
+	await combat_wait(fade)
+	for cue in labels:cue.queue_free()
+	if is_instance_valid(marked):marked.queue_free()
+	busy=false;finish_action();show_notice(company.name+" · "+company.order)
 
 func show_rally_song():
 	if selected==null:return
