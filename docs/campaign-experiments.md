@@ -273,7 +273,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard | Adjacent follow-up attacks, transfer a partner, capture an opponent |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break | Weapon proficiency, forging, brave attacks, combat arts with explicit costs |
-| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove | Canto, flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
+| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, swap, shove, mounted Canto | Flying routes and anti-air weapons, stealing, refresh songs, skill assignment, reclassing |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door | Convoy and full item trading, keys and chests, status ailments and cures, fatigue |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches | Fog and scouting, escape and evacuation, neutral allies, siege engines, breakable terrain, hazardous weather |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes, persistent deaths, tactical world atlas | Optional chapters and route choices, variable objectives from earlier choices, limited tactical rewinds compatible with committed deaths |
@@ -310,3 +310,7 @@ In **Campaign editor → Story → Battlefield consequences**, add an opening or
 Enable **Field talks** before deployment in *The Roads Between*. In chapter 15, keep Sable near the north road when the mounted courier arrives on enemy turn three. In chapter 21, take Tem to the beacon guard. A speech bubble marks the opponent. Select the named ally on an adjacent tile and choose **Talk**. The opponent joins on that square with their remaining health proportion and both units spend their actions. Killing a prospective recruit can cost the company that person permanently when permadeath is enabled. Surviving recruits who never spoke still have their later scheduled arrival.
 
 The quay and mill bridge remember those conversations. In the campaign editor, choose a noncommander under **Encounters**, pick the future recruit and their speaker, and write their exchange. The opponent and recruit must share a class. A campaign can use the recruitment as a condition in its story editor.
+
+## Mounted retreat
+
+In **Debug → Choose an experiment setup → The narrow pier**, Bram can ride onto a bridge, throw his javelin and retreat onto the quay. Turn on **Mounted retreat (Canto)** to use the same rule with Jory or any allied Rider in the campaign. After an initiated fight the surviving rider may spend the movement they have left or choose **Hold position**. Rough terrain, other units and carried patients affect the remaining range. The rider gets one attack. Action saves record both the exchange and the chosen stopping point.

@@ -1476,6 +1476,10 @@ func update_side():
 		if drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			button_in(side,"Cancel invocation" if not staff_recipient.is_empty() else "Cancel drop",cancel_drop,busy)
+		elif game.Canto.eligible(game,selected):
+			label_in(side,"Canto · %d movement left"%selected.canto_steps,19,GOLD)
+			label_in(side,"Choose a blue tile to ride on.",17)
+			button_in(side,"Hold position",func():mounted_retreat(game.pos(selected)),busy).name="HoldCanto"
 		elif selected.team=="player" and game.can_act(selected):
 			var courier_action=game.Courier.action(game,selected)
 			if not courier_action.is_empty():
@@ -1537,6 +1541,8 @@ func update_side():
 			button_in(side,"Inspect defense [G]",focus_next_standard,busy or game.phase!="player").name="InspectDefense"
 		elif game.capture_tiles().size()>1:
 			button_in(side,"Next standard [G]",focus_next_standard,busy or game.phase!="player").name="NextStandard"
+		if game.living("player").any(func(rider):return game.Canto.eligible(game,rider)):
+			button_in(side,"Continue mounted retreat",select_pending_rider,busy)
 		for foe in game.living("enemy"):
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
 		if not game.available_site_scenes().is_empty():
@@ -1573,6 +1579,7 @@ func update_side():
 			if game.DeathDoor.downed(selected):battle_hint.text="Needs help: select a nearby ally for Rescue & triage, or heal with a staff."
 			if selected.get("moved",false):battle_hint.text=battle_hint.text.trim_prefix("Blue: move · ")
 			if target!=null:battle_hint.text="Enter: confirm attack · Esc: undo"
+			if game.Canto.eligible(game,selected):battle_hint.text="Canto · Enter a blue tile to ride on, or hold position."
 			if game.action_saves:battle_hint.text=battle_hint.text.replace("Esc: undo","Esc: deselect")
 		if drop_mode and not staff_recipient.is_empty():battle_hint.text="Gold: arrival tiles · Enter: cast · Esc: cancel"
 		elif drop_mode:battle_hint.text="Gold: drop ally · Arrows / Enter: choose · Esc / right-click: cancel drop"
@@ -1713,6 +1720,9 @@ func highlight():
 	MapOverlay.tiles(markers,danger.keys(),Color(.69,.21,.31,.24),.025,"DangerRange",map_height)
 	MapOverlay.tiles(markers,tracked.keys(),Color(.58,.32,.76,.28),.028,"TrackedRange",map_height)
 	if cursor_visible:draw_map_cursor()
+	if selected!=null and game.Canto.eligible(game,selected):
+		MapOverlay.tiles(markers,game.Canto.destinations(game,selected).keys(),Color(.20,.63,.87,.47),.041,"CantoRange",map_height)
+		return
 	if selected==null or selected.team!="player" or selected.acted:return
 	if drop_mode:
 		MapOverlay.tiles(markers,game.DeathDoor.drop_positions(game,selected) if staff_recipient.is_empty() else game.StaffArts.destinations(game,selected,staff_recipient),Color(.86,.66,.23,.42),.039,"DropTargets",map_height)
@@ -1922,6 +1932,8 @@ func click_tile(p: Vector2i,unit_id=""):
 			if p in game.StaffArts.destinations(game,selected,staff_recipient):cast_staff_art(staff_recipient,p)
 		elif selected!=null and p in game.DeathDoor.drop_positions(game,selected):drop_ally(p)
 		return
+	if selected!=null and game.Canto.eligible(game,selected) and (p==game.pos(selected) or game.at(p)==null):
+		mounted_retreat(p);return
 	var occupants=game.occupants(p)
 	if occupants.size()>1 and unit_id.is_empty():show_tile_units(p);return
 	var u=game.at(p)
@@ -1985,16 +1997,35 @@ func player_attack():
 	await show_progress(before,bonds_before,a.id)
 	busy=false;finish_action()
 
+func mounted_retreat(tile: Vector2i):
+	if busy or selected==null or not action_save_ready():return
+	var rider=selected
+	var path=game.movement_path(rider,tile)
+	if path.is_empty() or not game.Canto.finish(game,rider,tile):return
+	if not checkpoint_action("canto"):return
+	busy=true;highlight();update_side()
+	if path.size()>1:await animate_map_move(rider,path)
+	busy=false;finish_action()
+
+func select_pending_rider() -> bool:
+	for rider in game.living("player"):
+		if game.Canto.eligible(game,rider):
+			selected=rider;target=null;origin=null;cursor_tile=game.pos(rider);cursor_visible=true
+			highlight();update_side();map_navigation.keep_visible(map_position(cursor_tile),action_occlusion());return true
+	return false
+
 func finish_action():
 	staff_recipient={};drop_mode=false
 	selected=null;target=null;origin=null;refresh_pieces();highlight();update_side()
 	if not await present_site_scenes():return
 	if await check_result():return
 	persist_campaign("battle")
+	if select_pending_rider():return
 	if preferences.values.auto_end and game.living("player").all(func(u):return u.acted):end_turn()
 
 func end_turn(resuming=false):
 	if busy or screen!="battle" or (game.phase!="player" and not resuming) or not action_save_ready():return
+	if not resuming and select_pending_rider():return
 	cancel_selection();busy=true
 	if not resuming:
 		var bleeding=game.units.filter(func(unit):return game.DeathDoor.downed(unit)).map(func(unit):return unit.id)
@@ -3501,7 +3532,8 @@ func preview_route(destination: Vector2i):
 	last_hover=destination
 	if is_instance_valid(route_preview):
 		for child in route_preview.get_children():route_preview.remove_child(child);child.queue_free()
-	if busy or drop_mode or not selection_can_move():return
+	if busy or drop_mode or selected==null:return
+	if not selection_can_move() and not (game.Canto.eligible(game,selected) and game.Canto.destinations(game,selected).has(destination)):return
 	var path=game.movement_path(selected,destination)
 	if path.size()<2:return
 	if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)

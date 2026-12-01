@@ -39,6 +39,7 @@ var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var run_id=""
 const StaffArts=preload("res://scripts/staff_arts.gd")
+const Canto=preload("res://scripts/mounted_retreat.gd")
 const Parley=preload("res://scripts/field_parley.gd")
 const Pair=preload("res://scripts/paired_formation.gd")
 const DeathDoor=preload("res://scripts/death_door.gd")
@@ -159,7 +160,7 @@ func site_events_at(tile: Vector2i) -> Array:
 
 func site_visitor(scene: Dictionary):
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
-	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted:return null
+	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
 	if scene.lines.is_empty() and not can_refill and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile"):return null
 	return unit
@@ -427,12 +428,12 @@ func travel_cost(unit: Dictionary,tile: String) -> int:
 		if unit.job=="Rider" and tile in ["f","h"]:return 3
 	return TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
 
-func reachable(u: Dictionary, occupied=null) -> Dictionary:
+func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
 	if occupied==null:occupied=occupied_tiles()
 	var start = pos(u)
 	var costs = {start:0}
 	var step_costs = {}
-	var allowance = movement_allowance(u)
+	var allowance = movement_allowance(u) if budget<0 else budget
 	var queue = [start]
 	var next = 0
 	while next < queue.size():
@@ -481,14 +482,16 @@ func can_act(u: Dictionary) -> bool:
 func move_unit(u: Dictionary,destination: Vector2i) -> bool:
 	if not can_act(u) or u.get("moved",false):return false
 	if destination!=pos(u) and at(destination)!=null:return false
-	if not reachable(u).has(destination):return false
+	var costs=reachable(u)
+	if not costs.has(destination):return false
+	if trials.flags.canto and u.team=="player" and u.job=="Rider":u.ride_cost=costs[destination]
 	u.move_origin=[u.x,u.y];u.x=destination.x;u.y=destination.y;u.moved=true
 	DeathDoor.synchronize(self,u)
 	return true
 
 func undo_move(u: Dictionary) -> bool:
 	if action_saves or not can_act(u) or not u.has("move_origin"):return false
-	u.x=u.move_origin[0];u.y=u.move_origin[1];u.moved=false;u.erase("move_origin")
+	u.erase("ride_cost");u.x=u.move_origin[0];u.y=u.move_origin[1];u.moved=false;u.erase("move_origin")
 	DeathDoor.synchronize(self,u)
 	return true
 
@@ -556,6 +559,7 @@ func begin_enemy_phase() -> Dictionary:
 	if standard_hold_required(info()):
 		standard_hold_turn=turn if not Courier.active(self) and capture_tiles().all(ally_holds_standard) else 0
 	phase="enemy"
+	for rider in units:rider.erase("canto_steps")
 	bring_in_enemy_waves()
 	for u in living("enemy"):
 		Wear.draw_spare(self,u)
@@ -619,6 +623,7 @@ func combat(a: Dictionary,b: Dictionary) -> Array:
 		if f.double and can_attack(a,b):result.append(strike(a,b))
 		elif not broken and attack_speed(b)-attack_speed(a)>=4 and can_attack(b,a): result.append(strike(b,a))
 	a.acted = true
+	Canto.budget_after_attack(self,a)
 	var consequences=commit_casualties()
 	for event in result:
 		if event.remaining<=0 and consequences.has(event.target):
@@ -724,7 +729,7 @@ func next_player_turn():
 	phase="player"
 	for u in units:
 		if u.team=="player":Wear.draw_spare(self,u)
-		u.erase("braced");u.erase("warded");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
+		u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.acted=DeathDoor.downed(u);u.moved=false;u.erase("move_origin")
 		var recovery=terrain_profile(pos(u)).heal
 		if u.hp>0 and recovery>0:u.hp=mini(u.max_hp,u.hp+recovery)
 	bring_in_enemy_waves()
@@ -985,6 +990,9 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if unit.has("potions") and (not (unit.potions is int or unit.potions is float) or unit.potions<0 or unit.potions>2):return false
 		for key in ["held_tonics","reset_supplies_spent"]:
 			if unit.has(key) and not trials.integer(unit[key],0,2):return false
+		for key in ["ride_cost","canto_steps"]:
+			if unit.has(key) and (unit.team!="player" or unit.job!="Rider" or not trials.integer(unit[key],1 if key=="canto_steps" else 0,unit.move)):return false
+		if unit.has("canto_steps") and (not unit.acted or unit.hp<=0):return false
 		if unit.has("resolve_until") and not trials.integer(unit.resolve_until,0,9007199254740990):return false
 		if unit.has("carried_by") and unit.hp==0 and not DeathDoor.downed(unit):return false
 		if unit.has("ai") and unit.ai not in ["guard","sentry","pursue"]:return false

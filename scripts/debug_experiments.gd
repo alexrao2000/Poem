@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
+ {"id":"pier_canto","title":"The narrow pier","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["canto","class_terrain"],"rules":"Bram has a javelin. The raider’s hatchet can answer an attack at range. Open Enemy ranges to check how far the second archer reaches along the pier.","steps":"Ride two tiles south from the quay onto the first bridge tile. Throw at the raider two tiles farther south. After the exchange choose a blue retreat tile or hold the bridge."},
  {"id":"three_staves","title":"Three staves at the gate","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["staff_arts","durability"],"rules":"Ivo carries Waymark, Esme carries Solace, and Galen carries Horizon. Each staff also retains its usual healing spell.","steps":"Use Ivo’s Recall on Sera and pick an arrival square beside him. Esme can Ward Lyra against magic. Galen can Warp Oren onto a free tile up to four spaces from himself. Each caster spends one staff use."},
  {"id":"shield_pair","title":"Two at the bridge","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard"],"rules":"Oren and Lyra are side by side below the ford. Only one fighter can stand at the bridgehead.","steps":"Select Oren and use Assist an ally to pair up behind Lyra. Her defense rises by two. Move them as one formation. Use Brace together to have Oren intercept the next hit. Switch lead to give Oren an attack bonus, or separate onto an open bank."},
  {"id":"last_edge","title":"One edge left at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["durability"],"rules":"Lyra faces a bridge raider with one use left on her dueling blade. Her basic sword is in reserve.","steps":"Select Lyra beside the raider and attack. The last strike spends the blade even on a miss. End the enemy phase to draw a company sword. Winning the map carries wear home to the smith."},
@@ -32,6 +33,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   var staves={"ivo":"waymark_staff","esme":"solace_staff","galen":"horizon_staff"}
   for member in game.roster:
    if staves.has(member.id):game.equip(member,staves[member.id])
+ if id=="pier_canto":
+  game.deployed=["lyra","bram","ivo"]
+  for member in game.roster:
+   if member.id=="bram":game.equip(member,"javelin")
  if id=="ford_relay":game.deployed=["lyra","oren","sera","nell"]
  if id=="last_edge":
   var leader=game.roster[0]
@@ -44,6 +49,9 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="last_edge":
   var leader=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
   leader.x=8;leader.y=4
+ elif id=="pier_canto":
+  var bram=game.living("player").filter(func(unit):return unit.id=="bram")[0]
+  bram.x=4;bram.y=3
  elif id=="three_staves":
   var positions={"lyra":Vector2i(3,4),"oren":Vector2i(4,6),"sera":Vector2i(3,1),"ivo":Vector2i(2,3),"esme":Vector2i(3,5),"galen":Vector2i(3,6)}
   for member in game.living("player"):

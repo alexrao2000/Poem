@@ -33,7 +33,7 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
    place(game,actor,end)
    place(game,ally,start)
   "refresh":
-   ally.acted=false;ally.moved=false;ally.erase("move_origin")
+   ally.acted=false;ally.moved=false;ally.erase("move_origin");ally.erase("ride_cost");ally.erase("canto_steps")
   "supply":
    actor.potions-=1;ally.potions+=1
  actor.acted=true
