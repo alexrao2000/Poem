@@ -810,7 +810,7 @@ func roads_between_campaign() -> Dictionary:
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
-		roads_between_template.content.prior_charter_signatures=["f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
+		roads_between_template.content.prior_charter_signatures=["e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1277,6 +1277,12 @@ func mission_brief(chapter: Dictionary) -> String:
 	var brief=chapter.get("tactical_brief","")
 	var reserve=game.Forks.intercepted(game.content.chapters,int(chapter.get("id",0)),game.story_seen)
 	if not reserve.is_empty():brief+=" Your march cut off the "+reserve+" before this battle."
+	if game.trials.flags.reedwings:
+		var patrols=chapter.enemies.duplicate()
+		if game.trials.flags.hard_campaign:patrols.append_array(chapter.get("hard_enemies",[]))
+		var wings=patrols.filter(func(entry):return entry.get("wing_mount",false))
+		if not wings.is_empty():
+			brief+=" Reedwing patrol: "+", ".join(wings.map(func(entry):return entry.get("name","Rider")))+". Their mounts can cross open water. Bows are effective."
 	if game.trials.flags.flood_surges and chapter.has("flood"):
 		var flood=chapter.flood
 		brief+=" Marked tiles flood after enemy phase %d and every %d phases thereafter. High water costs up to %d HP."%[flood.first,flood.interval,flood.damage]
@@ -1614,6 +1620,7 @@ func update_side():
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff" and not game.Conditions.muted(game,selected):label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
 		var conditions=[];var condition_help=[]
+		if selected.get("airborne",false):conditions.append("Airborne");condition_help.append("Crosses water and rough ground. No ground cover or sanctuary healing. Bows have triple weapon might.")
 		if selected.get("pinned",false):conditions.append("Pinned");condition_help.append("Can fight from this square. Movement returns after enemy phase.")
 		if selected.get("guided",false):conditions.append("Road marked");condition_help.append("+2 movement for this player phase.")
 		if game.trials.flags.battalions and selected.has("battalion"):
@@ -3458,6 +3465,9 @@ func show_dossier(unit):
 		var prepared=skill_names(unit)
 		button_in(info,"Prepare skills · %d/%d"%[prepared.size(),game.Skills.slots(unit)],show_skill_book.bind(unit),unit.get("fallen",false)).name="PrepareSkills"
 		if not prepared.is_empty():label_in(info,", ".join(prepared),18,GOLD)
+	if game.trials.flags.reedwings and unit.job=="Rider":
+		var saddle=button_in(info,"Mount · "+("Reedwing" if unit.get("wing_mount",false) else "Ground horse"),toggle_reedwing.bind(unit),unit not in game.available())
+		saddle.name="ReedwingSaddle";saddle.tooltip_text="Change mounts for the next deployment."
 	if game.trials.flags.battalions:
 		var company=game.Battalions.COMPANIES.get(unit.get("battalion",""),{})
 		button_in(info,"Battalion · "+company.get("name","Choose a company"),show_battalions.bind(unit),unit.get("fallen",false)).name="ChooseBattalion"
@@ -3487,6 +3497,11 @@ func show_battalions(unit: Dictionary,focus_key=""):
 		if first==null or key==focus_key:first=choice
 	button_in(panel,"Return to company record",show_dossier.bind(unit))
 	first.grab_focus()
+
+func toggle_reedwing(unit: Dictionary):
+	if not game.Flight.toggle(game,unit):return
+	show_dossier(unit)
+	if not persist_campaign("camp",false):show_notice("Mount choice could not be saved. Retry at the council.")
 
 func assign_battalion(unit: Dictionary,key: String,focus_key: String):
 	if not game.Battalions.assign(game,unit,key):return
@@ -3624,6 +3639,8 @@ func show_convoy(unit: Dictionary):
 	button_in(frame,"Return to arsenal",show_equipment.bind(unit))
 
 func make_preview_fighter(unit,position,model_choice: String) -> Dictionary:
+	if unit.get("wing_mount",false) and unit in game.roster:
+		unit=unit.duplicate();game.Flight.deploy(game,unit,true)
 	if model_choice=="current":return {"actor":fighters.build(stage,model_identity(unit),position),"available":true}
 	if model_choice=="revised":
 		var visual=model_identity(unit)

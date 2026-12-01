@@ -15,8 +15,8 @@ static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
  if game.Courier.active(game) and game.Courier.carrying(game,actor):commands.append("dispatch")
  if game.trials.flags.field_maneuvers:
   var beyond=game.pos(ally)*2-game.pos(actor)
-  if game.terrain(beyond) not in ["#","~"] and game.at(beyond)==null:commands.append("shove")
-  commands.append("swap")
+  if game.travel_cost(ally,game.terrain(beyond))>0 and game.at(beyond)==null:commands.append("shove")
+  if game.travel_cost(ally,game.terrain(game.pos(actor)))>0 and game.travel_cost(actor,game.terrain(game.pos(ally)))>0:commands.append("swap")
  if game.trials.flags.dance and actor.job=="Duelist" and ally.job!="Duelist" and ally.acted:commands.append("refresh")
  if game.trials.flags.trade_tonics and actor.potions>0 and ally.potions<2:commands.append("supply")
  return commands

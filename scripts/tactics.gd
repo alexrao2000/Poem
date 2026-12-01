@@ -19,6 +19,7 @@ func threatened_tiles(game,unit: Dictionary) -> Dictionary:
   for tile in occupants.keys():
    if not seen.has(tile):occupants.erase(tile)
  var moves={game.pos(unit):0} if unit.get("ai","")=="guard" else game.reachable(unit,occupants)
+ var water=game.Flight.water_targets(game)
  var steps=[] if unit.weapon=="staff" else _attack_offsets(game,unit)
  var stations=game.Bells.active(game).map(game.Bells.point)
  for p in moves:
@@ -28,7 +29,8 @@ func threatened_tiles(game,unit: Dictionary) -> Dictionary:
   if p in stations:reach=steps+Array(ActionRange.offsets(game.Bells.MIN_RANGE,game.Bells.MAX_RANGE,game.Bells.MAX_RANGE))
   for step in reach:
    var target=p+step
-   if not result.has(target) and game.terrain(target) not in ["#","~"]:result[target]=true
+   var terrain=game.terrain(target)
+   if not result.has(target) and terrain!="#" and (terrain!="~" or water):result[target]=true
  return result
 
 func phase_aid_choices(game,patients: Array,only_ally="") -> Dictionary:
@@ -72,7 +74,7 @@ func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goa
  # Reverse weighted flood: cost at q is the cost of moving from q to a goal.
  var costs={};var queue=[]
  for p in goals:
-  if game.terrain(p) not in ["#","~"]:
+  if game.travel_cost(unit,game.terrain(p))>0:
    costs[p]=goal_costs.get(p,0);queue.append(p)
  var next=0
  while next<queue.size():
@@ -80,7 +82,7 @@ func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goa
   var value=costs[p]+game.travel_cost(unit,"p" if p==opening else game.terrain(p))*cost_scale
   for direction in DIRECTIONS:
    var q=p+direction
-   if q!=opening and game.terrain(q) in ["#","~"]:continue
+   if q!=opening and game.travel_cost(unit,game.terrain(q))==0:continue
    var occupant=occupants.get(q)
    if occupant!=null and occupant.team!=unit.team:continue
    if not costs.has(q) or value<costs[q]:costs[q]=value;queue.append(q)
@@ -94,7 +96,7 @@ func _attack_positions(game,unit: Dictionary,center: Vector2i,steps: Array[Vecto
  for step in steps:
   var p=center+step
   var other=occupants.get(p)
-  if game.terrain(p) not in ["#","~"] and (other==null or other.id==unit.id):result.append(p)
+  if game.travel_cost(unit,game.terrain(p))>0 and (other==null or other.id==unit.id):result.append(p)
  return result
 
 func _pursuit(game,unit: Dictionary,foes: Array,free: Array,options: Dictionary,occupants: Dictionary) -> Dictionary:
@@ -214,7 +216,7 @@ func plan(game,unit: Dictionary) -> Dictionary:
     var art_value=exchange_value(game,probe,foe,committed)
     if art_value>value:
      value=art_value;use_art=true
-   var cover=2 if game.terrain(p) in ["f","h","o"] else 0
+   var cover=int(game.defensive_terrain(probe,p).cover)
    value+=cover-float(options[p])*.05-flood_risk.get(p,0)
    if can_pursue_objective and game.pos(foe)==objective:value+=40
    if value>best_score:

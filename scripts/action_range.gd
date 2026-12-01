@@ -16,12 +16,14 @@ static func tiles(game,unit: Dictionary,origins: Dictionary) -> Dictionary:
  if game.Press.part(unit) or unit.hp<=0 or game.Conditions.muted(game,unit) or not game.Wear.usable(game,unit):return result
  var item=game.item_for(unit);var reach=int(item.max_range)
  var steps=offsets(int(item.min_range),reach,reach)
+ var water=game.Flight.water_targets(game)
  var occupants=game.occupied_tiles()
  for origin in origins:
   var occupied=occupants.get(origin)
   if occupied!=null and occupied.id!=unit.id:continue
-  if game.terrain(origin) in ["#","~"]:continue
+  if game.travel_cost(unit,game.terrain(origin))==0:continue
   for step in steps:
    var point=origin+step
-   if not result.has(point) and game.terrain(point) not in ["#","~"]:result[point]=true
+   var terrain=game.terrain(point)
+   if not result.has(point) and terrain!="#" and (terrain!="~" or water):result[point]=true
  return result

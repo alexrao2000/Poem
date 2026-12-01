@@ -12,6 +12,7 @@ var skeleton: Skeleton3D
 var rein_grip: Node3D
 var base_lift=0.0
 var support_height=0.0
+var air_lift=0.0
 var clock=0.0
 var gait_weight=0.0
 var elapsed=0.0
@@ -22,7 +23,9 @@ func register_bone(key: String,node: Node3D):
  bones[key]=node;rest[key]={"rotation":node.rotation,"position":node.position}
 func configure_unit_mount(unit: Dictionary) -> String:
  var commander=preload("res://scripts/commanders.gd").profile(unit)
- return configure_mount(str(unit.id),commander.get("appearance",{}) if enemy_colors else {})
+ var error=configure_mount(str(unit.id),commander.get("appearance",{}) if enemy_colors else {})
+ if error.is_empty() and unit.get("airborne",false):preload("res://scripts/reedwing_plumage.gd").attach(bones.Horse,self)
+ return error
 
 func configure_mount(id: String,overrides: Dictionary={}) -> String:
  if configured:return "Mount is already configured"
@@ -63,7 +66,7 @@ func update_pose():
   var leg=bones["HorseLeg"+str(index)];var knee=bones["HorseKnee"+str(index)];var foot=bones["HorseFoot"+str(index)]
   var point=rest.Horse.position+leg.position+leg.basis*knee.position+leg.basis*knee.basis*foot.position+Mount.LEVEL_HOOF_CENTER
   lowest=minf(lowest,point.y-Mount.HOOF_RADII.y)
- support_height=-lowest;bones.Horse.position.y=rest.Horse.position.y+support_height;source_rig.position.y=base_lift+support_height
+ support_height=-lowest+air_lift;bones.Horse.position.y=rest.Horse.position.y+support_height;source_rig.position.y=base_lift+support_height
 func _process(delta):
  if not configured or not is_visible_in_tree():return
  elapsed+=maxf(0,delta);update_pose()

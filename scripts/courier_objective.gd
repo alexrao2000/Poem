@@ -46,7 +46,20 @@ static func record_delivery(game):
  if key not in game.story_seen:game.story_seen.append(key)
 
 static func drop_on_fall(game,unit: Dictionary):
- if carrying(game,unit):game.dispatch={"ground":[unit.x,unit.y]}
+ if not carrying(game,unit):return
+ var point=game.pos(unit)
+ if game.terrain(point)=="~":
+  var start=game.objective_position();var nearest=start
+  var cells=[start];var seen={start:true};var index=0
+  while index<cells.size():
+   var tile=cells[index];index+=1
+   if tile.distance_squared_to(point)<nearest.distance_squared_to(point):nearest=tile
+   for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+    var neighbor=tile+direction
+    if not seen.has(neighbor) and game.terrain(neighbor) not in ["~","#"]:
+     seen[neighbor]=true;cells.append(neighbor)
+  point=nearest
+ game.dispatch={"ground":[point.x,point.y]}
 
 static func valid(game,save: Dictionary) -> bool:
  if not save.has("dispatch"):return true

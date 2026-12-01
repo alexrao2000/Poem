@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
+ {"id":"salt_wings","title":"Wings over the salt piers","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["reedwings","canto"],"rules":"Bram rides a reedwing off the quay. The archer on the middle pier covers the water around him.","steps":"Choose Bram and move over the open water between the bridges. Inspect the pier archer’s range before throwing a javelin. A bow triples its weapon might against a reedwing. At camp, use a Rider’s company record to change mounts."},
  {"id":"first_lesson","title":"At Oren’s shoulder","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_lessons"],"rules":"Lyra and Oren have reached support rank C. They hold neighboring squares at Cinderford.","steps":"Select Oren and choose Assist an ally to teach Lyra Set your feet. Leave her in place for four extra defense against physical attacks. Restart the setup and have Lyra teach Oren Find the opening for extra damage on player phase."},
  {"id":"press_room","title":"The furnace press","chapter":9,"permadeath":false,"action_saves":true,"death_door":false,"flags":["armored_press"],"rules":"Flint works a four-square carriage on the east bank. Each of its three sections braces him against both weapon and magical attacks.","steps":"Inspect each section. Mara’s axe has leverage on the wheel, Tarin’s magic opens the type bed, and Oren’s lance can spring the latch. Attack the plates in any order, or take your chances with the armored captain."},
  {"id":"bridge_companies","title":"Three companies at the ford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["battalions"],"rules":"Oren leads the Bridge Wardens at the mouth of the bridge. Lyra’s Post Runners and Ivo’s Field Kitchens wait on the western approach.","steps":"Open Oren’s Hold the line and preview the east-facing rank. Before committing him, try Lyra’s Mark the road to extend fresh allies’ movement. Ivo can heal both wounded captains with one order. Use the company records at camp to change captains."},
@@ -44,10 +45,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   var staves={"ivo":"waymark_staff","esme":"solace_staff","galen":"horizon_staff"}
   for member in game.roster:
    if staves.has(member.id):game.equip(member,staves[member.id])
- if id=="pier_canto":
+ if id in ["salt_wings","pier_canto"]:
   game.deployed=["lyra","bram","ivo"]
   for member in game.roster:
-   if member.id=="bram":game.equip(member,"javelin")
+   if member.id=="bram":
+    game.equip(member,"javelin")
+    if id=="salt_wings":game.Flight.toggle(game,member)
  if id=="ford_relay":game.deployed=["lyra","oren","sera","nell"]
  if id=="last_edge":
   var leader=game.roster[0]
@@ -76,9 +79,9 @@ static func start(game,id: String,seed_value: int) -> bool:
    if positions.has(fighter.id):
     fighter.x=positions[fighter.id].x;fighter.y=positions[fighter.id].y
    if fighter.id in ["lyra","oren"]:fighter.hp-=7
- elif id=="pier_canto":
+ elif id in ["salt_wings","pier_canto"]:
   var bram=game.living("player").filter(func(unit):return unit.id=="bram")[0]
-  bram.x=4;bram.y=3
+  bram.x=5 if id=="salt_wings" else 4;bram.y=4 if id=="salt_wings" else 3
  elif id=="three_staves":
   var positions={"lyra":Vector2i(3,4),"oren":Vector2i(4,6),"sera":Vector2i(3,1),"ivo":Vector2i(2,3),"esme":Vector2i(3,5),"galen":Vector2i(3,6)}
   for member in game.living("player"):

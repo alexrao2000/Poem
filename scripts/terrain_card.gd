@@ -55,10 +55,11 @@ func inspect(game,point: Vector2i,selected=null):
  survey.visible=show_survey
  if show_survey:survey.text=Valley.survey_mark(point)
  var move_cost=game.travel_cost(selected,game.terrain(point)) if selected!=null else terrain.move
- values.text="Move %d   Cover %d   Avoid +%d"%[move_cost,terrain.cover,terrain.avoid] if terrain.move>0 else "Cannot enter"
- detail.text="Restores %d HP each turn"%terrain.heal if terrain.heal>0 else "Slows movement" if move_cost>1 else "Passable ground" if terrain.move>0 else "Find a route around"
+ var protection=game.defensive_terrain(selected,point) if selected!=null else terrain
+ values.text="Move %d   Cover %d   Avoid +%d"%[move_cost,protection.cover,protection.avoid] if move_cost>0 else "Cannot enter"
+ detail.text="Air route" if selected!=null and selected.get("airborne",false) and move_cost>0 else "Restores %d HP each turn"%protection.heal if protection.heal>0 else "Slows movement" if move_cost>1 else "Passable ground" if terrain.move>0 else "Find a route around"
  if not game.Fog.known(game,point):detail.text="Unscouted · advance or raise a lantern"
- if game.Flood.active(game) and point in game.Flood.points(game.info().flood):
+ if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   detail.text="Floodplain · up to %d HP"%game.info().flood.damage+"\n"+game.Flood.forecast(game)
  var had_place=place.visible
  var had_standard=standard.visible

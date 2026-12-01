@@ -39,6 +39,7 @@ static func brace(game,lead: Dictionary) -> bool:
 static func switch_lead(game,lead: Dictionary) -> bool:
  var next=partner(game,lead)
  if next==null or not game.can_act(lead) or not game.trials.flags.pair_up:return false
+ if game.travel_cost(next,game.terrain(game.pos(lead)))==0:return false
  next.erase("carried_by");next.erase("paired");next.erase("braced")
  lead.paired=true;lead.carried_by=next.id
  for unit in [next,lead]:

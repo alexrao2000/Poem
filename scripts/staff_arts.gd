@@ -36,17 +36,17 @@ static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[
    if range_to_friend<2 or range_to_friend>3:return result
    for direction in DIRECTIONS:
     var tile=center+direction
-    if open_tile(game,tile):result.append(tile)
+    if open_tile(game,tile,recipient):result.append(tile)
   "Warp":
    if range_to_friend!=1:return result
    for y in range(-WARP_RANGE,WARP_RANGE+1):
     for x in range(-WARP_RANGE+absi(y),WARP_RANGE-absi(y)+1):
      var tile=center+Vector2i(x,y)
-     if open_tile(game,tile):result.append(tile)
+     if open_tile(game,tile,recipient):result.append(tile)
  return result
 
-static func open_tile(game,tile: Vector2i) -> bool:
- return game.Fog.known(game,tile) and game.terrain(tile) not in ["#","~"] and game.at(tile)==null
+static func open_tile(game,tile: Vector2i,recipient: Dictionary={}) -> bool:
+ return game.Fog.known(game,tile) and game.travel_cost(recipient,game.terrain(tile))>0 and game.at(tile)==null
 
 static func invoke(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) -> bool:
  if tile not in destinations(game,actor,recipient):return false

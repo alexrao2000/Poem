@@ -476,7 +476,7 @@ func edit_tile(point: Vector2i,erase: bool):
   var old=group.find_custom(func(enemy):return same_tile(enemy.position,point))
   var enemy={"position":position,"job":job_choice.get_selected_metadata(),"ai":ai_choice.get_selected_metadata(),"name":enemy_name.text}
   if old>=0:
-   if group[old].job!=enemy.job:group[old].erase("item")
+   if group[old].job!=enemy.job:group[old].erase("item");group[old].erase("wing_mount")
    group[old].merge(enemy,true)
   elif group.size()<Draft.MAX_ENEMY_PLACEMENTS:group.append(enemy)
  else:
@@ -546,8 +546,15 @@ func build_encounters():
  encounter_panel.add_child(fields)
  var job=choice(draft.templates.classes.keys(),enemy.job,func(value):
   if enemy.job==value:return
-  enemy.job=value;enemy.erase("item");changed();build_encounters())
+  enemy.job=value;enemy.erase("item");enemy.erase("wing_mount");changed();build_encounters())
  field_label(fields,"Class",job)
+ if enemy.job=="Rider":
+  var wing=CheckButton.new();wing.name="EditorReedwing";wing.text="Reedwing patrol";wing.button_pressed=enemy.get("wing_mount",false)
+  wing.toggled.connect(func(enabled):
+   if enabled:enemy.wing_mount=true
+   else:enemy.erase("wing_mount")
+   changed())
+  field_label(fields,"Mount",wing)
  field_label(fields,"Strategy",choice(Draft.STRATEGIES,enemy.get("ai","pursue"),func(value):enemy.ai=value;changed()))
  var gear=draft.gear_for(enemy.job)
  var equipment_ids=[""]+gear.map(func(item):return item.id)

@@ -18,6 +18,7 @@ var kind = "sword"
 var attack_style="slash"
 var trail_edge=PackedVector3Array()
 var mounted = false
+var air_lift=0.0
 var shaped_boots=false
 var reins: MeshInstance3D
 var pose_name = "idle"
@@ -153,7 +154,7 @@ func ground_mount():
   if bones.has(foot):
    var lower=bones["HorseLeg"+str(index)].basis*bones["HorseKnee"+str(index)].basis
    bones[foot].quaternion=lower.get_rotation_quaternion().inverse()
- support_height=mount_stance_height()
+ support_height=mount_stance_height()+air_lift
  for key in ["Horse","Body","LeftLeg","RightLeg"]:bones[key].position.y=rest[key].position.y+support_height
  if pose_name=="idle":bones.Body.position.y+=sin(elapsed*2.4)*.006
  elif pose_name in ["down","revive"]:

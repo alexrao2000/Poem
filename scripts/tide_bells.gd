@@ -32,7 +32,7 @@ static func targets(game,operator: Dictionary,site: Dictionary) -> Array:
 
 static func damage(game,target: Dictionary) -> int:
  if game.Pair.ready_guard(game,target)!=null:return 0
- return mini(target.hp,maxi(1,MIGHT-floori(game.combat_defense(target,true)*.5)-game.terrain_profile(game.pos(target)).cover))
+ return mini(target.hp,maxi(1,MIGHT-floori(game.combat_defense(target,true)*.5)-game.defensive_terrain(target,game.pos(target)).cover))
 
 static func fire(game,unit: Dictionary,target: Dictionary) -> Array:
  var site=station(game,unit)

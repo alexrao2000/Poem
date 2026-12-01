@@ -44,6 +44,7 @@ const Civilians=preload("res://scripts/civilian_escort.gd")
 const SupportStrikes=preload("res://scripts/support_strikes.gd")
 const CombatArts=preload("res://scripts/combat_arts.gd")
 const Forks=preload("res://scripts/campaign_forks.gd")
+const Flight=preload("res://scripts/reedwing_flight.gd")
 const Readings=preload("res://scripts/public_readings.gd")
 const Lessons=preload("res://scripts/field_lessons.gd")
 const Press=preload("res://scripts/armored_press.gd")
@@ -356,6 +357,7 @@ func start_battle():
 		v.y = spots[index][1]
 		v.hp = v.max_hp
 		v.team = "player"
+		Flight.deploy(self,v,v.get("wing_mount",false))
 		v.acted = false
 		v.moved = false
 		v.potions = 2
@@ -392,6 +394,7 @@ func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	enemy.x=int(entry.position[0]);enemy.y=int(entry.position[1])
 	enemy.item=entry.get("item",DEFAULT_ITEMS[enemy.weapon])
 	normalize_equipment(enemy)
+	Flight.deploy(self,enemy,entry.get("wing_mount",false))
 	Parley.prepare(self,entry,enemy)
 	return enemy
 
@@ -456,6 +459,9 @@ func pos(u: Dictionary) -> Vector2i:
 func terrain_profile(p: Vector2i) -> Dictionary:
 	return TERRAIN_PROFILES.get(terrain(p),TERRAIN_PROFILES["."])
 
+func defensive_terrain(unit: Dictionary,tile: Vector2i) -> Dictionary:
+	return TERRAIN_PROFILES["."] if unit.get("airborne",false) else terrain_profile(tile)
+
 func at(p: Vector2i):
 	var patient=null
 	for u in units:
@@ -488,7 +494,8 @@ func occupied_tiles() -> Dictionary:
 	return result
 
 func travel_cost(unit: Dictionary,tile: String) -> int:
-	if trials.flags.class_terrain:
+	if tile!="#" and unit.get("airborne",false):return 1
+	if trials.flags.class_terrain and unit.has("job"):
 		if (unit.job=="Ranger" and tile=="f") or (unit.job=="Corsair" and tile=="h"):return 1
 		if unit.job=="Rider" and tile in ["f","h"]:return 3
 	return TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
@@ -512,11 +519,12 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
 			var step_cost: int = step_costs.get(q,-1)
 			if step_cost < 0:
 				var tile = terrain(q)
+				var movement=travel_cost(u,tile)
 				step_cost = 0
-				if tile not in ["#","~"] and (not limited or visible.has(q)):
+				if movement>0 and (not limited or visible.has(q)):
 					var other = occupied.get(q)
 					if other==null or other.team==u.team:
-						step_cost = travel_cost(u,tile)
+						step_cost = movement
 				step_costs[q] = step_cost
 			if step_cost == 0: continue
 			var cost = costs[p]+step_cost
@@ -672,7 +680,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	var beats = {"sword":"axe","axe":"lance","lance":"sword"}
 	if beats.get(a.weapon,"")==b.weapon: advantage=1
 	if beats.get(b.weapon,"")==a.weapon: advantage=-1
-	var terrain_stats=terrain_profile(pos(b));var cover=terrain_stats.cover
+	var terrain_stats=defensive_terrain(b,pos(b));var cover=terrain_stats.cover
 	var defense = combat_defense(b,a.weapon=="magic")
 	var effective=effectiveness(a,b)
 	var opening_bonus=3 if a.get("field_lesson","")=="opening" and a.team==phase else 0
@@ -874,7 +882,7 @@ func next_player_turn() -> Array:
 		if u.team=="player":
 			Wear.draw_spare(self,u);u.erase("assisted_strike")
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
-		var recovery=terrain_profile(pos(u)).heal
+		var recovery=defensive_terrain(u,pos(u)).heal
 		if u.hp>0 and recovery>0 and not Press.part(u):u.hp=mini(u.max_hp,u.hp+recovery)
 	bring_in_enemy_waves()
 	rewind.begin_phase(self)
@@ -903,7 +911,7 @@ const MAX_SAVE_CODE_LENGTH=1000000
 func layout_data() -> Array:
 	# Equipment changes are safe for an existing battle: each unit saves its item.
 	var placement=info().enemies.duplicate(true)
-	for entry in placement:entry.erase("item");entry.erase("parley")
+	for entry in placement:entry.erase("item");entry.erase("parley");entry.erase("wing_mount")
 	var result=[info().map,info().deployment_positions,placement,info().objective_position]
 	var standards=info().get("extra_standards",[])
 	if not standards.is_empty():result.append(standards)
@@ -1153,7 +1161,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if not (unit.get(key) is float or unit.get(key) is int):return false
 		if not is_finite(float(unit[key])) or unit[key]<0 or unit[key]!=int(unit[key]):return false
 	if unit.max_hp<=0 or unit.max_hp>STAT_CAPS.max_hp or unit.hp>unit.max_hp or unit.move<1 or unit.move>STAT_CAPS.move or unit.reach<1 or unit.reach>10:return false
-	if not Skills.valid(unit) or not Battalions.valid(unit,in_battle) or not Lessons.valid(unit,in_battle):return false
+	if not Flight.valid(unit,in_battle) or not Skills.valid(unit) or not Battalions.valid(unit,in_battle) or not Lessons.valid(unit,in_battle):return false
 	if unit.level<1 or unit.level>MAX_LEVEL or unit.xp>=100 or unit.pow>STAT_CAPS.pow or unit.defense>STAT_CAPS.defense or unit.speed>STAT_CAPS.speed:return false
 	if unit.has("resistance") and (not (unit.resistance is int or unit.resistance is float) or not is_finite(float(unit.resistance)) or unit.resistance<0 or unit.resistance>STAT_CAPS.resistance or unit.resistance!=int(unit.resistance)):return false
 	if unit.has("fallen") and not unit.fallen is bool:return false
@@ -1321,6 +1329,7 @@ func resistance_for(unit: Dictionary) -> int:
 	return int(unit.get("resistance",int(content.classes[unit.job].resistance)+int((unit.level-1)/2)+promotion_bonus(unit,"resistance")))
 
 func effectiveness(attacker: Dictionary,defender: Dictionary) -> int:
+	if attacker.weapon=="bow" and defender.get("airborne",false):return 3
 	var tags=content.classes[defender.job].get("tags",[])
 	for tag in item_for(attacker).get("effective_against",[]):
 		if tag in tags:return 3

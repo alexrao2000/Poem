@@ -23,7 +23,7 @@ static func imminent(game) -> bool:
  return active(game) and next_surge(game.info().flood,game.turn)==game.turn
 
 static func damage(unit: Dictionary,flood: Dictionary) -> int:
- return mini(int(flood.damage),maxi(0,int(unit.hp)-1)) if unit.get("carried_by","").is_empty() else 0
+ return mini(int(flood.damage),maxi(0,int(unit.hp)-1)) if unit.get("carried_by","").is_empty() and not unit.get("airborne",false) else 0
 
 static func risk(game,unit: Dictionary) -> Dictionary:
  var costs={}

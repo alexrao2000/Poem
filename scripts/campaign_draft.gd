@@ -789,6 +789,7 @@ func map_structure_problem(level: Dictionary) -> String:
    if not integer(enemy.get("arrival_turn",1),1,99) or enemy.get("arrival_phase","player") not in ["player","enemy"]:
     return "Set an enemy arrival to a player or enemy phase between turns 1 and 99."
    if not enemy.get("arrive_on_defense",false) is bool:return "Choose whether an enemy arrives to contest the standards."
+   if enemy.has("wing_mount") and (enemy.job!="Rider" or not enemy.wing_mount is bool or not enemy.wing_mount):return "Give a reedwing mount to a Rider."
    if enemy.has("item") and not gear_for(enemy.job).any(func(item):return item.id==enemy.item):
     return "An enemy has equipment their class cannot use."
  return ""

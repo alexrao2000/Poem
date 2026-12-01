@@ -26,7 +26,7 @@ static func release_passenger(game,carrier: Dictionary):
  if unit!=null:
   if unit.get("paired",false):unit.erase("paired");unit.erase("braced");unit.acted=true
   unit.erase("carried_by");unit.x=carrier.x;unit.y=carrier.y
-  var free=drop_positions(game,carrier)
+  var free=drop_positions(game,carrier,unit)
   if not free.is_empty():unit.x=free[0].x;unit.y=free[0].y
 
 static func can_rescue(game,carrier: Dictionary,unit: Dictionary) -> bool:
@@ -37,11 +37,13 @@ static func rescue(game,carrier: Dictionary,unit: Dictionary) -> bool:
  unit.carried_by=carrier.id;unit.x=carrier.x;unit.y=carrier.y;carrier.acted=true
  return true
 
-static func drop_positions(game,carrier: Dictionary) -> Array:
+static func drop_positions(game,carrier: Dictionary,landing=null) -> Array:
+ if landing==null:landing=passenger(game,carrier)
+ if landing==null:landing=carrier
  var positions=[]
  for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
   var tile=game.pos(carrier)+direction
-  if game.terrain(tile) not in ["#","~"] and game.at(tile)==null:positions.append(tile)
+  if game.travel_cost(landing,game.terrain(tile))>0 and game.at(tile)==null:positions.append(tile)
  return positions
 
 static func drop(game,carrier: Dictionary,tile: Vector2i) -> bool:

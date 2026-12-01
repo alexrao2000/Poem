@@ -29,6 +29,8 @@ static func recruit(game,speaker: Dictionary,enemy: Dictionary) -> Dictionary:
  var index=game.roster.find_custom(func(member):return member.id==spec.recruit and not member.get("fallen",false))
  if index<0 or game.units.any(func(member):return member.id==spec.recruit):return {}
  var member=game.roster[index].duplicate(true)
+ if enemy.get("airborne",false):
+  member.airborne=true;member.wing_mount=true;game.roster[index].wing_mount=true
  member.x=enemy.x;member.y=enemy.y;member.team="player";member.acted=true;member.moved=true;member.potions=2
  member.hp=clampi(ceili(float(enemy.hp)*member.max_hp/enemy.max_hp),1,member.max_hp)
  game.Wear.draw_spare(game,member)

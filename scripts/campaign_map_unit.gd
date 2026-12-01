@@ -20,6 +20,7 @@ static var counter_material: StandardMaterial3D
 static var selected_mesh: ArrayMesh
 static var selected_material: StandardMaterial3D
 static var health_textures={}
+var pinions: Sprite3D
 var unit_id=""
 var downed=false
 var commander_insignia: Sprite3D
@@ -39,6 +40,7 @@ var on_war_table=false
 
 func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="",shared_count=0,war_table=false,paired=false):
  unit_id=unit.id;team=unit.team;spent=unit.acted;downed=unit.get("downed",false)
+ flying=unit.get("airborne",false) and not downed
  on_war_table=war_table
  hp_ratio=clampf(float(unit.hp)/maxf(1,unit.max_hp),0,1)
  setup(source,source.asset_id_for(unit))
@@ -52,6 +54,12 @@ func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="
   ring.position.y=.108
  ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  marker.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ if unit.get("airborne",false):
+  pinions=Sprite3D.new();pinions.name="ReedwingPinions"
+  pinions.texture=preload("res://assets/sprites/reedwing-pinions.png");pinions.hframes=3;pinions.vframes=3
+  pinions.billboard=BaseMaterial3D.BILLBOARD_ENABLED;pinions.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+  pinions.pixel_size=.022;pinions.render_priority=1;pinions.no_depth_test=true
+  pinions.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(pinions);update_pinions()
  rest_pose(facing)
  if downed:show_rescue_countdown(unit.get("bleed_turns",2))
  elif not carried_name.is_empty():
@@ -103,7 +111,8 @@ func fall_wounded(turns: int):
  show_rescue_countdown(turns)
 
 func show_wounded_pose():
- downed=true;spent=true;hp_ratio=0
+ downed=true;spent=true;hp_ratio=0;flying=false
+ if pinions!=null:pinions.hide()
  rest_pose();refresh_health()
 
 static func selection_mesh() -> ArrayMesh:
@@ -188,6 +197,7 @@ func refresh_health():
 func set_tactical_details_visible(value: bool, draw_over_scenery=true):
  tactical_details_visible=value
  sprite.no_depth_test=draw_over_scenery
+ if pinions!=null:pinions.no_depth_test=draw_over_scenery
  health.visible=value
  ring.visible=value and selected and not departing and not transferring
  for icon in [commander_insignia,rescue_marker,carry_marker,shared_marker]:
@@ -212,8 +222,16 @@ func _process(dt):
  ring.scale=Vector3(breath,1,breath)
  ring.visible=ring.visible and tactical_details_visible
  refresh_tint(1.0 if downed else sprite.modulate.a)
+ if pinions!=null:update_pinions()
  if departing:set_defeat_opacity(defeat_opacity);ring.hide()
  if transferring:apply_opacity(rescue_opacity);ring.hide()
+
+func update_pinions():
+ pinions.visible=flying
+ var dir=2 if player.facing=="north" else 1 if player.facing in ["east","west"] else 0
+ var beat=[0,1,2,1][int(clock*6)%4]
+ pinions.frame=dir*3+beat;pinions.flip_h=player.facing=="west"
+ pinions.position=Vector3(0,sprite.position.y+.37,0);pinions.modulate=sprite.modulate
 
 func update_frame():
  super.update_frame()
@@ -326,6 +344,7 @@ func set_rescue_opacity(value: float):
 
 func apply_opacity(value: float):
  sprite.modulate.a=value;health.modulate.a=value
+ if pinions!=null:pinions.modulate.a=value
  marker.material_override.albedo_color.a=value
  if is_instance_valid(commander_insignia):commander_insignia.modulate.a=value
  if is_instance_valid(rescue_marker):rescue_marker.modulate.a=value
