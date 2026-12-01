@@ -26,6 +26,10 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 - [x] Gave Sable, Meret, Jory, Tem, Linnet and Arden individual portraits, four-facing map sheets, 3D combat models, and class-specific actions. Their nine support scenes have three ranks across three pairs.
 - [x] Added optional pair formations, class bonuses, courier handoffs, weapon wear and repairs, ally maneuvers, dance, terrain costs, Wrath, Sol and Pavise.
 - [x] Added controllable crossings to Needle Weir and Kiln Court. Both armies can use an open passage. The campaign editor can author the winch, target and map scenery.
+- [x] Gave Kiln Court a painted brickworks district and the Drowned Archive a flooded print room. Escorting Pella or Kes, recovering the stamp drawer, and opening the printers’ case determine which evidence reaches the witnesses later. [Escort civilians](docs/campaign-experiments.md#escort-civilians)
+- [x] Added field recruitment, night scouting, mounted retreat, two evacuation roads, locked chests, theft, and local companies that can hold a standard in a later battle. [Campaign experiments](docs/campaign-experiments.md)
+- [x] Added weapon proficiency, personal forging, consecutive attacks, five HP-cost combat arts, adjacent support strikes, and direct partner or patient handoffs. [Combat arts](docs/campaign-experiments.md#hp-cost-combat-arts)
+- [x] Added Recall, Ward, Warp, Silence, Freeze and Restore staff invocations. Enemy medics can use binding and restorative magic. [Status staves and cures](docs/campaign-experiments.md#status-staves-and-cures)
 
 ### To do
 
