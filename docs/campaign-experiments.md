@@ -536,7 +536,7 @@ In Debug, start **The gatekeeper’s notebook**, then open Rook’s company reco
 
 Enable **Class transfers**, open a recruit’s company record, and choose **Change class**. Compare the movement, weapon and stat changes before confirming. Each living recruit may transfer once before promotion. Individual growth, level and XP carry over. The new class determines terrain costs, weapon, promotion paths and combat animations. Switching off the experiment closes further transfers. Existing postings stand.
 
-A Knight transferring to Rider keeps their lance, rank and practice. A Ranger transferring to Rider starts with an iron lance at rank E and keeps the bow among their possessions. Forging and durability stay with the original weapon. Incompatible prepared skills clear their slots. An incompatible inherited technique stays recorded in the notebook and becomes dormant. The new class uses its field sprite and the recruit keeps their portrait and revised combat identity.
+A Knight transferring to Rider keeps their lance, rank and practice. A Ranger transferring to Rider starts with an iron lance at rank E and keeps the bow among their possessions. Forging and durability stay with the original weapon. Incompatible prepared skills clear their slots. An incompatible inherited technique stays recorded in the notebook and becomes dormant. The field sprite takes the new class’s silhouette, weapon and animation, with the recruit’s cloth, hair and skin colors. A closed helmet takes the hair color on its plume. The recruit keeps their portrait and revised combat identity.
 
 Try **Debug → A second set of colors** to change a member of the starting company and deploy them at Cinderford.
 

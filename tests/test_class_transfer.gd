@@ -48,6 +48,25 @@ func run():
 		var actor=app.make_fighter(visual,Vector3.ZERO)
 		assert(actor is Imported and actor.model.get_meta("company_art","")==("lyra_promotion" if u.id=="lyra" else u.id),u.id+" needs their original head on the new class rig")
 		assert(actor.kind==u.weapon)
+		var sprite=app.map_catalog.asset_id_for(visual)
+		var base="unit."+str(u.job).to_lower()
+		assert(sprite=="uniform."+u.id+"."+str(u.job).to_lower())
+		var entry=app.map_catalog.assets[sprite]
+		assert(entry.clips==app.map_catalog.assets[base].clips)
+		var dyed=app.map_catalog.preview_sprite(visual)
+		assert(dyed==app.map_catalog.preview_sprite(visual))
+		var frame=entry.clips.idle.south.frames[0]
+		var field=dyed.get_image();var plain=app.map_catalog.frame_texture(base,frame).get_image()
+		var altered=0;var preserved=0
+		for y in field.get_height():
+			for x in field.get_width():
+				var ink=plain.get_pixel(x,y);var color=field.get_pixel(x,y)
+				assert(ink.a==color.a)
+				if ink.a>.9:
+					if ink==color:preserved+=1
+					else:altered+=1
+		assert(altered>60 and preserved>altered,u.id+" needs distinct cloth and intact face, weapon and outline pixels")
+		assert(app.map_catalog.spent_frame_texture(sprite,frame)!=null)
 		actor.pose("idle",.01);await actor.pose_tween.finished
 		actor.queue_free();await process_frame
 	game.trials.flags.class_transfer=false

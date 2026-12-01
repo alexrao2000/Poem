@@ -38,7 +38,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 - [x] Composed a synchronized Calm/Ablaze work song for Lowwater, the weighing house and the abbey readings.
 - [x] Painted two dialogue expressions for each Common Charter recruit and used them in campaign and friendship scenes.
 - [x] Gave the final war table one wagon warrant to spend on feeding the quarry or closing the southern bridge. [The wagon warrant](docs/campaign-experiments.md#the-wagon-warrant)
-- [x] Added camp class transfers with stat previews, rank and equipment handling, and fitted combat identities. [Class transfers](docs/campaign-experiments.md#class-transfers)
+- [x] Added camp class transfers with stat previews, rank and equipment handling, and personal colors on class sprites and combat models. [Class transfers](docs/campaign-experiments.md#class-transfers)
 - [x] Added seven family notebooks with inheritable techniques and earned weapon practice. [Family traditions](docs/campaign-experiments.md#family-traditions)
 - [x] Added reedwing mounts, flight paths over water, bow effectiveness and airborne patrols at two crossings. [Reedwing riders](docs/campaign-experiments.md#reedwing-riders)
 - [x] Gave the abbey defense three public lecterns and an early victory that changes the following chapter. [Public readings](docs/campaign-experiments.md#public-readings)
