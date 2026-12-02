@@ -16,6 +16,7 @@ const SETUPS=[
  {"id":"sun_ring_drainage","title":"The signal beneath the engine","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Rhea has reached the lower ring. An Anchor detail will arrive across the condenser bridge this enemy phase unless the drainage signal recalls it.","steps":"Have Rhea wait at the signal and read the standing order. Replay and end the phase without turning it to see the detail enter from the condenser court."},
  {"id":"sun_service_steam","title":"Wait for the white needle","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The cooks left a bridge across the service channel. Rhea and the Boiler sentinel stand over grates that will discharge this phase.","steps":"Send Oren across the bridge and have him turn the bleeder wheel. Replay and end the phase with the wheel untouched to see the steam. Noor can trade ranged attacks with the sentinel."},
  {"id":"lowwater_levee","title":"The riders at the lower levee","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Oren is at the western end of the levee bridge. A mounted patrol arrives on the eastern end this phase, and high water will hit the marked boards.","steps":"Have Sable read the west bank roll. Inspect the bridge and finish the phase to see where the patrol crosses."},
+ {"id":"lowwater_pump_yard","title":"Names under the lids","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","supply_raids","hard_campaign"],"rules":"Lyra holds the landing. Oren is by the marsh bridge as the water rises. Sable can reach the pump-yard provisions before this phase’s raiders arrive.","steps":"Move Sable to the jars and have her wait. Check how much of the bridge Oren can reach before the flood. Replay and end the phase with the jars untouched to see the raid."},
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
  {"id":"bent_drovers_cut","title":"The last ones through the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation"],"rules":"Lyra and Oren left by the original roads. Ivo is wounded beside the drovers’ cut. Sable is the last ally on her feet.","steps":"Have Sable rescue Ivo. End the phase, move Sable onto the southern exit and withdraw with him. Read the arrival at the kiln."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
@@ -144,11 +145,14 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=25 or level.map[0].length()!=36:return false
    if not game.Flood.is_steam(level) or game.Flood.stop_scene(level)!="bleeder_wheel":return false
    if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(10,"night_larder")):return false
- if id=="lowwater_levee":
+ if id in ["lowwater_levee","lowwater_pump_yard"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Lowwater Camp" or level.map.size()!=16 or level.map[0].length()!=22 or level.deployment<4:return false
+  if level.place!="Lowwater Camp" or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="west_bank_roll"):return false
   if not ["lyra","oren","ivo","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="lowwater_pump_yard":
+   if level.map.size()!=22 or level.map[0].length()!=34:return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="pump_yard_cache" and site.has("supply_post") and game.Winch.point(site.position)==Vector2i(19,18)):return false
  if id=="needle_tailrace":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Needle Weir" or level.map.size()!=15 or level.map[0].length()!=23 or level.deployment<4:return false
@@ -396,7 +400,8 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not game.equip(member,"tempered_sword"):return false
  if id in ["sun_ring_drainage","sun_service_steam"]:game.deployed=["lyra","rhea","oren","noor"]
  if id=="sun_service_steam":game.story_seen.append(game.Outcomes.token(10,"night_larder"))
- if id=="lowwater_levee":game.deployed=["lyra","oren","ivo","recruit_sable"]
+ if id in ["lowwater_levee","lowwater_pump_yard"]:game.deployed=["lyra","oren","ivo","recruit_sable"]
+ if id=="lowwater_pump_yard":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"workshop_roll"))
  if id=="needle_tailrace":game.deployed=["lyra","mara","sera","recruit_sable"]
  if id=="council_terraces":
   game.deployed=COUNCIL_COMPANY.keys()
@@ -741,6 +746,14 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="enemy":unit.ai="guard"
    else:
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="lowwater_pump_yard":
+  var placements={"lyra":Vector2i(5,4),"oren":Vector2i(7,18),"ivo":Vector2i(6,18),"recruit_sable":Vector2i(18,18)}
+  game.turn=5
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+   if member.id=="recruit_sable":member.potions=0
+  for enemy in game.living("enemy"):enemy.ai="guard"
  elif id=="needle_tailrace":
   var placements={"lyra":Vector2i(9,13),"mara":Vector2i(11,12),"sera":Vector2i(10,12),"recruit_sable":Vector2i(10,13)}
   for unit in game.living("player"):

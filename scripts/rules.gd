@@ -1085,18 +1085,18 @@ func commit_casualties() -> Dictionary:
 const SAVE_VERSION=6
 const MAX_SAVE_CODE_LENGTH=1000000
 const PRIOR_HARD_RESERVE_IDS={
-	"Lowwater Camp":{"Flood ward Arcanist":"enemy_6"},
-	"Needle Weir":{"Southern winch crew":"enemy_5"},
-	"The Bent Mile":{"Toll captain":"enemy_6"},
-	"Kiln Court":{"West kiln swords":"enemy_5"},
-	"Lantern Quay":{"Shipboard signaler":"enemy_7"},
-	"House of Measures":{"Lower court relief":"enemy_6"},
-	"Pale Weir":{"Stone road escort":"enemy_5"},
-	"West Beacon":{"Ridge flankers":"enemy_6"},
-	"Scribe’s Close":{"Ward relief Arcanist":"enemy_7"},
-	"Mill Gate":{"Mobile field surgeon":"enemy_6"},
-	"Charter Steps":{"East watch relief":"enemy_6"},
-	"Drowned Archive":{"Ward map escort":"enemy_5"},
+	"Lowwater Camp":{"Flood ward Arcanist":["enemy_6","enemy_7"]},
+	"Needle Weir":{"Southern winch crew":["enemy_5"]},
+	"The Bent Mile":{"Toll captain":["enemy_6"]},
+	"Kiln Court":{"West kiln swords":["enemy_5"]},
+	"Lantern Quay":{"Shipboard signaler":["enemy_7"]},
+	"House of Measures":{"Lower court relief":["enemy_6"]},
+	"Pale Weir":{"Stone road escort":["enemy_5"]},
+	"West Beacon":{"Ridge flankers":["enemy_6"]},
+	"Scribe’s Close":{"Ward relief Arcanist":["enemy_7"]},
+	"Mill Gate":{"Mobile field surgeon":["enemy_6"]},
+	"Charter Steps":{"East watch relief":["enemy_6"]},
+	"Drowned Archive":{"Ward map escort":["enemy_5"]},
 }
 
 const PRIOR_BATTLE_LAYOUTS={
@@ -1159,6 +1159,7 @@ const PRIOR_BATTLE_LAYOUTS={
 	"8a74de6b718fe3f10f5a64d85d9dba8d2b63950f69405dfd253d3e5c87ea0d98":["0246945e180c5869248243d9ae0db0eb12db2becc373f1b4958ceb657a60b376","d921535f2a057615a914ac0b785a7da9da318da342ab0878d76886fa4c434560"],
 	"03f32cd4408c0f4a76258fee11173d0ba95d6e21a08ad0a3880e01084c3e3b1d":["5ec716c7612a43bd8b8e5daf13acf68418c8dd549c80046adde73010b566f8ac","9fb84eaed8f2d0d9aa1215fbd6fc4435fb321ef6d00b2e6d9e6f89f80f89034d"],
 	"74f48f26bbfac4a7d91e6fd25853fe7ba19f92c09ba2c0dc43636a817f9a3289":["6ca43ff2576fb8b5f0dde191fce723e1d2385a1325cdc21dea5bdaa24e478c40"],
+	"63039d534c8aba5e66dacf4076d8e0f1dfa7d8a6452fdc1a0b136c5f70659edf":["74f48f26bbfac4a7d91e6fd25853fe7ba19f92c09ba2c0dc43636a817f9a3289","6ca43ff2576fb8b5f0dde191fce723e1d2385a1325cdc21dea5bdaa24e478c40"],
 	"708e569bdca056a6b813ec5f8a0ef774f4ff0d5f738e6ecfe1005982ba07e4ef":["9b335cc60b218efc575cc7bc9eaf2f78298ace62dffd2ce6f0545d1789f1e701"],
 	"9b850ad74e4b98af061ca2658ce1c39b65ec839e22f0c679938f8961c404deb8":["1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014","e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2"],
 	"d30d0802e327da637502284fc08237172201133163fbf384a02d3375ec9d687d":["5987f7492c0818bb7b5f636ddbf173bcbf5413a2dc8ccc8552be7341af2d41a9"],
@@ -1421,7 +1422,7 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 		if unit.id!="enemy_"+str(int(index)):return false
 		var authored=formation[int(index)]
 		# Earlier deployments retain their reserve IDs when a new regular enemy precedes them.
-		if unit.id==PRIOR_HARD_RESERVE_IDS.get(level.place,{}).get(unit.name,""):
+		if unit.id in PRIOR_HARD_RESERVE_IDS.get(level.place,{}).get(unit.name,[]):
 			var original=level.get("hard_enemies",[]).filter(func(entry):return entry.get("name","")==unit.name)
 			if original.size()!=1:return false
 			authored=original[0]

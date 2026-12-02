@@ -49,8 +49,8 @@ func run():
  var canon=app.roads_between_campaign()
  var game=Rules.new(canon.content);game.chapter=index;game.start_battle()
  var old=game.save_data("battle").duplicate(true);old.campaign_id=BEFORE;old.layout_signature=BOARD
- old.enemy_waves=old.enemy_waves.filter(func(wave):return wave.unit.name!="Levee patrol")
- assert(game.board_size()==Vector2i(22,16) and game.restore_save(old)=="battle")
+ old.enemy_waves=old.enemy_waves.filter(func(wave):return wave.unit.name not in ["Levee patrol","Pump-yard raider"])
+ assert(game.board_size()==Vector2i(34,22) and game.restore_save(old)=="battle")
  var scenery=app.scenery;scenery.batching_enabled=false
  app.game=game;app.story=canon.story;app.make_map()
  assert(app.lighting_state().top==Color("6b8193"))

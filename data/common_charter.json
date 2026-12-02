@@ -6,7 +6,7 @@
       "section": true,
       "level": {
         "title": "The Lower Flood",
-        "flood": {"first": 2, "interval": 3, "damage": 6, "tiles": [[6,7],[7,7],[8,7],[9,7],[10,7],[9,12],[10,12],[11,12]]},
+        "flood": {"first": 2, "interval": 3, "damage": 6, "tiles": [[6,7],[7,7],[8,7],[9,7],[10,7],[9,12],[10,12],[11,12],[11,18],[12,18],[13,18],[14,18]]},
         "place": "Lowwater Camp",
         "environment": "village",
         "field_setting": "lowwater_camp",
@@ -15,25 +15,31 @@
         "route_position": [0.104167, 0.71875],
         "route_note": "The flood watch marked the last landing that could take the mill boats.",
         "intro": "Three days after the Sun Engine goes dark, the river overtops its banks. Captain Strake claims the evacuation boats under an old levy order.",
-        "tactical_brief": "Hold the landing for six turns. The south bridge serves the ferry and the lower levee bridge brings a mounted patrol on enemy phase two. Cut the ferry loose at the south bridge’s east end before enemy phase five. With field engineering enabled, the floodgate can lay a shorter deck across the middle for either army.",
+        "tactical_brief": "Hold the landing for six turns. Cut the ferry painter before enemy phase five to keep the dike raider away. The new marsh bridge reaches the pump-yard provisions. With Raids on supply posts enabled, secure them before the Pump-yard raider arrives on phase five.",
         "outro": "The last boat clears the landing. The levy order bears a fresh seal from the Granite Ward.",
         "map": [
-          "fff....~~~~..hhhhhhhf.",
-          "ff...+.~~~....hhhhh.ff",
-          "..f....~~~~.........f.",
-          ".....pp====pp...ppp...",
-          ".....p.~~~.....f..pff.",
-          ".....+.~~~....ff..ffhh",
-          "......~~~~~.........hh",
-          "hh...p=====ppp..pppp..",
-          "hhh..~.~~~~.......ph..",
-          "hh..~..~~~ff.......hhh",
-          "......~~~~~.......ff.h",
-          "hhf..pp~~~~~.ppp...ff.",
-          "hffpppp=====pppppp....",
-          "ff.ppff.~~~~~.....ff..",
-          "f..pff.f~~~~~....hh...",
-          ".f.pf..f~~~~~....hhh.."
+          "fff....~~~~..hhhhhhhf....hhhhff...",
+          "ff...+.~~~....hhhhh.ff...hhhhf....",
+          "..f....~~~~.........f.....fff.....",
+          ".....pp====pp...ppp....ppppppp....",
+          ".....p.~~~.....f..pff.....fff.....",
+          ".....+.~~~....ff..ffhh....ff..h...",
+          "......~~~~~.........hh....ff..hh..",
+          "hh...p=====ppp..pppp...pppppppp...",
+          "hhh..~.~~~~.......ph.........phh..",
+          "hh..~..~~~ff.......hhh.hhf...p....",
+          "......~~~~~.......ff.h..hf...p....",
+          "hhf..pp~~~~~.ppp...ff....f...p....",
+          "hffpppp=====pppppp.....ppppppp....",
+          "ff.ppff.~~~~~.....ff......ff.p....",
+          "f..pff.f~~~~~....hh......hff.p....",
+          ".f.pf..f~~~~~....hhh.....h...p....",
+          ".ffpp...~~~~~~..pp.pp.p.ppf..p...f",
+          ".ff.pp..~~~~~~..p...pppf.pf..p..ff",
+          "ff..pppp=======pppppppp..pppf.h.ff",
+          "ff......~~~~~~~.......f.ff..fh..f.",
+          "f.......~~~~~~~....h....ff.ff..hf.",
+          "f.f.....~~~~~~~........ff..f..h..."
         ],
         "objective": "defend",
         "objective_position": [5, 4],
@@ -55,10 +61,12 @@
           {"position": [14, 7], "job": "Vanguard", "ai": "pursue", "name": "South-bank infantry", "item": "tempered_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [11, 1], "job": "Rider", "ai": "sentry", "name": "North road escort", "item": "javelin"},
           {"position": [13, 9], "job": "Corsair", "ai": "pursue", "name": "Dike raider", "item": "great_axe", "arrival_turn": 5, "arrival_phase": "enemy"},
-          {"position": [13, 12], "job": "Rider", "ai": "pursue", "name": "Levee patrol", "item": "javelin", "arrival_turn": 2, "arrival_phase": "enemy"}
+          {"position": [13, 12], "job": "Rider", "ai": "pursue", "name": "Levee patrol", "item": "javelin", "arrival_turn": 2, "arrival_phase": "enemy"},
+          {"position": [22, 18], "job": "Corsair", "ai": "pursue", "name": "Pump-yard raider", "item": "casting_axe", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [
-          {"position": [14, 4], "job": "Arcanist", "ai": "pursue", "name": "Flood ward Arcanist", "item": "gale", "arrival_turn": 2, "arrival_phase": "enemy"}
+          {"position": [14, 4], "job": "Arcanist", "ai": "pursue", "name": "Flood ward Arcanist", "item": "gale", "arrival_turn": 2, "arrival_phase": "enemy"},
+          {"position": [19, 20], "job": "Rider", "ai": "pursue", "name": "Marsh relief", "item": "javelin", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "route_terrain": "p",
         "site_scenes": [
@@ -105,6 +113,16 @@
               {"speaker": "recruit_sable", "text": "They went back for their neighbors. When the levy counts the boats, it calls the second trip theft.", "when_absent": [{"speaker": "lyra", "text": "They went back for their neighbors. The levy has written down each extra trip as theft."}]},
               {"speaker": "lyra", "text": "Copy both lists. At the weir, we can ask which one the Ward intends to read out."}
             ]
+          },
+          {
+            "id": "pump_yard_cache",
+            "position": [19, 18],
+            "supply_post": {"name": "Pump-yard provisions", "raider": "Pump-yard raider", "turn": 5},
+            "refill_tonics": true,
+            "lines": [
+              {"speaker": "recruit_sable", "expression": "concerned", "text": "These jars came off the last boat. Mrs. Ware put the names of the people who need them under the lids. The Ward thinks they’re counting spare cargo.", "when_absent": [{"speaker": "lyra", "text": "There are names under these lids. They sent the jars to the pump yard because the way to the landing was under water."}]},
+              {"speaker": "ivo", "expression": "reassuring", "text": "I’ll read the lids while someone finds a dry boat. Leave the jars tied together.", "when_absent": [{"speaker": "lyra", "text": "Read the lids before the jars go down to the boat. Let’s keep them together."}]}
+            ]
           }
         ]
       },
@@ -119,6 +137,9 @@
         {"speaker": "lyra", "text": "Give me the real list. When the first boat comes back, I want to know whose roof we missed."}
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "chapter_12", "event": "workshop_roll", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "Three names from the engine’s roll are already chalked on the handles of the pumps. The millwrights ask Sable to show them which bank might still hold."}
+        ]},
         {
           "at": "closing",
           "chapter": "lowwater",
@@ -322,6 +343,12 @@
         {"recruit": "recruit_meret", "kind": "heal", "expression": "concerned", "line": "Breathe while I count. The woman in the wagon made it to six this morning. Can you give me seven?", "reply": "Seven. Count it again."}
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "lowwater", "event": "pump_yard_cache", "seen": true, "lines": [
+          {"speaker": "recruit_meret", "expression": "relieved", "text": "Every jar from the pump yard stayed closed. I sent the last one to the lock tender who was keeping watch with wet boots.", "when_absent": [{"speaker": "lyra", "text": "The lock tender got the last jar from the pump yard. She left a light above the side stair for us."}]}
+        ]},
+        {"at": "opening", "chapter": "lowwater", "event": "@post_raided_pump_yard_cache", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At the weir’s stamp bench, a boy turns an empty jar upside down. He found it on the Ward’s wagon with his grandmother’s name still inside the lid."}
+        ]},
         {
           "at": "opening", "chapter": "lowwater", "event": "dry_store", "seen": true,
           "lines": [
