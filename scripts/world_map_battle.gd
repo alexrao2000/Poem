@@ -2,6 +2,7 @@ extends RefCounted
 ## The route illustration and tactical grid share the same normalized frame.
 const MAP=preload("res://assets/art/campaign-valley-v1.png")
 const GRID_INK=preload("res://assets/shaders/valley-grid.gdshader")
+const ROOM_FLOOR=preload("res://assets/shaders/war-table-floor.gdshader")
 const RouteSeals=preload("res://scripts/route_seals.gd")
 const Orders=preload("res://scripts/war_table_orders.gd")
 const SURVEY_FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
@@ -151,11 +152,11 @@ static func build(parent: Node3D,game,scenery):
  update_standard_claims(parent,standards,game.occupied_tiles(),scenery,game.local_companies())
 
 static func build_table(parent: Node3D,size: Vector2,center: Vector3,scenery):
- scenery.block(parent,center+Vector3.DOWN*.95,Vector3(84,.27,84),Color("382c3b")).name="ValleyRoomFloor"
  var oak: ShaderMaterial=scenery.building_material(scenery.BuildingFinish.OAK)
  var wood: ShaderMaterial=oak.duplicate()
  wood.set_shader_parameter("base_color",Color("483238"))
  wood.set_shader_parameter("paint_weight",.36)
+ build_room(parent,size,center,scenery,wood)
  scenery.block(parent,center+Vector3.DOWN*.43,Vector3(size.x+.96,.76,size.y+.96),wood).name="ValleyTable"
  var rim: ShaderMaterial=oak.duplicate()
  rim.set_shader_parameter("base_color",Color("ad8555"))
@@ -175,6 +176,36 @@ static func build_table(parent: Node3D,size: Vector2,center: Vector3,scenery):
    scenery.cylinder(fittings,anchor+Vector3.UP*.022,.014,.056,Color("c59e63")).name="FastenerHead"
    scenery.block(fittings,anchor+Vector3.UP*.030,Vector3(.064,.004,.010),Color("644a3a")).name="FastenerSlot"
  build_survey_rule(parent,size,center,scenery)
+
+static func build_room(parent: Node3D,size: Vector2,center: Vector3,scenery,wood: ShaderMaterial):
+ var paint=ShaderMaterial.new();paint.shader=ROOM_FLOOR
+ paint.set_shader_parameter("table_center",Vector2(center.x,center.z))
+ paint.set_shader_parameter("timber_atlas",wood.get_shader_parameter("atlas_texture"))
+ scenery.block(parent,center+Vector3.DOWN*2.39,Vector3(84,.28,84),paint).name="ValleyRoomFloor"
+ var legs=Node3D.new();legs.name="ValleyTableSupports";parent.add_child(legs);legs.position=center
+ for x in [-size.x*.5+.6,0.0,size.x*.5-.6]:
+  for z in [-size.y*.5+.7,size.y*.5-.7]:
+   var base=Vector3(x,-1.52,z)
+   scenery.block(legs,base,Vector3(.54,1.47,.57),wood)
+   scenery.block(legs,base+Vector3.DOWN*.62,Vector3(.72,.23,.73),wood)
+ for z in [-size.y*.5+.7,size.y*.5-.7]:
+  scenery.block(legs,Vector3(0,-1.62,z),Vector3(size.x-1.1,.23,.22),wood)
+ var desk=Node3D.new();desk.name="ValleySurveyDesk";parent.add_child(desk)
+ desk.position=center+Vector3(-size.x*.5-2.1,0,size.y*.5-2.0)
+ scenery.block(desk,Vector3(0,-.63,0),Vector3(2.45,.21,1.47),wood)
+ for x in [-1.0,1.0]:
+  for z in [-.52,.52]:
+   scenery.block(desk,Vector3(x,-1.47,z),Vector3(.17,1.59,.17),wood)
+ var page=Color("bca274");var paper=Color("dcc299");var brass=Color("b08c54")
+ for index in 3:
+  var folio=scenery.block(desk,Vector3(-.44+index*.045,-.507+index*.018,.10-index*.034),Vector3(.86,.02,.54),page.lerp(paper,index*.37))
+  folio.rotation.y=.15+index*.055
+ var roll=scenery.cylinder(desk,Vector3(-.46,-.453,-.34),.87,.072,paper)
+ roll.rotation.z=PI*.5
+ scenery.cylinder(desk,Vector3(.58,-.46,.28),.14,.129,brass).name="SurveyInkPot"
+ scenery.cylinder(desk,Vector3(.58,-.386,.28),.008,.087,Color("292228"))
+ var ruler=scenery.block(desk,Vector3(.28,-.505,-.36),Vector3(1.15,.026,.106),brass)
+ ruler.rotation.y=.29
 
 static func build_survey_rule(parent: Node3D,size: Vector2,center: Vector3,scenery):
  var rule=Node3D.new();rule.name="ValleySurveyRule";parent.add_child(rule)
