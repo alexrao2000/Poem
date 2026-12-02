@@ -59,6 +59,7 @@ const Flight=preload("res://scripts/reedwing_flight.gd")
 const ReserveOrders=preload("res://scripts/reserve_orders.gd")
 const Readings=preload("res://scripts/public_readings.gd")
 const Lessons=preload("res://scripts/field_lessons.gd")
+const Rallies=preload("res://scripts/field_rallies.gd")
 const Press=preload("res://scripts/armored_press.gd")
 const Battalions=preload("res://scripts/battalions.gd")
 const Retraining=preload("res://scripts/class_transfer.gd")
@@ -752,10 +753,10 @@ func can_attack(a: Dictionary,b: Dictionary) -> bool:
 func combat_defense(unit: Dictionary,magical: bool) -> int:
 	if not magical:
 		var brace=4 if unit.get("field_lesson","")=="brace" and Lessons.holding_ground(unit) else 0
-		return int(unit.defense)+Pair.bonus(self,unit,"DEF")+Press.armor(self,unit)+brace
+		return int(unit.defense)+Pair.bonus(self,unit,"DEF")+Press.armor(self,unit)+brace+Rallies.bonus(self,unit,"DEF")
 	var ward=StaffArts.WARD_RESISTANCE if trials.flags.staff_arts and unit.get("warded",false) else 0
 	if unit.get("field_lesson","")=="ward":ward+=4
-	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)
+	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
 
 func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) -> Dictionary:
 	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a) else {}
@@ -787,6 +788,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	if (not faster and not stand_fast) or not art.is_empty():followup=0
 	var wrath=20 if Skills.known(self,a,"wrath") and (a.hp-cost)*2<=a.max_hp else 0
 	var skill_hit=8 if Skills.known(self,a,"steady_hand") else 0
+	skill_hit+=Rallies.bonus(self,a,"HIT")
 	if a.get("field_lesson","")=="sight" and terrain_stats.avoid>0:skill_hit+=15
 	if b.get("field_lesson","")=="footwork" and phase=="enemy":skill_hit-=12
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
@@ -995,6 +997,7 @@ func next_player_turn() -> Array:
 		if u.team=="enemy":Conditions.clear(u);u.erase("pinned");u.erase("arrival_pause")
 		if u.team=="player":
 			Wear.draw_spare(self,u);u.erase("assisted_strike")
+			u.erase("field_rally")
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
 		var recovery=defensive_terrain(u,pos(u)).heal
 		if u.hp>0 and recovery>0 and not Press.part(u):u.hp=mini(u.max_hp,u.hp+recovery)
@@ -1269,6 +1272,7 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
+	if not Rallies.valid(unit,in_battle):return false
 	if not Riding.valid(unit,in_battle):return false
 	if unit.has("arrival_pause") and (not in_battle or unit.get("team")!="enemy" or not unit.arrival_pause is bool or not unit.arrival_pause or not unit.get("acted",false) or unit.get("boss",false)):return false
 	if not in_battle and (unit.has("press_role") or unit.has("parley_id") or unit.has("escaped_via")):return false

@@ -297,6 +297,12 @@ The six Charter recruits each bring a starting skill. Sable can hold position wi
 
 **Stand fast** gives a Knight a second counter when they begin a defense above half health and have held their square. It comes after the attacker’s follow-up, if both fighters survive. The Knight still needs enough weapon uses and reach. Weapon break can stop both counters. Try **Rook at the abbey gate** in Debug, then restart and move him before ending the phase to compare.
 
+## Company rally orders
+
+Enable **Company rally orders** to give nearby standing allies a temporary bonus. A Vanguard’s **Close ranks** adds two defense. A Ranger’s **Sight the line** adds twelve weapon hit. A Warden’s **Ward in step** adds three resistance. The recipient must stand within two tiles of the caller and can receive one order at a time.
+
+The preview names each ally who will receive the order. The caller spends their action, and the other fighters can act as usual. The bonus remains through the enemy phase and the save records it until the next player phase. Try **Hold together at Cinderford** in Debug to compare Sera’s order against the Crown scout with Lyra’s defense order.
+
 ## Leader claims the primary standard
 
 With **Leader claims the primary standard** enabled, the leader always deploys on seize maps. Send them to the primary standard. Standing allies and local companies can hold the secondary standards. When a map requires a defense, keep the leader on the primary standard through enemy phase. Recover them before they bleed out if death’s door is enabled. A final fall loses the battle even with permadeath off.

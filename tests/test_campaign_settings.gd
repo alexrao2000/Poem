@@ -116,10 +116,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  assert(app.screen=="battle" and canonical(app.game.save_data("battle"))==first)
 
  var old_draft=Draft.new();old_draft.load_poem_template(true)
- # Rebuild the shipped thirteen-chapter document before notebooks and the furnace press.
+ # Restore the original thirteen-chapter rules and crossing briefing.
  for member in old_draft.data.recruits:
   member.erase("family_elder");member.erase("family_note")
  for chapter in old_draft.data.chapters:chapter.level.erase("press_facing")
+ old_draft.data.chapters[1].level.tactical_brief="Choose the northern bridge for speed or the southern approach for cover. Tarin’s magic cuts through the tollhouse knight’s armor. Any ally can seize the marked gate."
  var old_chronicle=old_draft.compile()
  var expanded=app.roads_between_campaign()
  assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)

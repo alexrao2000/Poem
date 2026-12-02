@@ -286,7 +286,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","battalion_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -1690,6 +1690,10 @@ func update_side():
 			elif not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty())).name="OpenStaffInvocation"
 			if game.trials.flags.convoy:button_in(side,"Field pack · equip or trade",show_field_pack,busy)
+			var order=game.Rallies.for_unit(game,selected)
+			if not order.is_empty():
+				var recipients=game.Rallies.targets(game,selected)
+				button_in(side,order.name+" · rally",show_rally_order,busy or recipients.is_empty()).name="OpenRallyOrder"
 			if game.Battalions.ready(game,selected):
 				button_in(side,game.Battalions.COMPANIES[selected.battalion].order,show_battalion_order,busy).name="BattalionOrder"
 			var listeners=FieldAssists.chorus(game,selected)
@@ -1702,6 +1706,10 @@ func update_side():
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff" and not game.Conditions.muted(game,selected):label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
 		var conditions=[];var condition_help=[]
+		var rally=game.Rallies.active_order(game,selected)
+		if not rally.is_empty():
+			conditions.append("%s · %s +%d"%[rally.name,rally.stat,rally.amount])
+			condition_help.append("This order lasts until the next player phase.")
 		if selected.get("airborne",false):conditions.append("Airborne");condition_help.append("Crosses water and rough ground. No ground cover or sanctuary healing. Bows have triple weapon might.")
 		if selected.get("pinned",false):conditions.append("Pinned");condition_help.append("Can fight from this square. Movement returns after enemy phase.")
 		if selected.get("guided",false):conditions.append("Road marked");condition_help.append("+2 movement for this player phase.")
@@ -2149,7 +2157,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","battalion_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -5334,6 +5342,48 @@ func cast_staff_art(ally: Dictionary,tile: Vector2i,gear_id=""):
 	if invocation.has("repair"):
 		var repair=invocation.repair
 		show_notice("%s restored %d uses to %s."%[caster.name,repair.after-repair.before,repair.item.name])
+
+func show_rally_order():
+	if busy or selected==null:return
+	var recipients=game.Rallies.targets(game,selected)
+	if recipients.is_empty():return
+	var order=game.Rallies.for_unit(game,selected)
+	screen="rally_order";reset_ui()
+	var plate=PanelContainer.new();plate.name="RallyOrderPreview";ui.add_child(plate)
+	plate.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	plate.offset_left=-352;plate.offset_right=-22;plate.offset_top=118;plate.offset_bottom=118
+	var list=VBoxContainer.new();list.add_theme_constant_override("separation",8);plate.add_child(list)
+	label_in(list,order.name,29,GOLD)
+	label_in(list,"%s +%d until the next player phase."%[order.stat,order.amount],17)
+	for ally in recipients:
+		label_in(list,ally.name+" · "+game.class_name_for(ally),17,GOLD)
+	label_in(list,"%s spends one action."%selected.name,16)
+	button_in(list,"Give the order",issue_rally_order).name="ConfirmRallyOrder"
+	button_in(list,"Return to battle",show_battle).grab_focus()
+
+func issue_rally_order():
+	if busy or selected==null or not action_save_ready():return
+	var captain=selected
+	var order=game.Rallies.for_unit(game,captain)
+	var recipients=game.Rallies.issue(game,captain)
+	if recipients.is_empty():return
+	busy=true;skip_combat=false;show_battle()
+	if not checkpoint_action("rally_order"):return
+	var caption="%s +%d"%[order.stat,order.amount]
+	await frame_map_action([captain]+recipients,map_cue_padding(caption))
+	var mark=MapOverlay.tiles(markers,recipients.map(func(ally):return game.pos(ally)),Color(order.color,.46),.065,"RallyTiles",map_height)
+	var cues=[]
+	var fade=create_tween().set_parallel(true)
+	for ally in recipients:
+		var cue=map_recovery_label(ally,caption,23)
+		cue.add_theme_color_override("font_color",order.color.lightened(.25));cues.append(cue)
+		fade.tween_property(cue,"position:y",cue.position.y-17,.54)
+		fade.tween_property(cue,"modulate:a",0.0,.24).set_delay(.30)
+	play_sfx("select")
+	await combat_wait(fade)
+	for cue in cues:cue.queue_free()
+	if is_instance_valid(mark):mark.queue_free()
+	busy=false;finish_action()
 
 func show_battalion_order():
 	if selected==null or not game.Battalions.ready(game,selected):return
