@@ -71,6 +71,17 @@ Lantern Quay’s tactical water and close-up water use the same layered ripple s
 
 </details>
 
+### The Unlocked Mill
+
+[The Unlocked Mill](../assets/art/unlocked-mill.webp) is an original 1672 × 941 illustration made with built-in image generation on December 1, 2026. The cutaway millstone, silvery oak and bronze shift bell anchor the battlefield. The waterwheel carries its rotational phase through the approach, close-up exchange and return. A teal strip on the bell records the dock crew’s release.
+
+<details>
+<summary>Generation prompt</summary>
+
+> Use case: illustration-story. Full-bleed 16:9 chapter illustration for Poem, an original medieval tactics game. A working watermill on two narrow millraces at the moment its wooden doors reopen. Draw a modest rural mill precinct where actual milling is visible: the broad wheel with iron-bound timber buckets turns down into the near race on the left beside a low weathered timber and limestone wheelhouse with a clay-grey gabled roof. The straight stone cartway crosses both separate channels toward the mill yard. In the distance, a shorter wooden footbridge leads to an open wheelwright’s shelter and one cast bronze shift bell on a restrained dark timber stand. A second pair of footboards toward the low south bank hints at a separate crossing without cluttering the picture. A few flour sacks, wet flour on a sill, an oilcloth bundle and a low stack of firewood give scale. The gate hung half open has a dark old iron bolt and no crest. Pale ochre winter sun catching the silvered oak, a mossy retaining wall, muddy faded olive grass, rippled steel-green water with restrained cream foam toward the wheel, distant thinning mist. Grounded original matte gouache and oil environmental art with detailed wood joinery, confident form shadows, warm edge light with cool grey shadow. A waist-high eye-level oblique viewpoint, a gentle S into the landscape, simple wet foreground for dialogue and open middle-right for a superimposed portrait. No visible people, textile hero insignia, writing, labels, screens, borders, logos, modern objects, or grand castles. Depict a waterwheel turning into a narrow race, not a windmill.
+
+</details>
+
 ### Opening company study
 
 Revised models for Lyra, Oren, Sera, and Ivo paint their eyes and expressions directly onto a denser sculpted head. The face still blinks, narrows for critical attacks, reacts to hits, and closes on defeat. Each recruit has individual head and eye proportions. The new faces also carry through their revised promotions.

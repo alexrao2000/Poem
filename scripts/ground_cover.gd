@@ -69,6 +69,7 @@ func add_arena(parent: Node3D,center: Vector3,context: Dictionary):
  if theme not in THEMES or context.get("terrain","")=="=":return
  var rng=RandomNumberGenerator.new();rng.seed=38611+int(context.get("chapter",0))*113
  var far_edge=CinderfordStream.ARENA_FAR_BANK-.50 if theme=="village" and int(context.get("village_stream_direction",0))!=0 else -4.2
+ if context.get("mill",{}).get("race",false):far_edge=preload("res://scripts/unlocked_mill.gd").RACE_FAR-.35
  var count=0
  for i in range(48 if theme=="forest" else 30):
   var side=i%2*2-1;var x=side*rng.randf_range(6.2,11.3)

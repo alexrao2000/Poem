@@ -9,10 +9,10 @@ static var rim_mesh: TorusMesh
 var phase=0.0
 var rotor: Node3D
 
-func build(scenery,parent: Node3D,site: Vector3,size: float,yaw: float):
+func build(scenery,parent: Node3D,site: Vector3,size: float,yaw: float,wheel_paint: Material=null):
  name="AqueductWaterwheel";position=site;scale=Vector3.ONE*size;rotation.y=yaw
  parent.add_child(self)
- var wood=scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
+ var wood=wheel_paint if wheel_paint!=null else scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
  var stone=scenery.detail_material(3)
  var metal=Color("635747")
  var pivot=Vector3.UP*AXLE_HEIGHT

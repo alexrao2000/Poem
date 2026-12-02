@@ -1471,6 +1471,7 @@
         "title": "The Unlocked Mill",
         "place": "Mill Gate",
         "environment": "village",
+        "field_setting": "mill_gate",
         "score_theme": "standard",
         "presentation": "battlefield",
         "route_position": [0.520833, 0.71875],

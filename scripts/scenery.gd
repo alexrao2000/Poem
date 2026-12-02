@@ -30,6 +30,7 @@ const BentMileRoad=preload("res://scripts/bent_mile_road.gd")
 const MeasuresCourt=preload("res://scripts/measures_court.gd")
 const NightSignal=preload("res://scripts/night_signal.gd")
 const ReadingDesks=preload("res://scripts/reading_desks.gd")
+const UnlockedMill=preload("res://scripts/unlocked_mill.gd")
 const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
@@ -394,6 +395,7 @@ func landscape(parent,game):
  var center=Vector2(board)*.5
  var extent=maxf(72,64*maxf(board.x/14.0,board.y/10.0))
  var field_setting=game.info().get("field_setting","standard")
+ var mill=UnlockedMill.places(game) if field_setting==UnlockedMill.SETTING else {}
  var measures=MeasuresCourt.station_tiles(game) if field_setting==MeasuresCourt.SETTING else {}
  var barriers={}
  for site in game.info().get("site_scenes",[]):
@@ -408,7 +410,7 @@ func landscape(parent,game):
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
- var water_theme="lowwater" if lowwater else theme
+ var water_theme="lowwater" if lowwater else "road" if not mill.is_empty() else theme
  var quay_has_brazier=theme=="harbor" and field_setting=="lantern_quay"
  var quay_signal=HarborSignal.MAP_SITE
  var quay_water: ShaderMaterial
@@ -468,6 +470,8 @@ func landscape(parent,game):
    elif t=="#" and measures.has(point):
     var office=measures[point]
     MeasuresCourt.office(self,parent,p,.32,office.yaw,office.seals)
+   elif t=="#" and point==mill.get("store"):
+    continue
    elif t=="#" and theme=="mountain":boulder(parent,p+Vector3(0,.2,0),.8)
    elif t=="#" and not building_cells.has(Vector2i(x,y)):
     if theme=="abbey" and y==ABBEY_COURT_BACK_ROW:continue
@@ -494,6 +498,8 @@ func landscape(parent,game):
   if game.result()=="victory":links.hide()
  if lowwater:
   LowwaterCamp.map_fixtures(self,parent,game,MAP_WATER_LEVEL)
+ elif not mill.is_empty():
+  UnlockedMill.map(self,parent,game,mill,MAP_WATER_LEVEL)
  elif theme=="village":
   village_mill(parent,MILL_MAP_SITE,.69)
   CinderfordMarket.build(self,parent,Vector3(1.5,0,2.5),.58)
@@ -699,7 +705,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var harbor_quayside=theme=="harbor" and tile!="=" and near_water
  var field_setting=(earlier_site if tabletop else game.info()).get("field_setting","standard")
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
- var village_streamside=theme=="village" and not lowwater and CinderfordStream.borders_exchange(game,a,b)
+ var village_streamside=theme=="village" and not lowwater and field_setting!=UnlockedMill.SETTING and CinderfordStream.borders_exchange(game,a,b)
  var backdrop_edge=-9.25 if village_streamside else -7.0
  var candidates=[]
  var tollhouse_x=INF
@@ -738,6 +744,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.night_signal=NightSignal.combat_station(game,earlier_site if tabletop else game.info(),midpoint,axis,tabletop)
  if field_setting==ReadingDesks.SETTING and not tabletop:
   context.reading_desk=ReadingDesks.nearby(game,midpoint,axis)
+ if field_setting==UnlockedMill.SETTING:
+  context.mill={"race":true,"wheel_x":-5.5} if tabletop else UnlockedMill.arena_context(game,midpoint,axis)
  if theme=="village":
   context.chimney_wind=Vector2(ChimneySmoke.WIND.dot(axis),ChimneySmoke.WIND.dot(depth))
   if village_streamside:context.village_stream_direction=int(signf(axis.y))
@@ -775,6 +783,7 @@ func transfer_environment_motion(source: Node3D,destination: Node3D,theme: Strin
  if previous_drift!=null and next_drift!=null and previous_drift.kind==next_drift.kind:
   next_drift.seek_elapsed(previous_drift.elapsed)
  if theme=="village":
+  UnlockedMill.transfer(source,destination)
   var smoke=destination.get_node_or_null("ChimneySmoke") as ChimneySmoke
   if smoke!=null:smoke.update_from_clock()
   var original=source.get_node_or_null("CinderfordMill/MillRotor")
@@ -1166,6 +1175,7 @@ func battle_landscape(parent,center,context={}):
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]
  var wooden_floor=tile=="="
  var lowwater=theme=="village" and setting=="lowwater_camp"
+ var mill=context.get("mill",{})
  var continuous_floor=not wooden_floor and theme in MapGround.CONTINUOUS_ARENAS
  var road_canal=theme=="road" and context.get("road_canal",false) and (not wooden_floor or context.get("road_bridge",false))
  var village_stream_direction=int(context.get("village_stream_direction",0)) if theme=="village" and not wooden_floor else 0
@@ -1173,7 +1183,7 @@ func battle_landscape(parent,center,context={}):
  var surface=maxi(0,MapGround.surface_for(tile,theme))
  parent.set_meta("arena_surface",surface)
  var river=theme=="river"
- var rain_soaked=theme=="forest" or (theme=="road" and setting=="bent_mile")
+ var rain_soaked=theme=="forest" or setting==UnlockedMill.SETTING or (theme=="road" and setting=="bent_mile")
  if lowwater:
   LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
  elif harbor_quayside:
@@ -1190,6 +1200,7 @@ func battle_landscape(parent,center,context={}):
    if context.get("road_hoist",false):
     KingsroadHoist.build(self,parent,bank_center+Vector3(-3.68,0,ROAD_CANAL_NEAR+.69),1.48,1.02)
     KingsroadHoist.build_landing(self,parent,bank_center+Vector3(-5.02,0,ROAD_CANAL_NEAR),1.18)
+  elif mill.get("race",false):UnlockedMill.arena_race(self,parent,center,paint)
   elif village_stream_direction!=0:CinderfordStream.arena(self,parent,center,paint,village_stream_direction)
   else:ground(parent,center,Vector2(70,70),0,paint).name="ArenaGround"
  else:
@@ -1253,9 +1264,11 @@ func battle_landscape(parent,center,context={}):
    for item in backdrop:
     if item.kind in ["house","warehouse"]:house_sites.append(Vector2(item.x,item.z))
    village_trees(parent,center,house_sites)
-   village_mill(parent,center+village_mill_site(house_sites),1.55)
-   var market_site=Vector3(3.90,0,-3.25) if village_stream_direction!=0 else Vector3(1.25,0,-4.05)
-   CinderfordMarket.build(self,parent,center+market_site,1.4)
+   if setting==UnlockedMill.SETTING:UnlockedMill.arena(self,parent,center,mill,wooden_floor)
+   else:
+    village_mill(parent,center+village_mill_site(house_sites),1.55)
+    var market_site=Vector3(3.90,0,-3.25) if village_stream_direction!=0 else Vector3(1.25,0,-4.05)
+    CinderfordMarket.build(self,parent,center+market_site,1.4)
   elif not harbor_quayside:
    var sites=[]
    for i in range(28 if theme=="forest" or tile=="f" else 17):

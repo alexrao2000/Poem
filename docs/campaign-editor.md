@@ -34,6 +34,8 @@ Choose **House of Measures** under **Map scenery** for a paved court with a weig
 
 Choose **Scribe’s Close** under **Map scenery** for the public scriptorium and its courtyard painting. On defense maps, the writing table marks the defended position. In **Story → Tile events**, set the reading landmark to scales, ferry, or kitchen. The furniture comes into view in a nearby close-up, and the table holds a sealed copy after the scene is read.
 
+Choose **Village** and **The Unlocked Mill** under **Map scenery** for a watermill and a narrow stone-lined race. Draw at least three consecutive water tiles north to south for the wheel. A blocked cell near the objective can hold a storage shed. The first tile event that turns back an enemy reserve gets the shift bell, and visiting it in time hangs a strip of blue cloth from its post.
+
 For a flooded settlement, choose **Village** as the environment and **Lowwater Camp** under **Map scenery**. The evacuation shelter follows the objective marker. A skiff and short mooring appear beside it when the board has a nearby stretch of unobstructed shore. Draw water to the north or south edge to continue the channel beyond the playable grid.
 
 Choose the **Road** environment and **Bent Mile** scenery for a weigh station and flour wagons. Paint a path square between two wall tiles and leave both approaches clear to place the raised toll boom. Nearby close-up fights use the same checkpoint.
