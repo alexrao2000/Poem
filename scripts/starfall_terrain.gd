@@ -83,8 +83,8 @@ static func build_map(scenery, parent: Node3D, center: Vector3, board: Vector2i)
  place_rim(scenery, parent, Vector3(center.x-.5,center.y,-1.55), Vector3(.82,.64,.77), 0)
  place_rim(scenery, parent, Vector3(-1.65,center.y,center.z-.5), Vector3(.57,.43,.53), PI*.5)
  place_rim(scenery, parent, Vector3(board.x+.65,center.y,center.z-.5), Vector3(.57,.52,.54), -PI*.5)
- for site in [Vector3(-1.1,.42,1.7),Vector3(-.94,.27,5.5),Vector3(2.1,.42,10.45),Vector3(2.78,.25,10.7),
-   Vector3(8.3,.32,10.3),Vector3(13.95,.37,7.15),Vector3(5.1,.36,-1.17),Vector3(5.57,.23,-1.36)]:
+ for site in [Vector3(-1.1,.42,1.7),Vector3(-.94,.27,5.5),Vector3(2.1,.42,board.y+.45),Vector3(2.78,.25,board.y+.7),
+   Vector3(board.x*.593,.32,board.y+.3),Vector3(board.x-.05,.37,board.y*.715),Vector3(5.1,.36,-1.17),Vector3(5.57,.23,-1.36)]:
   place_rock(scenery, parent, Vector3(site.x,center.y,site.z), site.y)
 
 static func build_arena(scenery, parent: Node3D, center: Vector3):

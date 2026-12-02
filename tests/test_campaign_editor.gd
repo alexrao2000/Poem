@@ -86,8 +86,10 @@ func check_document():
  var expected_story=draft.base_story.chapters.duplicate(true)
  for index in expected_story.size():
   for beat in expected_story[index].get("outcomes",[]):
-   beat.token=Rules.Outcomes.token(index,beat.event)
+   var source=draft.index_for(beat.chapter) if beat.has("chapter") else index
+   beat.token=Rules.Outcomes.token(source,beat.event)
    beat.erase("event")
+   beat.erase("chapter")
  assert(compiled.story.chapters==expected_story)
  assert(canonical(compiled.content.bonds)==canonical(Rules.new().supports.entries))
  assert(compiled.content.trial_scenes==draft.base_trial_scenes)

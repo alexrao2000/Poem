@@ -1821,16 +1821,22 @@
       "intro": "Noor has calculated the cost: the engine will burn the valley to sustain the capital. Galen opens a path through the monastery.",
       "outro": "The observatory goes dark. Its charts reveal the engine’s three vulnerable anchors.",
       "map": [
-        "pppppp#ppppppp",
-        "pp##pp#ppppopp",
-        "ppppppppp+pppp",
-        "pppppp#ppppppp",
-        "###p######p###",
-        "pppppp#ppppppp",
-        "pppppp#ppppppp",
-        "pppp+ppppppppp",
-        "pppppp#ppp##pp",
-        "pppppp#ppppppp"
+        "pppppp#pppppppppppp####",
+        "pp##pp#ppppopp###p#p###",
+        "ppppppppp+pppp#ppppppp#",
+        "pppppp#ppppppp#pppp#pp#",
+        "###p######p######p##p##",
+        "pppppp#ppppppp#pppp#pp#",
+        "pppppp#ppppppp#pppp#pp#",
+        "pppp+pppppppppp+pppppp#",
+        "pppppp#ppp##pp#p#p##pp#",
+        "pppppp#ppppppppppp#ppp#",
+        "#ppppp##ppppp##ppp#ppp#",
+        "#pppppppp#p#ppppp#ppp##",
+        "##ppppppp#pp#ppp#pppp##",
+        "###phhhpppppp#pppppp###",
+        "#####phhpp######ppp####",
+        "#######################"
       ],
       "turn_limit": 6,
       "deployment": 6,
@@ -1938,9 +1944,22 @@
           "job": "Duelist",
           "ai": "pursue",
           "item": "dueling_sword"
+        },
+        {"name": "Meridian watch", "position": [17, 4], "job": "Ranger", "ai": "guard", "item": "longbow"},
+        {"name": "Stair keeper", "position": [20, 7], "job": "Knight", "ai": "sentry", "item": "javelin"}
+      ],
+      "tactical_brief": "The library gives the shortest route to Sen. The lower court leads to the east stairs behind the telescope chamber. With Siege bells enabled, either army can fire from the calibration bell across the chamber wall.",
+      "site_scenes": [
+        {
+          "id": "calibration_bell",
+          "position": [15, 3],
+          "siege": {"name": "Calibration bell", "charges": 2},
+          "lines": [
+            {"speaker": "noor", "expression": "resolute", "text": "That bell let two stations take a reading on the same beat. There’s a ledger under it. Every time they rang, they wrote down which valley went cold.", "when_absent": [{"speaker": "lyra", "text": "The ledger under the bell names each valley and gives the hour it went cold."}]},
+            {"speaker": "lyra", "text": "Leave the bell. Bring the ledger. Somebody in the capital should be made to read it."}
+          ]
         }
       ],
-      "tactical_brief": "Four observatory chambers connect at narrow doors. Choose the northern library or southern instrument hall, then converge on Sen’s telescope chamber.",
       "landmarks": [
         {
           "kind": "observatory",
@@ -1955,7 +1974,9 @@
             -1,
             3
           ]
-        }
+        },
+        {"kind": "ruin", "position": [18, 8]},
+        {"kind": "ruin", "position": [13, 12]}
       ],
       "hard_enemies": [
         {

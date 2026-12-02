@@ -829,6 +829,11 @@
           ],
           "expression": "reassuring"
         }
+      ],
+      "outcomes": [
+        {"at": "closing", "event": "calibration_bell", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "Noor copied the ledger onto ordinary paper. The first copy went to the valleys whose names were in it."}
+        ]}
       ]
     },
     {

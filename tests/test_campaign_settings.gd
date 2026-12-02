@@ -162,6 +162,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  aqueduct.level.tactical_brief="The upper inspection gallery is longer but offers a healing station. Split the company or use the lower channel as a shielded advance. Petra can anchor either narrow route."
  aqueduct.level.enemies=aqueduct.level.enemies.slice(0,8)
  aqueduct.level.erase("flood");aqueduct.level.erase("site_scenes");aqueduct.erase("outcomes")
+ var starfall=old_draft.data.chapters[8]
+ starfall.level.map=["pppppp#ppppppp","pp##pp#ppppopp","ppppppppp+pppp","pppppp#ppppppp","###p######p###","pppppp#ppppppp","pppppp#ppppppp","pppp+ppppppppp","pppppp#ppp##pp","pppppp#ppppppp"]
+ starfall.level.tactical_brief="Four observatory chambers connect at narrow doors. Choose the northern library or southern instrument hall, then converge on Sen’s telescope chamber."
+ starfall.level.enemies=starfall.level.enemies.slice(0,8)
+ starfall.level.erase("site_scenes");starfall.erase("outcomes")
  var old_chronicle=old_draft.compile()
  var expanded=app.roads_between_campaign()
  assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)
