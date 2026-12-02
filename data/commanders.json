@@ -101,11 +101,13 @@
   "Prior Ash": {
     "id": "ash",
     "job": "Arcanist",
+    "fitted_study": true,
     "appearance": {
       "cloth": "4d364c",
       "cape": "4a3446",
       "hair": "24202a",
       "skin": "e1bea9",
+      "mirror_near_face": true,
       "hood": "4d364c",
       "face_variant": 2,
       "circlet": "9e5965"
@@ -134,13 +136,16 @@
   "Marshal Orr": {
     "id": "orr",
     "job": "Rider",
+    "fitted_study": true,
     "appearance": {
       "cloth": "3b4355",
       "cape": "76333c",
       "hair": "292729",
       "skin": "d6ac89",
+      "mirror_near_face": true,
       "steel": "a8b3bb",
       "crest": "8b3943",
+      "mount_profile": "orr",
       "face_variant": 7
     },
     "portrait": {
@@ -167,6 +172,7 @@
   "Admiral Vale": {
     "id": "vale",
     "job": "Vanguard",
+    "fitted_study": true,
     "appearance": {
       "cloth": "304357",
       "cape": "76333b",

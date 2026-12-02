@@ -22,6 +22,7 @@ static func palette(id: String) -> Dictionary:
   "bram":{"coat":"8b5d43","mane":"392e29","muzzle":"665044"},
   "una":{"coat":"e5decf","mane":"b9aa93","muzzle":"82796f"},
   "elian":{"coat":"9fa8ad","mane":"e6e3d9","muzzle":"606a72"},
+  "orr":{"coat":"443538","mane":"241f27","muzzle":"58444a"},
   "linn":{"coat":"60575a","mane":"29252b","muzzle":"4d4548"}
  }.get(id,{"coat":"77513a","mane":"392e29","muzzle":"5b3e32"})
 

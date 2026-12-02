@@ -117,7 +117,9 @@ func verify_voss_combat(app):
  print("PASS: Voss’s first chapter and Debug study use his fitted faceplate and mantle, live sword sockets, and seventeen clear fall poses")
 
 func verify_opening_officers(app):
- for entry in [[1,"renn","Steel","Plume","pike"],[2,"cale","Hood","Mask","recurve"]]:
+ for entry in [[1,"renn","Steel","Plume","pike"],[2,"cale","Hood","Mask","recurve"],
+  [3,"ash","Hood","Jewel","thunder"],[4,"orr","Faceplate","Plume","pike"],
+  [5,"vale","Faceplate","SurveySeam","tempered_sword"]]:
   app.game.chapter=entry[0];app.game.start_battle()
   var unit=app.game.living("enemy")[0]
   app.prepare_stage_preview({"environment":app.game.info().environment})
@@ -128,18 +130,26 @@ func verify_opening_officers(app):
   for part in [["CompanyCostume",entry[2]],["CompanyHead",entry[3]]]:
    var mesh=rig.get_node(part[0]).mesh
    assert(range(mesh.get_surface_count()).any(func(index):return mesh.surface_get_material(index).resource_name.get_slice(".",0)==part[1]))
-  var held=actor.socket_node("projectile")
-  if unit.weapon=="bow":held=held.get_parent()
-  assert(held.get_meta("equipment")==entry[4])
+  assert(unit.item==entry[4])
+  if unit.weapon=="magic":assert(actor.socket_node("projectile")==rig.get_node("CastingHand/Release"))
+  elif unit.weapon=="sword":assert(actor.weapon_trail_points().size()==2)
+  else:
+   var held=actor.socket_node("projectile")
+   if unit.weapon=="bow":held=held.get_parent()
+   assert(held.get_meta("equipment")==entry[4])
   assert(not rig.get_node("CompanyMotion").gesture.is_empty())
   if entry[1]=="renn":assert(not rig.get_node("KnightCuirass").is_visible_in_tree())
-  var surfaces=Vertices.prepare(actor,func(material):
-   return not (material is ShaderMaterial and material.shader.resource_path.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
-  actor.set_process(false);actor.pose("down",.01)
-  var fall=actor.player.get_animation("Death01")
-  for index in range(17):
-   actor.player.seek(fall.length*index/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
-   assert(Vertices.minimum(actor,surfaces)>.006,unit.name+" clears the arena floor through the fall")
+  if entry[1]=="orr":
+   assert(actor.mount.get_meta("mount_appearance").coat=="443538")
+   assert(actor.mount.rein_grip_position().is_finite() and actor.ground_contact_position().is_finite())
+  else:
+   var surfaces=Vertices.prepare(actor,func(material):
+    return not (material is ShaderMaterial and material.shader.resource_path.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
+   actor.set_process(false);actor.pose("down",.01)
+   var fall=actor.player.get_animation("Death01")
+   for index in range(17):
+    actor.player.seek(fall.length*index/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
+    assert(Vertices.minimum(actor,surfaces)>.006,unit.name+" clears the arena floor through the fall")
   actor.queue_free();await process_frame
   if unit.weapon=="bow":
    var venom_bow=app.make_fighter(unit.merged({"item":"bitterreed_bow"},true),Vector3.ZERO)
@@ -151,7 +161,7 @@ func verify_opening_officers(app):
   app.show_commander_model_view(entry[0]);await process_frame
   assert(app.preview_actor.model.get_meta("company_art","")==entry[1])
   app.close_model_view();app.debug_session.end(app.game)
- print("PASS: Renn’s crested helm and Cale’s padded hunting hood appear in ordinary combat and Debug with their own aims, real gear, and thirty-four checked fall poses")
+ print("PASS: Renn, Cale, Ash, Orr and Vale use their individual armor, hoods, motion and equipment in ordinary combat and Debug, including Orr’s horse and sixty-eight infantry fall poses")
 
 func verify_charter_officers(app):
  var campaign=app.roads_between_campaign()
