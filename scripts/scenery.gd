@@ -804,6 +804,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var tabletop=game.info().get("presentation","")=="valley_table"
  var earlier_site={}
  var nearby={}
+ var terrace_bell={}
  var wagon_delivery=false
  if tabletop:
   var profile=Valley.arena_at(game.content.chapters,game.chapter,point,tile,game.board_size())
@@ -816,10 +817,18 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
    nearby=Valley.nearby_arena(game.content.chapters,game.chapter,midpoint,game.board_size())
    if not nearby.is_empty():
     earlier_site=nearby.chapter;theme=earlier_site.environment
+  var bell=CharterSteps.bell_site(game.info())
+  if not bell.is_empty():
+   var offset=Vector2(bell.position[0],bell.position[1])-midpoint
+   if offset.length_squared()<=3.35*3.35:
+    var side=-1.0 if offset.dot(axis)<0.0 else 1.0
+    terrace_bell={"x":side*3.4,"side":side,"cleared":game.site_scene_token(bell) in game.story_seen}
+    theme="castle"
  var road_bridge=tabletop and tile=="=" and earlier_site.get("environment","")=="road"
  var near_water=theme in ["road","harbor"] and nearby_channel(game,midpoint)
  var harbor_quayside=theme=="harbor" and tile!="=" and near_water
  var field_setting=(earlier_site if tabletop else game.info()).get("field_setting","standard")
+ if not terrace_bell.is_empty():field_setting=CharterSteps.SETTING
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
  var village_streamside=theme=="village" and not lowwater and field_setting!=UnlockedMill.SETTING and CinderfordStream.borders_exchange(game,a,b)
  var backdrop_edge=-9.25 if village_streamside else -7.0
@@ -902,7 +911,10 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.mill={"race":true,"wheel_x":-5.5} if tabletop else UnlockedMill.arena_context(game,midpoint,axis)
  if field_setting==CharterSteps.SETTING:
   context.council={"upper":true} if tabletop else CharterSteps.arena_context(game,midpoint,axis)
-  if not nearby.is_empty():
+  if not terrace_bell.is_empty():
+   context.council.outer_side=-terrace_bell.side
+   context.council.bell=terrace_bell
+  elif not nearby.is_empty():
    var lateral=(Vector2(nearby.tile)-midpoint).dot(axis)
    context.council.outer_side=-1.0 if lateral<0.0 else 1.0
  if theme=="village":

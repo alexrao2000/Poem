@@ -134,6 +134,11 @@ static func near_standard(level: Dictionary,point: Vector2) -> bool:
   if point.distance_squared_to(Vector2(position[0],position[1]))<point.distance_squared_to(upper):return false
  return true
 
+static func bell_site(level: Dictionary) -> Dictionary:
+ for site in level.get("site_scenes",[]):
+  if site.id=="terrace_bell":return site
+ return {}
+
 static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
  var context={"upper":near_standard(game.info(),midpoint)}
  var roll=watch_roll(game.info())
@@ -164,6 +169,9 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
  var layout=context.get("council",{})
  if layout.has("outer_side"):
   outer_terrace(scenery,parent,center,layout.outer_side)
+  if layout.has("bell"):
+   var bell=layout.bell
+   terrace_bell(scenery,parent,center+Vector3(bell.x,0,-5.2),1.0,bell.cleared)
   return
  var upper=layout.get("upper",true)
  var registry_site=layout.get("registry",{})
@@ -197,6 +205,32 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
   Vector4(-2.7,-23.1,2.9,-.09),Vector4(5.0,-21.2,2.62,.19),Vector4(10.0,-16.3,2.75,.18),
   Vector4(14.4,-9.4,2.32,-.38)]:
   townhouse(scenery,parent,center+Vector3(site.x,0,site.y),site.z,site.w,absi(int(site.x)))
+
+static func terrace_bell(scenery,parent: Node3D,at: Vector3,model_scale: float,cleared: bool) -> Node3D:
+ var stand=Node3D.new();stand.name="TerraceBell";parent.add_child(stand)
+ stand.position=at;stand.scale=Vector3.ONE*model_scale
+ var stone=Fortification.wall_paint(Color("a49b86"))
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ scenery.block(stand,Vector3(0,.10,0),Vector3(1.62,.20,.79),stone)
+ for side in [-1,1]:
+  scenery.block(stand,Vector3(side*.61,.26,0),Vector3(.32,.17,.37),stone)
+  scenery.block(stand,Vector3(side*.61,1.17,0),Vector3(.18,1.78,.21),oak)
+  scenery.timber_span(stand,Vector3(side*.59,1.48,0),Vector3(side*.24,1.94,0),Vector2(.13,.14),oak)
+  var roof=scenery.block(stand,Vector3(side*.40,2.17,0),Vector3(.93,.12,.91),SLATE)
+  roof.rotation.z=-side*.28
+ scenery.block(stand,Vector3(0,1.98,0),Vector3(1.48,.17,.26),oak)
+ scenery.cylinder(stand,Vector3(0,1.59,0),.38,.28,BRASS,.13).name="BellCasting"
+ scenery.cylinder(stand,Vector3(0,1.38,0),.062,.31,BRASS.darkened(.17))
+ scenery.cylinder(stand,Vector3(0,1.32,0),.11,.065,IRON)
+ scenery.timber_span(stand,Vector3(.035,1.34,.03),Vector3(.32,.43,.16),Vector2(.027,.026),scenery.material(Color("b49c74"))).name="BellRope"
+ for open in [false,true]:
+  var pennant=Node3D.new();pennant.name="OpenSignal" if open else "WardSignal";stand.add_child(pennant)
+  scenery.block(pennant,Vector3(.59,.76,.13),Vector3(.28,.60,.025),LOWER if open else WARD)
+  var bars=3 if open else 1
+  for index in bars:
+   scenery.block(pennant,Vector3(.59,.76+(index-(bars-1)*.5)*.10,.149),Vector3(.143,.024,.013),Color("e6d3a1"))
+  pennant.visible=open==cleared
+ return stand
 
 static func outer_terrace(scenery,parent: Node3D,center: Vector3,toward_town: float):
  var terrace_group=Node3D.new();terrace_group.name="CouncilOuterTerrace"

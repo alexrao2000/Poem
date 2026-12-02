@@ -1,0 +1,258 @@
+{
+  "tactical_brief": "Hold the abbey and council standards through the counterattack. The Needle bridge leads to Vey’s paved approach. The north saddle avoids her javelins and exposes you to the signal company. The mill and the outer terraces reach the council from the east. Send the wagon train to the Warm Granary before enemy phase 4 to stand down the Ash road riders, or to Mill Gate before enemy phase 7 to block the Southern levy.",
+  "route_note": "The original survey became the battlefield for the towns’ final stand.",
+  "map": [
+    "......hhhh............hhhhh...",
+    ".....hhhhh....ff......ppppp...",
+    ".fhhh....hh....f..ppppp...op..",
+    ".fhhhpp#####...f..p..o....ppp.",
+    ".####hp.##......ppp....+..p.p.",
+    ".####ppppppppp+pp.......opp.p.",
+    "..fffpf.......p.ffff=pppp..pp.",
+    "....fpffff...ppffpppp....ppphh",
+    "....fpffff...pppppf....ffp#hhh",
+    ".....p.......p.....~....#p##hh",
+    "....ppp...=ppp.....~~.pppp###h",
+    "ff..p...p==.pp.~..pp=hp.pph##h",
+    "..fffpppp~~.p..=ppp..~..h...##",
+    "....p=~~~~~~=~~=~~~~~~~~~....#",
+    "...ppp.~p=pp=.=p...~~~~~~.....",
+    "...pp~ffp.p=..p....ff~~~......",
+    "...pppppp.hpppp.ff..~.~~~~~...",
+    "......hhfff.fhff...~~~..~~~~~.",
+    "......hhhh..hhhh...~~~..~~~~~.",
+    "...................~~~........"
+  ],
+  "objective_position": [
+    26.0,
+    2.0
+  ],
+  "turn_limit": 14.0,
+  "deployment_positions": [
+    [
+      3.0,
+      14.0
+    ],
+    [
+      4.0,
+      14.0
+    ],
+    [
+      3.0,
+      15.0
+    ],
+    [
+      4.0,
+      15.0
+    ],
+    [
+      3.0,
+      16.0
+    ],
+    [
+      4.0,
+      16.0
+    ]
+  ],
+  "enemies": [
+    {
+      "position": [
+        24.0,
+        6.0
+      ],
+      "job": "Knight",
+      "ai": "guard",
+      "name": "Dame Vey",
+      "item": "javelin"
+    },
+    {
+      "position": [
+        19.0,
+        2.0
+      ],
+      "job": "Ranger",
+      "ai": "sentry",
+      "name": "North signal company",
+      "item": "longbow"
+    },
+    {
+      "position": [
+        22.0,
+        6.0
+      ],
+      "job": "Arcanist",
+      "ai": "sentry",
+      "name": "Granite survey corps",
+      "item": "thunder"
+    },
+    {
+      "position": [
+        17.0,
+        12.0
+      ],
+      "job": "Knight",
+      "ai": "sentry",
+      "name": "Mill road garrison",
+      "item": "pike"
+    },
+    {
+      "position": [
+        15.0,
+        17.0
+      ],
+      "job": "Rider",
+      "ai": "pursue",
+      "name": "Ash road reserve",
+      "item": "javelin",
+      "arrival_turn": 4.0,
+      "arrival_phase": "enemy"
+    },
+    {
+      "position": [
+        14.0,
+        18.0
+      ],
+      "job": "Corsair",
+      "ai": "pursue",
+      "name": "Southern levy company",
+      "item": "war_hammer",
+      "arrival_turn": 7.0,
+      "arrival_phase": "enemy"
+    },
+    {
+      "position": [
+        28.0,
+        5.0
+      ],
+      "job": "Ranger",
+      "ai": "sentry",
+      "name": "Terrace watch",
+      "item": "longbow"
+    }
+  ],
+  "hard_enemies": [
+    {
+      "position": [
+        29.0,
+        1.0
+      ],
+      "job": "Vanguard",
+      "ai": "pursue",
+      "name": "Capital relief infantry",
+      "item": "estoc",
+      "arrive_on_defense": true
+    },
+    {
+      "position": [
+        27.0,
+        4.0
+      ],
+      "job": "Warden",
+      "ai": "sentry",
+      "name": "Granite surgeons",
+      "item": "mend_staff",
+      "arrival_turn": 4.0,
+      "arrival_phase": "enemy"
+    },
+    {
+      "position": [
+        28.0,
+        7.0
+      ],
+      "job": "Rider",
+      "ai": "pursue",
+      "name": "East terrace outriders",
+      "item": "riders_bane",
+      "arrival_turn": 6.0,
+      "arrival_phase": "enemy"
+    }
+  ],
+  "site_scenes": [
+    {
+      "id": "pale_lock",
+      "position": [
+        20,
+        6
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The lock crews cross the lower river with fresh medicine for the charter companies."
+        }
+      ],
+      "refill_tonics": true,
+      "revisit_chapter": 19
+    },
+    {
+      "id": "quarry_receipt",
+      "position": [
+        8,
+        14
+      ],
+      "shared_order": "the wagon warrant",
+      "stop_reserve": "Ash road reserve",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "At the granary the first rider has a little girl on the saddle in front of him. She holds a bowl with both hands. The bowl is bigger than her face."
+        },
+        {
+          "speaker": "lyra",
+          "text": "Fill hers first. The warrant is for the whole winter. Turn it over. The space on the back is for your names."
+        },
+        {
+          "speaker": "narrator",
+          "text": "The riders take the sacks off the wagons and tie them across their saddles. When the levy horn sounds, the last horse is already on the quarry road."
+        }
+      ],
+      "revisit_chapter": 16
+    },
+    {
+      "id": "mill_blockade",
+      "shared_order": "the wagon warrant",
+      "stop_reserve": "Southern levy company",
+      "position": [
+        15,
+        14
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "They get the first cart sideways. Arden’s old shift knew the trick of unhitching a team in the dark. The teams go home, the axles stay on the bridge, and the southern levy has nowhere to cross."
+        }
+      ],
+      "revisit_chapter": 22
+    }
+  ],
+  "extra_standards": [
+    [
+      14,
+      5
+    ]
+  ],
+  "reveal_position": [
+    4.0,
+    13.0
+  ],
+  "local_companies": [
+    {
+      "token": "site_scene_24_roll_call",
+      "seen": true,
+      "position": [
+        14,
+        5
+      ],
+      "company": "Witness Plain Carters"
+    }
+  ],
+  "promised_bridges": [
+    {
+      "token": "site_scene_24_counterproof_box",
+      "seen": true,
+      "position": [
+        18.0,
+        13.0
+      ]
+    }
+  ]
+}

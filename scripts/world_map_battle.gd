@@ -5,6 +5,7 @@ const GRID_INK=preload("res://assets/shaders/valley-grid.gdshader")
 const ROOM_FLOOR=preload("res://assets/shaders/war-table-floor.gdshader")
 const RouteSeals=preload("res://scripts/route_seals.gd")
 const Orders=preload("res://scripts/war_table_orders.gd")
+const CharterSteps=preload("res://scripts/charter_steps.gd")
 const SURVEY_FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
 const SURVEY_COLUMNS="ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 const REVEAL_SECONDS=1.75
@@ -137,6 +138,15 @@ static func build(parent: Node3D,game,scenery):
  grid.surface_end()
  var overlay=MeshInstance3D.new();overlay.name="ValleyGrid";overlay.mesh=grid;overlay.material_override=ink;parent.add_child(overlay)
  build_landmarks(parent,game,scenery)
+ var relief=parent.get_node("ValleyLandmarks")
+ for bridge in game.info().get("promised_bridges",[]):
+  var tile=Vector2i(bridge.position[0],bridge.position[1])
+  if game.terrain(tile)=="=":build_crossing(relief,game,scenery,tile)
+ var bell=CharterSteps.bell_site(game.info())
+ if not bell.is_empty():
+  var raised=game.site_scene_token(bell) in game.story_seen
+  var model=CharterSteps.terrace_bell(scenery,relief,Vector3(bell.position[0]+.24,.014,bell.position[1]+.26),.22,raised)
+  model.set_meta("site",bell)
  Orders.build(parent,game,scenery)
  var standards=game.marked_objective_tiles(game.info())
  for index in standards.size():
@@ -150,6 +160,25 @@ static func build(parent: Node3D,game,scenery):
   marker.add_child(flag);flag.position=Vector3(0,.39,0)
   flag.configure(Vector2(.26,.19),STANDARD_COLORS.unheld,true,1.4)
  update_standard_claims(parent,standards,game.occupied_tiles(),scenery,game.local_companies())
+
+static func build_crossing(parent: Node3D,game,scenery,tile: Vector2i):
+ var bridge=Node3D.new();bridge.name="SurveyCrossing_%d_%d"%[tile.x,tile.y]
+ parent.add_child(bridge);bridge.position=Vector3(tile.x,.017,tile.y)
+ var vertical=int(game.terrain(tile+Vector2i.UP) not in ["~","#"])+int(game.terrain(tile+Vector2i.DOWN) not in ["~","#"])
+ var horizontal=int(game.terrain(tile+Vector2i.LEFT) not in ["~","#"])+int(game.terrain(tile+Vector2i.RIGHT) not in ["~","#"])
+ if horizontal>vertical:bridge.rotation.y=PI*.5
+ for side in [-1,1]:
+  scenery.block(bridge,Vector3(side*.22,.023,0),Vector3(.09,.046,.84),Color("776d5a"))
+ for index in 6:
+  var plank=scenery.block(bridge,Vector3(0,.063,(index-2.5)*.137),Vector3(.57,.063,.123),Color("bf9b62").darkened((index%3)*.053))
+  plank.rotation.y=(index%3-1)*.045
+
+static func refresh_bell(parent: Node3D,game):
+ var bell=parent.get_node_or_null("ValleyLandmarks/TerraceBell") as Node3D
+ if bell==null:return
+ var cleared=game.site_scene_token(bell.get_meta("site")) in game.story_seen
+ bell.get_node("WardSignal").visible=not cleared
+ bell.get_node("OpenSignal").visible=cleared
 
 static func build_table(parent: Node3D,size: Vector2,center: Vector3,scenery):
  var oak: ShaderMaterial=scenery.building_material(scenery.BuildingFinish.OAK)

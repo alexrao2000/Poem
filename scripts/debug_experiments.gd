@@ -1,9 +1,9 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
-const COUNCIL_COMPANY={"lyra":Vector2i(8,15),"recruit_jory":Vector2i(14,14),"recruit_sable":Vector2i(13,5),
- "recruit_tem":Vector2i(25,5),"recruit_arden":Vector2i(24,10),"recruit_linnet":Vector2i(11,15)}
+const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"recruit_sable":Vector2i(19,7),
+ "recruit_tem":Vector2i(35,8),"recruit_arden":Vector2i(39,13),"recruit_linnet":Vector2i(25,21)}
 const SETUPS=[
- {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the expanded council chart on turn three. Lyra is by the granary and Jory is by the mill. The single wagon warrant can only go to one of them.","steps":"Send Lyra north for the granary or Jory east for the mill, then wait on the site. At the outer terraces, Tem can shoot the Terrace watch from three tiles away. Open Atlas to compare the routes and enemy reach."},
+ {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Use the single wagon warrant at either site, and have Arden read the bell order to recall the Terrace levy. Tem can duel the Terrace watch from three tiles away. The copper proof has opened the crossing ahead of Linnet."},
  {"id":"aqueduct_sluice","title":"Turn the old sluice","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"High water is due after this enemy phase. Lyra and Petra are on the marked lower walk. Bram is two tiles from the sluice.","steps":"Have Bram finish an action on the upper sluice at (7, 1). Watch the warning markers clear. Restart the setup and end the phase without reaching the control to see the surge."},
  {"id":"aqueduct_cistern","title":"The cistern above the water","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Petra stands on the low southern bridge. The surge arrives after this enemy phase. Sera is on the dry gallery.","steps":"Have Bram turn the upper sluice to protect Petra, or end the phase and compare Petra’s and Sera’s HP. Have Sera finish an action at the cistern tally to recover the old gatekeeper’s list."},
  {"id":"aqueduct_tailrace","title":"Hours marked on the gauge","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The guides left boards across the tailrace. Petra is on the lower paving when the water starts to rise. Bram is beside the upper sluice.","steps":"Send Lyra across the guide bridge. Move Sera to the inspection stage and challenge the keeper or secure the gauge. Compare the surge with Bram at the sluice and with the gate left closed."},
@@ -104,9 +104,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if game.content.chapters.size()<=setup.chapter:return false
  if id=="council_terraces":
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Council War Table" or level.map.size()!=20 or level.map[0].length()!=30 or level.deployment<COUNCIL_COMPANY.size():return false
+  if level.place!="Council War Table" or level.map.size()!=28 or level.map[0].length()!=42 or level.deployment<COUNCIL_COMPANY.size():return false
   if not COUNCIL_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.enemies.any(func(enemy):return enemy.name=="Terrace watch"):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="terrace_bell"):return false
  if id=="aqueduct_sluice" and (game.Flood.stop_scene(game.content.chapters[setup.chapter])!="upper_sluice" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("petra",{}).get("join",99)>setup.chapter or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="aqueduct_cistern":
   var level=game.content.chapters[setup.chapter]
@@ -473,6 +474,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"pump_yard_cache"))
  if id=="council_terraces":
   game.deployed=COUNCIL_COMPANY.keys()
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"counterproof_box"))
   for member in game.roster:
    if member.id in game.deployed and member.level<21:game.award_xp(member,100*(21-int(member.level))-int(member.xp))
  if id=="bent_drovers_cut":game.deployed=["lyra","oren","ivo","recruit_sable"]

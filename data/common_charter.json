@@ -2549,68 +2549,88 @@
         "score_theme": "valley",
         "presentation": "valley_table",
         "route_position": [0.854167, 0.09375],
-        "route_note": "The original survey became the battlefield for the towns’ final stand.",
+        "route_note": "The old survey marks three routes to the council and a dry stair cut beneath the east terraces.",
         "intro": "Vey has closed the charter roads by force. Hold the abbey junction and the council post through an enemy phase so the towns can sign together.",
-        "tactical_brief": "Hold the abbey and council standards through the counterattack. The Needle bridge leads to Vey’s paved approach. The north saddle avoids her javelins and exposes you to the signal company. The mill and the outer terraces reach the council from the east. Send the wagon train to the Warm Granary before enemy phase 4 to stand down the Ash road riders, or to Mill Gate before enemy phase 7 to block the Southern levy.",
+        "tactical_brief": "Hold the abbey and council standards through the counterattack. The paved road passes Vey, the north saddle passes the signal company, and Mill Gate reaches the east stair. Read the bell order on the east stair before enemy phase 9 to turn back the Terrace levy. The wagon train can still stand down the Ash road riders by phase 4 or block the Southern levy by phase 7.",
         "outro": "The charter is signed in the open square. Each town keeps a copy, and no single seal can close the roads again. Above the river, morning comes on its own.",
         "map": [
-          "......hhhh............hhhhh...",
-          ".....hhhhh....ff......ppppp...",
-          ".fhhh....hh....f..ppppp...op..",
-          ".fhhhpp#####...f..p..o....ppp.",
-          ".####pp.##......ppp....+..p.p.",
-          ".####ppppppppp+pp.......opp.p.",
-          "..fffpf.......p.ffff+pppp..pp.",
-          "....fpffff...ppffpppp....ppphh",
-          "....fpffff...pppppf....ffp#hhh",
-          ".....p.......p.....~....#p##hh",
-          "....ppp...=ppp.....~~.pppp###h",
-          "ff..p...p==.pp.~..pp=pp.pph##h",
-          "..fffpppp~~.p..=ppp..~..h...##",
-          "....p=~~~~~~=~~=~~~~~~~~~....#",
-          "...ppp.~p=pp=.=p...~~~~~~.....",
-          "...pp~ffp.p=..p....ff~~~......",
-          "...pppppp.hpppp.ff..~.~~~~~...",
-          "......hhfff.fhff...~~~..~~~~~.",
-          "......hhhh..hhhh...~~~..~~~~~.",
-          "...................~~~........"
+          "........hhhhhh.................hhhhhhh....",
+          ".......hhhhhhh......ff.........ppppppp....",
+          ".......hhhhhhh.....fffff.......ppppppp....",
+          ".ffhhhh......fffffff.f...ppppppp....pop...",
+          ".ffhhhhppp###f###....f.pppp..po.....ppppp.",
+          ".ffhhhhppp###f###....ppp.pp..pp.....ppppp.",
+          ".######ppp.##p.......pppppp.....pp..pp.pp.",
+          ".######ppppppppppppp+ppp..........oppp.pp.",
+          "...ffffpffffff......p.ffffffppppppp...ppp.",
+          "...ffffpff..........p.ffffff=pppppp..pppp.",
+          "......fpffffff....pppfffppppp......ppppphh",
+          "......fpffffff....pppppppff.....fffp##hphh",
+          "......fpffffff....pppppppff.....fffp##hopp",
+          ".......p..........pp.......~......#p###php",
+          "......pppp....=ppppp.......~~..ppppp###p#p",
+          "fff...p....pp==..ppp.~...ppp=ppp..pppppp#h",
+          "fff...p....pp==..ppp.~...ppp=ppp..ppph###h",
+          "...ffffpppppp~~..p...=ppppp..~~...ppp..###",
+          "......p=~~~~~~~~~=~~~=~~~~~~~~~~~~=......#",
+          ".....pp=~~~~~~~~~=~~~=~~~=~~~~~~~~=......#",
+          "....pppp..~pp=ppp=..==pppp.~~~~~~~=.......",
+          "....ppp~fffpp.p==...p....pppppppppp.......",
+          "....ppppppppp.hpppppp.fff...~..~~~~~~~....",
+          "....ppppppppp.hpppppp.fff...~..~~~~~~~....",
+          "........hhhffff..fhhff.....~~~~...~~~~~~~.",
+          "........hhhhhh...hhhhh.....~~~~...~~~~~~~.",
+          "........hhhhhh...hhhhh.....~~~~...~~~~~~~.",
+          "...........................~~~~..........."
         ],
         "objective": "seize",
-        "objective_position": [26, 2],
-        "turn_limit": 14,
+        "objective_position": [37, 3],
+        "turn_limit": 18,
         "enemy_level": 20,
         "hard_bonuses": {"max_hp": 22, "pow": 9, "speed": 4, "defense": 4},
         "deployment_positions": [
-          [3, 14],
-          [4, 14],
-          [3, 15],
-          [4, 15],
-          [3, 16],
-          [4, 16]
+          [4, 20],
+          [5, 20],
+          [4, 21],
+          [5, 21],
+          [4, 22],
+          [5, 22]
         ],
         "enemies": [
-          {"position": [24, 6], "job": "Knight", "ai": "guard", "name": "Dame Vey", "item": "javelin"},
-          {"position": [19, 2], "job": "Ranger", "ai": "sentry", "name": "North signal company", "item": "longbow"},
-          {"position": [22, 6], "job": "Arcanist", "ai": "sentry", "name": "Granite survey corps", "item": "thunder"},
-          {"position": [17, 12], "job": "Knight", "ai": "sentry", "name": "Mill road garrison", "item": "pike"},
-          {"position": [15, 17], "job": "Rider", "ai": "pursue", "name": "Ash road reserve", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
-          {"position": [14, 18], "job": "Corsair", "ai": "pursue", "name": "Southern levy company", "item": "war_hammer", "arrival_turn": 7, "arrival_phase": "enemy"},
-          {"position": [28, 5], "job": "Ranger", "ai": "sentry", "name": "Terrace watch", "item": "longbow"}
+          {"position": [34, 9], "job": "Knight", "ai": "guard", "name": "Dame Vey", "item": "javelin"},
+          {"position": [27, 3], "job": "Ranger", "ai": "sentry", "name": "North signal company", "item": "longbow"},
+          {"position": [31, 9], "job": "Arcanist", "ai": "sentry", "name": "Granite survey corps", "item": "thunder"},
+          {"position": [24, 17], "job": "Knight", "ai": "sentry", "name": "Mill road garrison", "item": "pike"},
+          {"position": [21, 24], "job": "Rider", "ai": "pursue", "name": "Ash road reserve", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [20, 26], "job": "Corsair", "ai": "pursue", "name": "Southern levy company", "item": "war_hammer", "arrival_turn": 7, "arrival_phase": "enemy"},
+          {"position": [38, 8], "job": "Ranger", "ai": "sentry", "name": "Terrace watch", "item": "longbow"},
+          {"position": [41, 14], "job": "Rider", "ai": "pursue", "name": "Terrace levy", "item": "javelin", "arrival_turn": 9, "arrival_phase": "enemy"},
+          {"position": [38, 15], "job": "Vanguard", "ai": "sentry", "name": "Bell stair guard", "item": "estoc"}
         ],
         "hard_enemies": [
-          {"position": [29, 1], "job": "Vanguard", "ai": "pursue", "name": "Capital relief infantry", "item": "estoc", "arrive_on_defense": true},
-          {"position": [27, 4], "job": "Warden", "ai": "sentry", "name": "Granite surgeons", "item": "mend_staff", "arrival_turn": 4, "arrival_phase": "enemy"},
-          {"position": [28, 7], "job": "Rider", "ai": "pursue", "name": "East terrace outriders", "item": "riders_bane", "arrival_turn": 6, "arrival_phase": "enemy"}
+          {"position": [41, 2], "job": "Vanguard", "ai": "pursue", "name": "Capital relief infantry", "item": "estoc", "arrive_on_defense": true},
+          {"position": [38, 6], "job": "Warden", "ai": "sentry", "name": "Granite surgeons", "item": "mend_staff", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [40, 10], "job": "Rider", "ai": "pursue", "name": "East terrace outriders", "item": "riders_bane", "arrival_turn": 6, "arrival_phase": "enemy"}
         ],
         "hold_enemy_phase": true,
         "extra_standard_pins": [
           "witness"
         ],
-        "reveal_position": [4, 13],
+        "reveal_position": [6, 19],
         "site_scenes": [
           {
+            "id": "terrace_bell",
+            "position": [39, 12],
+            "stop_reserve": "Terrace levy",
+            "lines": [
+              {"speaker": "narrator", "text": "The bell keeper’s orders are carved into the handrail. One long stroke means troops on the stair. Three short strokes mean the doors are open for the night carts."},
+              {"speaker": "lyra", "text": "Three. The carts can still reach the landing before dark."},
+              {"speaker": "narrator", "text": "The levy captain stops far below them. He counts the strokes, puts his thumb to his mouth and whistles his own people back from the stair."}
+            ]
+          },
+          {
             "id": "pale_lock",
-            "position": [20, 6],
+            "position": [28, 9],
             "lines": [
               {"speaker": "narrator", "text": "The lock crews cross the lower river with fresh medicine for the charter companies."}
             ],
@@ -2620,7 +2640,7 @@
           {
             "id": "quarry_receipt",
             "route_key": "kiln",
-            "position": [8, 14],
+            "position": [11, 20],
             "shared_order": "the wagon warrant",
             "stop_reserve": "Ash road reserve",
             "lines": [
@@ -2634,7 +2654,7 @@
             "route_key": "mill",
             "shared_order": "the wagon warrant",
             "stop_reserve": "Southern levy company",
-            "position": [15, 14],
+            "position": [21, 20],
             "lines": [
               {"speaker": "narrator", "text": "They get the first cart sideways. Arden’s old shift knew the trick of unhitching a team in the dark. The teams go home, the axles stay on the bridge, and the southern levy has nowhere to cross."}
             ]
@@ -2642,12 +2662,19 @@
         ]
       },
       "outcomes": [
-        {"at": "opening", "chapter": "archive", "event": "counterproof_box", "seen": true, "bridge": [18, 13], "lines": [
+        {"at": "opening", "chapter": "archive", "event": "counterproof_box", "seen": true, "bridge": [25, 18], "lines": [
           {"speaker": "narrator", "text": "The survey still has bare copper where the mill stream should cross. A wheelwright taps the bottom with a pole from her boat. The old stones hold. Before the company arrives, she wedges two planks between them."}
         ]},
         {"at": "opening", "chapter": "archive", "event": "@raid_counterproof_box", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The wheelwright waits in her boat beside the blank on the survey. She cannot see the stepping stones through the next tide. The charter companies have to carry their weight over the old bridges."}
         ]},
+        {
+          "at": "closing", "chapter": "council_roads", "event": "terrace_bell", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The keeper strikes the bell three times. The teamsters have waited at the foot of the stair all night. The first cart brings a seamstress and the frame she uses to mend the ferry sails."},
+            {"speaker": "lyra", "text": "Set up her frame beside the door. Leave the stair clear for the next cart."}
+          ]
+        },
         {
           "at": "closing", "chapter": "council_roads", "event": "quarry_receipt", "seen": true,
           "lines": [
@@ -2796,7 +2823,7 @@
           ]
         },
         {"speaker": "lyra", "text": "There’s one wagon train. Send it west and the quarry riders can take bread home. Send it east and the millers can close the levy bridge. Whoever gets there first carries my warrant."},
-        {"speaker": "lyra", "text": "Vey has sight of the paved road. The ridge comes down behind her, and the mill road climbs the council terraces from the other side. Leave room for the delegates at both flags. They’re coming with children."}
+        {"speaker": "lyra", "text": "Vey has sight of the paved road. There’s a bell above the mill stair. If you get that far, look down the road before you ring it. The first carts should already be climbing."}
       ],
       "closing": [
         {"speaker": "narrator", "text": "The last levy company lowers its flag. The delegates lay their copies of the charter across the survey and sign where their roads meet."},

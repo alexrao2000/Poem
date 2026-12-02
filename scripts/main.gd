@@ -824,6 +824,11 @@ func roads_between_campaign() -> Dictionary:
 			"794ae2b1622076fd1f9ba45281c91f87b3ff30ae8713904e5637b42369154fc6":{
 				"chapter":draft.index_for("council_roads"),
 				"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/council_table_legacy.json"))}}
+		var council_table_30x20={
+			"chapter":draft.index_for("council_roads"),
+			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/council_table_30x20.json"))}
+		for signature in ["c648b1d5fe6a947427bbb1a6c0b99db2296fe580bfc7b80d8c1f599bd7dad730","cbaf547bce852b25ac64c6c65c960acacc868c34f0afba7240720dbfd5a94634"]:
+			roads_between_template.content.battle_revisions[signature]=council_table_30x20
 		var bent_mile_legacy={
 			"chapter":draft.index_for("bent_mile"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/bent_mile_legacy.json"))}
@@ -908,6 +913,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("802a23e7e2eeef12d0bc9bc40cb49036f4d1b04edfa8177dd933d99142feefcf")
 		roads_between_template.content.prior_charter_signatures.push_front("8c8943427fef5278d0a655df7fd9577a0fde5e6d40028e1ed43b562bf27a67f2")
 		roads_between_template.content.prior_charter_signatures.push_front("35dd54fc9fd79ad4b1cf884b2101d706666839857aa64ae716e215c757d7f133")
+		roads_between_template.content.prior_charter_signatures.push_front("84c889c0565d89f3c733106cd64b7b3340a8f3032ff5e190ff4a6b27ffbff067")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1149,6 +1155,10 @@ func show_formation():
 	for enemy in board.preview_rules.living("enemy"):
 		enemy_choice.add_item(enemy.name+" / "+game.class_name_for(enemy));enemy_choice.set_item_metadata(enemy_choice.item_count-1,enemy.id)
 	interface_audio.watch(enemy_choice);enemy_choice.item_selected.connect(func(index):board.inspect_enemy(enemy_choice.get_item_metadata(index)))
+	if game.board_size().x>=34 or game.board_size().y>=24:
+		var focus_starts=CheckButton.new();focus_starts.name="FormationFocusStarts";focus_starts.text="Focus starting tiles"
+		details.add_child(focus_starts);interface_audio.watch(focus_starts)
+		focus_starts.toggled.connect(board.set_focus_starts)
 	var list=scrolling_column(details);var choices=[]
 	var scroll=list.get_parent();scroll.follow_focus=true
 	var inspector=preload("res://scripts/formation_inspector.gd").new();list.add_child(inspector);inspector.configure(portraits)
@@ -1156,6 +1166,7 @@ func show_formation():
 	for index in range(board.draft.size()):
 		var choice=button_in(slot_list,"",func():board.choose(index));choice.name="FormationChoice"+str(index+1);choices.append(choice)
 	var hint=label_in(details,"",16);hint.name="FormationHint"
+	hint.autowrap_mode=TextServer.AUTOWRAP_OFF;hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	button_in(details,"Restore default positions",board.restore_defaults).name="DefaultFormation"
 	var refresh=func():
 		var enemy=board.inspected_unit();var inspecting=not enemy.is_empty()
@@ -1168,7 +1179,7 @@ func show_formation():
 			var unit=board.units.get(board.draft[index],{})
 			choices[index].text="%d / %s"%[index+1,unit.get("name","Empty")]
 			choices[index].tooltip_text=game.class_name_for(unit) if not unit.is_empty() else "An ally can start here."
-		hint.text="Choose a blue tile to swap." if inspecting else "Choose another slot to swap." if board.selected>=0 else "Select a red marker to inspect."
+		hint.text="Choose a blue tile to swap." if inspecting else "Choose another slot to swap." if board.selected>=0 else "Inspect a foe from the list."
 		if previous_view!=inspecting:scroll.scroll_vertical=0
 	board.changed.connect(refresh);refresh.call()
 	var legend_row=HBoxContainer.new();legend_row.add_theme_constant_override("separation",12);frame.add_child(legend_row)
@@ -2132,6 +2143,7 @@ func close_battle_menu():
 func highlight():
 	for id in unit_nodes:unit_nodes[id].selected=selected!=null and selected.id==id
 	ValleyBattle.Orders.refresh(world,game)
+	ValleyBattle.refresh_bell(world,game)
 	route_preview=null;last_hover=Vector2i(-1,-1)
 	for n in markers.get_children():
 		markers.remove_child(n);n.queue_free()

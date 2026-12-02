@@ -12,11 +12,12 @@ func check_large_formation(app,viewport):
  var draft=Draft.new();draft.load_roads_between_template()
  var start=draft.index_for("council_roads")
  var level=draft.data.chapters[start].level
- var openings=[[5,14],[3,13],[4,13],[3,17],[4,17],[5,17]]
+ var origin=Vector2i(4,20)
+ var openings=[[6,20],[3,20],[3,21],[6,21],[3,22],[6,22]]
  for tile in openings:
   if not Draft.walkable(draft.battle_level(start),tile):draft.paint(level,Vector2i(tile[0],tile[1]),".")
-  assert(draft.copy_placement(start,Vector2i(3,14),Vector2i(tile[0],tile[1])).is_empty())
- assert(not draft.copy_placement(start,Vector2i(3,14),Vector2i(4,18)).is_empty())
+  assert(draft.copy_placement(start,origin,Vector2i(tile[0],tile[1])).is_empty())
+ assert(not draft.copy_placement(start,origin,Vector2i(3,23)).is_empty())
  assert(draft.playtest_problem(start).is_empty(),draft.playtest_problem(start))
  draft.data.settings.reset_pressure=true;draft.data.settings.section_restarts=true;draft.data.settings.permadeath=true
  var transferred=Draft.new();assert(transferred.decode(draft.encode()).is_empty())
@@ -37,9 +38,17 @@ func check_large_formation(app,viewport):
  app.show_formation();await process_frame;await process_frame
  var board=app.ui.find_child("FormationBoard",true,false)
  assert(board.draft==required and board.slots.size()==12)
+ assert(board.map_area==Rect2i(0,0,42,28))
+ var focus=app.ui.find_child("FormationFocusStarts",true,false)
+ focus.button_pressed=true;await process_frame;await process_frame
+ assert(board.map_area.size.x<42 and board.map_area.size.y<28 and board.draft==required)
+ assert(board.foes.any(func(foe):return not foe.visible))
  for slot in board.slots:
   var marker=slot.get_node("SlotNumber")
   assert(Rect2(Vector2.ZERO,slot.size).encloses(marker.get_rect()),"Slot %s label fits at %s"%( [marker.text,slot.size]))
+  assert(board.map_rect.encloses(slot.get_rect()) and slot.size.x>=24.0)
+ focus.button_pressed=false;await process_frame
+ assert(board.map_area==Rect2i(0,0,42,28) and board.foes.all(func(foe):return foe.visible))
  var last=app.ui.find_child("FormationChoice12",true,false)
  var tenth=app.ui.find_child("FormationChoice10",true,false)
  var list=last.get_parent().get_parent().get_parent()
@@ -74,7 +83,7 @@ func check_large_formation(app,viewport):
  preview.start_battle()
  assert(preview.living("player").size()==12)
  app.game=ordinary
- print("PASS: twelve authored war-table starts, capped copy, narrow numbered markers, persistent list scroll, precise high-slot swaps, portable saves, and a full company after retry")
+ print("PASS: twelve authored war-table starts, readable narrow deployment focus, persistent list scroll, precise high-slot swaps, portable saves, and a full company after retry")
 
 func run():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(viewport)
@@ -95,7 +104,8 @@ func run():
    for index in range(board.slots.size()):
     var button=board.slots[index]
     var choice=app.ui.find_child("FormationChoice"+str(index+1),true,false)
-    assert(board.map_rect.encloses(button.get_rect()) and button.size.x>=10 and button.size.y>=10,"Each starting marker must fit its tile")
+    assert(board.map_rect.encloses(button.get_rect()) and button.size.x>=10 and button.size.y>=10,
+     "Chapter %d at %s. Slot %s, tile %.2f, board %s."%[chapter+1,dimensions,button.get_rect(),board.cell_size,board.map_rect])
     assert(choice.size.y>=24 and not choice.disabled,"The list supplies a full-size target for small map markers")
     var unit=board.units.get(board.draft[index],{})
     var art=button.get_node("AllySprite").texture

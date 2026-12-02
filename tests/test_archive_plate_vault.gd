@@ -101,7 +101,7 @@ func verify_counterproof(draft,edition: Dictionary):
  assert(escaped.Workshop.ingots(escaped)==before)
 
  var finale=draft.index_for("council_roads")
- var ford=Vector2i(18,13)
+ var ford=Vector2i(25,18)
  for game in [protected,escaped]:
   var retrieved=game==protected
   game.chapter=finale

@@ -38,9 +38,49 @@ func run():
 	var level=draft.data.chapters[-1].level.duplicate(true)
 	level.site_scenes=level.site_scenes.filter(func(site):return site.id!="mill_blockade")
 	assert(not Rules.ReserveOrders.valid_orders(level))
+	verify_east_stair(compiled,index)
 	await verify_cart(compiled,index)
 	print("PASS: both linked routes on the final table, deadlines, exclusive interceptions, chapter retry, suspended saves, divergent closing, campaign authoring and visible order pieces")
 	quit()
+
+func verify_east_stair(compiled: Dictionary,index: int):
+	for recovered in [false,true]:
+		var game=Rules.new(compiled.content);game.chapter=index
+		if recovered:game.story_seen.append(Rules.Outcomes.token(index-1,"counterproof_box"))
+		game.start_battle()
+		assert(game.board_size()==Vector2i(42,28) and game.capture_tiles()==[Vector2i(37,3),Vector2i(20,7)])
+		var lyra=game.living("player")[0];lyra.x=25;lyra.y=21
+		var route=game.reachable(lyra,game.occupied_tiles(),60)
+		assert(game.terrain(Vector2i(25,18))==("=" if recovered else "~"))
+		assert(route[Vector2i(25,17)]==(4 if recovered else 14))
+		var bell=Valley.CharterSteps.bell_site(game.info())
+		var tile=Vector2i(bell.position[0],bell.position[1])
+		assert(route.has(tile) and tile==Vector2i(39,12))
+		var scenery=preload("res://scripts/scenery.gd").new();scenery.batching_enabled=false
+		var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+		assert(field.has_node("ValleyLandmarks/SurveyCrossing_25_18")==recovered)
+		var station=field.get_node("ValleyLandmarks/TerraceBell")
+		assert(station.get_node("WardSignal").visible and not station.get_node("OpenSignal").visible)
+		game.turn=9
+		var guard=game.at(Vector2i(38,15))
+		var context=scenery.combat_context(game,{"x":39,"y":15},guard)
+		assert(context.council.has("bell") and not context.council.bell.cleared)
+		var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3.ZERO,context)
+		assert(arena.has_node("TerraceBell/BellCasting") and arena.has_node("CouncilOuterTerrace"));arena.free()
+		if recovered:
+			lyra.x=tile.x;lyra.y=tile.y
+			assert(game.wait_unit(lyra) and game.complete_site_scene(bell).intercepted==bell.stop_reserve)
+			Valley.refresh_bell(field,game)
+			assert(station.get_node("OpenSignal").visible and not station.get_node("WardSignal").visible)
+		game.begin_enemy_phase()
+		assert(game.living("enemy").any(func(enemy):return enemy.name==bell.stop_reserve)!=recovered)
+		var resumed=Rules.new(compiled.content)
+		assert(resumed.import_code(game.export_code("battle"))=="battle")
+		var lines=Draft.Outcomes.lines(compiled.story,index,"closing",resumed.story_seen)
+		assert(lines.any(func(line):return "seamstress" in line.text)==recovered)
+		assert(scenery.combat_context(resumed,{"x":39,"y":15},guard).council.bell.cleared==recovered)
+		field.free()
+	print("PASS: the 42 × 28 chart, ten-step copper crossing, contested bell, phase-nine relief, two ending paths and shared table and duel props")
 
 func verify_cart(compiled: Dictionary,index: int):
 	var app=load("res://main.tscn").instantiate()

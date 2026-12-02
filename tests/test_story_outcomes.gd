@@ -125,34 +125,43 @@ func verify_epilogues(draft,earlier):
  print("PASS: all six battlefield passages, memorial and paired credits, saved event migration, editor controls and chapter removal")
 
 func verify_council_layouts(content: Dictionary):
- var signature=content.battle_revisions.keys()[0]
+ var signatures=["794ae2b1622076fd1f9ba45281c91f87b3ff30ae8713904e5637b42369154fc6","c648b1d5fe6a947427bbb1a6c0b99db2296fe580bfc7b80d8c1f599bd7dad730"]
+ var chapter: int=content.battle_revisions[signatures[0]].chapter
+ var resumed=Rules.new(content);resumed.chapter=chapter;resumed.start_battle()
+ var current=resumed.save_data("battle").duplicate(true)
+ for release in signatures.size():
+  var size=Vector2i(24,16) if release==0 else Vector2i(30,20)
+  var standards=[Vector2i(21,1),Vector2i(11,4)] if release==0 else [Vector2i(26,2),Vector2i(14,5)]
+  verify_council_release(content,resumed,current,signatures[release],size,standards)
+ print("PASS: active Standard and Hard finale saves keep the 24 × 16 and 30 × 20 charts, units, reserves, warrant and rewind through the 42 × 28 update")
+
+func verify_council_release(content: Dictionary,resumed,current: Dictionary,signature: String,size: Vector2i,standards: Array):
  var revision=content.battle_revisions[signature]
  var chapter: int=revision.chapter
  var previous=content.duplicate(true)
  previous.erase("battle_revisions")
- previous.authoring_signature="560eabf29a791d9d1d725131337b7a4d2aa28a0e68d0c3ddbc7cc3a7ed1ad097"
+ previous.authoring_signature="560eabf29a791d9d1d725131337b7a4d2aa28a0e68d0c3ddbc7cc3a7ed1ad097" if size.x==24 else "84c889c0565d89f3c733106cd64b7b3340a8f3032ff5e190ff4a6b27ffbff067"
  previous.chapters[chapter].merge(revision.fields,true)
- var resumed=Rules.new(content);resumed.chapter=chapter;resumed.start_battle()
- var current=resumed.save_data("battle").duplicate(true)
- assert(resumed.board_size()==Vector2i(30,20))
  for hard in [false,true]:
   var old=Rules.new(previous);old.chapter=chapter;old.trials.flags.hard_campaign=hard
+  if size.x==30:old.story_seen.append(Draft.Outcomes.token(chapter-1,"counterproof_box"))
   old.trials.flags.tactical_rewind=true;old.start_battle()
   assert(old.layout_signature()==signature)
   var site=old.available_site_scenes().filter(func(scene):return scene.id=="quarry_receipt")[0]
   var lyra: Dictionary=old.living("player")[0];lyra.x=site.position[0];lyra.y=site.position[1]
   assert(old.wait_unit(lyra) and old.complete_site_scene(site).intercepted=="Ash road reserve")
   var saved=old.save_data("battle").duplicate(true)
-  assert(resumed.valid_save(saved) and resumed.board_size()==Vector2i(30,20))
-  assert(resumed.restore_save(saved)=="battle" and resumed.board_size()==Vector2i(24,16))
-  assert(resumed.capture_tiles()==[Vector2i(21,1),Vector2i(11,4)] and resumed.at(Vector2i(6,11)).id==lyra.id)
+  assert(resumed.valid_save(saved) and resumed.board_size()==Vector2i(42,28))
+  assert(resumed.restore_save(saved)=="battle" and resumed.board_size()==size)
+  assert(resumed.capture_tiles()==standards and resumed.at(old.pos(lyra)).id==lyra.id)
+  if size.x==30:
+   assert(resumed.terrain(Vector2i(18,13))=="=" and resumed.info().promised_bridges==old.info().promised_bridges)
   assert(resumed.enemy_waves==saved.enemy_waves and resumed.rng.state==int(saved.rng) and resumed.story_seen==old.story_seen)
   assert(resumed.rewind.opening.layout_signature==signature)
-  assert(resumed.valid_save(current) and resumed.board_size()==Vector2i(24,16))
+  assert(resumed.valid_save(current) and resumed.board_size()==size)
   var reopened=Rules.new(content)
-  assert(reopened.import_code(resumed.export_code("battle"))=="battle" and reopened.board_size()==Vector2i(24,16))
-  assert(resumed.restore_save(current)=="battle" and resumed.board_size()==Vector2i(30,20))
- print("PASS: active Standard and Hard finale saves keep the 24 × 16 chart, units, reserves, warrant and rewind across export, import, and newer battles")
+  assert(reopened.import_code(resumed.export_code("battle"))=="battle" and reopened.board_size()==size)
+  assert(resumed.restore_save(current)=="battle" and resumed.board_size()==Vector2i(42,28))
 
 func verify_outer_terrace(content: Dictionary):
  var game=Rules.new(content);game.chapter=25;game.start_battle()
@@ -160,7 +169,7 @@ func verify_outer_terrace(content: Dictionary):
  var painter=preload("res://scripts/scenery.gd").new();painter.batching_enabled=false
  var untouched=game.save_data("battle").duplicate(true)
  for direction in [-1.0,1.0]:
-  var context=painter.combat_context(game,{"x":25,"y":5},watch,direction)
+  var context=painter.combat_context(game,{"x":35,"y":8},watch,direction)
   assert(context.environment=="castle" and context.field_setting=="charter_steps")
   assert(context.council.outer_side==-direction,"The council portico stays on its atlas side of the exchange")
   var arena=Node3D.new();root.add_child(arena)
@@ -171,9 +180,9 @@ func verify_outer_terrace(content: Dictionary):
   assert(outer.find_children("ArenaRidge*","MeshInstance3D",false,false).size()==3)
   assert(outer.get_node("CouncilPortico").position.x*direction<0.0)
   arena.free()
- var steps=painter.combat_context(game,{"x":23,"y":5},{"x":24,"y":5})
+ var steps=painter.combat_context(game,{"x":33,"y":7},{"x":34,"y":7})
  assert(steps.field_setting=="charter_steps" and not steps.council.has("outer_side"))
- var plain=painter.combat_context(game,{"x":1,"y":17},{"x":2,"y":17})
+ var plain=painter.combat_context(game,{"x":1,"y":25},{"x":2,"y":25})
  assert(plain.field_setting=="standard" and game.save_data("battle")==untouched)
  print("PASS: the outer terrace follows Charter Steps for three-tile shots in both facings, preserves the exact landmark arena and leaves campaign state unchanged")
 

@@ -22,6 +22,8 @@ var all_danger={}
 var tactics=preload("res://scripts/tactics.gd").new()
 var slots: Array[Button]=[]
 var selected=-1
+var focus_starts=false
+var map_area=Rect2i()
 var map_rect=Rect2()
 var cell_size=0.0
 
@@ -71,6 +73,20 @@ func inspect_enemy(id: String):
 func set_all_reach(enabled: bool):
  show_all_reach=enabled;all_danger.clear();refresh();changed.emit()
 
+func set_focus_starts(enabled: bool):
+ focus_starts=enabled
+ arrange()
+
+func deployment_area(dimensions: Vector2i) -> Rect2i:
+ if not focus_starts:return Rect2i(Vector2i.ZERO,dimensions)
+ var first=dimensions-Vector2i.ONE
+ var last=Vector2i.ZERO
+ for point in chapter.deployment_positions:
+  var tile=Vector2i(point[0],point[1]);first=first.min(tile);last=last.max(tile)
+ var extent=(last-first+Vector2i(9,9)).max(Vector2i(12,9)).min(dimensions)
+ var origin=(first+last-extent+Vector2i.ONE)/2
+ return Rect2i(origin.clamp(Vector2i.ZERO,dimensions-extent),extent)
+
 func prepare_enemy_buttons():
  if not foes.is_empty():return
  for unit in preview_rules.living("enemy"):
@@ -106,16 +122,17 @@ func refresh():
 
 func arrange():
  if chapter.is_empty():return
- var dimensions=Vector2(chapter.map[0].length(),chapter.map.size())
+ map_area=deployment_area(Vector2i(chapter.map[0].length(),chapter.map.size()))
+ var dimensions=Vector2(map_area.size)
  var compact=size.x<420.0
  var inset=4.0 if compact else 12.0
- var gutter=.5 if compact else 1.0
  cell_size=minf((size.x-2*inset)/dimensions.x,(size.y-2*inset)/dimensions.y)
+ var gutter=minf(.5 if compact else 1.0,maxf(0.0,(cell_size-10.0)*.5))
  map_rect=Rect2((size-dimensions*cell_size)*.5,dimensions*cell_size)
  for index in range(slots.size()):
   var point=chapter.deployment_positions[index]
   var button=slots[index]
-  button.position=map_rect.position+Vector2(point[0],point[1])*cell_size+Vector2.ONE*gutter
+  button.position=map_position(Vector2i(point[0],point[1]))+Vector2.ONE*gutter
   button.size=Vector2.ONE*(cell_size-2*gutter)
   var number=button.get_node("SlotNumber")
   var small=button.size.x<24
@@ -128,9 +145,14 @@ func arrange():
   warning.position=Vector2(maxf(0,button.size.x-warning.size.x-2),maxf(0,button.size.y-warning.size.y) if small else 0.0)
  for index in range(foes.size()):
   var point=enemy_markers[index].position
-  foes[index].position=map_rect.position+Vector2(point[0],point[1])*cell_size+Vector2.ONE*gutter
+  var tile=Vector2i(point[0],point[1])
+  foes[index].visible=map_area.has_point(tile)
+  foes[index].position=map_position(tile)+Vector2.ONE*gutter
   foes[index].size=Vector2.ONE*(cell_size-2*gutter)
  queue_redraw()
+
+func map_position(tile: Vector2i) -> Vector2:
+ return map_rect.position+Vector2(tile-map_area.position)*cell_size
 
 func fit_marker(label: Label,bounds: Vector2,font_size: int):
  var font=label.get_theme_font("font")
@@ -142,19 +164,22 @@ func fit_marker(label: Label,bounds: Vector2,font_size: int):
 func _draw():
  if chapter.is_empty() or cell_size<=0:return
  draw_rect(map_rect.grow(4),Color("78684b"))
- for y in range(chapter.map.size()):
-  for x in range(chapter.map[y].length()):
-   var symbol=chapter.map[y][x];var rect=Rect2(map_rect.position+Vector2(x,y)*cell_size,Vector2.ONE*cell_size)
+ for y in range(map_area.position.y,map_area.end.y):
+  for x in range(map_area.position.x,map_area.end.x):
+   var symbol=chapter.map[y][x];var rect=Rect2(map_position(Vector2i(x,y)),Vector2.ONE*cell_size)
    draw_rect(rect,Color(COLORS.get(symbol,"aeb58f")));draw_rect(rect,Color(1,1,.9,.10),false,1)
    if symbol not in [".","p"]:draw_texture_rect(Icons.get_icon(symbol),rect.grow(-cell_size*.14),false,Color(1,1,1,.6))
  for point in all_danger:
-  if not danger.has(point):draw_rect(Rect2(map_rect.position+Vector2(point)*cell_size,Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.18))
+  if map_area.has_point(point) and not danger.has(point):draw_rect(Rect2(map_position(point),Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.18))
  for point in danger:
-  draw_rect(Rect2(map_rect.position+Vector2(point)*cell_size,Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.34))
+  if map_area.has_point(point):draw_rect(Rect2(map_position(point),Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.34))
  for enemy in enemy_markers:
-  var point=map_rect.position+(Vector2(enemy.position[0],enemy.position[1])+Vector2.ONE*.5)*cell_size
+  var tile=Vector2i(enemy.position[0],enemy.position[1])
+  if not map_area.has_point(tile):continue
+  var point=map_position(tile)+Vector2.ONE*cell_size*.5
   draw_circle(point,cell_size*.15,Color("8c3c3e"));draw_arc(point,cell_size*.15,0,TAU,16,Color("f2c9a4"),1,true)
  for objective in preview_rules.mission_tiles():
-  var center=map_rect.position+(Vector2(objective)+Vector2.ONE*.5)*cell_size
+  if not map_area.has_point(objective):continue
+  var center=map_position(objective)+Vector2.ONE*cell_size*.5
   var radius=cell_size*.30
   draw_colored_polygon(PackedVector2Array([center+Vector2(0,-radius),center+Vector2(radius,0),center+Vector2(0,radius),center+Vector2(-radius,0)]),Color("f0d180"))
