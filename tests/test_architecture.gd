@@ -1197,7 +1197,7 @@ func verify_reddeep_furnaces():
  var rng_state=game.rng.state
  var map=Node3D.new();root.add_child(map);scenery.landscape(map,game)
  var landmarks=map.find_children("FurnaceHearth*","Node3D",false,false)
- var layout=game.info().landmarks
+ var layout=game.info().landmarks.filter(func(site):return site.kind=="furnace")
  assert(landmarks.size()==layout.size() and layout.size()==2,"Expected two Reddeep hearths, got %s at %s" % [landmarks,layout])
  for i in landmarks.size():
   assert(landmarks[i].position==Vector3(layout[i].position[0],0,layout[i].position[1]))

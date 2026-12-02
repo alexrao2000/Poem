@@ -11,7 +11,7 @@ func run():
  assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
  var edition=draft.compile()
  var game=Rules.new(edition.content);game.chapter=9;game.start_battle()
- assert(game.board_size()==Vector2i(22,16) and game.info().objective=="rout")
+ assert(game.board_size()==Vector2i(30,22) and game.info().objective=="rout")
  for x in [12,13]:
   assert(game.terrain(Vector2i(x,10))=="~" and game.terrain(Vector2i(x,11))=="=" and game.terrain(Vector2i(x,12))=="~")
  assert(game.Civilians.active(game).is_empty())
@@ -40,7 +40,7 @@ func run():
   game.begin_enemy_phase()
   var next=game.next_player_turn()[0]
   if turn==7:assert(next.status=="safe" and next.to==shelter)
- assert(game.Civilians.active(game).is_empty() and game.site_scene_token(site) in game.story_seen)
+ assert(site not in game.Civilians.active(game) and game.site_scene_token(site) in game.story_seen)
  assert(game.rng.state==rng)
  var copy=Rules.new(edition.content)
  assert(copy.import_code(game.export_code("battle"))=="battle")
@@ -56,5 +56,46 @@ func run():
  assert("detained shift" in game.Outcomes.lines(edition.story,9,"closing",game.story_seen)[-1].text)
  assert(game.Outcomes.lines(edition.story,10,"opening",game.story_seen).all(func(line):return "lay the service planks" not in line.text))
  assert(copy.import_code(game.export_code("battle"))=="battle" and game.Civilians.taken(9,site.id) in copy.story_seen)
- print("PASS: expanded Reddeep with a working quench catwalk, turn-four bailiff, both protected and detained workers, and a saved consequence at the palace")
+ verify_vent_crew(edition)
+ print("PASS: expanded Reddeep with the original quench escort, Starfall’s vent crew crossing, two refuge routes, patrol recall and portable outcomes")
  quit()
+
+func verify_vent_crew(edition):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"reddeep_vent_crew",472019))
+ var start=game.save_data("battle").duplicate(true)
+ var crew=game.Civilians.active(game).filter(func(site):return site.id=="vent_crew")[0]
+ var plank=Vector2i(25,16)
+ var mirror_log=game.Outcomes.token(8,"mirror_log")
+ var bram=game.living("player").filter(func(unit):return unit.id=="bram")[0]
+ var sera=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ var guard=game.living("enemy").filter(func(unit):return unit.name=="Intake watch")[0]
+ assert(game.distance(sera,guard)==3 and game.can_attack(sera,guard) and not game.can_attack(guard,sera))
+ assert(game.terrain(plank)=="=" and game.Civilians.next_tile(game,crew)==plank)
+ assert(game.movement_path(bram,Vector2i(26,16))==[Vector2i(24,16),plank,Vector2i(26,16)])
+ game.story_seen.erase(mirror_log)
+ assert(game.terrain(plank)=="~" and game.Civilians.next_tile(game,crew)==Vector2i(26,17))
+ assert(game.restore_save(start)=="battle" and game.terrain(plank)=="=")
+ var envoy=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ var clapper=Vector2i(24,14)
+ var clapper_site=game.site_events_at(clapper)[0]
+ assert(game.move_unit(envoy,clapper) and game.wait_unit(envoy))
+ assert(game.complete_site_scene(clapper_site).intercepted=="Slag-yard patrol")
+ game.begin_enemy_phase()
+ assert(game.living("enemy").all(func(unit):return unit.name!="Slag-yard patrol"))
+ var progress=game.next_player_turn().filter(func(result):return result.id=="vent_crew")[0]
+ assert(progress.status=="moving" and progress.to==plank)
+ var copy=Rules.new(edition.content)
+ assert(copy.import_code(game.export_code("battle"))=="battle" and copy.Civilians.position(copy,crew)==plank)
+ for step in range(3):
+  copy.begin_enemy_phase()
+  progress=copy.next_player_turn().filter(func(result):return result.id=="vent_crew")[0]
+ assert(progress.status=="safe" and progress.to==Vector2i(22,16))
+ assert(copy.Outcomes.lines(edition.story,10,"opening",copy.story_seen).any(func(line):return "night cooks have cleared" in line.text))
+ assert(game.restore_save(start)=="battle")
+ game.story_seen.erase(mirror_log)
+ for step in range(7):
+  game.begin_enemy_phase()
+  progress=game.next_player_turn().filter(func(result):return result.id=="vent_crew")[0]
+  if progress.status!="moving":break
+ assert(progress.status=="taken" and game.Civilians.taken(9,crew.id) in game.story_seen)

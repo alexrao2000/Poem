@@ -2213,26 +2213,32 @@
       "intro": "Yuna knows the palace entrances. Hale knows the tunnels beneath them. First, free the workers chained to the furnace.",
       "outro": "The furnace is empty. Workers and soldiers carry the wounded out together.",
       "map": [
-        "pppppppppppppppppppp##",
-        "ppppp~~p+p~pppppppppp#",
-        "ppp#p~~ppp=pppp#pppppp",
-        "ppp#p==ppp~ppppp#pp#pp",
-        "ppppp~~p#p~poppp#pp#pp",
-        "ppppp~~p#p~ppppp#ppppp",
-        "pp+pp~~ppp=ppppppp#ppp",
-        "ppppp==ppp~p#ppppppp#p",
-        "ppppp~~ppp~pppp##ppppp",
-        "ppppppppppppppp#pppppp",
-        "#pppp#pppppp~~ppppppp#",
-        "#pppppp##ppp==ppppppp#",
-        "##pppppp#ppp~~ppppppp#",
-        "###ppppppppp~~pppppp##",
-        "#####ppppp+pppp+ppp###",
-        "########pppppp########"
+        "pppppppppppppppppppp##########",
+        "ppppp~~p+p~pppppppppp###ppp###",
+        "ppp#p~~ppp=pppp#ppppppppppppp#",
+        "ppp#p==ppp~ppppp#pp#ppppp#ppp#",
+        "ppppp~~p#p~poppp#pp#ppppppppp#",
+        "ppppp~~p#p~ppppp#ppppppppp#pp#",
+        "pp+pp~~ppp=ppppppp#pppppppppp#",
+        "ppppp==ppp~p#ppppppp#pppp#ppp#",
+        "ppppp~~ppp~pppp##ppppppppphpp#",
+        "ppppppppppppppp#ppppppppppppp#",
+        "#pppp#pppppp~~pppppppp#ppp#pp#",
+        "#pppppp##ppp==pppppppp#pppppp#",
+        "##pppppp#ppp~~ppppppppppppppp#",
+        "###ppppppppp~~ppppppppppp=ppp#",
+        "#####ppppp+pppp+ppppppppp~ppp#",
+        "########pppppp###pppppppp~ppp#",
+        "########ppppphppppppppppp~ppp#",
+        "#######ppppppppppp#pppppp~ppp#",
+        "########pphpppppppppppppp=pph#",
+        "#########hhppppp#pppp#ppppph##",
+        "###########hpppphppphppppph###",
+        "##############################"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 9,
+      "enemy_count": 12,
       "environment": "furnace",
       "objective_position": [
         12,
@@ -2347,9 +2353,14 @@
           "item": "dueling_sword"
         },
         {"name": "Catwalk watch", "position": [17, 7], "job": "Ranger", "ai": "guard", "item": "longbow"},
-        {"name": "Shift bailiff", "position": [17, 13], "job": "Knight", "ai": "guard", "item": "pike", "arrival_turn": 4, "arrival_phase": "enemy"}
+        {"name": "Shift bailiff", "position": [17, 13], "job": "Knight", "ai": "guard", "item": "pike", "arrival_turn": 4, "arrival_phase": "enemy"},
+        {"name": "Intake watch", "position": [26, 9], "job": "Corsair", "ai": "guard", "item": "casting_axe"}
       ],
-      "tactical_brief": "The furnace channels split the yards. Take the northern catwalks or the lower quench walk, and clear the occupation from both banks. With Escort civilians enabled, reach the quench workers before the Shift bailiff comes down the east stair on turn four.",
+      "hard_enemies": [
+        {"name": "Slag-yard patrol", "position": [23, 19], "job": "Knight", "ai": "guard", "item": "riders_bane", "arrival_turn": 5, "arrival_phase": "enemy"}
+      ],
+      "hard_brief": "The Slag-yard patrol enters from the lower road on enemy phase five. Muffle the intake clapper before they set out.",
+      "tactical_brief": "The furnace channels split the yards. The quench workers take the lower catwalk before the Shift bailiff arrives on turn four. Farther east, the vent crew can take either slag crossing or the footboards if Starfall’s mirror log reached them.",
       "site_scenes": [
         {
           "id": "quench_workers",
@@ -2358,6 +2369,23 @@
           "lines": [
             {"speaker": "hale", "expression": "relieved", "text": "They used to ring three times if someone fell in the channel. The Crown stopped the bell because they were losing shifts.", "when_absent": [{"speaker": "lyra", "text": "They tell me the furnace used to stop when someone fell. The Crown had the warning bell taken down."}]},
             {"speaker": "yuna", "expression": "resolute", "text": "Send their names ahead to the palace. They can open the doors themselves this time.", "when_absent": [{"speaker": "lyra", "text": "Send their names ahead. They should take the first seats when the palace doors open."}]}
+          ]
+        },
+        {
+          "id": "vent_crew",
+          "position": [27, 16],
+          "escort": {"name": "Vent crew", "shelter": [22, 16]},
+          "lines": [
+            {"speaker": "hale", "expression": "somber", "text": "I know that whistle. That’s how my brother told the men across the slag to open the vents. I haven’t heard it since the day he fell.", "when_absent": [{"speaker": "lyra", "text": "That whistle is the signal between the two sides of the slag run. They’ll use it when the rest of the crew is clear."}]},
+            {"speaker": "yuna", "expression": "resolute", "text": "Keep the whistle. There’s a night shift in the palace too. They should hear this from you.", "when_absent": [{"speaker": "lyra", "text": "Keep it. The palace’s night shift should hear what happened here from the people who saw it."}]}
+          ]
+        },
+        {
+          "id": "intake_clapper",
+          "position": [24, 14],
+          "stop_reserve": "Slag-yard patrol",
+          "lines": [
+            {"speaker": "hale", "expression": "resolute", "text": "Choke the clapper with that rag. The patrol starts down when they hear it. They can wait at the stairs until somebody tells them the shift is over.", "when_absent": [{"speaker": "lyra", "text": "Hold the clapper still. The patrol mustn’t hear the shift bell."}]}
           ]
         }
       ],
@@ -2375,7 +2403,9 @@
             10,
             8
           ]
-        }
+        },
+        {"kind": "arch", "position": [25.2, 10.44]},
+        {"kind": "camp", "position": [21.67, 15.68]}
       ]
     },
     {

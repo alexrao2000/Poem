@@ -941,11 +941,17 @@
         }
       ],
       "outcomes": [
-        {"at": "opening", "chapter": "chapter_09", "event": "mirror_log", "seen": true, "lines": [
-          {"speaker": "hale", "expression": "somber", "text": "You’ve written down the night shift. My brother worked those hours. Ivo, send someone to the quench stairs when the bell goes. That’s when their overseer leaves.", "when_absent": [{"speaker": "lyra", "text": "The mirror log puts the night shift at the quench stairs. Send a runner to the treatment station when the bell goes."}]}
+        {"at": "opening", "chapter": "chapter_09", "event": "mirror_log", "seen": true, "bridge": [25, 16], "lines": [
+          {"speaker": "hale", "expression": "somber", "text": "You’ve written down the night shift. My brother worked those hours. Ivo, send someone to the quench stairs when the bell goes. That’s when their overseer leaves. Tell the vent crew to lay their footboards across the slag run.", "when_absent": [{"speaker": "lyra", "text": "The mirror log puts the night shift at the quench stairs. Send a runner to the treatment station when the bell goes."}]}
         ]},
         {"at": "closing", "event": "quench_workers", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the west stairs, the workers take the old warning bell off a scrap cart. One of them carries its clapper all the way to the palace."}
+        ]},
+        {"at": "closing", "event": "vent_crew", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At the refuge, the vent crew checks the chalk list against the faces still by the door. The youngest takes her scarf back into the hall for the man who is missing."}
+        ]},
+        {"at": "closing", "event": "@detained_vent_crew", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The foreman shuts the refuge door at the second whistle. The vent crew’s chalk tally stays above the latch."}
         ]},
         {"at": "closing", "event": "@detained_quench_workers", "seen": true, "lines": [
           {"speaker": "narrator", "text": "A name goes unanswered at the infirmary. Two soldiers go back down the east stair to look for the detained shift."}
@@ -1025,6 +1031,9 @@
         }
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "chapter_10", "event": "vent_crew", "seen": true, "lines": [
+          {"speaker": "rhea", "expression": "resolute", "text": "The vent crew has brought someone from the palace kitchen. She says the night cooks have cleared one of the rooms for the wounded. I’ll mark the door myself.", "when_absent": [{"speaker": "lyra", "text": "The night cooks cleared a room for the wounded. Follow the chalk marks from the kitchen door."}]}
+        ]},
         {"at": "opening", "chapter": "chapter_10", "event": "quench_workers", "seen": true, "bridge": [8, 12], "lines": [
           {"speaker": "narrator", "text": "The quench workers show their old bell clapper to a kitchen porter. He calls down two helpers, and they lay the service planks across the moat."},
           {"speaker": "yuna", "expression": "resolute", "text": "You can leave through the service court if it comes to fighting. If anyone asks who opened the door, give them my name."}
