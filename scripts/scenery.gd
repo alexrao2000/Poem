@@ -26,6 +26,7 @@ const GreywoodShelter=preload("res://scripts/greywood_shelter.gd")
 const CinderfordMarket=preload("res://scripts/cinderford_market.gd")
 const CinderfordStream=preload("res://scripts/cinderford_stream.gd")
 const LowwaterCamp=preload("res://scripts/lowwater_camp.gd")
+const BentMileRoad=preload("res://scripts/bent_mile_road.gd")
 const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
@@ -497,7 +498,8 @@ func landscape(parent,game):
  if theme=="harbor":
   HarborNet.build(self,parent,HarborNet.MAP_SITE,HarborNet.MAP_SCALE)
   HarborSignal.build(self,parent,quay_signal,HarborSignal.MAP_SCALE,quay_has_brazier)
- if theme=="road":
+ if theme=="road" and field_setting=="bent_mile":BentMileRoad.map(self,parent,game)
+ elif theme=="road":
   KingsroadHoist.build(self,parent,KingsroadHoist.MAP_SITE,KingsroadHoist.MAP_SCALE,-.16)
   KingsroadHoist.build_landing(self,parent,KingsroadHoist.MAP_LANDING,KingsroadHoist.MAP_LANDING_SCALE)
  if theme=="aqueduct" and field_setting=="standard":AqueductWheel.new().build(self,parent,AqueductWheel.MAP_SITE,AqueductWheel.MAP_SCALE,-.28)
@@ -726,8 +728,14 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.chimney_wind=Vector2(ChimneySmoke.WIND.dot(axis),ChimneySmoke.WIND.dot(depth))
   if village_streamside:context.village_stream_direction=int(signf(axis.y))
  if context.road_canal:
-  context.road_hoist=road_bridge or midpoint.distance_to(Vector2(KingsroadHoist.MAP_SITE.x,KingsroadHoist.MAP_SITE.z))<=3.5
+  context.road_hoist=field_setting!="bent_mile" and (road_bridge or midpoint.distance_to(Vector2(KingsroadHoist.MAP_SITE.x,KingsroadHoist.MAP_SITE.z))<=3.5)
   if road_bridge:context.road_bridge=true
+ if theme=="road" and field_setting=="bent_mile":
+  var passage=BentMileRoad.gate_site(game) if not tabletop else {}
+  if tabletop:context.bent_mile_gate_x=0.0
+  elif not passage.is_empty():
+   var gate=Vector2(passage.tile)-midpoint
+   if gate.length()<4.8:context.bent_mile_gate_x=clampf(gate.dot(axis)*1.9,-4.5,4.5)
  if theme=="castle":
   if tabletop:
    context.raised_gate=(game.info().objective=="seize" and point==game.objective_position()) or not earlier_site.is_empty()
@@ -1147,7 +1155,7 @@ func battle_landscape(parent,center,context={}):
  var surface=maxi(0,MapGround.surface_for(tile,theme))
  parent.set_meta("arena_surface",surface)
  var river=theme=="river"
- var rain_soaked=theme=="forest"
+ var rain_soaked=theme=="forest" or (theme=="road" and setting=="bent_mile")
  if lowwater:
   LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
  elif harbor_quayside:
@@ -1269,7 +1277,8 @@ func battle_landscape(parent,center,context={}):
   landmark(group,Vector3.ZERO,item.kind,item.get("roof_variant",0),map_site,vented)
   if theme=="road" and item.kind=="tower" and map_site!=Vector2.INF:Fortification.kingsroad_standard(self,group,Vector3.ZERO,map_site)
   if vented:vents.append(ChimneySmoke.vent(group.position,group.scale.x*HOUSE_SCALE,map_site))
- if not lowwater and theme in ["village","road"]:
+ if theme=="road" and setting=="bent_mile":BentMileRoad.arena(self,parent,center,context.get("bent_mile_gate_x",INF))
+ elif not lowwater and theme in ["village","road"]:
   cart(parent,center+Vector3(-6,0,-3.8));fence(parent,center+Vector3(3,0,-4),5.0)
   for i in range(3):barrel(parent,center+Vector3(6+i*.4,0,-4.3),1.0)
  if theme=="forest":TrailLanterns.fighting_lane(parent,center)
@@ -1416,6 +1425,7 @@ func cart(parent,p):
  for z in [-.63,.63]:block(root,Vector3(0,.62,z),Vector3(.9,.35,.05),Color("8f7959"))
  for x in [-.25,.25]:block(root,Vector3(x,.35,1.2),Vector3(.055,.065,1.3),Color("695b45"))
  barrel(root,Vector3(-.15,.46,-.15),.8)
+ return root
 
 func foliage_material(tile: int) -> ShaderMaterial:
  var key="foliage"+str(tile)

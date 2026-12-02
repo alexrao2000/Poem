@@ -318,6 +318,7 @@
         "title": "No Toll on Bread",
         "place": "The Bent Mile",
         "environment": "road",
+        "field_setting": "bent_mile",
         "score_theme": "road",
         "presentation": "battlefield",
         "route_position": [0.229167, 0.53125],
@@ -431,7 +432,7 @@
             {"speaker": "narrator", "text": "The drivers have kept every receipt. Each carries the same fresh seal."}
           ]
         },
-        {"speaker": "narrator", "text": "A girl has punched a small brass cup through the seam of a flour sack. The reeve says she is stealing. She spits a white pebble into his palm."},
+        {"speaker": "narrator", "text": "Under the raised toll beam, a girl punches a small brass cup through the seam of a flour sack. The reeve says she is stealing. She spits a white pebble into his palm."},
         {"speaker": "lyra", "text": "Keep those receipts. Get every cart on the road before we ride."}
       ],
       "closing": [

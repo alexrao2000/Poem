@@ -26,6 +26,7 @@ static func texture_for(chapter: int,kind: String) -> AtlasTexture:
 static func location_texture(location: Dictionary,chapter: int,kind: String,atlas: Texture2D=null) -> Texture2D:
  if location.get("presentation","")=="valley_table":return atlas if atlas!=null else VALLEY_ATLAS
  match location.get("field_setting",""):
+  "bent_mile":return preload("res://assets/art/bent-mile-road.webp")
   "lantern_quay":return preload("res://assets/art/lantern-quay-dusk.webp")
   "lowwater_camp":return preload("res://assets/art/lowwater-landing.webp")
   "night_beacon":return preload("res://assets/art/west-beacon-night.webp")

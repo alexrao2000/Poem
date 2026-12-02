@@ -23,6 +23,17 @@ The sword exchange now uses a planted rear foot, a passing step, and a short hit
 
 The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
 
+### The Bent Mile
+
+[The Bent Mile toll road](../assets/art/bent-mile-road.webp) is an original 1672 × 941 illustration made with built-in image generation on December 1, 2026. The raised, red-lashed toll bar frames the road. Flour wagons and the open weighing shed also appear on the battlefield and in close-up combat.
+
+<details>
+<summary>Generation prompt</summary>
+
+> Original hand-painted landscape for Poem, an original medieval tactical RPG. Wide 16:9 chapter dialogue background, eye-level view looking east along the Bent Mile, a muddy rural wagon road that bends across a low sheep ridge. A plain timber toll gate is set between rough pale stone walls, one raised red-lashed split-oak boom and a narrow wicket, visibly practical rural infrastructure. On the right, a low slate-roofed toll shed with a weighing beam shelters coarse flour sacks. One long wooden wagon loaded with uneven sacks waits on the curve; a second simple handcart closer to the left carries a half-open sack revealing fine flour on its rim. Wet cobbles break up the country track. Worn thorn hedges, rambling bracken, mossy wall caps and low farmland rise beyond the checkpoint. A shift from warm late-afternoon light through broken grey cloud to slate green shade, quietly tense. Subtle brush grain, believable medieval joinery, restrained period fantasy colors, readable mid-distance silhouettes and painted atmosphere, premium tactical-fantasy setting illustration. Leave breathing room for two portrait figures in the middle left and right. Keep the lower third simple cobbles and wet ground underneath text. Original design and framing. No people or horses in foreground, no imposing castle, no clear lettering, UI, graphics, stencil, framing border, watermark, modern street, photoreal CGI or direct references to any existing game.
+
+</details>
+
 ### Lowwater Camp
 
 [The evacuation landing at Lowwater](../assets/art/lowwater-landing.webp) is an original 1672 × 941 illustration made with built-in image generation on December 1, 2026. The painting appears in dialogue and at the war council. The ochre shelter, wet timber mooring and spare oars recur on the tactical map and in nearby ground-level fights.

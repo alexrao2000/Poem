@@ -33,7 +33,8 @@ static func material(game,atlas: Texture2D) -> ShaderMaterial:
 	var paint=blended_material(atlas,ImageTexture.create_from_image(control_image(game)),float(PADDING))
 	var theme=game.info().get("environment","village")
 	if game.info().get("field_setting","")=="night_beacon":paint.set_shader_parameter("night_field",true)
-	if theme=="forest" or (theme=="village" and game.info().get("field_setting","")=="lowwater_camp"):paint.set_shader_parameter("rain_soaked",true)
+	var setting=game.info().get("field_setting","")
+	if theme=="forest" or (theme=="village" and setting=="lowwater_camp") or (theme=="road" and setting=="bent_mile"):paint.set_shader_parameter("rain_soaked",true)
 	if theme=="furnace":paint.set_shader_parameter("ash_paving",true)
 	return paint
 
