@@ -73,6 +73,8 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id=="recruit_sable" and unit.get("promotion","").is_empty():
   var visible_gear=layer.identity.armor.anchors.filter(func(anchor):return anchor.visible)
   assert(visible_gear.size()==1 and visible_gear[0].name=="KnightShield","Sable’s own plates carry the outfit and the existing shield follows the forearm")
+ if id=="recruit_meret":
+  assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Meret’s fitted coat replaces the base cloak, and promoted Wardens keep theirs")
  var appearances=rig.get_children().filter(func(part):return part is MeshInstance3D and part.visible)
  assert(appearances.size()>=1)
  var skin_materials=[]
