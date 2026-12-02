@@ -225,7 +225,7 @@ func setup_audio():
 	add_child(field_audio)
 	score_director=ScoreDirector.new();add_child(score_director);score_director.configure(preferences.volume_db("music"),campaign_score_profile(game.chapter))
 	music=score_director.player;score=score_director.score
-	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell"]:
+	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke"]:
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
 	for family in ["sword","axe","lance","bow","ember","gale","thunder"]:
 		sfx_streams["release_"+family]=load("res://assets/audio/release_"+family+".wav")
@@ -2565,8 +2565,13 @@ func lower_floodgate():
 	busy=true
 	if ink:
 		show_battle()
-		play_sfx("magic")
-		await scenery.Storybook.draw_crossing(scenery,world,site)
+		var brush_user=unit_nodes.get(selected.id)
+		if brush_user!=null:
+			var lead: Vector2i=game.Winch.water_span(site)[0]
+			brush_user.act_toward(lead,control_tile)
+			map_facings[selected.id]=brush_user.player.facing
+		await scenery.Storybook.draw_crossing(scenery,world,site,play_sfx.bind("folio-stroke"))
+		if is_instance_valid(brush_user):brush_user.rest_pose()
 	if not site.lines.is_empty():
 		var finished=[false]
 		show_dialogue(site.lines,func():finished[0]=true,"opening",game.chapter,true)

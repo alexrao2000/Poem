@@ -237,6 +237,23 @@ def render_tide_bell():
     return np.rint(stereo * envelope[:, None] * 32767).astype("<i2")
 
 
+def render_folio_stroke():
+    """A wet contact followed by separate bristles dragging over paper."""
+    time = np.arange(round(.205 * RATE)) / RATE
+    random = np.random.default_rng(58413)
+    bristles = band_noise(random, 760, 3900)[:len(time)]
+    paper = band_noise(random, 360, 1140)[:len(time)]
+    contact = np.exp(-((time - .027) / .017) ** 2)
+    drag = np.exp(-((time - .090) / .056) ** 2)
+    drag *= .72 + .19 * np.sin(2 * np.pi * 33 * time) + .09 * np.sin(2 * np.pi * 56 * time)
+    ink = np.sin(2 * np.pi * (230 * time - 580 * time ** 2)) * np.exp(-time / .038)
+    envelope = np.minimum(time / .009, 1) * np.minimum((time[-1] - time) / .035, 1)
+    center = (.086 * bristles * drag + .074 * paper * contact + .056 * ink) * envelope
+    side = .018 * bristles * drag * envelope
+    stereo = np.stack((center - side, center + side), axis=-1)
+    return np.rint(stereo * 32767).astype("<i2")
+
+
 def render_mill_round():
     """A two-part field call, with a lower voice answering one beat later."""
     score = np.zeros((int(RATE * 2.45), 2))
@@ -276,6 +293,7 @@ def main():
     write_audio(destination / "tide-bell.wav", render_tide_bell())
     write_audio(destination / "valley-unroll.wav", render_table_unroll())
     write_audio(destination / "valley-approach.wav", render_table_approach())
+    write_audio(destination / "folio-stroke.wav", render_folio_stroke())
 
 
 if __name__ == "__main__":

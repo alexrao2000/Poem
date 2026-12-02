@@ -51,9 +51,13 @@ func run():
   assert(brush.has_node("InkBristles") and absf(brush.position.x-(13.5+stroke.scale.x))<.028)
   partially_painted[0]=true
  process_frame.connect(observe_stroke)
- await Book.draw_crossing(renderer,world,north)
+ var sound_edges=[]
+ var sound=func():sound_edges.append(world.get_node("DrawingBrush").position.x)
+ await Book.draw_crossing(renderer,world,north,sound)
  process_frame.disconnect(observe_stroke)
  assert(partially_painted[0] and not world.has_node("DrawingBrush"))
+ assert(sound_edges.size()==game.Winch.water_span(north).size())
+ for index in sound_edges.size():assert(is_equal_approx(sound_edges[index],13.5+index))
  assert(is_equal_approx(world.get_node(Book.ink_name(Vector2i(15,8))+"/Stroke").scale.x,1))
  var arena=Node3D.new();root.add_child(arena)
  renderer.battle_landscape(arena,Vector3.ZERO,renderer.combat_context(resumed,{"x":15,"y":8},{"x":17,"y":8}))
@@ -74,6 +78,8 @@ func run():
 func check_title_entry(compiled: Dictionary):
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-storybook-test-%d.json"%Time.get_ticks_usec()
  root.add_child(app);await process_frame
+ var stroke=app.sfx_streams["folio-stroke"] as AudioStreamWAV
+ assert(stroke.stereo and stroke.get_length()>.19 and stroke.get_length()<.21)
  app.show_campaign_rules()
  var menu=app.ui.find_child("ChronicleChoice",true,false)
  assert(menu.item_count==3 and menu.selected==1)

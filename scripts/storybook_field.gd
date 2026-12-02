@@ -199,7 +199,7 @@ static func drawing_brush(scenery,parent: Node3D) -> Node3D:
  ink_mesh(scenery,brush,bristles,"InkBristles")
  return brush
 
-static func draw_crossing(scenery,parent: Node3D,site: Dictionary):
+static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callable=Callable()):
  var spans=Winch.water_span(site)
  var strokes=[]
  for tile in spans:
@@ -221,6 +221,7 @@ static func draw_crossing(scenery,parent: Node3D,site: Dictionary):
  for stroke in strokes:
   stroke.scale.x=.001
   var painted_edge=stroke.get_parent().position+height+direction*.50
+  if sound.is_valid():motion.tween_callback(sound)
   motion.tween_property(stroke,"scale:x",1.0,.21)
   motion.parallel().tween_property(brush,"position",painted_edge,.21)
  motion.tween_property(brush,"position",Vector3.UP*.57,.18).as_relative()
