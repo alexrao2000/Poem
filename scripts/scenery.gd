@@ -569,9 +569,16 @@ func landscape(parent,game):
   if field_setting=="night_beacon":NightSignal.ridge_paint(slope)
   pass_beacons(parent,slope,false)
   PassEscarpment.add_talus(parent,Vector3(center.x-.5,-.15,board.y+.10))
-  for i in range(16):boulder(parent,Vector3(-3+(i*5)%22,.2,-3-i%3),2.5)
+  var ridge_offset=slope.position.x-6.5
+  var beacon_centers=PASS_BEACON_SITES.values().map(func(sites):
+   var point=slope.transform*Vector3(sites.field.x,0,sites.field.y)
+   return Vector2(point.x,point.z))
+  for i in range(16):
+   var point=Vector3(ridge_offset-3+(i*5)%22,.2,-3-i%3)
+   if beacon_centers.any(func(site):return site.distance_to(Vector2(point.x,point.z))<3.0):continue
+   boulder(parent,point,2.5)
   for i in range(7):
-   var position=Vector3(-3+(i*9)%22,0,-6-i%3)
+   var position=Vector3(ridge_offset-3+(i*9)%22,0,-6-i%3)
    position.y=PassEscarpment.height_at(slope,position)
    tree(parent,position,i*31,theme)
  elif theme=="aqueduct" and field_setting=="standard":

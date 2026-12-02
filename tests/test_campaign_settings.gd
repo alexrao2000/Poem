@@ -158,7 +158,9 @@ func verify_roads_chronicle(app,normal_disk: String):
  windscar.level.enemies=windscar.level.enemies.slice(0,8)
  windscar.level.erase("ridges");windscar.level.erase("dispatch");windscar.erase("outcomes")
  var aqueduct=old_draft.data.chapters[7]
+ aqueduct.level.map=["~~~~~~~~~~~~~~","~ppp+pppppppp~","~pppppppppppp~","pppp~~~~~~pppp","ppppp#ppppppop","pppppppp#p+ppp","pppp~~~~~~pppp","~~~~~~~~~~~~~~","~~~~~~~~~~~~~~","~~~~~~~~~~~~~~"]
  aqueduct.level.tactical_brief="The upper inspection gallery is longer but offers a healing station. Split the company or use the lower channel as a shielded advance. Petra can anchor either narrow route."
+ aqueduct.level.enemies=aqueduct.level.enemies.slice(0,8)
  aqueduct.level.erase("flood");aqueduct.level.erase("site_scenes");aqueduct.erase("outcomes")
  var old_chronicle=old_draft.compile()
  var expanded=app.roads_between_campaign()

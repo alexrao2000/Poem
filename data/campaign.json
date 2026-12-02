@@ -1629,7 +1629,7 @@
       "id": 7,
       "title": "Stone Remembers",
       "place": "Old Aqueduct",
-      "flood": {"first": 3, "interval": 3, "damage": 6, "tiles": [[6,4],[7,4],[8,4],[9,4],[6,5],[7,5]], "stop_scene": "upper_sluice"},
+      "flood": {"first": 3, "interval": 3, "damage": 6, "tiles": [[6,4],[7,4],[8,4],[9,4],[6,5],[7,5],[7,10],[8,10],[9,10],[10,10],[11,10],[12,10]], "stop_scene": "upper_sluice"},
       "route_note": "The aqueduct and Glass Harbor use the same line in the Crown survey. The old engineers checked their straightedge against those two marks.",
       "route_position": [0.71, 0.31],
       "score_theme": "aqueduct",
@@ -1638,16 +1638,21 @@
       "intro": "Petra knows a forgotten route across the aqueduct. Ari reports that the eastern gate is lightly guarded.",
       "outro": "Water returns to the valley. A hidden observatory reveals what the engine will consume.",
       "map": [
-        "~~~~~~~~~~~~~~",
-        "~ppp+pppppppp~",
-        "~pppppppppppp~",
-        "pppp~~~~~~pppp",
-        "ppppp#ppppppop",
-        "pppppppp#p+ppp",
-        "pppp~~~~~~pppp",
-        "~~~~~~~~~~~~~~",
-        "~~~~~~~~~~~~~~",
-        "~~~~~~~~~~~~~~"
+        "~~~~~~~~~~~~~~~~~~~~~",
+        "~ppp+pppppppp~~~~~~~~",
+        "~pppppppppppp~~~~~~~~",
+        "pppp~~~~~~pppppppp~~~",
+        "ppppp#ppppppopppppppp",
+        "pppppppp#p+ppp#pp#ppp",
+        "pppp~~~~~~ppppppppppp",
+        "pppppp~~~~ppppppppppp",
+        "ppppppp~~~~ppppppp#pp",
+        "ppppppppp~~ppp#pppppp",
+        "~ppppp#pppppp#pppppp~",
+        "~~~pppp~~~~~~~pppppp~",
+        "~~~pppp#~~~~~#pp+pp~~",
+        "~~~~~pppppppppppp~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~"
       ],
       "turn_limit": 6,
       "deployment": 6,
@@ -1755,9 +1760,16 @@
           "job": "Duelist",
           "ai": "pursue",
           "item": "dueling_sword"
+        },
+        {
+          "name": "Cistern watch",
+          "position": [16, 11],
+          "job": "Ranger",
+          "ai": "sentry",
+          "item": "longbow"
         }
       ],
-      "tactical_brief": "The upper inspection gallery links the healing station to the old sluice. The shorter lower walk has two breaks in the paving. Send a runner ahead to open the millrace before bringing the company across.",
+      "tactical_brief": "The center walk and the low southern bridge both flood. Take the longer cistern gallery to stay dry, or open the upper sluice and cross the low paving before Mal can regroup.",
       "site_scenes": [
         {
           "id": "upper_sluice",
@@ -1766,6 +1778,15 @@
             {"speaker": "narrator", "text": "A slate at the sluice shows three marks cut by the same hand. The lowest says mill. The middle says ferry. At the top is the Crown."},
             {"speaker": "petra", "expression": "resolute", "text": "The mills shared this water. The garrison made us hold it above the top mark to feed the engine.", "when_absent": [{"speaker": "lyra", "text": "The garrison nailed an order over the mill mark. All the water above that line goes to the engine."}]},
             {"speaker": "lyra", "expression": "resolute", "text": "Open the bypass to the mill mark. The old race can take the load while the company crosses."}
+          ]
+        },
+        {
+          "id": "cistern_tally",
+          "position": [16, 12],
+          "lines": [
+            {"speaker": "narrator", "text": "The cistern gate still carries a tally from the last dry year. The numbers drop by one every morning. Whole households are crossed out below them."},
+            {"speaker": "petra", "expression": "resolute", "text": "My mother kept this gate. When the Crown sent a lock, she scratched out the houses she gave a second bucket to.", "when_absent": [{"speaker": "lyra", "text": "There’s a second set of marks under the names. Someone was letting the households draw twice."}]},
+            {"speaker": "lyra", "text": "Copy the names before we leave. When the mills reopen, the first flour goes to the houses on this list."}
           ]
         }
       ],
@@ -1783,7 +1804,9 @@
             8,
             6
           ]
-        }
+        },
+        {"kind": "arch", "position": [7, 12]},
+        {"kind": "arch", "position": [13, 12]}
       ]
     },
     {
