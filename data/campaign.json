@@ -2004,16 +2004,22 @@
       "intro": "Yuna knows the palace entrances. Hale knows the tunnels beneath them. First, free the workers chained to the furnace.",
       "outro": "The furnace is empty. Workers and soldiers carry the wounded out together.",
       "map": [
-        "pppppppppppppp",
-        "ppppp~~p+p~ppp",
-        "ppp#p~~ppp=ppp",
-        "ppp#p==ppp~ppp",
-        "ppppp~~p#p~pop",
-        "ppppp~~p#p~ppp",
-        "pp+pp~~ppp=ppp",
-        "ppppp==ppp~p#p",
-        "ppppp~~ppp~ppp",
-        "pppppppppppppp"
+        "pppppppppppppppppppp##",
+        "ppppp~~p+p~pppppppppp#",
+        "ppp#p~~ppp=pppp#pppppp",
+        "ppp#p==ppp~ppppp#pp#pp",
+        "ppppp~~p#p~poppp#pp#pp",
+        "ppppp~~p#p~ppppp#ppppp",
+        "pp+pp~~ppp=ppppppp#ppp",
+        "ppppp==ppp~p#ppppppp#p",
+        "ppppp~~ppp~pppp##ppppp",
+        "ppppppppppppppp#pppppp",
+        "#pppp#pppppp~~ppppppp#",
+        "#pppppp##ppp==ppppppp#",
+        "##pppppp#ppp~~ppppppp#",
+        "###ppppppppp~~pppppp##",
+        "#####ppppp+pppp+ppp###",
+        "########pppppp########"
       ],
       "turn_limit": 6,
       "deployment": 6,
@@ -2130,9 +2136,22 @@
           "job": "Duelist",
           "ai": "pursue",
           "item": "dueling_sword"
+        },
+        {"name": "Catwalk watch", "position": [17, 7], "job": "Ranger", "ai": "guard", "item": "longbow"},
+        {"name": "Shift bailiff", "position": [17, 13], "job": "Knight", "ai": "guard", "item": "pike", "arrival_turn": 4, "arrival_phase": "enemy"}
+      ],
+      "tactical_brief": "The furnace channels split the yards. Take the northern catwalks or the lower quench walk, and clear the occupation from both banks. With Escort civilians enabled, reach the quench workers before the Shift bailiff comes down the east stair on turn four.",
+      "site_scenes": [
+        {
+          "id": "quench_workers",
+          "position": [20, 12],
+          "escort": {"name": "Quench workers", "shelter": [15, 14]},
+          "lines": [
+            {"speaker": "hale", "expression": "relieved", "text": "They used to ring three times if someone fell in the channel. The Crown stopped the bell because they were losing shifts.", "when_absent": [{"speaker": "lyra", "text": "They tell me the furnace used to stop when someone fell. The Crown had the warning bell taken down."}]},
+            {"speaker": "yuna", "expression": "resolute", "text": "Send their names ahead to the palace. They can open the doors themselves this time.", "when_absent": [{"speaker": "lyra", "text": "Send their names ahead. They should take the first seats when the palace doors open."}]}
+          ]
         }
       ],
-      "tactical_brief": "The furnace channels cannot be crossed except at catwalks. Secure one crossing before opening the next. Clear every guard to free the workers.",
       "landmarks": [
         {
           "kind": "furnace",

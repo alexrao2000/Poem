@@ -167,6 +167,12 @@ func verify_roads_chronicle(app,normal_disk: String):
  starfall.level.tactical_brief="Four observatory chambers connect at narrow doors. Choose the northern library or southern instrument hall, then converge on Sen’s telescope chamber."
  starfall.level.enemies=starfall.level.enemies.slice(0,8)
  starfall.level.erase("site_scenes");starfall.erase("outcomes")
+ var reddeep=old_draft.data.chapters[9]
+ reddeep.level.map=["pppppppppppppp","ppppp~~p+p~ppp","ppp#p~~ppp=ppp","ppp#p==ppp~ppp","ppppp~~p#p~pop","ppppp~~p#p~ppp","pp+pp~~ppp=ppp","ppppp==ppp~p#p","ppppp~~ppp~ppp","pppppppppppppp"]
+ reddeep.level.tactical_brief="The furnace channels cannot be crossed except at catwalks. Secure one crossing before opening the next. Clear every guard to free the workers."
+ reddeep.level.enemies=reddeep.level.enemies.slice(0,9)
+ reddeep.level.erase("site_scenes");reddeep.erase("outcomes")
+ old_draft.data.chapters[10].erase("outcomes")
  var old_chronicle=old_draft.compile()
  var expanded=app.roads_between_campaign()
  assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)

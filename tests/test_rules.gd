@@ -31,6 +31,9 @@ func _initialize():
 		verify(reached.has(g.objective_position()),"Objective reachable")
 		for u in g.units:verify(reached.has(g.pos(u)),"Unit reachable")
 		for wave in g.enemy_waves:verify(reached.has(g.pos(wave.unit)),"Reinforcement reachable")
+		if g.info().objective=="rout" and not g.enemy_waves.is_empty():
+			for wave in g.enemy_waves:g.turn=maxi(g.turn,int(wave.turn))
+			g.begin_enemy_phase()
 		for u in g.living("enemy"):u.hp=0
 		if g.info().objective=="survive":g.turn=int(g.info().turn_limit)+1
 		if g.info().objective=="seize":g.units[0].x=g.objective_position().x;g.units[0].y=g.objective_position().y

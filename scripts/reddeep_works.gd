@@ -16,8 +16,8 @@ static func ash(scenery) -> StandardMaterial3D:
 
 func fringe(scenery, parent: Node3D, board: Vector2i):
  for site in [Vector3(-1.7,.73,1.3),Vector3(-1.22,.44,2.0),Vector3(-1.5,.54,7.5),
-   Vector3(2.55,.49,10.3),Vector3(3.26,.37,10.58),Vector3(8.65,.60,11.16),
-   Vector3(14.30,.66,5.5),Vector3(14.7,.48,6.27)]:
+   Vector3(2.55,.49,board.y+.3),Vector3(3.26,.37,board.y+.58),Vector3(board.x*.618,.60,board.y+1.16),
+   Vector3(board.x+.30,.66,board.y*.55),Vector3(board.x+.7,.48,board.y*.627)]:
   var p = Vector3(site.x,-.15,site.z)
   var profile = RockForms.variant_at(p)
   scenery.mesh(parent, RockForms.mesh(profile), p+Vector3.UP*site.y*.23,

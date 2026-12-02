@@ -911,6 +911,14 @@
           "text": "Then we will be there when they open.",
           "expression": "resolute"
         }
+      ],
+      "outcomes": [
+        {"at": "closing", "event": "quench_workers", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At the west stairs, the workers take the old warning bell off a scrap cart. One of them carries its clapper all the way to the palace."}
+        ]},
+        {"at": "closing", "event": "@detained_quench_workers", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "A name goes unanswered at the infirmary. Two soldiers go back down the east stair to look for the detained shift."}
+        ]}
       ]
     },
     {
@@ -984,6 +992,12 @@
           "text": "Then we should not leave him there alone.",
           "expression": "concerned"
         }
+      ],
+      "outcomes": [
+        {"at": "opening", "chapter": "chapter_10", "event": "quench_workers", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The quench workers stand beside the palace service door with the old clapper in a sack. A kitchen porter recognizes it and lifts the bar."},
+          {"speaker": "yuna", "expression": "resolute", "text": "You can leave through the service court if it comes to fighting. If anyone asks who opened the door, give them my name."}
+        ]}
       ]
     },
     {
