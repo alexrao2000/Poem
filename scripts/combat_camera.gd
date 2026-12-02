@@ -6,7 +6,10 @@ const MELEE_RADIUS = 4.78
 const ARCHERY_SPACING=3.65
 
 static func archery_spacing(tiles: int) -> float:
- return ARCHERY_SPACING+.62*clampf(tiles-2,0,2)
+ return ARCHERY_SPACING+.82*clampf(tiles-2,0,2)
+
+static func archery_flight_time(tiles: int,standard_time: float) -> float:
+ return standard_time*archery_spacing(tiles)/ARCHERY_SPACING
 
 var camera: Camera3D
 var anchor=Vector3.ZERO

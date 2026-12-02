@@ -47,6 +47,8 @@ func run():
  var arrow_lane=Director.archery_spacing(2)
  var archer=Vector3(35-arrow_lane,0,0);var mark=Vector3(35+arrow_lane,0,0)
  assert(arrow_lane*2>7 and Director.archery_spacing(3)>arrow_lane,"The shot lane reads longer and grows for longbows")
+ assert(is_equal_approx(Director.archery_flight_time(2,.39),.39))
+ assert(Director.archery_flight_time(3,.39)>.47 and Director.archery_flight_time(4,.39)>Director.archery_flight_time(3,.39))
  for direction in [-1,1]:
   var shooter=archer if direction==1 else mark
   var target=mark if direction==1 else archer

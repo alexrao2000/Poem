@@ -2977,7 +2977,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		elif blocked:whom.pose("guard",.18)
 		var base=who.position
 		var direction=signf(whom.position.x-base.x)
-		var is_ranged=unit.weapon in ["bow","magic"] or (unit.weapon=="lance" and event.get("support_range",game.distance(a,b))>1)
+		var range_tiles=int(event.get("support_range",game.distance(a,b)))
+		var is_ranged=unit.weapon in ["bow","magic"] or (unit.weapon=="lance" and range_tiles>1)
 		var studied_duel=director.follows_studied_duel(is_ranged,shot_mounted)
 		var passing_cut=studied_duel and who==director.studied_sword and not event.crit
 		if not is_ranged:
@@ -3040,7 +3041,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			if who.has_method("release_projectile"):who.release_projectile()
 			if is_instance_valid(gathering):gathering.release()
 			play_sfx(combat_release_sound(unit))
-			var flight_time=BOW_FLIGHT_TIME if unit.weapon=="bow" else PROJECTILE_FLIGHT_TIME
+			var flight_time=CombatCamera.archery_flight_time(range_tiles,BOW_FLIGHT_TIME) if unit.weapon=="bow" else PROJECTILE_FLIGHT_TIME
 			if director.company_models or unit.weapon=="bow":director.shot(who.position,whom.position,"release",true,shot_mounted,flight_time,unit.weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
 			if not await projectile(release,contact_point,unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break

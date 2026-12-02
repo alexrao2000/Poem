@@ -21,6 +21,8 @@ The normal revised-model setting uses Blender-built portrait heads and costumes 
 
 The sword exchange now uses a planted rear foot, a passing step, and a short hit hold. The camera moves closer for foot duels and keeps space for ranged weapons and mounts. The paired Calm and Ablaze music tracks use the same playhead. [Combat model guide](combat-models.md)
 
+A three-tile longbow shot opens a wider arena lane than a two-tile shot. The arrow’s flight, camera move and target reaction stay aligned through the extra travel.
+
 The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
 
 ### The Bent Mile
