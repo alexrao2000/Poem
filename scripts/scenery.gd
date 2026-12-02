@@ -506,7 +506,7 @@ func landscape(parent,game):
     MeasuresCourt.office(self,parent,p,.32,office.yaw,office.seals)
    elif t=="#" and measures_walls and (x==board.x-1 or y==board.y-1):
     MeasuresCourt.border_wall(self,parent,p,x==board.x-1 and y<board.y-1)
-   elif t=="#" and point==mill.get("store"):
+   elif t=="#" and (point==mill.get("store") or point==mill.get("south_shed")):
     continue
    elif t=="#" and theme=="mountain":
     var borders_road=field_setting=="night_beacon" and [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].any(func(step):return game.terrain(point+step)=="p")

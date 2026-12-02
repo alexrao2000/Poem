@@ -862,6 +862,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("7dbd5ea05fe44452c77681c51a99d33d63b081ba8066e70477b21cc878d5aeda")
 		roads_between_template.content.prior_charter_signatures.push_front("99e6919355a3da086315ccc3c487f7ff85a29f4b25fa8376d80a781a1593c633")
 		roads_between_template.content.prior_charter_signatures.push_front("dff56a84971616752d2b9ecfd198cb59c5ff6138c400604f5a5ff536bd5a11d3")
+		roads_between_template.content.prior_charter_signatures.push_front("705e7478a89e5efa80d150575369d348486cd5104a267b26f36e3fc16aae9baf")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -5663,8 +5664,7 @@ func show_field_armory():
 	var site=game.Armory.station(game,selected)
 	if site.is_empty():return
 	screen="field_armory";reset_ui()
-	var frame=menu_panel(680);var list=scrolling_column(frame)
-	campaign_heading(list,"FIELD ARMORY",16)
+	var frame=menu_panel(680,false,226+site.armory.items.size()*55);var list=scrolling_column(frame)
 	label_in(list,site.armory.name,32,GOLD)
 	label_in(list,"%d ingots held · %d/%d pack slots"%[game.Workshop.ingots(game),game.Supply.pack(game,selected).size(),game.Supply.CAPACITY],18)
 	label_in(list,"Buy one item. It goes into %s’s pack and spends their action."%selected.name,17)

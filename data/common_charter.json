@@ -1650,22 +1650,27 @@
         "score_theme": "standard",
         "presentation": "battlefield",
         "route_position": [0.520833, 0.71875],
-        "route_note": "A timber causeway reaches the mill yard between two narrow foot crossings.",
-        "intro": "The millers have refused a levy order and the provost has locked the mill. Clear his soldiers from all three crossings.",
-        "tactical_brief": "The main cartway leads straight into the mill watch. North, two timber footbridges lead to the shift bell beneath the marksman’s roof. Reach the bell before enemy phase five to give the dock crew a way home. The south crossing runs past the infirmary and the levy patrol.",
+        "route_note": "Below the old cartway, the millers kept a spare road for the wheelwright.",
+        "intro": "The millers have refused a levy order and the provost has locked the mill. Clear his soldiers from the crossings.",
+        "tactical_brief": "The cartway reaches the mill watch. The north footbridges reach the shift bell, which can turn back the dock crew before enemy phase five. The new south road crosses both races behind the watch. With Field armories and Convoy on, the wheel shed trades one ingot for a piece of gear.",
         "outro": "The millstones begin to turn. The millers post the charter beside the flour tally and send a copy upriver.",
         "map": [
-          "...~~~~.........",
-          "...~..~.........",
-          "...=..===.......",
-          "...~..~.........",
-          "...~..~....##...",
-          "...~..~....#....",
-          "...ppppppppppppp",
-          "...~..~....#....",
-          "...~..~..+.#....",
-          "...=..===.......",
-          "...~~~~........."
+          "...~~~~...........ff...",
+          "...~..~............f...",
+          "...=..===.......p..pp..",
+          "...~..~.........p#..p..",
+          "...~..~....##...p#..p..",
+          "...~..~....#.....pppp..",
+          "...ppppppppppppp...p...",
+          "...~..~....#......#p...",
+          "...~..~..+.#.......p...",
+          "...=..===.......ppppp..",
+          "...~~~~.........f...p..",
+          "...~..~..pp....p..p...f",
+          "...~..~...##ppppp.#...f",
+          "..p=pp=pppppp.........f",
+          "...~..~.p...p.#...p...f",
+          "...~..~.....ppppppp..ff"
         ],
         "site_scenes": [
           {
@@ -1676,6 +1681,15 @@
               {"speaker": "narrator", "text": "The mill bell has two ropes. The one greasy from a hundred hands rings the change of shift. The provost’s new rope still smells of tar."},
               {"speaker": "lyra", "text": "Let the woman at the scales ring it. I don’t know the count."},
               {"speaker": "narrator", "text": "Two strokes, a pause, then one. Across the yard a man hangs his levy axe on a nail. The others stack theirs beside it and go through the wicket in their floury aprons."}
+            ]
+          },
+          {
+            "id": "wheel_shed_armory",
+            "position": [10, 13],
+            "armory": {"name": "Wheel shed armory", "price": 1, "items": ["riders_bane", "waymark_staff", "hatchet"]},
+            "lines": [
+              {"speaker": "narrator", "text": "The millwright files a notch in the scale weight after she takes the ingot. On the same page she writes what came out of her shed."},
+              {"speaker": "lyra", "text": "Give me a copy for the council. They will ask what a mill needs from the Ward. They can start with the price of iron."}
             ]
           }
         ],
@@ -1698,7 +1712,8 @@
           {"position": [9, 3], "job": "Arcanist", "ai": "sentry", "name": "Wheel house guard", "item": "gale"},
           {"position": [9, 7], "job": "Knight", "ai": "sentry", "name": "Mill watch", "item": "javelin"},
           {"position": [13, 9], "job": "Rider", "ai": "pursue", "name": "Outlying levy patrol", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"},
-          {"position": [13, 3], "job": "Corsair", "ai": "pursue", "name": "Granite dock crew", "item": "hatchet", "arrival_turn": 5, "arrival_phase": "enemy"}
+          {"position": [13, 3], "job": "Corsair", "ai": "pursue", "name": "Granite dock crew", "item": "hatchet", "arrival_turn": 5, "arrival_phase": "enemy"},
+          {"position": [13, 13], "job": "Rider", "ai": "sentry", "name": "Grain cart rider", "item": "javelin"}
         ],
         "hard_enemies": [
           {"position": [13, 10], "job": "Warden", "ai": "pursue", "name": "Mobile field surgeon", "item": "mend_staff", "arrival_turn": 4, "arrival_phase": "enemy"}
@@ -1901,6 +1916,10 @@
           "lines": [
             {"speaker": "edrin", "text": "I signed the nightly return. It said the square was empty. Put my name under that before you read the names of the people we sent away."}
           ]
+        },
+        {
+          "at": "opening", "chapter": "mill", "event": "wheel_shed_armory", "seen": true,
+          "lines": [{"speaker": "narrator", "text": "A millwright sets the notched weight on the council sill. The clerk asks how much iron the watch took last winter. She opens the book to the columns for repairs and for soldiers. Both have entries."}]
         }
       ],
       "opening": [
