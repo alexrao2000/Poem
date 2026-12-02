@@ -1,0 +1,306 @@
+{
+  "level": {
+    "title": "The Unwritten Road",
+    "place": "The Binder’s Folio",
+    "environment": "castle",
+    "score_theme": "dawnless",
+    "field_setting": "storybook",
+    "route_position": [
+      0.53,
+      0.35
+    ],
+    "route_note": "When the book takes a traveler, the roads disappear between its lines.",
+    "intro": "The Binder has folded the company into a page of his manuscript. Leave the margins and find him before the story closes.",
+    "tactical_brief": "Stand on an ink well and spend an action to draw a three-tile road. Both armies can cross it. Light the marginal lantern to scout the far bank. The top and bottom margins remain open.",
+    "outro": "At the outer edge of the page, the company leaves their road drawn for the next reader.",
+    "map": [
+      ".......pppppppppppppp...........",
+      ".......p.......~....p...........",
+      ".......p......~~~...p...........",
+      ".fffff.pfffff.~~~.fffffhhh...hh.",
+      ".fhhhf.pfffff.~~~.fffffhhh...hh.",
+      ".fhhhf.pfffff.~~~.fffffhhh...hh.",
+      ".fhhhf.pfffff.~~~......hhh..po..",
+      ".fffff.p......~~~.ppppppppppp...",
+      ".fffff.p...ppp~~~p+pppp.~...p...",
+      ".....ppppppppp~~~.p...p~~~..p...",
+      ".......p......~~~.p##.p~~~..p...",
+      ".......p.###..~~~.p.#.p~~~..f...",
+      ".......p...#..~~~.p.#.p~~~pppff.",
+      ".......p...#..~~~.p.#.p~~~..fff.",
+      ".......p......~~~.pfffp~~~..fff.",
+      ".......ppppppp~~~pppppp~~~..fff.",
+      "..fffffphh....~~~.pffff~~~hhfff.",
+      "..fffffphhfff.~~~.pffff~~~hh....",
+      "..fffffphhfff.~~~+p.....~hhh....",
+      ".......p.ffff.~~~.p......hhhff..",
+      ".......p.......~..p........fff..",
+      ".......pppppppppppp............."
+    ],
+    "objective": "boss",
+    "objective_position": [
+      29,
+      6
+    ],
+    "turn_limit": 16,
+    "deployment_positions": [
+      [
+        6,
+        10
+      ],
+      [
+        6,
+        11
+      ],
+      [
+        5,
+        10
+      ],
+      [
+        5,
+        11
+      ]
+    ],
+    "presentation": "battlefield",
+    "enemy_level": 5,
+    "enemies": [
+      {
+        "position": [
+          29,
+          6
+        ],
+        "job": "Arcanist",
+        "ai": "guard",
+        "name": "The Binder",
+        "item": "thunder"
+      },
+      {
+        "position": [
+          11,
+          9
+        ],
+        "job": "Vanguard",
+        "ai": "sentry",
+        "name": "Red ink keeper",
+        "item": "iron_sword"
+      },
+      {
+        "position": [
+          11,
+          16
+        ],
+        "job": "Corsair",
+        "ai": "sentry",
+        "name": "Page cutter",
+        "item": "hatchet"
+      },
+      {
+        "position": [
+          19,
+          6
+        ],
+        "job": "Ranger",
+        "ai": "sentry",
+        "name": "Upper margin watch",
+        "item": "longbow"
+      },
+      {
+        "position": [
+          19,
+          17
+        ],
+        "job": "Knight",
+        "ai": "guard",
+        "name": "Gutter guard",
+        "item": "iron_lance"
+      },
+      {
+        "position": [
+          26,
+          12
+        ],
+        "job": "Ranger",
+        "ai": "sentry",
+        "name": "Index bow",
+        "item": "scout_bow"
+      },
+      {
+        "position": [
+          24,
+          6
+        ],
+        "job": "Warden",
+        "ai": "sentry",
+        "name": "Copyist",
+        "item": "mend_staff"
+      },
+      {
+        "position": [
+          27,
+          14
+        ],
+        "job": "Rider",
+        "ai": "pursue",
+        "name": "Closing rider",
+        "item": "javelin",
+        "arrival_turn": 6,
+        "arrival_phase": "enemy"
+      }
+    ],
+    "hard_enemies": [
+      {
+        "position": [
+          21,
+          5
+        ],
+        "job": "Duelist",
+        "ai": "pursue",
+        "name": "Amber proofreader",
+        "item": "dueling_sword",
+        "arrival_turn": 5,
+        "arrival_phase": "enemy"
+      }
+    ],
+    "site_scenes": [
+      {
+        "id": "upper_ink",
+        "position": [
+          13,
+          8
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 3
+        },
+        "lines": [
+          {
+            "speaker": "sera",
+            "text": "The wet edge has stopped moving. See where the tooth of the paper holds it? We can cross there.",
+            "when_absent": [
+              {
+                "speaker": "lyra",
+                "text": "The ink has soaked through. The road is holding."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lower_ink",
+        "position": [
+          13,
+          15
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 3
+        },
+        "lines": [
+          {
+            "speaker": "oren",
+            "text": "Put the brush down where the others can see it. He will have to come down this same road after us.",
+            "when_absent": [
+              {
+                "speaker": "lyra",
+                "text": "Leave the brush in its well. Keep an eye on the far end of our road."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "index_ink",
+        "position": [
+          22,
+          12
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 3
+        },
+        "lines": []
+      },
+      {
+        "id": "margin_lantern",
+        "position": [
+          18,
+          8
+        ],
+        "signal_light": true,
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "A paper lantern hangs from an inked nail. Ivo opens its shutters and the far bank comes into focus."
+          }
+        ]
+      },
+      {
+        "id": "binding_shelter",
+        "position": [
+          17,
+          18
+        ],
+        "refill_tonics": true,
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "Someone has drawn a bottle into every corner of the shelter. The one by the door is still warm."
+          }
+        ]
+      }
+    ],
+    "fog_enabled": true,
+    "lighting": {
+      "sun": "edc7aa",
+      "energy": 0.83,
+      "ambient": 0.66,
+      "top": "39304f",
+      "horizon": "a59089",
+      "haze": 0.15
+    }
+  },
+  "opening": [
+    {
+      "speaker": "narrator",
+      "text": "The page turns. It takes the floor with it. Lyra lands on her knees beside a river that smells of lampblack."
+    },
+    {
+      "speaker": "sera",
+      "text": "The way across stops at the edge. I can see the brush marks where he rubbed it out.",
+      "when_absent": [
+        {
+          "speaker": "lyra",
+          "text": "There’s no crossing. He rubbed it out before we landed."
+        }
+      ]
+    },
+    {
+      "speaker": "oren",
+      "text": "There’s a well of red ink under the trees. Give me the brush when you’re finished with it.",
+      "when_absent": [
+        {
+          "speaker": "lyra",
+          "text": "Leave the brush in its well when you’re finished. Somebody else may need it."
+        }
+      ]
+    },
+    {
+      "speaker": "lyra",
+      "text": "He owns the next page. All we need is a road on this one."
+    }
+  ],
+  "closing": [
+    {
+      "speaker": "narrator",
+      "text": "The Binder reaches for the corner of the page. The lines have dried. He pulls until the first thread snaps."
+    },
+    {
+      "speaker": "lyra",
+      "text": "Stay on the road. We all leave by the same edge."
+    },
+    {
+      "speaker": "narrator",
+      "text": "The company spills out beside a fallen book. In the unfinished picture, a rider has stopped to let someone else cross first."
+    }
+  ]
+}

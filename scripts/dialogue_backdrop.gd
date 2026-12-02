@@ -34,6 +34,7 @@ static func location_texture(location: Dictionary,chapter: int,kind: String,atla
   "mill_gate":return preload("res://assets/art/unlocked-mill.webp")
   "night_beacon":return preload("res://assets/art/west-beacon-night.webp")
   "scribe_close":return preload("res://assets/art/scribes-close.webp")
+  "storybook":return preload("res://assets/art/the-unwritten-road.webp")
   "print_room":return preload("res://scripts/charter_workrooms.gd").ARCHIVE
   "grain_yard":return preload("res://scripts/charter_workrooms.gd").KILN
  return texture_for(LOCATION_INDEX.get(location.get("environment",""),chapter),kind)

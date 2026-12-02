@@ -37,6 +37,7 @@ const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
 const Valley=preload("res://scripts/world_map_battle.gd")
+const Storybook=preload("res://scripts/storybook_field.gd")
 const ABBEY_COURT_BACK_ROW=1
 const ABBEY_ALCOVE_RADIUS=.39
 static var abbey_alcove_mesh: ArrayMesh
@@ -405,6 +406,9 @@ func landscape(parent,game):
  cylinders.clear();cylinder_environment=""
  if game.info().get("presentation","")=="valley_table":
   Valley.build(parent,game,self)
+  return
+ if game.info().get("field_setting","")==Storybook.SETTING:
+  Storybook.build(self,parent,game)
   return
  # Keep ground under the whole camera envelope, including larger authored maps.
  var board=game.board_size()
@@ -851,6 +855,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
   "field_setting":field_setting,
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
+ if field_setting==Storybook.SETTING:context.ink_bridge=tile=="=" or game.terrain(game.pos(a))=="="
  if theme=="forest" and not tabletop:
   var lamp=GreywoodShelter.lamp_site(game.info())
   if not lamp.is_empty():
@@ -1377,6 +1382,10 @@ func battle_landscape(parent,center,context={}):
  var tile=context.get("terrain","p")
  parent.set_meta("terrain",tile)
  var setting=context.get("field_setting","standard")
+ if setting==Storybook.SETTING:
+  Storybook.arena(self,parent,center,context.get("ink_bridge",false))
+  if batching_enabled:batcher.combine(parent)
+  return theme
  if setting==MeasuresCourt.SETTING:
   MeasuresCourt.arena(self,parent,center,context)
   if batching_enabled:batcher.combine(parent)

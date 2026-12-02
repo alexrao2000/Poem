@@ -27,14 +27,14 @@ const ROADS_BETWEEN_PRIOR_RELEASE={
 const TERRAIN_UNDO_LIMIT=32
 const SECTION_SCENES={"relief":"Relief arrivals","retreat":"Withdrawal","memorial":"Memorial"}
 const MAX_DRAFT_LENGTH=1000000
-const FIELD_SETTINGS=["standard","bent_mile","canal","charter_steps","grain_yard","lantern_quay","lowwater_camp","measures_court","mill_gate","night_beacon","print_room","scribe_close"]
+const FIELD_SETTINGS=["standard","bent_mile","canal","charter_steps","grain_yard","lantern_quay","lowwater_camp","measures_court","mill_gate","night_beacon","print_room","scribe_close","storybook"]
 const ENVIRONMENTS=["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine"]
 const OBJECTIVES=["rout","boss","seize","survive","defend"]
 const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
 
@@ -277,6 +277,13 @@ func load_roads_between_template():
  data.chapters.append_array(expansion.chapters)
  data.recruits.append_array(expansion.recruits)
  data.bonds.append_array(expansion.bonds)
+
+func load_storybook_template():
+ data=new_document(false)
+ data.title="The Unwritten Road"
+ data.settings.fog=true;data.settings.engineering=true
+ var tome=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unwritten_road.json"))
+ data.chapters[0].merge(tome,true)
 
 func load_riverwatch_template():
  data=new_document(false)
@@ -772,6 +779,7 @@ func map_structure_problem(level: Dictionary) -> String:
  if level.get("presentation") not in ["battlefield","valley_table"] or level.get("objective") not in OBJECTIVES:
   return "A chapter references an unknown presentation or objective."
  if not level.get("hold_enemy_phase",false) is bool:return "Choose whether standards must be held through an enemy phase."
+ if not level.get("fog_enabled",false) is bool:return "Choose whether this battlefield supports fog of war."
  if not integer(level.get("turn_limit"),1,99):return "The phase limit must be between 1 and 99."
  if not integer(level.get("enemy_level",0),0,Rules.MAX_LEVEL):return "Set a default enemy level from 0 to 99."
  if not integer(level.get("training_seals",0),0,Rules.MAX_TRAINING_SEALS_PER_CHAPTER):return "Set the chapter's training seal allowance from 0 to 4."

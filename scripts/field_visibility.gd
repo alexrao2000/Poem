@@ -10,7 +10,7 @@ static func active(game) -> bool:
 
 static func supports_fog(level: Dictionary) -> bool:
  if level.get("presentation","")=="valley_table":return false
- return level.get("field_setting","")=="night_beacon" or level.get("site_scenes",[]).any(func(site):return site.get("signal_light",false))
+ return level.get("fog_enabled",false) or level.get("field_setting","")=="night_beacon" or level.get("site_scenes",[]).any(func(site):return site.get("signal_light",false))
 
 static func light_radius(result: Dictionary,center: Vector2i,radius: int,bounds: Vector2i):
  for y in range(maxi(0,center.y-radius),mini(bounds.y,center.y+radius+1)):

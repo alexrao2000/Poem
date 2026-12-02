@@ -28,6 +28,7 @@ const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 var portraits=Portraits.new()
 var story: Dictionary
 var roads_between_template: Dictionary
+var storybook_template: Dictionary
 var profiles: Dictionary
 var dialogue_lines: Array=[]
 var dialogue_index=0
@@ -543,6 +544,9 @@ func show_title():
 		var compiled=roads_between_campaign()
 		if not Rules.new(compiled.content).read_saved_data(roads_between_save_path()).is_empty():
 			InterfaceSkin.title_action(button_in(v,"Continue The Roads Between",func():start_campaign_preview(compiled,0,true,"title")))
+		var tome=storybook_campaign()
+		if not Rules.new(tome.content).read_saved_data(title_campaign_path(tome)).is_empty():
+			InterfaceSkin.title_action(button_in(v,"Continue The Unwritten Road",func():start_campaign_preview(tome,0,true,"title")))
 	InterfaceSkin.title_action(button_in(v,"Transfer a local save",func():show_save_transfer("title")))
 	var extras=HBoxContainer.new();extras.add_theme_constant_override("separation",8);v.add_child(extras)
 	InterfaceSkin.title_action(button_in(extras,"Options",func():show_options("title"))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -567,6 +571,7 @@ func show_campaign_rules():
 	var chronicle=OptionButton.new();chronicle.name="ChronicleChoice"
 	chronicle.add_item("Poem · 12 chapters")
 	chronicle.add_item("The Roads Between · %d chapters"%roads_between_campaign().content.chapters.size())
+	chronicle.add_item("The Unwritten Road · 1 chapter")
 	chronicle.select(0 if debug_session.active else 1);chronicle.custom_minimum_size.y=42;chronicle.visible=not debug_session.active
 	label_in(panel,"Chronicle",17,GOLD).visible=chronicle.visible
 	panel.add_child(chronicle)
@@ -575,13 +580,22 @@ func show_campaign_rules():
 	label_in(panel,"On: fallen allies stay lost after victory, and Lyra’s loss ends the attempt. Off: fallen allies recover for the next chapter. Additional experiments below can change these consequences.",20)
 	label_in(panel,"These choices apply when you begin. You can change them later in Options. Turning permadeath off keeps earlier losses; Debug mode has a revival control.",18)
 	label_in(panel,"Campaign experiments",24,GOLD)
+	var book_switches={}
 	for setting in CampaignSettings.SWITCHES:
 		var toggle=CheckButton.new();toggle.name=setting.key;toggle.text=setting.name;toggle.button_pressed=draft[setting.key];panel.add_child(toggle)
 		toggle.toggled.connect(func(value):draft[setting.key]=value)
 		label_in(panel,setting.text,16)
+		if setting.key in ["fog","engineering"]:book_switches[setting.key]=toggle
+	var previous_switches={}
+	chronicle.item_selected.connect(func(index):
+		for key in book_switches:
+			if index==2:
+				previous_switches.get_or_add(key,draft[key]);book_switches[key].button_pressed=true
+			elif previous_switches.has(key):book_switches[key].button_pressed=previous_switches[key]
+		if index!=2:previous_switches.clear())
 	InterfaceSkin.primary(button_in(frame,"Begin the chronicle",func():
-		if chronicle.selected==1:
-			var compiled=roads_between_campaign()
+		if chronicle.selected>0:
+			var compiled=storybook_campaign() if chronicle.selected==2 else roads_between_campaign()
 			compiled.settings=draft
 			start_campaign_preview(compiled,0,false,"title");return
 		game.new_campaign(draft.permadeath)
@@ -925,6 +939,17 @@ func roads_between_campaign() -> Dictionary:
 func roads_between_save_path() -> String:
 	return save_path+".roads-between"
 
+func storybook_campaign() -> Dictionary:
+	if storybook_template.is_empty():
+		var draft=CampaignDraftModel.new()
+		draft.load_storybook_template()
+		storybook_template=draft.compile()
+		storybook_template.title_slot=".unwritten-road"
+	return storybook_template.duplicate(true)
+
+func title_campaign_path(compiled: Dictionary) -> String:
+	return save_path+compiled.title_slot if compiled.has("title_slot") else roads_between_save_path()
+
 func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_to: String,setup: Dictionary={}):
 	var prefix="valley-front-" if return_to=="route" else "campaign-playtest-"
 	if return_to=="chapter":
@@ -937,7 +962,7 @@ func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_
 	var suffix=""
 	if seed_value>=0:suffix+="-seed-%d"%seed_value
 	if pressure>0:suffix+="-pressure-%d"%pressure
-	var path=roads_between_save_path() if return_to=="title" else campaign_preview_path(prefix,compiled.content.authoring_signature,suffix)
+	var path=title_campaign_path(compiled) if return_to=="title" else campaign_preview_path(prefix,compiled.content.authoring_signature,suffix)
 	var existing=preview.read_saved_data(path) if resume else {}
 	if resume and existing.is_empty():
 		show_notice("No playtest has been saved for this version.");return
@@ -1821,7 +1846,8 @@ func update_side():
 					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
 			var floodgate=game.Winch.control(game,selected)
 			if not floodgate.is_empty():
-				var lever=button_in(side,"Lower the floodgate deck",lower_floodgate,busy)
+				var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
+				var lever=button_in(side,"Draw an ink road" if ink else "Lower the floodgate deck",lower_floodgate,busy)
 				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%floodgate.floodgate.length
 			var siege=game.Bells.station(game,selected)
 			if not siege.is_empty():
@@ -2203,7 +2229,9 @@ func highlight():
 	if selected!=null and not busy:
 		var floodgate=game.Winch.control(game,selected)
 		if not floodgate.is_empty():
-			MapOverlay.tiles(markers,game.Winch.water_span(floodgate),Color(.32,.74,.76,.4),.035,"FloodgateSpan",map_height)
+			var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
+			var tint=Color(.92,.46,.26,.74) if ink else Color(.32,.74,.76,.4)
+			MapOverlay.tiles(markers,game.Winch.water_span(floodgate),tint,.035,"FloodgateSpan",map_height)
 	var danger={}
 	if show_danger:
 		for enemy in game.Fog.enemies(game):danger.merge(tactics.threatened_tiles(game,enemy))
@@ -2508,17 +2536,22 @@ func lower_floodgate():
 	var control_tile=game.pos(selected)
 	var site=game.Winch.lower(game,selected)
 	if site.is_empty():return
+	var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 	rebuild_terrain_map()
 	cursor_tile=control_tile;cursor_visible=true
-	if not checkpoint_action("lower_floodgate"):return
+	if not checkpoint_action("draw_ink_road" if ink else "lower_floodgate"):return
 	busy=true
+	if ink:
+		show_battle()
+		play_sfx("magic")
+		await scenery.Storybook.draw_crossing(world,site)
 	if not site.lines.is_empty():
 		var finished=[false]
 		show_dialogue(site.lines,func():finished[0]=true,"opening",game.chapter,true)
 		while not finished[0]:await get_tree().process_frame
 	show_battle()
 	highlight()
-	show_notice("Deck lowered. Both armies can cross.")
+	show_notice("The ink has dried. Both armies can cross." if ink else "Deck lowered. Both armies can cross.")
 	busy=false
 	await finish_action()
 
@@ -4555,14 +4588,16 @@ func import_pasted_save():
 			show_notice("This code belongs to Poem’s main campaign. Open Transfer a local save from the title screen.",7.0)
 			return
 		if campaign_id.length()==64 and campaign_id.is_valid_hex_number():
-			if transfer_return=="title" and not debug_session.active:compiled=roads_between_campaign()
-			if compiled.is_empty() or campaign_id not in ([compiled.content.authoring_signature,compiled.content.previous_chronicle.signature]+compiled.content.prior_charter_signatures):
+			if transfer_return=="title" and not debug_session.active:
+				var tome=storybook_campaign()
+				compiled=tome if campaign_id==tome.content.authoring_signature else roads_between_campaign()
+			if compiled.is_empty() or campaign_id not in ([compiled.content.authoring_signature,compiled.content.get("previous_chronicle",{}).get("signature","")]+compiled.content.get("prior_charter_signatures",[])):
 				show_notice("This code belongs to a different campaign. Open the matching draft or war table, then import from its war council.",7.0)
 				return
 			receiving=Rules.new(compiled.content)
 	var saved=receiving.restore_save(data)
 	if saved=="":show_notice("This code is incomplete or invalid. Your campaign has not changed.");return
-	if receiving!=game:enter_campaign_preview(receiving,compiled.story,roads_between_save_path(),"title")
+	if receiving!=game:enter_campaign_preview(receiving,compiled.story,title_campaign_path(compiled),"title")
 	var persisted=persist_campaign(saved,false,"import")
 	if not music.playing:music.play()
 	if saved=="ending":show_ending()

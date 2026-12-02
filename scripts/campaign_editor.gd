@@ -171,11 +171,18 @@ func build_battle(panel: VBoxContainer):
   if value=="standard":layout.erase("field_setting")
   else:layout.field_setting=value
   changed())
- var scenery_names={"charter_steps":"Charter Steps","measures_court":"House of Measures","mill_gate":"The Unlocked Mill","scribe_close":"Scribe’s Close"}
+ var scenery_names={"charter_steps":"Charter Steps","measures_court":"House of Measures","mill_gate":"The Unlocked Mill","scribe_close":"Scribe’s Close","storybook":"Storybook folio"}
  for index in setting.item_count:
   var field: String=setting.get_item_metadata(index)
   setting.set_item_text(index,scenery_names.get(field,field.capitalize()))
  field_label(parameters,"Map scenery",setting)
+ var fog=CheckButton.new();fog.name="EditorFogOfWar";fog.text="Support fog of war";fog.button_pressed=layout.get("fog_enabled",false)
+ fog.tooltip_text="Fog covers this battlefield when Fog and scouting is enabled."
+ parameters.add_child(fog)
+ fog.toggled.connect(func(enabled):
+  if enabled:layout.fog_enabled=true
+  else:layout.erase("fog_enabled")
+  changed())
  field_label(parameters,"Lighting",build_lighting_controls(layout))
  var score_controls=HBoxContainer.new();score_controls.add_theme_constant_override("separation",8)
  var theme=choice(draft.music_ids,layout.score_theme,func(value):layout.score_theme=value;changed())
@@ -1305,7 +1312,9 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  selected_site_scene=clampi(selected_site_scene,0,scenes.size()-1)
  var index=selected_site_scene
  var scene=scenes[index]
- heading(panel,"Use the floodgate command while standing on this tile." if scene.has("floodgate") else "Triggers when a standing ally finishes an action on the tile.",15)
+ var ink=layout.get("field_setting","")=="storybook"
+ var command="Use Draw an ink road while standing on this tile." if ink else "Use the floodgate command while standing on this tile."
+ heading(panel,command if scene.has("floodgate") else "Triggers when a standing ally finishes an action on the tile.",15)
  action(actions,"Remove tile scene",func():
   confirm_remove_battle_scene(scenes,index,"tile",build_tile_dialogue.bind(panel,layout),func(removed):
    if removed.id==Draft.Rules.Flood.stop_scene(layout):layout.flood.erase("stop_scene")))
@@ -1444,7 +1453,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     var coordinate=spin(scene.opens_tile[axis],0,(layout.map[0].length() if axis==0 else layout.map.size())-1,func(value):
      scene.opens_tile[axis]=int(value);changed())
     field_label(target_row,"Target X" if axis==0 else "Target Y",coordinate)
-  var floodgate=CheckButton.new();floodgate.name="EditorFloodgate";floodgate.text="Lower a floodgate deck"
+  var floodgate=CheckButton.new();floodgate.name="EditorFloodgate";floodgate.text="Draw an ink road" if ink else "Lower a floodgate deck"
   floodgate.button_pressed=scene.has("floodgate");panel.add_child(floodgate)
   floodgate.toggled.connect(func(enabled):
    if enabled:scene.floodgate={"direction":"east","length":Draft.Rules.Winch.MIN_SPAN}
@@ -2258,6 +2267,7 @@ func open_library():
  action(list,"Copy The Roads Between",open_template.bind(draft.load_roads_between_template)).name="EditorRoadsBetweenTemplate"
  action(list,"Copy Poem with the Valley battle",open_template.bind(draft.load_poem_template.bind(true))).name="EditorValleyTemplate"
  action(list,"Copy Riverwatch",open_template.bind(draft.load_riverwatch_template)).name="EditorRiverwatchTemplate"
+ action(list,"Copy The Unwritten Road",open_template.bind(draft.load_storybook_template)).name="EditorStorybookTemplate"
  action(list,"Copy Hold the Valley Roads",open_template.bind(draft.load_valley_roads_trial,true))
  var signals=row(list)
  var permanent=CheckButton.new();permanent.name="EditorSignalsPermadeath"

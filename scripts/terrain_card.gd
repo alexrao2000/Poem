@@ -57,8 +57,11 @@ func inspect(game,point: Vector2i,selected=null):
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
  if not visible:return
  var terrain=game.terrain_profile(point)
- icon.texture=Icons.get_icon(game.terrain(point))
+ var symbol=game.terrain(point)
+ var folio=game.info().get("field_setting","")=="storybook"
+ icon.texture=Icons.get_icon(symbol)
  heading.text=terrain.name.to_upper()
+ if folio and symbol in ["~","="]:heading.text="INK POOL" if symbol=="~" else "INK ROAD"
  survey.visible=show_survey
  if show_survey:survey.text=Valley.survey_mark(point)
  var move_cost=game.travel_cost(selected if selected!=null else {},game.terrain(point))
@@ -130,7 +133,7 @@ func inspect(game,point: Vector2i,selected=null):
  var gates=events.filter(func(scene):return scene.has("floodgate"))
  if not gates.is_empty():
   var gate=gates[0].floodgate
-  dialogue.text="Floodgate deck · %d tiles %s\nCosts one action · both armies can cross"%[gate.length,gate.direction]
+  dialogue.text="%s · %d tiles %s\nCosts one action · both armies can cross"%["Ink road" if folio else "Floodgate deck",gate.length,gate.direction]
  dialogue.visible=not events.is_empty()
  if point==game.Flood.stop_position(game.info()) and game.Fog.known(game,point):
   var stop=game.Flood.stop_scene(game.info())

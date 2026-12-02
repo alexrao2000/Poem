@@ -1,0 +1,194 @@
+extends RefCounted
+## The lanes are wash and ink on physical pages. The same authored crossings
+## give the rules their deck tiles and the renderer its brush strokes.
+const SETTING="storybook"
+const Page=preload("res://assets/shaders/storybook-page.gdshader")
+const Surface=preload("res://scripts/map_surface.gd")
+const Winch=preload("res://scripts/field_winch.gd")
+const INK=Color("292e49")
+const GOLD=Color("c89c5b")
+const ROAD=Color("ad5245")
+const WASH={"p":Color("cfb383"),"~":INK,"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
+
+static func page_material(dimensions: Vector2,ruled: bool) -> ShaderMaterial:
+ var material=ShaderMaterial.new();material.shader=Page
+ material.set_shader_parameter("tiles",dimensions)
+ material.set_shader_parameter("ruled",ruled)
+ return material
+
+static func build(scenery,parent: Node3D,game):
+ var size=Vector2(game.board_size())
+ var center=Vector3((size.x-1)*.5,0,(size.y-1)*.5)
+ scenery.block(parent,center+Vector3.DOWN*.55,Vector3(100,.38,100),Color("2b2130")).name="ReadingDesk"
+ scenery.block(parent,center+Vector3(0,-.255,0),Vector3(size.x+2.4,.26,size.y+2.0),Color("654139")).name="LeatherCover"
+ for index in 4:
+  var edges=scenery.block(parent,center+Vector3(0,-.157+index*.036,0),Vector3(size.x+1.44-index*.055,.034,size.y+1.44-index*.054),Color("c6a676").lightened(index*.055))
+  edges.name="PageEdge%d"%index
+ var margins=scenery.plane_shape(size+Vector2(1.34,1.34))
+ scenery.mesh(parent,margins,center-Vector3.UP*.013,Vector3.ONE,page_material(size,false)).name="PageMargins"
+ scenery.mesh(parent,scenery.plane_shape(size),center,Vector3.ONE,page_material(size,true)).name="OpenFolio"
+ binding_and_trim(scenery,parent,size,center)
+ var terrain=SurfaceTool.new();terrain.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var relief=SurfaceTool.new();relief.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for y in int(size.y):
+  for x in int(size.x):
+   var symbol=game.info().map[y][x]
+   var tile=Vector2i(x,y)
+   var ground=Vector3(x,0,y)
+   if WASH.has(symbol):
+    var hue: Color=WASH[symbol]
+    var extent=.498 if symbol in ["~","#"] else .47
+    quad(terrain,ground+Vector3.UP*.006,Vector2(extent,extent),hue.lightened(float((x*9+y*7)%11)*.009))
+   if symbol=="~" and (x+y)%3==0:
+    quad(terrain,ground+Vector3((x%3-1)*.10,.012,(y%3-1)*.14),Vector2(.26,.014),Color("595673"))
+   if symbol=="f" and (x+y)%2==0:
+    pine(relief,ground+Vector3(.24,.012,.30),.62+(x%3)*.08,Color("536959"))
+   if symbol=="h" and (x-y)%3==0:
+    triangle(relief,ground+Vector3(-.37,0,.33),ground+Vector3(0,.51,.33),ground+Vector3(.38,0,.33),Color("997c71"))
+   if symbol=="#":
+    paper_wall(relief,ground,Color("6b5264"))
+   if symbol=="+":
+    quad(terrain,ground+Vector3.UP*(Surface.SANCTUARY_HEIGHT-.005),Vector2(.38,.38),Color("c4a065"))
+   if game.high_ground(tile):
+    quad(terrain,ground+Vector3.UP*(Surface.RIDGE_HEIGHT-.005),Vector2(.48,.48),Color("b29075"))
+ ink_mesh(scenery,parent,terrain,"ManuscriptTerrain")
+ ink_mesh(scenery,parent,relief,"FoldedLandmarks")
+ var goal: Vector2i=game.objective_position()
+ keep(scenery,parent,Vector3(goal.x-.24,0,goal.y-.32),.54)
+ for site in game.info().get("site_scenes",[]):
+  var tile=Winch.point(site.position)
+  if site.has("floodgate"):
+   inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55)
+   if game.site_scene_token(site) in game.story_seen:
+    var across=site.floodgate.direction in ["east","west"]
+    for point in Winch.water_span(site):ink_path(scenery,parent,point,across,site.floodgate.direction in ["west","north"])
+  elif site.get("signal_light",false):
+   marginal_lantern(scenery,parent,Vector3(tile.x-.28,.04,tile.y-.21),game.site_scene_token(site) in game.story_seen)
+
+static func binding_and_trim(scenery,parent: Node3D,size: Vector2,center: Vector3):
+ var upper=-.80;var lower=size.y-.20
+ for z in [upper,lower]:
+  scenery.block(parent,Vector3(center.x,.016,z),Vector3(size.x,.016,.033),GOLD)
+  scenery.block(parent,Vector3(center.x,.005,z),Vector3(.33,.092,.42),Color("9a6849")).name="ExposedBinding"
+  for index in 3:
+   var thread=scenery.block(parent,Vector3(center.x,.062,z+(index-1)*.11),Vector3(.39,.021,.030),Color("e2c491"))
+   thread.rotation.y=(index-1)*.18
+ for x in [-.81,size.x-.19]:
+  scenery.block(parent,Vector3(x,.01,center.z),Vector3(.032,.018,size.y),GOLD)
+  for z in [upper,lower]:
+   var corner=Node3D.new();corner.name="GildedCorner";parent.add_child(corner,true);corner.position=Vector3(x,.022,z)
+   var leaf=scenery.block(corner,Vector3.ZERO,Vector3(.27,.016,.27),ROAD)
+   leaf.rotation.y=PI*.25
+   scenery.cylinder(corner,Vector3.ZERO,.029,.090,GOLD)
+ scenery.block(parent,Vector3(center.x,-.17,lower+.26),Vector3(.23,.03,.98),Color("a64f4b")).name="RibbonMarker"
+ inkwell(scenery,parent,Vector3(.78,-.35,lower+1.36),1.33)
+
+static func quad(mesh: SurfaceTool,center: Vector3,extent: Vector2,tint: Color):
+ var a=center+Vector3(-extent.x,0,-extent.y)
+ var b=center+Vector3(extent.x,0,-extent.y)
+ var c=center+Vector3(extent.x,0,extent.y)
+ var d=center+Vector3(-extent.x,0,extent.y)
+ triangle(mesh,a,b,c,tint);triangle(mesh,a,c,d,tint)
+
+static func triangle(mesh: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,tint: Color):
+ for point in [a,b,c]:mesh.set_color(tint);mesh.add_vertex(point)
+
+static func ink_mesh(scenery,parent: Node3D,mesh: SurfaceTool,id: String):
+ var shape=mesh.commit()
+ if shape==null or shape.get_surface_count()==0:return
+ var material=StandardMaterial3D.new()
+ material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+ material.cull_mode=BaseMaterial3D.CULL_DISABLED
+ material.vertex_color_use_as_albedo=true;material.vertex_color_is_srgb=true
+ scenery.mesh(parent,shape,Vector3.ZERO,Vector3.ONE,material).name=id
+
+static func pine(mesh: SurfaceTool,at: Vector3,height: float,ink: Color):
+ for index in 3:
+  var y=height*(.09+index*.23)
+  var left=at+Vector3(-height*(.36-index*.07),y,0)
+  var right=at+Vector3(height*(.36-index*.07),y,0)
+  var peak=at+Vector3(0,y+height*.48,0)
+  var fold=at+Vector3(0,y,.13*height)
+  triangle(mesh,left,peak,fold,ink.darkened(.15))
+  triangle(mesh,fold,peak,right,ink.lightened(.10))
+
+static func paper_wall(mesh: SurfaceTool,at: Vector3,tint: Color):
+ var a=at+Vector3(-.45,0,.28);var b=at+Vector3(.45,0,.28)
+ var up=Vector3(0,.41,-.16)
+ triangle(mesh,a,a+up,b+up,tint);triangle(mesh,a,b+up,b,tint)
+
+static func keep(scenery,parent: Node3D,at: Vector3,extent: float):
+ var root=Node3D.new();root.name="FoldedKeep";parent.add_child(root)
+ root.position=at;root.scale=Vector3.ONE*extent
+ var paper=Color("bf8d73")
+ scenery.block(root,Vector3(0,.66,0),Vector3(1.53,1.32,.42),paper)
+ scenery.block(root,Vector3(0,.28,.23),Vector3(.39,.56,.055),INK)
+ for x in [-.60,0.0,.60]:
+  var height=1.52 if x==0.0 else 1.22
+  scenery.block(root,Vector3(x,height-.42,-.02),Vector3(.40,.84,.53),paper.lightened(.14))
+  scenery.block(root,Vector3(x,height,.01),Vector3(.48,.12,.61),Color("6c5365"))
+  scenery.block(root,Vector3(x,height-.28,.28),Vector3(.068,.18,.02),INK)
+ scenery.block(root,Vector3(.23,1.63,.02),Vector3(.045,.42,.045),Color("a98360"))
+ scenery.block(root,Vector3(.37,1.78,.028),Vector3(.26,.14,.034),ROAD)
+
+static func inkwell(scenery,parent: Node3D,at: Vector3,extent: float):
+ var root=Node3D.new();root.name="InkWell";parent.add_child(root,true)
+ root.position=at;root.scale=Vector3.ONE*extent
+ scenery.cylinder(root,Vector3(0,.09,0),.18,.21,Color("655160"),.24)
+ scenery.cylinder(root,Vector3(0,.183,0),.028,.23,GOLD)
+ scenery.cylinder(root,Vector3(0,.200,0),.014,.182,ROAD)
+ scenery.timber_span(root,Vector3(.08,.20,.04),Vector3(-.35,.67,-.05),Vector2(.037,.037),scenery.material(Color("daba86")))
+
+static func marginal_lantern(scenery,parent: Node3D,at: Vector3,opened: bool):
+ var root=Node3D.new();root.name="MarginalLantern";parent.add_child(root);root.position=at
+ scenery.block(root,Vector3(0,.27,0),Vector3(.045,.54,.047),Color("694a43"))
+ var color=Color("ebc672") if opened else Color("8b7777")
+ scenery.block(root,Vector3(.13,.45,.035),Vector3(.15,.19,.11),color)
+ scenery.cylinder(root,Vector3(.13,.56,.035),.05,.117,Color("624f59"),.046)
+
+static func ink_path(scenery,parent: Node3D,tile: Vector2i,horizontal: bool,reverse: bool):
+ var holder=Node3D.new();holder.name=ink_name(tile);parent.add_child(holder)
+ holder.position=Vector3(tile.x,0,tile.y)
+ holder.rotation.y=(0.0 if horizontal else -PI*.5)+(PI if reverse else 0.0)
+ var stroke=Node3D.new();stroke.name="Stroke";holder.add_child(stroke);stroke.position.x=-.5
+ for index in 4:
+  var shade=ROAD.lightened(float((tile.x+tile.y+index)%5)*.045)
+  scenery.block(stroke,Vector3(.125+.25*index,Surface.BRIDGE_HEIGHT-.018,.018*(index-1)),Vector3(.26,.038,.72+(index%2)*.09),shade)
+ for side in [-1,1]:
+  scenery.block(stroke,Vector3(.50,Surface.BRIDGE_HEIGHT+.006,side*.31),Vector3(1.0,.011,.031),GOLD)
+
+static func ink_name(tile: Vector2i) -> String:
+ return "InkRoad_%d_%d"%[tile.x,tile.y]
+
+static func draw_crossing(parent: Node3D,site: Dictionary):
+ var spans=Winch.water_span(site)
+ var strokes=[]
+ for tile in spans:
+  var stroke=parent.get_node_or_null(ink_name(tile)+"/Stroke") as Node3D
+  if stroke!=null:strokes.append(stroke)
+ if strokes.is_empty():return
+ var motion=parent.create_tween()
+ for stroke in strokes:
+  stroke.scale.x=.001
+  motion.tween_property(stroke,"scale:x",1.0,.15).set_trans(Tween.TRANS_SINE)
+ await motion.finished
+
+static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool):
+ var paper=page_material(Vector2(34,18),false)
+ scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"
+ if ink_bridge:
+  scenery.block(parent,center+Vector3(0,-.01,-7.2),Vector3(61,.022,12.3),INK).name="ArenaInkRiver"
+  scenery.block(parent,center+Vector3(0,-.01,0),Vector3(36,.022,4.8),ROAD).name="ArenaInkRoad"
+  for z in [-2.03,2.03]:scenery.block(parent,center+Vector3(0,.005,z),Vector3(36,.008,.055),GOLD)
+ else:
+  scenery.block(parent,center+Vector3(0,-.015,-1.10),Vector3(29,.024,5.3),Color("ceb18c"))
+ var relief=SurfaceTool.new();relief.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for index in 20:
+  var x=-23.0+index*2.55
+  var point=center+Vector3(x,0,-10.0-(index*7)%5)
+  pine(relief,point,2.3+(index%4)*.6,Color("647461").darkened((index%3)*.06))
+  if index%3==0:
+   triangle(relief,point+Vector3(-7,0,-4),point+Vector3(-1.0,5.6,-4),point+Vector3(6,0,-4),Color("a39899"))
+ ink_mesh(scenery,parent,relief,"ArenaPaperForest")
+ keep(scenery,parent,center+Vector3(5.6,0,-15.8),3.6)
+ inkwell(scenery,parent,center+Vector3(-5.7,0,-4.4),2.05)
