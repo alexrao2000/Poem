@@ -1126,6 +1126,12 @@ func verify_aqueduct_gallery():
     assert(span.intersects(capital.transform*capital.mesh.get_aabb()),"Each arch reaches both capitals")
    assert(span.intersects(course) and course.intersects(coping_bounds),"The channel spans the arches with a continuous coping")
   var shelf=arena.get_node("AqueductFarWalk")
+  var bank=arena.get_node("AqueductGalleryBank")
+  var grass=bank.get_node("GrassyBank")
+  var shore=bank.get_node("WetShore")
+  assert(is_equal_approx(bank.position.y+preload("res://scripts/aqueduct_reservoir.gd").WATER_LEVEL,water.position.y))
+  assert(bank.position.z<gallery.position.z and grass.global_position==shore.global_position)
+  assert(bank.find_children("ConiferCrown*","MeshInstance3D",true,false).size()==15)
   for anchor in arena.find_children("ArenaLandmark*","Node3D",false,false):
    assert(is_equal_approx(anchor.position.y,shelf.position.y) and anchor.position.z<shelf.position.z+shelf.mesh.size.y*.5-.65)
   assert(arena.has_node("AqueductParapet")== (terrain=="p") and arena.has_node("ArenaDeck")== (terrain=="="))

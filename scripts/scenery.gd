@@ -561,7 +561,7 @@ func landscape(parent,game):
    position.y=PassEscarpment.height_at(slope,position)
    tree(parent,position,i*31,theme)
  elif theme=="aqueduct" and field_setting=="standard":
-  AqueductReservoir.build(self,parent,board,extent)
+  AqueductReservoir.build(self,parent,board,extent,game)
  elif theme=="harbor":
   var sea=plane_shape(Vector2(55,35))
   mesh(parent,sea,Vector3(7,-.12,26),Vector3.ONE,quay_water if quay_has_brazier else water_material(theme))
@@ -1041,8 +1041,9 @@ func aqueduct_gallery(parent: Node3D,center: Vector3,water_height: float):
   var fall=mesh(gallery,aqueduct_spill_mesh(),Vector3(spillway.x,water_height,.79),
    Vector3(spillway.y,4.31-water_height,.52),Fountain.stream_material())
   fall.name="AqueductSpill";fall.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var shelf=ground(parent,center+Vector3(0,0,-26),Vector2(32,32),3)
+ var shelf=ground(parent,center+Vector3(0,0,-17),Vector2(40,14),3)
  shelf.name="AqueductFarWalk"
+ AqueductReservoir.build_arena_bank(self,parent,center,water_height)
  AqueductWheel.new().build(self,parent,gallery.position+Vector3(-6,water_height,1.18),1.15,0.0)
 
 static func spill_point(u: float,t: float) -> Vector3:

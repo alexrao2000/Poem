@@ -216,10 +216,11 @@ func verify_conifer_atlas():
 
 func verify_conifers(world: Node3D,theme: String,arena: bool):
  var crowns=world.find_children("ConiferCrown*","MeshInstance3D",true,false)
- if theme not in ["forest","mountain","abbey","aqueduct"] or (theme=="aqueduct" and arena):
-  assert(crowns.is_empty(),"Only authored forest groves and the tactical reservoir place conifers")
+ if theme not in ["forest","mountain","abbey","aqueduct"]:
+  assert(crowns.is_empty(),"Only authored woodland, abbey, mountain and reservoir scenes place conifers")
   return
- assert(crowns.size()>={"forest":21,"mountain":7,"abbey":8,"aqueduct":6}[theme])
+ var minimum=15 if theme=="aqueduct" and arena else {"forest":21,"mountain":7,"abbey":8,"aqueduct":6}[theme]
+ assert(crowns.size()>=minimum)
  var slope=world.get_node_or_null("PassEscarpment") as MeshInstance3D
  var variants={}
  for crown in crowns:
@@ -243,7 +244,9 @@ func verify_conifers(world: Node3D,theme: String,arena: bool):
    assert(is_equal_approx(crown.global_position.y,-.025 if arena else -.15))
    assert(crown.global_position.z<(-15 if arena else -2.5),"Abbey trees stay on the garden ground behind the courtyard")
   elif theme=="aqueduct":
-   assert(crown.get_parent().has_node("GrassyBank"),"The reservoir's conifers stay on the banks")
+   var bank=crown.get_parent().get_parent() if arena else crown.get_parent()
+   assert(bank.has_node("GrassyBank"),"The reservoir's conifers stay on the banks")
+   if arena:assert(crown.global_position.z<bank.global_position.z-3.0)
   elif arena:
    assert(is_zero_approx(crown.global_position.y) and crown.global_position.z<=-8,"The fighting lane stays clear and the trunks start on the arena ground")
   else:

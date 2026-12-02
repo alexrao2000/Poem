@@ -918,6 +918,20 @@ func verify_aqueduct_reservoir():
   assert(grass.material_override==scenery.ground_material(0) and mud.material_override==scenery.ground_material(2))
   assert(grass.mesh==AqueductReservoir.bank_mesh(side,true) and mud.mesh==AqueductReservoir.bank_mesh(side,false))
   assert(is_equal_approx(bank.position.x,-.5 if side<0 else size.x-.5))
+  var approach=bank.get_node("StoneApproach")
+  var treads=approach.find_children("ApproachTread*","MeshInstance3D",false,false)
+  assert(treads.size()==6 and approach.find_children("ApproachCoping*","MeshInstance3D",false,false).size()==12)
+  var inner=treads.front().transform*treads.front().mesh.get_aabb()
+  var outer=treads.back().transform*treads.back().mesh.get_aabb()
+  var landing=AqueductReservoir.bank_point(0,AqueductReservoir.GRASS[1],side)*grass.scale
+  assert(absf(inner.get_center().x)-inner.size.x*.5<.01 and absf(inner.end.y)<.01)
+  assert(outer.grow(.03).has_point(landing),"The outer tread meets the real turf")
+  for index in range(1,treads.size()):
+   var previous=treads[index-1].transform*treads[index-1].mesh.get_aabb()
+   var next=treads[index].transform*treads[index].mesh.get_aabb()
+   assert(previous.intersects(next) and next.end.y>previous.end.y,"The approaches climb in continuous, shallow steps")
+  for part in approach.find_children("*","MeshInstance3D",false,false):
+   silhouettes.append(part.global_transform*part.mesh.get_aabb())
   var shoreline={}
   for part in [grass,mud]:
    var edges=part.mesh.surface_get_arrays(0)
@@ -939,6 +953,17 @@ func verify_aqueduct_reservoir():
   var land=grass.mesh.surface_get_arrays(0)
   var triangles=land[Mesh.ARRAY_INDEX]
   var vertices=land[Mesh.ARRAY_VERTEX]
+  var track=bank.get_node("ApproachTrack")
+  var track_surface=track.mesh.surface_get_arrays(0)
+  assert(track_surface[Mesh.ARRAY_INDEX].size()==384 and track.material_override==scenery.ground_material(2))
+  for index in track_surface[Mesh.ARRAY_VERTEX].size():
+   var point=track.to_global(track_surface[Mesh.ARRAY_VERTEX][index])
+   var grounded=false
+   for offset in range(0,triangles.size(),3):
+    var hit=Geometry3D.ray_intersects_triangle(point+Vector3.UP*.05,Vector3.DOWN,
+     grass.to_global(vertices[triangles[offset]]),grass.to_global(vertices[triangles[offset+1]]),grass.to_global(vertices[triangles[offset+2]]))
+    if hit!=null and hit.y<=point.y and hit.y>=point.y-.06:grounded=true
+   assert(grounded and track_surface[Mesh.ARRAY_NORMAL][index].y>.85,"The visible dirt track follows the bank surface")
   for tree in trunks:
    var foot=tree.global_position-Vector3.UP*tree.mesh.height*.5
    var ray=foot+Vector3.UP
@@ -975,7 +1000,7 @@ func verify_aqueduct_reservoir():
  assert(map.get_children().filter(func(node):return node is MeshInstance3D and node.get_meta("static_batch",false) and node.material_override==water_paint).size()>=2)
  assert(game.save_data("camp")==before and game.rng.state==rng)
  camera_view.free();map.free();larger.free()
- print("PASS: Old Aqueduct's sloped reservoir banks join the field without blocking tile centers, scale to larger maps and reuse four ground meshes")
+ print("PASS: Old Aqueduct's two stone approaches join the deck edge to the sloped banks and leave every tile center visible")
 
 func verify_cinderford_stream():
  var game=Rules.new()

@@ -34,7 +34,15 @@ static func bank_mesh(side: int,grass: bool) -> ArrayMesh:
  banks[key] = surface
  return surface
 
-static func build(scenery,parent: Node3D,board: Vector2i,extent: float):
+static func apply_bank_surfaces(scenery,bank: Node3D,side: int,scale_axes: Vector3):
+ var mud = scenery.mesh(bank,bank_mesh(side,false),Vector3.ZERO,scale_axes,scenery.ground_material(2))
+ mud.name = "WetShore"
+ mud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var grass = scenery.mesh(bank,bank_mesh(side,true),Vector3.ZERO,scale_axes,scenery.ground_material(0))
+ grass.name = "GrassyBank"
+ grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+static func build(scenery,parent: Node3D,board: Vector2i,extent: float,game=null):
  var reservoir = Node3D.new()
  reservoir.name = "AqueductReservoir"
  parent.add_child(reservoir)
@@ -51,13 +59,78 @@ static func build(scenery,parent: Node3D,board: Vector2i,extent: float):
   bank.name = "WestBank" if side<0 else "EastBank"
   bank.position = origin
   reservoir.add_child(bank)
-  var mud = scenery.mesh(bank,bank_mesh(side,false),Vector3.ZERO,scale_axes,scenery.ground_material(2))
-  mud.name = "WetShore"
-  mud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  var grass = scenery.mesh(bank,bank_mesh(side,true),Vector3.ZERO,scale_axes,scenery.ground_material(0))
-  grass.name = "GrassyBank"
-  grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  apply_bank_surfaces(scenery,bank,side,scale_axes)
+  if game!=null:
+   var column = 0 if side<0 else board.x-1
+   var row = floori(center.y)
+   if range(row-1,row+3).all(func(y):
+    var tile = Vector2i(column,y)
+    return game.terrain(tile)=="p" and not game.high_ground(tile)):
+    build_approach(scenery,bank,side,scale_axes,row+.5-center.y)
   var grove = [-6.5,-2.6,4.1] if side<0 else [-5.8,1.2,6.8]
   for index in grove.size():
    var point = bank_point(grove[index],GRASS[1+index%2],side)*scale_axes
    scenery.conifer(bank,point-Vector3.UP*.045,23*index+side+7,"mountain")
+
+static func build_approach(scenery,bank: Node3D,side: int,scale_axes: Vector3,offset_z: float):
+ var landing = bank_point(offset_z/scale_axes.z,GRASS[1],side)*scale_axes
+ var span = absf(landing.x)
+ var rise = landing.y+.024
+ var path = Node3D.new()
+ path.name = "StoneApproach"
+ path.position.z = offset_z
+ bank.add_child(path)
+ var stone = scenery.ground_material(1)
+ var coping = Color("838675")
+ # Shallow treads join the edge of the deck to the rising bank.
+ for step in 6:
+  var start = span*step/6.0
+  var end = span*(step+1)/6.0
+  var top = lerpf(.002,rise,step/5.0)
+  var center = side*(start+end)*.5
+  var width = 2.47-step*.071
+  scenery.block(path,Vector3(center,top-.10,0),Vector3(end-start+.012,.20,width),stone).name = "ApproachTread"
+  for edge in [-1,1]:
+   var cap_height = .15-step*.022
+   scenery.block(path,Vector3(center,top+cap_height*.43,edge*(width*.5-.06)),Vector3(end-start+.013,cap_height,.14),coping).name = "ApproachCoping"
+ var footing = Vector3(side*span*.27,WATER_LEVEL-.14,0)
+ scenery.block(path,footing,Vector3(.58,.52,2.29),scenery.detail_material(3)).name = "ApproachPier"
+ add_approach_track(scenery,bank,side,scale_axes,offset_z)
+
+static func add_approach_track(scenery,bank: Node3D,side: int,scale_axes: Vector3,offset_z: float):
+ # Fractional row of the bank profile, half width and bend of the worn footpath.
+ var stations = [Vector3(1,1.04,0),Vector3(1.43,.98,.07),Vector3(2,.89,-.13),
+  Vector3(2.55,.60,-.38),Vector3(3,.18,-.61)]
+ var points = PackedVector3Array()
+ var uv = PackedVector2Array()
+ var subdivisions = 4
+ var sections = (stations.size()-1)*subdivisions
+ for cross in subdivisions+1:
+  var width_offset = 2.0*cross/subdivisions-1.0
+  for section in sections+1:
+   var first = mini(section/subdivisions,stations.size()-2)
+   var blend = float(section-first*subdivisions)/subdivisions
+   var station = stations[first].lerp(stations[first+1],blend)
+   var z = (offset_z+station.y*width_offset+station.z)/scale_axes.z
+   var index = floori(station.x)
+   var lower = bank_point(z,GRASS[index],side)
+   var upper = bank_point(z,GRASS[index+1],side)
+   var point = lower.lerp(upper,station.x-index)*scale_axes+Vector3.UP*.03
+   points.append(point);uv.append(Vector2(point.x,point.z))
+ var track = scenery.mesh(bank,RiverBank.grid_mesh(points,uv,sections,subdivisions,side<0),Vector3.ZERO,Vector3.ONE,scenery.ground_material(2))
+ track.name = "ApproachTrack"
+ track.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+static func build_arena_bank(scenery,parent: Node3D,center: Vector3,water_height: float):
+ var bank = Node3D.new()
+ bank.name = "AqueductGalleryBank"
+ bank.position = center+Vector3(0,water_height-WATER_LEVEL,-10.4)
+ bank.rotation.y = PI*.5
+ parent.add_child(bank)
+ apply_bank_surfaces(scenery,bank,1,Vector3.ONE)
+ var trees = []
+ for index in 15:
+  var lateral = -24.0+index*3.36+(index%3-1)*.44
+  var point = bank_point(lateral,GRASS[2+index%3],1)
+  trees.append([point-Vector3.UP*.024,7+19*index,1.7+(index%5)*.22])
+ scenery.arena_grove(bank,trees,"mountain")
