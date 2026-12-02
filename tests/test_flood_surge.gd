@@ -46,7 +46,8 @@ func run():
  assert(locate!=null and app.side.find_child("FloodExposure",true,false).text.contains(ally.name))
  locate.pressed.emit();assert(app.cursor_tile==Vector2i(6,7) and app.terrain_card.detail.text.contains("High water"))
  var visible=app.MapOverlay.surge_crests(app.markers,app.game.last_surge.tiles,app.map_height)
- assert(visible.size()==5 and visible[0].mesh.get_surface_count()==1)
+ assert(visible.size()==game.Flood.points(game.info().flood).size())
+ assert(visible.all(func(crest):return crest.mesh.get_surface_count()==1))
  app.show_campaign_editor("title");var editor=app.campaign_editor
  editor.draft=copy;editor.selected=13;editor.active_tab=0;editor.brush=Editor.FLOODPLAIN;editor.rebuild()
  assert(editor.find_child("EditorFlood",true,false).button_pressed)

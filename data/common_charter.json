@@ -6,7 +6,7 @@
       "section": true,
       "level": {
         "title": "The Lower Flood",
-        "flood": {"first": 2, "interval": 3, "damage": 6, "tiles": [[6,7],[7,7],[8,7],[9,7],[10,7]]},
+        "flood": {"first": 2, "interval": 3, "damage": 6, "tiles": [[6,7],[7,7],[8,7],[9,7],[10,7],[9,12],[10,12],[11,12]]},
         "place": "Lowwater Camp",
         "environment": "village",
         "field_setting": "lowwater_camp",
@@ -15,20 +15,25 @@
         "route_position": [0.104167, 0.71875],
         "route_note": "The flood watch marked the last landing that could take the mill boats.",
         "intro": "Three days after the Sun Engine goes dark, the river overtops its banks. Captain Strake claims the evacuation boats under an old levy order.",
-        "tactical_brief": "Keep the enemy off the landing for six turns. The south bridge gives late arrivals a direct line to the boats. A volunteer can cut the raiders’ ferry loose at the south bridge’s east end before enemy phase five. With field engineering enabled, an ally at the floodgate can lay a shorter deck across the middle. Strake’s toll cutter can take it straight to the landing.",
+        "tactical_brief": "Hold the landing for six turns. The south bridge serves the ferry and the lower levee bridge brings a mounted patrol on enemy phase two. Cut the ferry loose at the south bridge’s east end before enemy phase five. With field engineering enabled, the floodgate can lay a shorter deck across the middle for either army.",
         "outro": "The last boat clears the landing. The levy order bears a fresh seal from the Granite Ward.",
         "map": [
-          "fff....~~~~..hhh",
-          "ff...+.~~~....hh",
-          "..f....~~~~.....",
-          ".....pp====pp...",
-          ".....p.~~~.....f",
-          ".....+.~~~....ff",
-          "......~~~~~.....",
-          "hh...p=====ppp..",
-          "hhh..~.~~~~.....",
-          "hh..~..~~~ff....",
-          "......~~~~~....."
+          "fff....~~~~..hhhhhhhf.",
+          "ff...+.~~~....hhhhh.ff",
+          "..f....~~~~.........f.",
+          ".....pp====pp...ppp...",
+          ".....p.~~~.....f..pff.",
+          ".....+.~~~....ff..ffhh",
+          "......~~~~~.........hh",
+          "hh...p=====ppp..pppp..",
+          "hhh..~.~~~~.......ph..",
+          "hh..~..~~~ff.......hhh",
+          "......~~~~~.......ff.h",
+          "hhf..pp~~~~~.ppp...ff.",
+          "hffpppp=====pppppp....",
+          "ff.ppff.~~~~~.....ff..",
+          "f..pff.f~~~~~....hh...",
+          ".f.pf..f~~~~~....hhh.."
         ],
         "objective": "defend",
         "objective_position": [5, 4],
@@ -49,7 +54,8 @@
           {"position": [13, 5], "job": "Corsair", "ai": "pursue", "name": "Toll cutter", "item": "great_axe"},
           {"position": [14, 7], "job": "Vanguard", "ai": "pursue", "name": "South-bank infantry", "item": "tempered_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [11, 1], "job": "Rider", "ai": "sentry", "name": "North road escort", "item": "javelin"},
-          {"position": [13, 9], "job": "Corsair", "ai": "pursue", "name": "Dike raider", "item": "great_axe", "arrival_turn": 5, "arrival_phase": "enemy"}
+          {"position": [13, 9], "job": "Corsair", "ai": "pursue", "name": "Dike raider", "item": "great_axe", "arrival_turn": 5, "arrival_phase": "enemy"},
+          {"position": [13, 12], "job": "Rider", "ai": "pursue", "name": "Levee patrol", "item": "javelin", "arrival_turn": 2, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [
           {"position": [14, 4], "job": "Arcanist", "ai": "pursue", "name": "Flood ward Arcanist", "item": "gale", "arrival_turn": 2, "arrival_phase": "enemy"}
@@ -90,6 +96,15 @@
               {"speaker": "narrator", "text": "A cooper has set out surviving medicine in sealed clay jars."}
             ],
             "refill_tonics": true
+          },
+          {
+            "id": "west_bank_roll",
+            "position": [5, 11],
+            "lines": [
+              {"speaker": "narrator", "text": "The watch writes the names of the evacuees on canvas. Two of the names are written twice."},
+              {"speaker": "recruit_sable", "text": "They went back for their neighbors. When the levy counts the boats, it calls the second trip theft.", "when_absent": [{"speaker": "lyra", "text": "They went back for their neighbors. The levy has written down each extra trip as theft."}]},
+              {"speaker": "lyra", "text": "Copy both lists. At the weir, we can ask which one the Ward intends to read out."}
+            ]
           }
         ]
       },
@@ -163,6 +178,14 @@
           "phase": "player",
           "lines": [
             {"speaker": "lyra", "text": "Soldiers are heading for the south bridge. Keep a clear path from the tents to the boats."}
+          ]
+        },
+        {
+          "id": "lower_levee_patrol",
+          "turn": 2,
+          "phase": "player",
+          "lines": [
+            {"speaker": "recruit_sable", "text": "Riders on the lower levee. They can reach the tents without coming past the ferry.", "when_absent": [{"speaker": "lyra", "text": "The watch sees riders on the lower levee. Put someone on the plank bridge before they reach the tents."}]}
           ]
         }
       ]
@@ -296,6 +319,15 @@
           "lines": [
             {"speaker": "hedd", "text": "They said keep the beds dry. They said keep the boards shut. I’ve got one key and both orders."},
             {"speaker": "lyra", "text": "Give Ada the key. Show her where the wheel catches on its last turn."}
+          ]
+        },
+        {
+          "at": "opening",
+          "chapter": "lowwater",
+          "event": "west_bank_roll",
+          "seen": true,
+          "lines": [
+            {"speaker": "lyra", "text": "We have the flood watch’s roll. I want every name read aloud, including the ones who went back for another boatload."}
           ]
         }
       ],

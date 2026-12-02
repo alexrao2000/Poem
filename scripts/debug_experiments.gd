@@ -7,6 +7,7 @@ const SETUPS=[
  {"id":"reddeep_quench","title":"The last shift at Reddeep","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers have started down the service road. The Shift bailiff reaches them this enemy phase.","steps":"Have Bram wait beside the workers on the quench walk. Follow them to the lower refuge. Replay and end the phase before moving Bram to see the detention."},
  {"id":"crown_service_moat","title":"The bridge the workers built","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers reached shelter at Reddeep and laid planks across the palace moat. Sera is on the garden bank, within reach of the new crossing.","steps":"Send Sera across to the service court. Inspect the Moat watch’s Longbow before committing to the fight."},
  {"id":"sun_ring_drainage","title":"The signal beneath the engine","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Rhea has reached the lower ring. An Anchor detail will arrive across the condenser bridge this enemy phase unless the drainage signal recalls it.","steps":"Have Rhea wait at the signal and read the standing order. Replay and end the phase without turning it to see the detail enter from the condenser court."},
+ {"id":"lowwater_levee","title":"The riders at the lower levee","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Oren is at the western end of the levee bridge. A mounted patrol arrives on the eastern end this phase, and high water will hit the marked boards.","steps":"Have Sable read the west bank roll. Inspect the bridge and finish the phase to see where the patrol crosses."},
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
@@ -89,6 +90,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="The Sun Engine" or level.map.size()!=16 or level.map[0].length()!=23 or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="drainage_signal" and site.get("stop_reserve","")=="Anchor detail"):return false
   if not ["lyra","rhea","oren","noor"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+ if id=="lowwater_levee":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Lowwater Camp" or level.map.size()!=16 or level.map[0].length()!=22 or level.deployment<4:return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="west_bank_roll"):return false
+  if not ["lyra","oren","ivo","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="cinderford_orchard":
   var level=game.content.chapters[setup.chapter]
@@ -239,6 +245,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","sera","elian","rhea"]
   game.story_seen.append(game.Outcomes.token(9,"quench_workers"))
  if id=="sun_ring_drainage":game.deployed=["lyra","rhea","oren","noor"]
+ if id=="lowwater_levee":game.deployed=["lyra","oren","ivo","recruit_sable"]
  if id=="windscar_packet":game.deployed=["lyra","silas","bram","sera"]
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
@@ -462,6 +469,13 @@ static func start(game,id: String,seed_value: int) -> bool:
  elif id=="sun_ring_drainage":
   var placements={"lyra":Vector2i(3,12),"rhea":Vector2i(4,11),"oren":Vector2i(6,12),"noor":Vector2i(5,13)}
   game.turn=4
+  for unit in game.units:
+   if unit.team=="enemy":unit.ai="guard"
+   else:
+    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="lowwater_levee":
+  var placements={"lyra":Vector2i(4,11),"oren":Vector2i(6,12),"ivo":Vector2i(5,10),"recruit_sable":Vector2i(4,12)}
+  game.turn=2
   for unit in game.units:
    if unit.team=="enemy":unit.ai="guard"
    else:
