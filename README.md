@@ -130,7 +130,7 @@ The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the c
 
 Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. Stand on an inkwell and choose **Draw an ink road**. The action paints a crossing three tiles long, and either army can use it. The outer margins also connect the banks.
 
-Fog and scouting starts enabled. Rangers see five tiles and most allies see three. **Raise lantern** spends the selected unit’s action to extend their sight by three tiles through the enemy phase. Once an inkwell is in sight, **Next site** or **J** finds it and the terrain card explains which road it paints. Finish an action on the marginal lantern to open it and spot foes up to five tiles away for the rest of the battle. The chapter has its own continue slot on the title screen.
+Fog and scouting starts enabled. Rangers see five tiles and most allies see three. Hover over or focus **Raise lantern** to preview the tiles it would uncover. Activating it spends the selected unit’s action to extend their sight by three tiles through the enemy phase. Once an inkwell is in sight, **Next site** or **J** finds it and the terrain card explains which road it paints. Finish an action on the marginal lantern to open it and spot foes up to five tiles away for the rest of the battle. The chapter has its own continue slot on the title screen.
 
 ## Campaign editor
 

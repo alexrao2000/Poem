@@ -4,6 +4,7 @@ extends RefCounted
 const Overlay=preload("res://scripts/map_overlay.gd")
 const FOLIO_WASH=preload("res://assets/shaders/storybook-fog.gdshader")
 const STAFF_RADIUS=3
+const HAND_BONUS=3
 const STAFF_LIGHT=Color("ffe3a3")
 static var folio_wash: ShaderMaterial
 
@@ -29,8 +30,8 @@ static func sight(game) -> Dictionary:
   if unit.hp<=0:
    if game.DeathDoor.downed(unit):result[game.pos(unit)]=true
    continue
-  var radius=5 if unit.job=="Ranger" else 3
-  if unit.get("lantern_raised",false):radius+=3
+  var radius=base_sight(unit)
+  if unit.get("lantern_raised",false):radius+=HAND_BONUS
   light_radius(result,game.pos(unit),radius,bounds)
  for site in game.info().get("site_scenes",[]):
   if site.get("signal_light",false) and game.site_scene_token(site) in game.story_seen:
@@ -38,10 +39,17 @@ static func sight(game) -> Dictionary:
  for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
 
-static func newly_lit(center: Vector2i,bounds: Vector2i,current: Dictionary) -> Array:
+static func base_sight(unit: Dictionary) -> int:
+ return 5 if unit.job=="Ranger" else 3
+
+static func newly_lit(center: Vector2i,bounds: Vector2i,current: Dictionary,radius=STAFF_RADIUS) -> Array:
  var area={}
- light_radius(area,center,STAFF_RADIUS,bounds)
+ light_radius(area,center,radius,bounds)
  return area.keys().filter(func(tile):return not current.has(tile))
+
+static func hand_lantern_preview(game,unit: Dictionary) -> Array:
+ if not active(game) or unit.team!="player" or not game.can_act(unit):return []
+ return newly_lit(game.pos(unit),game.board_size(),sight(game),base_sight(unit)+HAND_BONUS)
 
 static func valid_staff_lights(data: Dictionary,level: Dictionary) -> bool:
  var points=data.get("staff_lights",[])

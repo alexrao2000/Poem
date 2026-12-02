@@ -1829,7 +1829,7 @@ func update_side():
 		elif selected.team=="player" and game.can_act(selected):
 			var armory=game.Armory.station(game,selected)
 			if not armory.is_empty():button_in(side,"Visit "+armory.armory.name,show_field_armory,busy).name="VisitFieldArmory"
-			if game.Fog.active(game):button_in(side,"Raise lantern",raise_field_lantern,busy).name="RaiseLantern"
+			if game.Fog.active(game):add_raise_lantern_command()
 			if game.Riding.can_change(game,selected):
 				var mounted=game.Riding.mounted(selected)
 				var stance=button_in(side,"Dismount" if mounted else "Remount",change_rider_stance,busy)
@@ -1987,7 +1987,8 @@ func update_side():
 		label_in(side,"The Company",22,GOLD).add_theme_font_override("font",InterfaceSkin.display())
 		var allies=game.living("player").size();var enemies=game.Fog.enemies(game).size()
 		label_in(side,"%d %s  ·  %d %s%s"%[allies,"ally" if allies==1 else "allies",enemies,"enemy" if enemies==1 else "enemies"," in sight" if game.Fog.active(game) else ""],18)
-		label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"] if not tracked_threats.units.is_empty() else "Choose an ally to move or inspect a foe.",17,Color("6f6c5e"))
+		if not tracked_threats.units.is_empty():
+			label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"],17,Color("6f6c5e"))
 		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
 		if not game.Surrender.reports(game).is_empty():button_in(side,"Reserve reports",show_reserve_reports,busy)
 		if game.Evac.active(game):
@@ -2696,6 +2697,36 @@ func withdraw_unit():
 	if not game.Evac.depart(game,rider) or not checkpoint_action("withdraw"):return
 	play_sfx("select");finish_action()
 	if game.result().is_empty():show_notice(rider.name+" is clear of the field.")
+
+func add_raise_lantern_command():
+	var button=button_in(side,"Raise lantern",raise_field_lantern,busy)
+	button.name="RaiseLantern"
+	if busy:return
+	var tiles=game.Fog.hand_lantern_preview(game,selected)
+	if tiles.is_empty():
+		button.tooltip_text="The company already sees every tile this lantern would light."
+		return
+	button.tooltip_text="Reveal %d %s through the enemy phase."%[tiles.size(),"tile" if tiles.size()==1 else "tiles"]
+	var active={"hover":false,"focus":false}
+	var refresh=func(kind: String,enabled: bool):
+		active[kind]=enabled
+		show_hand_lantern_preview(tiles if active.hover or active.focus else [])
+	button.mouse_entered.connect(refresh.bind("hover",true))
+	button.mouse_exited.connect(refresh.bind("hover",false))
+	button.focus_entered.connect(refresh.bind("focus",true))
+	button.focus_exited.connect(refresh.bind("focus",false))
+	button.tree_exiting.connect(func():show_hand_lantern_preview([]))
+
+func show_hand_lantern_preview(tiles: Array):
+	if not is_instance_valid(markers):return
+	var previous=markers.get_node_or_null("HandLanternPreview")
+	if previous!=null:
+		markers.remove_child(previous);previous.queue_free()
+	var ink=MapOverlay.tiles(markers,tiles,Color(.98,.71,.24,.44),.073,"HandLanternPreview",map_height)
+	if ink!=null:
+		var paint=ink.material_override.duplicate() as StandardMaterial3D
+		paint.render_priority=1
+		ink.material_override=paint
 
 func raise_field_lantern():
 	if busy or selected==null or not action_save_ready():return

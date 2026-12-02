@@ -4,6 +4,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Tracks=preload("res://scripts/tracked_threats.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const TerrainCard=preload("res://scripts/terrain_card.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
@@ -38,6 +39,7 @@ func run():
  game.trials.flags.fog=false;assert(game.Fog.known(game,Vector2i(15,10)) and game.Fog.enemies(game)==game.living("enemy"))
  game.chapter=0;game.trials.flags.fog=true;assert(not game.Fog.active(game))
  verify_folio_sites()
+ await verify_hand_lantern_input()
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
  quit()
 
@@ -56,7 +58,13 @@ func verify_folio_sites():
  var field=Node3D.new();root.add_child(field)
  game.Fog.draw(field,game,func(_point):return 0.0)
  assert(field.get_node("UnscoutedGround").material_override.shader==game.Fog.FOLIO_WASH)
+ var before=game.Fog.sight(game)
+ var preview=game.Fog.hand_lantern_preview(game,guide)
+ assert(point in preview and preview.all(func(tile):return not before.has(tile)))
  assert(game.Fog.raise_lantern(game,guide) and north in game.Fog.visible_sites(game))
+ var discovered=game.Fog.sight(game).keys().filter(func(tile):return not before.has(tile))
+ assert(preview.size()==discovered.size() and preview.all(func(tile):return tile in discovered))
+ assert(game.Fog.hand_lantern_preview(game,guide).is_empty())
  card.inspect(game,point)
  assert(card.dialogue.visible and card.dialogue.text.begins_with("Ink road"))
  game.next_player_turn();card.inspect(game,point)
@@ -65,6 +73,35 @@ func verify_folio_sites():
  assert(north in game.Fog.visible_sites(game) and card.dialogue.visible)
  field.free();host.free()
  print("PASS: the folio’s unscouted sites shade like ink, gain their terrain card on discovery, and become unscouted when the lantern expires")
+
+func verify_hand_lantern_input():
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ var edition=app.storybook_campaign()
+ var game=Rules.new(edition.content)
+ Draft.prepare_playtest(game,edition.settings,0,811,0);game.start_battle()
+ app.game=game;app.make_map();app.show_battle()
+ var guide=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ var before=game.save_data("battle").duplicate(true)
+ app.click_tile(game.pos(guide))
+ var button=app.side.get_node("RaiseLantern")
+ assert(not app.markers.has_node("HandLanternPreview"))
+ button.mouse_entered.emit()
+ assert(app.markers.has_node("HandLanternPreview"))
+ button.mouse_exited.emit()
+ assert(not app.markers.has_node("HandLanternPreview"))
+ button.grab_focus();await process_frame
+ assert(app.markers.has_node("HandLanternPreview"))
+ button.mouse_entered.emit();button.mouse_exited.emit()
+ assert(app.markers.has_node("HandLanternPreview"))
+ assert(button.tooltip_text.begins_with("Reveal %d "%game.Fog.hand_lantern_preview(game,guide).size()))
+ assert(game.save_data("battle")==before)
+ button.release_focus();await process_frame
+ assert(not app.markers.has_node("HandLanternPreview"))
+ button.grab_focus();app.cancel_selection()
+ assert(not app.markers.has_node("HandLanternPreview"))
+ await Shutdown.dispose(app)
+ print("PASS: keyboard focus previews lantern coverage and clears it when focus or selection changes")
 
 func verify_station(game,lit: bool):
  var scenery=Scenery.new();scenery.batching_enabled=false
