@@ -20,6 +20,8 @@ Hair has directional strand shading over the painted colors on the fitted heads.
 
 The fitted faces ease into class-specific focus during preparation. Critical anticipation narrows the lids further and holds the expression through weapon release. Guards and hits have their own intensity. Blinking still takes priority, and hit-stop pauses the expression with the rest of the fighter.
 
+Fitted ears, necks and exposed hands use the same skin base color and diffuse shading as the sides of the painted head. This removes the change of tone where the separate head mesh meets the outfit.
+
 The arena starts in a higher, wider shot after the tactical zoom. The camera descends over 360 ms as the veil opens, with most of that movement visible after the opaque cut. It reaches the working shot before the first attack or staff cast.
 
 The authoring scripts and in-engine capture commands are in the [company art source guide](../assets/models/company/source/README.md).

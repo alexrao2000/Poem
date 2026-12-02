@@ -13,6 +13,7 @@ var phases=0
 var adjusted=0
 var finished_surfaces=0
 var painted_hair=0
+var shaded_ears=0
 
 func _initialize():call_deferred("run")
 
@@ -50,14 +51,14 @@ func run():
   unit.name=title;unit.boss=true;unit.id="commander_"+commander.id
   await inspect(app,unit,commander.id,false)
  assert(looks_seen.size()==53 and Company.cache.size()<=Company.CAPACITY)
- assert(finished_surfaces>400 and painted_hair>=80 and Company.finishes.size()<=14)
+ assert(finished_surfaces>400 and painted_hair>=80 and shaded_ears>=100 and Company.finishes.size()<=14)
  assert(app.game.save_data("camp")==progress and app.game.rng.state==rng)
  app.preferences.values.character_models="current"
  var plain=app.make_fighter(units[0].merged({"team":"player"},true),Vector3.ZERO)
  assert(not plain is Imported,"The existing presentation choice remains available")
  plain.queue_free()
  await Shutdown.dispose(app)
- print("PASS: 32 recruits, ",gifts," promotions, 8 class enemies, 12 commanders, ",phases," posed weapon and skin samples, ",adjusted," checked motion phases, ",finished_surfaces," finished surfaces including ",painted_hair," hair bindings, private blink and fallback")
+ print("PASS: 32 recruits, ",gifts," promotions, 8 class enemies, 12 commanders, ",phases," posed weapon and skin samples, ",adjusted," checked motion phases, ",finished_surfaces," finished surfaces including ",painted_hair," hair bindings, ",shaded_ears," consistent ear materials, private blink and fallback")
  quit()
 
 func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
@@ -69,11 +70,18 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  assert(layer.face.get_shader_parameter("face_map") is Texture2D)
  var appearances=rig.get_children().filter(func(part):return part is MeshInstance3D and part.visible)
  assert(appearances.size()>=1)
+ var skin_materials=[]
  for part in appearances:
   if not str(part.name) in ["CompanyHead","CompanyCostume","Lyra"]:continue
   assert(part.skin!=null and part.mesh.get_surface_count()>=2)
   for slot in part.mesh.get_surface_count():
    var material=part.mesh.surface_get_material(slot)
+   if material.resource_name.get_slice(".",0)=="Skin":
+    var skin=part.get_active_material(slot)
+    assert(skin is ShaderMaterial and skin.shader==Company.SkinShade)
+    assert(skin.get_shader_parameter("skin_tint")==layer.face.get_shader_parameter("skin_tint"))
+    if part.name=="CompanyHead":shaded_ears+=1
+    if skin not in skin_materials:skin_materials.append(skin)
    var finish=Company.costume_finish(material)
    if finish==null:continue
    assert(material.vertex_color_use_as_albedo and part.get_active_material(slot)==finish)
@@ -85,6 +93,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   for index in part.skin.get_bind_count():
    var bone=rig.find_bone(part.skin.get_bind_name(index))
    assert(bone>=0 and (rig.get_bone_global_rest(bone)*part.skin.get_bind_pose(index)).is_equal_approx(Transform3D.IDENTITY))
+ if id!="lyra":assert(skin_materials.size()==1)
  looks_seen[id]=true
  if unit.get("promotion","")!="":assert(actor.get_meta("promotion_look","")==unit.promotion)
  if unit.get("boss",false):

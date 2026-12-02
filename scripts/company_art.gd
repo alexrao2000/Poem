@@ -66,7 +66,7 @@ static func read_parts(id: String) -> Array:
    var material=mesh.mesh.surface_get_material(index) as StandardMaterial3D
    if material==null:continue
    if material.resource_name in ["CompanyFace","LyraFace"]:texture_slot=index
-   if material.resource_name=="Skin":skin_slots.append(index)
+   if material.resource_name.get_slice(".",0)=="Skin":skin_slots.append(index)
    var finish=costume_finish(material)
    if finish!=null:costume[index]=finish
   parts.append({"name":str(mesh.name),"mesh":mesh.mesh,"joints":joints,"face_slot":texture_slot,"skin_slots":skin_slots,"costume":costume})
