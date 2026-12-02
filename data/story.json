@@ -518,6 +518,9 @@
       "outcomes": [
         {"at": "opening", "chapter": "chapter_05", "event": "toll_register", "token": "site_scene_4_toll_register", "seen": true, "lines": [
           {"speaker": "dax", "expression": "concerned", "text": "I checked your six names against the bills of lading. Three of their loads are still under Crown lock in the warehouse.", "when_absent": [{"speaker": "lyra", "text": "Three of the loads from the toll register are still under Crown lock in the warehouse. Leave us room to get the flour out."}]}
+        ]},
+        {"at": "closing", "event": "outer_pier_coffer", "seen": true, "lines": [
+          {"speaker": "dax", "expression": "reassuring", "text": "I gave the porters the tide book. The first boat is putting in without paying twice.", "when_absent": [{"speaker": "lyra", "text": "The porters have the tide book. Leave the coffer open for the first crew to put in."}]}
         ]}
       ],
       "closing": [

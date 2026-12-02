@@ -137,7 +137,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  kingsroad.level.tactical_brief="The broad causeway favors armored units, but the northern maintenance bridge lets riders bypass the central barricade. Seize the eastern standard."
  kingsroad.level.enemies=kingsroad.level.enemies.slice(0,7)
  kingsroad.level.erase("site_scenes");kingsroad.erase("outcomes")
- old_draft.data.chapters[5].erase("outcomes")
+ var harbor=old_draft.data.chapters[5]
+ harbor.level.map=["f..ppppppppppp","...ppp###ppppp","..+ppp###ppppp","...pppppppppop","...ppppppppppp","...~=~~~=~~~=~","...~=~~~+~~~=~","...~=~~~=~~~=~",".ff~=~~~=~~~=~","...~=~~~=~~~=~"]
+ harbor.level.tactical_brief="Clear the occupation from all three piers. Archers can fire across the narrow water gaps; the warehouse blocks movement but has routes along both sides."
+ harbor.level.enemies=harbor.level.enemies.slice(0,7)
+ harbor.level.erase("site_scenes");harbor.erase("outcomes")
  var aqueduct=old_draft.data.chapters[7]
  aqueduct.level.tactical_brief="The upper inspection gallery is longer but offers a healing station. Split the company or use the lower channel as a shielded advance. Petra can anchor either narrow route."
  aqueduct.level.erase("flood");aqueduct.level.erase("site_scenes");aqueduct.erase("outcomes")

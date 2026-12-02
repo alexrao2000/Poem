@@ -15,6 +15,9 @@ const SHADES=[Color("606970"),Color("747a77"),Color("888981"),
 
 static var stone_mesh: ArrayMesh
 
+static func map_site(board: Vector2i) -> Vector3:
+ return MAP_SITE+Vector3((board.x-14)*.5,0,board.y-10)
+
 static func build(scenery,parent: Node3D,site: Vector3,size: float,heading: float):
  var wall=scenery.mesh(parent,shape(),site,Vector3.ONE*size,preload("res://scripts/trail_lanterns.gd").paint())
  wall.name="HarborBreakwater";wall.rotation.y=heading

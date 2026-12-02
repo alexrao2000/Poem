@@ -1256,20 +1256,25 @@
       "intro": "The harbor is under siege. Vela’s beacon and Dax’s dockworkers can turn the tide if the occupation falls.",
       "outro": "The harbor fleet joins the cause. Beyond the water, the engine begins to wake.",
       "map": [
-        "f..ppppppppppp",
-        "...ppp###ppppp",
-        "..+ppp###ppppp",
-        "...pppppppppop",
-        "...ppppppppppp",
-        "...~=~~~=~~~=~",
-        "...~=~~~+~~~=~",
-        "...~=~~~=~~~=~",
-        ".ff~=~~~=~~~=~",
-        "...~=~~~=~~~=~"
+        "f..ppppppppppppp...ff",
+        "...ppp###pppppp###p.f",
+        "..+ppp###pppppp###p..",
+        "...pppppppppoppppppp.",
+        "...pppppppppppppp+pp.",
+        "...~=~~~=~~~=~~~~=~~~",
+        "...~=~~~+~~~=~~~~=~~~",
+        "...~=~~~=~~~=~~pppp~~",
+        ".ff~=~~~=~~~=~~p+pp~~",
+        "...~=~~~=~~~=~~~~=~~~",
+        "...~==============~~~",
+        "...~=~~~=~~~=~~~~=~~~",
+        "...pp=~~=~~~=~~~~=~~~",
+        "...~~~~~~~~~=~~~~=~~~",
+        "...~~~~~~~~~~~~~~~~~~"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 7,
+      "enemy_count": 8,
       "environment": "harbor",
       "objective_position": [
         12,
@@ -1364,9 +1369,27 @@
           "job": "Corsair",
           "ai": "pursue",
           "item": "iron_axe"
+        },
+        {
+          "position": [17, 9],
+          "name": "Crane watch",
+          "job": "Ranger",
+          "ai": "guard",
+          "item": "longbow"
         }
       ],
-      "tactical_brief": "Clear the occupation from all three piers. Archers can fire across the narrow water gaps; the warehouse blocks movement but has routes along both sides.",
+      "tactical_brief": "Clear the waterfront, including the crane watch on the outer pier. The crosswalk links all four piers. Approach the outer quay from the warehouse road for cover or use the long firing lane across the water. With locks and keys enabled, the crane watch carries the key to the cargo coffer.",
+      "site_scenes": [
+        {
+          "id": "outer_pier_coffer",
+          "position": [16, 8],
+          "chest": {"name": "cargo coffer", "keeper": "Crane watch", "ingots": 1},
+          "lines": [
+            {"speaker": "narrator", "text": "A lead counterweight lies in the coffer with a folded tide book. Every ship is listed twice. The second column says which families paid for cargo that never came ashore."},
+            {"speaker": "vela", "expression": "reflective", "text": "These are the lights we watched from the beacon. Cross out the Crown’s seal, and the harbor can call each ship home by name.", "when_absent": [{"speaker": "lyra", "text": "Copy every ship’s name. The porters will know who still waits for these loads."}]}
+          ]
+        }
+      ],
       "landmarks": [
         {
           "kind": "warehouse",
@@ -1388,7 +1411,9 @@
             10,
             7
           ]
-        }
+        },
+        {"kind": "warehouse", "position": [16, 1.5], "footprint": [15, 1, 3, 2]},
+        {"kind": "crane", "position": [15.27, 8.48]}
       ]
     },
     {

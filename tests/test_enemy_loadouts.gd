@@ -5,13 +5,16 @@ func _initialize():
  var g=Rules.new();var seen={};var count=0
  for chapter in range(12):
   g.chapter=chapter;g.start_battle()
+  var fighters=g.units+g.enemy_waves.map(func(wave):return wave.unit)
   for i in range(g.info().enemies.size()):
-   var entry=g.info().enemies[i];var unit=g.units.filter(func(u):return u.id=="enemy_"+str(i))[0]
+   var entry=g.info().enemies[i];var unit=fighters.filter(func(u):return u.id=="enemy_"+str(i))[0]
    assert(unit.item==entry.item and g.item_for(unit).kind==unit.weapon,"Authored item is compatible and survives spawn")
    assert(unit.reach==g.item_for(unit).max_range)
    seen[unit.item]=true;count+=1
   var restored=Rules.new();assert(restored.import_code(g.export_code("battle"))=="battle")
-  for i in range(g.units.size()):assert(restored.units[i].item==g.units[i].item,"Enemy equipment survives transfers")
+  var copies=restored.units+restored.enemy_waves.map(func(wave):return wave.unit)
+  assert(fighters.size()==copies.size())
+  for i in fighters.size():assert(copies[i].id==fighters[i].id and copies[i].item==fighters[i].item,"Enemy equipment survives transfers")
  assert(seen.has("javelin") and seen.has("longbow") and seen.has("war_hammer") and seen.has("thunder"))
  g.chapter=5;g.start_battle();var bow=g.units.filter(func(u):return u.item=="longbow")[0]
  var hero=g.living("player")[0];hero.x=bow.x+3;hero.y=bow.y

@@ -48,7 +48,7 @@ static func open_chest(game,actor: Dictionary,site: Dictionary) -> bool:
  if actor not in game.units or not can_open(game,actor,site):return false
  game.story_seen.append(game.site_scene_token(site));game.story_seen.erase(key_token(game,site))
  actor.acted=true;game.supports.earn(game,actor)
- game.trials.log_event("%s opened the %s and recovered %d ingots."%[actor.name,site.chest.name,site.chest.ingots])
+ game.trials.log_event("%s opened the %s and recovered %d ingot%s."%[actor.name,site.chest.name,site.chest.ingots,"" if site.chest.ingots==1 else "s"])
  return true
 
 static func bonus_ingots(game) -> int:

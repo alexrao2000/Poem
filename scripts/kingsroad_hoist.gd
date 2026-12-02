@@ -60,8 +60,8 @@ static func build_register(scenery,parent: Node3D,site: Vector3,scale_value: flo
  scenery.block(semaphore,Vector3(-.61,-.018,0),Vector3(.22,.19,.049),BRASS).name="BrassSignal"
  scenery.cylinder(semaphore,Vector3.ZERO,.075,.11,Color("785a39")).name="SignalCollar"
 
-static func build(scenery,parent: Node3D,site: Vector3,size: float,yaw: float):
- var hoist=Node3D.new();hoist.name="KingsroadCargoHoist"
+static func build(scenery,parent: Node3D,site: Vector3,size: float,yaw: float,label="KingsroadCargoHoist"):
+ var hoist=Node3D.new();hoist.name=label
  hoist.position=site;hoist.scale=Vector3.ONE*size;hoist.rotation.y=yaw
  parent.add_child(hoist)
  var stone=scenery.detail_material(3)

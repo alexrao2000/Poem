@@ -323,14 +323,16 @@ func ridge_edges(parent,game,point: Vector2i):
     stair.name="RidgeStair"
 
 
-func bridge(parent,p,vertical=false):
+func bridge(parent,p,vertical=false,open_sides: Array[int]=[]) -> Node3D:
  var root=Node3D.new();parent.add_child(root);root.position=p
  if vertical:root.rotation.y=PI/2
  var deck=building_material(BuildingFinish.DECK_WOOD)
  for i in range(7):
   block(root,Vector3((i-3)*.145,MapSurface.BRIDGE_HEIGHT-.045,0),Vector3(.135,.09,.98),deck).name="BridgePlank"
- for z in [-.43,.43]:
-  block(root,Vector3(0,.25,z),Vector3(1,.07,.055),Color("665747"))
+ for side in [-1,1]:
+  if side in open_sides:continue
+  var z=float(side)*.43
+  block(root,Vector3(0,.25,z),Vector3(1,.07,.055),Color("665747")).name="BridgeRail_"+str(side)
   for x in [-.4,.4]:block(root,Vector3(x,.16,z),Vector3(.065,.4,.065),Color("655444"))
  var supports=building_material(BuildingFinish.OAK)
  for z in [-.27,.27]:
@@ -339,6 +341,15 @@ func bridge(parent,p,vertical=false):
    block(root,Vector3(x,-.145,z),Vector3(.105,.21,.115),supports).name="BridgePile"
  for x in [-.36,.36]:
   block(root,Vector3(x,-.11,0),Vector3(.115,.10,.68),supports).name="BridgeCrossbeam"
+ return root
+
+func harbor_pier(parent,p,game,tile: Vector2i):
+ var horizontal=game.terrain(tile+Vector2i.LEFT)=="=" or game.terrain(tile+Vector2i.RIGHT)=="="
+ var perpendicular=Vector2i.DOWN if horizontal else Vector2i.RIGHT
+ var openings: Array[int]=[]
+ for side in [-1,1]:
+  if game.terrain(tile+perpendicular*side) not in ["#","~"]:openings.append(side)
+ bridge(parent,p,not horizontal,openings).name="HarborPier_%d_%d"%[tile.x,tile.y]
 
 func sanctuary(parent,p):
  mesh(parent,SanctuaryPlinth.mesh(),p,Vector3.ONE,SanctuaryPlinth.material()).name="SanctuaryPlinth"
@@ -413,6 +424,7 @@ func landscape(parent,game):
  var decks=game.Winch.lowered_decks(game)
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")
+ var breakwater_site=HarborBreakwater.map_site(board)
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
  var water_theme="lowwater" if lowwater else "road" if not mill.is_empty() else theme
  if field_setting=="print_room":water_theme="archive"
@@ -475,7 +487,8 @@ func landscape(parent,game):
    elif engineered_gates.has(Vector2i(x,y)):preload("res://scripts/field_winch.gd").gate(self,parent,p,t=="~")
    elif decks.has(Vector2i(x,y)):game.Winch.deck(self,parent,p,decks[Vector2i(x,y)])
    elif t=="=" and field_setting=="print_room":Workrooms.archive_span(self,parent,game,point,p)
-   elif t=="=":bridge(parent,p,theme in ["harbor","road"])
+   elif t=="=" and theme=="harbor":harbor_pier(parent,p,game,point)
+   elif t=="=":bridge(parent,p,theme=="road")
    elif t=="f":tree(parent,p+Vector3(.22,0,-.22),x+y*17,theme)
    elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32)
    elif t=="#" and field_setting=="grain_yard":KilnYard.brick_stack(self,parent,game,Vector2i(x,y))
@@ -566,7 +579,7 @@ func landscape(parent,game):
  elif theme=="harbor":
   var sea=plane_shape(Vector2(55,35))
   mesh(parent,sea,Vector3(7,-.12,26),Vector3.ONE,quay_water if quay_has_brazier else water_material(theme))
-  HarborBreakwater.build(self,parent,HarborBreakwater.MAP_SITE,HarborBreakwater.MAP_SCALE,PI)
+  HarborBreakwater.build(self,parent,breakwater_site,HarborBreakwater.MAP_SCALE,PI)
  elif theme=="engine":EngineVault.build(self,parent,Vector3(center.x-.5,-.15,-.88),EngineVault.MAP_SCALE)
 
  preload("res://scripts/charter_landscape.gd").build(self,parent,game)
@@ -577,7 +590,7 @@ func landscape(parent,game):
  var atmosphere=AmbientDrift.new();parent.add_child(atmosphere)
  atmosphere.position=Vector3((game.board_size().x-1)*.5,0,(game.board_size().y-1)*.5)
  atmosphere.configure("forest" if game.Rain.active(game) else theme,Vector3(game.board_size().x+6,3,game.board_size().y+6),false,game.chapter)
- if theme=="harbor":add_harbor_gulls(atmosphere,HarborBreakwater.MAP_SITE,HarborBreakwater.MAP_SCALE,PI)
+ if theme=="harbor":add_harbor_gulls(atmosphere,breakwater_site,HarborBreakwater.MAP_SCALE,PI)
  add_chimney_smoke(parent,vents,ChimneySmoke.WIND,atmosphere)
 
 func add_harbor_gulls(atmosphere: AmbientDrift,site: Vector3,size: float,heading: float):
@@ -626,6 +639,8 @@ func landmark(parent,p,kind,roof_variant=-1,map_site=Vector2.INF,vented=false):
   harbor_rigging(parent,p)
  elif kind=="camp":
   GreywoodShelter.build(self,parent,p,.72)
+ elif kind=="crane":
+  KingsroadHoist.build(self,parent,p,.70,PI*.5,"HarborCargoCrane")
  elif kind=="engine":
   sun_engine(parent,p+Vector3.DOWN*.06,.46)
  elif kind=="observatory":
