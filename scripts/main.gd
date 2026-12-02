@@ -676,6 +676,7 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 	campaign_editor.active_tab=view_state.get("tab",0)
 	campaign_editor.selected_person=view_state.get("person",0)
 	campaign_editor.survey_chapter=view_state.get("survey","")
+	campaign_editor.sight_preview_enabled=view_state.get("sight",false)
 	campaign_editor.configure(campaign_draft,campaign_draft_library,campaign_editor_key,campaign_editor_chapter,campaign_playtest_setup,portraits,map_catalog)
 	if view_state.has("cursor"):campaign_editor.grid.cursor=view_state.cursor
 	campaign_editor.closed.connect(close_campaign_editor)
@@ -695,6 +696,7 @@ func editor_preview_state(panel_name: String,control_name: String) -> Dictionary
 		"tab":campaign_editor.active_tab,
 		"person":campaign_editor.selected_person,
 		"survey":campaign_editor.survey_chapter,
+		"sight":campaign_editor.sight_preview_enabled,
 		"cursor":campaign_editor.grid.cursor,
 		"scroll":panel.scroll_vertical,
 		"panel":panel_name,

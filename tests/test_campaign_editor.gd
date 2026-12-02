@@ -1771,6 +1771,36 @@ func verify_dialogue_loss_preview(app,field: String,falling: Array,expected: Str
  assert(editor.draft.encode()==draft and editor.draft.dirty==was_dirty)
  assert(app.game.save_data("battle")==state and FileAccess.get_file_as_string(app.save_path)==disk)
 
+func verify_starting_sight(app):
+ var original_draft=app.campaign_draft
+ var tome=Draft.new();tome.load_storybook_template()
+ app.campaign_draft=tome
+ app.show_campaign_editor("title")
+ await process_frame
+ var editor=app.campaign_editor
+ var preview=editor.find_child("EditorStartingSight",true,false)
+ var play_state=app.game.save_data("battle").duplicate(true)
+ var authored=tome.encode();var dirty=tome.dirty
+ assert(preview.visible and not preview.disabled and editor.grid.starting_sight.is_empty())
+ preview.button_pressed=true
+ var edition=tome.compile(false)
+ var playtest=Draft.Rules.new(edition.content)
+ Draft.prepare_playtest(playtest,edition.settings,0,0,0)
+ playtest.start_battle()
+ assert(editor.grid.starting_sight==playtest.Fog.sight(playtest))
+ assert(not editor.grid.starting_sight.has(Vector2i(19,6)))
+ assert(tome.encode()==authored and tome.dirty==dirty)
+ var previous_sight=editor.grid.starting_sight.duplicate()
+ editor.level().deployment_positions[0]=[8,8]
+ editor.changed()
+ assert(not editor.grid.starting_sight.is_empty() and editor.grid.starting_sight!=previous_sight)
+ preview.button_pressed=false
+ assert(editor.grid.starting_sight.is_empty() and app.game.save_data("battle")==play_state)
+ app.campaign_draft=original_draft
+ app.close_campaign_editor()
+ await process_frame
+ print("PASS: the editor previews real opening fog sight, updates moved deployments and leaves play state untouched")
+
 func run():
  check_document()
  check_large_battle_grid()
@@ -1797,6 +1827,7 @@ func run():
  app.campaign_draft_library.path=scratch.path_join("drafts.json")
  app.campaign_playtest_directory=scratch
  root.add_child(app);await process_frame
+ await verify_starting_sight(app)
  app.game.story_seen=["opening_0"]
  assert(app.persist_campaign("battle"))
  var installed=app.game

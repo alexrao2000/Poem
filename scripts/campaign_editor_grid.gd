@@ -24,6 +24,7 @@ var marked_placement=Vector2i(-1,-1)
 var site_tiles: Array
 var linked_standards: Array[Vector2i]
 var show_reveal_origin=false
+var starting_sight: Dictionary
 var zoom_level=1
 var pan=Vector2.ZERO
 
@@ -86,6 +87,11 @@ func keep_cursor_visible():
 func terrain_at(point: Vector2i) -> String:
  return marks[point].terrain if marks.has(point) else level.map[point.y][point.x]
 
+func show_starting_sight(sight: Dictionary):
+ if starting_sight==sight:return
+ starting_sight=sight
+ queue_redraw()
+
 func _draw():
  if level.is_empty() or cell_size()<=0:return
  var rect=board_rect()
@@ -104,6 +110,8 @@ func _draw():
    if table:color.a=.24 if terrain in ["~","#","h","f"] else .09
    if marks.has(point):color.a=.54
    draw_rect(square,color)
+   if not starting_sight.is_empty() and not starting_sight.has(point):
+    draw_rect(square,Color(0.07,0.11,0.20,0.58))
    draw_rect(square,Color(.20,.14,.10,.32),false,1)
    if marks.has(point):
     var marker=square.position+Vector2(cell*.78,cell*.22)
@@ -167,9 +175,11 @@ func draw_token(position: Array,text: String,color: Color):
  var center=board_rect().position+(Vector2(point)+Vector2.ONE*.5)*cell
  var font=get_theme_default_font()
  var font_size=clampi(int(cell*.48),6,19)
+ var obscured=not starting_sight.is_empty() and not starting_sight.has(point)
+ if obscured:color.a=.60
  draw_circle(center,cell*.39,color)
  var extent=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
- draw_string(font,center+Vector2(-extent.x*.5,font_size*.34),text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color("fff1d3"))
+ draw_string(font,center+Vector2(-extent.x*.5,font_size*.34),text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color("d6c9bb" if obscured else "fff1d3"))
 
 func _gui_input(event: InputEvent):
  if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_MIDDLE:

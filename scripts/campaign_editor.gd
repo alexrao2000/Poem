@@ -47,6 +47,8 @@ var selected_arrival=0
 var survey_chapter=""
 var encounter_panel: VBoxContainer
 var grid: Control
+var sight_preview_enabled=false
+var sight_preview_button: CheckButton
 var terrain_changed=false
 var fill_connected=false
 var fill_terrain: CheckButton
@@ -135,6 +137,7 @@ func level() -> Dictionary:return chapter().level
 
 func build_battle(panel: VBoxContainer):
  var layout=level()
+ var war_table=layout.presentation=="valley_table"
  var parameters=GridContainer.new();parameters.columns=2
  parameters.add_theme_constant_override("h_separation",12);parameters.add_theme_constant_override("v_separation",8);panel.add_child(parameters)
  var hold=CheckButton.new();hold.name="EditorHoldStandard"
@@ -178,7 +181,7 @@ func build_battle(panel: VBoxContainer):
  field_label(parameters,"Map scenery",setting)
  var fog=CheckButton.new();fog.name="EditorFogOfWar";fog.text="Support fog of war";fog.button_pressed=layout.get("fog_enabled",false)
  fog.tooltip_text="Fog covers this battlefield when Fog and scouting is enabled."
- parameters.add_child(fog)
+ fog.visible=not war_table;panel.add_child(fog)
  fog.toggled.connect(func(enabled):
   if enabled:layout.fog_enabled=true
   else:layout.erase("fog_enabled")
@@ -193,7 +196,6 @@ func build_battle(panel: VBoxContainer):
  var width=spin(layout.map[0].length(),Draft.MIN_BOARD.x,Draft.MAX_BOARD.x,Callable())
  var height=spin(layout.map.size(),Draft.MIN_BOARD.y,Draft.MAX_BOARD.y,Callable())
  width.name="EditorMapWidth";height.name="EditorMapHeight"
- var war_table=layout.presentation=="valley_table"
  if war_table:
   var reveal=action(panel,"Preview atlas reveal",func():reveal_preview_requested.emit())
   reveal.name="EditorPreviewReveal"
@@ -251,6 +253,12 @@ func build_battle(panel: VBoxContainer):
  action(view_controls,"Fit map",func():grid.fit_map())
  var zoom_in=action(view_controls,"Zoom in",func():grid.change_zoom(1))
  zoom_in.tooltip_text="Enlarge the tiles around the highlighted square. Middle-drag to pan."
+ sight_preview_button=CheckButton.new()
+ sight_preview_button.name="EditorStartingSight";sight_preview_button.text="Starting sight"
+ sight_preview_button.tooltip_text="Preview the playtest company’s opening sight when fog is on."
+ sight_preview_button.button_pressed=sight_preview_enabled
+ view_controls.add_child(sight_preview_button)
+ sight_preview_button.toggled.connect(func(value):sight_preview_enabled=value;validation())
  grid=Grid.new();grid.name="EditorGrid";panel.add_child(grid)
  grid.configure(layout,draft.valley_marks(selected),draft.route_texture() if war_table else null)
  refresh_linked_standards()
@@ -2469,6 +2477,21 @@ func validation():
  play_buttons[2].disabled=not selected_ready
  play_buttons[1].text="Test this battle" if not issue.is_empty() and selected_ready else "Play chapter"
  play_buttons[2].text="Resume battle test" if not issue.is_empty() and selected_ready else "Resume playtest"
+ refresh_starting_sight(selected_ready)
+
+func refresh_starting_sight(selected_ready: bool):
+ var supported=Draft.Rules.Fog.supports_fog(level())
+ sight_preview_button.visible=supported
+ sight_preview_button.disabled=not selected_ready
+ var sight={}
+ if supported and selected_ready and sight_preview_enabled:
+  var compiled=draft.compile(false)
+  var game=Draft.Rules.new(compiled.content)
+  Draft.prepare_playtest(game,compiled.settings,selected,0,0)
+  game.trials.flags.fog=true
+  game.start_battle()
+  sight=game.Fog.sight(game)
+ grid.show_starting_sight(sight)
 
 func page(book: TabContainer,title: String) -> VBoxContainer:
  var scroll=ScrollContainer.new();scroll.name=title;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;book.add_child(scroll)
