@@ -19,8 +19,9 @@ static var frame_mesh: ArrayMesh
 static var brazier_mesh: ArrayMesh
 static var lens_mesh: BoxMesh
 static var lens_material: StandardMaterial3D
+static var hood_material: StandardMaterial3D
 
-static func build(scenery,parent: Node3D,point: Vector3,size: float,brazier=false):
+static func build(scenery,parent: Node3D,point: Vector3,size: float,brazier=false,open=true):
  var beacon=Node3D.new()
  beacon.name="HarborSignal";beacon.position=point;beacon.scale=Vector3.ONE*size
  beacon.set_meta("static_batch",not brazier)
@@ -39,8 +40,10 @@ static func build(scenery,parent: Node3D,point: Vector3,size: float,brazier=fals
   lens_material=StandardMaterial3D.new()
   lens_material.albedo_color=Color("ffd88d");lens_material.roughness=.78
   lens_material.emission_enabled=true;lens_material.emission=Color("f3ad5d");lens_material.emission_energy_multiplier=.54
- var lens=scenery.mesh(beacon,lens_mesh,LENS_CENTER,Vector3.ONE,lens_material)
+  hood_material=StandardMaterial3D.new();hood_material.albedo_color=Color("554949");hood_material.roughness=.88
+ var lens=scenery.mesh(beacon,lens_mesh,LENS_CENTER,Vector3.ONE,lens_material if open else hood_material)
  lens.name="SignalLens";lens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ beacon.set_meta("signal_open",open)
 
 static func twilight_water(point: Vector3,scale_value: float,strength=1.0) -> ShaderMaterial:
  var water=ShaderMaterial.new()

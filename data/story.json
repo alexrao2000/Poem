@@ -509,11 +509,11 @@
       "opening": [
         {
           "speaker": "vela",
-          "text": "The beacon is still lit, but there are soldiers in every warehouse.",
+          "text": "The outer beacon is still lit. Watch the lamps along the quay. Light them when you get through, so the dock crews know where we are.",
           "when_absent": [
             {
               "speaker": "lyra",
-              "text": "The beacon is lit, but patrols still hold the warehouses below it."
+              "text": "The outer beacon is lit, but patrols still hold the warehouses below it."
             }
           ],
           "expression": "concerned"

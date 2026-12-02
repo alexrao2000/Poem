@@ -49,6 +49,7 @@ const SETUPS=[
  {"id":"hallow_attendance_roll","title":"What the roll leaves out","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"Rook is at the gallery wicket. Esme is one tile from the attendance roll. A Tithe guard will come down the east road this enemy phase.","steps":"Have Rook wait at the crank, then bring Sera through the wicket. Have Esme wait on the roll before ending the phase."},
  {"id":"outer_harbor_coffer","title":"The tide book at Glass Harbor","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure"],"rules":"Nell has reached the outer pier beside the cargo coffer. The crane watch guards the approach with a Longbow. Sera holds the far end of the crosswalk.","steps":"Pick the cargo coffer with Nell, or steal the crane watch’s key first. Examine the longbow’s three-tile reach on the approach."},
  {"id":"harbor_sling_bridge","title":"The porters’ sling bridge","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The porters used the freight orders from Kingsroad to tie a bridge across the gap. Nell has reached the crosswalk. The Eastern firewatch is due this enemy phase.","steps":"Move Nell east across the sling bridge. Sera can challenge the guard from the crosswalk. Send Dax to the barrels on the southern unloading stage and wait to collect field tonics and release the flour."},
+ {"id":"harbor_quay_lamps","title":"A light on the market quay","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Dax has reached the lantern on the market quay. Fog hides Admiral Vale and the longbow on the loft. The second quay lamp is beside the bonded stores.","steps":"Move Dax one square east onto the lamp and choose Wait. Take Sera along the same path to challenge the knight beside the lantern."},
  {"id":"dock_casting_axe","title":"A cast across the cooperage","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability"],"rules":"Dax has a Casting axe. The Cooperage watch can answer a two-tile throw with its bow.","steps":"Select Dax and target the Cooperage watch without moving. Compare that exchange with stepping one tile north and using the axe at close range."},
  {"id":"greywood_wheel","title":"The last wheel through Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"Eda is one square from the charcoal shelter. A patrol bow is beside her. Oren can reach the shelter to keep her free.","steps":"Move Oren next to Eda and end the phase. Try leaving her without a guard to see what the patrol does."},
  {"id":"greywood_kiln_lamp","title":"The lamp under the eaves","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","hard_campaign"],"rules":"Ivo is near the high lamp at the east creek. The Kiln relief follows it on this enemy phase. A watcher with a Longbow stands beyond the upper crossing.","steps":"Have Ivo read the order in the lamp shelter. Watch for the Creek watch when the lower window lights. Sera can move onto the bridge and take a three-tile shot. Try leaving the lamp high to see the relief cross."},
@@ -313,6 +314,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Glass Harbor" or level.deployment<4 or game.recruit_templates.get("nell",{}).get("join",99)>setup.chapter:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="outer_pier_coffer" and site.has("chest")):return false
+ if id=="harbor_quay_lamps":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Glass Harbor" or level.deployment<4 or level.map.size()!=19 or level.map[0].length()!=29:return false
+  if not ["dax","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="market_quay_lamp" and site.get("signal_light",false)):return false
  if id in ["harbor_sling_bridge","dock_casting_axe"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Glass Harbor" or level.map.size()!=19 or level.map[0].length()!=29 or level.deployment<4:return false
@@ -541,6 +547,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
  if id=="hallow_attendance_roll":game.deployed=["lyra","esme","sera","rook"]
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
+ if id=="harbor_quay_lamps":game.deployed=["lyra","dax","sera","ivo"]
  if id in ["harbor_sling_bridge","dock_casting_axe"]:
   game.deployed=["lyra","nell","sera","dax"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"freight_orders"))
@@ -737,6 +744,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   for enemy in game.living("enemy"):enemy.ai="guard"
   var watch=game.living("enemy").filter(func(unit):return unit.name=="Crane watch")[0]
   watch.speed=4
+ elif id=="harbor_quay_lamps":
+  var placements={"lyra":Vector2i(6,4),"dax":Vector2i(8,4),"sera":Vector2i(6,3),"ivo":Vector2i(7,3)}
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
  elif id in ["harbor_sling_bridge","dock_casting_axe"]:
   var placements={"lyra":Vector2i(17,11),"nell":Vector2i(19,10),"sera":Vector2i(21,10),"dax":Vector2i(24,16 if id=="dock_casting_axe" else 15)}
   game.turn=5

@@ -1551,8 +1551,20 @@
           "item": "recurve"
         }
       ],
-      "tactical_brief": "Clear the warehouses and the six piers. The north road reaches the eastern docks. With the freight orders from Kingsroad, the porters add a sling bridge to complete the crosswalk. Search the southern unloading stage for the impounded flour. With locks and keys enabled, the crane watch still carries the key to the cargo coffer.",
+      "tactical_brief": "Clear the warehouses and the six piers. With fog on, finish an action at either quay lamp to reveal a five-tile radius. The north road reaches the east docks, and the Kingsroad freight orders open the sling bridge. Find the impounded flour at the south landing. The crane watch carries the cargo coffer key.",
       "site_scenes": [
+        {
+          "id": "market_quay_lamp",
+          "position": [9, 4],
+          "signal_light": true,
+          "lines": []
+        },
+        {
+          "id": "bonded_quay_lamp",
+          "position": [24, 13],
+          "signal_light": true,
+          "lines": []
+        },
         {
           "id": "outer_pier_coffer",
           "position": [16, 8],

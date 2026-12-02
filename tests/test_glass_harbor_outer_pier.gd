@@ -112,6 +112,44 @@ func run():
  game.trials.flags.treasure=false
  assert(game.Treasure.unopened(game).is_empty() and game.result()=="")
  check_sling_bridge(game,edition.story,scenery)
+ check_quay_lamps(game,scenery)
  world.queue_free();arena.queue_free();await process_frame
  print("PASS: six Glass Harbor piers with an orders-dependent sling bridge and a permanent northern route, marked freight in the map and arena, phase-five firewatch, tonic resupply and Windscar dialogue, plus both original coffer routes and exact portable saves")
  quit()
+
+func check_quay_lamps(game,scenery):
+ assert(Debug.start(game,"harbor_quay_lamps",Rules.DEFAULT_COMBAT_SEED) and game.Fog.active(game))
+ var dax=unit(game,"dax");var knight=game.at(Vector2i(9,3))
+ var admiral=game.at(game.objective_position())
+ var market=game.info().site_scenes.filter(func(site):return site.id=="market_quay_lamp")[0]
+ var bonded=game.info().site_scenes.filter(func(site):return site.id=="bonded_quay_lamp")[0]
+ assert(admiral not in game.Fog.enemies(game) and market in game.Fog.visible_sites(game))
+ assert(bonded not in game.Fog.visible_sites(game))
+ verify_quay_lamp_scene(game,scenery,dax,knight,false)
+ assert(game.move_unit(dax,Vector2i(9,4)))
+ assert(admiral not in game.Fog.enemies(game))
+ assert(game.wait_unit(dax) and game.complete_site_scene(market).lit)
+ assert(admiral in game.Fog.enemies(game))
+ verify_quay_lamp_scene(game,scenery,dax,knight,true)
+ var restored=Rules.new(game.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ restored.next_player_turn()
+ var porter=unit(restored,"dax");porter.x=24;porter.y=13
+ assert(restored.Fog.known(restored,Vector2i(12,3)))
+ var eastern=Vector2i(24,8)
+ assert(not restored.Fog.known(restored,eastern))
+ assert(restored.wait_unit(porter) and restored.complete_site_scene(bonded).lit)
+ assert(restored.Fog.known(restored,eastern))
+ print("PASS: lit harbor lamps reveal Admiral Vale and the eastern patrol, persist after reload, and match the map and arena")
+
+func verify_quay_lamp_scene(game,scenery,dax: Dictionary,knight: Dictionary,opened: bool):
+ var world=Node3D.new();root.add_child(world);scenery.landscape(world,game)
+ var signals=world.get_children().filter(func(node):return node.has_meta("signal_open"))
+ assert(signals.size()==2 and signals[0].get_meta("signal_open")==opened and not signals[1].get_meta("signal_open"))
+ assert(signals[0].get_node("SignalLens").material_override.emission_enabled==opened)
+ var context=scenery.combat_context(game,dax,knight)
+ assert(context.harbor_signal.lit==opened and context.harbor_quay)
+ var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3(35,0,0),context)
+ var lamp=stage.find_child("HarborSignal",true,false)
+ assert(lamp.get_meta("signal_open")==opened and lamp.get_node("SignalLens").material_override.emission_enabled==opened)
+ world.free();stage.free()

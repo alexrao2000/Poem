@@ -584,7 +584,12 @@ func landscape(parent,game):
   abbey_grove(parent,Vector3(center.x-.5,-.15,-2.25),1.0,.84)
  if theme=="harbor":
   HarborNet.build(self,parent,HarborNet.MAP_SITE,HarborNet.MAP_SCALE)
-  HarborSignal.build(self,parent,quay_signal,HarborSignal.MAP_SCALE,quay_has_brazier)
+  var signals=NightSignal.stations(game.info()) if game.Fog.active(game) and not quay_has_brazier else []
+  if signals.is_empty():HarborSignal.build(self,parent,quay_signal,HarborSignal.MAP_SCALE,quay_has_brazier)
+  for signal_site in signals:
+   var cell=Vector2i(signal_site.position[0],signal_site.position[1])
+   var at=Vector3(cell.x+.35,MapSurface.height_at(game,cell),cell.y+.17)
+   HarborSignal.build(self,parent,at,HarborSignal.MAP_SCALE,false,NightSignal.lit(game,signal_site))
   if quay_has_brazier and board.x>=22 and board.y>=16:
    for x in [4,6,9,11,16,19,21]:
     house(parent,Vector3(x,-.08,-1.65-(x%3)*.37),.96+(x%4)*.09,x%3,true)
@@ -874,6 +879,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  context.lighting=authored if authored is Dictionary else {}
  if context.field_setting=="lantern_quay" and not tabletop:
   context.near_quay_beacon=midpoint.distance_to(Vector2(game.objective_position()))<=3.6
+ if theme=="harbor" and field_setting!="lantern_quay" and not tabletop and game.Fog.active(game):
+  context.harbor_signal=NightSignal.combat_station(game,game.info(),midpoint,axis,false)
  if lowwater:
   var landing=Vector2(game.objective_position())-midpoint
   if tabletop or landing.length()<4.0:context.lowwater_landing_x=0.0 if tabletop else clampf(landing.dot(axis),-2,2)
@@ -1249,19 +1256,20 @@ func kingsroad_canal(parent: Node3D,center: Vector3,paint: Material):
   block(parent,center+Vector3(0,-.13,depth),Vector3(70,.34,.40),detail_material(3)).name="CanalRevetment"
   block(parent,center+Vector3(0,.06,depth),Vector3(70,.10,.54),Color("9a9a88")).name="CanalCoping"
 
-func harbor_quay(parent: Node3D,center: Vector3,surface: int,brazier=false):
+func harbor_quay(parent: Node3D,center: Vector3,surface: int,brazier=false,station: Dictionary={}):
  var land_depth=35.0-HARBOR_QUAY_EDGE
  ground(parent,center+Vector3(0,0,HARBOR_QUAY_EDGE+land_depth*.5),Vector2(70,land_depth),surface).name="ArenaGround"
  var sea=plane_shape(Vector2(70,60))
  var sea_center=center+Vector3(0,HARBOR_QUAY_LEVEL,HARBOR_QUAY_EDGE-sea.size.y*.5)
  var signal_site=center+(HarborSignal.BRAZIER_ARENA_SITE if brazier else HarborSignal.ARENA_SITE)
+ if not station.is_empty():signal_site.x=center.x+absf(HarborSignal.ARENA_SITE.x)*station.side
  var water=HarborSignal.twilight_water(signal_site,HarborSignal.ARENA_SCALE) if brazier else water_material("harbor")
  mesh(parent,sea,sea_center,Vector3.ONE,water).name="ArenaWater"
  var edge=center+Vector3(0,0,HARBOR_QUAY_EDGE)
  block(parent,edge-Vector3.UP*.20,Vector3(70,.42,.40),detail_material(3)).name="QuayWall"
  block(parent,edge+Vector3.UP*.04,Vector3(70,.12,.52),Color("9d9e8e")).name="QuayCoping"
  HarborNet.build(self,parent,center+HarborNet.ARENA_SITE,HarborNet.ARENA_SCALE)
- HarborSignal.build(self,parent,signal_site,HarborSignal.ARENA_SCALE,brazier)
+ HarborSignal.build(self,parent,signal_site,HarborSignal.ARENA_SCALE,brazier,station.get("lit",true))
  for x in [-9,-4.5,0,4.5,9]:
   var foot=edge+Vector3(x,.27,.08)
   cylinder(parent,foot,.40,.085,Color("514c45"),.07).name="QuayBollard"
@@ -1415,6 +1423,7 @@ func battle_landscape(parent,center,context={}):
  var road_canal=theme=="road" and context.get("road_canal",false) and (not wooden_floor or context.get("road_bridge",false))
  var village_stream_direction=int(context.get("village_stream_direction",0)) if theme=="village" and not wooden_floor else 0
  var harbor_quayside=theme=="harbor" and not wooden_floor and context.get("harbor_quay",false)
+ var harbor_signal=context.get("harbor_signal",{})
  var surface=maxi(0,MapGround.surface_for(tile,theme))
  parent.set_meta("arena_surface",surface)
  var river=theme=="river"
@@ -1424,7 +1433,7 @@ func battle_landscape(parent,center,context={}):
  if lowwater:
   LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
  elif harbor_quayside:
-  harbor_quay(parent,center,surface,setting=="lantern_quay")
+  harbor_quay(parent,center,surface,setting=="lantern_quay",harbor_signal)
  elif mill_race and wooden_floor:
   UnlockedMill.arena_race(self,parent,center,ground_material(0,true),.055)
  elif greywood_creek:
@@ -1483,6 +1492,9 @@ func battle_landscape(parent,center,context={}):
   CharterLandscape.lockhouse(self,parent,center+shelter,1.13)
  if theme=="harbor" and not harbor_quayside and context.get("near_quay_beacon",false):
   HarborSignal.build(self,parent,center+HarborSignal.BRAZIER_ARENA_SITE,HarborSignal.ARENA_SCALE,true)
+ if not harbor_quayside and not harbor_signal.is_empty():
+  var at=center+Vector3(harbor_signal.side*3.80,0,-2.04 if wooden_floor else -3.1)
+  HarborSignal.build(self,parent,at,HarborSignal.ARENA_SCALE,false,harbor_signal.lit)
  if theme=="harbor" and (harbor_quayside or wooden_floor):
   HarborBreakwater.build(self,parent,center+HarborBreakwater.ARENA_SITE+Vector3.UP*(water_level if wooden_floor else HARBOR_QUAY_LEVEL),1.0,0.0)
  if river:
