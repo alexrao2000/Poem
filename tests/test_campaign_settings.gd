@@ -134,6 +134,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  greywood.level.map=["fffffffff..fff","fff..f#ff..fff","fff..f#ff..fff","f.....fff..fff","..+o..........","..............","f.....fff..fff","fff..ff#+..fff","fff..ff#f..fff","fffffffff..fff"]
  greywood.level.tactical_brief="Hold for six enemy phases. Forest slows both sides and reduces incoming damage. Keep the healer near the refuge; attackers approach from the north and south as well as the east."
  greywood.level.enemies=greywood.level.enemies.slice(0,6)
+ greywood.level.hard_enemies=[];greywood.level.erase("route_note")
  greywood.level.erase("site_scenes");greywood.erase("outcomes")
  greywood.closing[0].text="Every lantern accounted for. Bram even brought back the broken axle."
  greywood.closing[0].when_absent[0].text="Every lantern accounted for. I wish the road had cost us less."

@@ -606,7 +606,9 @@ func landscape(parent,game):
  if theme=="furnace" and field_setting=="standard":
   ReddeepCart.build(self,parent,ReddeepCart.MAP_SITE,ReddeepCart.MAP_SCALE)
   reddeep_works.fringe(self,parent,board)
- if theme=="forest":TrailLanterns.roadside(parent)
+ if theme=="forest":
+  TrailLanterns.roadside(parent)
+  GreywoodShelter.map_lamp(self,parent,game)
  if theme in ["village","river","forest","road","castle"] and field_setting!=CharterSteps.SETTING:
   var base=-.15 if theme in ["forest","village"] else 0.0
   var far_spread=(board.x+9)/23.0
@@ -849,6 +851,14 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
   "field_setting":field_setting,
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
+ if theme=="forest" and not tabletop:
+  var lamp=GreywoodShelter.lamp_site(game.info())
+  if not lamp.is_empty():
+   context.greywood_creek=tile=="=" or game.terrain(game.pos(a))=="="
+   var offset=Vector2(lamp.position[0],lamp.position[1])-midpoint
+   if offset.length_squared()<19.0:
+    var x=-4.1 if offset.dot(axis)<0.0 else 4.1
+    context.greywood_lamp={"x":x,"lowered":game.site_scene_token(lamp) in game.story_seen}
  if wagon_delivery:context.wagon_delivery=true
  if not tabletop and game.Rain.active(game):context.scheduled_rain=true
  var authored=(earlier_site if tabletop else game.info()).get("lighting",{})
@@ -1383,7 +1393,8 @@ func battle_landscape(parent,center,context={}):
   if context.get("scheduled_rain",false):add_arena_drift(parent,center,theme,context)
   return theme
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]
- var wooden_floor=tile=="="
+ var greywood_creek=context.get("greywood_creek",false)
+ var wooden_floor=tile=="=" or greywood_creek
  var lowwater=theme=="village" and setting=="lowwater_camp"
  var mill=context.get("mill",{})
  var mill_race=mill.get("race",false)
@@ -1403,6 +1414,8 @@ func battle_landscape(parent,center,context={}):
   harbor_quay(parent,center,surface,setting=="lantern_quay")
  elif mill_race and wooden_floor:
   UnlockedMill.arena_race(self,parent,center,ground_material(0,true),.055)
+ elif greywood_creek:
+  CinderfordStream.arena(self,parent,center-Vector3.UP*.06,ground_material(0,true),1,"forest")
  elif road_canal or continuous_floor:
   var paint=MapGround.arena_material(surface,center,atlas) if surface!=0 else null
   if setting=="night_beacon":paint=NightSignal.night_paving(paint if paint!=null else ground_material(0))
@@ -1437,7 +1450,7 @@ func battle_landscape(parent,center,context={}):
  if not register.is_empty():
   KingsroadHoist.build_register(self,parent,center+Vector3(register.x,0,-3.69 if road_canal else -3.48),1.18,register.turned,register.id)
  var water_level=-.055 if wooden_floor else RiverBank.ARENA_WATER_LEVEL
- if not lowwater and (river or theme=="aqueduct" or (wooden_floor and not road_canal and not mill_race)):
+ if not lowwater and (river or theme=="aqueduct" or (wooden_floor and not road_canal and not mill_race and not greywood_creek)):
   var water=water_material(theme)
   if theme=="harbor" and setting=="lantern_quay":
    var strength=1.0 if context.get("near_quay_beacon",false) else 0.0
@@ -1548,7 +1561,11 @@ func battle_landscape(parent,center,context={}):
  elif not lowwater and theme in ["village","road"]:
   cart(parent,center+Vector3(-6,0,-3.8));fence(parent,center+Vector3(3,0,-4),5.0)
   for i in range(3):barrel(parent,center+Vector3(6+i*.4,0,-4.3),1.0)
- if theme=="forest":TrailLanterns.fighting_lane(parent,center)
+ if theme=="forest":
+  TrailLanterns.fighting_lane(parent,center)
+  if context.has("greywood_lamp"):
+   var lamp=context.greywood_lamp
+   GreywoodShelter.kiln_lamp(self,parent,center+Vector3(lamp.x,0,-6.35),1.7,lamp.lowered)
  if theme=="aqueduct":aqueduct_gallery(parent,center,water_level)
  if setting==ReadingDesks.SETTING:ReadingDesks.arena(self,parent,center,context.get("reading_desk",{}))
  if context.has("scribe_press_x"):

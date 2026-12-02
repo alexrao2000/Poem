@@ -118,14 +118,14 @@ static func borders_exchange(game,a: Dictionary,b: Dictionary) -> bool:
   if game.terrain(Vector2i(CHANNEL_COLUMN,row))=="~":return true
  return false
 
-static func arena(scenery,parent: Node3D,center: Vector3,paint: Material,flow_direction: int):
+static func arena(scenery,parent: Node3D,center: Vector3,paint: Material,flow_direction: int,theme: String="village"):
  var near_length = 35.0-ARENA_NEAR_BANK
  var far_length = 35.0+ARENA_FAR_BANK
  scenery.ground(parent,center+Vector3(0,0,(35+ARENA_NEAR_BANK)*.5),Vector2(70,near_length),0,paint).name="ArenaGround"
  scenery.ground(parent,center+Vector3(0,0,(ARENA_FAR_BANK-35)*.5),Vector2(70,far_length),0,paint).name="CinderfordFarBank"
  var channel = scenery.plane_shape(Vector2(70,ARENA_NEAR_BANK-ARENA_FAR_BANK))
  var midpoint = (ARENA_NEAR_BANK+ARENA_FAR_BANK)*.5
- var water = scenery.mesh(parent,channel,center+Vector3(0,ARENA_WATER_LEVEL,midpoint),Vector3.ONE,scenery.water_material("village",flow_direction))
+ var water = scenery.mesh(parent,channel,center+Vector3(0,ARENA_WATER_LEVEL,midpoint),Vector3.ONE,scenery.water_material(theme,flow_direction))
  water.name="CinderfordArenaStream"
  water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  for edge in [ARENA_NEAR_BANK,ARENA_FAR_BANK]:

@@ -49,6 +49,7 @@ const SETUPS=[
  {"id":"harbor_sling_bridge","title":"The porters’ sling bridge","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The porters used the freight orders from Kingsroad to tie a bridge across the gap. Nell has reached the crosswalk. The Eastern firewatch is due this enemy phase.","steps":"Move Nell east across the sling bridge. Sera can challenge the guard from the crosswalk. Send Dax to the barrels on the southern unloading stage and wait to collect field tonics and release the flour."},
  {"id":"dock_casting_axe","title":"A cast across the cooperage","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability"],"rules":"Dax has a Casting axe. The Cooperage watch can answer a two-tile throw with its bow.","steps":"Select Dax and target the Cooperage watch without moving. Compare that exchange with stepping one tile north and using the axe at close range."},
  {"id":"greywood_wheel","title":"The last wheel through Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"Eda is one square from the charcoal shelter. A patrol bow is beside her. Oren can reach the shelter to keep her free.","steps":"Move Oren next to Eda and end the phase. Try leaving her without a guard to see what the patrol does."},
+ {"id":"greywood_kiln_lamp","title":"The lamp under the eaves","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","hard_campaign"],"rules":"Ivo is near the high lamp at the east creek. The Kiln relief follows it on this enemy phase. A watcher with a Longbow stands beyond the upper crossing.","steps":"Have Ivo read the order in the lamp shelter. Watch for the Creek watch when the lower window lights. Sera can move onto the bridge and take a three-tile shot. Try leaving the lamp high to see the relief cross."},
  {"id":"reed_south_approach","title":"Below the toll chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra reaches the winch below the toll chain. The old deck is upright. Tarin is one square behind her.","steps":"Have Lyra lower the floodgate deck. Move Tarin across the two new bridge tiles and challenge the Towpath guard on the far bank."},
  {"id":"reed_flour_wagons","title":"The mill stair landing","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The ferry slate opened the landing. A watch stands beside the wagons, and Lyra is next to them.","steps":"End the player phase with Lyra beside the wagons. End the next phase to see them reach shelter. Start again, move Lyra west along the path and end the phase to see the detention."},
  {"id":"kingsroad_quay","title":"The quay register","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Bram has reached the end of the southern towpath on turn four. A Quay watch bow covers the register. The Crown relief rider is due at the end of this player phase.","steps":"Send Bram to the register and finish his action to turn the signal and recall the rider. Leave the book untouched and end the phase to see the rider arrive instead."},
@@ -310,10 +311,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ["nell","dax","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(setup.chapter-1,"freight_orders")):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="bonded_freight" and site.get("refill_tonics",false)):return false
- if id=="greywood_wheel":
-  var level=game.content.chapters[setup.chapter]
-  if level.place!="Greywood" or level.map.size()!=16 or level.map[0].length()!=20 or level.deployment<4:return false
-  if not level.get("site_scenes",[]).any(func(site):return site.id=="eda_wheel" and site.has("escort")):return false
+ if id in ["greywood_wheel","greywood_kiln_lamp"]:
+  var level=game.authored_chapters[setup.chapter]
+  if level.place!="Greywood" or level.deployment<4:return false
+  var size=Vector2i(level.map[0].length(),level.map.size())
+  if id=="greywood_wheel":
+   if size not in [Vector2i(20,16),Vector2i(30,22)]:return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="eda_wheel" and site.has("escort")):return false
+  elif size!=Vector2i(30,22) or not level.get("site_scenes",[]).any(func(site):return site.id=="kiln_lamp" and site.get("signal_light",false)):return false
  if id in ["reed_south_approach","reed_flour_wagons"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Reed Crossing" or level.map.size()!=18 or level.map[0].length()!=25 or level.deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter:return false
@@ -529,7 +534,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="dock_casting_axe":
    for member in game.roster:
     if member.id=="dax" and not game.equip(member,"casting_axe"):return false
- if id=="greywood_wheel":game.deployed=["lyra","oren","sera","ivo"]
+ if id in ["greywood_wheel","greywood_kiln_lamp"]:game.deployed=["lyra","oren","sera","ivo"]
+ if id=="greywood_kiln_lamp":
+  for member in game.roster:
+   if member.id=="sera":
+    member.item="longbow"
+    game.normalize_equipment(member)
  if id=="reed_south_approach":game.deployed=["lyra","oren","ivo","tarin"]
  if id=="reed_flour_wagons":
   game.deployed=["lyra","mara","sera","tarin"]
@@ -731,6 +741,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    else:
     unit.ai="guard"
     if unit.name=="Lantern patrol":unit.x=4;unit.y=10
+ elif id=="greywood_kiln_lamp":
+  var placements={"lyra":Vector2i(3,4),"oren":Vector2i(17,11),"ivo":Vector2i(20,8),"sera":Vector2i(22,9)}
+  game.turn=5;game.bring_in_enemy_waves()
+  for unit in game.units:
+   if unit.team=="player":
+    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+   elif unit.name not in ["Creek watch","Kilnbank rider"]:unit.ai="guard"
  elif id=="reed_south_approach":
   var placements={"lyra":Vector2i(4,11),"oren":Vector2i(4,9),"ivo":Vector2i(3,10),"tarin":Vector2i(3,11)}
   game.turn=2

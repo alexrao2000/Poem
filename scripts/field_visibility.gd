@@ -6,7 +6,11 @@ const STAFF_RADIUS=3
 const STAFF_LIGHT=Color("ffe3a3")
 
 static func active(game) -> bool:
- return game.trials.flags.fog and game.info().get("field_setting","")=="night_beacon" and game.info().get("presentation","")!="valley_table"
+ return game.trials.flags.fog and supports_fog(game.info())
+
+static func supports_fog(level: Dictionary) -> bool:
+ if level.get("presentation","")=="valley_table":return false
+ return level.get("field_setting","")=="night_beacon" or level.get("site_scenes",[]).any(func(site):return site.get("signal_light",false))
 
 static func light_radius(result: Dictionary,center: Vector2i,radius: int,bounds: Vector2i):
  for y in range(maxi(0,center.y-radius),mini(bounds.y,center.y+radius+1)):
@@ -41,7 +45,7 @@ static func valid_staff_lights(data: Dictionary,level: Dictionary) -> bool:
  var points=data.get("staff_lights",[])
  if not points is Array:return false
  if points.is_empty():return true
- if data.stage!="battle" or level.get("field_setting","")!="night_beacon" or level.get("presentation","")=="valley_table":return false
+ if data.stage!="battle" or not supports_fog(level):return false
  var map: Array=level.map
  if points.size()>map.size()*map[0].length():return false
  var seen={}

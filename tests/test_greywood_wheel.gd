@@ -13,13 +13,13 @@ func run():
  var edition=draft.compile()
  var game=Rules.new(edition.content)
  game.chapter=2;game.start_battle()
- assert(game.board_size()==Vector2i(20,16) and game.objective_position()==Vector2i(3,4))
+ assert(game.board_size()==Vector2i(30,22) and game.objective_position()==Vector2i(3,4))
  assert(game.info().objective=="survive" and game.info().turn_limit==6)
- assert(game.Civilians.active(game).is_empty() and game.enemy_waves.size()==1)
+ assert(game.Civilians.active(game).is_empty() and game.enemy_waves.size()==2)
  var wave=game.enemy_waves[0]
  assert(wave.turn==2 and wave.phase=="enemy" and wave.unit.name=="Lantern patrol")
  game.begin_enemy_phase()
- assert(game.enemy_waves.size()==1)
+ assert(game.enemy_waves.size()==2)
  game.next_player_turn();game.begin_enemy_phase()
  var patrol=game.living("enemy").filter(func(unit):return unit.name=="Lantern patrol")
  assert(patrol.size()==1 and game.pos(patrol[0])==Vector2i(6,12))
@@ -62,4 +62,70 @@ func run():
  assert(game.Civilians.advance(game).is_empty())
  field.queue_free();await process_frame
  print("PASS: expanded Greywood, southern patrol enters on turn two, two shelters, escort protected or detained, saved outcome and distinct closing scenes")
+ verify_lamp(draft,edition)
+ await verify_old_escort()
  quit()
+
+func verify_lamp(draft,edition: Dictionary):
+ var game=Rules.new(edition.content);game.chapter=2;game.deployed=["lyra","oren","bram","sera"]
+ game.start_battle()
+ var bram=game.living("player").filter(func(unit):return unit.id=="bram")[0]
+ var lamp=Scenery.GreywoodShelter.lamp_site(game.info())
+ var point=Vector2i(lamp.position[0],lamp.position[1]);var east=Vector2i(26,8)
+ assert(game.reachable(bram,game.occupied_tiles(),bram.move*5).has(point),"The mounted unit can reach the lamp before phase five")
+ for crossed_row in [8,15]:
+  var blocks=game.occupied_tiles()
+  for tile in [Vector2i(23,8),Vector2i(24,15)]:
+   if tile.y!=crossed_row:blocks[tile]={"team":"enemy"}
+  assert(game.reachable(bram,blocks,55).has(east),"Each bridge supports a separate path to the east bank")
+
+ assert(Debug.start(game,"greywood_kiln_lamp",564833) and game.turn==5)
+ var before=game.save_data("battle").duplicate(true)
+ var watch=game.at(Vector2i(27,8));var ivo=game.at(Vector2i(20,8));var sera=game.at(Vector2i(22,9))
+ assert(game.living("enemy").any(func(unit):return unit.name=="Kilnbank rider"))
+ assert(not game.Fog.known(game,game.pos(watch)))
+ assert(game.move_unit(ivo,point) and game.wait_unit(ivo))
+ var effects=game.complete_site_scene(lamp)
+ assert(effects.lit and effects.intercepted=="Kiln relief" and game.Fog.known(game,game.pos(watch)))
+ assert(game.move_unit(sera,Vector2i(24,8)) and game.distance(sera,watch)==3)
+ assert(game.can_attack(sera,watch) and game.in_weapon_range(watch,3))
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+ var visible_lamp=field.get_node("KilnLampShelter/SignalLamp")
+ assert(is_equal_approx(visible_lamp.position.y,.54))
+ var context=scenery.combat_context(game,sera,watch)
+ assert(context.greywood_creek and context.greywood_lamp.lowered)
+ var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3.ZERO,context)
+ assert(arena.has_node("ArenaDeck") and arena.has_node("CinderfordArenaStream") and arena.has_node("KilnLampShelter"))
+ arena.free();field.free()
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ resumed.begin_enemy_phase()
+ assert(not resumed.living("enemy").any(func(unit):return unit.name=="Kiln relief"))
+ var abbey=draft.index_for("chapter_04")
+ assert(Draft.Outcomes.lines(edition.story,abbey,"opening",resumed.story_seen).any(func(line):return "feeding a child" in line.text))
+ assert(game.restore_save(before)=="battle")
+ game.begin_enemy_phase()
+ assert(game.at(Vector2i(28,15)).name=="Kiln relief" and not game.Fog.known(game,game.pos(watch)))
+ assert(not Draft.Outcomes.lines(edition.story,abbey,"opening",game.story_seen).any(func(line):return "feeding a child" in line.text))
+ print("PASS: two independent creek crossings, timed relief, the low lamp reveals a three-tile exchange, matching arena props, and earlier sickroom testimony")
+
+func verify_old_escort():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ var current=app.roads_between_campaign().content
+ var older=current.duplicate(true)
+ var signature="b08d7f1ae8fedb5862b438bcc105f35c8a722996d92eecef10f169042f909158"
+ older.chapters[2].merge(older.battle_revisions[signature].fields,true)
+ older.authoring_signature="47f712a65a7499f2fb01fedf4c220a3aa63820fa5d74fce77f253958d316d712"
+ var before=Rules.new(older)
+ assert(Debug.start(before,"greywood_wheel",164982) and before.layout_signature()==signature)
+ before.trials.flags.tactical_rewind=true;before.rewind.begin_phase(before)
+ var restored=Rules.new(current)
+ assert(restored.import_code(before.export_code("battle"))=="battle" and restored.board_size()==Vector2i(20,16))
+ assert(restored.Civilians.position(restored,restored.Civilians.active(restored)[0])==Vector2i(3,10))
+ assert(restored.at(Vector2i(4,10)).name=="Lantern patrol" and restored.rewind.opening.layout_signature==signature)
+ assert(restored.enemy_waves.is_empty() and Debug.start(restored,"greywood_kiln_lamp",564833) and restored.board_size()==Vector2i(30,22))
+ await preload("helpers/game_shutdown.gd").dispose(app)
+ print("PASS: the older Greywood escort resumes on its original 20 × 16 board with its patrol, rewind, and no new reserve")

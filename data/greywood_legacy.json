@@ -1,0 +1,141 @@
+{
+  "map": [
+    "fffffffff..ffff.fhhh",
+    "fff..f#ff..ffff..fhh",
+    "fff..f#ff..fff.phhff",
+    "f.....fff..fffppp.ff",
+    "..+o..........p.pp.f",
+    "..............ppp..f",
+    "f.....fff..ffffpp..f",
+    "ffppppf#+..fffffp..f",
+    "ffpppff#fppffff.p.fh",
+    "ffpppffffppffff.pfhh",
+    "f.+pp.ffhppp.fpp.fff",
+    "fpppppppfffpppffp.ff",
+    "ffppppppppppppppppff",
+    "ffff.p..fhhppfppp..f",
+    "fff.f..fhff.f..p.fff",
+    "fffff.ffhff..f..ffff"
+  ],
+  "tactical_brief": "Hold for six enemy phases. The open east road lets fighters move quickly, while the southern track runs behind the stands of trees. A lantern patrol enters from the south after the second player phase. With civilian escorts active, guard Eda on the track to the old charcoal shelter.",
+  "enemies": [
+    {
+      "position": [
+        12.0,
+        4.0
+      ],
+      "job": "Ranger",
+      "ai": "guard",
+      "item": "recurve",
+      "name": "Hunter Cale"
+    },
+    {
+      "position": [
+        9.0,
+        1.0
+      ],
+      "job": "Corsair",
+      "ai": "pursue",
+      "item": "hatchet"
+    },
+    {
+      "position": [
+        10.0,
+        8.0
+      ],
+      "job": "Vanguard",
+      "ai": "pursue",
+      "item": "iron_sword"
+    },
+    {
+      "position": [
+        6.0,
+        4.0
+      ],
+      "job": "Arcanist",
+      "ai": "pursue",
+      "item": "gale"
+    },
+    {
+      "position": [
+        1.0,
+        8.0
+      ],
+      "job": "Corsair",
+      "ai": "pursue",
+      "item": "iron_axe"
+    },
+    {
+      "position": [
+        4.0,
+        0.0
+      ],
+      "job": "Duelist",
+      "ai": "pursue",
+      "item": "dueling_sword"
+    },
+    {
+      "position": [
+        6.0,
+        12.0
+      ],
+      "name": "Lantern patrol",
+      "job": "Ranger",
+      "ai": "pursue",
+      "item": "scout_bow",
+      "arrival_turn": 2.0,
+      "arrival_phase": "enemy"
+    }
+  ],
+  "site_scenes": [
+    {
+      "id": "eda_wheel",
+      "position": [
+        5.0,
+        7.0
+      ],
+      "escort": {
+        "name": "Eda, the wheelwright",
+        "shelter": [
+          2.0,
+          10.0
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Eda sets a spare wheel under the shelter’s eaves. She wedged a strip of sailcloth between the spokes to keep the rain off the hub."
+        },
+        {
+          "speaker": "nell",
+          "expression": "relieved",
+          "text": "Bram thought he had ridden his last dry mile. Wait till he sees what you brought.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "Leave a lantern in the shelter. I’ll send a runner back for the new wheel."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "kind": "camp",
+      "position": [
+        3.5,
+        1.5
+      ]
+    },
+    {
+      "kind": "camp",
+      "position": [
+        1.45,
+        10.57
+      ]
+    }
+  ],
+  "hard_enemies": [],
+  "route_note": ""
+}

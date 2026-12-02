@@ -841,31 +841,38 @@
       "place": "Greywood",
       "route_position": [0.23, 0.38],
       "score_theme": "greywood",
+      "route_note": "The colliers kept two ways across the creek so an axle could break without stopping the night carts.",
       "objective": "survive",
       "boss": "Hunter Cale",
       "intro": "Refugees are hidden in the wood. Hold the lantern road for six turns while Nell guides them to safety.",
       "outro": "The final lantern disappears into the rain. Bram brings horses and news of the occupied abbey.",
       "map": [
-        "fffffffff..ffff.fhhh",
-        "fff..f#ff..ffff..fhh",
-        "fff..f#ff..fff.phhff",
-        "f.....fff..fffppp.ff",
-        "..+o..........p.pp.f",
-        "..............ppp..f",
-        "f.....fff..ffffpp..f",
-        "ffppppf#+..fffffp..f",
-        "ffpppff#fppffff.p.fh",
-        "ffpppffffppffff.pfhh",
-        "f.+pp.ffhppp.fpp.fff",
-        "fpppppppfffpppffp.ff",
-        "ffppppppppppppppppff",
-        "ffff.p..fhhppfppp..f",
-        "fff.f..fhff.f..p.fff",
-        "fffff.ffhff..f..ffff"
+        "fffffffff..ffff.fhfhhff~~fffff",
+        "fff..f#ff..ffff..ffhffh~~hffff",
+        "fff..f#ff..fff.phhffff~~fffhff",
+        "f.....fff..fffppp.ffff~~fhffff",
+        "..+o..........p.ppppppf~~ffhff",
+        "..............ppp..ffph~~fffff",
+        "f.....fff..ffffpp..ffpf~~ffhff",
+        "ffppppf#+..fffffp..fffh~~~fffh",
+        "ffpppff#fppffff.p.fhfp+===ppff",
+        "ffpppffffppffff.pfhhffpf~~~pfh",
+        "f.+pp.ffhppp.fpp.ffffhpfh~~hff",
+        "fpppppppfffpppffp.ffffpff~~pfh",
+        "ffpppppppppppppppppppppfh~~pff",
+        "ffff.p..fhhppfpppp.fpffff~~pfh",
+        "fff.f..fhff.f..p.pffphfp~~~ppf",
+        "fffff.ffhff..f..fpffpppp===ppf",
+        "fffff..fffffh.fffpfhpfff~~~.pf",
+        "ffff..fffffh.fpppppppff~~~.fpf",
+        "fff..ffffppppppffh.ffff~~~ffpf",
+        "ff..fffffp.fffffh.fffff~~~~fff",
+        "f..fffffh.fffffh.fffffh.~~~ffh",
+        "..fffff..fffffh.fffffh.ff~~~h."
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 7,
+      "enemy_count": 9,
       "environment": "forest",
       "objective_position": [
         3,
@@ -960,10 +967,26 @@
           "item": "scout_bow",
           "arrival_turn": 2,
           "arrival_phase": "enemy"
-        }
+        },
+        {"position": [27, 8], "name": "Creek watch", "job": "Ranger", "ai": "sentry", "item": "longbow"},
+        {"position": [28, 15], "name": "Kiln relief", "job": "Vanguard", "ai": "pursue", "item": "iron_sword", "arrival_turn": 5, "arrival_phase": "enemy"}
       ],
-      "tactical_brief": "Hold for six enemy phases. The open east road lets fighters move quickly, while the southern track runs behind the stands of trees. A lantern patrol enters from the south after the second player phase. With civilian escorts active, guard Eda on the track to the old charcoal shelter.",
+      "hard_enemies": [
+        {"position": [28, 18], "name": "Kilnbank rider", "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"}
+      ],
+      "tactical_brief": "Hold for six enemy phases. Keep a company on the southern track for Eda and the turn-two lantern patrol. Two crossings reach the eastern creek, where a bow watches the upper boards. Read the order in the lamp shelter before enemy phase five to turn back the Kiln relief.",
       "site_scenes": [
+        {
+          "id": "kiln_lamp",
+          "position": [22, 8],
+          "stop_reserve": "Kiln relief",
+          "signal_light": true,
+          "lines": [
+            {"speaker": "narrator", "text": "Someone set a stone on the orders to keep them dry. A night crew from the kilns is to follow the high lamp. The low window lights the way home."},
+            {"speaker": "sera", "text": "Put the lamp in the low window. Leave the slate where the next shift will see it.", "when_absent": [{"speaker": "lyra", "text": "Put the lamp in the low window. I’ll keep watch until we see them turn."}]},
+            {"speaker": "narrator", "text": "Water soaked through the paper from the back. Ash’s seal has bled through onto a note from the abbey sickroom. Leave the grate up. The last wagon is still coming."}
+          ]
+        },
         {
           "id": "eda_wheel",
           "position": [5, 7],
