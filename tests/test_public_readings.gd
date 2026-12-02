@@ -79,14 +79,33 @@ func verify_close_ups(app,game,sites):
 	app.scenery.ReadingDesks.refresh(app.world,game,west)
 	app.terrain_card.inspect(game,tile,null)
 	assert(copy.visible and app.terrain_card.dialogue.visible and app.terrain_card.dialogue.text.contains("Copy filed"))
+	var batching=app.scenery.batching_enabled
+	app.scenery.batching_enabled=false
 	for site in sites:
 		var point=Vector2i(site.position[0],site.position[1])
 		var context=app.scenery.combat_context(game,{"x":point.x+1,"y":point.y},{"x":point.x,"y":point.y})
 		assert(context.reading_desk.site.id==site.id)
 		var lane=Node3D.new()
 		app.scenery.battle_landscape(lane,Vector3.ZERO,context)
-		assert(lane.get_node("ScribeCloister").position.z<-9)
+		var cloister=lane.get_node("ScribeCloister")
+		assert(cloister.position.z<-9)
+		var passage=cloister.get_node("GardenPassage")
+		var window=cloister.get_node("GardenWindow")
+		assert(passage.get_node("GardenSill").position.y<.25 and window.get_node("GardenSill").position.y>1.0)
+		assert(window.has_node("BlueGardenDrape") and window.position.x<passage.position.x)
+		for opening in [window,passage]:
+			var spandrel=opening.get_node("GardenSpandrel")
+			var triangles=spandrel.mesh.get_faces()
+			var inside=Vector3(0,3.18,1)
+			var above=Vector3(0,4.05,1)
+			var solid=false
+			for vertex in range(0,triangles.size(),3):
+				var points=[triangles[vertex],triangles[vertex+1],triangles[vertex+2]]
+				assert(Geometry3D.ray_intersects_triangle(inside,Vector3.FORWARD,points[0],points[1],points[2])==null)
+				solid=solid or Geometry3D.ray_intersects_triangle(above,Vector3.FORWARD,points[0],points[1],points[2])!=null
+			assert(solid,"The masonry leaves an opening below the crown and closes above it")
 		var desk=lane.get_node("ReadingDesk_"+site.id)
 		assert(absf(desk.position.x)>4 and desk.position.z<-4)
 		assert(desk.get_node("FiledCopy").visible==(site.id==west.id))
 		lane.free()
+	app.scenery.batching_enabled=batching

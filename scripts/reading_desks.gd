@@ -9,6 +9,13 @@ const STONE=Color("999483")
 const PAGE=Color("e7d8a9")
 const INK=Color("635645")
 const CLERK={"id":"clerk","reading_prop":"scribe"}
+const REAR_WALL=-3.15
+const GARDEN_RADIUS=.79
+const GARDEN_SPRING=2.70
+const CLOISTER_EAVES=5.36
+static var garden_spandrel: ArrayMesh
+static var drape_mesh: ArrayMesh
+static var drape_material: StandardMaterial3D
 
 static func fixtures(scenery,parent,game):
 	var authored=game.info().get("field_setting","")==SETTING
@@ -68,9 +75,12 @@ static func cloister(scenery,parent: Node3D,anchor: Vector3):
 	for bay in 4:
 		var x=float(bay)*3.96-9.9
 		for end in [-1,1]:
-			scenery.block(room,Vector3(x+end*1.38,2.68,-3.15),Vector3(1.2,5.36,.45),stone)
-		scenery.block(room,Vector3(x,.92,-3.15),Vector3(1.6,1.84,.45),stone)
-		scenery.block(room,Vector3(x,4.54,-3.15),Vector3(1.6,1.64,.45),stone)
+			scenery.block(room,Vector3(x+end*1.38,CLOISTER_EAVES*.5,REAR_WALL),Vector3(1.2,CLOISTER_EAVES,.45),stone)
+		if bay in [1,2]:
+			garden_opening(scenery,room,x,stone,carved,bay==2)
+			continue
+		scenery.block(room,Vector3(x,.92,REAR_WALL),Vector3(1.6,1.84,.45),stone)
+		scenery.block(room,Vector3(x,4.54,REAR_WALL),Vector3(1.6,1.64,.45),stone)
 		scenery.block(room,Vector3(x,2.76,-3.39),Vector3(1.62,1.96,.12),inset)
 		scenery.block(room,Vector3(x,1.85,-2.87),Vector3(1.83,.22,.62),carved)
 		scenery.block(room,Vector3(x,3.76,-2.91),Vector3(1.77,.19,.53),carved)
@@ -78,8 +88,64 @@ static func cloister(scenery,parent: Node3D,anchor: Vector3):
 			scenery.block(room,Vector3(x+bar,2.80,-3.22),Vector3(.052,1.78,.054),oak)
 	for offset in [Vector3(-11.5,0,-.82),Vector3(11,0,-1.15)]:
 		for pot in 2:scenery.barrel(room,offset+Vector3(pot*.71,0,-pot*.48),.9-pot*.16)
-	for tree in 3:
-		scenery.tree(room,Vector3(5.4+tree*3.28,-.02,-6.1-tree*.68),127+tree*7,"abbey")
+	var garden_trees=[Vector3(-7.35,-.02,-6.8),Vector3(-2.9,-.02,-8.7),Vector3(4.8,-.02,-6.35),Vector3(9,-.02,-8.51)]
+	for tree in garden_trees.size():
+		scenery.tree(room,garden_trees[tree],127+tree*7,"abbey")
+
+static func garden_opening(scenery,room: Node3D,x: float,stone: Material,trim: Material,passage: bool):
+	var opening=Node3D.new()
+	opening.name="GardenPassage" if passage else "GardenWindow"
+	room.add_child(opening);opening.position=Vector3(x,0,REAR_WALL)
+	var sill=.20 if passage else 1.21
+	scenery.block(opening,Vector3(0,sill*.5,0),Vector3(1.59,sill,.45),stone).name="GardenSillBase"
+	scenery.block(opening,Vector3(0,sill,.10),Vector3(1.75,.15,.65),trim).name="GardenSill"
+	var arch=scenery.arch_span(opening,Vector3(0,GARDEN_SPRING,.046),GARDEN_RADIUS,.17,.52)
+	arch.material_override=trim
+	for side in [-1,1]:
+		var height=GARDEN_SPRING-sill
+		scenery.block(opening,Vector3(side*.856,sill+height*.5,.26),Vector3(.15,height,.14),trim).name="GardenJamb"
+	scenery.mesh(opening,garden_arch_wall(),Vector3.ZERO,Vector3.ONE,stone).name="GardenSpandrel"
+	if not passage:
+		var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+		scenery.timber_span(opening,Vector3(-.97,3.86,.51),Vector3(.17,3.86,.51),Vector2(.063,.063),oak)
+		if drape_material==null:
+			drape_material=StandardMaterial3D.new()
+			drape_material.vertex_color_use_as_albedo=true;drape_material.vertex_color_is_srgb=true
+			drape_material.cull_mode=BaseMaterial3D.CULL_DISABLED
+		scenery.mesh(opening,garden_drape(),Vector3(-.83,3.84,.51),Vector3.ONE,drape_material).name="BlueGardenDrape"
+
+static func garden_arch_wall() -> ArrayMesh:
+	if garden_spandrel!=null:return garden_spandrel
+	var wall=SurfaceTool.new();wall.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for segment in 24:
+		var a=PI*float(segment)/24;var b=PI*float(segment+1)/24
+		var radius=GARDEN_RADIUS
+		var left=Vector3(cos(a)*radius,GARDEN_SPRING+sin(a)*radius,.223)
+		var right=Vector3(cos(b)*radius,GARDEN_SPRING+sin(b)*radius,.223)
+		var top_left=Vector3(left.x,CLOISTER_EAVES,left.z)
+		var top_right=Vector3(right.x,CLOISTER_EAVES,right.z)
+		for vertex in [left,right,top_right,left,top_right,top_left]:
+			wall.set_normal(Vector3.BACK);wall.set_uv(Vector2(vertex.x*.52,vertex.y*.52));wall.add_vertex(vertex)
+	garden_spandrel=wall.commit()
+	return garden_spandrel
+
+static func garden_drape() -> ArrayMesh:
+	if drape_mesh!=null:return drape_mesh
+	var fabric=SurfaceTool.new();fabric.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in 18:
+		for column in 16:
+			for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+				var u=(column+corner.x)/16.0;var v=(row+corner.y)/18.0
+				var fold=sin(u*TAU*3.2+v*.95)
+				var gather=exp(-pow((v-.64)*3.7,2))
+				var width=.96-.56*gather
+				var point=Vector3(u*width-.07*v,-v*(2.62-.18*u),.075*fold*(.55+v*.45)+.135*gather)
+				var color=Color("405976").lightened(.06+.085*fold)
+				if column==15 or row==17:color=Color("a88b5d").lightened(.10*maxf(0,fold))
+				fabric.set_color(color);fabric.set_uv(Vector2(u,v));fabric.add_vertex(point)
+	fabric.index();fabric.generate_normals()
+	drape_mesh=fabric.commit()
+	return drape_mesh
 
 static func lectern(scenery,parent,anchor: Vector3,yaw: float,site: Dictionary):
 	var stand=Node3D.new();stand.name="ReadingDesk_"+site.id;parent.add_child(stand)
