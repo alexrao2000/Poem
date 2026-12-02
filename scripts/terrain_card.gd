@@ -61,10 +61,11 @@ func inspect(game,point: Vector2i,selected=null):
  heading.text=terrain.name.to_upper()
  survey.visible=show_survey
  if show_survey:survey.text=Valley.survey_mark(point)
- var move_cost=game.travel_cost(selected,game.terrain(point)) if selected!=null else terrain.move
+ var move_cost=game.travel_cost(selected if selected!=null else {},game.terrain(point))
  var protection=game.defensive_terrain(selected,point) if selected!=null else terrain
  values.text="Move %d   Cover %d   Avoid +%d"%[move_cost,protection.cover,protection.avoid] if move_cost>0 else "Cannot enter"
  detail.text="Air route" if selected!=null and selected.get("airborne",false) and move_cost>0 else "Restores %d HP each turn"%protection.heal if protection.heal>0 else "Slows movement" if move_cost>1 else "Passable ground" if terrain.move>0 else "Find a route around"
+ if game.terrain(point)=="." and move_cost==2 and game.Rain.active(game):detail.text="Rain-softened ground · +1 move"
  if game.high_ground(point) and (selected==null or not selected.get("airborne",false)):
   detail.text+="\nHigh ground · +%d hit and +%d damage downhill"%[game.RIDGE_HIT,game.RIDGE_DAMAGE]
  if not game.Fog.known(game,point):detail.text="Unscouted · advance or raise a lantern"

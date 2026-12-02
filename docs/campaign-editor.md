@@ -30,6 +30,8 @@ The map workspace combines a terrain brush with controls for deployment tiles, e
 
 In Battle, open **Lighting** and enable **Override environment lighting** to choose the sun, upper sky, horizon, key strength, fill strength, and arena haze. **Preview arena** shows the authored palette at the selected tile. Draft export includes these settings. A world map battle uses its own palette on the war table and inherits a region’s palette when a duel takes place in that region’s arena.
 
+In Battle, choose **Schedule rain** to set the first wet turn and the number of turns it lasts. Enable **Forecast rain** in the campaign rules. During the storm, plain tiles cost two movement for grounded fighters. Paved paths remain open at their usual cost.
+
 Choose **House of Measures** under **Map scenery** for a paved court with a weighing office and a counterseal desk. A blocked square near a secondary standard can hold the balance. A blocked square near the primary standard can hold the counterseal desk. Preview arena favors the office closest to the selected tile.
 
 Choose **Scribe’s Close** under **Map scenery** for the public scriptorium and its courtyard painting. On defense maps, the writing table marks the defended position. In **Story → Tile events**, set the reading landmark to scales, ferry, or kitchen. The furniture comes into view in a nearby close-up, and the table holds a sealed copy after the scene is read.

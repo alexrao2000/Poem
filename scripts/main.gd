@@ -437,6 +437,7 @@ func make_map(change_score=true):
 	var theme="valley_table" if level.get("presentation","")=="valley_table" else level.get("environment","village")
 	battle_lighting(theme,false,level.get("field_setting",""))
 	world.set_meta("high_ground",game.trials.flags.high_ground);world.set_meta("engineering",game.trials.flags.engineering);world.set_meta("siege_bells",game.trials.flags.siege_bells);world.set_meta("barriers",game.trials.flags.barriers);world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
+	world.set_meta("scheduled_rain",game.Rain.active(game))
 	scenery.landscape(world,game)
 	game.Treasure.fixtures(scenery,world,game,map_height)
 	game.SupplyPosts.fixtures(scenery,world,game,map_height)
@@ -831,6 +832,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("15c590082d190352ebfb1dc8d1466b29053112dba8811ee827e8ae3146c1874b")
 		roads_between_template.content.prior_charter_signatures.push_front("a91e651a29ea0f04f4710e2fa6183dadf9b4f0166db465099c740747862999f2")
 		roads_between_template.content.prior_charter_signatures.push_front("2dc534051013c62b22f6ab235fb9945976076ed3729918811af98d84bd4beebd")
+		roads_between_template.content.prior_charter_signatures.push_front("b9cc30e41afa5056aa07f3421eb2ba405b0c97ec470e9b2c60377d8a99a3b25b")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -977,6 +979,8 @@ func show_camp():
 			for line in preparation:label_in(conditions,line,16,GOLD)
 		button_in(briefing,"Campaign experiments & legacy supplies",show_campaign_trials)
 	label_in(briefing,mission_brief(game.info()),18,Color("6f6c5e"))
+	var rain=game.Rain.briefing(game)
+	if not rain.is_empty():label_in(briefing,rain,17,GOLD).name="RainBrief"
 	if game.trials.flags.hard_campaign and not game.info().get("hard_brief","").is_empty():
 		label_in(briefing,game.info().hard_brief,17,GOLD).name="HardFormationBrief"
 	var limit_hint="Select up to %d %s."%[deployment_limit,"ally" if deployment_limit==1 else "allies"]
@@ -1484,6 +1488,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	return true
 
 func show_battle():
+	sync_field_rain()
 	prefetch_battle_models()
 	screen="battle";reset_ui()
 	refit_home_after_resize()
@@ -1517,6 +1522,8 @@ func update_side():
 	forecast_panel=null
 	for n in side.get_children():side.remove_child(n);n.queue_free()
 	var phase_text="TURN %d  /  %s"%[game.turn,game.phase.to_upper()]
+	var rain=game.Rain.headline(game)
+	if not rain.is_empty():phase_text+="\n"+rain.to_upper()
 	var notices=[]
 	if debug_session.active:notices.append("DEBUG")
 	if save_failed:notices.append("SAVE FAILED")
@@ -2308,6 +2315,12 @@ func rebuild_terrain_map():
 	map_facings=facings
 	for id in unit_nodes:unit_nodes[id].rest_pose(facings.get(id,"south"))
 
+func sync_field_rain():
+	if world.get_meta("scheduled_rain",false)==game.Rain.active(game):return
+	var inspected=cursor_visible
+	rebuild_terrain_map()
+	cursor_visible=inspected
+
 func lower_floodgate():
 	if busy or selected==null or not action_save_ready():return
 	var control_tile=game.pos(selected)
@@ -2633,11 +2646,14 @@ func end_turn(resuming=false):
 		if unit.hp>0 and unit.hp<unit.max_hp:recovery_before[unit.id]=unit.hp
 	var pending=game.enemy_waves.size()
 	var travels=game.next_player_turn()
-	if not checkpoint_action("player_phase"):return
+	if not checkpoint_action("player_phase"):
+		sync_field_rain();highlight()
+		return
 	for travel in travels:
 		var figure=pieces.get_node_or_null("Civilian_"+travel.id)
 		if is_instance_valid(figure) and travel.from!=travel.to:
 			await figure.walk(map_position(travel.to)).finished
+	sync_field_rain()
 	update_side();refresh_pieces();highlight()
 	for travel in travels:
 		if not travel.lines.is_empty():

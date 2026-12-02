@@ -12,6 +12,7 @@ const SETUPS=[
  {"id":"salt_wings","title":"Wings over the salt piers","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["reedwings","canto"],"rules":"Bram rides a reedwing off the quay. The archer on the middle pier covers the water around him.","steps":"Choose Bram and move over the open water between the bridges. Inspect the pier archer’s range before throwing a javelin. A bow triples its weapon might against a reedwing. At camp, use a Rider’s company record to change mounts."},
  {"id":"first_lesson","title":"At Oren’s shoulder","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_lessons"],"rules":"Lyra and Oren have reached support rank C. They hold neighboring squares at Cinderford.","steps":"Select Oren and choose Assist an ally to teach Lyra Set your feet. Leave her in place for four extra defense against physical attacks. Restart the setup and have Lyra teach Oren Find the opening for extra damage on player phase."},
  {"id":"field_rallies","title":"Hold together at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_rallies"],"rules":"Oren has crossed the ford. Lyra, Sera and Ivo each have an order for nearby allies.","steps":"Use Lyra’s Close ranks to protect Oren before he attacks. Restart and use Sera’s Sight the line to improve his aim. Ivo’s Ward in step protects the allies on his side of the ford from magic."},
+ {"id":"forecast_rain","title":"Rain on the Bent Mile","chapter":15,"permadeath":false,"action_saves":true,"death_door":false,"flags":["forecast_rain"],"rules":"It is turn two. Rain makes the field crossing slow, and the paved wagon road is still firm.","steps":"Select Bram at the fork. Move toward the toll gap at (8, 4) to take the paved route. Restart and turn off Forecast rain to compare the direct route across the field."},
  {"id":"press_room","title":"The furnace press","chapter":9,"permadeath":false,"action_saves":true,"death_door":false,"flags":["armored_press"],"rules":"Flint works a four-square carriage on the east bank. Each of its three sections braces him against both weapon and magical attacks.","steps":"Inspect each section. Mara’s axe has leverage on the wheel, Tarin’s magic opens the type bed, and Oren’s lance can spring the latch. Attack the plates in any order, or take your chances with the armored captain."},
  {"id":"bridge_companies","title":"Three companies at the ford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["battalions"],"rules":"Oren leads the Bridge Wardens at the mouth of the bridge. Lyra’s Post Runners and Ivo’s Field Kitchens wait on the western approach.","steps":"Open Oren’s Hold the line and preview the east-facing rank. Before committing him, try Lyra’s Mark the road to extend fresh allies’ movement. Ivo can heal both wounded captains with one order. Use the company records at camp to change captains."},
  {"id":"pier_canto","title":"The narrow pier","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["canto","class_terrain"],"rules":"Bram has a javelin. The raider’s hatchet can answer an attack at range. Open Enemy ranges to check how far the second archer reaches along the pier.","steps":"Ride two tiles south from the quay onto the first bridge tile. Throw at the raider two tiles farther south. After the exchange choose a blue retreat tile or hold the bridge."},
@@ -49,6 +50,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
  if id=="stand_fast" and (game.recruit_templates.get("rook",{}).get("job")!="Knight" or game.content.chapters[3].get("environment")!="abbey"):return false
  if id=="field_rallies" and (game.content.chapters[0].title!="Ash on the Water" or game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
+ if id=="forecast_rain":
+  var level=game.content.chapters[setup.chapter]
+  var bram=game.recruit_templates.get("bram",{})
+  if level.get("field_setting")!="bent_mile" or not level.has("rain") or bram.is_empty() or bram.join>setup.chapter:return false
  if id=="leader_standard" and (game.content.chapters[1].get("environment")!="river" or game.content.chapters[1].get("objective")!="seize"):return false
  var armories=[]
  if id=="quay_armory":
@@ -96,6 +101,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.Skills.toggle(game,rook,"stand_fast")
  if id=="press_room":game.deployed=["lyra","mara","tarin","oren","ivo","sera"]
  if id=="field_rallies":game.deployed=["lyra","oren","sera","ivo"]
+ if id=="forecast_rain":game.deployed=["lyra","bram","sera","ivo"]
  if id=="bridge_companies":
   var commands={"lyra":"runners","oren":"wardens","ivo":"cooks"}
   for member in game.roster:
@@ -199,6 +205,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   var positions={"lyra":Vector2i(7,4),"oren":Vector2i(8,4),"sera":Vector2i(6,4),"ivo":Vector2i(6,5)}
   for ally in game.living("player"):
    ally.x=positions[ally.id].x;ally.y=positions[ally.id].y
+ elif id=="forecast_rain":
+  var bram=game.living("player").filter(func(ally):return ally.id=="bram")[0]
+  bram.x=4;bram.y=4
+  game.turn=int(game.info().rain.first)
  elif id=="bridge_companies":
   var positions={"lyra":Vector2i(7,4),"oren":Vector2i(8,4),"ivo":Vector2i(6,4),"sera":Vector2i(6,5),"enemy_1":Vector2i(9,4),"enemy_2":Vector2i(9,3),"enemy_3":Vector2i(9,5)}
   for fighter in game.units:

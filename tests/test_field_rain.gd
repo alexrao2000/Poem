@@ -1,0 +1,85 @@
+extends SceneTree
+
+const Draft=preload("res://scripts/campaign_draft.gd")
+const Rules=preload("res://scripts/rules.gd")
+const Drills=preload("res://scripts/debug_experiments.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
+
+func _initialize():call_deferred("run")
+
+func bram(game) -> Dictionary:
+ return game.living("player").filter(func(unit):return unit.id=="bram")[0]
+
+func run():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ assert(Drills.start(game,"forecast_rain",67))
+ var road=Vector2i(8,4)
+ assert(game.turn==2 and game.Rain.active(game))
+ assert(game.travel_cost(bram(game),".")==2 and game.travel_cost(bram(game),"p")==1)
+ assert(game.travel_cost(game.living("enemy")[0],".")==2 and game.travel_cost({"airborne":true},".")==1)
+ assert(Vector2i(7,5) in game.movement_path(bram(game),road) and game.reachable(bram(game))[road]==6)
+ var wet=game.save_data("battle").duplicate(true)
+ var resumed=Rules.new(canon.content)
+ assert(resumed.restore_save(wet)=="battle" and resumed.Rain.active(resumed))
+ assert(resumed.movement_path(bram(resumed),road)==game.movement_path(bram(game),road))
+ resumed.begin_enemy_phase()
+ assert(resumed.Rain.active(resumed))
+ resumed.next_player_turn()
+ assert(resumed.turn==3 and resumed.Rain.active(resumed))
+ resumed.begin_enemy_phase();resumed.next_player_turn()
+ assert(resumed.turn==4 and not resumed.Rain.active(resumed) and resumed.Rain.headline(resumed).is_empty())
+ wet.campaign_id="b9cc30e41afa5056aa07f3421eb2ba405b0c97ec470e9b2c60377d8a99a3b25b"
+ wet.trials.flags.erase("forecast_rain")
+ assert(resumed.restore_save(wet)=="battle" and not resumed.Rain.active(resumed))
+
+ game.turn=1
+ assert(game.Rain.headline(game)=="Rain on turn 2" and game.Rain.briefing(game).contains("turns 2–3"))
+ assert(Vector2i(7,4) in game.movement_path(bram(game),road) and game.reachable(bram(game))[road]==4)
+ app.make_map();app.show_battle()
+ assert(app.world.get_node("AmbientDrift").kind=="leaves")
+ game.turn=2
+ app.cursor_visible=true;app.cursor_tile=Vector2i(5,4)
+ var view=app.map_navigation.capture_view()
+ app.show_battle()
+ assert(app.cursor_tile==Vector2i(5,4) and app.cursor_visible and app.map_navigation.capture_view().size==view.size)
+ assert(app.terrain_card.detail.text.contains("Rain-softened"))
+ assert(app.terrain_card.values.text.begins_with("Move 2"))
+ var drift=app.world.get_node("AmbientDrift")
+ assert(drift.kind=="rain")
+ var stage=Node3D.new();root.add_child(stage)
+ var context=app.scenery.combat_context(game,bram(game),{"x":5,"y":4})
+ app.scenery.battle_landscape(stage,Vector3.ZERO,context)
+ var arena=stage.get_node("AmbientDrift")
+ drift.seek_elapsed(1.71);app.scenery.transfer_environment_motion(app.world,stage,"road")
+ assert(arena.kind=="rain" and is_equal_approx(arena.elapsed,drift.elapsed))
+ stage.free()
+ game.trials.flags.forecast_rain=false;app.show_battle()
+ assert(app.world.get_node("AmbientDrift").kind=="leaves" and app.terrain_card.values.text.begins_with("Move 1"))
+ verify_editor()
+ await Shutdown.dispose(app)
+ print("PASS: the two armies’ rain movement, clear and paved routes, timed display, save and old save, arena rainfall and editor schedule")
+ quit()
+
+func verify_editor():
+ var draft=Draft.new();draft.load_roads_between_template()
+ var chapter=draft.index_for("bent_mile")
+ var level=draft.data.chapters[chapter].level
+ assert(draft.playtest_problem(chapter).is_empty())
+ level.rain.length=7
+ assert(draft.playtest_problem(chapter).contains("duration"))
+ level.rain.length=2
+ var editor=load("res://scripts/campaign_editor.gd").new()
+ var host=VBoxContainer.new();root.add_child(host)
+ editor.draft=draft;editor.build_rain_controls(host,level)
+ var turn=host.find_child("EditorFirstRain",true,false)
+ var length=host.find_child("EditorRainLength",true,false)
+ assert(turn.value==2 and length.value==2)
+ turn.value=4;length.value=3
+ var restored=Draft.new();assert(restored.decode(draft.encode()).is_empty())
+ var compiled=restored.compile().content.chapters[chapter].rain
+ assert(compiled.first==4 and compiled.length==3)
+ host.free();editor.free()

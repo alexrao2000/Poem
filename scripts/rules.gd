@@ -60,6 +60,7 @@ const ReserveOrders=preload("res://scripts/reserve_orders.gd")
 const Readings=preload("res://scripts/public_readings.gd")
 const Lessons=preload("res://scripts/field_lessons.gd")
 const Rallies=preload("res://scripts/field_rallies.gd")
+const Rain=preload("res://scripts/field_rain.gd")
 const Press=preload("res://scripts/armored_press.gd")
 const Battalions=preload("res://scripts/battalions.gd")
 const Retraining=preload("res://scripts/class_transfer.gd")
@@ -579,6 +580,7 @@ func occupied_tiles() -> Dictionary:
 
 func travel_cost(unit: Dictionary,tile: String) -> int:
 	if tile!="#" and unit.get("airborne",false):return 1
+	if tile=="." and trials.flags.forecast_rain and Rain.active(self):return 2
 	if trials.flags.class_terrain and unit.has("job"):
 		if (unit.job=="Ranger" and tile=="f") or (unit.job=="Corsair" and tile=="h"):return 1
 		if Riding.mounted(unit) and tile in ["f","h"]:return 3

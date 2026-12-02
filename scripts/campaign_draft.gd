@@ -34,7 +34,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(32,24)
 
@@ -825,6 +825,10 @@ func map_structure_problem(level: Dictionary) -> String:
    var coord=Vector2i(pair[0],pair[1])
    if marked.has(coord):return "Each floodplain square can be marked once."
    marked[coord]=true
+ if level.has("rain"):
+  var rain=level.rain
+  if level.presentation=="valley_table" or not rain is Dictionary or not integer(rain.get("first"),1,99) or not integer(rain.get("length"),1,6):
+   return "Set the rain’s first turn and duration on a battlefield map."
  if level.has("exits"):
   if not level.exits is Array or level.exits.size()<1 or level.exits.size()>4 or level.has("dispatch") or level.objective!="rout" or level.presentation=="valley_table":return "Use one to four evacuation exits on a rout battlefield without a dispatch."
   var exit_ids=[]

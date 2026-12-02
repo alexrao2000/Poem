@@ -315,6 +315,12 @@ Enable **High ground** to raise the marked ridges at West Beacon and the terrace
 
 At West Beacon, contest the northern rise before the watcher can fire into the road, or take the low route past the sanctuary and leave a defender on the southern ridge. At Charter Steps, the outside approach avoids the stair guard’s terrace but exposes a unit to the reserve road. Inspect the terrain to identify high ground and compare the forecasts before taking either route.
 
+## Forecast rain
+
+Enable **Forecast rain** at the Bent Mile. Rain falls during turns two and three. Plain ground costs two movement for both armies, and paved paths and bridges still cost one. Airborne riders keep their usual movement. The war council gives the schedule and the phase plate tracks it. The map and close-ups show the same storm.
+
+Try **Rain on the Bent Mile** in Debug. Bram’s quickest route from the fork to the toll gap takes the paved road in rain. In clear weather, the direct field crossing costs four movement. The campaign editor can set the first rainy turn and the duration for a battlefield. [Intelligent Systems’ Blazing Blade weather Q&A](https://www.nintendo.co.jp/n08/ae7j/qanda/page18.html)
+
 ## Flood surges
 
 Turn on **Flood surges** for Chapter 14, **The Lower Flood**. Six HP are at stake on the five marked planks of the south bridge after enemy phases two and five. The north bridge stays above the water. The ferry rope on the far bank is reachable before the second surge. A fighter can cross at any time. Where they stand when the enemy phase ends determines whether they take damage.
@@ -381,7 +387,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories | — |
-| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges, enemy chest raids, raids on supply posts | — |
+| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
 | Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques, family notebooks with skill and practice inheritance | — |
 

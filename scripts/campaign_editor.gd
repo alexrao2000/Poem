@@ -196,6 +196,7 @@ func build_battle(panel: VBoxContainer):
  build_dispatch_controls(panel,layout)
  build_evacuation_controls(panel,layout)
  build_flood_controls(panel,layout)
+ build_rain_controls(panel,layout)
  action(panel,"Resize map",func():
   var dimensions=Vector2i(width.value,height.value)
   if dimensions==grid.board_size():return
@@ -270,6 +271,23 @@ func build_flood_controls(panel: VBoxContainer,layout: Dictionary):
  field_label(form,"First enemy phase",spin(flood.first,1,99,func(value):flood.first=int(value);changed()))
  field_label(form,"Phases between surges",spin(flood.interval,1,9,func(value):flood.interval=int(value);changed()))
  field_label(form,"HP lost to high water",spin(flood.damage,1,20,func(value):flood.damage=int(value);changed()))
+
+func build_rain_controls(panel: VBoxContainer,layout: Dictionary):
+ if layout.presentation=="valley_table":return
+ var toggle=CheckButton.new();toggle.name="EditorForecastRain";toggle.text="Schedule rain"
+ toggle.button_pressed=layout.has("rain");panel.add_child(toggle)
+ toggle.tooltip_text="With Forecast rain enabled, plain ground costs two movement during the schedule."
+ toggle.toggled.connect(func(enabled):
+  if enabled:layout.rain={"first":2,"length":2}
+  else:layout.erase("rain")
+  changed();rebuild())
+ if not layout.has("rain"):return
+ var form=GridContainer.new();form.columns=2;panel.add_child(form)
+ var rain=layout.rain
+ var first_turn=spin(rain.first,1,99,func(value):rain.first=int(value);changed())
+ first_turn.name="EditorFirstRain";field_label(form,"First rainy turn",first_turn)
+ var duration=spin(rain.length,1,6,func(value):rain.length=int(value);changed())
+ duration.name="EditorRainLength";field_label(form,"Turns of rain",duration)
 
 func build_dispatch_controls(panel: VBoxContainer,layout: Dictionary):
  var toggle=CheckButton.new();toggle.name="EditorDispatch";toggle.text="Add a courier objective"

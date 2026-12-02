@@ -319,6 +319,7 @@
         "place": "The Bent Mile",
         "environment": "road",
         "field_setting": "bent_mile",
+        "rain": {"first": 2, "length": 2},
         "score_theme": "road",
         "presentation": "battlefield",
         "route_position": [0.229167, 0.53125],

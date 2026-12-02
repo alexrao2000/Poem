@@ -574,7 +574,7 @@ func landscape(parent,game):
  cylinders.clear()
  var atmosphere=AmbientDrift.new();parent.add_child(atmosphere)
  atmosphere.position=Vector3((game.board_size().x-1)*.5,0,(game.board_size().y-1)*.5)
- atmosphere.configure(theme,Vector3(game.board_size().x+6,3,game.board_size().y+6),false,game.chapter)
+ atmosphere.configure("forest" if game.Rain.active(game) else theme,Vector3(game.board_size().x+6,3,game.board_size().y+6),false,game.chapter)
  if theme=="harbor":add_harbor_gulls(atmosphere,HarborBreakwater.MAP_SITE,HarborBreakwater.MAP_SCALE,PI)
  add_chimney_smoke(parent,vents,ChimneySmoke.WIND,atmosphere)
 
@@ -740,6 +740,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
   "field_setting":field_setting,
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
+ if not tabletop and game.Rain.active(game):context.scheduled_rain=true
  var authored=(earlier_site if tabletop else game.info()).get("lighting",{})
  context.lighting=authored if authored is Dictionary else {}
  if context.field_setting=="lantern_quay" and not tabletop:
@@ -1187,14 +1188,17 @@ func battle_landscape(parent,center,context={}):
  if setting==MeasuresCourt.SETTING:
   MeasuresCourt.arena(self,parent,center,context)
   if batching_enabled:batcher.combine(parent)
+  if context.get("scheduled_rain",false):add_arena_drift(parent,center,theme,context)
   return theme
  if setting==CharterSteps.SETTING:
   CharterSteps.arena(self,parent,center,context)
   if batching_enabled:batcher.combine(parent)
+  if context.get("scheduled_rain",false):add_arena_drift(parent,center,theme,context)
   return theme
  if setting in ["print_room","grain_yard"]:
   Workrooms.arena(self,parent,center,setting,tile,context)
   if batching_enabled:batcher.combine(parent)
+  if context.get("scheduled_rain",false):add_arena_drift(parent,center,theme,context)
   return theme
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]
  var wooden_floor=tile=="="
@@ -1207,7 +1211,7 @@ func battle_landscape(parent,center,context={}):
  var surface=maxi(0,MapGround.surface_for(tile,theme))
  parent.set_meta("arena_surface",surface)
  var river=theme=="river"
- var rain_soaked=theme=="forest" or setting==UnlockedMill.SETTING or (theme=="road" and setting=="bent_mile")
+ var rain_soaked=context.get("scheduled_rain",false) or theme=="forest" or setting==UnlockedMill.SETTING or (theme=="road" and setting=="bent_mile")
  if lowwater:
   LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
  elif harbor_quayside:
@@ -1393,12 +1397,16 @@ func battle_landscape(parent,center,context={}):
   EngineVault.build(self,parent,mechanism+Vector3(0,-.06,-5.0),Vector3.ONE)
  ground_cover.add_arena(parent,center,context)
  if batching_enabled:batcher.combine(parent)
- var atmosphere=AmbientDrift.new();parent.add_child(atmosphere);atmosphere.position=center+Vector3(0,0,-3)
- atmosphere.configure(theme,Vector3(28,4,14),true,context.get("chapter",0))
+ var atmosphere=add_arena_drift(parent,center,theme,context)
  if theme=="harbor" and (harbor_quayside or wooden_floor):
   add_harbor_gulls(atmosphere,center+HarborBreakwater.ARENA_SITE,1.0,0.0)
  add_chimney_smoke(parent,vents,context.get("chimney_wind",ChimneySmoke.WIND),atmosphere)
  return theme
+
+func add_arena_drift(parent: Node3D,center: Vector3,theme: String,context: Dictionary) -> AmbientDrift:
+ var atmosphere=AmbientDrift.new();parent.add_child(atmosphere);atmosphere.position=center+Vector3(0,0,-3)
+ atmosphere.configure("forest" if context.get("scheduled_rain",false) else theme,Vector3(28,4,14),true,context.get("chapter",0))
+ return atmosphere
 
 func pass_beacons(parent: Node3D,slope: MeshInstance3D,arena: bool):
  var flame_paint=materials.get("pass_beacon_flame") as StandardMaterial3D
