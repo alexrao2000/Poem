@@ -576,6 +576,12 @@ A Knight transferring to Rider keeps their lance, rank and practice. A Ranger tr
 
 Try **Debug → A second set of colors** to change a member of the starting company and deploy them at Cinderford.
 
+### Variable stat growths
+
+Enable **Variable stat growths** before starting a chronicle or from Options. A recruit's company record lists the odds tied to their current class. Every stat rolls independently. HP above 100% guarantees one point and gives a chance at a second. The same recruit and level use the same rolls after loading, retrying or recalling a phase.
+
+In **Debug → Experiment setups → Practice at Cinderford**, Ivo can heal Lyra immediately to earn a level. Restart with the same seed to repeat the result, or turn the rule off to compare fixed gains. In the campaign editor, use **Company → Set individual growth rates** to author all five rates for a recruit. Custom rates follow that recruit through class transfer.
+
 ### The wagon warrant
 
 Chapter 26 gives the millers one train of wagons and two places to send it. Spend a recruit’s action at the Warm Granary before enemy phase four to deliver winter grain to the quarry. The Ash road riders take the sacks home and the signed receipt comes back at the charter meeting. Or reach the mill before enemy phase seven to turn the wagons across the bridge and cut off the Southern levy company. The other reserve still arrives. Keeping the wagons out of the fight leaves both reserves in play.

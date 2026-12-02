@@ -3575,6 +3575,13 @@ func show_dossier(unit):
 	label_in(info,unit.name,46,GOLD);label_in(info,profile.get("title",unit.job),26)
 	label_in(info,"%s  /  Level %d  /  %s"%[game.class_name_for(unit),unit.level,"MAX" if unit.level>=game.MAX_LEVEL else "%d XP"%unit.xp],20)
 	label_in(info,"HP %d    ATK %d    DEF %d    RES %d    SPD %d    MOV %d"%[unit.max_hp,game.attack_power(unit),unit.defense,game.resistance_for(unit),game.attack_speed(unit),unit.move],21)
+	if game.trials.flags.variable_growth and unit.level<game.MAX_LEVEL and not unit.get("fallen",false):
+		var rates=game.growth_rates(unit)
+		var chances=PackedStringArray()
+		for stat in game.Growth.STATS:chances.append("%s %d%%"%[game.Growth.STATS[stat],rates[stat]])
+		var line=label_in(info,"LEVEL-UP ODDS   ·   "+"   /   ".join(chances),17,GOLD)
+		line.name="LevelGrowthOdds"
+		line.tooltip_text="HP over 100% guarantees one point, with a chance at a second."
 	var condition=game.trials.deployment_condition(game,unit)
 	if game.trials.flags.fatigue and unit.id!="lyra":
 		var rest=" · Resting this chapter" if game.Fatigue.resting(game,unit) else ""

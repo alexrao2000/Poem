@@ -1457,6 +1457,35 @@ func build_company(panel: VBoxContainer):
   var limits=Draft.RECRUIT_STATS[stat]
   field_label(attributes,stat_names[stat],spin(int(person.stats[stat]),limits[0],limits[1],func(value):
    person.stats[stat]=value;changed()))
+ build_growth_rates(panel,person)
+
+func build_growth_rates(panel: Control,person: Dictionary):
+ var custom=CheckButton.new()
+ custom.name="EditorGrowthOverride"
+ custom.text="Set individual growth rates"
+ custom.button_pressed=person.has("growth_rates")
+ panel.add_child(custom)
+ var fields=VBoxContainer.new();panel.add_child(fields)
+ fields.visible=custom.button_pressed
+ heading(fields,"Used when Variable stat growths is enabled. HP above 100% guarantees one point and gives a chance at a second.",16)
+ var grid=GridContainer.new();grid.columns=2
+ grid.add_theme_constant_override("h_separation",12);grid.add_theme_constant_override("v_separation",8)
+ fields.add_child(grid)
+ var controls={}
+ var current=Draft.Rules.Growth.rates(person.job,person.get("growth_rates",{}))
+ for stat in Draft.Rules.Growth.STATS:
+  var control=spin(int(current[stat]),0,200 if stat=="max_hp" else 100,func(value):
+   person.growth_rates[stat]=int(value);changed())
+  control.name="EditorGrowth_"+stat
+  controls[stat]=control
+  field_label(grid,Draft.Rules.Growth.STATS[stat]+" %",control)
+ custom.toggled.connect(func(enabled):
+  fields.visible=enabled
+  if enabled:
+   person.growth_rates=Draft.Rules.Growth.rates(person.job)
+   for stat in controls:controls[stat].set_value_no_signal(person.growth_rates[stat])
+  else:person.erase("growth_rates")
+  changed())
 
 func build_epilogue_event(panel: Control,person: Dictionary):
  var sources=Draft.Outcomes.branches(draft.data,draft.data.chapters.size(),"opening")

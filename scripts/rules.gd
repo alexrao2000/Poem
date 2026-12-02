@@ -11,6 +11,7 @@ const Supports=preload("res://scripts/supports.gd")
 var supports: Supports
 var browser_journal=preload("res://scripts/browser_journal.gd").new()
 const MAX_LEVEL=99
+const Growth=preload("res://scripts/level_growth.gd")
 const MAX_TRAINING_SEALS_PER_CHAPTER=4
 const DEFAULT_COMBAT_SEED=472019
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
@@ -144,6 +145,7 @@ func new_campaign(permadeath_enabled=false):
 	formation_order.clear()
 
 func initialize_recruit(unit: Dictionary):
+	unit.erase("growth_rates")
 	unit.fallen=false;unit.fallen_chapter=-1
 	var training=int(unit.join)
 	unit.level=1+training;unit.xp=0
@@ -818,11 +820,21 @@ func award_xp(u: Dictionary, amount: int):
 	while u.xp>=100 and u.level<MAX_LEVEL:
 		u.xp-=100
 		u.level+=1
-		var health_gain=raise_stat(u,"max_hp",2)
-		u.hp=mini(u.max_hp,u.hp+health_gain)
-		raise_stat(u,"pow",1);raise_stat(u,"defense",1)
-		if int(u.level)%2==0:raise_stat(u,"speed",1);raise_stat(u,"resistance",1)
+		if trials.flags.variable_growth:
+			var gains=Growth.gains(run_id,u,growth_rates(u))
+			for stat in gains:
+				if gains[stat]==0:continue
+				var gained=raise_stat(u,stat,gains[stat])
+				if stat=="max_hp":u.hp=mini(u.max_hp,u.hp+gained)
+		else:
+			var health_gain=raise_stat(u,"max_hp",2)
+			u.hp=mini(u.max_hp,u.hp+health_gain)
+			raise_stat(u,"pow",1);raise_stat(u,"defense",1)
+			if int(u.level)%2==0:raise_stat(u,"speed",1);raise_stat(u,"resistance",1)
 	if u.level>=MAX_LEVEL:u.xp=0
+
+func growth_rates(unit: Dictionary) -> Dictionary:
+	return Growth.rates(unit.job,recruit_templates.get(unit.id,{}).get("growth_rates",{}))
 
 func raise_stat(unit: Dictionary,key: String,amount: int) -> int:
 	var before=int(unit.get(key,resistance_for(unit) if key=="resistance" else 0))

@@ -561,6 +561,11 @@ func structural_problem(document) -> String:
    for field in ["living","memorial"]:
     if not valid_text(passage.get(field),800):return "Epilogue passages can contain up to 800 characters each."
   if not templates.classes.has(recruit.get("job")) or not recruit.get("stats") is Dictionary:return "A recruit has an unknown class or missing stats."
+  if recruit.has("growth_rates"):
+   var rates=recruit.growth_rates
+   if not rates is Dictionary or rates.size()!=Rules.Growth.STATS.size():return "Set all five growth rates for the recruit."
+   for stat in Rules.Growth.STATS:
+    if not integer(rates.get(stat),0,200 if stat=="max_hp" else 100):return "Set HP growth from 0 to 200 and other growth rates from 0 to 100."
   if recruit.has("starting_skill") and (not recruit.starting_skill is String or not Rules.Skills.eligible({"job":recruit.job,"weapon":templates.classes[recruit.job].weapon},recruit.starting_skill)):
    return "Choose a starting skill the recruit’s class can use."
   if recruit.has("item") and not gear_for(recruit.job).any(func(item):return item.id==recruit.item):
@@ -1265,7 +1270,9 @@ func compile(include_save_signature=true) -> Dictionary:
 static func prepare_playtest(game,settings: Dictionary,start: int,seed_value: int,pressure: int,deploy_company=true):
  game.new_campaign(settings.permadeath);game.chapter=start
  for setting in Settings.SWITCHES:Settings.set_enabled(game,setting.key,settings.get(setting.key,false))
- if seed_value>=0:game.rng.seed=seed_value
+ if seed_value>=0:
+  game.rng.seed=seed_value
+  if game.trials.flags.variable_growth:game.run_id=Rules.Growth.identity_for_seed(seed_value)
  game.trials.pressure=pressure
  if deploy_company and start>0:
   if game.content.get("section_relief",{}).has(start):game.trials.arrive(game)
@@ -1325,6 +1332,8 @@ func apply_recruit(recruit: Dictionary,authored: Dictionary):
   if authored.has(field):recruit[field]=authored[field]
   else:recruit.erase(field)
  if authored.has("starting_skill"):recruit.assigned_skills=[authored.starting_skill]
+ if authored.has("growth_rates"):recruit.growth_rates=authored.growth_rates.duplicate()
+ else:recruit.erase("growth_rates")
  if authored.has("item"):recruit.item=authored.item
  for field in RECRUIT_STATS:recruit[field]=authored.stats[field]
 
