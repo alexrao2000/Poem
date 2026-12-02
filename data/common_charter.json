@@ -825,6 +825,7 @@
         "dispatch": {"name": "scales ledger", "destination": [0, 8]},
         "place": "House of Measures",
         "environment": "castle",
+        "field_setting": "measures_court",
         "score_theme": "common_measure",
         "presentation": "battlefield",
         "route_position": [0.729167, 0.15625],
@@ -961,8 +962,9 @@
         {"recruit": "recruit_tem", "kind": "commander", "expression": "resolute", "line": "Your clerk counted the same sacks at both locks. I was on the signal tower. Only one boat went through.", "reply": "You read the water. I have to read what carries a seal."}
       ],
       "opening": [
-        {"speaker": "recruit_tem", "expression": "resolute", "text": "Half these numbers are written twice. One set for the river, one set for the capital."},
-        {"speaker": "lyra", "text": "Get both originals. No one is going to convince those towns with a story about a ledger we left behind."}
+        {"speaker": "narrator", "text": "The west scale takes one sack. Across the court, a clerk marks two shares against the driver’s name. He shuts the window when the driver asks to see the book."},
+        {"speaker": "recruit_tem", "expression": "resolute", "text": "Half these numbers are written twice. One set for the river, one set for the capital.", "when_absent": [{"speaker": "narrator", "text": "The driver rubs a thumb across the receipt. The toll at the landing is crossed out. The clerk has put it back in another hand."}]},
+        {"speaker": "lyra", "text": "Hold the weighing office open so the drivers can see the scale. Get the book from the east office too. The copies we carry have to agree with what they saw here."}
       ],
       "closing": [
         {"speaker": "recruit_tem", "text": "Come and look. Same barge, same day, same six sacks. Our own cargo is in both ledgers.", "when_absent": [{"speaker": "narrator", "text": "A clerk finds yesterday’s six sacks entered twice, once at the quay and once at the next lock."}]},

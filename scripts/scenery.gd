@@ -27,6 +27,7 @@ const CinderfordMarket=preload("res://scripts/cinderford_market.gd")
 const CinderfordStream=preload("res://scripts/cinderford_stream.gd")
 const LowwaterCamp=preload("res://scripts/lowwater_camp.gd")
 const BentMileRoad=preload("res://scripts/bent_mile_road.gd")
+const MeasuresCourt=preload("res://scripts/measures_court.gd")
 const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
@@ -391,6 +392,7 @@ func landscape(parent,game):
  var center=Vector2(board)*.5
  var extent=maxf(72,64*maxf(board.x/14.0,board.y/10.0))
  var field_setting=game.info().get("field_setting","standard")
+ var measures=MeasuresCourt.station_tiles(game) if field_setting==MeasuresCourt.SETTING else {}
  var barriers={}
  for site in game.info().get("site_scenes",[]):
   if site.has("barrier") and (game.trials.flags.barriers or game.site_scene_token(site) in game.story_seen):
@@ -461,6 +463,9 @@ func landscape(parent,game):
    elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32)
    elif t=="#" and field_setting=="grain_yard":KilnYard.brick_stack(self,parent,game,Vector2i(x,y))
    elif t=="#" and field_setting=="print_room":Workrooms.type_case(self,parent,p,1.02)
+   elif t=="#" and measures.has(point):
+    var office=measures[point]
+    MeasuresCourt.office(self,parent,p,.32,office.yaw,office.seals)
    elif t=="#" and theme=="mountain":boulder(parent,p+Vector3(0,.2,0),.8)
    elif t=="#" and not building_cells.has(Vector2i(x,y)):
     if theme=="abbey" and y==ABBEY_COURT_BACK_ROW:continue
@@ -503,7 +508,7 @@ func landscape(parent,game):
   KingsroadHoist.build(self,parent,KingsroadHoist.MAP_SITE,KingsroadHoist.MAP_SCALE,-.16)
   KingsroadHoist.build_landing(self,parent,KingsroadHoist.MAP_LANDING,KingsroadHoist.MAP_LANDING_SCALE)
  if theme=="aqueduct" and field_setting=="standard":AqueductWheel.new().build(self,parent,AqueductWheel.MAP_SITE,AqueductWheel.MAP_SCALE,-.28)
- if theme=="castle":Fortification.build_map_gate(self,parent)
+ if theme=="castle" and field_setting!=MeasuresCourt.SETTING:Fortification.build_map_gate(self,parent)
  if theme=="furnace" and field_setting=="standard":
   ReddeepCart.build(self,parent,ReddeepCart.MAP_SITE,ReddeepCart.MAP_SCALE)
   reddeep_works.fringe(self,parent,board)
@@ -724,6 +729,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
    if offset.length()<nearest_desk:
     context.delivery_desk_x=clampf(offset.dot(axis)*1.6,-2.75,2.75)
     nearest_desk=offset.length()
+ if field_setting==MeasuresCourt.SETTING:
+  context.near_counterseals=tabletop or MeasuresCourt.nearer_seal_office(game.info(),midpoint)
  if theme=="village":
   context.chimney_wind=Vector2(ChimneySmoke.WIND.dot(axis),ChimneySmoke.WIND.dot(depth))
   if village_streamside:context.village_stream_direction=int(signf(axis.y))
@@ -1141,6 +1148,10 @@ func battle_landscape(parent,center,context={}):
  var tile=context.get("terrain","p")
  parent.set_meta("terrain",tile)
  var setting=context.get("field_setting","standard")
+ if setting==MeasuresCourt.SETTING:
+  MeasuresCourt.arena(self,parent,center,context)
+  if batching_enabled:batcher.combine(parent)
+  return theme
  if setting in ["print_room","grain_yard"]:
   Workrooms.arena(self,parent,center,setting,tile,context.get("delivery_desk_x",INF))
   if batching_enabled:batcher.combine(parent)

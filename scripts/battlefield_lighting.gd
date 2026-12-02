@@ -27,6 +27,7 @@ const SCENERY={
  "grain_yard":{"sun":"ffdcaf","energy":1.01,"ambient":.63,"top":"aeb5b2","horizon":"cbc3ae","haze":.19},
  "lantern_quay":{"sun":"e8aa7d","energy":.71,"ambient":.62,"top":"233654","horizon":"717b96","haze":.34},
  "lowwater_camp":{"sun":"d5dbd5","energy":.77,"ambient":.60,"top":"6b8193","horizon":"afc4bd","haze":.35},
+ "measures_court":{"sun":"e3e4d9","energy":.86,"ambient":.64,"top":"8796a7","horizon":"b9c0be","haze":.24},
  "night_beacon":{"sun":"a3bbdc","energy":.61,"ambient":.55,"top":"172843","horizon":"627791","haze":.49},
 }
 

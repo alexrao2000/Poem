@@ -1,0 +1,117 @@
+extends RefCounted
+## The weighing office and counterseal desk share their map and arena props.
+
+const SETTING="measures_court"
+const OAK=Color("674e37")
+const BRASS=Color("a89259")
+const IRON=Color("495052")
+const PAPER=Color("dfcfaa")
+const SLATE=Color("515e69")
+const Fortification=preload("res://scripts/fortification.gd")
+const WALL_OFFSETS=[Vector2i.LEFT,Vector2i(-1,-1),Vector2i(1,-1),Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN]
+
+static func station_tiles(game) -> Dictionary:
+ var level=game.info();var result={}
+ var partition=[]
+ for site in level.get("site_scenes",[]):
+  if site.has("barrier"):partition.append(Vector2i(site.position[0],site.position[1]))
+ var points=level.get("extra_standards",[]).slice(0,1)+[level.objective_position]
+ for index in points.size():
+  var target=Vector2i(points[index][0],points[index][1])
+  for offset in WALL_OFFSETS:
+   var cell=target+offset
+   if not Rect2i(Vector2i.ZERO,game.board_size()).has_point(cell) or game.terrain(cell)!="#" or cell in partition or result.has(cell):continue
+   result[cell]={"seals":index==points.size()-1,"yaw":atan2(-offset.x,-offset.y)}
+   break
+ return result
+
+static func nearer_seal_office(level: Dictionary,point: Vector2) -> bool:
+ var secondary=level.get("extra_standards",[])
+ if secondary.is_empty():return true
+ var seals=Vector2(level.objective_position[0],level.objective_position[1])
+ var scale_site=Vector2(secondary[0][0],secondary[0][1])
+ return point.distance_squared_to(seals)<=point.distance_squared_to(scale_site)
+
+static func office(scenery,parent: Node3D,point: Vector3,size: float,yaw: float,seals: bool):
+ var building=Node3D.new();building.name="CountersealOffice" if seals else "WeighingOffice"
+ building.position=point;building.scale=Vector3.ONE*size;building.rotation.y=yaw;parent.add_child(building,true)
+ var stone=Fortification.wall_paint(Color("989784") if seals else Color("9e9d90"))
+ scenery.block(building,Vector3(0,.10,0),Vector3(2.57,.20,1.88),stone).name="Footing"
+ for side in [-1,1]:
+  var x=side*1.15
+  scenery.block(building,Vector3(x,.94,-.13),Vector3(.21,1.87,1.58),stone)
+  scenery.block(building,Vector3(x,1.18,.76),Vector3(.15,2.00,.19),OAK)
+  scenery.timber_span(building,Vector3(x,1.43,.76),Vector3(x-side*.34,1.99,.76),Vector2(.12,.10),scenery.material(OAK))
+ scenery.block(building,Vector3(0,.98,-.85),Vector3(2.48,1.96,.22),stone)
+ scenery.block(building,Vector3(0,2.01,.70),Vector3(2.57,.16,.17),OAK)
+ var roof=scenery.block(building,Vector3(0,2.22,0),Vector3(2.84,.12,2.12),SLATE)
+ roof.name="CobbledSlateAwning";roof.rotation.x=.19
+ for row in 6:
+  var z=(row-2.5)*.33
+  for column in 8:
+   var x=(column-3.5)*.34+(row%2-.5)*.07
+   var tint=SLATE.lightened(.023*((row*11+column*7)%5))
+   var tile=scenery.block(building,Vector3(x,2.294-z*.192,z),Vector3(.331,.031,.322),tint)
+   tile.rotation.x=.19
+ if seals:
+  scenery.block(building,Vector3(0,2.73,-.62),Vector3(2.39,1.16,.83),stone).name="SealChamber"
+  scenery.block(building,Vector3(0,3.34,-.61),Vector3(2.63,.15,1.10),SLATE).name="SealChamberRoof"
+  scenery.block(building,Vector3(0,2.79,-.197),Vector3(.42,.41,.03),IRON).name="UpperGrate"
+  for x in [-.115,0,.115]:scenery.block(building,Vector3(x,2.79,-.177),Vector3(.033,.40,.028),stone)
+  counterseals(scenery,building,stone)
+ else:weighing_scale(scenery,building)
+
+static func counterseals(scenery,building: Node3D,stone: Material):
+ scenery.block(building,Vector3(0,.49,.56),Vector3(2.10,.96,.42),stone).name="CounterBase"
+ scenery.block(building,Vector3(0,1.02,.57),Vector3(2.22,.12,.58),OAK).name="CounterSill"
+ for x in [-.84,-.42,0,.42,.84]:
+  scenery.block(building,Vector3(x,1.54,-.12),Vector3(.042,.92,.05),IRON)
+ scenery.block(building,Vector3(0,1.68,-.12),Vector3(1.85,.06,.058),IRON)
+ for side in [-1,1]:
+  var page=scenery.block(building,Vector3(-.37+side*.20,1.10,.58),Vector3(.395,.045,.38),PAPER)
+  page.name="LedgerPage";page.rotation.z=side*.089
+ for i in 3:
+  var x=.29+i*.21
+  scenery.cylinder(building,Vector3(x,1.106,.56),.065,.076,BRASS)
+  scenery.cylinder(building,Vector3(x,1.19,.56),.10,.036,OAK,.051).name="Counterseal"
+
+static func weighing_scale(scenery,building: Node3D):
+ scenery.block(building,Vector3(-.18,.26,.28),Vector3(1.67,.15,1.13),OAK).name="WeighPlatform"
+ scenery.block(building,Vector3(-.18,.91,.27),Vector3(.14,1.51,.19),OAK)
+ scenery.block(building,Vector3(-.18,1.58,.32),Vector3(1.42,.086,.09),BRASS).name="ScaleBeam"
+ scenery.cylinder(building,Vector3(-.18,1.64,.32),.16,.074,BRASS,.039)
+ for side in [-1,1]:
+  var beam=Vector3(-.18+.57*side,1.58,.33)
+  var pan=beam-Vector3.UP*.55
+  scenery.cylinder(building,pan,.065,.155,BRASS,.202).name="ScalePan"
+  for turn in 3:
+   var tip=Vector2.from_angle(turn*TAU/3.0)*.178
+   var rim=pan+Vector3(tip.x,.035,tip.y)
+   scenery.timber_span(building,beam,rim,Vector2(.014,.014),scenery.material(IRON))
+ for i in 3:
+  scenery.cylinder(building,Vector3(.78,.38,.57-i*.20),.09,.088-i*.015,BRASS,.071-i*.013).name="StandardWeight"
+
+static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
+ var bridge=context.get("terrain","")=="="
+ scenery.ground(parent,center+Vector3(0,-.06 if bridge else 0,0),Vector2(72,66),3,scenery.ground_material(3,true)).name="MeasuresPaving"
+ if bridge:scenery.arena_deck(parent,center)
+ var near_seals=context.get("near_counterseals",false)
+ office(scenery,parent,center+Vector3(-5.1,0,-5.7 if not near_seals else -8.4),1.55,-.15,false)
+ office(scenery,parent,center+Vector3(5.7,0,-5.7 if near_seals else -9.1),1.66,.18,true)
+ var stone=Fortification.wall_paint(Color("8c8e83"))
+ for end in [-1,1]:
+  var x=end*12.8+1.16
+  scenery.block(parent,center+Vector3(x,.79,-13.5),Vector3(24.0,1.58,.70),stone).name="MarketBoundary"
+  scenery.block(parent,center+Vector3(x,1.64,-13.5),Vector3(24.10,.16,.86),stone)
+  for offset in [3.6,8.4,14.8]:
+   scenery.block(parent,center+Vector3(1.16+end*offset,.87,-13.18),Vector3(.54,1.74,.66),stone)
+ var arch=scenery.arch_span(parent,center+Vector3(1.16,1.58,-13.5),.84,.25,.77)
+ arch.name="YardPassage";arch.material_override=stone
+ for side in [-1,1]:
+  scenery.house(parent,center+Vector3(side*6.8,0,-18.7+side*1.4),2.16,1 if side<0 else 0)
+ scenery.house(parent,center+Vector3(1.9,0,-24.6),1.98,2)
+ var trees=[]
+ for index in 8:
+  var x=-18.0+index*5.4
+  trees.append([center+Vector3(x,0,-20.3-float((index*3)%5)*1.3),39+index*41,2.4+(index%3)*.23])
+ scenery.arena_grove(parent,trees,"village")

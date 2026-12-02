@@ -1135,3 +1135,14 @@ Clean up this original Poem four-character portrait sheet owned by our team. Ret
 Edit the supplied original portrait of Dame Vey for the game Poem. We own the source. Isolate the existing right-facing, older silver-haired commander as a single true-alpha transparent portrait of her complete head and torso. Preserve her exact gray braided bun, hair pin, eyebrow expression, age, face shape, natural wrinkles, complexion, blue-grey eyes, ivory scarf with muted red lines, gilt-lined charcoal armor, contour-map gold engraving and burgundy cloak. Remove the flat painted background entirely. Keep the expression and painted color and texture, and keep her original clear commanding silhouette. A narrow clear margin around the outer hair and above her head, clean chest crop, natural opaque internal shadows. No added glow, figures, darkness outside the hair, noticeable backdrop, checkerboard, text or graphic frame.
 
 </details>
+
+## House of Measures
+
+The west office on the tactical board holds the brass scale. The east office holds the counterseals and the second ledger. The close-up camera shows the nearer office from the fighting lane.
+
+<details>
+<summary>Image generation prompt</summary>
+
+Paint an original realistic illustrated landscape for Poem, a medieval tactical RPG set in an agrarian river valley. Wide 16:9 background painting, 1672 by 941 framing. Scene title for context only: House of Measures; do not render lettering. Two separate offices face onto one market courtyard. Show the west weighing office on the left, limewashed stone under a deep open slate roof, with a large historically credible brass beam balance supported on a dark oak stand, two pans on fine chains, cast weights ordered by size, a rough oak cart-scale platform and two plain grain sacks. On the far right, a taller square counterseal office stands behind a narrow stone passage and high courtyard wall. A little iron-grated wood window and open window shelf hold two blank large ledgers and plain clay or brass stamps. A broad strip of worn gray cobbles and puddles through the lower half leaves room for the game's dialogue panel. Keep the middle open enough to see a low town roof across the back of the yard. Powder-blue overcast daylight after rain, a little warmth reflected from brass and old paper. Matte painterly material textures, clear doorway shapes, weathered mortar, Scottish border / Low Countries medieval mercantile masonry, muted ink-blue, grey ochre, aged brass, lightly clouded atmospheric distance. Fine detail and natural roughness, grounded sense of scale. Neither stage decoration nor castle throne room. No human figures, modern objects, signs, emblems, subtitles, HUD, or borders. No existing game design or recognizable intellectual property.
+
+</details>

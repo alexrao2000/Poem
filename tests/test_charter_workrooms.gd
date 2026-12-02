@@ -4,6 +4,8 @@ const Rules=preload("res://scripts/rules.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Backdrop=preload("res://scripts/dialogue_backdrop.gd")
 const Survivors=preload("res://scripts/story_survivors.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
+const Measures=preload("res://scripts/measures_court.gd")
 
 func _initialize():call_deferred("run")
 
@@ -39,8 +41,37 @@ func run():
   var absent=Survivors.resolve(lines,[speaker])
   assert(absent.any(mentions_witness) and not absent.any(func(line):return line.speaker==speaker))
  verify_delivery_book(built,scenery)
+ await verify_measures(copy,scenery)
  print("PASS: both authored rooms use the dialogue paintings, the granary shutter shortens the lane to the delivery book, and cutoff, saved decisions and survivor dialogue resolve")
  quit()
+
+func verify_measures(draft,scenery):
+ var index=draft.index_for("measures")
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ var campaign=app.roads_between_campaign()
+ var game=Rules.new(campaign.content);game.chapter=index;game.start_battle()
+ assert(draft.playtest_problem(index).is_empty() and game.info().field_setting==Measures.SETTING)
+ var previous=game.save_data("battle");previous.campaign_id="955e4a7e1847060b38b4fd32e84fd9ada0864e1a1a9d1ed17078cde2e3f64831"
+ assert(game.restore_save(previous)=="battle","The previous House of Measures deployment can still resume")
+ var map=Node3D.new();root.add_child(map);scenery.landscape(map,game)
+ assert(Measures.station_tiles(game).keys()==[Vector2i(7,2),Vector2i(12,2)])
+ assert(map.get_node("WeighingOffice").has_node("ScaleBeam") and map.get_node("CountersealOffice").has_node("CounterSill"))
+ for position in [Vector2i(6,3),Vector2i(13,2)]:
+  var context=scenery.combat_context(game,{"x":position.x,"y":position.y+1},{"x":position.x,"y":position.y})
+  assert(context.near_counterseals==(position==Vector2i(13,2)))
+  var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3(35,0,0),context)
+  var scales=arena.get_node("WeighingOffice");var seals=arena.get_node("CountersealOffice")
+  assert((seals.position.z>scales.position.z)==context.near_counterseals)
+  assert(arena.has_node("MeasuresPaving") and scales.find_children("ScalePan*","MeshInstance3D",true,false).size()>=1 and seals.has_node("LedgerPage"))
+  arena.free()
+ var texture=Backdrop.location_texture(game.info(),index,"opening")
+ assert(texture.resource_path.ends_with("house-of-measures.webp") and texture.get_size()==Vector2(1672,941))
+ var opening=campaign.story.chapters[index].opening
+ assert(opening[0].text.contains("one sack") and Survivors.resolve(opening,["recruit_tem"])[1].speaker=="narrator")
+ assert(game.capture_tiles().size()==2 and game.standard_hold_required(game.info()))
+ map.free();await Shutdown.dispose(app)
+ print("PASS: the two House of Measures desks anchor to blocked cells, appear in map and close-up combat, show the new painted opening, and keep the previous two-standard battle save valid")
 
 func verify_delivery_book(built: Dictionary,scenery):
  var game=Rules.new(built.content)
