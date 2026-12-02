@@ -30,6 +30,7 @@ const SETUPS=[
  {"id":"measures_south_court","title":"The erased names","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Lyra holds the west scales. Meret has reached the east gallery, and Jory is close to the bailiff in the southern court.","steps":"Move Meret to the clerk’s table and wait to collect a copy of the watch list. Send Jory across the south court to challenge the bailiff."},
  {"id":"lantern_outer_berths","title":"The pilot’s tide slate","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells"],"rules":"Lyra holds the lamp while Sera approaches the outer storm bell. That bell has one charge. The inner sounder still has two.","steps":"Move Sera off the crosswalk and onto the outer platform. Ring the bell at the Breakwater runner, then read the slate the pilot left there."},
  {"id":"kiln_ash_yard","title":"A shot across the loading yard","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["high_ground"],"rules":"Sera and the Ash-bank watch both have bows that reach three tiles. The watch has the high ground.","steps":"Inspect the three-tile exchange. Then move Sera onto the ash bank and compare the forecast when the two archers share the same height."},
+ {"id":"kiln_firing_floor","title":"The wash tender’s apron","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The warrants earned a plank over the wash channel. Sable and the drying floor guard are standing over grates due to discharge this phase.","steps":"Send Meret over the plank and have her wait at the valve to divert the steam. Replay with the valve untouched to compare the damage to both armies."},
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
  {"id":"cinderford_ferry","title":"The wagons above the chain","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Lyra is at the ferry. The bow covers the ropewalk, and Hard forces add a mounted reserve after this player phase.","steps":"Have Lyra wait at the ferry slate. Sera can trade arrows with the Ropewalk bow while Ivo crosses behind her. End the phase to see the Ferry levy arrive."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
@@ -218,10 +219,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Lantern Quay" or level.map.size()!=16 or level.map[0].length()!=22 or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="outer_storm_bell" and site.has("siege")):return false
   if not ["lyra","oren","sera","recruit_meret"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
- if id=="kiln_ash_yard":
+ if id in ["kiln_ash_yard","kiln_firing_floor"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Kiln Court" or level.map.size()!=15 or level.map[0].length()!=22 or level.deployment<4:return false
-  if not level.enemies.any(func(enemy):return enemy.get("name","")=="Ash-bank watch") or not level.has("ridges"):return false
+  if level.place!="Kiln Court" or level.deployment<4:return false
+  if id=="kiln_ash_yard" and (not level.enemies.any(func(enemy):return enemy.get("name","")=="Ash-bank watch") or not level.has("ridges")):return false
+  if id=="kiln_firing_floor":
+   if level.map.size()!=23 or level.map[0].length()!=36 or not game.Flood.is_steam(level):return false
+   if game.Flood.stop_position(level)!=Vector2i(26,17):return false
+   if not ["lyra","sera","recruit_meret","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id in ["cinderford_orchard","cinderford_ferry"]:
   var level=game.content.chapters[setup.chapter]
@@ -445,6 +450,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","mara","sera","ivo"]
   for member in game.roster:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
+ if id=="kiln_firing_floor":
+  game.deployed=["lyra","sera","recruit_meret","recruit_sable"]
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"east_toll_chest"))
  if id in ["windscar_packet","windscar_road_camp"]:game.deployed=["lyra","silas","bram","sera"]
  if id=="windscar_road_camp":game.story_seen.append(game.Outcomes.token(5,"bonded_freight"))
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
@@ -858,6 +866,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(13,11),"mara":Vector2i(12,10),"sera":Vector2i(13,10),"ivo":Vector2i(12,11)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="kiln_firing_floor":
+  var placements={"lyra":Vector2i(25,21),"sera":Vector2i(27,18),"recruit_meret":Vector2i(23,17),"recruit_sable":Vector2i(28,16)}
+  game.turn=5
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
  elif id=="aqueduct_sluice":
   var positions={"lyra":Vector2i(6,4),"petra":Vector2i(8,4),"bram":Vector2i(5,1),"ivo":Vector2i(4,1)}
   game.turn=3

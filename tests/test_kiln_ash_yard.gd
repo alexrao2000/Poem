@@ -14,7 +14,7 @@ func run():
  var edition=draft.compile()
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"kiln_ash_yard",Rules.DEFAULT_COMBAT_SEED))
- assert(game.board_size()==Vector2i(22,15) and game.objective_position()==Vector2i(12,5))
+ assert(game.board_size()==Vector2i(36,23) and game.objective_position()==Vector2i(12,5))
  assert(game.info().objective=="boss" and game.valid_save(game.save_data("battle")))
  var level=game.info().duplicate(true)
  for row in range(11):
@@ -55,4 +55,40 @@ func run():
  var copy=Rules.new(edition.content)
  assert(copy.import_code(game.export_code("battle"))=="battle" and copy.high_ground(Vector2i(15,9)))
  print("PASS: expanded Kiln Court, an independent southern loading route, both three-tile forecasts, raised surface, and saved height advantage")
+ verify_firing_floor(edition,draft)
  quit()
+
+func verify_firing_floor(edition: Dictionary,draft):
+ var game=Rules.new(edition.content)
+ var valve=Vector2i(26,17)
+ var plank=Vector2i(24,17)
+ var steam_tile=Vector2i(28,16)
+ var receipt=game.Outcomes.token(draft.index_for("bent_mile"),"east_toll_chest")
+ for diverted in [true,false]:
+  assert(Debug.start(game,"kiln_firing_floor",Rules.DEFAULT_COMBAT_SEED))
+  var meret=game.at(Vector2i(23,17))
+  var sable=game.at(steam_tile)
+  var guard=game.at(Vector2i(29,16))
+  var hp=sable.hp
+  var guard_hp=guard.hp
+  assert(game.Flood.imminent(game) and game.Flood.stop_position(game.info())==valve)
+  assert(game.reachable(meret,game.occupied_tiles(),20).get(valve)==3)
+  game.story_seen.erase(receipt)
+  assert(game.terrain(plank)=="~" and game.reachable(meret,game.occupied_tiles(),20).get(valve)==11)
+  game.story_seen.append(receipt)
+  assert(plank in game.movement_path(meret,valve))
+  if diverted:
+   var scene=game.available_site_scenes().filter(func(site):return site.id=="wash_valve")[0]
+   assert(game.move_unit(meret,valve) and game.wait_unit(meret))
+   game.complete_site_scene(scene)
+   assert(not game.Flood.active(game))
+  game.begin_enemy_phase()
+  assert(game.at(Vector2i(30,20)).name=="East kiln relief")
+  game.next_player_turn()
+  assert(sable.hp==(hp if diverted else hp-7) and guard.hp==(guard_hp if diverted else guard_hp-7))
+  assert(game.last_surge.is_empty()==diverted)
+  var loaded=Rules.new(edition.content)
+  assert(loaded.import_code(game.export_code("battle"))=="battle")
+  var lines=game.Outcomes.lines(edition.story,draft.index_for("quay"),"opening",loaded.story_seen)
+  assert(lines.any(func(line):return line.text.contains("wash tender’s apron"))==diverted)
+ print("PASS: the three-move shortcut, marked kiln steam, relief, saved valve and Lantern Quay’s opening")

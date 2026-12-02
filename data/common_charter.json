@@ -598,28 +598,37 @@
         "score_theme": "dawnless",
         "presentation": "battlefield",
         "route_position": [0.270833, 0.71875],
-        "route_note": "Its brick sheds were built far enough above the river to stay dry.",
+        "route_note": "Drying sheds overlook the wash channel and the east kiln road.",
         "intro": "The old brick kilns are full of stolen grain. Bring down the quartermaster before his crew burns the stores.",
-        "tactical_brief": "The roof bow covers the northern lane. The southern loading yard reaches the back of the granary, but a Longbow watches from the ash bank. The delivery chain opens the side shutter with field engineering. Reach the book before enemy phase four to recall the Night Watch. The surgeon can put a fighter to sleep with status staves enabled.",
+        "tactical_brief": "The roof bow covers the northern lane. The southern loading yard reaches the back of the granary or the wash channel. The Bent Mile’s warrants bring a shortcut to the east wash valve. With Steam vents enabled, the firing floor vents after enemy phase five. Turn the wash valve to divert the discharge. The earlier delivery book can still turn back the Night Watch.",
         "outro": "The ovens stay cold. Behind the grain sacks are shipping orders for the Ward’s winter fleet.",
         "map": [
-          ".###..###.......ff..hh",
-          "...#..#.............hh",
-          "...#....#......ppppp..",
-          "...pppppp..#...p#pp...",
-          "...#....#..#....#pp...",
-          "...#....#..#..pppppppp",
-          "...###..#..#...#pp##pp",
-          ".....+..#ppp.ppppppp#.",
-          ".hhh.#..........####..",
-          ".hhh.##..#..ppphhh....",
-          "......f...ppppphhhpppf",
-          "...pppppppppp.#phhpp.f",
-          "..fpppppppppppp##p+.f.",
-          "..ffppppppp.###ppppp..",
-          ".....fppphp....hhh.ff."
+          ".###..###.......ff..hh......hh..fff.",
+          "...#..#.............hh...#..hhh..ff.",
+          "...#....#......ppppp..pppppppp..h...",
+          "...pppppp..#...p#pp.....#...p..ff...",
+          "...#....#..#....#pp.....#...p..ff...",
+          "...#....#..#..ppppppppppp...p.....h.",
+          "...###..#..#...#pp##pp.p..###..f..hh",
+          ".....+..#ppp.ppppppp#..p..#.#..f..hh",
+          ".hhh.#..........####...p..p....f....",
+          ".hhh.##..#..ppphhh.....p~.p.......h.",
+          "......f...ppppphhhpppf.p~.ppp....hh.",
+          "...pppppppppp.#phhpp.f.p=pppppppppp.",
+          "..fpppppppppppp##p+.f..p~pp..#..f...",
+          "..ffppppppp.###ppppp...p~pp..#..ff..",
+          ".....fppphp....hhh.ff..p~pf..#....f.",
+          "..ffff..p..pppp...hh..pp~pp.......h.",
+          "..f...pppppp..pppppppppp~pppppppphh.",
+          "...pppppp....#..ff..pppp~pppppp...h.",
+          "...p...#.....#.....p.p.p~p.p..#.ff..",
+          "...p...#...ppp...ppp.p.p~p.p..#.ff..",
+          "...ppppppppp....pppppppp~p.pppp..f..",
+          "..fff..........f...f...p=ppp.....f..",
+          "..ff...ffff............f~.ff..hh...."
         ],
         "ridges": [[15, 9], [16, 9], [17, 9], [15, 10], [16, 10], [17, 10], [16, 11], [17, 11]],
+        "flood": {"kind": "steam", "first": 5, "interval": 3, "damage": 7, "tiles": [[27,16],[28,16],[29,16],[30,16],[31,16]], "stop_scene": "wash_valve"},
         "objective": "boss",
         "objective_position": [12, 5],
         "turn_limit": 8,
@@ -639,10 +648,12 @@
           {"position": [6, 5], "job": "Knight", "ai": "guard", "name": "Kiln door guard", "item": "pike"},
           {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "vesper_staff"},
           {"position": [14, 8], "job": "Corsair", "ai": "pursue", "name": "Night watch", "item": "great_axe", "arrival_turn": 4, "arrival_phase": "enemy"},
-          {"position": [16, 10], "job": "Ranger", "ai": "guard", "name": "Ash-bank watch", "item": "longbow"}
+          {"position": [16, 10], "job": "Ranger", "ai": "guard", "name": "Ash-bank watch", "item": "longbow"},
+          {"position": [29, 16], "job": "Knight", "ai": "guard", "name": "Drying floor guard", "item": "javelin"}
         ],
         "hard_enemies": [
-          {"position": [13, 10], "job": "Duelist", "ai": "pursue", "name": "West kiln swords", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"}
+          {"position": [13, 10], "job": "Duelist", "ai": "pursue", "name": "West kiln swords", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [30, 20], "job": "Corsair", "ai": "pursue", "name": "East kiln relief", "item": "casting_axe", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "route_arena": true,
         "site_scenes": [
@@ -713,12 +724,21 @@
                 "text": "Pella slips inside the cooling shed and empties her apron into a mixing bowl. Seventeen clay buttons, all different. Each belongs to a worker who went up to the quarry. She has been carrying them loose because nobody searches an apron full of rubble."
               }
             ]
+          },
+          {
+            "id": "wash_valve",
+            "position": [26, 17],
+            "lines": [
+              {"speaker": "narrator", "text": "The wash tender leans on the valve until the key bends. Steam runs away from the floor and rises in the empty brick sheds."},
+              {"speaker": "recruit_meret", "text": "Leave your apron on the handle. The next person might climb here in the dark. What day were you meant to come off this shift?", "when_absent": [{"speaker": "lyra", "text": "Tie your apron over the handle. The next shift ought to be able to see what we did."}]}
+            ]
           }
         ]
       },
       "outcomes": [
-        {"at": "opening", "chapter": "bent_mile", "event": "east_toll_chest", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "The potter holds a scraped warrant up to the kiln fire. Under the gouge she can read three letters from her mother’s name. She takes the flour cart’s handle before the driver can ask."}
+        {"at": "opening", "chapter": "bent_mile", "event": "east_toll_chest", "seen": true, "bridge": [24, 17], "lines": [
+          {"speaker": "narrator", "text": "The potter holds a scraped warrant up to the kiln fire. Under the gouge she can read three letters from her mother’s name. She takes the flour cart’s handle before the driver can ask."},
+          {"speaker": "narrator", "text": "At the east wash channel, the woman lays the plank down. First she sends the cart across. Then she turns it back for somebody’s little brother."}
         ]},
         {"at": "opening", "chapter": "bent_mile", "event": "@raid_east_toll_chest", "seen": true, "lines": [
           {"speaker": "narrator", "text": "A driver saw the toll porter leave with the warrants in a sack. When the potter asks whose names were on them, all she can show is the empty groove the chest wore in the floor."}
@@ -915,6 +935,9 @@
         "route_arena": true
       },
       "outcomes": [
+        {"at": "opening", "chapter": "kiln", "event": "wash_valve", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The wash tender’s apron hangs over a rail at Lantern Quay. He has sewn his relief slip onto it, so the stevedores know where to look for the rest of his shift."}
+        ]},
         {
           "at": "opening",
           "chapter": "needle",
