@@ -70,6 +70,9 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  assert(layer.face.get_shader_parameter("face_map") is Texture2D)
  if id=="recruit_jory" and unit.get("promotion","").is_empty():
   assert(layer.identity.armor.anchors.size()==5 and layer.identity.armor.anchors.all(func(anchor):return not anchor.visible),"Jory’s fitted base coat supplies the visible rider outfit")
+ if id=="recruit_sable" and unit.get("promotion","").is_empty():
+  var visible_gear=layer.identity.armor.anchors.filter(func(anchor):return anchor.visible)
+  assert(visible_gear.size()==1 and visible_gear[0].name=="KnightShield","Sable’s own plates carry the outfit and the existing shield follows the forearm")
  var appearances=rig.get_children().filter(func(part):return part is MeshInstance3D and part.visible)
  assert(appearances.size()>=1)
  var skin_materials=[]
