@@ -62,6 +62,7 @@ func run():
  for chapter in range(12):
   app.game.chapter=chapter;app.game.start_battle();app.make_map();app.show_battle();await process_frame
   var boss=app.game.units.filter(func(unit):return unit.get("boss",false))[0];var actor=app.unit_nodes[boss.id]
+  assert(actor.visual_id=="commander."+Commanders.portrait_profile(boss).id)
   var badge=actor.get_node("CommanderInsignia")
   assert(badge.no_depth_test and badge.billboard==BaseMaterial3D.BILLBOARD_ENABLED,"Commander crown remains a clear upright map marker")
   var point=app.camera.unproject_position(badge.global_position)

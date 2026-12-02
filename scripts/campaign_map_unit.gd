@@ -81,7 +81,10 @@ func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="
   if unit.has("parley_id"):
    insignia.name="TalkMarker";insignia.texture=preload("res://assets/ui/parley.png")
   insignia.billboard=BaseMaterial3D.BILLBOARD_ENABLED;insignia.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR
-  insignia.pixel_size=1.0/100;insignia.position=Vector3(.30,.93,0);insignia.no_depth_test=true;insignia.render_priority=3
+  var crown_height=.93
+  if visual_id.begins_with("commander."):
+   crown_height=maxf(crown_height,(sprite.texture.get_height()+sprite.offset.y)*sprite.pixel_size*sprite.scale.y+.10)
+  insignia.pixel_size=1.0/100;insignia.position=Vector3(.30,crown_height,0);insignia.no_depth_test=true;insignia.render_priority=3
   insignia.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(insignia)
   commander_insignia=insignia
 

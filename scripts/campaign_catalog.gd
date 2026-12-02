@@ -1,15 +1,17 @@
 extends "res://visuals/catalog.gd"
 const CharterArt=preload("res://scripts/charter_art.gd")
+const Commanders=preload("res://scripts/commanders.gd")
 # Recruit and enemy artwork extend the campaign catalog without changing the
 # portable class package. Invalid optional art falls back to those class sheets.
 
 const Catalog=preload("res://visuals/catalog.gd")
 var recruit_errors: Array[String]=[]
 var enemy_errors: Array[String]=[]
+var commander_errors: Array[String]=[]
 var spent_textures: Dictionary={}
 
 func open(path: String) -> bool:
- recruit_errors.clear();enemy_errors.clear();spent_textures.clear()
+ recruit_errors.clear();enemy_errors.clear();commander_errors.clear();spent_textures.clear()
  if not super.open(path):return false
  var recruit_path="res://campaign_visuals.json"
  if FileAccess.file_exists(recruit_path) and not add_recruits(recruit_path):
@@ -20,6 +22,9 @@ func open(path: String) -> bool:
  var enemy_path="res://enemy_visuals.json"
  if FileAccess.file_exists(enemy_path) and not add_enemies(enemy_path):
   push_warning("Using tinted enemy class sprites: "+"; ".join(enemy_errors))
+ var commander_path="res://commander_visuals.json"
+ if FileAccess.file_exists(commander_path) and not add_supplement(commander_path,"commander.",commander_errors):
+  push_warning("Using enemy class sprites for commanders: "+"; ".join(commander_errors))
  return true
 
 func add_recruits(path: String) -> bool:
@@ -70,7 +75,12 @@ func asset_id_for(unit: Dictionary) -> String:
  var enemy="enemy."+unit.job.to_lower()
  var team=unit.get("team","player")
  if (team=="player" or unit.has("parley_id")) and assets.has(individual):return individual
- if team=="enemy" and assets.has(enemy):return enemy
+ if team=="enemy":
+  var commander=Commanders.portrait_profile(unit)
+  if not commander.is_empty():
+   var named="commander."+commander.id
+   if assets.has(named):return named
+  if assets.has(enemy):return enemy
  return "unit."+unit.job.to_lower()
 
 func preview_sprite(unit: Dictionary) -> Texture2D:

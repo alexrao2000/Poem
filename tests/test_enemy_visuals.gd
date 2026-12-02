@@ -2,6 +2,8 @@ extends SceneTree
 # Exercise real atlas pixels and animation selection, including missing-art
 # fallback. Army colors belong to the texture; only the spent state tints them.
 const Catalog=preload("res://scripts/campaign_catalog.gd")
+const Commanders=preload("res://scripts/commanders.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
 const Unit=preload("res://scripts/campaign_map_unit.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Fighters=preload("res://scripts/fighters.gd")
@@ -69,6 +71,48 @@ func run():
  assert(not catalog.add_enemies("res://campaign_visuals.json") and catalog.assets.keys()==before,"Enemy supplements cannot inject recruit identities")
  assert(not catalog.add_enemies("res://visuals/units.json") and catalog.assets.keys()==before,"Enemy supplements cannot replace class art")
  assert(catalog.open("res://visuals/units.json") and catalog.enemy_errors.is_empty(),"Reopening clears supplemental errors")
+ verify_commanders(catalog,stage)
  stage.queue_free();await process_frame
  print("PASS: 8 matching enemy archetypes, 96 isolated poses, authored colors, directional pivots, 24 recruit-ID collision checks, natural mounts and class fallback")
  quit()
+
+func verify_commanders(catalog,stage):
+ assert(catalog.commander_errors.is_empty())
+ var draft=Draft.new();draft.load_roads_between_template()
+ var game=Rules.new(draft.compile(false).content)
+ var textures={}
+ var poses=0
+ for chapter in game.content.chapters.size():
+  game.chapter=chapter;game.start_battle()
+  var officer=game.living("enemy")[0]
+  var profile=Commanders.portrait_profile(officer)
+  if profile.is_empty():continue
+  var identity="commander."+profile.id
+  var enemy_class="enemy."+officer.job.to_lower()
+  assert(catalog.asset_id_for(officer)==identity)
+  assert(catalog.asset_id_for(officer.merged({"boss":false},true))==enemy_class)
+  assert(catalog.asset_id_for(officer.merged({"name":"Unknown captain"},true))==enemy_class)
+  var artwork=catalog.textures[identity]
+  assert(not textures.has(artwork.resource_path))
+  textures[artwork.resource_path]=true
+  var entry=catalog.assets[identity]
+  assert(entry.frames.size()==32)
+  var actor=Unit.new();stage.add_child(actor);actor.configure(catalog,officer)
+  assert(actor.sprite.texture.atlas==artwork and actor.get_node("CommanderInsignia").position.y>=.93)
+  for direction in ["south","west","east","north"]:
+   for state in ["idle","move","act","hurt","defeated"]:
+    actor.player.play(state,direction,true)
+    actor.update_frame()
+    assert(actor.sprite.texture.atlas==artwork and not actor.sprite.flip_h)
+    assert(actor.sprite.scale==Vector3(entry.source_pixel_scale,entry.source_pixel_scale,1))
+   var strike=entry.frames[int(entry.clips.act[direction].frames[1])]
+   assert(strike.has("release_px")== (officer.weapon in ["bow","staff"] or officer.item=="javelin"))
+  for frame in entry.frames:
+   if officer.job=="Rider":assert(frame.has("hoof_span_px"))
+   poses+=1
+  actor.free()
+  catalog.assets.erase(identity)
+  assert(catalog.asset_id_for(officer)==enemy_class,"Missing personal art keeps class animations")
+  catalog.assets[identity]=entry
+ assert(textures.size()==25 and poses==800)
+ print("PASS: all 25 charted commanders use 800 personal map frames, four facings, crown anchors, release points, mounted footprints and class fallbacks")

@@ -36,3 +36,11 @@ godot --path . --script "$PWD/assets/models/lyra/source/capture_fight.gd" \
 The first command renders the actual combat models in a village arena. Add character IDs after the output directory to select a subset. Add `--variants` to include enemy classes, commanders, and promotions, and `--full-body` for a wider view of the costume and mount. A promotion uses the character and promotion IDs joined by the underscore, such as `lyra_dawnblade`. The second records a complete first-chapter exchange with the campaign's normal art setting, including the map transition, sword strike, counterattack and return.
 
 The six Common Charter identities use portraits from `assets/portraits/charter-*.png` and appearance data from `data/charter_cast.json`. After importing the rebuilt GLBs, run Godot with `--script assets/models/company/source/render_charter_sprites.gd` using its native renderer. It writes their six four-direction atlases and `charter_visuals.json`. To update frame bounds, hoof contacts, action timing and weapon sockets from the existing painted sheets, run the sprite script with `--headless` and pass `-- --index-only`. The capture script accepts `--charter --full-body` after its output path for a combat gallery.
+
+The commander sprite studio poses the same fitted rigs and equipment used in combat. It writes transparent sheets and frame data for all 25 commanders. The indexer packs each figure without resampling it, checks for clipped silhouettes and keeps its foot pivot, weapon release point and hoof contacts. Run the studio scene with a native renderer when you want to regenerate the art.
+
+```sh
+godot --path . res://assets/models/company/source/render_commander_sprites.tscn \
+  -- "$PWD/build/review/commander-sprite-bake"
+python3 assets/models/company/source/index_commander_sprites.py build/review/commander-sprite-bake
+```
