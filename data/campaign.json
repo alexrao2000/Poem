@@ -1594,26 +1594,30 @@
       "intro": "Una’s embassy has been betrayed. Hold the pass for six turns while Silas carries the proof to the cities.",
       "outro": "The cities answer the message. For the first time, the regent’s army faces a country instead of fugitives.",
       "map": [
-        "######################",
-        "#####h.hhhhhh#h#hhhhh#",
-        "#####h......h#hhhh..h#",
-        "#####h.h##h.h#h#hh..h#",
-        "hhhhhh.h##h.h#h#hh#hh#",
-        ".o.+...h##h.hpppppppp#",
-        "hhhhhhhh##h.h#p#hhhpp#",
-        "##hhhhhhhhh.h#p#h.hh.#",
-        "##h......+..hpppppppp#",
-        "######p####p##ppppppp#",
-        "####hphhhppphhhpppphp#",
-        "###hhppppp##pppphhppp#",
-        "####hpppppppppppppppp#",
-        "####ppphh#hhpp##ppppp#",
-        "####hhppppppppppppppp#",
-        "#####hhhh##hhh##hh##h#"
+        "##############################",
+        "#####h.hhhhhh#h#hhhhh#hh######",
+        "#####h......h#hhhh..h#h..h####",
+        "#####h.h##h.h#h#hh..h#h...h###",
+        "hhhhhh.h##h.h#h#hh#hh#hh..hh##",
+        ".o.+...h##h.hpppppppp#h#..hhh#",
+        "hhhhhhhh##h.h#p#hhhpp#hhp.hhh#",
+        "##hhhhhhhhh.h#p#h.hh.#hpppphh#",
+        "##h......+..hppppppppppphhhph#",
+        "######p####p##ppppppp#hphh.pp#",
+        "####hphhhppphhhpppphp#hpp..pp#",
+        "###hhppppp##pppphhppp#h#hh.pp#",
+        "####hpppppppppppppppp#h#ppppp#",
+        "####ppphh#hhpp##ppppp#hhphhph#",
+        "####hhpppppppppppppppppppppph#",
+        "#####hhhh##hhh##hh##h#hhpphph#",
+        "#####hhhppphhppphppppppphhhh##",
+        "#####hppppppp##ppppppppppphh##",
+        "#####hh#hpppppppphhhpppppphh##",
+        "########hhh####hhh##hhh#######"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 10,
+      "enemy_count": 11,
       "environment": "mountain",
       "objective_position": [
         1,
@@ -1733,20 +1737,41 @@
           "job": "Ranger",
           "ai": "guard",
           "item": "longbow"
+        },
+        {
+          "position": [15, 17],
+          "name": "Ravine patrol",
+          "job": "Corsair",
+          "ai": "pursue",
+          "item": "casting_axe",
+          "arrival_turn": 4,
+          "arrival_phase": "enemy"
         }
       ],
-      "tactical_brief": "Hold the western exit for six enemy phases. The lower switchbacks meet below the healing spring. Watch the southern road from turn three. With Courier objectives enabled, take the embassy packet along either road to the eastern receiving station.",
+      "tactical_brief": "Hold the western exit for six enemy phases. The southern road has a patrol on turn three. The ravine shelters the road camp, but a second patrol enters it on enemy phase four. With Courier objectives enabled, the lower switchbacks and the east ridge both lead to the receiving station.",
       "dispatch": {"name": "embassy packet", "destination": [20, 14]},
       "ridges": [[16, 11], [17, 11], [18, 11], [16, 10]],
-      "landmarks": [
+      "site_scenes": [
         {
-          "kind": "ruin",
-          "position": [
-            0,
-            2
+          "id": "embassy_road_camp",
+          "position": [11, 17],
+          "refill_tonics": true,
+          "lines": [
+            {"speaker": "una", "expression": "somber", "text": "The guides heard the ambush before we saw it. They left chalk marks on the low stones and walked the families down here two at a time.", "when_absent": [{"speaker": "lyra", "text": "The chalk marks brought the families down the ravine. Leave the trail clear for the ones still coming."}]},
+            {"speaker": "silas", "expression": "resolute", "text": "The guides can keep one copy of the order. If we lose the packet on the ridge, there will still be someone who knows what it says.", "when_absent": [{"speaker": "lyra", "text": "Leave one copy of the order with the guides. They know how to get it through the pass."}]}
           ]
         }
-      ]
+      ],
+      "landmarks": [
+        {"kind": "ruin", "position": [0, 2]},
+        {"kind": "camp", "position": [10.37, 17.30]},
+        {"kind": "ruin", "position": [25.42, 8.39]}
+      ],
+      "hard_enemies": [
+        {"position": [4, 4], "name": "West stair lancer", "job": "Knight", "ai": "pursue", "item": "light_lance", "arrival_turn": 3, "arrival_phase": "enemy"},
+        {"position": [27, 12], "name": "Switchback outrider", "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"}
+      ],
+      "hard_brief": "A lancer reaches the western shelf on enemy phase three. The Switchback outrider enters from the east a phase later. Keep reserves at both ends of the pass."
     },
     {
       "id": 7,

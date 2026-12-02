@@ -25,6 +25,7 @@ const SETUPS=[
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
  {"id":"cinderford_ferry","title":"The wagons above the chain","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Lyra is at the ferry. The bow covers the ropewalk, and Hard forces add a mounted reserve after this player phase.","steps":"Have Lyra wait at the ferry slate. Sera can trade arrows with the Ropewalk bow while Ivo crosses behind her. End the phase to see the Ferry levy arrive."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
+ {"id":"windscar_road_camp","title":"The guides’ copy","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","high_ground"],"rules":"Lyra has reached the guides’ camp below the ridge. The Ravine patrol and Switchback outrider arrive at the end of this player phase.","steps":"Have Lyra wait at the camp to recover a tonic and leave a copy of the order. Keep Sera outside the arriving patrol’s reach or cover the southern approach with Bram."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
  {"id":"hallow_attendance_roll","title":"What the roll leaves out","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"Rook is at the gallery wicket. Esme is one tile from the attendance roll. A Tithe guard will come down the east road this enemy phase.","steps":"Have Rook wait at the crank, then bring Sera through the wicket. Have Esme wait on the roll before ending the phase."},
  {"id":"outer_harbor_coffer","title":"The tide book at Glass Harbor","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure"],"rules":"Nell has reached the outer pier beside the cargo coffer. The crane watch guards the approach with a Longbow. Sera holds the far end of the crosswalk.","steps":"Pick the cargo coffer with Nell, or steal the crane watch’s key first. Examine the longbow’s three-tile reach on the approach."},
@@ -184,10 +185,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not level.get("site_scenes",[]).any(func(site):return site.id=="ferry_slate" and Vector2i(site.position[0],site.position[1])==Vector2i(20,13)):return false
    if not level.enemies.any(func(enemy):return enemy.get("name","")=="Ropewalk bow" and Vector2i(enemy.position[0],enemy.position[1])==Vector2i(18,13)):return false
    if not level.get("hard_enemies",[]).any(func(enemy):return enemy.get("name","")=="Ferry levy" and enemy.get("arrival_turn")==3):return false
- if id=="windscar_packet":
+ if id in ["windscar_packet","windscar_road_camp"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Windscar Pass" or level.map.size()!=16 or level.map[0].length()!=22 or level.deployment<4 or not level.has("dispatch"):return false
+  if level.place!="Windscar Pass" or level.deployment<4 or not level.has("dispatch"):return false
   if not ["silas","bram","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="windscar_road_camp":
+   if level.map.size()!=20 or level.map[0].length()!=30:return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="embassy_road_camp" and site.get("refill_tonics",false)):return false
  if id in ["hallow_granary_screen","hallow_attendance_roll"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Hallow Abbey" or level.map.size()!=19 or level.map[0].length()!=26 or level.deployment<4 or game.recruit_templates.get("esme",{}).get("join",99)>setup.chapter:return false
@@ -371,7 +375,8 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","mara","sera","ivo"]
   for member in game.roster:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
- if id=="windscar_packet":game.deployed=["lyra","silas","bram","sera"]
+ if id in ["windscar_packet","windscar_road_camp"]:game.deployed=["lyra","silas","bram","sera"]
+ if id=="windscar_road_camp":game.story_seen.append(game.Outcomes.token(5,"bonded_freight"))
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
  if id=="hallow_attendance_roll":game.deployed=["lyra","esme","sera","rook"]
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
@@ -543,6 +548,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.turn=4;game.phase="player"
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+ elif id=="windscar_road_camp":
+  var placements={"lyra":Vector2i(10,17),"silas":Vector2i(12,16),"bram":Vector2i(24,14),"sera":Vector2i(17,17)}
+  game.turn=3;game.phase="enemy";game.bring_in_enemy_waves();game.turn=4;game.phase="player"
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+   if member.id=="lyra":member.potions=1
  elif id=="hallow_granary_screen":
   var placements={"lyra":Vector2i(10,9),"mara":Vector2i(12,9),"sera":Vector2i(11,9),"esme":Vector2i(11,10)}
   for member in game.living("player"):

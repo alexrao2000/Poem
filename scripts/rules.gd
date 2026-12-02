@@ -1107,6 +1107,9 @@ const PRIOR_BATTLE_LAYOUTS={
 	# Glass Harbor keeps its old coffer and four piers west of the new crosswalk.
 	"1d668454729af5bca26c6bd200035e5403d6eb57f7a2dc135c86d58bc3a3d342":["c47d6f4eb41fff6795a2352ea3c364a630f90260dbb3a44d426c2d836c30b584","23ef33b50d02d7974482b0ec66c3f38874c77a0c74b751473cf15447830b00d6"],
 	"51cabe5ee37f1bf8ddd03e982b2b95ffb94b0dcb55c24bf5d6c8b489a6142024":["9a3712a5d8eb18c0d2b8c0b64df493d08bbe0e458d42f594ab1454a9f46a55b7","6c0f4a4dad1b473e2ab3c13509bf066192f371c555174daf429f95c4297510f8"],
+	# Windscar's ravine and eastern paths keep the old exit and receiving station.
+	"928fcdb6f4d92c38cfa7da83e324187d12e65d1688ffcdb9c38d02f65d2f30e4":["a03938b26935cce79ac20853acd03d0d79e7cb53df12bd47ffd597abe601de48","28c3bb2d54cac4c79833e62d3aec24af595c19c37ba91166bd2e08ea30035886"],
+	"24d86e8fe79bcb37d45441678c1a72e5cf1e90623226f86bbbfe56372e87cc23":["3ecedd75c946dc7c105705e01721dafc8e9aebea48bb214cab960a88c15c4750","f4748d45ac5656ac47df0fdf3ff612ba46e96c9c33426d739429a791f670c71e"],
 	# The Bent Mile marks the drovers’ lane across formerly plain squares.
 	"1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014":["e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2"],
 	# The Mill Gate footbridges, Kingsroad quay and Reed Crossing towpath preserve existing positions.
