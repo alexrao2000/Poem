@@ -116,11 +116,14 @@ func verify_roads_chronicle(app,normal_disk: String):
  assert(app.screen=="battle" and canonical(app.game.save_data("battle"))==first)
 
  var old_draft=Draft.new();old_draft.load_poem_template(true)
- # Restore the original thirteen-chapter rules and crossing briefing.
+ # Reconstruct the original thirteen-chapter campaign for its migration fixture.
  for member in old_draft.data.recruits:
   member.erase("family_elder");member.erase("family_note")
  for chapter in old_draft.data.chapters:chapter.level.erase("press_facing")
  old_draft.data.chapters[1].level.tactical_brief="Choose the northern bridge for speed or the southern approach for cover. Tarin’s magic cuts through the tollhouse knight’s armor. Any ally can seize the marked gate."
+ var aqueduct=old_draft.data.chapters[7]
+ aqueduct.level.tactical_brief="The upper inspection gallery is longer but offers a healing station. Split the company or use the lower channel as a shielded advance. Petra can anchor either narrow route."
+ aqueduct.level.erase("flood");aqueduct.level.erase("site_scenes");aqueduct.erase("outcomes")
  var old_chronicle=old_draft.compile()
  var expanded=app.roads_between_campaign()
  assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)
