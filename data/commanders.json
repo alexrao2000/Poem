@@ -206,6 +206,7 @@
   "General Kest": {
     "id": "kest",
     "job": "Knight",
+    "fitted_study": true,
     "appearance": {
       "cloth": "4b3c40",
       "cape": "70343a",
@@ -237,6 +238,7 @@
   "Engineer Mal": {
     "id": "mal",
     "job": "Knight",
+    "fitted_study": true,
     "appearance": {
       "cloth": "58443c",
       "cape": "79453a",
@@ -268,11 +270,13 @@
   "Astrologer Sen": {
     "id": "sen",
     "job": "Arcanist",
+    "fitted_study": true,
     "appearance": {
       "cloth": "343e5b",
       "cape": "30384e",
       "hair": "24202a",
       "skin": "e3c1aa",
+      "mirror_near_face": true,
       "hood": "343e5b",
       "face_variant": 2,
       "circlet": "779bbd"

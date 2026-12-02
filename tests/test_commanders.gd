@@ -74,7 +74,7 @@ func run():
  await process_frame
  assert(observed_cutin and not app.ui.has_node("CriticalCutin"),"Commander cut-in cleans up through the real presentation path")
  await verify_voss_combat(app)
- await verify_opening_officers(app)
+ await verify_fitted_base_commanders(app)
  await verify_charter_officers(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: twelve isolated named commander portraits/model palettes, %d critical layouts, ordinary/custom fallbacks, shared-class isolation, clickable map crowns and real unique critical call"%layouts)
@@ -116,10 +116,11 @@ func verify_voss_combat(app):
  app.close_model_view();app.debug_session.end(app.game)
  print("PASS: Voss’s first chapter and Debug study use his fitted faceplate and mantle, live sword sockets, and seventeen clear fall poses")
 
-func verify_opening_officers(app):
+func verify_fitted_base_commanders(app):
  for entry in [[1,"renn","Steel","Plume","pike"],[2,"cale","Hood","Mask","recurve"],
   [3,"ash","Hood","Jewel","thunder"],[4,"orr","Faceplate","Plume","pike"],
-  [5,"vale","Faceplate","SurveySeam","tempered_sword"]]:
+  [5,"vale","Faceplate","SurveySeam","tempered_sword"],[6,"kest","Faceplate","Plume","pike"],
+  [7,"mal","Faceplate","VisorSlit","javelin"],[8,"sen","Hood","Jewel","thunder"]]:
   app.game.chapter=entry[0];app.game.start_battle()
   var unit=app.game.living("enemy")[0]
   app.prepare_stage_preview({"environment":app.game.info().environment})
@@ -138,7 +139,9 @@ func verify_opening_officers(app):
    if unit.weapon=="bow":held=held.get_parent()
    assert(held.get_meta("equipment")==entry[4])
   assert(not rig.get_node("CompanyMotion").gesture.is_empty())
-  if entry[1]=="renn":assert(not rig.get_node("KnightCuirass").is_visible_in_tree())
+  if unit.job=="Knight":assert(not rig.get_node("KnightCuirass").is_visible_in_tree())
+  if entry[1]=="mal":
+   assert(not rig.get_node("KnightFauld").is_visible_in_tree() and actor.poses.throw.clip=="LanceThrow")
   if entry[1]=="orr":
    assert(actor.mount.get_meta("mount_appearance").coat=="443538")
    assert(actor.mount.rein_grip_position().is_finite() and actor.ground_contact_position().is_finite())
@@ -161,7 +164,7 @@ func verify_opening_officers(app):
   app.show_commander_model_view(entry[0]);await process_frame
   assert(app.preview_actor.model.get_meta("company_art","")==entry[1])
   app.close_model_view();app.debug_session.end(app.game)
- print("PASS: Renn, Cale, Ash, Orr and Vale use their individual armor, hoods, motion and equipment in ordinary combat and Debug, including Orr’s horse and sixty-eight infantry fall poses")
+ print("PASS: eight fitted commanders use their individual armor, hoods, motion and equipment in ordinary combat and Debug, including Orr’s horse and 119 infantry fall poses")
 
 func verify_charter_officers(app):
  var campaign=app.roads_between_campaign()

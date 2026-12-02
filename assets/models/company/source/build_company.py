@@ -398,7 +398,7 @@ def surveyor_mantle(art,neck,chest,depth,spine,cloth="Hood",pin=True,room=0.0):
         lock(art,[center+Vector((0,-.007,0)),center+ray*(.027 if i%2==0 else .018)+Vector((0,-.006,0))],
              .0025,.0011,"Thread",spine)
 
-def prior_robes(art,neck,chest,depth,waist,spine):
+def prior_robes(art,neck,chest,depth,waist,spine,astral=False):
     surveyor_mantle(art,neck,chest,depth,spine,"Hood",False,.024)
     for side in (-1,1):
         stole=[]
@@ -414,13 +414,18 @@ def prior_robes(art,neck,chest,depth,waist,spine):
                 row.append((p,spine(p),(u,t),.89+.09*math.cos(u*9+t*6)))
             stole.append(row)
         art.rings(stole,lambda i,j:"Thread" if j in (0,9) or i==30 else "Trim",wrapped=False,reverse=side>0)
-        # Small alternating stitches make a ladder along the robe's front.
-        marks=stole[3:-4:3]
-        for index,row in enumerate(marks):
-            a=row[3 if index%2==0 else 7][0]+Vector((0,-.005,0))
-            b=row[5][0]+Vector((0,-.007,.010))
-            c=row[7 if index%2==0 else 3][0]+Vector((0,-.005,.016))
-            lock(art,[a,b,c],.0021,.0014,"Thread",spine)
+        if astral:
+            for row in stole[4:-3:7]:
+                center=row[5][0]+Vector((0,-.006,.003))
+                for angle in (0,math.pi*.25,math.pi*.50,math.pi*.75):
+                    ray=Vector((.015*math.sin(angle),0,.021*math.cos(angle)))
+                    lock(art,[center-ray,center,center+ray],.0019,.0016,"Thread",spine)
+        else:
+            for index,row in enumerate(stole[3:-4:3]):
+                a=row[3 if index%2==0 else 7][0]+Vector((0,-.005,0))
+                b=row[5][0]+Vector((0,-.007,.010))
+                c=row[7 if index%2==0 else 3][0]+Vector((0,-.005,.016))
+                lock(art,[a,b,c],.0021,.0014,"Thread",spine)
     for level in range(2):
         chain=[]
         for i in range(23):
@@ -581,6 +586,17 @@ def council_armor(art,neck,chest,depth,waist,spine,assayer):
                        front(z+.030,side*.52,.003)]
                 lock(art,trace,.0024,.0013,"Thread",spine,.94)
 
+def engineer_tools(art,chest,depth,waist,spine):
+    for index,side in enumerate((-1,1)):
+        x=chest*side*(.38+.14*index)
+        y=-depth*(1.20-.022*index)
+        z=waist-.060-.024*index
+        rows=[((x,y,z+h),w,d) for h,w,d in [(-.056,.035,.015),(-.049,.045,.026),
+              (-.013,.045,.030),(.017,.042,.026),(.026,.034,.014)]]
+        tube(art,rows,lambda i,j:"Thread" if i==2 else "Leather",spine,sides=19)
+        tube(art,[((x-.006,y-.026,z+h),w,w) for h,w in [(0,.007),(.032,.008),(.070,.008),(.076,.006)]],
+             "Thread" if index!=1 else "Steel",spine,sides=9)
+
 def tollhouse_harness(art,neck,chest,depth,waist,spine):
     plate=[(waist-.043,.88,1.03),(waist-.029,.97,1.08),(waist+.019,.88,1.10),
            (waist+.067,.88,1.15),(neck.z-.195,.99,1.25),(neck.z-.123,1.07,1.24),
@@ -678,16 +694,17 @@ def crested_plume(art,point,fixed,plume_pose,sweep=0.0):
                   point(t*.048,.195+sweep,.138),point(t*.041,.185+sweep,.030+.087*abs(t))],
              .0115,.009,"Plume",plume_pose,.76+.072*(i%4))
 
-def renn_helmet(art,skull,point,fixed,plume_pose):
+def closed_helmet(art,skull,point,fixed,plume_pose,identity):
     river_helmet(art,skull,fixed,"tollhouse")
     visor=[]
-    heights=(.028,.043,.070,.100,.113,.124,.142,.176,.196)
+    heights=(.028,.043,.070,.100,.113,.124,.142,.176,.210 if identity=="kest" else .196)
+    angle_drop=.021 if identity=="kest" else .006 if identity=="mal" else .012
     for i,h in enumerate(heights):
         row=[]
         for j in range(51):
             a=lerp(-1.32,1.32,j/50)
             ridge=max(0,math.cos(a))
-            z=h-.012*ridge**6
+            z=h-angle_drop*ridge**6
             p=skull(z,a,.035+.017*ridge**7)+Vector((0,-.004 if i==4 else -.010,0))
             row.append((p,fixed(p),(j/50,i/8),.87+.14*math.cos(a*5+i*.35)))
         visor.append(row)
@@ -696,7 +713,20 @@ def renn_helmet(art,skull,point,fixed,plume_pose):
         pin=skull(.129,side*1.15,.046)
         tube(art,[(pin+Vector((0,0,z)),size,size) for z,size in [(-.016,.007),(0,.011),(.016,.007)]],
              "Thread",fixed,sides=14)
-    crested_plume(art,point,fixed,plume_pose)
+    sweep={"kest":.077,"mal":.021}.get(identity,0.0)
+    crested_plume(art,point,fixed,plume_pose,sweep)
+    if identity=="kest":
+        for side in (-1,1):
+            ridge=[skull(.166+.022*math.sin(t*math.pi),side*lerp(.16,1.02,t),.043)+Vector((0,-.007,0))
+                   for t in (i/14 for i in range(15))]
+            lock(art,ridge,.0028,.0016,"Thread",fixed)
+    if identity=="mal":
+        for side in (-1,1):
+            for i in range(7):
+                a=side*lerp(.18,1.09,i/6)
+                point_rivet=skull(.057+.007*math.sin(i*.7),a,.039)+Vector((0,-.011,0))
+                tube(art,[(point_rivet+Vector((0,0,z)),r,r) for z,r in [(-.004,.003),(0,.005),(.004,.003)]],
+                     "Thread",fixed,sides=8)
 
 def marshal_helmet(art,skull,point,fixed,plume_pose):
     river_helmet(art,skull,fixed,"marshal")
@@ -942,7 +972,7 @@ def make_outfit(bone,entry,gender):
             if i>5 and exposed:return "Skin"
             return "Quilt" if i<4 and "quilt" in entry else "Cloth"
         tube(art,arm,sleeve_material,sleeve,plane="x",sides=28 if "quilt" in entry else 20,fold=.0024)
-        if identity in {"voss","renn","cale","orr","vale"}:
+        if identity in {"voss","renn","cale","orr","vale","kest","mal"}:
             hunter=identity=="cale"
             def cap_point(t,angle,relief=0):
                 center=a.lerp(b,lerp(-.14,.42 if hunter else .49,t))
@@ -1036,14 +1066,16 @@ def make_outfit(bone,entry,gender):
                   ((0,neck.y+.006,neck.z+collar_height),.060,.054),
                   ((0,neck.y+.006,neck.z+collar_height+.007),.058,.053)],
              lambda i,j:"Thread" if i==2 else "Trim",collar_weight,sides=28,fold=.0012)
-    if identity in {"voss","orr","vale"}:
+    if identity in {"voss","orr","vale","kest","mal"}:
         armored_mantle(art,neck,chest,depth,waist,spine,identity)
+    if identity=="mal":
+        engineer_tools(art,chest,depth,waist,spine)
     if identity=="renn":
         tollhouse_harness(art,neck,chest,depth,waist,spine)
     if identity=="cale":
         surveyor_mantle(art,neck,chest,depth,spine,"Hood",room=.030)
-    if identity=="ash":
-        prior_robes(art,neck,chest,depth,waist,spine)
+    if identity in {"ash","sen"}:
+        prior_robes(art,neck,chest,depth,waist,spine,identity=="sen")
     if identity=="edrin":
         edrin_uniform(art, neck, chest, depth, waist, spine)
     if identity=="noll":
@@ -1099,7 +1131,7 @@ def make_head(bone,entry,gender):
     jaw={"broad":1.15,"soft":1.02,"angular":1.06,"tapered":.94}[shape]
     nose_length={"broad":.020,"soft":.018,"angular":.022,"tapered":.019}[shape]
     scale=(1.03 if feminine else 1.105)*(.975 if shape=="soft" else 1.0)
-    hair_style="ringlets" if entry["id"]=="ash" else entry.get("hair_detail",entry.get("hair_style","short"))
+    hair_style="ringlets" if entry["id"] in {"ash","sen"} else entry.get("hair_detail",entry.get("hair_style","short"))
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
           (.187,.079,.064,.019),(.213,.056,.048,.020),(.235,.025,.027,.019),(.243,.003,.004,.018)]
@@ -1325,8 +1357,8 @@ def make_head(bone,entry,gender):
                     lock(art,[point(.003*side,-.090,.074),point(.018*side,-.084,.071),
                               point(.032*side,-.072,.063),point(.041*side,-.063,.052)],
                          .008,.005,"Hair",fixed,.94)
-    if helmet and entry["id"]=="renn":
-        renn_helmet(art,skull,point,fixed,hair_pose)
+    if helmet and entry["id"] in {"renn","kest","mal"}:
+        closed_helmet(art,skull,point,fixed,hair_pose,entry["id"])
     elif helmet and entry["id"]=="orr":
         marshal_helmet(art,skull,point,fixed,hair_pose)
     elif helmet:
@@ -1371,8 +1403,8 @@ def make_head(bone,entry,gender):
                 row.append((p,fixed(p),(j/36,t),.92+.16*math.sin(t*18+a)))
             mask.append(row)
         art.rings(mask,lambda i,j:"Thread" if i==height-1 else "Mask",False)
-    if entry["id"] in {"cale","ash"}:
-        lined_hood(art,point,hair_pose,entry["id"]=="ash")
+    if entry["id"] in {"cale","ash","sen"}:
+        lined_hood(art,point,hair_pose,entry["id"] in {"ash","sen"})
     elif "hood" in entry or enemy_headgear and entry["job"]=="Ranger":
         surveyor=entry["id"]=="noll"
         edge=1.02 if entry["id"]=="vey_herald" else .72 if surveyor else .51
@@ -1402,7 +1434,7 @@ def make_head(bone,entry,gender):
                         length=1 if index%2==0 else .51
                         tip=hood_point(progress+.067*math.cos(a)*length,u+.024*math.sin(a)*length,.0045)
                         lock(art,[center,tip],.0014,.0009,"Thread",fixed,1.02)
-    if entry["id"]=="ash":
+    if entry["id"] in {"ash","sen"}:
         for side in (-1,1):
             band=[skull(lerp(.149,.167,t),side*lerp(.08,.92,t),.008) for t in (i/16 for i in range(17))]
             lock(art,band,.0029,.0022,"Thread",fixed)
@@ -1484,6 +1516,9 @@ def generate(entry):
     if identity=="ash":palette["SurveySeam"]="633857"
     if identity=="orr":palette.update({"Faceplate":"636974","Plume":"692837"})
     if identity=="vale":palette.update({"Hair":"332b2a","Faceplate":"3f3e48","SurveySeam":"6c6974"})
+    if identity=="kest":palette.update({"Faceplate":"484750","Plume":"ded0b4"})
+    if identity=="mal":palette.update({"Faceplate":"70635a","Plume":"753239"})
+    if identity=="sen":palette["SurveySeam"]="252e4c"
     image=bpy.data.images.load(str(WORK/"faces"/f"{texture_id}.png"))
     image.name=identity+"_portrait_map"
     body=make_outfit(bone,entry,gender).object("CompanyCostume",armature,palette,image)
