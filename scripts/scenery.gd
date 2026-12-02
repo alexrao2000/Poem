@@ -28,6 +28,7 @@ const CinderfordStream=preload("res://scripts/cinderford_stream.gd")
 const LowwaterCamp=preload("res://scripts/lowwater_camp.gd")
 const BentMileRoad=preload("res://scripts/bent_mile_road.gd")
 const MeasuresCourt=preload("res://scripts/measures_court.gd")
+const CharterLandscape=preload("res://scripts/charter_landscape.gd")
 const NightSignal=preload("res://scripts/night_signal.gd")
 const ReadingDesks=preload("res://scripts/reading_desks.gd")
 const UnlockedMill=preload("res://scripts/unlocked_mill.gd")
@@ -607,7 +608,7 @@ func landscape(parent,game):
   HarborBreakwater.build(self,parent,breakwater_site,HarborBreakwater.MAP_SCALE,PI)
  elif theme=="engine":EngineVault.build(self,parent,Vector3(center.x-.5,-.15,-.88),EngineVault.MAP_SCALE)
 
- preload("res://scripts/charter_landscape.gd").build(self,parent,game)
+ CharterLandscape.build(self,parent,game)
  if game.info().has("dispatch"):preload("res://scripts/dispatch_station.gd").build(self,parent,game)
  ground_cover.add_map(parent,game,building_cells)
  if batching_enabled:batcher.combine(parent)
@@ -808,6 +809,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.near_counterseals=tabletop or MeasuresCourt.nearer_seal_office(game.info(),midpoint)
   var record_site=MeasuresCourt.record_site(game.info())
   context.measures_south_court=not tabletop and record_site.x>=0 and (midpoint.distance_to(Vector2(record_site))<=3.7 or (midpoint.y>=11 and midpoint.x>=10))
+ if field_setting=="canal" and not tabletop:
+  var settlement=CharterLandscape.settling_gate(game.info())
+  context.pale_settling_basin=settlement.x>=0 and midpoint.distance_to(Vector2(settlement))<=4.6
  if field_setting=="print_room" and not tabletop:
   context.archive_roll=Workrooms.archive_context(game,midpoint,axis)
  if field_setting=="night_beacon":
@@ -1266,6 +1270,7 @@ func battle_landscape(parent,center,context={}):
  var surface=maxi(0,MapGround.surface_for(tile,theme))
  parent.set_meta("arena_surface",surface)
  var river=theme=="river"
+ var settling_basin=river and context.get("pale_settling_basin",false)
  var rain_soaked=context.get("scheduled_rain",false) or theme=="forest" or setting==UnlockedMill.SETTING or (theme=="road" and setting=="bent_mile")
  if lowwater:
   LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
@@ -1298,7 +1303,11 @@ func battle_landscape(parent,center,context={}):
    ground(parent,center-Vector3(0,.06,0),Vector2(70,70),3 if stone else 0,outer_paint)
   if not wooden_floor:
    var floor_paint=ground_material(surface,false,true) if theme=="furnace" and surface==3 else null
-   ground(parent,center,Vector2(24,6),surface,floor_paint)
+   if settling_basin:
+    var depth=33.0
+    var towpath=center+Vector3(0,0,RiverBank.ARENA_NEAR_START+depth*.5)
+    ground(parent,towpath,Vector2(70,depth),surface,floor_paint).name="BasinTowpath"
+   else:ground(parent,center,Vector2(24,6),surface,floor_paint)
  var register=context.get("road_register",{})
  if not register.is_empty():
   KingsroadHoist.build_register(self,parent,center+Vector3(register.x,0,-3.69 if road_canal else -3.48),1.18,register.turned)
@@ -1320,7 +1329,9 @@ func battle_landscape(parent,center,context={}):
  if river:
   var chain_near=-2.02 if wooden_floor else RiverBank.ARENA_NEAR_START+.50
   var chain_far=RiverBank.ARENA_FAR_START-.65
-  RiverChain.build(self,parent,center+Vector3(-5.4,0,chain_near),center+Vector3(-5.4,0,chain_far),1.18,.76,.29)
+  if settling_basin:
+   CharterLandscape.regulating_sluice(self,parent,center+Vector3(-5.4,-.07,-6.6),2.1).name="SettlingSluice"
+  else:RiverChain.build(self,parent,center+Vector3(-5.4,0,chain_near),center+Vector3(-5.4,0,chain_far),1.18,.76,.29)
   var far_ground=ground(parent,center+Vector3(0,0,RiverBank.ARENA_FAR_START-14.5),Vector2(RiverBank.ARENA_WIDTH,29),0)
   far_ground.name="ArenaFarBankGround"
   mesh(parent,RiverBank.arena_strip(true),center,Vector3.ONE,ground_material(0)).name="ArenaFarBank"

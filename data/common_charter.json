@@ -1113,20 +1113,25 @@
         "route_position": [0.6875, 0.34375],
         "route_note": "The inner island offers cover until a company has to commit to one bank.",
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
-        "tactical_brief": "The middle crossing leads into the sluice mage’s range. The south footbridge reaches the far towpath. If the scales ledger reached the carpenter, a third crossing links the north causeway straight to the surveyor’s bank. His longbow covers the far end.",
+        "tactical_brief": "The middle crossing leads into the sluice mage’s range, and the far towpath goes around him. If the carpenter received the scales ledger, the northern causeway links straight to the surveyor’s bank. A separate maintenance road runs around the settling basin. With Gates and drawbridges on, lower the old floodgate to cross the basin before reaching its outer deck.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
         "map": [
-          ".....~..hh......",
-          ".....~..hh......",
-          ".....=ppp~......",
-          ".....~..p~......",
-          ".....~..p=ppp...",
-          ".....~..p~......",
-          "..+pp=ppp~......",
-          ".....~...~......",
-          "..hhh~...=ppp...",
-          ".....~...~......",
-          ".........~......"
+          ".....~..hh........fff#.",
+          ".....~..hh........f.ff.",
+          ".....=ppp~......ppp...f",
+          ".....~..p~.......hp.p#.",
+          ".....~..p=ppp....hp.pff",
+          ".....~..p~......#.ppp..",
+          "..+pp=ppp~........p..h.",
+          ".....~...~.......#p..h.",
+          "..hhh~...=ppp...~.p##h.",
+          ".....~...~......~.pp...",
+          ".........~......~.#pp..",
+          "....f~...~~...h.~~.....",
+          ".....~..p~~ppp..~~ppp..",
+          "..ppp=ppp~~...pp==pp...",
+          ".+...~..p~~.....~~...f.",
+          "..pp.~..p==pp...~~..ff."
         ],
         "objective": "boss",
         "objective_position": [12, 3],
@@ -1146,7 +1151,8 @@
           {"position": [12, 1], "job": "Ranger", "ai": "sentry", "name": "North bank bow", "item": "longbow"},
           {"position": [12, 5], "job": "Arcanist", "ai": "sentry", "name": "Sluice spark", "item": "ember"},
           {"position": [12, 6], "job": "Knight", "ai": "guard", "name": "Winch guard", "item": "pike"},
-          {"position": [0, 1], "job": "Corsair", "ai": "pursue", "name": "Canal foreman", "item": "great_axe", "arrival_turn": 3, "arrival_phase": "enemy"}
+          {"position": [0, 1], "job": "Corsair", "ai": "pursue", "name": "Canal foreman", "item": "great_axe", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [11, 13], "job": "Arcanist", "ai": "sentry", "name": "Lower lock surveyor", "item": "ember"}
         ],
         "hard_enemies": [
           {"position": [13, 9], "job": "Rider", "ai": "sentry", "name": "Stone road escort", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"}
@@ -1160,6 +1166,15 @@
               {"speaker": "narrator", "text": "The gate crew shares its dry supplies with the company."}
             ],
             "refill_tonics": true
+          },
+          {
+            "id": "settling_gate",
+            "position": [8, 12],
+            "floodgate": {"direction": "east", "length": 2},
+            "lines": [
+              {"speaker": "narrator", "text": "The keeper slides a wedge out of the winch. The deck has no toll socket. The two lock crews used to meet here at the turn of the watch."},
+              {"speaker": "lyra", "text": "Put the wedge in your pocket. I want the next crew to find the deck down."}
+            ]
           }
         ]
       },
@@ -1208,6 +1223,10 @@
               "text": "Anyone here who worked on it? Walk beside me. I’ve had enough of asking maps."
             }
           ]
+        },
+        {
+          "at": "closing", "chapter": "pale_weir", "event": "settling_gate", "seen": true,
+          "lines": [{"speaker": "narrator", "text": "After the bell, the two crews meet on the lowered deck. Each thinks the other has been paid for the extra nights. They sit down on the planks and compare their slips."}]
         }
       ],
       "opening": [

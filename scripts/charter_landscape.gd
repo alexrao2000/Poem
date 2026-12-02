@@ -23,17 +23,11 @@ static func canal(scenery,parent,game,board: Vector2i):
    scenery.mesh(parent,scenery.plane_shape(Vector2(1,16)),Vector3(x,-.084,z),Vector3.ONE,scenery.water_material("aqueduct"))
    for side in [-1,1]:
     scenery.block(parent,Vector3(x+side*.61,.01,z),Vector3(.24,.24,16),Color("9a9580"))
-   var lock=Node3D.new();parent.add_child(lock);lock.name="RegulatingSluice";lock.position=Vector3(x,0,edge+direction*1.8)
-   for side in [-1,1]:
-    scenery.block(lock,Vector3(side*.63,.51,0),Vector3(.23,1.02,.32),OAK)
-    scenery.block(lock,Vector3(side*.63,.12,0),Vector3(.38,.24,.54),Color("8b918a"))
-   for n in 5:scenery.block(lock,Vector3(0,.07+n*.12,0),Vector3(1.08,.11,.11),OAK.lightened(n*.035))
-   scenery.block(lock,Vector3(0,1.02,0),Vector3(1.47,.16,.28),IRON)
-   scenery.cylinder(lock,Vector3(0,.83,0),.86,.032,Color("c2a763"))
-   scenery.block(lock,Vector3(.11,1.29,0),Vector3(.36,.065,.07),IRON)
-   var gauge=Vector3(x+.77,0,edge+direction*.68)
-   scenery.block(parent,gauge+Vector3.UP*.48,Vector3(.11,.96,.11),Color("d8ccab"))
-   for n in 5:scenery.block(parent,gauge+Vector3(0,.13+n*.15,.062),Vector3(.085,.035,.018),IRON)
+   regulating_sluice(scenery,parent,Vector3(x,0,edge+direction*1.8),1.0,-direction*1.12)
+ var basin=settling_gate(game.info())
+ if basin.x>=0 and game.terrain(basin+Vector2i(1,-1))=="~" and game.terrain(basin+Vector2i(2,-1))=="~":
+  var at=Vector3(basin.x+1.5,-.08,basin.y-1.16)
+  regulating_sluice(scenery,parent,at,1.20).name="SettlingSluice"
  for x in range(2,board.x-1,4):
   var obstructs_channel=false
   for offset in [-1,0,1]:
@@ -41,6 +35,26 @@ static func canal(scenery,parent,game,board: Vector2i):
   if not obstructs_channel:scenery.house(parent,Vector3(x,-.08,-1.65-(x%3)*.24),.86,x%3)
  for n in 12:
   scenery.conifer(parent,Vector3(board.x+1+(n%3)*1.15,-.14,-3+n*1.36),n+110,"forest")
+
+static func settling_gate(level: Dictionary) -> Vector2i:
+ for site in level.get("site_scenes",[]):
+  if site.id=="settling_gate" and site.has("floodgate"):return Vector2i(site.position[0],site.position[1])
+ return Vector2i(-1,-1)
+
+static func regulating_sluice(scenery,parent,at: Vector3,size: float,gauge_depth=.12) -> Node3D:
+ var lock=Node3D.new();lock.name="RegulatingSluice";parent.add_child(lock,true)
+ lock.position=at;lock.scale=Vector3.ONE*size
+ for side in [-1,1]:
+  scenery.block(lock,Vector3(side*.63,.51,0),Vector3(.23,1.02,.32),OAK)
+  scenery.block(lock,Vector3(side*.63,.12,0),Vector3(.38,.24,.54),Color("8b918a"))
+ for n in 5:scenery.block(lock,Vector3(0,.07+n*.12,0),Vector3(1.08,.11,.11),OAK.lightened(n*.035))
+ scenery.block(lock,Vector3(0,1.02,0),Vector3(1.47,.16,.28),IRON)
+ scenery.cylinder(lock,Vector3(0,.83,0),.86,.032,Color("c2a763"))
+ scenery.block(lock,Vector3(.11,1.29,0),Vector3(.36,.065,.07),IRON)
+ var gauge=Vector3(.77,0,gauge_depth)
+ scenery.block(lock,gauge+Vector3.UP*.48,Vector3(.11,.96,.11),Color("d8ccab")).name="WaterGauge"
+ for n in 5:scenery.block(lock,gauge+Vector3(0,.13+n*.15,.062),Vector3(.085,.035,.018),IRON)
+ return lock
 
 static func exit_signs(scenery,parent,game,board: Vector2i):
  for gate in game.info().exits:
