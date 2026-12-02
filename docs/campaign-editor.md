@@ -38,6 +38,8 @@ Choose the **Road** environment and **Bent Mile** scenery for a weigh station an
 
 In **Story → Tile events**, enable **Place a supply post under threat** to set its name, enemy raider and earliest enemy phase. Pick a mobile, named enemy present on all difficulties. **Reinforcements wait on arrival** delays attacks and raids until the following enemy phase. Give the post its own tile and a walkable route from both sides. The post can use the same **Refill the visiting ally’s field tonics** and dialogue settings as other tile scenes. **Battlefield consequences** can respond to securing the post or to an enemy raid.
 
+Enable **Place a field armory** on its own accessible tile. Give the armory a name, set a price from one to five forge ingots, and choose up to four distinct specialty weapons or staves. The site dialogue plays when a recruit buys an item. Use **Battlefield consequences** to let the purchase affect later scenes. Turn on **Field armories** and **Supply convoy and trading** in Rules before playtesting the shop.
+
 Use Preview score in Battle to listen to the selected chapter theme. Calm and Ablaze share the same playhead. Close the preview to return to your draft.
 
 Drag to paint a continuous line with the terrain brush. Leaving and reentering the board starts a fresh line in the same stroke. Undo terrain and Redo terrain reverse whole brush strokes. On the focused Battle grid, use Command-Z or Control-Z to undo and add Shift to redo. Resizing a board starts a fresh terrain history for that chapter.

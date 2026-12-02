@@ -129,6 +129,13 @@ func inspect(game,point: Vector2i,selected=null):
   var gate=gates[0].floodgate
   dialogue.text="Floodgate deck · %d tiles %s\nCosts one action · both armies can cross"%[gate.length,gate.direction]
  dialogue.visible=not events.is_empty()
+ var armory=game.Armory.nearby(game,point)
+ if not armory.is_empty():
+  if game.Fog.known(game,point):
+   var price=int(armory.armory.price)
+   dialogue.text=armory.armory.name+" · "+("%d ingot%s"%[price,"" if price==1 else "s"] if game.Armory.pending(game,armory) else "sold out")
+   dialogue.show()
+  else:dialogue.hide()
  if game.trials.flags.supply_raids and game.Fog.known(game,point):
   for site in game.SupplyPosts.sites(game.info()):
    if point!=game.SupplyPosts.point(site):continue

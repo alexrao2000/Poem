@@ -695,6 +695,12 @@
             "lines": [
               {"speaker": "narrator", "text": "The bronze tongue hardly moves. Out past the moorings a hump runs across the water. All four captains take off their hats and hold them over the lamps."}
             ]
+          },
+          {
+            "id": "quay_armory",
+            "position": [4, 3],
+            "armory": {"name": "Boatyard armory", "price": 1, "items": ["javelin", "longbow", "mend_staff"]},
+            "lines": [{"speaker": "narrator", "text": "The boatbuilder weighs an ingot against lead offcuts. He slips the same receipt into your pack that he would give the river watch."}]
           }
         ],
         "objective": "defend",
@@ -903,6 +909,10 @@
             {"speaker": "narrator", "text": "One of the captains has brought a cracked lantern to be weighed. The sounder broke the glass. The tariff pays for a lost light by weight, and the clerk wants the missing pieces."},
             {"speaker": "lyra", "text": "Here’s my lamp. They came ashore because I asked them to keep theirs lit."}
           ]
+        },
+        {
+          "at": "opening", "chapter": "quay", "event": "quay_armory", "seen": true,
+          "lines": [{"speaker": "narrator", "text": "Inside the weighhouse the clerk turns the boatbuilder’s receipt over. One side records an ingot. The other is already marked as a royal purchase."}]
         },
         {
           "at": "closing",

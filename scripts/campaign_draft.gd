@@ -706,6 +706,16 @@ func site_scenes_valid(scenes) -> bool:
   if scene.has("supply_post"):
    var post=scene.supply_post
    if not post is Dictionary or not valid_text(post.get("name"),40) or post.name.strip_edges().is_empty() or not valid_text(post.get("raider"),80) or post.raider.strip_edges().is_empty() or not integer(post.get("turn"),1,99):return false
+  if scene.has("armory"):
+   var shop=scene.armory
+   if not shop is Dictionary or not valid_text(shop.get("name"),40) or shop.name.strip_edges().is_empty() or not integer(shop.get("price"),1,Rules.Armory.MAX_PRICE):return false
+   var items=shop.get("items")
+   if not items is Array or items.is_empty() or items.size()>Rules.Armory.MAX_OFFERS:return false
+   var stock=equipment.filter(func(item):return Rules.DEFAULT_ITEMS[item.kind]!=item.id).map(func(item):return item.id)
+   var seen=[]
+   for id in items:
+    if id not in stock or id in seen:return false
+    seen.append(id)
   if not scene.get("signal_light",false) is bool:return false
   if scene.has("opens_tile") and not point_valid(scene.opens_tile):return false
   if scene.has("floodgate"):
@@ -929,6 +939,13 @@ func battle_problem(level: Dictionary) -> String:
   if site.has("supply_post"):
    var problem=supply_post_problem(level,site)
    if not problem.is_empty():return problem
+  if site.has("armory"):
+   if level.presentation=="valley_table" or not walkable(level,site.position) or not route_from_deployment(level,Rules.Armory.point(site)):
+    return "Place the field armory on a reachable battlefield tile."
+   var exclusive=["barrier","siege","chest","escort","route_key","opens_tile","floodgate","reading","recruit","supply_post","shared_order"]
+   if exclusive.any(func(key):return site.has(key)) or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():
+    return "Give the field armory its own tile scene."
+   if level.site_scenes.any(func(other):return other.id!=site.id and other.position==site.position):return "Give the field armory its own tile."
   if site.has("floodgate"):
    if level.presentation=="valley_table" or site.has("route_key") or site.has("opens_tile") or site.has("barrier") or site.has("siege") or site.has("escort") or site.has("chest") or site.has("reading") or site.has("recruit") or site.has("shared_order") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the floodgate its own site on a battlefield map."
    var control=Rules.Winch.point(site.position)

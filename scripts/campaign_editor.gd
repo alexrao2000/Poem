@@ -1358,6 +1358,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    field_label(panel,"Assigned raider",raider)
    var turn=spin(post.turn,1,99,func(value):post.turn=int(value);changed())
    turn.name="EditorSupplyRaidTurn";field_label(panel,"Earliest enemy phase",turn)
+ if layout.presentation!="valley_table":add_armory_controls(panel,layout,scene)
  if layout.presentation!="valley_table":
   var siege=CheckButton.new();siege.name="EditorSiegeBell";siege.text="Place a siege bell"
   siege.button_pressed=scene.has("siege");panel.add_child(siege)
@@ -1433,6 +1434,36 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
 
 func refresh_floodgate_drawing():
  if is_instance_valid(grid):grid.queue_redraw()
+
+func add_armory_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictionary):
+ var equipment=draft.equipment.filter(func(item):return Draft.Rules.DEFAULT_ITEMS[item.kind]!=item.id)
+ var names={}
+ for item in equipment:names[item.id]=item.name
+ var enabled=CheckButton.new();enabled.name="EditorFieldArmory";enabled.text="Place a field armory"
+ enabled.button_pressed=scene.has("armory");panel.add_child(enabled)
+ enabled.toggled.connect(func(value):
+  if value:scene.armory={"name":"Field armory","price":1,"items":[names.keys()[0]]}
+  else:scene.erase("armory")
+  build_tile_dialogue(panel,layout);changed())
+ if not scene.has("armory"):return
+ var shop=scene.armory
+ field_label(panel,"Armory name",line_edit(shop.name,"Name on the map",40,func(value):shop.name=value;changed()))
+ var price=spin(shop.price,1,Draft.Rules.Armory.MAX_PRICE,func(value):shop.price=int(value);changed())
+ price.name="EditorArmoryPrice";field_label(panel,"Ingots per item",price)
+ for index in shop.items.size():
+  var current=shop.items[index]
+  var choices=names.keys().filter(func(id):return id==current or id not in shop.items)
+  var line=row(panel)
+  var item=choice(choices,current,func(value):shop.items[index]=value;build_tile_dialogue(panel,layout);changed())
+  item.name="EditorArmoryItem"+str(index);item.clip_text=true;item.fit_to_longest_item=false
+  for option in item.item_count:item.set_item_text(option,names[item.get_item_metadata(option)])
+  field_label(line,"Offer %d"%(index+1),item)
+  if shop.items.size()>1:
+   action(line,"Remove offer",func():shop.items.remove_at(index);build_tile_dialogue(panel,layout);changed())
+ if shop.items.size()<Draft.Rules.Armory.MAX_OFFERS:
+  action(panel,"Add an offer",func():
+   shop.items.append(names.keys().filter(func(id):return id not in shop.items)[0])
+   build_tile_dialogue(panel,layout);changed()).name="EditorAddArmoryOffer"
 
 func tile_scene_label(scene: Dictionary) -> String:
  return "Tile %d, %d"%draft.site_position(selected,scene)

@@ -286,7 +286,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","battalion_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","battalion_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -442,6 +442,7 @@ func make_map(change_score=true):
 	game.SupplyPosts.fixtures(scenery,world,game,map_height)
 	world.set_meta("supply_raids",game.trials.flags.supply_raids)
 	game.Bells.fixtures(scenery,world,game)
+	game.Armory.fixtures(scenery,world,game)
 	refresh_pieces()
 
 func refresh_pieces():
@@ -824,6 +825,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("31348fdf74e986cce0188cf85c6d54528b22660e2dbabe3ef9ea3850a2bc1548")
 		roads_between_template.content.prior_charter_signatures.push_front("7d947ef181d5af37d3c1d5748c2da82b6e8cbaca517cba17b9726f5de9f7d7a3")
 		roads_between_template.content.prior_charter_signatures.push_front("955e4a7e1847060b38b4fd32e84fd9ada0864e1a1a9d1ed17078cde2e3f64831")
+		roads_between_template.content.prior_charter_signatures.push_front("e9754174204b18462d9e2ffdcca289fd80d719ff908aaabd38b1915b3ded5f4a")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1622,6 +1624,8 @@ func update_side():
 			label_in(side,"Choose a blue tile to ride on.",17)
 			button_in(side,"Hold position",func():mounted_retreat(game.pos(selected)),busy).name="HoldCanto"
 		elif selected.team=="player" and game.can_act(selected):
+			var armory=game.Armory.station(game,selected)
+			if not armory.is_empty():button_in(side,"Visit "+armory.armory.name,show_field_armory,busy).name="VisitFieldArmory"
 			if game.Fog.active(game):button_in(side,"Raise lantern",raise_field_lantern,busy).name="RaiseLantern"
 			if game.Riding.can_change(game,selected):
 				var mounted=game.Riding.mounted(selected)
@@ -2123,7 +2127,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","battalion_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","battalion_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -4936,7 +4940,7 @@ func show_debug_experiments():
 				if stage=="camp":show_camp()
 				else:make_map();show_battle()
 				persist_campaign(stage,true,"experiment:"+setup.id)
-			else:show_notice("This setup needs its original campaign chapter and family record.")
+			else:show_notice("This setup needs its original campaign chapter and recruits.")
 		).name="StartExperiment_"+setup.id
 	button_in(frame,"Return to debug tools",func():show_debug_tools(options_return))
 
@@ -5286,6 +5290,38 @@ func show_rally_song():
 		show_battle();show_notice("Ready again · "+", ".join(refreshed.map(func(unit):return unit.name)))
 		finish_action())
 	button_in(frame,"Return to battle",show_battle)
+
+func show_field_armory():
+	if busy or selected==null:return
+	var site=game.Armory.station(game,selected)
+	if site.is_empty():return
+	screen="field_armory";reset_ui()
+	var frame=menu_panel(680);var list=scrolling_column(frame)
+	campaign_heading(list,"FIELD ARMORY",16)
+	label_in(list,site.armory.name,32,GOLD)
+	label_in(list,"%d ingots held · %d/%d pack slots"%[game.Workshop.ingots(game),game.Supply.pack(game,selected).size(),game.Supply.CAPACITY],18)
+	label_in(list,"Buy one item. It goes into %s’s pack and spends their action."%selected.name,17)
+	var price="%d ingot%s"%[site.armory.price,"" if site.armory.price==1 else "s"]
+	for id in site.armory.items:
+		var item=game.Supply.stock_item(game,id)
+		var title=weapon_label(list,item.kind,item.name,20,id)
+		var buy=button_in(title.get_parent(),"Buy · "+price,buy_field_armory.bind(site,id),not game.Armory.can_buy(game,selected,site,id))
+		buy.custom_minimum_size.x=160;buy.tooltip_text="Buy "+item.name
+		buy.name="BuyArmory_"+id
+	button_in(frame,"Return to battle",show_battle).grab_focus()
+
+func buy_field_armory(site: Dictionary,item: String):
+	if busy or screen!="field_armory" or selected==null or not action_save_ready():return
+	if not game.Armory.buy(game,selected,site,item):return
+	var notice=selected.name+" acquired "+game.Supply.stock_item(game,item).name+"."
+	target=null;attack_with_art=false
+	show_battle()
+	if not checkpoint_action("field_armory"):return
+	if site.lines.is_empty():
+		show_notice(notice);finish_action();return
+	busy=true
+	show_dialogue(site.lines,func():
+		busy=false;show_battle();show_notice(notice);finish_action(),"opening",game.chapter)
 
 func show_field_pack():
 	if selected==null or not game.can_act(selected) or not game.trials.flags.convoy:return

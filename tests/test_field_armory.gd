@@ -1,0 +1,82 @@
+extends SceneTree
+
+const Draft=preload("res://scripts/campaign_draft.gd")
+const Rules=preload("res://scripts/rules.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
+const PRIOR="e9754174204b18462d9e2ffdcca289fd80d719ff908aaabd38b1915b3ded5f4a"
+
+func _initialize():call_deferred("run")
+
+func run():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-field-armory-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var draft=Draft.new();draft.load_roads_between_template()
+ var index=draft.index_for("quay");assert(draft.playtest_problem(index).is_empty(),draft.playtest_problem(index))
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);game.chapter=index;game.action_saves=true;game.start_battle()
+ app.game=game;app.story=canon.story
+ var old=game.save_data("battle").duplicate(true);old.campaign_id=PRIOR;old.trials.flags.erase("field_armories")
+ assert(game.restore_save(old)=="battle")
+ var site=game.Armory.sites(game.info())[0];var tile=game.Armory.point(site)
+ var buyer=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ buyer.x=tile.x;buyer.y=tile.y
+ assert(tile==Vector2i(4,3) and game.Armory.station(game,buyer).is_empty())
+ game.trials.flags.field_armories=true;assert(game.Armory.station(game,buyer).is_empty())
+ game.trials.flags.convoy=true
+ assert(game.Armory.station(game,buyer)==site and site in game.site_events_at(tile))
+ var before=game.save_data("battle").duplicate(true);var stock=game.Workshop.ingots(game)
+ game.wait_unit(buyer)
+ assert(site not in game.pending_site_scenes() and game.Workshop.ingots(game)==stock)
+ assert(game.restore_save(before)=="battle")
+ buyer=game.at(tile);buyer.pack=["javelin","mend_staff","war_hammer"]
+ assert(not game.Armory.can_buy(game,buyer,site,"longbow"));buyer.erase("pack")
+ assert(not game.Armory.can_buy(game,buyer,site,"iron_sword"))
+ app.preferences.values.auto_end=false;app.make_map();app.show_battle();app.click_tile(tile)
+ assert(app.world.has_node("FieldArmory") and app.terrain_card.dialogue.text.contains("1 ingot"))
+ var visit=app.side.find_child("VisitFieldArmory",true,false)
+ assert(visit!=null);visit.pressed.emit();await process_frame
+ var buy=app.ui.find_child("BuyArmory_longbow",true,false)
+ assert(app.screen=="field_armory" and buy!=null and not buy.disabled)
+ buy.pressed.emit();await process_frame
+ assert(app.screen=="dialogue" and app.dialogue_label.text.contains("boatbuilder"))
+ assert(buyer.acted and game.Supply.owns(game,buyer,"longbow") and game.Workshop.ingots(game)==stock-1)
+ var loaded=Rules.new(canon.content)
+ assert(loaded.load_game(app.save_path)=="battle" and loaded.Armory.spent_ingots(loaded)==1)
+ assert(loaded.Supply.owns(loaded,loaded.at(tile),"longbow") and not loaded.Armory.pending(loaded,site))
+ assert(loaded.rng.state==int(before.rng) and not loaded.Armory.buy(loaded,loaded.at(tile),site,"javelin"))
+ app.finish_dialogue();await process_frame
+ app.terrain_card.inspect(game,tile,null);assert(app.terrain_card.dialogue.text.contains("sold out"))
+ assert(Draft.Outcomes.lines(canon.story,index+1,"opening",loaded.story_seen).any(func(line):return line.text.contains("royal purchase")))
+ loaded.start_battle();assert(loaded.Armory.spent_ingots(loaded)==0 and loaded.Armory.pending(loaded,site))
+ for foe in game.living("enemy"):foe.hp=0
+ assert(game.finish_chapter() and game.Armory.spent_ingots(game)==1)
+ assert(game.Supply.owns(game,game.roster.filter(func(unit):return unit.id=="sera")[0],"longbow"))
+ var practice=Rules.new(canon.content)
+ assert(Debug.start(practice,"quay_armory",42))
+ assert(practice.chapter==index and practice.at(tile).id=="sera")
+ assert(practice.Armory.can_buy(practice,practice.at(tile),site,"longbow"))
+ await verify_editor(app,index)
+ await Shutdown.dispose(app)
+ print("PASS: the field armory spends one action and one ingot, saves before dialogue, keeps gear on victory, restores the stock on retry, branches the next chapter, and round-trips its editor controls")
+ quit()
+
+func verify_editor(app,index: int):
+ app.show_campaign_editor("title")
+ var editor=app.campaign_editor
+ editor.draft.load_roads_between_template();editor.selected=index;editor.active_tab=1;editor.rebuild()
+ var panel=VBoxContainer.new();root.add_child(panel)
+ var level=editor.draft.data.chapters[index].level
+ editor.selected_site_scene=level.site_scenes.find_custom(func(site):return site.id=="quay_armory")
+ editor.build_tile_dialogue(panel,level)
+ var price=panel.find_child("EditorArmoryPrice",true,false)
+ assert(price!=null and price.value==1)
+ price.value=3
+ var item=panel.find_child("EditorArmoryItem1",true,false)
+ assert(item.get_selected_metadata()=="longbow")
+ panel.find_child("EditorAddArmoryOffer",true,false).pressed.emit();await process_frame
+ var imported=Draft.new();assert(imported.decode(editor.draft.encode()).is_empty())
+ var shop=Rules.Armory.sites(imported.compile().content.chapters[index])[0].armory
+ assert(shop.price==3 and shop.items.size()==4)
+ panel.free()

@@ -359,6 +359,12 @@ Turn on **Camp practice bouts** and open an armed recruit’s company record at 
 
 With **Camp forging** enabled, the guild keeper accepts one ingot as a stake. A win returns the stake, adds one ingot, and awards 30 XP. A draw returns the stake and awards 10 XP. The result saves when the match begins, and skipping the combat plays through to the same score. Try **An ingot in the practice court** in Debug to compare recruits and seeds. The arena experiment draws on Fire Emblem’s loaned-weapon matches and its nonlethal arena rules. [Nintendo’s Sacred Stones manual](https://www.nintendo.co.jp/3ds/ambassador/pdf/man_pajj.pdf#page=18) · [Nintendo’s Genealogy of the Holy War manual](https://www.nintendo.co.jp/data/software/manual/27023.pdf#page=22)
 
+## Field armories
+
+Enable **Field armories** and **Supply convoy and trading** to buy gear during a battle. Move a recruit onto an armory and choose **Visit**. Each armory sells one specialty item for a set number of forge ingots, spends the visitor’s action, and puts the item in their pack. A recruit with a full pack can make room by trading before visiting. With action saves enabled, the purchase saves before any receipt dialogue.
+
+At Lantern Quay the boatbuilder offers a Throwing spear, a Watchtower bow, or a Mending staff for one ingot. The company keeps the gear and receipt after a victory, and the receipt opens a line in **Weights and Measures**. Retrying the battle restores the stock and unspends the ingot. Choose **The boatyard’s spare gear** in Debug to try the purchase. The experiment takes its cue from Fire Emblem’s battlefield shops. [Nintendo’s Sacred Stones manual](https://www.nintendo.co.jp/3ds/ambassador/pdf/man_pajj.pdf#page=18)
+
 ## Mechanics backlog
 
 This list tracks independently playable experiments for Poem. Checking an item means its rules can be reached from the game. Difficulty and player preference still need human judgment.
@@ -368,7 +374,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, capture with surrender terms | — |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
-| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy and field equipment trades | — |
+| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges, enemy chest raids, raids on supply posts | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
 | Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques, family notebooks with skill and practice inheritance | — |

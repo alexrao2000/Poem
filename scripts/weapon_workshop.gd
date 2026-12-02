@@ -47,7 +47,7 @@ static func ingots(game) -> int:
   var level=int(copy.get("forge",0))
   spent+=int(level*(level+1)/2)
  var local_stages=game.Forks.local_fronts(game).filter(func(index):return index<game.chapter).size()
- return maxi(0,2+game.chapter-local_stages+game.Treasure.bonus_ingots(game)+game.Sparring.ingot_balance(game)-spent)
+ return maxi(0,2+game.chapter-local_stages+game.Treasure.bonus_ingots(game)+game.Sparring.ingot_balance(game)-spent-game.Armory.spent_ingots(game))
 
 static func tier(unit: Dictionary,item: Dictionary) -> int:
  return int(unit.get("forge_levels",{}).get(item.id,0))

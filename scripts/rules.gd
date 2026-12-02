@@ -77,6 +77,7 @@ const Surrender=preload("res://scripts/field_surrender.gd")
 const Outcomes=preload("res://scripts/story_outcomes.gd")
 var convoy: Dictionary={}
 const Supply=preload("res://scripts/supply_convoy.gd")
+const Armory=preload("res://scripts/field_armory.gd")
 const Fatigue=preload("res://scripts/campaign_fatigue.gd")
 const Conditions=preload("res://scripts/staff_conditions.gd")
 const StaffArts=preload("res://scripts/staff_arts.gd")
@@ -194,8 +195,8 @@ func pending_phase_scenes() -> Array:
 		var due=phase=="enemy" and standard_hold_turn==turn if scene.get("on_defense",false) else scene.turn==turn and scene.phase==phase
 		return due and not scene.lines.is_empty() and phase_scene_token(scene) not in story_seen)
 
-func site_scene_token(scene: Dictionary) -> String:
-	return "site_scene_%d_%s"%[chapter,scene.id]
+func site_scene_token(scene: Dictionary,chapter_index=-1) -> String:
+	return "site_scene_%d_%s"%[chapter if chapter_index<0 else chapter_index,scene.id]
 
 func site_recruit(scene: Dictionary) -> Dictionary:
 	var id=scene.get("recruit","")
@@ -207,6 +208,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 func unread_site_scene(scene: Dictionary) -> bool:
 	if ReserveOrders.spent(self,scene):return false
 	if scene.has("supply_post"):return SupplyPosts.pending(self,scene)
+	if scene.has("armory"):return Armory.pending(self,scene)
 	if scene.has("siege"):return trials.flags.siege_bells
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
 	if scene.has("barrier"):return trials.flags.barriers
@@ -225,7 +227,7 @@ func site_events_at(tile: Vector2i) -> Array:
 	return available_site_scenes().filter(func(scene):return Vector2i(scene.position[0],scene.position[1])==tile)
 
 func site_visitor(scene: Dictionary):
-	if scene.has("chest") or scene.has("barrier") or scene.has("siege") or scene.has("floodgate"):return null
+	if scene.has("chest") or scene.has("barrier") or scene.has("siege") or scene.has("floodgate") or scene.has("armory"):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
@@ -394,7 +396,7 @@ func start_battle():
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
 		if site.has("supply_post"):
 			story_seen.erase(SupplyPosts.token(chapter,site.id));story_seen.erase(site_scene_token(site))
-		if site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
+		if site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.has("armory") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
 	battle_supports=supports.state.duplicate(true)

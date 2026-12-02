@@ -19,6 +19,7 @@ const SETUPS=[
  {"id":"bitterreed","title":"A Bitterreed at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_venom","durability"],"rules":"Sera carries a Bitterreed bow on the west causeway. Oren begins poisoned. Ivo carries a Mending staff.","steps":"Inspect Oren’s countdown. Have Ivo use Restore before ending the phase, or leave the venom active to see it take effect. Target the knight with Sera to see how the bow changes the forecast."},
  {"id":"shield_pair","title":"Two at the bridge","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard","handoffs"],"rules":"Oren and Lyra are side by side below the ford. Only one fighter can stand at the bridgehead.","steps":"Select Oren and use Assist an ally to pair up behind Lyra. Her defense rises by two. Move them as one formation. Use Brace together to have Oren intercept the next hit. Switch lead to give Oren an attack bonus, or separate onto an open bank. From beside Lyra, Ivo can also take over Oren’s formation."},
  {"id":"guard_meter","title":"Keep the shield ready","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard","guard_meter","handoffs"],"rules":"Lyra and Oren start paired at the bridge with two guard marks. Their next exchange will ready Oren’s shield.","steps":"Inspect Lyra’s guard meter. Attack the Crown scout to earn the third mark, then inspect the next counter forecast or end the phase. Try switching the lead to see how the marks reset."},
+ {"id":"quay_armory","title":"The boatyard’s spare gear","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","field_armories"],"rules":"Sera starts at the Boatyard armory. The boatbuilder parts with one item for an ingot. The receipt can be used at the House of Measures.","steps":"Select Sera and visit the armory. Buy the Watchtower bow for Sera or take another item for an ally. Compare spending Sera’s first action on the purchase with sending her straight to the standard."},
  {"id":"last_edge","title":"One edge left at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["durability"],"rules":"Lyra faces a bridge raider with one use left on her dueling blade. Her basic sword is in reserve.","steps":"Select Lyra beside the raider and attack. The last strike spends the blade even on a miss. End the enemy phase to draw a company sword. Winning the map carries wear home to the smith."},
  {"id":"ford_relay","title":"Nell’s relay at Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_maneuvers","dance","trade_tonics","class_terrain"],"rules":"Sera has finished scouting and holds one tonic. Nell and Oren have reached her side.","steps":"Choose Nell and open Assist an ally. Dance for Sera to grant another move and action. Compare the Ranger’s movement across forest with the road, or have Oren push her to the edge of the trees."},
  {"id":"committed_losses","title":"Committed losses & legacies","chapter":2,"permadeath":true,"action_saves":true,"death_door":false,"flags":["section_restarts","reset_pressure","hard_campaign","death_legacies"],"rules":"Chapter 3 · Permadeath and action saves ON. Harder forces, death legacies, section restarts and reset preparation ON.","steps":"In Debug, test Oren falling to earn a legacy credit and an early volunteer. Test Lyra falling, then retry: return to chapter 1 with the loss and credit retained. Visit Campaign experiments at the war council to spend the credit."},
@@ -41,6 +42,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
  if id=="stand_fast" and (game.recruit_templates.get("rook",{}).get("job")!="Knight" or game.content.chapters[3].get("environment")!="abbey"):return false
  if id=="leader_standard" and (game.content.chapters[1].get("environment")!="river" or game.content.chapters[1].get("objective")!="seize"):return false
+ var armories=[]
+ if id=="quay_armory":
+  armories=game.Armory.sites(game.content.chapters[setup.chapter]).filter(func(site):return site.id=="quay_armory")
+  if armories.is_empty() or game.content.chapters[setup.chapter].deployment<2 or game.recruit_templates.get("sera",{}).get("join",-1)!=0:return false
  game.new_campaign(setup.permadeath);game.rng.seed=seed_value
  game.action_saves=setup.action_saves;game.death_door=setup.death_door
  for flag in setup.flags:game.trials.flags[flag]=true
@@ -118,7 +123,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","sera","ivo","tarin","ari"]
   game.trials.pressure=1
  game.story_seen.append("opening_"+str(game.chapter));game.start_battle()
- if id=="last_edge":
+ if id=="quay_armory":
+  var sera=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+  var tile=game.Armory.point(armories[0]);sera.x=tile.x;sera.y=tile.y
+ elif id=="last_edge":
   var leader=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
   leader.x=8;leader.y=4
  elif id=="press_room":
