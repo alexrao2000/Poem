@@ -8,6 +8,9 @@ class StaffFigure extends Node3D:
  var kind="staff"
  var crystal=Vector3.ZERO
  func socket_position(_key: String) -> Vector3:return global_position+crystal
+class WeaponFigure extends Node3D:
+ var kind=""
+ var model: Node3D
 func _initialize():call_deferred("run")
 func run():
  var camera=Camera3D.new();root.add_child(camera);camera.position=Vector3(35,10,10)
@@ -98,6 +101,7 @@ func run():
  var stopped=camera.transform;await create_timer(.12).timeout
  assert(camera.transform==stopped,"Stopped director cannot overwrite tactical camera restoration")
  director.queue_free();camera.queue_free();await process_frame
+ verify_mixed_weapon_pair()
  await verify_roster_framing()
  verify_bow_orbits()
  verify_staff_shots()
@@ -128,6 +132,45 @@ func run():
  host.queue_free();await process_frame
  print("PASS: camera framing, axis continuity, mounted framing, impact settling, transition coverage and cleanup")
  quit()
+
+func verify_mixed_weapon_pair():
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var world=Node3D.new();viewport.add_child(world)
+ var camera=Camera3D.new();world.add_child(camera);camera.current=true
+ var director=Director.new();world.add_child(director)
+ var blade=WeaponFigure.new();world.add_child(blade);blade.model=blade
+ var spear=WeaponFigure.new();world.add_child(spear);spear.model=spear
+ blade.set_meta("company_art","recruit_arden")
+ var samples=0
+ for kinds in [["sword","javelin"],["axe","lance"]]:
+  blade.kind=kinds[0];spear.kind=kinds[1]
+  director.configure(camera,[blade,spear])
+  assert(director.mixed_melee_pair and not director.follows_studied_duel(false,false))
+  for size in [Vector2i(1440,900),Vector2i(720,960)]:
+   viewport.size=size
+   var clear=Rect2(Vector2(size)*Vector2(.03,.04),Vector2(size)*Vector2(.94,.82))
+   for direction in [-1,1]:
+    for phase in ["wide","windup","release","impact"]:
+     var offset=1.6 if phase=="wide" else .6
+     var a=Vector3(35-direction*offset,0,0)
+     var b=Vector3(35+direction*offset,0,0)
+     for positions in [[a,b],[b,a]]:
+      var closer=director.frame_for(positions[0],positions[1],phase,false)
+      director.mixed_melee_pair=false
+      var original=director.frame_for(positions[0],positions[1],phase,false)
+      var ranged=director.frame_for(positions[0],positions[1],phase,true)
+      var mounted=director.frame_for(positions[0],positions[1],phase,false,true)
+      director.mixed_melee_pair=true
+      assert(ranged==director.frame_for(positions[0],positions[1],phase,true))
+      assert(mounted==director.frame_for(positions[0],positions[1],phase,false,true))
+      assert(closer.anchor.z>0 and closer.anchor.distance_to(closer.focus)<original.anchor.distance_to(original.focus))
+      camera.position=Director.anchor_for_view(closer.anchor,closer.focus,Vector2(size))
+      camera.look_at(closer.focus);camera.fov=closer.lens
+      for point in [a,b,a+Vector3.UP*2.18,b+Vector3.UP*2.18]:
+       assert(clear.has_point(camera.unproject_position(point)),"Both grounded bodies and the raised polearm clear the frame")
+      samples+=1
+ viewport.free()
+ print("PASS: %s mixed blade and polearm shots at two viewport sizes, both attack orders and unchanged ranged and mounted frames"%samples)
 
 func verify_focused_reveal(host: Control,veil: Control):
  var target=[Vector2.ZERO]

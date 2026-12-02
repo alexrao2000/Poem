@@ -6,6 +6,8 @@ const MELEE_RADIUS = 4.78
 const ARCHERY_SPACING=3.65
 const ENTRANCE_SECONDS=.36
 const PAIR_SAFE_WIDTH=.92
+const SHORT_MELEE=["sword","axe"]
+const POLEARMS=["lance","javelin"]
 
 static func archery_spacing(tiles: int) -> float:
  return ARCHERY_SPACING+.82*clampf(tiles-2,0,2)
@@ -22,6 +24,7 @@ var movement: Tween
 var impact_motion: Tween
 var subjects=[]
 var close_melee_pair=false
+var mixed_melee_pair=false
 var studied_sword: Node3D
 var company_models=false
 var archers_in_scene=false
@@ -32,7 +35,9 @@ var staff_exchange=false
 func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false):
  staff_exchange=is_staff_exchange
  subjects=actors.duplicate()
- close_melee_pair=not subjects.is_empty() and subjects.all(func(actor):return is_instance_valid(actor) and actor.get("kind") in ["sword","axe"])
+ var kinds=subjects.map(func(actor):return actor.get("kind") if is_instance_valid(actor) else "")
+ close_melee_pair=not kinds.is_empty() and kinds.all(func(kind):return kind in SHORT_MELEE)
+ mixed_melee_pair=kinds.size()==2 and kinds.any(func(kind):return kind in SHORT_MELEE) and kinds.any(func(kind):return kind in POLEARMS)
  studied_sword=null
  company_models=false
  archers_in_scene=false;keep_archery_pair=false
@@ -69,7 +74,7 @@ static func frame_pair(attacker: Vector3,defender: Vector3,phase: String,ranged:
 func follows_studied_duel(ranged: bool,mounted: bool) -> bool:
  return (company_models or is_instance_valid(studied_sword)) and close_melee_pair and not ranged and not mounted
 
-static func studied_frame(attacker: Vector3,defender: Vector3,phase: String) -> Dictionary:
+static func studied_frame(attacker: Vector3,defender: Vector3,phase: String,polearm=false) -> Dictionary:
  # Stay on the same side of the line when the scout takes his turn. Moving
  # along the line instead gives each fighter a readable three-quarter face.
  var direction=1.0 if defender.x>=attacker.x else -1.0
@@ -92,6 +97,11 @@ static func studied_frame(attacker: Vector3,defender: Vector3,phase: String) -> 
   "impact":
    aim=aim.lerp(defender+Vector3(0,.95,0),.21)
    angle=.25;radius=3.83;elevation=.46
+ if polearm:
+  radius+=.46 if phase=="windup" else .24
+  radius=maxf(radius,attacker.distance_to(defender)*1.36)
+  aim.y+=.075
+  elevation+=.19
  var anchor=aim+Vector3(direction*sin(angle)*radius,elevation,cos(angle)*radius)
  return {"anchor":anchor,"focus":aim,"lens":fov}
 
@@ -100,6 +110,8 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   return staff_frame(attacker,defender,phase,mounted)
  if follows_studied_duel(ranged,mounted) and phase!="finish":
   return studied_frame(attacker,defender,phase)
+ if company_models and mixed_melee_pair and not ranged and not mounted and phase!="finish":
+  return studied_frame(attacker,defender,phase,true)
  var frame=frame_pair(attacker,defender,phase,ranged,mounted,weapon,close_melee_pair);var padding=1.0
  for subject in subjects:
   if is_instance_valid(subject) and subject.has_method("camera_padding_for"):padding=maxf(padding,subject.camera_padding_for(phase))
