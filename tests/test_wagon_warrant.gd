@@ -70,7 +70,7 @@ func verify_east_stair(compiled: Dictionary,index: int):
 		if recovered:
 			lyra.x=tile.x;lyra.y=tile.y
 			assert(game.wait_unit(lyra) and game.complete_site_scene(bell).intercepted==bell.stop_reserve)
-			Valley.refresh_bell(field,game)
+			Valley.refresh_chapter_signals(field,game)
 			assert(station.get_node("OpenSignal").visible and not station.get_node("WardSignal").visible)
 		game.begin_enemy_phase()
 		assert(game.living("enemy").any(func(enemy):return enemy.name==bell.stop_reserve)!=recovered)

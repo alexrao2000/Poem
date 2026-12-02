@@ -147,6 +147,9 @@ static func build(parent: Node3D,game,scenery):
   var raised=game.site_scene_token(bell) in game.story_seen
   var model=CharterSteps.terrace_bell(scenery,relief,Vector3(bell.position[0]+.24,.014,bell.position[1]+.26),.22,raised)
   model.set_meta("site",bell)
+ for site in game.info().get("site_scenes",[]):
+  if site.id=="abbey_horn":build_abbey_signal(relief,site,scenery)
+ refresh_chapter_signals(parent,game)
  Orders.build(parent,game,scenery)
  var standards=game.marked_objective_tiles(game.info())
  for index in standards.size():
@@ -173,12 +176,31 @@ static func build_crossing(parent: Node3D,game,scenery,tile: Vector2i):
   var plank=scenery.block(bridge,Vector3(0,.063,(index-2.5)*.137),Vector3(.57,.063,.123),Color("bf9b62").darkened((index%3)*.053))
   plank.rotation.y=(index%3-1)*.045
 
-static func refresh_bell(parent: Node3D,game):
- var bell=parent.get_node_or_null("ValleyLandmarks/TerraceBell") as Node3D
- if bell==null:return
- var cleared=game.site_scene_token(bell.get_meta("site")) in game.story_seen
- bell.get_node("WardSignal").visible=not cleared
- bell.get_node("OpenSignal").visible=cleared
+static func build_abbey_signal(parent: Node3D,site: Dictionary,scenery):
+ var signal_post=Node3D.new()
+ signal_post.name="AbbeySignal"
+ parent.add_child(signal_post)
+ signal_post.position=Vector3(site.position[0]+.28,.013,site.position[1]+.26)
+ signal_post.set_meta("site",site)
+ scenery.block(signal_post,Vector3(0,.033,0),Vector3(.26,.066,.20),Color("695747"))
+ for x in [-.084,.084]:
+  scenery.block(signal_post,Vector3(x,.17,0),Vector3(.036,.27,.042),Color("a8784a"))
+ var horn=scenery.cylinder(signal_post,Vector3(0,.19,0),.19,.032,Color("c3a66b"),.060)
+ horn.rotation.z=-PI*.5
+ for open in [false,true]:
+  var pennant=Node3D.new()
+  pennant.name="OpenSignal" if open else "WardSignal"
+  signal_post.add_child(pennant)
+  var paint=Color("6d9383") if open else Color("b0524c")
+  scenery.block(pennant,Vector3(0,.275,.01),Vector3(.223,.079,.033),paint)
+
+static func refresh_chapter_signals(parent: Node3D,game):
+ for name in ["TerraceBell","AbbeySignal"]:
+  var signal_post=parent.get_node_or_null("ValleyLandmarks/"+name) as Node3D
+  if signal_post==null:continue
+  var cleared=game.site_scene_token(signal_post.get_meta("site")) in game.story_seen
+  signal_post.get_node("WardSignal").visible=not cleared
+  signal_post.get_node("OpenSignal").visible=cleared
 
 static func build_table(parent: Node3D,size: Vector2,center: Vector3,scenery):
  var oak: ShaderMaterial=scenery.building_material(scenery.BuildingFinish.OAK)

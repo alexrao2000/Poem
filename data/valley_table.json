@@ -1,0 +1,279 @@
+{
+  "level": {
+    "intro": "The roads on the council chart run all the way to the capital. Reach the capital standard through the Abbey road or over the Kingsroad causeway.",
+    "outro": "The capital opens its gates to the ferrymen, the hill companies and the porters. They turn their standards toward the Engine.",
+    "tactical_brief": "Take the north road to silence the horn before enemy phase five, or cross Kingsroad under the causeway bow. Harbor pilots hold a route into the Sun Engine.",
+    "map": [
+      "..................................",
+      ".....hffff........f..........~~...",
+      "hhhhhhhhfff......fhfff.....p==pp#.",
+      "hhhhhhhhhhfff...hpppppp.pp+=##o##.",
+      "hffffffhhhff....hphhhhppp...==p#..",
+      "ffffffffffff.....phhhhh....p=####.",
+      "fffffffffff...p+pp.........=~~....",
+      "ffffffffffppp+p.........====~.hhhh",
+      "ffffffffppp...p........~==..hhhhhh",
+      "fffffffpf.....p~...~~~p==pphhhhhhh",
+      "fffffffpf....~=~~~~~===p.hpphhhhhh",
+      "fffffppp.....p====p~=~+~.hhphhhhhh",
+      "~~~.fppp.=pppp..~=pp=~~...hpphhhhh",
+      "...~~pp===~~.....pp===pp..hphhhhhh",
+      ".....pp==~~~~~~~....~~.pp..p.hhhhh",
+      ".....~~~ff~~~~~~~~..~~~~pppp.hhhhh",
+      "....~~..fffffh~~~~~~~~~~~pp..hhhhh",
+      "..~~~...ffhhhhhhf~~~~~~~~~~~..hhhh",
+      "....~....ffhhhhhfff..~~~~~~~~~~~~~",
+      ".........fffffhhhff...~~~~~~~~~~~~",
+      ".........ffffffffff~~~~~~~~~~~~~~~",
+      "...............f.~~~~~~~~~~~~~~~~~",
+      ".......................~~~~~~~~~.."
+    ],
+    "objective_position": [
+      30,
+      3
+    ],
+    "turn_limit": 14,
+    "deployment_positions": [
+      [
+        5,
+        12
+      ],
+      [
+        6,
+        12
+      ],
+      [
+        5,
+        13
+      ],
+      [
+        6,
+        13
+      ],
+      [
+        5,
+        14
+      ],
+      [
+        6,
+        14
+      ]
+    ],
+    "enemies": [
+      {
+        "name": "The Ivory Marshal",
+        "position": [
+          30,
+          3
+        ],
+        "job": "Knight",
+        "ai": "guard",
+        "item": "pike"
+      },
+      {
+        "name": "Lower gate watch",
+        "position": [
+          27,
+          6
+        ],
+        "job": "Vanguard",
+        "ai": "sentry",
+        "item": "estoc"
+      },
+      {
+        "name": "Causeway bow",
+        "position": [
+          18,
+          11
+        ],
+        "job": "Ranger",
+        "ai": "sentry",
+        "item": "longbow"
+      },
+      {
+        "name": "Abbey scouts",
+        "position": [
+          12,
+          6
+        ],
+        "job": "Ranger",
+        "ai": "sentry",
+        "item": "scout_bow"
+      },
+      {
+        "name": "River company",
+        "position": [
+          10,
+          12
+        ],
+        "job": "Corsair",
+        "ai": "pursue",
+        "item": "casting_axe"
+      },
+      {
+        "name": "Northern road lancers",
+        "position": [
+          16,
+          6
+        ],
+        "job": "Rider",
+        "ai": "pursue",
+        "item": "javelin",
+        "arrival_turn": 5,
+        "arrival_phase": "enemy"
+      },
+      {
+        "name": "Highland riders",
+        "position": [
+          21,
+          5
+        ],
+        "job": "Rider",
+        "ai": "pursue",
+        "item": "iron_lance"
+      },
+      {
+        "name": "Sluice watch",
+        "position": [
+          22,
+          9
+        ],
+        "job": "Arcanist",
+        "ai": "guard",
+        "item": "thunder"
+      },
+      {
+        "name": "Survey stair guard",
+        "position": [
+          25,
+          3
+        ],
+        "job": "Vanguard",
+        "ai": "sentry",
+        "item": "iron_sword"
+      }
+    ],
+    "hard_enemies": [
+      {
+        "name": "Harbor relief",
+        "position": [
+          25,
+          15
+        ],
+        "job": "Rider",
+        "ai": "pursue",
+        "item": "javelin",
+        "arrival_turn": 6,
+        "arrival_phase": "enemy"
+      },
+      {
+        "name": "Capital surgeons",
+        "position": [
+          30,
+          2
+        ],
+        "job": "Warden",
+        "ai": "sentry",
+        "item": "field_staff"
+      }
+    ]
+  },
+  "opening": [
+    {
+      "speaker": "lyra",
+      "text": "Pull the seals off the chart. I want every road into the capital."
+    },
+    {
+      "speaker": "narrator",
+      "text": "The ferrymen set their old weights down at Reed Crossing. When the brass touches the ink, a ruled square comes into view. Then another."
+    },
+    {
+      "speaker": "oren",
+      "text": "We drew those crossings at the same scale. Take the Abbey road with one company and the causeway with the other. I want them to meet on the city side."
+    },
+    {
+      "speaker": "lyra",
+      "text": "Leave the port road marked. The pilots know which gates still open when the Engine starts."
+    }
+  ],
+  "closing": [
+    {
+      "speaker": "narrator",
+      "text": "The Marshal’s flag comes down. A porter picks it up, turns it over, and starts writing down who came through each gate."
+    },
+    {
+      "speaker": "lyra",
+      "text": "Leave room for the ones we lost along the way. Then send a copy to every company on the chart."
+    }
+  ],
+  "phase_scenes": [
+    {
+      "id": "capital_standard",
+      "turn": 3,
+      "phase": "player",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The Crown’s horns begin to answer from the north. From the causeway you can see the longbowman waiting for another company to cross."
+        },
+        {
+          "speaker": "lyra",
+          "text": "One of us gets to the Abbey horn. Keep the river road open for the rest."
+        }
+      ]
+    }
+  ],
+  "sites": [
+    {
+      "id": "abbey_horn",
+      "position": [
+        15,
+        6
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The horn keeper is the woman who counted the beds at Hallow. She looks down the road and recognizes the riders’ sergeant."
+        },
+        {
+          "speaker": "narrator",
+          "text": "She gives him the old call for a funeral. The lancers turn down their spears and let the wounded cross."
+        }
+      ],
+      "stop_reserve": "Northern road lancers"
+    },
+    {
+      "id": "harbor_pilots",
+      "position": [
+        25,
+        16
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The pilots set a plank across the painted harbor. One marks a second line on the chart, across the Engine’s race."
+        },
+        {
+          "speaker": "narrator",
+          "text": "They haven’t got a key to the city. They have got another beam."
+        }
+      ]
+    }
+  ],
+  "engine_opening": {
+    "at": "opening",
+    "chapter": "chapter_13",
+    "event": "harbor_pilots",
+    "seen": true,
+    "bridge": [
+      25,
+      15
+    ],
+    "lines": [
+      {
+        "speaker": "narrator",
+        "text": "A harbor beam lies across the upper race. Beside it the pilots have chalked the same line they drew on the council chart."
+      }
+    ]
+  }
+}

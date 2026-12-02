@@ -37,7 +37,11 @@ func verify_campaign_expansion(compiled: Dictionary,previous: Dictionary):
   standard.chapter=index;harder.chapter=index
   if index<previous.content.chapters.size():
    prior.chapter=index
-   assert(standard.matches_layout_signature(prior.layout_signature()))
+   if index==11:
+    assert(standard.board_size()==Vector2i(34,23),"New campaigns use the expanded Valley")
+    var previous_battle=prior.save_data("battle")
+    assert(standard.chapters_for_save(previous_battle)[index].map==prior.info().map)
+   else:assert(standard.matches_layout_signature(prior.layout_signature()))
    continue
   var chapter=standard.info()
   assert(chapter.map not in terrain and reopened.battle_readiness(index).title=="Ready")

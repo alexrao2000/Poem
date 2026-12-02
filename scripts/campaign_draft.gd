@@ -273,6 +273,17 @@ func load_poem_template(valley: bool):
 
 func load_roads_between_template():
  load_poem_template(true)
+ var survey=JSON.parse_string(FileAccess.get_file_as_string("res://data/valley_table.json"))
+ var valley_index=index_for("chapter_13")
+ var valley=data.chapters[valley_index]
+ valley.level.merge(survey.level,true)
+ valley.level.site_scenes.append_array(survey.sites)
+ for scene in valley.level.site_scenes:
+  if scene.has("route_key"):scene.position=site_position(valley_index,scene)
+ valley.opening=survey.opening
+ valley.closing=survey.closing
+ valley.phase_scenes=survey.phase_scenes
+ data.chapters[index_for("chapter_12")].outcomes.append(survey.engine_opening)
  var expansion=JSON.parse_string(FileAccess.get_file_as_string("res://data/common_charter.json"))
  data.chapters.append_array(expansion.chapters)
  data.recruits.append_array(expansion.recruits)

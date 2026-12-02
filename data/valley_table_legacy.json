@@ -1,0 +1,190 @@
+{
+  "map": [
+    "........................",
+    "hhhh...........ffff.....",
+    "hhhhhh.....hhhffff...o..",
+    "hfffhhhf..hhhhhff...pp..",
+    "fffffhhf..hhhhhf...=phhh",
+    "fffffff+p+pppppp.==pphhh",
+    "fffffppp......~===pphhhh",
+    ".fffppff..pp==+p.pphhhhh",
+    "~.ffpff.pp=~=....phhhhhh",
+    "..~==~===..~...ppp.hhhhh",
+    "...====f~~~~==pp.....hhh",
+    "...=fffffff==~~~~......h",
+    "....fffffffp.~~~~~~~~~~.",
+    "........ffff...~~~~~~~~.",
+    ".................~~~~~..",
+    "........................"
+  ],
+  "deployment_positions": [
+    [
+      3,
+      9
+    ],
+    [
+      4,
+      9
+    ],
+    [
+      3,
+      10
+    ],
+    [
+      4,
+      10
+    ],
+    [
+      3,
+      11
+    ],
+    [
+      4,
+      11
+    ]
+  ],
+  "enemies": [
+    {
+      "ai": "guard",
+      "job": "Knight",
+      "name": "The Ivory Marshal",
+      "position": [
+        21,
+        2
+      ]
+    },
+    {
+      "ai": "sentry",
+      "job": "Vanguard",
+      "name": "Capital garrison",
+      "position": [
+        19,
+        4
+      ]
+    },
+    {
+      "ai": "sentry",
+      "job": "Ranger",
+      "name": "Pass scouts",
+      "position": [
+        16,
+        6
+      ]
+    },
+    {
+      "ai": "pursue",
+      "job": "Rider",
+      "name": "Highland riders",
+      "position": [
+        11,
+        7
+      ]
+    },
+    {
+      "ai": "pursue",
+      "job": "Corsair",
+      "name": "River company",
+      "position": [
+        8,
+        9
+      ]
+    },
+    {
+      "ai": "guard",
+      "job": "Arcanist",
+      "name": "Northern signal corps",
+      "position": [
+        15,
+        5
+      ]
+    }
+  ],
+  "enemy_count": 6,
+  "hard_enemies": [
+    {
+      "ai": "sentry",
+      "job": "Warden",
+      "name": "Capital surgeons",
+      "position": [
+        20,
+        2
+      ]
+    }
+  ],
+  "objective_position": [
+    21,
+    2
+  ],
+  "turn_limit": 12,
+  "site_scenes": [
+    {
+      "id": "reed_crossing",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The ferrymen wind the last length of chain onto the bank. From here, the next company can see your standard."
+        }
+      ],
+      "position": [
+        6,
+        9
+      ],
+      "revisit_chapter": 1
+    },
+    {
+      "id": "hallow_abbey",
+      "lines": [
+        {
+          "speaker": "oren",
+          "text": "Raise the abbey lamp. The next garrison will know the river road is open.",
+          "when_absent": [
+            {
+              "speaker": "narrator",
+              "text": "The keeper raises the signal lamp. Every road out of the abbey answers."
+            }
+          ]
+        }
+      ],
+      "position": [
+        9,
+        5
+      ],
+      "refill_tonics": true,
+      "revisit_chapter": 3
+    },
+    {
+      "id": "windscar_pass",
+      "lines": [
+        {
+          "speaker": "lyra",
+          "text": "Those roofs below us belong to everyone we’ve met on the road. Leave a company on the ridge until the last banner is through."
+        }
+      ],
+      "position": [
+        19,
+        7
+      ],
+      "revisit_chapter": 6
+    }
+  ],
+  "phase_scenes": [
+    {
+      "id": "capital_standard",
+      "lines": [
+        {
+          "speaker": "oren",
+          "text": "From the abbey road you can see both banks. Keep the crossings open behind us."
+        },
+        {
+          "speaker": "lyra",
+          "text": "When we raise the standard, every company in the valley will know which road to take."
+        }
+      ],
+      "phase": "player",
+      "turn": 3
+    }
+  ],
+  "intro": "The council map shows the armies closing on the capital. Take the crossings and seize its standard.",
+  "outro": "The capital opens its gates. The valley’s companies can move toward the Sun Engine together.",
+  "tactical_brief": "Follow the painted roads, use the crossings, and keep the company together through the hills."
+}

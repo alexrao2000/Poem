@@ -2,7 +2,9 @@ extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"recruit_sable":Vector2i(19,7),
  "recruit_tem":Vector2i(35,8),"recruit_arden":Vector2i(39,13),"recruit_linnet":Vector2i(25,21)}
+const VALLEY_COMPANY={"lyra":Vector2i(17,12),"bram":Vector2i(14,6),"sera":Vector2i(17,9),"oren":Vector2i(24,15)}
 const SETUPS=[
+ {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
  {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Use the single wagon warrant at either site, and have Arden read the bell order to recall the Terrace levy. Tem can duel the Terrace watch from three tiles away. The copper proof has opened the crossing ahead of Linnet."},
  {"id":"aqueduct_sluice","title":"Turn the old sluice","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"High water is due after this enemy phase. Lyra and Petra are on the marked lower walk. Bram is two tiles from the sluice.","steps":"Have Bram finish an action on the upper sluice at (7, 1). Watch the warning markers clear. Restart the setup and end the phase without reaching the control to see the surge."},
  {"id":"aqueduct_cistern","title":"The cistern above the water","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Petra stands on the low southern bridge. The surge arrives after this enemy phase. Sera is on the dry gallery.","steps":"Have Bram turn the upper sluice to protect Petra, or end the phase and compare Petra’s and Sera’s HP. Have Sera finish an action at the cistern tally to recover the old gatekeeper’s list."},
@@ -103,6 +105,12 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id in ["sun_ring_drainage","sun_service_steam"] and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
   setup=setup.merged({"chapter":11},true)
  if game.content.chapters.size()<=setup.chapter:return false
+ if id=="valley_abbey_horn":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Valley war table" or level.map.size()!=23 or level.map[0].length()!=34 or level.deployment<VALLEY_COMPANY.size():return false
+  if not VALLEY_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="abbey_horn" and site.stop_reserve=="Northern road lancers"):return false
+  if not level.enemies.any(func(enemy):return enemy.name=="Causeway bow"):return false
  if id=="council_terraces":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Council War Table" or level.map.size()!=28 or level.map[0].length()!=42 or level.deployment<COUNCIL_COMPANY.size():return false
@@ -471,6 +479,11 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not game.equip(member,"tempered_sword"):return false
  if id in ["sun_ring_drainage","sun_service_steam"]:game.deployed=["lyra","rhea","oren","noor"]
  if id=="sun_service_steam":game.story_seen.append(game.Outcomes.token(10,"night_larder"))
+ if id=="valley_abbey_horn":
+  game.deployed=VALLEY_COMPANY.keys()
+  for member in game.roster:
+   if member.id in game.deployed and member.level<11:game.award_xp(member,100*(11-int(member.level))-int(member.xp))
+   if member.id=="sera" and not game.equip(member,"longbow"):return false
  if id in ["lowwater_levee","lowwater_pump_yard"]:game.deployed=["lyra","oren","ivo","recruit_sable"]
  if id=="lowwater_pump_yard":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"workshop_roll"))
  if id=="needle_tailrace":game.deployed=["lyra","mara","sera","recruit_sable"]
@@ -901,6 +914,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,14),"ivo":Vector2i(6,15),"recruit_arden":Vector2i(7,15),"recruit_tem":Vector2i(7,14)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="valley_abbey_horn":
+  game.turn=5
+  for unit in game.living("player"):
+   var tile=VALLEY_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
  elif id=="council_terraces":
   game.turn=3
   for unit in game.living("player"):
