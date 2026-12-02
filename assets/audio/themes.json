@@ -339,6 +339,31 @@
         }
       },
       "composition_sha256": "2ef19c7bc59d8fcfcaae9f0d78cf020b61d58c955fe7011e58ee91ef84febc03"
+    },
+    {
+      "id": "folio",
+      "title": "Beyond the Last Margin",
+      "beats_per_bar": 5,
+      "bpm": 112,
+      "bars": 32,
+      "frames": 1890000,
+      "sample_rate": 22050,
+      "channels": 2,
+      "arrangements": {
+        "calm": {
+          "path": "res://assets/audio/folio-calm.wav",
+          "peak": 0.7410152127983989,
+          "rms": 0.11999999999999998,
+          "boundary_step": 0.006756386528569518
+        },
+        "ablaze": {
+          "path": "res://assets/audio/folio-ablaze.wav",
+          "peak": 0.87,
+          "rms": 0.13191296533155025,
+          "boundary_step": 0.008896750156107303
+        }
+      },
+      "composition_sha256": "b56d22d6c4714dfdf73f103a8822c66e4058212d58fc4e2a70598cd33c5ae3a5"
     }
   ]
 }

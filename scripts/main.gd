@@ -952,6 +952,7 @@ func storybook_campaign() -> Dictionary:
 		var draft=CampaignDraftModel.new()
 		draft.load_storybook_template()
 		storybook_template=draft.compile()
+		storybook_template.content.prior_charter_signatures=["8daf1b35f434454570a209f4ec88d4142bad91945c95198df4a5b2ccc9698595"]
 		storybook_template.title_slot=".unwritten-road"
 	return storybook_template.duplicate(true)
 
@@ -4599,7 +4600,8 @@ func import_pasted_save():
 		if campaign_id.length()==64 and campaign_id.is_valid_hex_number():
 			if transfer_return=="title" and not debug_session.active:
 				var tome=storybook_campaign()
-				compiled=tome if campaign_id==tome.content.authoring_signature else roads_between_campaign()
+				var tome_ids=tome.content.prior_charter_signatures+[tome.content.authoring_signature]
+				compiled=tome if campaign_id in tome_ids else roads_between_campaign()
 			if compiled.is_empty() or campaign_id not in ([compiled.content.authoring_signature,compiled.content.get("previous_chronicle",{}).get("signature","")]+compiled.content.get("prior_charter_signatures",[])):
 				show_notice("This code belongs to a different campaign. Open the matching draft or war table, then import from its war council.",7.0)
 				return

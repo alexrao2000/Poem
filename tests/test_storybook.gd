@@ -70,6 +70,7 @@ func check_title_entry(compiled: Dictionary):
  assert(app.persist_campaign("camp") and not FileAccess.file_exists(app.save_path))
  app.close_campaign_preview();await process_frame
  assert(app.ui.find_children("*","Button",true,false).any(func(button):return button.text=="Continue The Unwritten Road"))
+ await check_prior_score_save(app)
  await check_combat_cut(app,compiled)
  await check_binder(app)
  await Shutdown.dispose(app)
@@ -85,9 +86,14 @@ func check_combat_cut(app,compiled: Dictionary):
  var watch=game.living("enemy")[1];watch.x=17;watch.y=8
  app.scenery.batching_enabled=false
  app.game=game;app.make_map(false);app.show_battle()
+ assert(app.score_director.current_id=="folio")
+ if not app.music.playing:app.music.play()
+ var decoder=app.music.get_stream_playback()
+ var pair=app.score
  var state=game.save_data("battle").duplicate(true)
- var phases={"map":false,"arena":false,"return":false}
+ var phases={"map":false,"arena":false,"return":false,"ablaze":false}
  var observe=func():
+  if app.stage.visible and app.score_director.arrangement_blend>.95:phases.ablaze=true
   var veil=app.ui.get_node_or_null("CombatTransition")
   if veil==null or not veil.visible:return
   assert(veil.material is ShaderMaterial and veil.material.shader==app.CombatTransition.FOLIO_CUT)
@@ -103,7 +109,27 @@ func check_combat_cut(app,compiled: Dictionary):
  assert(phases.values().all(func(seen):return seen))
  assert(app.ui.get_node_or_null("CombatTransition")==null and app.world.visible and app.markers.visible)
  assert(game.save_data("battle")==state)
+ await create_timer(.5).timeout
+ assert(app.score==pair and app.music.get_stream_playback()==decoder and is_zero_approx(app.score_director.arrangement_blend))
  print("PASS: the tome uses a full paper cut on the way into the shared ink-road arena and restores the same battle")
+
+func check_prior_score_save(app):
+ var draft=Draft.new();draft.load_storybook_template()
+ draft.data.chapters[0].level.score_theme="dawnless"
+ var legacy=draft.compile()
+ assert(legacy.content.authoring_signature=="8daf1b35f434454570a209f4ec88d4142bad91945c95198df4a5b2ccc9698595")
+ var game=Rules.new(legacy.content)
+ Draft.prepare_playtest(game,legacy.settings,0,619301,0)
+ game.start_battle()
+ var painter=game.living("player")[0];painter.x=13;painter.y=8
+ assert(game.Winch.lower(game,painter).id=="upper_ink")
+ game.story_seen.append("opening_0")
+ app.show_save_transfer("title");app.transfer_text.text=game.export_code("battle")
+ await app.import_pasted_save()
+ assert(app.screen=="battle" and app.campaign_save_path()==app.save_path+".unwritten-road")
+ assert(app.game.info().score_theme=="folio" and app.score_director.current_id=="folio")
+ assert(app.game.terrain(Vector2i(15,8))=="=" and app.game.rng.state==game.rng.state)
+ print("PASS: a pre-score title transfer keeps the painted road and plays the new synchronized theme")
 
 func check_binder(app):
  var boss=app.game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]
