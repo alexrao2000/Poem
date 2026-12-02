@@ -14,6 +14,10 @@ const HOOF=[
 ]
 const UPPER_LEG=[[-.446,.030,.031,-.005],[-.413,.056,.064,-.006],[-.348,.056,.063,.004],[-.265,.061,.085,.016],[-.145,.077,.100,.025],[-.055,.101,.117,.037],[.078,.082,.095,.031]]
 const LOWER_LEG=[[-.454,.047,.049,-.008],[-.413,.062,.062,-.008],[-.368,.045,.052,.006],[-.270,.040,.046,.012],[-.150,.044,.053,.009],[-.047,.051,.064,-.001],[.020,.052,.057,-.005],[.044,.025,.034,-.006]]
+const HIND_THIGH=[[-.445,.032,.038,.015],[-.413,.051,.058,.020],[-.338,.055,.075,-.014],
+ [-.228,.068,.094,-.061],[-.142,.081,.111,-.058],[-.045,.107,.120,.005],[.086,.104,.104,.041]]
+const HIND_CANNON=[[-.454,.043,.050,-.014],[-.413,.060,.064,-.016],[-.350,.043,.047,-.003],
+ [-.228,.037,.041,.014],[-.135,.044,.052,.041],[-.055,.055,.064,.057],[.020,.047,.057,.026],[.045,.023,.028,.018]]
 static var shapes={}
 static var anatomy: ArrayMesh
 static var hoof_shape: ArrayMesh
@@ -58,10 +62,11 @@ static func hoof_face(surface: SurfaceTool,vertices: Array):
   surface.set_uv(Vector2(point.x*.5+.5,point.y*.5+.5))
   surface.add_vertex(point)
 
-static func limb(lower: bool,coat: Color,muzzle: Color) -> ArrayMesh:
- var key=str(lower)+coat.to_html()+muzzle.to_html()
+static func limb(lower: bool,coat: Color,muzzle: Color,hind=false) -> ArrayMesh:
+ var key=str(lower)+str(hind)+coat.to_html()+muzzle.to_html()
  if shapes.has(key):return shapes[key]
  var rings=LOWER_LEG if lower else UPPER_LEG
+ if hind:rings=HIND_CANNON if lower else HIND_THIGH
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  var previous=PackedVector3Array()
  for index in range(rings.size()):

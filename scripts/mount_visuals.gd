@@ -4,6 +4,7 @@ extends RefCounted
 
 const Body=preload("res://scripts/mount_body.gd")
 const Head=preload("res://scripts/mount_head.gd")
+const Tack=preload("res://scripts/saddlecloth.gd")
 const HEAD_PITCH=-.4
 const BODY_HEIGHT=1.035
 const RIDER_SPREAD=.5
@@ -65,9 +66,14 @@ static func build(painter,actor,id,cloth_color,gold,leather):
   painter.hair_lock(horse,[Vector3(0,y,z),Vector3(.042,y-.045,z+.045),Vector3(.092+drift,y-.158,z+.083)],.040,mane.lightened(.04*(i%2)))
  for side in [-1,1]:
   painter.hair_lock(head,[Vector3(side*.014,.196,.039),Vector3(side*.025,.157,-.119),Vector3(side*.044,.084,-.219)],.032,mane)
+ var blanket=geo.material(cloth_color).duplicate();blanket.cull_mode=BaseMaterial3D.CULL_DISABLED
+ var thread=geo.material(gold).duplicate();thread.cull_mode=BaseMaterial3D.CULL_DISABLED
+ thread.set_meta("no_character_outline",true)
  for side in [-1,1]:
-  painter.cloth(horse,[Vector3(side*.14,.36,-.25),Vector3(side*.14,.36,.35),Vector3(side*.36,-.10,.35),Vector3(side*.36,-.10,-.25)],cloth_color)
-  painter.cloth(horse,[Vector3(side*.355,-.065,-.25),Vector3(side*.355,-.065,.35),Vector3(side*.36,-.10,.35),Vector3(side*.36,-.10,-.25)],gold)
+  var panel=geo.mesh(horse,Tack.mesh(side),Vector3.ZERO,Vector3.ONE,blanket)
+  panel.name="SaddleclothLeft" if side<0 else "SaddleclothRight"
+  var embroidery=geo.mesh(horse,Tack.mesh(side,true),Vector3.ZERO,Vector3.ONE,thread)
+  embroidery.name="SaddleTrimLeft" if side<0 else "SaddleTrimRight"
   var attachment=Vector3(side*.245,.395,-.20);var footrest=Vector3(side*.4124,-.1035,-.20)
   var strap=geo.block(horse,(attachment+footrest)*.5,Vector3(.035,attachment.distance_to(footrest),.025),leather)
   strap.quaternion=Quaternion(Vector3.UP,(attachment-footrest).normalized())
@@ -83,10 +89,11 @@ static func build(painter,actor,id,cloth_color,gold,leather):
  var index=0
  for x in [-.23,.23]:
   for z in [-.4,.43]:
+   var hind=z>0.0
    var leg=painter.joint(horse,"Leg"+str(index),Vector3(x,-.12,z));actor.register_bone("HorseLeg"+str(index),leg)
-   geo.mesh(leg,Body.limb(false,coat,muzzle),Vector3.ZERO,Vector3.ONE,painted_coat).name="UpperLeg"
+   geo.mesh(leg,Body.limb(false,coat,muzzle,hind),Vector3.ZERO,Vector3.ONE,painted_coat).name="UpperLeg"
    var knee=painter.joint(leg,"HorseKnee",KNEE_CENTER);actor.register_bone("HorseKnee"+str(index),knee)
-   geo.mesh(knee,Body.limb(true,coat,muzzle),Vector3.ZERO,Vector3.ONE,painted_coat).name="LowerLeg"
+   geo.mesh(knee,Body.limb(true,coat,muzzle,hind),Vector3.ZERO,Vector3.ONE,painted_coat).name="LowerLeg"
    var foot=painter.joint(knee,"HorseFoot",FOOT_CENTER);actor.register_bone("HorseFoot"+str(index),foot)
    var hoof=geo.mesh(foot,Body.hoof(),LEVEL_HOOF_CENTER,HOOF_RADII,geo.material(Color("3b3638")));hoof.name="Hoof";index+=1
 

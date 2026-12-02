@@ -4,6 +4,8 @@ extends SceneTree
 
 const Body=preload("res://scripts/mount_body.gd")
 const Head=preload("res://scripts/mount_head.gd")
+const Tack=preload("res://scripts/saddlecloth.gd")
+const Clearance=preload("helpers/mount_clearance.gd")
 const Mount=preload("res://scripts/mount_visuals.gd")
 const Fighters=preload("res://scripts/fighters.gd")
 const Rules=preload("res://scripts/rules.gd")
@@ -47,7 +49,20 @@ func run():
  for index in range(0,indices.size(),3):triangles.append([points[indices[index]],points[indices[index+1]],points[indices[index+2]]])
  assert(skull.get_aabb().position.x>=-.16 and skull.get_aabb().end.x<=.16,"Tapered silhouette retains the bridle/eye attachment envelope")
  assert(pigment.size()==points.size() and pigment.has(Color("a58164")),"The closed head carries color per vertex")
- for lower in [false,true]:verify_closed(Body.limb(lower,Color.WHITE,Color.GRAY))
+ for lower in [false,true]:
+  var fore=Body.limb(lower,Color.WHITE,Color.GRAY)
+  var hind=Body.limb(lower,Color.WHITE,Color.GRAY,true)
+  verify_closed(fore);verify_closed(hind)
+  if lower:assert(hind.get_aabb().end.z>fore.get_aabb().end.z+.015,"The hock turns backward")
+  else:assert(hind.get_aabb().position.z<fore.get_aabb().position.z-.04,"The thigh turns forward from the haunch")
+ for side in [-1,1]:
+  var blanket=Tack.mesh(side).surface_get_arrays(0)
+  for point in blanket[Mesh.ARRAY_VERTEX]:
+   if point.y<=.29:
+    assert(absf(point.x)>.006+Clearance.surface_width(point),"The visible cloth hangs clear of the horse's ribs")
+  for normal in blanket[Mesh.ARRAY_NORMAL]:assert(normal.x*side>0.0,"Each curved cloth panel faces outward")
+  for point in Tack.mesh(side,true).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+   assert(absf(point.x)>.004+Clearance.surface_width(point),"The embroidery follows the visible hem")
  verify_closed(Head.bridle())
  var samples=0
  for vertex in Head.bridle().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
@@ -79,6 +94,8 @@ func run():
   assert(not torso.material_override.next_pass.get_shader_parameter("directions_in_color"))
   var hoof=actor.bones.HorseFoot0.get_node("Hoof")
   assert(hoof.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]==Body.hoof().surface_get_arrays(0)[Mesh.ARRAY_VERTEX],"The tapered hoof is retained through outline preparation")
+  assert(actor.bones.Horse.has_node("SaddleclothLeft") and actor.bones.Horse.has_node("SaddleTrimRight"))
+  assert(actor.bones.HorseKnee0.get_node("LowerLeg").mesh!=actor.bones.HorseKnee1.get_node("LowerLeg").mesh)
   if unit==jory:
    assert(actor.get_meta("mount_appearance")==Mount.palette("recruit_jory"),"Jory's coat follows his identity through the shared rider rig")
    assert(actor.get_meta("mount_appearance")!=Mount.palette(jory.id))
