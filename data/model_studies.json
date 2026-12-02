@@ -701,7 +701,8 @@
       "latch_staff",
       "lantern_staff",
       "discord_staff",
-      "rivet_staff"
+      "rivet_staff",
+      "tether_staff"
     ],
     "stride": {
       "length": 5.6643,
@@ -811,7 +812,8 @@
       "latch_staff",
       "lantern_staff",
       "discord_staff",
-      "rivet_staff"
+      "rivet_staff",
+      "tether_staff"
     ],
     "stride": {
       "length": 5.4124,
@@ -2223,7 +2225,8 @@
       "latch_staff",
       "lantern_staff",
       "discord_staff",
-      "rivet_staff"
+      "rivet_staff",
+      "tether_staff"
     ],
     "stride": {
       "length": 5.4124,

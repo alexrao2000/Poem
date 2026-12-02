@@ -40,8 +40,95 @@ func run():
  await verify_latch_staff()
  await verify_rivet_staff()
  await verify_lantern_staff()
+ await verify_tether_staff()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
  quit()
+
+func verify_tether_staff():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-tether-staff-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ assert(Drills.start(game,"tether_staff",73))
+ var caster=member(game,"ivo")
+ var tem=member(game,"recruit_tem")
+ var guard=game.living("enemy").filter(func(unit):return unit.name=="East cloister guard")[0]
+ var commander=game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]
+ var art=game.StaffArts
+ var north=Vector2i(9,3);var west=Vector2i(8,4);var east=Vector2i(10,4);var steps=Vector2i(11,5)
+ var first=game.pos(guard)
+ var ferry_reader=tem.duplicate();ferry_reader.x=steps.x;ferry_reader.y=steps.y
+ assert(first==Vector2i(11,3) and game.can_attack(guard,ferry_reader) and game.reachable(tem).has(steps))
+ assert(art.destinations(game,caster,guard)==[north,east,Vector2i(9,5)])
+ assert(guard in art.candidates(game,caster) and tem not in art.candidates(game,caster))
+ var before=game.save_data("battle").duplicate(true)
+ commander.x=10;commander.y=3
+ assert(art.destinations(game,caster,commander).is_empty())
+ commander.x=14;commander.y=5
+ tem.x=10;tem.y=4
+ assert(not east in art.destinations(game,caster,guard) and not art.invoke(game,caster,guard,east))
+ tem.x=12;tem.y=5
+ assert(not art.invoke(game,caster,guard,west) and game.save_data("battle")==before)
+ game.trials.flags.staff_arts=false
+ assert(art.name_for(game,caster).is_empty() and art.destinations(game,caster,guard).is_empty())
+ var wounded=ferry_reader.duplicate();wounded.x=9;wounded.y=5;wounded.hp-=2
+ assert(game.can_heal(caster,wounded))
+ game.trials.flags.staff_arts=true
+ app.preferences.values.auto_end=false;app.preferences.values.combat="map"
+ app.make_map();app.show_battle()
+ var model=app.make_fighter(caster,Vector3(36,0,0))
+ assert(model is Imported and model.find_children("TetherHook*","MeshInstance3D",true,false).size()==8)
+ model.queue_free()
+ app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
+ var choice=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Draw in "+guard.name)[0]
+ choice.pressed.emit()
+ assert(app.drop_mode and app.staff_recipient==guard and app.markers.has_node("DropTargets") and app.markers.has_node("TetherTarget"))
+ assert(app.route_preview.has_node("TetherReach"))
+ var north_reach=app.route_preview.get_node("TetherReach").mesh
+ app.preview_route(east)
+ assert(app.route_preview.get_node("TetherReach").mesh.get_aabb()!=north_reach.get_aabb() and game.save_data("battle")==before)
+ app.click_tile(west)
+ assert(app.drop_mode and game.save_data("battle")==before)
+ var hp=guard.hp;var rng=game.rng.state
+ var click=InputEventMouseButton.new()
+ click.button_index=MOUSE_BUTTON_LEFT;click.pressed=true
+ click.position=app.camera.unproject_position(app.map_position(north))
+ assert(app.map_tile_at(click.position)==north)
+ app._unhandled_input(click)
+ var recovered=Rules.new(canon.content)
+ assert(recovered.load_game(app.save_path)=="battle")
+ assert(recovered.pos(member(recovered,guard.id))==north and member(recovered,guard.id).hp==hp)
+ assert(member(recovered,"ivo").acted and member(recovered,"ivo").weapon_uses[art.TETHER_ITEM]==1)
+ assert(game.rng.state==rng and game.pos(guard)==north and not game.can_attack(guard,ferry_reader))
+ var saw_hook=false;var timeout=Time.get_ticks_msec()+5500
+ while app.busy and Time.get_ticks_msec()<timeout:
+  await process_frame
+  saw_hook=saw_hook or observed_seal(app,art.TETHER_ART,first)
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+ assert(saw_hook and not app.busy and not app.drop_mode)
+ assert(app.unit_nodes[guard.id].global_position.is_equal_approx(app.map_position(north)))
+ var site=game.Readings.stations(game.info()).filter(func(entry):return entry.id=="east_steps")[0]
+ assert(game.move_unit(tem,steps) and game.wait_unit(tem) and game.site_visitor(site)==tem)
+ game.complete_site_scene(site)
+ assert(game.Readings.heard(game,game.Readings.stations(game.info()))==1)
+
+ assert(Drills.start(game,"tether_staff",73))
+ caster=member(game,"ivo");guard=member(game,guard.id)
+ game.trials.flags.staff_accuracy=true
+ var chance=game.Conditions.accuracy(game,caster,guard,art.TETHER_ART)
+ assert(chance>20 and chance<100)
+ var oracle=RandomNumberGenerator.new()
+ for seed in range(1,100):
+  oracle.seed=seed
+  if oracle.randi_range(0,99)<chance:continue
+  game.rng.seed=seed
+  break
+ var missed=art.resolve(game,caster,guard,north)
+ assert(missed=={"art":art.TETHER_ART,"landed":false,"chance":chance} and game.pos(guard)==first)
+ assert(caster.acted and caster.weapon_uses[art.TETHER_ITEM]==1 and game.rng.state==oracle.state)
+ await Shutdown.dispose(app)
+ print("PASS: Draw in sets three legal arrival squares, saves a charged displacement before presentation, clears javelin reach at the ferry steps, and consumes one roll on resistance")
 
 func verify_group_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""

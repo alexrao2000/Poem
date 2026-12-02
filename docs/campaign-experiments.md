@@ -418,6 +418,7 @@ Choose **Debug → Choose an experiment setup → Three staves at the gate**. Th
 | Horizon | Warp | Send an adjacent ally to any free, passable square within four tiles of the caster. |
 | Rivet | Mend gear | Restore up to four uses to damaged equipment held by an adjacent ally when Weapon durability is enabled. |
 | Lantern | Kindle light | Illuminate a patch of fog from up to five tiles away for the next enemy phase. |
+| Tether | Draw in | Pull a visible rank-and-file enemy two or three tiles away to an open square beside the caster. |
 
 The caster spends their action, gains 15 experience and spends one use if durability is enabled. A relocated ally retains their action state, their paired companion and any dispatch. The arrival square is chosen on the battle map before the invocation.
 
@@ -426,6 +427,8 @@ At **The Unlocked Mill**, the new Commons staff can heal an ally from up to two 
 The Latch staff arrives at **Charter Steps**. With **Staff invocations** and **Gates and drawbridges** on, **Release latch** opens a visible, closed gate within three tiles. Both armies can immediately use the passage. The caster spends one action and one use when durability is active. The spell releases ordinary gate bars. Floodgate decks and raised drawbridges use their own controls. Try **The petitioners’ gate** in Debug to compare the spell with working the winch. The chapter records the opening either way. [Nintendo’s Mystery of the Emblem manual](https://www.nintendo.co.jp/clvs/manuals/ja/pdf/CLV-P-VAAGJ.pdf#page=45)
 
 The three-charge Rivet staff arrives at the **Drowned Archive**. With **Staff invocations** and **Weapon durability** on, **Mend gear** shows the current and restored uses before the caster spends an action. Choose the adjacent ally’s equipped item, or a damaged item in their field pack with **Supply convoy and trading** on. A repaired item stays with its owner and keeps any smithwork. The camp smith refills the Rivet staff. Try **One rivet in the archive** in Debug to compare a broken longbow, Lyra’s worn sword, and an ordinary heal. [Nintendo’s Mystery of the Emblem manual](https://www.nintendo.co.jp/clvs/manuals/ja/pdf/CLV-P-VAAGJ.pdf#page=46)
+
+The Tether staff arrives at **Three Witnesses** with two uses when durability is active. **Draw in** previews free arrival squares and leaves the enemy’s health, equipment, and allegiance intact. Hover over an arrival square to see the target’s weapon reach from there. Commanders and the command press hold their ground. With **Staff accuracy** active, a resisted cast spends the turn and charge. In Debug, use **Clear the ferry steps** to pull the east cloister guard north of Ivo. Tem can then read the ferry clause outside the guard’s javelin reach.
 
 ## Battlefield consequences
 

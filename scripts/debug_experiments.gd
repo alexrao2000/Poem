@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
+ {"id":"tether_staff","title":"Clear the ferry steps","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has borrowed a Tether staff. The east cloister guard can throw at the ferry steps. Tem is waiting with the ferry clause.","steps":"Draw the guard onto the square north of Ivo, then send Tem to read at the steps. Try the eastern arrival square to see which tiles the guard can still reach."},
  {"id":"second_colors","title":"A second set of colors","chapter":0,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["class_transfer","proficiency","skill_assignment"],"rules":"The crossing needs a mounted scout or a second staff. The four recruits at Cinderford can train for a different post.","steps":"Open a company record and choose Change class. Compare the new movement, defenses and weapon before committing. Deploy the recruit to use the new class. Restart the setup to try another posting."},
  {"id":"training_seals","title":"Two seals at Kingsroad","chapter":4,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["limited_promotions"],"rules":"Lyra, Oren, Sera and Ivo reach level ten together. The company has two training seals.","steps":"Open each company record and compare Advanced training paths. Spend the two seals on different roles or save one for another recruit. Restart the setup to try another pair."},
  {"id":"growth_study","title":"Practice at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["variable_growth"],"rules":"Lyra, Sera and Ivo are one action from their next level. Each class has its own odds.","steps":"Have Ivo heal Lyra, then take Lyra and Sera across the ford to gain experience. Restart with the same seed to repeat the gains. Turn off Variable stat growths in Options to compare fixed gains."},
@@ -44,6 +45,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if matches.is_empty():return false
  var setup=matches[0]
  if game.content.chapters.size()<=setup.chapter:return false
+ if id=="tether_staff" and (game.content.chapters[setup.chapter].title!="Three Witnesses" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden" or game.recruit_templates.get("recruit_tem",{}).get("join",99)>setup.chapter):return false
  if id=="commons_staff" and (game.content.chapters[setup.chapter].title!="The Unlocked Mill" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="latch_staff" and (game.content.chapters[setup.chapter].title!="Room for Every Banner" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rivet_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
@@ -149,6 +151,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.roster:
    if member.id in game.deployed and member.level<14:game.award_xp(member,100*(14-int(member.level))-int(member.xp))
    if member.id=="ivo" and not game.equip(member,"discord_staff"):return false
+ if id=="tether_staff":
+  game.deployed=["lyra","oren","ivo","recruit_tem"]
+  for member in game.roster:
+   if member.id=="ivo" and not game.equip(member,game.StaffArts.TETHER_ITEM):return false
  if id=="bitterreed":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -197,6 +203,11 @@ static func start(game,id: String,seed_value: int) -> bool:
  elif id=="discord_staff":
   var placements={"lyra":Vector2i(5,3),"ivo":Vector2i(6,4),"sera":Vector2i(6,3),"oren":Vector2i(5,4),
    "Upper gallery reader":Vector2i(8,4),"Gallery bow":Vector2i(9,4)}
+  for unit in game.units:
+   var point=placements.get(unit.id,placements.get(unit.name,game.pos(unit)))
+   unit.x=point.x;unit.y=point.y
+ elif id=="tether_staff":
+  var placements={"ivo":Vector2i(9,4),"oren":Vector2i(12,6),"recruit_tem":Vector2i(12,5),"East road raider":Vector2i(13,6)}
   for unit in game.units:
    var point=placements.get(unit.id,placements.get(unit.name,game.pos(unit)))
    unit.x=point.x;unit.y=point.y

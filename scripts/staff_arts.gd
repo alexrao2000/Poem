@@ -11,6 +11,8 @@ const RIVET_ART="Mend gear"
 const LANTERN_ITEM="lantern_staff"
 const LANTERN_ART="Kindle light"
 const LANTERN_RANGE=5
+const TETHER_ITEM="tether_staff"
+const TETHER_ART="Draw in"
 const REPAIR_AMOUNT=4
 const WARD_RESISTANCE=5
 const WARP_RANGE=4
@@ -27,7 +29,11 @@ static func item_art(game,id: String) -> String:
  if game.trials.flags.staff_arts and game.trials.flags.engineering and id==LATCH_ITEM:return LATCH_ART
  if game.trials.flags.staff_arts and game.trials.flags.durability and id==RIVET_ITEM:return RIVET_ART
  if game.trials.flags.staff_arts and id==LANTERN_ITEM and game.Fog.active(game):return LANTERN_ART
+ if game.trials.flags.staff_arts and id==TETHER_ITEM:return TETHER_ART
  return NAMES.get(id,"") if game.trials.flags.staff_arts else ""
+
+static func relocates(art: String) -> bool:
+ return art in ["Recall","Warp",TETHER_ART]
 
 static func candidates(game,actor: Dictionary) -> Array:
  var art=name_for(game,actor)
@@ -43,20 +49,24 @@ static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[
  if art==RIVET_ART:
   if not repair_choices(game,actor,recipient).is_empty():result.append(game.pos(recipient))
   return result
- if actor.team!="player" or actor.team!=recipient.team or actor.id==recipient.id or recipient.hp<=0:return result
+ if actor.team!="player" or actor.id==recipient.id or recipient.hp<=0:return result
+ if art==TETHER_ART:
+  if recipient.team!="enemy" or recipient.get("boss",false) or game.Press.part(recipient):return result
+  if actor not in game.units or recipient not in game.units or not game.Fog.known(game,game.pos(recipient)):return result
+ elif actor.team!=recipient.team:return result
  if not game.can_act(actor) or not recipient.get("carried_by","").is_empty() or not game.Wear.usable(game,actor):return result
- var range_to_friend=game.distance(actor,recipient)
+ var distance=game.distance(actor,recipient)
  var center=game.pos(actor)
- match name_for(game,actor):
+ match art:
   "Ward":
-   if range_to_friend==1 and not recipient.get("warded",false):result.append(game.pos(recipient))
-  "Recall":
-   if range_to_friend<2 or range_to_friend>3:return result
+   if distance==1 and not recipient.get("warded",false):result.append(game.pos(recipient))
+  "Recall",TETHER_ART:
+   if distance<2 or distance>3:return result
    for direction in DIRECTIONS:
     var tile=center+direction
     if open_tile(game,tile,recipient):result.append(tile)
   "Warp":
-   if range_to_friend!=1:return result
+   if distance!=1:return result
    for y in range(-WARP_RANGE,WARP_RANGE+1):
     for x in range(-WARP_RANGE+absi(y),WARP_RANGE-absi(y)+1):
      var tile=center+Vector2i(x,y)
@@ -85,12 +95,12 @@ static func resolve(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i,
  if tile not in destinations(game,actor,recipient):return {}
  var chance=game.Conditions.accuracy(game,actor,recipient,art)
  var landed=chance>=100 or game.rng.randi_range(0,99)<chance
- if art in game.Conditions.HELP:
-  if landed:game.Conditions.apply(recipient,art)
- elif art=="Ward":recipient.warded=true
- else:
-  recipient.x=tile.x;recipient.y=tile.y;recipient.erase("move_origin")
-  game.DeathDoor.synchronize(game,recipient)
+ if landed:
+  if art in game.Conditions.HELP:game.Conditions.apply(recipient,art)
+  elif art=="Ward":recipient.warded=true
+  else:
+   recipient.x=tile.x;recipient.y=tile.y;recipient.erase("move_origin")
+   game.DeathDoor.synchronize(game,recipient)
  finish_cast(game,actor)
  return {"art":art,"landed":landed,"chance":chance}
 

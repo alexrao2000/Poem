@@ -141,6 +141,13 @@ static func build_staff(painter,hand: Node3D,look: Dictionary):
     blade.name="DiscordProng";blade.rotation.z=-side*.54
     var ring=painter.geo.cylinder(hand,STAFF_CROWN_CENTER+Vector3(side*.139,.105+side*.028,0),.028,.024,Color(look.accent))
     ring.name="DiscordSeal";ring.rotation.x=PI*.5
+  "boat_hook":
+   for index in 8:
+    var angle=lerpf(-.64,PI*1.04,index/7.0)
+    var arc=Vector3(cos(angle),sin(angle),0)*.108
+    var link=painter.ellipsoid(hand,STAFF_CROWN_CENTER+Vector3(.036,.083,0)+arc,Vector3(.043,.021,.028),Color(look.steel))
+    link.name="TetherHook%d"%index;link.rotation.z=angle+PI*.5
+   painter.geo.block(hand,STAFF_CROWN_CENTER+Vector3(-.075,-.004,0),Vector3(.045,.160,.053),Color(look.accent)).name="TetherShank"
   "lantern", "field_lantern":
    for index in range(4):
     var angle=PI*.25+TAU*index/4

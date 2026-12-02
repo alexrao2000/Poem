@@ -176,7 +176,7 @@ func verify_staff_light(world: Node3D,looks):
  print("PASS: %d distinct crystal hues, anchored flashes and recipient seals, and a resisted cast without a recipient bloom"%tints.size())
 
 func verify_staff_marks(world: Node3D):
- var forms=["Silence","Freeze","Sleep","Discord","Restore","Ward","Recall","Warp","Mend gear","Release latch","Kindle light","Gather light"]
+ var forms=["Silence","Freeze","Sleep","Discord","Restore","Ward","Recall","Warp","Mend gear","Release latch","Kindle light","Gather light","Draw in"]
  var shapes=[]
  var source=Vector3(4,1.5,4)
  var ground=Vector3(6,.3,5)
@@ -208,4 +208,4 @@ func verify_staff_marks(world: Node3D):
  await process_frame
  assert(world.get_child_count()==0,"Every tested cast removed its temporary marks")
  assert(Heal.StaffSeals.for_invocation("")==null and Heal.StaffSeals.for_invocation(Heal.RESISTED)==null)
- print("PASS: twelve unique, planar staff marks, shared cached geometry in both views, recipient timing and resource cleanup")
+ print("PASS: %d unique planar staff marks, shared cached geometry in both views, recipient timing and resource cleanup"%forms.size())

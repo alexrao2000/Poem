@@ -836,6 +836,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("a91e651a29ea0f04f4710e2fa6183dadf9b4f0166db465099c740747862999f2")
 		roads_between_template.content.prior_charter_signatures.push_front("2dc534051013c62b22f6ab235fb9945976076ed3729918811af98d84bd4beebd")
 		roads_between_template.content.prior_charter_signatures.push_front("b9cc30e41afa5056aa07f3421eb2ba405b0c97ec470e9b2c60377d8a99a3b25b")
+		roads_between_template.content.prior_charter_signatures.push_front("1c231a946217b3645c8abcf0341538c531f4eac821e327c034412ecf75b5312d")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1656,6 +1657,8 @@ func update_side():
 			button_in(side,"Cancel invocation",cancel_scout_staff,busy)
 		elif drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
+			if not staff_recipient.is_empty() and game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
+				label_in(side,"Copper shows the target’s weapon reach from that square.",16)
 			button_in(side,"Cancel invocation" if not staff_recipient.is_empty() else "Cancel drop",cancel_drop,busy)
 		elif game.Canto.eligible(game,selected):
 			label_in(side,"Canto · %d movement left"%selected.canto_steps,19,GOLD)
@@ -2080,6 +2083,9 @@ func highlight():
 		return
 	if drop_mode:
 		MapOverlay.tiles(markers,game.DeathDoor.drop_positions(game,selected) if staff_recipient.is_empty() else game.StaffArts.destinations(game,selected,staff_recipient),Color(.86,.66,.23,.42),.039,"DropTargets",map_height)
+		if not staff_recipient.is_empty() and game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
+			MapOverlay.tiles(markers,[game.pos(staff_recipient)],Color(.43,.55,.81,.52),.042,"TetherTarget",map_height)
+			preview_route(cursor_tile)
 		return
 	var range_map=game.reachable(selected) if selection_can_move() else {game.pos(selected):0}
 	MapOverlay.tiles(markers,range_map.keys(),Color(.18,.49,.85,.30),.032,"MovementRange",map_height)
@@ -2244,7 +2250,7 @@ func _unhandled_input(event):
 			else:cancel_selection()
 			return
 		if event.button_index!=MOUSE_BUTTON_LEFT:return
-		if not scout_targets.is_empty():
+		if not scout_targets.is_empty() or drop_mode:
 			var aim=map_tile_at(event.position)
 			if aim!=null:click_tile(aim)
 			return
@@ -4565,6 +4571,13 @@ func preview_route(destination: Vector2i):
 	last_hover=destination
 	if is_instance_valid(route_preview):
 		for child in route_preview.get_children():route_preview.remove_child(child);child.queue_free()
+	if not busy and drop_mode and selected!=null and not staff_recipient.is_empty() and game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
+		if destination in game.StaffArts.destinations(game,selected,staff_recipient):
+			var reach=ActionRange.tiles(game,staff_recipient,{destination:0})
+			var known=reach.keys().filter(func(tile):return game.Fog.known(game,tile))
+			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
+			MapOverlay.tiles(route_preview,known,Color(.91,.42,.23,.43),.036,"TetherReach",map_height)
+		return
 	if busy or drop_mode or not scout_targets.is_empty() or selected==null:return
 	if not selection_can_move() and not (game.Canto.eligible(game,selected) and game.Canto.destinations(game,selected).has(destination)):return
 	var path=game.movement_path(selected,destination)
@@ -5274,21 +5287,22 @@ func show_staff_arts():
 	var frame=menu_panel(720);var panel=scrolling_column(frame)
 	label_in(panel,selected.name+" · "+art,32,GOLD)
 	var help={"Recall":"Bring an ally two or three tiles away to an open square beside the caster.","Ward":"Grant an adjacent ally five resistance until the next player phase.","Warp":"Send an adjacent ally to an open tile within four spaces of the caster.",
+		game.StaffArts.TETHER_ART:"Pull an enemy two or three tiles away onto a free square beside the caster. Commanders hold their ground.",
 		game.StaffArts.RIVET_ART:"Restore up to four uses to one item an adjacent ally holds. Spends one action and one staff use."}
 	label_in(panel,help.get(art,game.Conditions.HELP.get(art,"")),19)
-	for ally in game.StaffArts.candidates(game,selected):
+	for recipient in game.StaffArts.candidates(game,selected):
 		if art==game.StaffArts.RIVET_ART:
-			for repair in game.StaffArts.repair_choices(game,selected,ally):
-				var label="%s · %s · %d → %d uses"%[ally.name,repair.item.name,repair.before,repair.after]
-				button_in(panel,label,cast_staff_art.bind(ally,game.pos(ally),repair.item.id)).name="Repair_"+ally.id+"_"+repair.item.id
+			for repair in game.StaffArts.repair_choices(game,selected,recipient):
+				var label="%s · %s · %d → %d uses"%[recipient.name,repair.item.name,repair.before,repair.after]
+				button_in(panel,label,cast_staff_art.bind(recipient,game.pos(recipient),repair.item.id)).name="Repair_"+recipient.id+"_"+repair.item.id
 			continue
-		var tiles=game.StaffArts.destinations(game,selected,ally)
+		var tiles=game.StaffArts.destinations(game,selected,recipient)
 		if tiles.is_empty():continue
-		var chance=game.Conditions.accuracy(game,selected,ally,art)
-		var description=art+" "+ally.name+(" · %d%%"%chance if chance<100 else "")
+		var chance=game.Conditions.accuracy(game,selected,recipient,art)
+		var description=art+" "+recipient.name+(" · %d%%"%chance if chance<100 else "")
 		button_in(panel,description,func():
-			if art not in ["Recall","Warp"]:cast_staff_art(ally,tiles[0]);return
-			staff_recipient=ally;drop_mode=true;target=null;cursor_visible=true;cursor_tile=tiles[0]
+			if not game.StaffArts.relocates(art):cast_staff_art(recipient,tiles[0]);return
+			staff_recipient=recipient;drop_mode=true;target=null;cursor_visible=true;cursor_tile=tiles[0]
 			show_battle())
 	button_in(frame,"Return to battle",show_battle)
 
@@ -5417,19 +5431,19 @@ func cast_latch_staff(site: Dictionary):
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
 
-func cast_staff_art(ally: Dictionary,tile: Vector2i,gear_id=""):
+func cast_staff_art(recipient: Dictionary,tile: Vector2i,gear_id=""):
 	if busy or selected==null or not action_save_ready():return
-	var caster=selected;var previous=ally.duplicate(true);var art=game.StaffArts.name_for(game,caster)
+	var caster=selected;var previous=recipient.duplicate(true);var art=game.StaffArts.name_for(game,caster)
 	var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
-	var invocation=game.StaffArts.resolve(game,caster,ally,tile,gear_id)
+	var invocation=game.StaffArts.resolve(game,caster,recipient,tile,gear_id)
 	if invocation.is_empty():return
 	staff_recipient={};drop_mode=false
 	busy=true;show_battle()
 	if not checkpoint_action("staff_"+art.to_lower().replace(" ","_")):return
 	await staff_healing(caster,previous,0,before,art if invocation.landed else CombatHeal.RESISTED)
 	refresh_pieces()
-	if art in ["Recall","Warp"]:
-		var arrival=unit_nodes.get(ally.id)
+	if invocation.landed and game.StaffArts.relocates(art):
+		var arrival=unit_nodes.get(recipient.id)
 		if is_instance_valid(arrival):
 			arrival.begin_rescue_transfer(0.0)
 			var fade=arrival.create_tween()

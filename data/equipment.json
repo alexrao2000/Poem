@@ -477,6 +477,21 @@
     "description": "Heals an adjacent ally. With Status staves enabled, cast Discord from up to two tiles away to turn a rank-and-file foe against the nearest reachable fighter for one phase."
   },
   {
+    "id": "tether_staff",
+    "name": "Tether staff",
+    "kind": "staff",
+    "might": 0,
+    "hit": 0,
+    "crit": 0,
+    "weight": 2,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 21,
+    "heal": 8,
+    "uses": 2,
+    "description": "Heals an adjacent ally. With Staff invocations enabled, Draw in pulls a visible rank-and-file enemy two or three tiles away to an open square beside the caster."
+  },
+  {
     "id": "hookguard_sword",
     "name": "Hookguard sword",
     "kind": "sword",

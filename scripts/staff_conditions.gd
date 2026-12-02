@@ -1,6 +1,6 @@
 extends RefCounted
 const FORMS={"beacon_staff":"Silence","vigil_staff":"Freeze","vesper_staff":"Sleep","discord_staff":"Discord","mend_staff":"Restore"}
-const BASE_ACCURACY={"Silence":73,"Freeze":82,"Sleep":64,"Discord":61}
+const BASE_ACCURACY={"Silence":73,"Freeze":82,"Sleep":64,"Discord":61,"Draw in":76}
 const VENOM_DAMAGE=4
 const VENOM_PHASES=2
 const HELP={

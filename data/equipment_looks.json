@@ -271,6 +271,15 @@
     "grip": "544859",
     "accent": "c9a986"
   },
+  "tether_staff": {
+    "kind": "staff",
+    "core": "b6d2f2",
+    "rings": 1,
+    "crown": "boat_hook",
+    "steel": "a0afbb",
+    "grip": "5b5148",
+    "accent": "bf9b65"
+  },
   "hookguard_sword": {
     "kind": "sword",
     "width": 0.87,
