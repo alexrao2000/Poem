@@ -1078,6 +1078,11 @@ func commit_casualties() -> Dictionary:
 
 const SAVE_VERSION=6
 const MAX_SAVE_CODE_LENGTH=1000000
+const PRIOR_HARD_RESERVE_IDS={
+	"Lowwater Camp":{"Flood ward Arcanist":"enemy_6"},
+	"Needle Weir":{"Southern winch crew":"enemy_5"},
+}
+
 const PRIOR_BATTLE_LAYOUTS={
 	"084ef5b2704ea7beebb8e2188c61fa4a8b618014af55c90ac63721e9a72f77b7":["030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4"],
 	# The Bent Mile marks the drovers’ lane across formerly plain squares.
@@ -1108,7 +1113,8 @@ const PRIOR_BATTLE_LAYOUTS={
 	"1a149a9fe761974e42c6588534f47734fb33871eec88d75aefd92f112c576e0e":["e18288b5d7ac1233653f6168cd7e82d29dddd8ff48c4debbbe7b4371b7245eed"],
 	"0246945e180c5869248243d9ae0db0eb12db2becc373f1b4958ceb657a60b376":["d921535f2a057615a914ac0b785a7da9da318da342ab0878d76886fa4c434560"],
 	"5ec716c7612a43bd8b8e5daf13acf68418c8dd549c80046adde73010b566f8ac":["9fb84eaed8f2d0d9aa1215fbd6fc4435fb321ef6d00b2e6d9e6f89f80f89034d"],
-	"74f48f26bbfac4a7d91e6fd25853fe7ba19f92c09ba2c0dc43636a817f9a3289":["6ca43ff2576fb8b5f0dde191fce723e1d2385a1325cdc21dea5bdaa24e478c40"]
+	"74f48f26bbfac4a7d91e6fd25853fe7ba19f92c09ba2c0dc43636a817f9a3289":["6ca43ff2576fb8b5f0dde191fce723e1d2385a1325cdc21dea5bdaa24e478c40"],
+	"708e569bdca056a6b813ec5f8a0ef774f4ff0d5f738e6ecfe1005982ba07e4ef":["9b335cc60b218efc575cc7bc9eaf2f78298ace62dffd2ce6f0545d1789f1e701"]
 }
 
 func layout_data() -> Array:
@@ -1340,6 +1346,11 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 		if not index.is_valid_int() or int(index)<1 or int(index)>=formation.size():return false
 		if unit.id!="enemy_"+str(int(index)):return false
 		var authored=formation[int(index)]
+		# Earlier deployments retain their reserve IDs when a new regular enemy precedes them.
+		if unit.id==PRIOR_HARD_RESERVE_IDS.get(level.place,{}).get(unit.name,""):
+			var original=level.get("hard_enemies",[]).filter(func(entry):return entry.get("name","")==unit.name)
+			if original.size()!=1:return false
+			authored=original[0]
 		if not stopped.is_empty() and authored.get("name","")==stopped:return false
 		var schedule=reinforcement_schedule(authored,level)
 		if schedule.is_empty() or unit.job!=authored.job or unit.get("boss",false):return false

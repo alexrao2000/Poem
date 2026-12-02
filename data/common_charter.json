@@ -204,20 +204,24 @@
         "route_position": [0.354167, 0.53125],
         "route_note": "Two catwalks cross the regulating channel. The eastern winch controls the lower river.",
         "intro": "The levy has bought time by shutting the Needle Weir. Open the eastern gate before the lower crossings wash out.",
-        "tactical_brief": "With field talks enabled, Sable can speak to the rider arriving from the north on turn three. The upper catwalk is exposed to the marksman. The southern bridge skirts the guard. With field engineering enabled, the west-bank winch lowers a third crossing within reach of the gate surveyor.",
+        "tactical_brief": "Sable can speak to the north rider on turn three with field talks. The marksman covers the upper catwalk. The tailrace service road goes around the southern guard. With Breakable walls enabled, clear the grate below the weir to reach the lower wheel directly.",
         "outro": "The river drops below the window ledges. The lockkeeper’s book shows where the Granite Ward has sent the next orders.",
         "map": [
-          "....#...~..h....",
-          "....#.p.~..h....",
-          "....#.p.=.pp....",
-          "......p.~....o..",
-          "....ppp.~.......",
-          "....#.p.~..#....",
-          "..+.#...~..#....",
-          "....#..p=ppp....",
-          "....#...~.......",
-          ".......f~.......",
-          "..ff...f~......."
+          "....#...~..h.....hh.fff",
+          "....#.p.~..h.....hh.f..",
+          "....#.p.=.pp....ppppf..",
+          "......p.~....o....pp#..",
+          "....ppp.~........pp.#f.",
+          "....#.p.~..#......ff.f.",
+          "..+.#...~..#......fhh..",
+          "....#..p=ppp....pppp...",
+          "....#...~......pp..ff..",
+          ".......f~......p...f.h.",
+          "..ff...f~...#...~......",
+          "hff.pppp~...#...~......",
+          "hf.ppppp=ppp#ppp=ppp...",
+          "........~...#.+.~....ff",
+          "....ff.f~fh.#..f~hhhf.."
         ],
         "objective": "seize",
         "objective_position": [13, 3],
@@ -278,7 +282,8 @@
                 }
               ]
             }
-          }
+          },
+          {"position": [14, 12], "job": "Corsair", "ai": "guard", "name": "Tailrace keeper", "item": "hatchet"}
         ],
         "hard_enemies": [
           {"position": [12, 9], "job": "Corsair", "ai": "pursue", "name": "Southern winch crew", "item": "great_axe", "arrival_turn": 2, "arrival_phase": "enemy"}
@@ -301,6 +306,15 @@
               {"speaker": "narrator", "text": "The lock crews kept field dressings in a sealed tool locker."}
             ],
             "refill_tonics": true
+          },
+          {
+            "id": "tailrace_grate",
+            "position": [12, 12],
+            "barrier": {"name": "Tailrace grate", "strength": 3},
+            "lines": [
+              {"speaker": "narrator", "text": "The tailrace is choked with reeds and torn cloth. Ada’s name is still scratched in the beam where the repair crew left her key."},
+              {"speaker": "recruit_sable", "text": "She said she would come back for it. Take the key to the landing. Once the river drops, we can give her back her shift.", "when_absent": [{"speaker": "lyra", "text": "Save the key for Ada. When the river drops, she can show us how this wheel stays open."}]}
+            ]
           }
         ]
       },
@@ -328,6 +342,15 @@
           "seen": true,
           "lines": [
             {"speaker": "lyra", "text": "We have the flood watch’s roll. I want every name read aloud, including the ones who went back for another boatload."}
+          ]
+        },
+        {
+          "at": "closing",
+          "chapter": "needle",
+          "event": "tailrace_grate",
+          "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "Ada tries the old key against the gate after the soldiers leave. The lock turns on the first attempt. She calls the next watch back from the road."}
           ]
         }
       ],

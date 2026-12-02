@@ -186,6 +186,10 @@ func check_reinforcement_collision(path: String):
 func check_shrinking_board(path: String):
  var draft=Draft.new()
  var stage=draft.insert_chapter(10,false,true)
+ var next=draft.data.chapters[stage+1]
+ draft.resize_map(next.level,Vector2i(14,10))
+ next.level.enemies=next.level.enemies.filter(func(enemy):return draft.walkable(next.level,enemy.position))
+ next.level.erase("site_scenes");next.erase("outcomes")
  var content=draft.compile().content
  var game=Rules.new(content)
  game.chapter=stage;game.start_battle()
