@@ -1070,6 +1070,17 @@ func commit_casualties() -> Dictionary:
 
 const SAVE_VERSION=6
 const MAX_SAVE_CODE_LENGTH=1000000
+const PRIOR_BATTLE_LAYOUTS={
+	"084ef5b2704ea7beebb8e2188c61fa4a8b618014af55c90ac63721e9a72f77b7":["030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4"],
+	# The Bent Mile marks the drovers’ lane across formerly plain squares.
+	"1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014":["e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2"],
+	# The Mill Gate footbridges, Kingsroad quay and Reed Crossing towpath preserve existing positions.
+	"87380ae44357f3ff3739c4debeec23e59e935a858a3b7936b4b84e2f911f0fa3":["7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201"],
+	"3843efb9d8ae1906c04fabbd52cb2c46a780f801af358553c11d25da4c28f88e":["cd5f3d67484099c9fd37e81702524004a39fbfe7f63e4fc78fe8a9edda60c4db"],
+	"5ff97d2f9e07c10ba6258cb13d42ed29980ec0524649bf9486cf46d9b4d5a4e2":["cc7738888246bacfa9a88023224e4a0f1cfd01425669b1b784735becb89a1ddc"],
+	"4d9e862b31a31daf953eaf7f359518b32c8950893e57b5ef2d47df3430d0aa8e":["44f601ccf01ca7f232473ad33aca52b8b0e53a7b0c419d5a42909b3889d04c91"],
+	"c5673b5ed261a6c9888ff40c4fd759cf79c296479ece0727f42cd06cbd80ebb3":["07c512efc6da5f3f2f5d12b8b59ad57aabd7b44b3dcf591a0320f2fbd65a76f4"]
+}
 
 func layout_data() -> Array:
 	# Equipment changes are safe for an existing battle: each unit saves its item.
@@ -1086,15 +1097,7 @@ func layout_signature() -> String:
 
 func matches_layout_signature(signature: String) -> bool:
 	var current=layout_signature()
-	if signature=="030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4" and current=="084ef5b2704ea7beebb8e2188c61fa4a8b618014af55c90ac63721e9a72f77b7":return true
-	# The Bent Mile now marks the drovers’ lane across formerly plain squares.
-	if signature=="e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2" and current=="1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014":return true
-	# Mill Gate gained two footbridges over water. Every previously occupied square remains legal.
-	if signature=="7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201" and current=="87380ae44357f3ff3739c4debeec23e59e935a858a3b7936b4b84e2f911f0fa3":return true
-	# The larger Kingsroad keeps every original deployment, combatant and standard on its tile.
-	if signature=="cd5f3d67484099c9fd37e81702524004a39fbfe7f63e4fc78fe8a9edda60c4db" and current=="3843efb9d8ae1906c04fabbd52cb2c46a780f801af358553c11d25da4c28f88e":return true
-	if signature=="cc7738888246bacfa9a88023224e4a0f1cfd01425669b1b784735becb89a1ddc" and current=="5ff97d2f9e07c10ba6258cb13d42ed29980ec0524649bf9486cf46d9b4d5a4e2":return true
-	return signature==current or signature==JSON.stringify(layout_data()).sha256_text()
+	return signature==current or signature in PRIOR_BATTLE_LAYOUTS.get(current,[]) or signature==JSON.stringify(layout_data()).sha256_text()
 
 func save_data(stage: String,include_rewind=true) -> Dictionary:
 	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units if evacuated.is_empty() else units+evacuated,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}

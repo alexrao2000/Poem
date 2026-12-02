@@ -164,6 +164,11 @@
           "text": "Then we go north before he decides to borrow ours.",
           "expression": "resolute"
         }
+      ],
+      "outcomes": [
+        {"at": "closing", "event": "lower_towpath_deck", "seen": true, "lines": [
+          {"speaker": "mara", "expression": "relieved", "text": "The fishers have left their lantern beside ours. I gave them a copy of the counterweight key.", "when_absent": [{"speaker": "lyra", "text": "The fishers have claimed the lower deck. From now on they decide when it goes up."}]}
+        ]}
       ]
     },
     {

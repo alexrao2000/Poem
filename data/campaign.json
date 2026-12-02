@@ -634,20 +634,25 @@
       "intro": "Mara’s boats cannot pass the chain towers. Take the eastern tollhouse before the river closes.",
       "outro": "The chains fall. Tarin finds the eclipse engine’s seal on a confiscated cargo manifest.",
       "map": [
-        ".ff..~~.f...f.",
-        "...+.~~.......",
-        "ppppp==ppp#...",
-        ".....~~...#ppp",
-        ".....~~.f.ppop",
-        ".....~~...#ppp",
-        ".....~~.+.p...",
-        "..f..==ppp#pp.",
-        "...f.~~.......",
-        ".....~~.....f."
+        ".ff..~~.f...f.f.h..",
+        "...+.~~.......p..fh",
+        "ppppp==ppp#...p....",
+        ".....~~...#ppppppp.",
+        ".....~~.f.ppoppppp.",
+        ".....~~...#pppp##p#",
+        ".....~~.+.p...p##p.",
+        "..f..==ppp#ppppppp.",
+        "...f.~~.....pp.p.h.",
+        ".....~~....ppppp.hp",
+        "..ppp~~ppppp.h.hp..",
+        "...pp~~p.ffppp.pp..",
+        "..fpp~~ppp.##p.p...",
+        "f...p~~.hppppp.h...",
+        "ff...~~...f.h..f..."
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 6,
+      "enemy_count": 7,
       "environment": "river",
       "objective_position": [
         12,
@@ -733,9 +738,28 @@
           "job": "Corsair",
           "ai": "pursue",
           "item": "iron_axe"
+        },
+        {
+          "position": [8, 11],
+          "name": "Towpath guard",
+          "job": "Vanguard",
+          "ai": "sentry",
+          "item": "iron_sword"
         }
       ],
-      "tactical_brief": "Choose the northern bridge for speed or the southern approach for cover. Tarin’s magic cuts through the tollhouse knight’s armor. The gate standard stands on the far side of the wall.",
+      "tactical_brief": "Take the northern bridge for speed or follow the covered river road below the wall. With Gates and drawbridges active, a fighter on the lower towpath can lower the floodgate deck and bring the company across below the patrol. Tarin’s magic cuts through the tollhouse knight’s armor.",
+      "site_scenes": [
+        {
+          "id": "lower_towpath_deck",
+          "position": [4, 11],
+          "floodgate": {"direction": "east", "length": 2},
+          "lines": [
+            {"speaker": "mara", "expression": "resolute", "text": "The big toll chain runs through this drum. Every time Renn draws it tight across the river, he leaves slack for the deck down here.", "when_absent": [{"speaker": "narrator", "text": "Slack from the toll chain runs through a drum beneath the lower deck."}]},
+            {"speaker": "tarin", "expression": "reflective", "text": "They painted the counterweight so it would look welded in place."},
+            {"speaker": "lyra", "expression": "resolute", "text": "Lower it. Leave our lantern at the drum. The fishers should know how to open their own crossing."}
+          ]
+        }
+      ],
       "landmarks": [
         {
           "kind": "tower",

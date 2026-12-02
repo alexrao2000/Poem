@@ -120,7 +120,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  for member in old_draft.data.recruits:
   member.erase("family_elder");member.erase("family_note")
  for chapter in old_draft.data.chapters:chapter.level.erase("press_facing")
- old_draft.data.chapters[1].level.tactical_brief="Choose the northern bridge for speed or the southern approach for cover. Tarin’s magic cuts through the tollhouse knight’s armor. Any ally can seize the marked gate."
+ var crossing=old_draft.data.chapters[1]
+ crossing.level.map=[".ff..~~.f...f.","...+.~~.......","ppppp==ppp#...",".....~~...#ppp",".....~~.f.ppop",".....~~...#ppp",".....~~.+.p...","..f..==ppp#pp.","...f.~~.......",".....~~.....f."]
+ crossing.level.tactical_brief="Choose the northern bridge for speed or the southern approach for cover. Tarin’s magic cuts through the tollhouse knight’s armor. Any ally can seize the marked gate."
+ crossing.level.enemies=crossing.level.enemies.slice(0,6)
+ crossing.level.erase("site_scenes");crossing.erase("outcomes")
  var kingsroad=old_draft.data.chapters[4]
  kingsroad.level.map=["f..~~~~~~~~...",".f.========...","...=~~~~~~=...","...=ppp#pp=...","...pppppppp.o.","...p+pppppp+..","...pppp#ppp...","...~~~~~~~~...","...~~~~~~~~.ff","...~~~~~~~~..."]
  kingsroad.level.tactical_brief="The broad causeway favors armored units, but the northern maintenance bridge lets riders bypass the central barricade. Seize the eastern standard."
