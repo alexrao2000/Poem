@@ -18,6 +18,7 @@ const SETUPS=[
  {"id":"lowwater_levee","title":"The riders at the lower levee","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Oren is at the western end of the levee bridge. A mounted patrol arrives on the eastern end this phase, and high water will hit the marked boards.","steps":"Have Sable read the west bank roll. Inspect the bridge and finish the phase to see where the patrol crosses."},
  {"id":"lowwater_pump_yard","title":"Names under the lids","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","supply_raids","hard_campaign"],"rules":"Lyra holds the landing. Oren is by the marsh bridge as the water rises. Sable can reach the pump-yard provisions before this phase’s raiders arrive.","steps":"Move Sable to the jars and have her wait. Check how much of the bridge Oren can reach before the flood. Replay and end the phase with the jars untouched to see the raid."},
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
+ {"id":"needle_lockhouses","title":"The ferry book under his coat","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"Neri has crossed the plank the lock tender put down for him. A bailiff is approaching the shelter. The assessment riders are still waiting on an order.","steps":"Move Sable within one tile of Neri to shield him from detention. Send Bram to the receipt desk and have him wait before enemy phase six."},
  {"id":"bent_drovers_cut","title":"The last ones through the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation"],"rules":"Lyra and Oren left by the original roads. Ivo is wounded beside the drovers’ cut. Sable is the last ally on her feet.","steps":"Have Sable rescue Ivo. End the phase, move Sable onto the southern exit and withdraw with him. Read the arrival at the kiln."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
@@ -153,11 +154,17 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="lowwater_pump_yard":
    if level.map.size()!=22 or level.map[0].length()!=34:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="pump_yard_cache" and site.has("supply_post") and game.Winch.point(site.position)==Vector2i(19,18)):return false
- if id=="needle_tailrace":
+ if id in ["needle_tailrace","needle_lockhouses"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Needle Weir" or level.map.size()!=15 or level.map[0].length()!=23 or level.deployment<4:return false
-  if not level.get("site_scenes",[]).any(func(site):return site.id=="tailrace_grate" and site.has("barrier")):return false
-  if not ["lyra","mara","sera","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if level.place!="Needle Weir" or level.deployment<4:return false
+  var sites=level.get("site_scenes",[])
+  var company=["lyra","mara","sera","recruit_sable"] if id=="needle_tailrace" else ["lyra","bram","ivo","recruit_sable"]
+  if not company.all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="needle_tailrace" and not sites.any(func(site):return site.id=="tailrace_grate" and site.has("barrier")):return false
+  if id=="needle_lockhouses":
+   if level.map.size()!=23 or level.map[0].length()!=35:return false
+   if not sites.any(func(site):return site.id=="lockhouse_book" and site.has("escort")):return false
+   if not sites.any(func(site):return site.id=="assessment_receipts" and site.get("stop_reserve","")=="Assessment riders"):return false
  if id=="bent_drovers_cut":
   var level=game.content.chapters[setup.chapter]
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=16 or level.deployment<4:return false
@@ -403,6 +410,9 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id in ["lowwater_levee","lowwater_pump_yard"]:game.deployed=["lyra","oren","ivo","recruit_sable"]
  if id=="lowwater_pump_yard":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"workshop_roll"))
  if id=="needle_tailrace":game.deployed=["lyra","mara","sera","recruit_sable"]
+ if id=="needle_lockhouses":
+  game.deployed=["lyra","bram","ivo","recruit_sable"]
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"pump_yard_cache"))
  if id=="council_terraces":
   game.deployed=COUNCIL_COMPANY.keys()
   for member in game.roster:
@@ -758,6 +768,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(9,13),"mara":Vector2i(11,12),"sera":Vector2i(10,12),"recruit_sable":Vector2i(10,13)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="needle_lockhouses":
+  var placements={"lyra":Vector2i(10,7),"bram":Vector2i(26,16),"ivo":Vector2i(14,15),"recruit_sable":Vector2i(15,16)}
+  game.turn=5
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  game.civilian_tiles["lockhouse_book"]=[17,17]
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
  elif id=="bent_drovers_cut":
   var placements={"lyra":Vector2i(8,0),"oren":Vector2i(15,5),"ivo":Vector2i(5,18),"recruit_sable":Vector2i(6,18)}
   for enemy in game.living("enemy"):enemy.ai="guard"

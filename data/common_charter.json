@@ -223,26 +223,34 @@
         "score_theme": "aqueduct",
         "presentation": "battlefield",
         "route_position": [0.354167, 0.53125],
-        "route_note": "Two catwalks cross the regulating channel. The eastern winch controls the lower river.",
+        "route_note": "The catwalks guard the eastern winch. A separate service road runs down to the lockhouses.",
         "intro": "The levy has bought time by shutting the Needle Weir. Open the eastern gate before the lower crossings wash out.",
-        "tactical_brief": "Sable can speak to the north rider on turn three with field talks. The marksman covers the upper catwalk. The tailrace service road goes around the southern guard. With Breakable walls enabled, clear the grate below the weir to reach the lower wheel directly.",
+        "tactical_brief": "Sable can speak to the north rider on turn three with field talks. The marksman covers the upper catwalk. The tailrace service road goes around the southern guard. With Breakable walls enabled, clear the grate below the weir. The lockkeeper’s grandson carries the ferry book to the east shelter. The Lowwater provisions earn him a shorter crossing.",
         "outro": "The river drops below the window ledges. The lockkeeper’s book shows where the Granite Ward has sent the next orders.",
         "map": [
-          "....#...~..h.....hh.fff",
-          "....#.p.~..h.....hh.f..",
-          "....#.p.=.pp....ppppf..",
-          "......p.~....o....pp#..",
-          "....ppp.~........pp.#f.",
-          "....#.p.~..#......ff.f.",
-          "..+.#...~..#......fhh..",
-          "....#..p=ppp....pppp...",
-          "....#...~......pp..ff..",
-          ".......f~......p...f.h.",
-          "..ff...f~...#...~......",
-          "hff.pppp~...#...~......",
-          "hf.ppppp=ppp#ppp=ppp...",
-          "........~...#.+.~....ff",
-          "....ff.f~fh.#..f~hhhf.."
+          "....#...~..h.....hh.fff.....ffff...",
+          "....#.p.~..h.....hh.f......fffhhh..",
+          "....#.p.=.pp....ppppf...ppppp.hh...",
+          "......p.~....o....pp#.......p.hh...",
+          "....ppp.~........pp.#f..ffffp......",
+          "....#.p.~..#......ff.f...ff.p.....f",
+          "..+.#...~..#......fhh.....f.p..hhhh",
+          "....#..p=ppp....pppp....pppppp.hhhh",
+          "....#...~......pp..ff..........hhh.",
+          ".......f~......p...f.h...###p###h..",
+          "..ff...f~...#...~.......##..p..#...",
+          "hff.pppp~...#...~.......#..ppp.#..f",
+          "hf.ppppp=ppp#ppp=ppp...ppp..p..#..f",
+          "........~...#.+.~....ff....ppppp..f",
+          "....ff.f~fh.#..f~hhhf...#...p..#...",
+          ".ffff..p~.h.p...~p......p..p...h...",
+          ".....ppp~.hpp...~p......pppp...hh..",
+          "....pppp=ppppppp~ppppp.....p..hh...",
+          "f...ppp.~..p....~ppp...##..p...h...",
+          "f...ppp.~..p....~...pp.....p....f..",
+          "...f....~..pp...~...pppppppp....ff.",
+          ".....f..~...pppp=pppp..........fff.",
+          "..fff...~.......~..fffff.........f."
         ],
         "objective": "seize",
         "objective_position": [13, 3],
@@ -304,10 +312,13 @@
               ]
             }
           },
-          {"position": [14, 12], "job": "Corsair", "ai": "guard", "name": "Tailrace keeper", "item": "hatchet"}
+          {"position": [14, 12], "job": "Corsair", "ai": "guard", "name": "Tailrace keeper", "item": "hatchet"},
+          {"position": [28, 14], "job": "Ranger", "ai": "sentry", "name": "Register bow", "item": "longbow"},
+          {"position": [30, 17], "job": "Rider", "ai": "pursue", "name": "Assessment riders", "item": "javelin", "arrival_turn": 6, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [
-          {"position": [12, 9], "job": "Corsair", "ai": "pursue", "name": "Southern winch crew", "item": "great_axe", "arrival_turn": 2, "arrival_phase": "enemy"}
+          {"position": [12, 9], "job": "Corsair", "ai": "pursue", "name": "Southern winch crew", "item": "great_axe", "arrival_turn": 2, "arrival_phase": "enemy"},
+          {"position": [21, 19], "job": "Corsair", "ai": "pursue", "name": "Lockhouse bailiff", "item": "casting_axe", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "route_arena": true,
         "site_scenes": [
@@ -336,6 +347,24 @@
               {"speaker": "narrator", "text": "The tailrace is choked with reeds and torn cloth. Ada’s name is still scratched in the beam where the repair crew left her key."},
               {"speaker": "recruit_sable", "text": "She said she would come back for it. Take the key to the landing. Once the river drops, we can give her back her shift.", "when_absent": [{"speaker": "lyra", "text": "Save the key for Ada. When the river drops, she can show us how this wheel stays open."}]}
             ]
+          },
+          {
+            "id": "lockhouse_book",
+            "position": [13, 17],
+            "escort": {"name": "Neri", "shelter": [19, 17]},
+            "lines": [
+              {"speaker": "narrator", "text": "Neri puts the ferry book on the bench by the iron stove. He ran with it inside his coat. Only the edges of the paper have got wet."},
+              {"speaker": "recruit_sable", "text": "When your gran gets here, ask her about the notch in the key. She'll tell you why a ferry key has to look like a bird's foot.", "when_absent": [{"speaker": "lyra", "text": "Put another log on. Your grandmother will want to see you open that book."}]}
+            ]
+          },
+          {
+            "id": "assessment_receipts",
+            "position": [27, 16],
+            "stop_reserve": "Assessment riders",
+            "lines": [
+              {"speaker": "narrator", "text": "Six carts are down for the river road and six for the Ward. They have copied the axle marks exactly. The lock clerk strikes through the second list and folds the riders’ order under the toll stamp."},
+              {"speaker": "lyra", "text": "Hand me that carbon. At the Bent Mile I want to ask who counted the carts twice."}
+            ]
           }
         ]
       },
@@ -343,8 +372,8 @@
         {"recruit": "recruit_meret", "kind": "heal", "expression": "concerned", "line": "Breathe while I count. The woman in the wagon made it to six this morning. Can you give me seven?", "reply": "Seven. Count it again."}
       ],
       "outcomes": [
-        {"at": "opening", "chapter": "lowwater", "event": "pump_yard_cache", "seen": true, "lines": [
-          {"speaker": "recruit_meret", "expression": "relieved", "text": "Every jar from the pump yard stayed closed. I sent the last one to the lock tender who was keeping watch with wet boots.", "when_absent": [{"speaker": "lyra", "text": "The lock tender got the last jar from the pump yard. She left a light above the side stair for us."}]}
+        {"at": "opening", "chapter": "lowwater", "event": "pump_yard_cache", "seen": true, "bridge": [16, 17], "lines": [
+          {"speaker": "recruit_meret", "expression": "relieved", "text": "The lower lock tender got the last jar from the pump yard. She laid the side plank down for Ada’s boy and lit a lamp on the east rail.", "when_absent": [{"speaker": "lyra", "text": "The lock tender got her jar. The light on the east rail marks a plank Ada’s boy can use."}]}
         ]},
         {"at": "opening", "chapter": "lowwater", "event": "@post_raided_pump_yard_cache", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the weir’s stamp bench, a boy turns an empty jar upside down. He found it on the Ward’s wagon with his grandmother’s name still inside the lid."}
@@ -516,7 +545,17 @@
               "text": "Put it beside my bedroll. We pass that turning on the way back."
             }
           ]
-        }
+        },
+        {"at": "opening", "chapter": "needle", "event": "lockhouse_book", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "Neri has opened Ada’s ferry book to the axle marks. The drivers at the Bent Mile recognize two crosses and a horseshoe. One says all three carts passed empty yesterday."}
+        ]},
+        {"at": "opening", "chapter": "needle", "event": "@detained_lockhouse_book", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The tithe clerk takes Ada’s ferry book out of his coat. Neri’s name is wet where someone has tried to erase it."},
+          {"speaker": "lyra", "text": "Who brought you the book? I’d like you to write down where they are keeping the boy."}
+        ]},
+        {"at": "opening", "chapter": "needle", "event": "assessment_receipts", "seen": true, "lines": [
+          {"speaker": "lyra", "text": "Here are your six axle marks, Reeve. They’re on your second receipt too. Ask your weigh clerk to leave her scales out."}
+        ]}
       ],
       "opening": [
         {

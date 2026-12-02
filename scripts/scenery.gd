@@ -844,6 +844,10 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if field_setting=="canal" and not tabletop:
   var settlement=CharterLandscape.settling_gate(game.info())
   context.pale_settling_basin=settlement.x>=0 and midpoint.distance_to(Vector2(settlement))<=4.6
+  var lockhouse=CharterLandscape.lockhouse_shelter(game.info())
+  if lockhouse.x>=0 and midpoint.distance_to(Vector2(lockhouse))<=3.2:
+   var side=(Vector2(lockhouse)-midpoint).dot(axis)
+   context.needle_lockhouse_x=clampf(side*.65,-.7,.7)+(-2.15 if side<0 else 2.15)
  if field_setting=="print_room" and not tabletop:
   context.archive_roll=Workrooms.archive_context(game,midpoint,axis)
   context.archive_plate_vault=Workrooms.plate_context(game,midpoint,axis)
@@ -1392,6 +1396,11 @@ func battle_landscape(parent,center,context={}):
   var water_surface=mesh(parent,plane,center+Vector3(0,water_level,water_depth),Vector3.ONE,water);water_surface.name="ArenaWater"
   if not wooden_floor and theme=="aqueduct":aqueduct_parapet(parent,center)
  if wooden_floor:arena_deck(parent,center)
+ if context.has("needle_lockhouse_x"):
+  var shelter=Vector3(context.needle_lockhouse_x,.15,-5.15)
+  var landing=block(parent,center+shelter+Vector3(0,-.19,.22),Vector3(2.92,.38,2.13),Color("918978"))
+  landing.name="NeedleLockhouseLanding";landing.material_override=detail_material(3)
+  CharterLandscape.lockhouse(self,parent,center+shelter,1.13)
  if theme=="harbor" and not harbor_quayside and context.get("near_quay_beacon",false):
   HarborSignal.build(self,parent,center+HarborSignal.BRAZIER_ARENA_SITE,HarborSignal.ARENA_SCALE,true)
  if theme=="harbor" and (harbor_quayside or wooden_floor):

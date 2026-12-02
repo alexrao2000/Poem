@@ -1,5 +1,7 @@
 extends RefCounted
 ## Chapter scenery follows board edges. Buildings stay off the movement grid.
+const MapSurface=preload("res://scripts/map_surface.gd")
+const Lantern=preload("res://scripts/trail_lanterns.gd")
 const OAK=Color("71523c")
 const IRON=Color("495962")
 const BRICK=Color("a06246")
@@ -28,6 +30,11 @@ static func canal(scenery,parent,game,board: Vector2i):
  if basin.x>=0 and game.terrain(basin+Vector2i(1,-1))=="~" and game.terrain(basin+Vector2i(2,-1))=="~":
   var at=Vector3(basin.x+1.5,-.08,basin.y-1.16)
   regulating_sluice(scenery,parent,at,1.20).name="SettlingSluice"
+ var shelter=lockhouse_shelter(game.info())
+ if shelter.x>=0:
+  var yard=shelter+Vector2i(1,-1)
+  if game.terrain(yard)==".":
+   lockhouse(scenery,parent,Vector3(yard.x+.12,MapSurface.height_at(game,yard),yard.y-.16),.60)
  for x in range(2,board.x-1,4):
   var obstructs_channel=false
   for offset in [-1,0,1]:
@@ -40,6 +47,21 @@ static func settling_gate(level: Dictionary) -> Vector2i:
  for site in level.get("site_scenes",[]):
   if site.id=="settling_gate" and site.has("floodgate"):return Vector2i(site.position[0],site.position[1])
  return Vector2i(-1,-1)
+
+static func lockhouse_shelter(level: Dictionary) -> Vector2i:
+ for site in level.get("site_scenes",[]):
+  if site.id=="lockhouse_book" and site.has("escort"):return Vector2i(site.escort.shelter[0],site.escort.shelter[1])
+ return Vector2i(-1,-1)
+
+static func lockhouse(scenery,parent,point: Vector3,scale_value: float):
+ var house=scenery.house(parent,point,scale_value,2)
+ house.name="NeedleLockhouse"
+ house.rotation.y=-.22
+ Lantern.build(house,Vector3(-.96,0,.68),.64,.4).name="ShelterLantern"
+ var bench=scenery.block(house,Vector3(.25,.24,.95),Vector3(.72,.065,.25),OAK)
+ bench.name="ShelterBench"
+ for x in [-.01,.51]:
+  scenery.block(house,Vector3(x,.10,.95),Vector3(.06,.22,.19),OAK.darkened(.14))
 
 static func regulating_sluice(scenery,parent,at: Vector3,size: float,gauge_depth=.12) -> Node3D:
  var lock=Node3D.new();lock.name="RegulatingSluice";parent.add_child(lock,true)
