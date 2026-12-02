@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
+ {"id":"exposing_strikes","title":"An opening at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["exposing_strikes","durability"],"rules":"Lyra has a Dueling blade and Sera has a clear shot at the javelin guard. Oren’s shield arm is exposed. Ivo has a Mending staff.","steps":"Check Sera’s damage first. Have Lyra land a hit before Sera fires. Then use Restore on Oren, or leave him exposed through the next enemy phase and his own turn."},
  {"id":"rescue_load","title":"The weight of the shield","chapter":7,"permadeath":true,"action_saves":true,"death_door":true,"flags":["rescue_load","dismount"],"rules":"Oren has one phase left on the south walk. Lyra and Bram can both help. Ivo waits near the north crossing while enemy sentries hold their posts.","steps":"Compare the load shown for Lyra and mounted Bram before lifting Oren. Next player phase, trace the shortest path to Ivo. Start again with Rescue loads off to compare the standard two-move cost."},
  {"id":"tether_staff","title":"Clear the ferry steps","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has borrowed a Tether staff. The east cloister guard can throw at the ferry steps. Tem is waiting with the ferry clause.","steps":"Draw the guard onto the square north of Ivo, then send Tem to read at the steps. Try the eastern arrival square to see which tiles the guard can still reach."},
  {"id":"second_colors","title":"A second set of colors","chapter":0,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["class_transfer","proficiency","skill_assignment"],"rules":"The crossing needs a mounted scout or a second staff. The four recruits at Cinderford can train for a different post.","steps":"Open a company record and choose Change class. Compare the new movement, defenses and weapon before committing. Deploy the recruit to use the new class. Restart the setup to try another posting."},
@@ -46,6 +47,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if matches.is_empty():return false
  var setup=matches[0]
  if game.content.chapters.size()<=setup.chapter:return false
+ if id=="exposing_strikes" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rescue_load" and (game.content.chapters[setup.chapter].title!="Stone Remembers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="tether_staff" and (game.content.chapters[setup.chapter].title!="Three Witnesses" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden" or game.recruit_templates.get("recruit_tem",{}).get("join",99)>setup.chapter):return false
  if id=="commons_staff" and (game.content.chapters[setup.chapter].title!="The Unlocked Mill" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
@@ -157,10 +159,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","ivo","recruit_tem"]
   for member in game.roster:
    if member.id=="ivo" and not game.equip(member,game.StaffArts.TETHER_ITEM):return false
- if id=="bitterreed":
+ if id in ["bitterreed","exposing_strikes"]:
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
-   if member.id=="sera":game.equip(member,"bitterreed_bow")
+   if member.id=="sera" and id=="bitterreed":game.equip(member,"bitterreed_bow")
+   elif member.id=="lyra" and id=="exposing_strikes":game.equip(member,"dueling_sword")
    elif member.id=="ivo":game.equip(member,"mend_staff")
  if id in ["salt_wings","pier_canto"]:
   game.deployed=["lyra","bram","ivo"]
@@ -278,6 +281,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    member.x=positions[member.id].x;member.y=positions[member.id].y
    if member.id=="oren":member.venom_turns=game.Conditions.VENOM_PHASES
+ elif id=="exposing_strikes":
+  var positions={"lyra":Vector2i(5,4),"oren":Vector2i(5,5),"sera":Vector2i(4,4),"ivo":Vector2i(4,5)}
+  for member in game.living("player"):
+   member.x=positions[member.id].x;member.y=positions[member.id].y
+   if member.id=="oren":member.exposed=true
+  var guard=game.living("enemy").filter(func(unit):return game.pos(unit)==Vector2i(6,4))
+  if guard.is_empty():return false
+  guard[0].speed=1;guard[0].defense=8
  elif id=="ford_relay":
   var positions={"lyra":Vector2i(2,5),"oren":Vector2i(3,4),"sera":Vector2i(3,3),"nell":Vector2i(2,3)}
   for ally in game.living("player"):

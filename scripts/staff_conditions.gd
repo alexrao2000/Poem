@@ -3,12 +3,13 @@ const FORMS={"beacon_staff":"Silence","vigil_staff":"Freeze","vesper_staff":"Sle
 const BASE_ACCURACY={"Silence":73,"Freeze":82,"Sleep":64,"Discord":61,"Draw in":76}
 const VENOM_DAMAGE=4
 const VENOM_PHASES=2
+const EXPOSURE_DEFENSE=3
 const HELP={
  "Silence":"Silence an enemy caster within three tiles. Their spells and staff commands return after their next friendly phase.",
  "Freeze":"Root an enemy within two tiles until their next friendly phase ends. They can still fight from their square.",
  "Sleep":"Put an enemy within two tiles to sleep. They cannot move, act or counter until their next friendly phase ends. An ally can wake them with Restore.",
  "Discord":"Cast from up to two tiles away. On their next phase, the target attacks the nearest fighter they can reach. Ties favor their own side. Commanders and staff users are immune.",
- "Restore":"Remove Silence, Freeze, Sleep, Discord or Venom from an ally within two tiles, even at full health.",
+ "Restore":"Remove Silence, Freeze, Sleep, Discord, Venom or Exposed from an ally within two tiles, even at full health.",
 }
 static func has(game,unit: Dictionary,condition: String) -> bool:
  return game.trials.flags.status_staves and unit.get(condition,false)
@@ -25,6 +26,10 @@ static func accuracy(game,actor: Dictionary,recipient: Dictionary,art: String) -
 
 static func clear(unit: Dictionary):
  unit.erase("frozen");unit.erase("silenced");unit.erase("asleep");unit.erase("disoriented")
+ unit.erase("exposed")
+
+static func exposure(game,unit: Dictionary) -> int:
+ return EXPOSURE_DEFENSE if game.trials.flags.exposing_strikes and unit.get("exposed",false) else 0
 
 static func venom_turns(game,unit: Dictionary) -> int:
  return int(unit.get("venom_turns",0)) if game.trials.flags.field_venom else 0
@@ -47,11 +52,12 @@ static func tick_venom(game,team: String) -> Dictionary:
 
 static func can_cast(game,actor: Dictionary,recipient: Dictionary,art: String) -> bool:
  if art not in HELP or not game.can_act(actor) or muted(game,actor) or not game.Wear.usable(game,actor):return false
- if not game.trials.flags.status_staves and (art!="Restore" or not game.trials.flags.field_venom):return false
+ if art!="Restore" and not game.trials.flags.status_staves:return false
  if game.Press.part(recipient) or recipient.hp<=0 or recipient.id==actor.id or not recipient.get("carried_by","").is_empty():return false
  var distance=game.distance(actor,recipient)
  if distance<1 or distance>(3 if art=="Silence" else 2):return false
- if art=="Restore":return actor.team==recipient.team and (immobile(game,recipient) or has(game,recipient,"silenced") or has(game,recipient,"disoriented") or venom_turns(game,recipient)>0)
+ if art=="Restore":
+  return actor.team==recipient.team and (immobile(game,recipient) or has(game,recipient,"silenced") or has(game,recipient,"disoriented") or venom_turns(game,recipient)>0 or exposure(game,recipient)>0)
  if actor.team==recipient.team or (actor.team=="player" and not game.Fog.known(game,game.pos(recipient))):return false
  if art=="Freeze":return not has(game,recipient,"frozen")
  if art=="Sleep":return not has(game,recipient,"asleep")
@@ -73,7 +79,7 @@ static func valid(unit: Dictionary,in_battle: bool) -> bool:
  if unit.has("venom_turns"):
   var left=unit.venom_turns
   if not in_battle or typeof(left) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(left)) or left!=int(left) or left<1 or left>VENOM_PHASES:return false
- for key in ["silenced","frozen","asleep"]:
+ for key in ["silenced","frozen","asleep","exposed"]:
   if unit.has(key) and (not in_battle or not unit[key] is bool or not unit[key]):return false
  if unit.has("disoriented") and (not in_battle or unit.team!="enemy" or unit.weapon=="staff" or unit.get("boss",false) or not unit.disoriented is bool or not unit.disoriented):return false
  return true

@@ -555,6 +555,12 @@ Turn on **Staff accuracy** to compare guaranteed status effects with a displayed
 
 Enable **Venom weapons** or open **Debug → Choose an experiment setup → A Bitterreed at Kingsroad**. A damaging Bitterreed bow hit applies two phases of venom. Another hit refreshes the countdown. After each of the afflicted fighter’s own phases they lose up to four HP, down to a minimum of one. Being carried pauses the countdown. The forecast marks the risk, and the figure’s map marker shows the remaining phases. Mending staves can cast **Restore** with this experiment alone.
 
+## Exposing strikes
+
+Enable **Exposing strikes** or choose **An opening at Kingsroad** in Debug. A fighter who initiates an exchange with a Dueling blade and lands a damaging hit exposes a surviving target. The target loses up to three physical defense after the last strike and recovers at the end of its next friendly phase. A Mending staff can cast **Restore** immediately, even at full HP. A target carries one exposure at a time.
+
+In the Kingsroad setup, check Sera’s shot at the Crown scout, then attack the scout with Lyra’s Dueling blade. The same shot forecasts six damage after exposure, up from three. Oren starts exposed so Ivo can demonstrate Restore during the same player phase.
+
 The bow reaches two or three tiles. It enters company stock in Chapter 5. The Contract bow at Lantern Quay carries the same weapon. Hold the east pontoon with support from a Mending staff, or give ground and defend the lamp from the west. Campaign authors can assign the bow to either army.
 
 ## Campaign fatigue

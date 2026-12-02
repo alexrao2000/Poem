@@ -490,7 +490,8 @@ func refresh_pieces():
 		var asleep=game.Conditions.has(game,u,"asleep")
 		var disoriented=game.Conditions.has(game,u,"disoriented")
 		var venom=game.Conditions.venom_turns(game,u)
-		if silenced or frozen or asleep or disoriented or venom>0:
+		var exposed=game.Conditions.exposure(game,u)>0
+		if silenced or frozen or asleep or disoriented or venom>0 or exposed:
 			var seal=Label3D.new();seal.name="StaffCondition"
 			var marks=PackedStringArray()
 			if silenced:marks.append("SEAL")
@@ -498,10 +499,11 @@ func refresh_pieces():
 			if asleep:marks.append("SLEEP")
 			if disoriented:marks.append("DISCORD")
 			if venom>0:marks.append("VENOM %d"%venom)
+			if exposed:marks.append("EXPOSED")
 			seal.text=" / ".join(marks)
 			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
 			var tint_art="Discord" if disoriented else "Sleep" if asleep else "Silence" if silenced else "Freeze"
-			seal.modulate=Color("eba4ec") if venom>0 else CombatHeal.invocation_tint(tint_art).lightened(.24)
+			seal.modulate=Color("eba4ec") if venom>0 else Color("f6b877") if exposed else CombatHeal.invocation_tint(tint_art).lightened(.24)
 			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
 		var old_visual=previous.get(u.id)
@@ -1634,6 +1636,11 @@ func update_side():
 			if f.get("venom",false) or (f.counter and counter.get("venom",false)):
 				var threat="Both weapons inflict venom" if f.get("venom",false) and f.counter and counter.get("venom",false) else "Inflicts venom on a damaging hit" if f.get("venom",false) else "Enemy counter can inflict venom"
 				label_in(side,threat,15,Color("78407d")).name="VenomForecast"
+			var exposed_defense=game.Conditions.exposure(game,target)
+			if exposed_defense>0:
+				label_in(side,"%s · Exposed · DEF −%d"%[target.name,exposed_defense],15,Color("865020")).name="ExposureForecast"
+			elif f.get("exposes_guard",false):
+				label_in(side,"Damaging hit · −%d DEF after combat"%game.Conditions.EXPOSURE_DEFENSE,15,Color("865020")).name="ExposureForecast"
 			if f.has("support"):
 				var text="%s assists · %d damage · %d%% hit"%[f.support.name,f.support.damage,f.support.hit]
 				label_in(side,text+(" · Venom" if f.support.get("venom",false) else ""),16,GOLD)
@@ -1766,6 +1773,10 @@ func update_side():
 		if venom_left>0:
 			conditions.append("Venom · %d left"%venom_left)
 			condition_help.append("Lose up to 4 HP after each friendly phase, to a minimum of 1 HP. A Mending staff can use Restore.")
+		var exposure=game.Conditions.exposure(game,selected)
+		if exposure>0:
+			conditions.append("Exposed · DEF −%d"%exposure)
+			condition_help.append("Physical defense returns after this unit’s next friendly phase. Restore can clear the effect sooner.")
 		if game.DeathDoor.downed(selected):
 			conditions.append("Downed · %d %s left"%[selected.bleed_turns,"phase" if selected.bleed_turns==1 else "phases"])
 			condition_help.append("Rescue or heal this ally. Bleeding continues at the end of each player phase; %d remain. Carrying pauses the countdown."%selected.bleed_turns)
@@ -2607,7 +2618,8 @@ func end_turn(resuming=false):
 	if not resuming:
 		var bleeding=game.units.filter(func(unit):return game.DeathDoor.downed(unit)).map(func(unit):return unit.id)
 		var had_downed=game.units.any(func(unit):return game.DeathDoor.downed(unit))
-		var had_sleepers=game.units.any(func(unit):return unit.team=="player" and game.Conditions.has(game,unit,"asleep"))
+		var had_expiring_conditions=game.units.any(func(unit):
+			return unit.team=="player" and (game.Conditions.has(game,unit,"asleep") or game.Conditions.exposure(game,unit)>0))
 		var pending=game.enemy_waves.size()
 		var waiting_defense: Array[String]=[]
 		if game.info().get("presentation","")=="valley_table":
@@ -2621,7 +2633,7 @@ func end_turn(resuming=false):
 			if unit.id in bleeding and not game.DeathDoor.downed(unit):
 				losses.append({"target":unit.id,"remaining":0,"hit":true,"casualty_effects":consequences.get(unit.id,{})})
 		skip_combat=false;await map_bleedout_feedback(losses)
-		if had_downed or had_sleepers or reinforced or not game.last_venom.is_empty():refresh_pieces();highlight()
+		if had_downed or had_expiring_conditions or reinforced or not game.last_venom.is_empty():refresh_pieces();highlight()
 		await present_casualties(losses)
 		if await check_result():busy=false;return
 		var arriving: Array[Node3D]=[]
@@ -3222,7 +3234,12 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			who.hide();who.queue_free();actor.show();caption.hide()
 	if not finished_exchange:
 		director.shot(actor.position,defender.position,"wide",ranged,mounted,.2)
-		if not skip_combat:await combat_pause(.18)
+		if not skip_combat:
+			var exposed_name=events[-1].get("exposed_name","")
+			if not exposed_name.is_empty():
+				caption.show_line("%s · DEF −%d"%[exposed_name,game.Conditions.EXPOSURE_DEFENSE],"finish")
+				await combat_pause(.65)
+			else:await combat_pause(.18)
 
 	if dodge and dodge.is_valid():dodge.kill()
 	banner.dismiss(.12);caption.hide()
@@ -4006,6 +4023,8 @@ func show_equipment(unit):
 		var card=PanelContainer.new();list.add_child(card)
 		var details=VBoxContainer.new();details.add_theme_constant_override("separation",5);card.add_child(details)
 		weapon_label(details,item.kind,item.name,26,item.id);label_in(details,item.description,17)
+		if item.get("exposing",false) and game.trials.flags.exposing_strikes:
+			label_in(details,"A damaging initiating hit leaves the target’s defense open for the next exchange.",16,GOLD)
 		if game.trials.flags.consecutive and item.get("consecutive",false):label_in(details,"Strikes twice before a counter when initiating.",17,GOLD)
 		var invocation=game.StaffArts.item_art(game,item.id)
 		if not invocation.is_empty():label_in(details,"Field invocation · "+invocation,17,GOLD)
@@ -5945,6 +5964,8 @@ func map_combat_feedback(events: Array):
 		if actor!=null:actor.finish_move()
 		if victim!=null and (event.remaining>0 or wounded):victim.finish_move()
 	refresh_pieces()
+	if not events.is_empty() and events[-1].has("exposed_name"):
+		show_notice("%s · DEF −%d"%[events[-1].exposed_name,game.Conditions.EXPOSURE_DEFENSE])
 
 func map_recovery_label(recipient,cue_text: String,font_size: int) -> Label:
 	var label=Label.new();label.text=cue_text

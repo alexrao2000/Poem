@@ -16,6 +16,7 @@
   {
     "id": "dueling_sword",
     "consecutive": true,
+    "exposing": true,
     "name": "Dueling blade",
     "kind": "sword",
     "might": 2,

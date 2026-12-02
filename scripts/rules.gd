@@ -759,7 +759,8 @@ func can_attack(a: Dictionary,b: Dictionary,discord=false) -> bool:
 func combat_defense(unit: Dictionary,magical: bool) -> int:
 	if not magical:
 		var brace=4 if unit.get("field_lesson","")=="brace" and Lessons.holding_ground(unit) else 0
-		return int(unit.defense)+Pair.bonus(self,unit,"DEF")+Press.armor(self,unit)+brace+Rallies.bonus(self,unit,"DEF")
+		var defense=int(unit.defense)+Pair.bonus(self,unit,"DEF")+Press.armor(self,unit)+brace+Rallies.bonus(self,unit,"DEF")
+		return maxi(0,defense-Conditions.exposure(self,unit))
 	var ward=StaffArts.WARD_RESISTANCE if trials.flags.staff_arts and unit.get("warded",false) else 0
 	if unit.get("field_lesson","")=="ward":ward+=4
 	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
@@ -802,6 +803,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if triangle_reversed:form.triangle_reversed=true
 	if stand_fast and followup>0:form.stand_fast=true
 	if Conditions.applies_venom(self,item,b):form.venom=true
+	if trials.flags.exposing_strikes and a.team==phase and item.get("exposing",false) and not Press.part(b) and Conditions.exposure(self,b)==0:
+		form.exposes_guard=true
 	if include_support and not use_art and trials.flags.support_strikes:
 		var shot=SupportStrikes.partner_shot(self,a,b)
 		if not shot.is_empty():form.support=shot
@@ -870,6 +873,9 @@ func combat(a: Dictionary,b: Dictionary,use_art=false) -> Array:
 				result.append(strike(a,b))
 		var defensive_followup=exchange_forecast[b.id].get("stand_fast",false) or (not f.double and attack_speed(b)-attack_speed(a)>=4)
 		if not broken and defensive_followup and can_attack(b,a,discord):result.append(strike(b,a))
+	if f.get("exposes_guard",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.damage>0):
+		b.exposed=true
+		result[-1].exposed_name=b.name
 	a.acted = true
 	Canto.budget_after_attack(self,a)
 	var consequences=commit_casualties()

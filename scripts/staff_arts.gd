@@ -23,7 +23,7 @@ static func name_for(game,actor: Dictionary) -> String:
  return item_art(game,game.item_for(actor).id)
 
 static func item_art(game,id: String) -> String:
- if id=="mend_staff" and game.trials.flags.field_venom:return "Restore"
+ if id=="mend_staff" and (game.trials.flags.field_venom or game.trials.flags.exposing_strikes):return "Restore"
  if game.trials.flags.status_staves and id in game.Conditions.FORMS:return game.Conditions.FORMS[id]
  if game.trials.flags.staff_arts and id==Group.ITEM:return Group.ART
  if game.trials.flags.staff_arts and game.trials.flags.engineering and id==LATCH_ITEM:return LATCH_ART

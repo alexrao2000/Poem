@@ -1,6 +1,6 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["high_ground","forecast_rain","class_transfer","limited_promotions","variable_growth","camp_experience","camp_sparring","family_traditions","reedwings","field_lessons","field_rallies","armored_press","battalions","tactical_rewind","route_choices","skill_assignment","flood_surges","siege_bells","barriers","surrender","rally_song","commander_arts","convoy","field_armories","fatigue","status_staves","staff_accuracy","field_venom","support_strikes","handoffs","civilians","combat_arts","treasure","chest_raids","supply_raids","evacuation","consecutive","proficiency","forging","local_companies","commander_standard","reserve_pause","single_roll_hits","rescue_load","fog","canto","dismount","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","guard_meter","weapon_break","staff_arts","field_talks"]
+const OPTIONAL=["high_ground","forecast_rain","class_transfer","limited_promotions","variable_growth","camp_experience","camp_sparring","family_traditions","reedwings","field_lessons","field_rallies","armored_press","battalions","tactical_rewind","route_choices","skill_assignment","flood_surges","siege_bells","barriers","surrender","rally_song","commander_arts","convoy","field_armories","fatigue","status_staves","staff_accuracy","field_venom","exposing_strikes","support_strikes","handoffs","civilians","combat_arts","treasure","chest_raids","supply_raids","evacuation","consecutive","proficiency","forging","local_companies","commander_standard","reserve_pause","single_roll_hits","rescue_load","fog","canto","dismount","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","guard_meter","weapon_break","staff_arts","field_talks"]
 const SWITCHES=[
  {"key":"high_ground","name":"High ground","text":"On marked ridges, grounded fighters gain 15 hit and 2 damage when attacking downhill. Attacking uphill costs 15 hit. Airborne fighters ignore the difference."},
  {"key":"forecast_rain","name":"Forecast rain","text":"When an authored storm arrives, plain ground costs two movement for both armies. Roads and bridges still cost one. Airborne fighters can cross at their usual speed."},
@@ -30,6 +30,7 @@ const SWITCHES=[
  {"key":"status_staves","name":"Status staves and cures","text":"Silence seals casters, Freeze roots fighters and Sleep prevents actions. The company can cast Discord to turn an enemy toward the nearest reachable fighter. Restore cures these effects."},
  {"key":"staff_accuracy","name":"Staff accuracy","text":"Hostile invocations can be resisted. Caster power raises their displayed hit chance. The target’s resistance and Ward reduce it. Resistance still spends the action and a use when durability is on."},
  {"key":"field_venom","name":"Venom weapons","text":"A Bitterreed bow inflicts venom on a damaging hit. Victims lose up to four HP after each of their next two phases. A Mending staff can cure them with Restore. Both armies can use venom."},
+ {"key":"exposing_strikes","name":"Exposing strikes","text":"An initiating Dueling blade fighter who lands a damaging hit gives a surviving target −3 defense after the exchange. The effect lasts through the target’s next phase. A Mending staff can clear it with Restore."},
  {"key":"support_strikes","name":"Adjacent support strikes","text":"An unpaired neighbor can add a half-damage strike after the opener, once per friendly phase. Both armies can assist. The combat forecast names the helper and shows the order."},
  {"key":"handoffs","name":"Partner and patient handoffs","text":"Two adjacent allies can pass a paired fighter or carried patient directly between them. The one issuing the command spends their action. A new formation must brace again."},
  {"key":"civilians","name":"Escort civilians","text":"Civilians move one square toward shelter after each enemy phase. An adjacent ally protects them from capture by armed foes. A blocked road can hold them up."},
@@ -108,9 +109,10 @@ static func enabled(game,key: String) -> bool:
 static func set_enabled(game,key: String,value: bool):
  if game.trials.flags.has(key):game.trials.flags[key]=value
  else:game.set(key,value)
- if key=="field_venom" and not value:
-  for unit in game.units+game.evacuated:unit.erase("venom_turns")
-  for unit in game.rewind.opening.get("units",[]):unit.erase("venom_turns")
+ var condition={"field_venom":"venom_turns","exposing_strikes":"exposed"}.get(key,"")
+ if not condition.is_empty() and not value:
+  for unit in game.units+game.evacuated:unit.erase(condition)
+  for unit in game.rewind.opening.get("units",[]):unit.erase(condition)
 
 static func snapshot(game) -> Dictionary:
  var values={"permadeath":game.permadeath}
