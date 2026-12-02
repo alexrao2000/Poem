@@ -412,12 +412,14 @@ func landscape(parent,game):
  var field_setting=game.info().get("field_setting","standard")
  var mill=UnlockedMill.places(game) if field_setting==UnlockedMill.SETTING else {}
  var measures=MeasuresCourt.station_tiles(game) if field_setting==MeasuresCourt.SETTING else {}
+ var measures_walls=field_setting==MeasuresCourt.SETTING and MeasuresCourt.record_site(game.info()).x>=0
  var council_gates=CharterSteps.passages(game) if field_setting==CharterSteps.SETTING else {}
  var barriers={}
  for site in game.info().get("site_scenes",[]):
   if site.has("barrier") and (game.trials.flags.barriers or game.site_scene_token(site) in game.story_seen):
    barriers[game.Barriers.point(site)]=site
  ReadingDesks.fixtures(self,parent,game)
+ if field_setting==MeasuresCourt.SETTING:MeasuresCourt.map_records(self,parent,game)
  if field_setting=="grain_yard":
   for cell in KilnYard.delivery_points(game):
    KilnYard.delivery_desk(self,parent,Vector3(cell.x+.26,MapSurface.height_at(game,cell),cell.y+.33),.72)
@@ -501,6 +503,8 @@ func landscape(parent,game):
    elif t=="#" and measures.has(point):
     var office=measures[point]
     MeasuresCourt.office(self,parent,p,.32,office.yaw,office.seals)
+   elif t=="#" and measures_walls and (x==board.x-1 or y==board.y-1):
+    MeasuresCourt.border_wall(self,parent,p,x==board.x-1 and y<board.y-1)
    elif t=="#" and point==mill.get("store"):
     continue
    elif t=="#" and theme=="mountain":boulder(parent,p+Vector3(0,.2,0),.8)
@@ -802,6 +806,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
     nearest_desk=offset.length()
  if field_setting==MeasuresCourt.SETTING:
   context.near_counterseals=tabletop or MeasuresCourt.nearer_seal_office(game.info(),midpoint)
+  var record_site=MeasuresCourt.record_site(game.info())
+  context.measures_south_court=not tabletop and record_site.x>=0 and (midpoint.distance_to(Vector2(record_site))<=3.7 or (midpoint.y>=11 and midpoint.x>=10))
  if field_setting=="print_room" and not tabletop:
   context.archive_roll=Workrooms.archive_context(game,midpoint,axis)
  if field_setting=="night_beacon":

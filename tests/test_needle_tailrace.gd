@@ -11,7 +11,7 @@ func unit(game,id: String) -> Dictionary:
  return game.units.filter(func(member):return member.id==id)[0]
 
 func verify_earlier_hard_reserves(content):
- for fixture in [[13,"Flood ward Arcanist","Levee patrol","enemy_6"],[14,"Southern winch crew","Tailrace keeper","enemy_5"],[15,"Toll captain","Southfold guard","enemy_6"],[16,"West kiln swords","Ash-bank watch","enemy_5"],[17,"Shipboard signaler","Breakwater runner","enemy_7"]]:
+ for fixture in [[13,"Flood ward Arcanist","Levee patrol","enemy_6"],[14,"Southern winch crew","Tailrace keeper","enemy_5"],[15,"Toll captain","Southfold guard","enemy_6"],[16,"West kiln swords","Ash-bank watch","enemy_5"],[17,"Shipboard signaler","Breakwater runner","enemy_7"],[18,"Lower court relief","Seal-yard bailiff","enemy_6"]]:
   var game=Rules.new(content);game.chapter=fixture[0];game.trials.flags.hard_campaign=true;game.start_battle()
   var previous=game.save_data("battle").duplicate(true)
   previous.units=previous.units.filter(func(member):return member.name!=fixture[2])

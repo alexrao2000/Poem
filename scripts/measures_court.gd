@@ -8,6 +8,7 @@ const IRON=Color("495052")
 const PAPER=Color("dfcfaa")
 const SLATE=Color("515e69")
 const Fortification=preload("res://scripts/fortification.gd")
+const MapSurface=preload("res://scripts/map_surface.gd")
 const WALL_OFFSETS=[Vector2i.LEFT,Vector2i(-1,-1),Vector2i(1,-1),Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN]
 
 static func station_tiles(game) -> Dictionary:
@@ -31,6 +32,49 @@ static func nearer_seal_office(level: Dictionary,point: Vector2) -> bool:
  var seals=Vector2(level.objective_position[0],level.objective_position[1])
  var scale_site=Vector2(secondary[0][0],secondary[0][1])
  return point.distance_squared_to(seals)<=point.distance_squared_to(scale_site)
+
+static func record_site(level: Dictionary) -> Vector2i:
+ for site in level.get("site_scenes",[]):
+  if site.id=="erased_roster":return Vector2i(site.position[0],site.position[1])
+ return Vector2i(-1,-1)
+
+static func map_records(scenery,parent: Node3D,game):
+ var site=record_site(game.info())
+ if site.x<0:return
+ var at=Vector3(site.x-.25,MapSurface.height_at(game,site),site.y-.18)
+ copying_desk(scenery,parent,at,.56,-.25)
+
+static func border_wall(scenery,parent: Node3D,at: Vector3,vertical: bool):
+ var course=Node3D.new();course.name="SealYardBoundary";parent.add_child(course,true)
+ course.position=at
+ if vertical:course.rotation.y=PI*.5
+ var stone=Fortification.wall_paint(Color("898b81"))
+ var cap=Fortification.wall_paint(Color("a5a295"))
+ scenery.block(course,Vector3(0,.28,0),Vector3(1,.56,.56),stone)
+ scenery.block(course,Vector3(0,.066,0),Vector3(1,.132,.67),cap)
+ scenery.block(course,Vector3(0,.59,0),Vector3(1,.062,.63),cap)
+ scenery.block(course,Vector3(.29,.32,.06),Vector3(.17,.64,.64),stone)
+ scenery.block(course,Vector3(.29,.662,.06),Vector3(.22,.061,.69),cap)
+
+static func copying_desk(scenery,parent: Node3D,at: Vector3,size: float,yaw: float):
+ var desk=Node3D.new();desk.name="WatchListDesk";parent.add_child(desk)
+ desk.position=at;desk.scale=Vector3.ONE*size;desk.rotation.y=yaw
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ for x in [-.48,.48]:
+  for z in [-.24,.24]:scenery.block(desk,Vector3(x,.38,z),Vector3(.087,.76,.092),oak)
+  scenery.block(desk,Vector3(x,.25,0),Vector3(.069,.083,.48),oak)
+ scenery.block(desk,Vector3(0,.74,0),Vector3(1.14,.14,.64),oak)
+ scenery.block(desk,Vector3(0,.37,-.23),Vector3(.98,.071,.10),oak)
+ var pad=scenery.block(desk,Vector3(-.19,.827,.027),Vector3(.43,.029,.41),PAPER.darkened(.13))
+ pad.name="WatchList";pad.rotation.y=.093
+ for i in 6:
+  var x=-.28 if i in [1,4] else -.19
+  scenery.block(desk,Vector3(x,.844,-.117+i*.053),Vector3(.17 if i in [1,4] else .34,.005,.014),IRON)
+ scenery.cylinder(desk,Vector3(.36,.85,-.11),.071,.057,IRON,.045).name="Inkpot"
+ for i in 3:
+  var roll=scenery.cylinder(desk,Vector3(.31+.023*i,.842,.021+i*.079),.212,.025,PAPER.darkened(i*.07))
+  roll.rotation.z=PI*.5
+  scenery.cylinder(desk,roll.position+Vector3(.015,0,0),.024,.029,BRASS).rotation.z=PI*.5
 
 static func office(scenery,parent: Node3D,point: Vector3,size: float,yaw: float,seals: bool):
  var building=Node3D.new();building.name="CountersealOffice" if seals else "WeighingOffice"
@@ -96,8 +140,16 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
  scenery.ground(parent,center+Vector3(0,-.06 if bridge else 0,0),Vector2(72,66),3,scenery.ground_material(3,true)).name="MeasuresPaving"
  if bridge:scenery.arena_deck(parent,center)
  var near_seals=context.get("near_counterseals",false)
- office(scenery,parent,center+Vector3(-5.1,0,-5.7 if not near_seals else -8.4),1.55,-.15,false)
- office(scenery,parent,center+Vector3(5.7,0,-5.7 if near_seals else -9.1),1.66,.18,true)
+ var south_court=context.get("measures_south_court",false)
+ var scale_distance=-10.1 if south_court else -8.4 if near_seals else -5.7
+ var seal_distance=-9.1 if south_court or not near_seals else -5.7
+ office(scenery,parent,center+Vector3(-5.1,0,scale_distance),1.55,-.15,false)
+ office(scenery,parent,center+Vector3(5.7,0,seal_distance),1.66,.18,true)
+ if south_court:
+  copying_desk(scenery,parent,center+Vector3(-2.4,0,-5.8),1.57,.12)
+  var storage=preload("res://scripts/charter_workrooms.gd")
+  for x in [-10.8,8.6,10.3]:
+   storage.type_case(scenery,parent,center+Vector3(x,0,-10.4),1.46)
  var stone=Fortification.wall_paint(Color("8c8e83"))
  for end in [-1,1]:
   var x=end*12.8+1.16

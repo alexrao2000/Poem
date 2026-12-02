@@ -10,6 +10,7 @@ const SETUPS=[
  {"id":"lowwater_levee","title":"The riders at the lower levee","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Oren is at the western end of the levee bridge. A mounted patrol arrives on the eastern end this phase, and high water will hit the marked boards.","steps":"Have Sable read the west bank roll. Inspect the bridge and finish the phase to see where the patrol crosses."},
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
  {"id":"bent_drovers_cut","title":"The last ones through the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation"],"rules":"Lyra and Oren left by the original roads. Ivo is wounded beside the drovers’ cut. Sable is the last ally on her feet.","steps":"Have Sable rescue Ivo. End the phase, move Sable onto the southern exit and withdraw with him. Read the arrival at the kiln."},
+ {"id":"measures_south_court","title":"The erased names","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Lyra holds the west scales. Meret has reached the east gallery, and Jory is close to the bailiff in the southern court.","steps":"Move Meret to the clerk’s table and wait to collect a copy of the watch list. Send Jory across the south court to challenge the bailiff."},
  {"id":"lantern_outer_berths","title":"The pilot’s tide slate","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells"],"rules":"Lyra holds the lamp while Sera approaches the outer storm bell. That bell has one charge. The inner sounder still has two.","steps":"Move Sera off the crosswalk and onto the outer platform. Ring the bell at the Breakwater runner, then read the slate the pilot left there."},
  {"id":"kiln_ash_yard","title":"A shot across the loading yard","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["high_ground"],"rules":"Sera and the Ash-bank watch both have bows that reach three tiles. The watch has the high ground.","steps":"Inspect the three-tile exchange. Then move Sera onto the ash bank and compare the forecast when the two archers share the same height."},
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
@@ -109,6 +110,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=16 or level.deployment<4:return false
   if not level.get("exits",[]).any(func(gate):return gate.id=="drovers_cut"):return false
   if not ["lyra","oren","ivo","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+ if id=="measures_south_court":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="House of Measures" or level.map.size()!=16 or level.map[0].length()!=22 or level.deployment<4:return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="erased_roster"):return false
+  if not ["lyra","sera","recruit_jory","recruit_meret"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id=="lantern_outer_berths":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Lantern Quay" or level.map.size()!=16 or level.map[0].length()!=22 or level.deployment<4:return false
@@ -271,6 +277,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="lowwater_levee":game.deployed=["lyra","oren","ivo","recruit_sable"]
  if id=="needle_tailrace":game.deployed=["lyra","mara","sera","recruit_sable"]
  if id=="bent_drovers_cut":game.deployed=["lyra","oren","ivo","recruit_sable"]
+ if id=="measures_south_court":game.deployed=["lyra","recruit_jory","sera","recruit_meret"]
  if id=="lantern_outer_berths":game.deployed=["lyra","oren","sera","recruit_meret"]
  if id=="kiln_ash_yard":
   game.deployed=["lyra","mara","sera","ivo"]
@@ -521,6 +528,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[ally.id];ally.x=tile.x;ally.y=tile.y
    if ally.id in ["lyra","oren"] and not game.Evac.depart(game,ally):return false
    if ally.id=="ivo":ally.hp=0;game.DeathDoor.fall(game,ally)
+ elif id=="measures_south_court":
+  var placements={"lyra":Vector2i(6,3),"recruit_jory":Vector2i(14,11),"sera":Vector2i(18,10),"recruit_meret":Vector2i(18,8)}
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
  elif id=="lantern_outer_berths":
   var placements={"lyra":Vector2i(6,4),"oren":Vector2i(13,8),"sera":Vector2i(15,8),"recruit_meret":Vector2i(11,8)}
   for unit in game.living("player"):

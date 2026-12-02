@@ -935,20 +935,25 @@
         "route_position": [0.729167, 0.15625],
         "route_note": "The original receipts and counterseals were held in separate offices.",
         "intro": "Two offices hold the town receipts and the royal counterseals. Take both standards and keep them through the enemy phase.",
-        "tactical_brief": "Securing the west office first opens a place to heal. Pell’s javelin reaches the counterseal desk during the counterattack. With breakable walls enabled, opening the lath partition gives the ledger carrier a shorter way out. The guards can use it too.",
+        "tactical_brief": "Take both standards and hold them through the enemy phase. The south court reaches the counterseals from behind but takes longer. With Courier on, bring the scales ledger back to the west receiving desk. The lath partition is the shortest way across when Breakable walls is on.",
         "outro": "The original book shows that the Ward added the royal seals after the engine fell. The towns now have evidence they can share.",
         "map": [
-          "....#.......#...",
-          "....#.......#...",
-          ".......#....#o..",
-          "...pppo#....#...",
-          "....#..#pp..p...",
-          "....#..#....#...",
-          "....#..#..#.##..",
-          "....p..p..#.....",
-          "....pppppp#.....",
-          "..........#.....",
-          ".......+........"
+          "....#.......#...##...#",
+          "....#.......#...#..p.#",
+          ".......#....#o..#.pp.#",
+          "...pppo#....#...#p.p.#",
+          "....#..#pp..p....p...#",
+          "....#..#....#......#.#",
+          "....#..#..#.##..##...#",
+          "....p..p..#.....#..p.#",
+          "....pppppp#........p.#",
+          "..........#.....#..p.#",
+          ".......+........#.pp.#",
+          "....#..p..##......p..#",
+          "...pppppp..#...#..p..#",
+          "..pp.#.ppp..ppppppp..#",
+          "..ppp#...pppp....+...#",
+          "##.#.###.###.#.##.####"
         ],
         "objective": "seize",
         "objective_position": [13, 2],
@@ -969,7 +974,8 @@
           {"position": [9, 2], "job": "Vanguard", "ai": "sentry", "name": "Clerk’s guard", "item": "estoc"},
           {"position": [10, 5], "job": "Arcanist", "ai": "sentry", "name": "Seal guard", "item": "gale"},
           {"position": [2, 8], "job": "Duelist", "ai": "pursue", "name": "Late escort", "item": "dueling_sword", "arrival_turn": 4, "arrival_phase": "enemy"},
-          {"position": [13, 8], "job": "Rider", "ai": "pursue", "name": "Court riding reserve", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"}
+          {"position": [13, 8], "job": "Rider", "ai": "pursue", "name": "Court riding reserve", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [16, 13], "job": "Rider", "ai": "sentry", "name": "Seal-yard bailiff", "item": "javelin"}
         ],
         "hard_enemies": [
           {"position": [12, 10], "job": "Knight", "ai": "pursue", "name": "Lower court relief", "item": "riders_bane", "arrival_turn": 5, "arrival_phase": "enemy"}
@@ -997,6 +1003,14 @@
               {"speaker": "narrator", "text": "The night clerk left his spare medicines in the weights cupboard."}
             ],
             "refill_tonics": true
+          },
+          {
+            "id": "erased_roster",
+            "position": [18, 7],
+            "lines": [
+              {"speaker": "narrator", "text": "The seal-yard clerk keeps a second copy of the watch list under her writing pad. When the Ward scrapes a driver’s name out of the public book, she leaves it here."},
+              {"speaker": "recruit_meret", "text": "May I read them at the abbey? If a name is wrong, let the person who carries it tell me how to spell it.", "when_absent": [{"speaker": "lyra", "text": "Keep your own copy. The families should have somewhere to check ours."}]}
+            ]
           }
         ]
       },
@@ -1515,6 +1529,10 @@
             {"speaker": "narrator", "text": "The clerk has paper enough for the people who waited in the courtyard. He reads the first clause to a porter who can’t wait any longer. At the second sentence the man lifts his flour sack and goes."},
             {"speaker": "lyra", "text": "Leave the last line of each copy blank. When the ferries are back we’ll take these to people at their work."}
           ]
+        },
+        {
+          "at": "opening", "chapter": "measures", "event": "erased_roster", "seen": true,
+          "lines": [{"speaker": "narrator", "text": "Three drivers wait at the abbey door. When the clerk reads their names, two step forward. The third says the man named on the page died last winter. He has come for the man’s partner, who is still at work."}]
         }
       ],
       "exchanges": [
