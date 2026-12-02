@@ -3,9 +3,79 @@ extends SceneTree
 # current enemy previews, explicit Apply/save, cancellation and actual deployment.
 
 const Rules=preload("res://scripts/rules.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
+
+func check_large_formation(app,viewport):
+ var draft=Draft.new();draft.load_roads_between_template()
+ var start=draft.index_for("council_roads")
+ var level=draft.data.chapters[start].level
+ var openings=[[5,14],[3,13],[4,13],[3,17],[4,17],[5,17]]
+ for tile in openings:
+  if not Draft.walkable(draft.battle_level(start),tile):draft.paint(level,Vector2i(tile[0],tile[1]),".")
+  assert(draft.copy_placement(start,Vector2i(3,14),Vector2i(tile[0],tile[1])).is_empty())
+ assert(not draft.copy_placement(start,Vector2i(3,14),Vector2i(4,18)).is_empty())
+ assert(draft.playtest_problem(start).is_empty(),draft.playtest_problem(start))
+ draft.data.settings.reset_pressure=true;draft.data.settings.section_restarts=true;draft.data.settings.permadeath=true
+ var transferred=Draft.new();assert(transferred.decode(draft.encode()).is_empty())
+ var compiled=transferred.compile()
+ compiled.content.section_starts=[0,start]
+ var preview=Rules.new(compiled.content)
+ Draft.prepare_playtest(preview,compiled.settings,start,64190,2)
+ preview.action_saves=true;preview.story_seen=["opening_"+str(start)]
+ var selected=preview.available().filter(func(unit):return unit.id!="lyra").slice(0,12).map(func(unit):return unit.id)
+ assert(selected.size()==12)
+ preview.deployed=selected
+ var required=preview.deployment_slots()
+ assert(required.size()==12 and required.count("")==0 and "lyra" in required and selected.back() not in required)
+ assert(preview.restore_save(canonical(preview.save_data("camp")))=="camp")
+ var ordinary=app.game
+ app.game=preview
+ viewport.size=Vector2i(720,640)
+ app.show_formation();await process_frame;await process_frame
+ var board=app.ui.find_child("FormationBoard",true,false)
+ assert(board.draft==required and board.slots.size()==12)
+ for slot in board.slots:
+  var marker=slot.get_node("SlotNumber")
+  assert(Rect2(Vector2.ZERO,slot.size).encloses(marker.get_rect()),"Slot %s label fits at %s"%( [marker.text,slot.size]))
+ var last=app.ui.find_child("FormationChoice12",true,false)
+ var tenth=app.ui.find_child("FormationChoice10",true,false)
+ var list=last.get_parent().get_parent().get_parent()
+ list.scroll_vertical=int(list.get_v_scroll_bar().max_value)
+ assert(list.scroll_vertical>0)
+ var offset=list.scroll_vertical
+ await process_frame
+ var last_button=last.get_global_rect()
+ tenth.pressed.emit();await process_frame;await process_frame
+ assert(last.get_global_rect()==last_button and list.scroll_vertical==offset,"Selecting a slot keeps the other buttons under the pointer")
+ last.pressed.emit();await process_frame
+ assert(list.scroll_vertical==offset and board.draft[9]==required[11] and board.draft[11]==required[9])
+ var order=board.draft.duplicate()
+ app.ui.find_child("ApplyFormation",true,false).pressed.emit()
+ var restored=Rules.new(compiled.content)
+ assert(restored.import_code(preview.export_code("camp"))=="camp" and restored.formation_order==order)
+ app.deploy_company()
+ while app.busy:
+  app.chapter_card_skip=true;app.phase_skip=true;await process_frame
+ var active=preview.living("player")
+ assert(active.size()==12)
+ for unit in active:
+  var tile=level.deployment_positions[order.find(unit.id)]
+  assert(preview.pos(unit)==Vector2i(tile[0],tile[1]))
+ var before=canonical(preview.save_data("battle"))
+ assert(restored.import_code(preview.export_code("battle"))=="battle" and canonical(restored.save_data("battle"))==before)
+ var malformed=before.duplicate(true);malformed.formation_order.append("");assert(not restored.valid_save(malformed))
+ malformed=before.duplicate(true);malformed.formation_order[10]=malformed.formation_order[11];assert(not restored.valid_save(malformed))
+ var leader=active.filter(func(unit):return unit.id=="lyra")[0]
+ leader.hp=0
+ assert(preview.retry_battle() and preview.chapter==start and preview.trials.pressure==3)
+ preview.start_battle()
+ assert(preview.living("player").size()==12)
+ app.game=ordinary
+ print("PASS: twelve authored war-table starts, capped copy, narrow numbered markers, persistent list scroll, precise high-slot swaps, portable saves, and a full company after retry")
+
 func run():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(viewport)
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-formation-ui-%d.json"%Time.get_ticks_usec();viewport.add_child(app);await process_frame
@@ -24,7 +94,9 @@ func run():
    assert(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(board.get_global_rect()) and Rect2(Vector2.ZERO,board.size).encloses(board.map_rect.grow(4)))
    for index in range(board.slots.size()):
     var button=board.slots[index]
-    assert(board.map_rect.encloses(button.get_rect()) and button.size.x>=24 and button.size.y>=24,"Every legal starting tile is selectable")
+    var choice=app.ui.find_child("FormationChoice"+str(index+1),true,false)
+    assert(board.map_rect.encloses(button.get_rect()) and button.size.x>=10 and button.size.y>=10,"Each starting marker must fit its tile")
+    assert(choice.size.y>=24 and not choice.disabled,"The list supplies a full-size target for small map markers")
     var unit=board.units.get(board.draft[index],{})
     var art=button.get_node("AllySprite").texture
     assert(art==(null if unit.is_empty() else app.map_catalog.preview_sprite(unit)),"Starting slots reuse their tactical sprites")
@@ -104,6 +176,7 @@ func run():
  for unit in app.game.living("player"):
   var point=app.game.info().deployment_positions[draft.find(unit.id)];assert(app.game.pos(unit)==Vector2i(point[0],point[1]))
  var battle=canonical(app.game.save_data("battle"));assert(saved.load_game(app.save_path)=="battle" and canonical(saved.save_data("battle"))==battle)
+ await check_large_formation(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d actual formation layouts, %d enemy inspections across eight classes, staff exclusions, exact individual/combined threat overlays, %d threatened-slot badges and held-R protection; camp buttons; occupied/empty swaps, Hard/pressure preview, default reset, Escape cancellation, untouched draft saves/RNG, keyboard/pointer swap, explicit Apply round trip and real deployment"%[layouts,inspections,warnings])
  quit()

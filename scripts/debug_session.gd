@@ -108,7 +108,7 @@ func load_chapter(game,index: int):
  var door=game.death_door;var actions=game.action_saves;var flags=game.trials.flags.duplicate()
  game.new_campaign(game.permadeath);game.death_door=door;game.action_saves=actions;game.trials.flags=flags;game.chapter=index
  game.story_seen=["opening_"+str(index)]
- game.deployed=game.available().slice(0,6).map(func(unit):return unit.id)
+ game.deployed=game.available().slice(0,int(game.info().deployment)).map(func(unit):return unit.id)
  reset_battle(game)
 
 func heal(game):
@@ -118,8 +118,9 @@ func heal(game):
 func revive(game):
  if not active:return
  for unit in game.roster:unit.fallen=false;unit.fallen_chapter=-1;unit.hp=unit.max_hp
+ var capacity=int(game.info().deployment)
  for unit in game.available():
-  if game.deployed.size()<6 and unit.id not in game.deployed:game.deployed.append(unit.id)
+  if game.deployed.size()<capacity and unit.id not in game.deployed:game.deployed.append(unit.id)
  reset_battle(game)
 
 func set_combat_seed(game,value) -> bool:

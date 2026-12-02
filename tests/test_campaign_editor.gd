@@ -59,6 +59,31 @@ func check_small_section_deployment():
  assert(game.chapter==0 and game.deployed.size()==2 and game.trials.pressure==1)
  assert(restored.import_code(game.export_code("camp"))=="camp" and restored.deployed==game.deployed)
 
+func check_twelve_opening_recruits():
+ var draft=Draft.new();draft.data=draft.new_document(false)
+ var first=draft.data.chapters[0];var source=Vector2i(1,3)
+ for y in range(3,6):
+  for x in range(3,5):
+   assert(draft.copy_placement(0,source,Vector2i(x,y)).is_empty())
+ for person in draft.data.recruits.slice(0,13):person.chapter=first.key
+ draft.data.opening_company=draft.data.recruits.slice(0,12).map(func(person):return person.id)
+ draft.insert_chapter(0,false)
+ assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
+ var game=Rules.new(draft.compile().content)
+ game.start_battle()
+ assert(game.living("player").size()==12)
+ var order=game.deployment_slots();order.reverse()
+ assert(game.set_formation_order(order))
+ game.advance_chapter()
+ assert(game.deployed.size()==6 and game.restore_save(canonical(game.save_data("camp")))=="camp" and game.formation_order==order)
+ var imported=Draft.new();assert(imported.decode(draft.encode()).is_empty())
+ first.level.deployment_positions.append([5,3])
+ assert("up to 12 deployment tiles" in imported.decode(draft.encode()))
+ first.level.deployment_positions.pop_back()
+ draft.data.opening_company.append(draft.data.recruits[12].id)
+ assert("1 to 12 opening company members" in imported.decode(draft.encode()))
+ print("PASS: twelve authored opening recruits deploy and a thirteenth recruit or tile is rejected")
+
 func check_tonic_cache_without_dialogue():
  var game=Rules.new()
  game.start_battle()
@@ -800,12 +825,21 @@ func verify_moving_placements(app):
  assert(editor.draft.playtest_problem().is_empty())
  var compiled=Rules.new(editor.draft.compile().content)
  compiled.chapter=editor.selected;compiled.trials.flags.hard_campaign=true;compiled.start_battle()
- assert(compiled.enemy_waves.size()==3 and compiled.enemy_waves.all(func(wave):
+ var hard_ids=range(level.enemies.size(),level.enemies.size()+3).map(func(index):return "enemy_%d"%index)
+ var cloned_waves=compiled.enemy_waves.filter(func(wave):return wave.unit.id in hard_ids)
+ assert(cloned_waves.size()==3 and cloned_waves.all(func(wave):
   return wave.turn==3 and wave.phase=="enemy" and wave.unit.item=="field_staff"))
  grid._gui_input(escape)
  var first_deployment=Vector2i(level.deployment_positions[0][0],level.deployment_positions[0][1])
- grid.tile_edited.emit(first_deployment,false);grid.tile_edited.emit(Vector2i(3,1),false)
- assert(level.deployment_positions.size()==6 and editor.find_child("EditorMovePlacementStatus",true,false).text=="This placement group is full.")
+ grid.tile_edited.emit(first_deployment,false)
+ var empty=[]
+ for y in range(1,3):
+  for x in range(3,14):
+   var tile=Vector2i(x,y)
+   if Draft.walkable(level,[x,y]) and Draft.placement_at(level,tile).is_empty():empty.append(tile)
+ assert(empty.size()>=7)
+ for tile in empty.slice(0,7):grid.tile_edited.emit(tile,false)
+ assert(level.deployment_positions.size()==12 and editor.find_child("EditorMovePlacementStatus",true,false).text=="This placement group is full.")
  grid._gui_input(escape)
  assert(grid.marked_placement.x<0)
 
@@ -1697,6 +1731,7 @@ func verify_dialogue_loss_preview(app,field: String,falling: Array,expected: Str
 func run():
  check_document()
  check_small_section_deployment()
+ check_twelve_opening_recruits()
  check_tonic_cache_without_dialogue()
  var scratch="/private/tmp/poem-campaign-editor-%d"%OS.get_process_id()
  assert(DirAccess.make_dir_recursive_absolute(scratch)==OK)

@@ -19,7 +19,7 @@ const MAX_PHASE_SCENES=8
 const MAX_SITE_SCENES=8
 const MAX_EXTRA_STANDARDS=5
 const MAX_ENEMY_PLACEMENTS=24
-const MAX_DEPLOYMENTS=6
+const MAX_DEPLOYMENTS=Rules.MAX_DEPLOYMENTS
 const MAX_ROUTE_NOTE=240
 const ROADS_BETWEEN_PRIOR_RELEASE={
  "signature":"090514d1d0d02955c7d461de4f37010638669873bd4dfa2b62fb1fc35670aecd",
@@ -625,8 +625,8 @@ func structural_problem(document) -> String:
   for legacy in templates.legacy_recruits:bond_people[legacy.unit.id]=true
   var bond_issue=bond_structure_problem(document.bonds,bond_people,keys)
   if not bond_issue.is_empty():return bond_issue
- if not document.get("opening_company") is Array or document.opening_company.is_empty() or document.opening_company.size()>6:
-  return "Choose one to six opening company members."
+ if not document.get("opening_company") is Array or document.opening_company.is_empty() or document.opening_company.size()>MAX_DEPLOYMENTS:
+  return "Choose 1 to %d opening company members."%MAX_DEPLOYMENTS
  var deployed={}
  for id in document.opening_company:
   if not people.has(id) or deployed.has(id):return "Choose each opening recruit once."
@@ -856,7 +856,7 @@ func map_structure_problem(level: Dictionary) -> String:
   seen[pin]=true
  if not site_scenes_valid(level.get("site_scenes",[])):return "A chapter has invalid tile dialogue."
  if not level.get("deployment_positions") is Array or level.deployment_positions.size()>MAX_DEPLOYMENTS or not level.deployment_positions.all(point_valid):
-  return "A battle supports up to six deployment tiles."
+  return "A battle supports up to %d deployment tiles."%MAX_DEPLOYMENTS
  for key in ["enemies","hard_enemies"]:
   if not level.get(key) is Array or level[key].size()>MAX_ENEMY_PLACEMENTS:return "A battle supports up to 24 placements in each enemy group."
   for enemy in level[key]:

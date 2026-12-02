@@ -12,6 +12,8 @@ const Supports=preload("res://scripts/supports.gd")
 var supports: Supports
 var browser_journal=preload("res://scripts/browser_journal.gd").new()
 const MAX_LEVEL=99
+const MAX_DEPLOYMENTS=12
+const LEGACY_DEPLOYMENTS=6
 const Growth=preload("res://scripts/level_growth.gd")
 const MAX_TRAINING_SEALS_PER_CHAPTER=4
 const CAMP_EXPERIENCE_AWARD=75
@@ -364,11 +366,12 @@ func ensure_leader():
 	deployed.erase("lyra");deployed.push_front("lyra");deployed=deployed.slice(0,int(info().deployment))
 
 func deployment_slots(use_formation=true) -> Array:
+	var capacity=int(info().deployment)
 	var chosen=deployed.duplicate()
 	if must_deploy_leader():
-		chosen.erase("lyra");chosen.push_front("lyra");chosen=chosen.slice(0,6)
-	var ready=available().filter(func(unit):return unit.id in chosen and not Fatigue.resting(self,unit)).slice(0,int(info().deployment)).map(func(unit):return unit.id)
-	var slots=[];slots.resize(int(info().deployment));slots.fill("")
+		chosen.erase("lyra");chosen.push_front("lyra");chosen=chosen.slice(0,capacity)
+	var ready=available().filter(func(unit):return unit.id in chosen and not Fatigue.resting(self,unit)).slice(0,capacity).map(func(unit):return unit.id)
+	var slots=[];slots.resize(capacity);slots.fill("")
 	if use_formation:
 		for index in range(mini(slots.size(),formation_order.size())):
 			if formation_order[index] in ready:slots[index]=formation_order[index]
@@ -1335,10 +1338,14 @@ func valid_current_save(data) -> bool:
 		if not id is String or not ids.has(id) or deployment_ids.has(id):return false
 		if ids[id].get("fallen",false):return false
 		deployment_ids[id]=true
-	if data.deployed.size()>6:return false
-	if not content.has("authoring_signature") and data.deployed.size()>int(content.chapters[int(data.chapter)].deployment):return false
+	var capacity=int(content.chapters[int(data.chapter)].deployment)
+	# Earlier authored saves could select up to six allies on smaller maps.
+	if content.has("authoring_signature"):capacity=maxi(capacity,LEGACY_DEPLOYMENTS)
+	if data.deployed.size()>capacity:return false
 	var placement=data.get("formation_order",[])
-	if not placement is Array or placement.size()>6:return false
+	if not placement is Array or placement.size()>MAX_DEPLOYMENTS:return false
+	# A large formation can remain in the save after advancing to a smaller front.
+	if placement.size()>LEGACY_DEPLOYMENTS and not content.chapters.any(func(level):return int(level.deployment)>=placement.size()):return false
 	var placement_ids={}
 	for id in placement:
 		if not id is String:return false

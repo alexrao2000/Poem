@@ -567,8 +567,10 @@ func edit_tile(point: Vector2i,erase: bool):
   for group in ["enemies","hard_enemies"]:
    layout[group]=layout[group].filter(func(enemy):return not same_tile(enemy.position,point))
  elif brush==1:
-  if layout.deployment_positions.size()<Draft.MAX_DEPLOYMENTS and not layout.deployment_positions.any(func(site):return same_tile(site,point)):
-   layout.deployment_positions.append(position)
+  if layout.deployment_positions.any(func(site):return same_tile(site,point)):return
+  if layout.deployment_positions.size()>=Draft.MAX_DEPLOYMENTS:
+   grid_help.text="This battle already has %d deployment tiles."%Draft.MAX_DEPLOYMENTS;return
+  layout.deployment_positions.append(position)
  elif brush in [2,3]:
   var group=layout.enemies if brush==2 else layout.hard_enemies
   var old=group.find_custom(func(enemy):return same_tile(enemy.position,point))
@@ -1598,12 +1600,12 @@ func build_company(panel: VBoxContainer):
   arrival.set_item_text(index+1,"%02d · %s"%[index+1,draft.data.chapters[index].level.title])
  arrival.disabled=person.id=="lyra"
  panel.add_child(arrival)
- var deploy=CheckButton.new();deploy.text="Deploy in the opening chapter";deploy.button_pressed=person.id in draft.data.opening_company
+ var deploy=CheckButton.new();deploy.name="EditorOpeningRecruit";deploy.text="Deploy in the opening chapter";deploy.button_pressed=person.id in draft.data.opening_company
  deploy.disabled=person.id=="lyra" or person.chapter!=draft.data.chapters[0].key
  panel.add_child(deploy)
  deploy.toggled.connect(func(value):
-  if value and draft.data.opening_company.size()>=6:
-   deploy.set_pressed_no_signal(false);status.text="The opening company has six members.";return
+  if value and draft.data.opening_company.size()>=Draft.MAX_DEPLOYMENTS:
+   deploy.set_pressed_no_signal(false);status.text="The opening company already has %d members."%Draft.MAX_DEPLOYMENTS;return
   if value:draft.data.opening_company.append(person.id)
   else:draft.data.opening_company.erase(person.id)
   changed())

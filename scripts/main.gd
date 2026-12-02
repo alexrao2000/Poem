@@ -1116,6 +1116,7 @@ func show_formation():
 		enemy_choice.add_item(enemy.name+" / "+game.class_name_for(enemy));enemy_choice.set_item_metadata(enemy_choice.item_count-1,enemy.id)
 	interface_audio.watch(enemy_choice);enemy_choice.item_selected.connect(func(index):board.inspect_enemy(enemy_choice.get_item_metadata(index)))
 	var list=scrolling_column(details);var choices=[]
+	var scroll=list.get_parent();scroll.follow_focus=true
 	var inspector=preload("res://scripts/formation_inspector.gd").new();list.add_child(inspector);inspector.configure(portraits)
 	var slot_list=VBoxContainer.new();list.add_child(slot_list)
 	for index in range(board.draft.size()):
@@ -1124,6 +1125,7 @@ func show_formation():
 	button_in(details,"Restore default positions",board.restore_defaults).name="DefaultFormation"
 	var refresh=func():
 		var enemy=board.inspected_unit();var inspecting=not enemy.is_empty()
+		var previous_view=inspector.visible
 		inspector.visible=inspecting;slot_list.visible=not inspecting
 		if inspecting:inspector.inspect(board.preview_rules,enemy)
 		for index in range(enemy_choice.item_count):
@@ -1132,8 +1134,8 @@ func show_formation():
 			var unit=board.units.get(board.draft[index],{})
 			choices[index].text="%d / %s"%[index+1,unit.get("name","Empty")]
 			choices[index].tooltip_text=game.class_name_for(unit) if not unit.is_empty() else "An ally can start here."
-		hint.text="Choose a blue tile to return to position swaps." if inspecting else "Choose another slot to swap." if board.selected>=0 else "Select a red marker to inspect. Apply formation keeps your draft."
-		list.get_parent().scroll_vertical=0
+		hint.text="Choose a blue tile to swap." if inspecting else "Choose another slot to swap." if board.selected>=0 else "Select a red marker to inspect."
+		if previous_view!=inspecting:scroll.scroll_vertical=0
 	board.changed.connect(refresh);refresh.call()
 	var legend_row=HBoxContainer.new();legend_row.add_theme_constant_override("separation",12);frame.add_child(legend_row)
 	var legend=label_in(legend_row,"!: threatened start · Gold: objective · Red: inspected / pale red: all foes",15,Color("766e5e"));legend.size_flags_horizontal=Control.SIZE_EXPAND_FILL
