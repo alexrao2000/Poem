@@ -119,6 +119,7 @@ func verify_charter_officers(app):
  await verify_vey_combat(app,resumed.living("enemy")[0])
  await verify_edrin_combat(app)
  await verify_noll_combat(app)
+ await verify_river_knights(app)
  print("PASS: thirteen Charter commanders across four isolated atlases, eye crops, unique greetings, ordinary-unit fallbacks, Dame Vey’s finale dialogue, and old save migration")
 
 func verify_vey_combat(app,vey: Dictionary):
@@ -127,7 +128,7 @@ func verify_vey_combat(app,vey: Dictionary):
  app.revised_enemies.prefetch(vey,true)
  var actor=app.make_fighter(vey,Vector3.ZERO)
  await process_frame
- assert(actor.get_meta("source_model","").ends_with("/study_vey.tscn") and actor.model.get_meta("company_art","")=="dame_vey")
+ assert(actor.get_meta("source_model","").ends_with("/study_enemy_knight_female.tscn") and actor.model.get_meta("company_art","")=="dame_vey")
  assert(actor.get_meta("commander","")=="dame_vey" and actor.get_meta("costume_colors").cape==Color("754451"))
  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
  assert(rig.get_node("CompanyHead").is_visible_in_tree() and not rig.get_node("KnightCuirass").is_visible_in_tree())
@@ -229,3 +230,43 @@ func verify_noll_combat(app):
  assert(app.preview_actor.pose_name=="strike" and app.preview_actor.socket_position("projectile").is_finite())
  app.close_model_view();app.debug_session.end(app.game)
  print("PASS: Noll’s field and Debug models use the surveyor’s compass and hood, hand-cast thunder, and checked fall poses")
+
+func verify_river_knights(app):
+ for entry in [
+  [13,"strake","study_enemy_knight.tscn","javelin","Trim"],
+  [14,"hedd","study_enemy_knight_female.tscn","pike","Linen"],
+ ]:
+  app.game.chapter=entry[0];app.game.start_battle()
+  var commander=app.game.living("enemy")[0]
+  app.prepare_stage_preview({"environment":"village"})
+  var actor=app.make_fighter(commander,Vector3.ZERO)
+  await process_frame
+  assert(actor.get_meta("source_model","").ends_with(entry[2]) and actor.model.get_meta("company_art","")==entry[1])
+  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+  var head=rig.get_node("CompanyHead").mesh
+  var head_materials=[]
+  for index in head.get_surface_count():head_materials.append(head.surface_get_material(index).resource_name)
+  assert(head_materials.any(func(name):return name.begins_with("Steel"))
+   and "Hair" in head_materials and "CompanyFace" in head_materials and "VisorSlit" not in head_materials)
+  var costume=rig.get_node("CompanyCostume").mesh
+  var layers=[]
+  for index in costume.get_surface_count():layers.append(costume.surface_get_material(index).resource_name)
+  assert(entry[4] in layers and actor.socket_node("projectile").get_meta("equipment")==entry[3])
+  var surfaces=Vertices.prepare(actor)
+  actor.set_process(false);actor.pose("down",.01)
+  var fall=actor.player.get_animation("Death01")
+  for i in range(17):
+   actor.player.seek(fall.length*i/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
+   assert(Vertices.minimum(actor,surfaces)>.006,entry[1]+" stays above the arena floor")
+  actor.queue_free();await process_frame
+  var game=app.game
+  var ally=game.living("player")[0];var goal=game.objective_position()
+  ally.x=goal.x;ally.y=goal.y
+  if entry[0]==13:
+   game.turn=game.info().turn_limit;game.begin_enemy_phase();game.next_player_turn()
+  assert(game.result()=="victory" and app.chapter_dialogue(entry[0],"closing").any(func(line):return line.speaker==entry[1]))
+  var previous=game.save_data("battle").duplicate(true)
+  previous.campaign_id="5932d6bdd65bbf1b2a176acb6be40c05ff68323e792299c9a10d613b29eb1da6"
+  var resumed=Rules.new(game.content)
+  assert(resumed.restore_save(previous)=="battle" and resumed.result()=="victory")
+ print("PASS: Strake and Hedd’s open helmets, separate Knight bodies, portrait faces, outfits, actual weapons and 34 checked fall poses")

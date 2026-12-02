@@ -1,5 +1,5 @@
 extends SceneTree
-# Offline fit only. Pass OUTPUT.json for original studies or OUTPUT.json --company JOB for fitted portraits on foot.
+# Offline fit only. Pass OUTPUT.json for original studies, or OUTPUT.json --company JOB [IDENTITY ...] for fitted portraits on foot.
 # Samples every styled infantry outfit, including hair and enemy headgear, then conservatively smooths the
 # required root lift. Verify all floor/pose suites before replacing shipped data.
 const Vertices=preload("res://tests/helpers/authored_vertices.gd")
@@ -34,12 +34,12 @@ func smooth_lift(rows: Array) -> Array:
 func run():
  var arguments=OS.get_cmdline_user_args()
  var output={}
- if arguments.size()==3 and arguments[1]=="--company":
-  output=await fit_company(arguments[2])
+ if arguments.size()>=3 and arguments[1]=="--company":
+  output=await fit_company(arguments[2],arguments.slice(3))
  elif arguments.size()==1:
   output=await fit_studies()
  if output.is_empty():
-  push_error("Pass OUTPUT.json or OUTPUT.json --company JOB after --.")
+  push_error("Pass OUTPUT.json or OUTPUT.json --company JOB [IDENTITY ...] after --.")
   quit(1);return
  var file=FileAccess.open(arguments[0],FileAccess.WRITE)
  if file==null:
@@ -71,7 +71,7 @@ func fit_studies() -> Dictionary:
  world.queue_free();await process_frame
  return output
 
-func fit_company(job: String) -> Dictionary:
+func fit_company(job: String,identities: PackedStringArray) -> Dictionary:
  var app=load("res://main.tscn").instantiate()
  app.settings_path="";app.save_path=""
  root.add_child(app);await process_frame
@@ -98,6 +98,7 @@ func fit_company(job: String) -> Dictionary:
    if not Commanders.profile(unit).is_empty():units.append(unit)
  var output={}
  for unit in units:
+  if not identities.is_empty() and Company.key_for(unit) not in identities:continue
   var actor=app.make_fighter(unit,Vector3(35,0,0))
   if not actor.get("model") is Node3D or not actor.model.has_meta("company_art"):
    push_error("Missing portrait model for "+unit.id)

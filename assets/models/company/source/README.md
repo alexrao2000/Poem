@@ -1,6 +1,6 @@
 # Company combat art
 
-The Blender generator builds an outfit and skinned head for each of the 32 company members, eight class enemies and fifteen named commanders. Lyra uses her separately sculpted costume before promotion. She uses the company fitting for Standard Bearer and Dawnblade. The game attaches the meshes to its existing combat skeleton and keeps class equipment, promotion details and mounts on their established sockets. Dame Vey uses the female Knight rig with a fitted cuirass, braided bun and scarf. Edrin uses the Vanguard rig with a stitched sash and ringlets. Noll’s Arcanist rig carries a surveyor’s compass and an embroidered hood.
+The Blender generator builds an outfit and skinned head for each of the 32 company members, eight class enemies and seventeen named commanders. Lyra uses her separately sculpted costume before promotion. She uses the company fitting for Standard Bearer and Dawnblade. The game attaches the meshes to its existing combat skeleton and keeps class equipment, promotion details and mounts on their established sockets. Dame Vey uses the female Knight rig with a fitted cuirass, braided bun and scarf. Edrin uses the Vanguard rig with a stitched sash and ringlets. Noll’s Arcanist rig carries a surveyor’s compass and an embroidered hood. Strake and Hedd use separately fitted open helmets and river uniforms.
 
 ## Regenerate
 

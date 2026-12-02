@@ -2,6 +2,20 @@
   "Captain Strake": {
     "id": "strake",
     "job": "Knight",
+    "appearance": {
+      "skin": "98735f",
+      "hair": "2d2828",
+      "steel": "605855",
+      "cloth": "342d35",
+      "cape": "713a46",
+      "metal": "af8a54",
+      "face_shape": "broad",
+      "hair_style": "long",
+      "hair_fringe": "parted",
+      "beard_style": "short",
+      "helmet_style": "river",
+      "face_variant": 5
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-river-v1.png",
       "region": [
@@ -24,6 +38,20 @@
   "Keeper Hedd": {
     "id": "hedd",
     "job": "Knight",
+    "appearance": {
+      "skin": "c99479",
+      "hair": "824532",
+      "steel": "5e5c5b",
+      "cloth": "4f3039",
+      "cape": "6c3d44",
+      "metal": "b8945e",
+      "face_shape": "soft",
+      "hair_style": "braid",
+      "hair_fringe": "swept",
+      "helmet_style": "weir",
+      "female_knight": true,
+      "face_variant": 2
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-river-v1.png",
       "region": [
@@ -304,6 +332,7 @@
       "hair_style": "braided_bun",
       "hair_fringe": "swept",
       "hair_tie": "836846",
+      "female_knight": true,
       "open_head": true
     },
     "portrait": {

@@ -4,7 +4,7 @@ extends RefCounted
 # keep the original builder instead of silently acquiring an anonymous look.
 const Commanders=preload("res://scripts/commanders.gd")
 var models=preload("res://scripts/combat_models.gd").new("")
-var vey_models=preload("res://scripts/combat_models.gd").new("")
+var female_knights=preload("res://scripts/combat_models.gd").new("")
 var weapons={}
 func _init():
  var studies=JSON.parse_string(FileAccess.get_file_as_string("res://data/model_studies.json"))
@@ -18,11 +18,11 @@ func _init():
   var spec=entry.duplicate(true);spec.appearance="Identity"
   weapons[entry.study_enemy_class]=source[0].weapon
   models.catalog.enemy_classes[entry.study_enemy_class]=spec
- var vey_spec=studies.knight_female.duplicate(true)
- vey_spec.scene="res://assets/models/quaternius/study_vey.tscn"
- vey_spec.appearance="Identity"
- vey_spec.study_enemy_class="Knight"
- vey_models.catalog={"enemy_classes":{"Knight":vey_spec}}
+ var knight=studies.knight_female.duplicate(true)
+ knight.scene="res://assets/models/quaternius/study_enemy_knight_female.tscn"
+ knight.appearance="Identity"
+ knight.study_enemy_class="Knight"
+ female_knights.catalog={"enemy_classes":{"Knight":knight}}
 func accepts(unit: Dictionary) -> bool:
  if unit.get("team","")!="enemy" or not str(unit.get("promotion","")).is_empty():return false
  var commander=Commanders.profile(unit)
@@ -38,5 +38,5 @@ func build(parent: Node3D,unit: Dictionary,position: Vector3,portrait_art=false)
  return builder(unit,portrait_art).build(parent,unit,position,portrait_art)
 
 func builder(unit: Dictionary,portrait_art: bool):
- if portrait_art and Commanders.profile(unit).get("id","")=="dame_vey":return vey_models
+ if portrait_art and Commanders.profile(unit).get("appearance",{}).get("female_knight",false):return female_knights
  return models

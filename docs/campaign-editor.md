@@ -72,7 +72,7 @@ In a battlefield’s tile scenes, place a floodgate control on a reachable bank.
 
 In **Story → Personal encounters**, choose a recruit and write what they say the first time they face the commander or heal an ally on that map. You can set a portrait expression and add a reply. The encounter becomes available as a condition under **Battlefield consequences**, so a later opening, closing, or epilogue can refer back to it.
 
-Seize, Defend, and Survive chapters can branch on **Commander survived the victory** or **Commander fell before victory**. Choose the condition under **Battlefield consequences** for a closing scene or a later chapter. The Roads Between uses both at the final council. The northern ridge goes around Vey’s javelin range, and holding both flags with her alive changes who takes the first bridge watch.
+Seize, Defend, and Survive chapters can branch on **Commander survived the victory** or **Commander fell before victory**. Choose the condition under **Battlefield consequences** for a closing scene or a later chapter. The Roads Between uses survival scenes at Lowwater and Needle Weir and both outcomes at the final council. The northern ridge goes around Vey’s javelin range, and holding both flags with her alive changes who takes the first bridge watch.
 
 An opening consequence can also place a bridge at deployment. Under **Battlefield consequences**, choose the earlier battle event and set **Bridge ready at deployment**. The list offers water between two walkable banks. A tile already served by a field winch has its own controls. The bridge carries both armies whenever the chosen condition holds.
 

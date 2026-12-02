@@ -111,6 +111,13 @@
           "lines": [
             {"speaker": "narrator", "text": "When the last boat is safely moored, the watch winds the three arms high again. Mrs. Ware gives the crank handle a strip torn from her good tablecloth. Now the next watch can find it in the dark."}
           ]
+        },
+        {
+          "at": "closing", "chapter": "lowwater", "event": "@commander_survives", "seen": true,
+          "lines": [
+            {"speaker": "strake", "text": "When the seal came downriver, they said the weir was breaking. They said the boats were for stone."},
+            {"speaker": "lyra", "text": "Give me the number of the order. The people who built that weir are eating supper on a door. They’ll know where to take it."}
+          ]
         }
       ],
       "closing": [
@@ -275,6 +282,15 @@
       },
       "exchanges": [
         {"recruit": "recruit_meret", "kind": "heal", "expression": "concerned", "line": "Breathe while I count. The woman in the wagon made it to six this morning. Can you give me seven?", "reply": "Seven. Count it again."}
+      ],
+      "outcomes": [
+        {
+          "at": "closing", "chapter": "needle", "event": "@commander_survives", "seen": true,
+          "lines": [
+            {"speaker": "hedd", "text": "They said keep the beds dry. They said keep the boards shut. I’ve got one key and both orders."},
+            {"speaker": "lyra", "text": "Give Ada the key. Show her where the wheel catches on its last turn."}
+          ]
+        }
       ],
       "opening": [
         {"speaker": "recruit_meret", "expression": "concerned", "text": "The woman in my wagon has river weed in her lungs. She went back for the toll book."},

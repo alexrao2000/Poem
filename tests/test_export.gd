@@ -74,8 +74,10 @@ func run():
  var painted=load("res://scripts/rules.gd").new(expanded.content)
  var edrin={}
  var noll={}
+ var river_knights=[]
  for chapter in range(13,26):
   painted.chapter=chapter;painted.start_battle()
+  if chapter in [13,14]:river_knights.append(painted.living("enemy")[0])
   if chapter==19:noll=painted.living("enemy")[0]
   if chapter==23:edrin=painted.living("enemy")[0]
   var portrait=app.portraits.get_unit_portrait(painted.living("enemy")[0])
@@ -110,7 +112,7 @@ func run():
  var fresh_lyra=app.make_fighter(fresh_unit,Vector3.ZERO)
  assert(fresh_lyra.has_meta("source_model") and fresh_lyra.model.get_meta("company_art","")=="lyra","Packaged fresh profiles select Lyra’s skinned portrait costume")
  var vey=app.make_fighter(painted.living("enemy")[0],Vector3.ZERO)
- assert(vey.get_meta("source_model","").ends_with("/study_vey.tscn") and vey.model.get_meta("company_art","")=="dame_vey")
+ assert(vey.get_meta("source_model","").ends_with("/study_enemy_knight_female.tscn") and vey.model.get_meta("company_art","")=="dame_vey")
  assert(vey.socket_node("guard")!=null and vey.socket_node("projectile")!=null)
  vey.queue_free()
  var captain=app.make_fighter(edrin,Vector3.ZERO)
@@ -120,6 +122,11 @@ func run():
  assert(surveyor.get_meta("commander","")=="noll" and surveyor.model.get_meta("company_art","")=="noll")
  assert(surveyor.socket_node("projectile")!=null)
  surveyor.queue_free()
+ for index in river_knights.size():
+  var river_knight=app.make_fighter(river_knights[index],Vector3.ZERO)
+  assert(river_knight.model.get_meta("company_art","")==["strake","hedd"][index])
+  assert(river_knight.socket_node("guard")!=null and river_knight.socket_node("projectile")!=null)
+  river_knight.queue_free()
  for id in ["bram","una"]:
   var rider=app.game.recruit_templates[id].merged({"team":"player","dismounted":true},true)
   app.game.normalize_equipment(rider)
