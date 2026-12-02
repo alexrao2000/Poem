@@ -452,6 +452,14 @@
           ],
           "expression": "relieved"
         }
+      ],
+      "outcomes": [
+        {"at": "closing", "event": "toll_register", "seen": true, "lines": [
+          {"speaker": "cassian", "expression": "resolute", "text": "I put my seal beneath the drivers’ names. If they bring the receipts to my tent, I will hear them myself.", "when_absent": [{"speaker": "lyra", "text": "I have the drivers’ names. Anyone owed flour can bring a receipt to my tent."}]}
+        ]},
+        {"at": "closing", "event": "toll_register", "seen": false, "lines": [
+          {"speaker": "lyra", "expression": "concerned", "text": "The register is gone. We can hear the drivers at the harbor. Start with the woman whose axle broke on the causeway."}
+        ]}
       ]
     },
     {
@@ -493,6 +501,11 @@
           "text": "You heard her. Today we unload an army.",
           "expression": "resolute"
         }
+      ],
+      "outcomes": [
+        {"at": "opening", "chapter": "chapter_05", "event": "toll_register", "token": "site_scene_4_toll_register", "seen": true, "lines": [
+          {"speaker": "dax", "expression": "concerned", "text": "I checked your six names against the bills of lading. Three of their loads are still under Crown lock in the warehouse.", "when_absent": [{"speaker": "lyra", "text": "Three of the loads from the toll register are still under Crown lock in the warehouse. Leave us room to get the flour out."}]}
+        ]}
       ],
       "closing": [
         {

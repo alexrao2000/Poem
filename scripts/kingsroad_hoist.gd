@@ -1,5 +1,6 @@
 extends RefCounted
 
+const MapSurface=preload("res://scripts/map_surface.gd")
 const MAP_SITE=Vector3(9.26,0,2.75)
 const MAP_SCALE=.65
 const MAP_LANDING=Vector3(9.16,.05,2.50)
@@ -7,6 +8,57 @@ const MAP_LANDING_SCALE=.45
 const BOOM_TIP=Vector3(0,2.06,-1.16)
 const BRASS=Color("937142")
 static var ring: TorusMesh
+
+static func register_site(game) -> Dictionary:
+ for site in game.info().get("site_scenes",[]):
+  if site.id=="toll_register":return site
+ return {}
+
+static func register_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var site=register_site(game)
+ if site.is_empty():return {}
+ var offset=Vector2(site.position[0],site.position[1])-midpoint
+ if offset.length()>4.5:return {}
+ return {"x":clampf(offset.dot(axis)*1.8,-4.6,4.6),"turned":game.site_scene_token(site) in game.story_seen}
+
+static func build_map_register(scenery,parent: Node3D,game):
+ var site=register_site(game)
+ if site.is_empty():return
+ var tile=Vector2i(site.position[0],site.position[1])
+ var place=Vector3(tile.x-.31,MapSurface.height_at(game,tile),tile.y+.27)
+ build_register(scenery,parent,place,.48,game.site_scene_token(site) in game.story_seen)
+
+static func turn_register(parent: Node3D):
+ var semaphore=parent.get_node_or_null("KingsroadTollRegister/TollSignal")
+ if semaphore!=null:semaphore.rotation.y=PI*.5
+
+static func build_register(scenery,parent: Node3D,site: Vector3,scale_value: float,turned: bool):
+ var desk=Node3D.new();desk.name="KingsroadTollRegister";desk.position=site;desk.scale=Vector3.ONE*scale_value
+ parent.add_child(desk)
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var planks=scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
+ var stone=scenery.detail_material(3)
+ var paper=scenery.material(Color("ded2ad"))
+ var iron=scenery.material(Color("594757"))
+ for side in [-1,1]:
+  scenery.block(desk,Vector3(side*.40,.10,.03),Vector3(.20,.22,.61),stone)
+  scenery.block(desk,Vector3(side*.40,.58,.10),Vector3(.096,.96,.11),oak)
+  scenery.timber_span(desk,Vector3(side*.4,.29,-.21),Vector3(side*.4,.70,.20),Vector2(.056,.061),oak)
+ scenery.block(desk,Vector3(0,.89,0),Vector3(1.03,.08,.57),planks)
+ scenery.block(desk,Vector3(0,.953,-.083),Vector3(.54,.035,.33),iron).name="RegisterCover"
+ for side in [-1,1]:
+  var page=scenery.block(desk,Vector3(side*.13,.975,-.083),Vector3(.249,.016,.307),paper)
+  page.rotation.z=side*.025;page.name="RegisterPage"
+  for line in 4:
+   scenery.block(desk,Vector3(side*.132,.987,-.184+.06*line),Vector3(.17,.004,.011),Color("8b7156")).name="InkEntry"
+ scenery.block(desk,Vector3(-.33,.965,.11),Vector3(.16,.03,.17),Color("6d3540")).name="WaferStamp"
+ var post=Vector3(.51,0,.21)
+ scenery.block(desk,post+Vector3.UP*1.01,Vector3(.11,1.89,.11),oak)
+ var semaphore=Node3D.new();semaphore.name="TollSignal";semaphore.position=post+Vector3.UP*1.77
+ semaphore.rotation.y=PI*.5 if turned else 0.0;desk.add_child(semaphore)
+ scenery.block(semaphore,Vector3(-.29,0,0),Vector3(.69,.093,.068),iron)
+ scenery.block(semaphore,Vector3(-.61,-.018,0),Vector3(.22,.19,.049),BRASS).name="BrassSignal"
+ scenery.cylinder(semaphore,Vector3.ZERO,.075,.11,Color("785a39")).name="SignalCollar"
 
 static func build(scenery,parent: Node3D,site: Vector3,size: float,yaw: float):
  var hoist=Node3D.new();hoist.name="KingsroadCargoHoist"

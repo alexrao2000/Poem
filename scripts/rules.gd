@@ -1091,6 +1091,9 @@ func matches_layout_signature(signature: String) -> bool:
 	if signature=="e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2" and current=="1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014":return true
 	# Mill Gate gained two footbridges over water. Every previously occupied square remains legal.
 	if signature=="7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201" and current=="87380ae44357f3ff3739c4debeec23e59e935a858a3b7936b4b84e2f911f0fa3":return true
+	# The larger Kingsroad keeps every original deployment, combatant and standard on its tile.
+	if signature=="cd5f3d67484099c9fd37e81702524004a39fbfe7f63e4fc78fe8a9edda60c4db" and current=="3843efb9d8ae1906c04fabbd52cb2c46a780f801af358553c11d25da4c28f88e":return true
+	if signature=="cc7738888246bacfa9a88023224e4a0f1cfd01425669b1b784735becb89a1ddc" and current=="5ff97d2f9e07c10ba6258cb13d42ed29980ec0524649bf9486cf46d9b4d5a4e2":return true
 	return signature==current or signature==JSON.stringify(layout_data()).sha256_text()
 
 func save_data(stage: String,include_rewind=true) -> Dictionary:

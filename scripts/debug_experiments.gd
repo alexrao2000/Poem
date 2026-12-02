@@ -2,6 +2,7 @@ extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
  {"id":"aqueduct_sluice","title":"Turn the old sluice","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"High water is due after this enemy phase. Lyra and Petra are on the marked lower walk. Bram is two tiles from the sluice.","steps":"Have Bram finish an action on the upper sluice at (7, 1). Watch the warning markers clear. Restart the setup and end the phase without reaching the control to see the surge."},
+ {"id":"kingsroad_quay","title":"The quay register","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Bram has reached the end of the southern towpath on turn four. A Quay watch bow covers the register. The Crown relief rider is due at the end of this player phase.","steps":"Send Bram to the register and finish his action to turn the signal and recall the rider. Leave the book untouched and end the phase to see the rider arrive instead."},
  {"id":"spell_exertion","title":"The cost of thunder","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["spell_exertion"],"rules":"Tarin has six HP and a Thunder folio. The road mage carries a lighter Gale folio. Ivo has reached Tarin’s shoulder.","steps":"Check Tarin’s forecast against the mage. It allows one cast at three HP. Try healing Tarin first to afford a second cast, or cast now and then inspect his reach."},
  {"id":"exposing_strikes","title":"An opening at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["exposing_strikes","durability"],"rules":"Lyra has a Dueling blade and Sera has a clear shot at the javelin guard. Oren’s shield arm is exposed. Ivo has a Mending staff.","steps":"Check Sera’s damage first. Have Lyra land a hit before Sera fires. Then use Restore on Oren, or leave him exposed through the next enemy phase and his own turn."},
  {"id":"rescue_load","title":"The weight of the shield","chapter":7,"permadeath":true,"action_saves":true,"death_door":true,"flags":["rescue_load","dismount"],"rules":"Oren has one phase left on the south walk. Lyra and Bram can both help. Ivo waits near the north crossing while enemy sentries hold their posts.","steps":"Compare the load shown for Lyra and mounted Bram before lifting Oren. Next player phase, trace the shortest path to Ivo. Start again with Rescue loads off to compare the standard two-move cost."},
@@ -51,6 +52,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if game.content.chapters.size()<=setup.chapter:return false
  if id=="aqueduct_sluice" and (game.Flood.stop_scene(game.content.chapters[setup.chapter])!="upper_sluice" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("petra",{}).get("join",99)>setup.chapter or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="kingsroad_quay":
+  var level=game.content.chapters[setup.chapter]
+  if level.map.size()!=15 or level.map[0].length()!=20 or level.deployment<4 or not ["bram","faye","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="toll_register" and Vector2i(site.position[0],site.position[1])==Vector2i(12,9) and site.get("stop_reserve","")=="Crown relief rider"):return false
  if id=="exposing_strikes" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rescue_load" and (game.content.chapters[setup.chapter].title!="Stone Remembers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="tether_staff" and (game.content.chapters[setup.chapter].title!="Three Witnesses" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden" or game.recruit_templates.get("recruit_tem",{}).get("join",99)>setup.chapter):return false
@@ -163,6 +168,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","ivo","recruit_tem"]
   for member in game.roster:
    if member.id=="ivo" and not game.equip(member,game.StaffArts.TETHER_ITEM):return false
+ if id=="kingsroad_quay":game.deployed=["lyra","bram","faye","ivo"]
  if id=="spell_exertion":
   game.deployed=["lyra","oren","ivo","tarin"]
   for member in game.roster:
@@ -289,6 +295,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    member.x=positions[member.id].x;member.y=positions[member.id].y
    if member.id=="oren":member.venom_turns=game.Conditions.VENOM_PHASES
+ elif id=="kingsroad_quay":
+  var placements={"lyra":Vector2i(8,4),"bram":Vector2i(11,10),"faye":Vector2i(10,12),"ivo":Vector2i(14,11)}
+  game.turn=4
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
  elif id=="spell_exertion":
   var placements={"lyra":Vector2i(7,5),"oren":Vector2i(7,6),"ivo":Vector2i(8,5),"tarin":Vector2i(8,6)}
   for member in game.living("player"):

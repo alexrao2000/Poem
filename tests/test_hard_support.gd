@@ -16,7 +16,7 @@ func run():
   for hard in [false,true]:
    for pressure in [-1,0,2,10]:
     var game=fresh(chapter,hard,pressure);var base=game.info().enemies.size();var extra=1 if hard and chapter in CHAPTERS else 0
-    assert(game.living("enemy").size()==base+extra,"Only the three selected Hard garrisons gain one staff unit")
+    assert(game.living("enemy").size()+game.enemy_waves.size()==base+extra,"Only the three selected Hard formations gain one staff unit")
     var occupied={};var ids={}
     for unit in game.units:
      assert(not occupied.has(game.pos(unit)) and not ids.has(unit.id),"Pressure movement and optional support keep unique legal deployments")
@@ -47,9 +47,9 @@ func run():
   var earlier=game.save_data("battle").duplicate(true);earlier.units.pop_back();earlier.units[0].acted=true;earlier.units[-1].hp-=3
   assert(game.restore_save(earlier)=="battle" and game.units.size()==earlier.units.size())
   assert(canonical(game.save_data("battle"))==canonical(earlier),"Earlier Hard battles retain their exact units instead of gaining a healer on reload")
-  game.start_battle();assert(game.living("enemy").size()==base+1)
-  game.trials.flags.hard_campaign=false;assert(game.living("enemy").size()==base+1,"Changing Hard during a battle does not remove a live enemy")
-  game.start_battle();assert(game.living("enemy").size()==base and game.layout_signature()==signature,"The next ordinary deployment restores the base formation without changing layout compatibility")
+  game.start_battle();assert(game.living("enemy").size()+game.enemy_waves.size()==base+1)
+  game.trials.flags.hard_campaign=false;assert(game.living("enemy").size()+game.enemy_waves.size()==base+1,"Changing Hard during a battle does not remove a live enemy")
+  game.start_battle();assert(game.living("enemy").size()+game.enemy_waves.size()==base and game.layout_signature()==signature,"The next ordinary deployment restores the base formation without changing layout compatibility")
  await verify_campaign_playback()
  print("PASS: ",count," formation/pressure cases, three older-save shapes, legal unique spawns, real staff planning, zero enemy XP/RNG use, actual revised campaign healing, three-size briefs/inspection and committed save restoration")
  quit()

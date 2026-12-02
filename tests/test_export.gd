@@ -25,7 +25,7 @@ func run():
  var formation_rules=load("res://scripts/rules.gd").new()
  for chapter in [4,8,11]:
   formation_rules.chapter=chapter;formation_rules.trials.flags.hard_campaign=true;formation_rules.start_battle()
-  var count=formation_rules.info().enemies.size()
+  var count=formation_rules.info().enemies.filter(func(entry):return formation_rules.reinforcement_schedule(entry,formation_rules.info()).is_empty()).size()
   assert(formation_rules.living("enemy").size()==count+1 and formation_rules.living("enemy")[-1].job=="Warden","Packed late Hard garrisons include their authored field Warden")
   var restored_formation=load("res://scripts/rules.gd").new()
   assert(restored_formation.restore_save(formation_rules.save_data("battle"))=="battle" and restored_formation.living("enemy").size()==count+1)

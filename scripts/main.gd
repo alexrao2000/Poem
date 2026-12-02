@@ -841,6 +841,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("b9cc30e41afa5056aa07f3421eb2ba405b0c97ec470e9b2c60377d8a99a3b25b")
 		roads_between_template.content.prior_charter_signatures.push_front("1c231a946217b3645c8abcf0341538c531f4eac821e327c034412ecf75b5312d")
 		roads_between_template.content.prior_charter_signatures.push_front("2764805df53115d283ea527228931161d41cb4dfa52ce40238f6c112f165d58e")
+		roads_between_template.content.prior_charter_signatures.push_front("6ec5d3a50a574eaa93def9d512f12f022786916fdd61d32e432b3c49fb6564a8")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1479,6 +1480,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		if scene.has("stop_reserve"):
 			scenery.UnlockedMill.refresh(world,game,scene)
 			if game.info().get("field_setting","")=="print_room":scenery.Workrooms.refresh_roll(world,game,scene)
+			if scene.id==scenery.KingsroadHoist.register_site(game).get("id",""):scenery.KingsroadHoist.turn_register(world)
 	else:game.story_seen.append(token)
 	show_battle()
 	var saved=persist_campaign("battle",true,reason)

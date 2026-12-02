@@ -38,7 +38,7 @@ func verify_campaign_expansion(compiled: Dictionary,previous: Dictionary):
   standard.chapter=index;harder.chapter=index
   if index<previous.content.chapters.size():
    prior.chapter=index
-   assert(standard.layout_signature()==prior.layout_signature())
+   assert(standard.matches_layout_signature(prior.layout_signature()))
    continue
   var chapter=standard.info()
   assert(chapter.map not in terrain and reopened.battle_readiness(index).title=="Ready")
@@ -121,6 +121,12 @@ func verify_roads_chronicle(app,normal_disk: String):
   member.erase("family_elder");member.erase("family_note")
  for chapter in old_draft.data.chapters:chapter.level.erase("press_facing")
  old_draft.data.chapters[1].level.tactical_brief="Choose the northern bridge for speed or the southern approach for cover. Tarin’s magic cuts through the tollhouse knight’s armor. Any ally can seize the marked gate."
+ var kingsroad=old_draft.data.chapters[4]
+ kingsroad.level.map=["f..~~~~~~~~...",".f.========...","...=~~~~~~=...","...=ppp#pp=...","...pppppppp.o.","...p+pppppp+..","...pppp#ppp...","...~~~~~~~~...","...~~~~~~~~.ff","...~~~~~~~~..."]
+ kingsroad.level.tactical_brief="The broad causeway favors armored units, but the northern maintenance bridge lets riders bypass the central barricade. Seize the eastern standard."
+ kingsroad.level.enemies=kingsroad.level.enemies.slice(0,7)
+ kingsroad.level.erase("site_scenes");kingsroad.erase("outcomes")
+ old_draft.data.chapters[5].erase("outcomes")
  var aqueduct=old_draft.data.chapters[7]
  aqueduct.level.tactical_brief="The upper inspection gallery is longer but offers a healing station. Split the company or use the lower channel as a shielded advance. Petra can anchor either narrow route."
  aqueduct.level.erase("flood");aqueduct.level.erase("site_scenes");aqueduct.erase("outcomes")

@@ -531,6 +531,7 @@ func landscape(parent,game):
  elif theme=="road":
   KingsroadHoist.build(self,parent,KingsroadHoist.MAP_SITE,KingsroadHoist.MAP_SCALE,-.16)
   KingsroadHoist.build_landing(self,parent,KingsroadHoist.MAP_LANDING,KingsroadHoist.MAP_LANDING_SCALE)
+  KingsroadHoist.build_map_register(self,parent,game)
  if theme=="aqueduct" and field_setting=="standard":AqueductWheel.new().build(self,parent,AqueductWheel.MAP_SITE,AqueductWheel.MAP_SCALE,-.28)
  if field_setting==CharterSteps.SETTING:CharterSteps.map_hall(self,parent,game)
  if theme=="castle" and field_setting not in [MeasuresCourt.SETTING,CharterSteps.SETTING]:Fortification.build_map_gate(self,parent)
@@ -779,6 +780,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if context.road_canal:
   context.road_hoist=field_setting!="bent_mile" and (road_bridge or midpoint.distance_to(Vector2(KingsroadHoist.MAP_SITE.x,KingsroadHoist.MAP_SITE.z))<=3.5)
   if road_bridge:context.road_bridge=true
+ if theme=="road" and field_setting!="bent_mile" and not tabletop:
+  context.road_register=KingsroadHoist.register_context(game,midpoint,axis)
  if theme=="road" and field_setting=="bent_mile":
   var passage=BentMileRoad.gate_site(game) if not tabletop else {}
   if tabletop:context.bent_mile_gate_x=0.0
@@ -1252,6 +1255,9 @@ func battle_landscape(parent,center,context={}):
   if not wooden_floor:
    var floor_paint=ground_material(surface,false,true) if theme=="furnace" and surface==3 else null
    ground(parent,center,Vector2(24,6),surface,floor_paint)
+ var register=context.get("road_register",{})
+ if not register.is_empty():
+  KingsroadHoist.build_register(self,parent,center+Vector3(register.x,0,-3.69 if road_canal else -3.48),1.18,register.turned)
  var water_level=-.055 if wooden_floor else RiverBank.ARENA_WATER_LEVEL
  if not lowwater and (river or theme=="aqueduct" or (wooden_floor and not road_canal and not mill_race)):
   var water=water_material(theme)
