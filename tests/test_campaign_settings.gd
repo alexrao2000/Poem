@@ -125,6 +125,13 @@ func verify_roads_chronicle(app,normal_disk: String):
  crossing.level.tactical_brief="Choose the northern bridge for speed or the southern approach for cover. Tarin’s magic cuts through the tollhouse knight’s armor. Any ally can seize the marked gate."
  crossing.level.enemies=crossing.level.enemies.slice(0,6)
  crossing.level.erase("site_scenes");crossing.erase("outcomes")
+ var greywood=old_draft.data.chapters[2]
+ greywood.level.map=["fffffffff..fff","fff..f#ff..fff","fff..f#ff..fff","f.....fff..fff","..+o..........","..............","f.....fff..fff","fff..ff#+..fff","fff..ff#f..fff","fffffffff..fff"]
+ greywood.level.tactical_brief="Hold for six enemy phases. Forest slows both sides and reduces incoming damage. Keep the healer near the refuge; attackers approach from the north and south as well as the east."
+ greywood.level.enemies=greywood.level.enemies.slice(0,6)
+ greywood.level.erase("site_scenes");greywood.erase("outcomes")
+ greywood.closing[0].text="Every lantern accounted for. Bram even brought back the broken axle."
+ greywood.closing[0].when_absent[0].text="Every lantern accounted for. I wish the road had cost us less."
  var kingsroad=old_draft.data.chapters[4]
  kingsroad.level.map=["f..~~~~~~~~...",".f.========...","...=~~~~~~=...","...=ppp#pp=...","...pppppppp.o.","...p+pppppp+..","...pppp#ppp...","...~~~~~~~~...","...~~~~~~~~.ff","...~~~~~~~~..."]
  kingsroad.level.tactical_brief="The broad causeway favors armored units, but the northern maintenance bridge lets riders bypass the central barricade. Seize the eastern standard."

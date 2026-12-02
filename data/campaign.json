@@ -795,20 +795,26 @@
       "intro": "Refugees are hidden in the wood. Hold the lantern road for six turns while Nell guides them to safety.",
       "outro": "The final lantern disappears into the rain. Bram brings horses and news of the occupied abbey.",
       "map": [
-        "fffffffff..fff",
-        "fff..f#ff..fff",
-        "fff..f#ff..fff",
-        "f.....fff..fff",
-        "..+o..........",
-        "..............",
-        "f.....fff..fff",
-        "fff..ff#+..fff",
-        "fff..ff#f..fff",
-        "fffffffff..fff"
+        "fffffffff..ffff.fhhh",
+        "fff..f#ff..ffff..fhh",
+        "fff..f#ff..fff.phhff",
+        "f.....fff..fffppp.ff",
+        "..+o..........p.pp.f",
+        "..............ppp..f",
+        "f.....fff..ffffpp..f",
+        "ffppppf#+..fffffp..f",
+        "ffpppff#fppffff.p.fh",
+        "ffpppffffppffff.pfhh",
+        "f.+pp.ffhppp.fpp.fff",
+        "fpppppppfffpppffp.ff",
+        "ffppppppppppppppppff",
+        "ffff.p..fhhppfppp..f",
+        "fff.f..fhff.f..p.fff",
+        "fffff.ffhff..f..ffff"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 6,
+      "enemy_count": 7,
       "environment": "forest",
       "objective_position": [
         3,
@@ -894,17 +900,32 @@
           "job": "Duelist",
           "ai": "pursue",
           "item": "dueling_sword"
+        },
+        {
+          "position": [6, 12],
+          "name": "Lantern patrol",
+          "job": "Ranger",
+          "ai": "pursue",
+          "item": "scout_bow",
+          "arrival_turn": 2,
+          "arrival_phase": "enemy"
         }
       ],
-      "tactical_brief": "Hold for six enemy phases. Forest slows both sides and reduces incoming damage. Keep the healer near the refuge; attackers approach from the north and south as well as the east.",
-      "landmarks": [
+      "tactical_brief": "Hold for six enemy phases. The open east road lets fighters move quickly, while the southern track runs behind the stands of trees. A lantern patrol enters from the south after the second player phase. With civilian escorts active, guard Eda on the track to the old charcoal shelter.",
+      "site_scenes": [
         {
-          "kind": "camp",
-          "position": [
-            3.5,
-            1.5
+          "id": "eda_wheel",
+          "position": [5, 7],
+          "escort": {"name": "Eda, the wheelwright", "shelter": [2, 10]},
+          "lines": [
+            {"speaker": "narrator", "text": "Eda sets a spare wheel under the shelter’s eaves. She wedged a strip of sailcloth between the spokes to keep the rain off the hub."},
+            {"speaker": "nell", "expression": "relieved", "text": "Bram thought he had ridden his last dry mile. Wait till he sees what you brought.", "when_absent": [{"speaker": "lyra", "text": "Leave a lantern in the shelter. I’ll send a runner back for the new wheel."}]}
           ]
         }
+      ],
+      "landmarks": [
+        {"kind": "camp", "position": [3.5, 1.5]},
+        {"kind": "camp", "position": [1.45, 10.57]}
       ]
     },
     {

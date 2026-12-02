@@ -305,6 +305,7 @@ func verify_abbey_vigil():
  var game=Rules.new();game.new_campaign(true);game.chapter=2
  game.action_saves=true;game.trials.flags.death_legacies=true
  game.deployed=["lyra","oren","ivo","sera","mara","tarin"];game.start_battle()
+ game.turn=2;game.begin_enemy_phase()
  for unit in game.units:
   if unit.id in ["mara","tarin","ivo"]:unit.hp=0
   elif unit.team=="enemy":unit.hp=0
@@ -805,16 +806,22 @@ func verify_trail_lanterns():
     return clear and not camera.is_position_behind(position) and open_screen.has_point(camera.unproject_position(position)))
    assert(fixtures.size()>=2,"At least two unoccluded lantern windows appear above the HUD in the wide shot")
  var frame_paint=frame.material_override;var paper_paint=paper.material_override
+ var paper_vertices=0
+ for window in world.find_children("*","MeshInstance3D",true,false):
+  if window.material_override==paper_paint:paper_vertices+=window.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
  scenery.batcher.combine(world)
  var frame_batches=world.get_children().filter(func(node):return node is MeshInstance3D and node.material_override==frame_paint)
  var paper_batches=world.get_children().filter(func(node):return node is MeshInstance3D and node.material_override==paper_paint)
- assert(frame_batches.size()==2 and paper_batches.size()==2,"Both materials batch into the two spatial groups along the road")
+ assert(frame_batches.size()==2 and paper_batches.size()==3,"The charcoal shelter adds one paper batch in the south")
+ var batched_paper=0
+ for batch in paper_batches:batched_paper+=batch.mesh.surface_get_array_len(0)
+ assert(batched_paper==paper_vertices)
  var frame_vertices=0
  for batch in frame_batches:frame_vertices+=batch.mesh.surface_get_array_len(0)
  assert(frame_vertices==points.size()*lamps.size(),"Batching keeps all six housings and their colored surfaces")
  world.queue_free();stage.queue_free();viewport.queue_free();await process_frame
  assert(game.save_data("camp")==before,"Lamp placement never touches the campaign or RNG")
- print("PASS: six Greywood roadside fixtures, five reused arena lanterns, four shared map batches, no extra lights and six unoccluded wide-shot projections")
+ print("PASS: six Greywood roadside fixtures, five reused arena lanterns, five shared map batches with the charcoal shelter, no extra lights and six unoccluded wide-shot projections")
 
 func verify_greywood_shelter():
  var scenery=Scenery.new();scenery.batching_enabled=false

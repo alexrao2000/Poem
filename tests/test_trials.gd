@@ -9,6 +9,7 @@ func fall(game,id: String):
  unit.hp=0;unit.erase("downed");unit.erase("bleed_turns");game.commit_casualties()
 func victory(game):
  for enemy in game.living("enemy"):enemy.hp=0
+ if game.info().objective=="survive":game.turn=int(game.info().turn_limit)+1
  if game.info().objective=="seize":game.units[0].x=game.objective_position().x;game.units[0].y=game.objective_position().y
  assert(game.result()=="victory");game.finish_chapter()
 func legacy_fixture(chapter: int):
@@ -99,7 +100,8 @@ func rules():
   assert(not second.acted and not second.moved and not second.has("move_origin"))
   assert(attempt.turn==1 and attempt.phase=="player" and attempt.rng.state==rng,"Preparations spend no combat action or roll")
  var g=Rules.new();g.new_campaign(true);g.action_saves=true
- for key in g.trials.flags:g.trials.flags[key]=true
+ for key in ["section_restarts","reset_pressure","hard_campaign","death_legacies","sacrifice_cost"]:
+  g.trials.flags[key]=true
  g.start_battle();var base=Rules.new();base.start_battle()
  assert(g.living("enemy")[0].max_hp==base.living("enemy")[0].max_hp+6 and g.living("enemy")[0].pow==base.living("enemy")[0].pow+2)
  var hp=g.roster[0].max_hp

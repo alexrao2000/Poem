@@ -18,7 +18,7 @@ static func build(scenery,parent: Node3D,position: Vector3,extent: float) -> voi
  shelter.name="GreywoodShelter"
  shelter.position=position
  shelter.scale=Vector3.ONE*extent
- parent.add_child(shelter)
+ parent.add_child(shelter,true)
  scenery.mesh(shelter,canvas_shape(),Vector3.ZERO,Vector3.ONE,paint()).name="Canvas"
  scenery.block(shelter,Vector3(0,TOP-.036,0),Vector3(.065,.058,HALF_LENGTH*2+.11),WOOD).name="RidgePole"
  for end in [-1,1]:

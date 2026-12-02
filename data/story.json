@@ -220,14 +220,14 @@
       "closing": [
         {
           "speaker": "nell",
-          "text": "Every lantern accounted for. Bram even brought back the broken axle.",
+          "text": "The wagons reached the abbey road. Bram even brought back the broken axle.",
           "requires": [
             "bram"
           ],
           "when_absent": [
             {
               "speaker": "nell",
-              "text": "Every lantern accounted for. I wish the road had cost us less.",
+              "text": "The wagons reached the abbey road. I wish the road had cost us less.",
               "expression": "uneasy"
             },
             {
@@ -250,6 +250,14 @@
           "text": "Tomorrow we follow the abbey road. Tonight, let the horses sleep.",
           "expression": "amused"
         }
+      ],
+      "outcomes": [
+        {"at": "closing", "event": "eda_wheel", "seen": true, "lines": [
+          {"speaker": "bram", "expression": "relieved", "text": "Eda’s wheel will take the ridge. She wants me to put the bent one in the wagon so she can see where it failed.", "when_absent": [{"speaker": "lyra", "text": "Eda’s wheel will take the ridge. Strap the bent one to the wagon so she can see where it failed."}]}
+        ]},
+        {"at": "closing", "event": "@detained_eda_wheel", "seen": true, "lines": [
+          {"speaker": "lyra", "expression": "concerned", "text": "Eda didn’t reach the shelter. Leave someone at the old fire ring. If the patrol takes the toll road, we need to know."}
+        ]}
       ]
     },
     {
