@@ -1558,7 +1558,9 @@ func announce_chapter():
 	chapter_card_skip=false;chapter_card_active=true
 	var card=preload("res://scripts/chapter_card.gd").new()
 	var horizon=environment.sky.sky_material.sky_horizon_color
-	card.configure(ui,game.chapter,game.info().title,game.info().place,horizon)
+	var info=game.info()
+	var cover=DialogueBackdrop.location_texture(info,game.chapter,"opening") if info.get("field_setting","")==scenery.Storybook.SETTING else null
+	card.configure(ui,game.chapter,info.title,info.place,horizon,cover)
 	await card.play(func():return chapter_card_skip)
 	ui.remove_child(card);card.queue_free();chapter_card_active=false
 

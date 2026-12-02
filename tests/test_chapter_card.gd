@@ -1,6 +1,7 @@
 extends SceneTree
 const Card=preload("res://scripts/chapter_card.gd")
 const Rules=preload("res://scripts/rules.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
 const AppScript=preload("res://scripts/main.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
@@ -59,4 +60,27 @@ func verify_deployment():
  while app.busy:
   app.chapter_card_skip=true;app.phase_skip=true;await process_frame
  assert(app.screen=="battle" and not app.ui.has_node("ChapterCard"))
+ await verify_folio_deployment(app,false)
+ await verify_folio_deployment(app,true)
  await Shutdown.dispose(app);await process_frame
+
+func verify_folio_deployment(app,skip: bool):
+ var edition=app.storybook_campaign()
+ app.game=Rules.new(edition.content)
+ Draft.prepare_playtest(app.game,edition.settings,0,1341,0)
+ app.deploy_company()
+ var card=app.ui.get_node("ChapterCard")
+ var cover=card.get_node("IllustratedFolio")
+ assert(cover.progress==1.0 and cover.material.shader==app.CombatTransition.FOLIO_CUT)
+ assert(cover.material.get_shader_parameter("frontispiece").resource_path=="res://assets/art/the-unwritten-road.webp")
+ assert(app.world.has_node("OpenFolio") and app.game.Fog.active(app.game))
+ var deployed=app.game.save_data("battle").duplicate(true)
+ var opened=false
+ while app.busy:
+  if skip:app.chapter_card_skip=true
+  if app.phase_banner_active:app.phase_skip=true
+  if is_instance_valid(cover) and cover.progress<.85 and cover.progress>.12:opened=true
+  await process_frame
+ assert(opened or skip)
+ assert(app.screen=="battle" and not app.ui.has_node("ChapterCard") and app.game.save_data("battle")==deployed)
+ print("PASS: illustrated folio deployment %s with the same opening formation and fog"%("skips" if skip else "opens"))

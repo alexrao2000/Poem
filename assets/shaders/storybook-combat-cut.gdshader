@@ -4,6 +4,8 @@ render_mode unshaded;
 uniform float progress : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 focus = vec2(0.5);
 uniform float subject_width = 0.24;
+uniform bool illustrated = false;
+uniform sampler2D frontispiece : source_color, filter_linear;
 
 float paper_grain(vec2 cell) {
  vec2 point = fract(cell * vec2(0.1031, 0.11369));
@@ -30,5 +32,14 @@ void fragment() {
  vec3 page = mix(paper, vec3(0.66, 0.43, 0.24), ruling * 0.68);
  page = mix(page, ink, wet_edge * 0.92);
  page = mix(page, ink, smoothstep(0.84, 1.0, progress));
+ if (illustrated) {
+  vec2 art_size = vec2(textureSize(frontispiece, 0));
+  float aspect = art_size.x * SCREEN_PIXEL_SIZE.x / (art_size.y * SCREEN_PIXEL_SIZE.y);
+  vec2 crop = vec2(min(1.0, 1.0 / aspect), min(1.0, aspect));
+  vec2 art_uv = (uv - 0.5) * crop + 0.5;
+  vec3 art = texture(frontispiece, art_uv).rgb;
+  float engraving = smoothstep(0.58, 0.99, progress);
+  page = mix(page, art, mix(0.37, 1.0, engraving) * (1.0 - wet_edge * (1.0 - engraving) * 0.92));
+ }
  COLOR = vec4(page, opacity);
 }
