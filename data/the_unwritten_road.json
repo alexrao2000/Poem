@@ -218,7 +218,16 @@
           "direction": "east",
           "length": 3
         },
-        "lines": []
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The ink runs under the index. A column of names rises through the paper. The Binder has crossed out every one."
+          },
+          {
+            "speaker": "lyra",
+            "text": "Write the names along the edge of the road. Give it somewhere to lead."
+          }
+        ]
       },
       {
         "id": "margin_lantern",
@@ -301,6 +310,38 @@
     {
       "speaker": "narrator",
       "text": "The company spills out beside a fallen book. In the unfinished picture, a rider has stopped to let someone else cross first."
+    }
+  ],
+  "epilogues": {
+    "lyra": "Lyra kept the open folio under a stone in the company wagon. At each halt, she checked the page for fresh footprints.",
+    "oren": "Oren wedged the broken clasp with a chip from his spear shaft. If the cover moved, he wanted to hear the wood crack.",
+    "sera": "Sera tucked a copy of her map inside the cover, with the paths around both rivers marked for the next reader.",
+    "ivo": "Ivo hung a lantern over the back step of the wagon. He kept it filled even when the company meant to camp before dark."
+  },
+  "outcomes": [
+    {
+      "at": "closing",
+      "chapter": "chapter_01",
+      "event": "index_ink",
+      "seen": true,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "At dawn a woman steps from the open folio and says her name. It is the first one the company wrote beside the road."
+        }
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_01",
+      "event": "index_ink",
+      "seen": false,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Lyra leaves the folio open beside her bed. In the dark she hears a page turn. By the time she finds the lamp, the sound has stopped."
+        }
+      ]
     }
   ]
 }

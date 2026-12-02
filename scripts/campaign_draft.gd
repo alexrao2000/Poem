@@ -294,7 +294,11 @@ func load_storybook_template():
  data.title="The Unwritten Road"
  data.settings.fog=true;data.settings.engineering=true
  var tome=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unwritten_road.json"))
+ var endings=tome.epilogues
+ tome.erase("epilogues")
  data.chapters[0].merge(tome,true)
+ for recruit in data.recruits:
+  if endings.has(recruit.id):recruit.ending=endings[recruit.id]
 
 func load_riverwatch_template():
  data=new_document(false)

@@ -17,6 +17,8 @@ func run():
  assert(Rules.Fog.supports_fog(fog_only));fog_only.erase("fog_enabled")
  assert(not Rules.Fog.supports_fog(fog_only))
  var compiled=draft.compile()
+ var leader=compiled.content.roster.filter(func(person):return person.id=="lyra")[0]
+ assert(leader.ending.contains("fresh footprints"))
  var game=Rules.new(compiled.content);Draft.prepare_playtest(game,compiled.settings,0,69517,0)
  game.start_battle()
  assert(game.board_size()==Vector2i(32,22) and game.Fog.active(game) and game.trials.flags.engineering)
@@ -71,9 +73,25 @@ func run():
   var gate=court.get_node("PaperStronghold")
   assert(signf(gate.position.x)==direction and gate.has_node("FoldedKeep/GildedDoorArch") and gate.has_node("GiltFoldLines"))
   court.free()
+ check_index_ending(compiled,resumed)
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
  quit()
+
+func check_index_ending(compiled: Dictionary,game):
+ var unread=game.Outcomes.lines(compiled.story,0,"closing",game.story_seen)
+ assert(unread[-1].text.contains("hears a page turn"))
+ var painter=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ painter.x=22;painter.y=12
+ var index=game.Winch.lower(game,painter)
+ assert(index.id=="index_ink" and index.lines[0].text.contains("crossed out"))
+ assert(game.terrain(Vector2i(24,12))=="=")
+ var resumed=Rules.new(compiled.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ var written=resumed.Outcomes.lines(compiled.story,0,"closing",resumed.story_seen)
+ assert(written.size()==unread.size() and written[-1].text.contains("woman steps from the open folio"))
+ assert(written.slice(0,-1)==unread.slice(0,-1))
+ print("PASS: painting the index crossing changes the closing scene and survives a battle transfer")
 
 func check_title_entry(compiled: Dictionary):
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-storybook-test-%d.json"%Time.get_ticks_usec()
@@ -94,7 +112,7 @@ func check_title_entry(compiled: Dictionary):
  assert(app.persist_campaign("camp") and not FileAccess.file_exists(app.save_path))
  app.close_campaign_preview();await process_frame
  assert(app.ui.find_children("*","Button",true,false).any(func(button):return button.text=="Continue The Unwritten Road"))
- await check_prior_score_save(app)
+ await check_prior_tome_saves(app)
  await check_combat_cut(app,compiled)
  await check_binder(app)
  await Shutdown.dispose(app)
@@ -137,23 +155,33 @@ func check_combat_cut(app,compiled: Dictionary):
  assert(app.score==pair and app.music.get_stream_playback()==decoder and is_zero_approx(app.score_director.arrangement_blend))
  print("PASS: the tome uses a full paper cut on the way into the shared ink-road arena and restores the same battle")
 
-func check_prior_score_save(app):
+func check_prior_tome_saves(app):
  var draft=Draft.new();draft.load_storybook_template()
- draft.data.chapters[0].level.score_theme="dawnless"
- var legacy=draft.compile()
- assert(legacy.content.authoring_signature=="8daf1b35f434454570a209f4ec88d4142bad91945c95198df4a5b2ccc9698595")
- var game=Rules.new(legacy.content)
- Draft.prepare_playtest(game,legacy.settings,0,619301,0)
- game.start_battle()
- var painter=game.living("player")[0];painter.x=13;painter.y=8
- assert(game.Winch.lower(game,painter).id=="upper_ink")
- game.story_seen.append("opening_0")
- app.show_save_transfer("title");app.transfer_text.text=game.export_code("battle")
- await app.import_pasted_save()
- assert(app.screen=="battle" and app.campaign_save_path()==app.save_path+".unwritten-road")
- assert(app.game.info().score_theme=="folio" and app.score_director.current_id=="folio")
- assert(app.game.terrain(Vector2i(15,8))=="=" and app.game.rng.state==game.rng.state)
- print("PASS: a pre-score title transfer keeps the painted road and plays the new synchronized theme")
+ var chapter=draft.data.chapters[0]
+ chapter.erase("outcomes")
+ chapter.level.site_scenes.filter(func(site):return site.id=="index_ink")[0].lines=[]
+ var defaults=draft.new_document(false)
+ for index in draft.data.recruits.size():draft.data.recruits[index].ending=defaults.recruits[index].ending
+ var historical={
+  "dawnless":"8daf1b35f434454570a209f4ec88d4142bad91945c95198df4a5b2ccc9698595",
+  "folio":"d0c6a47d435dd2f670d8d45f36d6245e90368fab5f6366089f6628e739eaca61",
+ }
+ for theme in historical:
+  chapter.level.score_theme=theme
+  var legacy=draft.compile()
+  assert(legacy.content.authoring_signature==historical[theme])
+  var game=Rules.new(legacy.content)
+  Draft.prepare_playtest(game,legacy.settings,0,619301,0)
+  game.start_battle()
+  var painter=game.living("player")[0];painter.x=13;painter.y=8
+  assert(game.Winch.lower(game,painter).id=="upper_ink")
+  game.story_seen.append("opening_0")
+  app.show_save_transfer("title");app.transfer_text.text=game.export_code("battle")
+  await app.import_pasted_save()
+  assert(app.screen=="battle" and app.campaign_save_path()==app.save_path+".unwritten-road")
+  assert(app.game.info().score_theme=="folio" and app.score_director.current_id=="folio")
+  assert(app.game.terrain(Vector2i(15,8))=="=" and app.game.rng.state==game.rng.state)
+ print("PASS: both earlier tome transfers keep the painted road and play the synchronized theme")
 
 func check_binder(app):
  var boss=app.game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]

@@ -962,7 +962,10 @@ func storybook_campaign() -> Dictionary:
 		var draft=CampaignDraftModel.new()
 		draft.load_storybook_template()
 		storybook_template=draft.compile()
-		storybook_template.content.prior_charter_signatures=["8daf1b35f434454570a209f4ec88d4142bad91945c95198df4a5b2ccc9698595"]
+		storybook_template.content.prior_charter_signatures=[
+			"8daf1b35f434454570a209f4ec88d4142bad91945c95198df4a5b2ccc9698595",
+			"d0c6a47d435dd2f670d8d45f36d6245e90368fab5f6366089f6628e739eaca61",
+		]
 		storybook_template.title_slot=".unwritten-road"
 	return storybook_template.duplicate(true)
 
