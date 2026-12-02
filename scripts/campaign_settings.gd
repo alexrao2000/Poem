@@ -1,6 +1,6 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["high_ground","class_transfer","family_traditions","reedwings","field_lessons","armored_press","battalions","tactical_rewind","route_choices","skill_assignment","flood_surges","siege_bells","barriers","surrender","rally_song","commander_arts","convoy","fatigue","status_staves","support_strikes","handoffs","civilians","combat_arts","treasure","evacuation","consecutive","proficiency","forging","local_companies","fog","canto","dismount","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
+const OPTIONAL=["high_ground","class_transfer","family_traditions","reedwings","field_lessons","armored_press","battalions","tactical_rewind","route_choices","skill_assignment","flood_surges","siege_bells","barriers","surrender","rally_song","commander_arts","convoy","fatigue","status_staves","field_venom","support_strikes","handoffs","civilians","combat_arts","treasure","evacuation","consecutive","proficiency","forging","local_companies","fog","canto","dismount","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
 const SWITCHES=[
  {"key":"high_ground","name":"High ground","text":"On marked ridges, grounded fighters gain 15 hit and 2 damage when attacking downhill. Attacking uphill costs 15 hit. Airborne fighters ignore the difference."},
  {"key":"class_transfer","name":"Class transfers","text":"Before promotion, each recruit can take one new class at the war council. Preview its stats and weapon. The transfer lasts for the rest of the campaign."},
@@ -21,6 +21,7 @@ const SWITCHES=[
  {"key":"convoy","name":"Supply convoy and trading","text":"The company receives one spare of each new specialty weapon or staff. Carry three per recruit. Trade with adjacent allies in battle. The fighter giving the order spends their action."},
  {"key":"fatigue","name":"Campaign fatigue","text":"Each weapon strike adds one fatigue and each staff action adds two. Recruits at their limit must sit out a chapter. Resting clears fatigue. Lyra can always lead."},
  {"key":"status_staves","name":"Status staves and cures","text":"Beacon staves can silence casters, Vigil staves can freeze movement, and Mending staves can restore an afflicted ally. Both armies can cast them."},
+ {"key":"field_venom","name":"Venom weapons","text":"A Bitterreed bow inflicts venom on a damaging hit. Victims lose up to four HP after each of their next two phases. A Mending staff can cure them with Restore. Both armies can use venom."},
  {"key":"support_strikes","name":"Adjacent support strikes","text":"An unpaired neighbor can add a half-damage strike after the opener, once per friendly phase. Both armies can assist. The combat forecast names the helper and shows the order."},
  {"key":"handoffs","name":"Partner and patient handoffs","text":"Two adjacent allies can pass a paired fighter or carried patient directly between them. The one issuing the command spends their action. A new formation must brace again."},
  {"key":"civilians","name":"Escort civilians","text":"Civilians move one square toward shelter after each enemy phase. An adjacent ally protects them from capture by armed foes. A blocked road can hold them up."},
@@ -92,6 +93,9 @@ static func enabled(game,key: String) -> bool:
 static func set_enabled(game,key: String,value: bool):
  if game.trials.flags.has(key):game.trials.flags[key]=value
  else:game.set(key,value)
+ if key=="field_venom" and not value:
+  for unit in game.units+game.evacuated:unit.erase("venom_turns")
+  for unit in game.rewind.opening.get("units",[]):unit.erase("venom_turns")
 
 static func snapshot(game) -> Dictionary:
  var values={"permadeath":game.permadeath}

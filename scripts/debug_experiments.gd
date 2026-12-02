@@ -9,6 +9,7 @@ const SETUPS=[
  {"id":"bridge_companies","title":"Three companies at the ford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["battalions"],"rules":"Oren leads the Bridge Wardens at the mouth of the bridge. Lyra’s Post Runners and Ivo’s Field Kitchens wait on the western approach.","steps":"Open Oren’s Hold the line and preview the east-facing rank. Before committing him, try Lyra’s Mark the road to extend fresh allies’ movement. Ivo can heal both wounded captains with one order. Use the company records at camp to change captains."},
  {"id":"pier_canto","title":"The narrow pier","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["canto","class_terrain"],"rules":"Bram has a javelin. The raider’s hatchet can answer an attack at range. Open Enemy ranges to check how far the second archer reaches along the pier.","steps":"Ride two tiles south from the quay onto the first bridge tile. Throw at the raider two tiles farther south. After the exchange choose a blue retreat tile or hold the bridge."},
  {"id":"three_staves","title":"Three staves at the gate","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["staff_arts","durability"],"rules":"Ivo carries Waymark, Esme carries Solace, and Galen carries Horizon. Each staff also retains its usual healing spell.","steps":"Use Ivo’s Recall on Sera and pick an arrival square beside him. Esme can Ward Lyra against magic. Galen can Warp Oren onto a free tile up to four spaces from himself. Each caster spends one staff use."},
+ {"id":"bitterreed","title":"A Bitterreed at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_venom","durability"],"rules":"Sera carries a Bitterreed bow on the west causeway. Oren begins poisoned. Ivo carries a Mending staff.","steps":"Inspect Oren’s countdown. Have Ivo use Restore before ending the phase, or leave the venom active to see it take effect. Target the knight with Sera to see how the bow changes the forecast."},
  {"id":"shield_pair","title":"Two at the bridge","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard","handoffs"],"rules":"Oren and Lyra are side by side below the ford. Only one fighter can stand at the bridgehead.","steps":"Select Oren and use Assist an ally to pair up behind Lyra. Her defense rises by two. Move them as one formation. Use Brace together to have Oren intercept the next hit. Switch lead to give Oren an attack bonus, or separate onto an open bank. From beside Lyra, Ivo can also take over Oren’s formation."},
  {"id":"last_edge","title":"One edge left at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["durability"],"rules":"Lyra faces a bridge raider with one use left on her dueling blade. Her basic sword is in reserve.","steps":"Select Lyra beside the raider and attack. The last strike spends the blade even on a miss. End the enemy phase to draw a company sword. Winning the map carries wear home to the smith."},
  {"id":"ford_relay","title":"Nell’s relay at Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_maneuvers","dance","trade_tonics","class_terrain"],"rules":"Sera has finished scouting and holds one tonic. Nell and Oren have reached her side.","steps":"Choose Nell and open Assist an ally. Dance for Sera to grant another move and action. Compare the Ranger’s movement across forest with the road, or have Oren push her to the edge of the trees."},
@@ -57,6 +58,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   var staves={"ivo":"waymark_staff","esme":"solace_staff","galen":"horizon_staff"}
   for member in game.roster:
    if staves.has(member.id):game.equip(member,staves[member.id])
+ if id=="bitterreed":
+  game.deployed=["lyra","oren","sera","ivo"]
+  for member in game.roster:
+   if member.id=="sera":game.equip(member,"bitterreed_bow")
+   elif member.id=="ivo":game.equip(member,"mend_staff")
  if id in ["salt_wings","pier_canto"]:
   game.deployed=["lyra","bram","ivo"]
   for member in game.roster:
@@ -98,6 +104,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   var positions={"lyra":Vector2i(3,4),"oren":Vector2i(4,6),"sera":Vector2i(3,1),"ivo":Vector2i(2,3),"esme":Vector2i(3,5),"galen":Vector2i(3,6)}
   for member in game.living("player"):
    member.x=positions[member.id].x;member.y=positions[member.id].y
+ elif id=="bitterreed":
+  var positions={"lyra":Vector2i(3,4),"oren":Vector2i(5,4),"sera":Vector2i(4,4),"ivo":Vector2i(5,5)}
+  for member in game.living("player"):
+   member.x=positions[member.id].x;member.y=positions[member.id].y
+   if member.id=="oren":member.venom_turns=game.Conditions.VENOM_PHASES
  elif id=="ford_relay":
   var positions={"lyra":Vector2i(2,5),"oren":Vector2i(3,4),"sera":Vector2i(3,3),"nell":Vector2i(2,3)}
   for ally in game.living("player"):

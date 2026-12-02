@@ -469,6 +469,12 @@ Choose the invocation on the command panel and select its target. The caster spe
 
 At Kiln Court the granary surgeon carries a Beacon staff. In the Drowned Archive the gallery medic carries a Vigil staff. With the experiment enabled, protecting a caster in the kiln and keeping the archive crossings clear require different approaches.
 
+## Venom weapons
+
+Enable **Venom weapons** or open **Debug → Choose an experiment setup → A Bitterreed at Kingsroad**. A damaging Bitterreed bow hit applies two phases of venom. Another hit refreshes the countdown. After each of the afflicted fighter’s own phases they lose up to four HP, down to a minimum of one. Being carried pauses the countdown. The forecast marks the risk, and the figure’s map marker shows the remaining phases. Mending staves can cast **Restore** with this experiment alone.
+
+The bow reaches two or three tiles. It enters company stock in Chapter 5. The Contract bow at Lantern Quay carries the same weapon. Hold the east pontoon with support from a Mending staff, or give ground and defend the lamp from the west. Campaign authors can assign the bow to either army.
+
 ## Campaign fatigue
 
 Each attempted weapon strike adds one fatigue, including counters, support strikes and misses. A successful staff action adds two. Lyra is exempt. Everyone else has a personal limit of one quarter of maximum HP rounded up, with a minimum of five. Crossing the limit leaves the recruit free to finish the current battle.

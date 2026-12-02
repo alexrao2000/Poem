@@ -60,6 +60,7 @@ const Skills=preload("res://scripts/camp_skills.gd")
 const Flood=preload("res://scripts/flood_surge.gd")
 var rewind=preload("res://scripts/tactical_rewind.gd").new()
 var last_surge: Dictionary={}
+var last_venom: Dictionary={}
 var bell_uses: Dictionary={}
 const Bells=preload("res://scripts/tide_bells.gd")
 var wall_damage: Dictionary={}
@@ -345,6 +346,7 @@ func enemy_formation() -> Array:
 func start_battle():
 	rewind.reset()
 	last_surge.clear()
+	last_venom.clear()
 	bell_uses.clear();wall_damage.clear();surrenders.clear()
 	for terms in [Surrender.PASS,Surrender.ARMS]:story_seen.erase(Surrender.story_token(chapter,terms))
 	if info().get("track_commander_fate",false):
@@ -673,6 +675,7 @@ func use_tonic(u: Dictionary) -> bool:
 
 func begin_enemy_phase() -> Dictionary:
 	rewind.close_phase()
+	last_venom=Conditions.tick_venom(self,"player")
 	for unit in units:
 		if unit.team=="player":
 			Conditions.clear(unit)
@@ -738,6 +741,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
 	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
 	if triangle_reversed:form.triangle_reversed=true
+	if Conditions.applies_venom(self,item,b):form.venom=true
 	if include_support and not use_art and trials.flags.support_strikes:
 		var shot=SupportStrikes.partner_shot(self,a,b)
 		if not shot.is_empty():form.support=shot
@@ -752,11 +756,14 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	if guard!=null:
 		damage=0;crit=false;guard.erase("braced")
 	b.hp -= damage
+	var poisoned=damage>0 and b.hp>0 and Conditions.applies_venom(self,item_for(a),b)
+	if poisoned:b.venom_turns=Conditions.VENOM_PHASES
 	Wear.spend(self,a);Workshop.practice(self,a);Fatigue.exert(self,a,1)
 	var restored=mini(int(a.max_hp-a.hp),damage/2) if Skills.known(self,a,"sol") and crit else 0
 	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
 	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
+	if poisoned:event.venom=true
 	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name
 	if restored>0:event.sol=restored;event.attacker_hp=a.hp
 	if not Wear.usable(self,a):event.broken=item_for(a).name
@@ -910,6 +917,7 @@ func retry_battle() -> bool:
 
 func next_player_turn() -> Array:
 	var civilian_updates=Civilians.advance(self) if phase=="enemy" else []
+	last_venom=Conditions.tick_venom(self,"enemy") if phase=="enemy" else {}
 	if standard_hold_turn>0 and not capture_tiles().all(ally_holds_standard):
 		standard_hold_turn=0
 	last_surge=Flood.apply(self)
@@ -1248,6 +1256,7 @@ func restore_save(data) -> String:
 		Skills.restore_starting_skills(self,data)
 		if has_save_header(data.trials.get("checkpoint")):Skills.restore_starting_skills(self,data.trials.checkpoint)
 	rewind.from_data(data.get("rewind",{}))
+	last_venom.clear()
 	bell_uses=data.get("bell_uses",{})
 	wall_damage=data.get("wall_damage",{})
 	surrenders=data.get("surrenders",{})

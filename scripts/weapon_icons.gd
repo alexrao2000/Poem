@@ -39,7 +39,8 @@ const ITEM_TEXTURES={
  "horizon_staff":preload("res://assets/ui/items/horizon_staff.svg"),
  "hookguard_sword":preload("res://assets/ui/items/hookguard_sword.svg"),
  "forkhead_lance":preload("res://assets/ui/items/forkhead_lance.svg"),
- "bearded_axe":preload("res://assets/ui/items/bearded_axe.svg")
+ "bearded_axe":preload("res://assets/ui/items/bearded_axe.svg"),
+ "bitterreed_bow":preload("res://assets/ui/items/bitterreed_bow.svg")
 }
 static func get_icon(kind: String) -> Texture2D:return TEXTURES.get(kind)
 static func get_item_icon(item_id: String,kind: String="") -> Texture2D:return ITEM_TEXTURES.get(item_id,get_icon(kind))

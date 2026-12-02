@@ -11,6 +11,7 @@ static func name_for(game,actor: Dictionary) -> String:
  return item_art(game,game.item_for(actor).id)
 
 static func item_art(game,id: String) -> String:
+ if id=="mend_staff" and game.trials.flags.field_venom:return "Restore"
  if game.trials.flags.status_staves and id in game.Conditions.FORMS:return game.Conditions.FORMS[id]
  return NAMES.get(id,"") if game.trials.flags.staff_arts else ""
 

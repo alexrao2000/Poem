@@ -493,12 +493,18 @@ func refresh_pieces():
 			var pennant=preload("res://scripts/company_pennant.gd").new()
 			pennant.name="CompanyPennant";visual.add_child(pennant)
 			pennant.configure(u.battalion,u.get("gambit_spent",false))
-		if game.Conditions.has(game,u,"silenced") or game.Conditions.has(game,u,"frozen"):
+		var silenced=game.Conditions.has(game,u,"silenced")
+		var frozen=game.Conditions.has(game,u,"frozen")
+		var venom=game.Conditions.venom_turns(game,u)
+		if silenced or frozen or venom>0:
 			var seal=Label3D.new();seal.name="StaffCondition"
-			var silenced=game.Conditions.has(game,u,"silenced");var frozen=game.Conditions.has(game,u,"frozen")
-			seal.text="SEAL / ICE" if silenced and frozen else "SEAL" if silenced else "ICE"
+			var marks=PackedStringArray()
+			if silenced:marks.append("SEAL")
+			if frozen:marks.append("ICE")
+			if venom>0:marks.append("VENOM %d"%venom)
+			seal.text=" / ".join(marks)
 			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
-			seal.modulate=CombatHeal.invocation_tint("Silence" if silenced else "Freeze").lightened(.24)
+			seal.modulate=Color("eba4ec") if venom>0 else CombatHeal.invocation_tint("Silence" if silenced else "Freeze").lightened(.24)
 			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
 		var old_visual=previous.get(u.id)
@@ -816,6 +822,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("5932d6bdd65bbf1b2a176acb6be40c05ff68323e792299c9a10d613b29eb1da6")
 		roads_between_template.content.prior_charter_signatures.push_front("5dbecfb93a23c881b9d3e6a38ad13ad549f168958724b6070333441fe9c6cddf")
 		roads_between_template.content.prior_charter_signatures.push_front("60a3a1872ca09b01d61c63747a7411a8756f22d413a8ebd6a563e4d1cf87fdf6")
+		roads_between_template.content.prior_charter_signatures.push_front("4d3883ca60056060c8c791d17ee54abbed17876f17fa2ef0e41310763ca27389")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1574,8 +1581,12 @@ func update_side():
 				var bounds=figure.screen_bounds(camera)
 				return Vector2(bounds.get_center().x,bounds.position.y))
 			label_in(side,(("Counter if neither opening hit breaks the foe." if f.opening_hits>1 else "Counter only if the opening strike misses.") if f.break_on_hit else "Foe has an effective counter!" if counter.effective else "Counter if both survive.") if f.counter else "Foe cannot counter at this range.",14,GOLD)
+			if f.get("venom",false) or (f.counter and counter.get("venom",false)):
+				var threat="Both weapons inflict venom" if f.get("venom",false) and f.counter and counter.get("venom",false) else "Inflicts venom on a damaging hit" if f.get("venom",false) else "Enemy counter can inflict venom"
+				label_in(side,threat,15,Color("78407d")).name="VenomForecast"
 			if f.has("support"):
-				label_in(side,"%s assists · %d damage · %d%% hit"%[f.support.name,f.support.damage,f.support.hit],16,GOLD)
+				var text="%s assists · %d damage · %d%% hit"%[f.support.name,f.support.damage,f.support.hit]
+				label_in(side,text+(" · Venom" if f.support.get("venom",false) else ""),16,GOLD)
 			if not form.is_empty():
 				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,form.cost],toggle_attack_art,busy or not game.CombatArts.ready(game,selected))
 				select_art.name="ChooseCombatArt";select_art.tooltip_text="One strike · %s might · %+d hit · %+d critical. Leave at least 1 HP."%[str(form.might),form.hit,form.crit]
@@ -1656,6 +1667,10 @@ func update_side():
 			conditions.append("Fatigue %d/%d"%[int(selected.get("fatigue",0)),game.Fatigue.limit(selected)]);condition_help.append("At the limit, this recruit sits out the next chapter.")
 		if game.Conditions.has(game,selected,"silenced"):conditions.append("Silenced");condition_help.append("Magic and staff commands return at the end of this unit’s next friendly phase.")
 		if game.Conditions.has(game,selected,"frozen"):conditions.append("Frozen");condition_help.append("Movement returns at the end of this unit’s next friendly phase.")
+		var venom_left=game.Conditions.venom_turns(game,selected)
+		if venom_left>0:
+			conditions.append("Venom · %d left"%venom_left)
+			condition_help.append("Lose up to 4 HP after each friendly phase, to a minimum of 1 HP. A Mending staff can use Restore.")
 		if game.DeathDoor.downed(selected):
 			conditions.append("Downed · %d %s left"%[selected.bleed_turns,"phase" if selected.bleed_turns==1 else "phases"])
 			condition_help.append("Rescue or heal this ally. Bleeding continues at the end of each player phase; %d remain. Carrying pauses the countdown."%selected.bleed_turns)
@@ -2447,7 +2462,7 @@ func end_turn(resuming=false):
 			if unit.id in bleeding and not game.DeathDoor.downed(unit):
 				losses.append({"target":unit.id,"remaining":0,"hit":true,"casualty_effects":consequences.get(unit.id,{})})
 		skip_combat=false;await map_bleedout_feedback(losses)
-		if had_downed or reinforced:refresh_pieces();highlight()
+		if had_downed or reinforced or not game.last_venom.is_empty():refresh_pieces();highlight()
 		await present_casualties(losses)
 		if await check_result():busy=false;return
 		var arriving: Array[Node3D]=[]
@@ -2459,6 +2474,7 @@ func end_turn(resuming=false):
 		update_side();await announce_phase("enemy")
 		if not arriving.is_empty():await present_table_reserves(arriving)
 		if reinforced:show_notice("Enemy reinforcements arrived.")
+		show_venom_losses()
 	if not await present_phase_scenes():return
 	for e in game.living("enemy"):
 		if e.acted:continue
@@ -2539,8 +2555,17 @@ func end_turn(resuming=false):
 	if not await present_phase_scenes():return
 	if game.enemy_waves.size()<pending:show_notice("Enemy reinforcements arrived.")
 	await show_terrain_recovery(recovery_before)
+	show_venom_losses()
 	busy=false;update_side()
 	persist_campaign("battle")
+
+func show_venom_losses():
+	var report=PackedStringArray()
+	for unit in game.units:
+		var loss=int(game.last_venom.get(unit.id,0))
+		if loss>0 and (unit.team=="player" or game.Fog.known(game,game.pos(unit))):
+			report.append("%s −%d HP"%[unit.name,loss])
+	if not report.is_empty():show_notice("Venom · "+", ".join(report),2.8)
 
 func present_surge(surge: Dictionary):
 	if phase_skip:return
@@ -2976,6 +3001,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 		show_impact(contact_point,event,spell,whom.global_position)
 		if event.get("weapon_break",false):caption.show_line("BREAK · "+(b.name if attacking_side else a.name),"finish")
+		elif event.get("venom",false):caption.show_line("VENOM · "+(b.name if attacking_side else a.name),"finish")
 		if event.hit and event.damage>0:director.impact(event.crit,whom.position.x-who.position.x)
 		var hold=CombatHitStop.duration_for(event)
 		if hold>0:
@@ -2988,7 +3014,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
 		if is_instance_valid(interception):interception.queue_free();caption.hide()
-		if event.get("weapon_break",false) or event.has("combat_art"):caption.hide()
+		if event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art"):caption.hide()
 		var recover=who.pose("recover",.29 if passing_cut else .16)
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))
@@ -5370,6 +5396,7 @@ func map_combat_feedback(events: Array):
 		var cue_text="GUARD" if event.has("guard_id") else "BREAK · "+str(int(event.damage)) if event.get("weapon_break",false) else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
 		if event.has("emplacement"):cue_text="%s · %s"%[event.emplacement,cue_text]
 		if event.has("combat_art"):cue_text="%s · %s"%[event.combat_art,cue_text]
+		if event.get("venom",false):cue_text="VENOM · "+cue_text
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
 		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))
 		var reaction: Tween

@@ -673,7 +673,7 @@
         ],
         "enemies": [
           {"position": [8, 9], "job": "Corsair", "ai": "guard", "name": "Captain Fennel", "item": "hatchet"},
-          {"position": [14, 3], "job": "Ranger", "ai": "sentry", "name": "Contract bow", "item": "longbow"},
+          {"position": [14, 3], "job": "Ranger", "ai": "sentry", "name": "Contract bow", "item": "bitterreed_bow"},
           {"position": [14, 4], "job": "Corsair", "ai": "pursue", "name": "East quay boarder", "item": "great_axe"},
           {"position": [0, 4], "job": "Rider", "ai": "pursue", "name": "Road patrol", "wing_mount": true, "item": "light_lance", "arrival_turn": 4, "arrival_phase": "enemy"},
           {"position": [6, 8], "job": "Knight", "ai": "pursue", "name": "Dock marines", "item": "javelin"},

@@ -240,5 +240,14 @@
     "steel": "b6c8c4",
     "grip": "344b48",
     "accent": "c89f61"
+  },
+  "bitterreed_bow": {
+    "kind": "bow",
+    "height": 0.58,
+    "curve": 0.019,
+    "thickness": 0.022,
+    "steel": "c5c2aa",
+    "grip": "384738",
+    "accent": "904392"
   }
 }
