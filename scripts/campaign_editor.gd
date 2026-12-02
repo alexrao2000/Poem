@@ -15,6 +15,7 @@ const Trials=preload("res://scripts/campaign_trials.gd")
 const DebugSession=preload("res://scripts/debug_session.gd")
 const LocalTextExport=preload("res://scripts/local_text_export.gd")
 const StorySurvivors=preload("res://scripts/story_survivors.gd")
+const BattlefieldLighting=preload("res://scripts/battlefield_lighting.gd")
 const MAX_CAMPAIGN_FILE_BYTES=4*Draft.MAX_DRAFT_LENGTH
 const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain","High ground"]
 const OBJECTIVE_PLACEMENT=4
@@ -172,6 +173,7 @@ func build_battle(panel: VBoxContainer):
   changed())
  for index in setting.item_count:setting.set_item_text(index,str(setting.get_item_metadata(index)).capitalize())
  field_label(parameters,"Map scenery",setting)
+ field_label(parameters,"Lighting",build_lighting_controls(layout))
  var score_controls=HBoxContainer.new();score_controls.add_theme_constant_override("separation",8)
  var theme=choice(draft.music_ids,layout.score_theme,func(value):layout.score_theme=value;changed())
  theme.name="EditorScoreTheme";theme.size_flags_horizontal=SIZE_EXPAND_FILL;score_controls.add_child(theme)
@@ -315,6 +317,54 @@ func build_evacuation_controls(panel: VBoxContainer,layout: Dictionary):
     position=[x,0];break
   exits.append({"id":"exit_"+str(number),"name":"Passage "+str(number),"position":position})
   layout.exits=exits;changed();rebuild(),exits.size()>=4 or layout.has("dispatch") or layout.presentation=="valley_table" or layout.objective!="rout")
+
+func build_lighting_controls(layout: Dictionary) -> VBoxContainer:
+ var group=VBoxContainer.new()
+ var toggle=CheckButton.new();toggle.name="EditorLightingOverride"
+ toggle.text="Customize chapter lighting"
+ var authored=layout.get("lighting",{})
+ toggle.button_pressed=authored is Dictionary and not authored.is_empty()
+ group.add_child(toggle)
+ var fields=GridContainer.new();fields.columns=2
+ fields.name="EditorLightingFields";fields.visible=toggle.button_pressed
+ fields.add_theme_constant_override("h_separation",8)
+ fields.add_theme_constant_override("v_separation",4)
+ group.add_child(fields)
+ var current_palette=func(overrides):
+  var theme="valley_table" if layout.presentation=="valley_table" else layout.environment
+  return BattlefieldLighting.resolve(theme,layout.get("field_setting","standard"),overrides)
+ var current=current_palette.call(authored)
+ var colors={}
+ var amounts={}
+ for key in BattlefieldLighting.COLOR_FIELDS:
+  var field=ColorPickerButton.new();field.name="EditorLighting_"+key
+  field.edit_alpha=false;field.color=Color(current[key])
+  field.custom_minimum_size.y=42
+  field.color_changed.connect(func(value):
+   layout.lighting[key]=value.to_html(false)
+   dirty=true)
+  field.popup_closed.connect(changed)
+  colors[key]=field
+  field_label(fields,BattlefieldLighting.COLOR_FIELDS[key],field)
+ for key in BattlefieldLighting.NUMBER_FIELDS:
+  var details=BattlefieldLighting.NUMBER_FIELDS[key]
+  var field=SpinBox.new();field.name="EditorLighting_"+key
+  field.max_value=details.limit;field.step=.01;field.value=current[key]
+  field.custom_minimum_size.y=42
+  field.value_changed.connect(func(value):
+   layout.lighting[key]=value;changed())
+  amounts[key]=field
+  field_label(fields,details.title,field)
+ toggle.toggled.connect(func(enabled):
+  fields.visible=enabled
+  if enabled:
+   var values=current_palette.call(null).duplicate()
+   layout.lighting=values
+   for key in colors:colors[key].color=Color(values[key])
+   for key in amounts:amounts[key].set_value_no_signal(values[key])
+  else:layout.erase("lighting")
+  changed())
+ return group
 
 func show_brush_options():
  var enemy=brush in [2,3]

@@ -696,6 +696,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
   "field_setting":earlier_site.get("field_setting","standard") if tabletop else game.info().get("field_setting","standard"),
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
+ var authored=(earlier_site if tabletop else game.info()).get("lighting",{})
+ context.lighting=authored if authored is Dictionary else {}
  if context.field_setting=="lantern_quay" and not tabletop:
   context.near_quay_beacon=midpoint.distance_to(Vector2(game.objective_position()))<=3.6
  if context.field_setting=="grain_yard" and not tabletop:

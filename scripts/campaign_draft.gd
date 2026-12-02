@@ -34,7 +34,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","ridges","march_fork","press_facing","training_seals","camp_experience_award"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(32,24)
 
@@ -1227,7 +1227,7 @@ func compile(include_save_signature=true) -> Dictionary:
    var original=templates.chapters[int(chapter.source)]
    if level.map==original.map and level.environment==original.environment:
     level.landmarks=original.get("landmarks",[]).duplicate(true)
-    level.lighting=original.get("lighting",{}).duplicate(true)
+    if not level.has("lighting") and original.has("lighting"):level.lighting=original.lighting.duplicate(true)
   if chapter.section:
    content.section_starts.append(index)
    if chapter.has("relief_company"):relief[index]=chapter.relief_company.duplicate()

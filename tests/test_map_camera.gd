@@ -127,7 +127,7 @@ func offscreen_combat_zoom():
 
 func verify_transition_palette(app):
  var inks={}
- for chapter in app.CHAPTER_LIGHTING.values():
+ for chapter in app.BattlefieldLighting.CHAPTERS.values():
   var horizon=Color(chapter.horizon)
   var veil=Transition.new();veil.configure(app.ui,Callable(),horizon)
   assert(veil.ink.a==1 and veil.ink.get_luminance()<.19)

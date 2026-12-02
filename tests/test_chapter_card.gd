@@ -14,7 +14,7 @@ func run():
   host.size=dimensions
   for chapter in range(12):
    var info=rules.content.chapters[chapter]
-   var horizon=Color(AppScript.CHAPTER_LIGHTING[info.environment].horizon)
+   var horizon=Color(AppScript.BattlefieldLighting.CHAPTERS[info.environment].horizon)
    var card=Card.new();card.configure(host,chapter,info.title,info.place,horizon);await process_frame
    bands[card.band_color]=true
    var bright=Color.WHITE.lerp(card.band_color,card.band_color.a).srgb_to_linear().get_luminance()
@@ -54,7 +54,7 @@ func verify_deployment():
  app.game.chapter=8;app.deploy_company()
  var card=app.ui.get_node("ChapterCard")
  var night=app.environment.sky.sky_material.sky_horizon_color
- assert(night==Color(AppScript.CHAPTER_LIGHTING.observatory.horizon) and card.title.text=="A Borrowed Sun")
+ assert(night==Color(AppScript.BattlefieldLighting.CHAPTERS.observatory.horizon) and card.title.text=="A Borrowed Sun")
  assert(card.band_color==Color(Card.BAND.lerp(night.darkened(.64),.65),Card.BAND.a))
  while app.busy:
   app.chapter_card_skip=true;app.phase_skip=true;await process_frame

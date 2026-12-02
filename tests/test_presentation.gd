@@ -159,9 +159,9 @@ func verify_valley_lighting(app):
 	ally.x=5;ally.y=9;foe.x=6;foe.y=9
 	app.make_map();app.show_battle()
 	var room=app.lighting_state()
-	var river=app.CHAPTER_LIGHTING.river
+	var river=app.BattlefieldLighting.CHAPTERS.river
 	assert(room.sky_cover==null and not room.fog.fog_enabled)
-	assert(room.horizon==Color(app.WAR_TABLE_LIGHTING.horizon) and room.color==Color(app.WAR_TABLE_LIGHTING.sun))
+	assert(room.horizon==Color(app.BattlefieldLighting.WAR_TABLE.horizon) and room.color==Color(app.BattlefieldLighting.WAR_TABLE.sun))
 	var saved=app.game.save_data("battle").duplicate(true)
 	var seen={"map":false,"arena":false,"return":false}
 	var check_palette=func():
@@ -231,10 +231,10 @@ func verify_starfall_exchange(app):
 	assert(map_lighting.sky_cover==night)
 	assert(map_lighting.horizon==Color("6a7e9b") and map_lighting.color==Color("f1cfaa"))
 	assert(is_equal_approx(map_lighting.energy,1.18) and is_equal_approx(map_lighting.fog.fog_density,.42))
-	var base=app.CHAPTER_LIGHTING.observatory
+	var base=app.BattlefieldLighting.CHAPTERS.observatory
 	assert(map_lighting.top==Color(base.top) and is_equal_approx(map_lighting.ambient,base.ambient),
 		"Invalid fields keep their battlefield defaults")
-	assert(app.battlefield_palette("forest")==app.CHAPTER_LIGHTING.forest)
+	assert(app.battlefield_palette("forest")==app.BattlefieldLighting.CHAPTERS.forest)
 	var a=app.game.living("player")[0];var b=app.game.living("enemy")[0]
 	a.x=6;a.y=6;b.x=7;b.y=6;app.refresh_pieces()
 	var save=app.game.save_data("battle");var rng=app.game.rng.state

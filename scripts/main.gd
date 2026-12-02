@@ -21,21 +21,7 @@ const MenuLayout=preload("res://scripts/menu_layout.gd")
 const BattleForecast=preload("res://scripts/battle_forecast.gd")
 const CloudSky=preload("res://scripts/cloud_sky.gd")
 const FOG_FIELDS=["fog_enabled","fog_mode","fog_density","fog_depth_begin","fog_depth_end","fog_depth_curve","fog_light_color","fog_light_energy","fog_sky_affect"]
-const CHAPTER_LIGHTING={
-	"village":{"sun":"ffe0b8","energy":.90,"ambient":.55,"top":"718fa8","horizon":"d8c5ae","haze":.38},
-	"river":{"sun":"fff1ca","energy":.84,"ambient":.56,"top":"7b9eac","horizon":"c7d9c9","haze":.48},
-	"forest":{"sun":"dce4ed","energy":.70,"ambient":.60,"top":"536c82","horizon":"b5b9ab","haze":.55},
-	"abbey":{"sun":"f4dbb3","energy":.72,"ambient":.65,"top":"8496a0","horizon":"d5d2b8","haze":.28},
-	"road":{"sun":"fff0cd","energy":.98,"ambient":.53,"top":"6b9ac1","horizon":"dfe5cd","haze":.34},
-	"harbor":{"sun":"ffc591","energy":.81,"ambient":.60,"top":"6e7896","horizon":"d8a790","haze":.48},
-	"mountain":{"sun":"dde9ff","energy":.77,"ambient":.65,"top":"657d9e","horizon":"c6d5d8","haze":.48},
-	"aqueduct":{"sun":"deecd6","energy":.82,"ambient":.61,"top":"668b98","horizon":"bed1bd","haze":.42},
-	"observatory":{"sun":"bbbdde","energy":.45,"ambient":.70,"top":"14243b","horizon":"596179","haze":.28},
-	"furnace":{"sun":"f2a878","energy":.45,"ambient":.70,"top":"352d34","horizon":"89594c","haze":.28},
-	"castle":{"sun":"f0e6d5","energy":.78,"ambient":.57,"top":"617589","horizon":"c7c9c3","haze":.28},
-	"engine":{"sun":"ffc48e","energy":.55,"ambient":.69,"top":"514750","horizon":"a47965","haze":.28},
-}
-const WAR_TABLE_LIGHTING={"sun":"ffe3b4","energy":.87,"ambient":.60,"top":"433448","horizon":"947167","haze":.08}
+const BattlefieldLighting=preload("res://scripts/battlefield_lighting.gd")
 var map_catalog=preload("res://scripts/campaign_catalog.gd").new()
 var map_facings: Dictionary={}
 const InterfaceSkin=preload("res://scripts/interface_skin.gd")
@@ -691,7 +677,8 @@ func open_editor_recruit_preview(unit: Dictionary):
 	if screen!="campaign_editor":return
 	var view_state=editor_preview_state("Company","EditorRecruitModel")
 	var return_to=campaign_editor_return
-	var preview_context={"environment":campaign_editor.level().environment}
+	var layout=campaign_editor.level()
+	var preview_context={"environment":layout.environment,"field_setting":layout.get("field_setting","standard"),"lighting":layout.get("lighting",{})}
 	game.normalize_equipment(unit)
 	show_model_view(unit,func():restore_editor_after_preview(return_to,view_state),{},"",preview_context)
 
@@ -2825,7 +2812,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 	for n in stage.get_children():stage.remove_child(n);n.queue_free()
 	stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.visible=true
 	var arena_context=scenery.combat_context(game,a,b,opening_direction)
-	var old_lighting=battle_lighting(arena_context.environment,true,arena_context.get("field_setting",""))
+	var old_lighting=battle_lighting(arena_context.environment,true,arena_context.get("field_setting",""),arena_context.lighting)
 	veil.set_horizon(environment.sky.sky_material.sky_horizon_color)
 	field_audio.select(arena_context.environment)
 	scenery.battle_landscape(stage,Vector3(35,0,0),arena_context)
@@ -3165,27 +3152,13 @@ func lighting_state() -> Dictionary:
 	return {"energy":sunlight.light_energy,"color":sunlight.light_color,"ambient":environment.ambient_light_energy,"top":sky.sky_top_color,"horizon":sky.sky_horizon_color,"ground":sky.ground_horizon_color,"clouds":sky.sky_cover_modulate,"sky_cover":sky.sky_cover,"fog":fog}
 
 func battlefield_palette(theme: String,setting: String="") -> Dictionary:
-	if theme=="valley_table":return WAR_TABLE_LIGHTING
-	if setting.is_empty():setting=game.info().get("field_setting","standard") if theme==game.info().get("environment","village") else "standard"
-	if setting=="print_room":return {"sun":"e2e7e5","energy":.91,"ambient":.64,"top":"818e99","horizon":"a4a9a1","haze":.11}
-	if setting=="grain_yard":return {"sun":"ffdcaf","energy":1.01,"ambient":.63,"top":"aeb5b2","horizon":"cbc3ae","haze":.19}
-	if setting=="lantern_quay":return {"sun":"e8aa7d","energy":.71,"ambient":.62,"top":"233654","horizon":"717b96","haze":.34}
-	if setting=="night_beacon":return {"sun":"a3bbdc","energy":.61,"ambient":.55,"top":"172843","horizon":"627791","haze":.49}
-	var palette=CHAPTER_LIGHTING.get(theme,{})
-	if palette.is_empty() or theme!=game.info().get("environment","village"):return palette
-	var authored=game.info().get("lighting",{})
-	if not authored is Dictionary or authored.is_empty():return palette
-	var result=palette.duplicate()
-	for key in ["sun","top","horizon"]:
-		var color=authored.get(key)
-		if color is String and Color.html_is_valid(color):result[key]=color
-	for key in ["energy","ambient","haze"]:
-		var amount=authored.get(key)
-		if (amount is int or amount is float) and is_finite(amount) and amount>=0:
-			result[key]=float(amount)
-	return result
+	var chapter=game.info()
+	var table=chapter.get("presentation","")=="valley_table"
+	var current=theme=="valley_table" if table else theme==chapter.get("environment","village")
+	if setting.is_empty() and current:setting=chapter.get("field_setting","standard")
+	return BattlefieldLighting.resolve(theme,setting,chapter.get("lighting") if current else null)
 
-func battle_lighting(theme: String,arena=true,setting="") -> Dictionary:
+func battle_lighting(theme: String,arena=true,setting="",authored=null) -> Dictionary:
 	var old=lighting_state()
 	if not default_lighting.is_empty():restore_lighting(default_lighting)
 	var sky=environment.sky.sky_material
@@ -3193,7 +3166,7 @@ func battle_lighting(theme: String,arena=true,setting="") -> Dictionary:
 	var night_cover=theme=="observatory" or active_setting in ["night_beacon","lantern_quay"]
 	sky.sky_cover=null if theme=="valley_table" else CloudSky.texture(night_cover)
 	sky.sky_cover_modulate=CloudSky.tint("observatory" if active_setting=="lantern_quay" else theme)
-	var palette=battlefield_palette(theme,setting)
+	var palette=BattlefieldLighting.resolve(theme,setting,authored) if authored is Dictionary else battlefield_palette(theme,setting)
 	if not palette.is_empty():
 		sunlight.light_color=Color(palette.sun)
 		sunlight.light_energy=palette.energy
@@ -3893,13 +3866,13 @@ func make_preview_fighter(unit,position,model_choice: String) -> Dictionary:
 func prepare_stage_preview(context: Dictionary):
 	for child in stage.get_children():stage.remove_child(child);child.queue_free()
 	world.hide();pieces.hide();markers.hide();stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.show()
-	battle_lighting(context.environment,true,context.get("field_setting",""))
+	battle_lighting(context.environment,true,context.get("field_setting",""),context.get("lighting"))
 	scenery.battle_landscape(stage,Vector3(35,0,0),context)
 
 func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_choice="",editor_context: Dictionary={}):
 	screen="model";preview_unit=unit;preview_return=on_close;reset_ui()
 	var theme=editor_context.get("environment",game.info().get("environment","village"))
-	prepare_stage_preview({"environment":theme})
+	prepare_stage_preview({"environment":theme,"field_setting":editor_context.get("field_setting",""),"lighting":editor_context.get("lighting")})
 	var actor_data=unit.duplicate(true);actor_data.team="enemy" if model_spec.has("study_enemy_class") else "player"
 	var preview_available=true
 	if model_spec.is_empty():
