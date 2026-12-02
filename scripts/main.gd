@@ -857,6 +857,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("ec129f4f16bc98b7610a2d2abb04a4b09deeb49b088215e3580d032ea8d81ddf")
 		roads_between_template.content.prior_charter_signatures.push_front("77abc0e8dd8fb17937f3e9c902b6d486512d8b75804a93e7b699e0cf3da1a378")
 		roads_between_template.content.prior_charter_signatures.push_front("f50b0820b0c4eed81d1dcda12614cdcbcae349dc23e357c4a20b1b8b528c9f6c")
+		roads_between_template.content.prior_charter_signatures.push_front("12848083b5b106889440d6b9c6280a4f020aa47a0bb8c44852760f80312fb380")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1747,7 +1748,8 @@ func update_side():
 				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%floodgate.floodgate.length
 			var siege=game.Bells.station(game,selected)
 			if not siege.is_empty():
-				button_in(side,"%s · %d charges"%[siege.siege.name,game.Bells.remaining(game,siege)],show_siege_bell.bind(siege),busy or game.Bells.targets(game,selected,siege).is_empty())
+				var charges=game.Bells.remaining(game,siege)
+				button_in(side,"%s · %d charge%s"%[siege.siege.name,charges,"" if charges==1 else "s"],show_siege_bell.bind(siege),busy or game.Bells.targets(game,selected,siege).is_empty())
 			for site in game.Barriers.targets(game,selected):
 				var left=game.Barriers.remaining(game,site)
 				var after=maxi(0,left-game.Barriers.power(selected))
@@ -2442,10 +2444,12 @@ func lower_floodgate():
 func show_siege_bell(site: Dictionary):
 	if busy or selected==null or game.Bells.station(game,selected)!=site:return
 	screen="siege_bell";reset_ui()
-	var frame=menu_panel(700);var list=scrolling_column(frame)
+	var foes=game.Bells.targets(game,selected,site)
+	var charges=game.Bells.remaining(game,site)
+	var frame=menu_panel(700,false,minf(460,162+foes.size()*52));var list=scrolling_column(frame)
 	label_in(list,site.siege.name,32,GOLD)
-	label_in(list,"%d charges · range 3–6 · no counter"%game.Bells.remaining(game,site),19)
-	for foe in game.Bells.targets(game,selected,site):
+	label_in(list,"%d charge%s · range %d–%d · no counter"%[charges,"" if charges==1 else "s",game.Bells.MIN_RANGE,game.Bells.MAX_RANGE],19)
+	for foe in foes:
 		var damage=game.Bells.damage(game,foe)
 		var result="Partner guard" if damage==0 else "HP %d → %d"%[foe.hp,foe.hp-damage]
 		button_in(list,"Ring for %s · %s"%[foe.name,result],fire_siege_bell.bind(foe))

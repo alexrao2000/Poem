@@ -33,6 +33,9 @@ func run():
  app.game=game;app.story=content.story
  app.scenery.batching_enabled=false
  app.make_map()
+ for position in ["19_3","16_10","18_15"]:assert(app.world.has_node("BerthStore_"+position))
+ for position in ["19_7","12_8","12_14"]:assert(app.world.has_node("HarborPier_"+position))
+ for position in ["13_1","13_11"]:assert(app.world.has_node("MooredBoat_"+position+"/HarborHull"))
  var signal_tower=app.world.get_node("HarborSignal")
  var flame=signal_tower.get_node("QuayBeaconFlame")
  var light=signal_tower.get_node("BeaconLight")

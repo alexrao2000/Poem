@@ -755,20 +755,25 @@
         "route_position": [0.395833, 0.78125],
         "route_note": "The crews leave a single amber lamp to guide witnesses to shore.",
         "intro": "The contracted fleet is in reach. Keep the quay lamp lit until the last captain gets a copy of the orders.",
-        "tactical_brief": "Both pontoons lead to the lamp. Keep a reserve for the road and the lower pier. With siege bells enabled, the east pontoon holds the sounder. Its two charges reach past the mooring posts. Whoever holds the platform can use them.",
+        "tactical_brief": "Hold the lamp. The road and original pontoons still reach it. The outer berths connect to the lower pier by a crosswalk. A longer staging walk links the two shipyards beyond the fight for the lamp. With Siege bells enabled, the inner sounder has two charges and the outer storm bell has one. Either army can take a platform.",
         "outro": "Four captains cut their pennants loose. They agree to carry witnesses up the coast.",
         "map": [
-          "~~~~~~......~~~~",
-          "~~~~==....==~~~~",
-          "...p.......p....",
-          "...p.......p....",
-          "...pppp.pppp....",
-          "...p..+....p....",
-          "...p.......p....",
-          "~~~~===.====~~~~",
-          "~~~~........~~~~",
-          "~~~..........~~~",
-          "~~~~~.....~~~~~~"
+          "~~~~~~......~~~~ppp~~~",
+          "~~~~==....==~~~~ppppp~",
+          "...p.......p....pppppp",
+          "...p.......p....ppp#pp",
+          "...pppp.pppp....ppp#pp",
+          "...p..+....p....pppppp",
+          "...p.......p....p#pp#~",
+          "~~~~===.====~~~~~~~=~~",
+          "~~~~........====ppp=~~",
+          "~~~..........~~~ppp=#~",
+          "~~~~~==...~~~~~~#pp=~~",
+          "~~~~~==~~~~~~~~~#pp=~~",
+          "~~~~~pppp~~~~~~~~+pp~~",
+          "~~~~ppp#pp~~~~~~~ppp~~",
+          "~~~pppppp========pppp~",
+          "~~~~pp+ppp~~~~~~pp#p~~"
         ],
         "site_scenes": [
           {
@@ -784,6 +789,15 @@
             "position": [4, 3],
             "armory": {"name": "Boatyard armory", "price": 1, "items": ["javelin", "longbow", "mend_staff"]},
             "lines": [{"speaker": "narrator", "text": "The boatbuilder weighs an ingot against lead offcuts. He slips the same receipt into your pack that he would give the river watch."}]
+          },
+          {
+            "id": "outer_storm_bell",
+            "position": [16, 8],
+            "siege": {"name": "Outer storm bell", "charges": 1},
+            "lines": [
+              {"speaker": "narrator", "text": "The line on the bell is worn pale from storm watches. Someone has tied the pilot’s tide slate to it so it cannot wash away."},
+              {"speaker": "lyra", "text": "Keep the slate. The same tide brought their boats in and carried ours out. Let the ward clerk write that down."}
+            ]
           }
         ],
         "objective": "defend",
@@ -806,7 +820,8 @@
           {"position": [0, 4], "job": "Rider", "ai": "pursue", "name": "Road patrol", "wing_mount": true, "item": "light_lance", "arrival_turn": 4, "arrival_phase": "enemy"},
           {"position": [6, 8], "job": "Knight", "ai": "pursue", "name": "Dock marines", "item": "javelin"},
           {"position": [8, 8], "job": "Duelist", "ai": "pursue", "name": "Contract swords", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
-          {"position": [4, 9], "job": "Corsair", "ai": "pursue", "name": "South quay boarder", "item": "great_axe", "arrival_turn": 6, "arrival_phase": "enemy"}
+          {"position": [4, 9], "job": "Corsair", "ai": "pursue", "name": "South quay boarder", "item": "great_axe", "arrival_turn": 6, "arrival_phase": "enemy"},
+          {"position": [18, 11], "job": "Rider", "ai": "pursue", "name": "Breakwater runner", "item": "light_lance"}
         ],
         "hard_enemies": [
           {"position": [10, 9], "job": "Arcanist", "ai": "pursue", "name": "Shipboard signaler", "item": "gale", "arrival_turn": 5, "arrival_phase": "enemy"}
@@ -986,6 +1001,10 @@
         ]
       },
       "outcomes": [
+        {
+          "at": "opening", "chapter": "quay", "event": "outer_storm_bell", "seen": true,
+          "lines": [{"speaker": "narrator", "text": "A harbor pilot comes to the weighing office with the tide slate under his coat. He asks the clerks to enter both fleets in the same column."}]
+        },
         {
           "at": "opening", "chapter": "quay", "event": "quay_sounder", "seen": true,
           "lines": [

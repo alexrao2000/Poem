@@ -398,6 +398,7 @@ func house(parent,p,scale_value=1.0,roof_variant=-1,warehouse=false,vented=false
  for x in [-.7,.7]:
   var shrub=SphereMesh.new();shrub.radius=.15;shrub.height=.25;shrub.radial_segments=7;shrub.rings=4
   mesh(root,shrub,Vector3(x,.13,.78),Vector3(1,.8,1),detail_material(1))
+ return root
 
 func landscape(parent,game):
  cylinders.clear();cylinder_environment=""
@@ -493,6 +494,10 @@ func landscape(parent,game):
    elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32)
    elif t=="#" and field_setting=="grain_yard":KilnYard.brick_stack(self,parent,game,Vector2i(x,y))
    elif t=="#" and field_setting=="print_room":Workrooms.type_case(self,parent,p,1.02)
+   elif t=="#" and quay_has_brazier and board.x>=22 and board.y>=16 and point in [Vector2i(19,3),Vector2i(16,10),Vector2i(18,15)]:
+    var shed=house(parent,p,.56,(x+y)%3,true)
+    shed.name="BerthStore_%d_%d"%[x,y]
+    shed.rotation.y=PI*.5 if x==19 else PI
    elif t=="#" and measures.has(point):
     var office=measures[point]
     MeasuresCourt.office(self,parent,p,.32,office.yaw,office.seals)
@@ -540,6 +545,15 @@ func landscape(parent,game):
  if theme=="harbor":
   HarborNet.build(self,parent,HarborNet.MAP_SITE,HarborNet.MAP_SCALE)
   HarborSignal.build(self,parent,quay_signal,HarborSignal.MAP_SCALE,quay_has_brazier)
+  if quay_has_brazier and board.x>=22 and board.y>=16:
+   for x in [4,6,9,11,16,19,21]:
+    house(parent,Vector3(x,-.08,-1.65-(x%3)*.37),.96+(x%4)*.09,x%3,true)
+   for mooring in [Vector2i(13,1),Vector2i(13,11)]:
+    if [-1,0,1,2].all(func(offset):return game.terrain(mooring+Vector2i(offset,0))=="~"):
+     var boat=Node3D.new();boat.name="MooredBoat_%d_%d"%[mooring.x,mooring.y];parent.add_child(boat)
+     boat.position=Vector3(mooring.x+.5,MAP_WATER_LEVEL+.08,mooring.y-.2)
+     boat.rotation.y=PI*.5;boat.scale=Vector3.ONE*.83
+     landmark(boat,Vector3.ZERO,"boat",-1,Vector2(mooring))
  if theme=="road" and field_setting=="bent_mile":BentMileRoad.map(self,parent,game)
  elif theme=="road":
   KingsroadHoist.build(self,parent,KingsroadHoist.MAP_SITE,KingsroadHoist.MAP_SCALE,-.16)
