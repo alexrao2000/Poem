@@ -858,27 +858,34 @@
         "score_theme": "glass_harbor",
         "presentation": "battlefield",
         "route_position": [0.395833, 0.78125],
-        "route_note": "The crews leave a single amber lamp to guide witnesses to shore.",
+        "route_note": "The quay lamp guides the captains in. The loading berths reach the outer moorings.",
         "intro": "The contracted fleet is in reach. Keep the quay lamp lit until the last captain gets a copy of the orders.",
-        "tactical_brief": "Hold the lamp. The road and original pontoons still reach it. The outer berths connect to the lower pier by a crosswalk. A longer staging walk links the two shipyards beyond the fight for the lamp. With Siege bells enabled, the inner sounder has two charges and the outer storm bell has one. Either army can take a platform.",
+        "tactical_brief": "Hold the lamp while the east piers come under attack. The pilots will honor one sealed order. Use it at the chain desk to turn back the South quay boarder, or carry it to the outer post to recall the Outer cutter crew. The old storm bell and quay sounder still cover the inner routes.",
         "outro": "Four captains cut their pennants loose. They agree to carry witnesses up the coast.",
         "map": [
-          "~~~~~~......~~~~ppp~~~",
-          "~~~~==....==~~~~ppppp~",
-          "...p.......p....pppppp",
-          "...p.......p....ppp#pp",
-          "...pppp.pppp....ppp#pp",
-          "...p..+....p....pppppp",
-          "...p.......p....p#pp#~",
-          "~~~~===.====~~~~~~~=~~",
-          "~~~~........====ppp=~~",
-          "~~~..........~~~ppp=#~",
-          "~~~~~==...~~~~~~#pp=~~",
-          "~~~~~==~~~~~~~~~#pp=~~",
-          "~~~~~pppp~~~~~~~~+pp~~",
-          "~~~~ppp#pp~~~~~~~ppp~~",
-          "~~~pppppp========pppp~",
-          "~~~~pp+ppp~~~~~~pp#p~~"
+          "~~~~~~......~~~~ppp~~~~~~~~~~~~~~~~~",
+          "~~~~==....==~~~~ppppp~~~~~~pp~~pp~~~",
+          "...p.......p....pppppp====ppppppppp~",
+          "...p.......p....ppp#pp~~~~pp#pppppp~",
+          "...pppp.pppp....ppp#pp~~~~pp#~~p#pp~",
+          "...p..+....p....pppppp====ppppppppp~",
+          "...p.......p....p#pp#~~~~~~p~~~ppp~~",
+          "~~~~===.====~~~~~~~=~~~~~~~=~~~~=~~~",
+          "~~~~........====ppp=~~~~~~~=~~~~=~~~",
+          "~~~..........~~~ppp=#~~~~~~=~~~~=~~~",
+          "~~~~~==...~~~~~~#pp=~~~~~~~=~~~~=~~~",
+          "~~~~~==~~~~~~~~~#pp=~~~~~~~=~~~~=~~~",
+          "~~~~~pppp~~~~~~~~+pp~~~~~~~=~~~~=~~~",
+          "~~~~ppp#pp~~~~~~~ppp~~~~~~~ppppppp~~",
+          "~~~pppppp========pppp======ppp#ppp~~",
+          "~~~~pp+ppp~~~~~~pp#p~~~~~~=ppp#ppp~~",
+          "~~~~~~~~~~~~~~~~~~ppp~~~~~ppppppp~~~",
+          "~~~~~~~~~~~~~~~~~~~pp==~==pp#pppp~~~",
+          "~~~~~~~~~~~~~~~~~~~~~~~~~~~pppppp~~~",
+          "~~~~~~~~~~~~~~~~~~~~~~~~~~~pppppp~~~",
+          "~~~~~~~~~~~~~~~~~~~~~~~~~~~~p~~~~~~~",
+          "~~~~~~~~~~~~~~~~~~~~~~~~~~~~p~~~~~~~",
+          "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
         ],
         "site_scenes": [
           {
@@ -903,6 +910,26 @@
               {"speaker": "narrator", "text": "The line on the bell is worn pale from storm watches. Someone has tied the pilot’s tide slate to it so it cannot wash away."},
               {"speaker": "lyra", "text": "Keep the slate. The same tide brought their boats in and carried ours out. Let the ward clerk write that down."}
             ]
+          },
+          {
+            "id": "inner_chain_order",
+            "position": [10, 7],
+            "stop_reserve": "South quay boarder",
+            "shared_order": "the pilots’ seal",
+            "lines": [
+              {"speaker": "narrator", "text": "The chain pilot reads the seal twice. He rules out the south berth in his book and tells the men on his punt to raise the chain."},
+              {"speaker": "lyra", "text": "Tell the ordinary boats which side to wait on. I want them through before the next tide."}
+            ]
+          },
+          {
+            "id": "outer_berth_order",
+            "position": [27, 13],
+            "stop_reserve": "Outer cutter crew",
+            "shared_order": "the pilots’ seal",
+            "lines": [
+              {"speaker": "narrator", "text": "The outer pilot seals the cutters’ order shut. He reads it back across the water in the flat voice people use when they want to be heard through a thick door."},
+              {"speaker": "recruit_jory", "text": "That’s a good voice. My sister used it through the stable wall when the boats came after dark.", "when_absent": [{"speaker": "lyra", "text": "Wait until they answer him. The first boat will be the one that brings people back."}]}
+            ]
           }
         ],
         "objective": "defend",
@@ -926,17 +953,21 @@
           {"position": [6, 8], "job": "Knight", "ai": "pursue", "name": "Dock marines", "item": "javelin"},
           {"position": [8, 8], "job": "Duelist", "ai": "pursue", "name": "Contract swords", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [4, 9], "job": "Corsair", "ai": "pursue", "name": "South quay boarder", "item": "great_axe", "arrival_turn": 6, "arrival_phase": "enemy"},
-          {"position": [18, 11], "job": "Rider", "ai": "pursue", "name": "Breakwater runner", "item": "light_lance"}
+          {"position": [18, 11], "job": "Rider", "ai": "pursue", "name": "Breakwater runner", "item": "light_lance"},
+          {"position": [30, 5], "job": "Ranger", "ai": "sentry", "name": "Upper slip bow", "item": "longbow"},
+          {"position": [27, 9], "job": "Corsair", "ai": "pursue", "name": "Outer cutter crew", "item": "casting_axe", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [
-          {"position": [10, 9], "job": "Arcanist", "ai": "pursue", "name": "Shipboard signaler", "item": "gale", "arrival_turn": 5, "arrival_phase": "enemy"}
+          {"position": [10, 9], "job": "Arcanist", "ai": "pursue", "name": "Shipboard signaler", "item": "gale", "arrival_turn": 5, "arrival_phase": "enemy"},
+          {"position": [29, 19], "job": "Knight", "ai": "pursue", "name": "East mast relief", "item": "javelin", "arrival_turn": 6, "arrival_phase": "enemy"}
         ],
         "route_terrain": "=",
         "route_arena": true
       },
       "outcomes": [
-        {"at": "opening", "chapter": "kiln", "event": "wash_valve", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "The wash tender’s apron hangs over a rail at Lantern Quay. He has sewn his relief slip onto it, so the stevedores know where to look for the rest of his shift."}
+        {"at": "opening", "chapter": "kiln", "event": "wash_valve", "seen": true, "bridge": [23, 17], "lines": [
+          {"speaker": "narrator", "text": "The wash tender’s apron hangs over a rail at Lantern Quay. He has sewn his relief slip onto it, so the stevedores know where to look for the rest of his shift."},
+          {"speaker": "narrator", "text": "The pilot's wife recognizes the apron. Her crew lay the missing board across the lower walk and ask the tender to wait beside their boat."}
         ]},
         {
           "at": "opening",
@@ -1123,6 +1154,12 @@
         ]
       },
       "outcomes": [
+        {"at": "opening", "chapter": "quay", "event": "inner_chain_order", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "A grain skipper brings her chain fee to the weigh room in a little purse. The chain pilot follows her in. He has written the date the south berth was shut on the back of her receipt."}
+        ]},
+        {"at": "opening", "chapter": "quay", "event": "outer_berth_order", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The outer pilot lays the cutters’ sealed order on a scale. The clerk asks him to break the seal. He would like the clerk to hold the paper while he does it."}
+        ]},
         {
           "at": "opening", "chapter": "quay", "event": "outer_storm_bell", "seen": true,
           "lines": [{"speaker": "narrator", "text": "A harbor pilot comes to the weighing office with the tide slate under his coat. He asks the clerks to enter both fleets in the same column."}]

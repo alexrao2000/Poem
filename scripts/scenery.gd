@@ -437,6 +437,7 @@ func landscape(parent,game):
  var water_theme="lowwater" if lowwater else "road" if not mill.is_empty() else theme
  if field_setting=="print_room":water_theme="archive"
  var quay_has_brazier=theme=="harbor" and field_setting=="lantern_quay"
+ var far_berth=game.info().get("site_scenes",[]).filter(func(scene):return scene.id=="outer_berth_order") if quay_has_brazier else []
  var quay_signal=HarborSignal.MAP_SITE
  var quay_water: ShaderMaterial
  if quay_has_brazier:
@@ -574,7 +575,12 @@ func landscape(parent,game):
   if quay_has_brazier and board.x>=22 and board.y>=16:
    for x in [4,6,9,11,16,19,21]:
     house(parent,Vector3(x,-.08,-1.65-(x%3)*.37),.96+(x%4)*.09,x%3,true)
-   for mooring in [Vector2i(13,1),Vector2i(13,11)]:
+   var moorings=[Vector2i(13,1),Vector2i(13,11)]
+   if not far_berth.is_empty():
+    var post=game.Winch.point(far_berth[0].position)
+    HarborNet.build(self,parent,Vector3(post.x+.4,MapSurface.height_at(game,post),post.y+.32),.48)
+    moorings.append(post+Vector2i(2,-2))
+   for mooring in moorings:
     if [-1,0,1,2].all(func(offset):return game.terrain(mooring+Vector2i(offset,0))=="~"):
      var boat=Node3D.new();boat.name="MooredBoat_%d_%d"%[mooring.x,mooring.y];parent.add_child(boat)
      boat.position=Vector3(mooring.x+.5,MAP_WATER_LEVEL+.08,mooring.y-.2)
@@ -624,8 +630,14 @@ func landscape(parent,game):
  elif theme=="aqueduct" and field_setting=="standard":
   AqueductReservoir.build(self,parent,board,extent,game)
  elif theme=="harbor":
-  var sea=plane_shape(Vector2(55,35))
-  mesh(parent,sea,Vector3(7,-.12,26),Vector3.ONE,quay_water if quay_has_brazier else water_material(theme))
+  if far_berth.is_empty():
+   var sea=plane_shape(Vector2(55,35))
+   mesh(parent,sea,Vector3(7,-.12,26),Vector3.ONE,quay_water if quay_has_brazier else water_material(theme))
+  else:
+   var south=plane_shape(Vector2(board.x+76,60))
+   var east=plane_shape(Vector2(38,14))
+   mesh(parent,south,Vector3((board.x-1)*.5,-.12,38.5),Vector3.ONE,quay_water).name="OpenHarborSouth"
+   mesh(parent,east,Vector3(board.x+18.5,-.12,1.5),Vector3.ONE,quay_water).name="OpenHarborEast"
   HarborBreakwater.build(self,parent,breakwater_site,HarborBreakwater.MAP_SCALE,PI)
  elif theme=="engine":EngineVault.build(self,parent,Vector3(center.x-.5,-.15,-.88),EngineVault.MAP_SCALE)
 
