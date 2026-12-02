@@ -1450,20 +1450,26 @@
       "intro": "Una’s embassy has been betrayed. Hold the pass for six turns while Silas carries the proof to the cities.",
       "outro": "The cities answer the message. For the first time, the regent’s army faces a country instead of fugitives.",
       "map": [
-        "##############",
-        "#####h.hhhhhh#",
-        "#####h......h#",
-        "#####h.h##h.h#",
-        "hhhhhh.h##h.h#",
-        ".o.+...h##h.h#",
-        "hhhhhhhh##h.h#",
-        "##hhhhhhhhh.h#",
-        "##h......+..h#",
-        "##############"
+        "######################",
+        "#####h.hhhhhh#h#hhhhh#",
+        "#####h......h#hhhh..h#",
+        "#####h.h##h.h#h#hh..h#",
+        "hhhhhh.h##h.h#h#hh#hh#",
+        ".o.+...h##h.hpppppppp#",
+        "hhhhhhhh##h.h#p#hhhpp#",
+        "##hhhhhhhhh.h#p#h.hh.#",
+        "##h......+..hpppppppp#",
+        "######p####p##ppppppp#",
+        "####hphhhppphhhpppphp#",
+        "###hhppppp##pppphhppp#",
+        "####hpppppppppppppppp#",
+        "####ppphh#hhpp##ppppp#",
+        "####hhppppppppppppppp#",
+        "#####hhhh##hhh##hh##h#"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 8,
+      "enemy_count": 10,
       "environment": "mountain",
       "objective_position": [
         1,
@@ -1567,9 +1573,27 @@
           "job": "Vanguard",
           "ai": "pursue",
           "item": "iron_sword"
+        },
+        {
+          "position": [7, 12],
+          "name": "South road patrol",
+          "job": "Corsair",
+          "ai": "pursue",
+          "item": "hatchet",
+          "arrival_turn": 3,
+          "arrival_phase": "enemy"
+        },
+        {
+          "position": [17, 11],
+          "name": "Ridge surveyor",
+          "job": "Ranger",
+          "ai": "guard",
+          "item": "longbow"
         }
       ],
-      "tactical_brief": "Hold the western exit for six enemy phases. Hills slow every advance. The two switchback routes meet beside the healing spring; do not let your healer become the front line.",
+      "tactical_brief": "Hold the western exit for six enemy phases. The lower switchbacks meet below the healing spring. Watch the southern road from turn three. With Courier objectives enabled, take the embassy packet along either road to the eastern receiving station.",
+      "dispatch": {"name": "embassy packet", "destination": [20, 14]},
+      "ridges": [[16, 11], [17, 11], [18, 11], [16, 10]],
       "landmarks": [
         {
           "kind": "ruin",

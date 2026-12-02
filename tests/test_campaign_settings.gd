@@ -147,6 +147,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  harbor.level.tactical_brief="Clear the occupation from all three piers. Archers can fire across the narrow water gaps; the warehouse blocks movement but has routes along both sides."
  harbor.level.enemies=harbor.level.enemies.slice(0,7)
  harbor.level.erase("site_scenes");harbor.erase("outcomes")
+ var windscar=old_draft.data.chapters[6]
+ windscar.level.map=["##############","#####h.hhhhhh#","#####h......h#","#####h.h##h.h#","hhhhhh.h##h.h#",".o.+...h##h.h#","hhhhhhhh##h.h#","##hhhhhhhhh.h#","##h......+..h#","##############"]
+ windscar.level.tactical_brief="Hold the western exit for six enemy phases. Hills slow every advance. The two switchback routes meet beside the healing spring; do not let your healer become the front line."
+ windscar.level.enemies=windscar.level.enemies.slice(0,8)
+ windscar.level.erase("ridges");windscar.level.erase("dispatch");windscar.erase("outcomes")
  var aqueduct=old_draft.data.chapters[7]
  aqueduct.level.tactical_brief="The upper inspection gallery is longer but offers a healing station. Split the company or use the lower channel as a shielded advance. Petra can anchor either narrow route."
  aqueduct.level.erase("flood");aqueduct.level.erase("site_scenes");aqueduct.erase("outcomes")

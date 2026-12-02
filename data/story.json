@@ -643,6 +643,11 @@
           ],
           "expression": "reassuring"
         }
+      ],
+      "outcomes": [
+        {"at": "closing", "event": "@dispatch", "seen": true, "lines": [
+          {"speaker": "silas", "expression": "reflective", "text": "I sent the signed order along the low road. The courier left the names on the outside of the packet so every village could see whom it was carrying.", "when_absent": [{"speaker": "lyra", "text": "The receiving station has the signed orders. Tell the next rider to read the names at every village on the road."}]}
+        ]}
       ]
     },
     {

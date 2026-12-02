@@ -2,6 +2,7 @@ extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const SETUPS=[
  {"id":"aqueduct_sluice","title":"Turn the old sluice","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"High water is due after this enemy phase. Lyra and Petra are on the marked lower walk. Bram is two tiles from the sluice.","steps":"Have Bram finish an action on the upper sluice at (7, 1). Watch the warning markers clear. Restart the setup and end the phase without reaching the control to see the surge."},
+ {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
  {"id":"outer_harbor_coffer","title":"The tide book at Glass Harbor","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure"],"rules":"Nell has reached the outer pier beside the cargo coffer. The crane watch guards the approach with a Longbow. Sera holds the far end of the crosswalk.","steps":"Pick the cargo coffer with Nell, or steal the crane watch’s key first. Examine the longbow’s three-tile reach on the approach."},
  {"id":"greywood_wheel","title":"The last wheel through Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"Eda is one square from the charcoal shelter. A patrol bow is beside her. Oren can reach the shelter to keep her free.","steps":"Move Oren next to Eda and end the phase. Try leaving her without a guard to see what the patrol does."},
@@ -56,6 +57,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if game.content.chapters.size()<=setup.chapter:return false
  if id=="aqueduct_sluice" and (game.Flood.stop_scene(game.content.chapters[setup.chapter])!="upper_sluice" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("petra",{}).get("join",99)>setup.chapter or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="windscar_packet":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Windscar Pass" or level.map.size()!=16 or level.map[0].length()!=22 or level.deployment<4 or not level.has("dispatch"):return false
+  if not ["silas","bram","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id=="hallow_granary_screen":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Hallow Abbey" or level.map.size()!=14 or level.map[0].length()!=20 or level.deployment<4 or game.recruit_templates.get("mara",{}).get("join",99)>setup.chapter or game.recruit_templates.get("esme",{}).get("join",99)>setup.chapter:return false
@@ -188,6 +193,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","ivo","recruit_tem"]
   for member in game.roster:
    if member.id=="ivo" and not game.equip(member,game.StaffArts.TETHER_ITEM):return false
+ if id=="windscar_packet":game.deployed=["lyra","silas","bram","sera"]
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
  if id=="greywood_wheel":game.deployed=["lyra","oren","sera","ivo"]
@@ -319,6 +325,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    member.x=positions[member.id].x;member.y=positions[member.id].y
    if member.id=="oren":member.venom_turns=game.Conditions.VENOM_PHASES
+ elif id=="windscar_packet":
+  var placements={"lyra":Vector2i(13,13),"silas":Vector2i(14,12),"bram":Vector2i(15,12),"sera":Vector2i(14,10)}
+  game.dispatch={"carrier":"silas"}
+  game.turn=3;game.phase="enemy";game.bring_in_enemy_waves()
+  game.turn=4;game.phase="player"
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
  elif id=="hallow_granary_screen":
   var placements={"lyra":Vector2i(10,9),"mara":Vector2i(12,9),"sera":Vector2i(11,9),"esme":Vector2i(11,10)}
   for member in game.living("player"):
