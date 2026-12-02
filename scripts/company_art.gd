@@ -16,6 +16,7 @@ const CAPACITY=20
 const CLOTH=["Cloth","Trim","Pants","Linen","ScarfStripe","SashSeam","SurveySeam","Quilt","Mantle","Hood","Mask","Indigo wool"]
 const LEATHER=["Leather","Boot","Oxblood leather","Dark leather"]
 const STEEL=["Steel","Faceplate","Blued steel"]
+const HAIR=["Hair","SilverHair","Auburn"]
 
 static var looks: Dictionary={}
 static var cache: Dictionary={}
@@ -72,14 +73,17 @@ static func read_parts(id: String) -> Array:
 
 static func costume_finish(source: StandardMaterial3D) -> ShaderMaterial:
  var name_value=source.resource_name.get_slice(".",0)
- var finish=[CLOTH,LEATHER,STEEL].find_custom(func(group):return name_value in group)
+ var finish=[CLOTH,LEATHER,STEEL,HAIR].find_custom(func(group):return name_value in group)
  if finish<0:return null
  var key=Vector3(finish,source.roughness,source.metallic)
  if not finishes.has(key):
   var material=ShaderMaterial.new();material.shader=SurfaceShade
-  material.resource_name=["Woven cloth","Worked leather","Forged steel"][finish]
+  material.resource_name=["Woven cloth","Worked leather","Forged steel","Brushed hair"][finish]
   material.set_shader_parameter("finish",finish)
-  material.set_shader_parameter("surface_roughness",minf(source.roughness,.77) if finish==1 else source.roughness)
+  var roughness=source.roughness
+  if finish==1:roughness=minf(roughness,.77)
+  elif finish==3:roughness=minf(roughness,.69)
+  material.set_shader_parameter("surface_roughness",roughness)
   material.set_shader_parameter("surface_metallic",source.metallic)
   finishes[key]=material
  return finishes[key]

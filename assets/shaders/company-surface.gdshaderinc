@@ -27,6 +27,18 @@ vec3 company_surface(vec2 uv, int kind) {
 		return vec3(1.0 + 0.105 * crease + knot * detail * 0.075,
 			vec2(knot * detail, crease) * 0.084);
 	}
+	if (kind == 3) {
+		float bend = uv.x + 0.031 * sin(uv.y * 7.2 + uv.x * 4.1);
+		vec2 fibres = vec2(bend * 37.0, uv.y * 7.0);
+		float detail = joined_grain(fibres);
+		float strand = sin(fibres.x * TAU + sin(fibres.y * 0.62) * 0.52);
+		float fine_strand = cos(fibres.x * TAU * 1.56 + 0.23);
+		float sheen = pow(max(0.0, sin(uv.y * 8.3 + bend * 3.2)), 2.0);
+		float bundles = cos(bend * 55.0 + sin(uv.y * 8.1) * 0.85);
+		float pigment = 0.98 + sheen * 0.16 + bundles * 0.064;
+		pigment += detail * (strand * 0.068 + fine_strand * 0.035);
+		return vec3(pigment, detail * strand * 0.061, bundles * 0.025);
+	}
 	vec2 steel = uv * vec2(39.0, 84.0);
 	float detail = joined_grain(steel);
 	vec2 phase = steel * TAU;

@@ -16,6 +16,8 @@ Ordinary sword cuts use a planted rear foot, a passing step, and a shared follow
 
 The fitted roster uses the original garment colors with woven cloth, worked leather, and brushed steel. The detail follows each garment’s UVs and fades at screen sizes that can no longer resolve the grain. Lyra’s mantle and trim use the same detail with their existing floor contact. Defeated fighters use the standard fade, including their finished surfaces.
 
+Hair has directional strand shading over the painted colors on the fitted heads. The shading bends with the hair UVs. Fine grain fades at tactical distances, and the broader directional sheen remains visible as the camera moves.
+
 The arena starts in a higher, wider shot after the tactical zoom. The camera descends over 360 ms as the veil opens, with most of that movement visible after the opaque cut. It reaches the working shot before the first attack or staff cast.
 
 The authoring scripts and in-engine capture commands are in the [company art source guide](../assets/models/company/source/README.md).
