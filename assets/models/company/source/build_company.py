@@ -168,6 +168,53 @@ def lock(mesh,points,width,depth,shade,skin,brightness=1.0):
         rows.append(row)
     mesh.rings(rows,shade,reverse=True)
 
+def jory_hair(art, skull, fixed):
+    """Sweep the courier's curls across the part with loose ends at the temples."""
+    for strand in range(9):
+        section = strand / 8
+        root = .39 + .48 * section
+        tip = lerp(-.64, -1.71, section)
+        curl = math.sin(strand * 2.31) * .009
+        height = lerp(.151, .098, section) + curl
+        path = [skull(.225 + section * .009, root, .013),
+                skull(.235 - section * .014, root - .66, .025),
+                skull(.207 - section * .008, lerp(-.24, -.92, section), .033),
+                skull(height + .027, tip - .13, .030),
+                skull(height, tip - .15, .027),
+                skull(height + .012, tip + .07, .022)]
+        lock(art, path, .0125 + .0035 * section, .0097, "Hair", fixed,
+             .91 + .115 * math.sin(strand * 1.71) ** 2)
+    for strand in range(8):
+        section = strand / 7
+        tip = lerp(.93, 2.65, section)
+        height = lerp(.150, .086, section) + .010 * math.cos(strand * 2.13)
+        path = [skull(.232 - section * .021, .56 + .49 * section, .013),
+                skull(.219 - section * .013, tip - .26, .030),
+                skull(height + .037, tip + .15, .031),
+                skull(height + .005, tip + .21, .025),
+                skull(height, tip - .03, .023),
+                skull(height + .017, tip - .08, .019)]
+        lock(art, path, .0143, .0092, "Hair", fixed,
+             .88 + .123 * math.sin(strand * 1.83 + .47) ** 2)
+    for strand in range(11):
+        section = strand / 10
+        angle = lerp(1.94, 4.60, section)
+        tip = .081 + .012 * math.cos(strand * 2.0)
+        path = [skull(.221 - .006 * (strand % 3), angle - .33, .011),
+                skull(.191, angle + .09, .026),
+                skull(.143, angle - .05, .030),
+                skull(tip + .023, angle - .14, .023),
+                skull(tip, angle + .09, .021),
+                skull(tip + .016, angle + .20, .020)]
+        lock(art, path, .0147, .0096, "Hair", fixed, .85 + .15 * (strand % 4) / 3)
+    wisps = [(-.40, -.98, .224, .193), (-.84, -1.57, .212, .147),
+             (1.19, 1.89, .215, .135), (1.81, 2.54, .184, .109)]
+    for origin, tip, start, end in wisps:
+        lock(art, [skull(start, origin, .021), skull(start - .013, tip, .040),
+                   skull(end + .008, tip + .14, .039), skull(end, tip + .10, .030),
+                   skull(end + .009, tip - .06, .025)], .0042, .0039, "Hair", fixed, 1.025)
+
+
 def plate_dimensions(outline,z):
     for lower,upper in zip(outline,outline[1:]):
         if z<=upper[0]+.0001:
@@ -1192,6 +1239,7 @@ def make_head(bone,entry,gender):
     enemy_headgear=entry.get("team")=="enemy" and not entry.get("open_head",False)
     field_hood=enemy_headgear and entry["id"] in {"imperial_arcanist","imperial_warden"}
     if field_hood:hair_style="short"
+    jory=entry["id"]=="recruit_jory"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
           (.187,.079,.064,.019),(.213,.056,.048,.020),(.235,.025,.027,.019),(.243,.003,.004,.018)]
@@ -1246,6 +1294,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.179,.023,.45,0
         if hair_style=="ringlets":
             hairline,volume,strands=.166,.023,0
+        if jory:
+            hairline,volume,part,strands=.186,.020,.14,0
         def hair_edge(a):
             return lerp(.067,hairline,smooth(-.40,.95,math.cos(a)))+.040*math.sin(a*1.7)*part
         for i in range(16):
@@ -1350,7 +1400,9 @@ def make_head(bone,entry,gender):
             lock(art,pipeline,.012 if hair_style!="bun" else .023,.009,"Hair",hair_pose,.85+.055*(i%4))
         tube(art,[(root+Vector((0,0,dz)),.035,.028) for dz in (-.012,-.008,.001,.007)],
              "HairTie",fixed,sides=20)
-    if hair_style=="curls" and not helmet:
+    if jory:
+        jory_hair(art,skull,fixed)
+    elif hair_style=="curls" and not helmet:
         for i in range(15):
             a=i/15*TAU
             x,y=math.cos(a)*.078,math.sin(a)*.060
