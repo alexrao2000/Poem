@@ -1,9 +1,18 @@
 extends RefCounted
-## A marked floodplain takes a predictable, nonlethal surge after the enemy phase.
+## Authored water and steam hazards deal predictable, nonlethal damage.
 ## The schedule follows battle turns, so resuming a committed phase needs no separate clock.
 
+static func is_steam(level: Dictionary) -> bool:
+ return level.get("flood",{}).get("kind","water")=="steam"
+
+static func enabled(game,level: Dictionary) -> bool:
+ return level.has("flood") and game.trials.flags.get("steam_vents" if is_steam(level) else "flood_surges",false)
+
+static func warning_name(level: Dictionary) -> String:
+ return "Steam discharge" if is_steam(level) else "High water"
+
 static func active(game) -> bool:
- if not game.trials.flags.flood_surges or not game.info().has("flood"):return false
+ if not enabled(game,game.info()):return false
  var stop=stop_scene(game.info())
  return stop.is_empty() or game.site_scene_token({"id":stop}) not in game.story_seen
 
@@ -29,7 +38,8 @@ static func next_surge(flood: Dictionary,turn: int) -> int:
 
 static func forecast(game) -> String:
  var due=next_surge(game.info().flood,game.turn)
- return "High water after this enemy phase" if due==game.turn else "High water after enemy phase %d"%due
+ var timing="this enemy phase" if due==game.turn else "enemy phase %d"%due
+ return warning_name(game.info())+" after "+timing
 
 static func imminent(game) -> bool:
  return active(game) and next_surge(game.info().flood,game.turn)==game.turn

@@ -111,11 +111,12 @@ func _draw():
     draw_circle(marker,maxf(1.0,cell*.085),Color("ffe8a5"))
  for pair in level.get("flood",{}).get("tiles",[]):
   var corner=rect.position+Vector2(pair[0],pair[1])*cell
+  var steam=level.flood.get("kind","water")=="steam"
   for y in [.63,.78]:
    var wave=PackedVector2Array()
    for i in 5:wave.append(corner+Vector2(.12+.19*i,y+.065*(i%2))*cell)
-   draw_polyline(wave,Color("254d5e"),3,true)
-   draw_polyline(wave,Color("c5eee4"),1,true)
+   draw_polyline(wave,Color("743b36" if steam else "254d5e"),3,true)
+   draw_polyline(wave,Color("ffefb5" if steam else "c5eee4"),1,true)
  for position in level.get("ridges",[]):
   var tile=Vector2i(position[0],position[1])
   if not Rect2i(Vector2i.ZERO,board_size()).has_point(tile):continue

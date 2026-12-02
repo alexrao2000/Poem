@@ -68,6 +68,37 @@ static func surge_crests(parent: Node3D,points: Array,elevation: Callable) -> Ar
   crests.append(crest)
  return crests
 
+static func steam_marks(parent: Node3D,points: Array,imminent: bool,elevation: Callable):
+ if points.is_empty():return
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var color=Color("ffefb5") if imminent else Color("f3b880")
+ for point in points:
+  var height=float(elevation.call(point))+.082
+  for x in [-.18,0.0,.18]:
+   var start=Vector3(point.x+x,height,point.y+.36)
+   var bend=start+Vector3(-.04,0,-.15)
+   var end=bend+Vector3(.06,0,-.14)
+   for pair in [[start,bend],[bend,end]]:
+    ribbon(surface,pair[0],pair[1],.028,0,Color("743b36"))
+    ribbon(surface,pair[0],pair[1],.014,.002,color)
+ return finish(parent,surface,"SteamVentMarks")
+
+static func steam_plumes(parent: Node3D,points: Array,elevation: Callable) -> Array:
+ var plumes=[]
+ for point in points:
+  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for axis in [Vector3.RIGHT,Vector3.BACK]:
+   for layer in 3:
+    var bottom=Vector3.UP*layer*.24+axis*(layer%2*.07)
+    var top=bottom+Vector3.UP*.30
+    var width=.08+layer*.056
+    quad(surface,[bottom-axis*width,bottom+axis*width,top+axis*(width+.05),top-axis*(width+.05)],
+     Color(1,.87,.72,.52-layer*.11))
+  var plume=finish(parent,surface,"SteamPlume")
+  plume.position=Vector3(point.x,float(elevation.call(point))+.054,point.y)
+  plumes.append(plume)
+ return plumes
+
 static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -> MeshInstance3D:
  if events.is_empty():return null
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)

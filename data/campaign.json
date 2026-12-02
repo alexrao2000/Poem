@@ -2624,26 +2624,35 @@
       "intro": "The engine feeds on every oath sworn to the crown. Break its keeper’s hold before the valley becomes its fuel.",
       "outro": "The artificial sun breaks into a thousand harmless lights. In the valley, morning arrives on its own. Lyra plants the broken standard beside the river. No throne is raised in its place.",
       "map": [
-        "#################pppp##",
-        "##ppppphpppp##ppppppp##",
-        "##ppppppppppp#pp#ppppp#",
-        "ppppp~~~~~pppppp#ppppp#",
-        "pppp+~~~~~ppoppp#ppppp#",
-        "ppppp~~~~~+pppppppp#pp#",
-        "ppppp~~~~~ppppppppp#pp#",
-        "##ppppppppppp#pppppppp#",
-        "##ppppphpppp##pppp#ppp#",
-        "##ppp#####pppp#ppppppp#",
-        "#pppppp~~~~ppp#p#ppppp#",
-        "#pppppp~~~~p+ppp#ppppp#",
-        "##ppppp====ppppppp#pp##",
-        "##ppppppppppppp#ppppp##",
-        "####pphhhpphhpppp######",
-        "########pppppp#########"
+        "#################pppp###############",
+        "##ppppphpppp##ppppppp######pppp#####",
+        "##ppppppppppp#pp#ppppp##pppppppppp##",
+        "ppppp~~~~~pppppp#ppppp##ppp#ppppppp#",
+        "pppp+~~~~~ppoppp#ppppp##ppp#ppppppp#",
+        "ppppp~~~~~+pppppppp#ppppppp#ppppppp#",
+        "ppppp~~~~~ppppppppp#ppppppp#ppppppp#",
+        "##ppppppppppp#pppppppp##ppp#ppppppp#",
+        "##ppppphpppp##pppp#ppp##pppppp##ppp#",
+        "##ppp#####pppp#pppppppppppppppppppp#",
+        "#pppppp~~~~ppp#p#ppppp##pppppp#pppp#",
+        "#pppppp~~~~p+ppp#ppppp##pppppp#pppp#",
+        "##ppppp====ppppppp#pp###pppppp#pppp#",
+        "##ppppppppppppp#ppppp#p#ppppppppppp#",
+        "####pphhhpphhpppp#######pppp##ppppp#",
+        "########ppppppp#p#####p#p~ppppppppp#",
+        "#######pppppppppppppppppp~pppppppp##",
+        "######ppppphppppppppppppp~pppppppp##",
+        "#######ppphp#pppppppppppp~pppppppp##",
+        "########ppppppppppppppppp~pppppppp##",
+        "##########ppppppppppppppp=pppppppp##",
+        "###########ppphppphpppppppppppppp###",
+        "#############pphhppppppppppphp######",
+        "################pppppppphph#########",
+        "####################################"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 10,
+      "enemy_count": 13,
       "environment": "engine",
       "objective_position": [
         12,
@@ -2767,9 +2776,18 @@
           "item": "ember"
         },
         {"name": "Condenser guard", "position": [17, 8], "job": "Knight", "ai": "guard", "item": "javelin"},
-        {"name": "Anchor detail", "position": [11, 12], "job": "Arcanist", "ai": "pursue", "item": "ember", "arrival_turn": 4, "arrival_phase": "enemy"}
+        {"name": "Anchor detail", "position": [11, 12], "job": "Arcanist", "ai": "pursue", "item": "ember", "arrival_turn": 4, "arrival_phase": "enemy"},
+        {"name": "Boiler sentinel", "position": [29, 17], "job": "Corsair", "ai": "guard", "item": "casting_axe"}
       ],
-      "tactical_brief": "The upper and inner rings reach Vael. The lower maintenance stair opens a third approach through the condenser court. Turn the drainage signal before enemy phase four to call off the next Anchor detail.",
+      "tactical_brief": "The inner rings reach Vael. The newer service ring crosses two separate condenser lanes. Follow the cooks’ drawing for a direct route into the boiler yard. With Steam vents enabled, open the bleeder wheel before the marked grates discharge.",
+      "flood": {
+        "kind": "steam",
+        "first": 5,
+        "interval": 3,
+        "damage": 7,
+        "stop_scene": "bleeder_wheel",
+        "tiles": [[26, 17], [26, 18], [27, 17], [27, 18], [28, 17], [29, 17], [30, 17]]
+      },
       "site_scenes": [
         {
           "id": "drainage_signal",
@@ -2778,6 +2796,21 @@
           "lines": [
             {"speaker": "rhea", "expression": "concerned", "text": "The guards have standing orders to come down the moment the furnace goes quiet. They’ll be in the channel when it fills.", "when_absent": [{"speaker": "lyra", "text": "The order on the wall says enter the channel when the furnace goes quiet. They would still obey it."}]},
             {"speaker": "lyra", "expression": "resolute", "text": "Turn the signal to evacuate. Anybody who hears it can go home, whatever oath they swore."}
+          ]
+        },
+        {
+          "id": "bleeder_wheel",
+          "position": [26, 17],
+          "lines": [
+            {"speaker": "oren", "expression": "resolute", "text": "The old foreman taught me to count to four before touching a valve. We were allowed to turn this one only if a keeper signed the book.", "when_absent": [{"speaker": "lyra", "text": "The foreman’s mark is still cut into the valve. His men weren’t allowed to open it without the keeper’s name in the book."}]},
+            {"speaker": "rhea", "expression": "somber", "text": "Leave the book blank. Watch for the white needle, then turn it.", "when_absent": [{"speaker": "lyra", "text": "Watch for the white needle. When it reaches the stop, turn the wheel."}]}
+          ]
+        },
+        {
+          "id": "workshop_roll",
+          "position": [30, 9],
+          "lines": [
+            {"speaker": "noor", "expression": "somber", "text": "The repair roll goes back eleven winters. Each time a pipe failed, someone signed for one more season. These are the foremen’s names. Take the roll and leave the keys on their hook.", "when_absent": [{"speaker": "lyra", "text": "The repair roll says who kept each pump running. They can collect their keys when it’s safe to come back."}]}
           ]
         }
       ],
@@ -2788,7 +2821,9 @@
             7,
             4.5
           ]
-        }
+        },
+        {"kind": "arch", "position": [30.32, 13.56]},
+        {"kind": "ruin", "position": [18.4, 20.46]}
       ],
       "hard_enemies": [
         {
@@ -2800,9 +2835,10 @@
           "ai": "pursue",
           "item": "field_staff",
           "name": "Field Warden"
-        }
+        },
+        {"name": "Boiler relief", "position": [32, 18], "job": "Arcanist", "ai": "pursue", "item": "thunder", "arrival_turn": 6, "arrival_phase": "enemy"}
       ],
-      "hard_brief": "A field Warden tends the engine guard. A wounded defender may return to the line after receiving staff healing."
+      "hard_brief": "A field Warden tends Vael’s guard. Boiler relief enters the service ring on enemy phase six."
     }
   ],
   "classes": {

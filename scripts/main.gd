@@ -885,6 +885,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("f3998c3fda5a4e135e9d16bdc9647af58bd4b570c1080232079a5f464ca8f4cd")
 		roads_between_template.content.prior_charter_signatures.push_front("f4d2ded864b0c8da5748b04a48d783ae066262d39ebb47633e7f944de9063e0b")
 		roads_between_template.content.prior_charter_signatures.push_front("2a64d11468f6d0ccf73a22e3a0041ea97fe353a2f37b31c7e1a16267bce7259c")
+		roads_between_template.content.prior_charter_signatures.push_front("97491f1d4c3e45340ce3ad2b6818691973d5f59bebd1a322bb5a9c51f842c088")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1363,11 +1364,12 @@ func mission_brief(chapter: Dictionary) -> String:
 		var wings=patrols.filter(func(entry):return entry.get("wing_mount",false))
 		if not wings.is_empty():
 			brief+=" Reedwing patrol: "+", ".join(wings.map(func(entry):return entry.get("name","Rider")))+". Their mounts can cross open water. Bows are effective."
-	if game.trials.flags.flood_surges and chapter.has("flood"):
+	if game.Flood.enabled(game,chapter):
 		var flood=chapter.flood
-		brief+=" Marked tiles flood after enemy phase %d and every %d phases thereafter. High water costs up to %d HP."%[flood.first,flood.interval,flood.damage]
+		var warning=game.Flood.warning_name(chapter)
+		brief+=" %s hits marked tiles after enemy phase %d and every %d phases thereafter for up to %d HP."%[warning,flood.first,flood.interval,flood.damage]
 		var stop=game.Flood.stop_position(chapter)
-		if stop.x>=0:brief+=" Complete the tile event at (%d, %d) to stop the surges."%[stop.x,stop.y]
+		if stop.x>=0:brief+=" Complete the tile event at (%d, %d) to stop it."%[stop.x,stop.y]
 	if game.trials.flags.high_ground and not chapter.get("ridges",[]).is_empty():
 		brief+=" Raised terraces favor downhill attacks. Check the forecast before attacking from the road below."
 	return brief
@@ -1521,7 +1523,9 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		if (effects.has("opened") and side_gate==null) or effects.has("lit"):make_map(false)
 		if scene.has("supply_post"):game.SupplyPosts.refresh(world,game)
 		if scene.has("reading"):scenery.ReadingDesks.refresh(world,game,scene)
-		if scene.id==game.Flood.stop_scene(game.info()):scenery.AqueductReservoir.refresh_sluice(world,game)
+		if scene.id==game.Flood.stop_scene(game.info()):
+			if game.Flood.is_steam(game.info()):scenery.refresh_bleeder(world,game)
+			else:scenery.AqueductReservoir.refresh_sluice(world,game)
 		if game.info().get("field_setting","")=="print_room":scenery.Workrooms.refresh_proof(world,game,scene)
 		if scene.has("stop_reserve"):
 			scenery.UnlockedMill.refresh(world,game,scene)
@@ -1544,7 +1548,8 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		var point=effects.opened
 		notices.append(("Footbridge lowered" if game.info().map[int(point[1])][int(point[0])]=="~" else "Gate open")+" at (%d, %d)."%point)
 	if effects.has("lit"):notices.append("Signal lit. The surrounding ground is visible.")
-	if effects.has("diverted"):notices.append("Water diverted. The marked tiles will stay dry.")
+	if effects.has("diverted"):
+		notices.append("Pressure released. The vent tiles are safe." if game.Flood.is_steam(game.info()) else "Water diverted. The marked tiles will stay dry.")
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
@@ -1941,7 +1946,8 @@ func update_side():
 	if not expiring.is_empty():button_in(side,"Review losses",show_phase_losses,busy).name="ReviewPhaseLosses"
 	if game.Flood.active(game):
 		var due=game.Flood.next_surge(game.info().flood,game.turn)
-		var warning=button_in(side,"High water · phase %d"%due,func():focus_next_map_point(game.Flood.points(game.info().flood)),busy)
+		var label=game.Flood.warning_name(game.info())
+		var warning=button_in(side,"%s · phase %d"%[label,due],func():focus_next_map_point(game.Flood.points(game.info().flood)),busy)
 		warning.name="FloodForecast"
 		var hazard=game.info().flood
 		warning.tooltip_text=game.Flood.forecast(game)+". Locate the marked tiles. Exposed fighters lose up to %d HP."%hazard.damage
@@ -2108,7 +2114,9 @@ func highlight():
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height)
 	if game.Flood.active(game):
-		MapOverlay.flood_marks(markers,game.Flood.points(game.info().flood),game.Flood.imminent(game),map_height)
+		var exposed=game.Flood.points(game.info().flood)
+		if game.Flood.is_steam(game.info()):MapOverlay.steam_marks(markers,exposed,game.Flood.imminent(game),map_height)
+		else:MapOverlay.flood_marks(markers,exposed,game.Flood.imminent(game),map_height)
 	if selected!=null and selected.team=="player":
 		var siege=game.Bells.station(game,selected)
 		if not siege.is_empty():
@@ -2809,7 +2817,9 @@ func end_turn(resuming=false):
 		for unit in game.units:
 			if game.last_surge.losses.has(unit.id) and (unit.team=="player" or game.Fog.known(game,game.pos(unit))):
 				report.append("%s −%d HP"%[unit.name,game.last_surge.losses[unit.id]])
-		show_notice("High water · "+(", ".join(report) if not report.is_empty() else "Water sweeps over the crossing."),3.0)
+		var warning=game.Flood.warning_name(game.info())
+		var event="Steam rises through the grates." if game.Flood.is_steam(game.info()) else "Water sweeps over the crossing."
+		show_notice(warning+" · "+(", ".join(report) if not report.is_empty() else event),3.0)
 	if await check_result():busy=false;return
 	var allies=game.living("player")
 	if not allies.is_empty():await frame_map_action([allies[0]])
@@ -2831,10 +2841,13 @@ func show_venom_losses():
 
 func present_surge(surge: Dictionary):
 	if phase_skip:return
-	var crests=MapOverlay.surge_crests(markers,surge.tiles,map_height)
+	var steam=game.Flood.is_steam(game.info())
+	var crests=MapOverlay.steam_plumes(markers,surge.tiles,map_height) if steam else MapOverlay.surge_crests(markers,surge.tiles,map_height)
 	var wash=create_tween().set_parallel(true)
 	for crest in crests:
-		wash.tween_property(crest,"position:z",crest.position.z+.72,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		var axis="position:y" if steam else "position:z"
+		var end=(crest.position.y if steam else crest.position.z)+.72
+		wash.tween_property(crest,axis,end,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await wash.finished
 	for crest in crests:
 		if is_instance_valid(crest):crest.queue_free()

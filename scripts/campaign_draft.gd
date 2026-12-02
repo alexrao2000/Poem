@@ -820,14 +820,15 @@ func map_structure_problem(level: Dictionary) -> String:
    if not road is Dictionary or not valid_text(road.get("mission"),64) or not valid_text(road.get("order"),360) or not valid_text(road.get("stop_reserve",""),80):return "Give each road a chapter and a company order."
  if level.has("flood"):
   var flood=level.flood
-  if level.presentation=="valley_table" or not flood is Dictionary or not integer(flood.get("first"),1,99) or not integer(flood.get("interval"),1,9) or not integer(flood.get("damage"),1,20):return "Set the flood’s first phase, interval and HP loss on a battlefield map."
+  if level.presentation=="valley_table" or not flood is Dictionary or not integer(flood.get("first"),1,99) or not integer(flood.get("interval"),1,9) or not integer(flood.get("damage"),1,20):return "Set the hazard’s first phase, interval and HP loss on a battlefield map."
+  if flood.get("kind","water") not in ["water","steam"]:return "Choose a flood surge or a steam vent."
   if flood.has("stop_scene") and (not valid_text(flood.stop_scene,32) or not flood.stop_scene.is_valid_identifier()):return "Choose a tile scene to stop the surges."
-  if not flood.get("tiles") is Array or flood.tiles.size()>width*level.map.size():return "Choose floodplain tiles inside the battlefield."
+  if not flood.get("tiles") is Array or flood.tiles.size()>width*level.map.size():return "Choose hazard tiles inside the battlefield."
   var marked={}
   for pair in flood.tiles:
-   if not point_valid(pair) or int(pair[0])>=width or int(pair[1])>=level.map.size():return "Place floodplain tiles inside the battlefield."
+   if not point_valid(pair) or int(pair[0])>=width or int(pair[1])>=level.map.size():return "Place hazard tiles inside the battlefield."
    var coord=Vector2i(pair[0],pair[1])
-   if marked.has(coord):return "Each floodplain square can be marked once."
+   if marked.has(coord):return "Mark each hazard tile once."
    marked[coord]=true
  if level.has("rain"):
   var rain=level.rain
@@ -887,7 +888,7 @@ func battle_problem(level: Dictionary) -> String:
  for tile in level.get("ridges",[]):
   if level.map[int(tile[1])][int(tile[0])] not in Rules.RIDGE_TERRAIN:return "Mark high ground on plain, path, or hill."
  if level.has("flood") and (level.flood.tiles.is_empty() or not level.flood.tiles.all(func(tile):return walkable(level,tile))):
-  return "Paint the floodplain on at least one passable tile."
+  return "Paint the hazard on at least one passable tile."
  var flood_stop=Rules.Flood.stop_scene(level)
  if not flood_stop.is_empty():
   var stops=level.get("site_scenes",[]).filter(func(site):return site.id==flood_stop)

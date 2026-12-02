@@ -214,6 +214,8 @@ func build_battle(panel: VBoxContainer):
  if TOOLS[brush] not in available:brush=0
  var mode=choice(available,TOOLS[brush],func(value):brush=TOOLS.find(value);show_brush_options())
  mode.name="EditorBrush";tools.add_child(mode)
+ for index in mode.item_count:
+  if mode.get_item_metadata(index)==TOOLS[FLOODPLAIN]:mode.set_item_text(index,"Hazard tiles")
  var terrains=Draft.Rules.TERRAIN_PROFILES.keys()
  terrain_choice=OptionButton.new();terrain_choice.name="EditorTerrain";terrain_choice.custom_minimum_size.y=42;tools.add_child(terrain_choice)
  for tile in terrains:
@@ -265,7 +267,7 @@ func build_battle(panel: VBoxContainer):
 
 func build_flood_controls(panel: VBoxContainer,layout: Dictionary):
  if layout.presentation=="valley_table":return
- var toggle=CheckButton.new();toggle.name="EditorFlood";toggle.text="Mark a floodplain"
+ var toggle=CheckButton.new();toggle.name="EditorFlood";toggle.text="Schedule a field hazard"
  toggle.button_pressed=layout.has("flood");panel.add_child(toggle)
  toggle.toggled.connect(func(enabled):
   if enabled:
@@ -275,9 +277,17 @@ func build_flood_controls(panel: VBoxContainer,layout: Dictionary):
  if not layout.has("flood"):return
  var form=GridContainer.new();form.columns=2;panel.add_child(form)
  var flood=layout.flood
+ var kind=OptionButton.new();kind.name="EditorHazardKind";kind.custom_minimum_size.y=42
+ kind.add_item("Flood surge");kind.add_item("Steam vent")
+ kind.select(1 if flood.get("kind","water")=="steam" else 0)
+ kind.item_selected.connect(func(index):
+  if index==1:flood.kind="steam"
+  else:flood.erase("kind")
+  grid.queue_redraw();changed())
+ field_label(form,"Hazard",kind)
  field_label(form,"First enemy phase",spin(flood.first,1,99,func(value):flood.first=int(value);changed()))
- field_label(form,"Phases between surges",spin(flood.interval,1,9,func(value):flood.interval=int(value);changed()))
- field_label(form,"HP lost to high water",spin(flood.damage,1,20,func(value):flood.damage=int(value);changed()))
+ field_label(form,"Phases between bursts",spin(flood.interval,1,9,func(value):flood.interval=int(value);changed()))
+ field_label(form,"HP lost per burst",spin(flood.damage,1,20,func(value):flood.damage=int(value);changed()))
  var stop=OptionButton.new();stop.name="EditorFloodStop";stop.custom_minimum_size.y=42
  stop.add_item("No tile scene");stop.set_item_metadata(0,"")
  for scene in layout.get("site_scenes",[]):
@@ -289,7 +299,7 @@ func build_flood_controls(panel: VBoxContainer,layout: Dictionary):
   if scene_id.is_empty():flood.erase("stop_scene")
   else:flood.stop_scene=scene_id
   changed())
- field_label(form,"Stop surges after",stop)
+ field_label(form,"Stop hazard after",stop)
 
 func build_rain_controls(panel: VBoxContainer,layout: Dictionary):
  if layout.presentation=="valley_table":return
@@ -417,7 +427,7 @@ func show_brush_options():
  if brush==OBJECTIVE_PLACEMENT and level().objective=="defend":
   grid_help.text="Choose the tile to defend. An enemy occupying it ends the battle."
  if brush==FLOODPLAIN:
-  grid_help.text="Paint the squares reached by high water. Right-click or Backspace erases them."
+  grid_help.text="Paint the tiles reached by the hazard. Right-click or Backspace erases them."
  if brush==RIDGE:
   grid_help.text="Mark high ground on plain, path, or hill. Right-click or Backspace erases it."
  if brush==EXTRA_STANDARD:

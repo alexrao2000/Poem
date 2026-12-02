@@ -71,7 +71,8 @@ func inspect(game,point: Vector2i,selected=null):
  if not game.Fog.known(game,point):detail.text="Unscouted · advance or raise a lantern"
  if game.Fog.active(game) and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
  if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
-  detail.text="Floodplain · up to %d HP"%game.info().flood.damage+"\n"+game.Flood.forecast(game)
+  var region="Steam vent" if game.Flood.is_steam(game.info()) else "Floodplain"
+  detail.text="%s · up to %d HP"%[region,game.info().flood.damage]+"\n"+game.Flood.forecast(game)
  var had_place=place.visible
  var had_standard=standard.visible
  var had_dialogue=dialogue.visible
@@ -134,9 +135,9 @@ func inspect(game,point: Vector2i,selected=null):
  if point==game.Flood.stop_position(game.info()) and game.Fog.known(game,point):
   var stop=game.Flood.stop_scene(game.info())
   if game.site_scene_token({"id":stop}) in game.story_seen:
-   dialogue.text=stop.capitalize()+" · Water diverted";dialogue.show()
+   dialogue.text=stop.capitalize()+(" · Pressure released" if game.Flood.is_steam(game.info()) else " · Water diverted");dialogue.show()
   elif game.Flood.active(game):
-   dialogue.text=stop.capitalize()+" · Stop surges here";dialogue.show()
+   dialogue.text=stop.capitalize()+(" · Stop steam here" if game.Flood.is_steam(game.info()) else " · Stop surges here");dialogue.show()
  if show_survey and deadline.is_empty():
   var order=Valley.Orders.tile_caption(game,point)
   if not order.is_empty():dialogue.text=order;dialogue.show()

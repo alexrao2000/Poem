@@ -90,6 +90,8 @@ The story workspace edits the chapter name, location, briefing, opening, and clo
 
 Use the **High ground** brush on plain, path or hill tiles to paint raised terrain. Marks appear in the editor, and the **High ground** rules switch raises those tiles and applies uphill and downhill combat effects in battle. The brush is available on battlefield maps.
 
+Use **Schedule a field hazard** to place a flood surge or steam vent. Set the first enemy phase, the interval and the HP loss, then mark passable squares with **Hazard tiles**. A tile scene can stop the bursts. **Flood surges** and **Steam vents** are independent campaign switches.
+
 In a battlefield’s tile scenes, place a floodgate control on a reachable bank. Set the direction and the number of water tiles the deck spans. Its far end needs a passable bank. Enable **Gates and drawbridges** to make the command available during battle. The tile scene can also supply the dialogue read when the deck is lowered.
 
 An authored gate on a blocked land tile can also be opened with the **Latch staff**. Enable **Staff invocations** and **Gates and drawbridges**. Use **Company → Starting equipment** to give the staff to a Warden in the draft. **Release latch** shares the winch’s tile scene and any linked story consequences.

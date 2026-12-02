@@ -426,6 +426,7 @@ func landscape(parent,game):
    KilnYard.delivery_desk(self,parent,Vector3(cell.x+.26,MapSurface.height_at(game,cell),cell.y+.33),.72)
  var engineered_gates=game.Winch.fixtures(self,parent,game)
  var decks=game.Winch.lowered_decks(game)
+ var steam_tiles=game.Flood.points(game.info().flood) if game.Flood.is_steam(game.info()) else []
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")
  var starfall_log=StarfallTerrain.log_point(game.info())
@@ -537,6 +538,12 @@ func landscape(parent,game):
      flag.configure(Vector2(.45,.32),Color("a54c47"),true,x*.71+y*.37)
    elif t=="+":sanctuary(parent,p)
    if point==starfall_log:StarfallTerrain.mirror_desk(self,parent,p+Vector3(.29,0,.27),.64)
+   if point in steam_tiles:steam_grate(parent,p+Vector3(0,.02,0))
+ if game.Flood.is_steam(game.info()):
+  var control=game.Flood.stop_position(game.info())
+  if control.x>=0:
+   bleed_valve(parent,Vector3(control.x-.30,MapSurface.height_at(game,control),control.y-.28))
+   refresh_bleeder(parent,game)
  # Authored landmarks communicate the chapter instead of a repeated village frame.
  var vents=[]
  for item in game.info().get("landmarks",[]):
@@ -1218,6 +1225,29 @@ func reddeep_gantry(parent: Node3D,center: Vector3,backdrop: Array) -> Node3D:
   block(gantry,Vector3(x-.04,2.57,0),Vector3(.075,.18,.078),iron).name="HoistHook"
   block(gantry,Vector3(x+.02,2.49,0),Vector3(.16,.063,.078),iron).name="HoistToe"
  return gantry
+
+func steam_grate(parent: Node3D,point: Vector3):
+ var iron=Color("534346")
+ block(parent,point+Vector3.UP*.017,Vector3(.61,.07,.56),iron).name="SteamGrate"
+ for x in [-.24,-.12,0.0,.12,.24]:
+  block(parent,point+Vector3(x,.056,0),Vector3(.05,.015,.48),Color("a37450"))
+
+func bleed_valve(parent: Node3D,point: Vector3):
+ var frame=Node3D.new();frame.name="BleederWheel";parent.add_child(frame);frame.position=point
+ block(frame,Vector3(0,.07,0),Vector3(.34,.18,.26),Color("4d3c3f"))
+ cylinder(frame,Vector3(0,.27,0),.40,.078,Color("987258"))
+ var handle=Node3D.new();handle.name="BleederHandle";frame.add_child(handle)
+ handle.position=Vector3(0,.46,.052);handle.set_meta("dynamic",true)
+ cylinder(handle,Vector3.ZERO,.04,.047,Color("bc9c63")).rotation.x=PI*.5
+ for angle in [.0,TAU/3.0,TAU*2.0/3.0]:
+  var spoke=block(handle,Vector3(sin(angle)*.075,cos(angle)*.075,0),Vector3(.029,.15,.04),Color("bc9c63"))
+  spoke.rotation.z=-angle
+
+func refresh_bleeder(parent: Node3D,game):
+ var handle=parent.get_node_or_null("BleederWheel/BleederHandle")
+ if handle==null:return
+ var operated=game.site_scene_token({"id":game.Flood.stop_scene(game.info())}) in game.story_seen
+ handle.rotation.z=PI*.38 if operated else .20
 
 func sun_engine(parent: Node3D,anchor: Vector3,scale_value=1.0):
  var chamber=Node3D.new();chamber.name="SunEngineChamber";chamber.position=anchor
