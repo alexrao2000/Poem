@@ -762,6 +762,14 @@ func build_story(panel: VBoxContainer):
    changed()))
  var section=CheckButton.new();section.text="Start a new campaign section";section.button_pressed=record.section
  section.disabled=selected==0;panel.add_child(section)
+ var seal_allowance=str(int(record.level.training_seals)) if record.level.has("training_seals") else "Section allowance"
+ var seals=choice(["Section allowance","0","1","2","3","4"],seal_allowance,func(value):
+  if value=="Section allowance":record.level.erase("training_seals")
+  else:record.level.training_seals=int(value)
+  changed())
+ seals.name="EditorTrainingSeals"
+ seals.tooltip_text="With Limited promotions, the section allowance gives one seal on a section’s first chapter. An explicit quantity sets this chapter’s award."
+ field_label(panel,"Training seals on arrival",seals)
  for field in [["intro","Briefing"],["tactical_brief","Tactical notes"],["outro","Outcome and finale text"]]:
   var key=field[0]
   heading(panel,field[1],17)

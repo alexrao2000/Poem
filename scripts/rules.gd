@@ -11,6 +11,7 @@ const Supports=preload("res://scripts/supports.gd")
 var supports: Supports
 var browser_journal=preload("res://scripts/browser_journal.gd").new()
 const MAX_LEVEL=99
+const MAX_TRAINING_SEALS_PER_CHAPTER=4
 const DEFAULT_COMBAT_SEED=472019
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
@@ -1103,6 +1104,7 @@ func valid_current_save(data) -> bool:
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	var ids={}
 	var company_captains={}
+	var spent_seals=0
 	for unit in data.roster:
 		if not valid_unit(unit,false) or ids.has(unit.id):return false
 		if unit.has("battalion"):
@@ -1115,7 +1117,9 @@ func valid_current_save(data) -> bool:
 		if not (unit.get("join") is int or unit.get("join") is float) or unit.join!=original.join:return false
 		if unit.get("fallen",false):
 			if unit.hp!=0 or unit.id=="lyra":return false
+		if unit.get("used_training_seal",false):spent_seals+=1
 		ids[unit.id]=unit
+	if spent_seals>training_seals_issued(int(data.chapter)):return false
 	if content.roster.any(func(unit):return not ids.has(unit.id)):return false
 	if int(data.version)>=6:
 		var volunteers=data.trials.get("volunteers",[])
@@ -1144,6 +1148,7 @@ func valid_current_save(data) -> bool:
 		combat_ids[unit.id]=true
 		if unit.team=="player":
 			if not ids.has(unit.id):return false
+			if data.stage=="battle" and unit.get("used_training_seal",false)!=ids[unit.id].get("used_training_seal",false):return false
 			if data.stage=="battle" and ids[unit.id].get("battalion","")!=unit.get("battalion",""):return false
 			if data.stage=="battle" and (unit.job!=ids[unit.id].job or unit.get("class_transfer",{})!=ids[unit.id].get("class_transfer",{})):return false
 			if data.stage=="battle" and unit.get("inheritance",{})!=ids[unit.id].get("inheritance",{}):return false
@@ -1213,6 +1218,8 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	if unit.has("promotion"):
 		if not unit.promotion is String:return false
 		if not unit.promotion.is_empty() and not promotions.any(func(path):return path.id==unit.promotion and path.base==unit.job):return false
+	if unit.has("used_training_seal"):
+		if unit.get("team","player")!="player" or not unit.used_training_seal is bool or not unit.used_training_seal or unit.get("promotion","").is_empty():return false
 	for key in ["hp","max_hp","pow","defense","speed","move","reach","level","xp"]:
 		if not (unit.get(key) is float or unit.get(key) is int):return false
 		if not is_finite(float(unit[key])) or unit[key]<0 or unit[key]!=int(unit[key]):return false
@@ -1371,14 +1378,26 @@ func healing_power(unit: Dictionary) -> int:
 func promotion_options(unit: Dictionary) -> Array:
 	return promotions.filter(func(path):return path.base==unit.job)
 
+func training_seals_issued(through_chapter: int) -> int:
+	var supply=0
+	for index in range(through_chapter+1):
+		supply+=int(content.chapters[index].get("training_seals",1 if trials.section_starts.has(index) else 0))
+	return supply
+
+func training_seals_remaining() -> int:
+	var spent=roster.filter(func(unit):return unit.get("used_training_seal",false)).size()
+	return maxi(0,training_seals_issued(chapter)-spent)
+
 func can_promote(unit: Dictionary,id: String) -> bool:
 	if not roster.has(unit) or not trials.joined(self,unit) or completed or unit.get("fallen",false) or not unit.get("promotion","").is_empty():return false
+	if trials.flags.limited_promotions and training_seals_remaining()==0:return false
 	return promotion_options(unit).any(func(path):return path.id==id and unit.level>=path.min_level)
 
 func promote(unit: Dictionary,id: String) -> bool:
 	if not can_promote(unit,id):return false
 	var gains=promotion_gains(unit,id)
 	unit.promotion=id
+	if trials.flags.limited_promotions:unit.used_training_seal=true
 	for key in STAT_CAPS:raise_stat(unit,key,int(gains.get(key,0)))
 	unit.hp=mini(unit.max_hp,unit.hp+int(gains.get("max_hp",0)))
 	return true

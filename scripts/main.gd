@@ -4169,6 +4169,9 @@ func show_promotions(unit):
 	label_in(panel,"ADVANCED TRAINING",17,GOLD)
 	label_in(panel,unit.name+"  /  "+game.class_name_for(unit),40,GOLD)
 	label_in(panel,"Choose one path at level 10. The choice is permanent; level, experience and equipment are retained.",19)
+	var limited=game.trials.flags.limited_promotions
+	var seals=game.training_seals_remaining() if limited else 0
+	if limited:label_in(panel,"Training seals held · %d   /   Each promotion spends one"%seals,17,GOLD).name="TrainingSealStock"
 	var row=HBoxContainer.new();row.add_theme_constant_override("separation",28);row.size_flags_vertical=Control.SIZE_EXPAND_FILL;panel.add_child(row)
 	var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(unit)
 	var size_portrait=func():portrait.custom_minimum_size=Vector2(minf(300,ui.size.x*.25),0)
@@ -4186,6 +4189,7 @@ func show_promotions(unit):
 		label_in(details,"   ·   ".join(gains),20)
 		var chosen=unit.get("promotion","")==path.id
 		var title="Chosen path" if chosen else ("Choose "+path.name if game.can_promote(unit,path.id) else "Requires level 10" if unit.level<10 else "Path unavailable")
+		if limited and seals==0 and unit.get("promotion","").is_empty() and unit.level>=path.min_level:title="Needs a training seal"
 		button_in(details,title,func():confirm_promotion(unit,path),not game.can_promote(unit,path.id))
 	button_in(panel,"Return to company record",func():show_dossier(unit))
 
@@ -4196,11 +4200,12 @@ func confirm_promotion(unit,path):
 	label_in(panel,unit.name+" · "+path.name,42,GOLD)
 	label_in(panel,path.description,24)
 	label_in(panel,"This training choice cannot be changed. Your level, experience and equipped weapon remain the same.",21)
+	if game.trials.flags.limited_promotions:label_in(panel,"Spend one of %d training seals."%game.training_seals_remaining(),19,GOLD)
 	button_in(frame,"Confirm training",func():
 		if game.promote(unit,path.id):
 			show_promotions(unit)
 			show_notice("Training complete. Campaign saved." if persist_campaign("camp",false) else "Training complete. Save failed; keep the game open and try saving again.")
-		else:show_promotions(unit))
+		else:show_promotions(unit),not game.can_promote(unit,path.id))
 	button_in(frame,"Keep considering",func():show_promotions(unit))
 	button_in(frame,"Preview outfit",func():
 		var preview=unit.duplicate(true);preview.promotion=path.id

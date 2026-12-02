@@ -566,6 +566,12 @@ In Debug, start **The gatekeeper’s notebook**, then open Rook’s company reco
 
 Enable **Class transfers**, open a recruit’s company record, and choose **Change class**. Compare the movement, weapon and stat changes before confirming. Each living recruit may transfer once before promotion. Individual growth, level and XP carry over. The new class determines terrain costs, weapon, promotion paths and combat animations. Switching off the experiment closes further transfers. Existing postings stand.
 
+### Limited promotions
+
+Enable **Limited promotions** to spend one training seal on each level-ten promotion. The war council receives one seal at the start of each campaign section and carries any unspent seals forward. The company record shows the stock and both training paths before you spend. A fallen recruit’s seal stays spent on the current campaign timeline. Promotions taken while the option was off keep their existing paths and cost no seals.
+
+**Debug → Choose an experiment setup → Two seals at Kingsroad** gives Lyra, Oren, Sera and Ivo level ten and two shared seals. Compare promotions across classes, or save a seal for a later arrival. In the campaign editor’s **Story** tab, **Training seals on arrival** sets an allowance of zero to four for any chapter. **Section allowance** uses the normal section rule.
+
 A Knight transferring to Rider keeps their lance, rank and practice. A Ranger transferring to Rider starts with an iron lance at rank E and keeps the bow among their possessions. Forging and durability stay with the original weapon. Incompatible prepared skills clear their slots. An incompatible inherited technique stays recorded in the notebook and becomes dormant. The field sprite takes the new class’s silhouette, weapon and animation, with the recruit’s cloth, hair and skin colors. A closed helmet takes the hair color on its plume. The recruit keeps their portrait and revised combat identity.
 
 Try **Debug → A second set of colors** to change a member of the starting company and deploy them at Cinderford.
