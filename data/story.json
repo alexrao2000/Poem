@@ -751,8 +751,8 @@
         }
       ],
       "outcomes": [
-        {"at": "opening", "chapter": "chapter_07", "event": "embassy_road_camp", "seen": true, "lines": [
-          {"speaker": "petra", "expression": "reassuring", "text": "A guide came through the maintenance walk before dawn. She carried your copy of the order inside her boot. The city council has it now.", "when_absent": [{"speaker": "lyra", "text": "The guide from the road camp took our copy through the maintenance walk. The city council has it now."}]}
+        {"at": "opening", "chapter": "chapter_07", "event": "embassy_road_camp", "seen": true, "bridge": [18, 16], "lines": [
+          {"speaker": "petra", "expression": "reassuring", "text": "A guide came through the maintenance walk before dawn. She carried your copy inside her boot. Her crew left a bridge across the tailrace for us.", "when_absent": [{"speaker": "lyra", "text": "The guide took our copy to the city council. Her crew left boards across the break in the maintenance walk."}]}
         ]},
         {"at": "closing", "event": "upper_sluice", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the first downstream mill, the keeper chalks the hour on the door. There is time to grind a sack and bake before dark."}
@@ -856,6 +856,9 @@
         }
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "chapter_08", "event": "inspection_mark", "seen": true, "lines": [
+          {"speaker": "noor", "expression": "reflective", "text": "Those hours match the nights the telescope stayed warm. I thought the instrument was overheating. They were testing the engine below us.", "when_absent": [{"speaker": "lyra", "text": "The gauge hours match the observatory’s warm nights. The Crown has used this place to test the engine before."}]}
+        ]},
         {"at": "closing", "event": "calibration_bell", "seen": true, "lines": [
           {"speaker": "narrator", "text": "Noor copied the ledger onto ordinary paper. The first copy went to the valleys whose names were in it."}
         ]}

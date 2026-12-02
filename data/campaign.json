@@ -1777,7 +1777,7 @@
       "id": 7,
       "title": "Stone Remembers",
       "place": "Old Aqueduct",
-      "flood": {"first": 3, "interval": 3, "damage": 6, "tiles": [[6,4],[7,4],[8,4],[9,4],[6,5],[7,5],[7,10],[8,10],[9,10],[10,10],[11,10],[12,10]], "stop_scene": "upper_sluice"},
+      "flood": {"first": 3, "interval": 3, "damage": 6, "tiles": [[6,4],[7,4],[8,4],[9,4],[6,5],[7,5],[7,10],[8,10],[9,10],[10,10],[11,10],[12,10],[10,17],[11,17],[12,17],[13,17],[18,18]], "stop_scene": "upper_sluice"},
       "route_note": "The aqueduct and Glass Harbor use the same line in the Crown survey. The old engineers checked their straightedge against those two marks.",
       "route_position": [0.71, 0.31],
       "score_theme": "aqueduct",
@@ -1786,25 +1786,32 @@
       "intro": "Petra knows a forgotten route across the aqueduct. Ari reports that the eastern gate is lightly guarded.",
       "outro": "Water returns to the valley. A hidden observatory reveals what the engine will consume.",
       "map": [
-        "~~~~~~~~~~~~~~~~~~~~~",
-        "~ppp+pppppppp~~~~~~~~",
-        "~pppppppppppp~~~~~~~~",
-        "pppp~~~~~~pppppppp~~~",
-        "ppppp#ppppppopppppppp",
-        "pppppppp#p+ppp#pp#ppp",
-        "pppp~~~~~~ppppppppppp",
-        "pppppp~~~~ppppppppppp",
-        "ppppppp~~~~ppppppp#pp",
-        "ppppppppp~~ppp#pppppp",
-        "~ppppp#pppppp#pppppp~",
-        "~~~pppp~~~~~~~pppppp~",
-        "~~~pppp#~~~~~#pp+pp~~",
-        "~~~~~pppppppppppp~~~~",
-        "~~~~~~~~~~~~~~~~~~~~~"
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~ppp+pppppppp~~~~~~~~~~~~~hh~",
+        "~pppppppppppp~~~~~~~~~~~hhpp~",
+        "pppp~~~~~~pppppppp~~~~pppppp~",
+        "ppppp#ppppppoppppppppppppppp~",
+        "pppppppp#p+ppp#pp#ppppp#pp#p~",
+        "pppp~~~~~~pppppppppppppppppp~",
+        "pppppp~~~~pppppppppppppp+ppp~",
+        "ppppppp~~~~ppppppp#ppppppppp~",
+        "ppppppppp~~ppp#pppppp~==pppp~",
+        "~ppppp#pppppp#pppppp~~~pp#pp~",
+        "~~~pppp~~~~~~~pppppp~~~ppppp~",
+        "~~~pppp#~~~~~#pp+pp~~~ppp~~~~",
+        "~~~~~pppppppppppp~~~~~ppppp~~",
+        "~~~~~~=~~~~~~~===~~~~~~pppp~~",
+        "~~~~~~=~~~~~~~ppp~~~~ppppp~~~",
+        "~~~~~~pppppppppppp~ppppppp~~~",
+        "~~~~~~p###pppppppp~p#pppp~~~~",
+        "~~~~~~ppppppppppppppppppp~~~~",
+        "~~~~~~~~pppppppppp##ppp~~~~~~",
+        "~~~~~~~~~~~ppppp~~~~ppp~~~~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 8,
+      "enemy_count": 10,
       "environment": "aqueduct",
       "objective_position": [
         12,
@@ -1915,9 +1922,16 @@
           "job": "Ranger",
           "ai": "sentry",
           "item": "longbow"
+        },
+        {
+          "position": [24, 15],
+          "name": "Tailrace keeper",
+          "job": "Knight",
+          "ai": "sentry",
+          "item": "javelin"
         }
       ],
-      "tactical_brief": "The center walk and the low southern bridge both flood. Take the longer cistern gallery to stay dry, or open the upper sluice and cross the low paving before Mal can regroup.",
+      "tactical_brief": "The central walk, low southern bridge and tailrace all flood. The upper sluice stops the surge. The guides’ boards from Windscar bridge the tailrace gap above the flood. Without them, take the lower bend or reach the inspection stage from the east gallery.",
       "site_scenes": [
         {
           "id": "upper_sluice",
@@ -1935,6 +1949,14 @@
             {"speaker": "narrator", "text": "The cistern gate still carries a tally from the last dry year. The numbers drop by one every morning. Whole households are crossed out below them."},
             {"speaker": "petra", "expression": "resolute", "text": "My mother kept this gate. When the Crown sent a lock, she scratched out the houses she gave a second bucket to.", "when_absent": [{"speaker": "lyra", "text": "There’s a second set of marks under the names. Someone was letting the households draw twice."}]},
             {"speaker": "lyra", "text": "Copy the names before we leave. When the mills reopen, the first flour goes to the houses on this list."}
+          ]
+        },
+        {
+          "id": "inspection_mark",
+          "position": [23, 16],
+          "lines": [
+            {"speaker": "petra", "expression": "somber", "text": "The Crown added a second row to the gauge. It records the hours of water sent to Starfall, even after the mills had gone dry.", "when_absent": [{"speaker": "lyra", "text": "This second row counts the hours of water sent to Starfall. Someone kept the gate open after the mills went dry."}]},
+            {"speaker": "ari", "expression": "resolute", "text": "If we show this to Noor, they can compare it with the numbers in the observatory.", "when_absent": [{"speaker": "lyra", "text": "Copy the hours and mark the date. Noor can check the figures against the observatory’s record."}]}
           ]
         }
       ],
@@ -1954,8 +1976,14 @@
           ]
         },
         {"kind": "arch", "position": [7, 12]},
-        {"kind": "arch", "position": [13, 12]}
-      ]
+        {"kind": "arch", "position": [13, 12]},
+        {"kind": "arch", "position": [11.7, 15.46]},
+        {"kind": "arch", "position": [21.92, 14.54]}
+      ],
+      "hard_enemies": [
+        {"position": [26, 11], "name": "Counterweight bow", "job": "Ranger", "ai": "pursue", "item": "longbow", "arrival_turn": 4, "arrival_phase": "enemy"}
+      ],
+      "hard_brief": "The Counterweight bow comes down the east gallery on enemy phase four. Cross the far platforms before it covers the clear approach."
     },
     {
       "id": 8,
