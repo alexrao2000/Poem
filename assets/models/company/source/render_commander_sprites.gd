@@ -17,7 +17,7 @@ var lens: Camera3D
 
 func _ready():
  var names=PackedStringArray()
- for profile in Commanders.profiles.values()+Commanders.charter_portraits.values():
+ for profile in Commanders.profiles.values()+Commanders.charter_portraits.values()+Commanders.storybook_profiles.values():
   names.append(profile.id)
  if OS.has_feature("web"):
   JavaScriptBridge.eval("window.poemSpriteOutput = {sheets:[], errors:[], finished:false, current:'loading'}")
@@ -47,8 +47,7 @@ func fail(message: String):
  else:push_error(message)
 
 func render(names: PackedStringArray):
- var draft=Draft.new();draft.load_roads_between_template()
- var game=Rules.new(draft.compile(false).content)
+ var draft=Draft.new()
  var models=EnemyModels.new()
  studio=SubViewport.new();studio.size=Vector2i(CELL,CELL);studio.transparent_bg=true;studio.own_world_3d=true
  studio.render_target_update_mode=SubViewport.UPDATE_ALWAYS;studio.msaa_3d=Viewport.MSAA_4X
@@ -65,21 +64,25 @@ func render(names: PackedStringArray):
  fill.rotation_degrees=Vector3(-16,143,0);fill.light_energy=.82;studio.add_child(fill)
  lens=Camera3D.new();lens.projection=Camera3D.PROJECTION_ORTHOGONAL;studio.add_child(lens)
  var remaining=names.duplicate()
- for chapter in game.content.chapters.size():
-  game.chapter=chapter;game.start_battle()
-  var unit=game.living("enemy")[0]
-  var profile=Commanders.portrait_profile(unit)
-  if profile.get("id","") not in names:continue
-  remaining.remove_at(remaining.find(profile.id))
-  if output!=null:output.current=profile.id
-  var actor=models.build(subjects,unit,Vector3.ZERO,true)
-  if actor==null or actor.model.get_meta("company_art","")!=profile.id:
-   fail("Missing rig for "+unit.name)
-   if actor!=null:actor.queue_free()
-   continue
-  var result=await render_unit(actor,unit)
-  if not result.is_empty():write_sheet(profile.id,unit,result)
-  actor.queue_free();await get_tree().process_frame
+ for template in ["load_storybook_template","load_roads_between_template"]:
+  draft.call(template)
+  var game=Rules.new(draft.compile(false).content)
+  for chapter in game.content.chapters.size():
+   game.chapter=chapter;game.start_battle()
+   var unit=game.living("enemy")[0]
+   var profile=Commanders.portrait_profile(unit)
+   if profile.get("id","") not in remaining:continue
+   remaining.erase(profile.id)
+   if output!=null:output.current=profile.id
+   var actor=models.build(subjects,unit,Vector3.ZERO,true)
+   if actor==null or actor.model.get_meta("company_art","")!=profile.id:
+    fail("Missing rig for "+unit.name)
+    if actor!=null:actor.queue_free()
+    continue
+   var result=await render_unit(actor,unit)
+   if not result.is_empty():write_sheet(profile.id,unit,result)
+   actor.queue_free();await get_tree().process_frame
+  if remaining.is_empty():break
  if not remaining.is_empty():fail("Unknown commanders "+", ".join(remaining))
 
 func write_sheet(id: String,unit: Dictionary,result: Dictionary):

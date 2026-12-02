@@ -16852,6 +16852,666 @@
           }
         }
       }
+    },
+    {
+      "id": "commander.the_binder",
+      "kind": "map_unit",
+      "texture": "assets/sprites/commanders/the_binder.png",
+      "source_pixel_scale": 0.6,
+      "logical_frame_px": [
+        64,
+        64
+      ],
+      "frames": [
+        {
+          "pivot_px": [
+            22,
+            69
+          ],
+          "rect": [
+            217,
+            79,
+            40,
+            73
+          ]
+        },
+        {
+          "pivot_px": [
+            22,
+            69
+          ],
+          "rect": [
+            258,
+            79,
+            41,
+            73
+          ]
+        },
+        {
+          "pivot_px": [
+            34,
+            62
+          ],
+          "rect": [
+            166,
+            228,
+            49,
+            65
+          ]
+        },
+        {
+          "pivot_px": [
+            33,
+            60
+          ],
+          "rect": [
+            61,
+            300,
+            49,
+            63
+          ]
+        },
+        {
+          "pivot_px": [
+            25,
+            69
+          ],
+          "rect": [
+            300,
+            79,
+            55,
+            73
+          ]
+        },
+        {
+          "pivot_px": [
+            25,
+            68
+          ],
+          "rect": [
+            173,
+            154,
+            54,
+            72
+          ]
+        },
+        {
+          "pivot_px": [
+            22,
+            71
+          ],
+          "rect": [
+            235,
+            1,
+            42,
+            75
+          ]
+        },
+        {
+          "pivot_px": [
+            22,
+            29
+          ],
+          "rect": [
+            111,
+            300,
+            45,
+            33
+          ]
+        },
+        {
+          "pivot_px": [
+            18,
+            70
+          ],
+          "rect": [
+            1,
+            79,
+            51,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            18,
+            70
+          ],
+          "rect": [
+            53,
+            79,
+            50,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            26,
+            63
+          ],
+          "rect": [
+            281,
+            228,
+            59,
+            64
+          ]
+        },
+        {
+          "pivot_px": [
+            26,
+            63
+          ],
+          "rect": [
+            1,
+            300,
+            59,
+            64
+          ]
+        },
+        {
+          "pivot_px": [
+            27,
+            70
+          ],
+          "rect": [
+            104,
+            79,
+            59,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            25,
+            69
+          ],
+          "rect": [
+            1,
+            154,
+            60,
+            73
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            72
+          ],
+          "rect": [
+            44,
+            1,
+            50,
+            76
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            25
+          ],
+          "rect": [
+            157,
+            300,
+            81,
+            31
+          ]
+        },
+        {
+          "pivot_px": [
+            34,
+            69
+          ],
+          "rect": [
+            228,
+            154,
+            53,
+            72
+          ]
+        },
+        {
+          "pivot_px": [
+            32,
+            70
+          ],
+          "rect": [
+            62,
+            154,
+            51,
+            73
+          ]
+        },
+        {
+          "pivot_px": [
+            37,
+            66
+          ],
+          "rect": [
+            101,
+            228,
+            64,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            37,
+            64
+          ],
+          "rect": [
+            216,
+            228,
+            64,
+            65
+          ]
+        },
+        {
+          "pivot_px": [
+            27,
+            70
+          ],
+          "rect": [
+            114,
+            154,
+            58,
+            73
+          ]
+        },
+        {
+          "pivot_px": [
+            30,
+            69
+          ],
+          "rect": [
+            282,
+            154,
+            60,
+            72
+          ]
+        },
+        {
+          "pivot_px": [
+            33,
+            71
+          ],
+          "rect": [
+            164,
+            79,
+            52,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            59,
+            23
+          ],
+          "rect": [
+            285,
+            300,
+            80,
+            28
+          ]
+        },
+        {
+          "pivot_px": [
+            20,
+            72
+          ],
+          "rect": [
+            95,
+            1,
+            42,
+            76
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            72
+          ],
+          "rect": [
+            138,
+            1,
+            41,
+            76
+          ]
+        },
+        {
+          "pivot_px": [
+            15,
+            70
+          ],
+          "rect": [
+            1,
+            228,
+            49,
+            71
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            70
+          ],
+          "rect": [
+            51,
+            228,
+            49,
+            71
+          ]
+        },
+        {
+          "pivot_px": [
+            29,
+            72
+          ],
+          "rect": [
+            180,
+            1,
+            54,
+            76
+          ]
+        },
+        {
+          "pivot_px": [
+            29,
+            71
+          ],
+          "rect": [
+            278,
+            1,
+            54,
+            75
+          ]
+        },
+        {
+          "pivot_px": [
+            20,
+            73
+          ],
+          "rect": [
+            1,
+            1,
+            42,
+            77
+          ]
+        },
+        {
+          "pivot_px": [
+            23,
+            16
+          ],
+          "rect": [
+            239,
+            300,
+            45,
+            31
+          ]
+        }
+      ],
+      "clips": {
+        "idle": {
+          "south": {
+            "frames": [
+              0,
+              1
+            ],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "west": {
+            "frames": [
+              8,
+              9
+            ],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "east": {
+            "frames": [
+              16,
+              17
+            ],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "north": {
+            "frames": [
+              24,
+              25
+            ],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "loop": true,
+            "cues": []
+          }
+        },
+        "move": {
+          "south": {
+            "frames": [
+              2,
+              3
+            ],
+            "duration_ms": [
+              145,
+              145
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "west": {
+            "frames": [
+              10,
+              11
+            ],
+            "duration_ms": [
+              145,
+              145
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "east": {
+            "frames": [
+              18,
+              19
+            ],
+            "duration_ms": [
+              145,
+              145
+            ],
+            "loop": true,
+            "cues": []
+          },
+          "north": {
+            "frames": [
+              26,
+              27
+            ],
+            "duration_ms": [
+              145,
+              145
+            ],
+            "loop": true,
+            "cues": []
+          }
+        },
+        "act": {
+          "south": {
+            "frames": [
+              4,
+              5,
+              0
+            ],
+            "duration_ms": [
+              215,
+              90,
+              140
+            ],
+            "loop": false,
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ]
+          },
+          "west": {
+            "frames": [
+              12,
+              13,
+              8
+            ],
+            "duration_ms": [
+              215,
+              90,
+              140
+            ],
+            "loop": false,
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ]
+          },
+          "east": {
+            "frames": [
+              20,
+              21,
+              16
+            ],
+            "duration_ms": [
+              215,
+              90,
+              140
+            ],
+            "loop": false,
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ]
+          },
+          "north": {
+            "frames": [
+              28,
+              29,
+              24
+            ],
+            "duration_ms": [
+              215,
+              90,
+              140
+            ],
+            "loop": false,
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ]
+          }
+        },
+        "hurt": {
+          "south": {
+            "frames": [
+              6
+            ],
+            "duration_ms": [
+              220
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "west": {
+            "frames": [
+              14
+            ],
+            "duration_ms": [
+              220
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "east": {
+            "frames": [
+              22
+            ],
+            "duration_ms": [
+              220
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "north": {
+            "frames": [
+              30
+            ],
+            "duration_ms": [
+              220
+            ],
+            "loop": false,
+            "cues": []
+          }
+        },
+        "defeated": {
+          "south": {
+            "frames": [
+              7
+            ],
+            "duration_ms": [
+              330
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "west": {
+            "frames": [
+              15
+            ],
+            "duration_ms": [
+              330
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "east": {
+            "frames": [
+              23
+            ],
+            "duration_ms": [
+              330
+            ],
+            "loop": false,
+            "cues": []
+          },
+          "north": {
+            "frames": [
+              31
+            ],
+            "duration_ms": [
+              330
+            ],
+            "loop": false,
+            "cues": []
+          }
+        }
+      }
     }
   ],
   "sources": {
@@ -16879,6 +17539,7 @@
     "assets/sprites/commanders/barrow.png": "343177f8cc0516d955eeea9e6ad84dff74ccf2dce2df40ef618cc5f14e63c6df",
     "assets/sprites/commanders/edrin.png": "1b70737fc3669d2f9f05a11e735f1efa1b4f6c6a15fb82dc8969894922b0cdc7",
     "assets/sprites/commanders/brann.png": "0e15a6f74a299b06881cbdc540da0d9d54f0f2186def9eb0dc16b52af920531c",
-    "assets/sprites/commanders/dame_vey.png": "8a9ec3769454b2738c7490939fdb66c36c8c28dc4d2a22eaabb1150611f1864c"
+    "assets/sprites/commanders/dame_vey.png": "8a9ec3769454b2738c7490939fdb66c36c8c28dc4d2a22eaabb1150611f1864c",
+    "assets/sprites/commanders/the_binder.png": "2b2a168a74153a5672c63f25bd11325c77f23695c5e41e203c40f322059a0a6e"
   }
 }

@@ -3,6 +3,7 @@ extends RefCounted
 ## chapter name and class. Ordinary foes and old/custom saves retain fallbacks.
 static var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
 static var charter_portraits=JSON.parse_string(FileAccess.get_file_as_string("res://data/charter_commanders.json"))
+static var storybook_profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/storybook_commanders.json"))
 
 static func portrait_profile(unit: Dictionary) -> Dictionary:
  if unit.get("team","")!="enemy" or not unit.get("boss",false):return {}
@@ -20,7 +21,7 @@ static func profile(unit: Dictionary) -> Dictionary:
  if unit.get("team","")!="enemy" or not unit.get("boss",false):return {}
  var name_value=unit.get("name","")
  var entry=charter_portraits.get(name_value,{})
- if not entry.has("appearance"):entry=profiles.get(name_value,{})
+ if not entry.has("appearance"):entry=profiles.get(name_value,storybook_profiles.get(name_value,{}))
  return entry if entry.get("job","")==unit.get("job","") else {}
 
 static func take_challenge(attacker: Dictionary,defender: Dictionary,chapter_boss: String,seen: Array) -> Dictionary:

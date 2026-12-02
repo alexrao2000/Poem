@@ -93,7 +93,7 @@ func fit_company(job: String,identities: PackedStringArray) -> Dictionary:
    units.append(unit.merged({"promotion":promotion.id},true))
  if job!="Rider":
   units.append(roster[0].merged({"id":"crown_probe","team":"enemy"},true))
-  for title in Commanders.profiles.keys()+Commanders.charter_portraits.keys():
+  for title in Commanders.profiles.keys()+Commanders.charter_portraits.keys()+Commanders.storybook_profiles.keys():
    var unit=roster[0].merged({"id":"commander_probe","team":"enemy","name":title,"boss":true},true)
    if not Commanders.profile(unit).is_empty():units.append(unit)
  var output={}

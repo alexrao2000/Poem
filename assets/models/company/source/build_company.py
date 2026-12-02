@@ -1080,7 +1080,7 @@ def officer_mask(art,skull,fixed,vented):
             swirl=[plate(.27+.13*math.sin(t*TAU*1.25)+.06*t,side*lerp(.14,.64,t),.003) for t in (i/18 for i in range(19))]
             lock(art,swirl,.0019,.0013,"SurveySeam",fixed)
 
-def lined_hood(art,point,pose,chapel=False):
+def lined_hood(art,point,pose,chapel=False,peak=.013):
     # The opening is a separate, padded lip ahead of the coat's back folds.
     def hood(t,a,lift=0.0):
         crown=max(0,math.cos(a))
@@ -1088,7 +1088,7 @@ def lined_hood(art,point,pose,chapel=False):
         height=lerp(.161 if chapel else .153,.008,smooth(.38,1,t))
         seam=.004*math.sin(a*7+t*11)*math.sin(t*math.pi)
         y=lerp(-.136 if chapel else -.122,.123,t)-.028*crown*(1-t)
-        z=.120+(height+seam+lift)*math.cos(a)+.013*crown**8*(1-t)
+        z=.120+(height+seam+lift)*math.cos(a)+peak*crown**8*(1-t)
         return point((width+seam+lift)*math.sin(a),y,z)
     layers=[]
     for i in range(31):
@@ -1807,6 +1807,24 @@ def make_outfit(bone,entry,gender):
         surveyor_mantle(art,neck,chest,depth,spine,"Hood",room=.030)
     if identity in {"ash","sen","vael"}:
         ceremonial_robes(art,neck,chest,depth,waist,spine,identity)
+    if identity=="the_binder":
+        surveyor_mantle(art,neck,chest,depth,spine,pin=False,room=.029)
+        for side in (-1,1):
+            collar=[]
+            for index in range(7):
+                t=index/6
+                row=[]
+                for across in range(12):
+                    u=across/11
+                    p=Vector((side*(.033+.127*t)*u,neck.y-depth*(1.26-.15*t)-.008*u,
+                              neck.z-.167+.213*t+.016*math.sin(u*math.pi)))
+                    row.append((p,spine(p),(u,t),.92+.10*math.sin(t*3+u*7)))
+                collar.append(row)
+            art.rings(collar,lambda i,j:"Thread" if i==5 or j==10 else "ScarfStripe",False,side>0)
+        binding=Vector((0,neck.y-depth*1.36,neck.z-.218))
+        tube(art,[(binding+Vector((0,0,z)),w,d) for z,w,d in
+                  [(-.044,.012,.005),(-.040,.018,.007),(-.021,.015,.008),(.022,.015,.008),(.040,.019,.007),(.048,.011,.005)]],
+             lambda i,j:"Thread" if i in (0,2,4) else "Leather",spine,sides=12)
     if identity=="edrin":
         edrin_uniform(art, neck, chest, depth, waist, spine)
     if identity=="noll":
@@ -2142,6 +2160,12 @@ def make_head(bone,entry,gender):
         art.rings(mask,lambda i,j:"Thread" if i==height-1 else "Mask",False)
     if entry["id"] in {"cale","ash","sen","vael"}:
         lined_hood(art,point,hair_pose,entry["id"]!="cale")
+    elif entry["id"]=="the_binder":
+        lined_hood(art,point,hair_pose,True,.047)
+        for index in range(-3,4):
+            x=index*.0043
+            lock(art,[point(x,-.075,.046),point(x*.91,-.065,.031),point(x*.72,-.050,.008),
+                      point(x*.54,-.047,-.027+abs(index)*.004)],.005,.0026,"SilverHair",fixed)
     elif field_hood:
         field_caster_hood(art,point,hair_pose,entry["id"]=="imperial_warden")
     elif "hood" in entry or enemy_headgear and entry["job"]=="Ranger":
@@ -2261,6 +2285,7 @@ def generate(entry):
     if identity=="flint":palette.update({"Faceplate":"433b41","Plume":"672934"})
     if identity=="regent_guard":palette["Plume"]="e4d7bf"
     if identity=="vael":palette["SurveySeam"]="3a2d4a"
+    if identity=="the_binder":palette.update({"SurveySeam":"56354B","ScarfStripe":"822f35","SilverHair":"afa39b"})
     image=bpy.data.images.load(str(WORK/"faces"/f"{texture_id}.png"))
     image.name=identity+"_portrait_map"
     body=make_outfit(bone,entry,gender).object("CompanyCostume",armature,palette,image)

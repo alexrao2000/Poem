@@ -90,14 +90,17 @@ def pack_image(source, frames):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("renders", type=Path, help="Directory containing one PNG and frame JSON for each commander")
+    parser.add_argument("--only", nargs="+", help="Replace the listed identities in the existing catalog")
     args = parser.parse_args()
     game_directory = ROOT / "assets/sprites/commanders"
     game_directory.mkdir(parents=True, exist_ok=True)
     sheets = []
-    for catalog in ("commanders", "charter_commanders"):
+    for catalog in ("commanders", "charter_commanders", "storybook_commanders"):
         profiles = json.loads((ROOT / "data" / f"{catalog}.json").read_text())
         for profile in profiles.values():
             identity = profile["id"]
+            if args.only and identity not in args.only:
+                continue
             data = json.loads((args.renders / f"{identity}.json").read_text())
             if data["job"] != profile["job"]:
                 raise ValueError(f"Wrong class for {identity}")
@@ -105,7 +108,12 @@ def main():
                 atlas = pack_image(source.convert("RGBA"), data["frames"])
             sheets.append((identity, data, atlas))
 
-    output = {"schema_version": 1, "assets": [], "sources": {}}
+    selected = {identity for identity, _, _ in sheets}
+    if args.only and selected != set(args.only):
+        raise ValueError("Unknown commander: " + ", ".join(sorted(set(args.only) - selected)))
+    index_file = ROOT / "commander_visuals.json"
+    output = json.loads(index_file.read_text()) if args.only else {"schema_version": 1, "assets": [], "sources": {}}
+    output["assets"] = [entry for entry in output["assets"] if entry["id"].removeprefix("commander.") not in selected]
     for identity, data, atlas in sheets:
         texture_path = game_directory / f"{identity}.png"
         atlas.save(texture_path, optimize=True)
@@ -117,8 +125,8 @@ def main():
             "logical_frame_px": [64, 64], "frames": data["frames"],
             "clips": animation_clips(data["job"]),
         })
-    (ROOT / "commander_visuals.json").write_text(json.dumps(output, indent=2) + "\n")
-    print(f"Packed {len(output['assets'])} commander atlases")
+    index_file.write_text(json.dumps(output, indent=2) + "\n")
+    print(f"Packed {len(sheets)} commander atlases")
 
 
 if __name__ == "__main__":

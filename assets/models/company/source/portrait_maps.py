@@ -35,6 +35,7 @@ def crop_portraits():
     commanders = data("commanders.json")
     commanders.update({name: entry for name, entry in data("charter_commanders.json").items()
                        if "appearance" in entry})
+    commanders.update(data("storybook_commanders.json"))
     army = data("enemy_looks.json")
     for p in commanders.values():
         entries[p["id"]] = {"id": p["id"], "team": "enemy", "job": p["job"],

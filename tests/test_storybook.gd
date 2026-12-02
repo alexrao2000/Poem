@@ -3,6 +3,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Book=preload("res://scripts/storybook_field.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
+const Vertices=preload("helpers/authored_vertices.gd")
 
 func _initialize():call_deferred("run")
 
@@ -70,6 +71,7 @@ func check_title_entry(compiled: Dictionary):
  app.close_campaign_preview();await process_frame
  assert(app.ui.find_children("*","Button",true,false).any(func(button):return button.text=="Continue The Unwritten Road"))
  await check_combat_cut(app,compiled)
+ await check_binder(app)
  await Shutdown.dispose(app)
 
 func check_combat_cut(app,compiled: Dictionary):
@@ -102,3 +104,43 @@ func check_combat_cut(app,compiled: Dictionary):
  assert(app.ui.get_node_or_null("CombatTransition")==null and app.world.visible and app.markers.visible)
  assert(game.save_data("battle")==state)
  print("PASS: the tome uses a full paper cut on the way into the shared ink-road arena and restores the same battle")
+
+func check_binder(app):
+ var boss=app.game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]
+ var sprite=app.map_catalog.assets["commander.the_binder"]
+ assert(app.unit_nodes[boss.id].visual_id==sprite.id and sprite.frames.size()==32)
+ for facing in ["north","east","south","west"]:
+  assert(sprite.clips.act[facing].cues[0].name=="contact")
+ var portrait=app.portraits.get_forecast_portrait(boss)
+ assert(portrait.has_meta("forecast_cutout") and portrait.atlas.resource_path=="res://assets/portraits/the-binder.webp")
+ assert(app.portraits.get_critical_portrait(boss).atlas==portrait)
+ app.preferences.values.character_models="revised"
+ app.prepare_stage_preview({"environment":"castle"})
+ var model=app.make_fighter(boss,Vector3.ZERO)
+ await process_frame
+ assert(model.model.get_meta("company_art","")=="the_binder")
+ var rig=model.model.get_node("Rig/Armature/Skeleton3D")
+ var head=rig.get_node("CompanyHead")
+ var palette=[]
+ for slot in head.mesh.get_surface_count():palette.append(head.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+ assert("Hood" in palette and "SilverHair" in palette and "CompanyFace" in palette)
+ var viewer=app.game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ var seen=[]
+ var challenge=app.Commanders.take_challenge(viewer,boss,app.game.info().boss,seen)
+ assert(challenge.line.begins_with("I kept the page open") and app.Commanders.take_challenge(viewer,boss,app.game.info().boss,seen).is_empty())
+ var surfaces=Vertices.prepare(model,func(material):
+  if material is not ShaderMaterial:return true
+  var shader=material.shader.resource_path
+  return not shader.ends_with("cape_floor.gdshader") and not (shader.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
+ var fall=model.player.get_animation("Death01")
+ assert(not surfaces.is_empty())
+ fall.loop_mode=Animation.LOOP_NONE
+ model.set_process(false)
+ model.pose("down",.01)
+ for frame in range(33):
+  model.player.play("Death01",0)
+  model.player.seek(fall.length*frame/32,true,true)
+  model.player.pause();model.refresh_skeleton()
+  assert(Vertices.minimum(model,surfaces)>=-.001)
+ model.queue_free()
+ print("PASS: The Binder uses his portrait, fitted hood and face, ground clearance on defeat, and a saved one-time challenge")

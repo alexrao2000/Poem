@@ -77,6 +77,7 @@ func commander_portrait(commander: Dictionary) -> Texture2D:
  if not textures.has(identity):
   var entry=commander.portrait
   var picture=AtlasTexture.new();picture.atlas=load(entry.path);picture.filter_clip=true
+  if entry.get("cutout",false):picture.set_meta("forecast_cutout",true)
   picture.region=Rect2(entry.region[0],entry.region[1],entry.region[2],entry.region[3]);textures[identity]=picture
  return textures[identity]
 

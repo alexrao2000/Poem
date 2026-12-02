@@ -1,0 +1,34 @@
+{
+  "The Binder": {
+    "id": "the_binder",
+    "job": "Arcanist",
+    "fitted_study": true,
+    "appearance": {
+      "skin": "c29a7d",
+      "hair": "9c8a80",
+      "cloth": "373750",
+      "cape": "623d55",
+      "hood": "623d55",
+      "metal": "b38a56",
+      "body_rig": "caster_male",
+      "face_shape": "angular",
+      "hair_detail": "short",
+      "mirror_near_face": true,
+      "face_variant": 2
+    },
+    "portrait": {
+      "path": "res://assets/portraits/the-binder.webp",
+      "region": [0, 0, 1122, 1402],
+      "cutout": true
+    },
+    "critical_focus": [0.369, 0.174],
+    "critical_quote": "I can still turn the page.",
+    "challenge": {
+      "default": "I left you a place in the margin. You could have lived there.",
+      "opponents": {
+        "lyra": "I kept the page open for you. Every other company took the ending I gave them.",
+        "sera": "The brush was for corrections. It was never yours to keep."
+      }
+    }
+  }
+}
