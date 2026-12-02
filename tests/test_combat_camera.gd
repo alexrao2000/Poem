@@ -2,6 +2,8 @@ extends SceneTree
 const Director=preload("res://scripts/combat_camera.gd")
 const Transition=preload("res://scripts/combat_transition.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
+class ArcherFigure extends Node3D:
+ var kind="bow"
 func _initialize():call_deferred("run")
 func run():
  var camera=Camera3D.new();root.add_child(camera);camera.position=Vector3(35,10,10)
@@ -93,6 +95,7 @@ func run():
  assert(camera.transform==stopped,"Stopped director cannot overwrite tactical camera restoration")
  director.queue_free();camera.queue_free();await process_frame
  await verify_roster_framing()
+ verify_bow_orbits()
  await verify_live_portrait()
  var host=Control.new();root.add_child(host);host.size=Vector2(1440,900)
  var veil=Transition.new();veil.configure(host)
@@ -228,6 +231,44 @@ func verify_roster_framing():
  viewport.queue_free();await process_frame
  print("PASS: ",samples," recruit/enemy/commander head/sole layouts with five gaze orientations and ",entrance_samples," descending entrance layouts, both sides, mixed mounts, melee/ranged gaps and stronger foreground framing")
 
+func verify_bow_orbits():
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var world=Node3D.new();viewport.add_child(world)
+ var view=Camera3D.new();world.add_child(view);view.current=true
+ var director=Director.new();world.add_child(director);director.set_process(false)
+ var left=ArcherFigure.new();var right=ArcherFigure.new();world.add_child(left);world.add_child(right)
+ director.configure(view,[left,right])
+ var samples=0;var minimum=INF
+ for mounted in [false,true]:
+  var envelope=Vector3(1.47,1.44,.45) if mounted else Vector3(.86,1.02,.38)
+  var bounds=AABB(Vector3(-envelope.x,0,-envelope.z),envelope*2.0)
+  for tiles in [2,3,4]:
+   var spacing=Director.archery_spacing(tiles)
+   left.position=Vector3(-spacing,0,0);right.position=Vector3(spacing,0,0)
+   for size in [Vector2i(720,960),Vector2i(1024,640),Vector2i(1440,900),Vector2i(1920,1080)]:
+    viewport.size=size
+    director.establish(left.position,right.position,true,mounted)
+    for pair in [[left,right,"bow"],[right,left,"bow"],[left,right,"magic"]]:
+     for phase in ["windup","release","impact"]:
+      var target_frame=director.frame_for(pair[0].position,pair[1].position,phase,true,mounted,pair[2])
+      var distance=minf(director.anchor.distance_to(director.focus),target_frame.anchor.distance_to(target_frame.focus))
+      var motion=director.shot(pair[0].position,pair[1].position,phase,true,mounted,.32,pair[2])
+      motion.pause()
+      for step in 17:
+       motion.custom_step(.0 if step==0 else .02);director.apply_frame()
+       assert(director.anchor.distance_to(director.focus)>distance-.004)
+       for subject in [left,right]:
+        for corner in 8:
+         var screen=view.unproject_position(subject.position+bounds.get_endpoint(corner))
+         var clearance=minf(screen.x,size.x-screen.x)
+         assert(clearance>24.0,"Archery framing reserves both body silhouettes during the full orbit")
+         minimum=minf(minimum,clearance)
+       samples+=1
+    director.shot(left.position,right.position,"finish",true,mounted,.3,"bow")
+    assert(not director.keep_archery_pair)
+ director.stop();viewport.free()
+ print("PASS: %d continuous ranged frames with archers, including two/three/four-tile lanes, magical follow-up, mounted clearance and %0.1f px minimum horizontal margin"%[samples,minimum])
+
 func verify_live_portrait():
  var viewport=SubViewport.new();viewport.size=Vector2i(1024,640);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
  root.add_child(viewport)
@@ -236,7 +277,8 @@ func verify_live_portrait():
  app.game.start_battle();app.make_map();app.show_battle()
  var attacker=app.game.living("player").filter(func(unit):return unit.id=="sera")[0]
  var target=app.game.living("enemy")[0]
- attacker.x=6;attacker.y=4;target.x=8;target.y=4
+ attacker.item="longbow";app.game.normalize_equipment(attacker)
+ attacker.x=6;attacker.y=4;target.x=9;target.y=4
  app.refresh_pieces()
  var events=app.game.combat(attacker,target);assert(not events.is_empty())
  var tactical=app.map_navigation.capture_view()
@@ -248,7 +290,8 @@ func verify_live_portrait():
   var director=app.stage.get_children().filter(func(child):return child is Director)[0]
   for size_value in [Vector2i(720,960),Vector2i(720,640),Vector2i(1440,900)]:
    viewport.size=size_value;await process_frame;await process_frame
-   var expected=Director.anchor_for_view(director.anchor,director.focus,Vector2(size_value))+Vector3(director.shake_offset.x,director.shake_offset.y,0)
+   var aspect_anchor=Director.anchor_for_view(director.anchor,director.focus,Vector2(size_value))+Vector3(director.shake_offset.x,director.shake_offset.y,0)
+   var expected=director.fit_archery_pair(aspect_anchor,Vector2(size_value))
    assert(app.camera.position.is_equal_approx(expected) and is_equal_approx(app.camera.fov,director.lens))
    if size_value.x>=size_value.y*Director.MIN_SHOT_ASPECT:
     assert(Director.anchor_for_view(director.anchor,director.focus,Vector2(size_value))==director.anchor,"Wide displays retain the original authored shot")

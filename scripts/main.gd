@@ -3036,6 +3036,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			who=make_fighter(unit,entry)
 			who.name="SupportStriker";who.rotation.y=actor.rotation.y
 			if who.has_method("face_opponent"):who.face_opponent(whom)
+			director.subjects.append(who)
 			actor.hide()
 			caption.show_line(unit.name+" · supporting strike","revival")
 		if event.has("healing"):
@@ -3209,6 +3210,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if passing_cut and not await combat_wait(recover):break
 		await combat_wait(who.pose("idle",.12))
 		if assisting:
+			director.subjects.erase(who)
 			who.hide();who.queue_free();actor.show();caption.hide()
 	if not finished_exchange:
 		director.shot(actor.position,defender.position,"wide",ranged,mounted,.2)
