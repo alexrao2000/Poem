@@ -78,8 +78,8 @@ static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
 			context.rung=game.site_scene_token(site) in game.story_seen
 	return context
 
-static func arena_race(scenery,parent: Node3D,center: Vector3,paint: Material):
-	scenery.ground(parent,center+Vector3(0,0,(35+RACE_NEAR)*.5),Vector2(70,35-RACE_NEAR),0,paint).name="ArenaGround"
+static func arena_race(scenery,parent: Node3D,center: Vector3,paint: Material,deck_clearance=0.0):
+	scenery.ground(parent,center+Vector3(0,-deck_clearance,(35+RACE_NEAR)*.5),Vector2(70,35-RACE_NEAR),0,paint).name="ArenaGround"
 	scenery.ground(parent,center+Vector3(0,0,(RACE_FAR-35)*.5),Vector2(70,35+RACE_FAR),0).name="MillFarBank"
 	var water=scenery.water_material("road")
 	scenery.mesh(parent,scenery.plane_shape(Vector2(70,RACE_NEAR-RACE_FAR)),center+Vector3(0,-.14,(RACE_NEAR+RACE_FAR)*.5),Vector3.ONE,water).name="ArenaMillRace"

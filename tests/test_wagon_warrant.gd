@@ -58,6 +58,8 @@ func verify_cart(compiled: Dictionary,index: int):
 	var site: Dictionary=granary.get_meta("site")
 	var tile=Vector2i(site.position[0],site.position[1])
 	var mill_tile=Vector2i(12,11)
+	verify_arena(app,game,tile,"grain_yard","CharterGrainWagon",false)
+	verify_arena(app,game,mill_tile,"mill_gate","MillWagonBlockade",false)
 	var unit=game.living("player")[0];unit.x=tile.x;unit.y=tile.y
 	assert(game.wait_unit(unit))
 	var presented=[false]
@@ -77,11 +79,39 @@ func verify_cart(compiled: Dictionary,index: int):
 	app.terrain_card.inspect(resumed,tile)
 	assert(app.terrain_card.dialogue.visible and app.terrain_card.dialogue.text=="Wagon warrant delivered")
 	assert("sent to" in app.battle_atlas_tile_summary(mill_tile,[]))
+	verify_arena(app,resumed,tile,"grain_yard","CharterGrainWagon",true)
+	verify_arena(app,resumed,mill_tile,"mill_gate","MillWagonBlockade",false)
 	resumed.start_battle();app.make_map()
 	resumed.turn=4;resumed.begin_enemy_phase();app.highlight()
 	assert(Valley.Orders.tile_caption(resumed,tile)=="Interception closed")
 	assert(not app.world.get_node("WarTableOrders/quarry_receipt").visible and app.world.get_node("WarTableOrders/mill_blockade").visible)
+	var mill_site: Dictionary=resumed.info().site_scenes.filter(func(current):return current.id=="mill_blockade")[0]
+	resumed.next_player_turn()
+	var courier=resumed.living("player")[0];courier.x=mill_tile.x;courier.y=mill_tile.y
+	assert(resumed.wait_unit(courier) and resumed.complete_site_scene(mill_site).intercepted==mill_site.stop_reserve)
+	verify_arena(app,resumed,mill_tile,"mill_gate","MillWagonBlockade",true)
+	verify_arena(app,resumed,tile,"grain_yard","CharterGrainWagon",false)
+	var distant_context: Dictionary=app.scenery.combat_context(resumed,{"x":9,"y":3},{"x":10,"y":3})
+	assert(not distant_context.get("wagon_delivery",false))
 	await Shutdown.dispose(app)
 
 func present_order(app,presented: Array):
 	presented[0]=await app.present_site_scenes()
+
+func verify_arena(app,game,tile: Vector2i,setting: String,fixture: String,delivered: bool):
+	var settings: bool=app.scenery.batching_enabled;app.scenery.batching_enabled=false
+	var before: Dictionary=game.save_data("battle").duplicate(true)
+	for distance in [1,3]:
+		var context: Dictionary=app.scenery.combat_context(game,{"x":tile.x-distance,"y":tile.y},{"x":tile.x,"y":tile.y})
+		assert(context.field_setting==setting and context.get("wagon_delivery",false)==delivered)
+		var stage=Node3D.new();root.add_child(stage)
+		app.scenery.battle_landscape(stage,Vector3.ZERO,context)
+		if setting=="mill_gate" and game.terrain(tile)=="=":
+			assert(stage.has_node("ArenaMillRace") and stage.has_node("ArenaDeck") and not stage.has_node("ArenaWater"))
+			assert(stage.get_node("ArenaGround").position.y<0)
+		var props=stage.find_children(fixture,"Node3D",true,false)
+		assert(props.size()==int(delivered))
+		if delivered:assert(props[0].find_children("WagonWarrantCloth","MeshInstance3D",true,false).size()==1)
+		stage.free()
+	assert(game.save_data("battle")==before)
+	app.scenery.batching_enabled=settings

@@ -179,7 +179,9 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
    for row in 3:
     for n in 3:
      scenery.block(room,Vector3(-6.4+pile*1.57+n*.45+(row%2)*.12,.116+row*.222,-4.0-pile*.39),Vector3(.43,.215,.45),Color("a56a4e").darkened(.045*posmod(pile+n+row,4)))
-  scenery.cart(room,Vector3(5.25,0,-4.2))
+  if context.get("wagon_delivery",false):
+   scenery.Valley.Orders.granary_wagon(scenery,room,Vector3(3.52,.01,-4.65))
+  else:scenery.cart(room,Vector3(5.25,0,-4.2))
   for i in 3:scenery.barrel(room,Vector3(2.8+i*.71,0,-5.0),.76)
   var delivery_desk_x=context.get("delivery_desk_x",INF)
   if is_finite(delivery_desk_x):KilnYard.delivery_desk(scenery,room,Vector3(delivery_desk_x,0,-3.37),1.75)

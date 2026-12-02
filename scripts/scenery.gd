@@ -712,10 +712,14 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var tile=game.terrain(point)
  var tabletop=game.info().get("presentation","")=="valley_table"
  var earlier_site={}
+ var wagon_delivery=false
  if tabletop:
   var profile=Valley.arena_at(game.content.chapters,game.chapter,point,tile)
   theme=profile.environment
   earlier_site=profile.chapter
+  var delivery=Valley.Orders.nearby_delivery(game,point,midpoint)
+  if not delivery.is_empty() and (earlier_site.is_empty() or earlier_site==delivery):
+   theme=delivery.environment;earlier_site=delivery;wagon_delivery=true
  var road_bridge=tabletop and tile=="=" and earlier_site.get("environment","")=="road"
  var near_water=theme in ["road","harbor"] and nearby_channel(game,midpoint)
  var harbor_quayside=theme=="harbor" and tile!="=" and near_water
@@ -740,6 +744,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
   "field_setting":field_setting,
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
+ if wagon_delivery:context.wagon_delivery=true
  if not tabletop and game.Rain.active(game):context.scheduled_rain=true
  var authored=(earlier_site if tabletop else game.info()).get("lighting",{})
  context.lighting=authored if authored is Dictionary else {}
@@ -1204,6 +1209,7 @@ func battle_landscape(parent,center,context={}):
  var wooden_floor=tile=="="
  var lowwater=theme=="village" and setting=="lowwater_camp"
  var mill=context.get("mill",{})
+ var mill_race=mill.get("race",false)
  var continuous_floor=not wooden_floor and theme in MapGround.CONTINUOUS_ARENAS
  var road_canal=theme=="road" and context.get("road_canal",false) and (not wooden_floor or context.get("road_bridge",false))
  var village_stream_direction=int(context.get("village_stream_direction",0)) if theme=="village" and not wooden_floor else 0
@@ -1216,6 +1222,8 @@ func battle_landscape(parent,center,context={}):
   LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
  elif harbor_quayside:
   harbor_quay(parent,center,surface,setting=="lantern_quay")
+ elif mill_race and wooden_floor:
+  UnlockedMill.arena_race(self,parent,center,ground_material(0,true),.055)
  elif road_canal or continuous_floor:
   var paint=MapGround.arena_material(surface,center,atlas) if surface!=0 else null
   if setting=="night_beacon":paint=NightSignal.night_paving(paint if paint!=null else ground_material(0))
@@ -1228,7 +1236,7 @@ func battle_landscape(parent,center,context={}):
    if context.get("road_hoist",false):
     KingsroadHoist.build(self,parent,bank_center+Vector3(-3.68,0,ROAD_CANAL_NEAR+.69),1.48,1.02)
     KingsroadHoist.build_landing(self,parent,bank_center+Vector3(-5.02,0,ROAD_CANAL_NEAR),1.18)
-  elif mill.get("race",false):UnlockedMill.arena_race(self,parent,center,paint)
+  elif mill_race:UnlockedMill.arena_race(self,parent,center,paint)
   elif village_stream_direction!=0:CinderfordStream.arena(self,parent,center,paint,village_stream_direction)
   else:ground(parent,center,Vector2(70,70),0,paint).name="ArenaGround"
  else:
@@ -1243,7 +1251,7 @@ func battle_landscape(parent,center,context={}):
    var floor_paint=ground_material(surface,false,true) if theme=="furnace" and surface==3 else null
    ground(parent,center,Vector2(24,6),surface,floor_paint)
  var water_level=-.055 if wooden_floor else RiverBank.ARENA_WATER_LEVEL
- if not lowwater and (river or theme=="aqueduct" or (wooden_floor and not road_canal)):
+ if not lowwater and (river or theme=="aqueduct" or (wooden_floor and not road_canal and not mill_race)):
   var water=water_material(theme)
   if theme=="harbor" and setting=="lantern_quay":
    var strength=1.0 if context.get("near_quay_beacon",false) else 0.0
@@ -1292,7 +1300,9 @@ func battle_landscape(parent,center,context={}):
    for item in backdrop:
     if item.kind in ["house","warehouse"]:house_sites.append(Vector2(item.x,item.z))
    village_trees(parent,center,house_sites)
-   if setting==UnlockedMill.SETTING:UnlockedMill.arena(self,parent,center,mill,wooden_floor)
+   if setting==UnlockedMill.SETTING:
+    UnlockedMill.arena(self,parent,center,mill,wooden_floor)
+    if context.get("wagon_delivery",false):Valley.Orders.blockaded_bridge(self,parent,center,wooden_floor)
    else:
     village_mill(parent,center+village_mill_site(house_sites),1.55)
     var market_site=Vector3(3.90,0,-3.25) if village_stream_direction!=0 else Vector3(1.25,0,-4.05)
