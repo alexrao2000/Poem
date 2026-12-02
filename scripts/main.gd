@@ -1283,6 +1283,8 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 		parts.append(health)
 	if game.is_defense_tile(tile):parts.append(TerrainCard.DEFENSE_STATUS[ValleyBattle.standard_claim(game.at(tile))])
 	elif tile in game.capture_tiles():parts.append(TerrainCard.standard_text(game,tile))
+	var order=ValleyBattle.Orders.tile_caption(game,tile)
+	if not order.is_empty():parts.append(order)
 	if threats==0:parts.append("Outside enemy reach")
 	elif threats==1:parts.append("1 enemy can attack here")
 	elif threats>1:parts.append("%d enemies can attack here"%threats)
@@ -1468,6 +1470,8 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	else:game.story_seen.append(token)
 	show_battle()
 	var saved=persist_campaign("battle",true,reason)
+	if site and scene.has("shared_order") and effects.has("intercepted") and (saved or not game.action_saves):
+		await ValleyBattle.Orders.land_cart(world,scene)
 	if side_gate!=null:
 		if saved or not game.action_saves:
 			play_sfx("guard");await scenery.CharterSteps.swing_open(side_gate)
@@ -1987,6 +1991,7 @@ func close_battle_menu():
 
 func highlight():
 	for id in unit_nodes:unit_nodes[id].selected=selected!=null and selected.id==id
+	ValleyBattle.Orders.refresh(world,game)
 	route_preview=null;last_hover=Vector2i(-1,-1)
 	for n in markers.get_children():
 		markers.remove_child(n);n.queue_free()
@@ -2020,7 +2025,8 @@ func highlight():
 	for scene in game.available_site_scenes():
 		var tile=Vector2i(scene.position[0],scene.position[1])
 		if scene.has("floodgate"):events[tile]="floodgate"
-		elif scene.has("shared_order"):events[tile]="warrant"
+		elif scene.has("shared_order"):
+			if game.info().get("presentation","")!="valley_table":events[tile]="warrant"
 		elif scene.has("supply_post"):
 			if game.Fog.known(game,tile):events[tile]="supply_post"
 		elif scene.has("chest"):events[tile]="chest"

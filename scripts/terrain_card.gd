@@ -130,6 +130,9 @@ func inspect(game,point: Vector2i,selected=null):
   var gate=gates[0].floodgate
   dialogue.text="Floodgate deck · %d tiles %s\nCosts one action · both armies can cross"%[gate.length,gate.direction]
  dialogue.visible=not events.is_empty()
+ if show_survey and deadline.is_empty():
+  var order=Valley.Orders.tile_caption(game,point)
+  if not order.is_empty():dialogue.text=order;dialogue.show()
  if game.info().get("field_setting","")=="scribe_close" and game.Fog.known(game,point):
   for site in game.Readings.stations(game.info()):
    if point!=Vector2i(site.position[0],site.position[1]) or game.unread_site_scene(site):continue

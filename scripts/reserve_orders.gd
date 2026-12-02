@@ -2,10 +2,18 @@ extends RefCounted
 ## Several interception sites can draw on the same signed order. Visiting
 ## one commits the order for the chapter, even after suspending a battle.
 static func spent(game,scene: Dictionary) -> bool:
-	if not scene.has("shared_order"):return false
+	return not committed_site(game,scene).is_empty()
+
+static func committed_site(game,scene: Dictionary) -> Dictionary:
+	if not scene.has("shared_order"):return {}
 	for site in game.info().get("site_scenes",[]):
-		if site.get("shared_order")==scene.shared_order and game.site_scene_token(site) in game.story_seen:return true
-	return false
+		if site.get("shared_order")==scene.shared_order and game.site_scene_token(site) in game.story_seen:return site
+	return {}
+
+static func state(game,scene: Dictionary) -> String:
+	var committed=committed_site(game,scene)
+	if not committed.is_empty():return "delivered" if committed.id==scene.id else "assigned_elsewhere"
+	return "available" if game.unread_site_scene(scene) else "expired"
 
 static func valid_orders(level: Dictionary) -> bool:
 	var groups={}

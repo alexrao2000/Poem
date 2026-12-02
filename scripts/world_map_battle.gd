@@ -3,6 +3,7 @@ extends RefCounted
 const MAP=preload("res://assets/art/campaign-valley-v1.png")
 const GRID_INK=preload("res://assets/shaders/valley-grid.gdshader")
 const RouteSeals=preload("res://scripts/route_seals.gd")
+const Orders=preload("res://scripts/war_table_orders.gd")
 const SURVEY_FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
 const SURVEY_COLUMNS="ABCDEFGHIJKLMNOPQRSTUVWX"
 const REVEAL_SECONDS=1.75
@@ -134,6 +135,7 @@ static func build(parent: Node3D,game,scenery):
  grid.surface_end()
  var overlay=MeshInstance3D.new();overlay.name="ValleyGrid";overlay.mesh=grid;overlay.material_override=ink;parent.add_child(overlay)
  build_landmarks(parent,game,scenery)
+ Orders.build(parent,game,scenery)
  var standards=game.marked_objective_tiles(game.info())
  for index in standards.size():
   var point=standards[index]
@@ -400,6 +402,8 @@ static func tabletop_pieces(game,world: Node3D,actors: Array) -> Array:
  for index in game.marked_objective_tiles(game.info()).size():
   var standard=world.get_node_or_null(standard_node_name(index))
   if standard!=null:props.append(standard)
+ var orders=world.get_node_or_null("WarTableOrders")
+ if orders!=null:props.append_array(orders.get_children())
  return props
 
 static func grid_material(world: Node3D) -> ShaderMaterial:

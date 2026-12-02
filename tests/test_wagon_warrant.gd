@@ -1,8 +1,12 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
+const Valley=preload("res://scripts/world_map_battle.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 
-func _initialize():
+func _initialize():call_deferred("run")
+
+func run():
 	var draft=Draft.new();draft.load_roads_between_template()
 	assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
 	var compiled=draft.compile();var index=draft.data.chapters.size()-1
@@ -34,5 +38,50 @@ func _initialize():
 	var level=draft.data.chapters[-1].level.duplicate(true)
 	level.site_scenes=level.site_scenes.filter(func(site):return site.id!="mill_blockade")
 	assert(not Rules.ReserveOrders.valid_orders(level))
-	print("PASS: both linked routes on the final table, deadlines, exclusive interceptions, chapter retry, suspended saves, divergent closing and campaign authoring")
+	await verify_cart(compiled,index)
+	print("PASS: both linked routes on the final table, deadlines, exclusive interceptions, chapter retry, suspended saves, divergent closing, campaign authoring and visible order pieces")
 	quit()
+
+func verify_cart(compiled: Dictionary,index: int):
+	var app=load("res://main.tscn").instantiate()
+	app.settings_path="";app.save_path="/private/tmp/poem-wagon-warrant-%d.json"%Time.get_ticks_usec()
+	root.add_child(app);await process_frame
+	var game=Rules.new(compiled.content);game.chapter=index;game.action_saves=true;game.start_battle()
+	app.game=game;app.story=compiled.story
+	app.make_map();app.show_battle()
+	var orders=app.world.get_node("WarTableOrders")
+	var granary=orders.get_node("quarry_receipt")
+	var mill=orders.get_node("mill_blockade")
+	assert(granary.visible and granary.get_node("Order").visible and not granary.get_node("Cart").visible)
+	assert(mill.visible and mill.get_node("Order").visible and not mill.get_node("Cart").visible)
+	assert(granary in Valley.tabletop_pieces(game,app.world,[]) and mill in Valley.tabletop_pieces(game,app.world,[]))
+	var site: Dictionary=granary.get_meta("site")
+	var tile=Vector2i(site.position[0],site.position[1])
+	var mill_tile=Vector2i(12,11)
+	var unit=game.living("player")[0];unit.x=tile.x;unit.y=tile.y
+	assert(game.wait_unit(unit))
+	var presented=[false]
+	present_order(app,presented)
+	while app.screen!="dialogue":await process_frame
+	app.finish_dialogue()
+	var cart=granary.get_node("Cart")
+	while not cart.visible:await process_frame
+	assert(cart.position.y>0 and not presented[0] and not mill.visible and not granary.get_node("Order").visible)
+	var resumed=Rules.new(compiled.content)
+	assert(resumed.load_game(app.save_path)=="battle" and game.site_scene_token(site) in resumed.story_seen)
+	while not presented[0]:await process_frame
+	assert(cart.position.is_equal_approx(Vector3.ZERO))
+	app.game=resumed;app.make_map();app.show_battle()
+	assert(app.world.get_node("WarTableOrders/quarry_receipt/Cart").is_visible_in_tree())
+	assert(not app.world.get_node("WarTableOrders/mill_blockade").visible)
+	app.terrain_card.inspect(resumed,tile)
+	assert(app.terrain_card.dialogue.visible and app.terrain_card.dialogue.text=="Wagon warrant delivered")
+	assert("sent to" in app.battle_atlas_tile_summary(mill_tile,[]))
+	resumed.start_battle();app.make_map()
+	resumed.turn=4;resumed.begin_enemy_phase();app.highlight()
+	assert(Valley.Orders.tile_caption(resumed,tile)=="Interception closed")
+	assert(not app.world.get_node("WarTableOrders/quarry_receipt").visible and app.world.get_node("WarTableOrders/mill_blockade").visible)
+	await Shutdown.dispose(app)
+
+func present_order(app,presented: Array):
+	presented[0]=await app.present_site_scenes()
