@@ -25,6 +25,7 @@ func run():
  assert(not g.valid_save(malformed),"Fractional progression fields are invalid")
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-test_progress-ui-save.json";root.add_child(app);await process_frame
  await verify_rewards(app)
+ await verify_committed_forecast(app)
  app.game.start_battle();app.make_map();app.show_battle();app.busy=true
  for mode in ["pointer","enter","space","muted_tab"]:
   app.game.units[0].xp=90;before=app.game.progress_snapshot();app.game.award_xp(app.game.units[0],45)
@@ -63,6 +64,40 @@ func run():
  await Shutdown.dispose(app);await process_frame
  print("PASS: XP rollover/caps, 144 roster reward layouts, sequential actual stat gains, cue timing, actual pointer/Enter/Space/Tab confirmation, mute/one-shot dismissal and resumable results")
  quit()
+
+func verify_committed_forecast(app):
+ var game=app.game
+ app.preferences.values.auto_end=false
+ game.action_saves=true;game.trials.flags.combat_arts=true
+ for presentation in ["all","skip","map"]:
+  app.preferences.values.combat="map" if presentation=="map" else "all"
+  game.start_battle();game.rng.seed=7632
+  var ally=game.living("player")[0];var foe=game.living("enemy")[1]
+  ally.x=8;ally.y=4
+  var before=int(ally.hp)
+  app.make_map();app.show_battle();app.click_tile(game.pos(ally));app.click_tile(game.pos(foe))
+  var art=presentation=="map"
+  if art:app.toggle_attack_art()
+  assert(app.forecast_panel!=null and app.target==foe and app.attack_with_art==art)
+  var expected=Rules.new(game.content)
+  assert(expected.restore_save(game.save_data("battle"))=="battle")
+  var simulated_ally=expected.at(game.pos(ally));var simulated_foe=expected.at(game.pos(foe))
+  assert(not expected.combat(simulated_ally,simulated_foe,art).is_empty())
+  app.player_attack()
+  assert(app.busy and app.forecast_panel==null and app.target==null and not app.attack_with_art)
+  assert(ally.hp==simulated_ally.hp and foe.hp==simulated_foe.hp and game.rng.state==expected.rng.state)
+  if art:assert(ally.hp<=before-3)
+  if presentation=="skip":app.skip_combat=true
+  while app.reward_panel==null and app.busy:await process_frame
+  assert(app.reward_panel!=null,"The committed action awards experience")
+  assert(app.forecast_panel==null and app.side.find_child("SelectedHealth",true,false).value==ally.hp)
+  var saved=Rules.new(game.content)
+  assert(saved.load_game(app.save_path)=="battle" and saved.at(game.pos(ally)).hp==ally.hp)
+  app.reward_panel.request_continue()
+  while app.busy:await process_frame
+  assert(app.selected==null and app.target==null)
+ app.preferences.values.combat="all"
+ print("PASS: confirmed attacks dismiss the forecast through a full cinematic, an opening skip and a quick combat art; current HP appears with XP and the same result is in the action save")
 
 func change_for(source,leveled):
  var unit=source.duplicate(true);unit.level=2 if leveled else 1;unit.xp=35

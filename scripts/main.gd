@@ -2442,17 +2442,20 @@ func cycle_attack_weapon(direction: int) -> bool:
 
 func player_attack():
 	if busy or selected==null or target==null or not action_save_ready():return
+	var a=selected;var b=target;var use_art=attack_with_art
 	busy=true
+	target=null;attack_with_art=false
 	update_side()
-	var a=selected;var b=target
 	var initial_hp={a.id:a.hp,b.id:b.hp}
 	var before=game.progress_snapshot()
 	var bonds_before=game.supports.state.duplicate(true)
-	var events=game.combat(a,b,attack_with_art)
-	if events.is_empty():busy=false;update_side();return
+	var events=game.combat(a,b,use_art)
+	if events.is_empty():
+		target=b;attack_with_art=use_art;busy=false;update_side();return
 	var challenge=commander_challenge(a,b,events)
 	if not checkpoint_action("attack"):return
 	await cinematic(a,b,events,initial_hp,challenge)
+	update_side()
 	await show_progress(before,bonds_before,a.id)
 	busy=false;finish_action()
 	if game.Press.part(b) and b.hp==0:
