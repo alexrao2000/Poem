@@ -72,6 +72,7 @@ func inspect(game,point: Vector2i,selected=null):
  if game.terrain(point)=="." and move_cost==2 and game.Rain.active(game):detail.text="Rain-softened ground · +1 move"
  if game.high_ground(point) and (selected==null or not selected.get("airborne",false)):
   detail.text+="\nHigh ground · +%d hit and +%d damage downhill"%[game.RIDGE_HIT,game.RIDGE_DAMAGE]
+  if game.Fog.active(game):detail.text+="\nScouts one tile farther"
  if not known:detail.text="Unscouted · advance or raise a lantern"
  if game.Fog.active(game) and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
  if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):

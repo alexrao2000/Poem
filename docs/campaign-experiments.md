@@ -316,6 +316,8 @@ Enable **High ground** to raise the marked ridges at West Beacon and the terrace
 
 At West Beacon, contest the northern rise before the watcher can fire into the road, or take the low route past the sanctuary and leave a defender on the southern ridge. At Charter Steps, the outside approach avoids the stair guard’s terrace but exposes a unit to the reserve road. Inspect the terrain to identify high ground and compare the forecasts before taking either route.
 
+With **Fog and scouting** enabled, a grounded ally on a marked ridge sees one tile farther. Their lantern still adds three tiles. In **One step up the ridge** at West Beacon, Tem reveals Picket Chief Linn by climbing to the crest.
+
 ## Forecast rain
 
 Enable **Forecast rain** at the Bent Mile. Rain falls during turns two and three. Plain ground costs two movement for both armies, and paved paths and bridges still cost one. Airborne riders keep their usual movement. The war council gives the schedule and the phase plate tracks it. The map and close-ups show the same storm.

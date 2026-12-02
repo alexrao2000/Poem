@@ -5,6 +5,7 @@ const Tracks=preload("res://scripts/tracked_threats.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const TerrainCard=preload("res://scripts/terrain_card.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 func _initialize():call_deferred("run")
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
@@ -39,9 +40,32 @@ func run():
  game.trials.flags.fog=false;assert(game.Fog.known(game,Vector2i(15,10)) and game.Fog.enemies(game)==game.living("enemy"))
  game.chapter=0;game.trials.flags.fog=true;assert(not game.Fog.active(game))
  verify_folio_sites()
+ verify_ridge_sight(built.content)
  await verify_hand_lantern_input()
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
  quit()
+
+func verify_ridge_sight(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"beacon_scouting_ridge",Rules.DEFAULT_COMBAT_SEED))
+ var scout=game.living("player").filter(func(unit):return unit.id=="recruit_tem")[0]
+ var chief=game.at(Vector2i(12,5))
+ assert(chief.name=="Picket Chief Linn" and chief not in game.Fog.enemies(game))
+ assert(game.Fog.standing_sight(game,scout)==5)
+ assert(game.move_unit(scout,Vector2i(8,3)))
+ assert(game.Fog.standing_sight(game,scout)==6 and chief in game.Fog.enemies(game))
+ game.trials.flags.high_ground=false
+ assert(chief not in game.Fog.enemies(game) and game.Fog.standing_sight(game,scout)==5)
+ game.trials.flags.high_ground=true
+ var before=game.Fog.sight(game)
+ var expected=game.Fog.hand_lantern_preview(game,scout)
+ assert(game.Fog.raise_lantern(game,scout))
+ var discovered=game.Fog.sight(game).keys().filter(func(tile):return not before.has(tile))
+ assert(not expected.is_empty() and expected.size()==discovered.size() and expected.all(func(tile):return tile in discovered))
+ var resumed=Rules.new(content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ assert(resumed.Fog.sight(resumed)==game.Fog.sight(game))
+ print("PASS: Tem gains one tile of sight on the ridge, the lantern adds its usual range, and the full view survives reload")
 
 func verify_folio_sites():
  var draft=Draft.new();draft.load_storybook_template()

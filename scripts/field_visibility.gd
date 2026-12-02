@@ -30,7 +30,7 @@ static func sight(game) -> Dictionary:
   if unit.hp<=0:
    if game.DeathDoor.downed(unit):result[game.pos(unit)]=true
    continue
-  var radius=base_sight(unit)
+  var radius=standing_sight(game,unit)
   if unit.get("lantern_raised",false):radius+=HAND_BONUS
   light_radius(result,game.pos(unit),radius,bounds)
  for site in game.info().get("site_scenes",[]):
@@ -39,8 +39,10 @@ static func sight(game) -> Dictionary:
  for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
 
-static func base_sight(unit: Dictionary) -> int:
- return 5 if unit.job=="Ranger" else 3
+static func standing_sight(game,unit: Dictionary) -> int:
+ var radius=5 if unit.job=="Ranger" else 3
+ if not unit.get("airborne",false) and game.high_ground(game.pos(unit)):radius+=1
+ return radius
 
 static func newly_lit(center: Vector2i,bounds: Vector2i,current: Dictionary,radius=STAFF_RADIUS) -> Array:
  var area={}
@@ -49,7 +51,7 @@ static func newly_lit(center: Vector2i,bounds: Vector2i,current: Dictionary,radi
 
 static func hand_lantern_preview(game,unit: Dictionary) -> Array:
  if not active(game) or unit.team!="player" or not game.can_act(unit):return []
- return newly_lit(game.pos(unit),game.board_size(),sight(game),base_sight(unit)+HAND_BONUS)
+ return newly_lit(game.pos(unit),game.board_size(),sight(game),standing_sight(game,unit)+HAND_BONUS)
 
 static func valid_staff_lights(data: Dictionary,level: Dictionary) -> bool:
  var points=data.get("staff_lights",[])
