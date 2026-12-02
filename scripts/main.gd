@@ -2557,7 +2557,7 @@ func lower_floodgate():
 	if ink:
 		show_battle()
 		play_sfx("magic")
-		await scenery.Storybook.draw_crossing(world,site)
+		await scenery.Storybook.draw_crossing(scenery,world,site)
 	if not site.lines.is_empty():
 		var finished=[false]
 		show_dialogue(site.lines,func():finished[0]=true,"opening",game.chapter,true)

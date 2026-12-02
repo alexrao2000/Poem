@@ -180,18 +180,53 @@ static func ink_path(scenery,parent: Node3D,tile: Vector2i,horizontal: bool,reve
 static func ink_name(tile: Vector2i) -> String:
  return "InkRoad_%d_%d"%[tile.x,tile.y]
 
-static func draw_crossing(parent: Node3D,site: Dictionary):
+static func drawing_brush(scenery,parent: Node3D) -> Node3D:
+ var brush=Node3D.new();brush.name="DrawingBrush";parent.add_child(brush)
+ var grip=Vector3(-.10,.23,0);var crown=Vector3(-.55,1.22,0)
+ scenery.timber_span(brush,grip,crown,Vector2(.088,.088),scenery.material(Color("a25839"))).name="LacqueredHandle"
+ scenery.timber_span(brush,grip.lerp(crown,.02),grip.lerp(crown,.20),Vector2(.115,.106),scenery.material(GOLD)).name="BrassFerrule"
+ scenery.timber_span(brush,grip.lerp(crown,.88),crown,Vector2(.096,.096),scenery.material(GOLD)).name="EndBand"
+ var bristles=SurfaceTool.new();bristles.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var tip_left=Vector3.ZERO+Vector3.FORWARD*.036
+ var tip_right=Vector3.ZERO+Vector3.BACK*.036
+ var shoulder_left=grip+Vector3(.035,.04,-.051)
+ var shoulder_right=grip+Vector3(.035,.04,.051)
+ var back=grip+Vector3(-.07,.04,0)
+ triangle(bristles,tip_left,shoulder_left,shoulder_right,ROAD)
+ triangle(bristles,tip_left,shoulder_right,tip_right,ROAD)
+ triangle(bristles,tip_left,back,shoulder_left,ROAD.darkened(.27))
+ triangle(bristles,tip_right,shoulder_right,back,ROAD.darkened(.15))
+ ink_mesh(scenery,brush,bristles,"InkBristles")
+ return brush
+
+static func draw_crossing(scenery,parent: Node3D,site: Dictionary):
  var spans=Winch.water_span(site)
  var strokes=[]
  for tile in spans:
   var stroke=parent.get_node_or_null(ink_name(tile)+"/Stroke") as Node3D
   if stroke!=null:strokes.append(stroke)
  if strokes.is_empty():return
+ var brush=drawing_brush(scenery,parent)
+ var step: Vector2i=Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
+ var direction=Vector3(step.x,0,step.y)
+ var bank=Winch.point(site.position)
+ var height=Vector3.UP*(Surface.BRIDGE_HEIGHT+.026)
+ brush.position=Vector3(bank.x-.22,.51,bank.y-.20)
+ brush.rotation.y=-atan2(direction.z,direction.x)
+ brush.scale=Vector3.ONE*.41
  var motion=parent.create_tween()
+ var start=strokes[0].get_parent().position+height-direction*.50
+ motion.tween_property(brush,"position",start,.19).set_trans(Tween.TRANS_SINE)
+ motion.parallel().tween_property(brush,"scale",Vector3.ONE,.19)
  for stroke in strokes:
   stroke.scale.x=.001
-  motion.tween_property(stroke,"scale:x",1.0,.15).set_trans(Tween.TRANS_SINE)
+  var painted_edge=stroke.get_parent().position+height+direction*.50
+  motion.tween_property(stroke,"scale:x",1.0,.21)
+  motion.parallel().tween_property(brush,"position",painted_edge,.21)
+ motion.tween_property(brush,"position",Vector3.UP*.57,.18).as_relative()
+ motion.parallel().tween_property(brush,"scale",Vector3.ONE*.001,.18)
  await motion.finished
+ parent.remove_child(brush);brush.queue_free()
 
 static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float):
  var paper=page_material(Vector2(34,18),false)

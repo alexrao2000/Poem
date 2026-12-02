@@ -43,7 +43,17 @@ func run():
  var world=Node3D.new();root.add_child(world);renderer.landscape(world,resumed)
  assert(world.has_node("OpenFolio") and world.has_node("FoldedLandmarks") and world.has_node("MarginalLantern"))
  assert(world.has_node(Book.ink_name(Vector2i(15,8))) and not world.has_node(Book.ink_name(Vector2i(15,15))))
- await Book.draw_crossing(world,north)
+ var partially_painted=[false]
+ var observe_stroke=func():
+  var stroke=world.get_node(Book.ink_name(Vector2i(14,8))+"/Stroke")
+  if stroke.scale.x<.08 or stroke.scale.x>.94:return
+  var brush=world.get_node("DrawingBrush")
+  assert(brush.has_node("InkBristles") and absf(brush.position.x-(13.5+stroke.scale.x))<.028)
+  partially_painted[0]=true
+ process_frame.connect(observe_stroke)
+ await Book.draw_crossing(renderer,world,north)
+ process_frame.disconnect(observe_stroke)
+ assert(partially_painted[0] and not world.has_node("DrawingBrush"))
  assert(is_equal_approx(world.get_node(Book.ink_name(Vector2i(15,8))+"/Stroke").scale.x,1))
  var arena=Node3D.new();root.add_child(arena)
  renderer.battle_landscape(arena,Vector3.ZERO,renderer.combat_context(resumed,{"x":15,"y":8},{"x":17,"y":8}))
