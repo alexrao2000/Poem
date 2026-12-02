@@ -592,9 +592,14 @@ func verify_market_stall():
  var boards=market.find_children("CounterBoard*","MeshInstance3D",false,false)
  var bounds=func(node):return node.transform*node.mesh.get_aabb()
  assert([rails.size(),supports.size(),posts.size(),boards.size()]==[2,2,4,4])
+ assert(awning.material_override.shader.resource_path.ends_with("market-canvas.gdshader"))
+ var footings=market.find_children("AwningFooting*","MeshInstance3D",false,false)
+ var braces=market.find_children("AwningBrace*","MeshInstance3D",false,false)
+ assert(footings.size()==4 and braces.size()==4)
  for post in posts:
   var box=bounds.call(post)
   assert(is_zero_approx(box.position.y) and rails.any(func(rail):return box.intersects(bounds.call(rail))))
+  assert(footings.any(func(footing):return box.intersects(bounds.call(footing))))
   var point=post.global_position
   var tile=Vector2(roundf(point.x),roundf(point.z))
   assert(Vector2(point.x,point.z).distance_to(tile)>.18 and game.terrain(Vector2i(tile)) in [".","p"])

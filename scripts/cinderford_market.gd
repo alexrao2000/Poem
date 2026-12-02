@@ -2,12 +2,13 @@ extends RefCounted
 ## The stall shares its striped canvas and open timber frame between views.
 ## The canopy drapes between two rails and overhangs the counter.
 const Architecture=preload("res://scripts/architecture.gd")
+const Grain=preload("res://scripts/bent_mile_road.gd")
 const HALF_WIDTH=.86
 const ROWS=[-.50,-.40,-.15,.15,.42,.54]
 const FRAME_DEPTH=[-.40,.42]
 const STRIPES=9
-const LINEN=Color("d2be93")
-const RUST=Color("a05841")
+const LINEN=Color("b6a784")
+const RUST=Color("865340")
 const OAK=Color("786449")
 const COUNTER_TOP=.624
 const WARE_SIDES=12
@@ -27,7 +28,7 @@ const WARES=[
  {"spot":Vector2(.49,-.085),"scale":.96,"handle":1,"body":Color("436e6a"),"rim":Color("99ada0")},
 ]
 static var striped_canvas: ArrayMesh
-static var canvas_material: StandardMaterial3D
+static var canvas_material: ShaderMaterial
 static var earthenware_mesh: ArrayMesh
 static var earthenware_material: StandardMaterial3D
 
@@ -38,23 +39,28 @@ static func build(scenery,parent: Node3D,position: Vector3,extent: float) -> voi
  stall.scale=Vector3.ONE*extent
  parent.add_child(stall)
  scenery.mesh(stall,canvas_mesh(),Vector3.ZERO,Vector3.ONE,paint()).name="StripedAwning"
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var stone=scenery.detail_material(3)
  for depth in FRAME_DEPTH:
   var rear=roof_height(depth-.05);var front=roof_height(depth+.05)
   var inclination=atan2(rear-front,.10)
   var rail_height=(rear+front)*.5-.04/cos(inclination)-.002
   var post_height=rail_height-.033
-  var rail=scenery.block(stall,Vector3(0,rail_height,depth),Vector3(1.64,.08,.10),OAK)
+  var rail=scenery.block(stall,Vector3(0,rail_height,depth),Vector3(1.64,.08,.10),oak)
   rail.name="CanopyRail";rail.rotation.x=inclination
   for side in [-1,1]:
    var x=side*.73
-   scenery.block(stall,Vector3(x,post_height*.5,depth),Vector3(.10,post_height,.10),OAK).name="AwningPost"
+   scenery.block(stall,Vector3(x,post_height*.5,depth),Vector3(.10,post_height,.10),oak).name="AwningPost"
+   scenery.block(stall,Vector3(x,.043,depth),Vector3(.17,.086,.18),stone).name="AwningFooting"
+   scenery.timber_span(stall,Vector3(x,post_height-.22,depth),Vector3(x-side*.24,rail_height-.045,depth),Vector2(.062,.072),oak).name="AwningBrace"
  for row in range(4):
-  var wood=OAK.lightened(.12+float(row%2)*.045)
-  scenery.block(stall,Vector3(0,.59,-.25+row*.17),Vector3(1.53,.068,.167),wood).name="CounterBoard"
+  scenery.block(stall,Vector3(0,.59,-.25+row*.17),Vector3(1.53,.068,.167),oak).name="CounterBoard"
  for side in [-1,1]:
   scenery.block(stall,Vector3(side*.73,.53,.01),Vector3(.085,.064,.93),OAK).name="CounterRail"
  scenery.block(stall,Vector3(0,.513,.35),Vector3(1.48,.105,.08),OAK.darkened(.12)).name="CounterApron"
  scenery.mesh(stall,pottery_mesh(),Vector3.ZERO,Vector3.ONE,pottery_paint()).name="Earthenware"
+ Grain.sack(scenery,stall,Vector3(-.38,0,.07),1.15,-.15)
+ Grain.sack(scenery,stall,Vector3(-.10,0,-.075),.94,.16)
 
 static func pottery_paint() -> StandardMaterial3D:
  if earthenware_material==null:
@@ -141,11 +147,7 @@ static func canvas_mesh() -> ArrayMesh:
  striped_canvas=tool.commit()
  return striped_canvas
 
-static func paint() -> StandardMaterial3D:
+static func paint() -> ShaderMaterial:
  if canvas_material==null:
-  canvas_material=StandardMaterial3D.new()
-  canvas_material.vertex_color_use_as_albedo=true
-  canvas_material.vertex_color_is_srgb=true
-  canvas_material.cull_mode=BaseMaterial3D.CULL_DISABLED
-  canvas_material.roughness=.93
+  canvas_material=ShaderMaterial.new();canvas_material.shader=preload("res://assets/shaders/market-canvas.gdshader")
  return canvas_material

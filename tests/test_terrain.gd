@@ -850,7 +850,7 @@ func verify_water_styles():
   assert(is_equal_approx(style.flow_direction.length(),1.0) and style.wave_scale.x>0 and style.wave_scale.y>0)
   assert(style.crest_strength>0 and style.crest_strength+.15<1 and style.wave_speed>0)
   colors[style.deep_color]=true
- assert(colors.size()==6 and scenery.water_material("village")==baseline)
+ assert(colors.size()==Scenery.WATER_STYLES.size() and scenery.water_material("village")==baseline)
  assert(Scenery.WATER_STYLES.river.wave_speed>Scenery.WATER_STYLES.harbor.wave_speed and Scenery.WATER_STYLES.harbor.wave_speed>Scenery.WATER_STYLES.aqueduct.wave_speed)
  assert(Scenery.WATER_STYLES.harbor.wave_scale.y<Scenery.WATER_STYLES.river.wave_scale.y,"Harbor swells are broader and slower than river ripples")
  var sea=Scenery.WATER_STYLES.harbor
@@ -892,7 +892,7 @@ func verify_water_styles():
    arena.free()
    arenas+=1
  assert(game.rng.state==before and wet_cells==250 and arenas==8)
- print("PASS: six chapter water palettes, ",wet_cells," tactical water cells, ",arenas," actual arena bindings and unchanged physical levels")
+ print("PASS: ",colors.size()," distinct water palettes, ",wet_cells," tactical water cells, ",arenas," actual arena bindings and unchanged physical levels")
 func verify_aqueduct_reservoir():
  var game=Rules.new();game.chapter=7
  var before=game.save_data("camp");var rng=game.rng.state
