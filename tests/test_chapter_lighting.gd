@@ -3,6 +3,7 @@ extends SceneTree
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Lighting=preload("res://scripts/battlefield_lighting.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 
 func _initialize():
  call_deferred("run")
@@ -56,6 +57,37 @@ func run():
  assert(not layout.has("lighting") and not fields.is_visible_in_tree())
  assert(Lighting.resolve("harbor","lantern_quay",{"top":"invalid","energy":-4})==Lighting.SCENERY.lantern_quay)
  assert(Lighting.resolve("valley_table","",{"horizon":"804473"}).horizon=="804473")
+ await verify_harbor_mist(app)
  await Shutdown.dispose(app)
  print("PASS: chapter lighting overrides use shared defaults, fit at two editor widths, persist through draft export, appear in a real arena preview, and reset to the map’s preset")
  quit()
+
+func verify_harbor_mist(app):
+ app.close_campaign_editor()
+ var edition=app.roads_between_campaign()
+ app.game=app.Rules.new(edition.content)
+ assert(Debug.start(app.game,"harbor_quay_lamps",app.Rules.DEFAULT_COMBAT_SEED))
+ var game=app.game
+ var scout=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ var porter=game.at(Vector2i(8,4))
+ var guard=game.at(Vector2i(9,3))
+ assert(game.move_unit(porter,Vector2i(9,4)) and game.wait_unit(porter))
+ scout.x=8;scout.y=4
+ assert(game.can_attack(scout,guard))
+ app.make_map(false);app.show_battle()
+ var before=app.lighting_state()
+ assert(before.horizon==Color(Lighting.SCENERY.harbor_mist.horizon) and not before.fog.fog_enabled)
+ var sampled=[false]
+ var observe=func():
+  if not app.stage.visible:return
+  var light=app.lighting_state()
+  assert(light.horizon==before.horizon and light.fog.fog_enabled)
+  assert(light.fog.fog_depth_end==31.0 and is_equal_approx(light.fog.fog_density,.72))
+  sampled[0]=true
+ process_frame.connect(observe)
+ await app.cinematic(scout,guard,[{"actor":scout.id,"target":guard.id,"damage":1,"remaining":guard.hp-1,"hit":true,"crit":false}])
+ process_frame.disconnect(observe)
+ assert(sampled[0] and app.lighting_state()==before)
+ game.trials.flags.fog=false;app.make_map(false)
+ assert(app.lighting_state().horizon==Color(Lighting.CHAPTERS.harbor.horizon))
+ print("PASS: Glass Harbor’s sea mist follows the fog toggle, carries into combat and restores the same tactical palette")

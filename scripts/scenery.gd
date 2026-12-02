@@ -105,6 +105,7 @@ const WATER_STYLES={
  "lowwater":{"deep_color":Color("354b42"),"crest_color":Color("9eae9a"),"flow_direction":Vector2(0,1),"wave_scale":Vector2(.70,.39),"wave_speed":1.10,"crest_strength":.22},
  "road":{"deep_color":Color("285054"),"crest_color":Color("a3b8a6"),"flow_direction":Vector2(1,0),"wave_scale":Vector2(.83,.92),"wave_speed":.86,"crest_strength":.30},
  "harbor":{"deep_color":Color("263945"),"crest_color":Color("b4ad98"),"flow_direction":Vector2(.8,.6),"wave_scale":Vector2(.51,.62),"wave_speed":.54,"crest_strength":.43},
+ "harbor_mist":{"deep_color":Color("354e5b"),"crest_color":Color("abbabc"),"flow_direction":Vector2(.8,.6),"wave_scale":Vector2(.51,.62),"wave_speed":.54,"crest_strength":.27},
  "aqueduct":{"deep_color":Color("425654"),"crest_color":Color("94a29b"),"flow_direction":Vector2(1,0),"wave_scale":Vector2(.82,1.4),"wave_speed":.42,"crest_strength":.24},
  # Preserve the spacing of the diagonal ripples on the normalized flow axes.
  "archive":{"deep_color":Color("343e3c"),"crest_color":Color("9b9c80"),"flow_direction":Vector2(.387232484,.921982106),"wave_scale":Vector2(.846003404,.531463677),"wave_speed":.35,"crest_strength":.22},
@@ -152,6 +153,10 @@ func detail_material(tile: int) -> ShaderMaterial:
  var m=ShaderMaterial.new();m.shader=shader;m.set_shader_parameter("atlas_texture",environment_atlas)
  m.set_shader_parameter("quadrant",Vector2((tile%2)*.5,(tile/2)*.5));materials[key]=m
  return m
+
+func has_harbor_mist(game) -> bool:
+ var level=game.info()
+ return level.get("environment","")=="harbor" and level.get("field_setting","")!="lantern_quay" and game.Fog.active(game)
 
 func water_material(theme="",across_stage: int=0) -> ShaderMaterial:
  var style=WATER_STYLES.get(theme,{})
@@ -444,6 +449,8 @@ func landscape(parent,game):
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
  var water_theme="lowwater" if lowwater else "road" if not mill.is_empty() else theme
  if field_setting=="print_room":water_theme="archive"
+ var harbor_mist=has_harbor_mist(game)
+ if harbor_mist:water_theme="harbor_mist"
  var quay_has_brazier=theme=="harbor" and field_setting=="lantern_quay"
  var far_berth=game.info().get("site_scenes",[]).filter(func(scene):return scene.id=="outer_berth_order") if quay_has_brazier else []
  var quay_signal=HarborSignal.MAP_SITE
@@ -584,7 +591,7 @@ func landscape(parent,game):
   abbey_grove(parent,Vector3(center.x-.5,-.15,-2.25),1.0,.84)
  if theme=="harbor":
   HarborNet.build(self,parent,HarborNet.MAP_SITE,HarborNet.MAP_SCALE)
-  var signals=NightSignal.stations(game.info()) if game.Fog.active(game) and not quay_has_brazier else []
+  var signals=NightSignal.stations(game.info()) if harbor_mist else []
   if signals.is_empty():HarborSignal.build(self,parent,quay_signal,HarborSignal.MAP_SCALE,quay_has_brazier)
   for signal_site in signals:
    var cell=Vector2i(signal_site.position[0],signal_site.position[1])
@@ -652,7 +659,7 @@ func landscape(parent,game):
  elif theme=="harbor":
   if far_berth.is_empty():
    var sea=plane_shape(Vector2(55,35))
-   mesh(parent,sea,Vector3(7,-.12,26),Vector3.ONE,quay_water if quay_has_brazier else water_material(theme))
+   mesh(parent,sea,Vector3(7,-.12,26),Vector3.ONE,quay_water if quay_has_brazier else water_material(water_theme))
   else:
    var south=plane_shape(Vector2(board.x+76,60))
    var east=plane_shape(Vector2(38,14))
@@ -879,7 +886,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  context.lighting=authored if authored is Dictionary else {}
  if context.field_setting=="lantern_quay" and not tabletop:
   context.near_quay_beacon=midpoint.distance_to(Vector2(game.objective_position()))<=3.6
- if theme=="harbor" and field_setting!="lantern_quay" and not tabletop and game.Fog.active(game):
+ if theme=="harbor" and not tabletop and has_harbor_mist(game):
+  context.harbor_mist=true
   context.harbor_signal=NightSignal.combat_station(game,game.info(),midpoint,axis,false)
  if lowwater:
   var landing=Vector2(game.objective_position())-midpoint
@@ -1256,14 +1264,14 @@ func kingsroad_canal(parent: Node3D,center: Vector3,paint: Material):
   block(parent,center+Vector3(0,-.13,depth),Vector3(70,.34,.40),detail_material(3)).name="CanalRevetment"
   block(parent,center+Vector3(0,.06,depth),Vector3(70,.10,.54),Color("9a9a88")).name="CanalCoping"
 
-func harbor_quay(parent: Node3D,center: Vector3,surface: int,brazier=false,station: Dictionary={}):
+func harbor_quay(parent: Node3D,center: Vector3,surface: int,brazier=false,station: Dictionary={},mist=false):
  var land_depth=35.0-HARBOR_QUAY_EDGE
  ground(parent,center+Vector3(0,0,HARBOR_QUAY_EDGE+land_depth*.5),Vector2(70,land_depth),surface).name="ArenaGround"
  var sea=plane_shape(Vector2(70,60))
  var sea_center=center+Vector3(0,HARBOR_QUAY_LEVEL,HARBOR_QUAY_EDGE-sea.size.y*.5)
  var signal_site=center+(HarborSignal.BRAZIER_ARENA_SITE if brazier else HarborSignal.ARENA_SITE)
  if not station.is_empty():signal_site.x=center.x+absf(HarborSignal.ARENA_SITE.x)*station.side
- var water=HarborSignal.twilight_water(signal_site,HarborSignal.ARENA_SCALE) if brazier else water_material("harbor")
+ var water=HarborSignal.twilight_water(signal_site,HarborSignal.ARENA_SCALE) if brazier else water_material("harbor_mist" if mist else "harbor")
  mesh(parent,sea,sea_center,Vector3.ONE,water).name="ArenaWater"
  var edge=center+Vector3(0,0,HARBOR_QUAY_EDGE)
  block(parent,edge-Vector3.UP*.20,Vector3(70,.42,.40),detail_material(3)).name="QuayWall"
@@ -1424,6 +1432,7 @@ func battle_landscape(parent,center,context={}):
  var village_stream_direction=int(context.get("village_stream_direction",0)) if theme=="village" and not wooden_floor else 0
  var harbor_quayside=theme=="harbor" and not wooden_floor and context.get("harbor_quay",false)
  var harbor_signal=context.get("harbor_signal",{})
+ var harbor_mist=context.get("harbor_mist",false)
  var surface=maxi(0,MapGround.surface_for(tile,theme))
  parent.set_meta("arena_surface",surface)
  var river=theme=="river"
@@ -1433,7 +1442,7 @@ func battle_landscape(parent,center,context={}):
  if lowwater:
   LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
  elif harbor_quayside:
-  harbor_quay(parent,center,surface,setting=="lantern_quay",harbor_signal)
+  harbor_quay(parent,center,surface,setting=="lantern_quay",harbor_signal,harbor_mist)
  elif mill_race and wooden_floor:
   UnlockedMill.arena_race(self,parent,center,ground_material(0,true),.055)
  elif greywood_creek:
@@ -1473,7 +1482,7 @@ func battle_landscape(parent,center,context={}):
   KingsroadHoist.build_register(self,parent,center+Vector3(register.x,0,-3.69 if road_canal else -3.48),1.18,register.turned,register.id)
  var water_level=-.055 if wooden_floor else RiverBank.ARENA_WATER_LEVEL
  if not lowwater and (river or theme=="aqueduct" or (wooden_floor and not road_canal and not mill_race and not greywood_creek)):
-  var water=water_material(theme)
+  var water=water_material("harbor_mist" if harbor_mist else theme)
   if theme=="harbor" and setting=="lantern_quay":
    var strength=1.0 if context.get("near_quay_beacon",false) else 0.0
    water=HarborSignal.twilight_water(center+HarborSignal.BRAZIER_ARENA_SITE,HarborSignal.ARENA_SCALE,strength)

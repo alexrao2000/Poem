@@ -442,7 +442,7 @@ func make_map(change_score=true):
 	map_camera()
 	var level=game.info()
 	var theme="valley_table" if level.get("presentation","")=="valley_table" else level.get("environment","village")
-	battle_lighting(theme,false,level.get("field_setting",""))
+	battle_lighting(theme,false,level.get("field_setting",""),null,scenery.has_harbor_mist(game))
 	world.set_meta("high_ground",game.trials.flags.high_ground);world.set_meta("engineering",game.trials.flags.engineering);world.set_meta("siege_bells",game.trials.flags.siege_bells);world.set_meta("barriers",game.trials.flags.barriers);world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
 	world.set_meta("scheduled_rain",game.Rain.active(game))
 	scenery.landscape(world,game)
@@ -3199,7 +3199,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	for n in stage.get_children():stage.remove_child(n);n.queue_free()
 	stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.visible=true
 	var arena_context=scenery.combat_context(game,a,b,opening_direction)
-	var old_lighting=battle_lighting(arena_context.environment,true,arena_context.get("field_setting",""),arena_context.lighting)
+	var old_lighting=battle_lighting(arena_context.environment,true,arena_context.get("field_setting",""),arena_context.lighting,arena_context.get("harbor_mist",false))
 	veil.set_horizon(environment.sky.sky_material.sky_horizon_color)
 	field_audio.select(arena_context.environment)
 	scenery.battle_landscape(stage,Vector3(35,0,0),arena_context)
@@ -3565,7 +3565,7 @@ func battlefield_palette(theme: String,setting: String="") -> Dictionary:
 	if setting.is_empty() and current:setting=chapter.get("field_setting","standard")
 	return BattlefieldLighting.resolve(theme,setting,chapter.get("lighting") if current else null)
 
-func battle_lighting(theme: String,arena=true,setting="",authored=null) -> Dictionary:
+func battle_lighting(theme: String,arena=true,setting="",authored=null,harbor_mist=false) -> Dictionary:
 	var old=lighting_state()
 	if not default_lighting.is_empty():restore_lighting(default_lighting)
 	var sky=environment.sky.sky_material
@@ -3573,7 +3573,9 @@ func battle_lighting(theme: String,arena=true,setting="",authored=null) -> Dicti
 	var night_cover=theme=="observatory" or active_setting in ["night_beacon","lantern_quay"]
 	sky.sky_cover=null if theme=="valley_table" else CloudSky.texture(night_cover)
 	sky.sky_cover_modulate=CloudSky.tint("observatory" if active_setting=="lantern_quay" else theme)
-	var palette=BattlefieldLighting.resolve(theme,setting,authored) if authored is Dictionary else battlefield_palette(theme,setting)
+	if harbor_mist:sky.sky_cover_modulate=Color(.78,.86,.92,.42)
+	var palette_setting="harbor_mist" if harbor_mist else setting
+	var palette=BattlefieldLighting.resolve(theme,palette_setting,authored) if authored is Dictionary else battlefield_palette(theme,palette_setting)
 	if not palette.is_empty():
 		sunlight.light_color=Color(palette.sun)
 		sunlight.light_energy=palette.energy
@@ -3582,7 +3584,9 @@ func battle_lighting(theme: String,arena=true,setting="",authored=null) -> Dicti
 		sky.sky_horizon_color=Color(palette.horizon)
 		sky.ground_horizon_color=sky.sky_horizon_color
 	environment.fog_enabled=arena;environment.fog_mode=Environment.FOG_MODE_DEPTH
-	environment.fog_depth_begin=12.0;environment.fog_depth_end=65.0;environment.fog_depth_curve=1.3
+	environment.fog_depth_begin=8.5 if harbor_mist else 12.0
+	environment.fog_depth_end=31.0 if harbor_mist else 65.0
+	environment.fog_depth_curve=.96 if harbor_mist else 1.3
 	environment.fog_density=palette.get("haze",.38)
 	environment.fog_light_color=sky.sky_horizon_color.lerp(sky.sky_top_color,.3);environment.fog_light_energy=1.0;environment.fog_sky_affect=0.0
 	return old
@@ -4333,7 +4337,7 @@ func make_preview_fighter(unit,position,model_choice: String) -> Dictionary:
 func prepare_stage_preview(context: Dictionary):
 	for child in stage.get_children():stage.remove_child(child);child.queue_free()
 	world.hide();pieces.hide();markers.hide();stage.process_mode=Node.PROCESS_MODE_INHERIT;stage.show()
-	battle_lighting(context.environment,true,context.get("field_setting",""),context.get("lighting"))
+	battle_lighting(context.environment,true,context.get("field_setting",""),context.get("lighting"),context.get("harbor_mist",false))
 	scenery.battle_landscape(stage,Vector3(35,0,0),context)
 
 func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_choice="",editor_context: Dictionary={}):
