@@ -47,7 +47,7 @@ func run():
     for key in ["idle","advance","windup","critical_windup","strike","recover","throw_windup","critical_throw_windup","throw","guard","hit","critical_hit","evade","down","victory_flourish","victory"]:
      var motion=actor.pose(key,1)
      for step in range(4):
-      motion.custom_step(.25);actor.apply_constraints();inspect(actor);samples+=1
+      motion.custom_step(.25);actor._process(.06);inspect(actor);samples+=1
    actor.pose("idle",1).custom_step(1);actor.set_process(true)
    var stop=HitStop.new();root.add_child(stop);stop.play([actor],1).pause()
    var mesh=actor.reins.mesh;var revision=actor.reins.revisions

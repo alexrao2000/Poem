@@ -51,6 +51,7 @@ var cape_motion=preload("res://scripts/cape_motion.gd").new()
 var face_blink=preload("res://scripts/face_blink.gd").new()
 var hair_motion=preload("res://scripts/hair_motion.gd").new()
 var gaze_motion=preload("res://scripts/gaze_motion.gd").new()
+var mount_motion=preload("res://scripts/mount_motion.gd").new()
 
 func register_bone(key: String,node: Node3D):
  bones[key]=node
@@ -71,7 +72,7 @@ func _process(dt):
   if bones.has("Body"):bones.Body.position.y=rest.Body.position.y+support_height+sin(elapsed*2.4)*.006
   if bones.has("Head"):bones.Head.rotation.z=sin(elapsed*1.3)*.012
  elif pose_name=="advance":update_locomotion()
- if bones.has("HorseHead"):Mount.animate_head(bones.HorseHead,bones.HorseTail,elapsed,gait_phase,pose_name)
+ if mounted:mount_motion.update(bones.HorseHead,bones.HorseTail,elapsed,gait_phase,pose_name,dt)
  apply_constraints()
  gaze_motion.update(pose_name,dt)
 

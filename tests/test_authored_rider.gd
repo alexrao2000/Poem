@@ -2,6 +2,8 @@ extends SceneTree
 const Vertices=preload("helpers/authored_vertices.gd")
 const Clearance=preload("helpers/mount_clearance.gd")
 const Projectile=preload("res://scripts/combat_projectile.gd")
+const Mount=preload("res://scripts/mount_visuals.gd")
+const Reins=preload("res://scripts/mounted_reins.gd")
 var gender="female"
 var character_id="una"
 var promotion_id=""
@@ -13,6 +15,16 @@ func run():
  var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var grip=rig.get_node("WeaponHand/Grip");var arms=grip.arms;var mount=actor.mount;mount.set_process(false)
  assert(actor.model.get_node("Identity").armor.anchors.size()==5 and not rig.has_node("KnightShield"))
  assert(actor.player.get_animation_list().size()==20 and arms.chain.size()==14)
+ var head=mount.bones.HorseHead
+ for key in ["critical_hit","strike"]:
+  mount.begin_pose(key,.12)
+  for frame in 10:mount._process(.016)
+  var offset=head.rotation.x-Mount.HEAD_PITCH
+  if key=="critical_hit":assert(offset>.06)
+  else:assert(offset<-.035)
+  var bit=mount.reins.to_local(head.to_global(Reins.BIT))
+  assert(mount.reins.inputs[1].distance_to(bit)<.0001,"The imported horse refreshes the bridle end when its own head pose changes")
+ mount.begin_pose("idle",.10);mount._process(.40)
  var worst=0.0;var collisions={};var lowest=INF;var count=0;var all_geometry=Vertices.prepare(actor)
  var promotion_meshes=[];var costume=actor.model.get_node("Identity").promotion
  if not promotion_id.is_empty():

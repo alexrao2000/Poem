@@ -107,10 +107,13 @@ func run():
    for step in range(8):
     if key=="advance":actor.position.z-=.1
     actor._process(.1)
-    assert(absf(head.rotation.x-Mount.HEAD_PITCH)<=.0401,"Head breathing/travel stays relative to its lowered anatomical rest pose")
+    assert(absf(head.rotation.x-Mount.HEAD_PITCH)<=.102,"Neither charge nor recoil overextends the neck")
     assert(head.to_global(Vector3(0,-.075,-.35)).y<head.to_global(Vector3(0,.045,-.11)).y-.18,"Muzzle remains below the eye line through all live poses")
     assert(actor.reins.paths.size()==2,"Reins remain attached as the fitted head moves")
     poses+=1
+   if key=="windup":assert(head.rotation.x>Mount.HEAD_PITCH+.030,"The mount raises its muzzle with the windup")
+   if key=="strike":assert(head.rotation.x<Mount.HEAD_PITCH-.044,"The mount drops its muzzle into the thrust")
+   if key=="critical_hit":assert(head.rotation.x>Mount.HEAD_PITCH+.068,"A critical impact lifts the muzzle farther than an ordinary windup")
   actor.queue_free();await process_frame
  painter.batching_enabled=true
  var mounted=painter.build(stage,units[-1],Vector3.ZERO)

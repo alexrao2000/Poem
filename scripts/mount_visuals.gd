@@ -99,12 +99,3 @@ static func build(painter,actor,id,cloth_color,gold,leather):
 
  actor.reins=preload("res://scripts/mounted_reins.gd").new();actor.add_child(actor.reins)
  actor.reins.configure(actor,painter.painted(Color("b1a797"),3))
-
-static func animate_head(head: Node3D,tail: Node3D,elapsed: float,clock: float,pose_name: String):
- var moving=pose_name=="advance"
- var cycle=clock*2 if moving else elapsed*1.52
- var amplitude=.034 if moving else .013
- head.rotation.x=HEAD_PITCH+sin(cycle)*amplitude
- head.rotation.y=sin(cycle*.5+.35)*(.026 if moving else .015)
- head.rotation.z=sin(cycle*.5)*.014
- tail.rotation.z=sin(elapsed*2.3)*(.091 if moving else .045)

@@ -19,6 +19,7 @@ var elapsed=0.0
 var pose_name="idle"
 var transition: Tween
 var configured=false
+var mount_motion=preload("res://scripts/mount_motion.gd").new()
 func register_bone(key: String,node: Node3D):
  bones[key]=node;rest[key]={"rotation":node.rotation,"position":node.position}
 func configure_unit_mount(unit: Dictionary) -> String:
@@ -72,7 +73,8 @@ func update_pose():
 func _process(delta):
  if not configured or not is_visible_in_tree():return
  elapsed+=maxf(0,delta);update_pose()
- Mount.animate_head(bones.HorseHead,bones.HorseTail,elapsed,clock,pose_name)
+ mount_motion.update(bones.HorseHead,bones.HorseTail,elapsed,clock,pose_name,delta)
+ refresh_reins()
 func ground_contact_position() -> Vector3:
  var point=Vector3(0,INF,0)
  for index in range(4):
