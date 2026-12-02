@@ -407,6 +407,20 @@ static func arena_at(chapters: Array,chapter_index: int,point: Vector2i,terrain:
    remembered=chapter
  return {"environment":remembered.get("environment",theme),"chapter":remembered,"reused":false}
 
+static func nearby_arena(chapters: Array,chapter_index: int,midpoint: Vector2,dimensions: Vector2i) -> Dictionary:
+ var closest=2.75*2.75
+ var best={}
+ for index in range(chapter_index-1,-1,-1):
+  var chapter=chapters[index]
+  if chapter.get("presentation","")=="valley_table" or not chapter.get("route_arena",false):continue
+  if chapter.get("field_setting","standard")=="standard":continue
+  var tile=route_tile(chapter.route_position,dimensions)
+  var distance=midpoint.distance_squared_to(Vector2(tile))
+  if distance>=closest:continue
+  closest=distance
+  best={"chapter":chapter,"tile":tile}
+ return best
+
 static func reveal_corners(board: Vector2i) -> Array:
  return [Vector3(-.5,0,-.5),Vector3(board.x-.5,0,-.5),
   Vector3(-.5,0,board.y-.5),Vector3(board.x-.5,0,board.y-.5)]

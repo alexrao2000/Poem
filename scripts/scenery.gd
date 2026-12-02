@@ -757,6 +757,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var tile=game.terrain(point)
  var tabletop=game.info().get("presentation","")=="valley_table"
  var earlier_site={}
+ var nearby={}
  var wagon_delivery=false
  if tabletop:
   var profile=Valley.arena_at(game.content.chapters,game.chapter,point,tile,game.board_size())
@@ -765,6 +766,10 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   var delivery=Valley.Orders.nearby_delivery(game,point,midpoint)
   if not delivery.is_empty() and (earlier_site.is_empty() or earlier_site==delivery):
    theme=delivery.environment;earlier_site=delivery;wagon_delivery=true
+  elif earlier_site.is_empty() and tile not in ["=","~"]:
+   nearby=Valley.nearby_arena(game.content.chapters,game.chapter,midpoint,game.board_size())
+   if not nearby.is_empty():
+    earlier_site=nearby.chapter;theme=earlier_site.environment
  var road_bridge=tabletop and tile=="=" and earlier_site.get("environment","")=="road"
  var near_water=theme in ["road","harbor"] and nearby_channel(game,midpoint)
  var harbor_quayside=theme=="harbor" and tile!="=" and near_water
@@ -827,6 +832,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.mill={"race":true,"wheel_x":-5.5} if tabletop else UnlockedMill.arena_context(game,midpoint,axis)
  if field_setting==CharterSteps.SETTING:
   context.council={"upper":true} if tabletop else CharterSteps.arena_context(game,midpoint,axis)
+  if not nearby.is_empty():
+   var lateral=(Vector2(nearby.tile)-midpoint).dot(axis)
+   context.council.outer_side=-1.0 if lateral<0.0 else 1.0
  if theme=="village":
   context.chimney_wind=Vector2(ChimneySmoke.WIND.dot(axis),ChimneySmoke.WIND.dot(depth))
   if village_streamside:context.village_stream_direction=int(signf(axis.y))

@@ -72,6 +72,7 @@ func verify_epilogues(draft,earlier):
  root.add_child(app);await process_frame
  verify_commander_fate(app,draft)
  verify_council_layouts(app.roads_between_campaign().content)
+ verify_outer_terrace(app.roads_between_campaign().content)
  var game=Rules.new(app.roads_between_campaign().content);app.game=game
  earlier.campaign_id="b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79"
  assert(game.restore_save(earlier)=="battle")
@@ -151,6 +152,29 @@ func verify_council_layouts(content: Dictionary):
   assert(reopened.import_code(resumed.export_code("battle"))=="battle" and reopened.board_size()==Vector2i(24,16))
   assert(resumed.restore_save(current)=="battle" and resumed.board_size()==Vector2i(30,20))
  print("PASS: active Standard and Hard finale saves keep the 24 × 16 chart, units, reserves, warrant and rewind across export, import, and newer battles")
+
+func verify_outer_terrace(content: Dictionary):
+ var game=Rules.new(content);game.chapter=25;game.start_battle()
+ var watch=game.living("enemy").filter(func(unit):return unit.name=="Terrace watch")[0]
+ var painter=preload("res://scripts/scenery.gd").new();painter.batching_enabled=false
+ var untouched=game.save_data("battle").duplicate(true)
+ for direction in [-1.0,1.0]:
+  var context=painter.combat_context(game,{"x":25,"y":5},watch,direction)
+  assert(context.environment=="castle" and context.field_setting=="charter_steps")
+  assert(context.council.outer_side==-direction,"The council portico stays on its atlas side of the exchange")
+  var arena=Node3D.new();root.add_child(arena)
+  painter.battle_landscape(arena,Vector3.ZERO,context)
+  var outer=arena.get_node("CouncilOuterTerrace")
+  assert(outer.has_node("OuterTerraceWatchTower") and outer.has_node("CouncilPortico"))
+  assert(outer.find_children("CouncilStair*","MeshInstance3D",false,false).size()==8)
+  assert(outer.find_children("ArenaRidge*","MeshInstance3D",false,false).size()==3)
+  assert(outer.get_node("CouncilPortico").position.x*direction<0.0)
+  arena.free()
+ var steps=painter.combat_context(game,{"x":23,"y":5},{"x":24,"y":5})
+ assert(steps.field_setting=="charter_steps" and not steps.council.has("outer_side"))
+ var plain=painter.combat_context(game,{"x":1,"y":17},{"x":2,"y":17})
+ assert(plain.field_setting=="standard" and game.save_data("battle")==untouched)
+ print("PASS: the outer terrace follows Charter Steps for three-tile shots in both facings, preserves the exact landmark arena and leaves campaign state unchanged")
 
 func verify_commander_fate(app,draft):
  var compiled=app.roads_between_campaign()

@@ -4,6 +4,7 @@ extends RefCounted
 const SETTING="charter_steps"
 const MapSurface=preload("res://scripts/map_surface.gd")
 const Fortification=preload("res://scripts/fortification.gd")
+const ArenaRidges=preload("res://scripts/arena_ridges.gd")
 const WindCloth=preload("res://scripts/wind_cloth.gd")
 const OAK=Color("5a4437")
 const IRON=Color("41494c")
@@ -126,6 +127,9 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
  scenery.ground(parent,center+Vector3(0,-.07 if bridge else 0,0),Vector2(66,54),1,scenery.ground_material(1,true)).name="CouncilPaving"
  if bridge:scenery.arena_deck(parent,center)
  var layout=context.get("council",{})
+ if layout.has("outer_side"):
+  outer_terrace(scenery,parent,center,layout.outer_side)
+  return
  var upper=layout.get("upper",true)
  var registry_site=layout.get("registry",{})
  if not registry_site.is_empty():
@@ -156,6 +160,32 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
   Vector4(-2.7,-23.1,2.9,-.09),Vector4(5.0,-21.2,2.62,.19),Vector4(10.0,-16.3,2.75,.18),
   Vector4(14.4,-9.4,2.32,-.38)]:
   townhouse(scenery,parent,center+Vector3(site.x,0,site.y),site.z,site.w,absi(int(site.x)))
+
+static func outer_terrace(scenery,parent: Node3D,center: Vector3,toward_town: float):
+ var terrace_group=Node3D.new();terrace_group.name="CouncilOuterTerrace"
+ terrace_group.position=center;parent.add_child(terrace_group)
+ var stair_x=toward_town*5.8
+ terrace(scenery,terrace_group,Vector3(stair_x,0,-7.3),5.9,5,.20)
+ terrace(scenery,terrace_group,Vector3(stair_x,1.0,-10.9),4.65,3,.19)
+ council_hall(scenery,terrace_group,Vector3(stair_x,1.57,-15.4),1.05,toward_town*.15)
+ var wall_x=-toward_town*3.1
+ gate_wing(scenery,terrace_group,Vector3(wall_x,0,-8.2),10.0,1.09)
+ gate_wing(scenery,terrace_group,Vector3(wall_x-toward_town*4.12,0,-10.2),2.28,1.16)
+ var masonry=Fortification.wall_paint(Color("9a9485"))
+ for i in 4:
+  var x=wall_x+(-3.86+i*2.55)
+  scenery.block(terrace_group,Vector3(x,.73,-7.84),Vector3(.42,1.46,.54),masonry).name="TerraceParapetPier"
+  scenery.block(terrace_group,Vector3(x,1.46,-7.84),Vector3(.57,.19,.67),masonry).name="TerracePierCap"
+ var tower=scenery.mesh(terrace_group,Fortification.tower(),Vector3(-toward_town*5.9,.34,-12.7),Vector3(2.04,1.73,2.04),Fortification.material())
+ tower.name="OuterTerraceWatchTower"
+ ArenaRidges.build(terrace_group,Vector3.ZERO,"mountain")
+ standard(scenery,terrace_group,Vector3(-toward_town*3.6,.078,-6.11),true,1.38)
+ for site in [Vector3(-toward_town*12.2,.65,-15.5),Vector3(-toward_town*9.6,.79,-20.1),Vector3(toward_town*1.8,.59,-24.9)]:
+  townhouse(scenery,terrace_group,site,2.51,toward_town*.26,absi(roundi(site.x)))
+ scenery.tree(terrace_group,Vector3(-toward_town*8.6,.15,-11.9),90,"castle")
+ scenery.tree(terrace_group,Vector3(toward_town*10.49,.43,-10.55),150,"castle")
+ for i in 5:
+  scenery.tree(terrace_group,Vector3(-13.4+i*6.71,.19,-18.8-(i*3)%5),145+i*11,"castle")
 
 static func gate_wing(scenery,parent: Node3D,at: Vector3,width: float,height: float):
  scenery.block(parent,at+Vector3.UP*height*.5,Vector3(width,height,.67),Fortification.wall_paint(Color("8d897c"))).name="CouncilRetainingWall"
