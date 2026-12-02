@@ -104,6 +104,7 @@ const WATER_STYLES={
  "road":{"deep_color":Color("285054"),"crest_color":Color("a3b8a6"),"flow_direction":Vector2(1,0),"wave_scale":Vector2(.83,.92),"wave_speed":.86,"crest_strength":.30},
  "harbor":{"deep_color":Color("263945"),"crest_color":Color("b4ad98"),"flow_direction":Vector2(.8,.6),"wave_scale":Vector2(.51,.62),"wave_speed":.54,"crest_strength":.43},
  "aqueduct":{"deep_color":Color("425654"),"crest_color":Color("94a29b"),"flow_direction":Vector2(1,0),"wave_scale":Vector2(.82,1.4),"wave_speed":.42,"crest_strength":.24},
+ "archive":{"deep_color":Color("343e3c"),"crest_color":Color("9b9c80"),"flow_direction":Vector2(.42,1),"wave_scale":Vector2(.78,.49),"wave_speed":.35,"crest_strength":.22},
  "furnace":{"deep_color":Color("404144"),"crest_color":Color("be9675"),"flow_direction":Vector2(0,1),"wave_scale":Vector2(.72,1.02),"wave_speed":.47,"crest_strength":.27},
  "engine":{"deep_color":Color("354351"),"crest_color":Color("91a9b8"),"flow_direction":Vector2(.6,.8),"wave_scale":Vector2(.64,.76),"wave_speed":.34,"crest_strength":.29},
 }
@@ -413,6 +414,7 @@ func landscape(parent,game):
  var theme=game.info().get("environment","village")
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
  var water_theme="lowwater" if lowwater else "road" if not mill.is_empty() else theme
+ if field_setting=="print_room":water_theme="archive"
  var quay_has_brazier=theme=="harbor" and field_setting=="lantern_quay"
  var quay_signal=HarborSignal.MAP_SITE
  var quay_water: ShaderMaterial
@@ -421,6 +423,7 @@ func landscape(parent,game):
   quay_signal=Vector3(goal.x+.32,MapSurface.height_at(game,goal),goal.y+.19)
   quay_water=HarborSignal.twilight_water(quay_signal,HarborSignal.MAP_SCALE)
  var outer_paint=ground_material(0) if theme=="abbey" else ground_paint
+ if field_setting=="print_room":outer_paint=Fortification.wall_paint(Color("67675e"))
  if theme=="observatory" and field_setting!="print_room":
   StarfallTerrain.build_map(self,parent,Vector3(center.x,-.15,center.y),board)
  else:
@@ -458,7 +461,8 @@ func landscape(parent,game):
     elif t=="~":
      for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
       if game.terrain(Vector2i(x,y)+direction) not in ["~","=","#"]:
-       block(parent,p+Vector3(direction.x*.48,.015,direction.y*.48),Vector3(.08 if direction.x else 1,.16,.08 if direction.y else 1),Color("9d9e8e"))
+       var coping=Fortification.wall_paint(Color("75776f")) if field_setting=="print_room" else material(Color("9d9e8e"))
+       block(parent,p+Vector3(direction.x*.48,.015,direction.y*.48),Vector3(.08 if direction.x else 1,.16,.08 if direction.y else 1),coping)
    else:
     var floor=ground(parent,p,Vector2.ONE,0,ground_paint);floor.name="MapGround"
    if barriers.has(Vector2i(x,y)):game.Barriers.build(self,parent,game,barriers[Vector2i(x,y)])
@@ -469,6 +473,7 @@ func landscape(parent,game):
     CharterSteps.petition_bench(self,parent,p+near_side*.38+Vector3(near_side.z,0,-near_side.x)*.52,.37,passage.opened)
    elif engineered_gates.has(Vector2i(x,y)):preload("res://scripts/field_winch.gd").gate(self,parent,p,t=="~")
    elif decks.has(Vector2i(x,y)):game.Winch.deck(self,parent,p,decks[Vector2i(x,y)])
+   elif t=="=" and field_setting=="print_room":Workrooms.archive_span(self,parent,game,point,p)
    elif t=="=":bridge(parent,p,theme in ["harbor","road"])
    elif t=="f":tree(parent,p+Vector3(.22,0,-.22),x+y*17,theme)
    elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32)
@@ -751,6 +756,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
     nearest_desk=offset.length()
  if field_setting==MeasuresCourt.SETTING:
   context.near_counterseals=tabletop or MeasuresCourt.nearer_seal_office(game.info(),midpoint)
+ if field_setting=="print_room" and not tabletop:
+  context.archive_roll=Workrooms.archive_context(game,midpoint,axis)
  if field_setting=="night_beacon":
   context.night_signal=NightSignal.combat_station(game,earlier_site if tabletop else game.info(),midpoint,axis,tabletop)
  if field_setting==ReadingDesks.SETTING and not tabletop:
@@ -1186,7 +1193,7 @@ func battle_landscape(parent,center,context={}):
   if batching_enabled:batcher.combine(parent)
   return theme
  if setting in ["print_room","grain_yard"]:
-  Workrooms.arena(self,parent,center,setting,tile,context.get("delivery_desk_x",INF))
+  Workrooms.arena(self,parent,center,setting,tile,context)
   if batching_enabled:batcher.combine(parent)
   return theme
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]

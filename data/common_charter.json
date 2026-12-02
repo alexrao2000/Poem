@@ -1867,6 +1867,21 @@
         "route_terrain": "h",
         "route_arena": true
       },
+      "outcomes": [
+        {
+          "at": "opening", "chapter": "steps", "event": "petitioners_gate", "seen": true,
+          "lines": [
+            {"speaker":"narrator","text":"The first name from the gate attendant’s slate belongs to a Lowwater ferryman. In the archive his household takes up two lines. One for a bed and one for a blanket."},
+            {"speaker":"lyra","text":"He’ll know the other families. Leave space on his copy for the addresses."}
+          ]
+        },
+        {
+          "at": "opening", "chapter": "steps", "event": "petitioners_gate", "seen": false,
+          "lines": [
+            {"speaker":"narrator","text":"The clerk has sent the page with the empty space in it. The gate attendant tucked a Lowwater address into the fold. She asks for two copies, in case the first gets wet."}
+          ]
+        }
+      ],
       "opening": [
         {"speaker": "narrator", "text": "Brann has the emergency notices set in type. He has left one letter out of every copy. The order still reads LEA E YOUR HOUSES."},
         {"speaker": "recruit_tem", "expression": "delighted", "text": "I know where that V is. A printer pushed it into my hand at the quay. She said I could bring it back when the people upstairs had somewhere dry to go.", "when_absent": [{"speaker":"narrator","text":"The quay printer puts a little V on Lyra’s palm. She has carried it in her cheek all the way down the stairs."}]},

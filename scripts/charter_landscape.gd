@@ -11,7 +11,7 @@ static func build(scenery,parent,game):
  match game.info().get("field_setting",""):
   "canal":canal(scenery,parent,game,board)
   "grain_yard":preload("res://scripts/kiln_yard.gd").yardside(scenery,parent,board)
-  "print_room":preload("res://scripts/charter_workrooms.gd").archive_map(scenery,parent,board)
+  "print_room":preload("res://scripts/charter_workrooms.gd").archive_map(scenery,parent,game)
   "night_beacon":preload("res://scripts/night_signal.gd").map(scenery,parent,game)
 
 static func canal(scenery,parent,game,board: Vector2i):

@@ -38,6 +38,8 @@ Choose **Village** and **The Unlocked Mill** under **Map scenery** for a watermi
 
 Choose **Castle** and **Charter Steps** for a paved council square. The portico sits behind the primary standard, and secondary standards fly green banners. Add a gate site that opens a blocked land tile to place the oak doors. The open doors fold away from the control.
 
+Choose **Print Room** for an archive floor over stone. Each tile scene that stops a reserve gets a muster desk. Reading the roll adds sealed copies to its table. A civilian escort places a bindery stove at the authored shelter.
+
 For a flooded settlement, choose **Village** as the environment and **Lowwater Camp** under **Map scenery**. The evacuation shelter follows the objective marker. A skiff and short mooring appear beside it when the board has a nearby stretch of unobstructed shore. Draw water to the north or south edge to continue the channel beyond the playable grid.
 
 Choose the **Road** environment and **Bent Mile** scenery for a weigh station and flour wagons. Paint a path square between two wall tiles and leave both approaches clear to place the raised toll boom. Nearby close-up fights use the same checkpoint.

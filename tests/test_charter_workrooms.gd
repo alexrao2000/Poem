@@ -41,9 +41,57 @@ func run():
   var absent=Survivors.resolve(lines,[speaker])
   assert(absent.any(mentions_witness) and not absent.any(func(line):return line.speaker==speaker))
  verify_delivery_book(built,scenery)
+ await verify_archive_roll(copy)
  await verify_measures(copy,scenery)
  print("PASS: both authored rooms use the dialogue paintings, the granary shutter shortens the lane to the delivery book, and cutoff, saved decisions and survivor dialogue resolve")
  quit()
+
+func verify_archive_roll(draft):
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-archive-roll-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ game.chapter=draft.index_for("archive");game.action_saves=true
+ game.trials.flags.civilians=true;game.start_battle()
+ var index=game.chapter
+ var previous=game.save_data("battle")
+ previous.campaign_id="2dc534051013c62b22f6ab235fb9945976076ed3729918811af98d84bd4beebd"
+ assert(game.restore_save(previous)=="battle")
+ var roll=game.info().site_scenes.filter(func(site):return site.id=="roll_call")[0]
+ var layers=game.info().site_scenes.filter(func(site):return site.id=="kes")[0]
+ var name_value="MusterDesk_"+roll.id
+ var reader=game.living("player")[0]
+ reader.x=roll.position[0];reader.y=roll.position[1]
+ assert(app.chapter_dialogue(index,"opening").any(func(line):return line.text.contains("a Lowwater address")))
+ var token=Draft.Outcomes.token(draft.index_for("steps"),"petitioners_gate")
+ game.story_seen.append(token)
+ var opening=app.chapter_dialogue(index,"opening")
+ assert(opening.any(func(line):return line.text.contains("a Lowwater ferryman")) and not opening.any(func(line):return line.text.contains("a Lowwater address")))
+ app.make_map();app.show_battle()
+ assert(app.world.has_node("ArchiveBridge_7_4") and app.world.has_node("ArchiveBridge_7_7"))
+ assert(app.world.get_node("BinderyStove").position.distance_to(Vector3(layers.escort.shelter[0]-.32,0,layers.escort.shelter[1]+.24))<.001)
+ var copies=app.world.get_node(name_value+"/SignedCopies")
+ assert(not copies.visible)
+ var preceding=app.scenery.combat_context(game,{"x":2,"y":6},reader)
+ assert(preceding.archive_roll.id==roll.id and not preceding.archive_roll.read)
+ assert(game.wait_unit(reader))
+ var done=[false];read_archive_roll(app,done)
+ assert(app.screen=="dialogue");app.finish_dialogue()
+ while not done[0]:await process_frame
+ assert(copies.visible and not game.enemy_waves.any(func(wave):return wave.unit.name==roll.stop_reserve))
+ var restored=Rules.new(canon.content)
+ assert(restored.load_game(app.save_path)=="battle" and restored.site_scene_token(roll) in restored.story_seen)
+ var context=app.scenery.combat_context(restored,{"x":2,"y":6},{"x":2,"y":7})
+ var arena=Node3D.new();root.add_child(arena)
+ app.scenery.battle_landscape(arena,Vector3.ZERO,context)
+ assert(context.archive_roll.read and arena.get_node("DrownedArchive/"+name_value+"/SignedCopies").visible)
+ arena.free()
+ await Shutdown.dispose(app)
+ print("PASS: both Archive bridge markers and Kes’s shelter follow the field, the roll shows sealed copies after saving, and the record carries across from Charter Steps")
+
+func read_archive_roll(app,done: Array):
+ done[0]=await app.present_site_scenes()
 
 func verify_measures(draft,scenery):
  var index=draft.index_for("measures")

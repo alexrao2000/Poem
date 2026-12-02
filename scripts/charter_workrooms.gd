@@ -3,10 +3,13 @@ extends RefCounted
 const KILN=preload("res://assets/art/kiln-court.webp")
 const ARCHIVE=preload("res://assets/art/drowned-archive.webp")
 const KilnYard=preload("res://scripts/kiln_yard.gd")
+const MapSurface=preload("res://scripts/map_surface.gd")
+const Fortification=preload("res://scripts/fortification.gd")
 const PAPER=Color("d6c59e")
 const WOOD=Color("705842")
 const FRAME=Color("4f443b")
 const BRASS=Color("a99b74")
+const IRON=Color("474d4f")
 static var planks: ShaderMaterial
 
 static func floor_material() -> ShaderMaterial:
@@ -46,16 +49,106 @@ static func press(scenery,parent,point: Vector3,size: float):
  lever.rotation.y=-.32
  return press_body
 
-static func archive_map(scenery,parent,board: Vector2i):
+static func archive_map(scenery,parent,game):
+ var board=game.board_size()
+ var foundation=Fortification.wall_paint(Color("716e62"))
+ scenery.block(parent,Vector3((board.x-1)*.5,.09,-2.24),Vector3(board.x+1,.46,.43),foundation).name="ArchiveOuterFoundation"
+ scenery.block(parent,Vector3(board.x+.95,.08,(board.y-1)*.5),Vector3(.38,.43,board.y+.76),foundation)
  for x in range(1,board.x,4):
   type_case(scenery,parent,Vector3(x,-.08,-1.15),1.5)
   if x<board.x-1:type_case(scenery,parent,Vector3(x+1.23,-.08,-1.30),1.38)
+  archive_pier(scenery,parent,Vector3(x-.63,-.15,-1.76),.67)
  press(scenery,parent,Vector3(board.x*.54,-.08,-1.87),1.9)
  for z in range(0,board.y,3):
   var case_side=type_case(scenery,parent,Vector3(board.x+.33,-.08,z),1.32)
   case_side.rotation.y=-PI*.5
+ for site in archive_rolls(game):
+  var tile=Vector2i(site.position[0],site.position[1])
+  muster_desk(scenery,parent,Vector3(tile.x+.29,MapSurface.height_at(game,tile),tile.y-.30),.67,site.id,game.site_scene_token(site) in game.story_seen)
+ for site in game.info().get("site_scenes",[]):
+  if not site.has("escort"):continue
+  var tile=Vector2i(site.escort.shelter[0],site.escort.shelter[1])
+  bindery_stove(scenery,parent,Vector3(tile.x-.32,MapSurface.height_at(game,tile),tile.y+.24),.63)
 
-static func arena(scenery,parent,center: Vector3,setting: String,terrain: String,delivery_desk_x=INF):
+static func archive_span(scenery,parent: Node3D,game,tile: Vector2i,at: Vector3):
+ var span=Node3D.new();span.name="ArchiveBridge_%d_%d"%[tile.x,tile.y];parent.add_child(span)
+ span.position=at
+ var east_west=[Vector2i.LEFT,Vector2i.RIGHT].all(func(offset):return game.terrain(tile+offset) not in ["#","~"])
+ var north_south=[Vector2i.UP,Vector2i.DOWN].all(func(offset):return game.terrain(tile+offset) not in ["#","~"])
+ if north_south and not east_west:span.rotation.y=PI*.5
+ var decking=scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
+ var height=MapSurface.BRIDGE_HEIGHT
+ for plank in 7:scenery.block(span,Vector3((plank-3)*.138,height-.037,0),Vector3(.130,.074,.88),decking)
+ for side in [-1,1]:
+  var z=side*.44
+  scenery.block(span,Vector3(0,height+.018,z),Vector3(.98,.047,.095),FRAME)
+  for x in [-.42,.42]:
+   scenery.block(span,Vector3(x,height+.122,z),Vector3(.066,.25,.066),FRAME)
+   scenery.block(span,Vector3(x,height+.25,z),Vector3(.075,.023,.078),BRASS)
+  scenery.block(span,Vector3(0,height+.213,z),Vector3(.94,.035,.035),IRON)
+
+static func archive_rolls(game) -> Array:
+ return game.info().get("site_scenes",[]).filter(func(site):return not site.get("stop_reserve","").is_empty())
+
+static func archive_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var closest={}
+ var distance=4.4
+ for site in archive_rolls(game):
+  var offset=Vector2(site.position[0],site.position[1])-midpoint
+  if offset.length()>=distance:continue
+  distance=offset.length()
+  closest={"id":site.id,"x":-4.2 if offset.dot(axis)<0.0 else 4.6,"read":game.site_scene_token(site) in game.story_seen}
+ return closest
+
+static func refresh_roll(parent: Node3D,game,site: Dictionary):
+ var seal=parent.get_node_or_null("MusterDesk_"+site.id+"/SignedCopies")
+ if seal!=null:seal.visible=game.site_scene_token(site) in game.story_seen
+
+static func muster_desk(scenery,parent: Node3D,at: Vector3,scale_value: float,id: String,read: bool):
+ var desk=Node3D.new();desk.name="MusterDesk_"+id;parent.add_child(desk)
+ desk.position=at;desk.scale=Vector3.ONE*scale_value
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ for x in [-.35,.35]:
+  for z in [-.19,.19]:scenery.block(desk,Vector3(x,.31,z),Vector3(.071,.62,.078),oak)
+  scenery.block(desk,Vector3(x,.20,0),Vector3(.073,.056,.44),FRAME)
+ scenery.block(desk,Vector3(0,.64,0),Vector3(.87,.083,.51),oak)
+ var folio=scenery.block(desk,Vector3(-.075,.695,.045),Vector3(.41,.028,.36),PAPER)
+ folio.rotation.y=.082;folio.name="MusterRoll"
+ scenery.block(desk,Vector3(-.075,.712,.045),Vector3(.016,.008,.36),WOOD).rotation.y=.082
+ for page in [-1,1]:
+  for row in 5:scenery.block(desk,Vector3(-.075+page*.103,.714,-.083+row*.062),Vector3(.132-(row%3)*.018,.003,.008),FRAME).rotation.y=.082
+ scenery.cylinder(desk,Vector3(.26,.716,-.115),.075,.045,IRON,.031)
+ var seal=Node3D.new();seal.name="SignedCopies";desk.add_child(seal)
+ seal.set_meta("dynamic",true);seal.visible=read
+ seal.position=Vector3(.26,.72,.13)
+ for offset in [-.055,.062]:
+  scenery.cylinder(seal,Vector3(0,0,offset),.23,.025,PAPER).rotation.z=PI*.5
+  scenery.cylinder(seal,Vector3(.017,0,offset),.025,.030,Color("a75546")).rotation.z=PI*.5
+
+static func bindery_stove(scenery,parent: Node3D,at: Vector3,scale_value: float):
+ var stove=Node3D.new();stove.name="BinderyStove";parent.add_child(stove,true)
+ stove.position=at;stove.scale=Vector3.ONE*scale_value
+ var stone=Fortification.wall_paint(Color("8a8578"))
+ scenery.block(stove,Vector3(0,.031,0),Vector3(.64,.062,.55),stone)
+ scenery.cylinder(stove,Vector3(0,.30,0),.45,.21,IRON,.19)
+ scenery.block(stove,Vector3(0,.29,.194),Vector3(.236,.213,.058),Color("333337"))
+ for bar in [-1,0,1]:scenery.block(stove,Vector3(bar*.062,.289,.226),Vector3(.025,.145,.015),BRASS.darkened(.35))
+ scenery.cylinder(stove,Vector3(0,.54,0),.045,.225,IRON)
+ scenery.cylinder(stove,Vector3(0,.74,-.115),.42,.041,IRON)
+ scenery.block(stove,Vector3(.38,.216,.026),Vector3(.29,.077,.31),Color("856b51"))
+ scenery.block(stove,Vector3(.38,.16,.026),Vector3(.32,.039,.32),FRAME)
+
+static func archive_pier(scenery,parent: Node3D,at: Vector3,scale_value: float):
+ var pier=Node3D.new();pier.name="ArchivePier";parent.add_child(pier,true)
+ pier.position=at;pier.scale=Vector3.ONE*scale_value
+ var stone=Fortification.wall_paint(Color("85847f"))
+ var trim=Fortification.wall_paint(Color("a9a49a"))
+ scenery.block(pier,Vector3(0,.20,0),Vector3(.79,.40,.68),stone)
+ scenery.block(pier,Vector3(0,2.03,0),Vector3(.53,3.35,.45),stone)
+ for height in [.49,1.09,3.61]:scenery.block(pier,Vector3(0,height,0),Vector3(.66,.089,.55),trim)
+ scenery.block(pier,Vector3(0,3.88,0),Vector3(.94,.41,.68),trim)
+
+static func arena(scenery,parent,center: Vector3,setting: String,terrain: String,context: Dictionary):
  var archive=setting=="print_room"
  var room=Node3D.new();parent.add_child(room);room.name="DrownedArchive" if archive else "KilnCourt";room.position=center
  var painted=ShaderMaterial.new();painted.shader=preload("res://assets/shaders/workroom-paint.gdshader")
@@ -69,9 +162,18 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
  if archive:
   press(scenery,room,Vector3(-7.2,.01,-5.5),1.38)
   for n in 4:type_case(scenery,room,Vector3(2.7+n*1.32,0,-4.7+n*.08),1.45)
-  var water=scenery.mesh(room,scenery.plane_shape(Vector2(18,.92)),Vector3(-1,.002,-4.75),Vector3.ONE,scenery.water_material("river"));water.name="FloodedAisle"
+  var water=scenery.mesh(room,scenery.plane_shape(Vector2(18,.92)),Vector3(-1,.002,-4.75),Vector3.ONE,scenery.water_material("archive"));water.name="FloodedAisle"
+  var stone=Fortification.wall_paint(Color("74736a"))
+  for z in [-5.24,-4.26]:scenery.block(room,Vector3(-1,.09,z),Vector3(18.12,.22,.17),stone).name="ArchiveFloodCurb"
+  for x in [-11,-5.3,1.45,8.6,13.5]:archive_pier(scenery,room,Vector3(x,0,-8.7),1.30)
+  scenery.block(room,Vector3(1.3,5.38,-8.7),Vector3(26.1,.37,.82),stone).name="ArchiveGalleryBeam"
+  var roll=context.get("archive_roll",{})
+  if not roll.is_empty():muster_desk(scenery,room,Vector3(roll.x,.015,-3.78),1.53,roll.id,roll.read)
+  bindery_stove(scenery,room,Vector3(-6.0,.01,-6.65),1.35)
   if terrain=="=":
    for n in 17:scenery.block(room,Vector3((n-8)*.78,.008,0),Vector3(.75,.022,2.35),WOOD.lightened(.025*posmod(n,4)))
+   scenery.block(room,Vector3(0,.24,-1.30),Vector3(13.7,.12,.14),FRAME)
+   for x in [-6.3,-3.15,0,3.15,6.3]:scenery.block(room,Vector3(x,.14,-1.30),Vector3(.13,.28,.15),IRON)
  else:
   for pile in 3:
    for row in 3:
@@ -79,4 +181,5 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
      scenery.block(room,Vector3(-6.4+pile*1.57+n*.45+(row%2)*.12,.116+row*.222,-4.0-pile*.39),Vector3(.43,.215,.45),Color("a56a4e").darkened(.045*posmod(pile+n+row,4)))
   scenery.cart(room,Vector3(5.25,0,-4.2))
   for i in 3:scenery.barrel(room,Vector3(2.8+i*.71,0,-5.0),.76)
+  var delivery_desk_x=context.get("delivery_desk_x",INF)
   if is_finite(delivery_desk_x):KilnYard.delivery_desk(scenery,room,Vector3(delivery_desk_x,0,-3.37),1.75)

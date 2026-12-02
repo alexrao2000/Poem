@@ -86,6 +86,10 @@ Lantern Quay’s tactical water and close-up water use the same layered ripple s
 
 [Charter Steps](../assets/art/charter-steps.webp) is an original 1672 × 941 illustration made with built-in image generation on December 1, 2026. It depicts an open civic square with two worn stone landings, a three-arched council portico and a side gate where an attendant keeps a tally. The same gate, slate and council standards appear on the map and in nearby close-ups. The slate leaves the bench when the gate is opened and the attendant takes it to the clerk.
 
+### The Drowned Archive
+
+The archive’s oak bridges cross still water between the old print desks. Stone foundations surround the lifted floor. The bindery stove marks Kes’s shelter, and the muster desk keeps sealed copies after the company reads the roll. Nearby fights show the desk, the printing press, and the gallery piers in front of the [original archive painting](../assets/art/drowned-archive.webp).
+
 ### Opening company study
 
 Revised models for Lyra, Oren, Sera, and Ivo paint their eyes and expressions directly onto a denser sculpted head. The face still blinks, narrows for critical attacks, reacts to hits, and closes on defeat. Each recruit has individual head and eye proportions. The new faces also carry through their revised promotions.
