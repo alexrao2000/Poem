@@ -1170,25 +1170,29 @@
       "intro": "Cassian blocks the causeway with his own banner. Faye brokers a truce: together, take the imperial checkpoint.",
       "outro": "Cassian lowers his claim for now. Two banners travel east under the same rain.",
       "map": [
-        "f..~~~~~~~~...ff....",
-        ".f.========...hpp...",
-        "...=~~~~~~=...ppp#..",
-        "...=ppp#pp=...p..h..",
-        "...pppppppp.opppppp.",
-        "...p+pppppp+.pp#ppp.",
-        "...pppp#ppp..pp#h...",
-        "...~~~~~~~~p.pppp...",
-        "...~~~~~~~~pfpp.p...",
-        "...~~~~~~~~pppppp...",
-        "..ppp~~~~pppp.++p...",
-        "..p.ff~~f..ppp..pp..",
-        ".ppppppppppp...hpp..",
-        ".ff..h.....f..hhp...",
-        "..ff.....f.....f...."
+        "f..~~~~~~~~...ff....f..hhhhf",
+        ".f.========...hpp...ff.hfh.f",
+        "...=~~~~~~=...ppp#...ff.p...",
+        "...=ppp#pp=...p..h....ppp#..",
+        "...pppppppp.opppppp.pppp.ppp",
+        "...p+pppppp+.pp#ppp..f.ppp.p",
+        "...pppp#ppp..pp#h...ff.p##.p",
+        "...~~~~~~~~p.pppp.....p~~..p",
+        "...~~~~~~~~pfpp.p.....p=pppp",
+        "...~~~~~~~~pppppp.....p~~p..",
+        "..ppp~~~~pppp.++p....pp~~p.f",
+        "..p.ff~~f..ppp..pp..ppp~~p#f",
+        ".ppppppppppp...hpp..ppp=ppp.",
+        ".ff..h.....f..hhp....fp~ppp.",
+        "..ff.....f.....f......p~~p.f",
+        ".....ffff.f..ffffppp.pp~~ff.",
+        "..ff.fh........fppp.ppp~~hh.",
+        "..fff....fffffppp....ppp~~ff",
+        "......fff.....p..hhh...~~~.."
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 9,
+      "enemy_count": 11,
       "environment": "road",
       "objective_position": [
         12,
@@ -1299,9 +1303,25 @@
           "item": "javelin",
           "arrival_turn": 4,
           "arrival_phase": "enemy"
+        },
+        {
+          "position": [25, 10],
+          "name": "Weigh-yard bow",
+          "job": "Ranger",
+          "ai": "sentry",
+          "item": "longbow"
+        },
+        {
+          "position": [27, 5],
+          "name": "East toll escort",
+          "job": "Rider",
+          "ai": "pursue",
+          "item": "javelin",
+          "arrival_turn": 6,
+          "arrival_phase": "enemy"
         }
       ],
-      "tactical_brief": "The north bridge skirts the central barricade. The longer towpath leads around the basin to the east quay. Finish an action at the quay register before enemy phase four to send the Crown relief rider back. Seize the checkpoint standard.",
+      "tactical_brief": "Seize the checkpoint standard. The north bridge skirts the central barricade. Read the quay register before enemy phase four to recall the relief rider. The east road and lower towpath cross into the weigh-yard. A longbow covers the freight orders, which can turn the toll escort back before enemy phase six.",
       "site_scenes": [
         {
           "id": "toll_register",
@@ -1312,6 +1332,16 @@
             {"speaker": "faye", "expression": "resolute", "text": "The relief rider is waiting for the brass signal. Turn it toward the bank. That sends him back to the weighing post.", "when_absent": [{"speaker": "lyra", "text": "The desk’s orders say the relief rider will turn back if we swing the brass signal toward the bank."}]},
             {"speaker": "cassian", "expression": "reflective", "text": "I know two of these drivers. They paid us before the Crown put its seal here. Write my name beside both payments."},
             {"speaker": "lyra", "expression": "resolute", "text": "Copy all six names. A driver should have a receipt for what we take and a way to ask for it back."}
+          ]
+        },
+        {
+          "id": "freight_orders",
+          "position": [24, 12],
+          "stop_reserve": "East toll escort",
+          "lines": [
+            {"speaker": "narrator", "text": "The east landing has two orders for the same wagons. One sends the company’s flour into the harbor. The other tells the toll escort to bring it back under a different seal."},
+            {"speaker": "faye", "expression": "resolute", "text": "The bridge signal tells the escort whether the wagons are coming. Turn it inland. The porters can follow the orders we copy here.", "when_absent": [{"speaker": "lyra", "text": "Turn the bridge signal inland. We’ll bring copies of both orders to the porters."}]},
+            {"speaker": "cassian", "expression": "somber", "text": "I signed the second order months ago. My father’s riders were going hungry. Leave my name legible.", "when_absent": [{"speaker": "lyra", "text": "Cassian’s seal is on the second order. Keep that page with the drivers’ receipts."}]}
           ]
         }
       ],
@@ -1329,7 +1359,9 @@
             8,
             7
           ]
-        }
+        },
+        {"kind": "tower", "position": [25, 3]},
+        {"kind": "house", "position": [26, 11]}
       ],
       "hard_enemies": [
         {

@@ -545,6 +545,9 @@
         {"at": "opening", "chapter": "chapter_05", "event": "toll_register", "token": "site_scene_4_toll_register", "seen": true, "lines": [
           {"speaker": "dax", "expression": "concerned", "text": "I checked your six names against the bills of lading. Three of their loads are still under Crown lock in the warehouse.", "when_absent": [{"speaker": "lyra", "text": "Three of the loads from the toll register are still under Crown lock in the warehouse. Leave us room to get the flour out."}]}
         ]},
+        {"at": "opening", "chapter": "chapter_05", "event": "freight_orders", "seen": true, "lines": [
+          {"speaker": "dax", "expression": "resolute", "text": "The freight orders list a second seal for those wagons. I’ll put porters at both doors. If the Crown tries to move the flour again, they will see it.", "when_absent": [{"speaker": "lyra", "text": "We have both seals on the freight orders. Ask the porters to watch both warehouse doors."}]}
+        ]},
         {"at": "closing", "event": "outer_pier_coffer", "seen": true, "lines": [
           {"speaker": "dax", "expression": "reassuring", "text": "I gave the porters the tide book. The first boat is putting in without paying twice.", "when_absent": [{"speaker": "lyra", "text": "The porters have the tide book. Leave the coffer open for the first crew to put in."}]}
         ]}

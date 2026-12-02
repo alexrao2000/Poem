@@ -1101,6 +1101,9 @@ const PRIOR_HARD_RESERVE_IDS={
 
 const PRIOR_BATTLE_LAYOUTS={
 	"084ef5b2704ea7beebb8e2188c61fa4a8b618014af55c90ac63721e9a72f77b7":["030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4"],
+	# Kingsroad's weigh-yard keeps the quay, checkpoint and original rider intact.
+	"ba9eb7a9c7d5c38acb3de5eaa617fb3fe4b60a7ee0cc6ad1a52fc407ee0367d3":["5ff97d2f9e07c10ba6258cb13d42ed29980ec0524649bf9486cf46d9b4d5a4e2","cc7738888246bacfa9a88023224e4a0f1cfd01425669b1b784735becb89a1ddc"],
+	"fde26d638d28c0a0cbdb44041d2e3e9363e8ac3a5de0501db8467b37c4a09c20":["3843efb9d8ae1906c04fabbd52cb2c46a780f801af358553c11d25da4c28f88e","cd5f3d67484099c9fd37e81702524004a39fbfe7f63e4fc78fe8a9edda60c4db"],
 	# The Bent Mile marks the drovers’ lane across formerly plain squares.
 	"1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014":["e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2"],
 	# The Mill Gate footbridges, Kingsroad quay and Reed Crossing towpath preserve existing positions.

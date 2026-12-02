@@ -12,6 +12,48 @@ func _initialize():call_deferred("run")
 func unit(game,id: String) -> Dictionary:
  return game.units.filter(func(value):return value.id==id)[0]
 
+func scheduled(game) -> Array:
+ return game.enemy_waves.map(func(wave):return wave.unit.name)
+
+func check_freight(game,story: Dictionary,scenery,field: Node3D,stage: Node3D):
+ assert(Debug.start(game,"kingsroad_freight",Rules.DEFAULT_COMBAT_SEED))
+ var pending=game.save_data("battle").duplicate(true)
+ var orders=Hoist.register_site(game,"freight_orders")
+ assert(game.turn==6 and scheduled(game)==["East toll escort"] and game.valid_save(pending))
+ var archers=game.living("enemy").filter(func(enemy):return enemy.name=="Weigh-yard bow")
+ assert(archers.size()==1)
+ var bow=archers[0];var sera=unit(game,"sera");var bram=unit(game,"bram")
+ assert(game.can_attack(sera,bow) and game.can_attack(bow,sera) and game.distance(sera,bow)==3)
+ var path=game.movement_path(bram,Vector2i(24,12))
+ assert(Vector2i(23,12) in path and game.terrain(Vector2i(23,12))=="=")
+ var upper=unit(game,"lyra").duplicate(true);upper.x=22;upper.y=8
+ assert(Vector2i(23,8) in game.movement_path(upper,Vector2i(24,8)) and game.terrain(Vector2i(23,8))=="=")
+ var terminal=scenery.combat_context(game,sera,bow)
+ assert(terminal.road_register.id=="freight_orders" and not terminal.road_register.turned)
+ var signal_node=field.get_node("KingsroadFreightRegister/TollSignal")
+ var quay_signal=field.get_node("KingsroadTollRegister/TollSignal")
+ var quay_rotation=quay_signal.rotation.y
+ assert(signal_node.rotation.y==0.0)
+ assert(game.move_unit(bram,Vector2i(24,12)) and game.wait_unit(bram))
+ assert(game.pending_site_scenes()==[orders] and game.complete_site_scene(orders).intercepted=="East toll escort")
+ assert(scheduled(game).is_empty() and orders not in game.available_site_scenes())
+ Hoist.turn_register(field,orders.id)
+ assert(is_equal_approx(signal_node.rotation.y,PI*.5) and quay_signal.rotation.y==quay_rotation)
+ var copied=game.site_scene_token(orders)
+ assert(game.Outcomes.lines(story,5,"opening",[copied]).any(func(line):return "second seal" in line.text))
+ assert(not game.Outcomes.lines(story,5,"opening",[]).any(func(line):return "second seal" in line.text))
+ var restored=Rules.new(game.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and copied in restored.story_seen)
+ var context=scenery.combat_context(restored,unit(restored,"sera"),unit(restored,bow.id))
+ assert(context.road_register.turned)
+ scenery.battle_landscape(stage,Vector3(35,0,0),context)
+ assert(stage.has_node("KingsroadFreightRegister/FreightSlate"))
+ assert(is_equal_approx(stage.get_node("KingsroadFreightRegister/TollSignal").rotation.y,PI*.5))
+ assert(game.restore_save(pending)=="battle")
+ game.begin_enemy_phase()
+ var escort=game.living("enemy").filter(func(enemy):return enemy.name=="East toll escort")
+ assert(escort.size()==1 and game.pos(escort[0])==Vector2i(27,5) and orders not in game.available_site_scenes())
+
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
  assert(draft.playtest_problem().is_empty())
@@ -19,7 +61,7 @@ func run():
  var edition=reopened.compile()
  var game=Rules.new(edition.content)
  game.chapter=4;game.deployed=["lyra","bram","ivo","faye"];game.start_battle()
- assert(game.board_size()==Vector2i(20,15) and game.objective_position()==Vector2i(12,4))
+ assert(game.board_size()==Vector2i(28,19) and game.objective_position()==Vector2i(12,4))
  var bram=unit(game,"bram")
  for tile in [Vector2i(2,9),Vector2i(4,12),Vector2i(11,12),Vector2i(12,9)]:
   var route=game.movement_path(bram,tile)
@@ -31,7 +73,7 @@ func run():
 
  assert(Debug.start(game,"kingsroad_quay",Rules.DEFAULT_COMBAT_SEED))
  var pending=game.save_data("battle").duplicate(true)
- assert(game.enemy_waves.size()==1 and game.valid_save(pending))
+ assert(scheduled(game)==["Crown relief rider","East toll escort"] and game.valid_save(pending))
  var site=Hoist.register_site(game)
  assert(game.available_site_scenes().has(site) and game.turn==4 and game.result()=="")
  assert(not game.Outcomes.lines(edition.story,5,"opening",game.story_seen).any(func(line):return "bills of lading" in line.text))
@@ -43,8 +85,8 @@ func run():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);root.add_child(viewport)
  var camera=Camera3D.new();viewport.add_child(camera);camera.projection=Camera3D.PROJECTION_ORTHOGONAL
  camera.size=22;camera.position=Vector3(12,22,18.5);camera.look_at(Vector3(9.5,0,7))
- for x in range(20):
-  for y in range(15):
+ for x in range(game.board_size().x):
+  for y in range(game.board_size().y):
    var point=Vector2i(x,y)
    var pixel=camera.unproject_position(Vector3(x,Surface.height_at(game,point),y))
    assert(Surface.tile_at_ray(camera.project_ray_origin(pixel),camera.project_ray_normal(pixel),game.board_size(),func(tile):return Surface.height_at(game,tile))==point)
@@ -57,7 +99,7 @@ func run():
  bram=unit(game,"bram")
  assert(game.move_unit(bram,Vector2i(12,9)) and game.wait_unit(bram))
  assert(game.pending_site_scenes()==[site] and game.complete_site_scene(site).intercepted=="Crown relief rider")
- assert(game.enemy_waves.is_empty() and site not in game.available_site_scenes())
+ assert(scheduled(game)==["East toll escort"] and site not in game.available_site_scenes())
  Hoist.turn_register(field)
  assert(is_equal_approx(signal_node.rotation.y,PI*.5))
  var copied=game.site_scene_token(site)
@@ -65,7 +107,7 @@ func run():
  assert(game.Outcomes.lines(edition.story,5,"opening",[copied])[-1].speaker=="dax")
  assert(game.Outcomes.lines(edition.story,4,"closing",[])[-1].speaker=="lyra")
  var restored=Rules.new(edition.content);assert(restored.import_code(game.export_code("battle"))=="battle")
- assert(copied in restored.story_seen and restored.enemy_waves.is_empty())
+ assert(copied in restored.story_seen and scheduled(restored)==["East toll escort"])
  var context=scenery.combat_context(restored,unit(restored,"bram"),unit(restored,"enemy_7"))
  assert(context.road_register.turned)
  var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3(35,0,0),context)
@@ -78,7 +120,10 @@ func run():
  assert(arrived.size()==1 and game.pos(arrived[0])==Vector2i(16,3) and not arrived[0].acted)
  assert(Hoist.register_site(game) not in game.available_site_scenes())
  assert(game.valid_save(game.save_data("battle")))
+ var freight_stage=Node3D.new();root.add_child(freight_stage)
+ check_freight(game,edition.story,scenery,field,freight_stage)
+ freight_stage.queue_free()
  stage.queue_free();field.queue_free();viewport.queue_free()
  await process_frame
- print("PASS: 300 Kingsroad tile rays, reachable southern towpath, contested landing, register in map and arena, timed rider and cancellation, two chapter outcomes, editor roundtrip and portable save")
+ print("PASS: 532 Kingsroad tile rays, both east bridges, reachable quay towpath, three-tile bow exchange at the weigh-yard, independent map and arena signals, two timed reserves, story carryover, editor roundtrip and portable saves")
  quit()

@@ -1324,7 +1324,7 @@ func battle_landscape(parent,center,context={}):
    else:ground(parent,center,Vector2(24,6),surface,floor_paint)
  var register=context.get("road_register",{})
  if not register.is_empty():
-  KingsroadHoist.build_register(self,parent,center+Vector3(register.x,0,-3.69 if road_canal else -3.48),1.18,register.turned)
+  KingsroadHoist.build_register(self,parent,center+Vector3(register.x,0,-3.69 if road_canal else -3.48),1.18,register.turned,register.id)
  var water_level=-.055 if wooden_floor else RiverBank.ARENA_WATER_LEVEL
  if not lowwater and (river or theme=="aqueduct" or (wooden_floor and not road_canal and not mill_race)):
   var water=water_material(theme)

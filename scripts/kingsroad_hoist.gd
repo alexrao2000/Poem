@@ -7,33 +7,40 @@ const MAP_LANDING=Vector3(9.16,.05,2.50)
 const MAP_LANDING_SCALE=.45
 const BOOM_TIP=Vector3(0,2.06,-1.16)
 const BRASS=Color("937142")
+const REGISTER_NAMES={"toll_register":"KingsroadTollRegister","freight_orders":"KingsroadFreightRegister"}
 static var ring: TorusMesh
 
-static func register_site(game) -> Dictionary:
+static func register_site(game,id: String="toll_register") -> Dictionary:
  for site in game.info().get("site_scenes",[]):
-  if site.id=="toll_register":return site
+  if site.id==id:return site
  return {}
 
 static func register_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
- var site=register_site(game)
- if site.is_empty():return {}
- var offset=Vector2(site.position[0],site.position[1])-midpoint
- if offset.length()>4.5:return {}
- return {"x":clampf(offset.dot(axis)*1.8,-4.6,4.6),"turned":game.site_scene_token(site) in game.story_seen}
+ var nearest=4.5*4.5
+ var context={}
+ for site in game.info().get("site_scenes",[]):
+  if not REGISTER_NAMES.has(site.id):continue
+  var offset=Vector2(site.position[0],site.position[1])-midpoint
+  var distance=offset.length_squared()
+  if distance>nearest:continue
+  nearest=distance
+  context={"id":site.id,"x":clampf(offset.dot(axis)*1.8,-4.6,4.6),"turned":game.site_scene_token(site) in game.story_seen}
+ return context
 
 static func build_map_register(scenery,parent: Node3D,game):
- var site=register_site(game)
- if site.is_empty():return
- var tile=Vector2i(site.position[0],site.position[1])
- var place=Vector3(tile.x-.31,MapSurface.height_at(game,tile),tile.y+.27)
- build_register(scenery,parent,place,.48,game.site_scene_token(site) in game.story_seen)
+ for site in game.info().get("site_scenes",[]):
+  if not REGISTER_NAMES.has(site.id):continue
+  var tile=Vector2i(site.position[0],site.position[1])
+  var place=Vector3(tile.x-.31,MapSurface.height_at(game,tile),tile.y+.27)
+  build_register(scenery,parent,place,.48,game.site_scene_token(site) in game.story_seen,site.id)
 
-static func turn_register(parent: Node3D):
- var semaphore=parent.get_node_or_null("KingsroadTollRegister/TollSignal")
+static func turn_register(parent: Node3D,id: String="toll_register"):
+ if not REGISTER_NAMES.has(id):return
+ var semaphore=parent.get_node_or_null(REGISTER_NAMES[id]+"/TollSignal")
  if semaphore!=null:semaphore.rotation.y=PI*.5
 
-static func build_register(scenery,parent: Node3D,site: Vector3,scale_value: float,turned: bool):
- var desk=Node3D.new();desk.name="KingsroadTollRegister";desk.position=site;desk.scale=Vector3.ONE*scale_value
+static func build_register(scenery,parent: Node3D,site: Vector3,scale_value: float,turned: bool,id: String="toll_register"):
+ var desk=Node3D.new();desk.name=REGISTER_NAMES[id];desk.position=site;desk.scale=Vector3.ONE*scale_value
  parent.add_child(desk)
  var oak=scenery.building_material(scenery.BuildingFinish.OAK)
  var planks=scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
@@ -52,6 +59,10 @@ static func build_register(scenery,parent: Node3D,site: Vector3,scale_value: flo
   for line in 4:
    scenery.block(desk,Vector3(side*.132,.987,-.184+.06*line),Vector3(.17,.004,.011),Color("8b7156")).name="InkEntry"
  scenery.block(desk,Vector3(-.33,.965,.11),Vector3(.16,.03,.17),Color("6d3540")).name="WaferStamp"
+ if id=="freight_orders":
+  var slate=scenery.block(desk,Vector3(.35,.958,.07),Vector3(.26,.042,.34),Color("465765"))
+  slate.rotation.y=-.17;slate.name="FreightSlate"
+  scenery.block(desk,Vector3(.35,.985,.02),Vector3(.16,.008,.022),Color("d7ba83")).name="TallyScratch"
  var post=Vector3(.51,0,.21)
  scenery.block(desk,post+Vector3.UP*1.01,Vector3(.11,1.89,.11),oak)
  var semaphore=Node3D.new();semaphore.name="TollSignal";semaphore.position=post+Vector3.UP*1.77
