@@ -6,6 +6,7 @@ const NATURAL=["river","forest","mountain","road"]
 const STONE=["abbey","aqueduct","observatory","furnace","castle","engine"]
 const CONTINUOUS_ARENAS=["village","forest","mountain","road","harbor"]
 const ARENA_CONTROL_RADIUS=Vector2i(16,6)
+const Starfall=preload("res://scripts/starfall_terrain.gd")
 const WEIGHTS=[Color(1,0,0,0),Color(0,1,0,0),Color(0,0,1,0),Color(0,0,0,1)]
 static var arena_controls: Dictionary={}
 
@@ -18,6 +19,7 @@ static func surface_for(symbol: String,theme: String) -> int:
 static func control_image(game) -> Image:
 	var board=game.board_size();var theme=game.info().get("environment","village")
 	var setting=game.info().get("field_setting","")
+	var garden=Starfall.log_point(game.info())
 	var control=Image.create(board.x+PADDING*2,board.y+PADDING*2,false,Image.FORMAT_RGBA8)
 	control.fill(WEIGHTS[0])
 	for y in range(board.y):
@@ -26,6 +28,7 @@ static func control_image(game) -> Image:
 			var surface=surface_for(symbol,theme)
 			if setting=="canal" and symbol==".":surface=0
 			if setting=="lowwater_camp" and theme=="village" and symbol in ["~","="]:surface=2
+			if Starfall.garden_grass(Vector2i(x,y),garden,symbol):surface=0
 			control.set_pixel(x+PADDING,y+PADDING,Color(0,0,0,0) if surface<0 else WEIGHTS[surface])
 	return control
 

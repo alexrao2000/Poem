@@ -48,13 +48,17 @@ func run():
   assert(game.rng.state==before,"Cosmetic placement never consumes battle randomness")
  assert(total>100 and kinds.size()==4,"Campaign uses every original plant type")
  var before_wind=0.0;var vertex_count=0
+ var occupied_chunks={}
  for node in world.get_children():
+  var chunk=Vector2i(floori(node.position.x/Batch.CHUNK_SIZE),floori(node.position.z/Batch.CHUNK_SIZE))
+  occupied_chunks[chunk]=true
   for uv in node.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:before_wind+=uv.y;vertex_count+=1
  var stats=Batch.new().combine(world);var after_wind=0.0;var after_count=0
  for node in world.get_children():
   assert(node.get_meta("static_batch",false) and node.extra_cull_margin>=.0199,"Static batches retain conservative wind bounds")
   for uv in node.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:after_wind+=uv.y;after_count+=1
- assert(vertex_count==after_count and absf(before_wind-after_wind)<.001 and stats.batches<10,"Baking preserves plant wind weights while sharing a small number of spatial submissions")
+ assert(vertex_count==after_count and absf(before_wind-after_wind)<.001,"Baking preserves plant wind weights")
+ assert(stats.batches==occupied_chunks.size(),"Plant cards share one draw submission per occupied terrain chunk")
  world.free()
  for chapter in range(12):
   game.chapter=chapter;world=Node3D.new();root.add_child(world);var center=Vector3(35,.7,0)

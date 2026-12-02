@@ -144,6 +144,7 @@ func run():
  var bridge_water=0;var sanctuaries=0
  for chapter in range(12):
   game.chapter=chapter;var state=game.rng.state;var board=game.board_size();var theme=game.info().environment
+  var garden_log=StarfallTerrain.log_point(game.info())
   var world=Node3D.new();root.add_child(world);scenery.landscape(world,game)
   var floors=world.get_children().filter(func(node):return node is MeshInstance3D and node.name.begins_with("MapGround"))
   assert(not floors.is_empty())
@@ -183,6 +184,7 @@ func run():
     else:
      assert(floor_cells.has(cell) and weights.r+weights.g+weights.b+weights.a==1,"Every land tile has one intact dominant ground painting")
      if symbol=="h":assert(weights.b==1,"Hills retain earth")
+     elif StarfallTerrain.garden_grass(cell,garden_log,symbol):assert(weights.r==1,"Garden lawns receive the grass painting")
      elif symbol=="p":assert(weights.a==1 if theme in ["observatory","engine","furnace"] else weights.g==1,"Roads retain their chapter's stone painting")
   assert(game.rng.state==state,"Ground painting does not consume campaign randomness")
   world.free()
@@ -362,6 +364,14 @@ func verify_starfall_terrain():
   var bounds=part.transform*part.mesh.get_aabb()
   assert(not board.intersects(Rect2(Vector2(bounds.position.x,bounds.position.z),Vector2(bounds.size.x,bounds.size.z))))
   assert(bounds.position.y<=floor.position.y+.0001 and bounds.end.y>floor.position.y+.10)
+ var grille=field.get_node("StarfallEastGrille")
+ assert(grille.position==Vector3(22,0,4) and grille.get_node("GrilleBars").position.y==0)
+ assert(field.has_node("StarfallMirrorDesk") and field.has_node("GardenRetainingWall"))
+ var map_paint=scenery.MapGround.control_image(game)
+ var padding=Vector2i.ONE*scenery.MapGround.PADDING
+ assert(map_paint.get_pixelv(Vector2i(16,7)+padding).a==1.0)
+ assert(map_paint.get_pixelv(Vector2i(26,5)+padding).r>.8)
+ assert(map_paint.get_pixelv(Vector2i(24,7)+padding).a>.8)
  var stage=Node3D.new();root.add_child(stage)
  var center=Vector3(35,0,0)
  var context=scenery.combat_context(game,{"x":9,"y":1},{"x":10,"y":1})
@@ -375,12 +385,28 @@ func verify_starfall_terrain():
  var terrace_edge=terrace.position.z-terrace.mesh.size.y*.5
  assert(absf(terrace_edge-arena_bounds.end.z)<.35 and terrace.position.y>apron.position.y)
  assert(stage.find_children("StarfallScree*","MeshInstance3D",false,false).size()==7)
+ assert(not context.has("starfall_garden") and stage.has_node("ObservatoryColumnShaft"))
+ var garden_stage=Node3D.new();root.add_child(garden_stage)
+ var goal=Vector2i(23,3)
+ var wing_context=scenery.combat_context(game,{"x":goal.x,"y":goal.y},{"x":24,"y":2})
+ assert(wing_context.starfall_garden.near_log and not wing_context.starfall_garden.opened)
+ scenery.battle_landscape(garden_stage,center,wing_context)
+ assert(garden_stage.has_node("StarfallGardenSoil") and garden_stage.has_node("StarfallMirrorDesk"))
+ assert(garden_stage.get_node("GardenArcade/GrilleBars").position.y==0)
+ assert(not garden_stage.has_node("ObservatoryColumnShaft"))
+ var opened=Rules.new();opened.chapter=8
+ var grille_site=StarfallTerrain.garden_site(opened.info(),"east_grille")
+ opened.story_seen.append(opened.site_scene_token(grille_site))
+ var open_context=scenery.combat_context(opened,{"x":goal.x,"y":goal.y},{"x":24,"y":2},-1.0)
+ assert(open_context.starfall_garden.opened)
+ var open_gate=StarfallTerrain.grille(scenery,garden_stage,center+Vector3(0,0,-8),true)
+ assert(open_gate.get_node("GrilleBars").position.y>.8)
  scenery.batcher.combine(field);scenery.batcher.combine(stage)
  for group in [field,stage]:
   assert(group.get_children().any(func(part):return part is MeshInstance3D and part.material_override==StarfallTerrain.material()))
  assert(game.save_data("camp")==saved)
- field.free();stage.free()
- print("PASS: shared Starfall slate and rocks stay rooted outside the playable board and close-up fighting lane")
+ field.free();stage.free();garden_stage.free()
+ print("PASS: shared Starfall slate stays outside the fighting lane, and the outer garden has distinct paving, arena, scenery and grille state")
 
 func verify_pass_escarpment():
  var game=Rules.new();game.chapter=6
@@ -917,20 +943,23 @@ func verify_aqueduct_reservoir():
   assert(grass.material_override==scenery.ground_material(0) and mud.material_override==scenery.ground_material(2))
   assert(grass.mesh==AqueductReservoir.bank_mesh(side,true) and mud.mesh==AqueductReservoir.bank_mesh(side,false))
   assert(is_equal_approx(bank.position.x,-.5 if side<0 else size.x-.5))
-  var approach=bank.get_node("StoneApproach")
-  var treads=approach.find_children("ApproachTread*","MeshInstance3D",false,false)
-  assert(treads.size()==6 and approach.find_children("ApproachCoping*","MeshInstance3D",false,false).size()==12)
-  var inner=treads.front().transform*treads.front().mesh.get_aabb()
-  var outer=treads.back().transform*treads.back().mesh.get_aabb()
-  var landing=AqueductReservoir.bank_point(approach.position.z/grass.scale.z,AqueductReservoir.GRASS[1],side)*grass.scale
-  assert(absf(inner.get_center().x)-inner.size.x*.5<.01 and absf(inner.end.y)<.01)
-  assert(outer.grow(.03).has_point(landing-approach.position),"The outer tread meets the real turf")
-  for index in range(1,treads.size()):
-   var previous=treads[index-1].transform*treads[index-1].mesh.get_aabb()
-   var next=treads[index].transform*treads[index].mesh.get_aabb()
-   assert(previous.intersects(next) and next.end.y>previous.end.y,"The approaches climb in continuous, shallow steps")
-  for part in approach.find_children("*","MeshInstance3D",false,false):
-   silhouettes.append(part.global_transform*part.mesh.get_aabb())
+  var approach=bank.get_node_or_null("StoneApproach")
+  assert((approach!=null)==(side<0),"Only the west bank meets a wide stretch of exposed paving")
+  if approach!=null:
+   assert(is_equal_approx(approach.global_position.z,7.5),"The entrance moved north with the exposed paving")
+   var treads=approach.find_children("ApproachTread*","MeshInstance3D",false,false)
+   assert(treads.size()==6 and approach.find_children("ApproachCoping*","MeshInstance3D",false,false).size()==12)
+   var inner=treads.front().transform*treads.front().mesh.get_aabb()
+   var outer=treads.back().transform*treads.back().mesh.get_aabb()
+   var landing=AqueductReservoir.bank_point(approach.position.z/grass.scale.z,AqueductReservoir.GRASS[1],side)*grass.scale
+   assert(absf(inner.get_center().x)-inner.size.x*.5<.01 and absf(inner.end.y)<.01)
+   assert(outer.grow(.03).has_point(landing-approach.position),"The outer tread meets the real turf")
+   for index in range(1,treads.size()):
+    var previous=treads[index-1].transform*treads[index-1].mesh.get_aabb()
+    var next=treads[index].transform*treads[index].mesh.get_aabb()
+    assert(previous.intersects(next) and next.end.y>previous.end.y,"The approaches climb in continuous, shallow steps")
+   for part in approach.find_children("*","MeshInstance3D",false,false):
+    silhouettes.append(part.global_transform*part.mesh.get_aabb())
   var shoreline={}
   for part in [grass,mud]:
    var edges=part.mesh.surface_get_arrays(0)
@@ -952,17 +981,19 @@ func verify_aqueduct_reservoir():
   var land=grass.mesh.surface_get_arrays(0)
   var triangles=land[Mesh.ARRAY_INDEX]
   var vertices=land[Mesh.ARRAY_VERTEX]
-  var track=bank.get_node("ApproachTrack")
-  var track_surface=track.mesh.surface_get_arrays(0)
-  assert(track_surface[Mesh.ARRAY_INDEX].size()==384 and track.material_override==scenery.ground_material(2))
-  for index in track_surface[Mesh.ARRAY_VERTEX].size():
-   var point=track.to_global(track_surface[Mesh.ARRAY_VERTEX][index])
-   var grounded=false
-   for offset in range(0,triangles.size(),3):
-    var hit=Geometry3D.ray_intersects_triangle(point+Vector3.UP*.05,Vector3.DOWN,
-     grass.to_global(vertices[triangles[offset]]),grass.to_global(vertices[triangles[offset+1]]),grass.to_global(vertices[triangles[offset+2]]))
-    if hit!=null and hit.y<=point.y and hit.y>=point.y-.06:grounded=true
-   assert(grounded and track_surface[Mesh.ARRAY_NORMAL][index].y>.85,"The visible dirt track follows the bank surface")
+  assert(bank.has_node("ApproachTrack")==(approach!=null))
+  if approach!=null:
+   var track=bank.get_node("ApproachTrack")
+   var track_surface=track.mesh.surface_get_arrays(0)
+   assert(track_surface[Mesh.ARRAY_INDEX].size()==384 and track.material_override==scenery.ground_material(2))
+   for index in track_surface[Mesh.ARRAY_VERTEX].size():
+    var point=track.to_global(track_surface[Mesh.ARRAY_VERTEX][index])
+    var grounded=false
+    for offset in range(0,triangles.size(),3):
+     var hit=Geometry3D.ray_intersects_triangle(point+Vector3.UP*.05,Vector3.DOWN,
+      grass.to_global(vertices[triangles[offset]]),grass.to_global(vertices[triangles[offset+1]]),grass.to_global(vertices[triangles[offset+2]]))
+     if hit!=null and hit.y<=point.y and hit.y>=point.y-.06:grounded=true
+    assert(grounded and track_surface[Mesh.ARRAY_NORMAL][index].y>.85,"The visible dirt track follows the bank surface")
   for tree in trunks:
    var foot=tree.global_position-Vector3.UP*tree.mesh.height*.5
    var ray=foot+Vector3.UP
@@ -972,7 +1003,7 @@ func verify_aqueduct_reservoir():
      grass.to_global(vertices[triangles[i+1]]),grass.to_global(vertices[triangles[i+2]]))
     if hit!=null and hit.y>=foot.y and hit.y<foot.y+.095:planted=true
    assert(planted,"Each conifer's trunk intersects the grassy surface")
-  approach_entries.append(approach.global_position)
+  if approach!=null:approach_entries.append(approach.global_position)
  var camera_view=SubViewport.new();camera_view.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(camera_view)
  var camera=Camera3D.new();camera_view.add_child(camera);camera.current=true
  var center=Vector3((size.x-1)*.5,0,(size.y-1)*.5)
@@ -984,7 +1015,7 @@ func verify_aqueduct_reservoir():
   camera.size=16;camera.h_offset=2;camera.v_offset=0
   tactical.fit_home(camera,size)
   for entry in approach_entries:
-   assert(camera_view.get_visible_rect().has_point(camera.unproject_position(entry)),"Both stone entrances stay in the tactical frame")
+   assert(camera_view.get_visible_rect().has_point(camera.unproject_position(entry)),"The stone entrance stays in the tactical frame")
   for row in size.y:
    for column in size.x:
     var tile=Vector3(column,0,row)
@@ -1000,7 +1031,7 @@ func verify_aqueduct_reservoir():
  assert(map.get_children().filter(func(node):return node is MeshInstance3D and node.get_meta("static_batch",false) and node.material_override==water_paint).size()>=2)
  assert(game.save_data("camp")==before and game.rng.state==rng)
  camera_view.free();map.free();larger.free()
- print("PASS: Old Aqueduct's two stone approaches join the deck edge to the sloped banks and leave every tile center visible")
+ print("PASS: Old Aqueduct's relocated west approach meets the exposed paving, and both banks leave every tile center visible")
 
 func verify_cinderford_stream():
  var game=Rules.new()

@@ -428,6 +428,9 @@ func landscape(parent,game):
  var decks=game.Winch.lowered_decks(game)
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")
+ var starfall_log=StarfallTerrain.log_point(game.info())
+ var starfall_grille=StarfallTerrain.garden_site(game.info(),"east_grille")
+ var grille_cell=game.Winch.point(starfall_grille.opens_tile) if starfall_grille.has("opens_tile") else StarfallTerrain.NO_SITE
  var breakwater_site=HarborBreakwater.map_site(board)
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
  var water_theme="lowwater" if lowwater else "road" if not mill.is_empty() else theme
@@ -488,6 +491,7 @@ func landscape(parent,game):
     CharterSteps.gate(self,parent,p,.74,passage)
     var near_side=Vector3(sin(passage.yaw),0,cos(passage.yaw))
     CharterSteps.petition_bench(self,parent,p+near_side*.38+Vector3(near_side.z,0,-near_side.x)*.52,.37,passage.opened)
+   elif point==grille_cell:StarfallTerrain.grille(self,parent,p,t!="#")
    elif engineered_gates.has(Vector2i(x,y)):preload("res://scripts/field_winch.gd").gate(self,parent,p,t=="~")
    elif decks.has(Vector2i(x,y)):game.Winch.deck(self,parent,p,decks[Vector2i(x,y)])
    elif t=="=" and field_setting=="print_room":Workrooms.archive_span(self,parent,game,point,p)
@@ -508,6 +512,9 @@ func landscape(parent,game):
     MeasuresCourt.border_wall(self,parent,p,x==board.x-1 and y<board.y-1)
    elif t=="#" and (point==mill.get("store") or point==mill.get("south_shed")):
     continue
+   elif t=="#" and StarfallTerrain.in_garden(point,starfall_log) and not building_cells.has(point):
+    var joins_x=y==board.y-1 or (x!=board.x-1 and (game.terrain(point+Vector2i.LEFT)=="#" or game.terrain(point+Vector2i.RIGHT)=="#"))
+    StarfallTerrain.garden_wall(self,parent,p,joins_x,x==board.x-1 or y==board.y-1)
    elif t=="#" and theme=="mountain":
     var borders_road=field_setting=="night_beacon" and [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].any(func(step):return game.terrain(point+step)=="p")
     boulder(parent,p+Vector3(0,.2,0),.62 if borders_road else .8)
@@ -525,6 +532,7 @@ func landscape(parent,game):
      var flag=WindCloth.new();parent.add_child(flag);flag.position=p+Vector3(.3,1.05,-.3)
      flag.configure(Vector2(.45,.32),Color("a54c47"),true,x*.71+y*.37)
    elif t=="+":sanctuary(parent,p)
+   if point==starfall_log:StarfallTerrain.mirror_desk(self,parent,p+Vector3(.29,0,.27),.64)
  # Authored landmarks communicate the chapter instead of a repeated village frame.
  var vents=[]
  for item in game.info().get("landmarks",[]):
@@ -834,6 +842,14 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.reading_desk=ReadingDesks.nearby(game,midpoint,axis)
   var ferry_shelter=ReadingDesks.ferry_shelter(game.info())
   context.scribe_ferry_annex=ferry_shelter.x>=0 and midpoint.distance_to(Vector2(ferry_shelter))<=4.1
+ if theme=="observatory" and not tabletop:
+  var log_tile=StarfallTerrain.log_point(game.info())
+  if StarfallTerrain.in_garden(Vector2i(roundi(midpoint.x),roundi(midpoint.y)),log_tile):
+   var grille=StarfallTerrain.garden_site(game.info(),"east_grille")
+   var offset=Vector2(log_tile)-midpoint
+   var side=offset.dot(axis)
+   context.starfall_garden={"side":-1.0 if side<0.0 else 1.0,"near_log":offset.length_squared()<=32.0,
+    "opened":not grille.is_empty() and game.site_scene_token(grille) in game.story_seen}
  if field_setting==UnlockedMill.SETTING:
   context.mill={"race":true,"wheel_x":-5.5} if tabletop else UnlockedMill.arena_context(game,midpoint,axis)
  if field_setting==CharterSteps.SETTING:
@@ -1402,6 +1418,7 @@ func battle_landscape(parent,center,context={}):
  var belfry_lateral=-5.7
  var vents=[]
  for item in backdrop:
+  if context.has("starfall_garden") and item.kind=="arch":continue
   var depth=RiverBank.ARENA_FAR_START-1.5+(item.z+7)*.7 if river else item.z
   var lateral=item.x
   if item.kind=="belfry":
@@ -1451,6 +1468,8 @@ func battle_landscape(parent,center,context={}):
    AbbeyMosaic.build(self,parent,center+AbbeyMosaic.ARENA_SITE,AbbeyMosaic.ARENA_SCALE,context.mosaic_yaw)
  if theme=="castle":
   Fortification.build_castle_wall(self,parent,center+Vector3(0,0,-9),context.get("raised_gate",false))
+ elif theme=="observatory" and context.has("starfall_garden"):
+  StarfallTerrain.garden_arena(self,parent,center,context.starfall_garden)
  elif theme=="observatory":
   for x in [-13,-9,-5.2,5.2,9,13]:
    cylinder(parent,center+Vector3(x,1.8,-5),3.6,.32,Color("9e9d8d")).name="ObservatoryColumnShaft"

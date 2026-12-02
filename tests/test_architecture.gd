@@ -92,7 +92,7 @@ func run():
    world.queue_free();arena.queue_free();await process_frame;cases+=1
  assert(cases>0 and game.rng.state==state,"Architecture never consumes gameplay RNG")
  await verify_cloth()
- print("PASS: arched castle gate/portcullis, tiered fountain basins/jets, six shared fortified towers, battlement/deck rays, three cached roofs, 204 gable intersections, ",cases," house identities, 19 pinned map-cloth placements, bounded motion parameters and cleanup")
+ print("PASS: arched castle gate/portcullis, tiered fountain basins/jets, seven shared fortified towers, battlement/deck rays, three cached roofs, 204 gable intersections, ",cases," house identities, 21 pinned map-cloth placements, bounded motion parameters and cleanup")
  quit()
 
 func verify_ruined_columns():
@@ -282,9 +282,9 @@ func verify_abbey_court_wall():
  var backs=wall.find_children("CourtWallBacking*","MeshInstance3D",false,false)
  var piers=wall.find_children("CourtArchPier*","MeshInstance3D",false,false)
  var recesses=wall.find_children("CourtAlcove*","MeshInstance3D",false,false)
- assert(arches.size()==5 and backs.size()==10 and piers.size()==10 and recesses.size()==5)
- var surface=arches[0].mesh
  var rows=game.info().map
+ assert(arches.size()==5 and backs.size()==rows[1].count("#") and piers.size()==10 and recesses.size()==5)
+ var surface=arches[0].mesh
  for stone in wall.get_children():
   var bounds=stone.global_transform*stone.mesh.get_aabb()
   assert(bounds.position.y>=-.0001 and bounds.position.z>.5 and bounds.end.z<1.5)
@@ -296,7 +296,7 @@ func verify_abbey_court_wall():
   assert(is_equal_approx(arch.global_position.x,x+.5) and rows[1][x]=="#" and rows[1][x+1]=="#")
  var original=wall.get_child_count()
  var result=scenery.batcher.combine(field)
- assert(original==60 and result.batches<result.sources,"The repeated courses, piers and arches batch with the rest of the map")
+ assert(original==backs.size()*3+arches.size()*6 and result.batches<result.sources,"The repeated courses, piers and arches batch with the rest of the map")
  field.free()
  print("PASS: five seated blind arches and continuous north wall keep all Hallow Abbey footing inside blocked tiles")
 
@@ -1557,8 +1557,8 @@ func verify_cloth():
   flags+=expected_flags;sails+=expected_sails
   var references=pieces.map(func(piece):return weakref(piece));world.queue_free();await process_frame
   for reference in references:assert(reference.get_ref()==null,"Cloth resources release with their map")
- assert(flags==17 and sails==2 and game.rng.state==state,"All campaign cloth is bounded and independent of gameplay RNG")
- assert(shapes.size()==5 and private_materials.size()==19,"Campaign cloth shares five shapes with private materials for each piece")
+ assert(flags==18 and sails==3 and game.rng.state==state,"All campaign cloth is bounded and independent of gameplay RNG")
+ assert(shapes.size()==5 and private_materials.size()==flags+sails,"Campaign cloth shares five shapes with private materials for each piece")
  var original_meshes=Cloth.cloth_meshes.duplicate()
  for n in range(Cloth.MAX_CACHED_MESHES+3):
   Cloth.mesh_for(Vector2(3+n*.13,.52),true)
@@ -1603,7 +1603,7 @@ func verify_harbor_boats():
  var map=Node3D.new();root.add_child(map)
  scenery.landscape(map,game)
  var map_hulls=map.find_children("HarborHull*","MeshInstance3D",true,false)
- assert(map_hulls.size()==2)
+ assert(map_hulls.size()==3)
  for piece in map_hulls:
   var cell=Vector2i(roundi(piece.position.x),roundi(piece.position.z))
   assert(game.terrain(cell)=="~")
@@ -1864,7 +1864,7 @@ func verify_towers():
    assert(visible.size()==context.landmarks.filter(func(value):return value.kind=="tower").size(),"Nearby combat scenery keeps the same fortified identity")
    for node in visible:assert(node.mesh==shape)
    world.queue_free();arena.queue_free();await process_frame;count+=1
- assert(count==6,"Every authored castle tower is covered")
+ assert(count==7,"Every authored castle tower is covered")
 
 func verify_kingsroad_standards():
  var scenery=Scenery.new();scenery.batching_enabled=false
@@ -1890,7 +1890,7 @@ func verify_kingsroad_standards():
    var pin=banner.transform*arrays[Mesh.ARRAY_VERTEX][index];pins+=1
    assert(rail_bounds.has_point(pin) and is_equal_approx(pin.y,rail.position.y))
   assert(pins>0)
- assert(mapped.size()==2 and mapped[Vector2(8,2)].phase!=mapped[Vector2(8,7)].phase)
+ assert(mapped.size()==3 and mapped.has(Vector2(25,3)) and mapped[Vector2(8,2)].phase!=mapped[Vector2(8,7)].phase)
  var center=Vector3(35,0,0)
  var view=SubViewport.new();view.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(view)
  var camera=Camera3D.new();view.add_child(camera);camera.current=true

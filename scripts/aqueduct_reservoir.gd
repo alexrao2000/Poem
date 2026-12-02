@@ -43,6 +43,15 @@ static func apply_bank_surfaces(scenery,bank: Node3D,side: int,scale_axes: Vecto
  grass.name = "GrassyBank"
  grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+static func approach_row(game,column: int,center: float) -> int:
+ var nearest=-1
+ for row in range(1,game.board_size().y-2):
+  if range(row-1,row+3).all(func(y):
+   var tile=Vector2i(column,y)
+   return game.terrain(tile)=="p" and not game.high_ground(tile)):
+   if nearest<0 or absf(row-center)<absf(nearest-center):nearest=row
+ return nearest
+
 static func build(scenery,parent: Node3D,board: Vector2i,extent: float,game=null):
  var reservoir = Node3D.new()
  reservoir.name = "AqueductReservoir"
@@ -63,11 +72,8 @@ static func build(scenery,parent: Node3D,board: Vector2i,extent: float,game=null
   apply_bank_surfaces(scenery,bank,side,scale_axes)
   if game!=null:
    var column = 0 if side<0 else board.x-1
-   var row = floori(center.y)
-   if range(row-1,row+3).all(func(y):
-    var tile = Vector2i(column,y)
-    return game.terrain(tile)=="p" and not game.high_ground(tile)):
-    build_approach(scenery,bank,side,scale_axes,row+.5-center.y)
+   var row = approach_row(game,column,center.y)
+   if row>=0:build_approach(scenery,bank,side,scale_axes,row+.5-center.y)
   var grove = [-6.5,-2.6,4.1] if side<0 else [-5.8,1.2,6.8]
   for index in grove.size():
    var point = bank_point(grove[index],GRASS[1+index%2],side)*scale_axes

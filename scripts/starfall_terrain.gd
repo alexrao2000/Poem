@@ -3,6 +3,7 @@ extends RefCounted
 
 const APRON_SIZE = Vector2(196, 144)
 const RockForms = preload("res://scripts/rock_forms.gd")
+const Masonry = preload("res://scripts/fortification.gd")
 const RIM_WIDTH = 48.0
 const RIM_DEPTH = [0.0, 1.0, 2.15, 3.1, 4.85, 6.6, 9.4, 12.8]
 const RIM_HEIGHT = [0.0, .24, .9, 1.02, 2.18, 1.97, .83, 0.0]
@@ -10,10 +11,35 @@ const STRATA = [
  Color("4a5264"), Color("606578"), Color("454c61"), Color("555d71"),
  Color("65687a"), Color("4c5569"), Color("434b60"),
 ]
+const NO_SITE = Vector2i(-1,-1)
+const GARDEN_STONE = Color("887e69")
+const COPING = Color("b3a485")
+const BRONZE = Color("8c734e")
+const WARM_GLASS = Color("ffe0a1")
 
 static var scree: ArrayMesh
 static var broken_slate: ArrayMesh
 static var paint: StandardMaterial3D
+
+static func garden_site(level: Dictionary,id: String) -> Dictionary:
+ if level.get("environment")!="observatory":return {}
+ for site in level.get("site_scenes",[]):
+  if site.id==id:return site
+ return {}
+
+static func log_point(level: Dictionary) -> Vector2i:
+ var log_site=garden_site(level,"mirror_log")
+ return NO_SITE if log_site.is_empty() else Vector2i(log_site.position[0],log_site.position[1])
+
+static func in_garden(tile: Vector2i,log_tile: Vector2i) -> bool:
+ return log_tile!=NO_SITE and (tile.x>=log_tile.x-1 or tile.y>=log_tile.y+13)
+
+static func garden_grass(tile: Vector2i,log_tile: Vector2i,symbol: String) -> bool:
+ if not in_garden(tile,log_tile) or symbol not in ["p",".","f"]:return false
+ if symbol=="f":return true
+ var east_walk=abs(tile.x-log_tile.x-1)<=1 and tile.y<log_tile.y+14
+ var crosswalk=tile.y in [log_tile.y,log_tile.y+4,log_tile.y+13] or (tile.y==log_tile.y+14 and tile.x<log_tile.x)
+ return not east_walk and not crosswalk
 
 static func material() -> StandardMaterial3D:
  if paint == null:
@@ -106,3 +132,60 @@ static func place_rock(scenery, parent: Node3D, origin: Vector3, radius: float):
  var rock = scenery.mesh(parent, RockForms.mesh(variant), origin+Vector3.UP*radius*.38,
   Vector3(1,.65,.81)*radius, scenery.material(stone))
  rock.name = "StarfallScree"
+
+static func garden_wall(scenery,parent: Node3D,p: Vector3,joins_x: bool,edge: bool):
+ var root=Node3D.new();root.name="GardenRetainingWall";parent.add_child(root,true);root.position=p
+ if not joins_x:root.rotation.y=PI*.5
+ var height=.62 if edge else .48
+ scenery.block(root,Vector3(0,height*.5,0),Vector3(1.0,height,.54),Masonry.wall_paint(GARDEN_STONE))
+ scenery.block(root,Vector3(0,height+.039,0),Vector3(.977,.083,.63),Masonry.wall_paint(COPING)).name="Coping"
+
+static func grille(scenery,parent: Node3D,p: Vector3,opened: bool,scale_factor=1.0) -> Node3D:
+ var root=Node3D.new();root.name="StarfallEastGrille";parent.add_child(root,true)
+ root.position=p;root.scale=Vector3.ONE*scale_factor
+ for x in [-.405,.405]:
+  scenery.block(root,Vector3(x,.58,0),Vector3(.19,1.16,.45),Masonry.wall_paint(GARDEN_STONE)).name="GrillePier"
+  scenery.block(root,Vector3(x,.085,0),Vector3(.26,.17,.55),Masonry.wall_paint(COPING))
+  scenery.block(root,Vector3(x,1.13,0),Vector3(.25,.10,.51),Masonry.wall_paint(COPING))
+ var span=scenery.arch_span(root,Vector3(0,1.16,0),.31,.18,.44)
+ span.material_override=Masonry.wall_paint(COPING)
+ var grate=Node3D.new();grate.name="GrilleBars";root.add_child(grate)
+ var iron=Color("48484a")
+ var length=.34 if opened else .91
+ if opened:grate.position.y=.91
+ for x in [-.258,-.129,0.0,.129,.258]:
+  scenery.block(grate,Vector3(x,length*.5,0),Vector3(.036,length,.035),iron)
+  scenery.cylinder(grate,Vector3(x,-.04,0),.105,.011,BRONZE,.040)
+ for y in [.04,length-.06]:
+  scenery.block(grate,Vector3(0,y,0),Vector3(.64,.043,.045),iron)
+ root.set_meta("opened",opened)
+ return root
+
+static func mirror_desk(scenery,parent: Node3D,p: Vector3,scale_factor: float):
+ var desk=Node3D.new();desk.name="StarfallMirrorDesk";parent.add_child(desk,true)
+ desk.position=p;desk.scale=Vector3.ONE*scale_factor
+ scenery.block(desk,Vector3(0,.25,0),Vector3(.29,.56,.24),Masonry.wall_paint(GARDEN_STONE))
+ scenery.block(desk,Vector3(0,.53,0),Vector3(.61,.10,.40),Masonry.wall_paint(COPING))
+ scenery.block(desk,Vector3(-.025,.602,.02),Vector3(.31,.033,.22),Color("dbba77")).rotation.y=-.10
+ for x in [-.235,.235]:
+  scenery.cylinder(desk,Vector3(x,.62,-.083),.21,.072,BRONZE)
+  scenery.cylinder(desk,Vector3(x,.747,-.083),.083,.047,WARM_GLASS)
+
+static func garden_arena(scenery,parent: Node3D,center: Vector3,view: Dictionary):
+ var side=float(view.side)
+ scenery.ground(parent,center+Vector3(0,-.008,-9),Vector2(32,12),0).name="StarfallGardenSoil"
+ for x in [-7.2,-4.8,4.8,7.2]:
+  var at=center+Vector3(x,-.02,-5.25)
+  scenery.block(parent,at+Vector3(0,.38,0),Vector3(2.45,.76,.63),Masonry.wall_paint(GARDEN_STONE)).name="GardenParapet"
+  scenery.block(parent,at+Vector3(0,.80,0),Vector3(2.48,.12,.81),Masonry.wall_paint(COPING))
+ var entrance=grille(scenery,parent,center+Vector3(side*4.8,0,-7.9),view.opened,2.0)
+ entrance.name="GardenArcade"
+ for x in [-8.9,-6.4,-2.4,2.25,6.3,9.15]:
+  scenery.tree(parent,center+Vector3(x,-.03,-8.9-absf(x)*.14),roundi(x*27.0),"observatory")
+ var desk_pos=center+Vector3(-side*3.9,0,-4.85)
+ if view.near_log:
+  mirror_desk(scenery,parent,desk_pos,1.72)
+  var lamp=OmniLight3D.new();lamp.name="MirrorDeskLight";parent.add_child(lamp)
+  lamp.position=desk_pos+Vector3(.10,1.43,.19);lamp.light_color=WARM_GLASS
+  lamp.light_energy=.74;lamp.omni_range=3.6
+ else:scenery.boulder(parent,desk_pos,.43)
