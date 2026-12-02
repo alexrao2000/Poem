@@ -149,6 +149,8 @@ Five more sheets give Oren, Sera, Ivo, Mara and Tarin three expressions each. In
 
 The six expression sheets use [texture import compression](https://docs.godotengine.org/en/4.5/classes/class_resourceimportertexture.html#class-resourceimportertexture-property-compress-mode) at quality 0.96. The source PNGs retain their recorded hashes. Decoded exports match the source alpha channel and atlas dimensions exactly. The color comparison and a decoded portrait inspection guided the choice. Each archive is 5.93 MB smaller.
 
+Nine full-size chapter paintings use texture import quality 0.98. The browser data pack is 11.96 MB smaller. Browser and macOS packages decode the same dimensions and pixels for all nine, with a mean channel difference of 0.57–0.85 on a 255-point scale compared with the previous import. The 99th-percentile difference is three levels for each image. The source WebP files retain their hashes. [Godot texture import options](https://docs.godotengine.org/en/4.5/classes/class_resourceimportertexture.html#class-resourceimportertexture-property-compress-mode)
+
 Nell, Bram, Esme, Rook, Faye and Cassian bring the total to twelve expressive recruits. Their [generated sheets and prompts](second-company-expression-provenance.json) follow the same original-art and export checks. Alternate lines can take a different expression after a story loss.
 
 Vela, Dax, Una, Silas, Petra and Ari extend this system to the harbor, pass and aqueduct. Their [original sheets and prompts](third-company-expression-provenance.json) use the same measured crops and export compression.
