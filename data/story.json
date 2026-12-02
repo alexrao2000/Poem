@@ -174,11 +174,17 @@
         }
       ],
       "outcomes": [
-        {"at": "opening", "chapter": "chapter_01", "event": "ferry_slate", "seen": true, "lines": [
-          {"speaker": "mara", "expression": "resolute", "text": "I know those wagon marks. My father used to paint them on the flour barrels. When the chain drops, bring the boat under the mill stairs.", "when_absent": [{"speaker": "lyra", "text": "The ferry slate places both wagons above the mill stairs. We have to clear the chain before a patrol reaches them."}]}
+        {"at": "opening", "chapter": "chapter_01", "event": "ferry_slate", "seen": true, "bridge": [22, 14], "lines": [
+          {"speaker": "mara", "expression": "resolute", "text": "I know those wagon marks. My father used to paint them on the flour barrels. Show the slate to the millers. They’ll lay a plank below the stairs before we bring the boat through.", "when_absent": [{"speaker": "lyra", "text": "The ferry slate places both wagons above the mill stairs. We have to clear the chain before a patrol reaches them."}]}
         ]},
         {"at": "closing", "event": "lower_towpath_deck", "seen": true, "lines": [
           {"speaker": "mara", "expression": "relieved", "text": "The fishers have left their lantern beside ours. I gave them a copy of the counterweight key.", "when_absent": [{"speaker": "lyra", "text": "The fishers have claimed the lower deck. From now on they decide when it goes up."}]}
+        ]},
+        {"at": "closing", "event": "flour_wagons", "seen": true, "lines": [
+          {"speaker": "mara", "expression": "reflective", "text": "I owe them a barrel of flour. One of the mothers made me promise I would bring it back when they open their bakery again.", "when_absent": [{"speaker": "lyra", "text": "The millers will lend flour until the families can open their ovens. Leave them the name of someone to ask."}]}
+        ]},
+        {"at": "closing", "event": "@detained_flour_wagons", "seen": true, "lines": [
+          {"speaker": "lyra", "expression": "concerned", "text": "We found their wagons at the mill, empty. Take the wheel marks off the slate and ask at every tollhouse until someone remembers the families."}
         ]}
       ]
     },

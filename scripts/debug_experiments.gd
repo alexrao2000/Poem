@@ -29,6 +29,7 @@ const SETUPS=[
  {"id":"outer_harbor_coffer","title":"The tide book at Glass Harbor","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure"],"rules":"Nell has reached the outer pier beside the cargo coffer. The crane watch guards the approach with a Longbow. Sera holds the far end of the crosswalk.","steps":"Pick the cargo coffer with Nell, or steal the crane watch’s key first. Examine the longbow’s three-tile reach on the approach."},
  {"id":"greywood_wheel","title":"The last wheel through Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"Eda is one square from the charcoal shelter. A patrol bow is beside her. Oren can reach the shelter to keep her free.","steps":"Move Oren next to Eda and end the phase. Try leaving her without a guard to see what the patrol does."},
  {"id":"reed_south_approach","title":"Below the toll chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra reaches the winch below the toll chain. The old deck is upright. Tarin is one square behind her.","steps":"Have Lyra lower the floodgate deck. Move Tarin across the two new bridge tiles and challenge the Towpath guard on the far bank."},
+ {"id":"reed_flour_wagons","title":"The mill stair landing","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The ferry slate opened the landing. A watch stands beside the wagons, and Lyra is next to them.","steps":"End the player phase with Lyra beside the wagons. End the next phase to see them reach shelter. Start again, move Lyra west along the path and end the phase to see the detention."},
  {"id":"kingsroad_quay","title":"The quay register","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Bram has reached the end of the southern towpath on turn four. A Quay watch bow covers the register. The Crown relief rider is due at the end of this player phase.","steps":"Send Bram to the register and finish his action to turn the signal and recall the rider. Leave the book untouched and end the phase to see the rider arrive instead."},
  {"id":"spell_exertion","title":"The cost of thunder","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["spell_exertion"],"rules":"Tarin has six HP and a Thunder folio. The road mage carries a lighter Gale folio. Ivo has reached Tarin’s shoulder.","steps":"Check Tarin’s forecast against the mage. It allows one cast at three HP. Try healing Tarin first to afford a second cast, or cast now and then inspect his reach."},
  {"id":"exposing_strikes","title":"An opening at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["exposing_strikes","durability"],"rules":"Lyra has a Dueling blade and Sera has a clear shot at the javelin guard. Oren’s shield arm is exposed. Ivo has a Mending staff.","steps":"Check Sera’s damage first. Have Lyra land a hit before Sera fires. Then use Restore on Oren, or leave him exposed through the next enemy phase and his own turn."},
@@ -195,10 +196,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Greywood" or level.map.size()!=16 or level.map[0].length()!=20 or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="eda_wheel" and site.has("escort")):return false
- if id=="reed_south_approach":
+ if id in ["reed_south_approach","reed_flour_wagons"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Reed Crossing" or level.map.size()!=15 or level.map[0].length()!=19 or level.deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter:return false
-  if not level.get("site_scenes",[]).any(func(site):return site.id=="lower_towpath_deck" and site.has("floodgate")):return false
+  if level.place!="Reed Crossing" or level.map.size()!=18 or level.map[0].length()!=25 or level.deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter:return false
+  if id=="reed_south_approach" and not level.get("site_scenes",[]).any(func(site):return site.id=="lower_towpath_deck" and site.has("floodgate")):return false
+  if id=="reed_flour_wagons":
+   if game.recruit_templates.get("mara",{}).get("join",99)>setup.chapter:return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="flour_wagons" and site.has("escort")):return false
+   if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(0,"ferry_slate")):return false
+   if not level.enemies.any(func(enemy):return enemy.get("name","")=="East stair watch" and enemy.get("arrival_turn")==5):return false
  if id=="kingsroad_quay":
   var level=game.content.chapters[setup.chapter]
   if level.map.size()!=15 or level.map[0].length()!=20 or level.deployment<4 or not ["bram","faye","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
@@ -349,6 +355,9 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
  if id=="greywood_wheel":game.deployed=["lyra","oren","sera","ivo"]
  if id=="reed_south_approach":game.deployed=["lyra","oren","ivo","tarin"]
+ if id=="reed_flour_wagons":
+  game.deployed=["lyra","mara","sera","tarin"]
+  game.story_seen.append(game.Outcomes.token(0,"ferry_slate"))
  if id=="kingsroad_quay":game.deployed=["lyra","bram","faye","ivo"]
  if id=="spell_exertion":
   game.deployed=["lyra","oren","ivo","tarin"]
@@ -525,6 +534,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.turn=2
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+ elif id=="reed_flour_wagons":
+  var placements={"lyra":Vector2i(21,13),"mara":Vector2i(22,16),"sera":Vector2i(20,10),"tarin":Vector2i(19,12)}
+  game.turn=7;game.phase="enemy";game.bring_in_enemy_waves();game.phase="player"
+  game.civilian_tiles["flour_wagons"]=[22,13]
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
  elif id=="kingsroad_quay":
   var placements={"lyra":Vector2i(8,4),"bram":Vector2i(11,10),"faye":Vector2i(10,12),"ivo":Vector2i(14,11)}
   game.turn=4

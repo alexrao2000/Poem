@@ -17,7 +17,7 @@ func run():
  var edition=draft.compile()
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"reed_south_approach",Rules.DEFAULT_COMBAT_SEED))
- assert(game.board_size()==Vector2i(19,15) and game.objective_position()==Vector2i(12,4))
+ assert(game.board_size()==Vector2i(25,18) and game.objective_position()==Vector2i(12,4))
  var lyra=unit(game,"lyra")
  var tarin=unit(game,"tarin")
  var guard=unit(game,"enemy_6")
@@ -53,5 +53,34 @@ func run():
  assert(game.restore_save(original)=="battle")
  assert(game.terrain(near)=="~" and game.Outcomes.lines(edition.story,1,"closing",game.story_seen).size()==outcome.size()-1)
  world.queue_free();await process_frame
- print("PASS: expanded Reed Crossing, validated two-tile lower deck, restored geography, shared enemy passage, actual playable flank and alternate closing")
+ verify_wagons(game,edition)
+ print("PASS: expanded Reed Crossing, lower deck, permanent causeway, carried ferry-slate bridge, saved wagon journey and both wagon outcomes")
  quit()
+
+func verify_wagons(game,edition):
+ game.chapter=1
+ game.trials.flags.civilians=true
+ game.start_battle()
+ var landing=Vector2i(22,14)
+ assert(game.terrain(Vector2i(5,16))=="=" and game.terrain(Vector2i(6,16))=="=")
+ assert(game.terrain(landing)=="~" and game.Civilians.active(game)[0].id=="flour_wagons")
+ assert(Debug.start(game,"reed_flour_wagons",Rules.DEFAULT_COMBAT_SEED))
+ var wagon=game.Civilians.active(game)[0]
+ assert(game.terrain(landing)=="=" and game.Civilians.next_tile(game,wagon)==landing)
+ var initial=game.save_data("battle").duplicate(true)
+ game.begin_enemy_phase()
+ var crossing=game.next_player_turn()[0]
+ assert(crossing.status=="moving" and crossing.to==landing)
+ var copy=Rules.new(edition.content)
+ assert(copy.import_code(game.export_code("battle"))=="battle" and copy.Civilians.position(copy,wagon)==landing)
+ game.begin_enemy_phase()
+ assert(game.next_player_turn()[0].status=="safe" and game.site_scene_token(wagon) in game.story_seen)
+ var sheltered=game.Outcomes.lines(edition.story,1,"closing",game.story_seen)
+ assert(sheltered[-1].speaker=="mara" and "bakery" in sheltered[-1].text)
+ assert(game.restore_save(initial)=="battle")
+ var lyra=unit(game,"lyra")
+ assert(game.move_unit(lyra,Vector2i(19,13)) and game.wait_unit(lyra))
+ game.begin_enemy_phase()
+ assert(game.next_player_turn()[0].status=="taken")
+ var detained=game.Outcomes.lines(edition.story,1,"closing",game.story_seen)
+ assert(detained[-1].speaker=="lyra" and "wheel marks" in detained[-1].text)
