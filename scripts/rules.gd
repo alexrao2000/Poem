@@ -795,7 +795,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	var damage = mini(int(b.hp),int(f.damage)*(3 if crit else 1)) if hit else 0
 	var guard=Pair.ready_guard(self,b) if hit else null
 	if guard!=null:
-		damage=0;crit=false;guard.erase("braced")
+		damage=0;crit=false;Pair.spend_guard(guard)
 	b.hp -= damage
 	var poisoned=damage>0 and b.hp>0 and Conditions.applies_venom(self,item_for(a),b)
 	if poisoned:b.venom_turns=Conditions.VENOM_PHASES
@@ -847,7 +847,9 @@ func combat(a: Dictionary,b: Dictionary,use_art=false) -> Array:
 	for u in [a,b]:
 		if u.team=="player" and u.hp>0:
 			award_xp(u,45 if (b.hp<=0 if u==a else a.hp<=0) else 25)
-	for unit in [a,b]:supports.earn(self,unit)
+	for unit in [a,b]:
+		Pair.record_exchange(self,unit,result)
+		supports.earn(self,unit)
 	result[0].exchange_forecast=exchange_forecast
 	return result
 
@@ -1262,6 +1264,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	if unit.has("sang_round") and (not in_battle or unit.get("team")!="player" or unit.get("job")!="Warden" or not unit.sang_round is bool or not unit.sang_round):return false
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
+	if unit.has("guard_marks") and (not in_battle or unit.get("team")!="player" or not unit.get("paired",false) or not trials.integer(unit.guard_marks,1,Pair.GUARD_MARKS)):return false
 	if unit.has("fatigue") and (unit.get("team","player")!="player" or unit.get("id")=="lyra" or not trials.integer(unit.fatigue,0,999)):return false
 	if not Conditions.valid(unit,in_battle) or not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
 	for key in ["id","name","job","weapon","color"]:

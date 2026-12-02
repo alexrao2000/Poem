@@ -42,7 +42,7 @@ static func fire(game,unit: Dictionary,target: Dictionary) -> Array:
  var first=game.site_scene_token(site) not in game.story_seen
  var event={"first_ring":first,"bell_id":site.id,"actor":unit.id,"target":target.id,"damage":dealt,"hit":true,"crit":false,"remaining":target.hp-dealt,"emplacement":site.siege.name}
  if guard!=null:
-  guard.erase("braced");event.guard_id=guard.id;event.guard_name=guard.name
+  game.Pair.spend_guard(guard);event.guard_id=guard.id;event.guard_name=guard.name
  target.hp-=dealt
  if target.hp==0:game.DeathDoor.fall(game,target)
  game.bell_uses[site.id]=int(game.bell_uses.get(site.id,0))+1

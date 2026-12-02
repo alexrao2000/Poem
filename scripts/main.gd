@@ -1708,10 +1708,20 @@ func update_side():
 		if passenger!=null and passenger.get("paired",false):
 			conditions.append("Paired with "+passenger.name)
 			if game.Pair.ready_guard(game,selected)!=null:condition_help.append(passenger.name+" will block the next hit.");conditions.append("Guard ready")
+			var marks=game.Pair.guard_progress(game,selected)
+			if marks>=0:
+				var meter_row=HBoxContainer.new();meter_row.add_theme_constant_override("separation",8);side.add_child(meter_row)
+				var shield=label_in(meter_row,"Guard meter · %d/%d"%[marks,game.Pair.GUARD_MARKS],16,GOLD)
+				shield.name="PartnerGuardMarks";shield.autowrap_mode=TextServer.AUTOWRAP_OFF
+				shield.tooltip_text="Earn a mark after each exchange. A full meter blocks the next hit."
+				var guard_pips=CombatHUD.HealthMeter.new();guard_pips.name="PartnerGuardPips";guard_pips.maximum=game.Pair.GUARD_MARKS
+				guard_pips.accent=Color("cbab68");guard_pips.custom_minimum_size=Vector2(58,9)
+				guard_pips.size_flags_vertical=Control.SIZE_SHRINK_CENTER;meter_row.add_child(guard_pips);guard_pips.change_to(marks,true)
 			if game.trials.flags.pair_up:conditions.append("+2 "+game.Pair.CLASS_STATS.get(passenger.job,"ATK"))
 			condition_help.append("The partners move together at the lead’s normal pace.")
 			if not drop_mode and game.can_act(selected):
-				if game.trials.flags.pair_up and game.trials.flags.partner_guard and game.Pair.ready_guard(game,selected)==null:button_in(side,"Brace together",brace_pair,busy)
+				if game.trials.flags.pair_up and game.trials.flags.partner_guard and not game.Pair.meter_enabled(game) and game.Pair.ready_guard(game,selected)==null:
+					button_in(side,"Brace together",brace_pair,busy).name="BraceTogether"
 				if game.trials.flags.pair_up:button_in(side,"Switch lead to "+passenger.name,switch_pair_lead,busy)
 				button_in(side,"Separate",begin_drop,busy or game.DeathDoor.drop_positions(game,selected).is_empty())
 		elif passenger!=null:

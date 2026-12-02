@@ -261,6 +261,10 @@ Choose **Debug → Choose an experiment setup → Two at the bridge**. Select Or
 
 A Knight lends defense. Wardens and Arcanists lend resistance. Rangers, Riders and Duelists lend speed. Vanguards and Corsairs lend attack. A dispatch stays with the lead when partners switch. A wounded patient still uses the ordinary rescue rules.
 
+**Partner guard meter** requires both **Pair up** and **Partner guard**. A pair earns one mark at the end of each combat exchange it survives. At three marks the partner blocks the next landed hit, including a siege bell strike. The forecast accounts for a full meter before the exchange starts. A miss preserves the full meter. An exchange that spends the guard leaves the meter empty.
+
+The marks carry through turns and saves. Switching lead, separating, handing the partner to another ally, or losing the lead clears the marks. Try **Keep the shield ready** in Debug to start with two marks and the Crown scout within reach.
+
 ## Gates and drawbridges
 
 At **Lowwater** in the expanded chronicle, a grounded ally at the floodgate can spend an action to lower a three-tile deck across the middle of the channel. The highlighted span previews the new route. The deck makes it easier to reach the raiders’ ferry before it brings reinforcements, but Strake’s troops gain a short route toward the beds. Waiting at the control leaves the arms up. The deck stays down through a save and resume and rises again on a fresh deployment.

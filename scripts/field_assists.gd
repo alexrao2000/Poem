@@ -38,7 +38,7 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
    var sender=actor if command=="give_passenger" else ally
    var recipient=ally if command=="give_passenger" else actor
    var passenger=game.DeathDoor.passenger(game,sender)
-   passenger.carried_by=recipient.id;passenger.erase("braced");passenger.erase("move_origin")
+   passenger.carried_by=recipient.id;passenger.erase("braced");passenger.erase("guard_marks");passenger.erase("move_origin")
    for lead in [sender,recipient]:lead.erase("move_origin")
    game.DeathDoor.synchronize(game,recipient)
    if recipient.has("canto_steps"):
