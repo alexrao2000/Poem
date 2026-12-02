@@ -492,7 +492,11 @@ func landscape(parent,game):
     var near_side=Vector3(sin(passage.yaw),0,cos(passage.yaw))
     CharterSteps.petition_bench(self,parent,p+near_side*.38+Vector3(near_side.z,0,-near_side.x)*.52,.37,passage.opened)
    elif point==grille_cell:StarfallTerrain.grille(self,parent,p,t!="#")
-   elif engineered_gates.has(Vector2i(x,y)):preload("res://scripts/field_winch.gd").gate(self,parent,p,t=="~")
+   elif engineered_gates.has(point):
+    var gate=game.Winch.gate(self,parent,p,t=="~")
+    var north_south=game.terrain(point+Vector2i.UP) not in ["#","~"] and game.terrain(point+Vector2i.DOWN) not in ["#","~"]
+    var side_wall=game.terrain(point+Vector2i.LEFT)=="#" or game.terrain(point+Vector2i.RIGHT)=="#"
+    if t=="#" and north_south and side_wall:gate.rotation.y=PI*.5
    elif decks.has(Vector2i(x,y)):game.Winch.deck(self,parent,p,decks[Vector2i(x,y)])
    elif t=="=" and field_setting=="print_room":Workrooms.archive_span(self,parent,game,point,p)
    elif t=="=" and theme=="harbor":harbor_pier(parent,p,game,point)

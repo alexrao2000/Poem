@@ -12,6 +12,7 @@ const SETUPS=[
  {"id":"reddeep_quench","title":"The last shift at Reddeep","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers have started down the service road. The Shift bailiff reaches them this enemy phase.","steps":"Have Bram wait beside the workers on the quench walk. Follow them to the lower refuge. Replay and end the phase before moving Bram to see the detention."},
  {"id":"reddeep_vent_crew","title":"The second whistle","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"The crew laid the boards on Hale’s signal. The Slag-yard patrol comes in this enemy phase unless someone muffles the clapper. The quench workers are still moving to a separate refuge.","steps":"Have Bram ride across the boards and Lyra muffle the clapper. Sera can reach the Intake watch with a three-tile shot. Cover the crews as they move to shelter."},
  {"id":"crown_service_moat","title":"The bridge the workers built","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers reached shelter at Reddeep and laid planks across the palace moat. Sera is on the garden bank, within reach of the new crossing.","steps":"Send Sera across to the service court. Inspect the Moat watch’s Longbow before committing to the fight."},
+ {"id":"crown_night_larder","title":"A room above the kitchen","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"The vent crew marked the courtyard. Rhea is by the scullery release and Lyra is out of tonics. The east stair relief comes in this enemy phase.","steps":"Have Rhea open the shutter. Move Lyra through and take on the Larder guard. Read the drawing at the refuge and check Lyra’s tonics."},
  {"id":"sun_ring_drainage","title":"The signal beneath the engine","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Rhea has reached the lower ring. An Anchor detail will arrive across the condenser bridge this enemy phase unless the drainage signal recalls it.","steps":"Have Rhea wait at the signal and read the standing order. Replay and end the phase without turning it to see the detail enter from the condenser court."},
  {"id":"lowwater_levee","title":"The riders at the lower levee","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Oren is at the western end of the levee bridge. A mounted patrol arrives on the eastern end this phase, and high water will hit the marked boards.","steps":"Have Sable read the west bank roll. Inspect the bridge and finish the phase to see where the patrol crosses."},
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
@@ -124,11 +125,15 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=22 or level.map[0].length()!=30:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="intake_clapper" and site.get("stop_reserve")=="Slag-yard patrol"):return false
    if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(setup.chapter-1,"mirror_log")):return false
- if id=="crown_service_moat":
+ if id in ["crown_service_moat","crown_night_larder"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Crown Approach" or level.map.size()!=16 or level.map[0].length()!=24 or level.deployment<4:return false
-  if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(9,"quench_workers")):return false
+  if level.place!="Crown Approach" or level.deployment<4:return false
   if not ["lyra","sera","elian","rhea"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="crown_service_moat" and not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(9,"quench_workers")):return false
+  if id=="crown_night_larder":
+   if level.map.size()!=22 or level.map[0].length()!=32:return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="scullery_shutter" and game.Winch.point(site.position)==Vector2i(24,13)):return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="night_larder" and game.Winch.point(site.position)==Vector2i(25,9) and site.get("refill_tonics",false)):return false
  if id=="sun_ring_drainage":
   var level=game.content.chapters[setup.chapter]
   if level.place!="The Sun Engine" or level.map.size()!=16 or level.map[0].length()!=23 or level.deployment<4:return false
@@ -377,6 +382,13 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="crown_service_moat":
   game.deployed=["lyra","sera","elian","rhea"]
   game.story_seen.append(game.Outcomes.token(9,"quench_workers"))
+ if id=="crown_night_larder":
+  game.deployed=["lyra","sera","elian","rhea"]
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"vent_crew"))
+  for member in game.roster:
+   if member.id!="lyra":continue
+   if member.level<12:game.award_xp(member,100*(12-int(member.level))-int(member.xp))
+   if not game.equip(member,"tempered_sword"):return false
  if id=="sun_ring_drainage":game.deployed=["lyra","rhea","oren","noor"]
  if id=="lowwater_levee":game.deployed=["lyra","oren","ivo","recruit_sable"]
  if id=="needle_tailrace":game.deployed=["lyra","mara","sera","recruit_sable"]
@@ -694,6 +706,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,11),"sera":Vector2i(7,12),"elian":Vector2i(6,12),"rhea":Vector2i(6,13)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="crown_night_larder":
+  var placements={"lyra":Vector2i(25,12),"sera":Vector2i(27,12),"elian":Vector2i(22,14),"rhea":Vector2i(23,13)}
+  game.turn=6
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+   if unit.id=="lyra":unit.potions=0
+  for enemy in game.living("enemy"):enemy.ai="guard"
  elif id=="sun_ring_drainage":
   var placements={"lyra":Vector2i(3,12),"rhea":Vector2i(4,11),"oren":Vector2i(6,12),"noor":Vector2i(5,13)}
   game.turn=4

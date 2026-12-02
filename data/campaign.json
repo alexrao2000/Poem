@@ -2419,26 +2419,32 @@
       "intro": "Elian opens the outer defenses. Rhea brings an offer of surrender, but the inner guard refuses to stand down.",
       "outro": "The doors open. Rhea’s father waits beside a sun that no longer obeys him.",
       "map": [
-        "pfffpppp#ppppppppppp####",
-        "pppppfpppppppppp#ppppp##",
-        "pppppfpp###p#ppp#pp#ppp#",
-        "pppppppp#ppppppp#pp#pppp",
-        "pppp+pppppppopppppp#pppp",
-        "pppppppppp+ppppppppppppp",
-        "pppppppp#ppppppppppp#pp#",
-        "pppppfpp###p#pp#ppppppp#",
-        "pffpfppppppppppp#pppppp#",
-        "pppppppp#ppppppp##pppp##",
-        "#ffppppp~#pppppp#ppppp##",
-        "#pfppppp~##ppppppppfpp##",
-        "##pppppp~pppppppppfpfp##",
-        "##pfffpp~ppp+ppppfp#pp##",
-        "###pfppp~#ppppppppppp###",
-        "###########pppppppp#####"
+        "pfffpppp#ppppppppppp############",
+        "pppppfpppppppppp#ppppp###pppp###",
+        "pppppfpp###p#ppp#pp#ppp##pppppp#",
+        "pppppppp#ppppppp#pp#ppppppppppp#",
+        "pppp+pppppppopppppp#pppp#ppp#pp#",
+        "pppppppppp+pppppppppppppppppppp#",
+        "pppppppp#ppppppppppp#ppp###pp#p#",
+        "pppppfpp###p#pp#ppppppppppppp#p#",
+        "pffpfppppppppppp#pppppppppppp#p#",
+        "pppppppp#ppppppp##pppp###pppppp#",
+        "#ffppppp~#pppppp#ppppp#p#pppppp#",
+        "#pfppppp~##ppppppppfpp########p#",
+        "##pppppp~pppppppppfpfp#pppppppp#",
+        "##pfffpp~ppp+ppppfp#pp#pppppppp#",
+        "###pfppp~#ppppppppppp#pp#ppfpff#",
+        "###########ppppppppppppp#ppfpff#",
+        "########pppppppppppppppppppfff##",
+        "#######ppppppfpppppfpppppppppp##",
+        "######ppffffpppppppppp+pppppf###",
+        "########ppfppppppppppppppppff###",
+        "###########ppppfhphphppfpphh####",
+        "################################"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 9,
+      "enemy_count": 12,
       "environment": "castle",
       "objective_position": [
         12,
@@ -2553,9 +2559,34 @@
           "item": "dueling_sword"
         },
         {"name": "Moat watch", "position": [11, 12], "job": "Ranger", "ai": "guard", "item": "longbow"},
-        {"name": "Courtyard healer", "position": [18, 8], "job": "Warden", "ai": "pursue", "item": "mend_staff"}
+        {"name": "Courtyard healer", "position": [18, 8], "job": "Warden", "ai": "pursue", "item": "mend_staff"},
+        {"name": "Larder guard", "position": [26, 9], "job": "Knight", "ai": "guard", "item": "pike"}
       ],
-      "tactical_brief": "The inner gate and side breaches still reach the throne standard. The lower garden meets the service moat. If the quench workers reached shelter at Reddeep, they can lay a crossing here with the kitchen porters.",
+      "hard_enemies": [
+        {"name": "Outer palace relief", "position": [30, 7], "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 6, "arrival_phase": "enemy"}
+      ],
+      "hard_brief": "The Outer palace relief enters by the east stair on enemy phase six. Keep the larder refuge clear for the company.",
+      "tactical_brief": "The main gate leads to the throne standard. The quench workers can bridge the service moat if they reached shelter at Reddeep. Follow the garden wall to the kitchen court. With Gates and drawbridges enabled, the scullery shutter shortens the route to the larder.",
+      "site_scenes": [
+        {
+          "id": "scullery_shutter",
+          "position": [24, 13],
+          "opens_tile": [25, 11],
+          "lines": [
+            {"speaker": "rhea", "expression": "somber", "text": "This door used to be open all day. My father ordered the servants to use the stairs so the court would stop hearing them pass.", "when_absent": [{"speaker": "lyra", "text": "The porters say this used to be their way to the courtyard. They’ve shown us the shutter release."}]},
+            {"speaker": "elian", "expression": "resolute", "text": "Pull it clear. Anyone carrying a stretcher is going to need that door.", "when_absent": [{"speaker": "lyra", "text": "Clear the doorway. We’ll move the wounded through here."}]}
+          ]
+        },
+        {
+          "id": "night_larder",
+          "position": [25, 9],
+          "refill_tonics": true,
+          "lines": [
+            {"speaker": "narrator", "text": "There are beds where the flour sacks used to stand. A cook warms a little water and asks whether the soldiers at the door have had any themselves."},
+            {"speaker": "rhea", "expression": "reflective", "text": "Do you see the doorway they drew above the stove? It leads to the engine’s workrooms. Their repairs went through the kitchen so nobody at court would see what was breaking.", "when_absent": [{"speaker": "lyra", "text": "There’s a door above the stove on this drawing. The cooks used it to get the engine workers out without waiting for the court."}]}
+          ]
+        }
+      ],
       "landmarks": [
         {
           "kind": "tower",
@@ -2568,7 +2599,7 @@
           "kind": "tower",
           "position": [
             8,
-            16
+            15
           ]
         },
         {
@@ -2577,7 +2608,9 @@
             24,
             4
           ]
-        }
+        },
+        {"kind": "arch", "position": [29.12, 7.28]},
+        {"kind": "camp", "position": [20.65, 18.32]}
       ]
     },
     {

@@ -1145,6 +1145,9 @@
         }
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "chapter_11", "event": "night_larder", "seen": true, "lines": [
+          {"speaker": "rhea", "expression": "resolute", "text": "The cooks drew three repairs on their wall. The first two hid a leak. The third was a way out. Leave the inner lift for the wounded and follow the painted pipe.", "when_absent": [{"speaker": "lyra", "text": "The cooks’ drawing shows the way out beside the painted pipe. Keep the inner lift clear for stretchers."}]}
+        ]},
         {"at": "closing", "event": "drainage_signal", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At first light, the anchor crew carries a brazier down to the people waiting outside the city. They ask where to put it and wait for someone to answer."}
         ]}

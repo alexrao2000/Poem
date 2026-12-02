@@ -79,7 +79,7 @@ static func fixtures(scenery,parent,game) -> Dictionary:
   scenery.block(winch,Vector3(.35,.59,0),Vector3(.16,.05,.06),BRASS)
  return gates
 
-static func gate(scenery,parent,point: Vector3,bridge: bool):
+static func gate(scenery,parent,point: Vector3,bridge: bool) -> Node3D:
  var root=Node3D.new();root.name="RaisedDrawbridge" if bridge else "KilnGate";parent.add_child(root)
  root.position=point
  if bridge:
@@ -93,3 +93,4 @@ static func gate(scenery,parent,point: Vector3,bridge: bool):
   for z in [-.43,.43]:scenery.block(root,Vector3(0,.39,z),Vector3(.22,.78,.14),WOOD)
   for z in [-.28,-.14,0,.14,.28]:scenery.block(root,Vector3(0,.32,z),Vector3(.055,.64,.045),IRON)
   for y in [.22,.49,.73]:scenery.block(root,Vector3(0,y,0),Vector3(.1,.07,.84),BRASS if y>.7 else IRON)
+ return root
