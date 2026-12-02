@@ -7,6 +7,11 @@ func place_duel(app,unit,enemy):
   if blocker!=null and blocker.id!=pair[0].id:blocker.x=previous.x;blocker.y=previous.y
   pair[0].x=pair[1].x;pair[0].y=pair[1].y
  app.refresh_pieces()
+func click_unit_on_map(app,unit):
+ var click=InputEventMouseButton.new()
+ click.button_index=MOUSE_BUTTON_LEFT;click.pressed=true
+ click.position=app.camera.unproject_position(app.map_position(app.game.pos(unit)))
+ app._unhandled_input(click)
 func verify_downed_navigation(app):
  app.game.death_door=true
  app.game.start_battle();app.make_map()
@@ -106,6 +111,17 @@ func run():
  app.activate_map_cursor()
  while app.busy:await process_frame
  assert(unit.acted,"Second confirmation resolves the forecasted attack")
+ app.game.start_battle();app.make_map();app.show_battle();unit=app.game.units[0];enemy=app.game.living("enemy")[0]
+ place_duel(app,unit,enemy)
+ click_unit_on_map(app,unit);click_unit_on_map(app,enemy)
+ assert(app.selected==unit and app.target==enemy and not app.cursor_visible and not unit.acted)
+ app.move_map_cursor(Vector2i.LEFT)
+ assert(app.target==null and not unit.acted,"Navigating away still clears the forecast")
+ click_unit_on_map(app,enemy)
+ var confirm=InputEventKey.new();confirm.pressed=true;confirm.keycode=KEY_ENTER
+ app._unhandled_input(confirm)
+ while app.busy:await process_frame
+ assert(unit.acted,"Enter confirms the target selected with the pointer")
  # Actual key routing reaches cursor movement and ready-unit cycling.
  var key=InputEventKey.new();key.pressed=true;key.keycode=KEY_E;app._input(key)
  assert(app.selected!=null and not app.selected.acted)

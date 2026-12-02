@@ -5570,7 +5570,8 @@ func map_heal_feedback(healer,recipient,amount: int,revived=false,art=""):
 func initialize_map_cursor():
 	if cursor_visible:return
 	var allies=game.living("player")
-	if selected!=null:cursor_tile=game.pos(selected)
+	if target!=null:cursor_tile=game.pos(target)
+	elif selected!=null:cursor_tile=game.pos(selected)
 	elif not allies.is_empty():cursor_tile=game.pos(allies[0])
 	cursor_visible=true
 
