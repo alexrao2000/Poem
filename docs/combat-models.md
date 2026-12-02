@@ -14,6 +14,8 @@ New profiles use **Revised models** by default. The normal campaign selector att
 
 Ordinary sword cuts use a planted rear foot, a passing step, and a shared follow-through. Estoc thrusts, critical attacks, and other weapons retain their fitted animations. The duel camera stays on one side of the line during a melee counter. Ranged and mounted exchanges use wider framing.
 
+The fitted roster uses the original garment colors with woven cloth, worked leather, and brushed steel. The detail follows each garment’s UVs and fades at screen sizes that can no longer resolve the grain. Lyra’s mantle and trim use the same detail with their existing floor contact. Defeated fighters use the standard fade, including their finished surfaces.
+
 The authoring scripts and in-engine capture commands are in the [company art source guide](../assets/models/company/source/README.md).
 
 ## Authoring contract

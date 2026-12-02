@@ -6,15 +6,20 @@ extends Node
 const Commanders=preload("res://scripts/commanders.gd")
 const Face=preload("res://assets/models/lyra/face.gdshader")
 const SkinShade=preload("res://assets/models/company/skin.gdshader")
+const SurfaceShade=preload("res://assets/shaders/company-surface.gdshader")
 const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const CapeFloor=preload("res://assets/models/lyra/cape_floor.gd")
 const Motion=preload("res://scripts/company_motion.gd")
 const FallFit=preload("res://scripts/authored_fall_fit.gd")
 const COMPANY_DIR="res://assets/models/company/"
 const CAPACITY=20
+const CLOTH=["Cloth","Trim","Pants","Linen","ScarfStripe","SashSeam","SurveySeam","Quilt","Mantle","Hood","Mask","Indigo wool"]
+const LEATHER=["Leather","Boot","Oxblood leather","Dark leather"]
+const STEEL=["Steel","Faceplate","Blued steel"]
 
 static var looks: Dictionary={}
 static var cache: Dictionary={}
+static var finishes: Dictionary={}
 var identity
 var face: ShaderMaterial
 var closed=false
@@ -51,16 +56,33 @@ static func read_parts(id: String) -> Array:
    joints.append(name_value)
   var texture_slot=-1
   var skin_slots=[]
+  var costume={}
   for index in mesh.mesh.get_surface_count():
    var material=mesh.mesh.surface_get_material(index) as StandardMaterial3D
    if material==null:continue
    if material.resource_name in ["CompanyFace","LyraFace"]:texture_slot=index
    if material.resource_name=="Skin":skin_slots.append(index)
-  parts.append({"name":str(mesh.name),"mesh":mesh.mesh,"joints":joints,"face_slot":texture_slot,"skin_slots":skin_slots})
+   var finish=costume_finish(material)
+   if finish!=null:costume[index]=finish
+  parts.append({"name":str(mesh.name),"mesh":mesh.mesh,"joints":joints,"face_slot":texture_slot,"skin_slots":skin_slots,"costume":costume})
  model.free()
  if cache.size()>=CAPACITY:cache.erase(cache.keys()[0])
  cache[id]=parts
  return parts
+
+static func costume_finish(source: StandardMaterial3D) -> ShaderMaterial:
+ var name_value=source.resource_name.get_slice(".",0)
+ var finish=[CLOTH,LEATHER,STEEL].find_custom(func(group):return name_value in group)
+ if finish<0:return null
+ var key=Vector3(finish,source.roughness,source.metallic)
+ if not finishes.has(key):
+  var material=ShaderMaterial.new();material.shader=SurfaceShade
+  material.resource_name=["Woven cloth","Worked leather","Forged steel"][finish]
+  material.set_shader_parameter("finish",finish)
+  material.set_shader_parameter("surface_roughness",minf(source.roughness,.77) if finish==1 else source.roughness)
+  material.set_shader_parameter("surface_metallic",source.metallic)
+  finishes[key]=material
+ return finishes[key]
 
 func configure(model: Node3D,unit: Dictionary) -> bool:
  var id=key_for(unit)
@@ -100,6 +122,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   var mesh=MeshInstance3D.new();mesh.name=part.name
   mesh.mesh=part.mesh;mesh.skin=entry.skin;mesh.skeleton=NodePath("..")
   mesh.extra_cull_margin=.42
+  for slot in part.costume:mesh.set_surface_override_material(slot,part.costume[slot])
   if part.face_slot>=0:
    var original=part.mesh.surface_get_material(part.face_slot)
    face=ShaderMaterial.new();face.shader=Face
