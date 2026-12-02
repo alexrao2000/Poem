@@ -39,6 +39,7 @@ func run():
    assert(forecast.records[1].portrait.texture!=null and forecast.records[1].portrait.flip_h,"Enemy class portrait faces the recruit")
    assert(forecast.records[0].stats[0].value.text==str(expected.damage))
    assert(forecast.records[0].stats[1].value.text==str(expected.hit)+"%")
+   assert(forecast.records[0].stats[1].value.tooltip_text.contains("%.2f%% (two rolls)"%(game.weapon_hit_probability(expected.hit)*100.0)))
    assert(forecast.records[1].stats[0].value.text==(str(reverse.damage) if expected.counter else "—"))
    for i in range(2):
     var marker=forecast.records[i].matchup;var result=expected if i==0 else reverse
@@ -103,6 +104,10 @@ func run():
  app.target=app.game.living("enemy")[0];app.update_side();await process_frame
  var first=weakref(app.forecast_panel);app.update_side();await process_frame
  assert(first.get_ref()==null and is_instance_valid(app.forecast_panel),"Updating stats replaces the old comparison cleanly")
+ var shown_hit=app.game.forecast(app.selected,app.target).hit
+ app.game.trials.flags.single_roll_hits=true;app.update_side();await process_frame
+ assert(app.forecast_panel.records[0].stats[1].value.tooltip_text.contains("%d%% (one roll)"%shown_hit))
+ assert(app.forecast_panel.records[0].stats[1].value.text=="%d%%"%shown_hit)
  app.show_camp();await process_frame
  assert(app.forecast_panel==null,"Changing screens clears the forecast reference")
  app.game.start_battle();app.make_map();app.show_battle();await process_frame

@@ -6,6 +6,7 @@ var saw_snapshot=false
 const Rules=preload("res://scripts/rules.gd")
 func _initialize():call_deferred("run")
 func run():
+ verify_weapon_accuracy()
  var g=Rules.new();g.chapter=5;g.start_battle()
  var knight=g.units[1];var mage=g.living("enemy").filter(func(u):return u.weapon=="magic")[0]
  mage.x=knight.x+1;mage.y=knight.y;knight.defense=50;knight.resistance=2
@@ -42,6 +43,47 @@ func run():
  await Shutdown.dispose(app);await process_frame
  print("PASS: physical/magic defenses, weapon-might effectiveness, growth, old-save migration, pre-growth exchange snapshots, live arena stats and forecast bounds")
  quit()
+
+func verify_weapon_accuracy():
+ var game=Rules.new()
+ game.start_battle()
+ var lyra=game.units[0]
+ var raider=game.living("enemy")[0]
+ var count=PackedInt32Array()
+ count.resize(100)
+ for first in 100:
+  for second in 100:count[(first+second)/2]+=1
+ var at_or_below=0
+ for hit in 101:
+  assert(is_equal_approx(game.weapon_hit_probability(hit),at_or_below/10000.0))
+  if hit<100:at_or_below+=count[hit]
+ for single in [false,true]:
+  game.trials.flags.single_roll_hits=single
+  for hit in [0,35,50,80,99,100]:
+   if single:assert(is_equal_approx(game.weapon_hit_probability(hit),hit/100.0))
+   for seed in range(120,144):
+    var reference=RandomNumberGenerator.new()
+    reference.seed=seed
+    game.rng.seed=seed
+    var first=reference.randi_range(0,99)
+    var rolled=first if single else (first+reference.randi_range(0,99))/2
+    var landed=rolled<hit
+    var critical=landed and reference.randi_range(0,99)<13
+    var pair=[lyra,raider] if seed%2==0 else [raider,lyra]
+    var event=game.strike(pair[0],pair[1],{"hit":hit,"crit":13,"damage":1})
+    assert(event.hit==landed and event.crit==critical and game.rng.state==reference.state)
+    var expected_damage=3 if critical else 1
+    assert(event.damage==(expected_damage if landed else 0))
+    pair[1].hp=pair[1].max_hp
+ var saved=game.save_data("battle").duplicate(true)
+ var restored=Rules.new()
+ assert(restored.restore_save(saved)=="battle" and restored.trials.flags.single_roll_hits)
+ assert(restored.rng.state==game.rng.state)
+ saved.trials.flags.erase("single_roll_hits")
+ assert(restored.restore_save(saved)=="battle" and not restored.trials.flags.single_roll_hits)
+ saved.trials.flags.single_roll_hits="true"
+ assert(not restored.valid_save(saved))
+ print("PASS: exact hit probabilities at 101 thresholds, seeded weapon rolls for both armies, separate critical checks and older save defaults")
 
 func verify_exchange_snapshot(app):
  var a=app.game.units[0];var b=app.game.living("enemy")[0]

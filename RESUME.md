@@ -1,6 +1,6 @@
 # Poem — development handoff
 
-## Active checkpoint · 2026-12-01
+## Active checkpoint · 2026-12-02
 
 **The Roads Between** is the 26-chapter default chronicle. The campaign editor opens a complete copy, including the final tactical atlas, section relief, recruit arrivals, bond conversations and event-dependent scenes. Sable, Meret, Jory, Tem, Linnet and Arden each have portraits and expressions, four-direction map sprites, fitted combat outfits and class-specific motion.
 
@@ -38,6 +38,7 @@
 - Ranged fights in the **Drowned Archive** and **Warm Granary** use continuous floors and side walls. The archive has four recessed shelving bays, and the granary opens onto a low yard wall with ash-stained cobbles. The [matched browser exchanges](build/review/workroom-backdrops/workroom-ranged-views.jpg) show the fix across both archive firing directions and the kiln yard. Five focused suites and the final terrain replay checks passed.
 - The bow camera swings around the exchange and holds both silhouettes through the draw, flight and counter. The [three-tile comparison](build/review/bow-orbits/three-tile-counter.jpg) shows Sera and the Gallery bow from both sides of the archive. Projection checks covered 3,672 continuous frames at four viewport sizes, including magical follow-ups and mounted clearance. Six focused suites and both local exports passed.
 - Twelve alternate staff commands have individual marks on the receiving tile. The [browser review](build/review/staff-marks/staff-marks-in-battle.jpg) shows Discord beneath its target, the Lantern sunburst in the fog and the Commons petals appearing under two patients together. Quick Map and close-up use the same geometry. Five focused suites and both local exports passed.
+- **One-roll weapon accuracy** makes the weapon’s displayed odds apply directly to each strike. Hover over **HIT** to see the actual odds in either mode. The [matched Cinderford review](build/review/weapon-accuracy/two-roll-or-one.jpg) shows Oren’s 64% rating yielding 74.44% with the default rule and 64% with the experiment. Seven focused suites passed, including 101 probabilities, both armies’ seeded strikes, the campaign editor and the styled menus. A save from before the experiment loaded with the default rule.
 - Both packages are written locally in `build/Poem-Web.zip` and `build/native/Poem.zip` and mirrored into the ordinary checkout. Use `scripts/build_local.sh` with named suites for focused changes. Keep Godot headless while the desktop is in use. The browser comparisons were captured in muted headless Chromium.
 
 The new encounters and save paths have focused checks. Human difficulty tuning across the complete campaign remains open.

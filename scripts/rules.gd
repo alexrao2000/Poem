@@ -807,9 +807,21 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 		if not shot.is_empty():form.support=shot
 	return form
 
+func weapon_hit_probability(hit: int) -> float:
+	hit=clampi(hit,0,100)
+	if trials.flags.single_roll_hits:return hit/100.0
+	var span=2*mini(hit,100-hit)
+	# Count the triangular tail of the 10,000 ordered pairs of rolls.
+	return span*(span+1)*.00005 if hit<=50 else 1.0-span*(span-1)*.00005
+
+func roll_weapon_hit(hit: int) -> bool:
+	var first=rng.randi_range(0,99)
+	if trials.flags.single_roll_hits:return first<hit
+	return (first+rng.randi_range(0,99))/2<hit
+
 func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	var f=forecast(a,b,false,false) if opening.is_empty() else opening
-	var hit = (rng.randi_range(0,99)+rng.randi_range(0,99))/2 < f.hit
+	var hit = roll_weapon_hit(int(f.hit))
 	var crit = hit and rng.randi_range(0,99)<f.crit
 	var damage = mini(int(b.hp),int(f.damage)*(3 if crit else 1)) if hit else 0
 	var guard=Pair.ready_guard(self,b) if hit else null

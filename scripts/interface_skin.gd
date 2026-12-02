@@ -59,6 +59,10 @@ static func build() -> Theme:
  theme.default_font_size=17
  theme.set_color("font_color","Label",Color("443e36"))
  theme.set_stylebox("panel","PanelContainer",sheet())
+ theme.set_stylebox("panel","TooltipPanel",sheet(true,12,8))
+ theme.set_color("font_color","TooltipLabel",LIGHT)
+ theme.set_font("font","TooltipLabel",display())
+ theme.set_font_size("font_size","TooltipLabel",19)
  theme.set_type_variation("CommandButton","Button")
  theme.set_type_variation("TitleAction","Button")
  for type in BUTTONS:

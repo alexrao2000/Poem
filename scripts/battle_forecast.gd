@@ -182,6 +182,11 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
    var title=label(card,["DAMAGE","HIT","CRIT"][i],12,Color("766546"));title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    var value=label(card,values[i],23);value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    if i<2 and not incline.is_empty():value.tooltip_text=incline
+   if i==1 and available:
+    var chance=rules.weapon_hit_probability(int(result.hit))*100.0
+    var accuracy="Hit per strike · %d%% (one roll)"%int(result.hit) if rules.trials.flags.single_roll_hits else "Hit per strike · %.2f%% (two rolls)"%chance
+    value.tooltip_text=accuracy if incline.is_empty() else accuracy+"\n"+incline
+    value.mouse_filter=Control.MOUSE_FILTER_PASS
    stats.append({"title":title,"value":value})
   var repeat=PanelContainer.new();repeat.name="FollowUp";repeat.mouse_filter=Control.MOUSE_FILTER_IGNORE
   var strikes=result.get("hit_count",2 if result.double else 1)

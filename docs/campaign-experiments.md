@@ -401,6 +401,12 @@ Enable **Pair up** and **Partner guard** to give a paired lead the **Brace toget
 
 **Weapon triangle break** works for both armies. When the initiating fighter lands a damaging strike at triangle advantage, the opponent loses their counter and follow-up for that exchange. A missed or intercepted opener leaves the opponent able to retaliate. The forecast names this condition before you commit.
 
+## One-roll weapon accuracy
+
+Turn on **One-roll weapon accuracy** in the campaign’s rules, the campaign editor, or live Options. A displayed hit value of 64% then gives exactly a 64% chance per strike. Under the default two-roll rule, the same rating yields 74.44%. Hover over **HIT** in the forecast to see the actual chance. Both armies apply the chosen rule to attacks, counters, and support strikes. Staff accuracy has its own switch.
+
+In Debug, open **Hold together at Cinderford** and forecast Oren’s attack on the nearby raider. Change the option to compare both odds at the same position. Reload the starter with the same seed to repeat the comparison before either side has rolled.
+
 ## Staff invocations
 
 Choose **Debug → Choose an experiment setup → Three staves at the gate**. The original healing action stays on the map. Each of these staves also has an independent command when **Staff invocations** is enabled.
