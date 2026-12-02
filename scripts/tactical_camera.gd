@@ -86,8 +86,8 @@ func approach_combat(focus: Vector3,duration=.42,subjects: Array=[]) -> Tween:
  motion=camera.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
  motion.tween_property(camera,"size",size_goal,duration)
  motion.tween_method(func(weight):
-  # Bring an offscreen exchange into view while the map is still uncovered.
-  var pan=1.0-pow(1.0-weight,5.0) if offscreen else weight
+  # Clear the larger span from a distant map corner before the close-up covers it.
+  var pan=1.0-pow(1.0-weight,7.0) if offscreen else weight
   camera.rotation=Vector3(lerp_angle(rotation.x,final_rotation.x,weight),lerp_angle(rotation.y,final_rotation.y,weight),0)
   camera.position=start_focus.lerp(focus,pan)+camera.basis.z*distance
   camera.h_offset=lerpf(start_offset.x,0.0,pan);camera.v_offset=lerpf(start_offset.y,0.0,pan)

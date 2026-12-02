@@ -669,6 +669,12 @@ func landmark(parent,p,kind,roof_variant=-1,map_site=Vector2.INF,vented=false):
   GreywoodShelter.build(self,parent,p,.72)
  elif kind=="crane":
   KingsroadHoist.build(self,parent,p,.70,PI*.5,"HarborCargoCrane")
+ elif kind=="freight_barrels":
+  var freight=Node3D.new();freight.name="BondedFreightBarrels";parent.add_child(freight);freight.position=p
+  for offset in [Vector3(-.18,0,-.17),Vector3(.18,0,-.17),Vector3(0,0,.19)]:
+   barrel(freight,offset)
+   var cut=block(freight,offset+Vector3(0,.396,0),Vector3(.18,.006,.018),Color("e2c496"))
+   cut.rotation.y=.61;cut.name="CooperMark"
  elif kind=="engine":
   sun_engine(parent,p+Vector3.DOWN*.06,.46)
  elif kind=="observatory":

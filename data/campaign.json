@@ -1388,25 +1388,29 @@
       "intro": "The harbor is under siege. Vela’s beacon and Dax’s dockworkers can turn the tide if the occupation falls.",
       "outro": "The harbor fleet joins the cause. Beyond the water, the engine begins to wake.",
       "map": [
-        "f..ppppppppppppp...ff",
-        "...ppp###pppppp###p.f",
-        "..+ppp###pppppp###p..",
-        "...pppppppppoppppppp.",
-        "...pppppppppppppp+pp.",
-        "...~=~~~=~~~=~~~~=~~~",
-        "...~=~~~+~~~=~~~~=~~~",
-        "...~=~~~=~~~=~~pppp~~",
-        ".ff~=~~~=~~~=~~p+pp~~",
-        "...~=~~~=~~~=~~~~=~~~",
-        "...~==============~~~",
-        "...~=~~~=~~~=~~~~=~~~",
-        "...pp=~~=~~~=~~~~=~~~",
-        "...~~~~~~~~~=~~~~=~~~",
-        "...~~~~~~~~~~~~~~~~~~"
+        "f..ppppppppppppp...ff.ffhhhff",
+        "...ppp###pppppp###p.fppp###ff",
+        "..+ppp###pppppp###p..ppp###p.",
+        "...pppppppppoppppppp.ppppppp.",
+        "...pppppppppppppp+pp.ppp++pp.",
+        "...~=~~~=~~~=~~~~=~~~~~~=~~=~",
+        "...~=~~~+~~~=~~~~=~~~~~~=~~=~",
+        "...~=~~~=~~~=~~pppp~~~~~=~~=~",
+        ".ff~=~~~=~~~=~~p+pp~~~~~=ppp~",
+        "...~=~~~=~~~=~~~~=~~~~~~=~~=~",
+        "...~================~=======~",
+        "...~=~~~=~~~=~~~~=~~~~~~=~~=~",
+        "...pp=~~=~~~=~~~~=~~~~~~=~~=~",
+        "...~~~~~~~~~=~~~~=~~~~~ppp~=~",
+        "...~~~~~~~~~~~~~~~~~~~~ppp~=~",
+        ".f.~~~~~~~~~~~~~~~~~~~~~=~~=~",
+        ".h.~~~~~~~~~~~~~~~~~~~~ppppp~",
+        "...~~~~~~~~~~~~~~~~~~~~p+p~~~",
+        "f..~~~~~~~~~~~~~~~~~~~~~~~~~~"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 8,
+      "enemy_count": 10,
       "environment": "harbor",
       "objective_position": [
         12,
@@ -1508,9 +1512,23 @@
           "job": "Ranger",
           "ai": "guard",
           "item": "longbow"
+        },
+        {
+          "position": [24, 8],
+          "name": "Bonded store guard",
+          "job": "Knight",
+          "ai": "pursue",
+          "item": "javelin"
+        },
+        {
+          "position": [24, 14],
+          "name": "Cooperage watch",
+          "job": "Ranger",
+          "ai": "sentry",
+          "item": "recurve"
         }
       ],
-      "tactical_brief": "Clear the waterfront, including the crane watch on the outer pier. The crosswalk links all four piers. Approach the outer quay from the warehouse road for cover or use the long firing lane across the water. With locks and keys enabled, the crane watch carries the key to the cargo coffer.",
+      "tactical_brief": "Clear the warehouses and the six piers. The north road reaches the eastern docks. With the freight orders from Kingsroad, the porters add a sling bridge to complete the crosswalk. Search the southern unloading stage for the impounded flour. With locks and keys enabled, the crane watch still carries the key to the cargo coffer.",
       "site_scenes": [
         {
           "id": "outer_pier_coffer",
@@ -1519,6 +1537,15 @@
           "lines": [
             {"speaker": "narrator", "text": "A lead counterweight lies in the coffer with a folded tide book. Every ship is listed twice. The second column says which families paid for cargo that never came ashore."},
             {"speaker": "vela", "expression": "reflective", "text": "These are the lights we watched from the beacon. Cross out the Crown’s seal, and the harbor can call each ship home by name.", "when_absent": [{"speaker": "lyra", "text": "Copy every ship’s name. The porters will know who still waits for these loads."}]}
+          ]
+        },
+        {
+          "id": "bonded_freight",
+          "position": [24, 16],
+          "refill_tonics": true,
+          "lines": [
+            {"speaker": "dax", "expression": "somber", "text": "Here’s the flour. The Crown pulled the flour sacks off the wagons and put them in tar barrels. Look for the slanting cut in each lid.", "when_absent": [{"speaker": "lyra", "text": "The slanting cuts mark the barrels with flour in them. Get the porters before the tide comes in."}]},
+            {"speaker": "vela", "expression": "reassuring", "text": "Send the marked barrels to the road camp. Leave the bandages and field tonics where our company can reach them.", "when_absent": [{"speaker": "lyra", "text": "Keep the bandages and tonics here. Send the marked barrels to the road camp."}]}
           ]
         }
       ],
@@ -1545,8 +1572,16 @@
           ]
         },
         {"kind": "warehouse", "position": [16, 1.5], "footprint": [15, 1, 3, 2]},
-        {"kind": "crane", "position": [15.27, 8.48]}
-      ]
+        {"kind": "crane", "position": [15.27, 8.48]},
+        {"kind": "warehouse", "position": [25, 1.5], "footprint": [24, 1, 3, 2]},
+        {"kind": "crane", "position": [24.30, 13.38]},
+        {"kind": "boat", "position": [26.1, 14.4]},
+        {"kind": "freight_barrels", "position": [24.52, 16.57]}
+      ],
+      "hard_enemies": [
+        {"position": [27, 7], "name": "Eastern firewatch", "job": "Arcanist", "ai": "pursue", "item": "ember", "arrival_turn": 5, "arrival_phase": "enemy"}
+      ],
+      "hard_brief": "The Eastern firewatch comes down the outer pier during enemy phase five. Watch the gaps between the docks when it starts casting."
     },
     {
       "id": 6,

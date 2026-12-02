@@ -11,14 +11,55 @@ func _initialize():call_deferred("run")
 func unit(game,id: String) -> Dictionary:
  return game.units.filter(func(member):return member.id==id)[0]
 
+func check_sling_bridge(game,story: Dictionary,scenery):
+ assert(Debug.start(game,"harbor_sling_bridge",Rules.DEFAULT_COMBAT_SEED))
+ var pending=game.save_data("battle").duplicate(true)
+ var token=game.Outcomes.token(4,"freight_orders")
+ var gap=Vector2i(20,10);var landing=Vector2i(23,10)
+ var nell=unit(game,"nell");var dax=unit(game,"dax")
+ assert(game.terrain(gap)=="=" and gap in game.movement_path(nell,landing))
+ assert(game.Outcomes.lines(story,5,"opening",game.story_seen).any(func(line):return "sling bridge" in line.text))
+ game.story_seen.erase(token)
+ assert(game.terrain(gap)=="~" and game.movement_path(nell,landing).is_empty())
+ var upper=unit(game,"lyra").duplicate(true);upper.x=23;upper.y=4
+ assert(not game.movement_path(upper,Vector2i(24,7)).is_empty(),"The east pier stays connected through the warehouse road")
+ game.story_seen.append(token)
+ var world=Node3D.new();root.add_child(world);scenery.landscape(world,game)
+ assert(world.has_node("HarborPier_20_10") and Surface.height_at(game,gap)==Surface.BRIDGE_HEIGHT)
+ var freight=world.get_node("BondedFreightBarrels")
+ assert(freight.get_global_position().distance_to(Vector3(24,0,16))<.8)
+ for mesh in freight.find_children("*","MeshInstance3D",true,false):
+  var envelope=mesh.global_transform*mesh.mesh.get_aabb()
+  assert(not envelope.intersects_segment(Vector3(24,0,16),Vector3(24,2,16)),"The marked barrels stay off the site’s standing position")
+ assert(game.move_unit(nell,landing))
+ assert(game.move_unit(dax,Vector2i(24,16)))
+ var watch=game.living("enemy").filter(func(enemy):return enemy.name=="Cooperage watch")[0]
+ assert(game.can_attack(watch,dax),"The watch covers the barrels from two tiles away")
+ var context=scenery.combat_context(game,dax,watch)
+ assert(context.landmarks.any(func(item):return item.kind=="freight_barrels"))
+ var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3(35,0,0),context)
+ assert(stage.find_child("BondedFreightBarrels",true,false)!=null)
+ assert(game.wait_unit(dax))
+ var bonded=game.pending_site_scenes()[0]
+ assert(bonded.id=="bonded_freight" and game.complete_site_scene(bonded).resupplied=="Dax" and dax.potions==2)
+ assert(game.Outcomes.lines(story,6,"opening",game.story_seen).any(func(line):return "harbor flour" in line.text))
+ assert(not game.Outcomes.lines(story,6,"opening",[]).any(func(line):return "harbor flour" in line.text))
+ var restored=Rules.new(game.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ assert(restored.terrain(gap)=="=" and unit(restored,"dax").potions==2 and game.site_scene_token(bonded) in restored.story_seen)
+ assert(game.restore_save(pending)=="battle")
+ game.begin_enemy_phase()
+ assert(game.living("enemy").any(func(enemy):return enemy.name=="Eastern firewatch" and game.pos(enemy)==Vector2i(27,7)))
+ stage.queue_free();world.queue_free()
+
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
  assert(draft.playtest_problem().is_empty())
  var edition=draft.compile()
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"outer_harbor_coffer",Rules.DEFAULT_COMBAT_SEED))
- assert(game.board_size()==Vector2i(21,15) and game.valid_save(game.save_data("battle")))
- assert(game.living("enemy").size()==8 and game.info().objective=="rout")
+ assert(game.board_size()==Vector2i(29,19) and game.valid_save(game.save_data("battle")))
+ assert(game.living("enemy").size()==10 and game.info().objective=="rout")
  var nell=unit(game,"nell")
  var sera=unit(game,"sera")
  var watch=unit(game,"enemy_7")
@@ -70,6 +111,7 @@ func run():
  assert(game.restore_save(initial)=="battle")
  game.trials.flags.treasure=false
  assert(game.Treasure.unopened(game).is_empty() and game.result()=="")
+ check_sling_bridge(game,edition.story,scenery)
  world.queue_free();arena.queue_free();await process_frame
- print("PASS: four connected Glass Harbor piers, open junction rails, map and arena crane, actual longbow lane, both coffer routes, story and portable saves")
+ print("PASS: six Glass Harbor piers with an orders-dependent sling bridge and a permanent northern route, marked freight in the map and arena, phase-five firewatch, tonic resupply and Windscar dialogue, plus both original coffer routes and exact portable saves")
  quit()
