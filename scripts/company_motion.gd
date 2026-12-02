@@ -48,7 +48,8 @@ const IDENTITIES={
 
 # Torso inclination, gaze and free-arm accents are in skeleton space. The
 # key poses crest before contact so they leave the class weapon sockets intact.
-const CHARTER_GESTURES={
+const GESTURES={
+ "voss":{"body":Vector3(.076,-.18,.064),"head":Vector3(.12,.10,-.028),"arm":Vector3(-.13,.14,.22),"wrist":Vector3(.09,-.18,.10),"peak":.52},
  "recruit_sable":{"body":Vector3(.15,-.06,-.08),"head":Vector3(.08,.11,-.05),"arm":Vector3(-.12,.03,.19),"wrist":Vector3.ZERO,"peak":.30},
  "recruit_jory":{"body":Vector3(.13,.15,-.09),"head":Vector3(-.12,-.19,.06),"arm":Vector3.ZERO,"wrist":Vector3.ZERO,"peak":.42},
  "recruit_tem":{"body":Vector3(.045,-.18,.08),"head":Vector3(.09,.12,-.13),"arm":Vector3.ZERO,"wrist":Vector3.ZERO,"peak":.72},
@@ -75,7 +76,7 @@ var previous_body=Vector3.ZERO
 var previous_head=Vector3.ZERO
 
 func configure(rig: Skeleton3D,unit: Dictionary,id: String):
- gesture=CHARTER_GESTURES.get(id,{})
+ gesture=GESTURES.get(id,{})
  free_arm=rig.find_bone("upperarm_l");free_hand=rig.find_bone("hand_l")
  profile=PROFILES[unit.job]
  style=IDENTITIES.get(id,Vector3(.94,0,0))

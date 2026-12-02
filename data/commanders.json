@@ -2,6 +2,7 @@
   "Captain Voss": {
     "id": "voss",
     "job": "Vanguard",
+    "fitted_study": true,
     "appearance": {
       "cloth": "853e43",
       "cape": "76333b",

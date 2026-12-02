@@ -73,10 +73,47 @@ func run():
  await app.critical_cutin(boss)
  await process_frame
  assert(observed_cutin and not app.ui.has_node("CriticalCutin"),"Commander cut-in cleans up through the real presentation path")
+ await verify_voss_combat(app)
  await verify_charter_officers(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: twelve isolated named commander portraits/model palettes, %d critical layouts, ordinary/custom fallbacks, shared-class isolation, clickable map crowns and real unique critical call"%layouts)
  quit()
+
+func verify_voss_combat(app):
+ app.game.chapter=0;app.game.start_battle()
+ app.preferences.values.character_models="revised"
+ app.prepare_stage_preview({"environment":"village"})
+ var voss=app.game.living("enemy")[0]
+ var actor=app.make_fighter(voss,Vector3.ZERO)
+ await process_frame
+ assert(actor.model.get_meta("company_art","")=="voss" and actor.get_meta("commander","")=="voss")
+ var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+ var faceplate=rig.get_node("CompanyHead").mesh
+ var mask_surfaces=[]
+ for index in faceplate.get_surface_count():mask_surfaces.append(faceplate.surface_get_material(index).resource_name.get_slice(".",0))
+ assert("Faceplate" in mask_surfaces and "VisorSlit" in mask_surfaces and "Thread" in mask_surfaces)
+ var uniform=rig.get_node("CompanyCostume").mesh
+ var armor_surfaces=[]
+ for index in uniform.get_surface_count():armor_surfaces.append(uniform.surface_get_material(index).resource_name)
+ assert("Faceplate" in armor_surfaces and "Steel" in armor_surfaces and "Trim" in armor_surfaces)
+ assert(rig.get_node("CompanyMotion").gesture.peak==.52)
+ assert(rig.get_node("WeaponHand/Grip/Weapon").get_meta("equipment")==voss.item)
+ var surfaces=Vertices.prepare(actor,func(material):
+  return not (material is ShaderMaterial and material.shader.resource_path.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
+ actor.set_process(false);actor.pose("down",.01)
+ var fall=actor.player.get_animation("Death01")
+ for index in range(17):
+  actor.player.seek(fall.length*index/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
+  assert(Vertices.minimum(actor,surfaces)>.006,"Voss’s fitted armor clears the ground through his fall")
+ actor.queue_free();await process_frame
+ app.debug_session.begin(app.game,"battle")
+ app.show_commander_model_view(0);await process_frame
+ assert(app.preview_actor.model.get_meta("company_art","")=="voss")
+ var actions=app.stage.get_node("PreviewActionPlayer")
+ actions.play("strike");await actions.finished
+ assert(app.preview_actor.pose_name=="strike" and app.preview_actor.weapon_trail_points().size()==2)
+ app.close_model_view();app.debug_session.end(app.game)
+ print("PASS: Voss’s first chapter and Debug study use his fitted faceplate and mantle, live sword sockets, and seventeen clear fall poses")
 
 func verify_charter_officers(app):
  var campaign=app.roads_between_campaign()

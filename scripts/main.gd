@@ -3997,7 +3997,7 @@ func show_commander_model_view(chapter: int):
 	var spec=builder.catalog.enemy_classes.get(unit.job,{}).duplicate(true)
 	if spec.is_empty() or unit.item not in spec.supported_items:
 		show_notice("No fitted rig is available for this commander’s equipment.");return
-	spec.portrait_art=Commanders.charter_portraits.get(unit.name,{}).has("appearance")
+	spec.portrait_art=Commanders.charter_portraits.get(unit.name,{}).has("appearance") or Commanders.profile(unit).get("fitted_study",false)
 	spec.erase("study_id");spec.styled=true;spec.study_commander=chapter
 	var return_to=options_return
 	show_model_view(unit,func():show_debug_tools(return_to),spec)

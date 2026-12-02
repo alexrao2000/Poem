@@ -1,6 +1,6 @@
 # Company combat art
 
-The Blender generator builds an outfit and skinned head for each of the 32 company members, eight class enemies and all 25 named commanders. Lyra uses her separately sculpted costume before promotion. She uses the company fitting for Standard Bearer and Dawnblade. The game attaches the meshes to its existing combat skeleton and keeps class equipment, promotion details and mounts on their established sockets. The thirteen Charter commanders have individual costumes, including Strake and Hedd’s open helmets, Vey’s scarf and cuirass, Noll’s compass, Olt’s spectacles and ledger cases, and Linn’s fur shoulder wrap and horse palette.
+The Blender generator builds an outfit and skinned head for each of the 32 company members, eight class enemies and all 25 named commanders. Lyra uses her separately sculpted costume before promotion. She uses the company fitting for Standard Bearer and Dawnblade. The game attaches the meshes to its existing combat skeleton and keeps class equipment, promotion details and mounts on their established sockets. Captain Voss has a brass-edged steel faceplate, layered red mantle and engraved pin from his portrait. The thirteen Charter commanders have individual costumes, including Strake and Hedd’s open helmets, Vey’s scarf and cuirass, Noll’s compass, Olt’s spectacles and ledger cases, and Linn’s fur shoulder wrap and horse palette.
 
 ## Regenerate
 
