@@ -74,10 +74,12 @@ func run():
  var painted=load("res://scripts/rules.gd").new(expanded.content)
  var edrin={}
  var noll={}
- var river_knights=[]
+ var fitted_knights=[]
+ var fitted_corsairs=[]
  for chapter in range(13,26):
   painted.chapter=chapter;painted.start_battle()
-  if chapter in [13,14]:river_knights.append(painted.living("enemy")[0])
+  if chapter in [13,14,18,24]:fitted_knights.append(painted.living("enemy")[0])
+  if chapter in [15,17,22]:fitted_corsairs.append(painted.living("enemy")[0])
   if chapter==19:noll=painted.living("enemy")[0]
   if chapter==23:edrin=painted.living("enemy")[0]
   var portrait=app.portraits.get_unit_portrait(painted.living("enemy")[0])
@@ -122,11 +124,16 @@ func run():
  assert(surveyor.get_meta("commander","")=="noll" and surveyor.model.get_meta("company_art","")=="noll")
  assert(surveyor.socket_node("projectile")!=null)
  surveyor.queue_free()
- for index in river_knights.size():
-  var river_knight=app.make_fighter(river_knights[index],Vector3.ZERO)
-  assert(river_knight.model.get_meta("company_art","")==["strake","hedd"][index])
-  assert(river_knight.socket_node("guard")!=null and river_knight.socket_node("projectile")!=null)
-  river_knight.queue_free()
+ for index in fitted_knights.size():
+  var knight=app.make_fighter(fitted_knights[index],Vector3.ZERO)
+  assert(knight.model.get_meta("company_art","")==["strake","hedd","pell","brann"][index])
+  assert(knight.socket_node("guard")!=null and knight.socket_node("projectile")!=null)
+  knight.queue_free()
+ for index in fitted_corsairs.size():
+  var corsair=app.make_fighter(fitted_corsairs[index],Vector3.ZERO)
+  assert(corsair.model.get_meta("company_art","")==["durn","fennel","barrow"][index])
+  assert(corsair.weapon_trail_points().size()==2)
+  corsair.queue_free()
  for id in ["bram","una"]:
   var rider=app.game.recruit_templates[id].merged({"team":"player","dismounted":true},true)
   app.game.normalize_equipment(rider)

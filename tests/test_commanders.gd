@@ -120,6 +120,8 @@ func verify_charter_officers(app):
  await verify_edrin_combat(app)
  await verify_noll_combat(app)
  await verify_river_knights(app)
+ await verify_ward_knights(app)
+ await verify_corsair_officers(app)
  print("PASS: thirteen Charter commanders across four isolated atlases, eye crops, unique greetings, ordinary-unit fallbacks, Dame Vey’s finale dialogue, and old save migration")
 
 func verify_vey_combat(app,vey: Dictionary):
@@ -270,3 +272,66 @@ func verify_river_knights(app):
   var resumed=Rules.new(game.content)
   assert(resumed.restore_save(previous)=="battle" and resumed.result()=="victory")
  print("PASS: Strake and Hedd’s open helmets, separate Knight bodies, portrait faces, outfits, actual weapons and 34 checked fall poses")
+
+func verify_ward_knights(app):
+ var game=app.game
+ for entry in [[18,"pell","javelin"],[24,"brann","riders_bane"]]:
+  game.chapter=entry[0];game.trials.flags.armored_press=entry[0]==24;game.start_battle()
+  var commander=game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]
+  if entry[0]==24:assert(commander.press_role==game.Press.CORE and game.Press.remaining(game.units)==3)
+  app.prepare_stage_preview({"environment":"castle"})
+  var actor=app.make_fighter(commander,Vector3.ZERO)
+  await process_frame
+  assert(actor.model.get_meta("company_art","")==entry[1] and actor.socket_node("projectile").get_meta("equipment")==entry[2])
+  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+  assert(rig.get_node("CompanyHead").is_visible_in_tree() and not rig.get_node("KnightCuirass").is_visible_in_tree())
+  var surfaces=Vertices.prepare(actor)
+  actor.set_process(false);actor.pose("down",.01)
+  var fall=actor.player.get_animation("Death01")
+  for i in range(17):
+   actor.player.seek(fall.length*i/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
+   assert(Vertices.minimum(actor,surfaces)>.006,entry[1]+" stays above the arena floor")
+  actor.queue_free();await process_frame
+  if entry[0]==18:
+   var guards=game.living("player");var standards=game.capture_tiles()
+   for i in standards.size():
+    guards[i].x=standards[i].x;guards[i].y=standards[i].y
+   game.begin_enemy_phase();game.next_player_turn()
+   assert(game.result()=="victory" and app.chapter_dialogue(18,"closing").any(func(line):return line.speaker=="pell"))
+   var previous=game.save_data("battle").duplicate(true)
+   previous.campaign_id="5dbecfb93a23c881b9d3e6a38ad13ad549f168958724b6070333441fe9c6cddf"
+   var resumed=Rules.new(game.content)
+   assert(resumed.restore_save(previous)=="battle" and resumed.result()=="victory")
+ print("PASS: Pell’s javelin and testimony, Brann’s armored press, both fitted portrait rigs and 34 checked fall poses")
+
+func verify_corsair_officers(app):
+ var game=app.game
+ game.trials.flags.armored_press=false
+ for entry in [[15,"durn","war_hammer"],[17,"fennel","hatchet"],[22,"barrow","war_hammer"]]:
+  game.chapter=entry[0];game.start_battle()
+  var commander=game.living("enemy")[0]
+  app.prepare_stage_preview({"environment":"village"})
+  var actor=app.make_fighter(commander,Vector3.ZERO)
+  await process_frame
+  assert(actor.model.get_meta("company_art","")==entry[1])
+  var expected="study_enemy_corsair_female.tscn" if entry[1]=="fennel" else "study_enemy_corsair.tscn"
+  assert(actor.get_meta("source_model","").ends_with(expected) and commander.item==entry[2])
+  var hand=actor.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Grip/Weapon")
+  assert(hand.get_meta("equipment")==entry[2] and actor.weapon_trail_points().size()==2)
+  var costume=actor.model.get_node("Rig/Armature/Skeleton3D/CompanyCostume").mesh
+  var materials=[]
+  for index in costume.get_surface_count():materials.append(costume.surface_get_material(index).resource_name)
+  assert("Quilt" in materials and "Thread" in materials)
+  var surfaces=Vertices.prepare(actor)
+  actor.set_process(false);actor.pose("down",.01)
+  var fall=actor.player.get_animation("Death01")
+  for i in range(17):
+   actor.player.seek(fall.length*i/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
+   assert(Vertices.minimum(actor,surfaces)>.006,entry[1]+" stays above the arena floor")
+  actor.queue_free();await process_frame
+  if entry[1]=="fennel":
+   var ally=game.living("player")[0];var goal=game.objective_position()
+   ally.x=goal.x;ally.y=goal.y
+   game.turn=game.info().turn_limit;game.begin_enemy_phase();game.next_player_turn()
+   assert(game.result()=="victory" and app.chapter_dialogue(entry[0],"closing").any(func(line):return line.speaker=="fennel"))
+ print("PASS: Durn, Fennel and Barrow’s tailored coats, separate Corsair rigs, their equipped weapons, 51 fall samples, and Fennel’s quay scene")

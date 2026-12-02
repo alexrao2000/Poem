@@ -3,6 +3,7 @@
     "id": "strake",
     "job": "Knight",
     "appearance": {
+      "mirror_near_face": true,
       "skin": "98735f",
       "hair": "2d2828",
       "steel": "605855",
@@ -39,6 +40,7 @@
     "id": "hedd",
     "job": "Knight",
     "appearance": {
+      "mirror_near_face": true,
       "skin": "c99479",
       "hair": "824532",
       "steel": "5e5c5b",
@@ -49,7 +51,7 @@
       "hair_style": "braid",
       "hair_fringe": "swept",
       "helmet_style": "weir",
-      "female_knight": true,
+      "body_rig": "knight_female",
       "face_variant": 2
     },
     "portrait": {
@@ -74,6 +76,20 @@
   "Reeve Durn": {
     "id": "durn",
     "job": "Corsair",
+    "appearance": {
+      "skin": "b08064",
+      "hair": "3c3230",
+      "cloth": "3c3940",
+      "cape": "683442",
+      "quilt": "977448",
+      "metal": "c2a267",
+      "face_shape": "broad",
+      "hair_style": "short",
+      "hair_fringe": "swept",
+      "beard_style": "goatee",
+      "mirror_near_face": true,
+      "face_variant": 5
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-river-v1.png",
       "region": [
@@ -118,6 +134,23 @@
   "Captain Fennel": {
     "id": "fennel",
     "job": "Corsair",
+    "appearance": {
+      "skin": "ad795d",
+      "hair": "382d2d",
+      "cloth": "413241",
+      "cape": "743743",
+      "quilt": "864754",
+      "metal": "be985e",
+      "face_shape": "angular",
+      "hair_style": "bun",
+      "hair_detail": "braided_bun",
+      "bun_side": -0.037,
+      "bun_height": 0.155,
+      "hair_tie": "8c5140",
+      "body_rig": "corsair_female",
+      "face_variant": 2,
+      "mirror_near_face": true
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-coast-v1.png",
       "region": [
@@ -140,6 +173,20 @@
   "Assayer Pell": {
     "id": "pell",
     "job": "Knight",
+    "appearance": {
+      "skin": "b78e6d",
+      "hair": "c0b6a3",
+      "steel": "777370",
+      "cloth": "373334",
+      "cape": "6b2b3e",
+      "metal": "caaa6d",
+      "face_shape": "angular",
+      "hair_style": "bald",
+      "beard_style": "moustache",
+      "mirror_near_face": true,
+      "face_variant": 4,
+      "open_head": true
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-coast-v1.png",
       "region": [
@@ -163,6 +210,7 @@
     "id": "noll",
     "job": "Arcanist",
     "appearance": {
+      "mirror_near_face": true,
       "skin": "cf9d84",
       "hair": "62302a",
       "cloth": "30314a",
@@ -241,6 +289,20 @@
   "Provost Barrow": {
     "id": "barrow",
     "job": "Corsair",
+    "appearance": {
+      "skin": "ac7e64",
+      "hair": "93847a",
+      "cloth": "393c42",
+      "cape": "47313b",
+      "quilt": "967755",
+      "metal": "b48f5e",
+      "face_shape": "broad",
+      "hair_style": "short",
+      "hair_detail": "ringlets",
+      "beard_style": "muttonchops",
+      "mirror_near_face": true,
+      "face_variant": 7
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-abbey-v1.png",
       "region": [
@@ -264,6 +326,7 @@
     "id": "edrin",
     "job": "Vanguard",
     "appearance": {
+      "mirror_near_face": true,
       "skin": "b98b6e",
       "hair": "422f26",
       "steel": "a8a19c",
@@ -299,6 +362,23 @@
   "Archivist’s Guard Brann": {
     "id": "brann",
     "job": "Knight",
+    "appearance": {
+      "skin": "b3927b",
+      "hair": "bfbac3",
+      "steel": "817b77",
+      "cloth": "3f3b43",
+      "cape": "503441",
+      "metal": "c19e64",
+      "face_shape": "broad",
+      "hair_style": "bun",
+      "hair_detail": "braided_bun",
+      "hair_fringe": "parted",
+      "bun_side": 0.038,
+      "mirror_near_face": true,
+      "hair_tie": "72563b",
+      "body_rig": "knight_female",
+      "open_head": true
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-abbey-v1.png",
       "region": [
@@ -322,6 +402,7 @@
     "id": "dame_vey",
     "job": "Knight",
     "appearance": {
+      "mirror_near_face": true,
       "skin": "bf937b",
       "hair": "a8a8ad",
       "steel": "575351",
@@ -332,7 +413,7 @@
       "hair_style": "braided_bun",
       "hair_fringe": "swept",
       "hair_tie": "836846",
-      "female_knight": true,
+      "body_rig": "knight_female",
       "open_head": true
     },
     "portrait": {

@@ -41,6 +41,8 @@ const IDENTITIES={
  "dame_vey":Vector3(.76,-.037,2.51),
  "edrin":Vector3(.91,.016,4.08),
  "noll":Vector3(.87,-.023,3.71),
+ "pell":Vector3(.84,.026,1.43), "brann":Vector3(.80,-.016,3.89),
+ "durn":Vector3(1.11,.033,.41), "fennel":Vector3(1.05,-.029,2.92), "barrow":Vector3(1.19,.019,4.76),
 }
 
 # Torso inclination, gaze and free-arm accents are in skeleton space. The

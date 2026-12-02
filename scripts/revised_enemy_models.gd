@@ -3,8 +3,13 @@ extends RefCounted
 # commanders retain their individual palettes; unknown bosses and promotions
 # keep the original builder instead of silently acquiring an anonymous look.
 const Commanders=preload("res://scripts/commanders.gd")
-var models=preload("res://scripts/combat_models.gd").new("")
-var female_knights=preload("res://scripts/combat_models.gd").new("")
+const Fits=preload("res://scripts/combat_models.gd")
+const BODY_STUDIES={
+ "knight_female":{"job":"Knight","scene":"res://assets/models/quaternius/study_enemy_knight_female.tscn"},
+ "corsair_female":{"job":"Corsair","scene":"res://assets/models/quaternius/study_enemy_corsair_female.tscn"},
+}
+var models=Fits.new("")
+var bodies={}
 var weapons={}
 func _init():
  var studies=JSON.parse_string(FileAccess.get_file_as_string("res://data/model_studies.json"))
@@ -18,11 +23,12 @@ func _init():
   var spec=entry.duplicate(true);spec.appearance="Identity"
   weapons[entry.study_enemy_class]=source[0].weapon
   models.catalog.enemy_classes[entry.study_enemy_class]=spec
- var knight=studies.knight_female.duplicate(true)
- knight.scene="res://assets/models/quaternius/study_enemy_knight_female.tscn"
- knight.appearance="Identity"
- knight.study_enemy_class="Knight"
- female_knights.catalog={"enemy_classes":{"Knight":knight}}
+ for key in BODY_STUDIES:
+  var body=BODY_STUDIES[key]
+  var spec=studies[key].duplicate(true);spec.scene=body.scene;spec.appearance="Identity";spec.study_enemy_class=body.job
+  var fitted=Fits.new("")
+  fitted.catalog={"enemy_classes":{body.job:spec}}
+  bodies[key]=fitted
 func accepts(unit: Dictionary) -> bool:
  if unit.get("team","")!="enemy" or not str(unit.get("promotion","")).is_empty():return false
  var commander=Commanders.profile(unit)
@@ -38,5 +44,7 @@ func build(parent: Node3D,unit: Dictionary,position: Vector3,portrait_art=false)
  return builder(unit,portrait_art).build(parent,unit,position,portrait_art)
 
 func builder(unit: Dictionary,portrait_art: bool):
- if portrait_art and Commanders.profile(unit).get("appearance",{}).get("female_knight",false):return female_knights
+ if portrait_art:
+  var body=Commanders.profile(unit).get("appearance",{}).get("body_rig","")
+  if bodies.has(body):return bodies[body]
  return models

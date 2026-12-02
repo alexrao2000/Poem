@@ -706,6 +706,13 @@
               "text": "“My brother sent the mare home without a rider. That means fetch me yourself.” She hands Lyra the paper and asks for a dry pair of socks."
             }
           ]
+        },
+        {
+          "at": "closing", "chapter": "quay", "event": "@commander_survives", "seen": true,
+          "lines": [
+            {"speaker": "fennel", "text": "The quarry skipper saw the second lamp. She came in anyway. I thought she meant to put soldiers ashore."},
+            {"speaker": "lyra", "text": "She came for the people beside the lamp. Help her sound the crossing while there’s still light to see the marks."}
+          ]
         }
       ],
       "exchanges": [
@@ -777,7 +784,7 @@
         "route_position": [0.729167, 0.15625],
         "route_note": "The original receipts and counterseals were held in separate offices.",
         "intro": "Two offices hold the town receipts and the royal counterseals. Take both standards and keep them through the enemy phase.",
-        "tactical_brief": "Securing the west office first opens a place to heal. The wall behind the west scale separates it from the counterseal desk. With breakable walls enabled, opening the lath partition gives the ledger carrier a shorter way out. The guards can use it too.",
+        "tactical_brief": "Securing the west office first opens a place to heal. Pell’s javelin reaches the counterseal desk during the counterattack. With breakable walls enabled, opening the lath partition gives the ledger carrier a shorter way out. The guards can use it too.",
         "outro": "The original book shows that the Ward added the royal seals after the engine fell. The towns now have evidence they can share.",
         "map": [
           "....#.......#...",
@@ -894,6 +901,13 @@
               "speaker": "narrator",
               "text": "The Ward sends a bill for one apron and seventeen buttons, confiscated from a kiln hand. The quarry families pass it along the bench. By supper they have written a name beside all but two."
             }
+          ]
+        },
+        {
+          "at": "closing", "chapter": "measures", "event": "@commander_survives", "seen": true,
+          "lines": [
+            {"speaker": "pell", "text": "I set the brass weights myself. Any driver could watch me do it. After they left, the second duty went in the other book."},
+            {"speaker": "lyra", "text": "Tell the next driver what you just told us. Ask them to stay while you open the second book."}
           ]
         }
       ],

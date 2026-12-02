@@ -104,6 +104,11 @@ def bake(entry, landmarks):
     dx,dy=(sx-ix)[...,None],(sy-iy)[...,None]
     rgb=((src_pixels[iy,ix]*(1-dx)+src_pixels[iy,ix+1]*dx)*(1-dy)
         +(src_pixels[iy+1,ix]*(1-dx)+src_pixels[iy+1,ix+1]*dx)*dy)/255.0
+    if entry.get("mirror_near_face",False):
+        # These portraits turn toward the right. The nearer eye and cheek
+        # project cleanly across a frontal head, including the hidden side.
+        seam=np.clip((xs-.5)/.024+.5,0,1)[...,None]
+        rgb=rgb*(1-seam)+rgb[:,::-1]*seam
     raw=entry["skin"].lstrip("#")
     tint=np.array([int(raw[i:i+2],16) for i in (0,2,4)])/255
     if entry.get("team")=="enemy" and entry["job"]=="Knight" and not landmarks:
