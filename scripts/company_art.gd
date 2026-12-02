@@ -127,7 +127,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if id=="recruit_sable" and unit.job=="Knight" and str(unit.get("promotion","")).is_empty() and is_instance_valid(identity.armor):
   for plate in identity.armor.anchors:
    if plate.name!="KnightShield":plate.hide()
- if id=="recruit_meret" and unit.job=="Warden" and str(unit.get("promotion","")).is_empty():
+ if id in ["recruit_meret","recruit_linnet"] and unit.job=="Warden" and str(unit.get("promotion","")).is_empty():
   identity.cloak.anchor.hide()
  if id=="recruit_tem" and unit.job=="Ranger" and str(unit.get("promotion","")).is_empty():
   identity.cloak.anchor.hide()

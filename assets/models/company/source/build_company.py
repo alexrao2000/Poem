@@ -353,6 +353,37 @@ def tem_hair_and_wrap(art, skull, point, fixed, hair_pose):
         art.rings(paths, "HairTie", False)
 
 
+def linnet_hair(art, skull, fixed):
+    """Loose ash-blond layers sweep away from the center of the face."""
+    for side in (-1, 1):
+        for index in range(10):
+            t = index / 9
+            root = side * lerp(.22,.93,t) + .15
+            end = side * lerp(.22,1.74,t) - .19
+            fall = lerp(.168,.115,t) + .016*math.sin(2.4*index+side)
+            path = [
+                skull(.232-.014*t,root,.008)+Vector((0,0,.010)),
+                skull(.220-.006*t,root*.71+end*.23,.023)+Vector((0,0,.016)),
+                skull(.191-.010*t,lerp(root,end,.66),.034),
+                skull(fall+.016,end+.13*side,.023),
+                skull(fall,end+.27*side,.015),
+                skull(fall+.012,end+.37*side,.010),
+            ]
+            lock(art,path,.0108+.0054*t,.0078,"Hair",fixed,.83+.21*math.cos(1.83*index)**2)
+    for index in range(21):
+        t = index / 20
+        angle = lerp(.78,TAU-.82,t)
+        tail = .089+.013*math.cos(index*2.26)
+        path = [
+            skull(.230,lerp(angle,math.pi,.20),.012)+Vector((0,0,.015)),
+            skull(.205,angle+.10,.021),
+            skull(.167,angle+.24,.026),
+            skull(.119,angle+.27,.020),
+            skull(tail,angle+.16,.011),
+        ]
+        lock(art,path,.0095,.0069,"Hair",fixed,.80+.23*math.cos(index*1.47)**2)
+
+
 def plate_dimensions(outline,z):
     for lower,upper in zip(outline,outline[1:]):
         if z<=upper[0]+.0001:
@@ -1378,6 +1409,76 @@ def tem_wayfarer_cowl(art, neck, chest, depth, waist, spine):
     art.rings(undershirt,"Linen",False)
 
 
+def linnet_reader_layers(art, neck, chest, depth, waist, spine):
+    for side in (-1,1):
+        neckline = []
+        for index in range(13):
+            t = index / 12
+            row = []
+            for column in range(11):
+                u = column / 10
+                edge = u-.5
+                x = side*(lerp(.055,-.051,t)+.036*edge)
+                y = neck.y-lerp(.055,.151,t)-.008*math.sin(t*math.pi)-.004*math.cos(u*8)-.004*(side+1)
+                z = neck.z+lerp(.046,-.075,t)-.047*edge
+                p = Vector((x,y,z))
+                row.append((p,spine(p),(u,t),.87+.145*math.cos(u*9+t*3.6)))
+            neckline.append(row)
+        art.rings(neckline,"Linen",False,side>0)
+
+    def fold(t, u, relief=0):
+        angle = lerp(-.83,TAU-.89,u)
+        shoulder = math.sin(angle)**2
+        front = max(0,math.cos(angle))
+        drop = .115 + .119*front**2 + .041*math.cos(angle+.81)
+        width = lerp(.075,chest*(1.16-.49*shoulder**2),t)
+        radius = lerp(.075,depth*1.31,t)
+        pleat = .0069*math.sin(6*angle+8*t)*math.sin(math.pi*t)
+        return Vector(((width+relief)*math.sin(angle), neck.y-(radius+relief)*math.cos(angle),
+                       neck.z+.023-t*drop + .052*shoulder*t + pleat))
+
+    cowl = []
+    for index in range(15):
+        t = index / 14
+        row = []
+        for column in range(60):
+            u = column / 59
+            p = fold(t,u)
+            row.append((p,spine(p),(u,t),.89+.16*math.sin(u*19+t*9)))
+        cowl.append(row)
+    art.rings(cowl,lambda i,j:"Thread" if i==13 else "Trim",False,True)
+
+    for side in (-1,1):
+        stole = []
+        for index in range(18):
+            t = index / 17
+            row = []
+            for column in range(9):
+                u = column / 8
+                quilt = .004*math.cos(u*math.pi*2+t*3)
+                x = side*lerp(.102,.065,t)+(u-.5)*lerp(.046,.061,t)
+                y = neck.y-depth*(1.08+.140*math.sin(t*2.33)) + quilt
+                z = lerp(neck.z-.172,waist-.089,t)+(u - .5)*.018*side
+                p = Vector((x,y,z))
+                row.append((p,spine(p),(u,t),.85+.16*math.cos(u*8+t*2)))
+            stole.append(row)
+        art.rings(stole,lambda i,j:"Thread" if j in (0,7) or i==15 else "Cloth",False)
+        for embroidered_row in range(3,15,3):
+            center = stole[embroidered_row][4][0]+Vector((0,-.003,0))
+            for offset in [-.008,.008]:
+                lock(art,[center+Vector((-offset,0,-.004)),center+Vector((offset,0,.004))],
+                     .0017,.0013,"ScarfStripe",spine,.97,density=3)
+
+    clasp = fold(.70,.045,.010)
+    for radius,shade in [(.023,"Thread"),(.016,"Leather")]:
+        line = [clasp+Vector((radius*math.sin(a),.003*math.cos(a),radius*math.cos(a)))
+                for a in (TAU*i/17 for i in range(18))]
+        lock(art,line,.0031,.0024,shade,spine,density=1)
+    for offset in [Vector((0,0,1)),Vector((1,0,0)),Vector((0,0,-1)),Vector((-1,0,0))]:
+        lock(art,[clasp+Vector((0,-.002,0)),clasp+offset*.013],
+             .0034,.0024,"Thread",spine,density=3)
+
+
 def make_outfit(bone,entry,gender):
     art=Mesh()
     job=entry["job"]
@@ -1441,7 +1542,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -1470,7 +1571,7 @@ def make_outfit(bone,entry,gender):
             (.79,.040*flare,.037*flare),(1.016,.030*flare,.028*flare)])
         exposed=job=="Corsair"
         def sleeve_material(i,j):
-            if identity=="recruit_tem":return "Linen"
+            if identity in {"recruit_tem","recruit_linnet"}:return "Linen"
             if i==4:return "Cloth" if identity=="recruit_jory" else "Trim"
             if i>5 and exposed:return "Skin"
             return "Quilt" if i<4 and "quilt" in entry else "Cloth"
@@ -1572,6 +1673,8 @@ def make_outfit(bone,entry,gender):
         jory_courier_coat(art,neck,chest,depth,waist,spine,collar_weight)
     elif identity=="recruit_meret":
         meret_surgeon_coat(art,neck,chest,depth,waist,spine,collar_weight)
+    elif identity=="recruit_linnet":
+        linnet_reader_layers(art,neck,chest,depth,waist,spine)
     else:
         tube(art,[((0,neck.y,neck.z-.022),.075,.070),
                   ((0,neck.y,neck.z+.006),.067,.062),
@@ -1608,23 +1711,6 @@ def make_outfit(bone,entry,gender):
         sable_lamellar(art,neck,chest,depth,waist,spine)
     if identity=="recruit_tem":
         tem_wayfarer_cowl(art,neck,chest,depth,waist,spine)
-    if identity=="recruit_linnet":
-        mantle=identity in {"recruit_linnet","recruit_tem"}
-        cloth="Cloth" if mantle else "Trim"
-        panels=[]
-        for index in range(9):
-            t=index/8
-            row=[]
-            for side in range(40):
-                a=TAU*side/40
-                front=max(0,math.cos(a))
-                width=lerp(.066,chest*(1.32 if mantle else .71),t)
-                radius=lerp(.065,depth*(1.35 if mantle else 1.19),t)
-                drape=.13+.16*front**3 if mantle else .056+.20*max(0,math.cos(a-.62))**8
-                point=Vector((width*math.sin(a),neck.y-radius*math.cos(a),neck.z+.022-t*drape))
-                row.append((point,spine(point),(side/40,t),.94+.13*math.cos(a*9+t*3)))
-            panels.append(row)
-        art.rings(panels,lambda i,j:"Thread" if mantle and i==6 else cloth,reverse=True)
     if identity=="recruit_arden":
         for t in [.34,.51,.68]:
             tube(art,[make_row(t, .92+t*.18,1.10),make_row(t+.013,.93+t*.18,1.11)],
@@ -1648,6 +1734,7 @@ def make_head(bone,entry,gender):
     sable=entry["id"]=="recruit_sable"
     meret=entry["id"]=="recruit_meret"
     tem=entry["id"]=="recruit_tem"
+    linnet=entry["id"]=="recruit_linnet"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
           (.187,.079,.064,.019),(.213,.056,.048,.020),(.235,.025,.027,.019),(.243,.003,.004,.018)]
@@ -1710,6 +1797,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.180,.011,.15,0
         if tem:
             hairline,volume,part,strands=.196,.014,.13,0
+        if linnet:
+            hairline,volume,part,strands=.185,.010,.19,0
         def hair_edge(a):
             return lerp(.067,hairline,smooth(-.40,.95,math.cos(a)))+.040*math.sin(a*1.7)*part
         for i in range(16):
@@ -1988,6 +2077,8 @@ def make_head(bone,entry,gender):
         meret_hair_and_cap(art,skull,fixed)
     if tem:
         tem_hair_and_wrap(art,skull,point,fixed,hair_pose)
+    if linnet:
+        linnet_hair(art,skull,fixed)
     if "circlet" in entry:
         band=[]
         for j,z in enumerate((.150,.155,.167,.172)):
@@ -2035,6 +2126,7 @@ def generate(entry):
     if identity=="recruit_sable":palette.update({"Steel":"467184","Cloth":"365963","Trim":"bd974a"})
     if identity=="recruit_meret":palette.update({"Cloth":"734453","Trim":"777a51","Jewel":"886339","Linen":"e1d3b9","Hair":"6f4035"})
     if identity=="recruit_tem":palette.update({"Trim":"697454","Cloth":"4c5946","Hair":"3f5651","HairTie":"935038","Linen":"d1c0a1","SurveySeam":"90a398"})
+    if identity=="recruit_linnet":palette.update({"Trim":"686181","Cloth":"53516b","Hair":"c1b7a4","Linen":"d9cfbb","ScarfStripe":"985858"})
     if identity=="recruit_jory":palette.update({"Cloth":"354761","Trim":"bd8c37","Leather":"624432"})
     if identity=="cale":palette["SurveySeam"]="414531"
     if identity=="ash":palette["SurveySeam"]="633857"

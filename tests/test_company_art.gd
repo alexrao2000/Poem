@@ -73,8 +73,8 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id=="recruit_sable" and unit.get("promotion","").is_empty():
   var visible_gear=layer.identity.armor.anchors.filter(func(anchor):return anchor.visible)
   assert(visible_gear.size()==1 and visible_gear[0].name=="KnightShield","Sable’s own plates carry the outfit and the existing shield follows the forearm")
- if id=="recruit_meret":
-  assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Meret’s fitted coat replaces the base cloak, and promoted Wardens keep theirs")
+ if id in ["recruit_meret","recruit_linnet"]:
+  assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
  if id=="recruit_tem" and unit.get("promotion","").is_empty():
   assert(not layer.identity.cloak.anchor.visible,"Tem’s ranger cowl replaces the default cloak")
   if is_instance_valid(layer.identity.mantle):assert(not layer.identity.mantle.anchor.visible)
