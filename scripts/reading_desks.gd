@@ -44,16 +44,10 @@ static func fixtures(scenery,parent,game):
 			press_shelter(scenery,parent,Vector3(yard.x+.14,height,yard.y-.42),.50,-.26)
 
 static func water_outlets(scenery,parent: Node3D,game,water_level: float):
-	var board=game.board_size()
-	var start=-1
-	for x in range(board.x+1):
-		if x<board.x and game.terrain(Vector2i(x,board.y-1))=="~":
-			if start<0:start=x
-		elif start>=0:
-			var width=x-start
-			var origin=Vector3(start+(width-1)*.5,water_level,board.y-1)
-			RiverBank.canal_outlet(scenery,parent,origin,1.0,width*.5,"abbey",23).name="FerryCanalOutlet"
-			start=-1
+	var edge=game.board_size().y-1
+	for channel in RiverBank.edge_channels(game,edge):
+		var origin=Vector3(channel.x+(channel.y-1)*.5,water_level,edge)
+		RiverBank.canal_outlet(scenery,parent,origin,1.0,channel.y*.5,"abbey",23).name="FerryCanalOutlet"
 
 static func ferry_shelter(level: Dictionary) -> Vector2i:
 	for site in level.get("site_scenes",[]):

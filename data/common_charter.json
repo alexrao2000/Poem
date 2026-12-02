@@ -1887,27 +1887,35 @@
         "score_theme": "standard",
         "presentation": "battlefield",
         "route_position": [0.520833, 0.71875],
-        "route_note": "Below the old cartway, the millers kept a spare road for the wheelwright.",
+        "route_note": "Beyond the wheelhouse, the lease road runs along an eastern millrace.",
         "intro": "The millers have refused a levy order and the provost has locked the mill. Clear his soldiers from the crossings.",
-        "tactical_brief": "The cartway reaches the mill watch. The north footbridges reach the shift bell, which can turn back the dock crew before enemy phase five. The new south road crosses both races behind the watch. With Field armories and Convoy on, the wheel shed trades one ingot for a piece of gear.",
+        "tactical_brief": "The cartway reaches the mill watch. The north footbridges reach the shift bell, which can turn back the dock crew before enemy phase five. The south road reaches the wheel shed armory. Beyond the mill there are two fixed crossings. With Gates and drawbridges on, lower the east winch for a shorter route to the lease office. The posted leases turn back the East tally detail before enemy phase five.",
         "outro": "The millstones begin to turn. The millers post the charter beside the flour tally and send a copy upriver.",
         "map": [
-          "...~~~~...........ff...",
-          "...~..~............f...",
-          "...=..===.......p..pp..",
-          "...~..~.........p#..p..",
-          "...~..~....##...p#..p..",
-          "...~..~....#.....pppp..",
-          "...ppppppppppppp...p...",
-          "...~..~....#......#p...",
-          "...~..~..+.#.......p...",
-          "...=..===.......ppppp..",
-          "...~~~~.........f...p..",
-          "...~..~..pp....p..p...f",
-          "...~..~...##ppppp.#...f",
-          "..p=pp=pppppp.........f",
-          "...~..~.p...p.#...p...f",
-          "...~..~.....ppppppp..ff"
+          "...~~~~...........ff....~............",
+          "...~..~............f....~............",
+          "...=..===.......p..pp...=pppppp......",
+          "...~..~.........p#..p..~pppffp.......",
+          "...~..~....##...p#..p..~pp..fp.......",
+          "...~..~....#.....pppp..~pp..pphhhh...",
+          "...ppppppppppppp...p...~ppp.ppppp....",
+          "...~..~....#......#p...~~ff#..pppp...",
+          "...~..~..+.#.......p...~~..#.pppppp..",
+          "...=..===.......ppppp..~~pp..p.#.pp..",
+          "...~~~~.........f...p..~~ppppp.#.pp..",
+          "...~..~..pp....p..p...p~~pp.ppppppp..",
+          "...~..~...##ppppp.#...f~~...pp..fph..",
+          "..p=pp=pppppp.........f~~ff.pp..fpp..",
+          "...~..~.p...p.#...p...f~~ff.ppppppp..",
+          "...~..~.....ppppppp..ff~~pppp.pp..p..",
+          "...~..~.....hh..ppp..pp~~ppppp.f..p..",
+          "...~..~....h...p.p...p.~~pppp#..ppp..",
+          "...~..~...ff..ppppppppp~~pppp##.p....",
+          "...~..~...hhh..p...pppp.~ppppp..pp...",
+          "...~..~..h..fff...pppppp~............",
+          "...~..~ppppp...f...ppppp=pppppppp....",
+          "...~..~.....h..ppppppppp~pppp.fh.....",
+          "...~..~.....h..f..f.fff.~..fff...h..."
         ],
         "site_scenes": [
           {
@@ -1927,6 +1935,24 @@
             "lines": [
               {"speaker": "narrator", "text": "The millwright files a notch in the scale weight after she takes the ingot. On the same page she writes what came out of her shed."},
               {"speaker": "lyra", "text": "Give me a copy for the council. They will ask what a mill needs from the Ward. They can start with the price of iron."}
+            ]
+          },
+          {
+            "id": "east_mill_winch",
+            "position": [22, 11],
+            "floodgate": {"direction": "east", "length": 2},
+            "lines": [
+              {"speaker": "narrator", "text": "The winch is set on the mill side of the race. The wheelwright has scratched an arrow beside its catch. The painted arrow on the lease board points the other way."},
+              {"speaker": "recruit_arden", "text": "I used to stand on the far bank and tell her when she could lower it. Leave it in her hands this time.", "when_absent": [{"speaker": "lyra", "text": "It’s her winch. Ask her when she wants it down."}]}
+            ]
+          },
+          {
+            "id": "east_lease_roll",
+            "position": [27, 11],
+            "stop_reserve": "East tally detail",
+            "lines": [
+              {"speaker": "narrator", "text": "The posted leases set a second rent on the same stones. The millers hand each man in the tally detail a lease with his mother’s name on the back. The detail stops on the road and compares them."},
+              {"speaker": "recruit_jory", "text": "Mine kept her receipt folded inside her shoe. Send someone to look for her. It won’t be on any of these hooks.", "when_absent": [{"speaker": "lyra", "text": "Leave the second set nailed up. Let the people who paid it see who can read their names."}]}
             ]
           }
         ],
@@ -1950,10 +1976,12 @@
           {"position": [9, 7], "job": "Knight", "ai": "sentry", "name": "Mill watch", "item": "javelin"},
           {"position": [13, 9], "job": "Rider", "ai": "pursue", "name": "Outlying levy patrol", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [13, 3], "job": "Corsair", "ai": "pursue", "name": "Granite dock crew", "item": "hatchet", "arrival_turn": 5, "arrival_phase": "enemy"},
-          {"position": [13, 13], "job": "Rider", "ai": "sentry", "name": "Grain cart rider", "item": "javelin"}
+          {"position": [13, 13], "job": "Rider", "ai": "sentry", "name": "Grain cart rider", "item": "javelin"},
+          {"position": [30, 11], "job": "Vanguard", "ai": "pursue", "name": "East tally detail", "item": "estoc", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [
-          {"position": [13, 10], "job": "Warden", "ai": "pursue", "name": "Mobile field surgeon", "item": "mend_staff", "arrival_turn": 4, "arrival_phase": "enemy"}
+          {"position": [13, 10], "job": "Warden", "ai": "pursue", "name": "Mobile field surgeon", "item": "mend_staff", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [31, 18], "job": "Rider", "ai": "pursue", "name": "Lease-road riders", "item": "javelin", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "route_arena": true
       },
@@ -2106,6 +2134,9 @@
         ]
       },
       "outcomes": [
+        {"at": "opening", "chapter": "mill", "event": "east_lease_roll", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "A woman takes her rent receipt out of her shoe on the council steps. She had thought she was paying for a different stone from the miller beside her. They ask the door clerk if two names can go on one complaint."}
+        ]},
         {
           "at": "opening",
           "chapter": "mill",

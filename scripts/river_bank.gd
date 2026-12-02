@@ -17,6 +17,18 @@ const Masonry=preload("res://scripts/fortification.gd")
 static var arena_strips: Dictionary={}
 static var arena_foam: Dictionary={}
 
+static func edge_channels(game,edge: int) -> Array[Vector2i]:
+ var channels: Array[Vector2i]=[]
+ var width=game.board_size().x
+ var start=-1
+ for x in range(width+1):
+  if x<width and game.terrain(Vector2i(x,edge))=="~":
+   if start<0:start=x
+  elif start>=0:
+   channels.append(Vector2i(start,x-start))
+   start=-1
+ return channels
+
 static func canal_outlet(scenery,parent: Node3D,origin: Vector3,direction: float,half_width: float,theme: String,length=10) -> MeshInstance3D:
  var water=SurfaceTool.new();water.begin(Mesh.PRIMITIVE_TRIANGLES)
  var previous=[origin+Vector3(-half_width,0,direction*.498),origin+Vector3(half_width,0,direction*.498)]

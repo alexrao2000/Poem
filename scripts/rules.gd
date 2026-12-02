@@ -1094,7 +1094,7 @@ const PRIOR_HARD_RESERVE_IDS={
 	"Pale Weir":{"Stone road escort":["enemy_5","enemy_6"]},
 	"West Beacon":{"Ridge flankers":["enemy_6","enemy_7"]},
 	"Scribe’s Close":{"Ward relief Arcanist":["enemy_7","enemy_8"]},
-	"Mill Gate":{"Mobile field surgeon":["enemy_6"]},
+	"Mill Gate":{"Mobile field surgeon":["enemy_6","enemy_7"]},
 	"Charter Steps":{"East watch relief":["enemy_6"]},
 	"Drowned Archive":{"Ward map escort":["enemy_5"]},
 }
@@ -1176,6 +1176,7 @@ const PRIOR_BATTLE_LAYOUTS={
 	"4d53acfc87a3ca5d933cbfd50e62770829dd7ac5b56592ee16cfe4b0cf20dfe0":["084ef5b2704ea7beebb8e2188c61fa4a8b618014af55c90ac63721e9a72f77b7","030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4"],
 	"1d44a41773a680cc18a9da49f19c192e8c730d8787a009cd9f0d39e790c8df4f":["4d53acfc87a3ca5d933cbfd50e62770829dd7ac5b56592ee16cfe4b0cf20dfe0","084ef5b2704ea7beebb8e2188c61fa4a8b618014af55c90ac63721e9a72f77b7","030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4"],
 	"5c181b675b86e207260f28d2f6340f8a23c7998fff62d3dacd928629b1706fde":["87380ae44357f3ff3739c4debeec23e59e935a858a3b7936b4b84e2f911f0fa3","7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201"],
+	"fc1d939afe67ade068bb4954164497587899d4090ff7229baadd03d221b12db9":["5c181b675b86e207260f28d2f6340f8a23c7998fff62d3dacd928629b1706fde","87380ae44357f3ff3739c4debeec23e59e935a858a3b7936b4b84e2f911f0fa3","7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201"],
 	"ef4db1972e4c894905fffea92d455cd26ed18131af220d7390d9d9fa059bcbfa":["416c7a8e65deb6b58322acc84c5ae3d2f9740b68a06dc83e61de276d3d0d4896"],
 	"53222886ce5916309474faa98e0754ad1dc0329140ca9856f46d4032f63a2911":["dd797ac318294a6182e420011c8844fa4ebdf0f127e61fc5ab42529029aa5589"]
 }

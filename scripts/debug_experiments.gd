@@ -24,6 +24,7 @@ const SETUPS=[
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
  {"id":"mill_south_race","title":"The price of iron","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","field_armories"],"rules":"The company came through the lower race. Jory is standing one tile from the wheel shed, with a levy rider on the far end of the road.","steps":"Move Jory to the armory and trade an ingot for the Rider-stop pike. On his next action, compare it with the Willow lance in the forecast against the levy rider."},
+ {"id":"mill_east_lease","title":"A door opened from this side","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"Arden is at the east winch. Jory can reach the posted leases in one move if the deck is down. The East tally detail and the faster lease-road riders are due this phase.","steps":"Have Arden lower the floodgate. Ride across with Jory and wait at the leases to recall the tally detail. The lease-road riders will still arrive."},
  {"id":"scribe_ferry_annex","title":"One more boat","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The late ferry clerk is one step from the annex. Bram is close enough to guard her, and the warrant runner is waiting on the other side.","steps":"End the phase with Bram beside Nessa to see her reach shelter. In a fresh copy, move Bram away before ending the phase and see what the warrant runner does."},
  {"id":"scribe_press_yard","title":"The letters in his apron","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","hard_campaign"],"rules":"Lyra holds the writing room. Linnet has reached the compositor’s yard, where the Ledger foragers are close enough to take the spare type this phase.","steps":"Move Linnet one tile east and wait to secure the type and refill her tonic. Tem can cover the yard at longbow range. Replay and end the phase with the type unclaimed."},
  {"id":"beacon_charcoal_road","title":"The pale side of the stones","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Ivo has reached the charcoal lamp. Tem can see the path as far as the last bend, but someone is waiting beyond it.","steps":"Have Ivo wait at the lamp to light it. Then move Tem along the charcoal road and aim his longbow at the newly visible watcher."},
@@ -194,11 +195,17 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Charter Steps" or level.map.size()!=16 or level.map[0].length()!=24 or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="east_watch_roll" and site.get("stop_reserve","")=="East watch relief"):return false
   if not ["lyra","oren","sera","recruit_arden"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
- if id=="mill_south_race":
+ if id in ["mill_south_race","mill_east_lease"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Mill Gate" or level.map.size()!=16 or level.map[0].length()!=23 or level.deployment<4:return false
-  if not level.get("site_scenes",[]).any(func(site):return site.id=="wheel_shed_armory" and site.has("armory")):return false
-  if not ["lyra","recruit_jory","recruit_meret","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if level.place!="Mill Gate" or level.deployment<4:return false
+  var veteran="recruit_sable" if id=="mill_south_race" else "recruit_arden"
+  if not ["lyra","recruit_jory","recruit_meret",veteran].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  var sites=level.get("site_scenes",[])
+  if id=="mill_south_race" and not sites.any(func(site):return site.id=="wheel_shed_armory" and site.has("armory")):return false
+  if id=="mill_east_lease":
+   if level.map.size()!=24 or level.map[0].length()!=37:return false
+   if not sites.any(func(site):return site.id=="east_mill_winch" and site.has("floodgate")):return false
+   if not sites.any(func(site):return site.id=="east_lease_roll" and site.get("stop_reserve")=="East tally detail"):return false
  if id in ["scribe_ferry_annex","scribe_press_yard"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Scribe’s Close" or level.deployment<4:return false
@@ -465,6 +472,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"east_watch_roll"))
  if id=="steps_registry_lane":game.deployed=["lyra","oren","sera","recruit_arden"]
  if id=="mill_south_race":game.deployed=["lyra","recruit_jory","recruit_meret","recruit_sable"]
+ if id=="mill_east_lease":game.deployed=["lyra","recruit_jory","recruit_meret","recruit_arden"]
  if id=="scribe_ferry_annex":game.deployed=["lyra","bram","recruit_tem","recruit_meret"]
  if id=="scribe_press_yard":game.deployed=["lyra","recruit_tem","recruit_linnet","recruit_sable"]
  if id in ["beacon_charcoal_road","beacon_east_ladder"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
@@ -867,6 +875,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="enemy":unit.ai="guard"
    else:
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="mill_east_lease":
+  var placements={"lyra":Vector2i(14,6),"recruit_jory":Vector2i(21,11),"recruit_meret":Vector2i(22,12),"recruit_arden":Vector2i(22,11)}
+  game.turn=5
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.unit.name in ["East tally detail","Lease-road riders"])
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
  elif id=="scribe_ferry_annex":
   var placements={"lyra":Vector2i(6,3),"bram":Vector2i(19,11),"recruit_tem":Vector2i(18,12),"recruit_meret":Vector2i(17,12)}
   game.turn=3;game.phase="enemy";game.bring_in_enemy_waves()

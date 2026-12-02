@@ -10,9 +10,10 @@ const RACE_NEAR=-4.1
 const RACE_FAR=-6.6
 
 static func places(game) -> Dictionary:
-	var result={"wheel":Vector2i(-1,-1),"store":Vector2i(-1,-1),"south_shed":Vector2i(-1,-1),"bell":{}}
+	var result={"wheel":Vector2i(-1,-1),"store":Vector2i(-1,-1),"south_shed":Vector2i(-1,-1),"bell":{},"lease":{}}
 	for site in game.info().get("site_scenes",[]):
 		if result.bell.is_empty() and not site.get("stop_reserve","").is_empty():result.bell=site
+		if site.id=="east_lease_roll":result.lease=site
 		if site.id=="wheel_shed_armory" and site.has("armory"):
 			var backing=game.Armory.point(site)+Vector2i.UP
 			if backing.y>=0 and game.terrain(backing)=="#":result.south_shed=backing
@@ -48,13 +49,14 @@ static func map(scenery,parent: Node3D,game,plan: Dictionary,water_level: float)
 		var site=plan.bell;var tile=Vector2i(site.position[0],site.position[1])
 		var base=position(tile,Surface.height_at(game,tile))+Vector3(.28,0,-.25)
 		shift_bell(scenery,parent,base,.71,game.site_scene_token(site) in game.story_seen)
+	if not plan.lease.is_empty():
+		var site=plan.lease;var tile=Vector2i(site.position[0],site.position[1])
+		var base=position(tile,Surface.height_at(game,tile))+Vector3(.29,0,-.33)
+		lease_board(scenery,parent,base,.62,game.site_scene_token(site) in game.story_seen)
 	for edge in [0,game.board_size().y-1]:
-		var channels=[]
-		for x in range(game.board_size().x):
-			if game.terrain(Vector2i(x,edge))=="~":channels.append(x)
-		if not channels.is_empty():
-			var origin=Vector3(channels.back(),water_level,edge)
-			RiverBank.canal_outlet(scenery,parent,origin,-1.0 if edge==0 else 1.0,.50,"road").name="MillRaceExtension"
+		for channel in RiverBank.edge_channels(game,edge):
+			var origin=Vector3(channel.x+(channel.y-1)*.5,water_level,edge)
+			RiverBank.canal_outlet(scenery,parent,origin,-1.0 if edge==0 else 1.0,channel.y*.5,"road",23).name="MillRaceExtension"
 
 static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
 	var plan=places(game)
@@ -70,6 +72,13 @@ static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
 			context.rung=game.site_scene_token(site) in game.story_seen
 	if plan.south_shed.x>=0 and midpoint.distance_to(Vector2(plan.south_shed))<5.2:
 		context.south_shed_x=6.1 if context.get("wheel_x",0.0)<=0 else -6.1
+	if not plan.lease.is_empty():
+		var site=plan.lease
+		var offset=Vector2(site.position[0],site.position[1])-midpoint
+		if offset.length()<6.2:
+			var side=offset.dot(axis)
+			context.lease_x=clampf(side,-2.1,2.1)+(-4.0 if side<0 else 4.0)
+			context.lease_read=game.site_scene_token(site) in game.story_seen
 	return context
 
 static func arena_race(scenery,parent: Node3D,center: Vector3,paint: Material,deck_clearance=0.0):
@@ -84,7 +93,9 @@ static func arena_race(scenery,parent: Node3D,center: Vector3,paint: Material,de
 			scenery.block(parent,center+Vector3(pier*2.43,.062,edge),Vector3(2.40,.11,.44),stone).name="MillRaceCoping"
 
 static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary,wooden: bool):
-	if context.get("race",false):
+	if context.has("lease_x"):
+		lease_board(scenery,parent,center+Vector3(context.lease_x,0,-3.20),1.73,context.lease_read)
+	elif context.get("race",false):
 		var lateral: float=context.wheel_x
 		if absf(lateral)<3.8:lateral=-3.8 if lateral<=0 else 3.8
 		var wheel_pos=center+Vector3(lateral,-.12,-5.35 if not wooden else -4.95)
@@ -143,9 +154,30 @@ static func shift_bell(scenery,parent: Node3D,anchor: Vector3,scale: float,rung:
 	var mark=scenery.block(stand,Vector3(.232,.541,.03),Vector3(.15,.127,.032),Color("718d8f"))
 	mark.name="DockReleaseCloth";mark.visible=rung;mark.set_meta("dynamic",true)
 
+static func lease_board(scenery,parent: Node3D,anchor: Vector3,scale_value: float,read: bool):
+	var board=Node3D.new();board.name="EastLeaseBoard";parent.add_child(board)
+	board.position=anchor;board.scale=Vector3.ONE*scale_value;board.rotation.y=.14
+	var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+	var stone=Stone.wall_paint(Color("a4a08c"))
+	for side in [-1,1]:
+		var x=side*.56
+		scenery.block(board,Vector3(x,.11,0),Vector3(.25,.22,.33),stone)
+		scenery.block(board,Vector3(x,.78,0),Vector3(.111,1.36,.12),oak)
+	scenery.block(board,Vector3(0,1.09,.045),Vector3(1.24,.54,.083),oak)
+	var cover=scenery.block(board,Vector3(0,1.465,0),Vector3(1.45,.105,.47),Color("5d6770"))
+	cover.rotation.x=.26
+	for x in [-.34,0,.34]:
+		scenery.block(board,Vector3(x,1.10,.096),Vector3(.24,.38,.015),Color("dfd0a6")).name="LeasePage"
+		for line in 4:
+			scenery.block(board,Vector3(x,1.21-line*.067,.107),Vector3(.146,.012,.008),Color("766344"))
+	var mark=scenery.block(board,Vector3(.407,.95,.115),Vector3(.142,.065,.026),Color("7b4a41"))
+	mark.name="SharedRentMark";mark.visible=read;mark.set_meta("dynamic",true)
+
 static func refresh(world: Node3D,game,site: Dictionary):
-	if game.info().get("field_setting","")!=SETTING or site!=places(game).bell:return
-	var mark=world.get_node_or_null("MillShiftBell/DockReleaseCloth")
+	if game.info().get("field_setting","")!=SETTING:return
+	var mark: Node3D
+	if site.id=="east_lease_roll":mark=world.get_node_or_null("EastLeaseBoard/SharedRentMark")
+	elif site==places(game).bell:mark=world.get_node_or_null("MillShiftBell/DockReleaseCloth")
 	if mark!=null:mark.visible=game.site_scene_token(site) in game.story_seen
 
 static func transfer(source: Node3D,destination: Node3D):
