@@ -48,12 +48,13 @@ func verify_promised_bridge(game,draft):
  assert(game.terrain(bridge)=="~" and not game.reachable(player).has(bridge) and not game.reachable(enemy).has(bridge))
  assert(game.terrain(Vector2i(9,4))=="=" and game.terrain(Vector2i(9,8))=="=")
  var index=draft.index_for("pale_weir")
- var beat=draft.data.chapters[index].outcomes.filter(func(entry):return entry.has("bridge"))[0]
+ var outcomes=draft.data.chapters[index].outcomes
+ var beat=outcomes.filter(func(entry):return entry.has("bridge"))[0]
  var editor=preload("res://scripts/campaign_editor.gd").new()
  editor.draft=draft;editor.selected=index
  var panel=VBoxContainer.new();root.add_child(panel)
  editor.build_outcomes(panel,draft.data.chapters[index])
- var picker=panel.find_child("OutcomeBridge1",true,false)
+ var picker=panel.find_child("OutcomeBridge%d"%outcomes.find(beat),true,false)
  var chosen=picker.selected
  assert(chosen>0 and picker.get_item_text(chosen)=="Bridge at (9, 2)")
  picker.select(0);picker.item_selected.emit(0);assert(not beat.has("bridge"))

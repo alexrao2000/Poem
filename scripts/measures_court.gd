@@ -38,6 +38,43 @@ static func record_site(level: Dictionary) -> Vector2i:
   if site.id=="erased_roster":return Vector2i(site.position[0],site.position[1])
  return Vector2i(-1,-1)
 
+static func delivery_site(level: Dictionary) -> Vector2i:
+ for site in level.get("site_scenes",[]):
+  if site.id=="yard_armory":return Vector2i(site.position[0],site.position[1])
+ return Vector2i(-1,-1)
+
+static func wall_alignment(game,point: Vector2i,delivery: Vector2i) -> Vector2i:
+ var board=game.board_size()
+ if point.x==board.x-1 or point.y==board.y-1:
+  return Vector2i.DOWN if point.y<board.y-1 else Vector2i.RIGHT
+ if delivery.x<0:return Vector2i.ZERO
+ var divider=delivery-Vector2i(5,2)
+ if point.y==divider.y and point.x<=divider.x:return Vector2i.RIGHT
+ if point.x==divider.x and point.y<divider.y:return Vector2i.DOWN
+ return Vector2i.ZERO
+
+static func storeroom(scenery,parent: Node3D,point: Vector3,size: float,yaw: float):
+ var room=Node3D.new();room.name="DeliveryStoreroom";parent.add_child(room,true)
+ room.position=point;room.scale=Vector3.ONE*size;room.rotation.y=yaw
+ var stone=Fortification.wall_paint(Color("9c9786"))
+ var sill=scenery.building_material(scenery.BuildingFinish.OAK)
+ scenery.block(room,Vector3(0,.10,0),Vector3(2.26,.20,1.57),stone)
+ scenery.block(room,Vector3(0,.92,-.68),Vector3(2.20,1.74,.24),stone)
+ for side in [-1,1]:
+  scenery.block(room,Vector3(side*.99,.92,0),Vector3(.24,1.74,1.36),stone)
+  scenery.block(room,Vector3(side*.50,.92,-.06),Vector3(.96,1.54,.18),sill).name="StoreDoor"
+  for height in [.43,1.34]:
+   scenery.block(room,Vector3(side*.48,height,.048),Vector3(.83,.063,.029),IRON)
+  scenery.cylinder(room,Vector3(side*.14,.98,.10),.046,.058,BRASS,.045).rotation.x=PI*.5
+ scenery.block(room,Vector3(0,1.82,0),Vector3(2.32,.22,1.44),stone)
+ for index in 5:
+  var depth=(index-2)*.34
+  var course=scenery.block(room,Vector3(0,2.00-depth*.16,depth),Vector3(2.48,.085,.35),SLATE.lightened(.034*((index*3)%4)))
+  course.rotation.x=.16
+ var delivery=scenery.block(room,Vector3(.63,.23,.51),Vector3(.64,.42,.43),sill)
+ delivery.name="SealedDelivery";delivery.rotation.y=-.12
+ scenery.block(delivery,Vector3(0,0,.216),Vector3(.16,.12,.014),PAPER)
+
 static func map_records(scenery,parent: Node3D,game):
  var site=record_site(game.info())
  if site.x<0:return
@@ -141,11 +178,16 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
  if bridge:scenery.arena_deck(parent,center)
  var near_seals=context.get("near_counterseals",false)
  var south_court=context.get("measures_south_court",false)
+ var delivery_yard=context.get("measures_delivery_yard",false)
  var scale_distance=-10.1 if south_court else -8.4 if near_seals else -5.7
  var seal_distance=-9.1 if south_court or not near_seals else -5.7
- office(scenery,parent,center+Vector3(-5.1,0,scale_distance),1.55,-.15,false)
- office(scenery,parent,center+Vector3(5.7,0,seal_distance),1.66,.18,true)
- if south_court:
+ if delivery_yard:
+  storeroom(scenery,parent,center+Vector3(-6.1,0,-6.9),1.80,.16)
+  storeroom(scenery,parent,center+Vector3(6.5,0,-8.7),2.21,-.19)
+ else:
+  office(scenery,parent,center+Vector3(-5.1,0,scale_distance),1.55,-.15,false)
+  office(scenery,parent,center+Vector3(5.7,0,seal_distance),1.66,.18,true)
+ if south_court and not delivery_yard:
   copying_desk(scenery,parent,center+Vector3(-2.4,0,-5.8),1.57,.12)
   var storage=preload("res://scripts/charter_workrooms.gd")
   for x in [-10.8,8.6,10.3]:

@@ -1072,27 +1072,34 @@
         "score_theme": "common_measure",
         "presentation": "battlefield",
         "route_position": [0.729167, 0.15625],
-        "route_note": "The original receipts and counterseals were held in separate offices.",
+        "route_note": "The weighing offices back onto a paved delivery yard and a row of rented storerooms.",
         "intro": "Two offices hold the town receipts and the royal counterseals. Take both standards and keep them through the enemy phase.",
-        "tactical_brief": "Take both standards and hold them through the enemy phase. The south court reaches the counterseals from behind but takes longer. With Courier on, bring the scales ledger back to the west receiving desk. The lath partition is the shortest way across when Breakable walls is on.",
+        "tactical_brief": "Hold both standards through the enemy phase. The outer pilots can hold the west scales with Local companies enabled if their order reached the quay. Two gate lanes reach the rented storerooms and the yard armory. With Courier on, bring the ledger back to the west receiving desk. The original scale partition still gives a shortcut.",
         "outro": "The original book shows that the Ward added the royal seals after the engine fell. The towns now have evidence they can share.",
         "map": [
-          "....#.......#...##...#",
-          "....#.......#...#..p.#",
-          ".......#....#o..#.pp.#",
-          "...pppo#....#...#p.p.#",
-          "....#..#pp..p....p...#",
-          "....#..#....#......#.#",
-          "....#..#..#.##..##...#",
-          "....p..p..#.....#..p.#",
-          "....pppppp#........p.#",
-          "..........#.....#..p.#",
-          ".......+........#.pp.#",
-          "....#..p..##......p..#",
-          "...pppppp..#...#..p..#",
-          "..pp.#.ppp..ppppppp..#",
-          "..ppp#...pppp....+...#",
-          "##.#.###.###.#.##.####"
+          "....#.......#...##...#...##..ff..hh.",
+          "....#.......#...#..p.#pp.##..ff..hh.",
+          ".......#....#o..#.pp.#.p..#....ff...",
+          "...pppo#....#...#p.p.#.ppp#ppppp..hh",
+          "....#..#pp..p....p...ppppppp...p..hh",
+          "....#..#....#......#.#.p...pp..p....",
+          "....#..#..#.##..##...#.p.##pp..p.f..",
+          "....p..p..#.....#..p.#.p.##...p..f..",
+          "....pppppp#........p.#.pppp...p.hh..",
+          "..........#.....#..p.#.ppp#...p.hh..",
+          ".......+........#.pp.#...p#...ppp...",
+          "....#..p..##......p..#...p#.....p...",
+          "...pppppp..#...#..p..#.ppp#...ppp...",
+          "..pp.#.ppp..ppppppp..pppppppppppp...",
+          "..ppp#...pppp....+...#.p..##..p..f..",
+          "##.#.###.###.#.##.####.p..##..p..f..",
+          "....ppppp..f..p.....ppp....pp..f....",
+          "...##...ppppppp...ppppppppppp..f....",
+          "......f...f...p...p....#ppppp.......",
+          ".....ff..ff...ppppp....#..p..p.hh...",
+          "....hh............p.......pppphhh...",
+          "....hh.........ppppppppppppp....h...",
+          "....f.......fff....................."
         ],
         "objective": "seize",
         "objective_position": [13, 2],
@@ -1114,10 +1121,12 @@
           {"position": [10, 5], "job": "Arcanist", "ai": "sentry", "name": "Seal guard", "item": "gale"},
           {"position": [2, 8], "job": "Duelist", "ai": "pursue", "name": "Late escort", "item": "dueling_sword", "arrival_turn": 4, "arrival_phase": "enemy"},
           {"position": [13, 8], "job": "Rider", "ai": "pursue", "name": "Court riding reserve", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"},
-          {"position": [16, 13], "job": "Rider", "ai": "sentry", "name": "Seal-yard bailiff", "item": "javelin"}
+          {"position": [16, 13], "job": "Rider", "ai": "sentry", "name": "Seal-yard bailiff", "item": "javelin"},
+          {"position": [28, 14], "job": "Ranger", "ai": "sentry", "name": "Delivery-yard bow", "item": "longbow"}
         ],
         "hard_enemies": [
-          {"position": [12, 10], "job": "Knight", "ai": "pursue", "name": "Lower court relief", "item": "riders_bane", "arrival_turn": 5, "arrival_phase": "enemy"}
+          {"position": [12, 10], "job": "Knight", "ai": "pursue", "name": "Lower court relief", "item": "riders_bane", "arrival_turn": 5, "arrival_phase": "enemy"},
+          {"position": [29, 19], "job": "Rider", "ai": "pursue", "name": "Bonded yard relief", "item": "javelin", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "route_terrain": "o",
         "route_arena": true,
@@ -1150,6 +1159,15 @@
               {"speaker": "narrator", "text": "The seal-yard clerk keeps a second copy of the watch list under her writing pad. When the Ward scrapes a driver’s name out of the public book, she leaves it here."},
               {"speaker": "recruit_meret", "text": "May I read them at the abbey? If a name is wrong, let the person who carries it tell me how to spell it.", "when_absent": [{"speaker": "lyra", "text": "Keep your own copy. The families should have somewhere to check ours."}]}
             ]
+          },
+          {
+            "id": "yard_armory",
+            "position": [26, 17],
+            "armory": {"name": "Clerks’ equipment shelf", "price": 1, "items": ["solace_staff", "latch_staff", "recurve"]},
+            "lines": [
+              {"speaker": "narrator", "text": "The clerk has weighed a bow and two staves with the same pan she uses for grain. She writes what the equipment weighed next to the price and presses a cork into the ink bottle."},
+              {"speaker": "recruit_meret", "text": "Add our names. If the gear comes back damaged, I want her to know who brought it back.", "when_absent": [{"speaker": "lyra", "text": "Leave her our names. The next company can ask her how we used it."}]}
+            ]
           }
         ]
       },
@@ -1157,9 +1175,13 @@
         {"at": "opening", "chapter": "quay", "event": "inner_chain_order", "seen": true, "lines": [
           {"speaker": "narrator", "text": "A grain skipper brings her chain fee to the weigh room in a little purse. The chain pilot follows her in. He has written the date the south berth was shut on the back of her receipt."}
         ]},
-        {"at": "opening", "chapter": "quay", "event": "outer_berth_order", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "The outer pilot lays the cutters’ sealed order on a scale. The clerk asks him to break the seal. He would like the clerk to hold the paper while he does it."}
-        ]},
+        {"at": "opening", "chapter": "quay", "event": "outer_berth_order", "seen": true,
+          "guard": {"standard": "6,3", "company": "Outer Pilots"},
+          "lines": [
+            {"speaker": "narrator", "text": "The outer pilot lays the cutters’ sealed order on a scale. The clerk asks him to break the seal. He would like the clerk to hold the paper while he does it."},
+            {"speaker": "lyra", "text": "Let the pilots keep the scales until the clerk is done. I’ll take someone through the other office."}
+          ]
+        },
         {
           "at": "opening", "chapter": "quay", "event": "outer_storm_bell", "seen": true,
           "lines": [{"speaker": "narrator", "text": "A harbor pilot comes to the weighing office with the tide slate under his coat. He asks the clerks to enter both fleets in the same column."}]
@@ -1324,6 +1346,9 @@
         ]
       },
       "outcomes": [
+        {"at": "opening", "chapter": "measures", "event": "yard_armory", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At the settling gate, a carpenter has the yard receipt under a slate weight. She asks whether the clerk still has the little square pan her father used to weigh the gate pins."}
+        ]},
         {
           "at": "opening", "chapter": "measures", "event": "scale_partition", "seen": true,
           "lines": [

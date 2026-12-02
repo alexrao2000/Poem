@@ -414,6 +414,8 @@ func landscape(parent,game):
  var mill=UnlockedMill.places(game) if field_setting==UnlockedMill.SETTING else {}
  var measures=MeasuresCourt.station_tiles(game) if field_setting==MeasuresCourt.SETTING else {}
  var measures_walls=field_setting==MeasuresCourt.SETTING and MeasuresCourt.record_site(game.info()).x>=0
+ var measures_yard=MeasuresCourt.delivery_site(game.info()) if measures_walls else Vector2i(-1,-1)
+ var measures_stores=[measures_yard+Vector2i(-3,1),measures_yard+Vector2i(1,-3)] if measures_yard.x>=0 else []
  var council_gates=CharterSteps.passages(game) if field_setting==CharterSteps.SETTING else {}
  var barriers={}
  for site in game.info().get("site_scenes",[]):
@@ -514,8 +516,10 @@ func landscape(parent,game):
    elif t=="#" and measures.has(point):
     var office=measures[point]
     MeasuresCourt.office(self,parent,p,.32,office.yaw,office.seals)
-   elif t=="#" and measures_walls and (x==board.x-1 or y==board.y-1):
-    MeasuresCourt.border_wall(self,parent,p,x==board.x-1 and y<board.y-1)
+   elif t=="#" and point in measures_stores:
+    MeasuresCourt.storeroom(self,parent,p,.42,0.0 if x<measures_yard.x else PI*.5)
+   elif t=="#" and measures_walls and MeasuresCourt.wall_alignment(game,point,measures_yard)!=Vector2i.ZERO:
+    MeasuresCourt.border_wall(self,parent,p,MeasuresCourt.wall_alignment(game,point,measures_yard)==Vector2i.DOWN)
    elif t=="#" and (point==mill.get("store") or point==mill.get("south_shed")):
     continue
    elif t=="#" and StarfallTerrain.in_garden(point,starfall_log) and not building_cells.has(point):
@@ -853,6 +857,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.near_counterseals=tabletop or MeasuresCourt.nearer_seal_office(game.info(),midpoint)
   var record_site=MeasuresCourt.record_site(game.info())
   context.measures_south_court=not tabletop and record_site.x>=0 and (midpoint.distance_to(Vector2(record_site))<=3.7 or (midpoint.y>=11 and midpoint.x>=10))
+  var delivery_site=MeasuresCourt.delivery_site(game.info())
+  context.measures_delivery_yard=not tabletop and delivery_site.x>=0 and midpoint.x>delivery_site.x-4 and midpoint.distance_to(Vector2(delivery_site))<=7.0
  if field_setting=="canal" and not tabletop:
   var settlement=CharterLandscape.settling_gate(game.info())
   context.pale_settling_basin=settlement.x>=0 and midpoint.distance_to(Vector2(settlement))<=4.6

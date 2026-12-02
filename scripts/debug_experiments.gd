@@ -28,6 +28,7 @@ const SETUPS=[
  {"id":"beacon_charcoal_road","title":"The pale side of the stones","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Ivo has reached the charcoal lamp. Tem can see the path as far as the last bend, but someone is waiting beyond it.","steps":"Have Ivo wait at the lamp to light it. Then move Tem along the charcoal road and aim his longbow at the newly visible watcher."},
  {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. The outer deck is open, but this floodgate saves six tiles on the way to the east bank.","steps":"Have Lyra lower the floodgate deck. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
  {"id":"measures_south_court","title":"The erased names","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Lyra holds the west scales. Meret has reached the east gallery, and Jory is close to the bailiff in the southern court.","steps":"Move Meret to the clerk’s table and wait to collect a copy of the watch list. Send Jory across the south court to challenge the bailiff."},
+ {"id":"measures_delivery_yard","title":"A receipt for the weight","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["local_companies","convoy","field_armories","hard_campaign"],"rules":"The Outer Pilots hold the west scales. Meret is at the delivery-yard equipment shelf. Sable is one square from the counterseal standard.","steps":"Take Meret to the armory and buy a Ward or Latch staff. Move Sable to the primary standard and hold both through enemy phase. The bonded riders arrive this phase."},
  {"id":"lantern_outer_berths","title":"The pilot’s tide slate","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells"],"rules":"Lyra holds the lamp while Sera approaches the outer storm bell. That bell has one charge. The inner sounder still has two.","steps":"Move Sera off the crosswalk and onto the outer platform. Ring the bell at the Breakwater runner, then read the slate the pilot left there."},
  {"id":"quay_pilots_seal","title":"One order for two berths","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Lyra holds the landing. Sera and Oren are each one tile from a pilot. They can use the same seal once.","steps":"Have Sera wait at the outer post to stop the cutters on phase five, or have Oren wait at the chain desk to stop the south boarder on phase six. Replay to compare the other choice."},
  {"id":"kiln_ash_yard","title":"A shot across the loading yard","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["high_ground"],"rules":"Sera and the Ash-bank watch both have bows that reach three tiles. The watch has the high ground.","steps":"Inspect the three-tile exchange. Then move Sera onto the ash bank and compare the forecast when the two archers share the same height."},
@@ -210,11 +211,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Pale Weir" or level.map.size()!=16 or level.map[0].length()!=23 or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="settling_gate" and site.has("floodgate")):return false
   if not ["lyra","bram","sera","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
- if id=="measures_south_court":
+ if id in ["measures_south_court","measures_delivery_yard"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="House of Measures" or level.map.size()!=16 or level.map[0].length()!=22 or level.deployment<4:return false
-  if not level.get("site_scenes",[]).any(func(site):return site.id=="erased_roster"):return false
-  if not ["lyra","sera","recruit_jory","recruit_meret"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if level.place!="House of Measures" or level.deployment<4:return false
+  var sites=level.get("site_scenes",[])
+  var company=["lyra","sera","recruit_jory","recruit_meret"] if id=="measures_south_court" else ["lyra","recruit_sable","recruit_jory","recruit_meret"]
+  if not company.all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="measures_south_court" and not sites.any(func(site):return site.id=="erased_roster"):return false
+  if id=="measures_delivery_yard":
+   if level.map.size()!=23 or level.map[0].length()!=36:return false
+   if not sites.any(func(site):return site.id=="yard_armory" and site.has("armory")):return false
  if id in ["lantern_outer_berths","quay_pilots_seal"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Lantern Quay" or level.deployment<4:return false
@@ -450,6 +456,9 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="beacon_charcoal_road":game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
  if id=="pale_settling_basin":game.deployed=["lyra","bram","sera","recruit_sable"]
  if id=="measures_south_court":game.deployed=["lyra","recruit_jory","sera","recruit_meret"]
+ if id=="measures_delivery_yard":
+  game.deployed=["lyra","recruit_sable","recruit_jory","recruit_meret"]
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"outer_berth_order"))
  if id in ["lantern_outer_berths","quay_pilots_seal"]:game.deployed=["lyra","oren","sera","recruit_meret"]
  if id=="quay_pilots_seal":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"wash_valve"))
  if id=="kiln_ash_yard":
@@ -864,6 +873,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,3),"recruit_jory":Vector2i(14,11),"sera":Vector2i(18,10),"recruit_meret":Vector2i(18,8)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="measures_delivery_yard":
+  var placements={"lyra":Vector2i(5,3),"recruit_sable":Vector2i(14,2),"recruit_jory":Vector2i(24,17),"recruit_meret":Vector2i(25,17)}
+  game.turn=5
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
  elif id=="lantern_outer_berths":
   var placements={"lyra":Vector2i(6,4),"oren":Vector2i(13,8),"sera":Vector2i(15,8),"recruit_meret":Vector2i(11,8)}
   for unit in game.living("player"):
