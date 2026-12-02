@@ -20,7 +20,7 @@ func watch_cutin(node):
 func run():
  var rules=Rules.new();var portraits=Portraits.new();var painter=Fighters.new()
  var stage=Node3D.new();root.add_child(stage);var host=Control.new();root.add_child(host)
- var seen=[];var regions=[];var class_looks=painter.enemy_looks.duplicate(true);var layouts=0
+ var seen=[];var regions=[];var forecasts={};var class_looks=painter.enemy_looks.duplicate(true);var layouts=0
  assert(Commanders.profiles.size()==12)
  for chapter in range(12):
   rules.chapter=chapter;rules.start_battle()
@@ -28,6 +28,7 @@ func run():
   var entry=Commanders.profile(boss);assert(not entry.is_empty() and entry.job==boss.job)
   var saved=rules.save_data("battle").duplicate(true);var rng=rules.rng.state
   var portrait=portraits.get_unit_portrait(boss);var critical=portraits.get_critical_portrait(boss)
+  verify_forecast_portrait(portraits,boss,entry.id,forecasts)
   assert(portrait not in seen and portrait.filter_clip and portrait.atlas.get_size()==Vector2(1254,1254),"Reused enemy IDs select twelve separate isolated portrait regions")
   for region in regions:assert(not region.intersects(portrait.region),"No commander portrait samples a neighboring cell")
   assert(Rect2(Vector2.ZERO,portrait.atlas.get_size()).encloses(portrait.region))
@@ -76,7 +77,9 @@ func run():
  assert(observed_cutin and not app.ui.has_node("CriticalCutin"),"Commander cut-in cleans up through the real presentation path")
  await verify_voss_combat(app)
  await verify_fitted_base_commanders(app)
- await verify_charter_officers(app)
+ await verify_charter_officers(app,forecasts)
+ assert(forecasts.size()==7 and portraits.commander_forecasts.size()==25)
+ print("PASS: all 25 named commanders have distinct transparent forecast crops across seven sheets")
  await Shutdown.dispose(app);await process_frame
  print("PASS: twelve isolated named commander portraits/model palettes, %d critical layouts, ordinary/custom fallbacks, shared-class isolation, clickable map crowns and real unique critical call"%layouts)
  quit()
@@ -170,7 +173,24 @@ func verify_fitted_base_commanders(app):
   app.close_model_view();app.debug_session.end(app.game)
  print("PASS: eleven fitted commanders use their individual armor, hoods, motion and equipment in ordinary combat and Debug, including Orr’s horse and 170 infantry fall poses")
 
-func verify_charter_officers(app):
+func verify_forecast_portrait(portraits,boss: Dictionary,identity: String,sheets: Dictionary):
+ var portrait=portraits.get_forecast_portrait(boss)
+ var path=portrait.atlas.resource_path
+ assert(path==portraits.commander_forecasts[identity].path and portrait.get_meta("forecast_cutout") and portrait.filter_clip)
+ assert(portrait==portraits.get_forecast_portrait(boss) and portrait!=portraits.get_unit_portrait(boss))
+ assert(Rect2(Vector2.ZERO,portrait.atlas.get_size()).encloses(portrait.region))
+ if not sheets.has(path):sheets[path]={"image":portrait.atlas.get_image(),"regions":[]}
+ var sheet=sheets[path]
+ assert(not sheet.regions.any(func(region):return region.intersects(portrait.region)))
+ sheet.regions.append(portrait.region)
+ var image: Image=sheet.image
+ var origin=Vector2i(portrait.region.position);var extent=Vector2i(portrait.region.size)
+ assert(image.get_pixelv(origin+Vector2i(2,2)).a<.13 and image.get_pixelv(origin+Vector2i(extent.x-3,2)).a<.13)
+ assert(image.get_pixelv(origin+extent/2).a>.9)
+ var ordinary=boss.duplicate();ordinary.boss=false
+ assert(portraits.get_forecast_portrait(ordinary)==portraits.get_unit_portrait(ordinary))
+
+func verify_charter_officers(app,forecasts: Dictionary):
  var campaign=app.roads_between_campaign()
  var rules=Rules.new(campaign.content);app.game=rules;app.story=campaign.story
  var atlas_regions={}
@@ -179,7 +199,8 @@ func verify_charter_officers(app):
   rules.chapter=chapter;rules.start_battle()
   var boss=rules.living("enemy")[0]
   var profile=Commanders.portrait_profile(boss)
-  var portrait=app.portraits.get_forecast_portrait(boss)
+  verify_forecast_portrait(app.portraits,boss,profile.id,forecasts)
+  var portrait=app.portraits.get_unit_portrait(boss)
   assert(profile.job==boss.job and portrait.filter_clip and portrait.atlas.resource_path==profile.portrait.path)
   assert(Rect2(Vector2.ZERO,portrait.atlas.get_size()).encloses(portrait.region))
   var occupied=atlas_regions.get(profile.portrait.path,[])

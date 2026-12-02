@@ -11,6 +11,7 @@ var expression_textures: Dictionary={}
 var dialogue_regions=JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue_portraits.json"))
 var dialogue_expressions=JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue_expressions.json"))
 var critical_focus=JSON.parse_string(FileAccess.get_file_as_string("res://data/critical_portraits.json"))
+var commander_forecasts=JSON.parse_string(FileAccess.get_file_as_string("res://data/commander_forecast_portraits.json"))
 
 func get_critical_portrait(unit: Dictionary) -> Texture2D:
  var identity="enemy."+unit.job if unit.get("team","player")=="enemy" else CharterArt.identity(unit)
@@ -40,7 +41,16 @@ func get_dialogue_portrait(id: String,expression="") -> Texture2D:
  cache[key]=texture;return texture
 
 func get_forecast_portrait(unit: Dictionary) -> Texture2D:
- return get_unit_portrait(unit) if unit.get("team","player")=="enemy" else get_dialogue_portrait(CharterArt.identity(unit))
+ if unit.get("team","player")!="enemy":return get_dialogue_portrait(CharterArt.identity(unit))
+ var commander=Commanders.portrait_profile(unit)
+ if commander.is_empty() or not commander_forecasts.has(commander.id):return get_unit_portrait(unit)
+ var key="forecast.commander."+commander.id
+ if not textures.has(key):
+  var entry=commander_forecasts[commander.id]
+  var portrait=AtlasTexture.new();portrait.atlas=load(entry.path);portrait.filter_clip=true
+  portrait.region=Rect2(entry.region[0],entry.region[1],entry.region[2],entry.region[3])
+  portrait.set_meta("forecast_cutout",true);textures[key]=portrait
+ return textures[key]
 
 func get_unit_portrait(unit: Dictionary) -> Texture2D:
  if preload("res://scripts/armored_press.gd").part(unit):

@@ -138,6 +138,9 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
   if result.get("triangle_reversed",false):matchup.tooltip_text+=" · Reversed weapon triangle"
   card.add_child(matchup)
   var portrait=TextureRect.new();portrait.texture=faces[index];portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(portrait);move_child(portrait,0)
+  if portrait.texture!=null and portrait.texture.get_meta("forecast_cutout",false):
+   var material=ShaderMaterial.new();material.shader=preload("res://assets/shaders/dialogue-cutout.gdshader")
+   portrait.material=material
   portrait.flip_h=index==1
   var starting_hp=unit.hp-int(result.art_cost)
   var hp=label(card,"%d / %d"%[starting_hp,unit.max_hp],29)
