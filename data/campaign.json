@@ -940,20 +940,24 @@
       "intro": "The abbey bell has been melted for the regent’s engine. Esme and Rook will help us silence its overseer.",
       "outro": "The abbey opens its granaries. Inside the crypt, Lyra finds a map to the old royal causeway.",
       "map": [
-        "pfpppppppppppp",
-        "pppp##########",
-        "pppp#p+#pp#ppp",
-        "pppp#ppppppppp",
-        "ppppppp#pp#pop",
-        "ppppppp#pp#ppp",
-        "pppp#ppppppppp",
-        "pppp#pp#p+#ppp",
-        "pppp##########",
-        "pfpfpppppppppp"
+        "pfppppppppppppppff..",
+        "pppp##########pff..f",
+        "pppp#p+#pp#pppp#pp.p",
+        "pppp#pppppppppppppfp",
+        "ppppppp#pp#popp#####",
+        "ppppppp#pp#ppppppppp",
+        "pppp#pppppppppp#pphp",
+        "pppp#pp#p+#pppp#p+pp",
+        "pppp##########p#pppp",
+        "pfpfpppppppppppppppf",
+        "ffpppppppppppppp###p",
+        "f...p.ffpppppppp###p",
+        "ffffp.fff..ppppppppp",
+        "ff..ppppp.f..p...fff"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 6,
+      "enemy_count": 7,
       "environment": "abbey",
       "objective_position": [
         12,
@@ -1039,9 +1043,27 @@
           "job": "Arcanist",
           "ai": "sentry",
           "item": "ember"
+        },
+        {
+          "position": [16, 9],
+          "name": "Granary keeper",
+          "job": "Warden",
+          "ai": "pursue",
+          "item": "field_staff"
         }
       ],
-      "tactical_brief": "The abbey’s side chapels connect through narrow doors. Use both aisles to avoid a queue at the entrance. Defeat Prior Ash; clearing every guard is optional.",
+      "tactical_brief": "Use both chapel aisles or follow the garden wall round to the granary court. With breakable walls active, two deliberate strikes can open the south screen and give fighters a shorter way to the Prior. The granary keeper can heal nearby guards. Defeat Prior Ash.",
+      "site_scenes": [
+        {
+          "id": "granary_screen",
+          "position": [12, 8],
+          "barrier": {"name": "South granary screen", "strength": 3},
+          "lines": [
+            {"speaker": "narrator", "text": "The lath drops inward. Flour dust rises from the passage where the sisters used to queue with their baskets."},
+            {"speaker": "esme", "expression": "resolute", "text": "The Prior boarded this up because he could count the sacks coming out of one door. There’s room here for three carts if we take the posts down.", "when_absent": [{"speaker": "lyra", "text": "This was a cart passage before Ash put up his screen. Leave it clear for the granary crews."}]}
+          ]
+        }
+      ],
       "landmarks": [
         {
           "kind": "belfry",
@@ -1056,7 +1078,8 @@
             6,
             9
           ]
-        }
+        },
+        {"kind": "warehouse", "position": [17, 10.5], "footprint": [16, 10, 3, 2]}
       ]
     },
     {

@@ -132,6 +132,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  greywood.level.erase("site_scenes");greywood.erase("outcomes")
  greywood.closing[0].text="Every lantern accounted for. Bram even brought back the broken axle."
  greywood.closing[0].when_absent[0].text="Every lantern accounted for. I wish the road had cost us less."
+ var abbey=old_draft.data.chapters[3]
+ abbey.level.map=["pfpppppppppppp","pppp##########","pppp#p+#pp#ppp","pppp#ppppppppp","ppppppp#pp#pop","ppppppp#pp#ppp","pppp#ppppppppp","pppp#pp#p+#ppp","pppp##########","pfpfpppppppppp"]
+ abbey.level.tactical_brief="The abbey’s side chapels connect through narrow doors. Use both aisles to avoid a queue at the entrance. Defeat Prior Ash; clearing every guard is optional."
+ abbey.level.enemies=abbey.level.enemies.slice(0,6)
+ abbey.level.erase("site_scenes");abbey.erase("outcomes")
  var kingsroad=old_draft.data.chapters[4]
  kingsroad.level.map=["f..~~~~~~~~...",".f.========...","...=~~~~~~=...","...=ppp#pp=...","...pppppppp.o.","...p+pppppp+..","...pppp#ppp...","...~~~~~~~~...","...~~~~~~~~.ff","...~~~~~~~~..."]
  kingsroad.level.tactical_brief="The broad causeway favors armored units, but the northern maintenance bridge lets riders bypass the central barricade. Seize the eastern standard."

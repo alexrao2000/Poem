@@ -358,6 +358,11 @@
           ],
           "expression": "reassuring"
         }
+      ],
+      "outcomes": [
+        {"at": "closing", "event": "granary_screen", "seen": true, "lines": [
+          {"speaker": "esme", "expression": "relieved", "text": "The first carts are through the south passage. The sisters are asking which roadside kitchens have enough firewood.", "when_absent": [{"speaker": "lyra", "text": "The first carts are through the south passage. Tell the cooks which loads are coming so they can light the ovens."}]}
+        ]}
       ]
     },
     {
