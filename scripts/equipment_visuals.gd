@@ -121,6 +121,13 @@ static func build_staff(painter,hand: Node3D,look: Dictionary):
    for side in [-1,1]:
     var leaf=painter.ellipsoid(hand,STAFF_CROWN_CENTER+Vector3(side*.106,.018,0),Vector3(.036,.092,.026),Color(look.accent))
     leaf.rotation.z=-side*.47
+  "clasp":
+   for side in [-1,1]:
+    var jaw=painter.geo.block(hand,STAFF_CROWN_CENTER+Vector3(side*.113,.018,0),Vector3(.061,.185,.047),Color(look.steel))
+    jaw.rotation.z=side*.48;jaw.name="RivetJaw"
+    var peg=painter.geo.cylinder(hand,STAFF_CROWN_CENTER+Vector3(side*.122,.003,.026),.055,.027,Color(look.accent))
+    peg.rotation.x=PI*.5;peg.name="CrownRivet"
+   painter.geo.block(hand,STAFF_CROWN_CENTER+Vector3(0,-.085,.004),Vector3(.243,.034,.063),Color(look.steel)).name="CrownCrosspiece"
   "crescent":
    for step in range(7):
     var angle=PI+step*PI/6

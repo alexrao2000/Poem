@@ -6,6 +6,9 @@ const Group=preload("res://scripts/group_staff.gd")
 const LATCH_ITEM="latch_staff"
 const LATCH_ART="Release latch"
 const LATCH_RANGE=3
+const RIVET_ITEM="rivet_staff"
+const RIVET_ART="Mend gear"
+const REPAIR_AMOUNT=4
 const WARD_RESISTANCE=5
 const WARP_RANGE=4
 const DIRECTIONS=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
@@ -19,6 +22,7 @@ static func item_art(game,id: String) -> String:
  if game.trials.flags.status_staves and id in game.Conditions.FORMS:return game.Conditions.FORMS[id]
  if game.trials.flags.staff_arts and id==Group.ITEM:return Group.ART
  if game.trials.flags.staff_arts and game.trials.flags.engineering and id==LATCH_ITEM:return LATCH_ART
+ if game.trials.flags.staff_arts and game.trials.flags.durability and id==RIVET_ITEM:return RIVET_ART
  return NAMES.get(id,"") if game.trials.flags.staff_arts else ""
 
 static func candidates(game,actor: Dictionary) -> Array:
@@ -31,6 +35,9 @@ static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[
  var art=name_for(game,actor)
  if art in game.Conditions.HELP:
   if game.Conditions.can_cast(game,actor,recipient,art):result.append(game.pos(recipient))
+  return result
+ if art==RIVET_ART:
+  if not repair_choices(game,actor,recipient).is_empty():result.append(game.pos(recipient))
   return result
  if actor.team!="player" or actor.team!=recipient.team or actor.id==recipient.id or recipient.hp<=0:return result
  if not game.can_act(actor) or not recipient.get("carried_by","").is_empty() or not game.Wear.usable(game,actor):return result
@@ -58,9 +65,20 @@ static func open_tile(game,tile: Vector2i,recipient: Dictionary={}) -> bool:
 static func invoke(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) -> bool:
  return not resolve(game,actor,recipient,tile).is_empty()
 
-static func resolve(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) -> Dictionary:
- if tile not in destinations(game,actor,recipient):return {}
+static func resolve(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i,gear_id="") -> Dictionary:
  var art=name_for(game,actor)
+ if art==RIVET_ART:
+  if tile!=game.pos(recipient):return {}
+  for choice in repair_choices(game,actor,recipient):
+   if choice.item.id!=gear_id:continue
+   if choice.after==choice.capacity:
+    if game.trials.flags.convoy:recipient.pack=game.Supply.pack(game,recipient)
+    recipient.weapon_uses.erase(gear_id)
+   else:recipient.weapon_uses[gear_id]=choice.after
+   finish_cast(game,actor)
+   return {"art":art,"landed":true,"chance":100,"repair":choice}
+  return {}
+ if tile not in destinations(game,actor,recipient):return {}
  var chance=game.Conditions.accuracy(game,actor,recipient,art)
  var landed=chance>=100 or game.rng.randi_range(0,99)<chance
  if art in game.Conditions.HELP:
@@ -86,3 +104,22 @@ static func latch_targets(game,caster: Dictionary) -> Array:
   var gate=game.Winch.point(scene.opens_tile)
   var distance=absi(origin.x-gate.x)+absi(origin.y-gate.y)
   return distance>=1 and distance<=LATCH_RANGE and game.terrain(gate)=="#" and game.at(gate)==null and game.Fog.known(game,gate))
+
+static func repair_choices(game,actor: Dictionary,recipient: Dictionary) -> Array:
+ var result=[]
+ if actor.team!="player" or recipient.team!=actor.team or actor not in game.units or recipient not in game.units:return result
+ if name_for(game,actor)!=RIVET_ART or not game.can_act(actor) or not game.Wear.usable(game,actor):return result
+ if recipient.hp<=0 or not recipient.get("carried_by","").is_empty() or game.distance(actor,recipient)!=1:return result
+ var items=[game.item_for(recipient).id]
+ if game.trials.flags.convoy:
+  for id in game.Supply.pack(game,recipient):
+   if id not in items:items.append(id)
+ for id in items:
+  if id==RIVET_ITEM:continue
+  var item=game.Supply.stock_item(game,id)
+  if item.is_empty():continue
+  var capacity=game.Wear.capacity(game,item)
+  var before=game.Wear.remaining(game,recipient,item)
+  if before>=capacity:continue
+  result.append({"item":item,"capacity":capacity,"before":before,"after":mini(capacity,before+REPAIR_AMOUNT)})
+ return result

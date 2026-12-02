@@ -1685,7 +1685,7 @@ func update_side():
 			elif invocation==game.StaffArts.LATCH_ART:
 				button_in(side,invocation,show_latch_staff,busy or game.StaffArts.latch_targets(game,selected).is_empty()).name="OpenLatchStaff"
 			elif not invocation.is_empty():
-				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
+				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty())).name="OpenStaffInvocation"
 			if game.trials.flags.convoy:button_in(side,"Field pack · equip or trade",show_field_pack,busy)
 			if game.Battalions.ready(game,selected):
 				button_in(side,game.Battalions.COMPANIES[selected.battalion].order,show_battalion_order,busy).name="BattalionOrder"
@@ -5203,9 +5203,15 @@ func show_staff_arts():
 	screen="staff_arts";reset_ui()
 	var frame=menu_panel(720);var panel=scrolling_column(frame)
 	label_in(panel,selected.name+" · "+art,32,GOLD)
-	var help={"Recall":"Bring an ally two or three tiles away to an open square beside the caster.","Ward":"Grant an adjacent ally five resistance until the next player phase.","Warp":"Send an adjacent ally to an open tile within four spaces of the caster."}
+	var help={"Recall":"Bring an ally two or three tiles away to an open square beside the caster.","Ward":"Grant an adjacent ally five resistance until the next player phase.","Warp":"Send an adjacent ally to an open tile within four spaces of the caster.",
+		game.StaffArts.RIVET_ART:"Restore up to four uses to one item an adjacent ally holds. Spends one action and one staff use."}
 	label_in(panel,help.get(art,game.Conditions.HELP.get(art,"")),19)
 	for ally in game.StaffArts.candidates(game,selected):
+		if art==game.StaffArts.RIVET_ART:
+			for repair in game.StaffArts.repair_choices(game,selected,ally):
+				var label="%s · %s · %d → %d uses"%[ally.name,repair.item.name,repair.before,repair.after]
+				button_in(panel,label,cast_staff_art.bind(ally,game.pos(ally),repair.item.id)).name="Repair_"+ally.id+"_"+repair.item.id
+			continue
 		var tiles=game.StaffArts.destinations(game,selected,ally)
 		if tiles.is_empty():continue
 		var chance=game.Conditions.accuracy(game,selected,ally,art)
@@ -5302,15 +5308,15 @@ func cast_latch_staff(site: Dictionary):
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
 
-func cast_staff_art(ally: Dictionary,tile: Vector2i):
+func cast_staff_art(ally: Dictionary,tile: Vector2i,gear_id=""):
 	if busy or selected==null or not action_save_ready():return
 	var caster=selected;var previous=ally.duplicate(true);var art=game.StaffArts.name_for(game,caster)
 	var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
-	var invocation=game.StaffArts.resolve(game,caster,ally,tile)
+	var invocation=game.StaffArts.resolve(game,caster,ally,tile,gear_id)
 	if invocation.is_empty():return
 	staff_recipient={};drop_mode=false
 	busy=true;show_battle()
-	if not checkpoint_action("staff_"+art.to_lower()):return
+	if not checkpoint_action("staff_"+art.to_lower().replace(" ","_")):return
 	await staff_healing(caster,previous,0,before,art if invocation.landed else CombatHeal.RESISTED)
 	refresh_pieces()
 	if art in ["Recall","Warp"]:
@@ -5322,6 +5328,9 @@ func cast_staff_art(ally: Dictionary,tile: Vector2i):
 			await fade.finished
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
+	if invocation.has("repair"):
+		var repair=invocation.repair
+		show_notice("%s restored %d uses to %s."%[caster.name,repair.after-repair.before,repair.item.name])
 
 func show_battalion_order():
 	if selected==null or not game.Battalions.ready(game,selected):return

@@ -3,6 +3,7 @@ extends RefCounted
 ## remains available when an advanced weapon or staff needs the camp smith.
 static func capacity(game,item: Dictionary) -> int:
  if game.DEFAULT_ITEMS.get(item.kind)==item.id:return -1
+ if item.has("uses"):return int(item.uses)
  if item.kind=="staff":return 8
  if item.kind=="magic" or int(item.max_range)>=2:return 12
  return 18

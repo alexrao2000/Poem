@@ -71,6 +71,7 @@ const HOSTILE_TINTS={"Silence":Color("b398e1"),"Freeze":Color("8edcf2"),"Sleep":
 
 static func invocation_tint(invocation: String) -> Color:
  if invocation==RESISTED:return Color("b7cad9")
+ if invocation=="Mend gear":return Color("e9a575")
  return HOSTILE_TINTS.get(invocation,RECOVERY_TINT)
 
 func play(from: Vector3,to: Vector3,ground: Vector3,healing: int,hue=RECOVERY_TINT,invocation="") -> Tween:

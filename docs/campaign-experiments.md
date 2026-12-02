@@ -398,12 +398,15 @@ Choose **Debug → Choose an experiment setup → Three staves at the gate**. Th
 | Waymark | Recall | Draw a standing ally two or three tiles away to a free square beside the caster. |
 | Solace | Ward | Give an adjacent ally five resistance until the next player phase. |
 | Horizon | Warp | Send an adjacent ally to any free, passable square within four tiles of the caster. |
+| Rivet | Mend gear | Restore up to four uses to damaged equipment held by an adjacent ally when Weapon durability is enabled. |
 
 The caster spends their action, gains 15 experience and spends one use if durability is enabled. A relocated ally retains their action state, their paired companion and any dispatch. The arrival square is chosen on the battle map before the invocation.
 
 At **The Unlocked Mill**, the new Commons staff can heal an ally from up to two tiles away. With **Staff invocations** on, choose **Gather light** to preview and heal every injured standing ally within three tiles. Each receives half the caster’s usual healing, rounded up and capped by missing HP. The caster earns 30 XP once and spends one action. The blessing costs two staff uses with durability on. A carried or downed patient still needs individual treatment. Try **The mill yard infirmary** in Debug to compare spending both uses now, repositioning to reach a third ally, or using the two charges for separate treatments. The group blessing draws on the multi-ally recovery staff in the original Fire Emblem. [Nintendo’s original manual](https://www.nintendo.co.jp/data/software/manual/man_ta2j.pdf#page=35)
 
 The Latch staff arrives at **Charter Steps**. With **Staff invocations** and **Gates and drawbridges** on, **Release latch** opens a visible, closed gate within three tiles. Both armies can immediately use the passage. The caster spends one action and one use when durability is active. The spell releases ordinary gate bars. Floodgate decks and raised drawbridges use their own controls. Try **The petitioners’ gate** in Debug to compare the spell with working the winch. The chapter records the opening either way. [Nintendo’s Mystery of the Emblem manual](https://www.nintendo.co.jp/clvs/manuals/ja/pdf/CLV-P-VAAGJ.pdf#page=45)
+
+The three-charge Rivet staff arrives at the **Drowned Archive**. With **Staff invocations** and **Weapon durability** on, **Mend gear** shows the current and restored uses before the caster spends an action. Choose the adjacent ally’s equipped item, or a damaged item in their field pack with **Supply convoy and trading** on. A repaired item stays with its owner and keeps any smithwork. The camp smith refills the Rivet staff. Try **One rivet in the archive** in Debug to compare a broken longbow, Lyra’s worn sword, and an ordinary heal. [Nintendo’s Mystery of the Emblem manual](https://www.nintendo.co.jp/clvs/manuals/ja/pdf/CLV-P-VAAGJ.pdf#page=46)
 
 ## Battlefield consequences
 

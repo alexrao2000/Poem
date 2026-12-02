@@ -244,6 +244,15 @@
     "grip": "635344",
     "accent": "c59b70"
   },
+  "rivet_staff": {
+    "kind": "staff",
+    "core": "ed9b71",
+    "rings": 1,
+    "crown": "clasp",
+    "steel": "778b91",
+    "grip": "58483c",
+    "accent": "ce9b76"
+  },
   "hookguard_sword": {
     "kind": "sword",
     "width": 0.87,

@@ -31,6 +31,7 @@ func run():
  scout.hp-=3;assert(game.can_heal(ivo,scout))
  await verify_group_staff()
  await verify_latch_staff()
+ await verify_rivet_staff()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
  quit()
 
@@ -132,3 +133,58 @@ func verify_latch_staff():
  assert(not app.save_failed and resumed.load_game(save_path)=="battle" and resumed.terrain(gate)=="p")
  await Shutdown.dispose(app)
  print("PASS: Release latch opens the selected gate at range, saves wear and the shared passage before playback, preserves the story, and restores the lock on retry")
+
+func verify_rivet_staff():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-rivet-staff-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ assert(Drills.start(game,"rivet_staff",73))
+ var caster=member(game,"ivo");var lyra=member(game,"lyra");var sera=member(game,"sera")
+ var art=game.StaffArts;var gear=game.item_for(caster)
+ assert(gear.id==art.RIVET_ITEM and game.Wear.capacity(game,gear)==3 and game.Wear.remaining(game,caster,gear)==1)
+ assert(game.can_heal(caster,lyra) and art.name_for(game,caster)==art.RIVET_ART)
+ var choices=art.repair_choices(game,caster,sera)
+ assert(sera.item=="scout_bow" and choices.size()==1 and choices[0].item.id=="longbow" and choices[0].before==0 and choices[0].after==4)
+ game.trials.flags.convoy=false
+ assert(art.repair_choices(game,caster,sera).is_empty() and art.repair_choices(game,caster,lyra).size()==1)
+ game.trials.flags.convoy=true;game.trials.flags.durability=false
+ assert(art.repair_choices(game,caster,lyra).is_empty() and game.can_heal(caster,lyra))
+ game.trials.flags.durability=true
+ assert(art.resolve(game,caster,sera,game.pos(sera),"scout_bow").is_empty() and not caster.acted)
+ var old_pos=game.pos(sera);sera.y+=2
+ assert(art.resolve(game,caster,sera,game.pos(sera),"longbow").is_empty() and not caster.acted)
+ sera.y=old_pos.y
+ game.Supply.add(game,sera,{"id":art.RIVET_ITEM,"uses":1})
+ assert(art.repair_choices(game,caster,sera).size()==1)
+ game.Supply.remove(game,sera,art.RIVET_ITEM)
+ app.preferences.values.auto_end=false;app.preferences.values.combat="map"
+ app.make_map();app.show_battle()
+ var model=app.make_fighter(caster,Vector3(36,0,0))
+ assert(model is Imported and model.model.get_meta("company_art", "")=="ivo")
+ assert(not model.find_children("RivetJaw*","Node3D",true,false).is_empty())
+ model.queue_free()
+ var rng=game.rng.state
+ app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit();await process_frame
+ var open=app.ui.find_child("Repair_sera_longbow",true,false)
+ var other=app.ui.find_child("Repair_lyra_tempered_sword",true,false)
+ assert(app.screen=="staff_arts" and open.text.contains("0 → 4") and other.text.contains("1 → 5"))
+ open.pressed.emit()
+ var saved=Rules.new(canon.content)
+ assert(saved.load_game(app.save_path)=="battle")
+ assert(member(saved,"sera").weapon_uses.longbow==4 and member(saved,"ivo").weapon_uses[gear.id]==0 and member(saved,"ivo").acted)
+ assert(game.rng.state==rng and member(saved,"lyra").hp==lyra.max_hp-8 and member(saved,"lyra").weapon_uses.tempered_sword==1)
+ var deadline=Time.get_ticks_msec()+5500
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+ assert(not app.busy and not app.stage.visible and game.ready_equipment(sera,"longbow"))
+ assert(Drills.start(game,"rivet_staff",73))
+ caster=member(game,"ivo");sera=member(game,"sera")
+ sera.pack.erase("longbow");sera.weapon_uses.longbow=11
+ var capped=art.resolve(game,caster,sera,game.pos(sera),"longbow")
+ assert(capped.repair.after==capped.repair.capacity and capped.repair.after-capped.repair.before==1)
+ assert("longbow" in sera.pack and not sera.weapon_uses.has("longbow"))
+ await Shutdown.dispose(app)
+ print("PASS: Mend gear repairs equipped or packed equipment, costs its charge and action, caps at full uses, keeps the pack copy and saves before playback")

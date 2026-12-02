@@ -18,6 +18,7 @@ const SETUPS=[
  {"id":"vesper","title":"Sleep at Crown Approach","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Vesper staff. A hatchet fighter is two squares away, with Lyra next to him.","steps":"With Lyra, inspect the fighter’s counter. Cancel the attack. Have Ivo use Sleep, then inspect the same forecast. Leave the foe asleep through enemy phase to see when he wakes."},
  {"id":"commons_staff","title":"The mill yard infirmary","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has two uses left on the Commons staff. Lyra and Oren are wounded by the cartway. Sera is wounded near the south crossing.","steps":"Select Ivo and preview Gather light. Spend both uses at the cartway, heal a single ally instead, or move south until all three are within three tiles of Ivo."},
  {"id":"latch_staff","title":"The petitioners’ gate","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","engineering","durability"],"rules":"Ivo begins two tiles from the petitioners’ gate, with one use left on the Latch staff. Lyra stands near the southern wall.","steps":"Select Ivo and use Release latch. Try reaching the upper flight through the new gap with Lyra. Restart and send Lyra to work the winch so Ivo can use the staff to heal her."},
+ {"id":"rivet_staff","title":"One rivet in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","convoy"],"rules":"Ivo has one use left on the Rivet staff. Lyra’s sword is worn, Sera’s longbow has broken, and Lyra is wounded.","steps":"Select Ivo and choose Mend gear. Compare using his charge to repair Lyra’s equipped sword, restoring Sera’s longbow in her field pack, or treating Lyra instead."},
  {"id":"bitterreed","title":"A Bitterreed at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_venom","durability"],"rules":"Sera carries a Bitterreed bow on the west causeway. Oren begins poisoned. Ivo carries a Mending staff.","steps":"Inspect Oren’s countdown. Have Ivo use Restore before ending the phase, or leave the venom active to see it take effect. Target the knight with Sera to see how the bow changes the forecast."},
  {"id":"shield_pair","title":"Two at the bridge","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard","handoffs"],"rules":"Oren and Lyra are side by side below the ford. Only one fighter can stand at the bridgehead.","steps":"Select Oren and use Assist an ally to pair up behind Lyra. Her defense rises by two. Move them as one formation. Use Brace together to have Oren intercept the next hit. Switch lead to give Oren an attack bonus, or separate onto an open bank. From beside Lyra, Ivo can also take over Oren’s formation."},
  {"id":"guard_meter","title":"Keep the shield ready","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard","guard_meter","handoffs"],"rules":"Lyra and Oren start paired at the bridge with two guard marks. Their next exchange will ready Oren’s shield.","steps":"Inspect Lyra’s guard meter. Attack the Crown scout to earn the third mark, then inspect the next counter forecast or end the phase. Try switching the lead to see how the marks reset."},
@@ -41,6 +42,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if game.content.chapters.size()<=setup.chapter:return false
  if id=="commons_staff" and (game.content.chapters[setup.chapter].title!="The Unlocked Mill" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="latch_staff" and (game.content.chapters[setup.chapter].title!="Room for Every Banner" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="rivet_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="gate_notebook" and (game.recruit_templates.get("rook",{}).get("family_elder")!="oren" or game.content.chapters.size()<=setup.chapter):return false
  if id=="training_seals" and (game.content.chapters.size()<=setup.chapter or game.training_seals_issued(setup.chapter)!=2):return false
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
@@ -112,6 +114,19 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
    if member.id=="ivo" and game.equip(member,game.StaffArts.LATCH_ITEM):member.weapon_uses={game.StaffArts.LATCH_ITEM:1}
+ if id=="rivet_staff":
+  game.deployed=["lyra","oren","sera","ivo"]
+  var issues={
+   "ivo":{"item":game.StaffArts.RIVET_ITEM,"wear":1,"ready":true},
+   "lyra":{"item":"tempered_sword","wear":1,"ready":true},
+   "sera":{"item":"longbow","wear":0,"ready":false},
+  }
+  for member in game.roster:
+   if member.id not in issues:continue
+   var order=issues[member.id]
+   if not game.Supply.withdraw(game,member,-1,{"id":order.item}):return false
+   if order.ready and not game.equip(member,order.item):return false
+   member.weapon_uses={order.item:order.wear}
  if id=="bitterreed":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -147,6 +162,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    if member.id=="ivo":member.x=6;member.y=6
    elif member.id=="lyra":member.x=7;member.y=7;member.hp=member.max_hp-6
+ elif id=="rivet_staff":
+  var placements={"lyra":Vector2i(6,3),"ivo":Vector2i(6,4),"sera":Vector2i(5,4),"oren":Vector2i(5,3)}
+  for member in game.living("player"):
+   var point=placements[member.id];member.x=point.x;member.y=point.y
+   if member.id=="lyra":member.hp=member.max_hp-8
  elif id=="last_edge":
   var leader=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
   leader.x=8;leader.y=4

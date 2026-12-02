@@ -432,6 +432,21 @@
     "description": "Mends a nearby ally. With Staff invocations and Gates and drawbridges enabled, Release latch opens a gate from up to three tiles away."
   },
   {
+    "id": "rivet_staff",
+    "name": "Rivet staff",
+    "kind": "staff",
+    "might": 0,
+    "hit": 0,
+    "crit": 0,
+    "weight": 2,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 24,
+    "heal": 9,
+    "uses": 3,
+    "description": "Heals an adjacent ally. With Staff invocations and Weapon durability enabled, Mend gear restores up to four uses to a weapon or staff held by an adjacent ally."
+  },
+  {
     "id": "hookguard_sword",
     "name": "Hookguard sword",
     "kind": "sword",

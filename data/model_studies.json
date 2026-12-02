@@ -698,7 +698,8 @@
       "horizon_staff",
       "vesper_staff",
       "commons_staff",
-      "latch_staff"
+      "latch_staff",
+      "rivet_staff"
     ],
     "stride": {
       "length": 5.6643,
@@ -805,7 +806,8 @@
       "horizon_staff",
       "vesper_staff",
       "commons_staff",
-      "latch_staff"
+      "latch_staff",
+      "rivet_staff"
     ],
     "stride": {
       "length": 5.4124,
@@ -2214,7 +2216,8 @@
       "horizon_staff",
       "vesper_staff",
       "commons_staff",
-      "latch_staff"
+      "latch_staff",
+      "rivet_staff"
     ],
     "stride": {
       "length": 5.4124,
