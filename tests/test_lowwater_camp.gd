@@ -23,6 +23,18 @@ func test_arena(game,scenery,bridge: bool):
  assert(water.position.y<boat.position.y and boat.position.y<0.0)
  assert(arena.has_node("LowwaterAidShelter")==not bridge and arena.has_node("ArenaDeck")==bridge)
  assert(is_equal_approx(arena.get_node("LowwaterArenaBank").position.z-arena.get_node("LowwaterArenaBank").mesh.size.y*.5,3.55 if bridge else -4.85))
+ for part in ["LowwaterNearMud","LowwaterFarMud"]:
+  var arrays=arena.get_node(part).mesh.surface_get_arrays(0)
+  var vertices=Array(arrays[Mesh.ARRAY_VERTEX]);var normals=Array(arrays[Mesh.ARRAY_NORMAL])
+  assert(vertices.any(func(point):return point.y>water.position.y) and vertices.any(func(point):return point.y<water.position.y))
+  assert(normals.all(func(normal):return normal.y>0.0),"Both banks render from above")
+  var floor_y=-.277 if part=="LowwaterFarMud" else -.75 if bridge else -.25
+  var bed=vertices.filter(func(point):return is_equal_approx(point.y,floor_y))
+  assert(bed.any(func(point):return absf(point.z-bed[0].z)>.8),"The submerged bank follows an irregular outline")
+  if bridge and part=="LowwaterNearMud":
+   assert(vertices.all(func(point):return point.z>2.49 or point.y<-.05),"The boardwalk stays clear of the sloping bank")
+ assert(arena.has_node("RiverFoam") and arena.get_children().filter(func(node):return str(node.name).begins_with("LowwaterCottage")).size()==4)
+ if not bridge:assert(arena.has_node("LowwaterAidShelter/AidLantern/LanternPaper"))
  assert(not arena.has_node("CinderfordMill"))
  arena.free()
 

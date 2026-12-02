@@ -5,11 +5,15 @@ extends RefCounted
 const RiverBank=preload("res://scripts/river_bank.gd")
 const Boat=preload("res://scripts/harbor_boat.gd")
 const Wood=preload("res://scripts/barrel_visuals.gd")
+const Lantern=preload("res://scripts/trail_lanterns.gd")
 const Canvas=Color("ad8b53")
 const Linen=Color("e2d7b4")
 const Green=Color("566f61")
 const Oak=Color("74523c")
 const Rope=Color("a89568")
+const FAR_BANK=-24.0
+const FAR_GROUND=-.027
+const SHORE_WIDTH=74.0
 
 static func shore(game,landing: Vector2i) -> Dictionary:
  var best=INF
@@ -115,6 +119,7 @@ static func aid_shelter(scenery,parent: Node3D,point: Vector3,scale_value: float
  for x in [.59,.82]:
   scenery.cylinder(shelter,Vector3(x,.09,.14),.18,.098,Color("a77555"),.077)
   scenery.cylinder(shelter,Vector3(x,.20,.14),.055,.052,Color("695744"),.060)
+ Lantern.build(shelter,Vector3(.67,0,.61),.52,-.13).name="AidLantern"
 
 static func landing_stage(scenery,parent: Node3D,point: Vector3,scale_value: float,yaw: float):
  var dock=marked_root(parent,"LowwaterMooring",point,scale_value,yaw)
@@ -141,24 +146,59 @@ static func arena(scenery,parent: Node3D,center: Vector3,surface: int,bridge: bo
  var water_level=-.074 if bridge else -.12
  var bank=3.55 if bridge else -4.85
  var wet=scenery.ground_material(surface,true)
- scenery.ground(parent,center+Vector3(0,0,(bank+37)*.5),Vector2(74,37-bank),surface,wet).name="LowwaterArenaBank"
- var gap=scenery.plane_shape(Vector2(74,24+bank))
- var water=scenery.mesh(parent,gap,center+Vector3(0,water_level,(bank-24)*.5),Vector3.ONE,scenery.water_material("lowwater",1))
+ scenery.ground(parent,center+Vector3(0,0,(bank+37)*.5),Vector2(SHORE_WIDTH,37-bank),surface,wet).name="LowwaterArenaBank"
+ var gap=scenery.plane_shape(Vector2(SHORE_WIDTH,bank-FAR_BANK+2.0))
+ var water=scenery.mesh(parent,gap,center+Vector3(0,water_level,(bank+FAR_BANK)*.5),Vector3.ONE,scenery.water_material("lowwater",1))
  water.name="LowwaterArenaReach";water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- var mud=scenery.ground_material(2,true)
- scenery.ground(parent,center+Vector3(0,-.027,-42.0),Vector2(74,36),0,scenery.ground_material(0,true)).name="LowwaterArenaFarBank"
- scenery.ground(parent,center+Vector3(0,-.031,-24.0),Vector2(74,1.3),2,mud).name="LowwaterFarMud"
- scenery.ground(parent,center+Vector3(0,-.056,bank-.32),Vector2(74,.71),2,mud).name="LowwaterNearMud"
- for i in 16:
-  var edge=Vector3(-22+i*2.84,0,bank+.50+(i%3)*.17)
-  scenery.ground_cover.plant(parent,{"kind":2,"position":center+edge,"height":.59+(i%3)*.071,"yaw":i*2.399})
- for i in range(5):
-  scenery.house(parent,center+Vector3(-15+i*8,-.027,-26.2-(i%2)*1.6),1.8+i%3*.16,i%3)
+ scenery.ground(parent,center+Vector3(0,FAR_GROUND,FAR_BANK-18.0),Vector2(SHORE_WIDTH,36),0,scenery.ground_material(0,true)).name="LowwaterArenaFarBank"
+ var lateral=0.0 if not is_finite(landing_x) else (3.2+absf(landing_x)*.48)*(1 if landing_x>=0 else -1)
+ for far_side in [false,true]:
+  var start=FAR_BANK if far_side else bank
+  var bed_depth=.75 if bridge and not far_side else .25
+  var outline=shore_mesh(start,far_side,bed_depth)
+  scenery.mesh(parent,outline,center,Vector3.ONE,scenery.ground_material(2,true)).name="LowwaterFarMud" if far_side else "LowwaterNearMud"
+  scenery.add_river_foam(parent,center,RiverBank.foam_strip(outline,water_level),true)
+  for patch in ([-19.2,-13.4,-5.6,1.8,8.2,15.5,22.7] if far_side else [-19.6,-14.2,-8.8,-2.0,3.4,7.7,13.1,19.3]):
+   if not far_side and lateral!=0 and absf(patch-lateral*.66)<1.35:continue
+   for reed in 3:
+    var x=patch+(reed-1)*.39
+    var point=shore_point(x,(.16+reed*.048) if bridge and not far_side else (.26+reed*.075),start,far_side,bed_depth)
+    scenery.ground_cover.plant(parent,{"kind":2,"position":center+point,"height":.57+.14*reed,"yaw":patch+reed*2.4}).name="LowwaterReed"
+ far_hamlet(scenery,parent,center)
  if is_finite(landing_x):
   var side=1 if landing_x>=0 else -1
-  var lateral=side*(3.2+absf(landing_x)*.48)
   if not bridge:
    aid_shelter(scenery,parent,center+Vector3(lateral,0,bank+1.4),1.23,-side*.16)
    landing_stage(scenery,parent,center+Vector3(lateral*.66,0,bank-.31),1.40,PI)
   var boat_depth=-5.2 if bridge else bank-1.23
   rescue_skiff(scenery,parent,center+Vector3(lateral*.56,water_level+.04,boat_depth),.90,PI*.5)
+
+static func shore_point(x: float,depth: float,start: float,far_side: bool,bed_depth: float) -> Vector3:
+ var phase=1.8 if far_side else -.42
+ var width=(3.6 if far_side else 2.55)+.90*sin(x*.24+phase)+.34*sin(x*.72-phase)
+ var rise=FAR_GROUND if far_side else 0.0
+ return Vector3(x,rise-bed_depth*depth*depth,start+width*depth*(1 if far_side else -1))
+
+static func shore_mesh(start: float,far_side: bool,bed_depth: float) -> ArrayMesh:
+ const COLUMNS=52
+ const ROWS=10
+ var vertices=PackedVector3Array();var uv=PackedVector2Array()
+ for row in ROWS+1:
+  for column in COLUMNS+1:
+   var x=SHORE_WIDTH*(float(column)/COLUMNS-.5)
+   var point=shore_point(x,float(row)/ROWS,start,far_side,bed_depth)
+   vertices.append(point);uv.append(Vector2(point.x,point.z))
+ return RiverBank.grid_mesh(vertices,uv,COLUMNS,ROWS,not far_side)
+
+static func far_hamlet(scenery,parent: Node3D,center: Vector3):
+ var roofs=[Vector3(-12.3,1.9,-27.2),Vector3(-8.8,1.3,-29.1),Vector3(8.7,1.68,-28.4),Vector3(12.2,1.28,-26.8)]
+ for index in roofs.size():
+  var site=roofs[index]
+  var cottage=marked_root(parent,"LowwaterCottage",center+Vector3(site.x,FAR_GROUND,site.z),site.y,[-.24,.11,.31,-.14][index])
+  scenery.house(cottage,Vector3.ZERO,1.0,index%3,index==1)
+ var sites=[]
+ var trees=[Vector3(-17,2.75,-29.7),Vector3(-11.5,2.67,-33.5),Vector3(-6.1,2.16,-29.0),Vector3(-1.65,2.37,-31.6),Vector3(2.9,2.76,-28.1),Vector3(5.5,2.35,-32.7),Vector3(14.4,2.74,-31.4),Vector3(17.5,2.25,-26.7)]
+ for index in trees.size():
+  var site=trees[index]
+  sites.append([center+Vector3(site.x,FAR_GROUND,site.z),73+index*41,site.y])
+ scenery.arena_grove(parent,sites,"village")
