@@ -377,6 +377,9 @@
         }
       ],
       "outcomes": [
+        {"at": "closing", "event": "attendance_roll", "seen": true, "lines": [
+          {"speaker": "esme", "expression": "somber", "text": "Copy the names with places beside them. Leave room beneath the others. I want their families to fill those in.", "when_absent": [{"speaker": "lyra", "text": "Leave room beneath every name. A relative may yet have something to add."}]}
+        ]},
         {"at": "closing", "event": "granary_screen", "seen": true, "lines": [
           {"speaker": "esme", "expression": "relieved", "text": "The first carts are through the south passage. The sisters are asking which roadside kitchens have enough firewood.", "when_absent": [{"speaker": "lyra", "text": "The first carts are through the south passage. Tell the cooks which loads are coming so they can light the ovens."}]}
         ]}
@@ -489,6 +492,7 @@
         }
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "chapter_04", "event": "attendance_roll", "seen": true, "lines": [{"speaker": "rook", "expression": "somber", "text": "The register at Kingsroad records every wagon the Prior sent north. I used to sign it. Let me show you where the clerk keeps the other copy.", "when_absent": [{"speaker": "lyra", "text": "Two destinations in the abbey roll are here at Kingsroad. Find the duplicate register before the patrols burn it."}]}]},
         {"at": "closing", "event": "toll_register", "seen": true, "lines": [
           {"speaker": "cassian", "expression": "resolute", "text": "I put my seal beneath the drivers’ names. If they bring the receipts to my tent, I will hear them myself.", "when_absent": [{"speaker": "lyra", "text": "I have the drivers’ names. Anyone owed flour can bring a receipt to my tent."}]}
         ]},

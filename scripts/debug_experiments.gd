@@ -26,6 +26,7 @@ const SETUPS=[
  {"id":"cinderford_ferry","title":"The wagons above the chain","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Lyra is at the ferry. The bow covers the ropewalk, and Hard forces add a mounted reserve after this player phase.","steps":"Have Lyra wait at the ferry slate. Sera can trade arrows with the Ropewalk bow while Ivo crosses behind her. End the phase to see the Ferry levy arrive."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
+ {"id":"hallow_attendance_roll","title":"What the roll leaves out","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"Rook is at the gallery wicket. Esme is one tile from the attendance roll. A Tithe guard will come down the east road this enemy phase.","steps":"Have Rook wait at the crank, then bring Sera through the wicket. Have Esme wait on the roll before ending the phase."},
  {"id":"outer_harbor_coffer","title":"The tide book at Glass Harbor","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure"],"rules":"Nell has reached the outer pier beside the cargo coffer. The crane watch guards the approach with a Longbow. Sera holds the far end of the crosswalk.","steps":"Pick the cargo coffer with Nell, or steal the crane watch’s key first. Examine the longbow’s three-tile reach on the approach."},
  {"id":"greywood_wheel","title":"The last wheel through Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"Eda is one square from the charcoal shelter. A patrol bow is beside her. Oren can reach the shelter to keep her free.","steps":"Move Oren next to Eda and end the phase. Try leaving her without a guard to see what the patrol does."},
  {"id":"reed_south_approach","title":"Below the toll chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra reaches the winch below the toll chain. The old deck is upright. Tarin is one square behind her.","steps":"Have Lyra lower the floodgate deck. Move Tarin across the two new bridge tiles and challenge the Towpath guard on the far bank."},
@@ -184,10 +185,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Windscar Pass" or level.map.size()!=16 or level.map[0].length()!=22 or level.deployment<4 or not level.has("dispatch"):return false
   if not ["silas","bram","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
- if id=="hallow_granary_screen":
+ if id in ["hallow_granary_screen","hallow_attendance_roll"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Hallow Abbey" or level.map.size()!=14 or level.map[0].length()!=20 or level.deployment<4 or game.recruit_templates.get("mara",{}).get("join",99)>setup.chapter or game.recruit_templates.get("esme",{}).get("join",99)>setup.chapter:return false
-  if not level.get("site_scenes",[]).any(func(site):return site.id=="granary_screen" and site.has("barrier")):return false
+  if level.place!="Hallow Abbey" or level.map.size()!=19 or level.map[0].length()!=26 or level.deployment<4 or game.recruit_templates.get("esme",{}).get("join",99)>setup.chapter:return false
+  if id=="hallow_granary_screen":
+   if game.recruit_templates.get("mara",{}).get("join",99)>setup.chapter:return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="granary_screen" and site.has("barrier")):return false
+  if id=="hallow_attendance_roll":
+   if game.recruit_templates.get("rook",{}).get("join",99)>setup.chapter:return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="gallery_wicket" and site.has("opens_tile")):return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="attendance_roll"):return false
  if id=="outer_harbor_coffer":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Glass Harbor" or level.map.size()!=15 or level.map[0].length()!=21 or level.deployment<4 or game.recruit_templates.get("nell",{}).get("join",99)>setup.chapter:return false
@@ -352,6 +359,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
  if id=="windscar_packet":game.deployed=["lyra","silas","bram","sera"]
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
+ if id=="hallow_attendance_roll":game.deployed=["lyra","esme","sera","rook"]
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
  if id=="greywood_wheel":game.deployed=["lyra","oren","sera","ivo"]
  if id=="reed_south_approach":game.deployed=["lyra","oren","ivo","tarin"]
@@ -511,6 +519,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(10,9),"mara":Vector2i(12,9),"sera":Vector2i(11,9),"esme":Vector2i(11,10)}
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+ elif id=="hallow_attendance_roll":
+  var placements={"lyra":Vector2i(16,12),"esme":Vector2i(23,17),"sera":Vector2i(22,15),"rook":Vector2i(22,13)}
+  game.turn=3
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
  elif id=="outer_harbor_coffer":
   var placements={"lyra":Vector2i(17,7),"nell":Vector2i(17,8),"sera":Vector2i(15,10),"ivo":Vector2i(14,10)}
   for member in game.living("player"):

@@ -991,24 +991,29 @@
       "intro": "The abbey bell has been melted for the regent’s engine. Esme and Rook will help us silence its overseer.",
       "outro": "The abbey opens its granaries. Inside the crypt, Lyra finds a map to the old royal causeway.",
       "map": [
-        "pfppppppppppppppff..",
-        "pppp##########pff..f",
-        "pppp#p+#pp#pppp#pp.p",
-        "pppp#pppppppppppppfp",
-        "ppppppp#pp#popp#####",
-        "ppppppp#pp#ppppppppp",
-        "pppp#pppppppppp#pphp",
-        "pppp#pp#p+#pppp#p+pp",
-        "pppp##########p#pppp",
-        "pfpfpppppppppppppppf",
-        "ffpppppppppppppp###p",
-        "f...p.ffpppppppp###p",
-        "ffffp.fff..ppppppppp",
-        "ff..ppppp.f..p...fff"
+        "pfppppppppppppppff....fhff",
+        "pppp##########pff..ff.f..#",
+        "pppp#p+#pp#pppp#pp.pp..f.#",
+        "pppp#pppppppppppppfppp..pp",
+        "ppppppp#pp#popp######f..pp",
+        "ppppppp#pp#ppppppppp.pp.pp",
+        "pppp#pppppppppp#pphppppp.f",
+        "pppp#pp#p+#pppp#p+ppp..ppf",
+        "pppp##########p#ppppf.pp..",
+        "pfpfpppppppppppppppfpppppf",
+        "ffpppppppppppppp###ppppp..",
+        "f...p.ffpppppppp###p.ppp.f",
+        "ffffp.fff..ppppppppp#####p",
+        "ff..ppppp.f..p...fff.pp##p",
+        "...fpppppp....ppppp..pp##p",
+        ".ffpp....pff..ppf.pppppppp",
+        "fpppppppppppppppppppppp+pf",
+        "ffff..ff..ff.f.pp....f..pf",
+        "f..ff..f.f...fpppf..ff..ff"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 7,
+      "enemy_count": 8,
       "environment": "abbey",
       "objective_position": [
         12,
@@ -1101,9 +1106,11 @@
           "job": "Warden",
           "ai": "pursue",
           "item": "field_staff"
-        }
+        },
+        {"position": [24, 15], "name": "Bell stair sentry", "job": "Vanguard", "ai": "sentry", "item": "estoc", "arrival_turn": 4, "arrival_phase": "player"}
       ],
-      "tactical_brief": "Use both chapel aisles or follow the garden wall round to the granary court. With breakable walls active, two deliberate strikes can open the south screen and give fighters a shorter way to the Prior. The granary keeper can heal nearby guards. Defeat Prior Ash.",
+      "hard_enemies": [{"position": [24, 11], "name": "Tithe guard", "job": "Knight", "ai": "pursue", "item": "pike", "arrival_turn": 3, "arrival_phase": "enemy"}],
+      "tactical_brief": "The two chapel aisles lead to Prior Ash. The lower gallery skirts the granary and reaches the sisters’ count room. Finish an action on the attendance roll there to read it. With Gates and drawbridges on, unbar the gallery wicket. With Breakable walls on, the old granary screen still opens a direct route to the Prior.",
       "site_scenes": [
         {
           "id": "granary_screen",
@@ -1112,6 +1119,24 @@
           "lines": [
             {"speaker": "narrator", "text": "The lath drops inward. Flour dust rises from the passage where the sisters used to queue with their baskets."},
             {"speaker": "esme", "expression": "resolute", "text": "The Prior boarded this up because he could count the sacks coming out of one door. There’s room here for three carts if we take the posts down.", "when_absent": [{"speaker": "lyra", "text": "This was a cart passage before Ash put up his screen. Leave it clear for the granary crews."}]}
+          ]
+        },
+        {
+          "id": "gallery_wicket",
+          "position": [22, 13],
+          "opens_tile": [22, 12],
+          "lines": [
+            {"speaker": "rook", "expression": "somber", "text": "I drove that pin through the latch. I thought I was keeping people out.", "when_absent": [{"speaker": "narrator", "text": "The pin runs all the way through the latch. Someone drove it in from the far side."}]},
+            {"speaker": "esme", "expression": "resolute", "text": "Pull it. The women in the count room need a second way to the stairs."}
+          ]
+        },
+        {
+          "id": "attendance_roll",
+          "position": [23, 16],
+          "lines": [
+            {"speaker": "narrator", "text": "Eleven names have been ruled through. Some have a destination beside them, some have a kept date."},
+            {"speaker": "esme", "expression": "concerned", "text": "That line is mine. I was here for every shift they crossed out.", "when_absent": [{"speaker": "lyra", "text": "They struck Sister Esme from the roll three days before she left the abbey."}]},
+            {"speaker": "lyra", "expression": "resolute", "text": "Bring the whole book. A mark through a name does not tell us where the person went."}
           ]
         }
       ],
@@ -1130,7 +1155,8 @@
             9
           ]
         },
-        {"kind": "warehouse", "position": [17, 10.5], "footprint": [16, 10, 3, 2]}
+        {"kind": "warehouse", "position": [17, 10.5], "footprint": [16, 10, 3, 2]},
+        {"kind": "warehouse", "position": [23.5, 13.5], "footprint": [23, 13, 2, 2]}
       ]
     },
     {

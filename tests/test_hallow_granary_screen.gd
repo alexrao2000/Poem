@@ -16,7 +16,7 @@ func run():
  var edition=draft.compile()
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"hallow_granary_screen",Rules.DEFAULT_COMBAT_SEED))
- assert(game.board_size()==Vector2i(20,14) and game.valid_save(game.save_data("battle")))
+ assert(game.board_size()==Vector2i(26,19) and game.valid_save(game.save_data("battle")))
  assert(game.info().objective=="boss" and game.objective_position()==Vector2i(12,4))
  assert(unit(game,"enemy_6").name=="Granary keeper" and unit(game,"enemy_6").weapon=="staff")
  var lyra=unit(game,"lyra");var mara=unit(game,"mara");var sera=unit(game,"sera")
@@ -49,5 +49,34 @@ func run():
  game.trials.flags.barriers=false
  assert(game.Barriers.closed(game).is_empty() and game.terrain(breach)=="#")
  field.queue_free();cleared.queue_free();await process_frame
- print("PASS: expanded Hallow Abbey, granary keeper, two-action breach, partial and opened saves, opened route and distinct closing scene")
+ verify_gallery(game,edition)
+ print("PASS: expanded Hallow Abbey, granary breach, gallery wicket, two scheduled watches, attendance roll, linked Kingsroad opening and persistent field state")
  quit()
+
+func verify_gallery(game,edition):
+ assert(Debug.start(game,"hallow_attendance_roll",Rules.DEFAULT_COMBAT_SEED))
+ var gate=Vector2i(22,12)
+ var gallery=Vector2i(22,11)
+ var rook=unit(game,"rook")
+ var sera=unit(game,"sera")
+ var esme=unit(game,"esme")
+ var sites=game.available_site_scenes()
+ var wicket=sites.filter(func(scene):return scene.id=="gallery_wicket")[0]
+ var roll=sites.filter(func(scene):return scene.id=="attendance_roll")[0]
+ assert(game.terrain(gate)=="#" and not game.reachable(sera).has(gallery))
+ assert(game.wait_unit(rook) and wicket in game.pending_site_scenes())
+ var open=game.complete_site_scene(wicket).opened
+ assert(Vector2i(open[0],open[1])==gate and game.terrain(gate)=="p")
+ assert(gate in game.movement_path(sera,gallery) and game.move_unit(sera,gallery))
+ assert(game.move_unit(esme,Vector2i(23,16)) and game.wait_unit(esme) and roll in game.pending_site_scenes())
+ game.complete_site_scene(roll)
+ assert(game.Outcomes.lines(edition.story,3,"closing",game.story_seen)[-1].speaker=="esme")
+ assert(game.Outcomes.lines(edition.story,4,"opening",game.story_seen)[-1].speaker=="rook")
+ var restored=Rules.new(edition.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ assert(restored.terrain(gate)=="p" and restored.story_seen==game.story_seen)
+ game.begin_enemy_phase()
+ assert(unit(game,"enemy_8").name=="Tithe guard" and game.pos(unit(game,"enemy_8"))==Vector2i(24,11))
+ assert(game.enemy_waves.size()==1 and game.enemy_waves[0].unit.name=="Bell stair sentry")
+ game.next_player_turn()
+ assert(game.enemy_waves.is_empty() and unit(game,"enemy_7").name=="Bell stair sentry")
