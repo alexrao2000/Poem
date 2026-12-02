@@ -400,6 +400,13 @@ func landscape(parent,game):
  var decks=game.Winch.lowered_decks(game)
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")
+ var quay_has_brazier=theme=="harbor" and field_setting=="lantern_quay"
+ var quay_signal=HarborSignal.MAP_SITE
+ var quay_water: ShaderMaterial
+ if quay_has_brazier:
+  var goal=game.objective_position()
+  quay_signal=Vector3(goal.x+.32,MapSurface.height_at(game,goal),goal.y+.19)
+  quay_water=HarborSignal.twilight_water(quay_signal,HarborSignal.MAP_SCALE)
  var outer_paint=ground_material(0) if theme=="abbey" else ground_paint
  if theme=="observatory" and field_setting!="print_room":
   StarfallTerrain.build_map(self,parent,Vector3(center.x,-.15,center.y),board)
@@ -426,7 +433,7 @@ func landscape(parent,game):
    var p=Vector3(x,MapSurface.RIDGE_HEIGHT if raised else 0.0,y)
    if raised:ridge_edges(parent,game,point)
    if t in ["~","="]:
-    var water=water_material(theme)
+    var water=quay_water if quay_has_brazier else water_material(theme)
     var water_cell=mesh(parent,plane_shape(Vector2.ONE),p+Vector3.UP*MAP_WATER_LEVEL,Vector3.ONE,water);water_cell.name="MapWater"
     if theme in MapGround.NATURAL and t=="~":
      var bank=RiverBank.build(game,Vector2i(x,y))
@@ -481,10 +488,7 @@ func landscape(parent,game):
   abbey_grove(parent,Vector3(center.x-.5,-.15,-2.25),1.0,.84)
  if theme=="harbor":
   HarborNet.build(self,parent,HarborNet.MAP_SITE,HarborNet.MAP_SCALE)
-  var braziers=field_setting=="lantern_quay"
-  var goal=game.objective_position()
-  var signal_site=Vector3(goal.x+.32,MapSurface.height_at(game,goal),goal.y+.19) if braziers else HarborSignal.MAP_SITE
-  HarborSignal.build(self,parent,signal_site,HarborSignal.MAP_SCALE,braziers)
+  HarborSignal.build(self,parent,quay_signal,HarborSignal.MAP_SCALE,quay_has_brazier)
  if theme=="road":
   KingsroadHoist.build(self,parent,KingsroadHoist.MAP_SITE,KingsroadHoist.MAP_SCALE,-.16)
   KingsroadHoist.build_landing(self,parent,KingsroadHoist.MAP_LANDING,KingsroadHoist.MAP_LANDING_SCALE)
@@ -517,7 +521,7 @@ func landscape(parent,game):
   AqueductReservoir.build(self,parent,board,extent)
  elif theme=="harbor":
   var sea=plane_shape(Vector2(55,35))
-  mesh(parent,sea,Vector3(7,-.12,26),Vector3.ONE,water_material(theme))
+  mesh(parent,sea,Vector3(7,-.12,26),Vector3.ONE,quay_water if quay_has_brazier else water_material(theme))
   HarborBreakwater.build(self,parent,HarborBreakwater.MAP_SITE,HarborBreakwater.MAP_SCALE,PI)
  elif theme=="engine":EngineVault.build(self,parent,Vector3(center.x-.5,-.15,-.88),EngineVault.MAP_SCALE)
 
@@ -1003,13 +1007,14 @@ func harbor_quay(parent: Node3D,center: Vector3,surface: int,brazier=false):
  ground(parent,center+Vector3(0,0,HARBOR_QUAY_EDGE+land_depth*.5),Vector2(70,land_depth),surface).name="ArenaGround"
  var sea=plane_shape(Vector2(70,60))
  var sea_center=center+Vector3(0,HARBOR_QUAY_LEVEL,HARBOR_QUAY_EDGE-sea.size.y*.5)
- mesh(parent,sea,sea_center,Vector3.ONE,water_material("harbor")).name="ArenaWater"
+ var signal_site=center+(HarborSignal.BRAZIER_ARENA_SITE if brazier else HarborSignal.ARENA_SITE)
+ var water=HarborSignal.twilight_water(signal_site,HarborSignal.ARENA_SCALE) if brazier else water_material("harbor")
+ mesh(parent,sea,sea_center,Vector3.ONE,water).name="ArenaWater"
  var edge=center+Vector3(0,0,HARBOR_QUAY_EDGE)
  block(parent,edge-Vector3.UP*.20,Vector3(70,.42,.40),detail_material(3)).name="QuayWall"
  block(parent,edge+Vector3.UP*.04,Vector3(70,.12,.52),Color("9d9e8e")).name="QuayCoping"
  HarborNet.build(self,parent,center+HarborNet.ARENA_SITE,HarborNet.ARENA_SCALE)
- var signal_site=Vector3(3.45,0,-4.35) if brazier else HarborSignal.ARENA_SITE
- HarborSignal.build(self,parent,center+signal_site,HarborSignal.ARENA_SCALE,brazier)
+ HarborSignal.build(self,parent,signal_site,HarborSignal.ARENA_SCALE,brazier)
  for x in [-9,-4.5,0,4.5,9]:
   var foot=edge+Vector3(x,.27,.08)
   cylinder(parent,foot,.40,.085,Color("514c45"),.07).name="QuayBollard"
@@ -1154,13 +1159,16 @@ func battle_landscape(parent,center,context={}):
  var water_level=-.055 if wooden_floor else RiverBank.ARENA_WATER_LEVEL
  if river or theme=="aqueduct" or (wooden_floor and not road_canal):
   var water=water_material(theme)
+  if theme=="harbor" and setting=="lantern_quay":
+   var strength=1.0 if context.get("near_quay_beacon",false) else 0.0
+   water=HarborSignal.twilight_water(center+HarborSignal.BRAZIER_ARENA_SITE,HarborSignal.ARENA_SCALE,strength)
   var plane=plane_shape(Vector2(RiverBank.ARENA_WIDTH,60 if wooden_floor else 40))
   var water_depth=-12.0 if wooden_floor else -23.0 if river else -22.0
   var water_surface=mesh(parent,plane,center+Vector3(0,water_level,water_depth),Vector3.ONE,water);water_surface.name="ArenaWater"
   if not wooden_floor and theme=="aqueduct":aqueduct_parapet(parent,center)
  if wooden_floor:arena_deck(parent,center)
  if theme=="harbor" and not harbor_quayside and context.get("near_quay_beacon",false):
-  HarborSignal.build(self,parent,center+Vector3(3.45,0,-4.35),HarborSignal.ARENA_SCALE,true)
+  HarborSignal.build(self,parent,center+HarborSignal.BRAZIER_ARENA_SITE,HarborSignal.ARENA_SCALE,true)
  if theme=="harbor" and (harbor_quayside or wooden_floor):
   HarborBreakwater.build(self,parent,center+HarborBreakwater.ARENA_SITE+Vector3.UP*(water_level if wooden_floor else HARBOR_QUAY_LEVEL),1.0,0.0)
  if river:

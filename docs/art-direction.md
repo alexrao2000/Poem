@@ -27,6 +27,8 @@ The next visual priorities are broader arena dressing, individual attack and rea
 
 [Lantern Quay at dusk](../assets/art/lantern-quay-dusk.webp) is an original painting made with built-in image generation on December 1, 2026. The 1672 × 941 painting appears in chapter dialogue and at the war council. On the tactical map and in nearby arenas, an animated iron brazier carries the same amber color against the dusk palette. The campaign editor offers Lantern Quay under **Map scenery**.
 
+Lantern Quay’s tactical water and close-up water use the same layered ripple shader. Each scene places the amber reflection at its local beacon, keeping the map surface stable while a close-up plays.
+
 <details>
 <summary>Generation prompt</summary>
 

@@ -5,9 +5,11 @@ const LanternParts=preload("res://scripts/trail_lanterns.gd")
 const Flame=preload("res://scripts/hearth_fire.gd")
 const MAP_SITE=Vector3(9.35,0,4.17)
 const ARENA_SITE=Vector3(-3.40,0,-4.35)
+const BRAZIER_ARENA_SITE=Vector3(3.45,0,-4.35)
 const MAP_SCALE=.64
 const ARENA_SCALE=1.32
 const LENS_CENTER=Vector3(0,1.54,0)
+const BRAZIER_LIGHT_CENTER=Vector3(0,2.32,0)
 const OAK=Color("67503a")
 const IRON=Color("424644")
 const COPPER=Color("61776c")
@@ -28,7 +30,7 @@ static func build(scenery,parent: Node3D,point: Vector3,size: float,brazier=fals
   var flame=Flame.new();beacon.add_child(flame);flame.configure(Vector2(point.x,point.z))
   flame.name="QuayBeaconFlame";flame.position=Vector3(0,2.09,0)
   var light=OmniLight3D.new();light.name="BeaconLight";beacon.add_child(light)
-  light.position=Vector3(0,2.32,0);light.light_color=Color("ffa45d")
+  light.position=BRAZIER_LIGHT_CENTER;light.light_color=Color("ffa45d")
   light.light_energy=.83;light.omni_range=3.5*size
   return
  scenery.mesh(beacon,frame_shape(),Vector3.ZERO,Vector3.ONE,LanternParts.paint()).name="SignalFrame"
@@ -39,6 +41,13 @@ static func build(scenery,parent: Node3D,point: Vector3,size: float,brazier=fals
   lens_material.emission_enabled=true;lens_material.emission=Color("f3ad5d");lens_material.emission_energy_multiplier=.54
  var lens=scenery.mesh(beacon,lens_mesh,LENS_CENTER,Vector3.ONE,lens_material)
  lens.name="SignalLens";lens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+static func twilight_water(point: Vector3,scale_value: float,strength=1.0) -> ShaderMaterial:
+ var water=ShaderMaterial.new()
+ water.shader=preload("res://assets/shaders/quay-water.gdshader")
+ water.set_shader_parameter("beacon_position",point+BRAZIER_LIGHT_CENTER*scale_value)
+ water.set_shader_parameter("beacon_strength",strength)
+ return water
 
 static func frame_shape() -> ArrayMesh:
  if frame_mesh!=null:return frame_mesh
