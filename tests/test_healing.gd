@@ -66,6 +66,7 @@ func run():
   var reference=weakref(effect);flight.custom_step(.36);await process_frame
   assert(reference.get_ref()==null,"Map staff and self-use effects release at the end of the existing recovery interval")
  await verify_staff_light(world,fighters.EquipmentVisuals)
+ await verify_staff_marks(world)
  world.queue_free();await process_frame
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-healing-"+healer_id+"-"+promotion_id+"-test.json";root.add_child(app);await process_frame
  app.preferences.values.auto_end=false;app.preferences.values.character_models="revised" if revised_models else "current"
@@ -173,3 +174,38 @@ func verify_staff_light(world: Node3D,looks):
  assert(resisted.amount.visible and resisted.amount.text=="RESISTED")
  failed.kill();resisted.queue_free();await process_frame
  print("PASS: %d distinct crystal hues, anchored flashes and recipient seals, and a resisted cast without a recipient bloom"%tints.size())
+
+func verify_staff_marks(world: Node3D):
+ var forms=["Silence","Freeze","Sleep","Discord","Restore","Ward","Recall","Warp","Mend gear","Release latch","Kindle light","Gather light"]
+ var shapes=[]
+ var source=Vector3(4,1.5,4)
+ var ground=Vector3(6,.3,5)
+ var recipient=ground+Vector3.UP
+ for form in forms:
+  var mark=Heal.StaffSeals.for_invocation(form)
+  assert(mark!=null and mark!=Heal.make_seal(),"Each alternate staff action has its own mark")
+  var vertices: PackedVector3Array=mark.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  assert(vertices not in shapes and vertices.size()%3==0 and vertices.size()>=60)
+  shapes.append(vertices)
+  for point in vertices:
+   assert(point.y==0 and point.length()<.55,"The strokes stay flat and within a single tile")
+  for index in range(0,vertices.size(),3):
+   assert((vertices[index+1]-vertices[index]).cross(vertices[index+2]-vertices[index]).length_squared()>0)
+  for on_map in [false,true]:
+   var effect=MapHeal.new() if on_map else Heal.new()
+   world.add_child(effect)
+   var playback=effect.cast(source,recipient,ground,true,Heal.RECOVERY_TINT,form) if on_map else effect.play(source,recipient,ground,0,Heal.RECOVERY_TINT,form)
+   playback.pause()
+   assert(effect.seal.mesh==mark,"Map and close-up share the same cached geometry")
+   var duration=MapHeal.MAP_INVOCATION_TIME if on_map else Heal.INVOCATION_TIME
+   playback.custom_step(duration*.70)
+   assert(not effect.has_arrived and not effect.glow.visible)
+   assert(effect.seal.global_position.is_equal_approx(ground+Vector3.UP*(.08 if on_map else .055)))
+   playback.custom_step(duration*.32)
+   assert(effect.has_arrived and effect.seal.visible and effect.seal.material_override.albedo_color.a>.75)
+   assert(not effect.source_spark.visible and effect.glow.visible)
+   playback.custom_step(1.0)
+ await process_frame
+ assert(world.get_child_count()==0,"Every tested cast removed its temporary marks")
+ assert(Heal.StaffSeals.for_invocation("")==null and Heal.StaffSeals.for_invocation(Heal.RESISTED)==null)
+ print("PASS: twelve unique, planar staff marks, shared cached geometry in both views, recipient timing and resource cleanup")

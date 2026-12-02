@@ -10,7 +10,7 @@ func cast(from: Vector3,to: Vector3,ground: Vector3,has_staff=true,hue=RECOVERY_
  var tint=invocation_tint(invocation)
  var hostile=HOSTILE_TINTS.has(invocation)
  seal_tint=tint.lightened(.34) if hostile else PALE_TINT
- prepare(from,to,ground,has_staff,tint if hostile else hue)
+ prepare(from,to,ground,has_staff,tint if hostile else hue,invocation)
  if resisted:seal.hide()
  seal.position.y+=.025
  glow=light(.55,tint);glow.name="RecoveryGlow";glow.global_position=to;glow.hide()
@@ -27,5 +27,6 @@ func cast(from: Vector3,to: Vector3,ground: Vector3,has_staff=true,hue=RECOVERY_
 
 func map_bloom(progress: float):
  if resisted:return
- paint_seal(.68+progress*.45,(1-progress)*.84,seal_tint)
+ var radius=lerpf(.86 if custom_seal else .68,1.13,progress)
+ paint_seal(radius,(1-progress)*.84,seal_tint)
  glow.show();glow.scale=Vector3.ONE*(.65+progress*.65);glow.material_override.albedo_color.a=sin(PI*progress)*.4

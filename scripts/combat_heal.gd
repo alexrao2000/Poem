@@ -5,6 +5,7 @@ extends Node3D
 signal arrived
 const Impact=preload("res://scripts/combat_impact.gd")
 const FloatingText=preload("res://scripts/combat_text.gd")
+const StaffSeals=preload("res://scripts/staff_seals.gd")
 const INVOCATION_TIME=.28
 const RECOVERY_TINT=Color("a0e6c0")
 const PALE_TINT=Color("f7efca")
@@ -13,6 +14,7 @@ const RESISTED="Resisted"
 static var seal_mesh: ArrayMesh
 var has_arrived=false
 var resisted=false
+var custom_seal=false
 var origin=Vector3.ZERO
 var destination=Vector3.ZERO
 var ground_point=Vector3.ZERO
@@ -55,13 +57,16 @@ func light(size_value: float,color: Color) -> MeshInstance3D:
  add_child(mesh)
  return mesh
 
-func prepare(from: Vector3,to: Vector3,ground: Vector3,has_staff: bool,hue: Color):
+func prepare(from: Vector3,to: Vector3,ground: Vector3,has_staff: bool,hue: Color,invocation=""):
  origin=from;destination=to;ground_point=ground;crystal=hue
  if has_staff:
   source_spark=light(.48,hue)
   source_spark.name="StaffInvocation"
   source_spark.global_position=origin
- seal=MeshInstance3D.new();seal.name="RecoverySeal";seal.mesh=make_seal()
+ var mark=StaffSeals.for_invocation(invocation)
+ custom_seal=mark!=null
+ if custom_seal and not HOSTILE_TINTS.has(invocation):seal_tint=hue.lerp(PALE_TINT,.48)
+ seal=MeshInstance3D.new();seal.name="RecoverySeal";seal.mesh=mark if custom_seal else make_seal()
  seal.material_override=Impact.accent_material()
  seal.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(seal)
@@ -80,7 +85,7 @@ func play(from: Vector3,to: Vector3,ground: Vector3,healing: int,hue=RECOVERY_TI
  var tint=invocation_tint(invocation)
  var hostile=HOSTILE_TINTS.has(invocation)
  seal_tint=tint.lightened(.34) if hostile else PALE_TINT
- prepare(from,to,ground,true,tint if hostile else hue)
+ prepare(from,to,ground,true,tint if hostile else hue,invocation)
  if resisted:seal.hide()
  glow=light(1.03,tint);glow.global_position=destination;glow.hide()
  column=light(1.10,seal_tint);column.global_position=destination;column.hide()

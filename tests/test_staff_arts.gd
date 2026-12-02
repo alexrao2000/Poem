@@ -3,9 +3,16 @@ const Rules=preload("res://scripts/rules.gd")
 const Drills=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Imported=preload("res://scripts/imported_fighter.gd")
+const StaffSeals=preload("res://scripts/staff_seals.gd")
 func _initialize():call_deferred("run")
 func member(game,id):
  return game.units.filter(func(unit):return unit.id==id)[0]
+func observed_seal(app,art: String,tile: Vector2i) -> bool:
+ var mark=StaffSeals.for_invocation(art)
+ var point: Vector3=app.map_position(tile)+Vector3.UP*.08
+ return app.pieces.find_children("RecoverySeal","MeshInstance3D",true,false).any(func(seal):
+  return seal.mesh==mark and seal.global_position.is_equal_approx(point) and seal.material_override.albedo_color.a>0.1
+ )
 func run():
  var game=Rules.new();assert(Drills.start(game,"three_staves",21))
  var ivo=member(game,"ivo");var esme=member(game,"esme");var galen=member(game,"galen")
@@ -71,12 +78,13 @@ func verify_group_staff():
  assert(restored.load_game(app.save_path)=="battle" and member(restored,"ivo").acted)
  assert(member(restored,"ivo").weapon_uses[caster.item]==0 and member(restored,"lyra").hp==rows[0].after and member(restored,"oren").hp==rows[1].after)
  assert(game.rng.state==rng and caster.xp==xp+30 and sera.hp==remote_hp)
- var maximum=0;var timeout=Time.get_ticks_msec()+5000
+ var maximum=0;var two_seals=false;var timeout=Time.get_ticks_msec()+5000
  while app.busy and Time.get_ticks_msec()<timeout:
   await process_frame
   maximum=maxi(maximum,app.ui.find_children("TerrainRecoveryCue*","Label",true,false).size())
+  two_seals=two_seals or (observed_seal(app,game.GroupStaff.ART,game.pos(lyra)) and observed_seal(app,game.GroupStaff.ART,game.pos(oren)))
   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
- assert(not app.busy and maximum==2 and not app.stage.visible)
+ assert(not app.busy and maximum==2 and two_seals and not app.stage.visible)
  await Shutdown.dispose(app)
  print("PASS: Gather light previews eligible standing allies, clips health gains, spends two uses and one action, saves before the shared map cue, and keeps the revised Warden rig")
 
@@ -113,9 +121,11 @@ func verify_latch_staff():
  assert(resumed.load_game(app.save_path)=="battle" and resumed.terrain(gate)=="p" and member(resumed,"ivo").acted)
  assert(member(resumed,"ivo").weapon_uses[caster.item]==0 and game.rng.state==rng)
  assert(game.terrain(gate)=="p" and gate in game.reachable(ally) and game.release_latch(caster,site).is_empty())
- var deadline=Time.get_ticks_msec()+5000
- while app.screen!="dialogue" and Time.get_ticks_msec()<deadline:await process_frame
- assert(app.screen=="dialogue" and app.world.get_node(gate_node).get_meta("gate_open"))
+ var marked_gate=false;var deadline=Time.get_ticks_msec()+5000
+ while app.screen!="dialogue" and Time.get_ticks_msec()<deadline:
+  await process_frame
+  marked_gate=marked_gate or observed_seal(app,game.StaffArts.LATCH_ART,gate)
+ assert(marked_gate and app.screen=="dialogue" and app.world.get_node(gate_node).get_meta("gate_open"))
  app.finish_dialogue()
  while app.busy and Time.get_ticks_msec()<deadline:
   await process_frame
@@ -225,11 +235,12 @@ func verify_lantern_staff():
  assert(game.Wear.remaining(game,caster,item)==2 and game.rng.state==int(before.rng) and lyra.hp==member(resumed,"lyra").hp)
  assert(resumed.Fog.known(resumed,hidden) and resumed.Fog.sight(resumed).size()-visible_before.size()==targets[aim].size())
  assert(not art.kindle(game,caster,aim))
- var deadline=Time.get_ticks_msec()+4500
+ var marked_tile=false;var deadline=Time.get_ticks_msec()+4500
  while app.busy and Time.get_ticks_msec()<deadline:
   await process_frame
+  marked_tile=marked_tile or observed_seal(app,art.LANTERN_ART,aim)
   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
- assert(not app.busy and not app.stage.visible and app.markers.has_node("StaffLights") and not app.markers.has_node("LanternPreviewArea"))
+ assert(marked_tile and not app.busy and not app.stage.visible and app.markers.has_node("StaffLights") and not app.markers.has_node("LanternPreviewArea"))
  var recalled=Rules.new(canon.content)
  assert(recalled.load_game(app.save_path)=="battle" and recalled.rewind.use(recalled))
  assert(recalled.staff_lights.is_empty() and recalled.Wear.remaining(recalled,member(recalled,"ivo"),item)==3)

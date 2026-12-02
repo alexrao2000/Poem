@@ -12,7 +12,7 @@ Poem’s eight Debug starters were recorded through the actual tactical selectio
 
 The roster pass keeps the fitted contact poses and adds separate class movement for preparation, release, recovery and reactions. Individual fighters and promotions vary their stance and commitment. The motion follows animation progress while stepping and pauses with the fighters during hit-stop.
 
-Staff users raise the staff and gather their free hand. A flash at the crystal is followed by a seal and rising light around the recipient. The health display starts rising when the seal opens. Quick map healing uses the same cue at tile scale.
+Staff users raise the staff and gather their free hand. A flash at the crystal is followed by a seal and rising light around the recipient. The health display starts rising when the seal opens. Both battle views show the same floor mark for each invocation. Discord draws broken rings under its target, Kindle light puts a sunburst on the chosen square, and Gather light opens three petals under each patient. Ordinary treatment and revival use the recovery circle.
 
 Bow shots stage the archer and target farther apart in the arena. The camera starts with the draw, follows the visible arrow and favors the target at impact. The longer lane grows for three-tile shots. Equipment range on the tactical map still comes from the equipped bow.
 

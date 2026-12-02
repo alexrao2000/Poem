@@ -5325,7 +5325,7 @@ func cast_group_staff():
 	for row in rows:
 		var patient=unit_nodes.get(row.unit.id)
 		if is_instance_valid(patient):patient.recover_health(float(row.after)/maxi(1,int(row.unit.max_hp)),false)
-	await show_terrain_recovery(previous_hp,fighters.EquipmentVisuals.staff_core(game.GroupStaff.ITEM))
+	await show_terrain_recovery(previous_hp,fighters.EquipmentVisuals.staff_core(game.GroupStaff.ITEM),game.GroupStaff.ART)
 	if is_instance_valid(actor):actor.finish_move()
 	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
 	await show_progress(before,bonds,caster.id)
@@ -5363,7 +5363,7 @@ func cast_lantern_staff():
 			var light=preload("res://scripts/map_heal.gd").new();pieces.add_child(light)
 			var point=map_position(tile)
 			play_sfx("heal")
-			await light.cast(map_release_point(actor),point+Vector3.UP*.44,point,true,game.Fog.STAFF_LIGHT).finished
+			await light.cast(map_release_point(actor),point+Vector3.UP*.44,point,true,game.Fog.STAFF_LIGHT,game.StaffArts.LANTERN_ART).finished
 	cursor_visible=true;cursor_tile=tile
 	refresh_pieces();show_battle()
 	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
@@ -5404,7 +5404,7 @@ func cast_latch_staff(site: Dictionary):
 		var color=fighters.EquipmentVisuals.staff_core(game.StaffArts.LATCH_ITEM)
 		var mark=map_position(gate)
 		play_sfx("magic")
-		await light.cast(map_release_point(actor),mark+Vector3.UP*.48,mark,true,color).finished
+		await light.cast(map_release_point(actor),mark+Vector3.UP*.48,mark,true,color,game.StaffArts.LATCH_ART).finished
 		play_sfx("guard")
 	var side_gate=scenery.CharterSteps.passage_node(world,site)
 	if side_gate!=null:await scenery.CharterSteps.swing_open(side_gate)
@@ -5927,7 +5927,7 @@ func map_recovery_label(recipient,cue_text: String,font_size: int) -> Label:
 	label.position=camera.unproject_position(map_position(game.pos(recipient))+Vector3.UP*1.1)-Vector2(label.get_minimum_size().x*.5,20)
 	return label
 
-func show_terrain_recovery(previous_hp: Dictionary,crystal=CombatHeal.RECOVERY_TINT):
+func show_terrain_recovery(previous_hp: Dictionary,crystal=CombatHeal.RECOVERY_TINT,art=""):
 	var safe=map_navigation.safe_rect()
 	var rows={}
 	var labels: Array[Label]=[]
@@ -5947,7 +5947,7 @@ func show_terrain_recovery(previous_hp: Dictionary,crystal=CombatHeal.RECOVERY_T
 		if row==0:
 			var effect=preload("res://scripts/map_heal.gd").new();pieces.add_child(effect)
 			var contact=ground+camera.global_basis.y*.55
-			effect.cast(contact,contact,ground,false,crystal)
+			effect.cast(contact,contact,ground,false,crystal,art)
 			effects.append(effect)
 	if labels.is_empty():return
 	play_sfx("heal");skip_combat=false
