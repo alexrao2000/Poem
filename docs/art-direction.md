@@ -17,11 +17,22 @@ Created with the built-in image-generation tool on 2026-10-29, then copied into 
 
 ## Current combat art
 
-The normal revised-model setting uses Blender-built portrait heads and costumes for all 26 recruits, eight enemy classes, and 12 commanders. Lyra’s base costume uses her dedicated Blender sculpt. The same rig and equipment attachments carry the models through promotions, weapons, and mounted combat. Live browser and macOS runs show the map sprites, camera cut, attack and counter, and return to the updated map.
+The normal revised-model setting uses Blender-built portrait heads and costumes for all 32 recruits, eight enemy classes, and 25 named commanders. Lyra’s base costume uses her dedicated Blender sculpt. The same rig and equipment attachments carry the models through promotions, weapons, and mounted combat. Live browser and macOS runs show the map sprites, camera cut, attack and counter, and return to the updated map.
 
 The sword exchange now uses a planted rear foot, a passing step, and a short hit hold. The camera moves closer for foot duels and keeps space for ranged weapons and mounts. The paired Calm and Ablaze music tracks use the same playhead. [Combat model guide](combat-models.md)
 
 The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
+
+### Lantern Quay
+
+[Lantern Quay at dusk](../assets/art/lantern-quay-dusk.webp) is an original painting made with built-in image generation on December 1, 2026. The 1672 × 941 painting appears in chapter dialogue and at the war council. On the tactical map and in nearby arenas, an animated iron brazier carries the same amber color against the dusk palette. The campaign editor offers Lantern Quay under **Map scenery**.
+
+<details>
+<summary>Generation prompt</summary>
+
+> Use case: illustration-story. Asset type: wide 16:9 background painting for the story scenes and war council of Poem, an original medieval tactical RPG. Depict Lantern Quay from the stone wharf just after sunset. A single tall iron beacon at the right-hand landing burns amber. Its flame and a wavering reflection are the main accent. Two narrow rough timber pontoons cross separate cuts of slate-blue harbor water toward the same lower landing. The outer sides are framed by stacked stone harbor buildings, a low seawall and three weathered lateen grain boats with subdued ivory sails beyond the moorings. Small brass lamps mark the channel. A hillside settlement appears in the blue distance. Grounded medieval hand-painted architectural matte painting, painterly gouache and oil finish, crisp controlled contours, rich indigo shadow with warm reflected lanternlight, atmospheric depth, restrained grain, and a classical Japanese tactical fantasy art sensibility. Quiet waterside eye-level view with the horizon and visually important details in the upper half. Keep the middle open for two 2D character portraits and the lower third low contrast with simple wet paving or water for dialogue. No visible people, lettering, UI, symbols on sails, branding or watermark. Original harbor, original buildings and original beacon.
+
+</details>
 
 ### Opening company study
 

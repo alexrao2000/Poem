@@ -481,7 +481,10 @@ func landscape(parent,game):
   abbey_grove(parent,Vector3(center.x-.5,-.15,-2.25),1.0,.84)
  if theme=="harbor":
   HarborNet.build(self,parent,HarborNet.MAP_SITE,HarborNet.MAP_SCALE)
-  HarborSignal.build(self,parent,HarborSignal.MAP_SITE,HarborSignal.MAP_SCALE)
+  var braziers=field_setting=="lantern_quay"
+  var goal=game.objective_position()
+  var signal_site=Vector3(goal.x+.32,MapSurface.height_at(game,goal),goal.y+.19) if braziers else HarborSignal.MAP_SITE
+  HarborSignal.build(self,parent,signal_site,HarborSignal.MAP_SCALE,braziers)
  if theme=="road":
   KingsroadHoist.build(self,parent,KingsroadHoist.MAP_SITE,KingsroadHoist.MAP_SCALE,-.16)
   KingsroadHoist.build_landing(self,parent,KingsroadHoist.MAP_LANDING,KingsroadHoist.MAP_LANDING_SCALE)
@@ -689,6 +692,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
   "field_setting":earlier_site.get("field_setting","standard") if tabletop else game.info().get("field_setting","standard"),
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
+ if context.field_setting=="lantern_quay" and not tabletop:
+  context.near_quay_beacon=midpoint.distance_to(Vector2(game.objective_position()))<=3.6
  if context.field_setting=="grain_yard" and not tabletop:
   var nearest_desk=4.0
   for station in KilnYard.delivery_points(game):
@@ -762,6 +767,9 @@ func transfer_environment_motion(source: Node3D,destination: Node3D,theme: Strin
   var counterparts=boat_sails(destination)
   for site in counterparts:
    if originals.has(site):counterparts[site].seek_phase(originals[site].phase)
+  var beacon=source.get_node_or_null("HarborSignal/QuayBeaconFlame")
+  var arena_beacon=destination.get_node_or_null("HarborSignal/QuayBeaconFlame")
+  if beacon!=null and arena_beacon!=null:arena_beacon.seek_phase(beacon.phase)
  elif theme=="mountain":
   for name in PASS_BEACON_SITES:
    var path=NodePath(name+"/BeaconFlame")
@@ -990,7 +998,7 @@ func kingsroad_canal(parent: Node3D,center: Vector3,paint: Material):
   block(parent,center+Vector3(0,-.13,depth),Vector3(70,.34,.40),detail_material(3)).name="CanalRevetment"
   block(parent,center+Vector3(0,.06,depth),Vector3(70,.10,.54),Color("9a9a88")).name="CanalCoping"
 
-func harbor_quay(parent: Node3D,center: Vector3,surface: int):
+func harbor_quay(parent: Node3D,center: Vector3,surface: int,brazier=false):
  var land_depth=35.0-HARBOR_QUAY_EDGE
  ground(parent,center+Vector3(0,0,HARBOR_QUAY_EDGE+land_depth*.5),Vector2(70,land_depth),surface).name="ArenaGround"
  var sea=plane_shape(Vector2(70,60))
@@ -1000,7 +1008,8 @@ func harbor_quay(parent: Node3D,center: Vector3,surface: int):
  block(parent,edge-Vector3.UP*.20,Vector3(70,.42,.40),detail_material(3)).name="QuayWall"
  block(parent,edge+Vector3.UP*.04,Vector3(70,.12,.52),Color("9d9e8e")).name="QuayCoping"
  HarborNet.build(self,parent,center+HarborNet.ARENA_SITE,HarborNet.ARENA_SCALE)
- HarborSignal.build(self,parent,center+HarborSignal.ARENA_SITE,HarborSignal.ARENA_SCALE)
+ var signal_site=Vector3(3.45,0,-4.35) if brazier else HarborSignal.ARENA_SITE
+ HarborSignal.build(self,parent,center+signal_site,HarborSignal.ARENA_SCALE,brazier)
  for x in [-9,-4.5,0,4.5,9]:
   var foot=edge+Vector3(x,.27,.08)
   cylinder(parent,foot,.40,.085,Color("514c45"),.07).name="QuayBollard"
@@ -1117,7 +1126,7 @@ func battle_landscape(parent,center,context={}):
  var river=theme=="river"
  var rain_soaked=theme=="forest"
  if harbor_quayside:
-  harbor_quay(parent,center,surface)
+  harbor_quay(parent,center,surface,setting=="lantern_quay")
  elif road_canal or continuous_floor:
   var paint=MapGround.arena_material(surface,center,atlas) if surface!=0 else null
   if rain_soaked:
@@ -1150,6 +1159,8 @@ func battle_landscape(parent,center,context={}):
   var water_surface=mesh(parent,plane,center+Vector3(0,water_level,water_depth),Vector3.ONE,water);water_surface.name="ArenaWater"
   if not wooden_floor and theme=="aqueduct":aqueduct_parapet(parent,center)
  if wooden_floor:arena_deck(parent,center)
+ if theme=="harbor" and not harbor_quayside and context.get("near_quay_beacon",false):
+  HarborSignal.build(self,parent,center+Vector3(3.45,0,-4.35),HarborSignal.ARENA_SCALE,true)
  if theme=="harbor" and (harbor_quayside or wooden_floor):
   HarborBreakwater.build(self,parent,center+HarborBreakwater.ARENA_SITE+Vector3.UP*(water_level if wooden_floor else HARBOR_QUAY_LEVEL),1.0,0.0)
  if river:

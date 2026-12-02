@@ -829,6 +829,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("db1c8734daa4cc6704504b356540c5a1aa0521d68b00cb40f861d7b1b20ca1cd")
 		roads_between_template.content.prior_charter_signatures.push_front("5a6e3f7fee450bc3852435f8421bce14ba48882e48bd49e1f93d3c58e15d5fad")
 		roads_between_template.content.prior_charter_signatures.push_front("87608e826fbf25decee28afbba62c03e4aada149c16710dca2fb5551bb91b873")
+		roads_between_template.content.prior_charter_signatures.push_front("c997835906065125298de246fc1c75dfffd3935b3d68c7a1df7d26855c469f48")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -3168,6 +3169,7 @@ func battlefield_palette(theme: String,setting: String="") -> Dictionary:
 	if setting.is_empty():setting=game.info().get("field_setting","standard") if theme==game.info().get("environment","village") else "standard"
 	if setting=="print_room":return {"sun":"e2e7e5","energy":.91,"ambient":.64,"top":"818e99","horizon":"a4a9a1","haze":.11}
 	if setting=="grain_yard":return {"sun":"ffdcaf","energy":1.01,"ambient":.63,"top":"aeb5b2","horizon":"cbc3ae","haze":.19}
+	if setting=="lantern_quay":return {"sun":"e8aa7d","energy":.71,"ambient":.62,"top":"233654","horizon":"717b96","haze":.34}
 	if setting=="night_beacon":return {"sun":"a3bbdc","energy":.61,"ambient":.55,"top":"172843","horizon":"627791","haze":.49}
 	var palette=CHAPTER_LIGHTING.get(theme,{})
 	if palette.is_empty() or theme!=game.info().get("environment","village"):return palette
@@ -3187,8 +3189,10 @@ func battle_lighting(theme: String,arena=true,setting="") -> Dictionary:
 	var old=lighting_state()
 	if not default_lighting.is_empty():restore_lighting(default_lighting)
 	var sky=environment.sky.sky_material
-	sky.sky_cover=null if theme=="valley_table" else CloudSky.texture(theme=="observatory" or game.info().get("field_setting","")=="night_beacon")
-	sky.sky_cover_modulate=CloudSky.tint(theme)
+	var active_setting=setting if not setting.is_empty() else game.info().get("field_setting","")
+	var night_cover=theme=="observatory" or active_setting in ["night_beacon","lantern_quay"]
+	sky.sky_cover=null if theme=="valley_table" else CloudSky.texture(night_cover)
+	sky.sky_cover_modulate=CloudSky.tint("observatory" if active_setting=="lantern_quay" else theme)
 	var palette=battlefield_palette(theme,setting)
 	if not palette.is_empty():
 		sunlight.light_color=Color(palette.sun)

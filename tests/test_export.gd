@@ -20,6 +20,8 @@ func run():
  var sprites=load("res://scripts/campaign_catalog.gd").new()
  assert(sprites.open("res://visuals/units.json") and sprites.commander_errors.is_empty())
  assert(sprites.assets.keys().filter(func(id):return id.begins_with("commander.")).size()==25)
+ var harbor_painting=load("res://assets/art/lantern-quay-dusk.webp")
+ assert(harbor_painting is Texture2D and harbor_painting.get_size()==Vector2(1672,941))
  var formation_rules=load("res://scripts/rules.gd").new()
  for chapter in [4,8,11]:
   formation_rules.chapter=chapter;formation_rules.trials.flags.hard_campaign=true;formation_rules.start_battle()

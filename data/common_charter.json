@@ -637,6 +637,7 @@
         "title": "The Lantern Quay",
         "place": "Lantern Quay",
         "environment": "harbor",
+        "field_setting": "lantern_quay",
         "score_theme": "glass_harbor",
         "presentation": "battlefield",
         "route_position": [0.395833, 0.78125],
