@@ -351,12 +351,12 @@ def edrin_uniform(art, neck, chest, depth, waist, spine):
             tip=sash(t+side*.029,u+.17,.004)
             lock(art,[stem,belly,tip],.0038,.0017,"Thread",spine,1.06)
 
-def surveyor_mantle(art,neck,chest,depth,spine,cloth="Hood",pin=True):
+def surveyor_mantle(art,neck,chest,depth,spine,cloth="Hood",pin=True,room=0.0):
     def fabric(t,a):
         drape=max(0,math.cos(a-.27))
         fold=.006*math.cos(10*a+8*t)*math.sin(t*math.pi)
         return Vector((lerp(.068,chest*1.24,t)*math.sin(a),
-                       neck.y-(lerp(.066,depth*1.20,t)+fold)*math.cos(a),
+                       neck.y-(lerp(.066,depth*1.20,t)+fold+room*t*drape)*math.cos(a),
                        neck.z+.032-t*(.102+.10*drape)+.013*math.sin(a*3)*t))
     wrap=[]
     for i in range(19):
@@ -534,6 +534,43 @@ def council_armor(art,neck,chest,depth,waist,spine,assayer):
                        front(z+.030,side*.52,.003)]
                 lock(art,trace,.0024,.0013,"Thread",spine,.94)
 
+def tollhouse_harness(art,neck,chest,depth,waist,spine):
+    plate=[(waist-.043,.88,1.03),(waist-.029,.97,1.08),(waist+.019,.88,1.10),
+           (waist+.067,.88,1.15),(neck.z-.195,.99,1.25),(neck.z-.123,1.07,1.24),
+           (neck.z-.085,1.00,1.21),(neck.z-.052,.83,.99),(neck.z-.037,.70,.89)]
+    tube(art,[((0,.023,z),chest*w+.014,depth*d+.013) for z,w,d in plate],
+         lambda i,j:"Thread" if i in (0,5) else "Steel",spine,sides=62,fold=.0014)
+
+    def front(z,a,lift=0.0):
+        width,radius=plate_dimensions(plate,z)
+        return Vector((math.sin(a)*(chest*width+.014),.023-math.cos(a)*(depth*radius+.013)-lift,z))
+
+    tabard=[]
+    for i in range(25):
+        t=i/24
+        z=lerp(waist-.028,neck.z-.117,t)
+        row=[]
+        for j in range(37):
+            u=2*j/36-1
+            a=u*lerp(.63,.82,t)
+            p=front(z+.022*u*u*t,a,.013+.003*math.cos(u*14+t*6))
+            row.append((p,spine(p),(j/36,t),.87+.13*math.sin(u*9+t*6)))
+        tabard.append(row)
+    art.rings(tabard,lambda i,j:"Thread" if j in (0,35) or i in (0,23) else "Trim",wrapped=False)
+
+    # The chest carries the embroidered toll-house sprig and a riveted gorget.
+    for side in (-1,1):
+        stem=[front(lerp(waist+.065,neck.z-.20,t),side*(.03+.23*t),.020) for t in (i/9 for i in range(10))]
+        lock(art,stem,.0024,.0017,"Thread",spine)
+        for i in range(5):
+            z=lerp(waist+.09,neck.z-.231,i/4)
+            a=side*(.08+.043*i)
+            lock(art,[front(z,a,.021),front(z+.009,a+side*.076,.022),front(z+.024,a+side*.126,.020)],
+                 .0045,.0014,"Thread",spine)
+    tube(art,[((0,neck.y-.012,neck.z+z),w,d) for z,w,d in
+              [(-.052,.101,.095),(-.042,.104,.091),(-.005,.084,.078),(.016,.076,.070),(.027,.078,.069)]],
+         lambda i,j:"Thread" if i in (0,3) else "Steel",spine,sides=42,fold=.001)
+
 def river_helmet(art,skull,fixed,style):
     keeper=style!="river"
     def shell(t,a,lift=0):
@@ -583,6 +620,34 @@ def river_helmet(art,skull,fixed,style):
             art.rings(guard,lambda i,j:"Thread" if i==0 or j in (0,12) else "Steel",
                       wrapped=False,reverse=side>0)
 
+def renn_helmet(art,skull,point,fixed,plume_pose):
+    river_helmet(art,skull,fixed,"tollhouse")
+    visor=[]
+    heights=(.028,.043,.070,.100,.113,.124,.142,.176,.196)
+    for i,h in enumerate(heights):
+        row=[]
+        for j in range(51):
+            a=lerp(-1.32,1.32,j/50)
+            ridge=max(0,math.cos(a))
+            z=h-.012*ridge**6
+            p=skull(z,a,.035+.017*ridge**7)+Vector((0,-.004 if i==4 else -.010,0))
+            row.append((p,fixed(p),(j/50,i/8),.87+.14*math.cos(a*5+i*.35)))
+        visor.append(row)
+    art.rings(visor,lambda i,j:"VisorSlit" if i==4 else "Thread" if i in (0,5,7) or j in (0,49) else "Steel",wrapped=False)
+    for side in (-1,1):
+        pin=skull(.129,side*1.15,.046)
+        tube(art,[(pin+Vector((0,0,z)),size,size) for z,size in [(-.016,.007),(0,.011),(.016,.007)]],
+             "Thread",fixed,sides=14)
+    tube(art,[(point(0,.040,z),w,d) for z,w,d in [(.250,.018,.029),(.259,.028,.039),(.273,.027,.036),(.282,.022,.027)]],
+         lambda i,j:"Thread" if i!=1 else "Steel",fixed,sides=22)
+    # The horsehair plume bends back over the helmet and narrows at the tail.
+    for i in range(16):
+        t=2*i/15-1
+        lock(art,[point(t*.021,.030,.277),point(t*.041,.067,.326-.011*t*t),
+                  point(t*.053,.118,.306-.015*t*t),point(t*.052,.165,.241),
+                  point(t*.048,.195,.138),point(t*.041,.185,.030+.087*abs(t))],
+             .0115,.009,"Plume",plume_pose,.76+.072*(i%4))
+
 def voss_mask(art,skull,fixed):
     def plate(t,a,relief=0):
         cheek=abs(math.sin(a))
@@ -614,6 +679,33 @@ def voss_mask(art,skull,fixed):
             a=side*(.72+.038*index)
             lock(art,[plate(t,a,.004),plate(t+.038,a+side*.065,.005),plate(t+.09,a+side*.103,.004)],
                  .0016,.0012,"Thread",fixed)
+
+def hunter_hood(art,point,pose):
+    # The opening is a separate, padded lip ahead of the coat's back folds.
+    def hood(t,a,lift=0.0):
+        crown=max(0,math.cos(a))
+        width=lerp(.112,.006,smooth(.40,1,t))
+        height=lerp(.153,.008,smooth(.38,1,t))
+        seam=.004*math.sin(a*7+t*11)*math.sin(t*math.pi)
+        y=lerp(-.122,.123,t)-.028*crown*(1-t)
+        z=.120+(height+seam+lift)*math.cos(a)+.013*crown**8*(1-t)
+        return point((width+seam+lift)*math.sin(a),y,z)
+    layers=[]
+    for i in range(31):
+        t=i/30
+        row=[]
+        for j in range(66):
+            a=TAU*j/66
+            p=hood(t,a)
+            shade=.89+.13*math.cos(a*5+t*8)+.063*math.cos(t*23+a*12)
+            row.append((p,pose(p),(j/66,t),shade))
+        layers.append(row)
+    art.rings(layers,lambda i,j:"Thread" if i==1 else "SurveySeam" if i in (0,3) else "Hood")
+    for side in (-1,1):
+        for i in range(11):
+            a=side*lerp(.13,2.30,i/10)
+            lock(art,[hood(.093,a-.055*side,.004),hood(.104,a,.005),hood(.153,a+.058*side,.004)],
+                 .0020,.0012,"Thread",pose,.96)
 
 def corsair_officer_coat(art,neck,chest,depth,waist,spine,identity):
     harbor=identity=="fennel"
@@ -729,7 +821,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"noll","durn","fennel","barrow","olt","vey_herald"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -762,10 +854,11 @@ def make_outfit(bone,entry,gender):
             if i>5 and exposed:return "Skin"
             return "Quilt" if i<4 and "quilt" in entry else "Cloth"
         tube(art,arm,sleeve_material,sleeve,plane="x",sides=28 if "quilt" in entry else 20,fold=.0024)
-        if identity=="voss":
+        if identity in {"voss","renn","cale"}:
+            hunter=identity=="cale"
             def cap_point(t,angle,relief=0):
-                center=a.lerp(b,lerp(-.14,.49,t))
-                size=shoulder_rx*(.89+.42*math.sin(t*math.pi*.79))+relief
+                center=a.lerp(b,lerp(-.14,.42 if hunter else .49,t))
+                size=shoulder_rx*(.89+(.32 if hunter else .42)*math.sin(t*math.pi*.79))+relief
                 return center+Vector((0,size*math.cos(angle),size*math.sin(angle)))
             shoulder=[]
             for i in range(12):
@@ -776,7 +869,7 @@ def make_outfit(bone,entry,gender):
                     p=cap_point(t,angle)
                     row.append((p,sleeve(p),(j/26,t),.91+.12*math.cos(angle*3+t*4)))
                 shoulder.append(row)
-            art.rings(shoulder,lambda i,j:"Thread" if i in (0,10) or j in (0,25) else "Steel",
+            art.rings(shoulder,lambda i,j:"Thread" if i in (0,10) or j in (0,25) else "Leather" if hunter else "Steel",
                       wrapped=False,reverse=side=="r")
             stem=[cap_point(.57+.09*math.sin(t*5),lerp(1.79,3.22,t),.003) for t in (i/12 for i in range(13))]
             lock(art,stem,.0023,.0017,"Thread",sleeve)
@@ -857,6 +950,10 @@ def make_outfit(bone,entry,gender):
              lambda i,j:"Thread" if i==2 else "Trim",collar_weight,sides=28,fold=.0012)
     if identity=="voss":
         voss_uniform(art,neck,chest,depth,waist,spine)
+    if identity=="renn":
+        tollhouse_harness(art,neck,chest,depth,waist,spine)
+    if identity=="cale":
+        surveyor_mantle(art,neck,chest,depth,spine,"Hood",room=.030)
     if identity=="edrin":
         edrin_uniform(art, neck, chest, depth, waist, spine)
     if identity=="noll":
@@ -1138,7 +1235,9 @@ def make_head(bone,entry,gender):
                     lock(art,[point(.003*side,-.090,.074),point(.018*side,-.084,.071),
                               point(.032*side,-.072,.063),point(.041*side,-.063,.052)],
                          .008,.005,"Hair",fixed,.94)
-    if helmet:
+    if helmet and entry["id"]=="renn":
+        renn_helmet(art,skull,point,fixed,hair_pose)
+    elif helmet:
         # A swept brow and padded steel cheek guards leave eyes visible.
         helm=[]
         for i in range(14):
@@ -1168,16 +1267,21 @@ def make_head(bone,entry,gender):
         voss_mask(art,skull,fixed)
     elif enemy_headgear and entry["job"] in {"Vanguard","Duelist","Ranger"}:
         mask=[]
-        for i in range(8):
-            t=i/7;row=[]
+        hunter=entry["id"]=="cale"
+        height=15 if hunter else 7
+        for i in range(height+1):
+            t=i/height;row=[]
             for j in range(37):
                 a=lerp(-1.48,1.48,j/36)
                 z=lerp(.015,.117-.018*abs(math.sin(a)),t)
-                p=skull(z,a,.008+.005*math.cos(a*2))
+                fold=.005*math.sin(t*21+a*2)*math.sin(t*math.pi) if hunter else 0.0
+                p=skull(z,a,.008+.005*math.cos(a*2)+fold)
                 row.append((p,fixed(p),(j/36,t),.92+.16*math.sin(t*18+a)))
             mask.append(row)
-        art.rings(mask,lambda i,j:"Thread" if i==6 else "Mask",False)
-    if "hood" in entry or enemy_headgear and entry["job"]=="Ranger":
+        art.rings(mask,lambda i,j:"Thread" if i==height-1 else "Mask",False)
+    if entry["id"]=="cale":
+        hunter_hood(art,point,hair_pose)
+    elif "hood" in entry or enemy_headgear and entry["job"]=="Ranger":
         surveyor=entry["id"]=="noll"
         edge=1.02 if entry["id"]=="vey_herald" else .72 if surveyor else .51
         def hood_point(t,u,relief=0):
@@ -1274,8 +1378,9 @@ def generate(entry):
              "Mask":entry["cape"] if entry["job"]=="Ranger" else "473b3a",
              "Hood":entry.get("hood",entry["cloth"]),
              "Steel":entry.get("steel","7c8d9c"),"Jewel":entry.get("circlet","9b79a9"),
-             "VisorSlit":"24252f","Faceplate":"52515a"}
+             "VisorSlit":"24252f","Faceplate":"52515a","Plume":"7f2c36"}
     if identity=="voss":palette["Hair"]="40312c"
+    if identity=="cale":palette["SurveySeam"]="414531"
     image=bpy.data.images.load(str(WORK/"faces"/f"{texture_id}.png"))
     image.name=identity+"_portrait_map"
     body=make_outfit(bone,entry,gender).object("CompanyCostume",armature,palette,image)

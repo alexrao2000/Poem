@@ -74,6 +74,7 @@ func run():
  await process_frame
  assert(observed_cutin and not app.ui.has_node("CriticalCutin"),"Commander cut-in cleans up through the real presentation path")
  await verify_voss_combat(app)
+ await verify_opening_officers(app)
  await verify_charter_officers(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: twelve isolated named commander portraits/model palettes, %d critical layouts, ordinary/custom fallbacks, shared-class isolation, clickable map crowns and real unique critical call"%layouts)
@@ -114,6 +115,43 @@ func verify_voss_combat(app):
  assert(app.preview_actor.pose_name=="strike" and app.preview_actor.weapon_trail_points().size()==2)
  app.close_model_view();app.debug_session.end(app.game)
  print("PASS: Voss’s first chapter and Debug study use his fitted faceplate and mantle, live sword sockets, and seventeen clear fall poses")
+
+func verify_opening_officers(app):
+ for entry in [[1,"renn","Steel","Plume","pike"],[2,"cale","Hood","Mask","recurve"]]:
+  app.game.chapter=entry[0];app.game.start_battle()
+  var unit=app.game.living("enemy")[0]
+  app.prepare_stage_preview({"environment":app.game.info().environment})
+  var actor=app.make_fighter(unit,Vector3.ZERO)
+  await process_frame
+  assert(actor.model.get_meta("company_art","")==entry[1] and actor.get_meta("commander","")==entry[1])
+  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+  for part in [["CompanyCostume",entry[2]],["CompanyHead",entry[3]]]:
+   var mesh=rig.get_node(part[0]).mesh
+   assert(range(mesh.get_surface_count()).any(func(index):return mesh.surface_get_material(index).resource_name.get_slice(".",0)==part[1]))
+  var held=actor.socket_node("projectile")
+  if unit.weapon=="bow":held=held.get_parent()
+  assert(held.get_meta("equipment")==entry[4])
+  assert(not rig.get_node("CompanyMotion").gesture.is_empty())
+  if entry[1]=="renn":assert(not rig.get_node("KnightCuirass").is_visible_in_tree())
+  var surfaces=Vertices.prepare(actor,func(material):
+   return not (material is ShaderMaterial and material.shader.resource_path.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
+  actor.set_process(false);actor.pose("down",.01)
+  var fall=actor.player.get_animation("Death01")
+  for index in range(17):
+   actor.player.seek(fall.length*index/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
+   assert(Vertices.minimum(actor,surfaces)>.006,unit.name+" clears the arena floor through the fall")
+  actor.queue_free();await process_frame
+  if unit.weapon=="bow":
+   var venom_bow=app.make_fighter(unit.merged({"item":"bitterreed_bow"},true),Vector3.ZERO)
+   await process_frame
+   assert(venom_bow.model.get_meta("company_art","")=="cale")
+   assert(venom_bow.socket_node("projectile").get_parent().get_meta("equipment")=="bitterreed_bow")
+   venom_bow.queue_free();await process_frame
+  app.debug_session.begin(app.game,"battle")
+  app.show_commander_model_view(entry[0]);await process_frame
+  assert(app.preview_actor.model.get_meta("company_art","")==entry[1])
+  app.close_model_view();app.debug_session.end(app.game)
+ print("PASS: Renn’s crested helm and Cale’s padded hunting hood appear in ordinary combat and Debug with their own aims, real gear, and thirty-four checked fall poses")
 
 func verify_charter_officers(app):
  var campaign=app.roads_between_campaign()

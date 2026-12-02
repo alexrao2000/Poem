@@ -50,6 +50,8 @@ const IDENTITIES={
 # key poses crest before contact so they leave the class weapon sockets intact.
 const GESTURES={
  "voss":{"body":Vector3(.076,-.18,.064),"head":Vector3(.12,.10,-.028),"arm":Vector3(-.13,.14,.22),"wrist":Vector3(.09,-.18,.10),"peak":.52},
+ "renn":{"body":Vector3(.12,.18,.05),"head":Vector3(-.07,.11,.06),"arm":Vector3(.16,-.02,.22),"wrist":Vector3.ZERO,"peak":.44},
+ "cale":{"body":Vector3(.05,-.15,-.09),"head":Vector3(.09,.13,-.11),"arm":Vector3.ZERO,"wrist":Vector3.ZERO,"peak":.73},
  "recruit_sable":{"body":Vector3(.15,-.06,-.08),"head":Vector3(.08,.11,-.05),"arm":Vector3(-.12,.03,.19),"wrist":Vector3.ZERO,"peak":.30},
  "recruit_jory":{"body":Vector3(.13,.15,-.09),"head":Vector3(-.12,-.19,.06),"arm":Vector3.ZERO,"wrist":Vector3.ZERO,"peak":.42},
  "recruit_tem":{"body":Vector3(.045,-.18,.08),"head":Vector3(.09,.12,-.13),"arm":Vector3.ZERO,"wrist":Vector3.ZERO,"peak":.72},

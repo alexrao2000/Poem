@@ -1112,7 +1112,8 @@
     "supported_items": [
       "scout_bow",
       "recurve",
-      "longbow"
+      "longbow",
+      "bitterreed_bow"
     ],
     "stride": {
       "length": 5.4124,
@@ -1202,7 +1203,8 @@
     "supported_items": [
       "scout_bow",
       "recurve",
-      "longbow"
+      "longbow",
+      "bitterreed_bow"
     ],
     "stride": {
       "length": 5.6643,
@@ -2021,7 +2023,8 @@
     "supported_items": [
       "scout_bow",
       "recurve",
-      "longbow"
+      "longbow",
+      "bitterreed_bow"
     ],
     "stride": {
       "length": 5.6643,

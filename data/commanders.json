@@ -35,6 +35,7 @@
   "Tollmaster Renn": {
     "id": "renn",
     "job": "Knight",
+    "fitted_study": true,
     "appearance": {
       "cloth": "853e43",
       "cape": "71313a",
@@ -66,6 +67,7 @@
   "Hunter Cale": {
     "id": "cale",
     "job": "Ranger",
+    "fitted_study": true,
     "appearance": {
       "cloth": "65513e",
       "cape": "75343d",
