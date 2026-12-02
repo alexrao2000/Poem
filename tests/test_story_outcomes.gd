@@ -43,13 +43,13 @@ func verify_promised_bridge(game,draft):
  var loaded=Rules.new(game.content)
  assert(loaded.restore_save(checkpoint)=="battle" and loaded.at(bridge).id==player.id and loaded.terrain(bridge)=="=")
  player.x=8
- var promise=game.info().promised_bridges[0]
+ var promise=game.info().promised_bridges.filter(func(entry):return Vector2i(entry.position[0],entry.position[1])==bridge)[0]
  game.story_seen.erase(promise.token)
  assert(game.terrain(bridge)=="~" and not game.reachable(player).has(bridge) and not game.reachable(enemy).has(bridge))
  assert(game.terrain(Vector2i(9,4))=="=" and game.terrain(Vector2i(9,8))=="=")
  var index=draft.index_for("pale_weir")
  var outcomes=draft.data.chapters[index].outcomes
- var beat=outcomes.filter(func(entry):return entry.has("bridge"))[0]
+ var beat=outcomes.filter(func(entry):return entry.get("event","")==game.Outcomes.DISPATCH and entry.has("bridge"))[0]
  var editor=preload("res://scripts/campaign_editor.gd").new()
  editor.draft=draft;editor.selected=index
  var panel=VBoxContainer.new();root.add_child(panel)

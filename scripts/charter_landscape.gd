@@ -2,6 +2,7 @@ extends RefCounted
 ## Chapter scenery follows board edges. Buildings stay off the movement grid.
 const MapSurface=preload("res://scripts/map_surface.gd")
 const Lantern=preload("res://scripts/trail_lanterns.gd")
+const CartWheel=preload("res://scripts/cart_wheel.gd")
 const OAK=Color("71523c")
 const IRON=Color("495962")
 const BRICK=Color("a06246")
@@ -30,6 +31,10 @@ static func canal(scenery,parent,game,board: Vector2i):
  if basin.x>=0 and game.terrain(basin+Vector2i(1,-1))=="~" and game.terrain(basin+Vector2i(2,-1))=="~":
   var at=Vector3(basin.x+1.5,-.08,basin.y-1.16)
   regulating_sluice(scenery,parent,at,1.20).name="SettlingSluice"
+ var brake=brake_site(game)
+ if brake.x>=0:
+  var at=Vector3(brake.x-.34,MapSurface.height_at(game,brake),brake.y+.13)
+  spillway_brake(scenery,parent,at,.61,PI*.5,brake_set(game))
  var shelter=lockhouse_shelter(game.info())
  if shelter.x>=0:
   var yard=shelter+Vector2i(1,-1)
@@ -47,6 +52,35 @@ static func settling_gate(level: Dictionary) -> Vector2i:
  for site in level.get("site_scenes",[]):
   if site.id=="settling_gate" and site.has("floodgate"):return Vector2i(site.position[0],site.position[1])
  return Vector2i(-1,-1)
+
+static func brake_site(game) -> Vector2i:
+ return game.Flood.stop_position(game.info()) if game.Flood.stop_scene(game.info())=="tail_brake" else Vector2i(-1,-1)
+
+static func brake_set(game) -> bool:
+ return game.site_scene_token({"id":"tail_brake"}) in game.story_seen
+
+static func spillway_brake(scenery,parent: Node3D,at: Vector3,size: float,yaw: float,held: bool):
+ var stand=Node3D.new();stand.name="SpillwayBrake";stand.set_meta("dynamic",true)
+ stand.position=at;stand.scale=Vector3.ONE*size;stand.rotation.y=yaw;parent.add_child(stand)
+ var stone=scenery.detail_material(3)
+ var timber=scenery.building_material(scenery.BuildingFinish.OAK)
+ scenery.block(stand,Vector3(0,.08,0),Vector3(1.10,.16,.70),stone).name="BrakePlinth"
+ for side in [-1,1]:
+  var x=side*.42
+  scenery.block(stand,Vector3(x,.53,-.11),Vector3(.16,.94,.22),timber)
+  scenery.block(stand,Vector3(x,.22,-.11),Vector3(.27,.27,.32),stone)
+ scenery.block(stand,Vector3(0,.64,-.11),Vector3(.94,.105,.16),IRON)
+ var handle=Node3D.new();handle.name="Handle";handle.position=Vector3(0,.62,.10);stand.add_child(handle)
+ scenery.mesh(handle,CartWheel.mesh(),Vector3.ZERO,Vector3(1.55,1.18,1.55),CartWheel.material()).rotation.x=PI*.5
+ scenery.cylinder(handle,Vector3.ZERO,.159,.088,IRON).rotation.x=PI*.5
+ scenery.block(handle,Vector3(.30,.14,.083),Vector3(.22,.056,.076),IRON).rotation.z=.46
+ scenery.block(handle,Vector3(.40,.19,.128),Vector3(.078,.084,.11),OAK)
+ scenery.block(stand,Vector3(-.33,.46,.10),Vector3(.085,.026,.025),Color("e2d7bd")).name="ChalkMark"
+ handle.rotation.z=-.75 if held else .27
+
+static func refresh_brake(parent: Node3D,game):
+ var handle=parent.get_node_or_null("SpillwayBrake/Handle")
+ if handle!=null:handle.rotation.z=-.75 if brake_set(game) else .27
 
 static func lockhouse_shelter(level: Dictionary) -> Vector2i:
  for site in level.get("site_scenes",[]):

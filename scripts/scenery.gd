@@ -481,7 +481,7 @@ func landscape(parent,game):
      var bank=RiverBank.build(game,Vector2i(x,y))
      if bank!=null:
       var shore=mesh(parent,bank,p,Vector3.ONE,ground_paint);shore.name="RiverBank"
-     if theme=="river":add_river_foam(parent,p,RiverBank.foam_strip(bank,MAP_WATER_LEVEL))
+      if theme=="river":add_river_foam(parent,p,RiverBank.foam_strip(bank,MAP_WATER_LEVEL))
     elif t=="~":
      for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
       if game.terrain(Vector2i(x,y)+direction) not in ["~","=","#"]:
@@ -862,6 +862,11 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if field_setting=="canal" and not tabletop:
   var settlement=CharterLandscape.settling_gate(game.info())
   context.pale_settling_basin=settlement.x>=0 and midpoint.distance_to(Vector2(settlement))<=4.6
+  var brake=CharterLandscape.brake_site(game)
+  if brake.x>=0 and midpoint.distance_to(Vector2(brake))<=5.1:
+   var side=(Vector2(brake)-midpoint).dot(axis)
+   context.pale_spillway_x=clampf(side*1.5,-2.5,2.5)+(-3.7 if side<0 else 3.7)
+   context.pale_spillway_braked=CharterLandscape.brake_set(game)
   var lockhouse=CharterLandscape.lockhouse_shelter(game.info())
   if lockhouse.x>=0 and midpoint.distance_to(Vector2(lockhouse))<=3.2:
    var side=(Vector2(lockhouse)-midpoint).dot(axis)
@@ -1420,6 +1425,9 @@ func battle_landscape(parent,center,context={}):
   var water_surface=mesh(parent,plane,center+Vector3(0,water_level,water_depth),Vector3.ONE,water);water_surface.name="ArenaWater"
   if not wooden_floor and theme=="aqueduct":aqueduct_parapet(parent,center)
  if wooden_floor:arena_deck(parent,center)
+ if context.has("pale_spillway_x"):
+  var brake=Vector3(context.pale_spillway_x,0,-2.60 if wooden_floor else RiverBank.ARENA_NEAR_START+.86)
+  CharterLandscape.spillway_brake(self,parent,center+brake,1.61,-.24,context.pale_spillway_braked)
  if context.has("needle_lockhouse_x"):
   var shelter=Vector3(context.needle_lockhouse_x,.15,-5.15)
   var landing=block(parent,center+shelter+Vector3(0,-.19,.22),Vector3(2.92,.38,2.13),Color("918978"))

@@ -1278,32 +1278,41 @@
         "score_theme": "reed_crossing",
         "presentation": "battlefield",
         "route_position": [0.6875, 0.34375],
-        "route_note": "The inner island offers cover until a company has to commit to one bank.",
+        "route_note": "A deep settling pool divides the tailrace from the surveyed part of the canal.",
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
-        "tactical_brief": "The middle crossing leads into the sluice mage’s range, and the far towpath goes around him. If the carpenter received the scales ledger, the northern causeway links straight to the surveyor’s bank. A separate maintenance road runs around the settling basin. With Gates and drawbridges on, lower the old floodgate to cross the basin before reaching its outer deck.",
+        "tactical_brief": "The middle crossing leads into the sluice mage’s range, and the far towpath goes around him. If the carpenter received the scales ledger, the northern causeway links straight to the surveyor’s bank. Lower the settling gate as a shortcut to the old east bank with Gates and drawbridges on. Beyond it, the tailrace has a high boardwalk and a shorter causeway that floods on enemy phases four and six with Flood surges enabled. Turn the spillway brake to keep the low crossing dry. The delivery-yard receipt also opens a narrow bridge at the north pin.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
         "map": [
-          ".....~..hh........fff#.",
-          ".....~..hh........f.ff.",
-          ".....=ppp~......ppp...f",
-          ".....~..p~.......hp.p#.",
-          ".....~..p=ppp....hp.pff",
-          ".....~..p~......#.ppp..",
-          "..+pp=ppp~........p..h.",
-          ".....~...~.......#p..h.",
-          "..hhh~...=ppp...~.p##h.",
-          ".....~...~......~.pp...",
-          ".........~......~.#pp..",
-          "....f~...~~...h.~~.....",
-          ".....~..p~~ppp..~~ppp..",
-          "..ppp=ppp~~...pp==pp...",
-          ".+...~..p~~.....~~...f.",
-          "..pp.~..p==pp...~~..ff."
+          ".....~..hh........fff#..~~..........",
+          ".....~..hh........f.ff..~~..........",
+          ".....=ppp~......ppp...f.~~..........",
+          ".....~..p~.......hp.p#..~~..........",
+          ".....~..p=ppp....hp.pff.~~...hhh....",
+          ".....~..p~......#.ppp...~~hhhh......",
+          "..+pp=ppp~........p..h.~~~..........",
+          ".....~...~.......#p..h.~~~~.........",
+          "..hhh~...=ppp...~.p##h.~~~~..##.....",
+          ".....~...~......~.pp...~~~.......h..",
+          ".........~......~.#pp..p~.ppppff....",
+          "....f~...~~...h.~~......~pppppf.....",
+          ".....~..p~~ppp..~~ppp..~~~h#........",
+          "..ppp=ppp~~...pp==pp...~~~..ppp.....",
+          ".+...~..p~~.....~~...f.~~~.fpp......",
+          "..pp.~..p==pp...~~..ff.===pppp......",
+          ".....~...~~.....~~.pp.~~~~~ppp..f...",
+          ".....~...~~.....~~.pp.~~~~~ppp......",
+          "..fff~...~~.....~~.pp.~~~~~.pp......",
+          ".....~...~~.hhh.~~..p..~~~~.pph.....",
+          ".....~..f~~.....~~.fpf.~~~..pp......",
+          "..ff.~...~~.....~~..p..~~~.pphhhh...",
+          "...fh~...~~.....~~..ppp===pppp......",
+          ".....~...~~..ff.~~.fff.~~~f.ff......"
         ],
         "objective": "boss",
         "objective_position": [12, 3],
         "turn_limit": 8,
         "enemy_level": 16,
+        "flood": {"first": 4, "interval": 2, "damage": 8, "tiles": [[21,15],[22,15],[23,15],[24,15],[25,15],[26,15],[27,15]], "stop_scene": "tail_brake"},
         "hard_bonuses": {"max_hp": 19, "pow": 7, "speed": 3, "defense": 3},
         "deployment_positions": [
           [2, 2],
@@ -1319,13 +1328,23 @@
           {"position": [12, 5], "job": "Arcanist", "ai": "sentry", "name": "Sluice spark", "item": "ember"},
           {"position": [12, 6], "job": "Knight", "ai": "guard", "name": "Winch guard", "item": "pike"},
           {"position": [0, 1], "job": "Corsair", "ai": "pursue", "name": "Canal foreman", "item": "great_axe", "arrival_turn": 3, "arrival_phase": "enemy"},
-          {"position": [11, 13], "job": "Arcanist", "ai": "sentry", "name": "Lower lock surveyor", "item": "ember"}
+          {"position": [11, 13], "job": "Arcanist", "ai": "sentry", "name": "Lower lock surveyor", "item": "ember"},
+          {"position": [30, 15], "job": "Ranger", "ai": "sentry", "name": "Tailrace lookout", "item": "longbow"}
         ],
         "hard_enemies": [
-          {"position": [13, 9], "job": "Rider", "ai": "sentry", "name": "Stone road escort", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"}
+          {"position": [13, 9], "job": "Rider", "ai": "sentry", "name": "Stone road escort", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [32, 19], "job": "Rider", "ai": "pursue", "name": "Tailrace relief", "item": "javelin", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "route_terrain": "=",
         "site_scenes": [
+          {
+            "id": "tail_brake",
+            "position": [27, 17],
+            "lines": [
+              {"speaker": "narrator", "text": "The brake has a place for two hands. The lock keeper puts both of hers on the lower bar and waits for yours above it. The wheel stops half a tooth before the white scratch."},
+              {"speaker": "lyra", "text": "Go and ring your bell. I can hold it while you tell the other bank the water’s down.", "when_absent": [{"speaker": "narrator", "text": "The keeper sets the pin and sends a lad uphill. Someone at the beacon owes her a reply before it gets dark."}]}
+            ]
+          },
           {
             "id": "work_party",
             "position": [2, 6],
@@ -1346,8 +1365,11 @@
         ]
       },
       "outcomes": [
-        {"at": "opening", "chapter": "measures", "event": "yard_armory", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "At the settling gate, a carpenter has the yard receipt under a slate weight. She asks whether the clerk still has the little square pan her father used to weigh the gate pins."}
+        {"at": "closing", "chapter": "pale_weir", "event": "tail_brake", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The watch bell carries along the dry tailrace. Two answering strokes come from the ridge. The keeper makes a mark beside the white scratch and takes her hands off the brake."}
+        ]},
+        {"at": "opening", "chapter": "measures", "event": "yard_armory", "seen": true, "bridge": [24, 11], "lines": [
+          {"speaker": "narrator", "text": "At the settling gate, a carpenter has the yard receipt under a slate weight. She asks whether the clerk still has the little square pan her father used to weigh the gate pins. She has two pins close enough to the old weights. They hold a service plank over the north run."}
         ]},
         {
           "at": "opening", "chapter": "measures", "event": "scale_partition", "seen": true,
@@ -1556,6 +1578,9 @@
         "route_terrain": "h"
       },
       "outcomes": [
+        {"at": "opening", "chapter": "pale_weir", "event": "tail_brake", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At the beacon a lamplighter sets out two dry coats. The lock keeper sent word that the tailrace was low. “We were looking for you at the south ladder,” she says."}
+        ]},
         {
           "at": "closing", "chapter": "beacon", "event": "@commander_survives", "seen": true,
           "lines": [
