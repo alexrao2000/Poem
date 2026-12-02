@@ -8,6 +8,7 @@ const Winch=preload("res://scripts/field_winch.gd")
 const INK=Color("292e49")
 const GOLD=Color("c89c5b")
 const ROAD=Color("ad5245")
+const COURT_OFFSET=.9
 const WASH={"p":Color("cfb383"),"~":INK,"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
 
 static func page_material(dimensions: Vector2,ruled: bool) -> ShaderMaterial:
@@ -122,12 +123,31 @@ static func keep(scenery,parent: Node3D,at: Vector3,extent: float):
  root.position=at;root.scale=Vector3.ONE*extent
  var paper=Color("bf8d73")
  scenery.block(root,Vector3(0,.66,0),Vector3(1.53,1.32,.42),paper)
- scenery.block(root,Vector3(0,.28,.23),Vector3(.39,.56,.055),INK)
+ scenery.block(root,Vector3(0,.23,.241),Vector3(.40,.46,.065),INK)
+ var crown=SurfaceTool.new();crown.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var spring=Vector3(0,.46,.281)
+ for index in 16:
+  var start=float(index)*PI/16
+  var finish=float(index+1)*PI/16
+  triangle(crown,spring,spring+Vector3(cos(start),sin(start),0)*.20,spring+Vector3(cos(finish),sin(finish),0)*.20,INK)
+ var arch=scenery.arch_span(root,spring,.20,.047,.035)
+ arch.material_override=scenery.material(Color("e7c695"));arch.name="GildedDoorArch"
+ for x in [-.24,.24]:
+  scenery.block(root,Vector3(x,.23,.279),Vector3(.045,.46,.040),Color("e7c695"))
+ var roof=Color("6c5365")
  for x in [-.60,0.0,.60]:
   var height=1.52 if x==0.0 else 1.22
   scenery.block(root,Vector3(x,height-.42,-.02),Vector3(.40,.84,.53),paper.lightened(.14))
-  scenery.block(root,Vector3(x,height,.01),Vector3(.48,.12,.61),Color("6c5365"))
   scenery.block(root,Vector3(x,height-.28,.28),Vector3(.068,.18,.02),INK)
+  var ridge=Vector3(x,height+.24,-.03)
+  var east=Vector3(x+.25,height,.32)
+  var west=Vector3(x-.25,height,.32)
+  var back=Vector3(x,height,-.34)
+  triangle(crown,west,ridge,east,roof)
+  triangle(crown,east,ridge,back,roof.darkened(.17))
+  triangle(crown,back,ridge,west,roof.lightened(.10))
+  scenery.block(root,Vector3(x,height+.006,.295),Vector3(.49,.026,.045),GOLD)
+ ink_mesh(scenery,root,crown,"FoldedRoofAndDoor")
  scenery.block(root,Vector3(.23,1.63,.02),Vector3(.045,.42,.045),Color("a98360"))
  scenery.block(root,Vector3(.37,1.78,.028),Vector3(.26,.14,.034),ROAD)
 
@@ -173,7 +193,7 @@ static func draw_crossing(parent: Node3D,site: Dictionary):
   motion.tween_property(stroke,"scale:x",1.0,.15).set_trans(Tween.TRANS_SINE)
  await motion.finished
 
-static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool):
+static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float):
  var paper=page_material(Vector2(34,18),false)
  scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"
  if ink_bridge:
@@ -185,10 +205,34 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool):
  var relief=SurfaceTool.new();relief.begin(Mesh.PRIMITIVE_TRIANGLES)
  for index in 20:
   var x=-23.0+index*2.55
+  if not is_zero_approx(gate_side) and absf(x-gate_side*COURT_OFFSET)<4.2:continue
   var point=center+Vector3(x,0,-10.0-(index*7)%5)
   pine(relief,point,2.3+(index%4)*.6,Color("647461").darkened((index%3)*.06))
   if index%3==0:
    triangle(relief,point+Vector3(-7,0,-4),point+Vector3(-1.0,5.6,-4),point+Vector3(6,0,-4),Color("a39899"))
  ink_mesh(scenery,parent,relief,"ArenaPaperForest")
- keep(scenery,parent,center+Vector3(5.6,0,-15.8),3.6)
+ if is_zero_approx(gate_side):
+  keep(scenery,parent,center+Vector3(5.6,0,-15.8),3.6)
+ else:
+  stronghold_court(scenery,parent,center,gate_side)
  inkwell(scenery,parent,center+Vector3(-5.7,0,-4.4),2.05)
+
+static func stronghold_court(scenery,parent: Node3D,center: Vector3,side: float):
+ var court=Node3D.new();court.name="PaperStronghold";parent.add_child(court)
+ court.position=center+Vector3(side*COURT_OFFSET,0,0)
+ var vellum=Color("bf9874")
+ var creases=SurfaceTool.new();creases.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for level in 4:
+  var tier=.17*(level+1)
+  var z=-7.05-.48*level
+  var width=5.20+.20*level
+  var depth=4.90-.48*level
+  scenery.block(court,Vector3(0,tier*.5,z-depth*.5),Vector3(width,tier,depth),vellum.lightened(level*.039))
+  var left=Vector3(-width*.5,tier,z+.01)
+  var right=Vector3(width*.5,tier,z+.01)
+  triangle(creases,left,right-Vector3.UP*.045,right,GOLD)
+  triangle(creases,left,left-Vector3.UP*.045,right-Vector3.UP*.045,GOLD)
+ ink_mesh(scenery,court,creases,"GiltFoldLines")
+ keep(scenery,court,Vector3(0,.68,-11.05),2.3)
+ for edge in [-1,1]:
+  marginal_lantern(scenery,court,Vector3(edge*1.65,.34,-8.20),true)

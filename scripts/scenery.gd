@@ -855,7 +855,11 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
   "field_setting":field_setting,
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
- if field_setting==Storybook.SETTING:context.ink_bridge=tile=="=" or game.terrain(game.pos(a))=="="
+ if field_setting==Storybook.SETTING:
+  var attacker_tile=game.terrain(game.pos(a))
+  context.ink_bridge=tile=="=" or attacker_tile=="="
+  if tile=="o" or attacker_tile=="o":
+   context.folio_gate_side=screen_direction if tile=="o" else -screen_direction
  if theme=="forest" and not tabletop:
   var lamp=GreywoodShelter.lamp_site(game.info())
   if not lamp.is_empty():
@@ -1383,7 +1387,7 @@ func battle_landscape(parent,center,context={}):
  parent.set_meta("terrain",tile)
  var setting=context.get("field_setting","standard")
  if setting==Storybook.SETTING:
-  Storybook.arena(self,parent,center,context.get("ink_bridge",false))
+  Storybook.arena(self,parent,center,context.get("ink_bridge",false),context.get("folio_gate_side",0.0))
   if batching_enabled:batcher.combine(parent)
   return theme
  if setting==MeasuresCourt.SETTING:
