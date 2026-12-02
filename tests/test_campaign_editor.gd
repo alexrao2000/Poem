@@ -90,6 +90,7 @@ func check_document():
    beat.token=Rules.Outcomes.token(source,beat.event)
    beat.erase("event")
    beat.erase("chapter")
+   beat.erase("bridge")
  assert(compiled.story.chapters==expected_story)
  assert(canonical(compiled.content.bonds)==canonical(Rules.new().supports.entries))
  assert(compiled.content.trial_scenes==draft.base_trial_scenes)

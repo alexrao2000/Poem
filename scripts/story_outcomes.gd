@@ -43,6 +43,11 @@ static func token(index: int,event: String) -> String:
  if event.begins_with("@talk_"):return "parley_%d_%s"%[index,event.trim_prefix("@talk_")]
  return "dispatch_delivered_%d"%index if event==DISPATCH else "site_scene_%d_%s"%[index,event]
 
+static func stock_source(beat: Dictionary,index: int) -> int:
+ var chapter: String=beat.get("chapter","")
+ var number=chapter.trim_prefix("chapter_")
+ return int(number)-1 if chapter.begins_with("chapter_") and number.is_valid_int() else index
+
 static func branches(document: Dictionary,index: int,kind: String) -> Array:
  var result=[]
  for source in range(index+(1 if kind=="closing" else 0)):
@@ -93,6 +98,6 @@ static func lines(story: Dictionary,index: int,kind: String,seen: Array) -> Arra
  var chapter=story.chapters[index]
  var result=chapter[kind].duplicate()
  for beat in chapter.get("outcomes",[]):
-  var trigger=beat.token if beat.has("token") else token(index,beat.event)
+  var trigger=beat.token if beat.has("token") else token(stock_source(beat,index),beat.event)
   if beat.at==kind and (trigger in seen)==beat.seen:result.append_array(beat.lines)
  return result

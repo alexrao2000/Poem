@@ -108,10 +108,18 @@ var ridges_by_chapter={}
 
 func _init(campaign: Dictionary={}):
 	content = JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json")) if campaign.is_empty() else campaign.duplicate(true)
+	var stock_story: Array=[]
+	if campaign.is_empty():stock_story=JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")).chapters
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
 		var level=content.chapters[index]
+		if index<stock_story.size():
+			for beat in stock_story[index].get("outcomes",[]):
+				if not beat.has("bridge"):continue
+				if not level.has("promised_bridges"):level.promised_bridges=[]
+				var token=Outcomes.token(Outcomes.stock_source(beat,index),beat.event)
+				level.promised_bridges.append({"token":token,"seen":beat.seen,"position":beat.bridge})
 		if level.has("ridges"):
 			var ridges={}
 			for tile in level.ridges:ridges[Vector2i(tile[0],tile[1])]=true
@@ -1095,7 +1103,9 @@ const PRIOR_BATTLE_LAYOUTS={
 	"b124e135b58af860dd316edf16e7d8285aa5a46053f6b68404a33401e9bb4cda":["9994f4a90ad11800e856c5b45ee1871c686c4d2665a37ced582d7f94a0942d2c"],
 	"5774dca786ec96468c4c39330d56e9af705ad520da10ae13d3199f47fbfab0e4":["200fcc4211153b8c0bab2850ab25ab612fbf9ab1cbb9959452aa2c497009a8db"],
 	"f82fc051e00956c4958a2099d4b30273fc42fd292566d1f85b2caea669011677":["8eeb355e6a37d80fcb9ab8861262ca38ae715991ed7a56ddec7f70827e0461d1"],
-	"30a8e77cf756c33d6411a594cc482409bd08dc2c75f2b18db9264daaf02e253e":["cddd6f2ba60b8c388a91f1b94ccb69cb8f1b9cfdc1c04dc26a302dd53ab032dd"]
+	"30a8e77cf756c33d6411a594cc482409bd08dc2c75f2b18db9264daaf02e253e":["cddd6f2ba60b8c388a91f1b94ccb69cb8f1b9cfdc1c04dc26a302dd53ab032dd"],
+	"bc3808ff7f153b3dbc73cd0d7a29d81917b26b754a25394cb23489417395e87d":["bd5d1304da6a7779c3b4fbf8c2de4eeb07b07f1f5372ec66cfc409deb0e6be71"],
+	"1a149a9fe761974e42c6588534f47734fb33871eec88d75aefd92f112c576e0e":["e18288b5d7ac1233653f6168cd7e82d29dddd8ff48c4debbbe7b4371b7245eed"]
 }
 
 func layout_data() -> Array:

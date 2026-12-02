@@ -45,14 +45,16 @@ func run():
  var copy=Rules.new(edition.content)
  assert(copy.import_code(game.export_code("battle"))=="battle")
  assert(game.site_scene_token(site) in copy.story_seen)
- assert("lifts the bar" in game.Outcomes.lines(edition.story,10,"opening",copy.story_seen)[-2].text)
+ assert("lay the service planks" in game.Outcomes.lines(edition.story,10,"opening",copy.story_seen)[-2].text)
+ copy.chapter=10;copy.start_battle()
+ assert(copy.terrain(Vector2i(8,12))=="=")
 
  assert(game.restore_save(initial)=="battle")
  game.begin_enemy_phase()
  var detained=game.next_player_turn()[0]
  assert(detained.status=="taken" and detained.from==workers)
  assert("detained shift" in game.Outcomes.lines(edition.story,9,"closing",game.story_seen)[-1].text)
- assert(game.Outcomes.lines(edition.story,10,"opening",game.story_seen).all(func(line):return "lifts the bar" not in line.text))
+ assert(game.Outcomes.lines(edition.story,10,"opening",game.story_seen).all(func(line):return "lay the service planks" not in line.text))
  assert(copy.import_code(game.export_code("battle"))=="battle" and game.Civilians.taken(9,site.id) in copy.story_seen)
  print("PASS: expanded Reddeep with a working quench catwalk, turn-four bailiff, both protected and detained workers, and a saved consequence at the palace")
  quit()

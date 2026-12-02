@@ -172,7 +172,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  reddeep.level.tactical_brief="The furnace channels cannot be crossed except at catwalks. Secure one crossing before opening the next. Clear every guard to free the workers."
  reddeep.level.enemies=reddeep.level.enemies.slice(0,9)
  reddeep.level.erase("site_scenes");reddeep.erase("outcomes")
- old_draft.data.chapters[10].erase("outcomes")
+ var crown=old_draft.data.chapters[10]
+ crown.level.map=["pfffpppp#ppppp","pppppfpppppppp","pppppfpp###p#p","pppppppp#ppppp","pppp+pppppppop","pppppppppp+ppp","pppppppp#ppppp","pppppfpp###p#p","pffpfppppppppp","pppppppp#ppppp"]
+ crown.level.tactical_brief="The inner wall has a broad central gate and two side breaches. Draw the mobile riders into the courtyard, then advance on the throne standard with healing support."
+ crown.level.enemies=crown.level.enemies.slice(0,9)
+ crown.erase("outcomes")
  var old_chronicle=old_draft.compile()
  var expanded=app.roads_between_campaign()
  assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)

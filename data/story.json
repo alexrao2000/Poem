@@ -994,8 +994,8 @@
         }
       ],
       "outcomes": [
-        {"at": "opening", "chapter": "chapter_10", "event": "quench_workers", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "The quench workers stand beside the palace service door with the old clapper in a sack. A kitchen porter recognizes it and lifts the bar."},
+        {"at": "opening", "chapter": "chapter_10", "event": "quench_workers", "seen": true, "bridge": [8, 12], "lines": [
+          {"speaker": "narrator", "text": "The quench workers show their old bell clapper to a kitchen porter. He calls down two helpers, and they lay the service planks across the moat."},
           {"speaker": "yuna", "expression": "resolute", "text": "You can leave through the service court if it comes to fighting. If anyone asks who opened the door, give them my name."}
         ]}
       ]
