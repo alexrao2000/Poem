@@ -1018,11 +1018,21 @@ func verify_cinderford_stream():
  var shoulders=stream.find_children("StreamShoulder*","MeshInstance3D",false,false)
  var reeds=stream.find_children("StreamReed*","MeshInstance3D",false,false)
  var map_water=map.find_children("MapWater*","MeshInstance3D",false,false)
- assert(reaches.size()==2 and banks.size()==4 and shoulders.size()==4 and map_water.size()==game.board_size().y and reeds.size()==32)
+ var board=game.board_size()
+ assert(reaches.size()==2 and banks.size()==4 and shoulders.size()==4 and reeds.size()==32)
+ assert(map_water.size()==board.y+board.x-CinderfordStream.CHANNEL_COLUMN-1)
+ var ferry=stream.get_node("FerryCut/StreamReach")
+ var ferry_seam=[]
+ for vertex in ferry.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+  var point=ferry.to_global(vertex)
+  assert(point.x>=board.x-.5001 and is_equal_approx(point.y,Scenery.MAP_WATER_LEVEL))
+  if is_equal_approx(point.x,board.x-.5):ferry_seam.append(point.z)
+ ferry_seam.sort()
+ assert(ferry_seam.size()==2 and is_equal_approx(ferry_seam[0],board.y-1.5) and is_equal_approx(ferry_seam[1],board.y-.5),
+  "The east reach joins both edges of the ferry cut")
  for tile in map_water:
   assert(is_equal_approx(tile.position.y,Scenery.MAP_WATER_LEVEL))
   assert(tile.material_override==scenery.water_material("village"))
- var board=game.board_size()
  for reach in reaches:
   var direction=-1 if reach.position.z<0 else 1
   assert(reach.material_override==scenery.water_material("village"))
@@ -1073,7 +1083,7 @@ func verify_cinderford_stream():
  dry[0]=north
  assert(game.save_data("camp")==state,"The stream changes no campaign state")
  map.free();shortened.free()
- print("PASS: both Cinderford stream mouths match the playable waterline and follow raised banks beyond the grid")
+ print("PASS: Cinderford's two stream mouths and ferry cut match the playable waterline beyond the grid")
 
 func verify_cinderford_streamside():
  var game=Rules.new()

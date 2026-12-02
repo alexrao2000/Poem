@@ -65,18 +65,28 @@ static func build(scenery,parent: Node3D,game,extent: float,water_level: float):
  var board = game.board_size()
  for direction: int in [-1,1]:
   if not open_end(game,direction):continue
-  var origin = Vector3(0,0,edge(board,direction))
-  var water = scenery.mesh(stream,shape(extent*.53,direction,0,water_level),origin,Vector3.ONE,scenery.water_material("village"))
-  water.name = "StreamReach"
-  water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  for shore in [-1,1]:
-   var bank = scenery.mesh(stream,shape(extent*.53,direction,shore,water_level,WET_SHORE),origin,Vector3.ONE,scenery.ground_material(2))
-   bank.name = "StreamBank"
-   bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-   var shoulder = scenery.mesh(stream,shape(extent*.53,direction,shore,water_level,GRASS_SHOULDER),origin,Vector3.ONE,scenery.ground_material(0))
-   shoulder.name = "StreamShoulder"
-   shoulder.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-   plant_mouth(scenery,stream,origin,extent*.53,direction,shore)
+  add_reach(scenery,stream,Vector3(0,0,edge(board,direction)),extent*.53,direction,water_level)
+ var canal_end=board-Vector2i.ONE
+ if game.terrain(canal_end)=="~" and game.info().get("site_scenes",[]).any(func(site):return site.id=="ferry_slate"):
+  var ferry_cut=Node3D.new()
+  ferry_cut.name="FerryCut"
+  ferry_cut.position=Vector3(board.x-.5,0,canal_end.y+CHANNEL_COLUMN)
+  ferry_cut.rotation.y=PI/2
+  stream.add_child(ferry_cut)
+  add_reach(scenery,ferry_cut,Vector3.ZERO,extent*.53,1,water_level)
+
+static func add_reach(scenery,stream: Node3D,origin: Vector3,length: float,direction: int,water_level: float):
+ var water=scenery.mesh(stream,shape(length,direction,0,water_level),origin,Vector3.ONE,scenery.water_material("village"))
+ water.name="StreamReach"
+ water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ for shore in [-1,1]:
+  var bank=scenery.mesh(stream,shape(length,direction,shore,water_level,WET_SHORE),origin,Vector3.ONE,scenery.ground_material(2))
+  bank.name="StreamBank"
+  bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  var shoulder=scenery.mesh(stream,shape(length,direction,shore,water_level,GRASS_SHOULDER),origin,Vector3.ONE,scenery.ground_material(0))
+  shoulder.name="StreamShoulder"
+  shoulder.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  plant_mouth(scenery,stream,origin,length,direction,shore)
 
 static func plant_mouth(scenery,stream: Node3D,origin: Vector3,length: float,direction: int,shore: int):
  # These roots sit between two sampled shoulder grades, on a mesh row.

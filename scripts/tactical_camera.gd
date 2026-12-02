@@ -215,4 +215,6 @@ func keep_visible(point: Vector3,occlusion=Rect2()):
  if occlusion.has_area() and occlusion.grow(16).has_point(desired):desired.y=minf(safe.end.y,occlusion.end.y+20)
  if projected.distance_to(desired)<1:return
  stop();var source=ground_at(projected);var target=ground_at(desired)
- if source!=null and target!=null:camera.position+=source-target;limit_position()
+ # The board tile being tracked anchors this pan. A tilted view can need
+ # extra space past one edge to keep the tile clear of the command panel.
+ if source!=null and target!=null:camera.position+=source-target

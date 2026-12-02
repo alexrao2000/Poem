@@ -388,7 +388,7 @@ func run():
   app.cursor_tile=corner;app.move_map_cursor(Vector2i.ZERO)
   var projected=camera.unproject_position(Vector3(corner.x,0,corner.y))
   assert(nav.safe_rect().grow(.01).has_point(projected) and not app.terrain_card.get_global_rect().has_point(projected),"Keyboard tracking keeps every board corner clear of terrain and command panels")
- nav.zoom(-100,anchor);await nav.motion.finished;assert(camera.size==30,"Zoom-out is bounded on an 18-wide field")
+ nav.zoom(-100,anchor);await nav.motion.finished;assert(camera.size==39,"Zoom-out is bounded on a 24-wide field")
  app.map_camera()
  camera.position+=Vector3(3,0,-2)
  var start_angle=camera.rotation.x;var initial_transform=camera.transform;var tactical=nav.capture_view()

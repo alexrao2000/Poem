@@ -440,22 +440,26 @@
       "intro": "The regent has ordered the river towns emptied. Lyra raises her broken standard at the first burning bridge.",
       "outro": "The villagers cross in silence. At dawn, a river captain offers a passage north.",
       "map": [
-        "##.f.f.~...h..f.ff",
-        "##pp##p~.ff...ppf.",
-        "pppp##p~....f.p..f",
-        "ppp+ppp~......ppf.",
-        "ppppppp=ppppoppppp",
-        "ppppppp~.......fpp",
-        "ppppppp~.f....fppp",
-        "##pp##p=pp+p##pppf",
-        "##pp##p~.h.f##p.ff",
-        "f...f..~......pppf",
-        ".fppppp=ppppppppff",
-        "ff..f..~..fff.ppff"
+        "##.f.f.~...h..f.ffffhff#",
+        "##pp##p~.ff...ppf...f..#",
+        "pppp##p~....f.p..ff....f",
+        "ppp+ppp~......ppf......f",
+        "ppppppp=ppppopppppff...#",
+        "ppppppp~.......fppf...f#",
+        "ppppppp~.f....fppppp..##",
+        "##pp##p=pp+p##pppfppp.f#",
+        "##pp##p~.h.f##p.ffppp.ff",
+        "f...f..~......pppf.ppp.f",
+        ".fppppp=ppppppppfffp.p..",
+        "ff..f.p~..fff.ppfff.pppf",
+        "f...f.p~..fff.ppff.fppff",
+        "ff..f.p~.ff...fff...+pff",
+        "fpppppp=pppppppppppppfff",
+        "ff..f..~~~~~~~~~~~~~~~~~"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 6,
+      "enemy_count": 7,
       "environment": "village",
       "objective_position": [
         12,
@@ -539,9 +543,11 @@
           "job": "Corsair",
           "ai": "pursue",
           "item": "iron_axe"
-        }
+        },
+        {"position": [18, 13], "name": "Ropewalk bow", "job": "Ranger", "ai": "pursue", "item": "scout_bow"}
       ],
-      "tactical_brief": "Cross at the main bridge or send an ally along the orchard path to the lower footbridge. Oren can hold a narrow crossing while Sera fires from behind him. With supply raids enabled, secure the orchard baskets before the raider moves on them from turn four.",
+      "hard_enemies": [{"position": [21, 11], "name": "Ferry levy", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 3, "arrival_phase": "enemy"}],
+      "tactical_brief": "Oren can hold the main bridge while Sera covers him. The mill bridge opens a second line to Voss. The lowest crossing reaches the ferry along the ropewalk, beyond the orchard. Visit the ferry slate to identify the wagons still upriver. With supply raids enabled, protect the orchard baskets before enemy phase four.",
       "site_scenes": [
         {
           "id": "orchard_baskets",
@@ -551,6 +557,15 @@
           "lines": [
             {"speaker": "narrator", "text": "The baskets hold two bottles each, packed between apples. Every handle carries the name of a house across the river."},
             {"speaker": "ivo", "expression": "reassuring", "text": "Put the red labels with the ferry crew. The white labels go to the people who cannot make it down to the landing.", "when_absent": [{"speaker": "lyra", "text": "Keep the names tied to the handles when you load the wagon. Those houses are waiting."}]}
+          ]
+        },
+        {
+          "id": "ferry_slate",
+          "position": [20, 13],
+          "lines": [
+            {"speaker": "narrator", "text": "Someone has weighed down a slate with a knot of wet rope. Six wagon marks cross the river. Two more stop at the road above the old tollchain."},
+            {"speaker": "sera", "expression": "concerned", "text": "I know that wheel mark. Two of the flour wagons never made it down. They would have had children with them.", "when_absent": [{"speaker": "lyra", "text": "Two wagons never reached the water. Get this to the captain who knows the tollchain."}]},
+            {"speaker": "lyra", "expression": "resolute", "text": "Copy those two marks. If the river captain will take us, we'll ask her to make one more landing."}
           ]
         }
       ],
