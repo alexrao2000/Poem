@@ -349,6 +349,12 @@ With **Reinforcements wait on arrival** enabled, new enemy reserves wait at thei
 
 Try it with **Raids on supply posts** at the Bent Mile. The Foraging gang still appears on enemy phase three. Waiting until phase four gives the company one more player phase to reach the West flour shed.
 
+## Camp practice bouts
+
+Turn on **Camp practice bouts** and open an armed recruit’s company record at the war council. The court lends standard weapons and scores a single exchange by damage dealt. The company can enter one recruit per chapter. Open practice awards 25 XP for a win or 10 for a draw. HP, equipment, and the campaign’s combat rolls stay with the company, so a knockout in the ring never counts as a campaign loss.
+
+With **Camp forging** enabled, the guild keeper accepts one ingot as a stake. A win returns the stake, adds one ingot, and awards 30 XP. A draw returns the stake and awards 10 XP. The result saves when the match begins, and skipping the combat plays through to the same score. Try **An ingot in the practice court** in Debug to compare recruits and seeds. The arena experiment draws on Fire Emblem’s loaned-weapon matches and its nonlethal arena rules. [Nintendo’s Sacred Stones manual](https://www.nintendo.co.jp/3ds/ambassador/pdf/man_pajj.pdf#page=18) · [Nintendo’s Genealogy of the Holy War manual](https://www.nintendo.co.jp/data/software/manual/27023.pdf#page=22)
+
 ## Mechanics backlog
 
 This list tracks independently playable experiments for Poem. Checking an item means its rules can be reached from the game. Difficulty and player preference still need human judgment.

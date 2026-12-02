@@ -1,12 +1,13 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["high_ground","class_transfer","limited_promotions","variable_growth","camp_experience","family_traditions","reedwings","field_lessons","armored_press","battalions","tactical_rewind","route_choices","skill_assignment","flood_surges","siege_bells","barriers","surrender","rally_song","commander_arts","convoy","fatigue","status_staves","staff_accuracy","field_venom","support_strikes","handoffs","civilians","combat_arts","treasure","chest_raids","supply_raids","evacuation","consecutive","proficiency","forging","local_companies","commander_standard","reserve_pause","fog","canto","dismount","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
+const OPTIONAL=["high_ground","class_transfer","limited_promotions","variable_growth","camp_experience","camp_sparring","family_traditions","reedwings","field_lessons","armored_press","battalions","tactical_rewind","route_choices","skill_assignment","flood_surges","siege_bells","barriers","surrender","rally_song","commander_arts","convoy","fatigue","status_staves","staff_accuracy","field_venom","support_strikes","handoffs","civilians","combat_arts","treasure","chest_raids","supply_raids","evacuation","consecutive","proficiency","forging","local_companies","commander_standard","reserve_pause","fog","canto","dismount","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
 const SWITCHES=[
  {"key":"high_ground","name":"High ground","text":"On marked ridges, grounded fighters gain 15 hit and 2 damage when attacking downhill. Attacking uphill costs 15 hit. Airborne fighters ignore the difference."},
  {"key":"class_transfer","name":"Class transfers","text":"Before promotion, each recruit can take one new class at the war council. Preview its stats and weapon. The transfer lasts for the rest of the campaign."},
  {"key":"limited_promotions","name":"Limited promotions","text":"Advanced training spends one seal. The company receives one at the start of each section unless the campaign author sets a different allowance."},
  {"key":"variable_growth","name":"Variable stat growths","text":"Level-up gains follow each recruit’s class or authored odds. A level keeps the same rolls within a campaign. Company records show the chances."},
  {"key":"camp_experience","name":"Camp experience","text":"Chapter victories bank experience for training at the war council. Open a recruit’s record to spend enough for one level, or use what remains. The company can bank up to 300 XP."},
+ {"key":"camp_sparring","name":"Camp practice bouts","text":"Choose one recruit at the war council for a practice exchange with loaned weapons. Wins and draws earn experience. With Camp forging on, challenge the keeper for an ingot."},
  {"key":"family_traditions","name":"Family traditions","text":"At the war council, an heir chooses one technique from an elder’s notebook. Matching weapons also pass down a share of earned practice. Fallen elders leave their notebooks with the company."},
  {"key":"reedwings","name":"Reedwing riders","text":"Choose a reedwing for a Rider at camp. It can cross deep water, forest and hill for one movement each. Bows triple their weapon might against it. Mounts are set at deployment for both armies."},
  {"key":"field_lessons","name":"Battlefield lessons","text":"Each recruit can use one action per battle to teach an adjacent partner at support rank C or higher. Their class determines the lesson. The partner can act normally and keeps the technique through enemy phase."},
@@ -114,6 +115,8 @@ static func preparation_lines(game) -> Array[String]:
  var lines: Array[String]=[]
  if game.trials.flags.limited_promotions:lines.append("Training seals held · %d"%game.training_seals_remaining())
  if game.trials.flags.camp_experience:lines.append("Camp experience · %d XP"%game.camp_experience)
+ if game.trials.flags.camp_sparring:
+  lines.append("Practice bout complete" if game.sparring_receipts.has(str(game.chapter)) else "Practice bout available in the company record")
  if game.permadeath and game.trials.flags.section_restarts:
   var rally=game.trials.section_start(game.chapter)
   lines.append("Section %d · Rally point Chapter %02d"%[game.trials.section_index(game.chapter)+1,rally+1])

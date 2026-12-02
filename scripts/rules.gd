@@ -47,6 +47,8 @@ var formation_order: Array = []
 var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var camp_experience=0
+var sparring_receipts={}
+const Sparring=preload("res://scripts/camp_sparring.gd")
 var run_id=""
 var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
@@ -130,6 +132,7 @@ func new_campaign(permadeath_enabled=false):
 	rewind.reset()
 	run_id=""
 	camp_experience=0
+	sparring_receipts.clear()
 	permadeath=permadeath_enabled
 	death_door=false;action_saves=false;trials.reset()
 	bell_uses.clear();wall_damage.clear();surrenders.clear();convoy.clear()
@@ -1035,6 +1038,7 @@ func save_data(stage: String,include_rewind=true) -> Dictionary:
 	if stage=="battle" and not surrenders.is_empty():saved.surrenders=surrenders.duplicate(true)
 	if not convoy.is_empty():saved.convoy=convoy.duplicate(true)
 	if camp_experience>0:saved.camp_experience=camp_experience
+	if not sparring_receipts.is_empty():saved.sparring_receipts=sparring_receipts.duplicate(true)
 	if content.has("authoring_signature"):saved.campaign_id=content.authoring_signature
 	if not run_id.is_empty():saved.run_id=run_id
 	if stage=="battle" and not civilian_tiles.is_empty():saved.civilian_tiles=civilian_tiles.duplicate(true)
@@ -1124,6 +1128,7 @@ func add_chronicle_recruits(saved: Dictionary,first_new_chapter: int):
 func valid_current_save(data) -> bool:
 	if not has_save_header(data):return false
 	if not trials.integer(data.get("camp_experience",0),0,MAX_CAMP_EXPERIENCE):return false
+	if not Sparring.valid(self,data.get("sparring_receipts",{}),int(data.chapter)):return false
 	var saved_run=data.get("run_id","")
 	if not saved_run is String:return false
 	if not saved_run.is_empty() and (saved_run.length()!=24 or not saved_run.is_valid_hex_number()):return false
@@ -1324,6 +1329,7 @@ func restore_save(data) -> String:
 	convoy=data.get("convoy",{})
 	run_id=data.get("run_id","")
 	camp_experience=int(data.get("camp_experience",0))
+	sparring_receipts=data.get("sparring_receipts",{})
 	permadeath=data.get("permadeath",false)
 	death_door=data.get("death_door",false);action_saves=data.get("action_saves",false)
 	trials.from_data(data.get("trials",{}))

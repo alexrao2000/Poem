@@ -2133,7 +2133,7 @@ func _unhandled_input(event):
 		interface_audio.cue("back");close_rally_enemies();get_viewport().set_input_as_handled();return
 	if screen=="battle_route" and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_V]:
 		interface_audio.cue("back");close_battle_route();get_viewport().set_input_as_handled();return
-	if screen in ["dossier","campaign_route","campaign_trials","formation"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["dossier","campaign_route","campaign_trials","formation","sparring","sparring_result"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		interface_audio.cue("back")
 		if screen=="campaign_trials" and game.completed:show_ending()
 		else:show_camp()
@@ -2794,7 +2794,7 @@ func present_commander_challenge(challenge: Dictionary,on_map: bool):
 		await combat_pause(clampf(.55+entry.line.length()*.018,1.45,2.75) if challenge.has("lines") else 1.45)
 		if is_instance_valid(caption):caption.free()
 
-func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
+func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties=true):
 	if events.is_empty():return
 	skip_combat=false
 	map_navigation.stop()
@@ -2803,7 +2803,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 		if not challenge.is_empty():await present_commander_challenge(challenge,true)
 		await map_combat_feedback(events)
 		music_mix(false)
-		await present_casualties(events)
+		if show_casualties:await present_casualties(events)
 		announce_broken_gear(events)
 		return
 	# A patient who stays carried is represented by the carrier on the map.
@@ -3125,7 +3125,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 	restore_lighting(old_lighting)
 	veil.set_horizon(old_lighting.horizon)
 	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units)
-	await present_casualties(events)
+	if show_casualties:await present_casualties(events)
 	announce_broken_gear(events)
 
 func announce_broken_gear(events: Array):
@@ -3640,6 +3640,8 @@ func show_dossier(unit):
 				show_notice(("%s reached level %d."%[unit.name,unit.level]) if unit.level>previous_level else "%s gained %d XP."%[unit.name,spent]))
 		spend.name="SpendCampExperience"
 		spend.tooltip_text="%d XP remains in the company pool."%game.camp_experience
+	if game.Sparring.available(game,unit):
+		button_in(info,"Practice bout",show_sparring.bind(unit)).name="OpenPracticeBout"
 	var condition=game.trials.deployment_condition(game,unit)
 	if game.trials.flags.fatigue and unit.id!="lyra":
 		var rest=" · Resting this chapter" if game.Fatigue.resting(game,unit) else ""
@@ -3673,6 +3675,58 @@ func show_dossier(unit):
 	button_in(actions,"View character",func():show_model_view(unit)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(actions,"Advanced training",func():show_promotions(unit),unit.get("fallen",false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(panel,"Return to war council",show_camp)
+
+func show_sparring(member: Dictionary):
+	if busy or not game.Sparring.available(game,member):return
+	screen="sparring";reset_ui()
+	var panel=menu_panel(820);var choices=scrolling_column(panel)
+	campaign_heading(choices,"PRACTICE COURT",16)
+	label_in(choices,member.name,36,GOLD)
+	label_in(choices,"One recruit per chapter. The quartermaster lends both weapons. Score more damage in one exchange to win. Knockouts stay in the ring.",18)
+	for wager in [false,true]:
+		var bout=game.Sparring.prepare(game,member,wager)
+		if bout.is_empty():continue
+		var ring=bout.ring;var pupil=bout.pupil;var rival=bout.opponent
+		var card=PanelContainer.new();card.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,16,10));choices.add_child(card)
+		var offer=VBoxContainer.new();offer.add_theme_constant_override("separation",7);card.add_child(offer)
+		var row=HBoxContainer.new();row.add_theme_constant_override("separation",13);offer.add_child(row)
+		var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(rival)
+		portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size=Vector2(68,89);row.add_child(portrait)
+		var matchup=VBoxContainer.new();matchup.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(matchup)
+		label_in(matchup,"Guild challenge" if wager else "Open practice",25,InterfaceSkin.LIGHT).add_theme_font_override("font",InterfaceSkin.display())
+		label_in(matchup,"%s · %s"%[rival.name,ring.class_name_for(rival)],15,GOLD)
+		for pair in [[pupil,rival],[rival,pupil]]:
+			var strike=ring.forecast(pair[0],pair[1])
+			var count=" ×%d"%strike.hit_count if strike.hit_count>1 else ""
+			label_in(matchup,"%s · %d%s dmg · %d%% hit · %d%% crit"%[ring.item_for(pair[0]).name,strike.damage,count,strike.hit,strike.crit],15,InterfaceSkin.LIGHT)
+		var terms="Stake one ingot. Win an extra ingot and 30 XP. A draw returns the stake and earns 10 XP." if wager else "Win 25 XP. Draw for 10 XP."
+		label_in(offer,terms,16,InterfaceSkin.LIGHT)
+		var enter=button_in(offer,"Stake one ingot" if wager else "Begin practice",commit_sparring.bind(member,wager))
+		enter.name="WagerPractice" if wager else "BeginPractice"
+	button_in(panel,"Return to company record",show_dossier.bind(member)).grab_focus()
+
+func commit_sparring(member: Dictionary,wager: bool):
+	if busy or screen!="sparring":return
+	var company=game;var before=int(member.level)
+	var bout=game.Sparring.finish(game,member,wager)
+	if bout.is_empty():return
+	busy=true
+	var saved=persist_campaign("camp",false,"practice_bout")
+	game=bout.ring;make_map(false);show_battle()
+	await cinematic(bout.pupil,bout.opponent,bout.events,bout.starting_hp,{},false)
+	game=company;make_map(false);busy=false
+	screen="sparring_result";reset_ui()
+	var panel=menu_panel(610)
+	campaign_heading(panel,"PRACTICE COURT",16)
+	label_in(panel,{"win":"Bout won","draw":"Bout drawn","loss":"Bout lost"}[bout.result],36,GOLD)
+	var inflicted=int(bout.opponent.max_hp-bout.opponent.hp)
+	var suffered=int(bout.pupil.max_hp-bout.pupil.hp)
+	label_in(panel,"%s scored %d points to %s’s %d."%[member.name,inflicted,bout.opponent.name,suffered],21)
+	if bout.xp>0:label_in(panel,"%s gained %d XP."%[member.name,bout.xp] if before==member.level else "%s reached level %d."%[member.name,member.level],20,GOLD)
+	if wager:label_in(panel,{1:"One ingot won.",0:"Stake returned.",-1:"One ingot spent."}[bout.ingots],18)
+	if not saved:label_in(panel,"Save again at the war council to keep this bout’s result.",18,GOLD)
+	button_in(panel,"Return to company record",show_dossier.bind(member)).grab_focus()
 
 func show_class_transfer(unit: Dictionary,selected_job: String=""):
 	if not game.Retraining.ready(game,unit):show_dossier(unit);return
