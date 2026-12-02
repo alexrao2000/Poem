@@ -4,6 +4,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
+const Tactics=preload("res://scripts/tactics.gd")
 
 func _initialize():call_deferred("run")
 
@@ -13,7 +14,7 @@ func run():
  var edition=draft.compile()
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"scribe_ferry_annex",Rules.DEFAULT_COMBAT_SEED) and game.valid_save(game.save_data("battle")))
- assert(game.board_size()==Vector2i(23,16) and game.objective_position()==Vector2i(6,3) and game.info().turn_limit==8)
+ assert(game.board_size()==Vector2i(36,24) and game.objective_position()==Vector2i(6,3) and game.info().turn_limit==8)
  assert(game.Readings.stations(game.info()).size()==3 and game.Readings.heard(game,game.Readings.stations(game.info()))==0)
  var site=game.Civilians.active(game)[0]
  var goal=game.Civilians.point(site.escort.shelter)
@@ -53,4 +54,55 @@ func run():
  assert(context.scribe_ferry_annex and arena.has_node("FerryAnnex/TallyBench") and arena.has_node("FerryWater"))
  map.free();arena.free()
  print("PASS: expanded Scribe’s Close, an independent seven-step ferry escort, guarded and detained outcomes on the next phase, saved testimony, and a matching annex on the map and in the arena")
+ verify_compositor(draft,edition)
  quit()
+
+func verify_compositor(draft,edition: Dictionary):
+ var saved=Rules.new(edition.content)
+ assert(Debug.start(saved,"scribe_press_yard",Rules.DEFAULT_COMBAT_SEED))
+ var post=saved.SupplyPosts.sites(saved.info())[0]
+ var tile=saved.SupplyPosts.point(post)
+ assert(post.id=="spare_type" and saved.SupplyPosts.pending(saved,post))
+ for entry in [5,10,19,-1]:
+  var level=saved.info().duplicate(true)
+  for y in level.map.size():
+   if y!=entry:level.map[y]=level.map[y].substr(0,23)+"~"+level.map[y].substr(24)
+  assert(draft.route_from_deployment(level,tile)==(entry>=0))
+ var lost=Rules.new(edition.content)
+ assert(lost.import_code(saved.export_code("battle"))=="battle")
+ var linnet=saved.at(tile+Vector2i.LEFT)
+ assert(linnet.potions==1 and saved.move_unit(linnet,tile) and saved.wait_unit(linnet))
+ assert(saved.complete_site_scene(post).resupplied=="Linnet" and linnet.potions==2)
+
+ var planner=Tactics.new()
+ lost.begin_enemy_phase()
+ var raider=lost.at(Vector2i(32,16))
+ var raid=planner.plan(lost,raider)
+ assert(raid.action=="supply_raid" and raid.position==tile)
+ assert(planner.apply_plan(lost,raider,raid).is_empty() and lost.SupplyPosts.state(lost,post)=="raided")
+ assert(raid.raid_notice.contains("Compositor’s spare type") and lost.site_events_at(tile).is_empty())
+ for game in [lost,saved]:
+  var resume=Rules.new(edition.content)
+  assert(resume.import_code(game.export_code("battle"))=="battle")
+  var secured=game==saved
+  assert(resume.SupplyPosts.state(resume,post)==("secured" if secured else "raided"))
+  var lines=resume.Outcomes.lines(edition.story,draft.index_for("mill"),"opening",resume.story_seen)
+  assert(lines.any(func(line):return line.text.contains("same size" if secured else "empty case")))
+
+ var landscape=Scenery.new();landscape.batching_enabled=false
+ var map=Node3D.new();root.add_child(map);landscape.landscape(map,saved)
+ assert(map.has_node("CompositorYard/PrintingPress") and map.has_node("CompositorYard/TypeTray"))
+ assert(map.find_children("FerryCanalOutlet*","MeshInstance3D",false,false).size()==2)
+ var tem=saved.at(Vector2i(35,16))
+ var foe=saved.at(Vector2i(32,16))
+ assert(saved.distance(tem,foe)==3 and saved.can_attack(tem,foe))
+ var context=landscape.combat_context(saved,tem,foe)
+ var arena=Node3D.new();root.add_child(arena);landscape.battle_landscape(arena,Vector3.ZERO,context)
+ assert(arena.has_node("CompositorYard/PrintingPress") and not context.scribe_ferry_annex)
+ map.free();arena.free()
+
+ saved.begin_enemy_phase()
+ assert(planner.plan(saved,foe).action!="supply_raid")
+ saved.next_player_turn();saved.begin_enemy_phase()
+ assert(saved.at(Vector2i(33,20)).name=="Print-yard levy")
+ print("PASS: three ways into the compositor’s yard, a secured or raided type case, saved openings at Mill Gate, and the actual press in three-tile combat")

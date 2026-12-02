@@ -25,6 +25,7 @@ const SETUPS=[
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
  {"id":"mill_south_race","title":"The price of iron","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","field_armories"],"rules":"The company came through the lower race. Jory is standing one tile from the wheel shed, with a levy rider on the far end of the road.","steps":"Move Jory to the armory and trade an ingot for the Rider-stop pike. On his next action, compare it with the Willow lance in the forecast against the levy rider."},
  {"id":"scribe_ferry_annex","title":"One more boat","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The late ferry clerk is one step from the annex. Bram is close enough to guard her, and the warrant runner is waiting on the other side.","steps":"End the phase with Bram beside Nessa to see her reach shelter. In a fresh copy, move Bram away before ending the phase and see what the warrant runner does."},
+ {"id":"scribe_press_yard","title":"The letters in his apron","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","hard_campaign"],"rules":"Lyra holds the writing room. Linnet has reached the compositor’s yard, where the Ledger foragers are close enough to take the spare type this phase.","steps":"Move Linnet one tile east and wait to secure the type and refill her tonic. Tem can cover the yard at longbow range. Replay and end the phase with the type unclaimed."},
  {"id":"beacon_charcoal_road","title":"The pale side of the stones","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Ivo has reached the charcoal lamp. Tem can see the path as far as the last bend, but someone is waiting beyond it.","steps":"Have Ivo wait at the lamp to light it. Then move Tem along the charcoal road and aim his longbow at the newly visible watcher."},
  {"id":"beacon_east_ladder","title":"Three notes from the ladder","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The eastern ladder lamp is still closed. Ivo has reached the lamplighter, and Tem is below the saddle. The Ladder levy arrives this enemy phase.","steps":"Have Ivo wait at the lamp. Send Tem to the bend two tiles east and one south to challenge the lookout with his longbow. Decide whether to stay when the levy comes up the southern road."},
  {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. The outer deck is open, but this floodgate saves six tiles on the way to the east bank.","steps":"Have Lyra lower the floodgate deck. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
@@ -198,11 +199,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Mill Gate" or level.map.size()!=16 or level.map[0].length()!=23 or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="wheel_shed_armory" and site.has("armory")):return false
   if not ["lyra","recruit_jory","recruit_meret","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
- if id=="scribe_ferry_annex":
+ if id in ["scribe_ferry_annex","scribe_press_yard"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Scribe’s Close" or level.map.size()!=16 or level.map[0].length()!=23 or level.deployment<4:return false
-  if not level.get("site_scenes",[]).any(func(site):return site.id=="late_ferry_clerk" and site.has("escort")):return false
-  if not ["lyra","bram","recruit_tem","recruit_meret"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if level.place!="Scribe’s Close" or level.deployment<4:return false
+  var staged=["lyra","bram","recruit_tem","recruit_meret"] if id=="scribe_ferry_annex" else ["lyra","recruit_tem","recruit_linnet","recruit_sable"]
+  if not staged.all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="scribe_ferry_annex" and not level.get("site_scenes",[]).any(func(site):return site.id=="late_ferry_clerk" and site.has("escort")):return false
+  if id=="scribe_press_yard":
+   if level.map.size()!=24 or level.map[0].length()!=36:return false
+   if not game.SupplyPosts.sites(level).any(func(site):return site.id=="spare_type"):return false
  if id in ["beacon_charcoal_road","beacon_east_ladder"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="West Beacon" or level.deployment<4:return false
@@ -461,6 +466,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="steps_registry_lane":game.deployed=["lyra","oren","sera","recruit_arden"]
  if id=="mill_south_race":game.deployed=["lyra","recruit_jory","recruit_meret","recruit_sable"]
  if id=="scribe_ferry_annex":game.deployed=["lyra","bram","recruit_tem","recruit_meret"]
+ if id=="scribe_press_yard":game.deployed=["lyra","recruit_tem","recruit_linnet","recruit_sable"]
  if id in ["beacon_charcoal_road","beacon_east_ladder"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
  if id=="pale_settling_basin":game.deployed=["lyra","bram","sera","recruit_sable"]
  if id=="pale_tailrace_brake":
@@ -872,6 +878,15 @@ static func start(game,id: String,seed_value: int) -> bool:
     if unit.name=="Ferry warrant runner":unit.x=20;unit.y=10
    else:
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="scribe_press_yard":
+  var placements={"lyra":Vector2i(6,3),"recruit_linnet":Vector2i(28,16),"recruit_tem":Vector2i(35,16),"recruit_sable":Vector2i(29,19)}
+  game.turn=5
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+   if unit.id=="recruit_linnet":unit.potions=1
+  for enemy in game.living("enemy"):
+   if enemy.name!="Ledger foragers":enemy.ai="guard"
  elif id=="beacon_charcoal_road":
   var placements={"lyra":Vector2i(13,14),"ivo":Vector2i(16,14),"recruit_tem":Vector2i(14,14),"recruit_sable":Vector2i(13,15)}
   for unit in game.living("player"):

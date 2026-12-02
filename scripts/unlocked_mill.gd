@@ -5,6 +5,7 @@ const Wheel=preload("res://scripts/aqueduct_waterwheel.gd")
 const Surface=preload("res://scripts/map_surface.gd")
 const Stone=preload("res://scripts/fortification.gd")
 const Roof=preload("res://scripts/architecture.gd")
+const RiverBank=preload("res://scripts/river_bank.gd")
 const RACE_NEAR=-4.1
 const RACE_FAR=-6.6
 
@@ -51,23 +52,9 @@ static func map(scenery,parent: Node3D,game,plan: Dictionary,water_level: float)
 		var channels=[]
 		for x in range(game.board_size().x):
 			if game.terrain(Vector2i(x,edge))=="~":channels.append(x)
-		if not channels.is_empty():race_extension(scenery,parent,Vector3(channels.back(),water_level,edge),-1.0 if edge==0 else 1.0)
-
-static func race_extension(scenery,parent: Node3D,origin: Vector3,direction: float):
-	var water=SurfaceTool.new();water.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var previous=[origin+Vector3(-.50,0,direction*.498),origin+Vector3(.50,0,direction*.498)]
-	for segment in range(1,11):
-		var drift=sin(segment*.38)*minf(segment*.56,2.9)
-		var width=.5+minf(segment*.063,.58)
-		var center=origin+Vector3(drift,0,direction*(float(segment)+.498))
-		var banks=[center+Vector3(-width,0,0),center+Vector3(width,0,0)]
-		var corners=[previous[0],banks[0],banks[1],previous[1]] if direction>0 else [previous[1],banks[1],banks[0],previous[0]]
-		Stone.quad(water,corners,Vector3.UP,Color.WHITE)
-		for bank in 2:
-			var footing=previous[bank]+Vector3.UP*.025;var cap=banks[bank]+Vector3.UP*.025
-			scenery.timber_span(parent,footing,cap,Vector2(.13,.14),scenery.detail_material(3)).name="RaceEdge"
-		previous=banks
-	scenery.mesh(parent,water.commit(),Vector3.ZERO,Vector3.ONE,scenery.water_material("road")).name="MillRaceExtension"
+		if not channels.is_empty():
+			var origin=Vector3(channels.back(),water_level,edge)
+			RiverBank.canal_outlet(scenery,parent,origin,-1.0 if edge==0 else 1.0,.50,"road").name="MillRaceExtension"
 
 static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
 	var plan=places(game)

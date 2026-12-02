@@ -12,9 +12,26 @@ const ARENA_FAR_START=-15.0
 const ARENA_WATER_LEVEL=-.025
 const FOAM_DEPTH=.047
 const FOAM_HEIGHT_ABOVE_WATER=.0015
+const Masonry=preload("res://scripts/fortification.gd")
 
 static var arena_strips: Dictionary={}
 static var arena_foam: Dictionary={}
+
+static func canal_outlet(scenery,parent: Node3D,origin: Vector3,direction: float,half_width: float,theme: String,length=10) -> MeshInstance3D:
+ var water=SurfaceTool.new();water.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var previous=[origin+Vector3(-half_width,0,direction*.498),origin+Vector3(half_width,0,direction*.498)]
+ for segment in range(1,length+1):
+  var drift=sin(segment*.38)*minf(segment*.56,2.9)
+  var width=half_width+minf(segment*.063,.58)
+  var center=origin+Vector3(drift,0,direction*(float(segment)+.498))
+  var banks=[center+Vector3(-width,0,0),center+Vector3(width,0,0)]
+  var corners=[previous[0],banks[0],banks[1],previous[1]] if direction>0 else [previous[1],banks[1],banks[0],previous[0]]
+  Masonry.quad(water,corners,Vector3.UP,Color.WHITE)
+  for bank in 2:
+   var footing=previous[bank]+Vector3.UP*.025;var cap=banks[bank]+Vector3.UP*.025
+   scenery.timber_span(parent,footing,cap,Vector2(.13,.14),scenery.detail_material(3)).name="CanalCoping"
+  previous=banks
+ return scenery.mesh(parent,water.commit(),Vector3.ZERO,Vector3.ONE,scenery.water_material(theme))
 
 static func nearby_land(game,cell: Vector2i) -> Array:
  var result=[];var board=game.board_size()

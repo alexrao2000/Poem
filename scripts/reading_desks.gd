@@ -8,6 +8,8 @@ const WOOD=Color("6b4833")
 const STONE=Color("999483")
 const PAGE=Color("e7d8a9")
 const INK=Color("635645")
+const Workrooms=preload("res://scripts/charter_workrooms.gd")
+const RiverBank=preload("res://scripts/river_bank.gd")
 const CLERK={"id":"clerk","reading_prop":"scribe"}
 const REAR_WALL=-3.15
 const GARDEN_RADIUS=.79
@@ -36,12 +38,60 @@ static func fixtures(scenery,parent,game):
 		if shelter.x>=0:
 			var height=preload("res://scripts/map_surface.gd").height_at(game,shelter)
 			ferry_porch(scenery,parent,Vector3(shelter.x+.20,height,shelter.y-.31),.50,.19)
+		var yard=compositor_site(game.info())
+		if yard.x>=0:
+			var height=preload("res://scripts/map_surface.gd").height_at(game,yard)
+			press_shelter(scenery,parent,Vector3(yard.x+.14,height,yard.y-.42),.50,-.26)
+
+static func water_outlets(scenery,parent: Node3D,game,water_level: float):
+	var board=game.board_size()
+	var start=-1
+	for x in range(board.x+1):
+		if x<board.x and game.terrain(Vector2i(x,board.y-1))=="~":
+			if start<0:start=x
+		elif start>=0:
+			var width=x-start
+			var origin=Vector3(start+(width-1)*.5,water_level,board.y-1)
+			RiverBank.canal_outlet(scenery,parent,origin,1.0,width*.5,"abbey",23).name="FerryCanalOutlet"
+			start=-1
 
 static func ferry_shelter(level: Dictionary) -> Vector2i:
 	for site in level.get("site_scenes",[]):
 		if site.id=="late_ferry_clerk" and site.has("escort"):
 			return Vector2i(site.escort.shelter[0],site.escort.shelter[1])
 	return Vector2i(-1,-1)
+
+static func compositor_site(level: Dictionary) -> Vector2i:
+	for site in level.get("site_scenes",[]):
+		if site.id=="spare_type" and site.has("supply_post"):
+			return Vector2i(site.position[0],site.position[1])
+	return Vector2i(-1,-1)
+
+static func press_shelter(scenery,parent: Node3D,at: Vector3,size: float,yaw: float):
+	var shop=Node3D.new();shop.name="CompositorYard";parent.add_child(shop)
+	shop.position=at;shop.scale=Vector3.ONE*size;shop.rotation.y=yaw
+	var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+	var stone=scenery.detail_material(3)
+	scenery.block(shop,Vector3(0,.06,0),Vector3(2.95,.12,1.70),stone).name="PressLanding"
+	for side in [-1,1]:
+		var x=side*1.29
+		scenery.block(shop,Vector3(x,1.13,-.65),Vector3(.17,2.14,.18),oak)
+		scenery.block(shop,Vector3(x,1.03,.65),Vector3(.16,1.94,.17),oak)
+		scenery.timber_span(shop,Vector3(x,1.28,.65),Vector3(x-side*.55,1.93,.65),Vector2(.12,.12),oak)
+	scenery.block(shop,Vector3(0,.71,-.74),Vector3(2.65,1.18,.18),stone)
+	for row in range(6):
+		var z=(row-2.5)*.29
+		var course=scenery.block(shop,Vector3(0,2.14-z*.21,z),Vector3(3.12,.108,.30),Color("616873").lightened((row%3)*.027))
+		course.rotation.x=.21
+	Workrooms.press(scenery,shop,Vector3(-.39,.12,-.13),.95)
+	var table=scenery.block(shop,Vector3(.76,.61,.19),Vector3(.77,.10,.53),oak)
+	table.name="TypeTray"
+	for x in [.46,1.05]:
+		scenery.block(shop,Vector3(x,.365,.19),Vector3(.074,.42,.39),oak)
+	for row in range(3):
+		for column in range(5):
+			var type_position=Vector3(.49+column*.12,.692,.02+row*.14)
+			scenery.block(shop,type_position,Vector3(.077,.058,.095),IRON.lightened(((row+column)%3)*.10))
 
 static func ferry_porch(scenery,parent: Node3D,point: Vector3,size: float,yaw: float):
 	var porch=Node3D.new();porch.name="FerryAnnex";parent.add_child(porch,true)

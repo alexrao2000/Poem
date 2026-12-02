@@ -570,6 +570,7 @@ func landscape(parent,game):
   CinderfordMarket.build(self,parent,Vector3(1.5,0,2.5),.58)
  if theme=="abbey":
   abbey_court_wall(parent,game)
+  if field_setting==ReadingDesks.SETTING:ReadingDesks.water_outlets(self,parent,game,MAP_WATER_LEVEL)
   AbbeyMosaic.build(self,parent,AbbeyMosaic.MAP_SITE,1.0)
   AbbeyVigil.build(self,parent,AbbeyVigil.MAP_SITE,AbbeyVigil.MAP_SCALE,AbbeyVigil.lamp_count(game))
   abbey_grove(parent,Vector3(center.x-.5,-.15,-2.25),1.0,.84)
@@ -880,6 +881,10 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.reading_desk=ReadingDesks.nearby(game,midpoint,axis)
   var ferry_shelter=ReadingDesks.ferry_shelter(game.info())
   context.scribe_ferry_annex=ferry_shelter.x>=0 and midpoint.distance_to(Vector2(ferry_shelter))<=4.1
+  var compositor=ReadingDesks.compositor_site(game.info())
+  if compositor.x>=0 and midpoint.distance_to(Vector2(compositor))<=5.2:
+   var side=(Vector2(compositor)-midpoint).dot(axis)
+   context.scribe_press_x=clampf(side,-2.4,2.4)+(-3.0 if side<0 else 3.0)
  if theme=="observatory" and not tabletop:
   var log_tile=StarfallTerrain.log_point(game.info())
   if StarfallTerrain.in_garden(Vector2i(roundi(midpoint.x),roundi(midpoint.y)),log_tile):
@@ -1529,6 +1534,8 @@ func battle_landscape(parent,center,context={}):
  if theme=="forest":TrailLanterns.fighting_lane(parent,center)
  if theme=="aqueduct":aqueduct_gallery(parent,center,water_level)
  if setting==ReadingDesks.SETTING:ReadingDesks.arena(self,parent,center,context.get("reading_desk",{}))
+ if context.has("scribe_press_x"):
+  ReadingDesks.press_shelter(self,parent,center+Vector3(context.scribe_press_x,.01,-5.16),1.4,.17)
  if ferry_annex:ReadingDesks.ferry_arena(self,parent,center,wooden_floor)
  elif theme=="abbey":
   ground(parent,center+Vector3(0,-.025,-55.6),Vector2(170,88),0).name="AbbeyGardenLawn"

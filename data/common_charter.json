@@ -1645,27 +1645,35 @@
         "score_theme": "common_measure",
         "presentation": "battlefield",
         "route_position": [0.479167, 0.28125],
-        "route_note": "The abbey’s old scriptorium has doors onto three roads.",
+        "route_note": "The abbey’s roads reach the ferry annex and two crossings to the compositor’s yard.",
         "intro": "The witnesses have come to the abbey precinct to draft a charter. Hold the writing room while they read their terms into the record.",
-        "tactical_brief": "Hold the writing room for eight phases, or read at the scales, ferry steps and kitchen stile and hold through the next enemy phase. The southeast plank reaches the ferry annex behind the javelin guard. With Escort civilians on, cover the late ferry clerk until she reaches the annex porch.",
+        "tactical_brief": "Hold the writing room for eight phases, or read at the scales, ferry steps and kitchen stile and hold through the next enemy phase. The southeast plank reaches the ferry annex. Cover its clerk with Escort civilians on. Two bridges and the north road reach the compositor’s yard. With Raids on supply posts on, secure the spare type before the ledger foragers take it on enemy phase five.",
         "outro": "The witnesses agree that food and ferry traffic cannot be pledged by any single ruler. Somebody still has to carry that promise to each town.",
         "map": [
-          "....#...#.......ff...#.",
-          "....p...p....ffff...p#.",
-          "....pp.p+.....ff..p.p#.",
-          "..p.#.+.#.p.....##..p..",
-          "fpp.....#.ppp.....p....",
-          ".ppppp.pppppppp.ppppp..",
-          "ffff#.p.#.........p....",
-          ".ff.#.p.#.......p.pppp.",
-          "....#fp.#.......p~pppp.",
-          "..pppppf........p~p+..f",
-          "....ff.ff...p...p~p.ppf",
-          "....fff.#..ppp...~..p..",
-          "....f..p#...pppp.==pp..",
-          "..pppppp...pp..p.~~ppf.",
-          "...#...#..pppfpp.~~..f.",
-          ".fff..ppppp....ff~~...."
+          "....#...#.......ff...#..............",
+          "....p...p....ffff...p#..............",
+          "....pp.p+.....ff..p.p#...ffh.hf.....",
+          "..p.#.+.#.p.....##..p...fff...f.....",
+          "fpp.....#.ppp.....p....pp###.ppp....",
+          ".ppppp.pppppppp.ppppp....ppppppph...",
+          "ffff#.p.#.........p....~.ppfff......",
+          ".ff.#.p.#.......p.pppp.~.....ff..hh.",
+          "....#fp.#.......p~pppp.~....f.ffhh..",
+          "..pppppf........p~p+..f~~..pppffh...",
+          "....ff.ff...p...p~p.ppf==pppp.......",
+          "....fff.#..ppp...~..p..~~pp#..ff....",
+          "....f..p#...pppp.==pp..~~pp#..ff....",
+          "..pppppp...pp..p.~~ppf.~~f..#.......",
+          "...#...#..pppfpp.~~..f.~~f..#.......",
+          ".fff..ppppp....ff~~....~~p..pppppp..",
+          ".................~~....~~p..ppppff..",
+          "..ffff...hh......~~....~~pppppp#....",
+          ".......#ppppppppp~~....~~pppppp##...",
+          "....hhpp....ppppp~~pppp==pppppp.....",
+          "....ff....#..pppp==pppp~~....ppp..f.",
+          ".......ffff..pp..~~~~~.~ppppppp..fh.",
+          "......ff..h..ppp.~~~..p~p.ff.ppp....",
+          ".........ff..f...~~~...~p..f..ff...."
         ],
         "site_scenes": [
           {
@@ -1697,6 +1705,16 @@
               {"speaker": "narrator", "text": "Nessa comes up the annex steps with a plank under one arm. Its edge is scored with a line for each boat since the second bell."},
               {"speaker": "lyra", "text": "Keep that for the evening clerk. If the new charter promises a late boat, she ought to be the one who can say it came."}
             ]
+          },
+          {
+            "id": "spare_type",
+            "position": [29, 16],
+            "supply_post": {"name": "Compositor’s spare type", "raider": "Ledger foragers", "turn": 5},
+            "refill_tonics": true,
+            "lines": [
+              {"speaker": "narrator", "text": "The compositor fills the bottom of the handcart with loose letters. Then he takes out the pieces for the word ‘own’ and tucks them in his apron before anyone can ask why."},
+              {"speaker": "recruit_linnet", "text": "Set them back. Tomorrow the millers are printing their own copy. I want that word in the box when they reach for it.", "when_absent": [{"speaker": "lyra", "text": "Leave those in the box. The millers asked for enough type to set the charter themselves."}]}
+            ]
           }
         ],
         "objective": "defend",
@@ -1720,10 +1738,12 @@
           {"position": [11, 6], "job": "Corsair", "ai": "pursue", "name": "East road raider", "item": "great_axe"},
           {"position": [0, 5], "job": "Rider", "ai": "pursue", "name": "West road reserve", "item": "javelin", "arrival_turn": 5, "arrival_phase": "enemy"},
           {"position": [2, 9], "job": "Vanguard", "ai": "pursue", "name": "Lower gate soldiers", "item": "tempered_sword", "arrival_turn": 7, "arrival_phase": "enemy"},
-          {"position": [21, 12], "job": "Duelist", "ai": "pursue", "name": "Ferry warrant runner", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"}
+          {"position": [21, 12], "job": "Duelist", "ai": "pursue", "name": "Ferry warrant runner", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [32, 16], "job": "Duelist", "ai": "sentry", "name": "Ledger foragers", "item": "dueling_sword"}
         ],
         "hard_enemies": [
-          {"position": [12, 9], "job": "Arcanist", "ai": "pursue", "name": "Ward relief Arcanist", "item": "gale", "arrival_turn": 4, "arrival_phase": "enemy"}
+          {"position": [12, 9], "job": "Arcanist", "ai": "pursue", "name": "Ward relief Arcanist", "item": "gale", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [33, 20], "job": "Rider", "ai": "pursue", "name": "Print-yard levy", "item": "javelin", "arrival_turn": 6, "arrival_phase": "enemy"}
         ],
         "route_terrain": "+"
       },
@@ -1938,6 +1958,12 @@
         "route_arena": true
       },
       "outcomes": [
+        {"at": "opening", "chapter": "witness", "event": "spare_type", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At Mill Gate three people wait beside a tray of loose letters. The first copy has the millers’ names in the same size as the provost’s. They would like the clerk to leave them that way."}
+        ]},
+        {"at": "opening", "chapter": "witness", "event": "@post_raided_spare_type", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The compositor sets an empty case on the mill rail. There are still letters in his apron. A mill hand asks whether the case is deep enough for the ones they cut out of wood tonight."}
+        ]},
         {
           "at": "opening", "chapter": "witness", "event": "@public_record", "seen": true,
           "lines": [
