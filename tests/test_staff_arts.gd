@@ -30,6 +30,7 @@ func run():
  assert(game.StaffArts.destinations(game,ivo,scout).is_empty())
  scout.hp-=3;assert(game.can_heal(ivo,scout))
  await verify_group_staff()
+ await verify_latch_staff()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
  quit()
 
@@ -76,3 +77,57 @@ func verify_group_staff():
  assert(not app.busy and maximum==2 and not app.stage.visible)
  await Shutdown.dispose(app)
  print("PASS: Gather light previews eligible standing allies, clips health gains, spends two uses and one action, saves before the shared map cue, and keeps the revised Warden rig")
+
+func verify_latch_staff():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-latch-staff-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ assert(Drills.start(game,"latch_staff",137))
+ var previous=game.save_data("battle").duplicate(true)
+ previous.campaign_id="15c590082d190352ebfb1dc8d1466b29053112dba8811ee827e8ae3146c1874b"
+ assert(game.restore_save(previous)=="battle")
+ var caster=member(game,"ivo");var ally=member(game,"lyra")
+ var sites=game.StaffArts.latch_targets(game,caster)
+ assert(sites.size()==1 and sites[0].id=="petitioners_gate" and game.can_heal(caster,ally))
+ var site=sites[0];var gate=game.Winch.point(site.opens_tile)
+ assert(game.terrain(gate)=="#" and gate not in game.reachable(ally))
+ caster.x=5;caster.y=5
+ assert(game.release_latch(caster,site).is_empty() and not caster.acted and caster.weapon_uses[caster.item]==1)
+ caster.x=6;caster.y=6
+ game.trials.flags.engineering=false
+ assert(game.release_latch(caster,site).is_empty() and game.can_heal(caster,ally))
+ game.trials.flags.engineering=true
+ var rng=game.rng.state
+ app.preferences.values.auto_end=false;app.make_map();app.show_battle()
+ assert(app.world.find_child("KilnGate",true,false)!=null)
+ app.click_tile(game.pos(caster));app.side.find_child("OpenLatchStaff",true,false).pressed.emit();await process_frame
+ var button=app.ui.find_child("OpenGate_petitioners_gate",true,false)
+ assert(app.screen=="staff_arts" and button!=null)
+ button.pressed.emit()
+ var resumed=Rules.new(canon.content)
+ assert(resumed.load_game(app.save_path)=="battle" and resumed.terrain(gate)=="p" and member(resumed,"ivo").acted)
+ assert(member(resumed,"ivo").weapon_uses[caster.item]==0 and game.rng.state==rng)
+ assert(game.terrain(gate)=="p" and gate in game.reachable(ally) and game.release_latch(caster,site).is_empty())
+ var deadline=Time.get_ticks_msec()+5000
+ while app.screen!="dialogue" and Time.get_ticks_msec()<deadline:await process_frame
+ assert(app.screen=="dialogue" and app.world.find_child("KilnGate",true,false)==null)
+ app.finish_dialogue()
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+ assert(app.screen=="battle" and not app.busy)
+ game.start_battle()
+ assert(game.terrain(gate)=="#" and game.site_scene_token(site) not in game.story_seen)
+ var save_path=app.save_path
+ assert(Drills.start(game,"latch_staff",137));app.make_map();app.show_battle()
+ caster=member(game,"ivo");app.click_tile(game.pos(caster));app.show_latch_staff()
+ app.save_path=save_path+"-missing/record.json"
+ await app.cast_latch_staff(site)
+ assert(app.save_failed and app.screen=="battle" and app.world.find_child("KilnGate",true,false)==null)
+ app.save_path=save_path
+ await app.retry_action_save()
+ assert(not app.save_failed and resumed.load_game(save_path)=="battle" and resumed.terrain(gate)=="p")
+ await Shutdown.dispose(app)
+ print("PASS: Release latch opens the selected gate at range, saves wear and the shared passage before playback, preserves the story, and restores the lock on retry")

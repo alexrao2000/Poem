@@ -19,7 +19,5 @@ static func cast(game,caster: Dictionary) -> Array:
  var rows=forecast(game,caster)
  if rows.is_empty():return []
  for row in rows:row.unit.hp=row.after
- caster.acted=true
- game.Wear.spend(game,caster,USES);game.Workshop.practice(game,caster);game.Fatigue.exert(game,caster,2)
- game.award_xp(caster,30);game.supports.earn(game,caster)
+ game.StaffArts.finish_cast(game,caster,30,USES)
  return rows

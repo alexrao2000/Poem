@@ -86,6 +86,8 @@ Use the **High ground** brush on plain, path or hill tiles to paint raised terra
 
 In a battlefield’s tile scenes, place a floodgate control on a reachable bank. Set the direction and the number of water tiles the deck spans. Its far end needs a passable bank. Enable **Gates and drawbridges** to make the command available during battle. The tile scene can also supply the dialogue read when the deck is lowered.
 
+An authored gate on a blocked land tile can also be opened with the **Latch staff**. Enable **Staff invocations** and **Gates and drawbridges**. Use **Company → Starting equipment** to give the staff to a Warden in the draft. **Release latch** shares the winch’s tile scene and any linked story consequences.
+
 In **Story → Personal encounters**, choose a recruit and write what they say the first time they face the commander or heal an ally on that map. You can set a portrait expression and add a reply. The encounter becomes available as a condition under **Battlefield consequences**, so a later opening, closing, or epilogue can refer back to it.
 
 Seize, Defend, and Survive chapters can branch on **Commander survived the victory** or **Commander fell before victory**. Choose the condition under **Battlefield consequences** for a closing scene or a later chapter. The Roads Between uses survival scenes at Lowwater and Needle Weir and both outcomes at the final council. The northern ridge goes around Vey’s javelin range, and holding both flags with her alive changes who takes the first bridge watch.

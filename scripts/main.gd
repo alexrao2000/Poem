@@ -828,6 +828,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("e9754174204b18462d9e2ffdcca289fd80d719ff908aaabd38b1915b3ded5f4a")
 		roads_between_template.content.prior_charter_signatures.push_front("f6fe7ca6bc6ee55da153d7b1d75c981a2d281e900ac3aa1ee9cc3275122ba25c")
 		roads_between_template.content.prior_charter_signatures.push_front("63dd32f5661c3f75d8bcd2cef207ac265a1acc449de50038146e2fed0533768f")
+		roads_between_template.content.prior_charter_signatures.push_front("15c590082d190352ebfb1dc8d1466b29053112dba8811ee827e8ae3146c1874b")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1673,6 +1674,8 @@ func update_side():
 				var patients_in_range=game.GroupStaff.forecast(game,selected)
 				var light=button_in(side,"Gather light · %d %s"%[patients_in_range.size(),"ally" if patients_in_range.size()==1 else "allies"],show_group_staff,busy or patients_in_range.is_empty())
 				light.name="OpenGroupStaff";light.tooltip_text="Heal injured allies within three tiles. Spends two staff uses when durability is on."
+			elif invocation==game.StaffArts.LATCH_ART:
+				button_in(side,invocation,show_latch_staff,busy or game.StaffArts.latch_targets(game,selected).is_empty()).name="OpenLatchStaff"
 			elif not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
 			if game.trials.flags.convoy:button_in(side,"Field pack · equip or trade",show_field_pack,busy)
@@ -2277,11 +2280,7 @@ func click_tile(p: Vector2i,unit_id=""):
 			busy=false;refresh_pieces();highlight();update_side()
 		else:origin=null
 
-func lower_floodgate():
-	if busy or selected==null or not action_save_ready():return
-	var control_tile=game.pos(selected)
-	var site=game.Winch.lower(game,selected)
-	if site.is_empty():return
+func rebuild_terrain_map():
 	var view=map_navigation.capture_view()
 	var facings=map_facings.duplicate()
 	make_map(false)
@@ -2289,6 +2288,13 @@ func lower_floodgate():
 	map_navigation.apply_return(1.0,view,view);map_navigation.zoom_goal=view.size
 	map_facings=facings
 	for id in unit_nodes:unit_nodes[id].rest_pose(facings.get(id,"south"))
+
+func lower_floodgate():
+	if busy or selected==null or not action_save_ready():return
+	var control_tile=game.pos(selected)
+	var site=game.Winch.lower(game,selected)
+	if site.is_empty():return
+	rebuild_terrain_map()
 	cursor_tile=control_tile;cursor_visible=true
 	if not checkpoint_action("lower_floodgate"):return
 	busy=true
@@ -5222,10 +5228,11 @@ func cast_group_staff():
 	if busy or selected==null or not action_save_ready():return
 	var caster=selected;var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
 	var rows=game.GroupStaff.cast(game,caster)
-	if rows.is_empty() or not checkpoint_action("staff_gather_light"):return
+	if rows.is_empty():return
+	busy=true;show_battle()
+	if not checkpoint_action("staff_gather_light"):return
 	var previous_hp={}
 	for row in rows:previous_hp[row.unit.id]=row.before
-	busy=true;show_battle()
 	await frame_map_action([caster]+rows.map(func(row):return row.unit),map_cue_padding("+12"))
 	var actor=unit_nodes.get(caster.id)
 	if is_instance_valid(actor):
@@ -5240,6 +5247,51 @@ func cast_group_staff():
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
 
+func show_latch_staff():
+	if busy or selected==null:return
+	var sites=game.StaffArts.latch_targets(game,selected)
+	if sites.is_empty():return
+	screen="staff_arts";reset_ui()
+	var frame=menu_panel(660);var list=scrolling_column(frame)
+	campaign_heading(list,game.item_for(selected).name.to_upper(),16)
+	label_in(list,game.StaffArts.LATCH_ART,34,GOLD)
+	label_in(list,"%s opens a gate so both armies can pass."%selected.name,19)
+	label_in(list,"One action · One staff use" if game.trials.flags.durability else "One action",18,GOLD)
+	for site in sites:
+		var gate=game.Winch.point(site.opens_tile)
+		var label="Open %s · (%d, %d)"%[site.id.capitalize(),gate.x,gate.y]
+		button_in(list,label,cast_latch_staff.bind(site)).name="OpenGate_"+site.id
+	button_in(frame,"Return to battle",show_battle).grab_focus()
+
+func cast_latch_staff(site: Dictionary):
+	if busy or selected==null or not action_save_ready():return
+	var caster=selected;var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
+	var result=game.release_latch(caster,site)
+	if result.is_empty():return
+	busy=true;show_battle()
+	if not checkpoint_action("staff_release_latch"):
+		rebuild_terrain_map();show_battle();return
+	var gate=game.Winch.point(result.opened)
+	await frame_map_action([caster,{"x":gate.x,"y":gate.y}])
+	var actor=unit_nodes.get(caster.id)
+	if is_instance_valid(actor):
+		actor.act_toward(gate,game.pos(caster));map_facings[caster.id]=actor.player.facing
+		await wait_for_map_contact(actor)
+		var light=preload("res://scripts/map_heal.gd").new();pieces.add_child(light)
+		var color=fighters.EquipmentVisuals.staff_core(game.StaffArts.LATCH_ITEM)
+		var mark=map_position(gate)
+		play_sfx("magic")
+		await light.cast(map_release_point(actor),mark+Vector3.UP*.48,mark,true,color).finished
+		play_sfx("guard")
+	rebuild_terrain_map()
+	if not site.lines.is_empty():
+		var read=[false]
+		show_dialogue(site.lines,func():read[0]=true,"opening",game.chapter)
+		while not read[0]:await get_tree().process_frame
+	show_battle();show_notice("Gate opened. Both armies can pass.")
+	await show_progress(before,bonds,caster.id)
+	busy=false;finish_action()
+
 func cast_staff_art(ally: Dictionary,tile: Vector2i):
 	if busy or selected==null or not action_save_ready():return
 	var caster=selected;var previous=ally.duplicate(true);var art=game.StaffArts.name_for(game,caster)
@@ -5247,8 +5299,8 @@ func cast_staff_art(ally: Dictionary,tile: Vector2i):
 	var invocation=game.StaffArts.resolve(game,caster,ally,tile)
 	if invocation.is_empty():return
 	staff_recipient={};drop_mode=false
-	if not checkpoint_action("staff_"+art.to_lower()):return
 	busy=true;show_battle()
+	if not checkpoint_action("staff_"+art.to_lower()):return
 	await staff_healing(caster,previous,0,before,art if invocation.landed else CombatHeal.RESISTED)
 	refresh_pieces()
 	if art in ["Recall","Warp"]:

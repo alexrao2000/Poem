@@ -243,6 +243,14 @@ func complete_site_scene(scene: Dictionary) -> Dictionary:
 	if not unread_site_scene(scene):return {}
 	var visitor=site_visitor(scene)
 	if visitor==null:return {}
+	return record_site_scene(scene,visitor)
+
+func release_latch(caster: Dictionary,scene: Dictionary) -> Dictionary:
+	if scene not in StaffArts.latch_targets(self,caster):return {}
+	StaffArts.finish_cast(self,caster)
+	return record_site_scene(scene,caster)
+
+func record_site_scene(scene: Dictionary,visitor: Dictionary) -> Dictionary:
 	story_seen.append(site_scene_token(scene))
 	var result={}
 	if scene.get("signal_light",false) and Fog.active(self):result.lit=true

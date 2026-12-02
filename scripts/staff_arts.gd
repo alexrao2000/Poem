@@ -3,6 +3,9 @@ extends RefCounted
 ## are checked again when the cast is committed, including other formations.
 const NAMES={"waymark_staff":"Recall","solace_staff":"Ward","horizon_staff":"Warp"}
 const Group=preload("res://scripts/group_staff.gd")
+const LATCH_ITEM="latch_staff"
+const LATCH_ART="Release latch"
+const LATCH_RANGE=3
 const WARD_RESISTANCE=5
 const WARP_RANGE=4
 const DIRECTIONS=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
@@ -15,6 +18,7 @@ static func item_art(game,id: String) -> String:
  if id=="mend_staff" and game.trials.flags.field_venom:return "Restore"
  if game.trials.flags.status_staves and id in game.Conditions.FORMS:return game.Conditions.FORMS[id]
  if game.trials.flags.staff_arts and id==Group.ITEM:return Group.ART
+ if game.trials.flags.staff_arts and game.trials.flags.engineering and id==LATCH_ITEM:return LATCH_ART
  return NAMES.get(id,"") if game.trials.flags.staff_arts else ""
 
 static func candidates(game,actor: Dictionary) -> Array:
@@ -65,8 +69,20 @@ static func resolve(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i)
  else:
   recipient.x=tile.x;recipient.y=tile.y;recipient.erase("move_origin")
   game.DeathDoor.synchronize(game,recipient)
- actor.acted=true
- game.Wear.spend(game,actor);game.Workshop.practice(game,actor);game.Fatigue.exert(game,actor,2)
- if actor.team=="player":game.award_xp(actor,15)
- game.supports.earn(game,actor)
+ finish_cast(game,actor)
  return {"art":art,"landed":landed,"chance":chance}
+
+static func finish_cast(game,actor: Dictionary,experience=15,uses=1):
+ actor.acted=true
+ game.Wear.spend(game,actor,uses);game.Workshop.practice(game,actor);game.Fatigue.exert(game,actor,2)
+ if actor.team=="player":game.award_xp(actor,experience)
+ game.supports.earn(game,actor)
+
+static func latch_targets(game,caster: Dictionary) -> Array:
+ if caster.team!="player" or caster not in game.units or not game.can_act(caster) or name_for(game,caster)!=LATCH_ART or not game.Wear.usable(game,caster):return []
+ var origin=game.pos(caster)
+ return game.available_site_scenes().filter(func(scene):
+  if not scene.has("opens_tile"):return false
+  var gate=game.Winch.point(scene.opens_tile)
+  var distance=absi(origin.x-gate.x)+absi(origin.y-gate.y)
+  return distance>=1 and distance<=LATCH_RANGE and game.terrain(gate)=="#" and game.at(gate)==null and game.Fog.known(game,gate))

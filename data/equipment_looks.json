@@ -235,6 +235,15 @@
     "grip": "3c5943",
     "accent": "bbb976"
   },
+  "latch_staff": {
+    "kind": "staff",
+    "core": "dfb074",
+    "rings": 1,
+    "crown": "fork",
+    "steel": "b6c4c0",
+    "grip": "635344",
+    "accent": "c59b70"
+  },
   "hookguard_sword": {
     "kind": "sword",
     "width": 0.87,
