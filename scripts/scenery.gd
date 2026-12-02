@@ -29,6 +29,7 @@ const LowwaterCamp=preload("res://scripts/lowwater_camp.gd")
 const BentMileRoad=preload("res://scripts/bent_mile_road.gd")
 const MeasuresCourt=preload("res://scripts/measures_court.gd")
 const NightSignal=preload("res://scripts/night_signal.gd")
+const ReadingDesks=preload("res://scripts/reading_desks.gd")
 const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
@@ -398,7 +399,7 @@ func landscape(parent,game):
  for site in game.info().get("site_scenes",[]):
   if site.has("barrier") and (game.trials.flags.barriers or game.site_scene_token(site) in game.story_seen):
    barriers[game.Barriers.point(site)]=site
- preload("res://scripts/reading_desks.gd").fixtures(self,parent,game)
+ ReadingDesks.fixtures(self,parent,game)
  if field_setting=="grain_yard":
   for cell in KilnYard.delivery_points(game):
    KilnYard.delivery_desk(self,parent,Vector3(cell.x+.26,MapSurface.height_at(game,cell),cell.y+.33),.72)
@@ -735,6 +736,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.near_counterseals=tabletop or MeasuresCourt.nearer_seal_office(game.info(),midpoint)
  if field_setting=="night_beacon":
   context.night_signal=NightSignal.combat_station(game,earlier_site if tabletop else game.info(),midpoint,axis,tabletop)
+ if field_setting==ReadingDesks.SETTING and not tabletop:
+  context.reading_desk=ReadingDesks.nearby(game,midpoint,axis)
  if theme=="village":
   context.chimney_wind=Vector2(ChimneySmoke.WIND.dot(axis),ChimneySmoke.WIND.dot(depth))
   if village_streamside:context.village_stream_direction=int(signf(axis.y))
@@ -1299,10 +1302,13 @@ func battle_landscape(parent,center,context={}):
   for i in range(3):barrel(parent,center+Vector3(6+i*.4,0,-4.3),1.0)
  if theme=="forest":TrailLanterns.fighting_lane(parent,center)
  if theme=="aqueduct":aqueduct_gallery(parent,center,water_level)
+ if setting==ReadingDesks.SETTING:ReadingDesks.arena(self,parent,center,context.get("reading_desk",{}))
  if theme=="abbey":
   ground(parent,center+Vector3(0,-.025,-55.6),Vector2(170,88),0).name="AbbeyGardenLawn"
   abbey_grove(parent,center+Vector3(0,-.025,-14.6),1.85,2.24)
-  abbey_arcade(parent,center+Vector3(0,0,-9.7))
+  var arcade_anchor=center+Vector3(0,0,-9.7)
+  abbey_arcade(parent,arcade_anchor)
+  if setting==ReadingDesks.SETTING:ReadingDesks.cloister(self,parent,arcade_anchor)
   abbey_belfry(parent,center+Vector3(belfry_lateral,0,-6.5),1.35)
   AbbeyVigil.build(self,parent,center+Vector3(belfry_lateral-signf(belfry_lateral)*3.78,0,-5.3),
    AbbeyVigil.ARENA_SCALE,context.get("vigil_lamps",0))

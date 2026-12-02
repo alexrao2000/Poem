@@ -1,31 +1,153 @@
 extends RefCounted
 
 const PLACES=["lectern","scales","ferry","kitchen"]
+const SETTING="scribe_close"
 const BRASS=Color("b89a57")
 const IRON=Color("435052")
 const WOOD=Color("6b4833")
+const STONE=Color("999483")
+const PAGE=Color("e7d8a9")
+const INK=Color("635645")
+const CLERK={"id":"clerk","reading_prop":"scribe"}
 
 static func fixtures(scenery,parent,game):
+	var authored=game.info().get("field_setting","")==SETTING
 	for site in game.Readings.stations(game.info()):
 		var tile=Vector2i(site.position[0],site.position[1])
-		var lectern=Node3D.new();lectern.name="ReadingDesk_"+site.id;parent.add_child(lectern)
-		lectern.position=Vector3(tile.x+.29,preload("res://scripts/map_surface.gd").height_at(game,tile),tile.y-.29)
-		lectern.rotation.y=.18 if tile.x<game.objective_position().x else -.32
-		var oak=Color("845939");var edge=Color("4e4035")
-		scenery.block(lectern,Vector3(0,.035,0),Vector3(.30,.07,.21),edge)
-		scenery.block(lectern,Vector3(0,.22,0),Vector3(.10,.40,.095),oak)
-		var board=Node3D.new();lectern.add_child(board);board.position.y=.42;board.rotation.x=.27
-		scenery.block(board,Vector3.ZERO,Vector3(.45,.045,.30),oak)
-		scenery.block(board,Vector3(-.05,.029,0),Vector3(.26,.014,.24),Color("ece0b6"))
-		for line in 3:
-			scenery.block(board,Vector3(-.07,.038,-.07+line*.049),Vector3(.15 if line==2 else .19,.004,.013),edge)
-		scenery.block(board,Vector3(.093,.040,.072),Vector3(.039,.018,.036),Color("993e36"))
+		var height=preload("res://scripts/map_surface.gd").height_at(game,tile)
+		var anchor=Vector3(tile.x+.29,height,tile.y-.29)
+		var yaw=.18 if tile.x<game.objective_position().x else -.32
+		if authored:
+			furniture(scenery,parent,anchor,.8,yaw,site,game.site_scene_token(site) in game.story_seen)
+		else:lectern(scenery,parent,anchor,yaw,site)
+	if authored and game.info().objective=="defend":
+		var room=game.objective_position()
+		var height=preload("res://scripts/map_surface.gd").height_at(game,room)
+		furniture(scenery,parent,Vector3(room.x-.22,height,room.y-.35),.8,.19,CLERK,false)
 
-		var prop=Node3D.new();lectern.add_child(prop);prop.position=Vector3(-.19,.002,-.12)
-		match site.get("reading_prop","lectern"):
-			"scales":balance(scenery,prop)
-			"ferry":ferry(scenery,prop)
-			"kitchen":cookpot(scenery,prop)
+static func refresh(parent: Node3D,game,site: Dictionary):
+	var station=parent.get_node_or_null("ReadingDesk_"+site.id)
+	if station==null:return
+	var signed_copy=station.get_node_or_null("FiledCopy")
+	if signed_copy!=null:signed_copy.visible=game.site_scene_token(site) in game.story_seen
+
+static func nearby(game,center: Vector2,axis: Vector2) -> Dictionary:
+	var distance=4.0
+	var context={}
+	for site in game.Readings.stations(game.info()):
+		var offset=Vector2(site.position[0],site.position[1])-center
+		if offset.length()>=distance:continue
+		distance=offset.length()
+		var along=offset.dot(axis)
+		context={"site":site,"filed":game.site_scene_token(site) in game.story_seen,"side":1.0 if along>=0.0 else -1.0}
+	if context.is_empty() and game.info().objective=="defend" and Vector2(game.objective_position()).distance_to(center)<2.5:
+		context={"site":CLERK,"filed":false,"side":-1.0}
+	return context
+
+static func arena(scenery,parent: Node3D,center: Vector3,station: Dictionary):
+	if station.is_empty():return
+	var side: float=station.side
+	furniture(scenery,parent,center+Vector3(side*5.45,0,-4.2),2.55,-side*.13,station.site,station.filed)
+
+static func cloister(scenery,parent: Node3D,anchor: Vector3):
+	var room=Node3D.new();room.name="ScribeCloister";parent.add_child(room);room.position=anchor
+	var walls=preload("res://scripts/fortification.gd")
+	var stone=walls.wall_paint(Color("b5ad98"))
+	var carved=walls.wall_paint(Color("c1b6a1"))
+	var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+	var slate=Color("54606b")
+	var inset=Color("514c46")
+	scenery.block(room,Vector3(0,5.42,-1.28),Vector3(25.9,.24,4.4),oak).name="CloisterTieBeam"
+	for side in [-1,1]:
+		var slope=Node3D.new();room.add_child(slope)
+		slope.position=Vector3(0,5.96,-1.3);slope.rotation.x=side*.32
+		for row in 7:
+			var tint=slate.lightened((row%3)*.04)
+			scenery.block(slope,Vector3(0,-.025-row*.028,side*(.15+row*.308)),Vector3(26.05,.115,.41),tint).name="SlateCourse"
+	scenery.block(room,Vector3(0,6.01,-1.28),Vector3(26.2,.15,.29),slate.lightened(.05)).name="CloisterRidge"
+	for bay in 4:
+		var x=float(bay)*3.96-9.9
+		for end in [-1,1]:
+			scenery.block(room,Vector3(x+end*1.38,2.68,-3.15),Vector3(1.2,5.36,.45),stone)
+		scenery.block(room,Vector3(x,.92,-3.15),Vector3(1.6,1.84,.45),stone)
+		scenery.block(room,Vector3(x,4.54,-3.15),Vector3(1.6,1.64,.45),stone)
+		scenery.block(room,Vector3(x,2.76,-3.39),Vector3(1.62,1.96,.12),inset)
+		scenery.block(room,Vector3(x,1.85,-2.87),Vector3(1.83,.22,.62),carved)
+		scenery.block(room,Vector3(x,3.76,-2.91),Vector3(1.77,.19,.53),carved)
+		for bar in [-.54,0.0,.54]:
+			scenery.block(room,Vector3(x+bar,2.80,-3.22),Vector3(.052,1.78,.054),oak)
+	for offset in [Vector3(-11.5,0,-.82),Vector3(11,0,-1.15)]:
+		for pot in 2:scenery.barrel(room,offset+Vector3(pot*.71,0,-pot*.48),.9-pot*.16)
+	for tree in 3:
+		scenery.tree(room,Vector3(5.4+tree*3.28,-.02,-6.1-tree*.68),127+tree*7,"abbey")
+
+static func lectern(scenery,parent,anchor: Vector3,yaw: float,site: Dictionary):
+	var stand=Node3D.new();stand.name="ReadingDesk_"+site.id;parent.add_child(stand)
+	stand.position=anchor;stand.rotation.y=yaw
+	var oak=Color("845939");var edge=Color("4e4035")
+	scenery.block(stand,Vector3(0,.035,0),Vector3(.30,.07,.21),edge)
+	scenery.block(stand,Vector3(0,.22,0),Vector3(.10,.40,.095),oak)
+	var board=Node3D.new();stand.add_child(board);board.position.y=.42;board.rotation.x=.27
+	scenery.block(board,Vector3.ZERO,Vector3(.45,.045,.30),oak)
+	scenery.block(board,Vector3(-.05,.029,0),Vector3(.26,.014,.24),Color("ece0b6"))
+	for line in 3:
+		scenery.block(board,Vector3(-.07,.038,-.07+line*.049),Vector3(.15 if line==2 else .19,.004,.013),edge)
+	scenery.block(board,Vector3(.093,.040,.072),Vector3(.039,.018,.036),Color("993e36"))
+	var prop=Node3D.new();stand.add_child(prop);prop.position=Vector3(-.19,.002,-.12)
+	match site.get("reading_prop","lectern"):
+		"scales":balance(scenery,prop)
+		"ferry":ferry(scenery,prop)
+		"kitchen":cookpot(scenery,prop)
+
+static func furniture(scenery,parent,anchor: Vector3,scale: float,yaw: float,site: Dictionary,filed: bool):
+	var station=Node3D.new();station.name="ScribeCourtTable" if site.get("reading_prop")=="scribe" else "ReadingDesk_"+site.id;parent.add_child(station)
+	station.position=anchor;station.rotation.y=yaw;station.scale=Vector3.ONE*scale
+	var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+	var linen=Color("5c7590")
+	var kind=site.get("reading_prop","lectern")
+	if kind=="ferry":linen=Color("638b87")
+	elif kind=="kitchen":linen=Color("a56a4e")
+	for x in [-.26,.26]:
+		for z in [-.13,.13]:scenery.block(station,Vector3(x,.19,z),Vector3(.065,.38,.063),oak)
+		scenery.block(station,Vector3(x,.10,0),Vector3(.045,.04,.29),oak)
+	scenery.block(station,Vector3(0,.10,.08),Vector3(.56,.045,.06),oak)
+	for row in 3:scenery.block(station,Vector3(0,.392,(row-1)*.127),Vector3(.66,.044,.124),oak)
+	scenery.block(station,Vector3(.085,.42,0),Vector3(.223,.011,.395),linen)
+	scenery.block(station,Vector3(.085,.348,.206),Vector3(.219,.155,.017),linen)
+	scenery.block(station,Vector3(.085,.274,.216),Vector3(.219,.014,.013),linen.darkened(.17))
+	var document=scenery.block(station,Vector3(.07,.430,.035),Vector3(.19,.014,.225),PAGE)
+	document.rotation.y=.12
+	for row in 5:
+		scenery.block(station,Vector3(.074,.438,-.026+row*.027),Vector3(.103-row*.007,.003,.005),INK).rotation.y=.12
+	var sealed=Node3D.new();sealed.name="FiledCopy";station.add_child(sealed)
+	sealed.set_meta("dynamic",true)
+	sealed.position=Vector3(.10,.449,.06);sealed.rotation.y=-.27;sealed.visible=filed
+	scenery.cylinder(sealed,Vector3.ZERO,.19,.028,PAGE).rotation.z=PI*.5
+	scenery.cylinder(sealed,Vector3.ZERO,.027,.030,Color("963730")).rotation.z=PI*.5
+	var prop=Node3D.new();station.add_child(prop)
+	match kind:
+		"scales":
+			prop.position=Vector3(-.19,.414,-.023);prop.scale=Vector3.ONE*.69
+			balance(scenery,prop)
+			for weight in 2:
+				scenery.cylinder(station,Vector3(-.22+weight*.066,.435+weight*.016,.095),.042+weight*.032,.029,IRON,.023)
+		"ferry":
+			prop.position=Vector3(-.39,.06,-.16)
+			for step in 3:
+				scenery.block(prop,Vector3(-.11,.014+step*.018,-.12-step*.06),Vector3(.39,.068+step*.037,.11),STONE.lightened(step*.055))
+			ferry(scenery,prop)
+		"kitchen":
+			prop.position=Vector3(-.45,0,-.14)
+			for index in 7:
+				var angle=index*TAU/7.0
+				var stone=scenery.block(prop,Vector3(cos(angle)*.133,.033,sin(angle)*.133),Vector3(.10,.063,.074),STONE.darkened(index*.028))
+				stone.rotation.y=-angle
+			cookpot(scenery,prop)
+		"scribe":
+			for copy in 5:
+				var page=scenery.block(station,Vector3(-.19,.421+copy*.007,-.05),Vector3(.174,.006,.237),PAGE.darkened(copy*.017))
+				page.rotation.y=sin(copy*1.82)*.14
+			scenery.cylinder(station,Vector3(-.21,.445,.084),.056,.022,IRON,.017).name="Inkwell"
 
 static func balance(scenery,prop):
 	prop.name="PortersScales"

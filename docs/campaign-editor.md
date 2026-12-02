@@ -32,6 +32,8 @@ In Battle, open **Lighting** and enable **Override environment lighting** to cho
 
 Choose **House of Measures** under **Map scenery** for a paved court with a weighing office and a counterseal desk. A blocked square near a secondary standard can hold the balance. A blocked square near the primary standard can hold the counterseal desk. Preview arena favors the office closest to the selected tile.
 
+Choose **Scribe’s Close** under **Map scenery** for the public scriptorium and its courtyard painting. On defense maps, the writing table marks the defended position. In **Story → Tile events**, set the reading landmark to scales, ferry, or kitchen. The furniture comes into view in a nearby close-up, and the table holds a sealed copy after the scene is read.
+
 For a flooded settlement, choose **Village** as the environment and **Lowwater Camp** under **Map scenery**. The evacuation shelter follows the objective marker. A skiff and short mooring appear beside it when the board has a nearby stretch of unobstructed shore. Draw water to the north or south edge to continue the channel beyond the playable grid.
 
 Choose the **Road** environment and **Bent Mile** scenery for a weigh station and flour wagons. Paint a path square between two wall tiles and leave both approaches clear to place the raised toll boom. Nearby close-up fights use the same checkpoint.

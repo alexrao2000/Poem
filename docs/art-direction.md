@@ -60,6 +60,17 @@ Lantern Quay’s tactical water and close-up water use the same layered ripple s
 
 </details>
 
+### Scribe’s Close
+
+[The Scribe’s Close courtyard](../assets/art/scribes-close.webp) is an original 1672 × 941 illustration made with built-in image generation on December 1, 2026. The scales, ferry bell, and kitchen pot correspond to the three reading stations. The clerk’s table marks the room to defend. A rolled and sealed copy appears at each table once its reading has been heard.
+
+<details>
+<summary>Generation prompt</summary>
+
+> Use case: illustration-story. Original chapter scene painted for the fantasy tactics game Poem. Wide 16:9 backdrop, dense crafted painterly JRPG environmental concept art with semi-realistic architecture, matte gouache textures and clean values. Thirteenth-century fictional rural abbey's public scriptorium opens directly onto a quiet well-used stone courtyard, seen from a human standing under a carved low limestone arcade bay just before morning. A freestanding sturdy oak reading table, bound folio, stacked folded copies and an open brass balance with two unequal weights are in the left middle ground. Beyond the near arches a small bell hangs on an oak post beside steps toward a ferry road, and distant open slate-roofed kitchen shelter under a pale plume of oven smoke. One simple swathe of desaturated blue cloth and dull red wax color draw attention to a place where working people will inspect a contract. Rain-washed flagstones, soft light striking the right of the warm cream columns, cool shadow with indigo, aged oak brown, moss and small grass tufts. Show a small lived-in religious estate, intimate ordinary objects and three diverging approaches, pale spring sky through stone, eye level, asymmetric perspective, no grand fantasy spectacle. Keep the bottom quarter mostly stone for a dialogue overlay. Leave open middle and right for character silhouettes superimposed later. No people, legible text, lettering, insignia, modern objects, panels, borders, watermarks. Full bleed. The picture should read at 16:9 with safe edges for adjacent aspect ratios.
+
+</details>
+
 ### Opening company study
 
 Revised models for Lyra, Oren, Sera, and Ivo paint their eyes and expressions directly onto a denser sculpted head. The face still blinks, narrows for critical attacks, reacts to hits, and closes on defeat. Each recruit has individual head and eye proportions. The new faces also carry through their revised promotions.

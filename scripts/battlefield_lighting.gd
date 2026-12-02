@@ -29,6 +29,7 @@ const SCENERY={
  "lowwater_camp":{"sun":"d5dbd5","energy":.77,"ambient":.60,"top":"6b8193","horizon":"afc4bd","haze":.35},
  "measures_court":{"sun":"e3e4d9","energy":.86,"ambient":.64,"top":"8796a7","horizon":"b9c0be","haze":.24},
  "night_beacon":{"sun":"a3bbdc","energy":.61,"ambient":.55,"top":"172843","horizon":"627791","haze":.49},
+ "scribe_close":{"sun":"f4dcbd","energy":.87,"ambient":.65,"top":"8195ae","horizon":"c2c3b5","haze":.20},
 }
 
 static func resolve(theme: String,setting: String,authored=null) -> Dictionary:

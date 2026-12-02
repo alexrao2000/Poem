@@ -826,6 +826,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("7d947ef181d5af37d3c1d5748c2da82b6e8cbaca517cba17b9726f5de9f7d7a3")
 		roads_between_template.content.prior_charter_signatures.push_front("955e4a7e1847060b38b4fd32e84fd9ada0864e1a1a9d1ed17078cde2e3f64831")
 		roads_between_template.content.prior_charter_signatures.push_front("e9754174204b18462d9e2ffdcca289fd80d719ff908aaabd38b1915b3ded5f4a")
+		roads_between_template.content.prior_charter_signatures.push_front("f6fe7ca6bc6ee55da153d7b1d75c981a2d281e900ac3aa1ee9cc3275122ba25c")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1451,6 +1452,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		effects=game.complete_site_scene(scene)
 		if effects.has("opened") or effects.has("lit"):make_map(false)
 		if scene.has("supply_post"):game.SupplyPosts.refresh(world,game)
+		if scene.has("reading"):scenery.ReadingDesks.refresh(world,game,scene)
 	else:game.story_seen.append(token)
 	show_battle()
 	if not persist_campaign("battle",true,reason) and game.action_saves:

@@ -171,9 +171,10 @@ func build_battle(panel: VBoxContainer):
   if value=="standard":layout.erase("field_setting")
   else:layout.field_setting=value
   changed())
+ var scenery_names={"measures_court":"House of Measures","scribe_close":"Scribe’s Close"}
  for index in setting.item_count:
   var field: String=setting.get_item_metadata(index)
-  setting.set_item_text(index,"House of Measures" if field=="measures_court" else field.capitalize())
+  setting.set_item_text(index,scenery_names.get(field,field.capitalize()))
  field_label(parameters,"Map scenery",setting)
  field_label(parameters,"Lighting",build_lighting_controls(layout))
  var score_controls=HBoxContainer.new();score_controls.add_theme_constant_override("separation",8)

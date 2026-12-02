@@ -1276,6 +1276,7 @@
         "title": "Three Witnesses",
         "place": "Scribe’s Close",
         "environment": "abbey",
+        "field_setting": "scribe_close",
         "score_theme": "common_measure",
         "presentation": "battlefield",
         "route_position": [0.479167, 0.28125],
@@ -1404,6 +1405,13 @@
           "lines": [
             {"speaker": "vey_herald", "text": "I was sent with one chair and one seal. I locked the other doors before the first witness came."},
             {"speaker": "lyra", "text": "Walk round with the clerk. Put the next hour for a reading on every door you locked."}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "witness", "event": "@public_record", "seen": false,
+          "lines": [
+            {"speaker": "narrator", "text": "The clerk has paper enough for the people who waited in the courtyard. He reads the first clause to a porter who can’t wait any longer. At the second sentence the man lifts his flour sack and goes."},
+            {"speaker": "lyra", "text": "Leave the last line of each copy blank. When the ferries are back we’ll take these to people at their work."}
           ]
         }
       ],
