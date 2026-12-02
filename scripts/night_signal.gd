@@ -1,0 +1,118 @@
+extends RefCounted
+## The station's saved story token controls its shutters and light in both views.
+
+const MapSurface=preload("res://scripts/map_surface.gd")
+const IRON=Color("454b53")
+const BRASS=Color("897551")
+const RED=Color("874637")
+const SLATE=Color("4a5663")
+const ROCKS=[Vector3(-13,.83,-6.3),Vector3(-10.8,.57,-7.1),Vector3(-8.2,.97,-4.2),Vector3(-1.9,.52,-7.6),Vector3(1.6,.82,-6.25),Vector3(2.8,.44,-5.9),Vector3(9.4,.69,-4.6),Vector3(11.8,1.03,-6.8)]
+static var lit_glass: StandardMaterial3D
+static var unlit_glass: StandardMaterial3D
+
+static func night_paving(source: ShaderMaterial) -> ShaderMaterial:
+ var paint=source.duplicate() as ShaderMaterial
+ paint.set_shader_parameter("night_field",true)
+ return paint
+
+static func ridge_paint(slope: MeshInstance3D) -> void:
+ var dusk=slope.material_override.duplicate() as StandardMaterial3D
+ dusk.albedo_color=Color("748895");slope.material_override=dusk
+
+static func crags(scenery,parent: Node3D,center: Vector3,shelter_site: Vector3):
+ var paint=night_paving(scenery.ground_material(1))
+ for site in ROCKS:
+  var point=center+Vector3(site.x,.19*site.y,site.z)
+  if point.distance_to(shelter_site)<2.45:continue
+  var rock=scenery.boulder(parent,point,site.y)
+  rock.material_override=paint
+
+static func stations(level: Dictionary) -> Array:
+ return level.get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
+
+static func lit(game,site: Dictionary) -> bool:
+ return not game.Fog.active(game) or game.site_scene_token(site) in game.story_seen
+
+static func combat_station(game,level: Dictionary,midpoint: Vector2,axis: Vector2,tabletop: bool) -> Dictionary:
+ var candidates=stations(level)
+ if tabletop:return {"side":1,"lit":true}
+ var nearest={};var distance=4.5
+ for site in candidates:
+  var offset=Vector2(site.position[0],site.position[1])-midpoint
+  if offset.length()>=distance:continue
+  distance=offset.length()
+  nearest={"side":-1 if offset.dot(axis)<0 else 1,"lit":lit(game,site)}
+ return nearest
+
+static func map(scenery,parent: Node3D,game):
+ var candidates=stations(game.info())
+ if candidates.is_empty():
+  var board=game.board_size()
+  map_post(scenery,parent,game,Vector2i(board.x-1,board.y/2),true)
+ for site in candidates:
+  map_post(scenery,parent,game,Vector2i(site.position[0],site.position[1]),lit(game,site))
+
+static func mount(parent: Node3D,label: String,point: Vector3,scale_value: float) -> Node3D:
+ var node=Node3D.new();node.name=label;node.position=point;node.scale=Vector3.ONE*scale_value
+ parent.add_child(node,true)
+ return node
+
+static func map_post(scenery,parent: Node3D,game,cell: Vector2i,open: bool):
+ var point=Vector3(cell.x+.32,MapSurface.height_at(game,cell),cell.y-.31)
+ var post=mount(parent,"ShutterLamp",point,.60)
+ post.set_meta("signal_tile",cell)
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ scenery.block(post,Vector3(-.12,.08,0),Vector3(.27,.16,.28),scenery.detail_material(3))
+ scenery.block(post,Vector3(-.12,.63,0),Vector3(.10,1.16,.11),oak)
+ scenery.block(post,Vector3(.02,1.22,0),Vector3(.37,.066,.096),oak)
+ scenery.timber_span(post,Vector3(-.12,1.00,0),Vector3(.12,1.21,0),Vector2(.068,.060),oak)
+ lantern(scenery,post,Vector3(.16,.96,.02),open)
+
+static func glass(open: bool) -> StandardMaterial3D:
+ if lit_glass==null:
+  lit_glass=StandardMaterial3D.new();lit_glass.albedo_color=Color("f1c581")
+  lit_glass.emission_enabled=true;lit_glass.emission=Color("ffac52");lit_glass.emission_energy_multiplier=1.6
+  unlit_glass=StandardMaterial3D.new();unlit_glass.albedo_color=Color("564a41")
+ return lit_glass if open else unlit_glass
+
+static func lantern(scenery,parent: Node3D,point: Vector3,open: bool):
+ var lamp=mount(parent,"SignalLantern",point,1.0)
+ lamp.set_meta("signal_open",open)
+ scenery.cylinder(lamp,Vector3(0,.25,0),.19,.026,IRON).name="HangingHook"
+ scenery.cylinder(lamp,Vector3(0,.16,0),.045,.085,BRASS,.059)
+ scenery.block(lamp,Vector3.ZERO,Vector3(.24,.245,.208),glass(open)).name="LampGlass"
+ for x in [-.13,.13]:
+  for z in [-.111,.111]:scenery.block(lamp,Vector3(x,0,z),Vector3(.029,.28,.029),IRON)
+ for y in [-.137,.136]:scenery.block(lamp,Vector3(0,y,0),Vector3(.31,.041,.269),BRASS)
+ for side in [-1,1]:
+  var hinge=mount(lamp,"SignalShutter",Vector3(side*.145,0,.144),1.0)
+  hinge.rotation.y=side*.99 if open else 0.0
+  scenery.block(hinge,Vector3(-side*.07,0,0),Vector3(.14,.245,.025),RED)
+  for y in [-.077,.077]:scenery.block(hinge,Vector3(-side*.074,y,.017),Vector3(.145,.022,.024),IRON)
+ if open:
+  var glow=OmniLight3D.new();glow.name="SignalGlow";glow.position=Vector3(0,.025,.23);lamp.add_child(glow)
+  glow.light_color=Color("f7aa60");glow.light_energy=1.45;glow.omni_range=2.45
+
+static func shelter(scenery,parent: Node3D,point: Vector3,station: Dictionary):
+ var hut=mount(parent,"NightSignalShelter",point,1.62)
+ hut.rotation.y=-station.side*.18
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var stone=scenery.detail_material(3)
+ scenery.block(hut,Vector3(0,.085,0),Vector3(1.48,.17,1.24),stone).name="ShelterSill"
+ for x in [-.63,.63]:
+  for z in [-.46,.44]:
+   var height=1.76-z*.26
+   scenery.block(hut,Vector3(x,height*.5,z),Vector3(.12,height,.14),oak)
+   scenery.timber_span(hut,Vector3(x,height-.37,z),Vector3(x-signf(x)*.34,height-.09,z),Vector2(.073,.074),oak)
+ scenery.block(hut,Vector3(0,.78,-.47),Vector3(1.32,1.38,.1),oak).name="BackScreen"
+ scenery.block(hut,Vector3(0,1.55,.42),Vector3(1.45,.10,.11),oak)
+ scenery.block(hut,Vector3(0,.51,-.08),Vector3(1.33,.10,.44),oak).name="WatchBench"
+ var roof=scenery.block(hut,Vector3(0,1.79,0),Vector3(1.64,.090,1.27),SLATE)
+ roof.rotation.x=.26
+ for row in 5:
+  var z=(row-2)*.24
+  for index in 6:
+   var x=(index-2.5)*.25+(row%2-.5)*.068
+   var piece=scenery.block(hut,Vector3(x,1.852-z*.26,z),Vector3(.239,.022,.231),SLATE.lightened(.023*((index+row*3)%5)))
+   piece.rotation.x=.26
+ lantern(scenery,hut,Vector3(.16,1.22,.43),station.lit)

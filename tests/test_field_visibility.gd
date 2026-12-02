@@ -2,12 +2,14 @@ extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Tracks=preload("res://scripts/tracked_threats.gd")
+const Scenery=preload("res://scripts/scenery.gd")
 func _initialize():call_deferred("run")
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
  assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
  var built=draft.compile();var game=Rules.new(built.content)
  game.chapter=20;game.deployed=["lyra","recruit_tem"];game.trials.flags.fog=true;game.start_battle()
+ verify_station(game,false)
  var lyra=game.living("player")[0];var tem=game.living("player")[1]
  lyra.x=1;lyra.y=5;tem.x=1;tem.y=4
  var foe=game.living("enemy")[0];foe.x=8;foe.y=4
@@ -28,6 +30,7 @@ func run():
  assert(effects.lit and not effects.has("intercepted"))
  var resumed=Rules.new(built.content);assert(resumed.restore_save(game.save_data("battle").duplicate(true))=="battle")
  assert(resumed.Fog.sight(resumed)==game.Fog.sight(game))
+ verify_station(resumed,true)
  var path=[Vector2i(0,0),Vector2i(1,0),Vector2i(2,0),Vector2i(3,0)]
  assert(game.Fog.seen_segments(path,{path[1]:true,path[3]:true})==[[path[1]],[path[3]]])
  resumed.start_battle();assert(resumed.site_scene_token(lamp) not in resumed.story_seen and not resumed.Fog.known(resumed,Vector2i(14,4)))
@@ -35,3 +38,34 @@ func run():
  game.chapter=0;game.trials.flags.fog=true;assert(not game.Fog.active(game))
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
  quit()
+
+func verify_station(game,lit: bool):
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var snapshot=game.save_data("battle").duplicate(true)
+ var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+ var posts=field.find_children("ShutterLamp*","Node3D",false,false)
+ assert(posts.size()==2)
+ var post=posts.filter(func(node):return node.get_meta("signal_tile")==Vector2i(10,6))[0]
+ verify_lantern(post.get_node("SignalLantern"),lit)
+ field.free()
+ var first={"x":8,"y":5};var second={"x":9,"y":5}
+ var context=scenery.combat_context(game,first,second)
+ assert(context.night_signal.lit==lit and context.night_signal.side==1)
+ assert(scenery.combat_context(game,first,second,-1).night_signal.side==-1)
+ var away=scenery.combat_context(game,{"x":14,"y":9},{"x":15,"y":9})
+ assert(away.night_signal.is_empty())
+ var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3(35,0,0),context)
+ var shelter=stage.get_node("NightSignalShelter")
+ verify_lantern(shelter.get_node("SignalLantern"),lit)
+ assert(stage.get_node("ArenaGround").material_override.get_shader_parameter("night_field"))
+ assert(not scenery.ground_material(0).get_shader_parameter("night_field"))
+ assert(shelter.position.z<-5.0 and stage.find_children("PassBeacon*","Node3D",false,false).size()==2)
+ stage.free()
+ assert(game.save_data("battle")==snapshot)
+
+func verify_lantern(lamp: Node3D,lit: bool):
+ assert(lamp.get_meta("signal_open")==lit and lamp.has_node("SignalGlow")==lit)
+ var pane=lamp.get_node("LampGlass")
+ assert(pane.material_override.emission_enabled==lit)
+ var shutters=lamp.find_children("SignalShutter*","Node3D",false,false)
+ assert(shutters.size()==2 and shutters.all(func(hinge):return (absf(hinge.rotation.y)>.8)==lit))

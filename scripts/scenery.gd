@@ -28,6 +28,7 @@ const CinderfordStream=preload("res://scripts/cinderford_stream.gd")
 const LowwaterCamp=preload("res://scripts/lowwater_camp.gd")
 const BentMileRoad=preload("res://scripts/bent_mile_road.gd")
 const MeasuresCourt=preload("res://scripts/measures_court.gd")
+const NightSignal=preload("res://scripts/night_signal.gd")
 const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
@@ -527,6 +528,7 @@ func landscape(parent,game):
    tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater else point,i*11,theme)
  elif theme=="mountain":
   var slope=PassEscarpment.build(parent,Vector3((game.board_size().x-1)*.5,-.15,-2.1),Vector3(.72,.66,.77))
+  if field_setting=="night_beacon":NightSignal.ridge_paint(slope)
   pass_beacons(parent,slope,false)
   PassEscarpment.add_talus(parent,Vector3(center.x-.5,-.15,board.y+.10))
   for i in range(16):boulder(parent,Vector3(-3+(i*5)%22,.2,-3-i%3),2.5)
@@ -731,6 +733,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
     nearest_desk=offset.length()
  if field_setting==MeasuresCourt.SETTING:
   context.near_counterseals=tabletop or MeasuresCourt.nearer_seal_office(game.info(),midpoint)
+ if field_setting=="night_beacon":
+  context.night_signal=NightSignal.combat_station(game,earlier_site if tabletop else game.info(),midpoint,axis,tabletop)
  if theme=="village":
   context.chimney_wind=Vector2(ChimneySmoke.WIND.dot(axis),ChimneySmoke.WIND.dot(depth))
   if village_streamside:context.village_stream_direction=int(signf(axis.y))
@@ -1173,6 +1177,7 @@ func battle_landscape(parent,center,context={}):
   harbor_quay(parent,center,surface,setting=="lantern_quay")
  elif road_canal or continuous_floor:
   var paint=MapGround.arena_material(surface,center,atlas) if surface!=0 else null
+  if setting=="night_beacon":paint=NightSignal.night_paving(paint if paint!=null else ground_material(0))
   if rain_soaked:
    if paint==null:paint=ground_material(0,true)
    else:paint.set_shader_parameter("rain_soaked",true)
@@ -1318,8 +1323,16 @@ func battle_landscape(parent,center,context={}):
   if theme=="mountain":
    var slope_origin=center+Vector3(0,0 if continuous_floor else -.06,-10.8)
    var slope=PassEscarpment.build(parent,slope_origin,Vector3(1,1.24,1))
+   if setting=="night_beacon":NightSignal.ridge_paint(slope)
    pass_beacons(parent,slope,true)
-   for i in range(16):boulder(parent,center+Vector3(-12+(i*7)%25,.4,-4-i%3),1.0+i%3*.3)
+   var station=context.get("night_signal",{})
+   var shelter=Vector3.INF
+   if not station.is_empty():
+    shelter=center+Vector3(station.side*5.3,0,-6.45)
+    NightSignal.shelter(self,parent,shelter,station)
+   if setting=="night_beacon":NightSignal.crags(self,parent,center,shelter)
+   else:
+    for i in range(16):boulder(parent,center+Vector3(-12+(i*7)%25,.4,-4-i%3),1.0+i%3*.3)
    for i in range(8):
     var position=center+Vector3(-17+(i*11)%35,0,-12.8-i%3*2.25)
     position.y=PassEscarpment.height_at(slope,position)

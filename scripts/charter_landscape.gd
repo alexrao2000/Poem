@@ -12,11 +12,7 @@ static func build(scenery,parent,game):
   "canal":canal(scenery,parent,game,board)
   "grain_yard":preload("res://scripts/kiln_yard.gd").yardside(scenery,parent,board)
   "print_room":preload("res://scripts/charter_workrooms.gd").archive_map(scenery,parent,board)
-  "night_beacon":
-   var signals=game.info().get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
-   if signals.is_empty():shutter_lamp(scenery,parent,game,Vector2i(board.x-1,board.y/2),true)
-   for site in signals:
-    shutter_lamp(scenery,parent,game,Vector2i(site.position[0],site.position[1]),not game.Fog.active(game) or game.site_scene_token(site) in game.story_seen)
+  "night_beacon":preload("res://scripts/night_signal.gd").map(scenery,parent,game)
 
 static func canal(scenery,parent,game,board: Vector2i):
  for edge in [0,board.y-1]:
@@ -45,23 +41,6 @@ static func canal(scenery,parent,game,board: Vector2i):
   if not obstructs_channel:scenery.house(parent,Vector3(x,-.08,-1.65-(x%3)*.24),.86,x%3)
  for n in 12:
   scenery.conifer(parent,Vector3(board.x+1+(n%3)*1.15,-.14,-3+n*1.36),n+110,"forest")
-
-static func shutter_lamp(scenery,parent,game,station: Vector2i,lit: bool):
- var lamp=Node3D.new();lamp.name="ShutterLamp";parent.add_child(lamp)
- lamp.position=Vector3(station.x+.37,preload("res://scripts/map_surface.gd").height_at(game,station),station.y-.33)
- scenery.cylinder(lamp,Vector3.UP*.08,.16,.19,Color("797a76"),.16)
- scenery.cylinder(lamp,Vector3.UP*.39,.64,.045,OAK)
- var paint=StandardMaterial3D.new();paint.albedo_color=Color("ffbf60") if lit else Color("644b37")
- paint.emission_enabled=lit;paint.emission=Color("ffae4f");paint.emission_energy_multiplier=1.1
- var pane=scenery.cylinder(lamp,Vector3.UP*.84,.23,.095,Color.WHITE)
- pane.material_override=paint
- for x in [-.10,.10]:
-  scenery.block(lamp,Vector3(x,.84,0),Vector3(.027,.26,.18),IRON)
- scenery.cylinder(lamp,Vector3.UP*.72,.04,.14,IRON)
- scenery.cylinder(lamp,Vector3.UP*.99,.10,.14,IRON,.055)
- if not lit:return
- var glow=OmniLight3D.new();lamp.add_child(glow);glow.position.y=1.1
- glow.light_color=Color("ffad62");glow.light_energy=1.8;glow.omni_range=2.5
 
 static func exit_signs(scenery,parent,game,board: Vector2i):
  for gate in game.info().exits:
