@@ -778,6 +778,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   var landing=Vector2(game.objective_position())-midpoint
   if tabletop or landing.length()<4.0:context.lowwater_landing_x=0.0 if tabletop else clampf(landing.dot(axis),-2,2)
  if context.field_setting=="grain_yard" and not tabletop:
+  context.kiln_loading_yard=game.info().get("ridges",[]).any(func(tile):
+   return midpoint.distance_squared_to(Vector2(tile[0],tile[1]))<=9.0)
   var nearest_desk=4.0
   for station in KilnYard.delivery_points(game):
    var offset=Vector2(station)-midpoint

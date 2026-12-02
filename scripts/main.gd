@@ -856,6 +856,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("d9b68c12c2941f0958c03338e2259f5bdc574b607a3e6f822dee446027ef3698")
 		roads_between_template.content.prior_charter_signatures.push_front("ec129f4f16bc98b7610a2d2abb04a4b09deeb49b088215e3580d032ea8d81ddf")
 		roads_between_template.content.prior_charter_signatures.push_front("77abc0e8dd8fb17937f3e9c902b6d486512d8b75804a93e7b699e0cf3da1a378")
+		roads_between_template.content.prior_charter_signatures.push_front("f50b0820b0c4eed81d1dcda12614cdcbcae349dc23e357c4a20b1b8b528c9f6c")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 

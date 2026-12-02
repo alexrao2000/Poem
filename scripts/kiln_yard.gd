@@ -2,6 +2,12 @@ extends RefCounted
 const DISTRICT=preload("res://assets/art/kiln-district.webp")
 const MASONRY=[Color("785847"),Color("865f4d"),Color("926957"),Color("865e4b"),Color("9e7963")]
 const OAK=Color("655544")
+const Fortification=preload("res://scripts/fortification.gd")
+const ArenaRidges=preload("res://scripts/arena_ridges.gd")
+const OVEN_PROFILE=[Vector2(1.34,.06),Vector2(1.44,1.06),Vector2(1.51,1.65),
+ Vector2(1.31,2.39),Vector2(.97,3.02),Vector2(.59,3.67),Vector2(.58,4.04),
+ Vector2(.69,4.04),Vector2(.69,4.19),Vector2(.44,4.19),Vector2(.43,3.66)]
+static var oven_shell: ArrayMesh
 
 static func delivery_points(game) -> Array[Vector2i]:
  var result: Array[Vector2i]=[]
@@ -65,3 +71,45 @@ static func yardside(scenery,parent,board: Vector2i):
   scenery.cart(parent,position)
  for n in 3:
   scenery.barrel(parent,Vector3(board.x+.08+n*.40,-.04,board.y*.68+posmod(n,2)*.23),.64)
+
+static func loading_ovens(scenery,parent):
+ ArenaRidges.build(parent,Vector3.ZERO,"road")
+ for position in [Vector3(-15.8,-.015,-14.0),Vector3(-6.8,-.015,-17.0),Vector3(5.0,-.015,-17.9),Vector3(14.8,-.015,-13.3)]:
+  scenery.house(parent,position,1.35,-1,true)
+ var brick=Fortification.wall_paint(Color("a26e56"))
+ var coping=Fortification.wall_paint(Color("a4876b"))
+ var soot=scenery.material(Color("372e2d"))
+ for position in [Vector3(-11.1,0,-7.5),Vector3(-3.8,0,-10.2),Vector3(4.1,0,-10.9),Vector3(11.5,0,-7.7)]:
+  var oven=Node3D.new();oven.name="BottleKiln";parent.add_child(oven,true)
+  oven.position=position;oven.rotation.y=-position.x*.022
+  scenery.mesh(oven,bottle_shell(),Vector3.ZERO,Vector3.ONE,brick).name="FiredBrickShell"
+  scenery.block(oven,Vector3(0,.035,0),Vector3(3.1,.11,2.96),coping).name="StonePlinth"
+  for sign_value in [-1,1]:
+   scenery.block(oven,Vector3(sign_value*.52,.31,1.40),Vector3(.20,.60,.43),brick).name="FireboxJamb"
+  scenery.arch_span(oven,Vector3(0,.60,1.41),.46,.19,.51).material_override=brick
+  scenery.block(oven,Vector3(0,.47,.88),Vector3(.97,.91,.14),soot).name="FireboxRecess"
+  for x in [-.30,0.0,.30]:
+   scenery.block(oven,Vector3(x,.26,1.57),Vector3(.039,.40,.036),Color("524b46")).name="StokeGrate"
+  scenery.block(oven,Vector3(0,.34,1.59),Vector3(.83,.043,.035),Color("524b46"))
+ for side in [-1,1]:
+  scenery.block(parent,Vector3(side*14.6,.57,-3.3),Vector3(.46,1.17,8.1),brick).name="YardWall"
+  scenery.block(parent,Vector3(side*14.6,1.17,-3.3),Vector3(.65,.14,8.2),coping).name="YardCoping"
+
+static func bottle_shell() -> ArrayMesh:
+ if oven_shell!=null:return oven_shell
+ const RING_SEGMENTS=36
+ var mesh=SurfaceTool.new();mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for course in range(OVEN_PROFILE.size()-1):
+  var low: Vector2=OVEN_PROFILE[course];var high: Vector2=OVEN_PROFILE[course+1]
+  for segment in RING_SEGMENTS:
+   # Leave room for the stoke door in the base course.
+   if course==0 and (segment<2 or segment>=RING_SEGMENTS-2):continue
+   var angle=TAU*segment/RING_SEGMENTS;var after=TAU*(segment+1)/RING_SEGMENTS
+   var direction=Vector3(sin(angle),0,cos(angle));var next=Vector3(sin(after),0,cos(after))
+   var a=direction*low.x+Vector3.UP*low.y;var b=next*low.x+Vector3.UP*low.y
+   var c=next*high.x+Vector3.UP*high.y;var d=direction*high.x+Vector3.UP*high.y
+   var normal=(b-a).cross(c-a).normalized()
+   for corner in [a,c,b,a,d,c]:
+    mesh.set_normal(normal);mesh.add_vertex(corner)
+ oven_shell=mesh.commit()
+ return oven_shell

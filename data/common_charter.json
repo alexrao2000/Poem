@@ -521,21 +521,26 @@
         "route_position": [0.270833, 0.71875],
         "route_note": "Its brick sheds were built far enough above the river to stay dry.",
         "intro": "The old brick kilns are full of stolen grain. Bring down the quartermaster before his crew burns the stores.",
-        "tactical_brief": "The roof bow covers the northern lane. With field engineering enabled, the delivery chain opens a side entrance into the yard. Reach the book on the south drive before enemy phase four to turn back the Night Watch. With status staves enabled, the surgeon can put a nearby fighter to sleep.",
+        "tactical_brief": "The roof bow covers the northern lane. The southern loading yard reaches the back of the granary, but a Longbow watches from the ash bank. The delivery chain opens the side shutter with field engineering. Reach the book before enemy phase four to recall the Night Watch. The surgeon can put a fighter to sleep with status staves enabled.",
         "outro": "The ovens stay cold. Behind the grain sacks are shipping orders for the Ward’s winter fleet.",
         "map": [
-          ".###..###.......",
-          "...#..#.........",
-          "...#....#.......",
-          "...pppppp..#....",
-          "...#....#..#....",
-          "...#....#..#....",
-          "...###..#..#....",
-          ".....+..#ppp....",
-          ".hhh.#..........",
-          ".hhh.##..#......",
-          "......f........."
+          ".###..###.......ff..hh",
+          "...#..#.............hh",
+          "...#....#......ppppp..",
+          "...pppppp..#...p#pp...",
+          "...#....#..#....#pp...",
+          "...#....#..#..pppppppp",
+          "...###..#..#...#pp##pp",
+          ".....+..#ppp.ppppppp#.",
+          ".hhh.#..........####..",
+          ".hhh.##..#..ppphhh....",
+          "......f...ppppphhhpppf",
+          "...pppppppppp.#phhpp.f",
+          "..fpppppppppppp##p+.f.",
+          "..ffppppppp.###ppppp..",
+          ".....fppphp....hhh.ff."
         ],
+        "ridges": [[15, 9], [16, 9], [17, 9], [15, 10], [16, 10], [17, 10], [16, 11], [17, 11]],
         "objective": "boss",
         "objective_position": [12, 5],
         "turn_limit": 8,
@@ -554,7 +559,8 @@
           {"position": [9, 1], "job": "Ranger", "ai": "sentry", "name": "Granary roof bow", "item": "longbow"},
           {"position": [6, 5], "job": "Knight", "ai": "guard", "name": "Kiln door guard", "item": "pike"},
           {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "vesper_staff"},
-          {"position": [14, 8], "job": "Corsair", "ai": "pursue", "name": "Night watch", "item": "great_axe", "arrival_turn": 4, "arrival_phase": "enemy"}
+          {"position": [14, 8], "job": "Corsair", "ai": "pursue", "name": "Night watch", "item": "great_axe", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [16, 10], "job": "Ranger", "ai": "guard", "name": "Ash-bank watch", "item": "longbow"}
         ],
         "hard_enemies": [
           {"position": [13, 10], "job": "Duelist", "ai": "pursue", "name": "West kiln swords", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"}

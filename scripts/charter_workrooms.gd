@@ -176,14 +176,17 @@ static func archive_pier(scenery,parent: Node3D,at: Vector3,scale_value: float):
 static func arena(scenery,parent,center: Vector3,setting: String,terrain: String,context: Dictionary):
  var archive=setting=="print_room"
  var room=Node3D.new();parent.add_child(room);room.name="DrownedArchive" if archive else "KilnCourt";room.position=center
- var painted=ShaderMaterial.new();painted.shader=preload("res://assets/shaders/workroom-paint.gdshader")
- painted.set_shader_parameter("painting",ARCHIVE if archive else KILN)
- painted.set_shader_parameter("archive",archive);painted.set_shader_parameter("arena_center",center)
+ var loading_yard=not archive and context.get("kiln_loading_yard",false)
  var surface: Material=floor_material() if archive else scenery.ground_material(1,true,true)
  scenery.ground(room,Vector3(0,-.015,0),Vector2(60,60),3,surface).name="WorkroomFloor"
- var view=CylinderMesh.new();view.top_radius=18;view.bottom_radius=18;view.height=23;view.radial_segments=48;view.cap_top=false;view.cap_bottom=false
- var backdrop=scenery.mesh(room,view,Vector3(0,10.9,0),Vector3.ONE,painted)
- backdrop.name="PaintedLongView";backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ if loading_yard:KilnYard.loading_ovens(scenery,room)
+ else:
+  var painted=ShaderMaterial.new();painted.shader=preload("res://assets/shaders/workroom-paint.gdshader")
+  painted.set_shader_parameter("painting",ARCHIVE if archive else KILN)
+  painted.set_shader_parameter("archive",archive);painted.set_shader_parameter("arena_center",center)
+  var view=CylinderMesh.new();view.top_radius=18;view.bottom_radius=18;view.height=23;view.radial_segments=48;view.cap_top=false;view.cap_bottom=false
+  var backdrop=scenery.mesh(room,view,Vector3(0,10.9,0),Vector3.ONE,painted)
+  backdrop.name="PaintedLongView";backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  if archive:
   press(scenery,room,Vector3(-7.2,.01,-5.5),1.38)
   for n in 4:type_case(scenery,room,Vector3(2.7+n*1.32,0,-4.7+n*.08),1.45)
