@@ -100,8 +100,28 @@ func verify_hand_lantern_input():
  assert(not app.markers.has_node("HandLanternPreview"))
  button.grab_focus();app.cancel_selection()
  assert(not app.markers.has_node("HandLanternPreview"))
+ await verify_move_reveals_on_arrival(app,game,guide)
  await Shutdown.dispose(app)
  print("PASS: keyboard focus previews lantern coverage and clears it when focus or selection changes")
+
+func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
+ guide.x=6;guide.y=8
+ app.make_map(false);app.show_battle()
+ var keeper=game.living("enemy").filter(func(unit):return unit.name=="Red ink keeper")[0]
+ assert(not app.unit_nodes[keeper.id].visible)
+ app.click_tile(game.pos(guide))
+ var wash=app.markers.get_node("UnscoutedGround")
+ app.cursor_visible=true;app.cursor_tile=Vector2i(9,8)
+ app.activate_map_cursor()
+ assert(app.busy and game.pos(guide)==Vector2i(9,8))
+ assert(app.markers.get_node("UnscoutedGround")==wash and not app.unit_nodes[keeper.id].visible)
+ assert(not app.side.get_parent().visible)
+ while app.busy:await process_frame
+ assert(app.unit_nodes[keeper.id].visible and app.side.get_parent().visible)
+ assert(app.markers.get_node("UnscoutedGround")!=wash)
+ app.cancel_selection()
+ assert(game.pos(guide)==Vector2i(6,8) and not app.unit_nodes[keeper.id].visible)
+ print("PASS: moving into sight reveals the keeper on arrival and undo restores the old sight")
 
 func verify_station(game,lit: bool):
  var scenery=Scenery.new();scenery.batching_enabled=false

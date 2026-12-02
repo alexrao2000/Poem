@@ -2524,9 +2524,9 @@ func click_tile(p: Vector2i,unit_id=""):
 		var path=game.movement_path(selected,p)
 		if game.move_unit(selected,p):
 			if not checkpoint_action("move"):return
-			target=null;busy=true;highlight();update_side()
-			await animate_map_move(selected,path)
-			busy=false;refresh_pieces();highlight();update_side()
+			target=null
+			await present_friendly_movement(selected,path)
+			refresh_pieces();highlight();update_side()
 		else:origin=null
 
 func rebuild_terrain_map():
@@ -2791,9 +2791,8 @@ func mounted_retreat(tile: Vector2i):
 	var path=game.movement_path(rider,tile)
 	if path.is_empty() or not game.Canto.finish(game,rider,tile):return
 	if not checkpoint_action("canto"):return
-	busy=true;highlight();update_side()
-	if path.size()>1:await animate_map_move(rider,path)
-	busy=false;finish_action()
+	await present_friendly_movement(rider,path)
+	finish_action()
 
 func change_rider_stance():
 	if busy or selected==null or not action_save_ready():return
@@ -4797,6 +4796,21 @@ func map_step_feedback(unit,point: Vector2i,direction: Vector2i,index: int):
 	var dust=preload("res://scripts/combat_dust.gd").spawn(pieces,map_position(point),Vector3(direction.x,0,direction.y),on_horse,travel_audio.surface_for(terrain,theme),index)
 	if dust!=null:dust.name="MapFootstep";dust.scale=Vector3.ONE*.55
 
+func present_friendly_movement(unit,path: Array):
+	busy=true
+	var hold_sight=path.size()>1 and game.Fog.active(game)
+	var commands=side.get_parent()
+	if hold_sight:
+		# The destination is already saved. Keep its sight hidden until the sprite arrives.
+		commands.hide()
+		for marker in markers.get_children():
+			if marker.name not in ["UnscoutedGround","StaffLights"]:marker.hide()
+	else:
+		highlight();update_side()
+	await animate_map_move(unit,path)
+	if hold_sight:commands.show()
+	busy=false
+
 func animate_map_move(unit,path: Array):
 	if path.size()<2 or not unit_nodes.has(unit.id):return
 	var visual=unit_nodes[unit.id]
@@ -6424,7 +6438,7 @@ func activate_map_cursor():
 	if not scout_targets.is_empty():cast_lantern_staff();return
 	if target!=null and game.pos(target)==cursor_tile and selected!=null and game.can_attack(selected,target):player_attack()
 	else:click_tile(cursor_tile)
-	highlight()
+	if not busy:highlight()
 
 func draw_map_cursor():
 	var cursor=markers.get_node_or_null("MapCursor")
