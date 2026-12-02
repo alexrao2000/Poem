@@ -393,6 +393,9 @@ func landscape(parent,game):
   if site.has("barrier") and (game.trials.flags.barriers or game.site_scene_token(site) in game.story_seen):
    barriers[game.Barriers.point(site)]=site
  preload("res://scripts/reading_desks.gd").fixtures(self,parent,game)
+ if field_setting=="grain_yard":
+  for cell in KilnYard.delivery_points(game):
+   KilnYard.delivery_desk(self,parent,Vector3(cell.x+.26,MapSurface.height_at(game,cell),cell.y+.33),.72)
  var engineered_gates=game.Winch.fixtures(self,parent,game)
  var decks=game.Winch.lowered_decks(game)
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
@@ -686,6 +689,13 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
   "field_setting":earlier_site.get("field_setting","standard") if tabletop else game.info().get("field_setting","standard"),
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
+ if context.field_setting=="grain_yard" and not tabletop:
+  var nearest_desk=4.0
+  for station in KilnYard.delivery_points(game):
+   var offset=Vector2(station)-midpoint
+   if offset.length()<nearest_desk:
+    context.delivery_desk_x=clampf(offset.dot(axis)*1.6,-2.75,2.75)
+    nearest_desk=offset.length()
  if theme=="village":
   context.chimney_wind=Vector2(ChimneySmoke.WIND.dot(axis),ChimneySmoke.WIND.dot(depth))
   if village_streamside:context.village_stream_direction=int(signf(axis.y))
@@ -1093,7 +1103,7 @@ func battle_landscape(parent,center,context={}):
  parent.set_meta("terrain",tile)
  var setting=context.get("field_setting","standard")
  if setting in ["print_room","grain_yard"]:
-  Workrooms.arena(self,parent,center,setting,tile)
+  Workrooms.arena(self,parent,center,setting,tile,context.get("delivery_desk_x",INF))
   if batching_enabled:batcher.combine(parent)
   return theme
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]

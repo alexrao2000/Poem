@@ -11,6 +11,7 @@ func run():
  var draft=Draft.new();draft.load_roads_between_template()
  var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty())
  var built=copy.compile();var scenery=Scenery.new();scenery.batching_enabled=false
+ assert(copy.playtest_problem(16).is_empty())
  for index in [16,24]:
   var archive=index==24
   var game=Rules.new(built.content);game.chapter=index;game.trials.flags.treasure=true
@@ -37,5 +38,51 @@ func run():
   assert(lines.any(mentions_witness) and lines.any(func(line):return line.speaker==speaker))
   var absent=Survivors.resolve(lines,[speaker])
   assert(absent.any(mentions_witness) and not absent.any(func(line):return line.speaker==speaker))
- print("PASS: both authored rooms survive editor export, their physical battle stages use the dialogue paintings, and recovered evidence changes later scenes under permadeath")
+ verify_delivery_book(built,scenery)
+ print("PASS: both authored rooms use the dialogue paintings, the granary shutter shortens the lane to the delivery book, and cutoff, saved decisions and survivor dialogue resolve")
  quit()
+
+func verify_delivery_book(built: Dictionary,scenery):
+ var game=Rules.new(built.content)
+ game.chapter=16;game.trials.flags.engineering=true;game.action_saves=true
+ game.deployed=["lyra","nell"];game.start_battle()
+ var lyra=game.living("player")[0]
+ var runner=game.living("player")[1]
+ lyra.x=7;lyra.y=5;runner.x=6;runner.y=7
+ var desk=Vector2i(9,7)
+ var site=game.site_events_at(desk)[0]
+ var shutter=game.site_events_at(game.pos(runner))[0]
+ assert(site.stop_reserve=="Night watch" and shutter.id=="kiln_shutter")
+ assert(not game.reachable(lyra).has(desk))
+ assert(game.wait_unit(runner))
+ var opened=game.complete_site_scene(shutter).get("opened",[])
+ assert(opened.size()==2 and Vector2i(opened[0],opened[1])==Vector2i(8,5))
+ assert(game.terrain(Vector2i(8,5))=="p" and game.movement_path(lyra,desk).has(Vector2i(8,5)))
+ var pending=game.save_data("battle").duplicate(true)
+ assert(game.move_unit(lyra,desk) and game.wait_unit(lyra))
+ assert(game.complete_site_scene(site).intercepted=="Night watch")
+ assert(not game.enemy_waves.any(func(wave):return wave.unit.name=="Night watch"))
+ var resumed=Rules.new(built.content)
+ assert(resumed.restore_save(game.save_data("battle"))=="battle")
+ var branches=Draft.Outcomes.lines(built.story,17,"opening",resumed.story_seen)
+ assert(branches.any(func(line):return "delivery book under his coat" in line.text))
+ assert(Survivors.resolve(branches,["recruit_meret"]).any(func(line):return "whichever captain puts in" in line.text))
+ assert(not Draft.Outcomes.lines(built.story,17,"opening",pending.story_seen).any(func(line):return "delivery book under his coat" in line.text))
+ assert(resumed.restore_save(pending)=="battle")
+ resumed.turn=4;resumed.begin_enemy_phase()
+ assert(resumed.living("enemy").any(func(unit):return unit.name=="Night watch"))
+ assert(resumed.site_events_at(desk).is_empty() and resumed.complete_site_scene(site).is_empty())
+
+ var map=Node3D.new();root.add_child(map)
+ scenery.landscape(map,game)
+ var stand=map.get_node("DeliveryBook")
+ assert(stand.position.distance_to(Vector3(9.26,0,7.33))<.001)
+ var context=scenery.combat_context(game,{"x":9,"y":7},{"x":10,"y":7})
+ assert(context.has("delivery_desk_x"))
+ var far=scenery.combat_context(game,{"x":1,"y":3},{"x":2,"y":3})
+ assert(not far.has("delivery_desk_x"))
+ var arena=Node3D.new();root.add_child(arena)
+ scenery.battle_landscape(arena,Vector3.ZERO,context)
+ assert(arena.has_node("KilnCourt/DeliveryBook"))
+ assert(arena.get_node("KilnCourt/DeliveryBook").get_child_count()==stand.get_child_count())
+ map.free();arena.free()

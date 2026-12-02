@@ -437,7 +437,7 @@
         "route_position": [0.270833, 0.71875],
         "route_note": "Its brick sheds were built far enough above the river to stay dry.",
         "intro": "The old brick kilns are full of stolen grain. Bring down the quartermaster before his crew burns the stores.",
-        "tactical_brief": "The roof bow covers the northern lane. With field engineering enabled, sending someone south to the delivery chain opens a side entrance into the quartermaster’s yard. The surgeon can heal him from the yard or put a nearby fighter to sleep when status staves are enabled.",
+        "tactical_brief": "The roof bow covers the northern lane. With field engineering enabled, the delivery chain opens a side entrance into the yard. Reach the book on the south drive before enemy phase four to turn back the Night Watch. With status staves enabled, the surgeon can put a nearby fighter to sleep.",
         "outro": "The ovens stay cold. Behind the grain sacks are shipping orders for the Ward’s winter fleet.",
         "map": [
           ".###..###.......",
@@ -515,6 +515,15 @@
               {"speaker": "narrator", "text": "Work aprons and a box of spare tonics are tucked into a cooling alcove."}
             ],
             "refill_tonics": true
+          },
+          {
+            "id": "kiln_deliveries",
+            "position": [9, 7],
+            "stop_reserve": "Night watch",
+            "lines": [
+              {"speaker": "narrator", "text": "The night watch’s orders are tucked under the delivery book. Every guard has signed twice, once for a shift and once for a sack to take home."},
+              {"speaker": "lyra", "text": "Send them to the wagons. We can give them the grain they’re owed without making them come through the yard for it."}
+            ]
           },
           {
             "id": "pella",
@@ -705,6 +714,13 @@
               "speaker": "narrator",
               "text": "“My brother sent the mare home without a rider. That means fetch me yourself.” She hands Lyra the paper and asks for a dry pair of socks."
             }
+          ]
+        },
+        {
+          "at": "opening", "chapter": "kiln", "event": "kiln_deliveries", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The night watch captain boards with the kiln’s delivery book under his coat. The other guards have put their sacks on the quay so the crew can weigh them."},
+            {"speaker": "recruit_meret", "text": "Make a copy for every boat. If one loses a sack, the family can ask the next captain for it.", "when_absent": [{"speaker": "narrator", "text": "A deckhand opens the book against a barrel. The crew make a copy for each boat, so the families can claim their grain from whichever captain puts in."}]}
           ]
         },
         {

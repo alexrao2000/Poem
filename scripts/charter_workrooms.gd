@@ -2,6 +2,7 @@ extends RefCounted
 ## Painted long views sit behind physical props and the actors' playable floor.
 const KILN=preload("res://assets/art/kiln-court.webp")
 const ARCHIVE=preload("res://assets/art/drowned-archive.webp")
+const KilnYard=preload("res://scripts/kiln_yard.gd")
 const PAPER=Color("d6c59e")
 const WOOD=Color("705842")
 const FRAME=Color("4f443b")
@@ -54,7 +55,7 @@ static func archive_map(scenery,parent,board: Vector2i):
   var case_side=type_case(scenery,parent,Vector3(board.x+.33,-.08,z),1.32)
   case_side.rotation.y=-PI*.5
 
-static func arena(scenery,parent,center: Vector3,setting: String,terrain: String):
+static func arena(scenery,parent,center: Vector3,setting: String,terrain: String,delivery_desk_x=INF):
  var archive=setting=="print_room"
  var room=Node3D.new();parent.add_child(room);room.name="DrownedArchive" if archive else "KilnCourt";room.position=center
  var painted=ShaderMaterial.new();painted.shader=preload("res://assets/shaders/workroom-paint.gdshader")
@@ -78,3 +79,4 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
      scenery.block(room,Vector3(-6.4+pile*1.57+n*.45+(row%2)*.12,.116+row*.222,-4.0-pile*.39),Vector3(.43,.215,.45),Color("a56a4e").darkened(.045*posmod(pile+n+row,4)))
   scenery.cart(room,Vector3(5.25,0,-4.2))
   for i in 3:scenery.barrel(room,Vector3(2.8+i*.71,0,-5.0),.76)
+  if is_finite(delivery_desk_x):KilnYard.delivery_desk(scenery,room,Vector3(delivery_desk_x,0,-3.37),1.75)

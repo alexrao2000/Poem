@@ -1,5 +1,18 @@
 # Poem — development handoff
 
+## Active checkpoint · 2026-12-01
+
+**The Roads Between** is the 26-chapter default chronicle. The campaign editor opens a complete copy, including the final tactical atlas, section relief, recruit arrivals, bond conversations and event-dependent scenes. Sable, Meret, Jory, Tem, Linnet and Arden each have portraits and expressions, four-direction map sprites, fitted combat outfits and class-specific motion.
+
+- The twelve original commanders and all thirteen Charter commanders use fitted combat rigs and individual four-direction tactical sprites. The sprite package has 800 poses across the 25 outfits, including mounted footprints and ranged release points. The [sprite lineup](build/review/commander-directional-wide/commander-sprite-lineup.jpg) and [Voss at Cinderford](build/review/commander-map-play/voss-forecast.png) show the new art. In the character viewer, **Close-up** centers the ready pose. Selecting another pose restores the full action view.
+- Recent campaign experiments cover rider dismounts, poison bows, enemy chest raids, limited promotion seals, variable stat growths and the Vesper staff’s **Sleep**. Try **Practice at Cinderford** or **Sleep at Crown Approach** in Debug. The full campaign editor can set individual growth rates and chapter training allowances.
+- In the Warm Granary, open the delivery shutter for a shorter approach to the delivery book. Reach the book before enemy phase four to turn back the Night Watch. The map and nearby close-up battles show the same desk. The ledger appears in a later scene when the order succeeded, with an alternate line if Meret is absent.
+- Both packages are written locally in `build/Poem-Web.zip` and `build/native/Poem.zip` and mirrored into the ordinary checkout. Use `scripts/build_local.sh` with named suites for focused changes. Keep Godot headless while the desktop is in use. The browser comparisons were captured in muted headless Chromium.
+
+The new encounters and save paths have focused checks. Human difficulty tuning across the complete campaign remains open.
+
+## Earlier checkpoints
+
 ## Active checkpoint · 2026-11-24
 
 This checkpoint describes the current development branch and supersedes the earlier notes below.

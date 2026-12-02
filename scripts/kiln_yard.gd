@@ -3,6 +3,30 @@ const DISTRICT=preload("res://assets/art/kiln-district.webp")
 const MASONRY=[Color("785847"),Color("865f4d"),Color("926957"),Color("865e4b"),Color("9e7963")]
 const OAK=Color("655544")
 
+static func delivery_points(game) -> Array[Vector2i]:
+ var result: Array[Vector2i]=[]
+ for scene in game.info().get("site_scenes",[]):
+  if not scene.get("stop_reserve","").is_empty():result.append(Vector2i(scene.position[0],scene.position[1]))
+ return result
+
+static func delivery_desk(scenery,parent,position: Vector3,scale_value=1.0):
+ var desk=Node3D.new()
+ desk.name="DeliveryBook";desk.position=position;desk.scale=Vector3.ONE*scale_value
+ parent.add_child(desk)
+ var leg_stain=Color("58463a")
+ for x in [-.20,.20]:
+  for z in [-.12,.12]:
+   scenery.block(desk,Vector3(x,.22,z),Vector3(.067,.44,.067),leg_stain)
+  scenery.block(desk,Vector3(x,.18,0),Vector3(.048,.056,.27),OAK)
+ scenery.block(desk,Vector3(0,.435,0),Vector3(.51,.072,.34),OAK)
+ scenery.block(desk,Vector3(.01,.486,-.025),Vector3(.29,.03,.215),Color("514a62"))
+ for side in [-1,1]:
+  var leaf=scenery.block(desk,Vector3(.01+side*.068,.506,-.025),Vector3(.134,.019,.194),Color("eddbaf"))
+  leaf.rotation.z=side*.075
+  for line in 3:
+   scenery.block(leaf,Vector3(0,.012,.047-line*.035),Vector3(.085,.003,.007),Color("a68a6f"))
+ scenery.block(desk,Vector3(.12,.526,-.083),Vector3(.048,.004,.034),Color("587695"))
+
 static func ground(game) -> ShaderMaterial:
  var board=game.board_size();var lanes=Image.create(board.x,board.y,false,Image.FORMAT_L8)
  for y in board.y:
