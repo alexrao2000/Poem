@@ -20,10 +20,36 @@ func configure_animations(player: AnimationPlayer) -> String:
  if not player.has_animation("Idle"):return "The axe rig needs its idle clip"
  var error=super(player)
  if not error.is_empty():return error
- return preload("res://scripts/sword_anticipation.gd").configure(player,get_parent().get_parent(),"AxeCriticalAttack",-.34,.10)
+ var anticipation=preload("res://scripts/sword_anticipation.gd")
+ var rig=get_parent().get_parent()
+ error=anticipation.configure(player,rig,"AxeCriticalAttack",-.34,.10)
+ if error.is_empty() and equipped=="casting_axe":error=anticipation.configure(player,rig,"AxeThrowAttack",-.55,.20)
+ return error
 
 func additional_poses() -> Dictionary:
- return {"victory_flourish":{"clip":"AxeFinishFlourish","from":0.0,"to":.2},"critical_windup":{"clip":"AxeCriticalAttack","from":0.0,"to":.36},"critical_strike":{"clip":"AxeCriticalAttack","from":.36,"to":.433}}
+ var poses={"victory_flourish":{"clip":"AxeFinishFlourish","from":0.0,"to":.2},"critical_windup":{"clip":"AxeCriticalAttack","from":0.0,"to":.36},"critical_strike":{"clip":"AxeCriticalAttack","from":.36,"to":.433}}
+ if equipped=="casting_axe":
+  poses.merge({
+   "throw_windup":{"clip":"AxeThrowAttack","from":.09,"to":.36},
+   "critical_throw_windup":{"clip":"AxeThrowAttack","from":0.0,"to":.36},
+   "throw":{"clip":"AxeThrowAttack","from":.36,"to":.433},
+   "critical_throw":{"clip":"AxeThrowAttack","from":.36,"to":.433},
+   "throw_recover":{"clip":"Sword_Attack","from":.433,"to":.50},
+  })
+ return poses
 
 func animation_pose(key: String) -> String:
  return "critical_strike" if key=="strike" and critical_prepared else key
+
+func combat_pose(key: String):
+ super(key)
+ if equipped=="casting_axe" and key not in ["throw","critical_throw","recover","throw_recover"]:get_node("Weapon").show()
+
+func pose_finished(key: String):
+ if key in ["throw","critical_throw"]:release_projectile()
+
+func release_projectile():
+ if equipped=="casting_axe":get_node("Weapon").hide()
+
+func projectile_source() -> Node3D:
+ return get_node("Weapon") if equipped=="casting_axe" else null

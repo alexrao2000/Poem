@@ -1,5 +1,5 @@
 extends Node3D
-# Original arrow, thrown spear and spell presentations follow an explicit arc.
+# Original arrows, throws and spell presentations follow an explicit arc.
 # Physical flights track the leading tip to contact, with the shaft behind it.
 # Launch advances the tip from the hand so the shaft begins near the grip.
 # Missed shots follow the arrival tangent beyond the target. Magic fades out
@@ -8,6 +8,8 @@ extends Node3D
 const Spell=preload("res://scripts/combat_spell.gd")
 const WeaponBlades=preload("res://scripts/weapon_blades.gd")
 const ARROW_LENGTH=.72
+const AXE_PIVOT=Vector3(0,0,-.29)
+const AXE_TURNS=1.0
 const SPELL_BODY_OPACITY=.75
 const SPELL_GLOW_OPACITY=.35
 const DEFAULT_WAKE={"span":.28,"width":.11,"opacity":.45}
@@ -19,6 +21,8 @@ const ELEMENTAL_WAKES={
 static var shaft_meshes: Array[CylinderMesh]=[null,null]
 static var arrow_tip: ArrayMesh
 static var feather_mesh: ArrayMesh
+static var axe_head: ArrayMesh
+static var axe_shaft: CylinderMesh
 static var spell_core: SphereMesh
 static var spell_halo: QuadMesh
 var origin=Vector3.ZERO
@@ -35,15 +39,29 @@ var wake_shape=DEFAULT_WAKE
 var motion: Tween
 var launch_up=Vector3.UP
 var visual_scale=1.0
+var axe_tip=Vector3.ZERO
+var axe_release_basis=Basis.IDENTITY
+var axe_has_release_basis=false
 
 func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",appearance={},miss=false,source: Node3D=null,size=1.0) -> Tween:
  name="CombatProjectile";origin=from;destination=to;kind=weapon;spell=spell_id
  visual_scale=maxf(.01,size)
  global_basis=Basis.IDENTITY
  var bow_arc=lerpf(.14,.43,smoothstep(4.5,8.7,from.distance_to(to)))
- arc=(bow_arc if kind=="bow" else .08 if kind=="lance" else .04)*visual_scale
+ arc=(bow_arc if kind=="bow" else .31 if kind=="axe" else .08 if kind=="lance" else .04)*visual_scale
  body=Node3D.new();body.name="FlightBody";body.scale=Vector3.ONE*visual_scale;add_child(body)
- if kind=="lance" and is_instance_valid(source) and source.has_node("TrailTip"):
+ if kind=="axe":
+  if is_instance_valid(source) and source.has_node("TrailTip"):
+   var scale_value=source.global_basis.get_scale()
+   var copy=source.duplicate(0);copy.name="HeldAxe";body.add_child(copy);copy.show()
+   axe_tip=(source.get_node("TrailTip").position-AXE_PIVOT)*scale_value
+   copy.transform=Transform3D(Basis.from_scale(scale_value),-AXE_PIVOT*scale_value)
+   origin=source.to_global(AXE_PIVOT)
+   axe_release_basis=source.global_basis.orthonormalized()
+   axe_has_release_basis=true
+  else:
+   axe_tip=axe_geometry(body,appearance)
+ elif kind=="lance" and is_instance_valid(source) and source.has_node("TrailTip"):
   # Snapshot the fitted held weapon before its actor is recovered or removed.
   # The tip is the flight origin; geometry, materials and roll survive release.
   var tip=source.get_node("TrailTip").position;var scale_value=source.global_basis.get_scale()
@@ -117,6 +135,20 @@ static func physical_geometry(parent: Node3D,weapon: String,appearance={}) -> fl
    else:feather.material_override=feather_material
  return -tip.mesh.get_aabb().position.z
 
+static func axe_geometry(parent: Node3D,appearance: Dictionary) -> Vector3:
+ if axe_shaft==null:
+  axe_shaft=CylinderMesh.new();axe_shaft.height=.90;axe_shaft.top_radius=.029;axe_shaft.bottom_radius=.029;axe_shaft.radial_segments=8
+  axe_head=WeaponBlades.hatchet()
+ var shaft=piece(parent,axe_shaft,Color(appearance.get("grip","53443f")))
+ shaft.name="AxeShaft";shaft.rotation.x=PI/2.0;shaft.position=Vector3(0,0,-.35)-AXE_PIVOT
+ var head=piece(parent,axe_head,Color(appearance.get("steel","bacbce")))
+ head.name="AxeBlade";head.position=-AXE_PIVOT;head.scale.x=float(appearance.get("width",.9))
+ var points: PackedVector3Array=axe_head.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+ var tip=points[0]
+ for point in points:
+  if point.z<tip.z or (is_equal_approx(point.z,tip.z) and point.x<tip.x):tip=point
+ return head.position+tip*head.scale
+
 func point_at(t: float) -> Vector3:
  t=clampf(t,0,travel_end)
  if t>1:return destination+(destination-origin-Vector3.UP*PI*arc)*(t-1)
@@ -126,8 +158,15 @@ func _process(_dt):
  if body==null:return
  global_position=point_at(progress)
  var direction=destination-origin+Vector3.UP*cos(minf(progress,1.0)*PI)*PI*arc
+ if kind=="axe":body.position=Vector3.ZERO
  if direction.length_squared()>.0001:
   body.look_at(global_position+direction,Vector3.FORWARD if direction.normalized().cross(launch_up).length_squared()<.001 else launch_up)
+ if kind=="axe":
+  body.rotate_object_local(Vector3.RIGHT,progress*TAU*AXE_TURNS)
+  if axe_has_release_basis and progress<.33:
+   var rotation=axe_release_basis.get_rotation_quaternion().slerp(body.global_basis.get_rotation_quaternion(),smoothstep(0.0,.33,progress))
+   body.global_basis=Basis(rotation).scaled(Vector3.ONE*visual_scale)
+  body.position=-(body.basis*axe_tip)*smoothstep(.55,1.0,progress)
  if kind=="magic" and spell=="gale":body.rotate_object_local(Vector3.FORWARD,progress*TAU*2)
  if wake!=null:
   update_wake(direction.normalized())

@@ -45,6 +45,7 @@ const CombatHitStop=preload("res://scripts/combat_hit_stop.gd")
 const CombatHeal=preload("res://scripts/combat_heal.gd")
 const CombatProjectile=preload("res://scripts/combat_projectile.gd")
 const PROJECTILE_FLIGHT_TIME=.23
+const AXE_FLIGHT_TIME=.32
 const BOW_FLIGHT_TIME=.39
 const DODGE_STEP_TIME=.12
 const CombatCamera=preload("res://scripts/combat_camera.gd")
@@ -239,6 +240,9 @@ func combat_release_sound(unit: Dictionary) -> String:
 	var family=game.item_for(unit).id if unit.weapon=="magic" else unit.weapon
 	var effect="release_"+family
 	return effect if sfx_streams.has(effect) else "magic" if unit.weapon=="magic" else "swing"
+
+func attack_uses_projectile(weapon: String, distance: int) -> bool:
+	return weapon in ["bow","magic"] or (weapon in ["lance","axe"] and distance>1)
 
 func combat_contact_sounds(unit: Dictionary,event: Dictionary) -> Array:
 	if not event.hit:return []
@@ -3192,7 +3196,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var base=who.position
 		var direction=signf(whom.position.x-base.x)
 		var range_tiles=int(event.get("support_range",game.distance(a,b)))
-		var is_ranged=unit.weapon in ["bow","magic"] or (unit.weapon=="lance" and range_tiles>1)
+		var is_ranged=attack_uses_projectile(unit.weapon,range_tiles)
+		var throwing=is_ranged and unit.weapon in ["lance","axe"]
 		var studied_duel=director.follows_studied_duel(is_ranged,shot_mounted)
 		var passing_cut=studied_duel and who==director.studied_sword and not event.crit
 		if not is_ranged:
@@ -3214,7 +3219,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				if who.has_method("update_locomotion"):who.update_locomotion()
 		if who.has_method("aim_at"):who.aim_at((interception if is_instance_valid(interception) else whom).socket_position(contact_socket))
 		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,unit.weapon)
-		var preparation="throw_windup" if is_ranged and unit.weapon=="lance" else "windup"
+		var preparation="throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var gathering: Node3D
 		if unit.weapon=="magic":
@@ -3240,7 +3245,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
 		var strike_duration=.16 if passing_cut else .12
 		if passing_cut:director.shot(who.position,whom.position,"release",false,false,strike_duration)
-		if not await combat_wait(who.pose("throw" if is_ranged and unit.weapon=="lance" else "strike",strike_duration)):
+		if not await combat_wait(who.pose("throw" if throwing else "strike",strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()
 			break
@@ -3255,7 +3260,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if who.has_method("release_projectile"):who.release_projectile()
 			if is_instance_valid(gathering):gathering.release()
 			play_sfx(combat_release_sound(unit))
-			var flight_time=CombatCamera.archery_flight_time(range_tiles,BOW_FLIGHT_TIME) if unit.weapon=="bow" else PROJECTILE_FLIGHT_TIME
+			var flight_time=CombatCamera.archery_flight_time(range_tiles,BOW_FLIGHT_TIME) if unit.weapon=="bow" else AXE_FLIGHT_TIME if unit.weapon=="axe" else PROJECTILE_FLIGHT_TIME
 			if director.company_models or unit.weapon=="bow":director.shot(who.position,whom.position,"release",true,shot_mounted,flight_time,unit.weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
 			if not await projectile(release,contact_point,unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
@@ -4266,7 +4271,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if unit.weapon=="magic":actions=[["Ready","idle"],["Casting preparation","windup"],["Critical preparation","critical_windup"],["Cast","strike"],["Recovery","recover"]]
 	if unit.weapon=="staff":actions=[["Ready","idle"],["Healing preparation","cast_windup"],["Heal","cast"]]
 	if unit.weapon in ["sword","axe","lance","bow","magic"] and (not preview_actor is ImportedFighter or preview_actor.poses.has("critical_strike")):actions.insert(4,["Critical cast" if unit.weapon=="magic" else "Critical shot" if unit.weapon=="bow" else "Critical attack","critical_strike"])
-	if unit.weapon=="lance" and unit.get("item","")=="javelin":actions.append_array([["Throw preparation","throw_windup"],["Critical throw preparation","critical_throw_windup"],["Throw","throw"],["Critical throw","critical_throw"],["Throw recovery","throw_recover"]])
+	if unit.weapon in ["lance","axe"] and int(game.item_for(unit).max_range)>1:actions.append_array([["Throw preparation","throw_windup"],["Critical throw preparation","critical_throw_windup"],["Throw","throw"],["Critical throw","critical_throw"],["Throw recovery","throw_recover"]])
 	actions.insert(1,["Run / trot","advance"])
 	actions.append_array([["Guard","guard"],["Hit reaction","hit"],["Critical reaction","critical_hit"],["Defeated","down"],["Revival","revive"],["Finishing flourish","victory_flourish"],["Finish","victory"]])
 	if preview_actor is ImportedFighter:actions=actions.filter(func(entry):return entry[1]!="victory_flourish" or preview_actor.poses.has(entry[1]))
@@ -6015,7 +6020,7 @@ func map_combat_feedback(events: Array):
 			if event.has("emplacement"):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
 				flight=shot.fly(map_contact_point(actor),map_contact_point(victim),"magic","gale")
-			elif attacker.weapon in ["bow","magic"] or (attacker.weapon=="lance" and game.distance(attacker,unit)>1):
+			elif attack_uses_projectile(attacker.weapon,game.distance(attacker,unit)):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
 				flight=shot.fly(map_release_point(actor),map_contact_point(victim),attacker.weapon,game.item_for(attacker).id if attacker.weapon=="magic" else "",fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
 		if flight!=null:await flight.finished

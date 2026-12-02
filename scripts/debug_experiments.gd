@@ -29,6 +29,7 @@ const SETUPS=[
  {"id":"hallow_attendance_roll","title":"What the roll leaves out","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"Rook is at the gallery wicket. Esme is one tile from the attendance roll. A Tithe guard will come down the east road this enemy phase.","steps":"Have Rook wait at the crank, then bring Sera through the wicket. Have Esme wait on the roll before ending the phase."},
  {"id":"outer_harbor_coffer","title":"The tide book at Glass Harbor","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure"],"rules":"Nell has reached the outer pier beside the cargo coffer. The crane watch guards the approach with a Longbow. Sera holds the far end of the crosswalk.","steps":"Pick the cargo coffer with Nell, or steal the crane watch’s key first. Examine the longbow’s three-tile reach on the approach."},
  {"id":"harbor_sling_bridge","title":"The porters’ sling bridge","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The porters used the freight orders from Kingsroad to tie a bridge across the gap. Nell has reached the crosswalk. The Eastern firewatch is due this enemy phase.","steps":"Move Nell east across the sling bridge. Sera can challenge the guard from the crosswalk. Send Dax to the barrels on the southern unloading stage and wait to collect field tonics and release the flour."},
+ {"id":"dock_casting_axe","title":"A cast across the cooperage","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability"],"rules":"Dax has a Casting axe. The Cooperage watch can answer a two-tile throw with its bow.","steps":"Select Dax and target the Cooperage watch without moving. Compare that exchange with stepping one tile north and using the axe at close range."},
  {"id":"greywood_wheel","title":"The last wheel through Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"Eda is one square from the charcoal shelter. A patrol bow is beside her. Oren can reach the shelter to keep her free.","steps":"Move Oren next to Eda and end the phase. Try leaving her without a guard to see what the patrol does."},
  {"id":"reed_south_approach","title":"Below the toll chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra reaches the winch below the toll chain. The old deck is upright. Tarin is one square behind her.","steps":"Have Lyra lower the floodgate deck. Move Tarin across the two new bridge tiles and challenge the Towpath guard on the far bank."},
  {"id":"reed_flour_wagons","title":"The mill stair landing","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The ferry slate opened the landing. A watch stands beside the wagons, and Lyra is next to them.","steps":"End the player phase with Lyra beside the wagons. End the next phase to see them reach shelter. Start again, move Lyra west along the path and end the phase to see the detention."},
@@ -52,7 +53,7 @@ const SETUPS=[
  {"id":"forecast_rain","title":"Rain on the Bent Mile","chapter":15,"permadeath":false,"action_saves":true,"death_door":false,"flags":["forecast_rain"],"rules":"It is turn two. Rain makes the field crossing slow, and the paved wagon road is still firm.","steps":"Select Bram at the fork. Move toward the toll gap at (8, 4) to take the paved route. Restart and turn off Forecast rain to compare the direct route across the field."},
  {"id":"press_room","title":"The furnace press","chapter":9,"permadeath":false,"action_saves":true,"death_door":false,"flags":["armored_press"],"rules":"Flint works a four-square carriage on the east bank. Each of its three sections braces him against both weapon and magical attacks.","steps":"Inspect each section. Mara’s axe has leverage on the wheel, Tarin’s magic opens the type bed, and Oren’s lance can spring the latch. Attack the plates in any order, or take your chances with the armored captain."},
  {"id":"bridge_companies","title":"Three companies at the ford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["battalions"],"rules":"Oren leads the Bridge Wardens at the mouth of the bridge. Lyra’s Post Runners and Ivo’s Field Kitchens wait on the western approach.","steps":"Open Oren’s Hold the line and preview the east-facing rank. Before committing him, try Lyra’s Mark the road to extend fresh allies’ movement. Ivo can heal both wounded captains with one order. Use the company records at camp to change captains."},
- {"id":"pier_canto","title":"The narrow pier","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["canto","class_terrain"],"rules":"Bram has a javelin. The raider’s hatchet can answer an attack at range. Open Enemy ranges to check how far the second archer reaches along the pier.","steps":"Ride two tiles south from the quay onto the first bridge tile. Throw at the raider two tiles farther south. After the exchange choose a blue retreat tile or hold the bridge."},
+ {"id":"pier_canto","title":"The narrow pier","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["canto","class_terrain"],"rules":"Bram has a javelin. The raider’s Casting axe can answer two tiles away. Open Enemy ranges to check how far the second archer reaches along the pier.","steps":"Ride two tiles south from the quay onto the first bridge tile. Throw at the raider two tiles farther south. After the exchange choose a blue retreat tile or hold the bridge."},
  {"id":"three_staves","title":"Three staves at the gate","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["staff_arts","durability"],"rules":"Ivo carries Waymark, Esme carries Solace, and Galen carries Horizon. Each staff also retains its usual healing spell.","steps":"Use Ivo’s Recall on Sera and pick an arrival square beside him. Esme can Ward Lyra against magic. Galen can Warp Oren onto a free tile up to four spaces from himself. Each caster spends one staff use."},
  {"id":"vesper","title":"Sleep at Crown Approach","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Vesper staff. A hatchet fighter is two squares away, with Lyra next to him.","steps":"With Lyra, inspect the fighter’s counter. Cancel the attack. Have Ivo use Sleep, then inspect the same forecast. Leave the foe asleep through enemy phase to see when he wakes."},
  {"id":"lantern_staff","title":"A light over the ridge","chapter":20,"permadeath":false,"action_saves":true,"death_door":false,"flags":["fog","staff_arts","durability"],"rules":"Ivo carries a Lantern staff. Lyra is wounded beside him, and the raiders are still out of sight.","steps":"Select Ivo and choose Kindle light. Aim at (8, 4) to see how many squares it would reveal. Confirm to expose the crew beyond the ridge, or heal Lyra instead. The light lasts through enemy phase."},
@@ -201,7 +202,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Glass Harbor" or level.deployment<4 or game.recruit_templates.get("nell",{}).get("join",99)>setup.chapter:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="outer_pier_coffer" and site.has("chest")):return false
- if id=="harbor_sling_bridge":
+ if id in ["harbor_sling_bridge","dock_casting_axe"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Glass Harbor" or level.map.size()!=19 or level.map[0].length()!=29 or level.deployment<4:return false
   if not ["nell","dax","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
@@ -374,9 +375,12 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
  if id=="hallow_attendance_roll":game.deployed=["lyra","esme","sera","rook"]
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
- if id=="harbor_sling_bridge":
+ if id in ["harbor_sling_bridge","dock_casting_axe"]:
   game.deployed=["lyra","nell","sera","dax"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"freight_orders"))
+  if id=="dock_casting_axe":
+   for member in game.roster:
+    if member.id=="dax" and not game.equip(member,"casting_axe"):return false
  if id=="greywood_wheel":game.deployed=["lyra","oren","sera","ivo"]
  if id=="reed_south_approach":game.deployed=["lyra","oren","ivo","tarin"]
  if id=="reed_flour_wagons":
@@ -494,6 +498,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  elif id in ["salt_wings","pier_canto"]:
   var bram=game.living("player").filter(func(unit):return unit.id=="bram")[0]
   bram.x=5 if id=="salt_wings" else 4;bram.y=4 if id=="salt_wings" else 3
+  if id=="pier_canto":
+   var raider=game.at(Vector2i(4,7))
+   if raider==null or raider.team!="enemy" or raider.weapon!="axe":return false
+   raider.item="casting_axe";game.normalize_equipment(raider)
  elif id=="three_staves":
   var positions={"lyra":Vector2i(3,4),"oren":Vector2i(4,6),"sera":Vector2i(3,1),"ivo":Vector2i(2,3),"esme":Vector2i(3,5),"galen":Vector2i(3,6)}
   for member in game.living("player"):
@@ -552,8 +560,8 @@ static func start(game,id: String,seed_value: int) -> bool:
   for enemy in game.living("enemy"):enemy.ai="guard"
   var watch=game.living("enemy").filter(func(unit):return unit.name=="Crane watch")[0]
   watch.speed=4
- elif id=="harbor_sling_bridge":
-  var placements={"lyra":Vector2i(17,11),"nell":Vector2i(19,10),"sera":Vector2i(21,10),"dax":Vector2i(24,15)}
+ elif id in ["harbor_sling_bridge","dock_casting_axe"]:
+  var placements={"lyra":Vector2i(17,11),"nell":Vector2i(19,10),"sera":Vector2i(21,10),"dax":Vector2i(24,16 if id=="dock_casting_axe" else 15)}
   game.turn=5
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y

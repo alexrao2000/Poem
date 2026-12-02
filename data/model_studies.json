@@ -922,6 +922,7 @@
       "hatchet",
       "great_axe",
       "war_hammer",
+      "casting_axe",
       "bearded_axe"
     ],
     "stride": {
@@ -1033,6 +1034,7 @@
       "hatchet",
       "great_axe",
       "war_hammer",
+      "casting_axe",
       "bearded_axe"
     ],
     "stride": {
@@ -2422,6 +2424,7 @@
       "hatchet",
       "great_axe",
       "war_hammer",
+      "casting_axe",
       "bearded_axe"
     ],
     "stride": {

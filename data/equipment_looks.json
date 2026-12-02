@@ -92,6 +92,14 @@
     "grip": "4c3b37",
     "accent": "b19868"
   },
+  "casting_axe": {
+    "kind": "axe",
+    "shape": "hatchet",
+    "width": 0.9,
+    "steel": "bacbce",
+    "grip": "53443f",
+    "accent": "c3a06d"
+  },
   "war_hammer": {
     "kind": "axe",
     "shape": "hammer",

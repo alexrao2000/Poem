@@ -46,7 +46,9 @@ func run():
  var bram=practice.living("player").filter(func(u):return u.id=="bram")[0]
  var raider=practice.living("enemy").filter(func(u):return u.id=="enemy_1")[0]
  assert(practice.move_unit(bram,Vector2i(4,5)) and practice.can_attack(bram,raider))
- assert(not practice.combat(bram,raider).is_empty() and practice.Canto.destinations(practice,bram).has(Vector2i(4,3)))
+ assert(raider.item=="casting_axe" and practice.can_attack(raider,bram))
+ var throws=practice.combat(bram,raider)
+ assert(throws.any(func(strike):return strike.actor==raider.id) and practice.Canto.destinations(practice,bram).has(Vector2i(4,3)))
  await verify_dismount()
  print("PASS: Jory retains actual movement spent after attacking, can hold or retreat once, respects terrain and blockers, resumes across saves and never gains a second combat action")
  quit()

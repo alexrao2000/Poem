@@ -480,5 +480,5 @@ func weapon_trail_points() -> PackedVector3Array:
  return PackedVector3Array([grip.to_global(trail_edge[0]),tip])
 
 func release_projectile():
- if kind=="lance" and bones.has("Weapon"):bones.Weapon.visible=false
+ if kind in ["lance","axe"] and bones.has("Weapon"):bones.Weapon.visible=false
  elif kind=="bow" and bones.has("NockedArrow"):bones.NockedArrow.visible=false

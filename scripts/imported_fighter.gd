@@ -270,5 +270,5 @@ func weapon_trail_points() -> PackedVector3Array:
 
 func approach_spacing(item: String="") -> float:
  # The fitted arm needs a closer step with short heads at mounted chests.
- if kind=="axe" and item in ["hatchet","war_hammer"]:return 1.25
+ if kind=="axe" and item in ["hatchet","casting_axe","war_hammer"]:return 1.25
  return preload("res://scripts/fighter_actor.gd").melee_spacing(kind)

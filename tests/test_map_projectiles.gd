@@ -5,6 +5,7 @@ const Projectile=preload("res://scripts/combat_projectile.gd")
 const MapProjectile=preload("res://scripts/map_projectile.gd")
 const Contact=preload("res://scripts/map_impact.gd")
 const Rules=preload("res://scripts/rules.gd")
+const Imported=preload("res://scripts/imported_fighter.gd")
 const Encounters=preload("res://scripts/debug_encounters.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 var app
@@ -17,7 +18,7 @@ func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
 
 func verify_shared_geometry(host: Node3D):
- for sample in [["bow",""],["lance",""],["magic","ember"],["magic","gale"],["magic","thunder"],["magic",""]]:
+ for sample in [["bow",""],["lance",""],["axe",""],["magic","ember"],["magic","gale"],["magic","thunder"],["magic",""]]:
   var arena=Projectile.new();host.add_child(arena)
   var tactical=MapProjectile.new();host.add_child(tactical)
   var from=host.global_position+Vector3.UP;var to=from+Vector3.RIGHT*3
@@ -36,7 +37,39 @@ func verify_shared_geometry(host: Node3D):
     "A map projectile can change depth without affecting the 3D projectile")
   if sample[0]=="bow":assert(models[2].mesh==models[3].mesh and models[3].mesh==models[4].mesh)
   arena.free();tactical.free()
- print("PASS: arrows, fixed spell pieces and shafts share geometry across both modes with independent materials and fitted spear tips")
+ print("PASS: arrows, casting axes, spell pieces and shafts share geometry across both modes with independent materials and fitted spear tips")
+
+func verify_fitted_axe():
+ app.preferences.values.character_models="revised"
+ for id in ["mara","dax"]:
+  var unit=app.game.roster.filter(func(candidate):return candidate.id==id)[0].duplicate(true)
+  unit.team="player";unit.item="casting_axe"
+  for facing in [-1,1]:
+   var actor=app.make_fighter(unit,Vector3(35,0,0))
+   assert(actor is Imported and actor.poses.has("throw"))
+   actor.rotation.y=-facing*PI/2.0
+   var held=actor.projectile_source()
+   actor.pose("throw_windup",1.0).custom_step(1.01)
+   assert(held.visible and actor.player.assigned_animation=="AxeThrowAttack")
+   actor.pose("throw",1.0).custom_step(1.01)
+   assert(not held.visible and actor.player.assigned_animation=="AxeThrowAttack")
+   var held_tip=held.get_node("TrailTip").global_position
+   var landing=actor.global_position+Vector3(facing*4,1.1,0)
+   var shot=Projectile.new();app.stage.add_child(shot)
+   shot.launch(actor.socket_position("projectile"),landing,"axe",1.0,"",{},false,held).kill()
+   var copied_tip=shot.body.get_node("HeldAxe/TrailTip")
+   assert(copied_tip.global_position.distance_to(held_tip)<.0001,"The original fitted axe leaves the final hand pose")
+   shot.progress=1.0;shot._process(0.0)
+   assert(copied_tip.global_position.distance_to(landing)<.0001,"The same fitted head arrives before impact")
+   actor.pose("recover",1.0).custom_step(1.01)
+   assert(not held.visible)
+   actor.pose("idle",1.0).custom_step(.1)
+   assert(held.visible)
+   assert(app.attack_uses_projectile("axe",2) and not app.attack_uses_projectile("axe",1))
+   actor.pose("strike",1.0).custom_step(1.01)
+   assert(held.visible and actor.player.assigned_animation=="Sword_Attack","An adjacent strike keeps the same axe in hand")
+   shot.free();actor.free()
+ print("PASS: four fitted axe throws leave the original grip, reach blade contact and recover on both sides")
 
 func watch(node):
  if node is Contact:
@@ -80,7 +113,7 @@ func run():
  view.queue_free();await process_frame
  var samples=0
  for scale_value in [.55,1.0]:
-  for entry in [["bow",""],["lance",""],["magic","ember"],["magic","gale"],["magic","thunder"]]:
+  for entry in [["bow",""],["lance",""],["axe",""],["magic","ember"],["magic","gale"],["magic","thunder"]]:
    for direction in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
     for missed in [false,true]:
      var shot=Projectile.new();host.add_child(shot)
@@ -88,6 +121,10 @@ func run():
      shot.launch(from,to,entry[0],1,entry[1],{},missed,null,scale_value).kill();shot.set_process(false)
      assert(shot.point_at(1).distance_to(to)<.0001 and shot.body.global_basis.get_scale().is_equal_approx(Vector3.ONE*scale_value))
      assert((shot.travel_end>1)==missed and shot.point_at(shot.travel_end).distance_to(to)<.901)
+     if entry[0]=="axe":
+      shot.progress=.25;shot._process(0)
+      var tangent=shot.destination-shot.origin+Vector3.UP*cos(.25*PI)*PI*shot.arc
+      assert(absf(shot.body.global_basis.z.normalized().dot(tangent.normalized()))<.0001,"The axe turns a quarter rotation along the flight tangent")
      for step in 13:
       shot.progress=shot.travel_end*step/12.0;shot._process(0)
       assert(shot.global_position.distance_to(shot.point_at(shot.progress))<.0001)
@@ -95,6 +132,9 @@ func run():
       if entry[0] in ["bow","lance"]:
        var tip=shot.body.get_node("Tip")
        assert(tip.to_global(Vector3(0,0,tip.mesh.get_aabb().position.z)).distance_to(shot.point_at(shot.progress))<.0001)
+      elif entry[0]=="axe":
+       assert(shot.body.has_node("AxeShaft") and shot.body.has_node("AxeBlade"))
+       if not missed and step==12:assert(shot.body.to_global(shot.axe_tip).distance_to(to)<.0001,"The axe blade reaches the contact point after rotating")
       elif step>0:assert(shot.wake.visible and shot.wake.mesh.get_surface_count()==1 and shot.spell==entry[1])
       samples+=1
      if entry[0]=="magic":
@@ -114,8 +154,10 @@ func run():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED;root.add_child(viewport)
  app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-map-projectiles-%d.json"%Time.get_ticks_usec();viewport.add_child(app);await process_frame
  app.preferences.values.combat="map";app.preferences.values.auto_end=false
+ app.make_map()
+ verify_fitted_axe()
  var index=0
- for sample in [["sera","longbow"],["oren","javelin"],["bram","javelin"],["tarin","ember"],["tarin","gale"],["tarin","thunder"]]:
+ for sample in [["sera","longbow"],["oren","javelin"],["bram","javelin"],["mara","casting_axe"],["tarin","ember"],["tarin","gale"],["tarin","thunder"]]:
   viewport.size=[Vector2i(1024,640),Vector2i(1280,720),Vector2i(1440,900)][index%3];index+=1
   var setup=Encounters.start_recruit(app.game,sample[0],"",309,sample[1]);assert(not setup.is_empty())
   app.make_map();app.show_battle();await process_frame;await process_frame
@@ -136,6 +178,6 @@ func run():
   assert(canonical(app.game.save_data("battle"))==canonical(expected.save_data("battle")),"The visual flight adds no damage, XP, support or random rolls")
   app.pieces.child_entered_tree.disconnect(watch)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
- print("PASS: %d scaled/full-size flight samples across five projectiles, four directions and hits/misses; six actual three-size ranged map attacks, body alignment, pre-contact health, committed state/RNG and cleanup"%samples)
+ print("PASS: %d scaled/full-size flight samples across six projectiles, four directions and hits/misses; seven actual three-size ranged map attacks, body alignment, pre-contact health, committed state/RNG and cleanup"%samples)
  print("PASS: scaled and full-size missed spells travel beyond their aim and fade out after crossing it")
  quit()
