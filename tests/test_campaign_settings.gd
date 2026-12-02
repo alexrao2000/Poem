@@ -120,6 +120,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  for member in old_draft.data.recruits:
   member.erase("family_elder");member.erase("family_note")
  for chapter in old_draft.data.chapters:chapter.level.erase("press_facing")
+ var cinderford=old_draft.data.chapters[0]
+ cinderford.level.map=["##.f.f.~...h..","##pp##p~.ff...","pppp##p~....f.","ppp+ppp~......","ppppppp=ppppop","ppppppp~......","ppppppp~.f....","##pp##p=pp+p##","##pp##p~.h.f##","f...f..~......"]
+ cinderford.level.tactical_brief="Two bridges cross the canal. Oren can hold the main crossing while Sera attacks from behind him; the southern bridge offers a wider approach."
+ cinderford.level.enemies=cinderford.level.enemies.slice(0,5)
+ cinderford.level.erase("site_scenes");cinderford.erase("outcomes")
  var crossing=old_draft.data.chapters[1]
  crossing.level.map=[".ff..~~.f...f.","...+.~~.......","ppppp==ppp#...",".....~~...#ppp",".....~~.f.ppop",".....~~...#ppp",".....~~.+.p...","..f..==ppp#pp.","...f.~~.......",".....~~.....f."]
  crossing.level.tactical_brief="Choose the northern bridge for speed or the southern approach for cover. Tarin’s magic cuts through the tollhouse knight’s armor. Any ally can seize the marked gate."

@@ -357,9 +357,10 @@ func run():
  root.add_child(app);await process_frame
  verify_transition_palette(app)
  app.game.start_battle();app.make_map();app.show_battle()
- var nav=app.map_navigation;var camera=app.camera;var home=camera.transform;var anchor=Vector2(600,400)
+ var nav=app.map_navigation;var camera=app.camera;var home=nav.capture_view();var anchor=Vector2(600,400)
+ var far=nav.board-Vector2i.ONE
  var ground=nav.ground_at(anchor);nav.zoom(2,anchor);await nav.motion.finished
- assert(camera.size<16 and nav.ground_at(anchor).distance_to(ground)<.0001,"Zoom holds the pointer's ground position")
+ assert(camera.size<home.size and nav.ground_at(anchor).distance_to(ground)<.0001,"Zoom holds the pointer's ground position")
  ground=nav.ground_at(anchor);nav.begin_drag(anchor);nav.drag(anchor+Vector2(80,45))
  assert(nav.ground_at(anchor+Vector2(80,45)).distance_to(ground)<.0001,"Drag holds the grabbed ground beneath the pointer")
  nav.drag(Vector2(-10000,-10000))
@@ -368,25 +369,26 @@ func run():
  var release=InputEventMouseButton.new();release.button_index=MOUSE_BUTTON_MIDDLE;release.pressed=false;app._input(release)
  assert(not nav.dragging,"Middle release always ends dragging")
  var key=InputEventKey.new();key.pressed=true;key.keycode=KEY_HOME;app._input(key)
- assert(camera.transform==home and camera.size==16,"Home restores the full tactical view")
+ assert(nav.capture_view()==home,"Home restores the full tactical view")
  key.keycode=KEY_EQUAL;app._input(key);await nav.motion.finished
- assert(camera.size<16,"Keyboard zoom works without a wheel")
+ assert(camera.size<home.size,"Keyboard zoom works without a wheel")
  key.keycode=KEY_HOME;app._input(key)
  nav.zoom(100,anchor);await nav.motion.finished;assert(camera.size==8,"Zoom-in is bounded")
- nav.keep_visible(Vector3(13,0,9))
- assert(nav.safe_rect().grow(.01).has_point(camera.unproject_position(Vector3(13,0,9))),"Keyboard tracking keeps distant tiles away from command panels")
+ var far_ground=Vector3(far.x,0,far.y)
+ nav.keep_visible(far_ground)
+ assert(nav.safe_rect().grow(.01).has_point(camera.unproject_position(far_ground)),"Keyboard tracking keeps distant tiles away from command panels")
  var height=camera.position.y
  for cycle in range(4):
-  for point in [Vector3(0,.1,0),Vector3(13,.08,9)]:
+  for point in [Vector3(0,.1,0),far_ground+Vector3(0,.08,0)]:
    nav.keep_visible(point)
    assert(is_equal_approx(camera.position.y,height),"Tracking elevated tiles cannot accumulate camera altitude")
    assert(nav.safe_rect().grow(.01).has_point(camera.unproject_position(point)),"Elevated tiles track to the actual safe screen rectangle")
  app.cursor_visible=true
- for corner in [Vector2i.ZERO,Vector2i(13,0),Vector2i(0,9),Vector2i(13,9)]:
+ for corner in [Vector2i.ZERO,Vector2i(far.x,0),Vector2i(0,far.y),far]:
   app.cursor_tile=corner;app.move_map_cursor(Vector2i.ZERO)
   var projected=camera.unproject_position(Vector3(corner.x,0,corner.y))
   assert(nav.safe_rect().grow(.01).has_point(projected) and not app.terrain_card.get_global_rect().has_point(projected),"Keyboard tracking keeps every board corner clear of terrain and command panels")
- nav.zoom(-100,anchor);await nav.motion.finished;assert(camera.size==24,"Zoom-out is bounded")
+ nav.zoom(-100,anchor);await nav.motion.finished;assert(camera.size==30,"Zoom-out is bounded on an 18-wide field")
  app.map_camera()
  camera.position+=Vector3(3,0,-2)
  var start_angle=camera.rotation.x;var initial_transform=camera.transform;var tactical=nav.capture_view()
@@ -423,7 +425,8 @@ func run():
 
  app.map_camera()
  var wheel=InputEventMouseButton.new();wheel.pressed=true;wheel.button_index=MOUSE_BUTTON_WHEEL_UP;wheel.position=anchor
- app.busy=true;app._unhandled_input(wheel);assert(camera.size==16 and nav.zoom_goal==16,"Busy actions ignore map gestures")
+ var idle_view=nav.capture_view();var idle_goal=nav.zoom_goal
+ app.busy=true;app._unhandled_input(wheel);assert(nav.capture_view()==idle_view and nav.zoom_goal==idle_goal,"Busy actions ignore map gestures")
  app.busy=false;app._unhandled_input(wheel);await create_timer(.035).timeout
  camera.size=8.5;camera.position+=Vector3(7.5,0,-5.5)
  var prior=camera.transform;var size=camera.size;var rng=app.game.rng.state

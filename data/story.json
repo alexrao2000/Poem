@@ -85,6 +85,14 @@
           "text": "There is an empty square where my home used to feel safe. I would rather help you change that.",
           "expression": "somber"
         }
+      ],
+      "outcomes": [
+        {"at": "closing", "event": "orchard_baskets", "seen": true, "lines": [
+          {"speaker": "ivo", "expression": "relieved", "text": "The last basket is across with the wagons. Leave one bottle in your coat in case the ferryman’s boy is still feverish.", "when_absent": [{"speaker": "lyra", "text": "The baskets made it across. Ask after the ferryman’s boy before we leave."}]}
+        ]},
+        {"at": "closing", "event": "@post_raided_orchard_baskets", "seen": true, "lines": [
+          {"speaker": "lyra", "expression": "concerned", "text": "The raider took the bottles. Keep the names from the basket handles. We can find more medicine downriver."}
+        ]}
       ]
     },
     {

@@ -440,20 +440,22 @@
       "intro": "The regent has ordered the river towns emptied. Lyra raises her broken standard at the first burning bridge.",
       "outro": "The villagers cross in silence. At dawn, a river captain offers a passage north.",
       "map": [
-        "##.f.f.~...h..",
-        "##pp##p~.ff...",
-        "pppp##p~....f.",
-        "ppp+ppp~......",
-        "ppppppp=ppppop",
-        "ppppppp~......",
-        "ppppppp~.f....",
-        "##pp##p=pp+p##",
-        "##pp##p~.h.f##",
-        "f...f..~......"
+        "##.f.f.~...h..f.ff",
+        "##pp##p~.ff...ppf.",
+        "pppp##p~....f.p..f",
+        "ppp+ppp~......ppf.",
+        "ppppppp=ppppoppppp",
+        "ppppppp~.......fpp",
+        "ppppppp~.f....fppp",
+        "##pp##p=pp+p##pppf",
+        "##pp##p~.h.f##p.ff",
+        "f...f..~......pppf",
+        ".fppppp=ppppppppff",
+        "ff..f..~..fff.ppff"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 5,
+      "enemy_count": 6,
       "environment": "village",
       "objective_position": [
         12,
@@ -530,9 +532,28 @@
           "job": "Vanguard",
           "ai": "pursue",
           "item": "iron_sword"
+        },
+        {
+          "position": [16, 9],
+          "name": "Orchard raider",
+          "job": "Corsair",
+          "ai": "pursue",
+          "item": "iron_axe"
         }
       ],
-      "tactical_brief": "Two bridges cross the canal. Oren can hold the main crossing while Sera attacks from behind him; the southern bridge offers a wider approach.",
+      "tactical_brief": "Cross at the main bridge or send an ally along the orchard path to the lower footbridge. Oren can hold a narrow crossing while Sera fires from behind him. With supply raids enabled, secure the orchard baskets before the raider moves on them from turn four.",
+      "site_scenes": [
+        {
+          "id": "orchard_baskets",
+          "position": [14, 9],
+          "supply_post": {"name": "Orchard baskets", "raider": "Orchard raider", "turn": 4},
+          "refill_tonics": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The baskets hold two bottles each, packed between apples. Every handle carries the name of a house across the river."},
+            {"speaker": "ivo", "expression": "reassuring", "text": "Put the red labels with the ferry crew. The white labels go to the people who cannot make it down to the landing.", "when_absent": [{"speaker": "lyra", "text": "Keep the names tied to the handles when you load the wagon. Those houses are waiting."}]}
+          ]
+        }
+      ],
       "landmarks": [
         {
           "kind": "house",

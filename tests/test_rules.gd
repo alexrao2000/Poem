@@ -30,7 +30,9 @@ func _initialize():
 				if not reached.has(q) and g.terrain(q) not in ["~","#"]:reached[q]=true;queue.append(q)
 		verify(reached.has(g.objective_position()),"Objective reachable")
 		for u in g.units:verify(reached.has(g.pos(u)),"Unit reachable")
+		for wave in g.enemy_waves:verify(reached.has(g.pos(wave.unit)),"Reinforcement reachable")
 		for u in g.living("enemy"):u.hp=0
+		if g.info().objective=="survive":g.turn=int(g.info().turn_limit)+1
 		if g.info().objective=="seize":g.units[0].x=g.objective_position().x;g.units[0].y=g.objective_position().y
 		verify(g.result()=="victory","Victory for chapter "+str(chapter))
 		g.finish_chapter()
