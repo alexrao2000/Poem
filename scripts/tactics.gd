@@ -18,7 +18,8 @@ func threatened_tiles(game,unit: Dictionary) -> Dictionary:
   if not seen.has(game.pos(unit)):return {}
   for tile in occupants.keys():
    if not seen.has(tile):occupants.erase(tile)
- var moves={game.pos(unit):0} if unit.get("ai","")=="guard" else game.reachable(unit,occupants)
+ var anchored=unit.get("ai","")=="guard" and not game.Conditions.has(game,unit,"disoriented")
+ var moves={game.pos(unit):0} if anchored else game.reachable(unit,occupants)
  var water=game.Flight.water_targets(game)
  var steps=[] if unit.weapon=="staff" else _attack_offsets(game,unit)
  var stations=game.Bells.active(game).map(game.Bells.point)
@@ -158,12 +159,14 @@ func plan(game,unit: Dictionary) -> Dictionary:
  var here=game.pos(unit)
  var idle={"position":here,"action":"wait","target":"","alert":false}
  if not game.can_act(unit):return idle
+ var disoriented=game.Conditions.has(game,unit,"disoriented")
  var occupants=game.occupied_tiles()
  var options={here:0}
- if not unit.get("moved",false) and unit.get("ai","")!="guard":options=game.reachable(unit,occupants)
+ if not unit.get("moved",false) and (unit.get("ai","")!="guard" or disoriented):options=game.reachable(unit,occupants)
  var free=[]
  for p in options:
   if p==here or not occupants.has(p):free.append(p)
+ if disoriented:return plan_discord(game,unit,free,options,occupants)
  var raid=plan_raid(game,unit,free,options,occupants)
  if not raid.is_empty():return raid
  var can_pursue_objective=unit.team=="enemy" and unit.weapon!="staff" and unit.get("ai","pursue")=="pursue" and game.info().objective=="defend"
@@ -267,6 +270,29 @@ func plan_raid(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Di
  var post=game.SupplyPosts.raid_due(game,unit)
  if post.is_empty():return {}
  return advance_raid(game,unit,game.SupplyPosts.point(post),"supply_raid",free,moves,occupants)
+
+func plan_discord(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:
+ var foes=game.units.filter(func(other):
+  return other.id!=unit.id and other.hp>0 and other.get("carried_by","").is_empty() and not game.Press.part(other))
+ var steps=_attack_offsets(game,unit)
+ if foes.is_empty() or steps.is_empty():return {"position":game.pos(unit),"action":"wait","target":"","alert":false}
+ foes.sort_custom(func(a,b):
+  var a_distance=game.distance(unit,a);var b_distance=game.distance(unit,b)
+  if a_distance!=b_distance:return a_distance<b_distance
+  if a.team!=b.team:return a.team==unit.team
+  return a.id<b.id)
+ for other in foes:
+  var reach=_attack_positions(game,unit,game.pos(other),steps,occupants)
+  var best=Vector2i(-1,-1);var cost=INF
+  for tile in reach:
+   if not moves.has(tile) or moves[tile]>=cost:continue
+   var probe=unit.duplicate()
+   probe.x=tile.x;probe.y=tile.y
+   if not game.can_attack(probe,other,true):continue
+   cost=moves[tile];best=tile
+  if best.x>=0:return {"position":best,"action":"attack","target":other.id,"alert":false}
+ var path=_pursuit(game,unit,foes,free,moves,occupants)
+ return {"position":path.position,"action":"wait","target":"","alert":false}
 
 func advance_raid(game,unit: Dictionary,goal: Vector2i,action: String,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:
  if goal in free:return {"position":goal,"action":action,"target":"","alert":true}

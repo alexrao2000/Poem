@@ -67,7 +67,7 @@ func prepare(from: Vector3,to: Vector3,ground: Vector3,has_staff: bool,hue: Colo
  add_child(seal)
  seal.global_position=ground_point+Vector3.UP*.055
 
-const HOSTILE_TINTS={"Silence":Color("b398e1"),"Freeze":Color("8edcf2"),"Sleep":Color("848fc9")}
+const HOSTILE_TINTS={"Silence":Color("b398e1"),"Freeze":Color("8edcf2"),"Sleep":Color("848fc9"),"Discord":Color("e9ab9d")}
 
 static func invocation_tint(invocation: String) -> Color:
  if invocation==RESISTED:return Color("b7cad9")

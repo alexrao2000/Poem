@@ -37,7 +37,8 @@ func run():
  assert(game.StaffArts.name_for(game,aide)=="Restore" and game.StaffArts.invoke(game,aide,staff,game.pos(staff)))
  assert(not staff.has("frozen") and not staff.has("silenced") and game.StaffArts.name_for(game,staff)=="Freeze")
  await verify_sleep()
- print("PASS: all four status invocations, visible hit odds, one saved roll per hostile cast, resisted effects, finite charges, Restore and Warm Granary save compatibility")
+ await verify_discord()
+ print("PASS: all five status invocations, visible hit odds, one saved roll per hostile cast, resisted effects, finite charges, Restore and Warm Granary save compatibility")
  quit()
 
 func verify_sleep():
@@ -112,6 +113,77 @@ func verify_sleep():
  assert(restored.valid_save(restored.save_data("battle")),"Older impounded equipment remains valid after the save upgrades")
  await verify_accuracy(app)
  await Shutdown.dispose(app)
+
+func verify_discord():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-discord-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var chronicle=app.roads_between_campaign()
+ var game=Rules.new(chronicle.content);app.game=game;app.story=chronicle.story
+ assert(Debug.start(game,"discord_staff",73))
+ var ivo=game.living("player").filter(func(unit):return unit.id=="ivo")[0]
+ var reader=game.living("enemy").filter(func(unit):return unit.name=="Upper gallery reader")[0]
+ var bow=game.living("enemy").filter(func(unit):return unit.name=="Gallery bow")[0]
+ var boss=game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]
+ var medic=game.living("enemy").filter(func(unit):return unit.job=="Warden")[0]
+ var wear=game.Wear.remaining(game,ivo,game.item_for(ivo))
+ assert(wear==2 and game.StaffArts.name_for(game,ivo)=="Discord" and game.distance(ivo,reader)==2)
+ var previous_boss=game.pos(boss);var previous_medic=game.pos(medic)
+ boss.x=6;boss.y=5;medic.x=7;medic.y=4
+ assert(game.StaffArts.destinations(game,ivo,boss).is_empty() and game.StaffArts.destinations(game,ivo,medic).is_empty())
+ boss.x=previous_boss.x;boss.y=previous_boss.y;medic.x=previous_medic.x;medic.y=previous_medic.y
+ var rng=game.rng.state
+ assert(not game.StaffArts.invoke(game,ivo,bow,game.pos(bow)) and not ivo.acted and game.rng.state==rng)
+ app.preferences.values.combat="map";app.preferences.values.auto_end=false
+ app.make_map();app.show_battle()
+ var model=app.make_fighter(ivo,Vector3(36,0,0))
+ assert(model.find_children("DiscordProng*","MeshInstance3D",true,false).size()>0)
+ model.queue_free()
+ app.click_tile(game.pos(ivo));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
+ var cast=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Discord "+reader.name)[0]
+ cast.pressed.emit()
+ var saved=Rules.new(chronicle.content)
+ assert(saved.load_game(app.save_path)=="battle" and saved.rng.state==rng)
+ var controlled=saved.living("enemy").filter(func(unit):return unit.id==reader.id)[0]
+ var prior_ally=saved.living("enemy").filter(func(unit):return unit.id==bow.id)[0]
+ assert(controlled.disoriented and saved.Wear.remaining(saved,saved.living("player").filter(func(unit):return unit.id=="ivo")[0],game.item_for(ivo))==1)
+ assert(not saved.can_attack(controlled,prior_ally,true))
+ var timeout=Time.get_ticks_msec()+5000
+ while app.busy and Time.get_ticks_msec()<timeout:
+  await process_frame
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+ assert(not app.busy and app.unit_nodes[reader.id].get_node("StaffCondition").text=="DISCORD")
+
+ var tactics=Tactics.new()
+ saved.begin_enemy_phase()
+ var hero=saved.living("player")[0];hero.x=8;hero.y=5
+ assert(not saved.can_attack(controlled,prior_ally) and saved.can_attack(controlled,prior_ally,true))
+ assert(tactics.plan(saved,controlled).target==prior_ally.id)
+ prior_ally.x=10
+ assert(tactics.plan(saved,controlled).target==hero.id)
+ prior_ally.x=9
+ var healer=saved.living("enemy").filter(func(unit):return unit.id==medic.id)[0]
+ var uncast=saved.save_data("battle").duplicate(true)
+ healer.x=7;healer.y=4;healer.item="mend_staff";saved.normalize_equipment(healer)
+ var relief=tactics.plan_healer(saved,healer,[saved.pos(healer)],saved.living("player"))
+ assert(relief.action=="invoke" and relief.art=="Restore" and relief.target==controlled.id)
+ tactics.apply_plan(saved,healer,relief)
+ assert(not controlled.has("disoriented") and saved.combat(controlled,prior_ally).is_empty())
+ assert(saved.restore_save(uncast)=="battle")
+ controlled=saved.living("enemy").filter(func(unit):return unit.id==reader.id)[0]
+ prior_ally=saved.living("enemy").filter(func(unit):return unit.id==bow.id)[0]
+ var defender=saved.living("enemy").filter(func(unit):return unit.id==boss.id)[0]
+ prior_ally.x=11;prior_ally.y=2;defender.x=9;defender.y=4
+ var attack=tactics.plan(saved,controlled)
+ assert(attack.target==defender.id and saved.combat(defender,controlled).is_empty())
+ var events=tactics.apply_plan(saved,controlled,attack)
+ assert(events.size()>=2 and events[0].actor==controlled.id and events[1].actor==defender.id)
+ assert(events[0].exchange_forecast[controlled.id].counter and controlled.acted and not defender.acted)
+ var handoff=saved.save_data("battle").duplicate(true)
+ assert(saved.valid_save(handoff))
+ saved.next_player_turn();assert(not controlled.has("disoriented"))
+ await Shutdown.dispose(app)
+ print("PASS: Discord saves before playback, seeks the nearest reachable fighter, permits only the provoked counter, and expires or clears with Restore")
 
 func verify_accuracy(app):
  var game=app.game

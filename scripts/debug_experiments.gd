@@ -19,6 +19,7 @@ const SETUPS=[
  {"id":"three_staves","title":"Three staves at the gate","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["staff_arts","durability"],"rules":"Ivo carries Waymark, Esme carries Solace, and Galen carries Horizon. Each staff also retains its usual healing spell.","steps":"Use Ivo’s Recall on Sera and pick an arrival square beside him. Esme can Ward Lyra against magic. Galen can Warp Oren onto a free tile up to four spaces from himself. Each caster spends one staff use."},
  {"id":"vesper","title":"Sleep at Crown Approach","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Vesper staff. A hatchet fighter is two squares away, with Lyra next to him.","steps":"With Lyra, inspect the fighter’s counter. Cancel the attack. Have Ivo use Sleep, then inspect the same forecast. Leave the foe asleep through enemy phase to see when he wakes."},
  {"id":"lantern_staff","title":"A light over the ridge","chapter":20,"permadeath":false,"action_saves":true,"death_door":false,"flags":["fog","staff_arts","durability"],"rules":"Ivo carries a Lantern staff. Lyra is wounded beside him, and the raiders are still out of sight.","steps":"Select Ivo and choose Kindle light. Aim at (8, 4) to see how many squares it would reveal. Confirm to expose the crew beyond the ridge, or heal Lyra instead. The light lasts through enemy phase."},
+ {"id":"discord_staff","title":"False colors in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Discord staff. The upper gallery reader has a bowman beside him.", "steps":"Cast Discord on the upper gallery reader. End the player phase and watch whom he attacks. Keep your own company back so the gallery bow stays the closest target."},
  {"id":"commons_staff","title":"The mill yard infirmary","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has two uses left on the Commons staff. Lyra and Oren are wounded by the cartway. Sera is wounded near the south crossing.","steps":"Select Ivo and preview Gather light. Spend both uses at the cartway, heal a single ally instead, or move south until all three are within three tiles of Ivo."},
  {"id":"latch_staff","title":"The petitioners’ gate","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","engineering","durability"],"rules":"Ivo begins two tiles from the petitioners’ gate, with one use left on the Latch staff. Lyra stands near the southern wall.","steps":"Select Ivo and use Release latch. Try reaching the upper flight through the new gap with Lyra. Restart and send Lyra to work the winch so Ivo can use the staff to heal her."},
  {"id":"rivet_staff","title":"One rivet in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","convoy"],"rules":"Ivo has one use left on the Rivet staff. Lyra’s sword is worn, Sera’s longbow has broken, and Lyra is wounded.","steps":"Select Ivo and choose Mend gear. Compare using his charge to repair Lyra’s equipped sword, restoring Sera’s longbow in her field pack, or treating Lyra instead."},
@@ -46,7 +47,8 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="commons_staff" and (game.content.chapters[setup.chapter].title!="The Unlocked Mill" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="latch_staff" and (game.content.chapters[setup.chapter].title!="Room for Every Banner" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rivet_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
- if id=="lantern_staff" and (game.content.chapters[setup.chapter].get("field_setting")!="night_beacon" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="lantern_staff" and (game.content.chapters[setup.chapter].title!="Three Fires in the Dark" or game.content.chapters[setup.chapter].get("field_setting")!="night_beacon" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="discord_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="gate_notebook" and (game.recruit_templates.get("rook",{}).get("family_elder")!="oren" or game.content.chapters.size()<=setup.chapter):return false
  if id=="training_seals" and (game.content.chapters.size()<=setup.chapter or game.training_seals_issued(setup.chapter)!=2):return false
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
@@ -142,6 +144,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
    if member.id=="ivo" and not game.equip(member,game.StaffArts.LANTERN_ITEM):return false
+ if id=="discord_staff":
+  game.deployed=["lyra","oren","sera","ivo"]
+  for member in game.roster:
+   if member.id in game.deployed and member.level<14:game.award_xp(member,100*(14-int(member.level))-int(member.xp))
+   if member.id=="ivo" and not game.equip(member,"discord_staff"):return false
  if id=="bitterreed":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -187,6 +194,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var point=placements[member.id];member.x=point.x;member.y=point.y
    if member.id=="lyra":member.hp=member.max_hp-7
+ elif id=="discord_staff":
+  var placements={"lyra":Vector2i(5,3),"ivo":Vector2i(6,4),"sera":Vector2i(6,3),"oren":Vector2i(5,4),
+   "Upper gallery reader":Vector2i(8,4),"Gallery bow":Vector2i(9,4)}
+  for unit in game.units:
+   var point=placements.get(unit.id,placements.get(unit.name,game.pos(unit)))
+   unit.x=point.x;unit.y=point.y
  elif id=="last_edge":
   var leader=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
   leader.x=8;leader.y=4

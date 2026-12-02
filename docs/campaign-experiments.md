@@ -527,11 +527,13 @@ The helper gets one attempt per friendly phase, even if their own action has alr
 
 ## Status staves and cures
 
-Enable **Status staves and cures** to use four invocations. The Beacon staff’s **Silence** seals a caster’s magic and staff commands within three tiles. The Vigil staff’s **Freeze** prevents movement within two tiles. The Vesper staff’s **Sleep** prevents an enemy within two tiles from moving, acting or countering. Conditions last through the afflicted unit’s next friendly phase. The Mending staff’s **Restore** clears them on an ally within two tiles, including at full HP.
+Enable **Status staves and cures** for hostile invocations and cures. The Beacon staff’s **Silence** seals a caster’s magic and staff commands within three tiles. The Vigil staff’s **Freeze** prevents movement within two tiles. The Vesper staff’s **Sleep** prevents an enemy within two tiles from moving, acting or countering. Conditions last through the afflicted unit’s next friendly phase. The Mending staff’s **Restore** clears them on an ally within two tiles, including at full HP.
 
-Choose the invocation on the command panel and select its target. The caster spends one action and one staff use when durability is enabled. Both armies use these rules. Enemy healers give an injured ally priority over binding a foe. The target’s inspection panel shows the active conditions.
+Choose the invocation on the command panel and select its target. The caster spends one action and one staff use when durability is enabled. Enemy healers give an injured ally priority over binding a foe. The target’s inspection panel shows the active conditions.
 
 The Warm Granary’s surgeon carries a Vesper staff and can threaten either approach to the quartermaster’s yard. Keep a Warden in range to wake the first fighter sent in. In the Drowned Archive the gallery medic carries a Vigil staff. Try **Debug → Choose an experiment setup → Sleep at Crown Approach** to compare a guard’s forecast before and after Sleep.
+
+The company can equip the Discord staff at the Drowned Archive. Cast **Discord** on a rank-and-file enemy within two tiles. On the next enemy phase, that unit attacks the closest fighter they can reach, favoring their own side when distances tie. The defender can counter. Commanders and staff users are immune to the cast, and **Restore** removes it early. Try **False colors in the archive** to make the upper gallery reader turn on the bowman. *The Sacred Stones* includes a status that makes units attack nearby fighters from either army. [Nintendo’s original manual](https://www.nintendo.co.jp/3ds/ambassador/pdf/man_pajj.pdf#page=29)
 
 Turn on **Staff accuracy** to compare guaranteed status effects with a displayed hit chance. Caster power raises the chance and the target’s resistance lowers it, including the protection from Ward. A resisted cast uses the action and one staff charge when durability is on. Healing, Restore and support invocations still resolve directly.
 

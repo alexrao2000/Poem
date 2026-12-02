@@ -748,12 +748,13 @@ func begin_enemy_phase() -> Dictionary:
 		u.erase("assisted_strike");u.acted=Press.part(u) or reserve_waiting(u);u.moved=false;u.erase("move_origin")
 	return consequences
 
-func can_attack(a: Dictionary,b: Dictionary) -> bool:
+func can_attack(a: Dictionary,b: Dictionary,discord=false) -> bool:
 	if Press.part(a):return false
 	if a.get("press_role","")==Press.CORE and a.team!=phase and Press.remaining(units)==0:return false
 	if phase=="player" and a.team=="player" and not Fog.known(self,pos(b)):return false
 	var d = distance(a,b)
-	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and a.team!=b.team and in_weapon_range(a,d) and a.weapon!="staff"
+	var infighting=discord and phase=="enemy" and a.team=="enemy" and b.team=="enemy" and a.id!=b.id and (Conditions.has(self,a,"disoriented") or Conditions.has(self,b,"disoriented"))
+	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and (a.team!=b.team or infighting) and in_weapon_range(a,d) and a.weapon!="staff"
 
 func combat_defense(unit: Dictionary,magical: bool) -> int:
 	if not magical:
@@ -763,7 +764,7 @@ func combat_defense(unit: Dictionary,magical: bool) -> int:
 	if unit.get("field_lesson","")=="ward":ward+=4
 	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
 
-func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) -> Dictionary:
+func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,discord=false) -> Dictionary:
 	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a) else {}
 	var cost=int(art.get("cost",0))
 	var support_attack=supports.nearby_rank(self,a);var support_defense=supports.nearby_rank(self,b)
@@ -797,7 +798,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	if a.get("field_lesson","")=="sight" and terrain_stats.avoid>0:skill_hit+=15
 	if b.get("field_lesson","")=="footwork" and phase=="enemy":skill_hit-=12
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
-	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
+	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a,discord)}
 	if triangle_reversed:form.triangle_reversed=true
 	if stand_fast and followup>0:form.stand_fast=true
 	if Conditions.applies_venom(self,item,b):form.venom=true
@@ -829,18 +830,19 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	return event
 
 func combat(a: Dictionary,b: Dictionary,use_art=false) -> Array:
-	if a.team!=phase or a.acted or not can_attack(a,b): return []
+	var discord=a.team=="enemy" and a.team==b.team and Conditions.has(self,a,"disoriented")
+	if a.team!=phase or a.acted or not can_attack(a,b,discord): return []
 	if use_art and not CombatArts.ready(self,a):return []
-	var f=forecast(a,b,use_art)
+	var f=forecast(a,b,use_art,not discord,discord)
 	var art=CombatArts.for_unit(self,a) if use_art else {}
 	a.hp-=f.art_cost
-	var exchange_forecast={a.id:f.duplicate(true),b.id:forecast(b,a)}
+	var exchange_forecast={a.id:f.duplicate(true),b.id:forecast(b,a,false,not discord,discord)}
 	exchange_forecast[a.id].available=true;exchange_forecast[b.id].available=f.counter
 	exchange_forecast[a.id].max_hp=a.max_hp;exchange_forecast[b.id].max_hp=b.max_hp
 	var result=[]
 	var broken=false
 	for swing in f.opening_hits:
-		if b.hp<=0 or not can_attack(a,b):break
+		if b.hp<=0 or not can_attack(a,b,discord):break
 		var hit=strike(a,b,f if use_art else {})
 		if use_art:
 			hit.combat_art=art.name;hit.art_cost=f.art_cost
@@ -848,14 +850,14 @@ func combat(a: Dictionary,b: Dictionary,use_art=false) -> Array:
 		if f.break_on_hit and not broken and hit.damage>0 and b.hp>0:
 			hit.weapon_break=true;broken=true
 	if f.has("support") and b.hp>0:result.append(SupportStrikes.resolve(self,f.support,b))
-	if not broken and b.hp>0 and can_attack(b,a): result.append(strike(b,a))
+	if not broken and b.hp>0 and can_attack(b,a,discord): result.append(strike(b,a))
 	if a.hp>0 and b.hp>0:
 		if f.double:
 			for swing in f.followup_hits:
-				if b.hp<=0 or not can_attack(a,b):break
+				if b.hp<=0 or not can_attack(a,b,discord):break
 				result.append(strike(a,b))
 		var defensive_followup=exchange_forecast[b.id].get("stand_fast",false) or (not f.double and attack_speed(b)-attack_speed(a)>=4)
-		if not broken and defensive_followup and can_attack(b,a):result.append(strike(b,a))
+		if not broken and defensive_followup and can_attack(b,a,discord):result.append(strike(b,a))
 	a.acted = true
 	Canto.budget_after_attack(self,a)
 	var consequences=commit_casualties()

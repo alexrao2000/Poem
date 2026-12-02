@@ -262,6 +262,15 @@
     "grip": "58483c",
     "accent": "ce9b76"
   },
+  "discord_staff": {
+    "kind": "staff",
+    "core": "e9ab9d",
+    "rings": 1,
+    "crown": "discord",
+    "steel": "8f8599",
+    "grip": "544859",
+    "accent": "c9a986"
+  },
   "hookguard_sword": {
     "kind": "sword",
     "width": 0.87,

@@ -42,6 +42,7 @@ const ITEM_TEXTURES={
  "latch_staff":preload("res://assets/ui/items/latch_staff.svg"),
  "rivet_staff":preload("res://assets/ui/items/rivet_staff.svg"),
  "lantern_staff":preload("res://assets/ui/items/lantern_staff.svg"),
+ "discord_staff":preload("res://assets/ui/items/discord_staff.svg"),
  "hookguard_sword":preload("res://assets/ui/items/hookguard_sword.svg"),
  "forkhead_lance":preload("res://assets/ui/items/forkhead_lance.svg"),
  "bearded_axe":preload("res://assets/ui/items/bearded_axe.svg"),

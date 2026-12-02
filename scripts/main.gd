@@ -487,17 +487,19 @@ func refresh_pieces():
 		var silenced=game.Conditions.has(game,u,"silenced")
 		var frozen=game.Conditions.has(game,u,"frozen")
 		var asleep=game.Conditions.has(game,u,"asleep")
+		var disoriented=game.Conditions.has(game,u,"disoriented")
 		var venom=game.Conditions.venom_turns(game,u)
-		if silenced or frozen or asleep or venom>0:
+		if silenced or frozen or asleep or disoriented or venom>0:
 			var seal=Label3D.new();seal.name="StaffCondition"
 			var marks=PackedStringArray()
 			if silenced:marks.append("SEAL")
 			if frozen:marks.append("ICE")
 			if asleep:marks.append("SLEEP")
+			if disoriented:marks.append("DISCORD")
 			if venom>0:marks.append("VENOM %d"%venom)
 			seal.text=" / ".join(marks)
 			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
-			var tint_art="Sleep" if asleep else "Silence" if silenced else "Freeze"
+			var tint_art="Discord" if disoriented else "Sleep" if asleep else "Silence" if silenced else "Freeze"
 			seal.modulate=Color("eba4ec") if venom>0 else CombatHeal.invocation_tint(tint_art).lightened(.24)
 			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
@@ -1567,7 +1569,9 @@ func update_side():
 		health_row.add_child(meter);meter.change_to(selected.hp,true)
 		var attack_text=label_in(health_row,"ARMOR" if game.Press.part(selected) else "HEAL %d"%game.healing_power(selected) if selected.weapon=="staff" else "ATK %d"%game.attack_power(selected),16);attack_text.autowrap_mode=TextServer.AUTOWRAP_OFF
 		label_in(side,"DEF %d · RES %d · SPD %d"%[game.combat_defense(selected,false),game.combat_defense(selected,true),game.attack_speed(selected)],17)
-		if not game.Press.part(selected):weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+game.range_text(selected)+" tiles"+(" · "+game.Wear.description(game,selected,game.item_for(selected)) if game.trials.flags.durability else ""),15,game.item_for(selected).id)
+		if not game.Press.part(selected):
+			var reach=game.range_text(selected)
+			weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+reach+(" tile" if reach=="1" else " tiles")+(" · "+game.Wear.description(game,selected,game.item_for(selected)) if game.trials.flags.durability else ""),15,game.item_for(selected).id)
 		if selected.team=="enemy":
 			if game.trials.flags.surrender and game.Surrender.eligible(selected):
 				label_in(side,"Accepts terms at %d HP with two allies beside them."%game.Surrender.limit(selected),16,GOLD)
@@ -1748,6 +1752,9 @@ func update_side():
 		if game.Conditions.has(game,selected,"asleep"):
 			conditions.append("Asleep")
 			condition_help.append("Sleep prevents orders and counters until the end of this unit’s next friendly phase. Restore wakes the unit sooner.")
+		if game.Conditions.has(game,selected,"disoriented"):
+			conditions.append("Discord")
+			condition_help.append("This fighter seeks the nearest reachable target on their next phase. Restore clears Discord.")
 		if game.reserve_waiting(selected):
 			conditions.append("Arriving · waits this turn")
 			condition_help.append("Acts from the following enemy phase. Can counter if attacked.")
@@ -2635,7 +2642,8 @@ func end_turn(resuming=false):
 		var seen=game.Fog.sight(game) if night else {}
 		var events=tactics.apply_plan(game,e,choice)
 		if choice.action=="chest_raid":game.Treasure.refresh_lids(world,game)
-		var challenge=commander_challenge(e,chosen,events)
+		var friendly_exchange=chosen!=null and chosen.team==e.team and not events.is_empty()
+		var challenge={} if friendly_exchange else commander_challenge(e,chosen,events)
 		if not checkpoint_action("enemy_"+choice.action):return
 		if night and choice.action=="supply_raid" and not seen.has(game.pos(e)):game.SupplyPosts.refresh(world,game)
 		# Keep the whole action durable before its first presentation await.
@@ -2647,6 +2655,8 @@ func end_turn(resuming=false):
 					figure.position=map_position(stretch[0]);figure.visible=true
 					await animate_map_move(e,stretch)
 				figure.position=map_position(game.pos(e));figure.visible=seen.has(game.pos(e))
+			if friendly_exchange and (not seen.has(game.pos(e)) or not seen.has(game.pos(chosen))):
+				refresh_pieces();continue
 			if choice.action!="breach" and not seen.has(game.pos(e)) and (chosen==null or chosen.team!="player" or events.is_empty()):
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
