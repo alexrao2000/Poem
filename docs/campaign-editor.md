@@ -30,6 +30,8 @@ The map workspace combines a terrain brush with controls for deployment tiles, e
 
 In Battle, open **Lighting** and enable **Override environment lighting** to choose the sun, upper sky, horizon, key strength, fill strength, and arena haze. **Preview arena** shows the authored palette at the selected tile. Draft export includes these settings. A world map battle uses its own palette on the war table and inherits a region’s palette when a duel takes place in that region’s arena.
 
+For a flooded settlement, choose **Village** as the environment and **Lowwater Camp** under **Map scenery**. The evacuation shelter follows the objective marker. A skiff and short mooring appear beside it when the board has a nearby stretch of unobstructed shore. Draw water to the north or south edge to continue the channel beyond the playable grid.
+
 Use Preview score in Battle to listen to the selected chapter theme. Calm and Ablaze share the same playhead. Close the preview to return to your draft.
 
 Drag to paint a continuous line with the terrain brush. Leaving and reentering the board starts a fresh line in the same stroke. Undo terrain and Redo terrain reverse whole brush strokes. On the focused Battle grid, use Command-Z or Control-Z to undo and add Shift to redo. Resizing a board starts a fresh terrain history for that chapter.

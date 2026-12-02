@@ -9,6 +9,7 @@
         "flood": {"first": 2, "interval": 3, "damage": 6, "tiles": [[6,7],[7,7],[8,7],[9,7],[10,7]]},
         "place": "Lowwater Camp",
         "environment": "village",
+        "field_setting": "lowwater_camp",
         "score_theme": "common_measure",
         "presentation": "battlefield",
         "route_position": [0.104167, 0.71875],
@@ -96,7 +97,7 @@
         {"recruit": "recruit_sable", "kind": "commander", "expression": "concerned", "line": "You’re blocking the landing. The people in those boats have been standing on their roofs since dawn.", "reply": "The levy has six boats on paper. I intend to take six boats."}
       ],
       "opening": [
-        {"speaker": "narrator", "text": "Coal still glows inside the quiet engine. At Lowwater, the flood has already reached the window ledges."},
+        {"speaker": "narrator", "text": "Coal still glows inside the quiet engine. At Lowwater, the flood has reached the window ledges. Under the waxed awning someone keeps carrying dry blankets out to the boat."},
         {"speaker": "recruit_sable", "text": "Strake wants the ferry list. I gave him the one from last winter. In ten minutes he’ll notice that half the passengers are goats."},
         {"speaker": "recruit_meret", "text": "Mrs. Ware marked two beds on this list. One is hers. The other is a door on bricks. Six people slept on it last night."},
         {"speaker": "recruit_sable", "text": "I can land under her window. Send the stretcher down the north bridge. See the weed caught in the south rail? That was yesterday’s water."},
@@ -284,6 +285,12 @@
         {"recruit": "recruit_meret", "kind": "heal", "expression": "concerned", "line": "Breathe while I count. The woman in the wagon made it to six this morning. Can you give me seven?", "reply": "Seven. Count it again."}
       ],
       "outcomes": [
+        {
+          "at": "opening", "chapter": "lowwater", "event": "dry_store", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The cooper’s sealed jars stayed dry. A ferryman unties one from the wagon and leaves it on the watch ladder for the lock crews’ rope burns."}
+          ]
+        },
         {
           "at": "closing", "chapter": "needle", "event": "@commander_survives", "seen": true,
           "lines": [

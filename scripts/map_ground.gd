@@ -17,13 +17,15 @@ static func surface_for(symbol: String,theme: String) -> int:
 
 static func control_image(game) -> Image:
 	var board=game.board_size();var theme=game.info().get("environment","village")
+	var setting=game.info().get("field_setting","")
 	var control=Image.create(board.x+PADDING*2,board.y+PADDING*2,false,Image.FORMAT_RGBA8)
 	control.fill(WEIGHTS[0])
 	for y in range(board.y):
 		for x in range(board.x):
 			var symbol=game.terrain(Vector2i(x,y))
 			var surface=surface_for(symbol,theme)
-			if game.info().get("field_setting","")=="canal" and symbol==".":surface=0
+			if setting=="canal" and symbol==".":surface=0
+			if setting=="lowwater_camp" and theme=="village" and symbol in ["~","="]:surface=2
 			control.set_pixel(x+PADDING,y+PADDING,Color(0,0,0,0) if surface<0 else WEIGHTS[surface])
 	return control
 
@@ -31,7 +33,7 @@ static func material(game,atlas: Texture2D) -> ShaderMaterial:
 	var paint=blended_material(atlas,ImageTexture.create_from_image(control_image(game)),float(PADDING))
 	var theme=game.info().get("environment","village")
 	if game.info().get("field_setting","")=="night_beacon":paint.set_shader_parameter("night_field",true)
-	if theme=="forest":paint.set_shader_parameter("rain_soaked",true)
+	if theme=="forest" or (theme=="village" and game.info().get("field_setting","")=="lowwater_camp"):paint.set_shader_parameter("rain_soaked",true)
 	if theme=="furnace":paint.set_shader_parameter("ash_paving",true)
 	return paint
 

@@ -23,6 +23,17 @@ The sword exchange now uses a planted rear foot, a passing step, and a short hit
 
 The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
 
+### Lowwater Camp
+
+[The evacuation landing at Lowwater](../assets/art/lowwater-landing.webp) is an original 1672 × 941 illustration made with built-in image generation on December 1, 2026. The painting appears in dialogue and at the war council. The ochre shelter, wet timber mooring and spare oars recur on the tactical map and in nearby ground-level fights.
+
+<details>
+<summary>Generation prompt</summary>
+
+> Original chapter background artwork for Poem, an original tactical fantasy RPG. Paint a 16:9 landscape virtual camera view at standing height looking diagonally across Lowwater's Evacuation Landing, after a river burst its banks at grey early morning. A clearly readable ochre waxed-canvas shelter on the dry side of the wet bank frames the right edge, with wooden stretchers and stacked folded sage blankets under the awning. A simple unpainted open wooden rescue skiff with two spare oars and a folded pale linen bundle is moored alongside a short wet timber landing, prominent at lower middle-right. Wide continuously flooded slate green river (not ocean) across the central field, backed by a handful of worn cream plaster and slate roof medieval worker houses, with dark water and tents around lower foundations. A modest low timber footbridge glimpsed in the middle distance. Flood debris as small reeds and a strand of grass along the near muddy left bank. Soft overcast silver sky, a pale opening near the horizon, subtle cool green light on the roofs and a small pool of warm light from the shelter, lived-in and quietly urgent. The scene should read clearly behind translucent dialogue panels, with scenery rather than people, and the visible lower left dark enough for light type. Premium hand-painted fantasy location art, nuanced muted earth tones, controlled contrast and watercolor-gouache penwork, painterly brush grain, deliberate perspective and plausible medieval joinery. Keep the focal points away from the far edges. Avoid castle silhouette, ocean, looming mountains, banners, symbolic objects, words, lettering, UI, frame, photorealistic CGI, plastic highlights or modern objects. This is an original location and visual composition.
+
+</details>
+
 ### Lantern Quay
 
 [Lantern Quay at dusk](../assets/art/lantern-quay-dusk.webp) is an original painting made with built-in image generation on December 1, 2026. The 1672 × 941 painting appears in chapter dialogue and at the war council. On the tactical map and in nearby arenas, an animated iron brazier carries the same amber color against the dusk palette. The campaign editor offers Lantern Quay under **Map scenery**.

@@ -27,6 +27,7 @@ static func location_texture(location: Dictionary,chapter: int,kind: String,atla
  if location.get("presentation","")=="valley_table":return atlas if atlas!=null else VALLEY_ATLAS
  match location.get("field_setting",""):
   "lantern_quay":return preload("res://assets/art/lantern-quay-dusk.webp")
+  "lowwater_camp":return preload("res://assets/art/lowwater-landing.webp")
   "night_beacon":return preload("res://assets/art/west-beacon-night.webp")
   "print_room":return preload("res://scripts/charter_workrooms.gd").ARCHIVE
   "grain_yard":return preload("res://scripts/charter_workrooms.gd").KILN

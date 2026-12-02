@@ -25,6 +25,7 @@ const TrailLanterns=preload("res://scripts/trail_lanterns.gd")
 const GreywoodShelter=preload("res://scripts/greywood_shelter.gd")
 const CinderfordMarket=preload("res://scripts/cinderford_market.gd")
 const CinderfordStream=preload("res://scripts/cinderford_stream.gd")
+const LowwaterCamp=preload("res://scripts/lowwater_camp.gd")
 const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
@@ -93,6 +94,7 @@ const BUILDING_FINISHES=[
 ]
 const WATER_STYLES={
  "river":{"deep_color":Color("28453b"),"crest_color":Color("a4b593"),"flow_direction":Vector2(0,1),"wave_scale":Vector2(.94,1.08),"wave_speed":1.14,"crest_strength":.31},
+ "lowwater":{"deep_color":Color("354b42"),"crest_color":Color("9eae9a"),"flow_direction":Vector2(0,1),"wave_scale":Vector2(.70,.39),"wave_speed":1.10,"crest_strength":.22},
  "road":{"deep_color":Color("285054"),"crest_color":Color("a3b8a6"),"flow_direction":Vector2(1,0),"wave_scale":Vector2(.83,.92),"wave_speed":.86,"crest_strength":.30},
  "harbor":{"deep_color":Color("263945"),"crest_color":Color("b4ad98"),"flow_direction":Vector2(.8,.6),"wave_scale":Vector2(.51,.62),"wave_speed":.54,"crest_strength":.43},
  "aqueduct":{"deep_color":Color("425654"),"crest_color":Color("94a29b"),"flow_direction":Vector2(1,0),"wave_scale":Vector2(.82,1.4),"wave_speed":.42,"crest_strength":.24},
@@ -400,6 +402,8 @@ func landscape(parent,game):
  var decks=game.Winch.lowered_decks(game)
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
  var theme=game.info().get("environment","village")
+ var lowwater=theme=="village" and field_setting=="lowwater_camp"
+ var water_theme="lowwater" if lowwater else theme
  var quay_has_brazier=theme=="harbor" and field_setting=="lantern_quay"
  var quay_signal=HarborSignal.MAP_SITE
  var quay_water: ShaderMaterial
@@ -419,7 +423,9 @@ func landscape(parent,game):
    var area=item.footprint
    for y in range(area[1],area[1]+area[3]):
     for x in range(area[0],area[0]+area[2]):building_cells[Vector2i(x,y)]=true
- if theme=="village":
+ if lowwater:
+  LowwaterCamp.edge_reaches(self,parent,game,MAP_WATER_LEVEL)
+ elif theme=="village":
   CinderfordStream.build(self,parent,game,extent,MAP_WATER_LEVEL)
  elif theme=="river":
   var water=water_material(theme)
@@ -433,9 +439,9 @@ func landscape(parent,game):
    var p=Vector3(x,MapSurface.RIDGE_HEIGHT if raised else 0.0,y)
    if raised:ridge_edges(parent,game,point)
    if t in ["~","="]:
-    var water=quay_water if quay_has_brazier else water_material(theme)
+    var water=quay_water if quay_has_brazier else water_material(water_theme)
     var water_cell=mesh(parent,plane_shape(Vector2.ONE),p+Vector3.UP*MAP_WATER_LEVEL,Vector3.ONE,water);water_cell.name="MapWater"
-    if theme in MapGround.NATURAL and t=="~":
+    if t=="~" and (theme in MapGround.NATURAL or lowwater):
      var bank=RiverBank.build(game,Vector2i(x,y))
      if bank!=null:
       var shore=mesh(parent,bank,p,Vector3.ONE,ground_paint);shore.name="RiverBank"
@@ -478,7 +484,9 @@ func landscape(parent,game):
  if theme=="river":
   var links=RiverChain.build(self,parent,Vector3(4.32,0,4.52),Vector3(6.68,0,4.52),.44,.25,.105)
   if game.result()=="victory":links.hide()
- if theme=="village":
+ if lowwater:
+  LowwaterCamp.map_fixtures(self,parent,game,MAP_WATER_LEVEL)
+ elif theme=="village":
   village_mill(parent,MILL_MAP_SITE,.69)
   CinderfordMarket.build(self,parent,Vector3(1.5,0,2.5),.58)
  if theme=="abbey":
@@ -504,10 +512,12 @@ func landscape(parent,game):
   var near_spread=(board.x+7)/21.0
   for i in range(22):
    var point=Vector3(-4+((i*7)%23)*far_spread,base,-3-(i%3)*1.3)
-   tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" else point,i*23,theme)
+   if lowwater and not LowwaterCamp.clear_of_reach(game,point):continue
+   tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater else point,i*23,theme)
   for i in range(12):
    var point=Vector3(-3+((i*13)%21)*near_spread,base,board.y+2+i%3)
-   tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" else point,i*11,theme)
+   if lowwater and not LowwaterCamp.clear_of_reach(game,point):continue
+   tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater else point,i*11,theme)
  elif theme=="mountain":
   var slope=PassEscarpment.build(parent,Vector3((game.board_size().x-1)*.5,-.15,-2.1),Vector3(.72,.66,.77))
   pass_beacons(parent,slope,false)
@@ -677,7 +687,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var road_bridge=tabletop and tile=="=" and earlier_site.get("environment","")=="road"
  var near_water=theme in ["road","harbor"] and nearby_channel(game,midpoint)
  var harbor_quayside=theme=="harbor" and tile!="=" and near_water
- var village_streamside=theme=="village" and CinderfordStream.borders_exchange(game,a,b)
+ var field_setting=(earlier_site if tabletop else game.info()).get("field_setting","standard")
+ var lowwater=theme=="village" and field_setting=="lowwater_camp"
+ var village_streamside=theme=="village" and not lowwater and CinderfordStream.borders_exchange(game,a,b)
  var backdrop_edge=-9.25 if village_streamside else -7.0
  var candidates=[]
  var tollhouse_x=INF
@@ -694,12 +706,15 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   candidates.append({"kind":item.kind,"map_site":site,"roof_variant":Architecture.variant_at(Vector3(site.x,0,site.y)),"distance":delta.length(),"x":clampf(delta.dot(axis)*2.2,-11,11),"z":backdrop_edge-clampf(absf(delta.dot(depth))*1.8,0,10)})
  candidates.sort_custom(func(left,right):return left.distance<right.distance)
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
-  "field_setting":earlier_site.get("field_setting","standard") if tabletop else game.info().get("field_setting","standard"),
+  "field_setting":field_setting,
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
  var authored=(earlier_site if tabletop else game.info()).get("lighting",{})
  context.lighting=authored if authored is Dictionary else {}
  if context.field_setting=="lantern_quay" and not tabletop:
   context.near_quay_beacon=midpoint.distance_to(Vector2(game.objective_position()))<=3.6
+ if lowwater:
+  var landing=Vector2(game.objective_position())-midpoint
+  if tabletop or landing.length()<4.0:context.lowwater_landing_x=0.0 if tabletop else clampf(landing.dot(axis),-2,2)
  if context.field_setting=="grain_yard" and not tabletop:
   var nearest_desk=4.0
   for station in KilnYard.delivery_points(game):
@@ -1124,6 +1139,7 @@ func battle_landscape(parent,center,context={}):
   return theme
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]
  var wooden_floor=tile=="="
+ var lowwater=theme=="village" and setting=="lowwater_camp"
  var continuous_floor=not wooden_floor and theme in MapGround.CONTINUOUS_ARENAS
  var road_canal=theme=="road" and context.get("road_canal",false) and (not wooden_floor or context.get("road_bridge",false))
  var village_stream_direction=int(context.get("village_stream_direction",0)) if theme=="village" and not wooden_floor else 0
@@ -1132,7 +1148,9 @@ func battle_landscape(parent,center,context={}):
  parent.set_meta("arena_surface",surface)
  var river=theme=="river"
  var rain_soaked=theme=="forest"
- if harbor_quayside:
+ if lowwater:
+  LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
+ elif harbor_quayside:
   harbor_quay(parent,center,surface,setting=="lantern_quay")
  elif road_canal or continuous_floor:
   var paint=MapGround.arena_material(surface,center,atlas) if surface!=0 else null
@@ -1159,7 +1177,7 @@ func battle_landscape(parent,center,context={}):
    var floor_paint=ground_material(surface,false,true) if theme=="furnace" and surface==3 else null
    ground(parent,center,Vector2(24,6),surface,floor_paint)
  var water_level=-.055 if wooden_floor else RiverBank.ARENA_WATER_LEVEL
- if river or theme=="aqueduct" or (wooden_floor and not road_canal):
+ if not lowwater and (river or theme=="aqueduct" or (wooden_floor and not road_canal)):
   var water=water_material(theme)
   if theme=="harbor" and setting=="lantern_quay":
    var strength=1.0 if context.get("near_quay_beacon",false) else 0.0
@@ -1194,7 +1212,7 @@ func battle_landscape(parent,center,context={}):
  if theme=="village":backdrop=separate_village_houses(backdrop)
  var tollhouse=Vector3(context.get("tollhouse_x",INF),0,RiverBank.ARENA_FAR_START-1.9)
  if is_finite(tollhouse.x):ReedTollhouse.build(self,parent,center+tollhouse,2.50)
- if theme in ["village","river","road","forest","harbor"]:
+ if not lowwater and theme in ["village","river","road","forest","harbor"]:
   var base=-.06 if theme=="forest" and not continuous_floor else 0.0
   var tree_line=RiverBank.ARENA_FAR_START-1 if river else -8.0
   if road_canal:tree_line=ROAD_CANAL_FAR-1.8
@@ -1251,7 +1269,7 @@ func battle_landscape(parent,center,context={}):
   landmark(group,Vector3.ZERO,item.kind,item.get("roof_variant",0),map_site,vented)
   if theme=="road" and item.kind=="tower" and map_site!=Vector2.INF:Fortification.kingsroad_standard(self,group,Vector3.ZERO,map_site)
   if vented:vents.append(ChimneySmoke.vent(group.position,group.scale.x*HOUSE_SCALE,map_site))
- if theme in ["village","road"]:
+ if not lowwater and theme in ["village","road"]:
   cart(parent,center+Vector3(-6,0,-3.8));fence(parent,center+Vector3(3,0,-4),5.0)
   for i in range(3):barrel(parent,center+Vector3(6+i*.4,0,-4.3),1.0)
  if theme=="forest":TrailLanterns.fighting_lane(parent,center)
