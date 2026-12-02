@@ -24,8 +24,17 @@ func run():
   assert(context.field_setting==("print_room" if archive else "grain_yard"))
   var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3.ZERO,context)
   var room=arena.get_node("DrownedArchive" if archive else "KilnCourt")
-  assert(room.get_node("PaintedLongView").material_override.get_shader_parameter("painting")==Backdrop.location_texture(game.info(),index,"opening"))
-  if archive:assert(room.has_node("PrintingPress") and room.has_node("FloodedAisle"))
+  var wall=room.get_node("PaintedLongView").material_override
+  assert(wall.get_shader_parameter("painting")==Backdrop.location_texture(game.info(),index,"opening"))
+  var floor=room.get_node("WorkroomFloor")
+  assert(floor.position.y<0.0 and floor.material_override.shader!=wall.shader)
+  if archive:
+   assert(room.has_node("PrintingPress") and room.has_node("FloodedAisle"))
+   var bays=room.find_children("ArchiveSideBay*","Node3D",false,false)
+   assert(bays.size()==4)
+   for bay in bays:
+    assert(bay.position.length()>16.0 and bay.basis.z.dot(-bay.position.normalized())>.99 and bay.has_node("MasonryArch"))
+  else:assert(floor.material_override.get_shader_parameter("ash_paving"))
   arena.free()
   var later=25 if archive else 18
   var section="opening" if archive else "closing"
@@ -43,7 +52,7 @@ func run():
  verify_delivery_book(built,scenery)
  await verify_archive_roll(copy)
  await verify_measures(copy,scenery)
- print("PASS: both authored rooms use the dialogue paintings, the granary shutter shortens the lane to the delivery book, and cutoff, saved decisions and survivor dialogue resolve")
+ print("PASS: both authored rooms keep their backdrop paintings and separate floors, the archive has four inward-facing side bays, and cutoffs, saved decisions and survivor scenes resolve")
  quit()
 
 func verify_archive_roll(draft):

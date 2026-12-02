@@ -32,6 +32,31 @@ static func type_case(scenery,parent,point: Vector3,size: float):
   scenery.block(shelf,Vector3(-.22+stack*.36,.952,-.02+.03*stack),Vector3(.018,.008,.23),Color("995d4d"))
  return shelf
 
+static func side_bay(scenery,parent: Node3D,point: Vector3):
+ var bay=Node3D.new();bay.name="ArchiveSideBay";parent.add_child(bay,true)
+ bay.position=point;bay.rotation.y=atan2(-point.x,-point.z)
+ var stone=Fortification.wall_paint(Color("7e7c71"))
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var shade=Color("373d3b")
+ scenery.block(bay,Vector3(0,1.42,-.20),Vector3(2.42,2.84,.19),shade).name="RecessBack"
+ scenery.cylinder(bay,Vector3(0,2.83,-.20),.19,1.03,shade).rotation.x=PI*.5
+ scenery.block(bay,Vector3(0,.14,.16),Vector3(2.87,.28,.67),stone).name="BayPlinth"
+ for side in [-1,1]:
+  var x=side*1.19
+  for row in 7:
+   scenery.block(bay,Vector3(x,.39+row*.39,.13),Vector3(.37,.376,.49),stone)
+  scenery.block(bay,Vector3(x,2.92,.12),Vector3(.49,.20,.53),stone)
+ var arch=scenery.arch_span(bay,Vector3(0,3.02,.12),1.00,.31,.41)
+ arch.material_override=stone
+ for height in [1.15,1.83,2.50]:
+  scenery.block(bay,Vector3(0,height,.18),Vector3(2.15,.09,.58),oak)
+  for bundle in 4:
+   var x=(bundle-1.5)*.48
+   var stack=scenery.block(bay,Vector3(x,height+.117,.16+.03*(bundle%3)),Vector3(.34,.132,.36),PAPER.darkened(.13+(bundle%3)*.039))
+   stack.rotation.y=-.11+bundle*.069
+   scenery.block(bay,stack.position+Vector3.UP*.070,Vector3(.033,.013,.36),Color("765a44")).rotation.y=stack.rotation.y
+ type_case(scenery,bay,Vector3(0,.28,.14),1.0)
+
 static func press(scenery,parent,point: Vector3,size: float):
  var press_body=Node3D.new();press_body.name="PrintingPress";parent.add_child(press_body)
  press_body.position=point;press_body.scale=Vector3.ONE*size
@@ -154,8 +179,8 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
  var painted=ShaderMaterial.new();painted.shader=preload("res://assets/shaders/workroom-paint.gdshader")
  painted.set_shader_parameter("painting",ARCHIVE if archive else KILN)
  painted.set_shader_parameter("archive",archive);painted.set_shader_parameter("arena_center",center)
- var surface=painted.duplicate();surface.set_shader_parameter("is_floor",true)
- scenery.ground(room,Vector3(0,-.015,0),Vector2(60,60),3,surface)
+ var surface: Material=floor_material() if archive else scenery.ground_material(1,true,true)
+ scenery.ground(room,Vector3(0,-.015,0),Vector2(60,60),3,surface).name="WorkroomFloor"
  var view=CylinderMesh.new();view.top_radius=18;view.bottom_radius=18;view.height=23;view.radial_segments=48;view.cap_top=false;view.cap_bottom=false
  var backdrop=scenery.mesh(room,view,Vector3(0,10.9,0),Vector3.ONE,painted)
  backdrop.name="PaintedLongView";backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -167,6 +192,8 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
   for z in [-5.24,-4.26]:scenery.block(room,Vector3(-1,.09,z),Vector3(18.12,.22,.17),stone).name="ArchiveFloodCurb"
   for x in [-11,-5.3,1.45,8.6,13.5]:archive_pier(scenery,room,Vector3(x,0,-8.7),1.30)
   scenery.block(room,Vector3(1.3,5.38,-8.7),Vector3(26.1,.37,.82),stone).name="ArchiveGalleryBeam"
+  for side in [-1,1]:
+   for depth in [-7.4,-2.7]:side_bay(scenery,room,Vector3(side*sqrt(17.1*17.1-depth*depth),0,depth))
   var roll=context.get("archive_roll",{})
   if not roll.is_empty():muster_desk(scenery,room,Vector3(roll.x,.015,-3.78),1.53,roll.id,roll.read)
   bindery_stove(scenery,room,Vector3(-6.0,.01,-6.65),1.35)
