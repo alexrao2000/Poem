@@ -17,7 +17,7 @@ static func item_art(game,id: String) -> String:
 
 static func candidates(game,actor: Dictionary) -> Array:
  var art=name_for(game,actor)
- if art in ["Silence","Freeze","Sleep"]:return game.Fog.enemies(game) if actor.team=="player" else game.living("player")
+ if art in game.Conditions.BASE_ACCURACY:return game.Fog.enemies(game) if actor.team=="player" else game.living("player")
  return game.living(actor.team)
 
 static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[Vector2i]:
@@ -50,9 +50,15 @@ static func open_tile(game,tile: Vector2i,recipient: Dictionary={}) -> bool:
  return game.Fog.known(game,tile) and game.travel_cost(recipient,game.terrain(tile))>0 and game.at(tile)==null
 
 static func invoke(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) -> bool:
- if tile not in destinations(game,actor,recipient):return false
+ return not resolve(game,actor,recipient,tile).is_empty()
+
+static func resolve(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) -> Dictionary:
+ if tile not in destinations(game,actor,recipient):return {}
  var art=name_for(game,actor)
- if art in game.Conditions.HELP:game.Conditions.apply(recipient,art)
+ var chance=game.Conditions.accuracy(game,actor,recipient,art)
+ var landed=chance>=100 or game.rng.randi_range(0,99)<chance
+ if art in game.Conditions.HELP:
+  if landed:game.Conditions.apply(recipient,art)
  elif art=="Ward":recipient.warded=true
  else:
   recipient.x=tile.x;recipient.y=tile.y;recipient.erase("move_origin")
@@ -61,4 +67,4 @@ static func invoke(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) 
  game.Wear.spend(game,actor);game.Workshop.practice(game,actor);game.Fatigue.exert(game,actor,2)
  if actor.team=="player":game.award_xp(actor,15)
  game.supports.earn(game,actor)
- return true
+ return {"art":art,"landed":landed,"chance":chance}

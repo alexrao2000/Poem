@@ -1,5 +1,6 @@
 extends RefCounted
 const FORMS={"beacon_staff":"Silence","vigil_staff":"Freeze","vesper_staff":"Sleep","mend_staff":"Restore"}
+const BASE_ACCURACY={"Silence":73,"Freeze":82,"Sleep":64}
 const VENOM_DAMAGE=4
 const VENOM_PHASES=2
 const HELP={
@@ -16,6 +17,10 @@ static func muted(game,unit: Dictionary) -> bool:
 
 static func immobile(game,unit: Dictionary) -> bool:
  return has(game,unit,"frozen") or has(game,unit,"asleep")
+
+static func accuracy(game,actor: Dictionary,recipient: Dictionary,art: String) -> int:
+ if not game.trials.flags.staff_accuracy or not BASE_ACCURACY.has(art):return 100
+ return clampi(BASE_ACCURACY[art]+int(actor.pow)*2-game.combat_defense(recipient,true)*3,20,95)
 
 static func clear(unit: Dictionary):
  unit.erase("frozen");unit.erase("silenced");unit.erase("asleep")

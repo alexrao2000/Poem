@@ -8,9 +8,11 @@ const FloatingText=preload("res://scripts/combat_text.gd")
 const INVOCATION_TIME=.28
 const RECOVERY_TINT=Color("a0e6c0")
 const PALE_TINT=Color("f7efca")
+const RESISTED="Resisted"
 
 static var seal_mesh: ArrayMesh
 var has_arrived=false
+var resisted=false
 var origin=Vector3.ZERO
 var destination=Vector3.ZERO
 var ground_point=Vector3.ZERO
@@ -68,14 +70,17 @@ func prepare(from: Vector3,to: Vector3,ground: Vector3,has_staff: bool,hue: Colo
 const HOSTILE_TINTS={"Silence":Color("b398e1"),"Freeze":Color("8edcf2"),"Sleep":Color("848fc9")}
 
 static func invocation_tint(invocation: String) -> Color:
+ if invocation==RESISTED:return Color("b7cad9")
  return HOSTILE_TINTS.get(invocation,RECOVERY_TINT)
 
 func play(from: Vector3,to: Vector3,ground: Vector3,healing: int,hue=RECOVERY_TINT,invocation="") -> Tween:
  name="CombatHeal"
+ resisted=invocation==RESISTED
  var tint=invocation_tint(invocation)
  var hostile=HOSTILE_TINTS.has(invocation)
  seal_tint=tint.lightened(.34) if hostile else PALE_TINT
  prepare(from,to,ground,true,tint if hostile else hue)
+ if resisted:seal.hide()
  glow=light(1.03,tint);glow.global_position=destination;glow.hide()
  column=light(1.10,seal_tint);column.global_position=destination;column.hide()
  for index in range(12):
@@ -116,6 +121,8 @@ func bloom(progress: float):
  if is_instance_valid(actor):
   destination=actor.socket_position("recovery")
   amount.anchor=destination
+ amount.show();amount.rise=.5+progress*.45;amount.modulate.a=1-smoothstep(.65,1.0,progress)
+ if resisted:return
  paint_seal(1.0+progress*.30,(1.0-progress)*.85,seal_tint)
  seal.rotation.y=progress*.42
  var envelope=sin(PI*clampf(.18+progress*1.04,0,1))
@@ -132,4 +139,3 @@ func bloom(progress: float):
   motes[index].show()
   motes[index].global_position=ground_point.lerp(destination,t*.75)+horizontal+Vector3.UP*(.10+1.21*t)
   motes[index].material_override.albedo_color.a=sin(t*PI)*(1-progress)*.92
- amount.show();amount.rise=.5+progress*.45;amount.modulate.a=1-smoothstep(.65,1.0,progress)

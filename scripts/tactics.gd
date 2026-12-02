@@ -327,7 +327,8 @@ func plan_healer(game,unit: Dictionary,free: Array,foes: Array) -> Dictionary:
     if not game.Conditions.can_cast(game,probe,ally,art):continue
     var priority=game.attack_power(ally)+int(ally.move) if art in ["Freeze","Sleep"] else int(ally.pow)
     if art=="Silence" and ally.weapon=="staff":priority+=12
-    var score=priority-game.pos(unit).distance_to(tile)*.10
+    var chance=game.Conditions.accuracy(game,probe,ally,art)/100.0
+    var score=priority*chance-game.pos(unit).distance_to(tile)*.10
     if score>best_priority:best_priority=score;best={"position":tile,"action":"invoke","target":ally.id,"art":art,"alert":true}
   if best.action=="invoke":return best
  if unit.hp<unit.max_hp*.6 and unit.get("potions",0)>0:
@@ -369,7 +370,11 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
   "attack":
    if target!=null:return game.combat(unit,target,choice.get("use_art",false))
   "invoke":
-   if target!=null and game.StaffArts.invoke(game,unit,target,game.pos(target)):return []
+   if target!=null:
+    var invocation=game.StaffArts.resolve(game,unit,target,game.pos(target))
+    if not invocation.is_empty():
+     choice.invocation=invocation
+     return []
   "heal":
    if target!=null and game.heal(unit,target):return []
   "tonic":

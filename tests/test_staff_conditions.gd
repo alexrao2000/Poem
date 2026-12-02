@@ -37,7 +37,7 @@ func run():
  assert(game.StaffArts.name_for(game,aide)=="Restore" and game.StaffArts.invoke(game,aide,staff,game.pos(staff)))
  assert(not staff.has("frozen") and not staff.has("silenced") and game.StaffArts.name_for(game,staff)=="Freeze")
  await verify_sleep()
- print("PASS: Silence, Freeze and Sleep on both sides, counter and action denial, status cues, finite charges, Restore and compatible Warm Granary battle saves")
+ print("PASS: all four status invocations, visible hit odds, one saved roll per hostile cast, resisted effects, finite charges, Restore and Warm Granary save compatibility")
  quit()
 
 func verify_sleep():
@@ -110,4 +110,63 @@ func verify_sleep():
  captured.campaign_id=before.campaign_id
  assert(restored.restore_save(captured)=="battle" and restored.surrenders[surgeon.id].kit.id=="beacon_staff")
  assert(restored.valid_save(restored.save_data("battle")),"Older impounded equipment remains valid after the save upgrades")
+ await verify_accuracy(app)
  await Shutdown.dispose(app)
+
+func verify_accuracy(app):
+ var game=app.game
+ assert(Debug.start(game,"vesper",42))
+ game.trials.flags.staff_accuracy=true
+ var caster=game.living("player").filter(func(unit):return unit.id=="ivo")[0]
+ var target=game.living("enemy").filter(func(unit):return unit.id=="enemy_6")[0]
+ var odds=game.Conditions.accuracy(game,caster,target,"Sleep")
+ assert(odds>20 and odds<95)
+ game.trials.flags.staff_arts=true
+ target.warded=true
+ assert(game.Conditions.accuracy(game,caster,target,"Sleep")==odds-15)
+ target.erase("warded")
+ assert(game.Conditions.accuracy(game,caster,target,"Restore")==100)
+
+ var rolls={}
+ var probe=RandomNumberGenerator.new()
+ for seed in 100:
+  probe.seed=seed
+  var landed=probe.randi_range(0,99)<odds
+  rolls[landed]={"seed":seed,"state":probe.state}
+  if rolls.size()==2:break
+ assert(rolls.size()==2)
+ game.rng.seed=rolls[false].seed
+ var initial_state=game.rng.state
+ assert(game.StaffArts.resolve(game,caster,target,game.pos(caster)).is_empty() and game.rng.state==initial_state)
+ var opening=game.save_data("battle").duplicate(true)
+ var wear=game.Wear.remaining(game,caster,game.item_for(caster))
+ app.preferences.values.combat="map"
+ app.make_map();app.selected=caster;app.show_staff_arts()
+ var expected="Sleep "+target.name+" · %d%%"%odds
+ var button=app.ui.find_children("*","Button",true,false).filter(func(item):return item.text==expected)[0]
+ button.pressed.emit()
+ var restored=Rules.new()
+ assert(restored.load_game(app.save_path)=="battle" and restored.rng.state==rolls[false].state)
+ assert(restored.trials.flags.staff_accuracy and caster.acted and not target.has("asleep"))
+ assert(game.Wear.remaining(game,caster,game.item_for(caster))==wear-1)
+ var deadline=Time.get_ticks_msec()+10000
+ var saw_resistance=false
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  var effect=app.pieces.get_node_or_null("MapHeal")
+  if is_instance_valid(effect):
+   assert(effect.resisted and not effect.seal.visible)
+   saw_resistance=true
+ assert(not app.busy and saw_resistance and not app.unit_nodes[target.id].has_node("StaffCondition"))
+
+ assert(restored.restore_save(opening)=="battle")
+ var next_caster=restored.living("player").filter(func(unit):return unit.id==caster.id)[0]
+ var next_target=restored.living("enemy").filter(func(unit):return unit.id==target.id)[0]
+ var replay=restored.StaffArts.resolve(restored,next_caster,next_target,restored.pos(next_target))
+ assert(not replay.landed and replay.chance==odds and restored.rng.state==rolls[false].state)
+ assert(restored.restore_save(opening)=="battle")
+ restored.rng.seed=rolls[true].seed
+ next_caster=restored.living("player").filter(func(unit):return unit.id==caster.id)[0]
+ next_target=restored.living("enemy").filter(func(unit):return unit.id==target.id)[0]
+ var hit=restored.StaffArts.resolve(restored,next_caster,next_target,restored.pos(next_target))
+ assert(hit.landed and next_target.asleep and restored.rng.state==rolls[true].state)

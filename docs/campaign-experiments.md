@@ -473,6 +473,8 @@ Choose the invocation on the command panel and select its target. The caster spe
 
 The Warm Granary’s surgeon carries a Vesper staff and can threaten either approach to the quartermaster’s yard. Keep a Warden in range to wake the first fighter sent in. In the Drowned Archive the gallery medic carries a Vigil staff. Try **Debug → Choose an experiment setup → Sleep at Crown Approach** to compare a guard’s forecast before and after Sleep.
 
+Turn on **Staff accuracy** to compare guaranteed status effects with a displayed hit chance. Caster power raises the chance and the target’s resistance lowers it, including the protection from Ward. A resisted cast uses the action and one staff charge when durability is on. Healing, Restore and support invocations still resolve directly.
+
 ## Venom weapons
 
 Enable **Venom weapons** or open **Debug → Choose an experiment setup → A Bitterreed at Kingsroad**. A damaging Bitterreed bow hit applies two phases of venom. Another hit refreshes the countdown. After each of the afflicted fighter’s own phases they lose up to four HP, down to a minimum of one. Being carried pauses the countdown. The forecast marks the risk, and the figure’s map marker shows the remaining phases. Mending staves can cast **Restore** with this experiment alone.

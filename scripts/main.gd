@@ -2535,8 +2535,9 @@ func end_turn(resuming=false):
 		highlight();await get_tree().create_timer(.12).timeout
 		if chosen!=null and choice.action=="heal" and chosen.hp>initial_hp[chosen.id] and (not night or seen.has(game.pos(chosen))):
 			await staff_healing(e,chosen,int(chosen.hp-initial_hp[chosen.id]),before)
-		elif chosen!=null and choice.action=="invoke" and (not night or seen.has(game.pos(chosen))):
-			await staff_healing(e,chosen,0,before,choice.art)
+		elif chosen!=null and choice.has("invocation") and (not night or seen.has(game.pos(chosen))):
+			var invocation=choice.invocation
+			await staff_healing(e,chosen,0,before,invocation.art if invocation.landed else CombatHeal.RESISTED)
 		elif choice.action=="siege" and chosen!=null and not events.is_empty():
 			await present_siege_bell(events)
 		elif chosen!=null and not events.is_empty():
@@ -2685,7 +2686,8 @@ func staff_healing(healer,recipient,amount: int,before: Dictionary={},art="",exc
 	if not preferences.show_cinematic(healer.team):
 		if not exchange.is_empty():
 			skip_combat=false;await present_commander_challenge(exchange,true)
-		play_sfx("heal");await map_heal_feedback(healer,recipient,amount,revived,art)
+		play_sfx("guard" if art==CombatHeal.RESISTED else "heal")
+		await map_heal_feedback(healer,recipient,amount,revived,art)
 		if not game.Wear.usable(game,healer):announce_broken_gear([{"broken":game.item_for(healer).name}])
 		return
 	var old_max=before.get(healer.id,{}).get("max_hp",healer.max_hp)
@@ -2910,7 +2912,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={}):
 			while not recovery.has_arrived and not skip_combat:await get_tree().process_frame
 			if skip_combat:recovery.queue_free();break
 			var recipient=b if who==actor else a
-			play_sfx("heal");displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
+			play_sfx("guard" if event.get("staff_art","")==CombatHeal.RESISTED else "heal")
+			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]))
 			if event.has("staff_art"):caption.show_line(event.staff_art+" · "+recipient.name,"revival")
 			if event.get("revived",false):
@@ -5070,7 +5073,9 @@ func show_staff_arts():
 	for ally in game.StaffArts.candidates(game,selected):
 		var tiles=game.StaffArts.destinations(game,selected,ally)
 		if tiles.is_empty():continue
-		button_in(panel,art+" "+ally.name,func():
+		var chance=game.Conditions.accuracy(game,selected,ally,art)
+		var description=art+" "+ally.name+(" · %d%%"%chance if chance<100 else "")
+		button_in(panel,description,func():
 			if art not in ["Recall","Warp"]:cast_staff_art(ally,tiles[0]);return
 			staff_recipient=ally;drop_mode=true;target=null;cursor_visible=true;cursor_tile=tiles[0]
 			show_battle())
@@ -5080,11 +5085,12 @@ func cast_staff_art(ally: Dictionary,tile: Vector2i):
 	if busy or selected==null or not action_save_ready():return
 	var caster=selected;var previous=ally.duplicate(true);var art=game.StaffArts.name_for(game,caster)
 	var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
-	if not game.StaffArts.invoke(game,caster,ally,tile):return
+	var invocation=game.StaffArts.resolve(game,caster,ally,tile)
+	if invocation.is_empty():return
 	staff_recipient={};drop_mode=false
 	if not checkpoint_action("staff_"+art.to_lower()):return
 	busy=true;show_battle()
-	await staff_healing(caster,previous,0,before,art)
+	await staff_healing(caster,previous,0,before,art if invocation.landed else CombatHeal.RESISTED)
 	refresh_pieces()
 	if art in ["Recall","Warp"]:
 		var arrival=unit_nodes.get(ally.id)

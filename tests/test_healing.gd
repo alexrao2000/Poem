@@ -136,7 +136,8 @@ func verify_staff_light(world: Node3D,looks):
  var tints={}
  var from=Vector3(4,1.5,4)
  var to=Vector3(6,1,5)
- for item in Rules.new().equipment.filter(func(entry):return entry.kind=="staff"):
+ var staves=Rules.new().equipment.filter(func(entry):return entry.kind=="staff")
+ for item in staves:
   var crystal=looks.staff_core(item.id)
   tints[crystal.to_html()]=true
   for on_map in [false,true]:
@@ -160,5 +161,15 @@ func verify_staff_light(world: Node3D,looks):
    invocation.kill()
    effect.queue_free()
    await process_frame
- assert(tints.size()==7 and looks.staff_core("missing")==looks.staff_core("field_staff"))
- print("PASS: seven distinct crystal hues, anchored staff flashes and recipient seals in both presentations")
+ assert(tints.size()==staves.size() and looks.staff_core("missing")==looks.staff_core("field_staff"))
+ var resisted=Heal.new()
+ world.add_child(resisted)
+ var failed=resisted.play(from,to,Vector3(to.x,0,to.z),0,looks.staff_core("vesper_staff"),Heal.RESISTED)
+ failed.pause()
+ failed.custom_step(Heal.INVOCATION_TIME*.44)
+ assert(resisted.source_spark.visible and not resisted.seal.visible and not resisted.has_arrived)
+ failed.custom_step(Heal.INVOCATION_TIME*.60)
+ assert(resisted.has_arrived and not resisted.glow.visible and not resisted.source_spark.visible)
+ assert(resisted.amount.visible and resisted.amount.text=="RESISTED")
+ failed.kill();resisted.queue_free();await process_frame
+ print("PASS: %d distinct crystal hues, anchored flashes and recipient seals, and a resisted cast without a recipient bloom"%tints.size())
