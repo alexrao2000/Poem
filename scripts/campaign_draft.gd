@@ -695,6 +695,9 @@ func site_scenes_valid(scenes) -> bool:
    var box=scene.chest
    if not box is Dictionary or not valid_text(box.get("name"),40) or not valid_text(box.get("keeper"),80) or not integer(box.get("ingots"),1,5):return false
    if box.name.strip_edges().is_empty() or box.keeper.strip_edges().is_empty():return false
+   if box.has("raid"):
+    var raid=box.raid
+    if not raid is Dictionary or not integer(raid.get("turn"),1,99) or not point_valid(raid.get("exit")):return false
   if not scene.get("signal_light",false) is bool:return false
   if scene.has("opens_tile") and not point_valid(scene.opens_tile):return false
   if scene.has("floodgate"):
@@ -903,6 +906,16 @@ func battle_problem(level: Dictionary) -> String:
    if site.has("opens_tile") or site.has("recruit") or site.has("stop_reserve") or site.get("signal_light",false) or site.get("refill_tonics",false):return "Use a separate tile scene for chest rewards and other field actions."
    var spot=Vector2i(site.position[0],site.position[1])
    if not walkable(level,site.position) or not route_from_deployment(level,spot):return "Connect the chest to a deployment tile."
+   if site.chest.has("raid"):
+    var exit=site.chest.raid.exit
+    var at_edge=int(exit[0]) in [0,level.map[0].length()-1] or int(exit[1]) in [0,level.map.size()-1]
+    if level.presentation=="valley_table" or not at_edge or not walkable(level,exit) or exit==site.position:return "Give a raided chest a separate walkable exit at the edge of a battlefield."
+    var raider=keeper[0]
+    if raider.get("ai","pursue")=="guard" or raider.job=="Warden" or Rules.delayed_enemy(raider):return "A chest raider must be a mobile weapon user on the field at deployment."
+    var assigned=Rules.Raids.sites(level).filter(func(other):return other.chest.keeper==site.chest.keeper)
+    if assigned.size()>1:return "Give each raider only one chest order."
+    var source=Vector2i(raider.position[0],raider.position[1])
+    if not route_between(level,spot,[source]) or not route_between(level,Vector2i(exit[0],exit[1]),[spot]):return "Connect the keyholder, chest, and escape tile by land."
   if site.has("floodgate"):
    if level.presentation=="valley_table" or site.has("route_key") or site.has("opens_tile") or site.has("barrier") or site.has("siege") or site.has("escort") or site.has("chest") or site.has("reading") or site.has("recruit") or site.has("shared_order") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the floodgate its own site on a battlefield map."
    var control=Rules.Winch.point(site.position)

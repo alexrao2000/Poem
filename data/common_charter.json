@@ -1699,7 +1699,8 @@
             "chest": {
               "name": "printers’ case",
               "keeper": "Gallery bow",
-              "ingots": 3
+              "ingots": 3,
+              "raid": {"turn": 2, "exit": [15, 10]}
             },
             "lines": [
               {
@@ -1988,6 +1989,13 @@
           "lines": [
             {"speaker": "narrator", "text": "A sheet comes up from the archive with the ink still wet. Every other line sits crooked. The printers took the type out of Brann’s broken carriage and pulled this copy by hand."},
             {"speaker": "recruit_linnet", "text": "That upside-down e is mine. They let me set the names. I wanted to mend it and the woman at the table said, ‘Leave it. Your sister will know who made it.’", "when_absent": [{"speaker": "narrator", "text": "One of the lowercase letters sits upside down. A printer’s daughter finds it at once and puts her finger on her father’s name."}]}
+          ]
+        },
+        {
+          "at": "opening", "chapter": "archive", "event": "@raid_type_case", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The clerk brings three pens to the landing. His tray is empty. The Ward took the case of type out through the east door, and every delegate needs a copy before dark."},
+            {"speaker": "lyra", "text": "Give me one of the pens. The boat crews can take the copies on their last run."}
           ]
         },
         {

@@ -1,0 +1,74 @@
+extends RefCounted
+## Marked keyholders have an order to take a chest and carry it off the field.
+
+static func token(chapter: int,id: String,outcome: String) -> String:
+ return "raid_%s_%d_%s"%[outcome,chapter,id]
+
+static func state(game,site: Dictionary) -> String:
+ if token(game.chapter,site.id,"escaped") in game.story_seen:return "escaped"
+ if token(game.chapter,site.id,"carried") in game.story_seen:return "carried"
+ return ""
+
+static func sites(level: Dictionary) -> Array:
+ return level.get("site_scenes",[]).filter(func(site):return site.get("chest",{}).has("raid"))
+
+static func pending(game,site: Dictionary) -> bool:
+ return game.site_scene_token(site) not in game.story_seen and game.Treasure.key_token(game,site) not in game.story_seen and state(game,site)!="escaped"
+
+static func holder_order(game,foe: Dictionary) -> Dictionary:
+ if foe.team!="enemy" or not game.trials.flags.treasure or not game.trials.flags.chest_raids:return {}
+ for site in sites(game.info()):
+  if foe.name==site.chest.keeper and pending(game,site):return site
+ return {}
+
+static func destination(game,site: Dictionary) -> Vector2i:
+ var coords=site.chest.raid.exit if state(game,site)=="carried" else site.position
+ return Vector2i(int(coords[0]),int(coords[1]))
+
+static func execute(game,foe: Dictionary) -> String:
+ var site=holder_order(game,foe)
+ if site.is_empty() or not game.can_act(foe) or game.turn<int(site.chest.raid.turn) or game.pos(foe)!=destination(game,site):return ""
+ if state(game,site)=="carried":
+  mark_escape(game,site)
+  game.units.erase(foe)
+  return foe.name+" escaped with the "+site.chest.name+"."
+ game.story_seen.append(token(game.chapter,site.id,"carried"))
+ foe.acted=true
+ var report=foe.name+" took the "+site.chest.name+"."
+ game.trials.log_event(report)
+ return report
+
+static func mark_escape(game,site: Dictionary):
+ game.story_seen.erase(token(game.chapter,site.id,"carried"))
+ game.story_seen.erase(game.Treasure.key_token(game,site))
+ game.story_seen.append(token(game.chapter,site.id,"escaped"))
+ game.trials.log_event(site.chest.keeper+" escaped with the "+site.chest.name+".")
+
+static func recover(game,foe: Dictionary):
+ if foe.team!="enemy":return
+ for site in sites(game.info()):
+  if site.chest.keeper!=foe.name or state(game,site)!="carried":continue
+  game.story_seen.erase(token(game.chapter,site.id,"carried"))
+  game.story_seen.erase(game.Treasure.key_token(game,site))
+  game.story_seen.append(game.site_scene_token(site))
+  game.trials.log_event("Recovered the "+site.chest.name+" and %d ingots."%site.chest.ingots)
+
+static func settle(game):
+ for site in sites(game.info()):
+  if state(game,site)=="carried":mark_escape(game,site)
+
+static func reset_transit(game):
+ for site in sites(game.info()):game.story_seen.erase(token(game.chapter,site.id,"carried"))
+
+static func valid(game,data: Dictionary) -> bool:
+ var seen=data.get("story_seen",[])
+ for chapter in game.content.chapters.size():
+  for site in sites(game.content.chapters[chapter]):
+   var carried=token(chapter,site.id,"carried") in seen
+   var escaped=token(chapter,site.id,"escaped") in seen
+   if not carried and not escaped:continue
+   if chapter>int(data.chapter) or (carried and escaped) or "site_scene_%d_%s"%[chapter,site.id] in seen:return false
+   if carried:
+    if data.stage!="battle" or int(data.chapter)!=chapter:return false
+    if not data.units.any(func(unit):return unit.team=="enemy" and unit.hp>0 and unit.name==site.chest.keeper):return false
+ return true

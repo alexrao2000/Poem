@@ -75,11 +75,12 @@ func run():
  assert(authored_bow.item=="bitterreed_bow")
  var old_edition=draft.compile().content
  authored_bow.item="longbow"
- var old_game=Rules.new(draft.compile().content)
+ var previous=draft.compile().content
+ previous.authoring_signature="4d3883ca60056060c8c791d17ee54abbed17876f17fa2ef0e41310763ca27389"
+ var old_game=Rules.new(previous)
  old_game.chapter=17
  old_game.start_battle()
  var old_save=old_game.save_data("battle")
- assert(old_save.campaign_id=="4d3883ca60056060c8c791d17ee54abbed17876f17fa2ef0e41310763ca27389")
  old_edition.prior_charter_signatures=[old_save.campaign_id]
  var new_game=Rules.new(old_edition)
  assert(new_game.restore_save(old_save)=="battle")

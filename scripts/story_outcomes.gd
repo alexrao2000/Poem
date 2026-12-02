@@ -14,6 +14,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
   if not exchange.line.strip_edges().is_empty():ids.append("@exchange_%s_%s"%[exchange.kind,exchange.recruit])
  for site in level.get("site_scenes",[]):
   if site.has("escort"):ids.append("@detained_"+site.id)
+  if site.get("chest",{}).has("raid"):ids.append("@raid_"+site.id)
  for enemy in level.get("enemies",[])+level.get("hard_enemies",[]):
   if enemy.has("parley"):ids.append("@talk_"+enemy.parley.recruit)
  for gate in level.get("exits",[]):ids.append("@escape_"+gate.id)
@@ -35,6 +36,7 @@ static func token(index: int,event: String) -> String:
  if event in ["@safe_conduct","@impound_arms"]:return preload("res://scripts/field_surrender.gd").story_token(index,"pass" if event=="@safe_conduct" else "arms")
  if event in COMMANDER_EVENTS:return "victory_%d_%s"%[index,event.trim_prefix("@")]
  if event.begins_with("@detained_"):return "civilian_taken_%d_%s"%[index,event.trim_prefix("@detained_")]
+ if event.begins_with("@raid_"):return preload("res://scripts/chest_raids.gd").token(index,event.trim_prefix("@raid_"),"escaped")
  if event.begins_with("@escape_"):return preload("res://scripts/field_evacuation.gd").token(index,event.trim_prefix("@escape_"))
  if event.begins_with("@talk_"):return "parley_%d_%s"%[index,event.trim_prefix("@talk_")]
  return "dispatch_delivered_%d"%index if event==DISPATCH else "site_scene_%d_%s"%[index,event]
@@ -49,6 +51,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if str(event).begins_with("@escape_"):title="Last unit escaped via "+str(event).trim_prefix("@escape_").replace("_"," ").capitalize()
    if str(event).begins_with("@detained_"):title="Detained · "+str(event).trim_prefix("@detained_").replace("_"," ").capitalize()
    elif chapter.level.get("site_scenes",[]).any(func(site):return site.has("escort") and site.id==event):title="Sheltered · "+title
+   if str(event).begins_with("@raid_"):title="Enemy escaped with · "+str(event).trim_prefix("@raid_").replace("_"," ").capitalize()
    if str(event).begins_with("@talk_"):title="Recruited "+str(event).trim_prefix("@talk_").trim_prefix("recruit_").capitalize()
    if str(event).begins_with("@exchange_"):
     var exchange=event.trim_prefix("@exchange_").split("_",true,1)

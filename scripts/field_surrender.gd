@@ -51,6 +51,7 @@ static func accept(game,actor: Dictionary,foe: Dictionary,terms: String) -> bool
   var wave=next_report(game)
   if not wave.is_empty():entry.reserve=wave.unit.id
  game.Treasure.award_keys(game,game.Treasure.held_keys(game,foe))
+ game.Raids.recover(game,foe)
  game.surrenders[foe.id]=entry
  game.units.erase(foe)
  actor.acted=true

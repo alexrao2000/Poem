@@ -823,6 +823,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("5dbecfb93a23c881b9d3e6a38ad13ad549f168958724b6070333441fe9c6cddf")
 		roads_between_template.content.prior_charter_signatures.push_front("60a3a1872ca09b01d61c63747a7411a8756f22d413a8ebd6a563e4d1cf87fdf6")
 		roads_between_template.content.prior_charter_signatures.push_front("4d3883ca60056060c8c791d17ee54abbed17876f17fa2ef0e41310763ca27389")
+		roads_between_template.content.prior_charter_signatures.push_front("db1c8734daa4cc6704504b356540c5a1aa0521d68b00cb40f861d7b1b20ca1cd")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1532,6 +1533,10 @@ func update_side():
 			if game.trials.flags.surrender and game.Surrender.eligible(selected):
 				label_in(side,"Accepts terms at %d HP with two allies beside them."%game.Surrender.limit(selected),16,GOLD)
 			for chest in game.Treasure.held_keys(game,selected):label_in(side,"Carries the key to the "+chest.chest.name+".",16,GOLD)
+			var order=game.Raids.holder_order(game,selected)
+			if not order.is_empty():
+				var carrying=game.Raids.state(game,order)=="carried"
+				label_in(side,"Carrying the %s to the escape tile."%order.chest.name if carrying else "Seeks the %s from enemy phase %d."%[order.chest.name,order.chest.raid.turn],16,GOLD)
 			if selected.has("parley_id"):
 				var speaker_id=game.Parley.entry_for(game,selected).get("speaker","")
 				var members=game.roster.filter(func(member):return member.id==speaker_id)
@@ -1946,6 +1951,11 @@ func highlight():
 		elif events.get(tile)!="recruit" and scene.get("refill_tonics",false):events[tile]="tonic"
 		elif not events.has(tile):events[tile]="dialogue"
 	MapOverlay.site_badges(markers,events,map_height)
+	if game.trials.flags.treasure and game.trials.flags.chest_raids:
+		for site in game.Raids.sites(game.info()):
+			if not game.Raids.pending(game,site):continue
+			var exit=Vector2i(site.chest.raid.exit[0],site.chest.raid.exit[1])
+			if game.Fog.known(game,exit):MapOverlay.tiles(markers,[exit],Color(.80,.34,.18,.45),.035,"RaidExit",map_height)
 	if selected!=null and not busy:
 		var floodgate=game.Winch.control(game,selected)
 		if not floodgate.is_empty():
@@ -2490,6 +2500,7 @@ func end_turn(resuming=false):
 		var night=game.Fog.active(game)
 		var seen=game.Fog.sight(game) if night else {}
 		var events=tactics.apply_plan(game,e,choice)
+		if choice.has("raid_notice"):game.Treasure.refresh_lids(world,game)
 		var challenge=commander_challenge(e,chosen,events)
 		if not checkpoint_action("enemy_"+choice.action):return
 		# Keep the whole action durable before its first presentation await.
@@ -2505,6 +2516,7 @@ func end_turn(resuming=false):
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path)
+		if not choice.get("raid_notice","").is_empty():show_notice(choice.raid_notice)
 		if choice.action=="breach":
 			var site=game.info().site_scenes.filter(func(entry):return entry.id==choice.barrier)[0]
 			await present_breach(site)

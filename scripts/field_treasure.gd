@@ -2,7 +2,7 @@ extends RefCounted
 
 static func unopened(game) -> Array:
  if not game.trials.flags.treasure:return []
- return game.info().get("site_scenes",[]).filter(func(site):return site.has("chest") and game.site_scene_token(site) not in game.story_seen)
+ return game.info().get("site_scenes",[]).filter(func(site):return site.has("chest") and game.site_scene_token(site) not in game.story_seen and game.Raids.state(game,site).is_empty())
 
 static func key_token(game,site: Dictionary) -> String:
  return "chest_key_%d_%s"%[game.chapter,site.id]
@@ -17,9 +17,10 @@ static func award_keys(game,sites: Array):
   game.trials.log_event("Recovered the key to the "+site.chest.name+".")
 
 static func recover_keys(game):
- if not game.trials.flags.treasure:return
  for unit in game.units:
-  if unit.team=="enemy" and unit.hp<=0:award_keys(game,held_keys(game,unit))
+  if unit.team=="enemy" and unit.hp<=0:
+   game.Raids.recover(game,unit)
+   award_keys(game,held_keys(game,unit))
 
 static func commands(game,actor: Dictionary,foe: Dictionary) -> Array[String]:
  var result: Array[String]=[]
@@ -72,9 +73,16 @@ static func fixtures(scenery,parent,game,height_at: Callable):
   scenery.block(chest,Vector3(0,.10,0),Vector3(.39,.20,.25),wood)
   scenery.block(chest,Vector3(0,.2,0),Vector3(.34,.015,.20),Color("393128"))
   var lid=Node3D.new();lid.name="Lid";lid.position=Vector3(0,.21,-.12);chest.add_child(lid)
-  if game.site_scene_token(site) in game.story_seen:lid.rotation.x=-1.80
+  if game.site_scene_token(site) in game.story_seen or not game.Raids.state(game,site).is_empty():lid.rotation.x=-1.80
   scenery.block(lid,Vector3(0,.022,.12),Vector3(.41,.046,.265),wood.lightened(.11))
   for x in [-.118,.118]:
    scenery.block(lid,Vector3(x,.049,.12),Vector3(.034,.013,.26),iron)
    scenery.block(chest,Vector3(x,.095,.13),Vector3(.033,.15,.009),iron)
   scenery.block(lid,Vector3(0,.006,.259),Vector3(.062,.067,.016),brass)
+
+static func refresh_lids(parent,game):
+ for site in game.Raids.sites(game.info()):
+  var lid=parent.get_node_or_null("FieldChest_"+site.id+"/Lid")
+  if lid!=null:
+   var emptied=game.site_scene_token(site) in game.story_seen or not game.Raids.state(game,site).is_empty()
+   lid.rotation.x=-1.80 if emptied else 0.0

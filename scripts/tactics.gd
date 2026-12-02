@@ -164,6 +164,8 @@ func plan(game,unit: Dictionary) -> Dictionary:
  var free=[]
  for p in options:
   if p==here or not occupants.has(p):free.append(p)
+ var raid=plan_chest_raid(game,unit,free,options,occupants)
+ if not raid.is_empty():return raid
  var can_pursue_objective=unit.team=="enemy" and unit.weapon!="staff" and unit.get("ai","pursue")=="pursue" and game.info().objective=="defend"
  var objective=game.objective_position() if can_pursue_objective else Vector2i(-1,-1)
  if can_pursue_objective and objective in free:
@@ -256,6 +258,22 @@ func plan(game,unit: Dictionary) -> Dictionary:
  if pursuit.cost==INF:return idle
  return {"position":pursuit.position,"action":"wait","target":"","alert":true}
 
+func plan_chest_raid(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:
+ var site=game.Raids.holder_order(game,unit)
+ if site.is_empty() or game.turn<int(site.chest.raid.turn):return {}
+ var goal=game.Raids.destination(game,site)
+ if goal in free:return {"position":goal,"action":"chest_raid","target":"","alert":true}
+ var field=_reverse_field(game,unit,[goal],occupants)
+ var here=game.pos(unit)
+ var best=here
+ var distance=field.get(here,INF)
+ for tile in free:
+  var remaining=field.get(tile,INF)+float(moves[tile])*.015
+  if remaining<distance:
+   distance=remaining;best=tile
+ if best==here:return {}
+ return {"position":best,"action":"wait","target":"","alert":true}
+
 func plan_breach(game,unit: Dictionary,goals: Array,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:
  var walls=game.Barriers.closed(game)
  if walls.is_empty():return {}
@@ -341,6 +359,9 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
  var candidates=game.units.filter(func(other):return other.id==choice.target)
  var target=candidates[0] if not candidates.is_empty() else null
  match choice.action:
+  "chest_raid":
+   choice.raid_notice=game.Raids.execute(game,unit)
+   if not choice.raid_notice.is_empty():return []
   "siege":
    if target!=null:return game.Bells.fire(game,unit,target)
   "breach":

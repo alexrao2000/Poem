@@ -1207,6 +1207,19 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    field_label(panel,"Chest name",line_edit(box.name,"Name on the lid",40,func(value):box.name=value;changed()))
    field_label(panel,"Keyholder",choice(keepers,box.keeper,func(value):box.keeper=value;changed()))
    field_label(panel,"Smithing ingots",spin(box.ingots,1,5,func(value):box.ingots=int(value);changed()))
+   if layout.presentation!="valley_table":
+    var raids=CheckButton.new();raids.name="EditorChestRaid";raids.text="Order the keyholder to take this chest"
+    raids.button_pressed=box.has("raid");panel.add_child(raids)
+    raids.toggled.connect(func(enabled):
+     if enabled:box.raid={"turn":2,"exit":[layout.map[0].length()-1,int(scene.position[1])]}
+     else:box.erase("raid")
+     build_tile_dialogue(panel,layout);changed())
+    if box.has("raid"):
+     field_label(panel,"First enemy phase",spin(box.raid.turn,1,99,func(value):box.raid.turn=int(value);changed()))
+     var escape_coordinates=row(panel)
+     for axis in 2:
+      var bound=layout.map[0].length() if axis==0 else layout.map.size()
+      field_label(escape_coordinates,"Escape X" if axis==0 else "Escape Y",spin(box.raid.exit[axis],0,bound-1,func(value):box.raid.exit[axis]=int(value);changed()))
  if layout.presentation!="valley_table":
   var traveling=CheckButton.new();traveling.text="Escort a civilian to shelter";traveling.button_pressed=scene.has("escort");panel.add_child(traveling)
   traveling.toggled.connect(func(enabled):

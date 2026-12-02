@@ -52,7 +52,9 @@ func verify_campaign_expansion(compiled: Dictionary,previous: Dictionary):
   assert(harder.enemy_formation().size()>standard.enemy_formation().size())
  assert(terrain.size()==13 and Draft.OBJECTIVES.all(func(kind):return kind in objectives))
  assert(harder.info().presentation=="valley_table" and harder.capture_tiles().size()==2)
- assert(harder.info().site_scenes[0].revisit_chapter==19 and harder.info().site_scenes[1].revisit_chapter==22)
+ var revisits={}
+ for site in harder.info().site_scenes:revisits[site.id]=site.get("revisit_chapter",-1)
+ assert(revisits=={"pale_lock":19,"quarry_receipt":16,"mill_blockade":22})
  for index in harder.capture_tiles().size():
   var point=harder.capture_tiles()[index]
   var ally=harder.living("player")[index]
@@ -114,9 +116,10 @@ func verify_roads_chronicle(app,normal_disk: String):
  assert(app.screen=="battle" and canonical(app.game.save_data("battle"))==first)
 
  var old_draft=Draft.new();old_draft.load_poem_template(true)
- # Rebuild the shipped thirteen-chapter document, before family notebooks.
+ # Rebuild the shipped thirteen-chapter document before notebooks and the furnace press.
  for member in old_draft.data.recruits:
   member.erase("family_elder");member.erase("family_note")
+ for chapter in old_draft.data.chapters:chapter.level.erase("press_facing")
  var old_chronicle=old_draft.compile()
  var expanded=app.roads_between_campaign()
  assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)

@@ -1,6 +1,6 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["high_ground","class_transfer","family_traditions","reedwings","field_lessons","armored_press","battalions","tactical_rewind","route_choices","skill_assignment","flood_surges","siege_bells","barriers","surrender","rally_song","commander_arts","convoy","fatigue","status_staves","field_venom","support_strikes","handoffs","civilians","combat_arts","treasure","evacuation","consecutive","proficiency","forging","local_companies","fog","canto","dismount","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
+const OPTIONAL=["high_ground","class_transfer","family_traditions","reedwings","field_lessons","armored_press","battalions","tactical_rewind","route_choices","skill_assignment","flood_surges","siege_bells","barriers","surrender","rally_song","commander_arts","convoy","fatigue","status_staves","field_venom","support_strikes","handoffs","civilians","combat_arts","treasure","chest_raids","evacuation","consecutive","proficiency","forging","local_companies","fog","canto","dismount","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","weapon_break","staff_arts","field_talks"]
 const SWITCHES=[
  {"key":"high_ground","name":"High ground","text":"On marked ridges, grounded fighters gain 15 hit and 2 damage when attacking downhill. Attacking uphill costs 15 hit. Airborne fighters ignore the difference."},
  {"key":"class_transfer","name":"Class transfers","text":"Before promotion, each recruit can take one new class at the war council. Preview its stats and weapon. The transfer lasts for the rest of the campaign."},
@@ -27,6 +27,7 @@ const SWITCHES=[
  {"key":"civilians","name":"Escort civilians","text":"Civilians move one square toward shelter after each enemy phase. An adjacent ally protects them from capture by armed foes. A blocked road can hold them up."},
  {"key":"combat_arts","name":"HP-cost combat arts","text":"Choose an art on the attack forecast. The fighter pays HP to make one deliberate strike. Arts replace brave and speed follow-ups. A foe may still counter."},
  {"key":"treasure","name":"Locks, keys and theft","text":"Defeat a keyholder or steal their key. A Duelist can also pick a chest directly. Faster Duelists and Corsairs may steal enemy keys and spare tonics. Chest ingots fund camp forging."},
+ {"key":"chest_raids","name":"Enemy chest raids","text":"With Locks, keys and theft enabled, keyholders with raid orders take the chest and head for the marked exit. Defeat them or accept their surrender before they escape to recover the contents."},
  {"key":"evacuation","name":"Evacuation objectives","text":"On marked maps, leave through the posted exits with every surviving ally. Carry wounded companions out. After the first departure, finish the withdrawal even if the switch is turned off."},
  {"key":"consecutive","name":"Consecutive weapon strikes","text":"The dueling blade, willow lance and recurve bow strike twice before retaliation when initiating. A fast wielder may strike twice again. Each strike uses durability."},
  {"key":"proficiency","name":"Weapon proficiency","text":"Each strike, heal or staff invocation builds the user’s rank. Advanced equipment requires training. Weapon ranks improve hit. Staff ranks C and A each add one healing."},
@@ -112,6 +113,10 @@ static func preparation_lines(game) -> Array[String]:
   var stock=int(enemies.held_tonics)
   lines.append("Enemy pressure %d / 10 · %d held tonic%s per enemy"%[game.trials.pressure,stock,"" if stock==1 else "s"])
   if enemies.raiders_advance:lines.append(raider_preparations(enemies.raider_moves))
+ if game.trials.flags.treasure and game.trials.flags.chest_raids:
+  for site in game.Raids.sites(game.info()):
+   if game.Raids.pending(game,site) and game.Raids.state(game,site).is_empty():
+    lines.append("%s seeks the %s from enemy phase %d."%[site.chest.keeper,site.chest.name,site.chest.raid.turn])
  return lines
 
 static func raider_preparations(moves: int) -> String:

@@ -74,6 +74,7 @@ const Fatigue=preload("res://scripts/campaign_fatigue.gd")
 const Conditions=preload("res://scripts/staff_conditions.gd")
 const StaffArts=preload("res://scripts/staff_arts.gd")
 const Treasure=preload("res://scripts/field_treasure.gd")
+const Raids=preload("res://scripts/chest_raids.gd")
 const Evac=preload("res://scripts/field_evacuation.gd")
 const Workshop=preload("res://scripts/weapon_workshop.gd")
 const Fog=preload("res://scripts/field_visibility.gd")
@@ -197,7 +198,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("siege"):return trials.flags.siege_bells
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
 	if scene.has("barrier"):return trials.flags.barriers
-	if scene.has("chest"):return trials.flags.treasure
+	if scene.has("chest"):return trials.flags.treasure and Raids.state(self,scene).is_empty()
 	if scene.has("floodgate"):return trials.flags.engineering
 	if scene.has("opens_tile") and not trials.flags.engineering:return false
 	if scene.has("opens_tile") or (scene.get("signal_light",false) and Fog.active(self)):return true
@@ -347,6 +348,7 @@ func start_battle():
 	rewind.reset()
 	last_surge.clear()
 	last_venom.clear()
+	Raids.reset_transit(self)
 	bell_uses.clear();wall_damage.clear();surrenders.clear()
 	for terms in [Surrender.PASS,Surrender.ARMS]:story_seen.erase(Surrender.story_token(chapter,terms))
 	if info().get("track_commander_fate",false):
@@ -874,6 +876,7 @@ func finish_chapter(road: int=-1) -> bool:
 	var commander_event=Outcomes.commander_victory_token(self)
 	if not commander_event.is_empty() and commander_event not in story_seen:story_seen.append(commander_event)
 	if dispatch.get("delivered",false):Courier.record_delivery(self)
+	Raids.settle(self)
 	Parley.mark_lost(self)
 	Surrender.settle(self)
 	Fatigue.settle(self)
@@ -1149,6 +1152,7 @@ func valid_current_save(data) -> bool:
 		if unit.x<0 or unit.y<0:return false
 		if not old_authored_camp and (unit.x>=bounds[0].length() or unit.y>=bounds.size()):return false
 	if not Courier.valid(self,data) or not valid_enemy_waves(data,combat_ids) or not Surrender.valid(self,data,combat_ids):return false
+	if not Raids.valid(self,data):return false
 	for unit in data.units:
 		if not unit.get("carried_by","").is_empty():
 			if not combat_ids.has(unit.carried_by):return false
