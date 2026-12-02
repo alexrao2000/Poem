@@ -847,6 +847,39 @@ def lined_hood(art,point,pose,chapel=False):
             lock(art,[hood(.093,a-.055*side,.004),hood(.104,a,.005),hood(.153,a+.058*side,.004)],
                  .0020,.0012,"Thread",pose,.96)
 
+def field_caster_hood(art,point,pose,veil):
+    # The opening follows the brow and cheek. Full sections over the back of
+    # the skull keep the cloth fitted during gaze and the casting turn.
+    sections=[
+        (-.147,.164,.117,.038,1.27),(-.104,.151,.126,.033,1.23),
+        (-.063,.136,.132,.025,1.18),(-.015,.123,.131,.021,1.16),
+        (.025,.116,.129,.019,1.12),(.068,.114,.125,.018,1.10),
+        (.113,.116,.123,.018,1.02),(.157,.119,.121,.018,.84),
+        (.195,.116,.117,.016,.55),(.228,.106,.110,.012,.24),
+        (.253,.090,.094,.014,.044),(.273,.062,.074,.020,.026),
+        (.287,.033,.045,.023,.017),(.294,.005,.008,.024,.012),
+    ]
+    rows=[]
+    height=(len(sections)-1)*2
+    for row in range(height+1):
+        segment=min(row//2,len(sections)-2)
+        fraction=row/2-segment
+        z,width,radius,center,edge=(lerp(a,b,fraction) for a,b in zip(sections[segment],sections[segment+1]))
+        cloth=[]
+        drape=1-smooth(-.15,.07,z)
+        for index in range(49):
+            u=index/48
+            a=lerp(edge,TAU-edge,u)
+            ripple=.005*math.sin(a*7+z*29)*drape
+            sides=abs(math.sin(a))
+            drop=.026*drape*sides**3 if veil else .008*drape*sides
+            flare=(.024 if veil else .006)*drape
+            p=point((width+ripple+flare)*math.sin(a),center-(radius+ripple)*math.cos(a),z-drop)
+            tone=.94+.11*math.cos(a*5+z*24)+.038*math.sin(a*18-z*47)
+            cloth.append((p,pose(p),(u,row/height),tone))
+        rows.append(cloth)
+    art.rings(rows,lambda i,j:"Thread" if j in (1,46) else "SurveySeam" if j in (0,2,45,47) else "Hood",False)
+
 def corsair_officer_coat(art,neck,chest,depth,waist,spine,identity):
     harbor=identity=="fennel"
     def collar_point(t,a):
@@ -1156,6 +1189,9 @@ def make_head(bone,entry,gender):
     nose_length={"broad":.020,"soft":.018,"angular":.022,"tapered":.019}[shape]
     scale=(1.03 if feminine else 1.105)*(.975 if shape=="soft" else 1.0)
     hair_style="ringlets" if entry["id"] in {"ash","sen"} else entry.get("hair_detail",entry.get("hair_style","short"))
+    enemy_headgear=entry.get("team")=="enemy" and not entry.get("open_head",False)
+    field_hood=enemy_headgear and entry["id"] in {"imperial_arcanist","imperial_warden"}
+    if field_hood:hair_style="short"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
           (.187,.079,.064,.019),(.213,.056,.048,.020),(.235,.025,.027,.019),(.243,.003,.004,.018)]
@@ -1200,7 +1236,6 @@ def make_head(bone,entry,gender):
         return origin+Vector((x*scale,y*scale,z*scale))
     def hair_pose(p):
         return weights("Head","spine_03",.78*(1-smooth(-.13,-.015,p.z-origin.z)))
-    enemy_headgear=entry.get("team")=="enemy" and not entry.get("open_head",False)
     helmet_style=entry.get("helmet_style","")
     helmet=enemy_headgear and not helmet_style and entry["job"] in {"Knight","Rider"}
     if hair_style!="bald" and not helmet:
@@ -1429,6 +1464,8 @@ def make_head(bone,entry,gender):
         art.rings(mask,lambda i,j:"Thread" if i==height-1 else "Mask",False)
     if entry["id"] in {"cale","ash","sen","vael"}:
         lined_hood(art,point,hair_pose,entry["id"]!="cale")
+    elif field_hood:
+        field_caster_hood(art,point,hair_pose,entry["id"]=="imperial_warden")
     elif "hood" in entry or enemy_headgear and entry["job"]=="Ranger":
         surveyor=entry["id"]=="noll"
         edge=1.02 if entry["id"]=="vey_herald" else .72 if surveyor else .51
@@ -1538,6 +1575,8 @@ def generate(entry):
     if identity=="voss":palette["Hair"]="40312c"
     if identity=="cale":palette["SurveySeam"]="414531"
     if identity=="ash":palette["SurveySeam"]="633857"
+    if identity=="imperial_arcanist":palette.update({"Hood":"523a53","SurveySeam":"744e68","Thread":"c79d6d"})
+    if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f"})
     if identity=="orr":palette.update({"Faceplate":"636974","Plume":"692837"})
     if identity=="vale":palette.update({"Hair":"332b2a","Faceplate":"3f3e48","SurveySeam":"6c6974"})
     if identity=="kest":palette.update({"Faceplate":"484750","Plume":"ded0b4"})

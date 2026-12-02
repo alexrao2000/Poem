@@ -39,6 +39,8 @@ The six Common Charter identities use portraits from `assets/portraits/charter-*
 
 The commander sprite studio poses the same fitted rigs and equipment used in combat. It writes transparent sheets and frame data for all 25 commanders. The indexer packs each figure without resampling it, checks for clipped silhouettes and keeps its foot pivot, weapon release point and hoof contacts. Run the studio scene with a native renderer when you want to regenerate the art.
 
+The ordinary Imperial Arcanist and Warden use a fitted plum hood and ivory veil. The openings follow the brow and cheeks, and the cloth at the shoulder weights into the upper spine. Their portraits and spell and staff motion use the existing face maps and combat rig.
+
 ```sh
 godot --path . res://assets/models/company/source/render_commander_sprites.tscn \
   -- "$PWD/build/review/commander-sprite-bake"

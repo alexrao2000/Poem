@@ -32,8 +32,9 @@ for name in SUITES:
     if name == "export":
         command.extend(["--main-pack", str(ROOT / "build/web/index.pck")])
     # The model preference suite plays 24 full 3D exchanges at normal speed.
+    # The enemy support suite plays recovery with every staff and several Rider exchanges at normal speed.
     # Campaign settings opens a fresh deployment for each switch with permadeath on and off.
-    timeout = 300 if name == "campaign_settings" else 180 if name == "model_preferences" else 90
+    timeout = 300 if name == "campaign_settings" else 180 if name in {"model_preferences", "enemy_combat_support"} else 90
     try:
         result = run_engine(command, cwd=ROOT, timeout=timeout)
     except subprocess.TimeoutExpired as error:

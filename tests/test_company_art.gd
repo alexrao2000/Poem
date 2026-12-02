@@ -94,6 +94,14 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
    var bone=rig.find_bone(part.skin.get_bind_name(index))
    assert(bone>=0 and (rig.get_bone_global_rest(bone)*part.skin.get_bind_pose(index)).is_equal_approx(Transform3D.IDENTITY))
  if id!="lyra":assert(skin_materials.size()==1)
+ if id in ["imperial_arcanist","imperial_warden"]:
+  var head=rig.get_node("CompanyHead")
+  var cloth_slots=range(head.mesh.get_surface_count()).filter(func(slot):
+   return head.mesh.surface_get_material(slot).resource_name in ["Hood","SurveySeam"])
+  assert(head.visible and cloth_slots.size()==2,"Fitted casters keep their hood and padded opening in the live builder")
+  for slot in cloth_slots:
+   assert(head.get_active_material(slot) is ShaderMaterial)
+   assert(head.mesh.surface_get_arrays(slot)[Mesh.ARRAY_VERTEX].size()>100)
  looks_seen[id]=true
  if unit.get("promotion","")!="":assert(actor.get_meta("promotion_look","")==unit.promotion)
  if unit.get("boss",false):
