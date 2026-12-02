@@ -275,6 +275,8 @@ Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supp
 
 In battle, select **Field pack** to ready a carried weapon or staff for free, or spend the selected fighter’s action to give, take or swap equipment with an adjacent ally. A recruit who receives a weapon can equip it and use it on their own turn. Remaining uses and forge tiers travel with each copy. Gear on a permanently fallen recruit stays out of circulation. The ordinary retry restores the deployment loadout, and a section restart restores that section’s opening stock.
 
+When the attack forecast is open, use **Weapon [X]** to cycle through carried weapons that can reach the target. Press **Y** to go back. The forecast updates with the equipped weapon, and equipping spends neither the attack nor a weapon use. **Field pack** also offers weapons for targets at other ranges.
+
 ## Campaign route choices
 
 Enable **Campaign route choices** before finishing Chapter 19, **Weights and Measures**. At the council you can take the lock hands to Pale Weir or lead the west villages to the beacon. The first route is a daylight fight against Surveyor Noll. The second asks you to hold the signal house overnight. Local crews take responsibility for the other operation.

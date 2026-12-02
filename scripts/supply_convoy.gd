@@ -106,6 +106,17 @@ static func equip_field(game,unit: Dictionary,id: String) -> bool:
  if not game.trials.flags.convoy or unit not in game.units or unit.team!="player" or not game.can_act(unit) or unit.item==id:return false
  return game.ready_equipment(unit,id)
 
+static func forecast_weapons(game,unit: Dictionary,foe: Dictionary) -> Array[String]:
+ var choices: Array[String]=[]
+ if not game.trials.flags.convoy or unit.team!="player" or not game.can_act(unit):return choices
+ var carried=[game.DEFAULT_ITEMS[unit.weapon]]+pack(game,unit)
+ var fighter=unit.duplicate()
+ for item in game.equipment:
+  if item.id not in carried or item.kind!=unit.weapon or not game.Workshop.trained(game,unit,item):continue
+  fighter.item=item.id
+  if game.can_attack(fighter,foe):choices.append(item.id)
+ return choices
+
 static func item_label(game,copy: Dictionary) -> String:
  for item in game.equipment:
   if item.id!=copy.id:continue

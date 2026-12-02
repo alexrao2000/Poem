@@ -1603,7 +1603,16 @@ func update_side():
 			if not form.is_empty():
 				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,form.cost],toggle_attack_art,busy or not game.CombatArts.ready(game,selected))
 				select_art.name="ChooseCombatArt";select_art.tooltip_text="One strike · %s might · %+d hit · %+d critical. Leave at least 1 HP."%[str(form.might),form.hit,form.crit]
-			InterfaceSkin.primary(button_in(side,"Confirm "+form.name if attack_with_art else "Confirm attack",func():player_attack(),busy))
+			var attack_controls: Control=side
+			if game.Supply.forecast_weapons(game,selected,target).size()>1:
+				var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);side.add_child(row)
+				attack_controls=row
+			var confirm=InterfaceSkin.primary(button_in(attack_controls,"Confirm "+form.name if attack_with_art else "Confirm attack",player_attack,busy))
+			if attack_controls!=side:
+				confirm.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+				confirm.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;confirm.tooltip_text=confirm.text
+				var change=button_in(attack_controls,"Weapon [X]",cycle_attack_weapon.bind(1),busy)
+				change.name="CycleAttackWeapon";change.tooltip_text="Next carried weapon [X] · Previous [Y]"
 		if drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			button_in(side,"Cancel invocation" if not staff_recipient.is_empty() else "Cancel drop",cancel_drop,busy)
@@ -2055,6 +2064,8 @@ func _input(event):
 			cycle_ready_ally(-1 if event.keycode==KEY_Q else 1);get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_T and not event.echo:
 			toggle_tracked_threat();get_viewport().set_input_as_handled();return
+		if event.keycode in [KEY_X,KEY_Y] and not event.echo and cycle_attack_weapon(1 if event.keycode==KEY_X else -1):
+			get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_G and not event.echo and (game.Courier.active(game) or game.info().objective=="defend" or game.capture_tiles().size()>1):
 			focus_next_standard();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_J and not event.echo and not game.available_site_scenes().is_empty():
@@ -2415,6 +2426,16 @@ func tonic():
 func toggle_attack_art():
 	if busy or selected==null or target==null or not game.CombatArts.ready(game,selected):return
 	attack_with_art=not attack_with_art;update_side()
+
+func cycle_attack_weapon(direction: int) -> bool:
+	if busy or screen!="battle" or selected==null or target==null:return false
+	var choices=game.Supply.forecast_weapons(game,selected,target)
+	if choices.size()<2:return false
+	var current=choices.find(selected.item)
+	var index=posmod(current+direction,choices.size())
+	if action_save_ready() and game.Supply.equip_field(game,selected,choices[index]) and checkpoint_action("equip"):
+		update_side()
+	return true
 
 func player_attack():
 	if busy or selected==null or target==null or not action_save_ready():return
