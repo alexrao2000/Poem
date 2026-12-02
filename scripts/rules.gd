@@ -641,7 +641,7 @@ func movement_allowance(u: Dictionary) -> int:
 	if u.has("press_role") or u.get("pinned",false) or Conditions.immobile(self,u):return 0
 	var passenger=DeathDoor.passenger(self,u)
 	var allowance=int(u.move)-(Riding.MOVEMENT_LOSS if u.get("dismounted",false) else 0)
-	return maxi(1,allowance+(Battalions.MOVE_BONUS if u.get("guided",false) else 0)-(2 if passenger!=null and not passenger.get("paired",false) else 0))
+	return maxi(1,allowance+(Battalions.MOVE_BONUS if u.get("guided",false) else 0)-DeathDoor.carry_cost(self,u,passenger))
 
 func can_act(u: Dictionary) -> bool:
 	return not Press.part(u) and u.get("carried_by","").is_empty() and u.hp>0 and u.team==phase and not u.acted and not Conditions.has(self,u,"asleep")

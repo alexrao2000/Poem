@@ -350,15 +350,16 @@ func panel_at(parent,left,top,right,bottom) -> VBoxContainer:
 	panel.offset_left=left;panel.offset_top=top;panel.offset_right=right;panel.offset_bottom=bottom
 	var v=VBoxContainer.new();v.add_theme_constant_override("separation",10);panel.add_child(v);return v
 
-func menu_panel(max_width=1200.0,left_aligned=false) -> VBoxContainer:
+func menu_panel(max_width=1200.0,left_aligned=false,max_height=INF) -> VBoxContainer:
 	var frame=PanelContainer.new();ui.add_child(frame)
 	var column=VBoxContainer.new();column.add_theme_constant_override("separation",10);frame.add_child(column)
 	var host=ui
 	var arrange=func():
 		if not is_instance_valid(frame) or frame.is_queued_for_deletion():return
 		var width=minf(max_width,host.size.x-56)
-		frame.position=Vector2(28 if left_aligned else (host.size.x-width)*.5,28)
-		frame.size=Vector2(width,host.size.y-56)
+		var height=minf(max_height,host.size.y-56)
+		frame.position=Vector2(28 if left_aligned else (host.size.x-width)*.5,(host.size.y-height)*.5)
+		frame.size=Vector2(width,height)
 	host.resized.connect(arrange);frame.minimum_size_changed.connect(arrange)
 	arrange.call();MenuLayout.configure(host)
 	return column
@@ -1790,7 +1791,8 @@ func update_side():
 				button_in(side,"Separate",begin_drop,busy or game.DeathDoor.drop_positions(game,selected).is_empty())
 		elif passenger!=null:
 			conditions.append("Carrying "+passenger.name)
-			condition_help.append("Carrying %s: movement %d. Rescue & triage offers healing or a drop position."%[passenger.name,game.movement_allowance(selected)])
+			var burden=" Load costs %d movement."%game.DeathDoor.carry_cost(game,selected,passenger) if game.trials.flags.rescue_load else ""
+			condition_help.append("Carrying %s: movement %d.%s Rescue & triage offers healing or a drop position."%[passenger.name,game.movement_allowance(selected),burden])
 		if selected.has("field_lesson"):
 			var lesson=game.Lessons.LESSONS[selected.field_lesson]
 			conditions.append(lesson.name);condition_help.append(lesson.text+" Ends at the next player phase.")
@@ -4622,7 +4624,7 @@ func show_options(return_to: String):
 		var description=game.trials.sacrifice_description() if setting.key=="sacrifice_cost" and game.content.has("sacrifice_tuning") else setting.text
 		if setting.key=="death_door" and game.content.has("rescue_window"):
 			var phases="%d player phase%s"%[game.rescue_window,"" if game.rescue_window==1 else "s"]
-			description="Downed allies have "+phases+" for rescue or staff healing. Carrying pauses the countdown and costs 2 movement."
+			description="Downed allies have "+phases+" for rescue or staff healing. Carrying pauses the countdown and normally costs 2 movement."
 		if setting.key=="reset_pressure" and game.content.has("retry_tuning"):
 			var tuning=game.trials.retry_tuning
 			description="Each pressure point adds %d HP and %d attack per enemy, spends up to %d of their tonics and gives each raider up to %d moves. Lyra must deploy."%[tuning.max_hp,tuning.pow,tuning.tonics,tuning.raider_moves]
@@ -5676,24 +5678,38 @@ func perform_field_assist(ally: Dictionary,command: String):
 func show_triage(focus_patient: Dictionary={}):
 	if selected==null or not game.can_act(selected):return
 	screen="triage";reset_ui()
-	var frame=menu_panel(720);var panel=scrolling_column(frame)
+	var focused=not focus_patient.is_empty()
+	var frame=menu_panel(610,false,430.0) if focused else menu_panel(720)
+	var panel=scrolling_column(frame)
 	label_in(panel,"RESCUE & TRIAGE",18,GOLD);label_in(panel,selected.name,36,GOLD)
-	label_in(panel,"Carrying pauses bleeding and costs 2 movement. Healing revives the ally with their action spent. Rescue and drop each use your action.",20)
-	if not focus_patient.is_empty() and game.DeathDoor.downed(focus_patient):
+	var carrying_text="Carrying pauses bleeding." if game.trials.flags.rescue_load else "Carrying pauses bleeding and costs 2 movement."
+	label_in(panel,carrying_text+" Healing revives the ally with their action spent. Rescue and drop each use your action.",20)
+	if focused and game.DeathDoor.downed(focus_patient):
 		var phases=int(focus_patient.get("bleed_turns",0))
 		var remaining="%d player phase%s left"%[phases,"" if phases==1 else "s"]
 		var timing=remaining if focus_patient.get("carried_by","").is_empty() else "Bleeding paused · "+remaining
-		label_in(panel,focus_patient.name+" · "+timing,22,GOLD).name="TriagePatient"
+		var row=HBoxContainer.new()
+		row.add_theme_constant_override("separation",12);panel.add_child(row)
+		var portrait=TextureRect.new();portrait.name="TriagePortrait";portrait.texture=portraits.get_unit_portrait(focus_patient)
+		portrait.custom_minimum_size=Vector2(62,78);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(portrait)
+		var patient_name=label_in(row,focus_patient.name+" · "+timing,22,GOLD)
+		patient_name.name="TriagePatient";patient_name.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		patient_name.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	for patient in game.units:
-		if not focus_patient.is_empty() and patient.id!=focus_patient.id:continue
-		if game.DeathDoor.can_rescue(game,selected,patient):button_in(panel,"Rescue "+patient.name,func():rescue_ally(patient))
+		if focused and patient.id!=focus_patient.id:continue
+		if game.DeathDoor.can_rescue(game,selected,patient):
+			if game.trials.flags.rescue_load:
+				label_in(panel,"Load −%d movement"%game.DeathDoor.carry_cost(game,selected,patient),18,GOLD).name="RescueLoad_"+patient.id
+			button_in(panel,"Rescue "+patient.name,func():rescue_ally(patient))
 		if game.can_heal(selected,patient) and (game.DeathDoor.downed(patient) or not patient.get("carried_by","").is_empty()):
 			button_in(panel,("Heal partner " if patient.get("paired",false) else "Heal carried " if not patient.get("carried_by","").is_empty() else "Revive ")+patient.name,func():heal_carried_ally(patient))
 		elif game.DeathDoor.downed(patient) and not game.DeathDoor.can_recover(game,patient) and selected.weapon=="staff" and game.in_weapon_range(selected,maxi(1,game.distance(selected,patient))):
 			label_in(panel,"No adjacent tile is free for %s to stand. Rescue them or clear a tile first."%patient.name,17)
 	var carried=game.DeathDoor.passenger(game,selected)
 	if carried!=null and not carried.get("paired",false):
-		label_in(panel,"Carrying "+carried.name,22,GOLD)
+		var load=" · Load −%d movement"%game.DeathDoor.carry_cost(game,selected,carried) if game.trials.flags.rescue_load else ""
+		label_in(panel,"Carrying "+carried.name+load,22,GOLD)
 		var blocked=game.DeathDoor.drop_positions(game,selected).is_empty()
 		button_in(panel,"Choose drop tile",begin_drop,blocked)
 		if blocked:label_in(panel,"No adjacent tile is free. Move to an open space before dropping your ally.",17)

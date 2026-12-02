@@ -4,6 +4,7 @@ extends RefCounted
 # staff healing revives them spent, and dropping requires a free adjacent tile.
 const DEFAULT_RESCUE_WINDOW=2
 const MAX_RESCUE_WINDOW=4
+const BASE_CARRY_COST=2
 
 static func downed(unit: Dictionary) -> bool:
  return unit.get("downed",false)
@@ -20,6 +21,11 @@ static func passenger(game,carrier: Dictionary):
  for unit in game.units:
   if unit.get("carried_by","")==carrier.id:return unit
  return null
+
+static func carry_cost(game,carrier: Dictionary,patient) -> int:
+ if patient==null or patient.get("paired",false):return 0
+ if not game.trials.flags.rescue_load:return BASE_CARRY_COST
+ return BASE_CARRY_COST+int(patient.job=="Knight")-int(game.Riding.mounted(carrier))
 
 static func release_passenger(game,carrier: Dictionary):
  var unit=passenger(game,carrier)

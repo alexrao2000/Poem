@@ -1,6 +1,7 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Door=preload("res://scripts/death_door.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func setup(game,permanent=true) -> Dictionary:
@@ -83,6 +84,52 @@ func run():
  assert(app.unit_nodes[sample.carrier.id].position.is_equal_approx(app.map_position(app.game.pos(sample.carrier))),"The relocated revival sprite is at its saved position before healing feedback")
  assert(app.game.pos(sample.carrier)==point+Vector2i.LEFT and disk.load_game(app.save_path)=="battle" and disk.units.filter(func(unit):return unit.id==sample.carrier.id)[0].x==2)
  while app.busy:await process_frame
+ await verify_rescue_load(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: surrounded carrier release, shared-tile chooser, standing occupancy priority, blocked revival without action loss, adjacent recovery, same-tile rescue, safe carried healing, exact checkpoints and compact keyboard/click flows with permadeath on/off")
  quit()
+
+func verify_rescue_load(app):
+ var game=app.game
+ var approach=Vector2i(1,3)
+ for carrier_id in ["lyra","bram"]:
+  assert(Debug.start(game,"rescue_load",31))
+  var carrier=game.units.filter(func(unit):return unit.id==carrier_id)[0]
+  var patient=game.units.filter(func(unit):return unit.id=="oren")[0]
+  var healer=game.units.filter(func(unit):return unit.id=="ivo")[0]
+  var weight=2 if carrier_id=="bram" else 3
+  assert(Door.carry_cost(game,carrier,patient)==weight)
+  assert(Door.carry_cost(game,carrier,healer)==weight-1 and Door.carry_cost(game,carrier,{"paired":true})==0)
+  app.make_map();app.show_battle();app.click_tile(game.pos(carrier));app.click_tile(game.pos(patient))
+  assert(app.screen=="triage" and app.ui.find_child("RescueLoad_oren",true,false).text=="Load −%d movement"%weight)
+  assert(app.ui.find_child("TriagePortrait",true,false).texture==app.portraits.get_unit_portrait(patient))
+  var button=app.ui.find_children("*","Button",true,false).filter(func(item):return item.text=="Rescue Oren")[0]
+  var scroll=button.get_parent().get_parent()
+  for dimensions in [Vector2i(1024,640),Vector2i(1440,900)]:
+   root.size=dimensions;app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=dimensions
+   await process_frame;await process_frame
+   assert(scroll.get_global_rect().encloses(button.get_global_rect()),"Rescue is fully visible without scrolling")
+  var before=game.rng.state
+  button.pressed.emit()
+  var loaded=Rules.new()
+  assert(loaded.load_game(app.save_path)=="battle" and loaded.trials.flags.rescue_load)
+  var saved_carrier=loaded.units.filter(func(unit):return unit.id==carrier_id)[0]
+  assert(loaded.movement_allowance(saved_carrier)==int(carrier.move)-weight)
+  assert(game.rng.state==before and patient.carried_by==carrier.id and patient.bleed_turns==1)
+  var deadline=Time.get_ticks_msec()+3000
+  while app.busy and Time.get_ticks_msec()<deadline:await process_frame
+  assert(not app.busy)
+  game.begin_enemy_phase();game.next_player_turn()
+  assert(patient.bleed_turns==1 and game.reachable(carrier).has(approach)==(carrier_id=="bram"))
+  if carrier_id=="bram":
+   var foot=carrier.duplicate();foot.dismounted=true
+   assert(game.movement_allowance(foot)==2 and not game.Riding.can_change(game,carrier))
+   assert(game.move_unit(carrier,approach) and game.pos(patient)==approach and game.can_heal(healer,patient))
+   assert(game.heal(healer,patient) and patient.acted and not patient.has("carried_by"))
+  else:
+   var previous=game.save_data("battle").duplicate(true)
+   previous.trials.flags.erase("rescue_load")
+   assert(loaded.restore_save(previous)=="battle" and not loaded.trials.flags.rescue_load)
+   saved_carrier=loaded.units.filter(func(unit):return unit.id=="lyra")[0]
+   assert(loaded.movement_allowance(saved_carrier)==3 and loaded.reachable(saved_carrier).has(approach))
+ print("PASS: two rescue loads in real triage, saved movement, mounted and dismounted penalties, a reachable healing route, paused bleeding, and the older two-move default")

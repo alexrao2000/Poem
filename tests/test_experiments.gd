@@ -357,7 +357,8 @@ func verify_rescue_selection(app):
  assert(app.game.save_data("battle")==snapshot,"Opening rescue choices consumes no action, movement or random roll")
  var choices=app.ui.find_children("*","Button",true,false)
  assert(choices.filter(func(button):return button.text.begins_with("Rescue ")).size()==1)
- assert(app.ui.find_children("*","Label",true,false).any(func(label):return patient.name in label.text and "2 player-phase ending(s)" in label.text),"Focused rescue shows the patient's deadline")
+ var deadline=app.ui.find_child("TriagePatient",true,false)
+ assert(deadline!=null and deadline.text==patient.name+" · 2 player phases left","Focused rescue shows the patient's deadline")
  choices.filter(func(button):return button.text=="Return to battle")[0].pressed.emit()
  assert(app.screen=="battle" and app.selected==rescuer and app.origin==Vector2i(2,3) and app.game.save_data("battle")==snapshot)
  app.click_tile(app.game.pos(patient))
@@ -570,7 +571,8 @@ func verify_victory_recovery(app):
   for unit in [lyra,oren,sera,ivo]:
    var choices=app.ui.find_children("*","Label",true,false).filter(func(label):return label.text.begins_with(unit.name+" · Lv "))
    assert(choices.size()==1);rows[unit.id]=choices[0]
-  assert("Ready for the next march" in rows.lyra.text and "Rescued after battle" in rows.ivo.text)
+  var leader_status="With the company at victory" if kind=="finale" else "Ready for the next march"
+  assert(leader_status in rows.lyra.text and "Rescued after battle" in rows.ivo.text)
   if kind=="recoverable":
    for unit in [oren,sera,ivo]:
     assert(("Next deployment · %d HP, 1 tonic"%(unit.max_hp-4)) in rows[unit.id].text)

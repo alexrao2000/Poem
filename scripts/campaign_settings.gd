@@ -1,6 +1,6 @@
 extends RefCounted
 ## Shared names and behavior for campaign creation and live Options.
-const OPTIONAL=["high_ground","forecast_rain","class_transfer","limited_promotions","variable_growth","camp_experience","camp_sparring","family_traditions","reedwings","field_lessons","field_rallies","armored_press","battalions","tactical_rewind","route_choices","skill_assignment","flood_surges","siege_bells","barriers","surrender","rally_song","commander_arts","convoy","field_armories","fatigue","status_staves","staff_accuracy","field_venom","support_strikes","handoffs","civilians","combat_arts","treasure","chest_raids","supply_raids","evacuation","consecutive","proficiency","forging","local_companies","commander_standard","reserve_pause","single_roll_hits","fog","canto","dismount","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","guard_meter","weapon_break","staff_arts","field_talks"]
+const OPTIONAL=["high_ground","forecast_rain","class_transfer","limited_promotions","variable_growth","camp_experience","camp_sparring","family_traditions","reedwings","field_lessons","field_rallies","armored_press","battalions","tactical_rewind","route_choices","skill_assignment","flood_surges","siege_bells","barriers","surrender","rally_song","commander_arts","convoy","field_armories","fatigue","status_staves","staff_accuracy","field_venom","support_strikes","handoffs","civilians","combat_arts","treasure","chest_raids","supply_raids","evacuation","consecutive","proficiency","forging","local_companies","commander_standard","reserve_pause","single_roll_hits","rescue_load","fog","canto","dismount","class_terrain","wrath","sol","pavise","field_maneuvers","dance","trade_tonics","durability","courier","pair_up","engineering","partner_guard","guard_meter","weapon_break","staff_arts","field_talks"]
 const SWITCHES=[
  {"key":"high_ground","name":"High ground","text":"On marked ridges, grounded fighters gain 15 hit and 2 damage when attacking downhill. Attacking uphill costs 15 hit. Airborne fighters ignore the difference."},
  {"key":"forecast_rain","name":"Forecast rain","text":"When an authored storm arrives, plain ground costs two movement for both armies. Roads and bridges still cost one. Airborne fighters can cross at their usual speed."},
@@ -72,8 +72,9 @@ const SWITCHES=[
  {
   "key": "death_door",
   "name": "Death’s door & rescue",
-  "text": "Downed allies have two player turns for rescue or staff healing. Carrying pauses the countdown and costs 2 movement."
+  "text": "Downed allies have two player turns for rescue or staff healing. Carrying pauses the countdown and normally costs 2 movement."
  },
+ {"key":"rescue_load","name":"Rescue loads","text":"Carrying costs two movement. Add one for a Knight patient and subtract one when the rescuer is mounted."},
  {
   "key": "section_restarts",
   "name": "Restart the current section",
