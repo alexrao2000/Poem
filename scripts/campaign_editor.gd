@@ -770,6 +770,20 @@ func build_story(panel: VBoxContainer):
  seals.name="EditorTrainingSeals"
  seals.tooltip_text="With Limited promotions, the section allowance gives one seal on a section’s first chapter. An explicit quantity sets this chapter’s award."
  field_label(panel,"Training seals on arrival",seals)
+ var custom_experience=CheckButton.new();custom_experience.name="EditorCampExperienceOverride"
+ custom_experience.text="Set a custom camp experience award"
+ custom_experience.tooltip_text="Victories give 75 XP by default when Camp experience is enabled."
+ custom_experience.button_pressed=layout.has("camp_experience_award")
+ panel.add_child(custom_experience)
+ var award=spin(int(layout.get("camp_experience_award",Draft.Rules.CAMP_EXPERIENCE_AWARD)),0,Draft.Rules.MAX_CAMP_EXPERIENCE,func(value):
+  layout.camp_experience_award=int(value);changed())
+ award.name="EditorCampExperienceAward"
+ award.suffix=" XP";award.visible=custom_experience.button_pressed;panel.add_child(award)
+ custom_experience.toggled.connect(func(enabled):
+  award.visible=enabled
+  if enabled:layout.camp_experience_award=int(award.value)
+  else:layout.erase("camp_experience_award");award.set_value_no_signal(Draft.Rules.CAMP_EXPERIENCE_AWARD)
+  changed())
  for field in [["intro","Briefing"],["tactical_brief","Tactical notes"],["outro","Outcome and finale text"]]:
   var key=field[0]
   heading(panel,field[1],17)

@@ -3296,6 +3296,9 @@ func show_battle_result(outcome: String):
 		var allies=game.living("player").size()
 		var defeated=game.units.filter(func(u):return u.team=="enemy" and u.hp<=0).size()
 		label_in(v,"%s  ·  %d %s standing  ·  %d %s defeated"%[turn_count,allies,"ally" if allies==1 else "allies",defeated,"foe" if defeated==1 else "foes"],18,GOLD)
+		if campaign_preview.get("return","") not in ["chapter","route"]:
+			var experience=game.victory_experience()
+			if experience>0:label_in(v,"Camp experience earned · %d XP"%experience,18,GOLD).name="CampExperienceAward"
 		if not game.surrenders.is_empty():
 			var recovered=[]
 			for receipt in game.surrenders.values():
@@ -3595,6 +3598,19 @@ func show_dossier(unit):
 		var line=label_in(info,"LEVEL-UP ODDS   ·   "+"   /   ".join(chances),17,GOLD)
 		line.name="LevelGrowthOdds"
 		line.tooltip_text="HP over 100% guarantees one point, with a chance at a second."
+	var training=game.camp_training_amount(unit)
+	if training>0:
+		var spend=button_in(info,"Train at camp · %d XP"%training,func():
+			var previous_level=int(unit.level)
+			var spent=game.spend_camp_experience(unit.id)
+			if spent==0:return
+			show_dossier(unit)
+			if not persist_campaign("camp",false,"camp_training"):
+				show_notice("Training is in memory. Save again at the war council.")
+			else:
+				show_notice(("%s reached level %d."%[unit.name,unit.level]) if unit.level>previous_level else "%s gained %d XP."%[unit.name,spent]))
+		spend.name="SpendCampExperience"
+		spend.tooltip_text="%d XP remains in the company pool."%game.camp_experience
 	var condition=game.trials.deployment_condition(game,unit)
 	if game.trials.flags.fatigue and unit.id!="lyra":
 		var rest=" · Resting this chapter" if game.Fatigue.resting(game,unit) else ""

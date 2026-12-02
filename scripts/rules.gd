@@ -13,6 +13,8 @@ var browser_journal=preload("res://scripts/browser_journal.gd").new()
 const MAX_LEVEL=99
 const Growth=preload("res://scripts/level_growth.gd")
 const MAX_TRAINING_SEALS_PER_CHAPTER=4
+const CAMP_EXPERIENCE_AWARD=75
+const MAX_CAMP_EXPERIENCE=300
 const DEFAULT_COMBAT_SEED=472019
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
@@ -44,6 +46,7 @@ var deployed: Array = []
 var formation_order: Array = []
 var rng := RandomNumberGenerator.new()
 var completed: bool = false
+var camp_experience=0
 var run_id=""
 var civilian_tiles={}
 const Civilians=preload("res://scripts/civilian_escort.gd")
@@ -125,6 +128,7 @@ func _init(campaign: Dictionary={}):
 func new_campaign(permadeath_enabled=false):
 	rewind.reset()
 	run_id=""
+	camp_experience=0
 	permadeath=permadeath_enabled
 	death_door=false;action_saves=false;trials.reset()
 	bell_uses.clear();wall_damage.clear();surrenders.clear();convoy.clear()
@@ -888,6 +892,7 @@ func finish_chapter(road: int=-1) -> bool:
 	elif road!=-1:return false
 	var commander_event=Outcomes.commander_victory_token(self)
 	if not commander_event.is_empty() and commander_event not in story_seen:story_seen.append(commander_event)
+	camp_experience+=victory_experience()
 	if dispatch.get("delivered",false):Courier.record_delivery(self)
 	Raids.settle(self)
 	Parley.mark_lost(self)
@@ -999,6 +1004,7 @@ func save_data(stage: String,include_rewind=true) -> Dictionary:
 	if stage=="battle" and not wall_damage.is_empty():saved.wall_damage=wall_damage.duplicate()
 	if stage=="battle" and not surrenders.is_empty():saved.surrenders=surrenders.duplicate(true)
 	if not convoy.is_empty():saved.convoy=convoy.duplicate(true)
+	if camp_experience>0:saved.camp_experience=camp_experience
 	if content.has("authoring_signature"):saved.campaign_id=content.authoring_signature
 	if not run_id.is_empty():saved.run_id=run_id
 	if stage=="battle" and not civilian_tiles.is_empty():saved.civilian_tiles=civilian_tiles.duplicate(true)
@@ -1087,6 +1093,7 @@ func add_chronicle_recruits(saved: Dictionary,first_new_chapter: int):
 
 func valid_current_save(data) -> bool:
 	if not has_save_header(data):return false
+	if not trials.integer(data.get("camp_experience",0),0,MAX_CAMP_EXPERIENCE):return false
 	var saved_run=data.get("run_id","")
 	if not saved_run is String:return false
 	if not saved_run.is_empty() and (saved_run.length()!=24 or not saved_run.is_valid_hex_number()):return false
@@ -1285,6 +1292,7 @@ func restore_save(data) -> String:
 	surrenders=data.get("surrenders",{})
 	convoy=data.get("convoy",{})
 	run_id=data.get("run_id","")
+	camp_experience=int(data.get("camp_experience",0))
 	permadeath=data.get("permadeath",false)
 	death_door=data.get("death_door",false);action_saves=data.get("action_saves",false)
 	trials.from_data(data.get("trials",{}))
@@ -1389,6 +1397,25 @@ func healing_power(unit: Dictionary) -> int:
 
 func promotion_options(unit: Dictionary) -> Array:
 	return promotions.filter(func(path):return path.base==unit.job)
+
+func victory_experience() -> int:
+	if not trials.flags.camp_experience or chapter+1>=content.chapters.size() or result()!="victory":return 0
+	return mini(int(info().get("camp_experience_award",CAMP_EXPERIENCE_AWARD)),MAX_CAMP_EXPERIENCE-camp_experience)
+
+func camp_training_amount(unit: Dictionary) -> int:
+	if not trials.flags.camp_experience or completed or not units.is_empty():return 0
+	if not trials.joined(self,unit) or unit.get("fallen",false) or unit.hp<=0 or unit.level>=MAX_LEVEL:return 0
+	return mini(camp_experience,100-int(unit.xp))
+
+func spend_camp_experience(recruit_id: String) -> int:
+	for unit in roster:
+		if unit.id!=recruit_id:continue
+		var amount=camp_training_amount(unit)
+		if amount>0:
+			award_xp(unit,amount)
+			camp_experience-=amount
+		return amount
+	return 0
 
 func training_seals_issued(through_chapter: int) -> int:
 	var supply=0

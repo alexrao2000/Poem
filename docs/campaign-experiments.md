@@ -584,6 +584,12 @@ Enable **Variable stat growths** before starting a chronicle or from Options. A 
 
 In **Debug → Experiment setups → Practice at Cinderford**, Ivo can heal Lyra immediately to earn a level. Restart with the same seed to repeat the result, or turn the rule off to compare fixed gains. In the campaign editor, use **Company → Set individual growth rates** to author all five rates for a recruit. Custom rates follow that recruit through class transfer.
 
+### Camp experience
+
+Enable **Camp experience** to bank 75 XP after a chapter victory, up to a company total of 300 XP. Open a living recruit’s company record at the war council to spend enough for their next level. A smaller balance buys partial progress. A section restart restores the pool and roster to the rally checkpoint.
+
+Try **Debug → Choose an experiment setup → Lessons at Kingsroad** with 150 XP and two recruits close to a level. In the editor, set a custom award of 0–300 XP in the chapter’s **Story** workspace.
+
 ### The wagon warrant
 
 Chapter 26 gives the millers one train of wagons and two places to send it. Spend a recruit’s action at the Warm Granary before enemy phase four to deliver winter grain to the quarry. The Ash road riders take the sacks home and the signed receipt comes back at the charter meeting. Or reach the mill before enemy phase seven to turn the wagons across the bridge and cut off the Southern levy company. The other reserve still arrives. Keeping the wagons out of the fight leaves both reserves in play.

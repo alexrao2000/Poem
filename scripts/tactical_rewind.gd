@@ -92,6 +92,7 @@ static func valid(game,data: Dictionary) -> bool:
 	if point.has("rewind") or not point.get("trials") is Dictionary or point.trials.get("checkpoint")!={}:return false
 	for key in ["version","stage","chapter","turn","phase","run_id","campaign_id","layout_signature"]:
 		if point.get(key)!=data.get(key):return false
+	if point.get("camp_experience",0)!=data.get("camp_experience",0):return false
 	if point.get("version")!=game.SAVE_VERSION or not game.valid_current_save(point):return false
 	var prior=losses(point)
 	return losses(data).keys().all(func(id):return prior.has(id))

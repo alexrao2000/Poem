@@ -34,7 +34,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","ridges","march_fork","press_facing","training_seals"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","ridges","march_fork","press_facing","training_seals","camp_experience_award"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(32,24)
 
@@ -759,6 +759,7 @@ func map_structure_problem(level: Dictionary) -> String:
  if not integer(level.get("turn_limit"),1,99):return "The phase limit must be between 1 and 99."
  if not integer(level.get("enemy_level",0),0,Rules.MAX_LEVEL):return "Set a default enemy level from 0 to 99."
  if not integer(level.get("training_seals",0),0,Rules.MAX_TRAINING_SEALS_PER_CHAPTER):return "Set the chapter's training seal allowance from 0 to 4."
+ if not integer(level.get("camp_experience_award",0),0,Rules.MAX_CAMP_EXPERIENCE):return "Set the chapter's camp experience award from 0 to 300."
  if level.has("hard_bonuses"):
   var bonuses=level.hard_bonuses
   if not bonuses is Dictionary or bonuses.size()!=Trials.HARD_BONUS_STATS.size():return "Set all four Hard enemy bonuses."
