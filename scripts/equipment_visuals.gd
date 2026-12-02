@@ -121,6 +121,13 @@ static func build_staff(painter,hand: Node3D,look: Dictionary):
    for side in [-1,1]:
     var leaf=painter.ellipsoid(hand,STAFF_CROWN_CENTER+Vector3(side*.106,.018,0),Vector3(.036,.092,.026),Color(look.accent))
     leaf.rotation.z=-side*.47
+  "crescent":
+   for step in range(7):
+    var angle=PI+step*PI/6
+    var radius=.124
+    var point=Vector3(cos(angle),sin(angle),0)*radius+Vector3.UP*.038
+    var link=painter.ellipsoid(hand,STAFF_CROWN_CENTER+point,Vector3(.041,.016,.025),Color(look.accent))
+    link.rotation.z=angle+PI*.5
   "lantern":
    for index in range(4):
     var angle=PI*.25+TAU*index/4

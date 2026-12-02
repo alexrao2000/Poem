@@ -92,7 +92,9 @@ static func valid(game,data: Dictionary,active: Dictionary) -> bool:
   if terms not in [PASS,ARMS] or story_token(int(data.chapter),terms) not in data.get("story_seen",[]):return false
   if terms==ARMS:
    var kit=entry.get("kit")
-   if entry.size()!=2 or not kit is Dictionary or kit.has("forge") or kit.get("id","")!=formation[index].get("item",""):return false
+   var previous=game.content.get("previous_enemy_items",{}).get(int(data.chapter),{}).get(id,[])
+   var allowed=previous+[formation[index].get("item","")]
+   if entry.size()!=2 or not kit is Dictionary or kit.has("forge") or kit.get("id","") not in allowed:return false
    if not game.Supply.valid_stock(game,{"stored":[kit]}):return false
   else:
    if entry.size()!=1+int(entry.has("reserve")):return false

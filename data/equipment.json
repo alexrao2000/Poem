@@ -390,6 +390,20 @@
     "description": "Strong healing at exactly three tiles. Bring a closer-range healer for nearby allies."
   },
   {
+    "id": "vesper_staff",
+    "name": "Vesper staff",
+    "kind": "staff",
+    "might": 0,
+    "hit": 0,
+    "crit": 0,
+    "weight": 0,
+    "min_range": 1,
+    "max_range": 2,
+    "unlock": 10,
+    "heal": 10,
+    "description": "Heals from up to two tiles away. With status staves enabled, it can put a foe to sleep."
+  },
+  {
     "id": "hookguard_sword",
     "name": "Hookguard sword",
     "kind": "sword",

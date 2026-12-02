@@ -11,6 +11,7 @@ const SETUPS=[
  {"id":"bridge_companies","title":"Three companies at the ford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["battalions"],"rules":"Oren leads the Bridge Wardens at the mouth of the bridge. Lyra’s Post Runners and Ivo’s Field Kitchens wait on the western approach.","steps":"Open Oren’s Hold the line and preview the east-facing rank. Before committing him, try Lyra’s Mark the road to extend fresh allies’ movement. Ivo can heal both wounded captains with one order. Use the company records at camp to change captains."},
  {"id":"pier_canto","title":"The narrow pier","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["canto","class_terrain"],"rules":"Bram has a javelin. The raider’s hatchet can answer an attack at range. Open Enemy ranges to check how far the second archer reaches along the pier.","steps":"Ride two tiles south from the quay onto the first bridge tile. Throw at the raider two tiles farther south. After the exchange choose a blue retreat tile or hold the bridge."},
  {"id":"three_staves","title":"Three staves at the gate","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["staff_arts","durability"],"rules":"Ivo carries Waymark, Esme carries Solace, and Galen carries Horizon. Each staff also retains its usual healing spell.","steps":"Use Ivo’s Recall on Sera and pick an arrival square beside him. Esme can Ward Lyra against magic. Galen can Warp Oren onto a free tile up to four spaces from himself. Each caster spends one staff use."},
+ {"id":"vesper","title":"Sleep at Crown Approach","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Vesper staff. A hatchet fighter is two squares away, with Lyra next to him.","steps":"With Lyra, inspect the fighter’s counter. Cancel the attack. Have Ivo use Sleep, then inspect the same forecast. Leave the foe asleep through enemy phase to see when he wakes."},
  {"id":"bitterreed","title":"A Bitterreed at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_venom","durability"],"rules":"Sera carries a Bitterreed bow on the west causeway. Oren begins poisoned. Ivo carries a Mending staff.","steps":"Inspect Oren’s countdown. Have Ivo use Restore before ending the phase, or leave the venom active to see it take effect. Target the knight with Sera to see how the bow changes the forecast."},
  {"id":"shield_pair","title":"Two at the bridge","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["pair_up","partner_guard","handoffs"],"rules":"Oren and Lyra are side by side below the ford. Only one fighter can stand at the bridgehead.","steps":"Select Oren and use Assist an ally to pair up behind Lyra. Her defense rises by two. Move them as one formation. Use Brace together to have Oren intercept the next hit. Switch lead to give Oren an attack bonus, or separate onto an open bank. From beside Lyra, Ivo can also take over Oren’s formation."},
  {"id":"last_edge","title":"One edge left at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["durability"],"rules":"Lyra faces a bridge raider with one use left on her dueling blade. Her basic sword is in reserve.","steps":"Select Lyra beside the raider and attack. The last strike spends the blade even on a miss. End the enemy phase to draw a company sword. Winning the map carries wear home to the smith."},
@@ -29,6 +30,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  var matches=SETUPS.filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
+ if game.content.chapters.size()<=setup.chapter:return false
  if id=="gate_notebook" and (game.recruit_templates.get("rook",{}).get("family_elder")!="oren" or game.content.chapters.size()<=setup.chapter):return false
  if id=="training_seals" and (game.content.chapters.size()<=setup.chapter or game.training_seals_issued(setup.chapter)!=2):return false
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
@@ -68,6 +70,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   var staves={"ivo":"waymark_staff","esme":"solace_staff","galen":"horizon_staff"}
   for member in game.roster:
    if staves.has(member.id):game.equip(member,staves[member.id])
+ if id=="vesper":
+  game.deployed=["lyra","ivo"]
+  for member in game.roster:
+   if member.id=="ivo":game.equip(member,"vesper_staff")
  if id=="bitterreed":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -122,6 +128,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for learner in learners:learner.xp=90
   var lyra=learners.filter(func(unit):return unit.id=="lyra")[0]
   lyra.hp=maxi(1,lyra.max_hp-8)
+ elif id=="vesper":
+  var placements={"ivo":Vector2i(3,4),"lyra":Vector2i(4,4),"enemy_6":Vector2i(5,4)}
+  for fighter in game.units:
+   if placements.has(fighter.id):
+    fighter.x=placements[fighter.id].x;fighter.y=placements[fighter.id].y
  elif id=="bitterreed":
   var positions={"lyra":Vector2i(3,4),"oren":Vector2i(5,4),"sera":Vector2i(4,4),"ivo":Vector2i(5,5)}
   for member in game.living("player"):

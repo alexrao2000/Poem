@@ -7,8 +7,9 @@ const BLOOM_TIME=.35
 func cast(from: Vector3,to: Vector3,ground: Vector3,has_staff=true,hue=RECOVERY_TINT,invocation="") -> Tween:
  name="MapHeal";global_basis=Basis.IDENTITY
  var tint=invocation_tint(invocation)
- seal_tint=tint.lightened(.34) if invocation in ["Silence","Freeze"] else PALE_TINT
- prepare(from,to,ground,has_staff,tint if invocation in ["Silence","Freeze"] else hue)
+ var hostile=HOSTILE_TINTS.has(invocation)
+ seal_tint=tint.lightened(.34) if hostile else PALE_TINT
+ prepare(from,to,ground,has_staff,tint if hostile else hue)
  seal.position.y+=.025
  glow=light(.55,tint);glow.name="RecoveryGlow";glow.global_position=to;glow.hide()
  for mesh in find_children("*","MeshInstance3D",true,false):

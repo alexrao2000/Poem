@@ -495,16 +495,19 @@ func refresh_pieces():
 			pennant.configure(u.battalion,u.get("gambit_spent",false))
 		var silenced=game.Conditions.has(game,u,"silenced")
 		var frozen=game.Conditions.has(game,u,"frozen")
+		var asleep=game.Conditions.has(game,u,"asleep")
 		var venom=game.Conditions.venom_turns(game,u)
-		if silenced or frozen or venom>0:
+		if silenced or frozen or asleep or venom>0:
 			var seal=Label3D.new();seal.name="StaffCondition"
 			var marks=PackedStringArray()
 			if silenced:marks.append("SEAL")
 			if frozen:marks.append("ICE")
+			if asleep:marks.append("SLEEP")
 			if venom>0:marks.append("VENOM %d"%venom)
 			seal.text=" / ".join(marks)
 			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
-			seal.modulate=Color("eba4ec") if venom>0 else CombatHeal.invocation_tint("Silence" if silenced else "Freeze").lightened(.24)
+			var tint_art="Sleep" if asleep else "Silence" if silenced else "Freeze"
+			seal.modulate=Color("eba4ec") if venom>0 else CombatHeal.invocation_tint(tint_art).lightened(.24)
 			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
 		var old_visual=previous.get(u.id)
@@ -824,6 +827,8 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("60a3a1872ca09b01d61c63747a7411a8756f22d413a8ebd6a563e4d1cf87fdf6")
 		roads_between_template.content.prior_charter_signatures.push_front("4d3883ca60056060c8c791d17ee54abbed17876f17fa2ef0e41310763ca27389")
 		roads_between_template.content.prior_charter_signatures.push_front("db1c8734daa4cc6704504b356540c5a1aa0521d68b00cb40f861d7b1b20ca1cd")
+		roads_between_template.content.prior_charter_signatures.push_front("5a6e3f7fee450bc3852435f8421bce14ba48882e48bd49e1f93d3c58e15d5fad")
+		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1672,6 +1677,9 @@ func update_side():
 			conditions.append("Fatigue %d/%d"%[int(selected.get("fatigue",0)),game.Fatigue.limit(selected)]);condition_help.append("At the limit, this recruit sits out the next chapter.")
 		if game.Conditions.has(game,selected,"silenced"):conditions.append("Silenced");condition_help.append("Magic and staff commands return at the end of this unit’s next friendly phase.")
 		if game.Conditions.has(game,selected,"frozen"):conditions.append("Frozen");condition_help.append("Movement returns at the end of this unit’s next friendly phase.")
+		if game.Conditions.has(game,selected,"asleep"):
+			conditions.append("Asleep")
+			condition_help.append("Sleep prevents orders and counters until the end of this unit’s next friendly phase. Restore wakes the unit sooner.")
 		var venom_left=game.Conditions.venom_turns(game,selected)
 		if venom_left>0:
 			conditions.append("Venom · %d left"%venom_left)
@@ -2459,6 +2467,7 @@ func end_turn(resuming=false):
 	if not resuming:
 		var bleeding=game.units.filter(func(unit):return game.DeathDoor.downed(unit)).map(func(unit):return unit.id)
 		var had_downed=game.units.any(func(unit):return game.DeathDoor.downed(unit))
+		var had_sleepers=game.units.any(func(unit):return unit.team=="player" and game.Conditions.has(game,unit,"asleep"))
 		var pending=game.enemy_waves.size()
 		var waiting_defense: Array[String]=[]
 		if game.info().get("presentation","")=="valley_table":
@@ -2472,7 +2481,7 @@ func end_turn(resuming=false):
 			if unit.id in bleeding and not game.DeathDoor.downed(unit):
 				losses.append({"target":unit.id,"remaining":0,"hit":true,"casualty_effects":consequences.get(unit.id,{})})
 		skip_combat=false;await map_bleedout_feedback(losses)
-		if had_downed or reinforced or not game.last_venom.is_empty():refresh_pieces();highlight()
+		if had_downed or had_sleepers or reinforced or not game.last_venom.is_empty():refresh_pieces();highlight()
 		await present_casualties(losses)
 		if await check_result():busy=false;return
 		var arriving: Array[Node3D]=[]
@@ -2487,7 +2496,7 @@ func end_turn(resuming=false):
 		show_venom_losses()
 	if not await present_phase_scenes():return
 	for e in game.living("enemy"):
-		if e.acted:continue
+		if not game.can_act(e):continue
 		if game.result()!="":break
 		var choice=tactics.plan(game,e)
 		var candidates=game.units.filter(func(u):return u.id==choice.target)

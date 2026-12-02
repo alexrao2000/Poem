@@ -695,7 +695,8 @@
       "vigil_staff",
       "waymark_staff",
       "solace_staff",
-      "horizon_staff"
+      "horizon_staff",
+      "vesper_staff"
     ],
     "stride": {
       "length": 5.6643,
@@ -799,7 +800,8 @@
       "vigil_staff",
       "waymark_staff",
       "solace_staff",
-      "horizon_staff"
+      "horizon_staff",
+      "vesper_staff"
     ],
     "stride": {
       "length": 5.4124,
@@ -2205,7 +2207,8 @@
       "vigil_staff",
       "waymark_staff",
       "solace_staff",
-      "horizon_staff"
+      "horizon_staff",
+      "vesper_staff"
     ],
     "stride": {
       "length": 5.4124,

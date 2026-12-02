@@ -437,7 +437,7 @@
         "route_position": [0.270833, 0.71875],
         "route_note": "Its brick sheds were built far enough above the river to stay dry.",
         "intro": "The old brick kilns are full of stolen grain. Bring down the quartermaster before his crew burns the stores.",
-        "tactical_brief": "The roof bow covers the northern lane. With field engineering enabled, sending someone south to the delivery chain opens a side entrance into the quartermaster’s yard. His surgeon can reach him there.",
+        "tactical_brief": "The roof bow covers the northern lane. With field engineering enabled, sending someone south to the delivery chain opens a side entrance into the quartermaster’s yard. The surgeon can heal him from the yard or put a nearby fighter to sleep when status staves are enabled.",
         "outro": "The ovens stay cold. Behind the grain sacks are shipping orders for the Ward’s winter fleet.",
         "map": [
           ".###..###.......",
@@ -469,7 +469,7 @@
           {"position": [12, 5], "job": "Arcanist", "ai": "guard", "name": "Quartermaster Olt", "item": "thunder"},
           {"position": [9, 1], "job": "Ranger", "ai": "sentry", "name": "Granary roof bow", "item": "longbow"},
           {"position": [6, 5], "job": "Knight", "ai": "guard", "name": "Kiln door guard", "item": "pike"},
-          {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "beacon_staff"},
+          {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "vesper_staff"},
           {"position": [14, 8], "job": "Corsair", "ai": "pursue", "name": "Night watch", "item": "great_axe", "arrival_turn": 4, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [

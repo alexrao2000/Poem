@@ -11,7 +11,7 @@ func _attack_offsets(game,unit: Dictionary) -> Array[Vector2i]:
 
 func threatened_tiles(game,unit: Dictionary) -> Dictionary:
  var result={}
- if game.Press.part(unit) or unit.hp<=0 or (unit.weapon=="staff" and not game.trials.flags.siege_bells):return result
+ if game.Press.part(unit) or unit.hp<=0 or game.Conditions.has(game,unit,"asleep") or (unit.weapon=="staff" and not game.trials.flags.siege_bells):return result
  var occupants=game.occupied_tiles()
  if game.Fog.active(game) and unit.team=="enemy":
   var seen=game.Fog.sight(game)
@@ -325,7 +325,7 @@ func plan_healer(game,unit: Dictionary,free: Array,foes: Array) -> Dictionary:
    for tile in free:
     probe.x=tile.x;probe.y=tile.y
     if not game.Conditions.can_cast(game,probe,ally,art):continue
-    var priority=game.attack_power(ally)+int(ally.move) if art=="Freeze" else int(ally.pow)
+    var priority=game.attack_power(ally)+int(ally.move) if art in ["Freeze","Sleep"] else int(ally.pow)
     if art=="Silence" and ally.weapon=="staff":priority+=12
     var score=priority-game.pos(unit).distance_to(tile)*.10
     if score>best_priority:best_priority=score;best={"position":tile,"action":"invoke","target":ally.id,"art":art,"alert":true}

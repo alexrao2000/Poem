@@ -467,11 +467,11 @@ The helper gets one attempt per friendly phase, even if their own action has alr
 
 ## Status staves and cures
 
-Enable **Status staves and cures** to unlock three additional invocations on existing staves. The Beacon staff’s **Silence** stops a caster from attacking with magic, countering with magic, healing or invoking a staff within three tiles. The Vigil staff’s **Freeze** stops an enemy within two tiles from moving under their own power. They can still attack, counter or use a tonic from that square. A condition lasts through the afflicted unit’s next friendly phase. The Mending staff’s **Restore** clears both conditions on an ally within two tiles, including an ally at full HP.
+Enable **Status staves and cures** to use four invocations. The Beacon staff’s **Silence** seals a caster’s magic and staff commands within three tiles. The Vigil staff’s **Freeze** prevents movement within two tiles. The Vesper staff’s **Sleep** prevents an enemy within two tiles from moving, acting or countering. Conditions last through the afflicted unit’s next friendly phase. The Mending staff’s **Restore** clears them on an ally within two tiles, including at full HP.
 
 Choose the invocation on the command panel and select its target. The caster spends one action and one staff use when durability is enabled. Both armies use these rules. Enemy healers give an injured ally priority over binding a foe. The target’s inspection panel shows the active conditions.
 
-At Kiln Court the granary surgeon carries a Beacon staff. In the Drowned Archive the gallery medic carries a Vigil staff. With the experiment enabled, protecting a caster in the kiln and keeping the archive crossings clear require different approaches.
+The Warm Granary’s surgeon carries a Vesper staff and can threaten either approach to the quartermaster’s yard. Keep a Warden in range to wake the first fighter sent in. In the Drowned Archive the gallery medic carries a Vigil staff. Try **Debug → Choose an experiment setup → Sleep at Crown Approach** to compare a guard’s forecast before and after Sleep.
 
 ## Venom weapons
 

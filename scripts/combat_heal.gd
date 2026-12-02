@@ -65,14 +65,17 @@ func prepare(from: Vector3,to: Vector3,ground: Vector3,has_staff: bool,hue: Colo
  add_child(seal)
  seal.global_position=ground_point+Vector3.UP*.055
 
+const HOSTILE_TINTS={"Silence":Color("b398e1"),"Freeze":Color("8edcf2"),"Sleep":Color("848fc9")}
+
 static func invocation_tint(invocation: String) -> Color:
- return Color("b398e1") if invocation=="Silence" else Color("8edcf2") if invocation=="Freeze" else RECOVERY_TINT
+ return HOSTILE_TINTS.get(invocation,RECOVERY_TINT)
 
 func play(from: Vector3,to: Vector3,ground: Vector3,healing: int,hue=RECOVERY_TINT,invocation="") -> Tween:
  name="CombatHeal"
  var tint=invocation_tint(invocation)
- seal_tint=tint.lightened(.34) if invocation in ["Silence","Freeze"] else PALE_TINT
- prepare(from,to,ground,true,tint if invocation in ["Silence","Freeze"] else hue)
+ var hostile=HOSTILE_TINTS.has(invocation)
+ seal_tint=tint.lightened(.34) if hostile else PALE_TINT
+ prepare(from,to,ground,true,tint if hostile else hue)
  glow=light(1.03,tint);glow.global_position=destination;glow.hide()
  column=light(1.10,seal_tint);column.global_position=destination;column.hide()
  for index in range(12):

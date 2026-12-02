@@ -544,7 +544,7 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
 	var visible=Fog.sight(self) if limited else {}
 	var start = pos(u)
 	var costs = {start:0}
-	if u.has("press_role") or u.get("pinned",false) or Conditions.has(self,u,"frozen"):return costs
+	if u.has("press_role") or u.get("pinned",false) or Conditions.immobile(self,u):return costs
 	var step_costs = {}
 	var allowance = movement_allowance(u) if budget<0 else budget
 	var queue = [start]
@@ -587,13 +587,13 @@ func movement_path(unit: Dictionary,destination: Vector2i) -> Array:
 	return path
 
 func movement_allowance(u: Dictionary) -> int:
-	if u.has("press_role") or u.get("pinned",false) or Conditions.has(self,u,"frozen"):return 0
+	if u.has("press_role") or u.get("pinned",false) or Conditions.immobile(self,u):return 0
 	var passenger=DeathDoor.passenger(self,u)
 	var allowance=int(u.move)-(Riding.MOVEMENT_LOSS if u.get("dismounted",false) else 0)
 	return maxi(1,allowance+(Battalions.MOVE_BONUS if u.get("guided",false) else 0)-(2 if passenger!=null and not passenger.get("paired",false) else 0))
 
 func can_act(u: Dictionary) -> bool:
-	return not Press.part(u) and u.get("carried_by","").is_empty() and u.hp>0 and u.team==phase and not u.acted
+	return not Press.part(u) and u.get("carried_by","").is_empty() and u.hp>0 and u.team==phase and not u.acted and not Conditions.has(self,u,"asleep")
 
 func move_unit(u: Dictionary,destination: Vector2i) -> bool:
 	if not can_act(u) or u.get("moved",false):return false
@@ -652,7 +652,7 @@ func attack_speed(u: Dictionary) -> int:
 	return maxi(0,int(u.speed)+Pair.bonus(self,u,"SPD")-int(item_for(u).weight))
 
 func in_weapon_range(u: Dictionary,tiles: int) -> bool:
-	if Conditions.muted(self,u) or not Wear.usable(self,u):return false
+	if Conditions.muted(self,u) or Conditions.has(self,u,"asleep") or not Wear.usable(self,u):return false
 	var item=item_for(u)
 	return tiles>=int(item.min_range) and tiles<=int(item.max_range)
 

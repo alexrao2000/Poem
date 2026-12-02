@@ -17,7 +17,7 @@ static func item_art(game,id: String) -> String:
 
 static func candidates(game,actor: Dictionary) -> Array:
  var art=name_for(game,actor)
- if art in ["Silence","Freeze"]:return game.Fog.enemies(game) if actor.team=="player" else game.living("player")
+ if art in ["Silence","Freeze","Sleep"]:return game.Fog.enemies(game) if actor.team=="player" else game.living("player")
  return game.living(actor.team)
 
 static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[Vector2i]:

@@ -1,11 +1,12 @@
 extends RefCounted
-const FORMS={"beacon_staff":"Silence","vigil_staff":"Freeze","mend_staff":"Restore"}
+const FORMS={"beacon_staff":"Silence","vigil_staff":"Freeze","vesper_staff":"Sleep","mend_staff":"Restore"}
 const VENOM_DAMAGE=4
 const VENOM_PHASES=2
 const HELP={
  "Silence":"Silence an enemy caster within three tiles. Their spells and staff commands return after their next friendly phase.",
  "Freeze":"Root an enemy within two tiles until their next friendly phase ends. They can still fight from their square.",
- "Restore":"Remove Silence, Freeze or Venom from an ally within two tiles, even at full health.",
+ "Sleep":"Put an enemy within two tiles to sleep. They cannot move, act or counter until their next friendly phase ends. An ally can wake them with Restore.",
+ "Restore":"Remove Silence, Freeze, Sleep or Venom from an ally within two tiles, even at full health.",
 }
 static func has(game,unit: Dictionary,condition: String) -> bool:
  return game.trials.flags.status_staves and unit.get(condition,false)
@@ -13,8 +14,11 @@ static func has(game,unit: Dictionary,condition: String) -> bool:
 static func muted(game,unit: Dictionary) -> bool:
  return has(game,unit,"silenced") and unit.weapon in ["magic","staff"]
 
+static func immobile(game,unit: Dictionary) -> bool:
+ return has(game,unit,"frozen") or has(game,unit,"asleep")
+
 static func clear(unit: Dictionary):
- unit.erase("frozen");unit.erase("silenced")
+ unit.erase("frozen");unit.erase("silenced");unit.erase("asleep")
 
 static func venom_turns(game,unit: Dictionary) -> int:
  return int(unit.get("venom_turns",0)) if game.trials.flags.field_venom else 0
@@ -41,15 +45,17 @@ static func can_cast(game,actor: Dictionary,recipient: Dictionary,art: String) -
  if game.Press.part(recipient) or recipient.hp<=0 or recipient.id==actor.id or not recipient.get("carried_by","").is_empty():return false
  var distance=game.distance(actor,recipient)
  if distance<1 or distance>(3 if art=="Silence" else 2):return false
- if art=="Restore":return actor.team==recipient.team and (has(game,recipient,"frozen") or has(game,recipient,"silenced") or venom_turns(game,recipient)>0)
+ if art=="Restore":return actor.team==recipient.team and (immobile(game,recipient) or has(game,recipient,"silenced") or venom_turns(game,recipient)>0)
  if actor.team==recipient.team or (actor.team=="player" and not game.Fog.known(game,game.pos(recipient))):return false
  if art=="Freeze":return not has(game,recipient,"frozen")
+ if art=="Sleep":return not has(game,recipient,"asleep")
  return recipient.weapon in ["magic","staff"] and not has(game,recipient,"silenced")
 
 static func apply(recipient: Dictionary,art: String):
  match art:
   "Silence":recipient.silenced=true
   "Freeze":recipient.frozen=true;recipient.erase("canto_steps");recipient.erase("move_origin")
+  "Sleep":recipient.asleep=true;recipient.erase("canto_steps");recipient.erase("move_origin")
   "Restore":
    clear(recipient)
    recipient.erase("venom_turns")
@@ -58,6 +64,6 @@ static func valid(unit: Dictionary,in_battle: bool) -> bool:
  if unit.has("venom_turns"):
   var left=unit.venom_turns
   if not in_battle or typeof(left) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(left)) or left!=int(left) or left<1 or left>VENOM_PHASES:return false
- for key in ["silenced","frozen"]:
+ for key in ["silenced","frozen","asleep"]:
   if unit.has(key) and (not in_battle or not unit[key] is bool or not unit[key]):return false
  return true

@@ -217,6 +217,15 @@
     "grip": "285856",
     "accent": "a9cfb6"
   },
+  "vesper_staff": {
+    "kind": "staff",
+    "core": "969fe4",
+    "rings": 1,
+    "crown": "crescent",
+    "steel": "c5c1dc",
+    "grip": "565277",
+    "accent": "c8b18d"
+  },
   "hookguard_sword": {
     "kind": "sword",
     "width": 0.87,
