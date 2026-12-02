@@ -24,6 +24,7 @@ func run():
   assert(not stream.data in release_data,"Each weapon/element owns different audio")
   release_data.append(stream.data)
  await verify_elemental_contacts(app)
+ verify_physical_contacts(app)
  assert(app.sfx_streams.guard.get_length()>.2 and app.sfx_streams.guard.get_length()<.23,"Guard is a short distinct steel accent")
  assert(app.sfx_streams.cutin.get_length()>.31 and app.sfx_streams.cutin.get_length()<.33,"Portrait cue ends before the strike resumes")
  assert(app.sfx_streams.levelup.get_length()>.71 and app.sfx_streams.levelup.get_length()<.73,"Level-up bell ends within the stat reveal")
@@ -255,3 +256,27 @@ func verify_elemental_contacts(app):
      var expected=[] if not hit else ["guard"] if damage<=0 else ["impact_"+element,"critical"] if critical else ["impact_"+element]
      assert(app.combat_contact_sounds(caster,{"hit":hit,"damage":damage,"crit":critical})==expected,"Resolved hit/damage/critical state chooses elemental contact without false impacts")
  assert(app.combat_contact_sounds({}, {"hit":true,"damage":3,"crit":false})==["hit"],"Missing actor data retains a safe generic contact")
+
+func verify_physical_contacts(app):
+ var recorded=[]
+ for family in ["sword","axe","lance","bow"]:
+  var unit={"weapon":family}
+  var cue="impact_"+family
+  var stream=app.sfx_streams[cue]
+  assert(stream is AudioStreamWAV and stream.mix_rate==22050 and not stream.stereo and stream.loop_mode==AudioStreamWAV.LOOP_DISABLED)
+  assert(stream.get_length()>=.18 and stream.get_length()<=.32)
+  assert(stream.data not in recorded and stream.data!=app.sfx_streams["release_"+family].data)
+  recorded.append(stream.data)
+  var playback=stream.instantiate_playback();playback.start()
+  var mixed=playback.mix_audio(1,ceili(stream.get_length()*AudioServer.get_mix_rate())+128)
+  var peak=0.0;var energy=0.0
+  for sample in mixed:
+   peak=maxf(peak,absf(sample.x));energy+=sample.x*sample.x
+  var rms=sqrt(energy/mixed.size())
+  assert(peak>.35 and peak<.56 and rms>.038 and rms<.078 and mixed[-1].length()<.001)
+  playback.stop()
+  assert(app.combat_contact_sounds(unit,{"hit":false,"damage":0,"crit":false}).is_empty())
+  assert(app.combat_contact_sounds(unit,{"hit":true,"damage":0,"crit":false})==["guard"])
+  assert(app.combat_contact_sounds(unit,{"hit":true,"damage":3,"crit":false})==[cue])
+  assert(app.combat_contact_sounds(unit,{"hit":true,"damage":3,"crit":true})==[cue,"critical"])
+ print("PASS: four decoded physical hit sounds keep distinct transients, headroom, clean tails, and separate miss, guard and critical states")

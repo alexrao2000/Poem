@@ -225,8 +225,7 @@ func setup_audio():
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
 	for family in ["sword","axe","lance","bow","ember","gale","thunder"]:
 		sfx_streams["release_"+family]=load("res://assets/audio/release_"+family+".wav")
-	for element in ["ember","gale","thunder"]:
-		sfx_streams["impact_"+element]=load("res://assets/audio/impact_"+element+".wav")
+		sfx_streams["impact_"+family]=load("res://assets/audio/impact_"+family+".wav")
 	for i in range(6):
 		var player=AudioStreamPlayer.new();player.volume_db=-12;sfx_players.append(player);add_child(player)
 
@@ -243,7 +242,7 @@ func combat_release_sound(unit: Dictionary) -> String:
 func combat_contact_sounds(unit: Dictionary,event: Dictionary) -> Array:
 	if not event.hit:return []
 	if event.damage<=0:return ["guard"]
-	var family=game.item_for(unit).id if unit.get("weapon","")=="magic" else ""
+	var family=game.item_for(unit).id if unit.get("weapon","")=="magic" else unit.get("weapon","")
 	var effect="impact_"+family
 	if sfx_streams.has(effect):return [effect,"critical"] if event.crit else [effect]
 	return ["critical" if event.crit else "hit"]
