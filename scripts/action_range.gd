@@ -13,8 +13,9 @@ static func offsets(minimum: int, maximum: int, bounds: int) -> Array[Vector2i]:
 # preview: it never moves a unit or resolves an attack/heal to discover reach.
 static func tiles(game,unit: Dictionary,origins: Dictionary) -> Dictionary:
  var result={}
- if game.Press.part(unit) or unit.hp<=0 or game.Conditions.muted(game,unit) or game.Conditions.has(game,unit,"asleep") or not game.Wear.usable(game,unit):return result
- var item=game.item_for(unit);var reach=int(item.max_range)
+ var item=game.item_for(unit)
+ if game.Press.part(unit) or not game.weapon_ready(unit,item):return result
+ var reach=int(item.max_range)
  var steps=offsets(int(item.min_range),reach,reach)
  var water=game.Flight.water_targets(game)
  var occupants=game.occupied_tiles()

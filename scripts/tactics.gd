@@ -4,8 +4,8 @@ const DIRECTIONS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
 const ActionRange=preload("res://scripts/action_range.gd")
 
 func _attack_offsets(game,unit: Dictionary) -> Array[Vector2i]:
- if game.Conditions.muted(game,unit) or not game.Wear.usable(game,unit):return []
  var item=game.item_for(unit)
+ if not game.weapon_ready(unit,item):return []
  # Existing battle saves can have reach bounds that differ from the item range.
  return ActionRange.offsets(int(item.min_range),int(item.max_range),int(unit.reach))
 
@@ -150,9 +150,10 @@ func exchange_value(game,attacker: Dictionary,defender: Dictionary,forecast: Dic
    if forecast.first_guard:no_break+=forecast.opening_hits*chance*pow(1-chance,forecast.opening_hits-1)
    risk*=no_break
  var useful_damage=minf(expected,defender.hp) if attacker.get("boss",false) and game.trials.flags.commander_arts else expected
- var value=useful_damage*3-risk*.8-forecast.art_cost
+ var cost=forecast.art_cost+forecast.get("cast_cost",0)*forecast.hit_count
+ var value=useful_damage*3-risk*.8-cost
  if expected>=defender.hp:value+=30
- if risk>=attacker.hp-forecast.art_cost:value-=50
+ if risk>=attacker.hp-cost:value-=50
  return value
 
 func plan(game,unit: Dictionary) -> Dictionary:

@@ -16,4 +16,4 @@ static func for_unit(game,unit: Dictionary) -> Dictionary:
 
 static func ready(game,unit: Dictionary) -> bool:
  var form=for_unit(game,unit)
- return not form.is_empty() and game.can_act(unit) and unit.hp>form.cost and game.Wear.usable(game,unit)
+ return not form.is_empty() and game.can_act(unit) and unit.hp>form.cost+game.casting_cost(game.item_for(unit)) and game.Wear.usable(game,unit)

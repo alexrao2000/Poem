@@ -14,6 +14,7 @@ static func partner_shot(game,lead: Dictionary,foe: Dictionary) -> Dictionary:
   if score<=best_score:continue
   best_score=score
   best={"id":helper.id,"name":helper.name,"team":helper.team,"range":distance,"damage":damage,"hit":form.hit,"crit":0}
+  if form.get("cast_cost",0)>0:best.cast_cost=form.cast_cost
   if form.get("venom",false):best.venom=true
  return best
 

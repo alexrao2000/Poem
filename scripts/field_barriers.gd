@@ -34,6 +34,8 @@ static func strike(game,unit: Dictionary,id: String) -> Dictionary:
   else:
    game.wall_damage.erase(id)
    game.story_seen.append(game.site_scene_token(site))
+  var cast_cost=game.casting_cost(game.item_for(unit))
+  unit.hp-=cast_cost
   game.Wear.spend(game,unit);game.Fatigue.exert(game,unit,1);unit.acted=true
   return {"site":site.id,"name":site.barrier.name,"left":left,"damage":loss}
  return {}

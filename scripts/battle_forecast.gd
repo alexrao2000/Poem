@@ -62,7 +62,9 @@ class OrderStrip extends Control:
   if attack.counter and not attack.get("break_on_hit",false):planned.append(b)
   for i in attack.get("followup_hits",1 if attack.double else 0):planned.append(a)
   if attack.counter and not attack.get("break_on_hit",false) and counter.double:planned.append(b)
-  condition=text_node("If opener hits" if attack.get("break_on_hit",false) and attack.counter else "If both survive" if planned.size()>1 else "No counter",Color("685b43"))
+  var exertion=attack.has("cast_cost") or counter.has("cast_cost") or attack.get("support",{}).has("cast_cost")
+  var contingency="If able" if exertion else "If both survive"
+  condition=text_node("If opener hits" if attack.get("break_on_hit",false) and attack.counter else contingency if planned.size()>1 else "No counter",Color("685b43"))
   for i in range(planned.size()):
    var unit=planned[i];order.append(unit.id)
    var chip=text_node("%d · %s"%[i+1,unit.name],Color("fff2d3"))
@@ -80,8 +82,13 @@ class OrderStrip extends Control:
   var protected={a.id:counter.get("first_guard",false),b.id:attack.get("first_guard",false)}
   for actor in order:
    var target=a.id if actor==b.id else b.id
+   var form=attack if actor==a.id else counter if actor==b.id else attack.support
+   var cost=int(form.get("cast_cost",0))
+   if hp.has(actor):
+    if hp[actor]<=cost:continue
+    hp[actor]-=cost
    if protected[target]:protected[target]=false;continue
-   hp[target]-=int(attack.damage if actor==a.id else counter.damage if actor==b.id else attack.support.damage)
+   hp[target]-=int(form.damage)
    if hp[target]<=0:return target
   return ""
  func arrange():
@@ -145,6 +152,13 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
   var starting_hp=unit.hp-int(result.art_cost)
   var hp=label(card,"%d / %d"%[starting_hp,unit.max_hp],29)
   var caption=label(card,"HP",13,Color("766546"))
+  var cast_cost=int(result.get("cast_cost",0))
+  var cast_note=null
+  if cast_cost>0:
+   cast_note=label(card,"−%d HP / cast"%cast_cost if available else "Needs %d HP"%[cast_cost+1] if unit.hp<=cast_cost else "",15,Color("8d4942"))
+   cast_note.name="CastCost";cast_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+   var explanation="Each release costs %d HP. A caster needs at least %d HP when their turn to strike arrives."%[cast_cost,cast_cost+1]
+   cast_note.tooltip_text=explanation;cast_note.mouse_filter=Control.MOUSE_FILTER_PASS
   var meter=HUD.HealthMeter.new();meter.maximum=unit.max_hp;meter.accent=Color("b96268") if card.enemy else Color("5f9d91");card.add_child(meter);meter.change_to(starting_hp,true)
   var note_text="No counter" if not available else "Effective!" if result.effective else rules.class_name_for(unit)
   var note_color=Color("8d4942") if result.effective else Color("766546")
@@ -197,7 +211,7 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
   repeat.add_theme_stylebox_override("panel",repeat_style);card.add_child(repeat)
   var multiplier=label(repeat,"×%d"%strikes,14,Color("f5f3d8"));multiplier.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   stats[0].repeat=repeat;stats[0].multiplier=multiplier
-  records.append({"unit":unit.id,"card":card,"name":heading,"weapon":weapon,"icon":icon,"matchup":matchup,"portrait":portrait,"hp":hp,"caption":caption,"meter":meter,"note":note,"fall":null,"stats":stats})
+  records.append({"unit":unit.id,"card":card,"name":heading,"weapon":weapon,"icon":icon,"matchup":matchup,"portrait":portrait,"hp":hp,"caption":caption,"cast_note":cast_note,"meter":meter,"note":note,"fall":null,"stats":stats})
  strike_order=OrderStrip.new();add_child(strike_order)
  strike_order.configure(a,b,attack,counter);strike_order.visible=rules.can_attack(a,b)
  if strike_order.visible:
@@ -254,6 +268,11 @@ func arrange():
   r.hp.add_theme_font_size_override("font_size",22 if compact else 29)
   r.hp.position=Vector2(inset+34,85 if compact else 74);r.hp.size=Vector2(content_width-34,38)
   r.meter.position=Vector2(inset,127 if compact else 117);r.meter.size=Vector2(content_width,8 if compact else 10)
+  if r.cast_note!=null and not r.cast_note.text.is_empty():
+   var price_width=98.0
+   r.cast_note.position=Vector2(width-inset-price_width,121 if compact else 111);r.cast_note.size=Vector2(price_width,20)
+   r.meter.size.x-=price_width+5
+   r.cast_note.add_theme_font_size_override("font_size",13 if compact else 15)
   r.note.position=Vector2(inset,136 if compact else 132);r.note.size=Vector2(content_width,20 if compact else 25)
   if r.fall!=null:
    r.fall.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT if compact else HORIZONTAL_ALIGNMENT_RIGHT

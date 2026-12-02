@@ -706,10 +706,15 @@ func attack_power(u: Dictionary) -> int:
 func attack_speed(u: Dictionary) -> int:
 	return maxi(0,int(u.speed)+Pair.bonus(self,u,"SPD")-int(item_for(u).weight))
 
+func casting_cost(item: Dictionary) -> int:
+	return int(item.get("cast_cost",0)) if trials.flags.spell_exertion else 0
+
+func weapon_ready(u: Dictionary,item: Dictionary) -> bool:
+	return u.hp>casting_cost(item) and not Conditions.muted(self,u) and not Conditions.has(self,u,"asleep") and Wear.usable(self,u)
+
 func in_weapon_range(u: Dictionary,tiles: int) -> bool:
-	if Conditions.muted(self,u) or Conditions.has(self,u,"asleep") or not Wear.usable(self,u):return false
 	var item=item_for(u)
-	return tiles>=int(item.min_range) and tiles<=int(item.max_range)
+	return weapon_ready(u,item) and tiles>=int(item.min_range) and tiles<=int(item.max_range)
 
 func range_text(u: Dictionary) -> String:
 	var item=item_for(u)
@@ -792,18 +797,23 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	var guard_ready=Pair.ready_guard(self,b)!=null
 	var group=2 if art.is_empty() and trials.flags.consecutive and a.team==phase and item.get("consecutive",false) else 1
 	var available=Wear.remaining(self,a,item) if trials.flags.durability else -1
+	var cast_cost=casting_cost(item)
+	if cast_cost>0:
+		var affordable=maxi(0,(int(a.hp)-cost-1)/cast_cost)
+		available=affordable if available<0 else mini(available,affordable)
 	var opening=group if available<0 else mini(group,available)
 	var faster=attack_speed(a)-attack_speed(b)>=4
 	var stand_fast=not faster and a.team!=phase and a.job=="Knight" and not a.get("moved",false) and a.hp*2>a.max_hp and Skills.known(self,a,"stand_fast") and can_attack(a,b)
 	var followup=mini(group,maxi(0,available-opening)) if available>=0 else group
 	if (not faster and not stand_fast) or not art.is_empty():followup=0
-	var wrath=20 if Skills.known(self,a,"wrath") and (a.hp-cost)*2<=a.max_hp else 0
+	var wrath=20 if Skills.known(self,a,"wrath") and (a.hp-cost-cast_cost)*2<=a.max_hp else 0
 	var skill_hit=8 if Skills.known(self,a,"steady_hand") else 0
 	skill_hit+=Rallies.bonus(self,a,"HIT")
 	if a.get("field_lesson","")=="sight" and terrain_stats.avoid>0:skill_hit+=15
 	if b.get("field_lesson","")=="footwork" and phase=="enemy":skill_hit-=12
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
 	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a,discord)}
+	if cast_cost>0:form.cast_cost=cast_cost
 	if triangle_reversed:form.triangle_reversed=true
 	if stand_fast and followup>0:form.stand_fast=true
 	if Conditions.applies_venom(self,item,b):form.venom=true
@@ -827,7 +837,10 @@ func roll_weapon_hit(hit: int) -> bool:
 	return (first+rng.randi_range(0,99))/2<hit
 
 func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
+	var cast_cost=casting_cost(item_for(a))
+	if cast_cost>0 and a.hp<=cast_cost:return {}
 	var f=forecast(a,b,false,false) if opening.is_empty() else opening
+	a.hp-=cast_cost
 	var hit = roll_weapon_hit(int(f.hit))
 	var crit = hit and rng.randi_range(0,99)<f.crit
 	var damage = mini(int(b.hp),int(f.damage)*(3 if crit else 1)) if hit else 0
@@ -844,7 +857,9 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
 	if poisoned:event.venom=true
 	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name
-	if restored>0:event.sol=restored;event.attacker_hp=a.hp
+	if restored>0:event.sol=restored
+	if cast_cost>0:event.cast_cost=cast_cost;event.cast_hp=a.hp-restored
+	if cast_cost>0 or restored>0:event.attacker_hp=a.hp
 	if not Wear.usable(self,a):event.broken=item_for(a).name
 	return event
 

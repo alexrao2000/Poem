@@ -523,6 +523,12 @@ In the attack forecast, select the art to see the fighter’s HP after payment, 
 
 All five use the equipped weapon’s reach. An ordinary attack can still be better when a fighter qualifies for multiple strikes.
 
+## Spell exertion
+
+With **Spell exertion** enabled, the Gale folio costs 1 HP per cast, Ember costs 2, and Thunder costs 3. Both armies pay for each attempted spell, including misses, counters, support strikes and strikes against breakable walls. The caster must have at least one HP left after payment. Staves work at their usual cost.
+
+The attack forecast shows the price and how many strikes the caster can afford at current HP. Damage before a counter or follow-up can prevent it. **Draw the Ember** adds its 4 HP cost to the equipped folio’s price. In **The cost of thunder** in Debug, Tarin has enough HP for one spell. Have Ivo heal him first to see a second cast in the same forecast.
+
 ## Escort civilians
 
 At Kiln Court, Pella is carrying seventeen clay buttons out of the granary. In the Drowned Archive, Kes is trying to reach the bindery. Switch on **Escort civilians** to put them on the field. Choose their name in the company command panel to locate them, then press it again to locate shelter. Their green diamond marks the person. They can share a military unit’s square.

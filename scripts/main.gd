@@ -1580,7 +1580,11 @@ func update_side():
 		label_in(side,"DEF %d · RES %d · SPD %d"%[game.combat_defense(selected,false),game.combat_defense(selected,true),game.attack_speed(selected)],17)
 		if not game.Press.part(selected):
 			var reach=game.range_text(selected)
-			weapon_label(side,selected.weapon,game.item_for(selected).name+" · "+reach+(" tile" if reach=="1" else " tiles")+(" · "+game.Wear.description(game,selected,game.item_for(selected)) if game.trials.flags.durability else ""),15,game.item_for(selected).id)
+			var item=game.item_for(selected)
+			weapon_label(side,selected.weapon,item.name+" · "+reach+(" tile" if reach=="1" else " tiles")+(" · "+game.Wear.description(game,selected,item) if game.trials.flags.durability else ""),15,item.id)
+			var cast_cost=game.casting_cost(item)
+			if cast_cost>0:
+				label_in(side,"Spell cost · %d HP per cast"%cast_cost if selected.hp>cast_cost else "Too weak to cast · needs %d HP"%[cast_cost+1],15,GOLD).name="SpellExertion"
 		if selected.team=="enemy":
 			if game.trials.flags.surrender and game.Surrender.eligible(selected):
 				label_in(side,"Accepts terms at %d HP with two allies beside them."%game.Surrender.limit(selected),16,GOLD)
@@ -1637,7 +1641,17 @@ func update_side():
 				if camera.is_position_behind(figure.global_position):return Vector2(-1000,-1000)
 				var bounds=figure.screen_bounds(camera)
 				return Vector2(bounds.get_center().x,bounds.position.y))
-			label_in(side,(("Counter if neither opening hit breaks the foe." if f.opening_hits>1 else "Counter only if the opening strike misses.") if f.break_on_hit else "Foe has an effective counter!" if counter.effective else "Counter if both survive.") if f.counter else "Foe cannot counter at this range.",14,GOLD)
+			var counter_note="Foe cannot counter at this range."
+			var response_cost=int(counter.get("cast_cost",0))
+			if f.counter:
+				counter_note="Counter if both survive."
+				if f.break_on_hit:
+					counter_note="Counter if neither opening hit breaks the foe." if f.opening_hits>1 else "Counter only if the opening strike misses."
+				elif response_cost>0:counter_note="Foe needs %d HP to counter."%[response_cost+1]
+				elif counter.effective:counter_note="Foe has an effective counter!"
+			elif response_cost>0 and target.hp<=response_cost:
+				counter_note="Foe is too weak to cast a counter."
+			label_in(side,counter_note,14,GOLD)
 			if f.get("venom",false) or (f.counter and counter.get("venom",false)):
 				var threat="Both weapons inflict venom" if f.get("venom",false) and f.counter and counter.get("venom",false) else "Inflicts venom on a damaging hit" if f.get("venom",false) else "Enemy counter can inflict venom"
 				label_in(side,threat,15,Color("78407d")).name="VenomForecast"
@@ -1648,9 +1662,12 @@ func update_side():
 				label_in(side,"Damaging hit · −%d DEF after combat"%game.Conditions.EXPOSURE_DEFENSE,15,Color("865020")).name="ExposureForecast"
 			if f.has("support"):
 				var text="%s assists · %d damage · %d%% hit"%[f.support.name,f.support.damage,f.support.hit]
-				label_in(side,text+(" · Venom" if f.support.get("venom",false) else ""),16,GOLD)
+				if f.support.get("venom",false):text+=" · Venom"
+				if f.support.get("cast_cost",0)>0:text+=" · −%d HP"%f.support.cast_cost
+				label_in(side,text,16,GOLD)
 			if not form.is_empty():
-				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,form.cost],toggle_attack_art,busy or not game.CombatArts.ready(game,selected))
+				var price=int(form.cost)+game.casting_cost(game.item_for(selected))
+				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,price],toggle_attack_art,busy or not game.CombatArts.ready(game,selected))
 				select_art.name="ChooseCombatArt";select_art.tooltip_text="One strike · %s might · %+d hit · %+d critical. Leave at least 1 HP."%[str(form.might),form.hit,form.crit]
 			var attack_controls: Control=side
 			if game.Supply.forecast_weapons(game,selected,target).size()>1:
@@ -1759,8 +1776,9 @@ func update_side():
 		if selected.team=="enemy":
 			var form=game.CombatArts.for_unit(game,selected)
 			if not form.is_empty() and not game.Press.part(selected):
-				conditions.append("%s · %d HP"%[form.name,form.cost])
-				condition_help.append("May spend %d HP for one strike when initiating. The commander needs at least %d HP."%[form.cost,form.cost+1])
+				var price=int(form.cost)+game.casting_cost(game.item_for(selected))
+				conditions.append("%s · %d HP"%[form.name,price])
+				condition_help.append("May spend %d HP for one strike when initiating. The commander needs at least %d HP."%[price,price+1])
 		if game.trials.flags.fatigue and selected.team=="player" and selected.id!="lyra":
 			conditions.append("Fatigue %d/%d"%[int(selected.get("fatigue",0)),game.Fatigue.limit(selected)]);condition_help.append("At the limit, this recruit sits out the next chapter.")
 		if game.Conditions.has(game,selected,"silenced"):conditions.append("Silenced");condition_help.append("Magic and staff commands return at the end of this unit’s next friendly phase.")
@@ -2445,6 +2463,8 @@ func show_wall_forecast(site: Dictionary):
 	var after=maxi(0,left-game.Barriers.power(selected))
 	label_in(frame,"%s · %s"%[selected.name,game.item_for(selected).name],22)
 	label_in(frame,"Strength %d → %d"%[left,after],24,GOLD)
+	var cast_cost=game.casting_cost(game.item_for(selected))
+	if cast_cost>0:label_in(frame,"Casting costs %d HP"%cast_cost,18,GOLD)
 	label_in(frame,"The passage will open to both armies." if after==0 else "The wall will still block passage.",18)
 	button_in(frame,"Strike wall",func():show_battle();strike_wall(site)).grab_focus()
 	button_in(frame,"Return to battle",show_battle)
@@ -3039,6 +3059,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if initial_hp.is_empty():
 			for strike_event in events:
 				if strike_event.target==unit.id:hp+=strike_event.get("damage",0)-strike_event.get("healing",0)
+				if strike_event.actor==unit.id:hp+=strike_event.get("cast_cost",0)+strike_event.get("art_cost",0)-strike_event.get("sol",0)
 		displayed_hp[unit.id]=mini(hp,unit.max_hp)
 		var opponent=b if unit.id==a.id else a
 		var snapshot=events[0].get("exchange_forecast",{}).get(unit.id,{})
@@ -3100,7 +3121,12 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var shot_mounted=(game.Riding.mounted(unit) or game.Riding.mounted(b)) if assisting else mounted
 		var spell=game.item_for(unit).id if unit.weapon=="magic" else ""
 		banner.mark_actor(a.id if assisting else unit.id)
-		if event.has("combat_art"):
+		if event.has("cast_cost"):
+			if not assisting:
+				displayed_hp[event.actor]=event.cast_hp;banner.set_health(event.actor,event.cast_hp)
+			var form=event.get("combat_art",unit.name if assisting else "Spell exertion")
+			caption.show_line("%s  ·  −%d HP"%[form,event.cast_cost+event.get("art_cost",0)],"finish")
+		elif event.has("combat_art"):
 			displayed_hp[event.actor]-=event.art_cost;banner.set_health(event.actor,displayed_hp[event.actor])
 			caption.show_line("%s  ·  −%d HP"%[event.combat_art,event.art_cost],"finish")
 		var blocked=event.hit and event.damage<=0
@@ -3196,7 +3222,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
 		displayed_hp[event.target]=maxi(0,displayed_hp[event.target]-event.damage)
 		banner.set_health(event.target,int(displayed_hp[event.target]))
-		if event.has("sol"):
+		if event.has("sol") and not assisting:
 			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 		show_impact(contact_point,event,spell,whom.global_position)
 		if event.get("weapon_break",false):caption.show_line("BREAK · "+(b.name if attacking_side else a.name),"finish")
@@ -3213,7 +3239,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
 		if is_instance_valid(interception):interception.queue_free();caption.hide()
-		if event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art"):caption.hide()
+		if event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost"):caption.hide()
 		var recover=who.pose("recover",.29 if passing_cut else .16)
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))
@@ -4035,6 +4061,8 @@ func show_equipment(unit):
 		if item.get("exposing",false) and game.trials.flags.exposing_strikes:
 			label_in(details,"A damaging initiating hit leaves the target’s defense open for the next exchange.",16,GOLD)
 		if game.trials.flags.consecutive and item.get("consecutive",false):label_in(details,"Strikes twice before a counter when initiating.",17,GOLD)
+		var cast_cost=game.casting_cost(item)
+		if cast_cost>0:label_in(details,"−%d HP per cast"%cast_cost,17,GOLD)
 		var invocation=game.StaffArts.item_art(game,item.id)
 		if not invocation.is_empty():label_in(details,"Field invocation · "+invocation,17,GOLD)
 		if game.trials.flags.durability:
@@ -5927,6 +5955,7 @@ func map_combat_feedback(events: Array):
 		if event.has("combat_art"):cue_text="%s · %s"%[event.combat_art,cue_text]
 		if event.get("venom",false):cue_text="VENOM · "+cue_text
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
+		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)
 		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))
 		var reaction: Tween
 		if victim!=null and not attackers.is_empty():
@@ -5957,9 +5986,9 @@ func map_combat_feedback(events: Array):
 			victim.hp_ratio=clampf(float(event.remaining)/maxf(1,unit.max_hp),0,1);victim.refresh_health()
 			if event.hit and event.damage>0 and not attackers.is_empty():reaction=victim.recoil_from(game.pos(attackers[0]),game.pos(unit),event.crit)
 			if event.hit and event.damage>0 and event.remaining<=0 and not wounded:victim.fade_defeat()
-		if event.has("sol") and actor!=null:
+		if event.has("attacker_hp") and actor!=null and not attackers.is_empty():
 			actor.hp_ratio=float(event.attacker_hp)/attackers[0].max_hp;actor.refresh_health()
-			cue_text+=" · Sol +%d"%int(event.sol)
+		if event.has("sol"):cue_text+=" · Sol +%d"%int(event.sol)
 		var text_label=Label.new();ui.add_child(text_label)
 		text_label.text=cue_text
 		text_label.add_theme_font_size_override("font_size",28);text_label.add_theme_color_override("font_color",Color("ffe5a1"));text_label.add_theme_color_override("font_outline_color",Color("30353a"));text_label.add_theme_constant_override("outline_size",5)

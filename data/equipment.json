@@ -197,6 +197,7 @@
     "max_range": 2,
     "unlock": 0,
     "heal": 0,
+    "cast_cost": 2,
     "description": "Fire magic at one or two tiles."
   },
   {
@@ -211,6 +212,7 @@
     "max_range": 2,
     "unlock": 0,
     "heal": 0,
+    "cast_cost": 1,
     "description": "Quick, reliable winds trade away some power."
   },
   {
@@ -225,6 +227,7 @@
     "max_range": 2,
     "unlock": 3,
     "heal": 0,
+    "cast_cost": 3,
     "description": "A heavier incantation with a sharper impact."
   },
   {
