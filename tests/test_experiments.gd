@@ -352,6 +352,18 @@ func verify_rescue_selection(app):
  for vertex in rescue_targets.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:covered[Vector2i(roundi(vertex.x),roundi(vertex.z))]=true
  assert(covered.size()==1 and covered.has(app.game.pos(patient)) and "Gold: rescue" in app.battle_hint.text,"Gold rescue coverage and the hint identify the actual adjacent patient")
  var snapshot=app.game.save_data("battle").duplicate(true)
+ app.show_triage()
+ await process_frame;await process_frame
+ var panel=app.ui.get_node("TriagePanel")
+ assert(panel.size.y<=410.0 and panel.get_global_rect().has_point(app.ui.size*.5))
+ var rescuer_label=panel.find_child("TriageRescuer",true,false)
+ assert(rescuer_label.text==rescuer.name and rescuer_label.size.x>=40)
+ var deadline_from_command=panel.find_child("TriagePatient",true,false)
+ assert(deadline_from_command!=null and deadline_from_command.text==patient.name+" · 2 player phases left")
+ var primary=panel.find_children("*","Button",true,false).filter(func(button):return button.theme_type_variation=="CommandButton")
+ assert(primary.size()==1 and app.get_viewport().gui_get_focus_owner()==primary[0])
+ panel.find_children("*","Button",true,false).filter(func(button):return button.text=="Return to battle")[0].pressed.emit()
+ assert(app.screen=="battle" and app.game.save_data("battle")==snapshot)
  app.click_tile(app.game.pos(patient));await process_frame
  assert(app.screen=="triage" and app.selected==rescuer and app.origin==Vector2i(2,3),"Clicking an adjacent patient keeps the rescuer and uncommitted move")
  assert(app.game.save_data("battle")==snapshot,"Opening rescue choices consumes no action, movement or random roll")
@@ -560,6 +572,7 @@ func verify_victory_recovery(app):
   lyra.x=3 if kind=="finale" else 4;lyra.y=3;lyra.speed=120
   boss.x=lyra.x+1;boss.y=lyra.y;boss.speed=0;boss.hp=1
   game.units=game.units.filter(func(unit):return unit.team=="player" or unit==boss)
+  game.enemy_waves.clear()
   assert(game.result()=="" and game.can_attack(lyra,boss))
   app.make_map();app.show_battle();app.preferences.values.combat="map"
   app.click_tile(game.pos(lyra),lyra.id);app.click_tile(game.pos(boss),boss.id);await app.player_attack()

@@ -193,12 +193,10 @@ func verify_combat_voice(app,chapter: int,theme: String,point: Vector2i) -> Audi
   assert(app.stage.get_children().any(func(node):return node is MeshInstance3D and node.material_override==canal_material),
    "The Kingsroad decoder persists in the actual canal backdrop")
   var brass=app.scenery.material(KingsroadHoist.BRASS)
-  var ring_vertices=KingsroadHoist.ring_shape().surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
-  for landscape in [app.world,app.stage]:
-   assert(landscape.has_node("KingsroadCargoHoist"))
-   var hardware=landscape.get_children().filter(func(node):return node is MeshInstance3D and node.material_override==brass)
-   assert(hardware.size()==1 and hardware[0].mesh.surface_get_array_len(0)==2*ring_vertices,
-    "The wheel and lifting eye survive the batched tactical-to-combat transition")
+  var ring=KingsroadHoist.ring_shape()
+  var wheel=Transform3D(Basis(Vector3.BACK,PI*.5)*Basis.from_scale(Vector3(.295,.105,.295)),Vector3(-.224,1.255,.040))
+  var eye=Transform3D(Basis(Vector3.RIGHT,PI*.5)*Basis.from_scale(Vector3(.079,.055,.107)),KingsroadHoist.BOOM_TIP-Vector3.UP*1.030)
+  for fixture in [wheel,eye]:verify_prop_batches(app,"KingsroadCargoHoist",ring,brass,fixture)
  app.ui.get_node("CombatPlayback").request_skip()
  for frame in range(180):
   if not app.ui.has_node("CombatPlayback"):break
@@ -230,7 +228,13 @@ func verify_prop_batches(app,name: String,shape: Mesh,material: Material,placeme
   assert(prop!=null)
   var batches=landscape.get_children().filter(func(node):
    return node is MeshInstance3D and node.material_override==material)
-  assert(batches.size()==1 and batches[0].mesh.surface_get_array_len(0)==shape.surface_get_array_len(0))
-  var expected=(prop.global_transform*placement)*shape.get_aabb()
-  assert((batches[0].global_transform*batches[0].mesh.get_aabb()).is_equal_approx(expected),
-   "A live cut retains the prop mesh after scenery is batched")
+  var vertices=[]
+  for batch in batches:
+   for surface in batch.mesh.get_surface_count():
+    for vertex in batch.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+     vertices.append(batch.global_transform*vertex)
+  var pose=prop.global_transform*placement
+  for point in shape.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+   var expected=pose*point
+   assert(vertices.any(func(vertex):return vertex.is_equal_approx(expected)),
+    "A live cut retains the exact prop mesh when its material batch also contains scenery")

@@ -5810,41 +5810,71 @@ func show_triage(focus_patient: Dictionary={}):
 	if selected==null or not game.can_act(selected):return
 	screen="triage";reset_ui()
 	var focused=not focus_patient.is_empty()
-	var frame=menu_panel(610,false,430.0) if focused else menu_panel(720)
+	var frame=menu_panel(590,false,410.0)
+	frame.get_parent().name="TriagePanel"
+	var banner=PanelContainer.new()
+	banner.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,14,8))
+	frame.add_child(banner)
+	var heading=HBoxContainer.new()
+	heading.add_theme_constant_override("separation",12);banner.add_child(heading)
+	var title=label_in(heading,"Rescue & triage",30,InterfaceSkin.LIGHT)
+	title.autowrap_mode=TextServer.AUTOWRAP_OFF
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var rescuer=label_in(heading,selected.name,22,InterfaceSkin.GOLD)
+	rescuer.name="TriageRescuer"
+	rescuer.autowrap_mode=TextServer.AUTOWRAP_OFF
+	var name_width=rescuer.get_theme_font("font").get_string_size(selected.name,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+	rescuer.custom_minimum_size.x=minf(180,ceilf(name_width)+2)
+	rescuer.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	rescuer.tooltip_text=selected.name
+	rescuer.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	rescuer.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	var panel=scrolling_column(frame)
-	label_in(panel,"RESCUE & TRIAGE",18,GOLD);label_in(panel,selected.name,36,GOLD)
-	var carrying_text="Carrying pauses bleeding." if game.trials.flags.rescue_load else "Carrying pauses bleeding and costs 2 movement."
-	label_in(panel,carrying_text+" Healing revives the ally with their action spent. Rescue and drop each use your action.",20)
-	if focused and game.DeathDoor.downed(focus_patient):
-		var phases=int(focus_patient.get("bleed_turns",0))
-		var remaining="%d player phase%s left"%[phases,"" if phases==1 else "s"]
-		var timing=remaining if focus_patient.get("carried_by","").is_empty() else "Bleeding paused · "+remaining
-		var row=HBoxContainer.new()
-		row.add_theme_constant_override("separation",12);panel.add_child(row)
-		var portrait=TextureRect.new();portrait.name="TriagePortrait";portrait.texture=portraits.get_unit_portrait(focus_patient)
-		portrait.custom_minimum_size=Vector2(62,78);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(portrait)
-		var patient_name=label_in(row,focus_patient.name+" · "+timing,22,GOLD)
-		patient_name.name="TriagePatient";patient_name.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		patient_name.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var carrying_text="Carrying pauses bleeding." if game.trials.flags.rescue_load else "Carrying pauses bleeding and reduces movement by two."
+	label_in(panel,carrying_text+" Revived allies have spent their action.",17)
+	var commands: Array[Button]=[]
 	for patient in game.units:
 		if focused and patient.id!=focus_patient.id:continue
-		if game.DeathDoor.can_rescue(game,selected,patient):
+		var downed=game.DeathDoor.downed(patient)
+		var rescue=game.DeathDoor.can_rescue(game,selected,patient)
+		var revive=game.can_heal(selected,patient) and (downed or not patient.get("carried_by","").is_empty())
+		var revival_blocked=downed and not game.DeathDoor.can_recover(game,patient) and selected.weapon=="staff" and game.in_weapon_range(selected,maxi(1,game.distance(selected,patient)))
+		if downed and (focused or rescue or revive or revival_blocked):add_triage_patient(panel,patient)
+		if rescue:
 			if game.trials.flags.rescue_load:
 				label_in(panel,"Load −%d movement"%game.DeathDoor.carry_cost(game,selected,patient),18,GOLD).name="RescueLoad_"+patient.id
-			button_in(panel,"Rescue "+patient.name,func():rescue_ally(patient))
-		if game.can_heal(selected,patient) and (game.DeathDoor.downed(patient) or not patient.get("carried_by","").is_empty()):
-			button_in(panel,("Heal partner " if patient.get("paired",false) else "Heal carried " if not patient.get("carried_by","").is_empty() else "Revive ")+patient.name,func():heal_carried_ally(patient))
-		elif game.DeathDoor.downed(patient) and not game.DeathDoor.can_recover(game,patient) and selected.weapon=="staff" and game.in_weapon_range(selected,maxi(1,game.distance(selected,patient))):
+			var lift=button_in(panel,"Rescue "+patient.name,func():rescue_ally(patient))
+			lift.tooltip_text="Spend this ally’s action to carry "+patient.name+"."
+			commands.append(lift)
+		if revive:
+			var order="Heal partner " if patient.get("paired",false) else "Heal carried " if not patient.get("carried_by","").is_empty() else "Revive "
+			commands.append(button_in(panel,order+patient.name,func():heal_carried_ally(patient)))
+		elif revival_blocked:
 			label_in(panel,"No adjacent tile is free for %s to stand. Rescue them or clear a tile first."%patient.name,17)
 	var carried=game.DeathDoor.passenger(game,selected)
 	if carried!=null and not carried.get("paired",false):
 		var load=" · Load −%d movement"%game.DeathDoor.carry_cost(game,selected,carried) if game.trials.flags.rescue_load else ""
 		label_in(panel,"Carrying "+carried.name+load,22,GOLD)
 		var blocked=game.DeathDoor.drop_positions(game,selected).is_empty()
-		button_in(panel,"Choose drop tile",begin_drop,blocked)
+		var drop=button_in(panel,"Choose drop tile",begin_drop,blocked)
 		if blocked:label_in(panel,"No adjacent tile is free. Move to an open space before dropping your ally.",17)
-	button_in(frame,"Return to battle",show_battle)
+		else:commands.append(drop)
+	var return_button=InterfaceSkin.title_action(button_in(frame,"Return to battle",show_battle))
+	if commands.is_empty():return_button.grab_focus()
+	else:InterfaceSkin.primary(commands[0]).grab_focus()
+
+func add_triage_patient(panel: VBoxContainer,patient: Dictionary):
+	var phases=int(patient.get("bleed_turns",0))
+	var remaining="%d player phase%s left"%[phases,"" if phases==1 else "s"]
+	var timing=remaining if patient.get("carried_by","").is_empty() else "Bleeding paused · "+remaining
+	var row=HBoxContainer.new()
+	row.add_theme_constant_override("separation",12);panel.add_child(row)
+	var portrait=TextureRect.new();portrait.name="TriagePortrait";portrait.texture=portraits.get_unit_portrait(patient)
+	portrait.custom_minimum_size=Vector2(58,70);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(portrait)
+	var patient_name=label_in(row,patient.name+" · "+timing,22,GOLD)
+	patient_name.name="TriagePatient";patient_name.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	patient_name.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 
 func show_phase_losses():
 	if screen!="battle" or busy:return
