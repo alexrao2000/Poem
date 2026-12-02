@@ -114,7 +114,8 @@ func run():
     var tile=board.chapter.deployment_positions[index];var slot=board.slots[index];var badge=slot.get_node("ThreatBadge")
     assert(badge.visible==expected_danger.has(Vector2i(tile[0],tile[1])),"Starting-tile warning remains legible above the opaque blue slot")
     if badge.visible:
-     assert(Rect2(Vector2.ZERO,slot.size).encloses(badge.get_rect()) and "possible enemy attack" in slot.tooltip_text);warnings+=1
+     assert(Rect2(Vector2.ZERO,slot.size).encloses(badge.get_rect()) and "possible enemy attack" in slot.tooltip_text,
+      "Chapter %d at %s. Badge %s, slot %s."%[chapter+1,dimensions,badge.get_rect(),slot.size]);warnings+=1
 
    var inspector=app.ui.find_child("FormationInspector",true,false);var selector=app.ui.find_child("FormationEnemyChoice",true,false)
    assert(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(selector.get_global_rect()))

@@ -119,19 +119,25 @@ func arrange():
   button.size=Vector2.ONE*(cell_size-2*gutter)
   var number=button.get_node("SlotNumber")
   var small=button.size.x<24
-  number.add_theme_font_size_override("font_size",clampi(floori(button.size.x*.62),7,12))
   number.position.x=1 if small else 2
-  number.add_theme_constant_override("outline_size",2 if small else 3)
-  number.reset_size()
+  number.add_theme_constant_override("outline_size",clampi(roundi(button.size.x*.16),1,3))
+  fit_marker(number,button.size-Vector2(number.position.x,.5),clampi(floori(button.size.x*.62),3,12))
   var warning=button.get_node("ThreatBadge")
-  warning.add_theme_font_size_override("font_size",clampi(floori(button.size.x*.61),7,16) if small else 16)
-  warning.reset_size()
+  warning.add_theme_constant_override("outline_size",clampi(roundi(button.size.x*.18),1,4))
+  fit_marker(warning,button.size-Vector2(2,.5),clampi(floori(button.size.x*.61),3,16) if small else 16)
   warning.position=Vector2(maxf(0,button.size.x-warning.size.x-2),maxf(0,button.size.y-warning.size.y) if small else 0.0)
  for index in range(foes.size()):
   var point=enemy_markers[index].position
   foes[index].position=map_rect.position+Vector2(point[0],point[1])*cell_size+Vector2.ONE*gutter
   foes[index].size=Vector2.ONE*(cell_size-2*gutter)
  queue_redraw()
+
+func fit_marker(label: Label,bounds: Vector2,font_size: int):
+ var font=label.get_theme_font("font")
+ while font_size>3 and (font.get_height(font_size)>bounds.y or font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>bounds.x):
+  font_size-=1
+ label.add_theme_font_size_override("font_size",font_size)
+ label.reset_size()
 
 func _draw():
  if chapter.is_empty() or cell_size<=0:return

@@ -6,10 +6,53 @@ const Valley=preload("res://scripts/world_map_battle.gd")
 const Route=preload("res://scripts/campaign_route.gd")
 const Backdrop=preload("res://scripts/dialogue_backdrop.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
+const Grid=preload("res://scripts/campaign_editor_grid.gd")
 
 func _initialize():call_deferred("run")
 
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
+
+func check_large_battle_grid():
+ var draft=Draft.new();draft.data=draft.new_document(false)
+ var level=draft.data.chapters[0].level
+ var far=Draft.MAX_BOARD-Vector2i.ONE
+ draft.resize_map(level,Draft.MAX_BOARD)
+ draft.paint(level,far,"h")
+ assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
+ var imported=Draft.new();assert(imported.decode(draft.encode()).is_empty())
+ var game=Rules.new(imported.compile().content);game.start_battle()
+ assert(game.board_size()==Draft.MAX_BOARD and game.terrain(far)=="h")
+ assert(game.import_code(game.export_code("battle"))=="battle")
+ var too_wide=level.duplicate(true);draft.resize_map(too_wide,Draft.MAX_BOARD+Vector2i.RIGHT)
+ assert(draft.map_structure_problem(too_wide).contains("48 tiles wide"))
+ var too_tall=level.duplicate(true);draft.resize_map(too_tall,Draft.MAX_BOARD+Vector2i.DOWN)
+ assert(draft.map_structure_problem(too_tall).contains("36 tiles tall"))
+
+ var canvas=Grid.new();root.add_child(canvas)
+ canvas.configure(level,{})
+ canvas.size=Vector2(430,306)
+ var overview=canvas.board_rect()
+ var fitted_cell=canvas.cell_size()
+ assert(Rect2(Vector2.ZERO,canvas.size).encloses(overview))
+ canvas.cursor=far;canvas.change_zoom(2)
+ assert(canvas.clip_contents and canvas.cell_size()==fitted_cell*3 and canvas.board_rect().size.y>canvas.size.y)
+ var local=canvas.board_rect().position+(Vector2(far)+Vector2(.5,.5))*canvas.cell_size()
+ assert(Rect2(Vector2.ZERO,canvas.size).has_point(local) and canvas.tile_at(local)==far)
+ var target=[Vector2i(-1,-1)]
+ canvas.tile_edited.connect(func(point,_erase):target[0]=point)
+ canvas.use_pointer(local,false)
+ assert(target[0]==far)
+ var middle_drag=InputEventMouseMotion.new();middle_drag.button_mask=MOUSE_BUTTON_MASK_MIDDLE
+ middle_drag.relative=Vector2(3000,3000)
+ canvas._gui_input(middle_drag)
+ assert(canvas.tile_at(canvas.board_rect().position+Vector2.ONE)==Vector2i.ZERO and target[0]==far)
+ var arrow=InputEventKey.new();arrow.keycode=KEY_LEFT;arrow.pressed=true
+ canvas._gui_input(arrow)
+ local=canvas.board_rect().position+(Vector2(canvas.cursor)+Vector2(.5,.5))*canvas.cell_size()
+ assert(Rect2(Vector2.ZERO,canvas.size).has_point(local) and canvas.tile_at(local)==far+Vector2i.LEFT)
+ canvas.fit_map()
+ assert(canvas.board_rect()==overview and canvas.zoom_level==1)
+ canvas.free()
 
 func controls(app,text_value: String) -> Button:
  var buttons=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text==text_value and button.is_visible_in_tree() and not button.disabled)
@@ -1730,6 +1773,7 @@ func verify_dialogue_loss_preview(app,field: String,falling: Array,expected: Str
 
 func run():
  check_document()
+ check_large_battle_grid()
  check_small_section_deployment()
  check_twelve_opening_recruits()
  check_tonic_cache_without_dialogue()

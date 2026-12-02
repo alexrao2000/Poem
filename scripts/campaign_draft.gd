@@ -36,7 +36,7 @@ const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
  "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting"]
 const MIN_BOARD=Vector2i(6,5)
-const MAX_BOARD=Vector2i(32,24)
+const MAX_BOARD=Vector2i(48,36)
 
 var templates: Dictionary
 var base_story: Dictionary
@@ -788,10 +788,12 @@ func map_structure_problem(level: Dictionary) -> String:
   return "An atlas note must be one line of up to %d characters."%MAX_ROUTE_NOTE
  if level.get("route_terrain","") not in ([""]+ROUTE_TERRAIN):return "Choose a terrain type for the route pin."
  if not level.get("route_arena",false) is bool:return "Choose whether later war tables reuse the route location’s environment."
- if not level.get("map") is Array or level.map.size()<MIN_BOARD.y or level.map.size()>MAX_BOARD.y or not level.map[0] is String:
+ if not level.get("map") is Array or level.map.is_empty() or not level.map[0] is String:
   return "A battle needs a rectangular terrain grid."
+ if level.map.size()<MIN_BOARD.y or level.map.size()>MAX_BOARD.y:
+  return "A battle grid must be %d–%d tiles tall."%[MIN_BOARD.y,MAX_BOARD.y]
  var width=level.map[0].length()
- if width<MIN_BOARD.x or width>MAX_BOARD.x:return "A battle grid must be 6–32 tiles wide."
+ if width<MIN_BOARD.x or width>MAX_BOARD.x:return "A battle grid must be %d–%d tiles wide."%[MIN_BOARD.x,MAX_BOARD.x]
  if level.has("reveal_position"):
   var origin=level.reveal_position
   if level.presentation!="valley_table" or not point_valid(origin) or origin[0]>=width or origin[1]>=level.map.size():

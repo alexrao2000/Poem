@@ -3,12 +3,16 @@ const Surface=preload("res://scripts/map_surface.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 
-# Independent reference: intersect every cell's top rectangle, retaining the
-# nearest hit. Lower neighbors can legitimately be hidden by a raised surface.
+# Intersect the top rectangle of each cell the ray can cross between the
+# lowest and highest surface. Lower cells can be hidden by a raised neighbor.
 func reference_pick(origin: Vector3,direction: Vector3,game):
+ var lower=Plane(Vector3.UP,0).intersects_ray(origin,direction) as Vector3
+ var upper=Plane(Vector3.UP,Surface.RIDGE_HEIGHT).intersects_ray(origin,direction) as Vector3
+ var start=Vector2i(ceili(minf(lower.x,upper.x)-.5),ceili(minf(lower.z,upper.z)-.5)).max(Vector2i.ZERO)
+ var finish=Vector2i(floori(maxf(lower.x,upper.x)+.5),floori(maxf(lower.z,upper.z)+.5)).min(game.board_size()-Vector2i.ONE)
  var nearest=INF;var chosen=null
- for y in range(game.board_size().y):
-  for x in range(game.board_size().x):
+ for y in range(start.y,finish.y+1):
+  for x in range(start.x,finish.x+1):
    var cell=Vector2i(x,y)
    var point=Plane(Vector3.UP,Surface.height_for(game.terrain(cell))).intersects_ray(origin,direction)
    if point==null or point.x<x-.5 or point.x>=x+.5 or point.z<y-.5 or point.z>=y+.5:continue

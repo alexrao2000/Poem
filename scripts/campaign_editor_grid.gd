@@ -1,5 +1,5 @@
 extends Control
-## A single canvas stays usable for authored boards up to 32 by 24 tiles.
+## One canvas fits the whole grid and zooms in for tile editing.
 signal tile_edited(point: Vector2i,erase: bool)
 signal terrain_segment_edited(points: Array[Vector2i],erase: bool)
 signal tile_inspected(point: Vector2i)
@@ -10,6 +10,8 @@ const Valley=preload("res://scripts/world_map_battle.gd")
 const Rules=preload("res://scripts/rules.gd")
 const COLORS={".":"bac08b","p":"ccb185","=":"bd9968","f":"547558","h":"9d937c","o":"ddbc68",
  "+":"85b29b","#":"474650","~":"6b9cad"}
+const MAP_INSET=Vector2(4,4)
+const MAX_ZOOM=4
 var level: Dictionary
 var marks: Dictionary
 var atlas: Texture2D=Valley.MAP
@@ -22,12 +24,15 @@ var marked_placement=Vector2i(-1,-1)
 var site_tiles: Array
 var linked_standards: Array[Vector2i]
 var show_reveal_origin=false
+var zoom_level=1
+var pan=Vector2.ZERO
 
 func configure(source: Dictionary,route_marks: Dictionary,picture: Texture2D=null):
  level=source
  marks=route_marks
  atlas=Valley.MAP if picture==null else picture
  focus_mode=FOCUS_ALL;mouse_filter=MOUSE_FILTER_STOP
+ clip_contents=true
  mouse_default_cursor_shape=CURSOR_CROSS
  custom_minimum_size.y=306
  focus_entered.connect(queue_redraw);focus_exited.connect(queue_redraw)
@@ -39,11 +44,44 @@ func board_size() -> Vector2i:
 
 func cell_size() -> float:
  var board=Vector2(board_size())
- return floorf(minf((size.x-8)/board.x,(size.y-8)/board.y))
+ var room=size-MAP_INSET*2
+ return maxf(0,floorf(minf(room.x/board.x,room.y/board.y)))*zoom_level
 
 func board_rect() -> Rect2:
  var extent=Vector2(board_size())*cell_size()
- return Rect2((size-extent)*.5,extent)
+ var limit=pan_limit(extent)
+ return Rect2((size-extent)*.5+pan.clamp(-limit,limit),extent)
+
+func pan_limit(extent: Vector2) -> Vector2:
+ return (extent-size+MAP_INSET*2).max(Vector2.ZERO)*.5
+
+func fit_map():
+ zoom_level=1
+ pan=Vector2.ZERO
+ queue_redraw()
+
+func change_zoom(step: int):
+ var next=clampi(zoom_level+step,1,MAX_ZOOM)
+ if next==zoom_level:return
+ if next==1:
+  fit_map()
+  return
+ zoom_level=next
+ var center=Vector2(board_size())*.5
+ pan=(center-Vector2(cursor)-Vector2(.5,.5))*cell_size()
+ queue_redraw()
+
+func pan_by(offset: Vector2):
+ var rect=board_rect()
+ var limit=pan_limit(rect.size)
+ pan=(rect.get_center()-size*.5+offset).clamp(-limit,limit)
+ queue_redraw()
+
+func keep_cursor_visible():
+ var cell=cell_size()
+ var center=board_rect().position+(Vector2(cursor)+Vector2(.5,.5))*cell
+ var margin=MAP_INSET+Vector2.ONE*cell*.5
+ pan_by(center.clamp(margin,size-margin)-center)
 
 func terrain_at(point: Vector2i) -> String:
  return marks[point].terrain if marks.has(point) else level.map[point.y][point.x]
@@ -55,8 +93,10 @@ func _draw():
  var table=level.presentation=="valley_table"
  draw_rect(rect.grow(3),Color("40303a"))
  if table:draw_texture_rect(atlas,rect,false)
- for y in board_size().y:
-  for x in board_size().x:
+ var first=Vector2i((-rect.position/cell).floor()).max(Vector2i.ZERO)
+ var last=Vector2i(((size-rect.position)/cell).ceil()).min(board_size())
+ for y in range(first.y,last.y):
+  for x in range(first.x,last.x):
    var square=Rect2(rect.position+Vector2(x,y)*cell,Vector2.ONE*cell)
    var point=Vector2i(x,y)
    var terrain=terrain_at(point)
@@ -125,18 +165,22 @@ func draw_token(position: Array,text: String,color: Color):
  var cell=cell_size()
  var center=board_rect().position+(Vector2(point)+Vector2.ONE*.5)*cell
  var font=get_theme_default_font()
- var font_size=mini(19,maxi(10,int(cell*.48)))
+ var font_size=clampi(int(cell*.48),6,19)
  draw_circle(center,cell*.39,color)
  var extent=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size)
  draw_string(font,center+Vector2(-extent.x*.5,font_size*.34),text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,Color("fff1d3"))
 
 func _gui_input(event: InputEvent):
- if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+ if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_MIDDLE:
+  stroke_active=false;last_tile=Vector2i(-1,-1);accept_event()
+ elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
   last_tile=Vector2i(-1,-1);stroke_active=false
   if not event.pressed:return
   grab_focus()
   use_pointer(event.position,event.button_index==MOUSE_BUTTON_RIGHT)
  elif event is InputEventMouseMotion:
+  if event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+   pan_by(event.relative);accept_event();return
   var point=tile_at(event.position)
   if point.x>=0:tile_inspected.emit(point)
   if paint_on_drag and event.button_mask & (MOUSE_BUTTON_MASK_LEFT|MOUSE_BUTTON_MASK_RIGHT):
@@ -149,7 +193,7 @@ func _gui_input(event: InputEvent):
   var edges={KEY_LEFT:Vector2i.LEFT,KEY_RIGHT:Vector2i.RIGHT,KEY_UP:Vector2i.UP,KEY_DOWN:Vector2i.DOWN}
   if edges.has(event.keycode):
    cursor=(cursor+edges[event.keycode]).clamp(Vector2i.ZERO,board_size()-Vector2i.ONE)
-   tile_inspected.emit(cursor);queue_redraw();accept_event()
+   keep_cursor_visible();tile_inspected.emit(cursor);accept_event()
   elif event.keycode in [KEY_ENTER,KEY_SPACE,KEY_BACKSPACE] and not event.echo:
    tile_edited.emit(cursor,event.keycode==KEY_BACKSPACE);tile_inspected.emit(cursor);accept_event()
 

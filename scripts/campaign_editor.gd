@@ -204,7 +204,7 @@ func build_battle(panel: VBoxContainer):
   draft.resize_map(layout,dimensions)
   grid.marks=draft.valley_marks(selected)
   grid.cursor=grid.cursor.clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
-  grid.queue_redraw();update_terrain_history();changed())
+  grid.fit_map();update_terrain_history();changed())
  var tools=row(panel)
  var available=TOOLS.slice(0,REVEAL_ORIGIN)
  if war_table:available.append(TOOLS[REVEAL_ORIGIN])
@@ -236,6 +236,12 @@ func build_battle(panel: VBoxContainer):
  update_terrain_history()
  grid_help=heading(panel,"",15)
  placement_hint=heading(panel,"",15);placement_hint.name="EditorMovePlacementStatus"
+ var view_controls=row(panel)
+ var zoom_out=action(view_controls,"Zoom out",func():grid.change_zoom(-1))
+ zoom_out.tooltip_text="Middle-drag the grid while zoomed in."
+ action(view_controls,"Fit map",func():grid.fit_map())
+ var zoom_in=action(view_controls,"Zoom in",func():grid.change_zoom(1))
+ zoom_in.tooltip_text="Enlarge the tiles around the highlighted square. Middle-drag to pan."
  grid=Grid.new();grid.name="EditorGrid";panel.add_child(grid)
  grid.configure(layout,draft.valley_marks(selected),draft.route_texture() if war_table else null)
  refresh_linked_standards()
