@@ -2,6 +2,8 @@ extends RefCounted
 ## Scouts read a wider stretch of the ridge. The shutter-lamp site's normal
 ## completion token lights the same station on resuming a saved chapter.
 const Overlay=preload("res://scripts/map_overlay.gd")
+const STAFF_RADIUS=3
+const STAFF_LIGHT=Color("ffe3a3")
 
 static func active(game) -> bool:
  return game.trials.flags.fog and game.info().get("field_setting","")=="night_beacon" and game.info().get("presentation","")!="valley_table"
@@ -27,7 +29,30 @@ static func sight(game) -> Dictionary:
  for site in game.info().get("site_scenes",[]):
   if site.get("signal_light",false) and game.site_scene_token(site) in game.story_seen:
    light_radius(result,Vector2i(site.position[0],site.position[1]),5,bounds)
+ for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
+
+static func newly_lit(center: Vector2i,bounds: Vector2i,current: Dictionary) -> Array:
+ var area={}
+ light_radius(area,center,STAFF_RADIUS,bounds)
+ return area.keys().filter(func(tile):return not current.has(tile))
+
+static func valid_staff_lights(data: Dictionary,level: Dictionary) -> bool:
+ var points=data.get("staff_lights",[])
+ if not points is Array:return false
+ if points.is_empty():return true
+ if data.stage!="battle" or level.get("field_setting","")!="night_beacon" or level.get("presentation","")=="valley_table":return false
+ var map: Array=level.map
+ if points.size()>map.size()*map[0].length():return false
+ var seen={}
+ for row in points:
+  if not row is Array or row.size()!=2:return false
+  if not (row[0] is int or row[0] is float) or not (row[1] is int or row[1] is float):return false
+  if row[0]<0 or row[0]>=map[0].length() or row[1]<0 or row[1]>=map.size():return false
+  var point=Vector2i(int(row[0]),int(row[1]))
+  if point.x!=row[0] or point.y!=row[1] or seen.has(point):return false
+  seen[point]=true
+ return true
 
 static func known(game,tile: Vector2i) -> bool:
  return not active(game) or sight(game).has(tile)
@@ -43,6 +68,16 @@ static func raise_lantern(game,unit: Dictionary) -> bool:
  unit.lantern_raised=true;unit.acted=true
  game.supports.earn(game,unit)
  return true
+
+static func draw_staff_aim(parent,targets: Dictionary,aim: Vector2i,height_at: Callable):
+ var pins=SurfaceTool.new();pins.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for tile in targets:
+  var height=height_at.call(tile)+.058
+  Overlay.rectangle(pins,Vector2(tile),Vector2.ONE*.078,height,Color("664b31"))
+  Overlay.rectangle(pins,Vector2(tile),Vector2.ONE*.052,height+.004,STAFF_LIGHT)
+ Overlay.finish(parent,pins,"LanternTargets")
+ if targets.has(aim):
+  Overlay.tiles(parent,targets[aim],Color(.98,.71,.24,.33),.044,"LanternPreviewArea",height_at)
 
 static func draw(parent,game,height_at: Callable):
  if not active(game):return
@@ -61,6 +96,16 @@ static func draw(parent,game,height_at: Callable):
    var ink=Color("101c34");ink.a=.51 if neighbors>0 else .70
    Overlay.rectangle(surface,Vector2(tile),Vector2(.501,.501),h,ink)
  if shaded:Overlay.finish(parent,surface,"UnscoutedGround")
+ if game.staff_lights.is_empty():return
+ var lights=SurfaceTool.new();lights.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for tile in game.staff_lights:
+  var height=height_at.call(tile)+.052
+  var center=Vector2(tile)
+  Overlay.rectangle(lights,center,Vector2.ONE*.27,height,Color("534f41"))
+  Overlay.rectangle(lights,center,Vector2.ONE*.217,height+.002,STAFF_LIGHT)
+  Overlay.rectangle(lights,center,Vector2(.053,.128),height+.004,Color("79613b"))
+  Overlay.rectangle(lights,center,Vector2(.128,.053),height+.004,Color("79613b"))
+ Overlay.finish(parent,lights,"StaffLights")
 
 static func seen_segments(path: Array,seen: Dictionary) -> Array:
  var segments=[];var segment=[]

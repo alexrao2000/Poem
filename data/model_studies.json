@@ -699,6 +699,7 @@
       "vesper_staff",
       "commons_staff",
       "latch_staff",
+      "lantern_staff",
       "rivet_staff"
     ],
     "stride": {
@@ -807,6 +808,7 @@
       "vesper_staff",
       "commons_staff",
       "latch_staff",
+      "lantern_staff",
       "rivet_staff"
     ],
     "stride": {
@@ -2217,6 +2219,7 @@
       "vesper_staff",
       "commons_staff",
       "latch_staff",
+      "lantern_staff",
       "rivet_staff"
     ],
     "stride": {

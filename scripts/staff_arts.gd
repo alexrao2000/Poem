@@ -8,6 +8,9 @@ const LATCH_ART="Release latch"
 const LATCH_RANGE=3
 const RIVET_ITEM="rivet_staff"
 const RIVET_ART="Mend gear"
+const LANTERN_ITEM="lantern_staff"
+const LANTERN_ART="Kindle light"
+const LANTERN_RANGE=5
 const REPAIR_AMOUNT=4
 const WARD_RESISTANCE=5
 const WARP_RANGE=4
@@ -23,6 +26,7 @@ static func item_art(game,id: String) -> String:
  if game.trials.flags.staff_arts and id==Group.ITEM:return Group.ART
  if game.trials.flags.staff_arts and game.trials.flags.engineering and id==LATCH_ITEM:return LATCH_ART
  if game.trials.flags.staff_arts and game.trials.flags.durability and id==RIVET_ITEM:return RIVET_ART
+ if game.trials.flags.staff_arts and id==LANTERN_ITEM and game.Fog.active(game):return LANTERN_ART
  return NAMES.get(id,"") if game.trials.flags.staff_arts else ""
 
 static func candidates(game,actor: Dictionary) -> Array:
@@ -104,6 +108,26 @@ static func latch_targets(game,caster: Dictionary) -> Array:
   var gate=game.Winch.point(scene.opens_tile)
   var distance=absi(origin.x-gate.x)+absi(origin.y-gate.y)
   return distance>=1 and distance<=LATCH_RANGE and game.terrain(gate)=="#" and game.at(gate)==null and game.Fog.known(game,gate))
+
+static func lantern_targets(game,caster: Dictionary) -> Dictionary:
+ if caster.team!="player" or caster not in game.units or not game.can_act(caster) or name_for(game,caster)!=LANTERN_ART or not game.Wear.usable(game,caster):return {}
+ var center=game.pos(caster)
+ var bounds=game.board_size()
+ var current=game.Fog.sight(game)
+ var candidates={}
+ game.Fog.light_radius(candidates,center,LANTERN_RANGE,bounds)
+ var result={}
+ for tile in candidates:
+  if tile in game.staff_lights:continue
+  var illuminated=game.Fog.newly_lit(tile,bounds,current)
+  if not illuminated.is_empty():result[tile]=illuminated
+ return result
+
+static func kindle(game,caster: Dictionary,tile: Vector2i) -> bool:
+ if not lantern_targets(game,caster).has(tile):return false
+ game.staff_lights.append(tile)
+ finish_cast(game,caster)
+ return true
 
 static func repair_choices(game,actor: Dictionary,recipient: Dictionary) -> Array:
  var result=[]

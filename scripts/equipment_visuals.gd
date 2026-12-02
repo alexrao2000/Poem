@@ -135,13 +135,16 @@ static func build_staff(painter,hand: Node3D,look: Dictionary):
     var point=Vector3(cos(angle),sin(angle),0)*radius+Vector3.UP*.038
     var link=painter.ellipsoid(hand,STAFF_CROWN_CENTER+point,Vector3(.041,.016,.025),Color(look.accent))
     link.rotation.z=angle+PI*.5
-  "lantern":
+  "lantern", "field_lantern":
    for index in range(4):
     var angle=PI*.25+TAU*index/4
     var corner=Vector3(cos(angle),0,sin(angle))
     painter.geo.block(hand,STAFF_CROWN_CENTER+corner*.123,Vector3(.015,.213,.015),Color(look.accent))
     var top=painter.geo.block(hand,STAFF_CROWN_CENTER+corner*.067+Vector3.UP*.111,Vector3(.016,.015,.134),Color(look.steel))
     top.rotation.y=atan2(corner.x,corner.z)
+   if look.crown=="field_lantern":
+    var hood=painter.geo.cylinder(hand,STAFF_CROWN_CENTER+Vector3.UP*.135,.055,.106,Color(look.steel),.038)
+    hood.name="LanternHood"
  var color=Color(look.core)
  var glow=painter.geo.material(color).duplicate() as StandardMaterial3D
  glow.emission_enabled=true

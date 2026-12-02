@@ -32,6 +32,7 @@ func run():
  await verify_group_staff()
  await verify_latch_staff()
  await verify_rivet_staff()
+ await verify_lantern_staff()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
  quit()
 
@@ -188,3 +189,56 @@ func verify_rivet_staff():
  assert("longbow" in sera.pack and not sera.weapon_uses.has("longbow"))
  await Shutdown.dispose(app)
  print("PASS: Mend gear repairs equipped or packed equipment, costs its charge and action, caps at full uses, keeps the pack copy and saves before playback")
+
+func verify_lantern_staff():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-lantern-staff-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ assert(Drills.start(game,"lantern_staff",73))
+ var caster=member(game,"ivo");var lyra=member(game,"lyra")
+ var art=game.StaffArts;var item=game.item_for(caster);var aim=Vector2i(8,4);var hidden=Vector2i(11,4)
+ assert(item.id==art.LANTERN_ITEM and game.can_heal(caster,lyra) and game.Wear.remaining(game,caster,item)==3)
+ var targets=art.lantern_targets(game,caster)
+ assert(not game.Fog.known(game,aim) and not game.Fog.known(game,hidden) and hidden in targets[aim])
+ assert(not targets.has(Vector2i(10,4)) and not art.kindle(game,caster,Vector2i(10,4)) and not caster.acted)
+ game.trials.flags.fog=false;assert(art.lantern_targets(game,caster).is_empty() and game.can_heal(caster,lyra))
+ game.trials.flags.fog=true
+ app.preferences.values.auto_end=false;app.make_map();app.show_battle()
+ var model=app.make_fighter(caster,Vector3(36,0,0))
+ assert(model is Imported and not model.find_children("LanternHood","MeshInstance3D",true,false).is_empty())
+ model.queue_free()
+ game.trials.flags.tactical_rewind=true;game.rewind.begin_phase(game)
+ var before=game.save_data("battle").duplicate(true);var visible_before=game.Fog.sight(game)
+ app.click_tile(game.pos(caster));var action=app.side.find_child("OpenLanternStaff",true,false)
+ assert(action!=null and not action.disabled)
+ action.pressed.emit();app.click_tile(aim)
+ assert(app.markers.has_node("LanternPreviewArea") and not app.markers.has_node("StaffLights"))
+ assert(app.side.find_child("LanternPreview",true,false).text.begins_with("Reveal %d "%targets[aim].size()))
+ assert(game.save_data("battle")==before and not game.Fog.known(game,hidden))
+ app.cancel_scout_staff();assert(app.selected==caster and game.save_data("battle")==before)
+ app.side.find_child("OpenLanternStaff",true,false).pressed.emit()
+ app.click_tile(aim);app.activate_map_cursor()
+ var resumed=Rules.new(canon.content)
+ assert(resumed.load_game(app.save_path)=="battle" and resumed.staff_lights==[aim] and member(resumed,"ivo").acted)
+ assert(game.Wear.remaining(game,caster,item)==2 and game.rng.state==int(before.rng) and lyra.hp==member(resumed,"lyra").hp)
+ assert(resumed.Fog.known(resumed,hidden) and resumed.Fog.sight(resumed).size()-visible_before.size()==targets[aim].size())
+ assert(not art.kindle(game,caster,aim))
+ var deadline=Time.get_ticks_msec()+4500
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+ assert(not app.busy and not app.stage.visible and app.markers.has_node("StaffLights") and not app.markers.has_node("LanternPreviewArea"))
+ var recalled=Rules.new(canon.content)
+ assert(recalled.load_game(app.save_path)=="battle" and recalled.rewind.use(recalled))
+ assert(recalled.staff_lights.is_empty() and recalled.Wear.remaining(recalled,member(recalled,"ivo"),item)==3)
+ resumed.begin_enemy_phase();assert(resumed.Fog.known(resumed,hidden) and resumed.staff_lights==[aim])
+ var saved=resumed.save_data("battle").duplicate(true)
+ for invalid in [[[8,4],[8,4]],[[8.5,4]],[[8,"4"]],[[999,4]]]:
+  saved.staff_lights=invalid;assert(not resumed.valid_save(saved))
+ resumed.next_player_turn()
+ assert(not resumed.Fog.known(resumed,hidden) and resumed.staff_lights.is_empty() and not resumed.save_data("battle").has("staff_lights"))
+ game.start_battle();assert(game.staff_lights.is_empty())
+ await Shutdown.dispose(app)
+ print("PASS: Kindle light previews unknown ground without revealing units, spends and saves one staff use before its stationary cast, and clears the light at the next player phase")

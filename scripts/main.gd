@@ -133,6 +133,7 @@ var show_danger = false
 var tracked_threats=preload("res://scripts/tracked_threats.gd").new()
 var staff_recipient: Dictionary={}
 var drop_mode=false
+var scout_targets={}
 var preview_actor: Node3D
 var preview_unit: Dictionary
 var preview_return=Callable()
@@ -427,6 +428,7 @@ func resize_map_home():
 
 func make_map(change_score=true):
 	drop_mode=false
+	scout_targets.clear()
 	atlas_grid_enabled=false;atlas_units_enabled=false;atlas_reach_enabled=false
 	if change_score:select_score_theme()
 	cursor_visible=false
@@ -1642,7 +1644,13 @@ func update_side():
 				confirm.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;confirm.tooltip_text=confirm.text
 				var change=button_in(attack_controls,"Weapon [X]",cycle_attack_weapon.bind(1),busy)
 				change.name="CycleAttackWeapon";change.tooltip_text="Next carried weapon [X] · Previous [Y]"
-		if drop_mode:
+		if not scout_targets.is_empty():
+			var cells: Array=scout_targets.get(cursor_tile,[])
+			var detail="Choose a gold tile to scout." if cells.is_empty() else "Reveal %d %s until the next player phase."%[cells.size(),"tile" if cells.size()==1 else "tiles"]
+			label_in(side,detail,17,GOLD).name="LanternPreview"
+			InterfaceSkin.primary(button_in(side,"Confirm light",cast_lantern_staff,busy or cells.is_empty())).name="ConfirmLanternStaff"
+			button_in(side,"Cancel invocation",cancel_scout_staff,busy)
+		elif drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			button_in(side,"Cancel invocation" if not staff_recipient.is_empty() else "Cancel drop",cancel_drop,busy)
 		elif game.Canto.eligible(game,selected):
@@ -1697,6 +1705,8 @@ func update_side():
 				light.name="OpenGroupStaff";light.tooltip_text="Heal injured allies within three tiles. Spends two staff uses when durability is on."
 			elif invocation==game.StaffArts.LATCH_ART:
 				button_in(side,invocation,show_latch_staff,busy or game.StaffArts.latch_targets(game,selected).is_empty()).name="OpenLatchStaff"
+			elif invocation==game.StaffArts.LANTERN_ART:
+				button_in(side,invocation,aim_lantern_staff,busy or game.StaffArts.lantern_targets(game,selected).is_empty()).name="OpenLanternStaff"
 			elif not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty())).name="OpenStaffInvocation"
 			if game.trials.flags.convoy:button_in(side,"Field pack · equip or trade",show_field_pack,busy)
@@ -1763,7 +1773,7 @@ func update_side():
 				guard_pips.size_flags_vertical=Control.SIZE_SHRINK_CENTER;meter_row.add_child(guard_pips);guard_pips.change_to(marks,true)
 			if game.trials.flags.pair_up:conditions.append("+2 "+game.Pair.CLASS_STATS.get(passenger.job,"ATK"))
 			condition_help.append("The partners move together at the lead’s normal pace.")
-			if not drop_mode and game.can_act(selected):
+			if not drop_mode and scout_targets.is_empty() and game.can_act(selected):
 				if game.trials.flags.pair_up and game.trials.flags.partner_guard and not game.Pair.meter_enabled(game) and game.Pair.ready_guard(game,selected)==null:
 					button_in(side,"Brace together",brace_pair,busy).name="BraceTogether"
 				if game.trials.flags.pair_up:button_in(side,"Switch lead to "+passenger.name,switch_pair_lead,busy)
@@ -1791,11 +1801,12 @@ func update_side():
 			var condition_label=label_in(side," · ".join(conditions),16,GOLD);condition_label.name="UnitConditions"
 			condition_label.mouse_filter=Control.MOUSE_FILTER_PASS
 			condition_label.autowrap_mode=TextServer.AUTOWRAP_OFF;condition_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;condition_label.tooltip_text="\n".join(condition_help)
-		if not drop_mode and game.can_act(selected) and ((passenger!=null and not passenger.get("paired",false)) or game.units.any(func(patient):return game.DeathDoor.can_rescue(game,selected,patient) or (game.can_heal(selected,patient) and (game.DeathDoor.downed(patient) or not patient.get("carried_by","").is_empty())))):
+		if not drop_mode and scout_targets.is_empty() and game.can_act(selected) and ((passenger!=null and not passenger.get("paired",false)) or game.units.any(func(patient):return game.DeathDoor.can_rescue(game,selected,patient) or (game.can_heal(selected,patient) and (game.DeathDoor.downed(patient) or not patient.get("carried_by","").is_empty())))):
 			button_in(side,"Rescue & triage",show_triage,busy)
 	else:
 		label_in(side,"The Company",22,GOLD).add_theme_font_override("font",InterfaceSkin.display())
-		label_in(side,"%d allies  ·  %d enemies%s"%[game.living("player").size(),game.Fog.enemies(game).size()," in sight" if game.Fog.active(game) else ""],18)
+		var allies=game.living("player").size();var enemies=game.Fog.enemies(game).size()
+		label_in(side,"%d %s  ·  %d %s%s"%[allies,"ally" if allies==1 else "allies",enemies,"enemy" if enemies==1 else "enemies"," in sight" if game.Fog.active(game) else ""],18)
 		label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"] if not tracked_threats.units.is_empty() else "Choose an ally to move or inspect a foe.",17,Color("6f6c5e"))
 		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
 		if not game.Surrender.reports(game).is_empty():button_in(side,"Reserve reports",show_reserve_reports,busy)
@@ -1863,7 +1874,8 @@ func update_side():
 			if target!=null:battle_hint.text="Enter: confirm attack · Esc: undo"
 			if game.Canto.eligible(game,selected):battle_hint.text="Canto · Enter a blue tile to ride on, or hold position."
 			if game.action_saves:battle_hint.text=battle_hint.text.replace("Esc: undo","Esc: deselect")
-		if drop_mode and not staff_recipient.is_empty():battle_hint.text="Gold: arrival tiles · Enter: cast · Esc: cancel"
+		if not scout_targets.is_empty():battle_hint.text="Gold: light target · Enter: cast · Esc: cancel"
+		elif drop_mode and not staff_recipient.is_empty():battle_hint.text="Gold: arrival tiles · Enter: cast · Esc: cancel"
 		elif drop_mode:battle_hint.text="Gold: drop ally · Arrows / Enter: choose · Esc / right-click: cancel drop"
 	arrange_battle_side()
 	if not busy and (had_forecast or target!=null) and TacticalCamera.needs_map_clearance(camera.get_viewport().get_visible_rect().size) and map_navigation.at_home():
@@ -2056,6 +2068,9 @@ func highlight():
 		MapOverlay.tiles(markers,game.Canto.destinations(game,selected).keys(),Color(.20,.63,.87,.47),.041,"CantoRange",map_height)
 		return
 	if selected==null or selected.team!="player" or selected.acted:return
+	if not scout_targets.is_empty():
+		game.Fog.draw_staff_aim(markers,scout_targets,cursor_tile,map_height)
+		return
 	if drop_mode:
 		MapOverlay.tiles(markers,game.DeathDoor.drop_positions(game,selected) if staff_recipient.is_empty() else game.StaffArts.destinations(game,selected,staff_recipient),Color(.86,.66,.23,.42),.039,"DropTargets",map_height)
 		return
@@ -2200,7 +2215,8 @@ func _unhandled_input(event):
 		if screen=="battle" and not busy and not event.echo:
 			if event.keycode==KEY_ESCAPE:
 				if selected!=null:interface_audio.cue("back")
-				if drop_mode:cancel_drop()
+				if not scout_targets.is_empty():cancel_scout_staff()
+				elif drop_mode:cancel_drop()
 				else:cancel_selection()
 			if event.keycode==KEY_SPACE:end_turn()
 			if event.keycode==KEY_R:toggle_danger()
@@ -2216,10 +2232,15 @@ func _unhandled_input(event):
 			map_navigation.zoom(1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else -1,event.position);return
 		if event.button_index==MOUSE_BUTTON_MIDDLE:map_navigation.begin_drag(event.position);return
 		if event.button_index==MOUSE_BUTTON_RIGHT:
-			if drop_mode:cancel_drop()
+			if not scout_targets.is_empty():cancel_scout_staff()
+			elif drop_mode:cancel_drop()
 			else:cancel_selection()
 			return
 		if event.button_index!=MOUSE_BUTTON_LEFT:return
+		if not scout_targets.is_empty():
+			var aim=map_tile_at(event.position)
+			if aim!=null:click_tile(aim)
+			return
 		cursor_visible=false;highlight()
 		var patient=carried_healing_target_at(event.position)
 		if patient!=null:
@@ -2255,6 +2276,7 @@ func pick_map_unit(point: Vector2):
 
 func cancel_selection():
 	staff_recipient={};drop_mode=false
+	scout_targets.clear()
 	var moved_back=selected!=null and origin!=null and game.undo_move(selected)
 	selected=null;target=null;origin=null
 	if moved_back:refresh_pieces()
@@ -2266,6 +2288,9 @@ func selection_can_move() -> bool:
 func click_tile(p: Vector2i,unit_id=""):
 	if busy or not action_save_ready():return
 	if is_instance_valid(terrain_card):terrain_card.inspect(game,p,selected)
+	if not scout_targets.is_empty():
+		cursor_visible=true;cursor_tile=p;highlight();update_side()
+		return
 	if drop_mode:
 		if not staff_recipient.is_empty():
 			if p in game.StaffArts.destinations(game,selected,staff_recipient):cast_staff_art(staff_recipient,p)
@@ -2482,7 +2507,7 @@ func perform_courier_action():
 		play_sfx("select");finish_action()
 
 func wait_action():
-	if busy or drop_mode or selected==null or not action_save_ready():return
+	if busy or drop_mode or not scout_targets.is_empty() or selected==null or not action_save_ready():return
 	if game.wait_unit(selected) and checkpoint_action("wait"):finish_action()
 
 func tonic():
@@ -2552,6 +2577,7 @@ func select_pending_rider() -> bool:
 
 func finish_action():
 	staff_recipient={};drop_mode=false
+	scout_targets.clear()
 	selected=null;target=null;origin=null;refresh_pieces();highlight();update_side()
 	if not await present_site_scenes():return
 	if await check_result():return
@@ -4527,7 +4553,7 @@ func preview_route(destination: Vector2i):
 	last_hover=destination
 	if is_instance_valid(route_preview):
 		for child in route_preview.get_children():route_preview.remove_child(child);child.queue_free()
-	if busy or drop_mode or selected==null:return
+	if busy or drop_mode or not scout_targets.is_empty() or selected==null:return
 	if not selection_can_move() and not (game.Canto.eligible(game,selected) and game.Canto.destinations(game,selected).has(destination)):return
 	var path=game.movement_path(selected,destination)
 	if path.size()<2:return
@@ -5293,6 +5319,45 @@ func cast_group_staff():
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
 
+func aim_lantern_staff():
+	if busy or selected==null:return
+	var targets=game.StaffArts.lantern_targets(game,selected)
+	if targets.is_empty():return
+	scout_targets=targets;target=null;cursor_visible=true;cursor_tile=game.pos(selected)
+	var focused=get_viewport().gui_get_focus_owner()
+	if focused!=null:focused.release_focus()
+	show_battle()
+
+func cancel_scout_staff():
+	scout_targets.clear();show_battle()
+
+func cast_lantern_staff():
+	if busy or selected==null or not scout_targets.has(cursor_tile) or not action_save_ready():return
+	var caster=selected;var tile=cursor_tile
+	var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
+	if not game.StaffArts.kindle(game,caster,tile):return
+	busy=true;skip_combat=false;scout_targets.clear();cursor_visible=false
+	if not checkpoint_action("staff_kindle_light"):return
+	for overlay_name in ["LanternTargets","LanternPreviewArea","MapCursor"]:
+		var overlay=markers.get_node_or_null(overlay_name)
+		if overlay!=null:overlay.hide()
+	update_side()
+	await frame_map_action([caster,{"x":tile.x,"y":tile.y}])
+	var actor=unit_nodes.get(caster.id)
+	if is_instance_valid(actor) and not skip_combat:
+		actor.act_toward(tile,game.pos(caster));map_facings[caster.id]=actor.player.facing
+		await wait_for_map_contact(actor)
+		if not skip_combat:
+			var light=preload("res://scripts/map_heal.gd").new();pieces.add_child(light)
+			var point=map_position(tile)
+			play_sfx("heal")
+			await light.cast(map_release_point(actor),point+Vector3.UP*.44,point,true,game.Fog.STAFF_LIGHT).finished
+	cursor_visible=true;cursor_tile=tile
+	refresh_pieces();show_battle()
+	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
+	await show_progress(before,bonds,caster.id)
+	busy=false;finish_action()
+
 func show_latch_staff():
 	if busy or selected==null:return
 	var sites=game.StaffArts.latch_targets(game,selected)
@@ -5928,6 +5993,8 @@ func move_map_cursor(direction: Vector2i):
 	cursor_tile=Vector2i(clampi(cursor_tile.x,0,size.x-1),clampi(cursor_tile.y,0,size.y-1))
 	if cursor_tile!=previous:interface_audio.cue("move")
 	map_navigation.keep_visible(map_position(cursor_tile),terrain_card.get_global_rect() if is_instance_valid(terrain_card) else Rect2())
+	if not scout_targets.is_empty():
+		terrain_card.inspect(game,cursor_tile,selected);highlight();update_side();return
 	draw_map_cursor();preview_route(cursor_tile)
 
 func cycle_ready_ally(direction: int):
@@ -5995,6 +6062,7 @@ func focus_map_point(point: Vector2i):
 func activate_map_cursor():
 	if screen!="battle" or busy or game.phase!="player":return
 	initialize_map_cursor()
+	if not scout_targets.is_empty():cast_lantern_staff();return
 	if target!=null and game.pos(target)==cursor_tile and selected!=null and game.can_attack(selected,target):player_attack()
 	else:click_tile(cursor_tile)
 	highlight()

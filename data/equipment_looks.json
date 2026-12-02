@@ -244,6 +244,15 @@
     "grip": "635344",
     "accent": "c59b70"
   },
+  "lantern_staff": {
+    "kind": "staff",
+    "core": "ffe5a3",
+    "rings": 2,
+    "crown": "field_lantern",
+    "steel": "9aaba5",
+    "grip": "42635f",
+    "accent": "ca995d"
+  },
   "rivet_staff": {
     "kind": "staff",
     "core": "ed9b71",

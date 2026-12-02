@@ -432,6 +432,21 @@
     "description": "Mends a nearby ally. With Staff invocations and Gates and drawbridges enabled, Release latch opens a gate from up to three tiles away."
   },
   {
+    "id": "lantern_staff",
+    "name": "Lantern staff",
+    "kind": "staff",
+    "might": 0,
+    "hit": 0,
+    "crit": 0,
+    "weight": 2,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 20,
+    "heal": 8,
+    "uses": 3,
+    "description": "Heals an adjacent ally. With Staff invocations and Fog and scouting enabled, Kindle light illuminates a distant spot until the next player phase."
+  },
+  {
     "id": "rivet_staff",
     "name": "Rivet staff",
     "kind": "staff",

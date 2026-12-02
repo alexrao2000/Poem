@@ -411,6 +411,7 @@ Choose **Debug → Choose an experiment setup → Three staves at the gate**. Th
 | Solace | Ward | Give an adjacent ally five resistance until the next player phase. |
 | Horizon | Warp | Send an adjacent ally to any free, passable square within four tiles of the caster. |
 | Rivet | Mend gear | Restore up to four uses to damaged equipment held by an adjacent ally when Weapon durability is enabled. |
+| Lantern | Kindle light | Illuminate a patch of fog from up to five tiles away for the next enemy phase. |
 
 The caster spends their action, gains 15 experience and spends one use if durability is enabled. A relocated ally retains their action state, their paired companion and any dispatch. The arrival square is chosen on the battle map before the invocation.
 
@@ -451,6 +452,8 @@ Enable **Dismount Riders** to trade a Rider’s action for a change of stance. O
 Enable **Fog and scouting** for chapter 21, *Three Fires in the Dark*. Each standing ally scouts three tiles in every direction. Rangers scout five. **Raise lantern** spends the selected ally’s action and extends their sight by three through the enemy phase. The company can move and target within its shared sight. Hostile patrols know the ground and can attack from outside it.
 
 Send a runner to the north watch rail or the shutter east of the ridge to light that signal. Each lit station reveals a five-tile radius for the rest of the battle. The eastern shutter also diverts the signal corps if you reach it before their arrival. Later visitors can still light it. Both the current lanterns and permanent signals survive a mid-battle save. In the campaign editor, use **Night Beacon** map scenery and enable **Light five tiles around this signal** on any tile scene to use the same rules.
+
+The Lantern staff becomes available at West Beacon. With **Staff invocations** and **Fog and scouting** enabled, select **Kindle light** and aim anywhere within five tiles that would uncover new ground. The preview counts the new squares and keeps hidden units concealed until casting. The light reveals a three-tile radius through enemy phase and costs one action and one staff use when durability is on. Try **A light over the ridge** in Debug to compare scouting with healing Lyra. Fire Emblem’s earlier manuals describe staves that target distant positions. [Nintendo’s Mystery of the Emblem manual](https://www.nintendo.co.jp/clvs/manuals/ja/pdf/CLV-P-VAAGJ.pdf#page=17)
 
 ## Local companies hold standards
 
