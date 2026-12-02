@@ -4,7 +4,9 @@ extends Node
 # Unknown authored shaders keep their fall animation and hide at the same endpoint.
 
 const Actor=preload("res://scripts/fighter_actor.gd")
+const LooseInk=preload("res://scripts/storybook_defeat.gd")
 const DURATION=.32
+const INK_DURATION=.68
 const SUPPORTED=[preload("res://assets/shaders/authored-cloth.gdshader"),preload("res://assets/shaders/authored-outline.gdshader"),preload("res://assets/shaders/character.gdshader"),preload("res://assets/shaders/character-outline.gdshader"),preload("res://assets/shaders/face-blink.gdshader"),preload("res://assets/shaders/skin-contour.gdshader"),preload("res://assets/models/lyra/face.gdshader"),preload("res://assets/models/company/skin.gdshader"),preload("res://assets/models/lyra/cape_floor.gdshader"),preload("res://assets/shaders/company-surface.gdshader")]
 static var fade_shaders={}
 var actor: Node3D
@@ -13,8 +15,9 @@ var copies={}
 var shaders: Array[ShaderMaterial]=[]
 var standards={}
 var visibility=1.0
+var ink: Node3D
 
-func begin(subject: Node3D):
+func begin(subject: Node3D,painted=false):
  name="CombatDefeat";actor=subject
  for mesh in actor.find_children("*","MeshInstance3D",true,false):
   if mesh.mesh==null:continue
@@ -28,7 +31,15 @@ func begin(subject: Node3D):
   actor.cape_motion.bind(actor)
  elif actor.has_method("remap_materials"):actor.remap_materials(copies)
  apply_visibility(1.0)
- motion=create_tween();motion.tween_method(apply_visibility,1.0,0.0,DURATION)
+ motion=create_tween()
+ if painted:
+  ink=LooseInk.new();add_child(ink)
+  ink.build(actor.socket_position("impact"))
+  motion.set_parallel()
+  motion.tween_method(ink.scatter,0.0,1.0,INK_DURATION)
+  motion.tween_method(apply_visibility,1.0,0.0,.48).set_delay(.06)
+  motion.chain()
+ else:motion.tween_method(apply_visibility,1.0,0.0,DURATION)
  motion.tween_callback(finish)
 
 func own(source: Material) -> Material:
@@ -52,6 +63,7 @@ func finish():
  if motion!=null and motion.is_valid():motion.kill()
  apply_visibility(0.0)
  if is_instance_valid(actor):actor.hide()
+ if is_instance_valid(ink):ink.hide()
 
 static func fade_shader(source: Shader) -> Shader:
  if not fade_shaders.has(source):

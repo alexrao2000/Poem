@@ -178,3 +178,29 @@ func check_binder(app):
   assert(Vertices.minimum(model,surfaces)>=-.001)
  model.queue_free()
  print("PASS: The Binder uses his portrait, fitted hood and face, ground clearance on defeat, and a saved one-time challenge")
+ await check_binder_defeat(app,viewer,boss)
+
+func check_binder_defeat(app,viewer: Dictionary,boss: Dictionary):
+ viewer.x=28;viewer.y=6
+ app.make_map(false);app.show_battle()
+ var damage=int(boss.hp)
+ var lethal=[{"actor":viewer.id,"target":boss.id,"damage":damage,"remaining":0,"hit":true,"crit":false}]
+ var before=app.game.save_data("battle").duplicate(true)
+ for skip in [false,true]:
+  var seen={"visible":false,"cleared":false}
+  var observe=func():
+   var effect=app.stage.get_node_or_null("CombatDefeat")
+   if effect==null:return
+   var flakes=effect.get_node("LooseInk")
+   assert(flakes.flakes.size()==flakes.FLAKES)
+   if not seen.visible and flakes.flakes.any(func(flake):return flake.visible):
+    seen.visible=true
+    if skip:app.skip_combat=true
+   if seen.visible and not effect.actor.visible:seen.cleared=true
+  process_frame.connect(observe)
+  await app.cinematic(viewer,boss,lethal,{viewer.id:viewer.hp,boss.id:damage})
+  process_frame.disconnect(observe)
+  assert(seen.visible and (skip or seen.cleared))
+  assert(app.stage.get_node_or_null("CombatDefeat")==null and not app.stage.visible)
+  assert(app.world.visible and app.markers.visible and app.game.save_data("battle")==before)
+ print("PASS: The Binder scatters into folded ink, finishes or skips cleanly, and preserves the battle state")

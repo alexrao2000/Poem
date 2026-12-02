@@ -3398,14 +3398,18 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			finished_exchange=true
 			var fallen=b if attacking_side else a
 			var rescuable=game.DeathDoor.downed(fallen)
+			var escapes_as_ink=folio_cut and Commanders.profile(fallen).get("id","")=="the_binder"
 			var departure
 			if not rescuable:
-				departure=preload("res://scripts/combat_defeat.gd").new();stage.add_child(departure);departure.begin(whom)
+				departure=preload("res://scripts/combat_defeat.gd").new();stage.add_child(departure);departure.begin(whom,escapes_as_ink)
 			var finish=preload("res://scripts/combat_finish.gd").new();stage.add_child(finish)
 			var line=finish.quote_for(unit,fighters.profiles)
 			var finish_line=fallen.name+" · NEEDS RESCUE" if rescuable else unit.name+(" — "+line if not line.is_empty() else "")
 			caption.show_line(finish_line,"rescue" if rescuable else "finish")
-			director.shot(who.position,whom.position,"wide" if rescuable else "finish",is_ranged,shot_mounted if rescuable else game.Riding.mounted(unit),.28,unit.weapon)
+			if escapes_as_ink:
+				director.shot(whom.position,who.position,"finish",false,false,.24)
+			else:
+				director.shot(who.position,whom.position,"wide" if rescuable else "finish",is_ranged,shot_mounted if rescuable else game.Riding.mounted(unit),.28,unit.weapon)
 			await finish.play(who,func():return skip_combat,.95 if not line.is_empty() else .60)
 			if departure!=null:departure.finish();departure.queue_free()
 			finish.queue_free()
