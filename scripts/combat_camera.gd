@@ -5,7 +5,7 @@ const MIN_SHOT_ASPECT = 1.4
 const MELEE_RADIUS = 4.78
 const ARCHERY_SPACING=3.65
 const ENTRANCE_SECONDS=.36
-const ARCHERY_SAFE_WIDTH=.92
+const PAIR_SAFE_WIDTH=.92
 
 static func archery_spacing(tiles: int) -> float:
  return ARCHERY_SPACING+.82*clampf(tiles-2,0,2)
@@ -26,9 +26,11 @@ var studied_sword: Node3D
 var company_models=false
 var archers_in_scene=false
 var keep_archery_pair=false
-var archery_mounted=false
+var mounted_pair=false
+var staff_exchange=false
 
-func configure(value: Camera3D,actors: Array=[]):
+func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false):
+ staff_exchange=is_staff_exchange
  subjects=actors.duplicate()
  close_melee_pair=not subjects.is_empty() and subjects.all(func(actor):return is_instance_valid(actor) and actor.get("kind") in ["sword","axe"])
  studied_sword=null
@@ -94,18 +96,14 @@ static func studied_frame(attacker: Vector3,defender: Vector3,phase: String) -> 
  return {"anchor":anchor,"focus":aim,"lens":fov}
 
 func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,weapon="") -> Dictionary:
+ if staff_exchange or phase in ["invoke","blessing"]:
+  return staff_frame(attacker,defender,phase,mounted)
  if follows_studied_duel(ranged,mounted) and phase!="finish":
   return studied_frame(attacker,defender,phase)
  var frame=frame_pair(attacker,defender,phase,ranged,mounted,weapon,close_melee_pair);var padding=1.0
  for subject in subjects:
   if is_instance_valid(subject) and subject.has_method("camera_padding_for"):padding=maxf(padding,subject.camera_padding_for(phase))
  frame.anchor=frame.focus+(frame.anchor-frame.focus)*padding
- if phase in ["invoke","blessing"]:
-  var subject=attacker if phase=="invoke" else defender
-  var shift=(subject-frame.focus)*Vector3(.23,0,.23)+Vector3.UP*.14
-  frame.anchor+=shift
-  frame.focus+=shift
-  return frame
  if weapon=="bow" and phase in ["windup","release","impact"]:
   var archer_on_left=defender.x>=attacker.x
   var along=1.0 if archer_on_left else -1.0
@@ -129,13 +127,28 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   frame.focus+=shift
  return frame
 
+static func staff_frame(caster: Vector3,recipient: Vector3,phase: String,mounted: bool) -> Dictionary:
+ var middle=(caster+recipient)*.5
+ var direction=1.0 if recipient.x>=caster.x else -1.0
+ var angle=.31
+ var radius=maxf(7.8 if mounted else 6.15,caster.distance_to(recipient)*1.42)
+ var aim=middle+Vector3.UP*(1.34 if mounted else 1.02)
+ if phase=="invoke":
+  aim+=(caster-middle)*.15+Vector3.UP*.12
+  angle=.39
+ elif phase=="blessing":
+  aim+=(recipient-middle)*.16+Vector3.UP*.025
+  angle=.23
+ var offset=Vector3(sin(angle)*direction*radius,.64,cos(angle)*radius)
+ return {"anchor":aim+offset,"focus":aim,"lens":46.0}
+
 func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,duration=.24,weapon="") -> Tween:
  if movement and movement.is_valid():movement.kill()
  var frame=frame_for(attacker,defender,phase,ranged,mounted,weapon)
  keep_archery_pair=ranged and (archers_in_scene or weapon=="bow") and phase!="finish"
- archery_mounted=mounted
+ mounted_pair=mounted
  movement=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
- if keep_archery_pair:
+ if keep_archery_pair or staff_exchange:
   var old_focus=focus;var old_view=anchor-focus;var new_view: Vector3=frame.anchor-frame.focus
   var old_lens=lens
   movement.tween_method(func(weight):
@@ -159,7 +172,7 @@ func establish(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false):
  if movement and movement.is_valid():movement.kill()
  var frame=frame_for(attacker,defender,"wide",ranged,mounted)
  keep_archery_pair=ranged and archers_in_scene
- archery_mounted=mounted
+ mounted_pair=mounted
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens;apply_frame()
 
 func enter(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false,duration=ENTRANCE_SECONDS) -> Tween:
@@ -187,12 +200,13 @@ static func anchor_for_view(shot_anchor: Vector3, shot_focus: Vector3, viewport_
  # Keep the same lens and look angle while making room beside both fighters.
  return shot_focus+(shot_anchor-shot_focus)*(viewport_size.y*MIN_SHOT_ASPECT/viewport_size.x)
 
-func fit_archery_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
- if not keep_archery_pair or viewport_size.x<=0 or viewport_size.y<=0:return shot_anchor
+func fit_combat_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
+ if not (keep_archery_pair or staff_exchange) or viewport_size.x<=0 or viewport_size.y<=0:return shot_anchor
  var axes=Basis.looking_at(focus-shot_anchor,Vector3.UP)
- var horizontal=tan(deg_to_rad(lens*.5))*viewport_size.aspect()*ARCHERY_SAFE_WIDTH
+ var horizontal=tan(deg_to_rad(lens*.5))*viewport_size.aspect()*PAIR_SAFE_WIDTH
  var left=axes.z-axes.x/horizontal;var right=axes.z+axes.x/horizontal
- var extent=Vector3(1.49,1.48,.47) if archery_mounted else Vector3(.88,1.04,.40)
+ var extent=Vector3(1.49,1.48,.47) if mounted_pair else Vector3(.88,1.04,.40)
+ if staff_exchange:extent=Vector3(1.49,1.48,.67) if mounted_pair else Vector3(1.05,1.13,.66)
  var pullback=0.0
  for subject in subjects:
   if not is_instance_valid(subject) or not subject.visible:continue
@@ -200,13 +214,18 @@ func fit_archery_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
   # The farthest corner of a world-space box is the sum of its half-extents
   # along each side plane. Back away just enough to clear the nearer edge.
   pullback=maxf(pullback,maxf(left.dot(center)+left.abs().dot(extent),right.dot(center)+right.abs().dot(extent)))
+  if staff_exchange and subject.has_method("socket_position"):
+   # A fallen patient can lie beyond the standing body envelope.
+   for socket in ["gaze","projectile"] if subject.get("kind")=="staff" else ["gaze"]:
+    var point: Vector3=subject.socket_position(socket)-shot_anchor
+    pullback=maxf(pullback,maxf(left.dot(point),right.dot(point))+.18)
  return shot_anchor+axes.z*pullback
 
 func apply_frame():
  if not is_instance_valid(camera):return
  var viewport_size=camera.get_viewport().get_visible_rect().size
  var fitted_anchor=anchor_for_view(anchor,focus,viewport_size)+Vector3(shake_offset.x,shake_offset.y,0)
- camera.position=fit_archery_pair(fitted_anchor,viewport_size)
+ camera.position=fit_combat_pair(fitted_anchor,viewport_size)
  camera.look_at(focus);camera.fov=lens
 
 func _process(_dt):apply_frame()

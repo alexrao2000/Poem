@@ -4,6 +4,10 @@ const Transition=preload("res://scripts/combat_transition.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 class ArcherFigure extends Node3D:
  var kind="bow"
+class StaffFigure extends Node3D:
+ var kind="staff"
+ var crystal=Vector3.ZERO
+ func socket_position(_key: String) -> Vector3:return global_position+crystal
 func _initialize():call_deferred("run")
 func run():
  var camera=Camera3D.new();root.add_child(camera);camera.position=Vector3(35,10,10)
@@ -96,6 +100,7 @@ func run():
  director.queue_free();camera.queue_free();await process_frame
  await verify_roster_framing()
  verify_bow_orbits()
+ verify_staff_shots()
  await verify_live_portrait()
  var host=Control.new();root.add_child(host);host.size=Vector2(1440,900)
  var veil=Transition.new();veil.configure(host)
@@ -269,6 +274,40 @@ func verify_bow_orbits():
  director.stop();viewport.free()
  print("PASS: %d continuous ranged frames with archers, including two/three/four-tile lanes, magical follow-up, mounted clearance and %0.1f px minimum horizontal margin"%[samples,minimum])
 
+func verify_staff_shots():
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var view=Camera3D.new();viewport.add_child(view);view.current=true
+ var director=Director.new();viewport.add_child(director);director.set_process(false)
+ var healer=StaffFigure.new();var patient=StaffFigure.new();patient.kind="lance"
+ viewport.add_child(healer);viewport.add_child(patient)
+ director.configure(view,[healer,patient],true)
+ var samples=0;var minimum=INF
+ for direction in [-1,1]:
+  healer.position=Vector3(35-direction*2,0,0);patient.position=Vector3(35+direction*2,0,0)
+  healer.crystal=Vector3(-direction*1.35,1.96,.35)
+  for mounted in [false,true]:
+   var extent=Vector3(1.49,1.48,.67) if mounted else Vector3(1.05,1.13,.66)
+   var bounds=AABB(Vector3(-extent.x,0,-extent.z),extent*2)
+   for dimensions in [Vector2i(720,960),Vector2i(1024,640),Vector2i(1440,900),Vector2i(1920,1080)]:
+    viewport.size=dimensions;director.establish(healer.position,patient.position,true,mounted)
+    for phase in ["invoke","blessing","wide"]:
+     var motion=director.shot(healer.position,patient.position,phase,true,mounted,.28)
+     motion.pause()
+     for step in 15:
+      motion.custom_step(.0 if step==0 else .02);director.apply_frame()
+      assert(view.position.z>0 and not view.is_position_behind(healer.socket_position("projectile")))
+      for figure in [healer,patient]:
+       for corner in 8:
+        var pixel=view.unproject_position(figure.global_position+bounds.get_endpoint(corner))
+        minimum=minf(minimum,minf(pixel.x,dimensions.x-pixel.x))
+      var crystal=view.unproject_position(healer.socket_position("projectile"))
+      assert(crystal.x>24 and crystal.x<dimensions.x-24)
+      assert(view.unproject_position(patient.global_position).y<dimensions.y-145)
+      samples+=1
+ assert(minimum>24,"Staff shots retain both silhouettes through the cast and response")
+ director.stop();viewport.free()
+ print("PASS: %d continuous staff frames from both sides, including mounted and portrait cases, staff crystal and %0.1f px minimum margin"%[samples,minimum])
+
 func verify_live_portrait():
  var viewport=SubViewport.new();viewport.size=Vector2i(1024,640);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
  root.add_child(viewport)
@@ -291,7 +330,7 @@ func verify_live_portrait():
   for size_value in [Vector2i(720,960),Vector2i(720,640),Vector2i(1440,900)]:
    viewport.size=size_value;await process_frame;await process_frame
    var aspect_anchor=Director.anchor_for_view(director.anchor,director.focus,Vector2(size_value))+Vector3(director.shake_offset.x,director.shake_offset.y,0)
-   var expected=director.fit_archery_pair(aspect_anchor,Vector2(size_value))
+   var expected=director.fit_combat_pair(aspect_anchor,Vector2(size_value))
    assert(app.camera.position.is_equal_approx(expected) and is_equal_approx(app.camera.fov,director.lens))
    if size_value.x>=size_value.y*Director.MIN_SHOT_ASPECT:
     assert(Director.anchor_for_view(director.anchor,director.focus,Vector2(size_value))==director.anchor,"Wide displays retain the original authored shot")

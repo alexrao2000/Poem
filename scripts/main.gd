@@ -2993,9 +2993,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	scenery.battle_landscape(stage,Vector3(35,0,0),arena_context)
 	scenery.transfer_environment_motion(world,stage,arena_context.environment)
 	world.hide();pieces.hide()
-	var ranged=events[0].has("healing") or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
+	var staff_exchange=events[0].has("healing")
+	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
 	var spacing=2.0 if ranged else 1.6
-	if not events[0].has("healing") and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
+	if not staff_exchange and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
 		spacing=CombatCamera.archery_spacing(game.distance(a,b))
 	var actor=make_fighter(a,Vector3(35-opening_direction*spacing,0,0))
 	var defender=make_fighter(b,Vector3(35+opening_direction*spacing,0,0))
@@ -3012,7 +3013,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if actor.has_method("face_opponent"):actor.face_opponent(defender)
 	if defender.has_method("face_opponent"):defender.face_opponent(actor)
 	if events[0].get("revived",false):defender.pose("down",.01)
-	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender])
+	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender],staff_exchange)
 	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor,defender])
 	var mounted=game.Riding.mounted(a) or game.Riding.mounted(b)
 	# The next frame owns the time spent building the arena. Keep the cut
@@ -3033,7 +3034,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		displayed_hp[unit.id]=mini(hp,unit.max_hp)
 		var opponent=b if unit.id==a.id else a
 		var snapshot=events[0].get("exchange_forecast",{}).get(unit.id,{})
-		var triangle=0 if events[0].has("healing") else snapshot.triangle if not snapshot.is_empty() else game.forecast(unit,opponent).triangle
+		var triangle=0 if staff_exchange else snapshot.triangle if not snapshot.is_empty() else game.forecast(unit,opponent).triangle
 		entries.append({"unit":unit,"hp":displayed_hp[unit.id],"portrait":portraits.get_unit_portrait(unit),"class_name":game.class_name_for(unit),"weapon":game.item_for(unit).name,"weapon_id":game.item_for(unit).id,"triangle":triangle,"forecast":snapshot,"health_max":events[0].get("health_limits",{}).get(unit.id,snapshot.get("max_hp",unit.max_hp))})
 	var banner=CombatHUD.new();banner.configure(ui,entries);banner.reveal()
 	var caption=CombatCaption.new();caption.configure(ui)
