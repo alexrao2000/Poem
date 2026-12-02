@@ -1,0 +1,4913 @@
+{
+  "bonds": [
+    {
+      "chapters": [
+        "chapter_01",
+        "chapter_02",
+        "chapter_03"
+      ],
+      "ending": "Lyra helped write the valley charter in Cinderford. Oren moved the gatehouse workshop’s largest table into the new meeting hall and set out two cups every night. One was for whoever had waited longest to speak.",
+      "id": "lyra_oren",
+      "members": [
+        "lyra",
+        "oren"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "relieved",
+              "speaker": "lyra",
+              "text": "You set out two cups before I arrived."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "oren",
+              "text": "You make the same circuit every night. I was beginning to worry about the tea."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "lyra",
+              "text": "I came to ask whether I gave the right orders."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "oren",
+              "text": "Sit down first. You are allowed to be thirsty before you are a commander."
+            }
+          ],
+          "title": "The spare cup"
+        },
+        {
+          "lines": [
+            {
+              "expression": "resolute",
+              "speaker": "oren",
+              "text": "There is no Oren on your list of people to repay."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "lyra",
+              "text": "You said you needed nothing."
+            },
+            {
+              "expression": "somber",
+              "speaker": "oren",
+              "text": "I said my roof did not leak. Those are different things."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "lyra",
+              "text": "Then tell me what to write."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "oren",
+              "text": "A morning when you let someone else carry the banner."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "lyra",
+              "text": "I can promise you tomorrow morning."
+            }
+          ],
+          "title": "A name missing"
+        },
+        {
+          "lines": [
+            {
+              "expression": "relieved",
+              "speaker": "lyra",
+              "text": "When this ends, will you stand guard again?"
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "oren",
+              "text": "At the workshop, perhaps. To keep the rain out."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "lyra",
+              "text": "I was hoping you would help me with the meeting hall."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "oren",
+              "text": "Does it need a guard?"
+            },
+            {
+              "expression": "relieved",
+              "speaker": "lyra",
+              "text": "Someone who knows when to leave the door open."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "oren",
+              "text": "Then I will bring the spare cup."
+            }
+          ],
+          "title": "The gate tomorrow"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_01",
+        "chapter_02",
+        "chapter_03"
+      ],
+      "ending": "Sera’s free atlas marked Ivo’s first infirmary with a blue cup. Other villages added the mark as they set aside beds and filled their wells. On later editions, Sera left the largest margin for roads she had yet to walk.",
+      "id": "sera_ivo",
+      "members": [
+        "sera",
+        "ivo"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "speaker": "ivo",
+              "text": "What does the little blue cup mean?"
+            },
+            {
+              "expression": "amused",
+              "speaker": "sera",
+              "text": "Clean water. The pie is marked with a triangle."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "ivo",
+              "text": "Your water marks could save my patients a day of travel."
+            },
+            {
+              "expression": "amused",
+              "speaker": "sera",
+              "text": "Then take this copy. I can remember where the pie is."
+            }
+          ],
+          "title": "A mark on the map"
+        },
+        {
+          "lines": [
+            {
+              "expression": "amused",
+              "speaker": "sera",
+              "text": "I found a shorter route to the infirmary."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "ivo",
+              "text": "How steep?"
+            },
+            {
+              "expression": "concerned",
+              "speaker": "sera",
+              "text": "Steep enough that I should have asked before calling it shorter."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "ivo",
+              "text": "Distance looks different from a stretcher."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "sera",
+              "text": "Come with me tomorrow. We will draw that version too."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "ivo",
+              "text": "Bring the pencil with the broad point. My hands shake after a long shift."
+            }
+          ],
+          "title": "The shorter road"
+        },
+        {
+          "lines": [
+            {
+              "expression": "reassuring",
+              "speaker": "ivo",
+              "text": "Your new atlas has a very large margin."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "sera",
+              "text": "Beds, wells, people who will open a door after dark. I needed the space."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "ivo",
+              "text": "You cannot promise every traveler a welcome."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "sera",
+              "text": "No. But I can make it easier for a welcome to be found."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "ivo",
+              "text": "Put my name beside the first infirmary."
+            },
+            {
+              "expression": "amused",
+              "speaker": "sera",
+              "text": "Already there. Beside a blue cup."
+            }
+          ],
+          "title": "Room in the margin"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_02",
+        "chapter_03",
+        "chapter_04"
+      ],
+      "ending": "The Question carried grain for Mara’s river cooperative through three hard winters. Tarin made the boat part of the observatory school’s lessons. Every new class learned how to read a current, test a calculation, and bring the cargo home.",
+      "id": "mara_tarin",
+      "members": [
+        "mara",
+        "tarin"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "amused",
+              "speaker": "mara",
+              "text": "That is the worst river chart I have ever seen."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "tarin",
+              "text": "It is a diagram of the night sky."
+            },
+            {
+              "expression": "amused",
+              "speaker": "mara",
+              "text": "Explains why I could not find the toll station."
+            },
+            {
+              "expression": "amused",
+              "speaker": "tarin",
+              "text": "If the sky acquires one, I will draw you a better chart."
+            }
+          ],
+          "title": "An unsuitable chart"
+        },
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "tarin",
+              "text": "Your boat sits lower than your cargo list predicts."
+            },
+            {
+              "expression": "amused",
+              "speaker": "mara",
+              "text": "The list forgets the medicine under the grain."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "tarin",
+              "text": "You should include it. The current will not honor a discreet omission."
+            },
+            {
+              "expression": "amused",
+              "speaker": "mara",
+              "text": "Then help me write two lists. One for the guards, one for the river."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "tarin",
+              "text": "I would rather the river receive the honest one."
+            },
+            {
+              "expression": "amused",
+              "speaker": "mara",
+              "text": "Now you are learning my business."
+            }
+          ],
+          "title": "The missing weight"
+        },
+        {
+          "lines": [
+            {
+              "expression": "resolute",
+              "speaker": "tarin",
+              "text": "I have calculated the safest load for your next vessel."
+            },
+            {
+              "expression": "amused",
+              "speaker": "mara",
+              "text": "Good. Have you calculated its name?"
+            },
+            {
+              "expression": "amused",
+              "speaker": "tarin",
+              "text": "That lies outside my field."
+            },
+            {
+              "expression": "amused",
+              "speaker": "mara",
+              "text": "The Question. You kept asking until somebody listened."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "tarin",
+              "text": "I am not sure I deserve a boat."
+            },
+            {
+              "expression": "amused",
+              "speaker": "mara",
+              "text": "Then keep her from sinking. We can discuss deserving it afterward."
+            }
+          ],
+          "title": "A name for the boat"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_03",
+        "chapter_04",
+        "chapter_05"
+      ],
+      "ending": "Nell’s couriers got their first horses from Bram’s cooperative. Together they built the guild workshop around a spare key, with a bell for arrivals at any hour. Bram kept the second copy, and Nell handed the third to their youngest apprentice.",
+      "id": "nell_bram",
+      "members": [
+        "nell",
+        "bram"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "uneasy",
+              "speaker": "nell",
+              "text": "You heard me coming?"
+            },
+            {
+              "expression": "relieved",
+              "speaker": "bram",
+              "text": "The buckle on your left boot clicks."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "nell",
+              "text": "I spent years learning to open doors quietly."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "bram",
+              "text": "Doors rarely have that many loose buckles."
+            }
+          ],
+          "title": "Keys and wheels"
+        },
+        {
+          "lines": [
+            {
+              "expression": "resolute",
+              "speaker": "nell",
+              "text": "You fixed my boot without asking."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "bram",
+              "text": "The leather was splitting. I left the buckle loose in case you preferred it."
+            },
+            {
+              "expression": "uneasy",
+              "speaker": "nell",
+              "text": "Why would I prefer being heard?"
+            },
+            {
+              "expression": "relieved",
+              "speaker": "bram",
+              "text": "Sometimes it helps people know you are coming home."
+            },
+            {
+              "expression": "amused",
+              "speaker": "nell",
+              "text": "Leave a little click, then."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "bram",
+              "text": "A little click I can manage."
+            }
+          ],
+          "title": "A quiet repair"
+        },
+        {
+          "lines": [
+            {
+              "expression": "amused",
+              "speaker": "nell",
+              "text": "I found a key that fits nothing."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "bram",
+              "text": "We could build something around it."
+            },
+            {
+              "expression": "amused",
+              "speaker": "nell",
+              "text": "That sounds like a ridiculous way to build a house."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "bram",
+              "text": "A workshop, perhaps. You could decide who gets copies."
+            },
+            {
+              "expression": "amused",
+              "speaker": "nell",
+              "text": "One for you. You will be doing most of the sensible work."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "bram",
+              "text": "And a bell. So neither of us has to sneak in."
+            }
+          ],
+          "title": "A door of her own"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_04",
+        "chapter_05",
+        "chapter_06"
+      ],
+      "ending": "Rook taught the abbey children how to lay a sound wall, starting with the old belfry. Esme and the village founders cast a new bell for it, with names from both sides of the war inside. The children rang it for the first spring market.",
+      "id": "esme_rook",
+      "members": [
+        "esme",
+        "rook"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "esme",
+              "text": "You have repaired that step twice."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "rook",
+              "text": "The first repair was poor."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "esme",
+              "text": "The second was finished an hour ago."
+            },
+            {
+              "expression": "remorseful",
+              "speaker": "rook",
+              "text": "I was not ready to come inside."
+            }
+          ],
+          "title": "The broken step"
+        },
+        {
+          "lines": [
+            {
+              "expression": "remorseful",
+              "speaker": "rook",
+              "text": "I knew the woman whose name is in that verse."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "esme",
+              "text": "Then tell me something I do not know."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "rook",
+              "text": "She kept geese. They chased our captain out of her yard."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "esme",
+              "text": "That deserves a place beside her name."
+            },
+            {
+              "expression": "remorseful",
+              "speaker": "rook",
+              "text": "I thought you would want an apology."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "esme",
+              "text": "I want her remembered as more than what was done to her."
+            }
+          ],
+          "title": "A verse remembered"
+        },
+        {
+          "lines": [
+            {
+              "expression": "reassuring",
+              "speaker": "esme",
+              "text": "The wall will need another pair of hands tomorrow."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "rook",
+              "text": "I will be here."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "esme",
+              "text": "I know. I was asking whether you would teach the children to lay the stones."
+            },
+            {
+              "expression": "remorseful",
+              "speaker": "rook",
+              "text": "Are you certain they should learn from me?"
+            },
+            {
+              "expression": "resolute",
+              "speaker": "esme",
+              "text": "They should learn how a wall is made strong, and how a mistake is repaired."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "rook",
+              "text": "I can teach that. I am still learning it."
+            }
+          ],
+          "title": "Work left to do"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_05",
+        "chapter_06",
+        "chapter_07"
+      ],
+      "ending": "Faye’s woodland maps marked every flood path and every crew that kept a bank repaired. When Cassian lost his first election, he brought his notes and a shovel to the spring work. Faye put his name on the map beside the other volunteers.",
+      "id": "faye_cassian",
+      "members": [
+        "faye",
+        "cassian"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "reflective",
+              "speaker": "cassian",
+              "text": "Your trail marker points away from the road."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "faye",
+              "text": "The road is flooded."
+            },
+            {
+              "expression": "reflective",
+              "speaker": "cassian",
+              "text": "The official map does not show a stream there."
+            },
+            {
+              "expression": "amused",
+              "speaker": "faye",
+              "text": "You can explain that to the water while I find us a crossing."
+            }
+          ],
+          "title": "The wrong turn"
+        },
+        {
+          "lines": [
+            {
+              "expression": "resolute",
+              "speaker": "cassian",
+              "text": "I prepared a speech for the village council."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "faye",
+              "text": "They need their culvert cleared."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "cassian",
+              "text": "I can do both."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "faye",
+              "text": "Start with the culvert. You may find they have things to tell you."
+            },
+            {
+              "expression": "reflective",
+              "speaker": "cassian",
+              "text": "Would you listen to the speech afterward?"
+            },
+            {
+              "expression": "amused",
+              "speaker": "faye",
+              "text": "If you still think it answers their questions."
+            }
+          ],
+          "title": "A useful speech"
+        },
+        {
+          "lines": [
+            {
+              "expression": "reflective",
+              "speaker": "cassian",
+              "text": "I threw away the speech."
+            },
+            {
+              "expression": "amused",
+              "speaker": "faye",
+              "text": "You could have used the back for notes."
+            },
+            {
+              "expression": "amused",
+              "speaker": "cassian",
+              "text": "I did. Three pages of them."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "faye",
+              "text": "And what did you learn?"
+            },
+            {
+              "expression": "reflective",
+              "speaker": "cassian",
+              "text": "Who repairs the bank when the river rises. I had never asked."
+            },
+            {
+              "expression": "amused",
+              "speaker": "faye",
+              "text": "Good. Next spring, ask where they need another shovel."
+            }
+          ],
+          "title": "Where the water runs"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_06",
+        "chapter_07",
+        "chapter_08"
+      ],
+      "ending": "Vela’s warning lights joined the coast into a single watch. Dax got the dock councils to fund the lanterns, publish the watch lists, and keep a meal for every shift. The harbors kept a signal for hot supper beside the one for a rising storm.",
+      "id": "vela_dax",
+      "members": [
+        "vela",
+        "dax"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "vela",
+              "text": "You have checked everyone in this camp except yourself."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "dax",
+              "text": "Someone has to check the newest arrivals."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "vela",
+              "text": "The lighthouse keeper counts as an arrival. She has brought two bowls."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "dax",
+              "text": "That is a remarkably specific regulation."
+            }
+          ],
+          "title": "The last meal"
+        },
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "dax",
+              "text": "Could your light signal a storm to the far docks?"
+            },
+            {
+              "expression": "resolute",
+              "speaker": "vela",
+              "text": "If someone there knows the sequence."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "dax",
+              "text": "Teach me. We lost two hands because a warning stopped at the foreman's office."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "vela",
+              "text": "Then we will teach more than one person."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "dax",
+              "text": "Every shift. And the kitchen workers."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "vela",
+              "text": "Especially anyone who notices when a crew fails to return."
+            }
+          ],
+          "title": "The warning light"
+        },
+        {
+          "lines": [
+            {
+              "expression": "reassuring",
+              "speaker": "dax",
+              "text": "The dock crews sent back your signal."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "vela",
+              "text": "All three shifts?"
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "dax",
+              "text": "And the kitchen. They added a signal for hot supper."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "vela",
+              "text": "A valuable addition to maritime safety."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "dax",
+              "text": "You can come down from the tower tonight. They know the watch."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "vela",
+              "text": "Keep me a bowl. I would like to see their faces when they answer."
+            }
+          ],
+          "title": "A shared watch"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_07",
+        "chapter_08",
+        "chapter_09"
+      ],
+      "ending": "Una’s town delegates printed every clause of their new trade compact before they signed it. Silas testified about the old rules and helped them translate the phrases he had once made obscure. Their first reading drew so many questions that the meeting ran into the next market day.",
+      "id": "una_silas",
+      "members": [
+        "una",
+        "silas"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "reassuring",
+              "speaker": "una",
+              "text": "I chose the chair facing the door for you."
+            },
+            {
+              "expression": "amused",
+              "speaker": "silas",
+              "text": "That is either kindness or a very good interrogation technique."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "una",
+              "text": "Tonight it is kindness."
+            },
+            {
+              "expression": "amused",
+              "speaker": "silas",
+              "text": "I will try to accept the shorter explanation."
+            }
+          ],
+          "title": "An empty chair"
+        },
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "silas",
+              "text": "You kept the clause they removed from the treaty."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "una",
+              "text": "It named the villages that would lose their wells."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "silas",
+              "text": "I have destroyed documents for less."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "una",
+              "text": "Why tell me that?"
+            },
+            {
+              "expression": "resolute",
+              "speaker": "silas",
+              "text": "Because I want you to know what I mean when I say I will keep this one safe."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "una",
+              "text": "Then let us make copies. Safety should not depend on one honest evening."
+            }
+          ],
+          "title": "The crossed-out line"
+        },
+        {
+          "lines": [
+            {
+              "expression": "amused",
+              "speaker": "silas",
+              "text": "I sat with my back to the door yesterday."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "una",
+              "text": "I noticed. I also noticed you moved the mirror."
+            },
+            {
+              "expression": "amused",
+              "speaker": "silas",
+              "text": "A modest victory, then."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "una",
+              "text": "A real one. You do not owe me a performance of trust."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "silas",
+              "text": "What do I owe you?"
+            },
+            {
+              "expression": "resolute",
+              "speaker": "una",
+              "text": "The truth when it is difficult. I will try to offer the same."
+            }
+          ],
+          "title": "No hidden clause"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_08",
+        "chapter_09",
+        "chapter_10"
+      ],
+      "ending": "Petra rebuilt the lower aqueduct with a loft where Ari’s birds could land above the spray. Ari taught apprentices to carry their first letters along the ground. A plaque by the steps gives the maintenance schedule and asks travelers to leave the highest perch free.",
+      "id": "petra_ari",
+      "members": [
+        "petra",
+        "ari"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "petra",
+              "text": "Your bird has stolen my measuring string."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "ari",
+              "text": "Rain considers all string a preliminary nest."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "petra",
+              "text": "It was supporting a model bridge."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "ari",
+              "text": "Then she has discovered a serious design weakness."
+            }
+          ],
+          "title": "An unwelcome perch"
+        },
+        {
+          "lines": [
+            {
+              "expression": "satisfied",
+              "speaker": "petra",
+              "text": "I added a perch to the signal tower plan."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "ari",
+              "text": "Rain prefers a clear approach from the east."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "petra",
+              "text": "I was designing for messengers, not her preferences."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "ari",
+              "text": "She is the messenger."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "petra",
+              "text": "Then ask her about the crosswind before I set the height."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "ari",
+              "text": "I will take her up. She is more persuasive in person."
+            }
+          ],
+          "title": "Room for a landing"
+        },
+        {
+          "lines": [
+            {
+              "expression": "relieved",
+              "speaker": "ari",
+              "text": "The tower held three birds, two children, and an anxious mayor."
+            },
+            {
+              "expression": "satisfied",
+              "speaker": "petra",
+              "text": "I allowed for four children."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "ari",
+              "text": "You did not mention that in the plan."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "petra",
+              "text": "People climb things. A useful structure survives being used."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "ari",
+              "text": "I will put that on the plaque."
+            },
+            {
+              "expression": "satisfied",
+              "speaker": "petra",
+              "text": "Put the maintenance instructions there instead. We can argue about wisdom later."
+            }
+          ],
+          "title": "The extra weight"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_09",
+        "chapter_10",
+        "chapter_11"
+      ],
+      "ending": "Noor opened the observatory roof to the night sky and kept a second tray of cuttings on its stair. Galen took the strongest trees to the old furnace grounds. When the orchards first bore fruit, the former workers received a basket and a copy of the page with their names.",
+      "id": "noor_galen",
+      "members": [
+        "noor",
+        "galen"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "noor",
+              "text": "How long has this soil been warm?"
+            },
+            {
+              "expression": "concerned",
+              "speaker": "galen",
+              "text": "Long enough for the roots to wake. Too soon for the leaves."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "noor",
+              "text": "I need a sample from each bed."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "galen",
+              "text": "Take the radishes too. They have made their objections quite plain."
+            }
+          ],
+          "title": "The warm roots"
+        },
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "noor",
+              "text": "I cannot promise the gardens will survive the shutdown."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "galen",
+              "text": "I asked for a forecast, not a promise."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "noor",
+              "text": "The eastern beds have the best chance."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "galen",
+              "text": "Then that is where the cuttings go."
+            },
+            {
+              "expression": "amused",
+              "speaker": "noor",
+              "text": "You do not seem surprised."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "galen",
+              "text": "I have planted through several rulers. Hope benefits from a second seed tray."
+            }
+          ],
+          "title": "A difficult forecast"
+        },
+        {
+          "lines": [
+            {
+              "expression": "amused",
+              "speaker": "noor",
+              "text": "The cuttings have new leaves."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "galen",
+              "text": "Three of them. The fourth may yet surprise us."
+            },
+            {
+              "expression": "amused",
+              "speaker": "noor",
+              "text": "I recorded your name beside the observation."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "galen",
+              "text": "Record who carried the water too."
+            },
+            {
+              "expression": "amused",
+              "speaker": "noor",
+              "text": "I did. There was barely room on the page."
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "galen",
+              "text": "A good problem. Leave another page for what grows next."
+            }
+          ],
+          "title": "The second tray"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_10",
+        "chapter_11",
+        "chapter_12"
+      ],
+      "ending": "Yuna’s school held its first performance in the miners’ surface orchard. Hale set out the benches and invited families from the closed shafts. When the students took their bows, he lifted his helmet and stayed to watch the sky change.",
+      "id": "yuna_hale",
+      "members": [
+        "yuna",
+        "hale"
+      ],
+      "points": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "yuna",
+              "text": "Why do you tap every beam?"
+            },
+            {
+              "expression": "resolute",
+              "speaker": "hale",
+              "text": "A ceiling tells you when it is tired. Quietly, at first."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "yuna",
+              "text": "The palace taught me something similar about footsteps."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "hale",
+              "text": "Then keep listening below while I listen above."
+            }
+          ],
+          "title": "A warning overhead"
+        },
+        {
+          "lines": [
+            {
+              "expression": "resolute",
+              "speaker": "yuna",
+              "text": "That passage has patrols every forty breaths."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "hale",
+              "text": "And a cracked support at the turn. We cannot rush everyone through."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "yuna",
+              "text": "I can give us another forty."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "hale",
+              "text": "How?"
+            },
+            {
+              "expression": "resolute",
+              "speaker": "yuna",
+              "text": "By being seen exactly where they expect a dancer to be."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "hale",
+              "text": "Only if you tell me where you will come back out."
+            }
+          ],
+          "title": "A different rhythm"
+        },
+        {
+          "lines": [
+            {
+              "expression": "reassuring",
+              "speaker": "yuna",
+              "text": "No one told me where to stand this morning."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "hale",
+              "text": "Did you find somewhere?"
+            },
+            {
+              "expression": "reassuring",
+              "speaker": "yuna",
+              "text": "In the sun. For a while, that was enough."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "hale",
+              "text": "My children used to ask why I kept my helmet on outside."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "yuna",
+              "text": "What will you tell them now?"
+            },
+            {
+              "expression": "relieved",
+              "speaker": "hale",
+              "text": "That I am learning to look up without being afraid of what is above me."
+            }
+          ],
+          "title": "Choosing the next step"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_11",
+        "chapter_12",
+        "chapter_12"
+      ],
+      "ending": "Elian and Rhea kept the surrender road open while the new civilian guard took its posts. The first wagon carried the engine records, including her family’s letters. Years later, people still brought a second copy of any important document to the old gate.",
+      "id": "elian_rhea",
+      "members": [
+        "elian",
+        "rhea"
+      ],
+      "points": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "rhea",
+              "text": "You have polished the same buckle for ten minutes."
+            },
+            {
+              "expression": "reflective",
+              "speaker": "elian",
+              "text": "You have folded that letter six times."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "rhea",
+              "text": "It still says too little."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "elian",
+              "text": "Mine shines too much. Neither task is improving with repetition."
+            }
+          ],
+          "title": "An unfinished letter"
+        },
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "rhea",
+              "text": "Did you ever tell him an order was wrong?"
+            },
+            {
+              "expression": "reflective",
+              "speaker": "elian",
+              "text": "Sometimes. More often I tried to make it less wrong."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "rhea",
+              "text": "I keep removing the angry lines from my letter."
+            },
+            {
+              "expression": "reflective",
+              "speaker": "elian",
+              "text": "Does that leave anything true?"
+            },
+            {
+              "expression": "concerned",
+              "speaker": "rhea",
+              "text": "It leaves something easier for him to read."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "elian",
+              "text": "Then perhaps one angry line should stay."
+            }
+          ],
+          "title": "Words that can be sent"
+        },
+        {
+          "lines": [
+            {
+              "expression": "relieved",
+              "speaker": "rhea",
+              "text": "I sent it."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "elian",
+              "text": "Would you like me to ask whether it arrived?"
+            },
+            {
+              "expression": "concerned",
+              "speaker": "rhea",
+              "text": "Yes. But do not ask anyone to pretend he answered."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "elian",
+              "text": "I will bring you what I learn."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "rhea",
+              "text": "Whatever he chooses, the surrender road must stay open."
+            },
+            {
+              "expression": "relieved",
+              "speaker": "elian",
+              "text": "It will. And you will not have to stand at the gate alone."
+            }
+          ],
+          "title": "A road back"
+        }
+      ]
+    },
+    {
+      "chapters": [
+        "chapter_01",
+        "chapter_03",
+        "chapter_05"
+      ],
+      "ending": "Tovin drew the long way round every closed bridge on Maelin’s hospice maps. Her apprentices added the doors where someone needed a visit, and the guides learned those marks by heart. Every winter they made the last round together.",
+      "id": "maelin_tovin",
+      "members": [
+        "maelin",
+        "tovin"
+      ],
+      "points": [
+        1.0,
+        3.0,
+        6.0
+      ],
+      "scenes": [
+        {
+          "lines": [
+            {
+              "expression": "resolute",
+              "speaker": "tovin",
+              "text": "The slash on the gate means the lane is clear."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "maelin",
+              "text": "A woman inside had been waiting since morning. I thought it meant someone had seen her."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "tovin",
+              "text": "I'll keep the slash for the road. A circle under it can mean someone has called."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "maelin",
+              "text": "Only after we knock. The quiet houses count too."
+            }
+          ],
+          "title": "A second mark"
+        },
+        {
+          "lines": [
+            {
+              "expression": "concerned",
+              "speaker": "maelin",
+              "text": "You walked the long road with me again."
+            },
+            {
+              "expression": "somber",
+              "speaker": "tovin",
+              "text": "Your bag was heavier on the way back."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "maelin",
+              "text": "Two people at the mill couldn't leave. They gave me the names of the people they usually looked after."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "tovin",
+              "text": "I'll mark the road from the mill before dark."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "maelin",
+              "text": "Will the villagers know to follow those marks when we're gone?"
+            },
+            {
+              "expression": "resolute",
+              "speaker": "tovin",
+              "text": "They will when I show them how to cut their own."
+            }
+          ],
+          "title": "The long way round"
+        },
+        {
+          "lines": [
+            {
+              "expression": "resolute",
+              "speaker": "tovin",
+              "text": "Someone put a circle under every slash from the ford to the mill."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "maelin",
+              "text": "Then we can take the road north. I was beginning to think I ought to stay."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "tovin",
+              "text": "We have time for one last round. I'll tell Lyra we need an hour."
+            },
+            {
+              "expression": "concerned",
+              "speaker": "maelin",
+              "text": "There's one door I've been walking past because I knew who used to knock."
+            },
+            {
+              "expression": "somber",
+              "speaker": "tovin",
+              "text": "I used to wait for that knock too."
+            },
+            {
+              "expression": "resolute",
+              "speaker": "maelin",
+              "text": "Come along. Let's knock together."
+            }
+          ],
+          "title": "One last round"
+        }
+      ]
+    }
+  ],
+  "chapters": [
+    {
+      "closing": [
+        {
+          "expression": "reassuring",
+          "speaker": "ivo",
+          "text": "The last wagon is across. All six patients are still complaining, which I take as a good sign.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The last wagon is across. The people we came for are on the south road."
+            }
+          ]
+        },
+        {
+          "expression": "relieved",
+          "requires": [
+            "oren"
+          ],
+          "speaker": "lyra",
+          "text": "Oren, you can go home now.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "Oren should have been here to see that road clear. We will carry his name with us."
+            }
+          ]
+        },
+        {
+          "expression": "somber",
+          "speaker": "oren",
+          "text": "There is an empty square where my home used to feel safe. I would rather help you change that."
+        }
+      ],
+      "key": "chapter_01",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            3.0
+          ],
+          [
+            1.0,
+            4.0
+          ],
+          [
+            1.0,
+            5.0
+          ],
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            2.0,
+            5.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "iron_sword",
+            "job": "Vanguard",
+            "name": "Captain Voss",
+            "position": [
+              12.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "iron_axe",
+            "job": "Corsair",
+            "position": [
+              9.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "scout_bow",
+            "job": "Ranger",
+            "position": [
+              10.0,
+              6.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "light_lance",
+            "job": "Knight",
+            "position": [
+              10.0,
+              2.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "iron_sword",
+            "job": "Vanguard",
+            "position": [
+              8.0,
+              8.0
+            ]
+          }
+        ],
+        "environment": "village",
+        "hard_enemies": [],
+        "intro": "The regent has ordered the river towns emptied. Lyra raises her broken standard at the first burning bridge.",
+        "map": [
+          "##.f.f.~...h..",
+          "##pp##p~.ff...",
+          "pppp##p~....f.",
+          "ppp+ppp~......",
+          "ppppppp=ppppop",
+          "ppppppp~......",
+          "ppppppp~.f....",
+          "##pp##p=pp+p##",
+          "##pp##p~.h.f##",
+          "f...f..~......"
+        ],
+        "objective": "rout",
+        "objective_position": [
+          12.0,
+          4.0
+        ],
+        "outro": "The villagers cross in silence. At dawn, a river captain offers a passage north.",
+        "place": "Cinderford",
+        "presentation": "battlefield",
+        "route_position": [
+          0.179999999999999993,
+          0.640000000000000013
+        ],
+        "score_theme": "standard",
+        "tactical_brief": "Two bridges cross the canal. Oren can hold the main crossing while Sera attacks from behind him; the southern bridge offers a wider approach.",
+        "title": "Ash on the Water",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "somber",
+          "speaker": "oren",
+          "text": "The evacuation order is signed. They want every house empty before sunset.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The evacuation order leaves no room for anyone who cannot walk. We will make room."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "requires": [
+            "oren"
+          ],
+          "speaker": "lyra",
+          "text": "And the people who cannot walk?"
+        },
+        {
+          "expression": "concerned",
+          "speaker": "ivo",
+          "text": "They were not mentioned in the order. I have six patients still on this side of the river.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "Six patients are still waiting on this side of the river. The wagons cannot leave them."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "sera",
+          "text": "The patrol is crossing the upper bridge. If we hold the square, the wagons can reach the south road.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The patrol is coming over the upper bridge. Hold the square until the wagons reach the south road."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "lyra",
+          "text": "Then that is what this banner means today. A road out. Nothing more."
+        },
+        {
+          "expression": "reassuring",
+          "speaker": "oren",
+          "text": "That will be enough for the people behind us."
+        }
+      ],
+      "section": true,
+      "section_scenes": {
+        "memorial": {
+          "lines": [
+            {
+              "speaker": "lyra",
+              "text": "We will enter their names in the company book tonight. Leave room beside each one for the people who should hear from us when the roads are open."
+            },
+            {
+              "speaker": "lyra",
+              "text": "They left instructions with the quartermaster. The sealed supplies are for whoever can carry the work forward. We will honor those instructions before the next march."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Cinderford has no monument for this company. For now, we keep the book dry, bring each other home when we can, and make sure their families hear more than a name."
+            }
+          ],
+          "title": "Names in the company book"
+        },
+        "retreat": {
+          "lines": [
+            {
+              "speaker": "lyra",
+              "text": "They carried me back to Cinderford. The patrols have closed the crossing again. We will have to open it from this side."
+            },
+            {
+              "speaker": "lyra",
+              "text": "The lost do not return because I survived. Keep their names in the book. Count the people and supplies we still have, then we decide how to move."
+            }
+          ],
+          "title": "Regrouping at Cinderford"
+        }
+      },
+      "source": 0
+    },
+    {
+      "closing": [
+        {
+          "expression": "amused",
+          "speaker": "mara",
+          "text": "The river is open. You owe me one chain and a great deal of rope.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The river is open. Get the boats through before another patrol reaches the tollhouse."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "speaker": "tarin",
+          "text": "These manifests lead to the abbey furnaces. Whatever the regent is building, he is running out of time.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "These manifests lead to the abbey furnaces. If the regent needs this much sunstone, he is running out of time."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "lyra",
+          "text": "Then we go north before he decides to borrow ours."
+        }
+      ],
+      "key": "chapter_02",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            3.0
+          ],
+          [
+            1.0,
+            4.0
+          ],
+          [
+            1.0,
+            5.0
+          ],
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            2.0,
+            5.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "pike",
+            "job": "Knight",
+            "name": "Tollmaster Renn",
+            "position": [
+              12.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "scout_bow",
+            "job": "Ranger",
+            "position": [
+              8.0,
+              2.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "hatchet",
+            "job": "Corsair",
+            "position": [
+              9.0,
+              7.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "iron_sword",
+            "job": "Vanguard",
+            "position": [
+              11.0,
+              6.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "gale",
+            "job": "Arcanist",
+            "position": [
+              8.0,
+              3.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "iron_axe",
+            "job": "Corsair",
+            "position": [
+              4.0,
+              7.0
+            ]
+          }
+        ],
+        "environment": "river",
+        "hard_enemies": [],
+        "intro": "Mara’s boats cannot pass the chain towers. Take the eastern tollhouse before the river closes.",
+        "map": [
+          ".ff..~~.f...f.",
+          "...+.~~.......",
+          "ppppp==ppp#...",
+          ".....~~...#ppp",
+          ".....~~.f.ppop",
+          ".....~~...#ppp",
+          ".....~~.+.p...",
+          "..f..==ppp#pp.",
+          "...f.~~.......",
+          ".....~~.....f."
+        ],
+        "objective": "seize",
+        "objective_position": [
+          12.0,
+          4.0
+        ],
+        "outro": "The chains fall. Tarin finds the eclipse engine’s seal on a confiscated cargo manifest.",
+        "place": "Reed Crossing",
+        "presentation": "battlefield",
+        "route_position": [
+          0.25,
+          0.609999999999999987
+        ],
+        "score_theme": "reed_crossing",
+        "tactical_brief": "Choose the northern bridge for speed or the southern approach for cover. Tarin’s magic cuts through the tollhouse knight’s armor. Any ally can seize the marked gate.",
+        "title": "The Broken Toll",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "resolute",
+          "speaker": "mara",
+          "text": "I can carry your people north. I cannot sail through an iron chain.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The boats are ready, but an iron chain still closes the river."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "tarin",
+          "text": "The chain is raised from the eastern tollhouse. The guards are protecting a shipment with the royal observatory seal.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The eastern tollhouse raises the chain. Its manifests bear the royal observatory seal."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "requires": [
+            "tarin"
+          ],
+          "speaker": "lyra",
+          "text": "Food? Weapons?"
+        },
+        {
+          "expression": "concerned",
+          "speaker": "tarin",
+          "text": "Sunstone. More than any furnace could safely burn.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "Sunstone. The cargo list names more than any furnace could safely burn."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "mara",
+          "text": "Questions after the crossing. Take their flag, and I will take their river."
+        }
+      ],
+      "section": false,
+      "source": 1
+    },
+    {
+      "closing": [
+        {
+          "expression": "amused",
+          "requires": [
+            "bram"
+          ],
+          "speaker": "nell",
+          "text": "Every lantern accounted for. Bram even brought back the broken axle.",
+          "when_absent": [
+            {
+              "expression": "uneasy",
+              "speaker": "nell",
+              "text": "Every lantern accounted for. I wish the road had cost us less."
+            },
+            {
+              "speaker": "lyra",
+              "text": "The lanterns have reached the abbey road. Let the wagons rest before we follow."
+            }
+          ]
+        },
+        {
+          "expression": "relieved",
+          "requires": [
+            "nell"
+          ],
+          "speaker": "bram",
+          "text": "Good timber is good timber."
+        },
+        {
+          "expression": "amused",
+          "speaker": "sera",
+          "text": "Tomorrow we follow the abbey road. Tonight, let the horses sleep."
+        }
+      ],
+      "key": "chapter_03",
+      "level": {
+        "deployment_positions": [
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            2.0,
+            5.0
+          ],
+          [
+            3.0,
+            3.0
+          ],
+          [
+            3.0,
+            5.0
+          ],
+          [
+            4.0,
+            4.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "recurve",
+            "job": "Ranger",
+            "name": "Hunter Cale",
+            "position": [
+              12.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "hatchet",
+            "job": "Corsair",
+            "position": [
+              9.0,
+              1.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "iron_sword",
+            "job": "Vanguard",
+            "position": [
+              10.0,
+              8.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "gale",
+            "job": "Arcanist",
+            "position": [
+              6.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "iron_axe",
+            "job": "Corsair",
+            "position": [
+              1.0,
+              8.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "dueling_sword",
+            "job": "Duelist",
+            "position": [
+              4.0,
+              0.0
+            ]
+          }
+        ],
+        "environment": "forest",
+        "hard_enemies": [],
+        "intro": "Refugees are hidden in the wood. Hold the lantern road for six turns while Nell guides them to safety.",
+        "map": [
+          "fffffffff..fff",
+          "fff..f#ff..fff",
+          "fff..f#ff..fff",
+          "f.....fff..fff",
+          "..+o..........",
+          "..............",
+          "f.....fff..fff",
+          "fff..ff#+..fff",
+          "fff..ff#f..fff",
+          "fffffffff..fff"
+        ],
+        "objective": "survive",
+        "objective_position": [
+          3.0,
+          4.0
+        ],
+        "outro": "The final lantern disappears into the rain. Bram brings horses and news of the occupied abbey.",
+        "place": "Greywood",
+        "presentation": "battlefield",
+        "route_position": [
+          0.23000000000000001,
+          0.380000000000000004
+        ],
+        "score_theme": "greywood",
+        "tactical_brief": "Hold for six enemy phases. Forest slows both sides and reduces incoming damage. Keep the healer near the refuge; attackers approach from the north and south as well as the east.",
+        "title": "Lanterns in the Rain",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "uneasy",
+          "speaker": "nell",
+          "text": "The children know to follow my lantern. The soldiers know it too.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The children are following the lanterns. Keep those lights ahead of the soldiers."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "speaker": "bram",
+          "text": "My horses can pull the last wagon, but the axle will not survive a gallop.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The last wagon has a damaged axle. We must give it time to clear the road."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "sera",
+          "text": "We can hold the bends in the road. The trees will make their archers work for a clear shot."
+        },
+        {
+          "expression": "resolute",
+          "speaker": "ivo",
+          "text": "Six bells. That is how long we need.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "Six bells. Hold the bends until the last wagon is clear."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "lyra",
+          "text": "Keep the lanterns moving. We will keep the road."
+        }
+      ],
+      "section": false,
+      "source": 2
+    },
+    {
+      "closing": [
+        {
+          "expression": "concerned",
+          "speaker": "esme",
+          "text": "The granary keys were in his desk. He kept the bell’s clapper beside them.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "We found the granary keys. Open every storehouse before the next work bell."
+            }
+          ]
+        },
+        {
+          "expression": "remorseful",
+          "speaker": "rook",
+          "text": "I cannot give back the mornings we took from this place."
+        },
+        {
+          "expression": "reassuring",
+          "requires": [
+            "rook"
+          ],
+          "speaker": "esme",
+          "text": "No. But you can help us hang another bell.",
+          "when_absent": [
+            {
+              "expression": "resolute",
+              "speaker": "esme",
+              "text": "We will hang another bell. This time it will call people home."
+            },
+            {
+              "speaker": "lyra",
+              "text": "The grain belongs to the people who grew it. We will stay until it reaches them."
+            }
+          ]
+        }
+      ],
+      "key": "chapter_04",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            3.0
+          ],
+          [
+            1.0,
+            4.0
+          ],
+          [
+            1.0,
+            5.0
+          ],
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            2.0,
+            5.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "thunder",
+            "job": "Arcanist",
+            "name": "Prior Ash",
+            "position": [
+              12.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "light_lance",
+            "job": "Knight",
+            "position": [
+              6.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "scout_bow",
+            "job": "Ranger",
+            "position": [
+              8.0,
+              3.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "estoc",
+            "job": "Vanguard",
+            "position": [
+              9.0,
+              6.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "pike",
+            "job": "Knight",
+            "position": [
+              12.0,
+              6.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "ember",
+            "job": "Arcanist",
+            "position": [
+              11.0,
+              2.0
+            ]
+          }
+        ],
+        "environment": "abbey",
+        "hard_enemies": [],
+        "intro": "The abbey bell has been melted for the regent’s engine. Esme and Rook will help us silence its overseer.",
+        "map": [
+          "pfpppppppppppp",
+          "pppp##########",
+          "pppp#p+#pp#ppp",
+          "pppp#ppppppppp",
+          "ppppppp#pp#pop",
+          "ppppppp#pp#ppp",
+          "pppp#ppppppppp",
+          "pppp#pp#p+#ppp",
+          "pppp##########",
+          "pfpfpppppppppp"
+        ],
+        "objective": "boss",
+        "objective_position": [
+          12.0,
+          4.0
+        ],
+        "outro": "The abbey opens its granaries. Inside the crypt, Lyra finds a map to the old royal causeway.",
+        "place": "Hallow Abbey",
+        "presentation": "battlefield",
+        "route_position": [
+          0.400000000000000022,
+          0.320000000000000007
+        ],
+        "score_theme": "abbey",
+        "tactical_brief": "The abbey’s side chapels connect through narrow doors. Use both aisles to avoid a queue at the entrance. Defeat Prior Ash; clearing every guard is optional.",
+        "title": "The Silent Bell",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "concerned",
+          "speaker": "esme",
+          "text": "They took the bell three mornings ago. Now they make us ring an iron plate for the work shifts.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The abbey bell is gone. An iron plate calls the work shifts now. We can hear it from here."
+            }
+          ]
+        },
+        {
+          "expression": "remorseful",
+          "speaker": "rook",
+          "text": "I helped them seize this abbey. I know the sentries, and I know the man giving the orders.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "We have the sentry routes. Stay together when we enter the granary court."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "requires": [
+            "rook"
+          ],
+          "speaker": "oren",
+          "text": "You expect us to trust you?"
+        },
+        {
+          "expression": "resolute",
+          "requires": [
+            "oren"
+          ],
+          "speaker": "rook",
+          "text": "No. Put me at the front, where you can see what I do.",
+          "when_absent": [
+            {
+              "expression": "resolute",
+              "speaker": "rook",
+              "text": "Put me at the front. I will not ask anyone else to take that risk for me."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "requires": [
+            "rook"
+          ],
+          "speaker": "lyra",
+          "text": "We free the granary and remove the overseer. What comes after that, you will have to earn.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "We free the granary and remove the overseer. The people here have waited long enough."
+            }
+          ]
+        }
+      ],
+      "section": false,
+      "source": 3
+    },
+    {
+      "closing": [
+        {
+          "expression": "reflective",
+          "speaker": "cassian",
+          "text": "I thought people would rally when they saw my crest."
+        },
+        {
+          "expression": "amused",
+          "requires": [
+            "cassian"
+          ],
+          "speaker": "faye",
+          "text": "They rallied when you helped push a cart out of the ditch.",
+          "when_absent": [
+            {
+              "expression": "amused",
+              "speaker": "faye",
+              "text": "The carts are through. People remember who helped them out of the ditch."
+            },
+            {
+              "speaker": "lyra",
+              "text": "The carts are through the checkpoint. Get them clear of the road before we rest."
+            }
+          ]
+        },
+        {
+          "expression": "amused",
+          "requires": [
+            "faye"
+          ],
+          "speaker": "cassian",
+          "text": "A rather less dignified kind of leadership."
+        },
+        {
+          "expression": "relieved",
+          "requires": [
+            "cassian",
+            "faye"
+          ],
+          "speaker": "lyra",
+          "text": "You may be good at it.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "That cloth is still a promise to get people home. We have work left to do."
+            }
+          ]
+        }
+      ],
+      "key": "chapter_05",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            3.0
+          ],
+          [
+            1.0,
+            4.0
+          ],
+          [
+            1.0,
+            5.0
+          ],
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            2.0,
+            5.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "pike",
+            "job": "Rider",
+            "name": "Marshal Orr",
+            "position": [
+              12.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "javelin",
+            "job": "Knight",
+            "position": [
+              6.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "scout_bow",
+            "job": "Ranger",
+            "position": [
+              6.0,
+              5.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "iron_sword",
+            "job": "Vanguard",
+            "position": [
+              9.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "gale",
+            "job": "Arcanist",
+            "position": [
+              9.0,
+              6.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "dueling_sword",
+            "job": "Duelist",
+            "position": [
+              10.0,
+              1.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "hatchet",
+            "job": "Corsair",
+            "position": [
+              11.0,
+              7.0
+            ]
+          }
+        ],
+        "environment": "road",
+        "hard_enemies": [
+          {
+            "ai": "pursue",
+            "item": "field_staff",
+            "job": "Warden",
+            "name": "Field Warden",
+            "position": [
+              12.0,
+              5.0
+            ]
+          }
+        ],
+        "intro": "Cassian blocks the causeway with his own banner. Faye brokers a truce: together, take the imperial checkpoint.",
+        "map": [
+          "f..~~~~~~~~...",
+          ".f.========...",
+          "...=~~~~~~=...",
+          "...=ppp#pp=...",
+          "...pppppppp.o.",
+          "...p+pppppp+..",
+          "...pppp#ppp...",
+          "...~~~~~~~~...",
+          "...~~~~~~~~.ff",
+          "...~~~~~~~~..."
+        ],
+        "objective": "seize",
+        "objective_position": [
+          12.0,
+          4.0
+        ],
+        "outro": "Cassian lowers his claim for now. Two banners travel east under the same rain.",
+        "place": "Kingsroad",
+        "presentation": "battlefield",
+        "route_position": [
+          0.520000000000000018,
+          0.530000000000000027
+        ],
+        "score_theme": "road",
+        "tactical_brief": "The broad causeway favors armored units, but the northern maintenance bridge lets riders bypass the central barricade. Seize the eastern standard.",
+        "title": "An Unclaimed Crown",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "resolute",
+          "speaker": "cassian",
+          "text": "Your standard bears my family’s colors."
+        },
+        {
+          "expression": "relieved",
+          "requires": [
+            "cassian"
+          ],
+          "speaker": "lyra",
+          "text": "It was the only cloth large enough to cover a wagon. You may have it when everyone is safe."
+        },
+        {
+          "expression": "amused",
+          "requires": [
+            "cassian"
+          ],
+          "speaker": "faye",
+          "text": "The imperial checkpoint will arrest both of you while you argue over laundry.",
+          "when_absent": [
+            {
+              "expression": "resolute",
+              "speaker": "faye",
+              "text": "The imperial checkpoint blocks the road. I know two routes through the trees."
+            },
+            {
+              "speaker": "lyra",
+              "text": "The checkpoint blocks the road. We will reach its eastern gate through the trees."
+            }
+          ]
+        },
+        {
+          "expression": "reflective",
+          "requires": [
+            "faye"
+          ],
+          "speaker": "cassian",
+          "text": "You have a route through the trees?"
+        },
+        {
+          "expression": "amused",
+          "requires": [
+            "cassian",
+            "faye"
+          ],
+          "speaker": "faye",
+          "text": "Two. Neither is wide enough for your pride."
+        },
+        {
+          "expression": "resolute",
+          "speaker": "lyra",
+          "text": "We take the eastern gate together. The crown can wait."
+        }
+      ],
+      "section": true,
+      "section_scenes": {
+        "memorial": {
+          "lines": [
+            {
+              "speaker": "lyra",
+              "text": "The abbey has offered us a shelf in its record room. I am leaving a copy of our company book here. If the causeway closes behind us, their names will still have a way home."
+            },
+            {
+              "speaker": "lyra",
+              "text": "The quartermaster has set aside the supplies they entrusted to us. Take what the next march needs. Tell the new arrivals whose hands kept this company together."
+            },
+            {
+              "speaker": "lyra",
+              "text": "At dawn we count the people who can travel, the wounded who need beds, and the promises we are still able to keep. The road east will be planned around that company."
+            }
+          ],
+          "title": "The abbey record"
+        },
+        "relief": {
+          "lines": [
+            {
+              "speaker": "lyra",
+              "text": "The abbey will keep our wounded and our records. From here, the causeway is one march. If we lose the road, we come back here and take it again."
+            },
+            {
+              "speaker": "faye",
+              "text": "I sent word along the hunting paths. People heard what happened at the river. They are coming because someone stayed to help."
+            },
+            {
+              "speaker": "vela",
+              "text": "The lighthouse can manage without me. Give me a place in the column."
+            },
+            {
+              "speaker": "dax",
+              "text": "And me. We learned to hold a line on the docks. We can learn the rest together."
+            },
+            {
+              "speaker": "lyra",
+              "text": "You are welcome here. You are not replacements for names on a list. Tell us what you can do, and we will make room."
+            }
+          ],
+          "title": "Relief at the abbey"
+        },
+        "retreat": {
+          "lines": [
+            {
+              "speaker": "lyra",
+              "text": "We are back at the abbey. While we withdrew, the regent's troops retook the causeway. The eastern road is closed again."
+            },
+            {
+              "speaker": "lyra",
+              "text": "I will not call this a fresh beginning. We carry every loss into the next march. But the granary is still ours, and there are people here willing to walk with us."
+            }
+          ],
+          "title": "Return to the abbey"
+        }
+      },
+      "source": 4
+    },
+    {
+      "closing": [
+        {
+          "expression": "reassuring",
+          "speaker": "dax",
+          "text": "Three warehouses, two barges, and everyone we could find. The harbor is ours.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The warehouses are clear. Search the barges once more before we call everyone in."
+            }
+          ]
+        },
+        {
+          "expression": "relieved",
+          "speaker": "vela",
+          "text": "The beacon is clear to the far shore. Someone has answered it.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "There is an answering light across the water. Keep our beacon burning."
+            }
+          ]
+        },
+        {
+          "expression": "amused",
+          "speaker": "mara",
+          "text": "Then the next tide belongs to us."
+        }
+      ],
+      "key": "chapter_06",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            2.0
+          ],
+          [
+            1.0,
+            3.0
+          ],
+          [
+            1.0,
+            4.0
+          ],
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            3.0,
+            3.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "tempered_sword",
+            "job": "Vanguard",
+            "name": "Admiral Vale",
+            "position": [
+              12.0,
+              3.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "hatchet",
+            "job": "Corsair",
+            "position": [
+              4.0,
+              7.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "recurve",
+            "job": "Ranger",
+            "position": [
+              8.0,
+              8.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "ember",
+            "job": "Arcanist",
+            "position": [
+              12.0,
+              8.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "light_lance",
+            "job": "Knight",
+            "position": [
+              9.0,
+              3.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "longbow",
+            "job": "Ranger",
+            "position": [
+              10.0,
+              1.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "iron_axe",
+            "job": "Corsair",
+            "position": [
+              5.0,
+              0.0
+            ]
+          }
+        ],
+        "environment": "harbor",
+        "hard_enemies": [],
+        "intro": "The harbor is under siege. Vela’s beacon and Dax’s dockworkers can turn the tide if the occupation falls.",
+        "map": [
+          "f..ppppppppppp",
+          "...ppp###ppppp",
+          "..+ppp###ppppp",
+          "...pppppppppop",
+          "...ppppppppppp",
+          "...~=~~~=~~~=~",
+          "...~=~~~+~~~=~",
+          "...~=~~~=~~~=~",
+          ".ff~=~~~=~~~=~",
+          "...~=~~~=~~~=~"
+        ],
+        "objective": "rout",
+        "objective_position": [
+          12.0,
+          3.0
+        ],
+        "outro": "The harbor fleet joins the cause. Beyond the water, the engine begins to wake.",
+        "place": "Glass Harbor",
+        "presentation": "battlefield",
+        "route_position": [
+          0.739999999999999991,
+          0.729999999999999982
+        ],
+        "score_theme": "glass_harbor",
+        "tactical_brief": "Clear the occupation from all three piers. Archers can fire across the narrow water gaps; the warehouse blocks movement but has routes along both sides.",
+        "title": "Salt and Embers",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "concerned",
+          "speaker": "vela",
+          "text": "The beacon is still lit, but there are soldiers in every warehouse.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The beacon is lit, but patrols still hold the warehouses below it."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "speaker": "dax",
+          "text": "Dock crews are trapped between the occupation and the fires. They will come out when the patrols fall.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The dock crews are trapped between the soldiers and the fires. Give them a way out."
+            }
+          ]
+        },
+        {
+          "expression": "amused",
+          "speaker": "mara",
+          "text": "My boat is on the far quay. Try not to burn the good rope."
+        },
+        {
+          "expression": "resolute",
+          "speaker": "lyra",
+          "text": "We clear the harbor street by street. Leave the doors open behind us."
+        },
+        {
+          "expression": "resolute",
+          "speaker": "dax",
+          "text": "You heard her. Today we unload an army."
+        }
+      ],
+      "section": false,
+      "source": 5
+    },
+    {
+      "closing": [
+        {
+          "expression": "amused",
+          "speaker": "silas",
+          "text": "The orders are in the hands of every city council. I have never delivered so many copies of the truth.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The copies are on their way to the city councils. The regent cannot call this an accident now."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "speaker": "una",
+          "text": "And the embassy survivors?"
+        },
+        {
+          "expression": "reassuring",
+          "requires": [
+            "una"
+          ],
+          "speaker": "ivo",
+          "text": "All here. Tired of diplomats asking after them, but here.",
+          "when_absent": [
+            {
+              "speaker": "ivo",
+              "text": "The embassy survivors are all here. They need rest more than another account of the ambush."
+            },
+            {
+              "speaker": "lyra",
+              "text": "The embassy survivors are with the wagons. Give them water, and room to rest."
+            }
+          ]
+        }
+      ],
+      "key": "chapter_07",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            4.0
+          ],
+          [
+            1.0,
+            5.0
+          ],
+          [
+            1.0,
+            6.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            2.0,
+            5.0
+          ],
+          [
+            2.0,
+            6.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "pike",
+            "job": "Knight",
+            "name": "General Kest",
+            "position": [
+              12.0,
+              2.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "light_lance",
+            "job": "Rider",
+            "position": [
+              6.0,
+              3.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "scout_bow",
+            "job": "Ranger",
+            "position": [
+              6.0,
+              1.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "gale",
+            "job": "Arcanist",
+            "position": [
+              9.0,
+              2.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "javelin",
+            "job": "Rider",
+            "position": [
+              8.0,
+              8.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "hatchet",
+            "job": "Corsair",
+            "position": [
+              5.0,
+              7.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "recurve",
+            "job": "Ranger",
+            "position": [
+              12.0,
+              7.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "iron_sword",
+            "job": "Vanguard",
+            "position": [
+              10.0,
+              8.0
+            ]
+          }
+        ],
+        "environment": "mountain",
+        "hard_enemies": [],
+        "intro": "Una’s embassy has been betrayed. Hold the pass for six turns while Silas carries the proof to the cities.",
+        "map": [
+          "##############",
+          "#####h.hhhhhh#",
+          "#####h......h#",
+          "#####h.h##h.h#",
+          "hhhhhh.h##h.h#",
+          ".o.+...h##h.h#",
+          "hhhhhhhh##h.h#",
+          "##hhhhhhhhh.h#",
+          "##h......+..h#",
+          "##############"
+        ],
+        "objective": "survive",
+        "objective_position": [
+          1.0,
+          5.0
+        ],
+        "outro": "The cities answer the message. For the first time, the regent’s army faces a country instead of fugitives.",
+        "place": "Windscar Pass",
+        "presentation": "battlefield",
+        "route_position": [
+          0.82999999999999996,
+          0.489999999999999991
+        ],
+        "score_theme": "windscar",
+        "tactical_brief": "Hold the western exit for six enemy phases. Hills slow every advance. The two switchback routes meet beside the healing spring; do not let your healer become the front line.",
+        "title": "The Long Retreat",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "concerned",
+          "speaker": "una",
+          "text": "The embassy was promised safe passage. The promise lasted until we entered the pass.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The embassy was ambushed in the pass after being promised safe passage. We are taking the survivors out."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "silas",
+          "text": "I have the written order that arranged the ambush. Get it to the cities, and the regent loses his excuses.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "We have the written ambush order. Copies must reach the cities, along with the survivors."
+            }
+          ]
+        },
+        {
+          "expression": "reflective",
+          "speaker": "cassian",
+          "text": "And if we cannot hold the pass?"
+        },
+        {
+          "expression": "resolute",
+          "requires": [
+            "cassian"
+          ],
+          "speaker": "una",
+          "text": "Then take the documents anyway. I am tired of being the reason someone else stays behind.",
+          "when_absent": [
+            {
+              "expression": "resolute",
+              "speaker": "una",
+              "text": "Send copies of the orders ahead. I will stay with the embassy survivors."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "lyra",
+          "text": "Nobody is being traded for a piece of paper. We hold together, then we leave together."
+        }
+      ],
+      "section": false,
+      "source": 6
+    },
+    {
+      "closing": [
+        {
+          "expression": "satisfied",
+          "speaker": "petra",
+          "text": "Listen. That is water reaching the lower channels.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The lower channels are filling. The valley has its water back."
+            }
+          ]
+        },
+        {
+          "expression": "relieved",
+          "speaker": "ari",
+          "text": "The birds are following it all the way down."
+        },
+        {
+          "expression": "relieved",
+          "speaker": "lyra",
+          "text": "For once, let the news arrive before the soldiers."
+        }
+      ],
+      "key": "chapter_08",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            3.0
+          ],
+          [
+            1.0,
+            4.0
+          ],
+          [
+            1.0,
+            5.0
+          ],
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            2.0,
+            5.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "javelin",
+            "job": "Knight",
+            "name": "Engineer Mal",
+            "position": [
+              12.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "scout_bow",
+            "job": "Ranger",
+            "position": [
+              6.0,
+              5.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "war_hammer",
+            "job": "Corsair",
+            "position": [
+              7.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "gale",
+            "job": "Arcanist",
+            "position": [
+              8.0,
+              2.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "estoc",
+            "job": "Vanguard",
+            "position": [
+              10.0,
+              1.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "longbow",
+            "job": "Ranger",
+            "position": [
+              11.0,
+              5.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "pike",
+            "job": "Knight",
+            "position": [
+              4.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "dueling_sword",
+            "job": "Duelist",
+            "position": [
+              5.0,
+              2.0
+            ]
+          }
+        ],
+        "environment": "aqueduct",
+        "hard_enemies": [],
+        "intro": "Petra knows a forgotten route across the aqueduct. Ari reports that the eastern gate is lightly guarded.",
+        "map": [
+          "~~~~~~~~~~~~~~",
+          "~ppp+pppppppp~",
+          "~pppppppppppp~",
+          "pppp~~~~~~pppp",
+          "ppppp#ppppppop",
+          "pppppppp#p+ppp",
+          "pppp~~~~~~pppp",
+          "~~~~~~~~~~~~~~",
+          "~~~~~~~~~~~~~~",
+          "~~~~~~~~~~~~~~"
+        ],
+        "objective": "seize",
+        "objective_position": [
+          12.0,
+          4.0
+        ],
+        "outro": "Water returns to the valley. A hidden observatory reveals what the engine will consume.",
+        "place": "Old Aqueduct",
+        "presentation": "battlefield",
+        "route_position": [
+          0.709999999999999964,
+          0.309999999999999998
+        ],
+        "score_theme": "aqueduct",
+        "tactical_brief": "The upper inspection gallery is longer but offers a healing station. Split the company or use the lower channel as a shielded advance. Petra can anchor either narrow route.",
+        "title": "Stone Remembers",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "resolute",
+          "speaker": "petra",
+          "text": "I built the west supports. The old maintenance walk still crosses underneath the garrison.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The old maintenance walk passes beneath the garrison. We can reach the eastern gate from there."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "ari",
+          "text": "The patrol changes at the eastern gate. I can keep the signal birds above the arches."
+        },
+        {
+          "expression": "somber",
+          "requires": [
+            "petra"
+          ],
+          "speaker": "oren",
+          "text": "Can the aqueduct bear the company?"
+        },
+        {
+          "expression": "resolute",
+          "requires": [
+            "oren"
+          ],
+          "speaker": "petra",
+          "text": "It bore a city’s water for two hundred years. Walk where I tell you.",
+          "when_absent": [
+            {
+              "expression": "resolute",
+              "speaker": "petra",
+              "text": "The aqueduct carried a city’s water for two hundred years. Keep to the maintenance walk."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "lyra",
+          "text": "We take the gate and open the sluices. Let the valley have something back."
+        }
+      ],
+      "section": false,
+      "source": 7
+    },
+    {
+      "closing": [
+        {
+          "expression": "resolute",
+          "speaker": "noor",
+          "text": "Three anchors. One in the furnace, two under the palace. We can reach them.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The records show three anchors: one in the furnace and two under the palace. We can reach them."
+            }
+          ]
+        },
+        {
+          "expression": "reassuring",
+          "speaker": "galen",
+          "text": "Then I will pack more seeds."
+        },
+        {
+          "expression": "concerned",
+          "requires": [
+            "galen"
+          ],
+          "speaker": "tarin",
+          "text": "For a siege?"
+        },
+        {
+          "expression": "reassuring",
+          "requires": [
+            "tarin"
+          ],
+          "speaker": "galen",
+          "text": "For the day after. Someone ought to think of it.",
+          "when_absent": [
+            {
+              "expression": "reassuring",
+              "speaker": "galen",
+              "text": "I will bring seeds for the day after. Someone ought to think of it."
+            }
+          ]
+        }
+      ],
+      "key": "chapter_09",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            7.0
+          ],
+          [
+            1.0,
+            8.0
+          ],
+          [
+            2.0,
+            7.0
+          ],
+          [
+            2.0,
+            8.0
+          ],
+          [
+            3.0,
+            7.0
+          ],
+          [
+            3.0,
+            8.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "thunder",
+            "job": "Arcanist",
+            "name": "Astrologer Sen",
+            "position": [
+              11.0,
+              1.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "pike",
+            "job": "Knight",
+            "position": [
+              4.0,
+              3.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "recurve",
+            "job": "Ranger",
+            "position": [
+              3.0,
+              2.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "gale",
+            "job": "Arcanist",
+            "position": [
+              8.0,
+              6.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "iron_sword",
+            "job": "Vanguard",
+            "position": [
+              10.0,
+              5.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "javelin",
+            "job": "Knight",
+            "position": [
+              9.0,
+              1.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "longbow",
+            "job": "Ranger",
+            "position": [
+              12.0,
+              3.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "dueling_sword",
+            "job": "Duelist",
+            "position": [
+              7.0,
+              8.0
+            ]
+          }
+        ],
+        "environment": "observatory",
+        "hard_enemies": [
+          {
+            "ai": "pursue",
+            "item": "field_staff",
+            "job": "Warden",
+            "name": "Field Warden",
+            "position": [
+              12.0,
+              1.0
+            ]
+          }
+        ],
+        "intro": "Noor has calculated the cost: the engine will burn the valley to sustain the capital. Galen opens a path through the monastery.",
+        "map": [
+          "pppppp#ppppppp",
+          "pp##pp#ppppopp",
+          "ppppppppp+pppp",
+          "pppppp#ppppppp",
+          "###p######p###",
+          "pppppp#ppppppp",
+          "pppppp#ppppppp",
+          "pppp+ppppppppp",
+          "pppppp#ppp##pp",
+          "pppppp#ppppppp"
+        ],
+        "objective": "boss",
+        "objective_position": [
+          11.0,
+          1.0
+        ],
+        "outro": "The observatory goes dark. Its charts reveal the engine’s three vulnerable anchors.",
+        "place": "Starfall",
+        "presentation": "battlefield",
+        "route_position": [
+          0.550000000000000044,
+          0.140000000000000013
+        ],
+        "score_theme": "starfall",
+        "tactical_brief": "Four observatory chambers connect at narrow doors. Choose the northern library or southern instrument hall, then converge on Sen’s telescope chamber.",
+        "title": "A Borrowed Sun",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "concerned",
+          "speaker": "noor",
+          "text": "The engine is not making sunlight. It is drawing heat from the land and storing it above the capital.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The observatory records are clear: the engine draws heat out of the valley and stores it above the capital."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "speaker": "tarin",
+          "text": "That cannot continue. The valley would freeze, then burn when the containment fails.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "If the containment fails, everything the engine has taken will fall back on the city."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "speaker": "galen",
+          "text": "The roots below my monastery are already warm in winter."
+        },
+        {
+          "expression": "concerned",
+          "requires": [
+            "noor"
+          ],
+          "speaker": "lyra",
+          "text": "Can we stop it here?"
+        },
+        {
+          "expression": "resolute",
+          "speaker": "noor",
+          "text": "The observatory controls its aim. Break that control first. Then I can find the anchors.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "This observatory controls the engine’s aim. Break that control, then find its remaining anchors."
+            }
+          ]
+        }
+      ],
+      "section": true,
+      "section_scenes": {
+        "memorial": {
+          "lines": [
+            {
+              "speaker": "lyra",
+              "text": "The monastery bell has stopped, but the room is still listening. Leave the company book open until everyone who wishes to write in it has had their turn."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Their last requests came with supplies for the engine road. The quartermaster has the instructions. Make sure the names stay with the crates."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Keep the addresses with the charts. Nobody should have to hear what happened here from a rumor."
+            }
+          ],
+          "title": "The monastery bell"
+        },
+        "relief": {
+          "lines": [
+            {
+              "speaker": "lyra",
+              "text": "The monastery is our last rally point. Leave copies of the charts here. If the engine's guards drive us back, the next attempt starts with what we can still carry."
+            },
+            {
+              "speaker": "galen",
+              "text": "There are beds in the old seed house. Nobody has to earn one by being useful."
+            },
+            {
+              "speaker": "yuna",
+              "text": "I can get close to the palace patrols. I know when they turn, and which doors they leave unguarded."
+            },
+            {
+              "speaker": "hale",
+              "text": "I helped dig the engine's foundations. Let me help bring it down."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Then we plan with the people standing here. We remember everyone who brought us this far."
+            }
+          ],
+          "title": "Relief at the monastery"
+        },
+        "retreat": {
+          "lines": [
+            {
+              "speaker": "lyra",
+              "text": "The monastery bell brought the scattered companies home. The guards have sealed the engine approaches. We start again from Starfall."
+            },
+            {
+              "speaker": "lyra",
+              "text": "Keep the charts. Keep the promises we made for the fallen. I am alive because someone brought me out, and I mean to make that matter."
+            }
+          ],
+          "title": "Return to Starfall"
+        }
+      },
+      "source": 8
+    },
+    {
+      "closing": [
+        {
+          "expression": "relieved",
+          "speaker": "hale",
+          "text": "Nobody left below. I checked the old shafts myself.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The old shafts are clear. Call the search parties back to the treatment stations."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "yuna",
+          "text": "The palace service doors open at dawn. I still remember every step.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "We have the route through the palace service doors. They open at dawn."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "lyra",
+          "text": "Then we will be there when they open."
+        }
+      ],
+      "key": "chapter_10",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            3.0
+          ],
+          [
+            1.0,
+            4.0
+          ],
+          [
+            1.0,
+            5.0
+          ],
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            2.0,
+            5.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "pike",
+            "job": "Knight",
+            "name": "Warden Flint",
+            "position": [
+              12.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "great_axe",
+            "job": "Corsair",
+            "position": [
+              4.0,
+              7.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "ember",
+            "job": "Arcanist",
+            "position": [
+              7.0,
+              3.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "scout_bow",
+            "job": "Ranger",
+            "position": [
+              8.0,
+              7.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "riders_bane",
+            "job": "Knight",
+            "position": [
+              11.0,
+              2.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "tempered_sword",
+            "job": "Vanguard",
+            "position": [
+              12.0,
+              6.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "gale",
+            "job": "Arcanist",
+            "position": [
+              9.0,
+              0.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "war_hammer",
+            "job": "Corsair",
+            "position": [
+              7.0,
+              8.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "dueling_sword",
+            "job": "Duelist",
+            "position": [
+              12.0,
+              8.0
+            ]
+          }
+        ],
+        "environment": "furnace",
+        "hard_enemies": [],
+        "intro": "Yuna knows the palace entrances. Hale knows the tunnels beneath them. First, free the workers chained to the furnace.",
+        "map": [
+          "pppppppppppppp",
+          "ppppp~~p+p~ppp",
+          "ppp#p~~ppp=ppp",
+          "ppp#p==ppp~ppp",
+          "ppppp~~p#p~pop",
+          "ppppp~~p#p~ppp",
+          "pp+pp~~ppp=ppp",
+          "ppppp==ppp~p#p",
+          "ppppp~~ppp~ppp",
+          "pppppppppppppp"
+        ],
+        "objective": "rout",
+        "objective_position": [
+          12.0,
+          4.0
+        ],
+        "outro": "The furnace is empty. Workers and soldiers carry the wounded out together.",
+        "place": "Reddeep",
+        "presentation": "battlefield",
+        "route_position": [
+          0.729999999999999982,
+          0.200000000000000011
+        ],
+        "score_theme": "dawnless",
+        "tactical_brief": "The furnace channels cannot be crossed except at catwalks. Secure one crossing before opening the next. Clear every guard to free the workers.",
+        "title": "Beneath the Furnace",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "concerned",
+          "speaker": "hale",
+          "text": "I dug these tunnels. They told us the engine would end the hungry winters.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "These tunnels were built on a promise to end the hungry winters. People are still trapped working below."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "requires": [
+            "hale"
+          ],
+          "speaker": "yuna",
+          "text": "In the palace they told a different story. They said the workers were honored volunteers.",
+          "when_absent": [
+            {
+              "expression": "resolute",
+              "speaker": "yuna",
+              "text": "The palace calls the trapped workers honored volunteers. We will bring them out where the city can see them."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "requires": [
+            "yuna"
+          ],
+          "speaker": "hale",
+          "text": "Then let us show them some honored volunteers walking out."
+        },
+        {
+          "expression": "resolute",
+          "speaker": "ivo",
+          "text": "The treatment stations are ready at both exits."
+        },
+        {
+          "expression": "resolute",
+          "speaker": "lyra",
+          "text": "Clear the furnace halls. Nobody stays to fuel this machine."
+        }
+      ],
+      "section": false,
+      "source": 9
+    },
+    {
+      "closing": [
+        {
+          "expression": "relieved",
+          "speaker": "elian",
+          "text": "The guard has stood down. No one outside the chamber is still fighting.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The guard has stood down. Only the engine chamber remains closed."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "speaker": "rhea",
+          "text": "I can hear him speaking through the door. He is giving orders to an empty room.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "We can hear the keeper through the door. He is still giving orders, but no one answers."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "speaker": "lyra",
+          "text": "Then we should not leave him there alone."
+        }
+      ],
+      "key": "chapter_11",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            3.0
+          ],
+          [
+            1.0,
+            4.0
+          ],
+          [
+            1.0,
+            5.0
+          ],
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            2.0,
+            5.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "javelin",
+            "job": "Knight",
+            "name": "Lord Regent’s Guard",
+            "position": [
+              12.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "pike",
+            "job": "Knight",
+            "position": [
+              7.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "longbow",
+            "job": "Ranger",
+            "position": [
+              9.0,
+              1.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "gale",
+            "job": "Arcanist",
+            "position": [
+              9.0,
+              8.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "estoc",
+            "job": "Vanguard",
+            "position": [
+              11.0,
+              3.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "riders_bane",
+            "job": "Rider",
+            "position": [
+              11.0,
+              6.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "hatchet",
+            "job": "Corsair",
+            "position": [
+              5.0,
+              5.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "light_lance",
+            "job": "Rider",
+            "position": [
+              6.0,
+              2.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "dueling_sword",
+            "job": "Duelist",
+            "position": [
+              12.0,
+              0.0
+            ]
+          }
+        ],
+        "environment": "castle",
+        "hard_enemies": [],
+        "intro": "Elian opens the outer defenses. Rhea brings an offer of surrender, but the inner guard refuses to stand down.",
+        "map": [
+          "pfffpppp#ppppp",
+          "pppppfpppppppp",
+          "pppppfpp###p#p",
+          "pppppppp#ppppp",
+          "pppp+pppppppop",
+          "pppppppppp+ppp",
+          "pppppppp#ppppp",
+          "pppppfpp###p#p",
+          "pffpfppppppppp",
+          "pppppppp#ppppp"
+        ],
+        "objective": "seize",
+        "objective_position": [
+          12.0,
+          4.0
+        ],
+        "outro": "The doors open. Rhea’s father waits beside a sun that no longer obeys him.",
+        "place": "Crown Approach",
+        "presentation": "battlefield",
+        "route_position": [
+          0.819999999999999951,
+          0.220000000000000001
+        ],
+        "score_theme": "crown",
+        "tactical_brief": "The inner wall has a broad central gate and two side breaches. Draw the mobile riders into the courtyard, then advance on the throne standard with healing support.",
+        "title": "The Last Oath",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "reflective",
+          "speaker": "elian",
+          "text": "My regiment has opened the outer defenses. The inner guard has not answered.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The outer defenses have opened to us. The inner guard has not answered our surrender offer."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "speaker": "rhea",
+          "text": "My father read your offer of surrender. Then he locked the engine chamber.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The engine chamber is locked from within. The keeper has refused to come out."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "requires": [
+            "rhea"
+          ],
+          "speaker": "lyra",
+          "text": "Do you still want to go in?"
+        },
+        {
+          "expression": "resolute",
+          "speaker": "rhea",
+          "text": "I want him to open the door. If he will not, I want to be there when we do."
+        },
+        {
+          "expression": "resolute",
+          "speaker": "cassian",
+          "text": "Then no banners above the gate until this is over. Today we enter as a company."
+        }
+      ],
+      "section": false,
+      "source": 10
+    },
+    {
+      "closing": [
+        {
+          "speaker": "lyra",
+          "text": "The capital’s road is open. Send word to every company still on the map."
+        }
+      ],
+      "key": "chapter_13",
+      "level": {
+        "deployment_positions": [
+          [
+            3,
+            9
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            3,
+            10
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            4,
+            11
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "job": "Knight",
+            "name": "The Ivory Marshal",
+            "position": [
+              21,
+              2
+            ]
+          },
+          {
+            "ai": "sentry",
+            "job": "Vanguard",
+            "name": "Capital garrison",
+            "position": [
+              19,
+              4
+            ]
+          },
+          {
+            "ai": "sentry",
+            "job": "Ranger",
+            "name": "Pass scouts",
+            "position": [
+              16,
+              6
+            ]
+          },
+          {
+            "ai": "pursue",
+            "job": "Rider",
+            "name": "Highland riders",
+            "position": [
+              11,
+              7
+            ]
+          },
+          {
+            "ai": "pursue",
+            "job": "Corsair",
+            "name": "River company",
+            "position": [
+              8,
+              9
+            ]
+          },
+          {
+            "ai": "guard",
+            "job": "Arcanist",
+            "name": "Northern signal corps",
+            "position": [
+              15,
+              5
+            ]
+          }
+        ],
+        "environment": "castle",
+        "hard_enemies": [
+          {
+            "ai": "sentry",
+            "job": "Warden",
+            "name": "Capital surgeons",
+            "position": [
+              20,
+              2
+            ]
+          }
+        ],
+        "intro": "The council map shows the armies closing on the capital. Take the crossings and seize its standard.",
+        "map": [
+          "........................",
+          "hhhh...........ffff.....",
+          "hhhhhh.....hhhffff...o..",
+          "hfffhhhf..hhhhhff...pp..",
+          "fffffhhf..hhhhhf...=phhh",
+          "fffffff+p+pppppp.==pphhh",
+          "fffffppp......~===pphhhh",
+          ".fffppff..pp==+p.pphhhhh",
+          "~.ffpff.pp=~=....phhhhhh",
+          "..~==~===..~...ppp.hhhhh",
+          "...====f~~~~==pp.....hhh",
+          "...=fffffff==~~~~......h",
+          "....fffffffp.~~~~~~~~~~.",
+          "........ffff...~~~~~~~~.",
+          ".................~~~~~..",
+          "........................"
+        ],
+        "objective": "seize",
+        "objective_position": [
+          21,
+          2
+        ],
+        "outro": "The capital opens its gates. The valley’s companies can move toward the Sun Engine together.",
+        "place": "Valley war table",
+        "presentation": "valley_table",
+        "route_position": [
+          0.895000000000000018,
+          0.15625
+        ],
+        "score_theme": "valley",
+        "site_scenes": [
+          {
+            "id": "reed_crossing",
+            "lines": [
+              {
+                "speaker": "narrator",
+                "text": "The ferrymen wind the last length of chain onto the bank. From here, the next company can see your standard."
+              }
+            ],
+            "position": [
+              6,
+              9
+            ],
+            "route_key": "chapter_02"
+          },
+          {
+            "id": "hallow_abbey",
+            "lines": [
+              {
+                "speaker": "oren",
+                "text": "Raise the abbey lamp. The next garrison will know the river road is open.",
+                "when_absent": [
+                  {
+                    "speaker": "narrator",
+                    "text": "The keeper raises the signal lamp. Every road out of the abbey answers."
+                  }
+                ]
+              }
+            ],
+            "position": [
+              9,
+              5
+            ],
+            "refill_tonics": true,
+            "route_key": "chapter_04"
+          },
+          {
+            "id": "windscar_pass",
+            "lines": [
+              {
+                "speaker": "lyra",
+                "text": "Those roofs below us belong to everyone we’ve met on the road. Leave a company on the ridge until the last banner is through."
+              }
+            ],
+            "position": [
+              19,
+              7
+            ],
+            "route_key": "chapter_07"
+          }
+        ],
+        "tactical_brief": "Follow the painted roads, use the crossings, and keep the company together through the hills.",
+        "title": "The Roads Between",
+        "turn_limit": 12
+      },
+      "opening": [
+        {
+          "speaker": "lyra",
+          "text": "Pull the seals off the chart. I want to see every road into the capital."
+        },
+        {
+          "speaker": "oren",
+          "text": "We drew those crossings at the same scale. Put a company on each road and see where they can meet."
+        }
+      ],
+      "phase_scenes": [
+        {
+          "id": "capital_standard",
+          "lines": [
+            {
+              "speaker": "oren",
+              "text": "From the abbey road you can see both banks. Keep the crossings open behind us."
+            },
+            {
+              "speaker": "lyra",
+              "text": "When we raise the standard, every company in the valley will know which road to take."
+            }
+          ],
+          "phase": "player",
+          "turn": 3
+        }
+      ],
+      "section": false,
+      "source": -1
+    },
+    {
+      "closing": [
+        {
+          "expression": "relieved",
+          "speaker": "rhea",
+          "text": "I thought the sky would go dark."
+        },
+        {
+          "expression": "amused",
+          "requires": [
+            "rhea"
+          ],
+          "speaker": "noor",
+          "text": "That was only the borrowed light. Morning does not need the engine.",
+          "when_absent": [
+            {
+              "expression": "amused",
+              "speaker": "noor",
+              "text": "The borrowed light is gone. Morning does not need the engine."
+            },
+            {
+              "speaker": "lyra",
+              "text": "The engine is quiet. There is still light over the valley."
+            }
+          ]
+        },
+        {
+          "expression": "reflective",
+          "speaker": "cassian",
+          "text": "And the throne?"
+        },
+        {
+          "expression": "relieved",
+          "requires": [
+            "cassian"
+          ],
+          "speaker": "lyra",
+          "text": "We can discuss chairs after we get everyone home.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "We will decide what comes next together, after we get everyone home."
+            }
+          ]
+        },
+        {
+          "expression": "reassuring",
+          "speaker": "oren",
+          "text": "I know a square with room for a very long table."
+        }
+      ],
+      "key": "chapter_12",
+      "level": {
+        "deployment_positions": [
+          [
+            1.0,
+            3.0
+          ],
+          [
+            1.0,
+            4.0
+          ],
+          [
+            1.0,
+            5.0
+          ],
+          [
+            2.0,
+            3.0
+          ],
+          [
+            2.0,
+            4.0
+          ],
+          [
+            2.0,
+            5.0
+          ]
+        ],
+        "enemies": [
+          {
+            "ai": "guard",
+            "item": "thunder",
+            "job": "Arcanist",
+            "name": "Regent Vael",
+            "position": [
+              12.0,
+              4.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "pike",
+            "job": "Knight",
+            "position": [
+              4.0,
+              2.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "javelin",
+            "job": "Knight",
+            "position": [
+              4.0,
+              7.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "longbow",
+            "job": "Ranger",
+            "position": [
+              6.0,
+              1.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "gale",
+            "job": "Arcanist",
+            "position": [
+              6.0,
+              8.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "tempered_sword",
+            "job": "Vanguard",
+            "position": [
+              9.0,
+              2.0
+            ]
+          },
+          {
+            "ai": "pursue",
+            "item": "riders_bane",
+            "job": "Rider",
+            "position": [
+              9.0,
+              7.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "light_lance",
+            "job": "Knight",
+            "position": [
+              11.0,
+              3.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "dueling_sword",
+            "job": "Duelist",
+            "position": [
+              11.0,
+              6.0
+            ]
+          },
+          {
+            "ai": "sentry",
+            "item": "ember",
+            "job": "Arcanist",
+            "position": [
+              12.0,
+              2.0
+            ]
+          }
+        ],
+        "environment": "engine",
+        "hard_enemies": [
+          {
+            "ai": "pursue",
+            "item": "field_staff",
+            "job": "Warden",
+            "name": "Field Warden",
+            "position": [
+              12.0,
+              5.0
+            ]
+          }
+        ],
+        "intro": "The engine feeds on every oath sworn to the crown. Break its keeper’s hold before the valley becomes its fuel.",
+        "map": [
+          "##############",
+          "##ppppphpppp##",
+          "##ppppppppppp#",
+          "ppppp~~~~~pppp",
+          "pppp+~~~~~ppop",
+          "ppppp~~~~~+ppp",
+          "ppppp~~~~~pppp",
+          "##ppppppppppp#",
+          "##ppppphpppp##",
+          "##############"
+        ],
+        "objective": "boss",
+        "objective_position": [
+          12.0,
+          4.0
+        ],
+        "outro": "The artificial sun breaks into a thousand harmless lights. In the valley, morning arrives on its own. Lyra plants the broken standard beside the river. No throne is raised in its place.",
+        "place": "The Sun Engine",
+        "presentation": "battlefield",
+        "route_position": [
+          0.900000000000000022,
+          0.100000000000000006
+        ],
+        "score_theme": "sun_engine",
+        "tactical_brief": "The sealed engine core forces a northern or southern approach. Both routes have armored defenders and ranged support. Break through to Vael; defeating his remaining guards is optional.",
+        "title": "Dawn Without Kings",
+        "turn_limit": 6.0
+      },
+      "opening": [
+        {
+          "expression": "concerned",
+          "speaker": "noor",
+          "text": "The anchors are failing. Every order sworn to the crown feeds the binding again.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "The anchors are failing. Every order sworn to the crown feeds the binding again. We must stop the keeper."
+            }
+          ]
+        },
+        {
+          "expression": "concerned",
+          "speaker": "rhea",
+          "text": "He thinks keeping his oath will keep the city alive.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "He believes the oath is holding the city together. It is holding the engine open."
+            }
+          ]
+        },
+        {
+          "expression": "resolute",
+          "speaker": "oren",
+          "text": "An oath does not mend a broken thing by breaking everyone around it."
+        },
+        {
+          "expression": "resolute",
+          "speaker": "lyra",
+          "text": "We stop the keeper. We shut down the engine. Then we help whoever is left, on either side."
+        },
+        {
+          "expression": "resolute",
+          "speaker": "ivo",
+          "text": "I have brought every bandage we own."
+        },
+        {
+          "expression": "relieved",
+          "requires": [
+            "ivo"
+          ],
+          "speaker": "lyra",
+          "text": "Let us try not to need them all.",
+          "when_absent": [
+            {
+              "speaker": "lyra",
+              "text": "Stay together. Bring out everyone we can."
+            }
+          ]
+        }
+      ],
+      "section": false,
+      "source": 11
+    }
+  ],
+  "format": "poem-campaign",
+  "opening_company": [
+    "lyra",
+    "oren",
+    "sera",
+    "ivo"
+  ],
+  "recruits": [
+    {
+      "bio": "An unwilling heir carrying a broken standard.",
+      "chapter": "chapter_01",
+      "ending": "Lyra helped write the valley charter, then returned to Cinderford. The broken standard hangs above a public meeting hall, where anyone may call the next meeting.",
+      "id": "lyra",
+      "job": "Vanguard",
+      "name": "Lyra",
+      "stats": {
+        "defense": 6.0,
+        "hp": 27.0,
+        "move": 5.0,
+        "pow": 8.0,
+        "resistance": 3.0,
+        "speed": 7.0
+      }
+    },
+    {
+      "bio": "A gatekeeper who chose his neighbors over his orders.",
+      "chapter": "chapter_01",
+      "ending": "Oren reopened the town gate as a shelter and workshop. He never again accepted a post that required him to turn away a neighbor.",
+      "id": "oren",
+      "job": "Knight",
+      "name": "Oren",
+      "stats": {
+        "defense": 9.0,
+        "hp": 32.0,
+        "move": 4.0,
+        "pow": 9.0,
+        "resistance": 1.0,
+        "speed": 3.0
+      }
+    },
+    {
+      "bio": "A border scout who maps the stars as carefully as roads.",
+      "chapter": "chapter_01",
+      "ending": "Sera published the first free road atlas of the valley. Its margins are crowded with advice from travelers she met along the way.",
+      "id": "sera",
+      "job": "Ranger",
+      "name": "Sera",
+      "stats": {
+        "defense": 4.0,
+        "hp": 24.0,
+        "move": 5.0,
+        "pow": 8.0,
+        "resistance": 3.0,
+        "speed": 8.0
+      }
+    },
+    {
+      "bio": "A field medic who refuses to call anyone expendable.",
+      "chapter": "chapter_01",
+      "ending": "Ivo founded a network of roadside infirmaries, each with a bed reserved for travelers who could not pay.",
+      "id": "ivo",
+      "job": "Warden",
+      "name": "Ivo",
+      "stats": {
+        "defense": 5.0,
+        "hp": 25.0,
+        "move": 5.0,
+        "pow": 7.0,
+        "resistance": 8.0,
+        "speed": 6.0
+      }
+    },
+    {
+      "bio": "A river captain with debts in every harbor.",
+      "chapter": "chapter_02",
+      "ending": "Mara organized a river cooperative. The first rule was simple: no town could charge a toll on food during a hungry winter.",
+      "id": "mara",
+      "job": "Corsair",
+      "name": "Mara",
+      "stats": {
+        "defense": 4.0,
+        "hp": 30.0,
+        "move": 5.0,
+        "pow": 10.0,
+        "resistance": 1.0,
+        "speed": 6.0
+      }
+    },
+    {
+      "bio": "A scholar whose forbidden research predicted the eclipse.",
+      "chapter": "chapter_02",
+      "ending": "Tarin rebuilt the observatory as a public school. Students are encouraged to check his calculations.",
+      "id": "tarin",
+      "job": "Arcanist",
+      "name": "Tarin",
+      "stats": {
+        "defense": 3.0,
+        "hp": 22.0,
+        "move": 5.0,
+        "pow": 10.0,
+        "resistance": 7.0,
+        "speed": 6.0
+      }
+    },
+    {
+      "bio": "A courier who knows how to leave a locked room.",
+      "chapter": "chapter_03",
+      "ending": "Nell established a courier guild with no royal seal. Its messengers promise delivery, discretion, and absolutely no opinions about the contents.",
+      "id": "nell",
+      "job": "Duelist",
+      "name": "Nell",
+      "stats": {
+        "defense": 3.0,
+        "hp": 23.0,
+        "move": 6.0,
+        "pow": 7.0,
+        "resistance": 4.0,
+        "speed": 11.0
+      }
+    },
+    {
+      "bio": "A farmhand riding the last horse from his village.",
+      "chapter": "chapter_03",
+      "ending": "Bram returned to farming and founded a cooperative stable. Refugee families received their first plow teams on credit that was rarely collected.",
+      "id": "bram",
+      "job": "Rider",
+      "name": "Bram",
+      "stats": {
+        "defense": 5.0,
+        "hp": 28.0,
+        "move": 7.0,
+        "pow": 8.0,
+        "resistance": 3.0,
+        "speed": 7.0
+      }
+    },
+    {
+      "bio": "A temple singer preserving the names of the missing.",
+      "chapter": "chapter_04",
+      "ending": "Esme helped cast a new abbey bell. The names inside it include soldiers from both sides and every villager who did not return.",
+      "id": "esme",
+      "job": "Warden",
+      "name": "Esme",
+      "stats": {
+        "defense": 5.0,
+        "hp": 25.0,
+        "move": 5.0,
+        "pow": 7.0,
+        "resistance": 8.0,
+        "speed": 6.0
+      }
+    },
+    {
+      "bio": "A deserter searching for the people his regiment displaced.",
+      "chapter": "chapter_04",
+      "ending": "Rook spent years rebuilding the abbey villages. He kept no record of the work and declined every offer to rename a street after him.",
+      "id": "rook",
+      "job": "Knight",
+      "name": "Rook",
+      "stats": {
+        "defense": 9.0,
+        "hp": 32.0,
+        "move": 4.0,
+        "pow": 9.0,
+        "resistance": 1.0,
+        "speed": 3.0
+      }
+    },
+    {
+      "bio": "A hunter who follows old paths through new battlefields.",
+      "chapter": "chapter_05",
+      "ending": "Faye became the valley’s first forest warden. Her maps mark the places where travelers should turn back, and the places where armies must.",
+      "id": "faye",
+      "job": "Ranger",
+      "name": "Faye",
+      "stats": {
+        "defense": 4.0,
+        "hp": 24.0,
+        "move": 5.0,
+        "pow": 8.0,
+        "resistance": 3.0,
+        "speed": 8.0
+      }
+    },
+    {
+      "bio": "A rival claimant learning what a crown actually costs.",
+      "chapter": "chapter_05",
+      "ending": "Cassian renounced the hereditary claim and stood for election. He lost his first campaign, learned from it, and kept serving the district anyway.",
+      "id": "cassian",
+      "job": "Vanguard",
+      "name": "Cassian",
+      "stats": {
+        "defense": 6.0,
+        "hp": 27.0,
+        "move": 5.0,
+        "pow": 8.0,
+        "resistance": 3.0,
+        "speed": 7.0
+      }
+    },
+    {
+      "bio": "A lighthouse keeper who reads storms in candle flames.",
+      "chapter": "chapter_06",
+      "ending": "Vela linked the coast’s beacons into a free warning network. When a storm rises, every light answers.",
+      "id": "vela",
+      "job": "Arcanist",
+      "name": "Vela",
+      "stats": {
+        "defense": 3.0,
+        "hp": 22.0,
+        "move": 5.0,
+        "pow": 10.0,
+        "resistance": 7.0,
+        "speed": 6.0
+      }
+    },
+    {
+      "bio": "A dockworker who organized the first harbor uprising.",
+      "chapter": "chapter_06",
+      "ending": "Dax helped establish elected harbor councils and enforceable safety rules. He remained on the loading crews one day each week.",
+      "id": "dax",
+      "job": "Corsair",
+      "name": "Dax",
+      "stats": {
+        "defense": 4.0,
+        "hp": 30.0,
+        "move": 5.0,
+        "pow": 10.0,
+        "resistance": 1.0,
+        "speed": 6.0
+      }
+    },
+    {
+      "bio": "A diplomat who has run out of peaceful roads.",
+      "chapter": "chapter_07",
+      "ending": "Una negotiated the valley’s first open trade compact. Every town received a plain-language copy before its delegates signed.",
+      "id": "una",
+      "job": "Rider",
+      "name": "Una",
+      "stats": {
+        "defense": 5.0,
+        "hp": 28.0,
+        "move": 7.0,
+        "pow": 8.0,
+        "resistance": 3.0,
+        "speed": 7.0
+      }
+    },
+    {
+      "bio": "A former royal spy determined to tell the truth once.",
+      "chapter": "chapter_07",
+      "ending": "Silas testified in public and accepted judgment for his own work. Later he taught investigators how to recognize the lies he once wrote.",
+      "id": "silas",
+      "job": "Duelist",
+      "name": "Silas",
+      "stats": {
+        "defense": 3.0,
+        "hp": 23.0,
+        "move": 6.0,
+        "pow": 7.0,
+        "resistance": 4.0,
+        "speed": 11.0
+      }
+    },
+    {
+      "bio": "A bridge engineer defending what she built.",
+      "chapter": "chapter_08",
+      "ending": "Petra rebuilt the lower aqueduct and trained a generation of village engineers. Her favorite bridges are the ones nobody notices using.",
+      "id": "petra",
+      "job": "Knight",
+      "name": "Petra",
+      "stats": {
+        "defense": 9.0,
+        "hp": 32.0,
+        "move": 4.0,
+        "pow": 9.0,
+        "resistance": 1.0,
+        "speed": 3.0
+      }
+    },
+    {
+      "bio": "A young falconer carrying messages between isolated towns.",
+      "chapter": "chapter_08",
+      "ending": "Ari maintained a valley-wide message loft. Every spring, apprentices carry the first letters on foot so they understand where the birds are going.",
+      "id": "ari",
+      "job": "Ranger",
+      "name": "Ari",
+      "stats": {
+        "defense": 4.0,
+        "hp": 24.0,
+        "move": 5.0,
+        "pow": 8.0,
+        "resistance": 3.0,
+        "speed": 8.0
+      }
+    },
+    {
+      "bio": "An astronomer trying to extinguish a man-made sun.",
+      "chapter": "chapter_09",
+      "ending": "Noor dismantled the remaining sunstone apparatus and published the designs with warnings. She kept the observatory roof open to anyone who wanted to see the actual stars.",
+      "id": "noor",
+      "job": "Arcanist",
+      "name": "Noor",
+      "stats": {
+        "defense": 3.0,
+        "hp": 22.0,
+        "move": 5.0,
+        "pow": 10.0,
+        "resistance": 7.0,
+        "speed": 6.0
+      }
+    },
+    {
+      "bio": "A monastery gardener who knows every healing root.",
+      "chapter": "chapter_09",
+      "ending": "Galen planted orchards on the abandoned furnace grounds. Years later, the first fruit was delivered to the families of the workers.",
+      "id": "galen",
+      "job": "Warden",
+      "name": "Galen",
+      "stats": {
+        "defense": 5.0,
+        "hp": 25.0,
+        "move": 5.0,
+        "pow": 7.0,
+        "resistance": 8.0,
+        "speed": 6.0
+      }
+    },
+    {
+      "bio": "A palace dancer who memorized the guards’ patrols.",
+      "chapter": "chapter_10",
+      "ending": "Yuna opened a school whose students learned performance, self-defense, and how to negotiate their own contracts. The palace eventually asked for an invitation.",
+      "id": "yuna",
+      "job": "Duelist",
+      "name": "Yuna",
+      "stats": {
+        "defense": 3.0,
+        "hp": 23.0,
+        "move": 6.0,
+        "pow": 7.0,
+        "resistance": 4.0,
+        "speed": 11.0
+      }
+    },
+    {
+      "bio": "A miner who helped excavate the enemy’s terrible engine.",
+      "chapter": "chapter_10",
+      "ending": "Hale helped close the forced-work shafts and create a miners’ mutual fund. He took his grandchildren to the surface orchards each year.",
+      "id": "hale",
+      "job": "Corsair",
+      "name": "Hale",
+      "stats": {
+        "defense": 4.0,
+        "hp": 30.0,
+        "move": 5.0,
+        "pow": 10.0,
+        "resistance": 1.0,
+        "speed": 6.0
+      }
+    },
+    {
+      "bio": "A loyal officer whose loyalty finally found its limit.",
+      "chapter": "chapter_11",
+      "ending": "Elian helped replace the royal guard with a civilian service accountable to the towns. He insisted that every recruit study the orders the old guard should have refused.",
+      "id": "elian",
+      "job": "Rider",
+      "name": "Elian",
+      "stats": {
+        "defense": 5.0,
+        "hp": 28.0,
+        "move": 7.0,
+        "pow": 8.0,
+        "resistance": 3.0,
+        "speed": 7.0
+      }
+    },
+    {
+      "bio": "The regent’s estranged daughter, carrying his last letter.",
+      "chapter": "chapter_11",
+      "ending": "Rhea helped preserve the records of the engine’s construction, including her family’s part in it. Her last letter to Lyra described an ordinary morning in a town that no longer bowed to her.",
+      "id": "rhea",
+      "job": "Vanguard",
+      "name": "Rhea",
+      "stats": {
+        "defense": 6.0,
+        "hp": 27.0,
+        "move": 5.0,
+        "pow": 8.0,
+        "resistance": 3.0,
+        "speed": 7.0
+      }
+    }
+  ],
+  "settings": {
+    "action_saves": false,
+    "death_door": false,
+    "death_legacies": false,
+    "hard_campaign": false,
+    "permadeath": false,
+    "reset_pressure": false,
+    "sacrifice_cost": false,
+    "section_restarts": false
+  },
+  "title": "Poem · The Roads Between",
+  "version": 1
+}
