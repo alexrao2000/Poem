@@ -35,7 +35,39 @@ static func map_hall(scenery,parent: Node3D,game):
   if not site.get("refill_tonics",false):continue
   var tile=Vector2i(site.position[0],site.position[1])
   petition_bench(scenery,parent,Vector3(tile.x-.24,MapSurface.height_at(game,tile),tile.y-.28),.39,true)
+ var roll=watch_roll(game.info())
+ if not roll.is_empty():
+  var site=Vector2i(roll.position[0],roll.position[1])
+  registry(scenery,parent,Vector3(site.x-.21,MapSurface.height_at(game,site),site.y-.28),.51,game.site_scene_token(roll) in game.story_seen)
  map_streets(scenery,parent,game.board_size())
+
+static func watch_roll(level: Dictionary) -> Dictionary:
+ for site in level.get("site_scenes",[]):
+  if site.id=="east_watch_roll" and site.has("stop_reserve"):return site
+ return {}
+
+static func refresh_registry(parent: Node3D,game,scene: Dictionary):
+ if scene.id!="east_watch_roll":return
+ var seal=parent.get_node_or_null("EastWatchRegistry/TownSeal")
+ if seal!=null:seal.visible=game.site_scene_token(scene) in game.story_seen
+
+static func registry(scenery,parent: Node3D,at: Vector3,size: float,signed: bool):
+ var desk=Node3D.new();desk.name="EastWatchRegistry";parent.add_child(desk)
+ desk.position=at;desk.scale=Vector3.ONE*size;desk.rotation.y=.13
+ var stone=Fortification.wall_paint(Color("9b9689"))
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ scenery.block(desk,Vector3(0,.10,0),Vector3(1.20,.20,.79),stone).name="RegistryFooting"
+ for x in [-.47,.47]:scenery.block(desk,Vector3(x,.46,0),Vector3(.13,.72,.54),stone)
+ scenery.block(desk,Vector3(0,.80,0),Vector3(1.25,.096,.65),oak).name="RollCounter"
+ for i in 2:
+  var page=scenery.block(desk,Vector3(-.25+.46*i,.866,-.04),Vector3(.38,.028,.41),Color("ebd7ad").darkened(.11*i))
+  page.name="TownOrder" if i==0 else "WardOrder"
+  page.rotation.y=.13-i*.27
+  for n in 4:
+   scenery.block(desk,Vector3(-.25+.46*i,.884,-.16+.061*n),Vector3(.215,.005,.009),IRON)
+ var seal=scenery.cylinder(desk,Vector3(-.17,.903,.073),.024,.069,LOWER)
+ seal.name="TownSeal";seal.visible=signed;seal.set_meta("dynamic",true)
+ scenery.cylinder(desk,Vector3(.50,.913,.17),.118,.037,BRASS,.027)
 
 static func map_streets(scenery,parent: Node3D,board: Vector2i):
  var cobbles=scenery.ground_material(1,true)
@@ -72,6 +104,11 @@ static func near_standard(level: Dictionary,point: Vector2) -> bool:
 
 static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
  var context={"upper":near_standard(game.info(),midpoint)}
+ var roll=watch_roll(game.info())
+ if not roll.is_empty():
+  var offset=Vector2(roll.position[0],roll.position[1])-midpoint
+  if offset.length()<4.8:
+   context.registry={"x":-5.0 if offset.dot(axis)<=0 else 5.0,"signed":game.site_scene_token(roll) in game.story_seen}
  var nearest=3.65
  var gates=passages(game)
  for tile in gates:
@@ -90,6 +127,9 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
  if bridge:scenery.arena_deck(parent,center)
  var layout=context.get("council",{})
  var upper=layout.get("upper",true)
+ var registry_site=layout.get("registry",{})
+ if not registry_site.is_empty():
+  registry(scenery,parent,center+Vector3(registry_site.x,0,-5.3),1.63,registry_site.signed)
  var gate_info=layout.get("gate",{})
  if not gate_info.is_empty():
   var gate_x=gate_info.x*1.55

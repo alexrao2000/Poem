@@ -1781,21 +1781,26 @@
         "route_position": [0.8125, 0.28125],
         "route_note": "The lower square and the upper council door can each be barricaded.",
         "intro": "The Ward has posted its seal above the council stairs. Take the two standards and hold them while the towns enter the square.",
-        "tactical_brief": "Hold the lower stand from the street. The upper stair passes the javelin guard. The southern road goes around him. With field engineering enabled, finish an action at the petitioners’ gate to shorten that route through the seal bearer’s range. Both flags must stay up through the Ward counterattack.",
+        "tactical_brief": "Keep both standards through the enemy phase. The west stairs reach the seal bearer, and the lower street goes round the original gate. The outer registry lane climbs behind the council door. On Hard, seal the watch roll in the outer registry before ending a phase with both flags to turn back the east relief.",
         "outro": "The delegates read the charter in the open square. The Ward claims the old royal maps still give it control of the crossings.",
         "ridges": [[7,2],[8,2],[9,2],[9,3],[9,4],[12,4],[12,5],[13,3],[14,2],[14,3]],
         "map": [
-          "........#...#...",
-          "...p....#...#...",
-          "...p..pppp..#o..",
-          "....ppo.#...#...",
-          "........#...p...",
-          "........#...p...",
-          "....#...#...#...",
-          "....#...ppppp...",
-          "....#.......#...",
-          "....#+......#...",
-          "................"
+          "........#...#.......##..",
+          "...p....#...#......p#...",
+          "...p..pppp..#o....pp#...",
+          "....ppo.#...#...##.p..#.",
+          "........#...p......pp...",
+          "........#...p.....#p..#.",
+          "....#...#...#...#.#ppp..",
+          "....#...ppppp......p.#..",
+          "....#.......#......ppp..",
+          "....#+......#......p.#..",
+          ".................p..pp..",
+          "....#...p#...p..#pp..#..",
+          "...ppp..p#...ppppppp.#..",
+          "...ppppppppppp.#pppp..#.",
+          "....#..p..#...p..p....#.",
+          "..#..#...#...####.##...."
         ],
         "objective": "seize",
         "objective_position": [13, 2],
@@ -1816,7 +1821,8 @@
           {"position": [9, 3], "job": "Knight", "ai": "guard", "name": "Upper stair guard", "item": "javelin"},
           {"position": [9, 5], "job": "Arcanist", "ai": "guard", "name": "Ward seal bearer", "item": "gale"},
           {"position": [2, 7], "job": "Duelist", "ai": "pursue", "name": "Watch relief", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
-          {"position": [14, 7], "job": "Rider", "ai": "pursue", "name": "Granite reserve", "item": "riders_bane", "arrival_turn": 5, "arrival_phase": "enemy"}
+          {"position": [14, 7], "job": "Rider", "ai": "pursue", "name": "Granite reserve", "item": "riders_bane", "arrival_turn": 5, "arrival_phase": "enemy"},
+          {"position": [17, 10], "job": "Knight", "ai": "sentry", "name": "Registry steward", "item": "javelin"}
         ],
         "hard_enemies": [
           {"position": [13, 9], "job": "Vanguard", "ai": "pursue", "name": "East watch relief", "item": "hookguard_sword", "arrive_on_defense": true}
@@ -1843,6 +1849,15 @@
             "lines": [
               {"speaker": "narrator", "text": "The woman at the side gate keeps a slate under her shawl. She made one mark each time the watch turned a petitioner away. The slate is full on both sides."},
               {"speaker": "narrator", "text": "The bar clears its brackets. The woman tucks her chalk under the slate. In the inner yard the seal bearer stops reading and looks up."}
+            ]
+          },
+          {
+            "id": "east_watch_roll",
+            "position": [18, 12],
+            "stop_reserve": "East watch relief",
+            "lines": [
+              {"speaker": "narrator", "text": "The registry clerk asks which stamp holds the watch. The Ward sent its order before the council sat. The town wrote a second order and left the wax blank."},
+              {"speaker": "lyra", "text": "Use the one that says who sent it. Leave the other where the watch can find it."}
             ]
           }
         ]
@@ -2082,6 +2097,10 @@
           "lines": [
             {"speaker":"narrator","text":"The clerk has sent the page with the empty space in it. The gate attendant tucked a Lowwater address into the fold. She asks for two copies, in case the first gets wet."}
           ]
+        },
+        {
+          "at": "opening", "chapter": "steps", "event": "east_watch_roll", "seen": true,
+          "lines": [{"speaker": "narrator", "text": "The east watch turn up at the archive without spears. One carries the key he was told to throw down the well. He sets it on the first dry step and waits."}]
         }
       ],
       "opening": [
