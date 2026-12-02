@@ -68,6 +68,8 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  var layer=actor.model.get_node("CompanyPortraitArt")
  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
  assert(layer.face.get_shader_parameter("face_map") is Texture2D)
+ if id=="recruit_jory" and unit.get("promotion","").is_empty():
+  assert(layer.identity.armor.anchors.size()==5 and layer.identity.armor.anchors.all(func(anchor):return not anchor.visible),"Jory’s fitted base coat supplies the visible rider outfit")
  var appearances=rig.get_children().filter(func(part):return part is MeshInstance3D and part.visible)
  assert(appearances.size()>=1)
  var skin_materials=[]

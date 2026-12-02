@@ -122,6 +122,8 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   if fittings!=null:fittings.hide()
  if id in ["dame_vey","edrin","pell","brann","renn","kest","mal","flint","regent_guard"]:rig.get_node("KnightCuirass").hide()
  if id in ["dame_vey","mal"]:rig.get_node("KnightFauld").hide()
+ if id=="recruit_jory" and unit.job=="Rider" and str(unit.get("promotion","")).is_empty() and is_instance_valid(identity.armor):
+  for plate in identity.armor.anchors:plate.hide()
  var skin_shade=ShaderMaterial.new()
  skin_shade.shader=SkinShade
  skin_shade.set_shader_parameter("skin_tint",Color(looks[id].skin))

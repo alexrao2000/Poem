@@ -978,6 +978,92 @@ def corsair_officer_coat(art,neck,chest,depth,waist,spine,identity):
                       (.093*side,-depth*1.13,neck.z-.267)],
                  .028,.009,"Trim",spine,.87)
 
+def jory_courier_coat(art, neck, chest, depth, waist, spine, collar_weight):
+    """Fold an open riding collar over the neck cloth and attach the dispatch strap."""
+    collar = []
+    for index in range(7):
+        lift = index / 6
+        row = []
+        for column in range(37):
+            share = column / 36
+            angle = lerp(.61, TAU - .61, share)
+            width = lerp(.071, .102, lift)
+            radius = lerp(.071, .088, lift)
+            point = Vector((width * math.sin(angle), neck.y - radius * math.cos(angle),
+                            neck.z - .041 + lift * (.112 - .024 * math.cos(angle))))
+            row.append((point, collar_weight(point), (share, lift), .90 + .13 * lift + .04 * math.cos(angle * 3)))
+        collar.append(row)
+    art.rings(collar, lambda i, j: "Thread" if i == 5 or j in (0, 35) else "Cloth", False)
+    for side in (-1, 1):
+        row_set = []
+        for t in (i / 12 for i in range(13)):
+            curve = math.sin(t * math.pi)
+            center = lerp(.073, .042, t) + .060 * curve
+            row = []
+            for column in range(7):
+                u = column / 6
+                x = side * (center + (u - .5) * (.044 - .034 * t))
+                y = -.073 - .080 * smooth(0, .75, t) - .012 * math.sin(u * math.pi)
+                z = neck.z + .026 - .240 * t - .016 * u * curve
+                point = Vector((x, y, z))
+                row.append((point, spine(point), (u, t), .87 + .16 * math.sin(u * math.pi)))
+            row_set.append(row)
+        art.rings(row_set, lambda i, j: "Thread" if j == 0 else "Cloth", False, side < 0)
+    tube(art, [((0,neck.y+offset,neck.z+height),width,radius)
+               for offset,height,width,radius in [(0,-.038,.058,.078),(-.003,-.025,.067,.077),
+                (.002,-.008,.063,.064),(0,.013,.057,.058),(.003,.024,.054,.053)]],
+         "Trim", collar_weight, sides=28, fold=.004)
+    knot = Vector((-.017, -.151, neck.z - .085))
+    folds = []
+    for index in range(11):
+        t = index / 10
+        row = []
+        for column in range(13):
+            u = column / 12
+            width = lerp(.104, .049, t)
+            x = lerp(0, knot.x, t) + (u - .5) * width
+            y = lerp(neck.y - .074, knot.y - .012, t) - .012 * math.sin(u * math.pi) * math.sin(t * math.pi)
+            z = neck.z - .015 - .069 * t + .013 * math.cos(u * math.pi) * (1 - t)
+            point = Vector((x, y, z))
+            row.append((point, spine(point), (u, t), .91 + .14 * math.sin(u * TAU * 1.1 + t * 2.4)))
+        folds.append(row)
+    art.rings(folds, "Trim", False)
+    tube(art, [(knot + Vector((0, y, z)), width, depth_value)
+               for z,y,width,depth_value in [(-.053,.012,.019,.011),(-.031,.001,.035,.022),
+                (-.008,-.010,.045,.028),(.016,-.012,.034,.025),(.041,0,.022,.017)]],
+         "Trim", spine, sides=18, fold=.003)
+    for side, length in [(-1, .171), (1, .130)]:
+        tail = []
+        for t in (i / 12 for i in range(13)):
+            row = []
+            for column in range(9):
+                u = column / 8
+                x = knot.x + side * (.024 + .043 * t) + (u - .5) * lerp(.063, .037, t)
+                y = knot.y - .014 - .025 * math.sin(t * math.pi) + .014 * math.cos(u * TAU + t * 2.3)
+                z = knot.z - .018 - length * t - .029 * u * t ** 6
+                point = Vector((x, y, z))
+                row.append((point, spine(point), (u,t), .88 + .16 * math.cos(u * TAU * 1.55 + t)))
+            tail.append(row)
+        art.rings(tail, "Trim", False, side < 0)
+    straps = []
+    for t in (i / 19 for i in range(20)):
+        row = []
+        for column in range(7):
+            u = column / 6
+            x = chest * lerp(.85, -.52, t) + (u - .5) * .044
+            y = -.082 - depth * .108 - .060 * math.sin(t * math.pi * .81) - .005 * math.sin(u * math.pi)
+            z = lerp(neck.z-.026, waist-.014, t) + (u - .5) * .018
+            point = Vector((x, y, z))
+            row.append((point, spine(point), (u,t), .77 + .19 * math.sin(u * math.pi)))
+        straps.append(row)
+    art.rings(straps, lambda i, j: "Thread" if j in (0, 5) else "Leather", False)
+    buckle_center = straps[7][3][0] + Vector((0,-.009,0))
+    a, b, c, d = [buckle_center + Vector((x,0,z)) for x,z in [(-.036,.013),(.021,.028),(.036,-.013),(-.021,-.028)]]
+    for start, end in [(a,b), (b,c), (c,d), (d,a)]:
+        lock(art, [start, end], .0052, .0044, "Thread", spine)
+    lock(art, [(a+d)*.5, (b+c)*.5], .0049, .0041, "Thread", spine)
+
+
 def make_outfit(bone,entry,gender):
     art=Mesh()
     job=entry["job"]
@@ -1070,7 +1156,7 @@ def make_outfit(bone,entry,gender):
             (.79,.040*flare,.037*flare),(1.016,.030*flare,.028*flare)])
         exposed=job=="Corsair"
         def sleeve_material(i,j):
-            if i==4:return "Trim"
+            if i==4:return "Cloth" if identity=="recruit_jory" else "Trim"
             if i>5 and exposed:return "Skin"
             return "Quilt" if i<4 and "quilt" in entry else "Cloth"
         tube(art,arm,sleeve_material,sleeve,plane="x",sides=28 if "quilt" in entry else 20,fold=.0024)
@@ -1100,7 +1186,7 @@ def make_outfit(bone,entry,gender):
                 lock(art,[cap_point(width,angle,.004),cap_point(width+.068*sign,angle-.072,.009),
                           cap_point(width+.150*sign,angle-.118,.006)],.0049,.0019,"Thread",sleeve)
         if job not in {"Warden","Arcanist"}:
-            heavy=job in {"Knight","Rider","Vanguard"}
+            heavy=job in {"Knight","Rider","Vanguard"} and identity!="recruit_jory"
             guards=tube_segment(b,c,[(.16,.056,.051),(.23,.060,.052),(.33,.061,.052),
                                      (.57,.054,.049),(.79,.044,.040),(.89,.038,.033)])
             tube(art,guards,lambda i,j:"Thread" if i in (0,4) else "Steel" if heavy else "Leather",
@@ -1162,6 +1248,8 @@ def make_outfit(bone,entry,gender):
     collar_height=.048 if job in {"Knight","Rider","Warden"} else .027
     if identity=="dame_vey":
         vey_armor(art, neck, chest, depth, waist, spine)
+    elif identity=="recruit_jory":
+        jory_courier_coat(art,neck,chest,depth,waist,spine,collar_weight)
     else:
         tube(art,[((0,neck.y,neck.z-.022),.075,.070),
                   ((0,neck.y,neck.z+.006),.067,.062),
@@ -1194,7 +1282,7 @@ def make_outfit(bone,entry,gender):
         ward_clerk_layers(art,neck,chest,depth,spine,identity=="vey_herald")
     if identity=="linn":
         picket_fur(art,neck,chest,depth,spine)
-    if identity in {"recruit_sable","recruit_jory","recruit_linnet","recruit_tem"}:
+    if identity in {"recruit_sable","recruit_linnet","recruit_tem"}:
         mantle=identity in {"recruit_linnet","recruit_tem"}
         cloth="Cloth" if mantle else "Trim"
         panels=[]
@@ -1625,6 +1713,7 @@ def generate(entry):
              "Steel":entry.get("steel","7c8d9c"),"Jewel":entry.get("circlet","9b79a9"),
              "VisorSlit":"24252f","Faceplate":"52515a","Plume":"7f2c36"}
     if identity=="voss":palette["Hair"]="40312c"
+    if identity=="recruit_jory":palette.update({"Cloth":"354761","Trim":"bd8c37","Leather":"624432"})
     if identity=="cale":palette["SurveySeam"]="414531"
     if identity=="ash":palette["SurveySeam"]="633857"
     if identity=="imperial_arcanist":palette.update({"Hood":"523a53","SurveySeam":"744e68","Thread":"c79d6d"})
