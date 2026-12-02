@@ -22,6 +22,7 @@ const SETUPS=[
  {"id":"bent_drovers_cut","title":"The last ones through the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation"],"rules":"Lyra and Oren left by the original roads. Ivo is wounded beside the drovers’ cut. Sable is the last ally on her feet.","steps":"Have Sable rescue Ivo. End the phase, move Sable onto the southern exit and withdraw with him. Read the arrival at the kiln."},
  {"id":"bent_east_warrants","title":"Names scraped from the wax","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","forecast_rain","hard_campaign"],"rules":"Needle Weir’s receipts got the plank lowered. Nell is at the west end. The porter has orders to carry away the chest on phase four.","steps":"Cross the plank with Nell and pick the chest. Sera can fight the bridge bow from three tiles away. Replay and leave the warrants to see the porter make for the wagon exit."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
+ {"id":"archive_counterproof","title":"The river under the copper","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","treasure","chest_raids","hard_campaign"],"rules":"The original type is safe. The Copper courier can reach the proof case this phase. Mara has a throwing axe, and Nell is beside the partition.","steps":"Breach the stack partition with Mara. Move Nell through the opening and pick the case. Replay and give the courier time to take it and run for the east doors."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
  {"id":"steps_procession_gate","title":"Both names for the lane","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","staff_arts","durability"],"rules":"Anwen is at the closed gate. Sable is close enough to prevent her detention, and Linnet has one use left on the Latch staff.","steps":"Open the passage from three tiles away with Linnet. Keep Sable by Anwen through the first enemy phase, then give the reader time to reach shelter before taking the standards. Replay and move Sable away to see what the bailiff does."},
  {"id":"mill_south_race","title":"The price of iron","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","field_armories"],"rules":"The company came through the lower race. Jory is standing one tile from the wheel shed, with a levy rider on the far end of the road.","steps":"Move Jory to the armory and trade an ingot for the Rider-stop pike. On his next action, compare it with the Willow lance in the forecast against the levy rider."},
@@ -186,11 +187,17 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
   if not game.Raids.sites(level).any(func(site):return site.id=="east_toll_chest"):return false
   if not ["lyra","nell","sera","bram"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
- if id=="archive_plate_vault":
+ if id in ["archive_plate_vault","archive_counterproof"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Drowned Archive" or level.map.size()!=22 or level.map[0].length()!=16 or level.deployment<4:return false
-  if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(setup.chapter-1,"east_watch_roll")):return false
-  if not ["lyra","ivo","recruit_arden","recruit_tem"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if level.place!="Drowned Archive" or level.deployment<4:return false
+  var staged=["lyra","ivo","recruit_arden","recruit_tem"] if id=="archive_plate_vault" else ["lyra","mara","nell","recruit_tem"]
+  if not staged.all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="archive_plate_vault" and not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(setup.chapter-1,"east_watch_roll")):return false
+  if id=="archive_counterproof":
+   if level.map.size()!=26 or level.map[0].length()!=38:return false
+   var sites=level.get("site_scenes",[])
+   if not sites.any(func(site):return site.id=="stack_partition" and site.has("barrier")):return false
+   if not sites.any(func(site):return site.id=="counterproof_box" and site.has("chest")):return false
  if id in ["steps_registry_lane","steps_procession_gate"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Charter Steps" or level.deployment<4:return false
@@ -477,6 +484,11 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="archive_plate_vault":
   game.deployed=["lyra","ivo","recruit_arden","recruit_tem"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"east_watch_roll"))
+ if id=="archive_counterproof":
+  game.deployed=["lyra","mara","nell","recruit_tem"]
+  game.story_seen.append(game.site_scene_token({"id":"type_case"}))
+  for member in game.roster:
+   if member.id=="mara" and not game.equip(member,"casting_axe"):return false
  if id=="steps_registry_lane":game.deployed=["lyra","oren","sera","recruit_arden"]
  if id=="steps_procession_gate":
   game.deployed=["lyra","recruit_sable","recruit_arden","recruit_linnet"]
@@ -874,6 +886,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.turn=3
   for unit in game.living("player"):
    var tile=COUNCIL_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="archive_counterproof":
+  var placements={"lyra":Vector2i(10,4),"mara":Vector2i(25,15),"nell":Vector2i(25,16),"recruit_tem":Vector2i(31,14)}
+  game.turn=5
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):
+   if enemy.name!="Copper courier":enemy.ai="guard"
  elif id=="steps_registry_lane":
   var placements={"lyra":Vector2i(6,3),"oren":Vector2i(13,2),"sera":Vector2i(17,13),"recruit_arden":Vector2i(18,13)}
   for unit in game.units:

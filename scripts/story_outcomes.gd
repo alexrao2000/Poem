@@ -5,7 +5,7 @@ const DISPATCH="@dispatch"
 const COMMANDER_SURVIVES="@commander_survives"
 const COMMANDER_FALLS="@commander_falls"
 const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
-const BRANCH_LIMIT=12
+const BRANCH_LIMIT=16
 const ENCOUNTER_LIMIT=8
 
 static func events(level: Dictionary,exchanges: Array=[]) -> Array:

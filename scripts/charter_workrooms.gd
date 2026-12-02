@@ -98,11 +98,47 @@ static func archive_map(scenery,parent,game):
  if not proof.is_empty():
   var site=Vector2i(proof.position[0],proof.position[1])
   copper_table(scenery,parent,Vector3(site.x-.29,MapSurface.height_at(game,site),site.y+.29),.57,game.site_scene_token(proof) in game.story_seen)
+ var stack=counterproof(game.info())
+ if not stack.is_empty():
+  var tile=Vector2i(stack.position[0],stack.position[1])
+  var at=Vector3(tile.x+.30,MapSurface.height_at(game,tile),tile.y-.32)
+  engraving_bench(scenery,parent,at,.49)
 
 static func plate_proof(level: Dictionary) -> Dictionary:
  for site in level.get("site_scenes",[]):
   if site.id=="plate_proof":return site
  return {}
+
+static func counterproof(level: Dictionary) -> Dictionary:
+ for site in level.get("site_scenes",[]):
+  if site.id=="counterproof_box" and site.has("chest"):return site
+ return {}
+
+static func stack_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var site=counterproof(game.info())
+ if site.is_empty():return {}
+ var offset=Vector2(site.position[0],site.position[1])-midpoint
+ if offset.length()>8.3:return {}
+ return {"bench_x":-5.2 if offset.dot(axis)<0 else 5.2}
+
+static func engraving_bench(scenery,parent: Node3D,at: Vector3,size: float):
+ var bench=Node3D.new();bench.name="CopperEngravingBench";parent.add_child(bench)
+ bench.position=at;bench.scale=Vector3.ONE*size;bench.rotation.y=.18
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ for x in [-.65,.65]:
+  for z in [-.27,.27]:scenery.block(bench,Vector3(x,.39,z),Vector3(.13,.78,.13),oak)
+  scenery.block(bench,Vector3(x,.28,0),Vector3(.105,.088,.66),oak)
+ scenery.block(bench,Vector3(0,.78,0),Vector3(1.67,.13,.83),oak)
+ var plate=scenery.block(bench,Vector3(-.29,.866,.095),Vector3(.59,.04,.41),Color("a57757"))
+ plate.name="PracticePlate";plate.rotation.y=-.12
+ for line in 4:
+  scenery.block(plate,Vector3(-.11+line*.074,.023,.02),Vector3(.021,.005,.29),FRAME).rotation.y=.40
+ for x in [.25,.42,.59]:
+  var tool=scenery.block(bench,Vector3(x,.856,.13),Vector3(.041,.029,.38),IRON)
+  tool.name="EngravingChisel";tool.rotation.y=.12+x*.2
+  scenery.cylinder(bench,tool.position+Vector3(0,.007,-.17),.16,.028,WOOD).rotation.x=PI*.5
+ for side in [-1,1]:
+  scenery.block(bench,Vector3(side*.53,.055,0),Vector3(.34,.11,.78),Color("76746c"))
 
 static func plate_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
  var site=plate_proof(game.info())
@@ -164,6 +200,27 @@ static func plate_vault(scenery,room: Node3D,terrain: String,context: Dictionary
   flame.light_color=Color("f6bd7f");flame.light_energy=1.26;flame.omni_range=12.0
   scenery.cylinder(room,sconce-Vector3.UP*.18,.056,.092,Color("ffd5a0")).material_override=glow
  copper_table(scenery,room,Vector3(context.table_x,.015,-4.35),1.64,context.copied)
+ if terrain=="=":scenery.arena_deck(room,Vector3.ZERO)
+
+static func stacks_arena(scenery,room: Node3D,stack: Dictionary,terrain: String):
+ var stone=Fortification.wall_paint(Color("77786e"))
+ scenery.block(room,Vector3(0,3.1,-13.6),Vector3(44,6.2,.43),stone).name="StackHallRearWall"
+ scenery.block(room,Vector3(0,6.62,-2.6),Vector3(44,.46,24.4),stone).name="StackHallCeiling"
+ for side in [-1,1]:
+  scenery.block(room,Vector3(side*21.7,3.1,-2.5),Vector3(.42,6.2,24),stone)
+  for bay in 3:
+   side_bay(scenery,room,Vector3(side*(3.65+bay*5.25),0,-11.5+bay*.18))
+ var channel=scenery.mesh(room,scenery.plane_shape(Vector2(40,2.20)),Vector3(0,.002,-8.1),Vector3.ONE,scenery.water_material("archive"))
+ channel.name="StackHallIntake"
+ for depth in [-9.22,-7.0]:
+  scenery.block(room,Vector3(0,.061,depth),Vector3(40.4,.20,.23),stone)
+ for x in [-8.5,8.5]:
+  scenery.bridge(room,Vector3(x,0,-8.1),true).scale=Vector3(2.47,1.05,1.58)
+  var glow=OmniLight3D.new();glow.name="StackHallLamp";room.add_child(glow,true);glow.position=Vector3(x,2.75,-6.1)
+  glow.light_color=Color("ffd8a0");glow.light_energy=1.20;glow.omni_range=9.5
+  scenery.cylinder(room,glow.position+Vector3.UP*.37,.74,.045,IRON)
+  scenery.cylinder(room,glow.position,.29,.13,BRASS,.084)
+ engraving_bench(scenery,room,Vector3(stack.bench_x,.015,-4.8),1.73)
  if terrain=="=":scenery.arena_deck(room,Vector3.ZERO)
 
 static func archive_span(scenery,parent: Node3D,game,tile: Vector2i,at: Vector3):
@@ -250,6 +307,10 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
  var loading_yard=not archive and context.get("kiln_loading_yard",false)
  var surface: Material=floor_material() if archive else scenery.ground_material(1,true,true)
  scenery.ground(room,Vector3(0,-.015,0),Vector2(60,60),3,surface).name="WorkroomFloor"
+ var stack=context.get("archive_counterproof",{})
+ if archive and not stack.is_empty():
+  stacks_arena(scenery,room,stack,terrain)
+  return
  var vault=context.get("archive_plate_vault",{})
  if archive and not vault.is_empty():
   plate_vault(scenery,room,terrain,vault)

@@ -2280,9 +2280,9 @@
         "score_theme": "starfall",
         "presentation": "battlefield",
         "route_position": [0.729167, 0.59375],
-        "route_note": "The archive preserves the survey from before the river towns were placed under one seal.",
+        "route_note": "The old intake runs past the drawn survey and the drowned shelves of the east stack hall.",
         "intro": "The original valley survey is in the archive. Break the guard around its door before the Ward takes the plates.",
-        "tactical_brief": "The upper gallery can fire over the first bridge. Use the lower aisle to reach the return latch when the command press is deployed. The plate vault adds a deep southern crossing. If the east watch brought its key, the shorter gangway opens beside the vault. Read the muster roll before enemy phase three to turn back the low-stair sweep.",
+        "tactical_brief": "The upper gallery can fire over the first bridge. Use the lower aisle to reach the return latch when the command press is deployed. The plate vault gives a lower route, and the east watch can lower a shorter gangway. Read the muster roll before enemy phase three to recall the low-stair sweep. In the east stack hall, breach the plaster partition to reach the copper proof before its courier moves on phase five with Chest raids on.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
         "site_scenes": [
           {
@@ -2295,7 +2295,7 @@
               "name": "printers’ case",
               "keeper": "Gallery bow",
               "ingots": 3,
-              "raid": {"turn": 2, "exit": [15, 10]}
+              "raid": {"turn": 2, "exit": [37, 10]}
             },
             "lines": [
               {
@@ -2353,31 +2353,50 @@
               {"speaker": "narrator", "text": "The floor plan has a cart axle drawn across a river. The axle is the width of the footbridge at Reed. An engraver put a nick in the copper for every place the cart could turn."},
               {"speaker": "lyra", "text": "Bring the proof to the table upstairs. I want the road under the new ink to show through."}
             ]
+          },
+          {
+            "id": "stack_partition",
+            "position": [26, 16],
+            "barrier": {"name": "Stack partition", "strength": 2},
+            "lines": []
+          },
+          {
+            "id": "counterproof_box",
+            "position": [30, 16],
+            "chest": {"name": "copper proof case", "keeper": "Copper courier", "ingots": 2, "raid": {"turn": 5, "exit": [37, 18]}},
+            "lines": [
+              {"speaker": "narrator", "text": "The lid has two steel weights in its pocket. Under them the copper shows stepping stones the finished map left out. An engraver scratched ‘still sound’ beside the last one."},
+              {"speaker": "lyra", "text": "Find someone who can feel those stones with a pole. I want the survey and the river to agree before we cross."}
+            ]
           }
         ],
         "map": [
-          "~~..#......#...~",
-          "~...#..........~",
-          "~...ppp#.......~",
-          "~...#..#.......~",
-          "~...#..=pppp...~",
-          "~..~#..~..~#...~",
-          "~..~#..~..~#...~",
-          "~..~#..=ppp#...~",
-          "~.......~..#....",
-          "~.......~.......",
-          "~~~~.....~~~....",
-          "~pp..#..~ppp...~",
-          "~pp.....~.##...~",
-          "~pp..#..~.p..p.~",
-          "~ppppppp~ppppp.~",
-          "~...#..p~p..#..~",
-          "~..+#..p~p.....~",
-          "~pppp..p~pppp..~",
-          "~....#..~..pp..~",
-          "~.......~.#pp..~",
-          "~....ppp=ppppp.~",
-          "~~#..#..~...#.~~"
+          "~~..#......#...~.###.p..~.#.##...##...",
+          "~...#..........~...#.p..~.#.##..ppp..#",
+          "~...ppp#.......~ppp..ppp~.#.##..p.p..#",
+          "~...#..#.......~...#.ppp~.#.##..p.p..#",
+          "~...#..=pppp...~.p.#.p..~.#.##..p...##",
+          "~..~#..~..~#...~.p.#.p..~.#ppppppppp..",
+          "~..~#..~..~#...~.p...p..~.#..#....p.##",
+          "~..~#..=ppp#...~ppp..ppp~.#..#..pppp##",
+          "~.......~..#.....p.#.ppp~.#ppp.....p..",
+          "~.......~........p.#.ppp~.#p.##..#.pp.",
+          "~~~~.....~~~....ppppppp==ppppppppppppp",
+          "~pp..#..~ppp...~.p.#.ppp~.#p.##..#.p..",
+          "~pp.....~.##...~...#..p.~.#p.##..#.pp.",
+          "~pp..#..~.p..p.~...#.pp.~.#ppppp...pp.",
+          "~ppppppp~ppppp.~...#.pp.~.#p...p..ppp.",
+          "~...#..p~p..#..~.pppppp.~.#ppppp..ppp.",
+          "~..+#..p~p.....~.p....p.~.#ppppppppp..",
+          "~pppp..p~pppp..=ppppppp==p#p.ppppppp..",
+          "~....#..~..pp..~.p#ppp..~.#p.....p.ppp",
+          "~.......~.#pp..~.p#p.p..~.#p..#..p.p..",
+          "~....ppp=ppppp.=ppp..pp~~p#pppp...pp..",
+          "~~#..#..~...#.~~..#ppp..~.#.##p.##.p..",
+          "~.......~......~ppppppp==pppppppppppp.",
+          "~.......~......~...##p..~.#.###....p..",
+          "~.......~......~...##p..~.#...#....p..",
+          "~.......~......~..pppp..~.#......#...."
         ],
         "objective": "boss",
         "objective_position": [14, 4],
@@ -2398,10 +2417,12 @@
           {"position": [10, 3], "job": "Ranger", "ai": "sentry", "name": "Gallery bow", "item": "longbow"},
           {"position": [12, 6], "job": "Warden", "ai": "sentry", "name": "Archive medic", "item": "vigil_staff"},
           {"position": [3, 8], "job": "Corsair", "ai": "pursue", "name": "Low stair sweep", "item": "war_hammer", "arrival_turn": 3, "arrival_phase": "enemy"},
-          {"position": [12, 17], "job": "Vanguard", "ai": "sentry", "name": "Plate vault examiner", "item": "hookguard_sword"}
+          {"position": [12, 17], "job": "Vanguard", "ai": "sentry", "name": "Plate vault examiner", "item": "hookguard_sword"},
+          {"position": [34, 16], "job": "Duelist", "ai": "sentry", "name": "Copper courier", "item": "dueling_sword"}
         ],
         "hard_enemies": [
-          {"position": [13, 9], "job": "Duelist", "ai": "pursue", "name": "Ward map escort", "item": "dueling_sword", "arrival_turn": 5, "arrival_phase": "enemy"}
+          {"position": [13, 9], "job": "Duelist", "ai": "pursue", "name": "Ward map escort", "item": "dueling_sword", "arrival_turn": 5, "arrival_phase": "enemy"},
+          {"position": [34, 20], "job": "Knight", "ai": "pursue", "name": "Stack stair watch", "item": "javelin", "arrival_turn": 6, "arrival_phase": "enemy"}
         ],
         "route_terrain": "h",
         "route_arena": true
@@ -2621,6 +2642,12 @@
         ]
       },
       "outcomes": [
+        {"at": "opening", "chapter": "archive", "event": "counterproof_box", "seen": true, "bridge": [18, 13], "lines": [
+          {"speaker": "narrator", "text": "The survey still has bare copper where the mill stream should cross. A wheelwright taps the bottom with a pole from her boat. The old stones hold. Before the company arrives, she wedges two planks between them."}
+        ]},
+        {"at": "opening", "chapter": "archive", "event": "@raid_counterproof_box", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The wheelwright waits in her boat beside the blank on the survey. She cannot see the stepping stones through the next tide. The charter companies have to carry their weight over the old bridges."}
+        ]},
         {
           "at": "closing", "chapter": "council_roads", "event": "quarry_receipt", "seen": true,
           "lines": [

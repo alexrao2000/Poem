@@ -509,7 +509,7 @@ func structural_problem(document) -> String:
   if not level_issue.is_empty():return level_issue
   if not dialogue_valid(chapter.get("opening")) or not dialogue_valid(chapter.get("closing")):return "A chapter has an invalid dialogue line."
   var outcomes=chapter.get("outcomes",[])
-  if not outcomes is Array or outcomes.size()>Outcomes.BRANCH_LIMIT:return "A chapter can have at most twelve story consequences."
+  if not outcomes is Array or outcomes.size()>Outcomes.BRANCH_LIMIT:return "A chapter can have at most %d story consequences."%Outcomes.BRANCH_LIMIT
   for beat in outcomes:
    if beat is Dictionary and beat.has("bridge") and not point_valid(beat.bridge):return "Choose a water tile for the promised bridge."
    if beat is Dictionary and beat.has("guard"):

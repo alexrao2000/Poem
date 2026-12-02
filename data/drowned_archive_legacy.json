@@ -1,0 +1,193 @@
+{
+  "map": [
+    "~~..#......#...~",
+    "~...#..........~",
+    "~...ppp#.......~",
+    "~...#..#.......~",
+    "~...#..=pppp...~",
+    "~..~#..~..~#...~",
+    "~..~#..~..~#...~",
+    "~..~#..=ppp#...~",
+    "~.......~..#....",
+    "~.......~.......",
+    "~~~~.....~~~....",
+    "~pp..#..~ppp...~",
+    "~pp.....~.##...~",
+    "~pp..#..~.p..p.~",
+    "~ppppppp~ppppp.~",
+    "~...#..p~p..#..~",
+    "~..+#..p~p.....~",
+    "~pppp..p~pppp..~",
+    "~....#..~..pp..~",
+    "~.......~.#pp..~",
+    "~....ppp=ppppp.~",
+    "~~#..#..~...#.~~"
+  ],
+  "enemies": [
+    {
+      "position": [
+        14,
+        4
+      ],
+      "job": "Knight",
+      "ai": "guard",
+      "name": "Archivist’s Guard Brann",
+      "item": "riders_bane"
+    },
+    {
+      "position": [
+        8,
+        1
+      ],
+      "job": "Arcanist",
+      "ai": "sentry",
+      "name": "Upper gallery reader",
+      "item": "thunder"
+    },
+    {
+      "position": [
+        10,
+        3
+      ],
+      "job": "Ranger",
+      "ai": "sentry",
+      "name": "Gallery bow",
+      "item": "longbow"
+    },
+    {
+      "position": [
+        12,
+        6
+      ],
+      "job": "Warden",
+      "ai": "sentry",
+      "name": "Archive medic",
+      "item": "vigil_staff"
+    },
+    {
+      "position": [
+        3,
+        8
+      ],
+      "job": "Corsair",
+      "ai": "pursue",
+      "name": "Low stair sweep",
+      "item": "war_hammer",
+      "arrival_turn": 3,
+      "arrival_phase": "enemy"
+    },
+    {
+      "position": [
+        12,
+        17
+      ],
+      "job": "Vanguard",
+      "ai": "sentry",
+      "name": "Plate vault examiner",
+      "item": "hookguard_sword"
+    }
+  ],
+  "hard_enemies": [
+    {
+      "position": [
+        13,
+        9
+      ],
+      "job": "Duelist",
+      "ai": "pursue",
+      "name": "Ward map escort",
+      "item": "dueling_sword",
+      "arrival_turn": 5,
+      "arrival_phase": "enemy"
+    }
+  ],
+  "site_scenes": [
+    {
+      "id": "type_case",
+      "position": [
+        13,
+        8
+      ],
+      "chest": {
+        "name": "printers’ case",
+        "keeper": "Gallery bow",
+        "ingots": 3,
+        "raid": {
+          "turn": 2,
+          "exit": [
+            15,
+            10
+          ]
+        }
+      },
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The top tray holds the metal letters used on the toll notices. Three lengths of clean steel press down a scrap below it. Someone has been practising the word FREE, first backwards and then the right way round."
+        },
+        {
+          "speaker": "lyra",
+          "text": "Give the steel to our smith. Put that scrap back where the next printer will find it."
+        }
+      ]
+    },
+    {
+      "id": "roll_call",
+      "position": [
+        2,
+        7
+      ],
+      "stop_reserve": "Low stair sweep",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The roll lists eleven men under a company dissolved last winter. Their pay stopped the day it dissolved."
+        },
+        {
+          "speaker": "recruit_arden",
+          "expression": "resolute",
+          "text": "I recognize these names. Give them a signed copy each. If the Ward wants them to march, it can start by paying what it owes."
+        }
+      ]
+    },
+    {
+      "id": "kes",
+      "position": [
+        6,
+        3
+      ],
+      "escort": {
+        "name": "Kes",
+        "shelter": [
+          2,
+          8
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Kes shuts the bindery door with one heel. The parcel starts to cry. Inside, beside the baby, are six damp pages of forwarding addresses. The apprentice spreads them by the stove before he takes off his own wet coat."
+        }
+      ]
+    },
+    {
+      "id": "plate_proof",
+      "position": [
+        12,
+        18
+      ],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The floor plan has a cart axle drawn across a river. The axle is the width of the footbridge at Reed. An engraver put a nick in the copper for every place the cart could turn."
+        },
+        {
+          "speaker": "lyra",
+          "text": "Bring the proof to the table upstairs. I want the road under the new ink to show through."
+        }
+      ]
+    }
+  ],
+  "tactical_brief": "The upper gallery can fire over the first bridge. Use the lower aisle to reach the return latch when the command press is deployed. The plate vault adds a deep southern crossing. If the east watch brought its key, the shorter gangway opens beside the vault. Read the muster roll before enemy phase three to turn back the low-stair sweep.",
+  "route_note": "The archive preserves the survey from before the river towns were placed under one seal."
+}

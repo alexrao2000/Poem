@@ -1096,7 +1096,7 @@ const PRIOR_HARD_RESERVE_IDS={
 	"Scribe’s Close":{"Ward relief Arcanist":["enemy_7","enemy_8"]},
 	"Mill Gate":{"Mobile field surgeon":["enemy_6","enemy_7"]},
 	"Charter Steps":{"East watch relief":["enemy_6","enemy_7"]},
-	"Drowned Archive":{"Ward map escort":["enemy_5"]},
+	"Drowned Archive":{"Ward map escort":["enemy_5","enemy_6"]},
 }
 
 const PRIOR_BATTLE_LAYOUTS={

@@ -62,18 +62,25 @@ func run():
 
  var intercepted=Rules.new(compiled.content)
  assert(intercepted.restore_save(saved)=="battle")
+ var exit=intercepted.Raids.destination(intercepted,site)
  var blocker=named(intercepted,"Lyra")
- blocker.x=15;blocker.y=10
+ blocker.x=exit.x;blocker.y=exit.y
+ var waiting=named(intercepted,"Gallery bow")
+ waiting.x=exit.x-1;waiting.y=exit.y
  intercepted.next_player_turn()
  intercepted.begin_enemy_phase()
- var blocked=planner.plan(intercepted,named(intercepted,"Gallery bow"))
- assert(blocked.action!="chest_raid" and blocked.position!=Vector2i(15,10))
+ var blocked=planner.plan(intercepted,waiting)
+ assert(blocked.action!="chest_raid" and blocked.position!=exit)
 
- game.next_player_turn()
- game.begin_enemy_phase()
- var escaping=planner.plan(game,raider)
- assert(escaping.action=="chest_raid" and escaping.position==Vector2i(15,10))
- planner.apply_plan(game,raider,escaping)
+ for turn in range(8):
+  game.next_player_turn()
+  game.begin_enemy_phase()
+  var escaping=planner.plan(game,raider)
+  assert(escaping.action in ["wait","chest_raid"])
+  assert(planner.apply_plan(game,raider,escaping).is_empty())
+  if escaping.action=="chest_raid":
+   assert(escaping.position==exit)
+   break
  var event=Outcomes.token(archive,"@raid_type_case")
  assert(not game.units.has(raider) and event in game.story_seen and game.Treasure.bonus_ingots(game)==0)
  assert(game.valid_save(game.save_data("battle")))
