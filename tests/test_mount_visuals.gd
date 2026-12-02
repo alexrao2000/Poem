@@ -1,5 +1,5 @@
 extends SceneTree
-# Inspect the original skull/muzzle topology and actual bridle clearance, then
+# Inspect the sculpted mount topology, coat and actual bridle clearance, then
 # keep mounted head posture and attachment positions through live rig updates.
 
 const Body=preload("res://scripts/mount_body.gd")
@@ -7,6 +7,7 @@ const Head=preload("res://scripts/mount_head.gd")
 const Mount=preload("res://scripts/mount_visuals.gd")
 const Fighters=preload("res://scripts/fighters.gd")
 const Rules=preload("res://scripts/rules.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
 var triangles=[]
 func _initialize():call_deferred("run")
 
@@ -31,10 +32,15 @@ func intersect(origin: Vector3,direction: Vector3):
  return closest
 
 func run():
- for neck in [false,true]:
-  var mesh=Body.mesh(neck);verify_closed(mesh)
-  assert(mesh==Body.mesh(neck),"All mounted identities share immutable shaped torso/neck resources")
-  assert(mesh.get_aabb().position.x>=-.341 and mesh.get_aabb().end.x<=.341,"Body retains saddle and stirrup width")
+ var mesh=Body.mesh();verify_closed(mesh)
+ assert(mesh==Body.mesh(),"Mounted identities share the sculpted torso and neck")
+ var bounds=mesh.get_aabb()
+ assert(bounds.position.x>=-.341 and bounds.end.x<=.341,"The sculpt retains saddle and stirrup width")
+ assert(bounds.size.y>1.10 and bounds.size.z>1.44)
+ var coat=mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+ assert(coat.size()==mesh.surface_get_array_len(0) and coat[0]!=coat[100],"The shared sculpt keeps its coat shading")
+ verify_closed(Body.hoof())
+ assert(is_equal_approx(Body.hoof().get_aabb().position.y,-1.0))
  var skull=Head.mesh(Color("a58164"),Color("4c3932"));verify_closed(skull)
  var arrays=skull.surface_get_arrays(0);var points=arrays[Mesh.ARRAY_VERTEX];var indices=arrays[Mesh.ARRAY_INDEX]
  var pigment=arrays[Mesh.ARRAY_COLOR]
@@ -59,13 +65,23 @@ func run():
  var painter=Fighters.new();painter.batching_enabled=false;var rules=Rules.new()
  var units=rules.roster.filter(func(unit):return unit.job=="Rider").duplicate(true)
  var enemy=units[0].duplicate(true);enemy.id="enemy_mount";enemy.team="enemy";units.append(enemy)
+ var draft=Draft.new();draft.load_roads_between_template()
+ var charter=draft.compile().content.roster
+ var jory=charter.filter(func(unit):return unit.id=="recruit_jory")[0].duplicate()
+ jory.company_identity=jory.id;jory.id=jory.art_id
+ units.append(jory)
  var poses=0
  for unit in units:
   if not unit.has("team"):unit.team="player"
   var actor=painter.build(stage,unit,Vector3(35,0,0));actor.set_process(false)
-  var torso=actor.bones.Horse.get_node("HorseBody");var neck=actor.bones.Horse.get_node("HorseNeck")
-  assert(torso.scale==Vector3.ONE and neck.scale==Vector3.ONE,"Profile meshes use their authored full dimensions instead of the old ellipsoid scaling")
-  assert(torso.mesh.get_aabb().size.z>1.35 and neck.mesh.get_aabb().size.y>.70,"Chest, haunches and sloped neck retain their complete silhouette")
+  var torso=actor.bones.Horse.get_node("HorseBody")
+  assert(torso.scale==Vector3.ONE and torso.mesh==mesh and torso.material_override.vertex_color_use_as_albedo,"The outline pass preserves the shared sculpt and painted coat")
+  assert(not torso.material_override.next_pass.get_shader_parameter("directions_in_color"))
+  var hoof=actor.bones.HorseFoot0.get_node("Hoof")
+  assert(hoof.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]==Body.hoof().surface_get_arrays(0)[Mesh.ARRAY_VERTEX],"The tapered hoof is retained through outline preparation")
+  if unit==jory:
+   assert(actor.get_meta("mount_appearance")==Mount.palette("recruit_jory"),"Jory's coat follows his identity through the shared rider rig")
+   assert(actor.get_meta("mount_appearance")!=Mount.palette(jory.id))
   var head=actor.bones.HorseHead
   assert(head.has_node("HorseSkull") and head.has_node("FittedBridle"),"All rider identities use the fitted head assembly")
   assert(head.get_node("HorseSkull").material_override.vertex_color_use_as_albedo)
@@ -79,6 +95,12 @@ func run():
     assert(actor.reins.paths.size()==2,"Reins remain attached as the fitted head moves")
     poses+=1
   actor.queue_free();await process_frame
+ painter.batching_enabled=true
+ var mounted=painter.build(stage,units[-1],Vector3.ZERO)
+ var painted=mounted.bones.Horse.find_children("*","MeshInstance3D",false,false).filter(func(part):
+  return part.material_override is StandardMaterial3D and part.material_override.vertex_color_use_as_albedo)
+ assert(painted.size()==1 and painted[0].mesh.get_aabb().is_equal_approx(bounds),"Normal combat batching retains the complete sculpt")
+ assert(painted[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]==coat,"Normal combat batching and outlines retain the coat pigments")
  stage.queue_free();await process_frame
- print("PASS: closed shaped torso/neck, tapered skull/muzzle and fitted bridle, %d actual strap clearance rays, retained eyes and %d mounted posture samples across four identities"%[samples,poses])
+ print("PASS: sculpted body and tapered hooves, muzzle and bridle clearance, %d strap rays and %d mounted posture samples across five identities"%[samples,poses])
  quit()

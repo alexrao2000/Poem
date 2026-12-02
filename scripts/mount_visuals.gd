@@ -15,16 +15,23 @@ const KNEE_CENTER=Vector3(0,-.41,0)
 const LOWER_HOOF_CENTER=HOOF_CENTER-KNEE_CENTER
 const FOOT_CENTER=Vector3(0,-.45,0)
 const LEVEL_HOOF_CENTER=Vector3(0,0,-.015)
+const PALETTES={
+ "recruit_jory":{"coat":"584039","mane":"2f2827","muzzle":"443639"},
+ "bram":{"coat":"8b5d43","mane":"392e29","muzzle":"665044"},
+ "una":{"coat":"e5decf","mane":"b9aa93","muzzle":"82796f"},
+ "elian":{"coat":"9fa8ad","mane":"e6e3d9","muzzle":"606a72"},
+ "orr":{"coat":"443538","mane":"241f27","muzzle":"58444a"},
+ "linn":{"coat":"60575a","mane":"29252b","muzzle":"4d4548"}
+}
 static var painted_coat: StandardMaterial3D
+static var body_coats={}
 
 static func palette(id: String) -> Dictionary:
- return {
-  "bram":{"coat":"8b5d43","mane":"392e29","muzzle":"665044"},
-  "una":{"coat":"e5decf","mane":"b9aa93","muzzle":"82796f"},
-  "elian":{"coat":"9fa8ad","mane":"e6e3d9","muzzle":"606a72"},
-  "orr":{"coat":"443538","mane":"241f27","muzzle":"58444a"},
-  "linn":{"coat":"60575a","mane":"29252b","muzzle":"4d4548"}
- }.get(id,{"coat":"77513a","mane":"392e29","muzzle":"5b3e32"})
+ return PALETTES.get(id,{"coat":"77513a","mane":"392e29","muzzle":"5b3e32"})
+
+static func company_mount_id(unit: Dictionary) -> String:
+ var identity=str(unit.get("company_identity",unit.id))
+ return identity if PALETTES.has(identity) else str(unit.id)
 
 static func build(painter,actor,id,cloth_color,gold,leather):
  var colors=palette(id);actor.set_meta("mount_appearance",colors)
@@ -36,8 +43,12 @@ static func build(painter,actor,id,cloth_color,gold,leather):
   painted_coat.vertex_color_is_srgb=true
   painted_coat.roughness=.89
  var horse=painter.joint(actor,"Horse",Vector3(0,BODY_HEIGHT,0));actor.register_bone("Horse",horse)
- var body=geo.mesh(horse,Body.mesh(),Vector3.ZERO,Vector3.ONE,geo.material(coat));body.name="HorseBody"
- var neck=geo.mesh(horse,Body.mesh(true),Vector3.ZERO,Vector3.ONE,geo.material(coat));neck.name="HorseNeck"
+ if not body_coats.has(coat):
+  var groomed=painted_coat.duplicate() as StandardMaterial3D
+  groomed.albedo_color=coat
+  groomed.roughness=.84
+  body_coats[coat]=groomed
+ var body=geo.mesh(horse,Body.mesh(),Vector3.ZERO,Vector3.ONE,body_coats[coat]);body.name="HorseBody"
  var head=painter.joint(horse,"HorseHead",Vector3(0,.63,-.66));head.rotation.x=HEAD_PITCH;actor.register_bone("HorseHead",head)
  var skull=painter.geo.mesh(head,Head.mesh(coat,muzzle),Vector3.ZERO,Vector3.ONE,painted_coat);skull.name="HorseSkull"
  for side in [-1,1]:
@@ -77,7 +88,7 @@ static func build(painter,actor,id,cloth_color,gold,leather):
    var knee=painter.joint(leg,"HorseKnee",KNEE_CENTER);actor.register_bone("HorseKnee"+str(index),knee)
    geo.mesh(knee,Body.limb(true,coat,muzzle),Vector3.ZERO,Vector3.ONE,painted_coat).name="LowerLeg"
    var foot=painter.joint(knee,"HorseFoot",FOOT_CENTER);actor.register_bone("HorseFoot"+str(index),foot)
-   var hoof=painter.ellipsoid(foot,LEVEL_HOOF_CENTER,HOOF_RADII,Color("30333a"));hoof.name="Hoof";index+=1
+   var hoof=geo.mesh(foot,Body.hoof(),LEVEL_HOOF_CENTER,HOOF_RADII,geo.material(Color("3b3638")));hoof.name="Hoof";index+=1
 
  actor.reins=preload("res://scripts/mounted_reins.gd").new();actor.add_child(actor.reins)
  actor.reins.configure(actor,painter.painted(Color("b1a797"),3))

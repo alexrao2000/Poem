@@ -1,20 +1,11 @@
 extends SceneTree
 const Vertices=preload("helpers/authored_vertices.gd")
-const Body=preload("res://scripts/mount_body.gd")
+const Clearance=preload("helpers/mount_clearance.gd")
 const Projectile=preload("res://scripts/combat_projectile.gd")
 var gender="female"
 var character_id="una"
 var promotion_id=""
 func _initialize():call_deferred("run")
-static func profile_inside(point: Vector3,neck: bool) -> bool:
- var rows=Body.NECK if neck else Body.TORSO;var along=point.y if neck else point.z
- if along<rows[0][0] or along>rows[-1][0]:return false
- var index=0
- while index<rows.size()-2 and along>rows[index+1][0]:index+=1
- var share=(along-rows[index][0])/(rows[index+1][0]-rows[index][0]);var row=[]
- for column in range(4):row.append(lerpf(rows[index][column],rows[index+1][column],share))
- var q=pow(point.x/row[2],2)+pow((point.z-row[1])/row[3],2) if neck else pow(point.x/row[1],2)+pow((point.y-(row[2]+row[3])*.5)/((row[3]-row[2])*.5),2)
- return q<.94
 func run():
  var world=Node3D.new();root.add_child(world);var rules=load("res://scripts/rules.gd").new()
  var unit=rules.roster.filter(func(value):return value.id==character_id)[0].duplicate(true);unit.team="player";unit.item="javelin";unit.promotion=promotion_id
@@ -55,7 +46,7 @@ func run():
        point=rig.to_global(point)
       else:point=mesh.to_global(point)
       var local=mount.bones.Horse.to_local(point)
-      if profile_inside(local,false) or profile_inside(local,true):collisions[key+":"+str(mesh.name)]=true
+      if Clearance.inside(local):collisions[key+":"+str(mesh.name)]=true
    for index in range(arms.chain.size()):rig.set_bone_pose_rotation(arms.chain[index],original[index])
    rig.force_update_all_bone_transforms()
    if step%8==0:lowest=minf(lowest,Vertices.minimum(actor,all_geometry)-actor.global_position.y)

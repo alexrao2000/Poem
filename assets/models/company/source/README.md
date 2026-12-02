@@ -24,6 +24,16 @@ swift assets/models/company/source/landmarks.swift build/review/company-art/port
 
 Godot extracts each embedded face texture on import. Keep the generated GLBs, face PNGs and Godot import settings together.
 
+The horse uses a shared Blender sculpt for the shoulders, barrel, haunches and neck. Its local dimensions match the live saddle, head and leg joints, and the vertex colors provide shading under each rider’s coat palette. Rebuild it independently of rider outfits.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b -t 4 --factory-startup \
+  --disable-autoexec --python-exit-code 1 \
+  --python assets/models/company/source/build_mount.py -- assets/models/company/horse_anatomy.glb
+godot --headless --editor --path . --import
+GODOT_BIN=godot python3 scripts/test_local.py mount_visuals mounted_reins
+```
+
 ## Review in the game renderer
 
 ```sh

@@ -1,6 +1,6 @@
 extends SceneTree
 const Vertices=preload("helpers/authored_vertices.gd")
-const RiderFit=preload("res://tests/test_authored_rider.gd")
+const Clearance=preload("res://tests/helpers/mount_clearance.gd")
 var character_ids=["petra","oren","rook"]
 var study_ids=["knight_female","knight_male"]
 func _initialize():call_deferred("run")
@@ -76,4 +76,4 @@ static func check_seating(actor,rig,cache):
     point=rig.to_global(point)
    else:point=mesh.to_global(point)
    var local=actor.mount.bones.Horse.to_local(point)
-   assert(not RiderFit.profile_inside(local,false) and not RiderFit.profile_inside(local,true),"Critical torso turn keeps the seated body and promotion costume outside the horse: "+str(mesh.name))
+   assert(not Clearance.inside(local),"Critical torso turn keeps the seated body and promotion costume outside the horse: "+str(mesh.name))

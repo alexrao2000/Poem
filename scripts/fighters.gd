@@ -196,7 +196,7 @@ func build(parent,u,p) -> Node3D:
   for name_value in ["Body","LeftLeg","RightLeg"]:
    actor.bones[name_value].position.y+=.75
    actor.rest[name_value].position=actor.bones[name_value].position
-  Mount.build(self,actor,u.id if company else appearance.get("mount_profile","enemy_rider"),blue,gold,leather)
+  Mount.build(self,actor,Mount.company_mount_id(u) if company else appearance.get("mount_profile","enemy_rider"),blue,gold,leather)
  PromotionCostume.build(self,actor,u,torso,blue,cape_color,steel,gold,leather)
  apply_surfaces(actor,blue,tint,skin,steel,gold,leather,cape_color)
  if batching_enabled:batch_rig(actor)

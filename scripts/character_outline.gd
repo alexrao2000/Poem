@@ -1,8 +1,8 @@
 extends RefCounted
 # A thin reverse-culled shell separates opaque combat silhouettes from scenery.
 # Smooth only the outline directions across coincident vertices, preserving
-# faceted lighting on the actual model. Store directions in unused vertex color;
-# recompute after batching so transformed pieces share the correct local space.
+# faceted lighting on the actual model. Store directions in unused vertex color
+# after batching. Painted meshes retain their colors and use surface normals.
 # Exclude painted face cards and luminous/transparent details.
 const WIDTH=.005
 const SHADER=preload("res://assets/shaders/character-outline.gdshader")
@@ -42,12 +42,14 @@ static func apply(actor: Node3D):
   if surface.get_meta("no_character_outline",false):continue
   if surface is StandardMaterial3D and (surface.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED or surface.emission_enabled):continue
   if mesh.mesh.get_surface_count()!=1:continue
-  mesh.mesh=smooth_directions(mesh.mesh)
+  var painted=surface is StandardMaterial3D and surface.vertex_color_use_as_albedo
+  if not painted:mesh.mesh=smooth_directions(mesh.mesh)
   if not copies.has(surface):
    var copy=surface.duplicate();copy.next_pass=material()
    var width=clampf(float(surface.get_meta("outline_width",WIDTH)),0,WIDTH)
-   if width!=WIDTH:
+   if width!=WIDTH or painted:
     copy.next_pass=material().duplicate();copy.next_pass.set_shader_parameter("width",width)
+    copy.next_pass.set_shader_parameter("directions_in_color",not painted)
    if surface is ShaderMaterial and surface.get_shader_parameter("cloth_amount")==1.0:
     copy.next_pass=material().duplicate();copy.next_pass.set_shader_parameter("cloth_amount",1.0)
    copies[surface]=copy

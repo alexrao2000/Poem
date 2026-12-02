@@ -1,7 +1,7 @@
 extends SceneTree
 const Rider=preload("res://scripts/imported_rider.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
-const Fit=preload("res://tests/test_authored_rider.gd")
+const Clearance=preload("res://tests/helpers/mount_clearance.gd")
 var promotion_id=""
 var pairs=[["female","una"],["male","bram"]]
 func create_models(pair):return load("res://scripts/debug_source_models.gd").new(["rider_"+pair[0]])
@@ -39,7 +39,7 @@ func run():
         point=rig.to_global(point)
        else:point=mesh.to_global(point)
        var local=mount.bones.Horse.to_local(point)
-       if Fit.profile_inside(local,false) or Fit.profile_inside(local,true):collisions[str(mesh.name)]=true
+       if Clearance.inside(local):collisions[str(mesh.name)]=true
     for index in range(arms.chain.size()):rig.set_bone_pose_rotation(arms.chain[index],original[index])
     rig.force_update_all_bone_transforms();mount.reins.update()
     var pad=rig.get_node("ReinHand").to_global(rig.get_node("WeaponHand/Grip").rein_pad)
