@@ -343,6 +343,12 @@ Enable **Raids on supply posts** before deploying at the Bent Mile. The Foraging
 
 At the war council the briefing names the raider and their first possible phase. On the map select **Next site** or press **J** to find the post. The terrain card shows its status. Authors can assign a raider and start phase in **Story → Tile events** and link either result in **Battlefield consequences**. Fire Emblem’s original manual describes the pressure from thieves approaching villages. [Nintendo’s original Fire Emblem overview](https://www.nintendo.com/jp/famicom/software/fmc-fe1/index.html)
 
+## Reinforcements wait on arrival
+
+With **Reinforcements wait on arrival** enabled, new enemy reserves wait at their entry squares through their arrival turn. They can counter if attacked. They join the danger overlay once they can move, attack or raid. A suspended battle keeps a reserve’s pause, even if you turn the switch off after it arrives.
+
+Try it with **Raids on supply posts** at the Bent Mile. The Foraging gang still appears on enemy phase three. Waiting until phase four gives the company one more player phase to reach the West flour shed.
+
 ## Mechanics backlog
 
 This list tracks independently playable experiments for Poem. Checking an item means its rules can be reached from the game. Difficulty and player preference still need human judgment.

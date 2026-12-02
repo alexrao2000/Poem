@@ -475,8 +475,13 @@ func bring_in_enemy_waves():
 		if site.x<0:
 			waiting.append(wave);continue
 		enemy.x=site.x;enemy.y=site.y
+		if trials.flags.reserve_pause:
+			enemy.arrival_pause=true;enemy.acted=true
 		occupied[site]=enemy;units.append(enemy)
 	enemy_waves=waiting
+
+func reserve_waiting(unit: Dictionary) -> bool:
+	return unit.get("arrival_pause",false)
 
 func wave_tile(anchor: Vector2i,occupied: Dictionary) -> Vector2i:
 	if not occupied.has(anchor) and not is_defense_tile(anchor):return anchor
@@ -720,7 +725,7 @@ func begin_enemy_phase() -> Dictionary:
 	bring_in_enemy_waves()
 	for u in living("enemy"):
 		Wear.draw_spare(self,u)
-		u.erase("assisted_strike");u.acted=Press.part(u);u.moved=false;u.erase("move_origin")
+		u.erase("assisted_strike");u.acted=Press.part(u) or reserve_waiting(u);u.moved=false;u.erase("move_origin")
 	return consequences
 
 func can_attack(a: Dictionary,b: Dictionary) -> bool:
@@ -971,7 +976,7 @@ func next_player_turn() -> Array:
 	turn+=1
 	phase="player"
 	for u in units:
-		if u.team=="enemy":Conditions.clear(u);u.erase("pinned")
+		if u.team=="enemy":Conditions.clear(u);u.erase("pinned");u.erase("arrival_pause")
 		if u.team=="player":
 			Wear.draw_spare(self,u);u.erase("assisted_strike")
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
@@ -1226,7 +1231,7 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 		if not wave is Dictionary or not valid_unit(wave.get("unit"),true):return false
 		var unit=wave.unit
 		if not Parley.valid(self,unit,level):return false
-		if unit.team!="enemy" or not unit.id.begins_with("enemy_") or seen.has(unit.id) or unit.hp<=0:return false
+		if unit.team!="enemy" or not unit.id.begins_with("enemy_") or seen.has(unit.id) or unit.hp<=0 or unit.has("arrival_pause"):return false
 		var index=unit.id.trim_prefix("enemy_")
 		if not index.is_valid_int() or int(index)<1 or int(index)>=formation.size():return false
 		if unit.id!="enemy_"+str(int(index)):return false
@@ -1247,6 +1252,7 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
 	if not Riding.valid(unit,in_battle):return false
+	if unit.has("arrival_pause") and (not in_battle or unit.get("team")!="enemy" or not unit.arrival_pause is bool or not unit.arrival_pause or not unit.get("acted",false) or unit.get("boss",false)):return false
 	if not in_battle and (unit.has("press_role") or unit.has("parley_id") or unit.has("escaped_via")):return false
 	if unit.has("sang_round") and (not in_battle or unit.get("team")!="player" or unit.get("job")!="Warden" or not unit.sang_round is bool or not unit.sang_round):return false
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false

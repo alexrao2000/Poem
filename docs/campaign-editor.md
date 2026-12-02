@@ -34,7 +34,7 @@ For a flooded settlement, choose **Village** as the environment and **Lowwater C
 
 Choose the **Road** environment and **Bent Mile** scenery for a weigh station and flour wagons. Paint a path square between two wall tiles and leave both approaches clear to place the raised toll boom. Nearby close-up fights use the same checkpoint.
 
-In **Story → Tile events**, enable **Place a supply post under threat** to set its name, enemy raider and earliest enemy phase. Pick a mobile, named enemy present on all difficulties. A reinforcement can raid from the phase it arrives. Give the post its own tile and a walkable route from both sides. The post can use the same **Refill the visiting ally’s field tonics** and dialogue settings as other tile scenes. **Battlefield consequences** can respond to securing the post or to an enemy raid.
+In **Story → Tile events**, enable **Place a supply post under threat** to set its name, enemy raider and earliest enemy phase. Pick a mobile, named enemy present on all difficulties. **Reinforcements wait on arrival** delays attacks and raids until the following enemy phase. Give the post its own tile and a walkable route from both sides. The post can use the same **Refill the visiting ally’s field tonics** and dialogue settings as other tile scenes. **Battlefield consequences** can respond to securing the post or to an enemy raid.
 
 Use Preview score in Battle to listen to the selected chapter theme. Calm and Ablaze share the same playhead. Close the preview to return to your draft.
 

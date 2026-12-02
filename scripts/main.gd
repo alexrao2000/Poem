@@ -1693,6 +1693,9 @@ func update_side():
 		if game.Conditions.has(game,selected,"asleep"):
 			conditions.append("Asleep")
 			condition_help.append("Sleep prevents orders and counters until the end of this unit’s next friendly phase. Restore wakes the unit sooner.")
+		if game.reserve_waiting(selected):
+			conditions.append("Arriving · waits this turn")
+			condition_help.append("Acts from the following enemy phase. Can counter if attacked.")
 		var venom_left=game.Conditions.venom_turns(game,selected)
 		if venom_left>0:
 			conditions.append("Venom · %d left"%venom_left)
@@ -2519,7 +2522,7 @@ func end_turn(resuming=false):
 				actor.hide();arriving.append(actor)
 		update_side();await announce_phase("enemy")
 		if not arriving.is_empty():await present_table_reserves(arriving)
-		if reinforced:show_notice("Enemy reinforcements arrived.")
+		if reinforced:show_reinforcement_notice()
 		show_venom_losses()
 	if not await present_phase_scenes():return
 	for e in game.living("enemy"):
@@ -2604,7 +2607,7 @@ func end_turn(resuming=false):
 	if not allies.is_empty():await frame_map_action([allies[0]])
 	await announce_phase("player")
 	if not await present_phase_scenes():return
-	if game.enemy_waves.size()<pending:show_notice("Enemy reinforcements arrived.")
+	if game.enemy_waves.size()<pending:show_reinforcement_notice()
 	await show_terrain_recovery(recovery_before)
 	show_venom_losses()
 	busy=false;update_side()
@@ -2627,6 +2630,10 @@ func present_surge(surge: Dictionary):
 	await wash.finished
 	for crest in crests:
 		if is_instance_valid(crest):crest.queue_free()
+
+func show_reinforcement_notice():
+	var assembling=game.units.any(game.reserve_waiting)
+	show_notice("Enemy reserves arrived · they act next turn." if assembling else "Enemy reinforcements arrived.")
 
 func present_table_reserves(arriving: Array[Node3D]):
 	if phase_skip:

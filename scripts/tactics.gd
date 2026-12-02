@@ -11,7 +11,7 @@ func _attack_offsets(game,unit: Dictionary) -> Array[Vector2i]:
 
 func threatened_tiles(game,unit: Dictionary) -> Dictionary:
  var result={}
- if game.Press.part(unit) or unit.hp<=0 or game.Conditions.has(game,unit,"asleep") or (unit.weapon=="staff" and not game.trials.flags.siege_bells):return result
+ if game.Press.part(unit) or unit.hp<=0 or game.reserve_waiting(unit) or game.Conditions.has(game,unit,"asleep") or (unit.weapon=="staff" and not game.trials.flags.siege_bells):return result
  var occupants=game.occupied_tiles()
  if game.Fog.active(game) and unit.team=="enemy":
   var seen=game.Fog.sight(game)
