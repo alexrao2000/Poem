@@ -14,7 +14,7 @@ func run():
  var game=Rules.new(edition.content);game.chapter=8;game.start_battle()
  var level=game.info()
  var goal=game.objective_position()
- assert(game.board_size()==Vector2i(23,16) and goal==Vector2i(11,1) and level.objective=="boss")
+ assert(game.board_size()==Vector2i(30,22) and goal==Vector2i(11,1) and level.objective=="boss")
  var barred=level.duplicate(true)
  barred.map[4]="#".repeat(14)+level.map[4].substr(14)
  assert(draft.route_from_deployment(barred,goal),"Closing the old chamber doors leaves the new east stairs open")
@@ -52,5 +52,36 @@ func run():
  var closing=copy.Outcomes.lines(edition.story,8,"closing",copy.story_seen)
  assert("first copy went to the valleys" in closing[-1].text)
  field.queue_free();await process_frame
- print("PASS: expanded Starfall court, independent east stair doors, calibration bell fires through the chamber wall, forecast, recorded charge and ledger outcome")
+ verify_outer_galleries(edition)
+ print("PASS: expanded Starfall court, calibration bell, east grille shortcut, mirror log and Reddeep opening, outer stair relief and portable save")
  quit()
+
+func verify_outer_galleries(edition):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"starfall_east_grille",472019))
+ var galen=game.living("player").filter(func(ally):return ally.id=="galen")[0]
+ var noor=game.living("player").filter(func(ally):return ally.id=="noor")[0]
+ var gate=Vector2i(22,4)
+ var lever=Vector2i(22,6)
+ var log_tile=Vector2i(23,3)
+ var north_stair=Vector2i(22,3)
+ var grille=game.site_events_at(lever)[0]
+ var log_site=game.site_events_at(log_tile)[0]
+ game.trials.flags.engineering=false
+ assert(game.site_events_at(lever).is_empty() and log_site in game.site_events_at(log_tile))
+ assert(game.terrain(gate)=="#" and game.reachable(noor,{},8).get(north_stair)==6)
+ game.trials.flags.engineering=true
+ assert(game.move_unit(galen,lever) and game.wait_unit(galen))
+ assert(game.complete_site_scene(grille).opened==grille.opens_tile and game.terrain(gate)=="p")
+ assert(game.movement_path(noor,log_tile)==[Vector2i(22,5),gate,north_stair,log_tile])
+ assert(game.move_unit(noor,log_tile) and game.wait_unit(noor))
+ assert(log_site in game.pending_site_scenes())
+ game.complete_site_scene(log_site)
+ var copy=Rules.new(edition.content)
+ assert(copy.import_code(game.export_code("battle"))=="battle" and copy.terrain(gate)=="p")
+ var lines=copy.Outcomes.lines(edition.story,9,"opening",copy.story_seen)
+ assert(lines.any(func(line):return "My brother worked those hours" in line.text))
+ assert(copy.enemy_waves.map(func(wave):return wave.unit.name)==["Outer stair relief"])
+ copy.begin_enemy_phase()
+ var relief=copy.living("enemy").filter(func(enemy):return enemy.name=="Outer stair relief")
+ assert(relief.size()==1 and copy.pos(relief[0])==Vector2i(26,9))

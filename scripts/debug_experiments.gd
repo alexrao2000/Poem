@@ -8,6 +8,7 @@ const SETUPS=[
  {"id":"aqueduct_cistern","title":"The cistern above the water","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Petra stands on the low southern bridge. The surge arrives after this enemy phase. Sera is on the dry gallery.","steps":"Have Bram turn the upper sluice to protect Petra, or end the phase and compare Petra’s and Sera’s HP. Have Sera finish an action at the cistern tally to recover the old gatekeeper’s list."},
  {"id":"aqueduct_tailrace","title":"Hours marked on the gauge","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The guides left boards across the tailrace. Petra is on the lower paving when the water starts to rise. Bram is beside the upper sluice.","steps":"Send Lyra across the guide bridge. Move Sera to the inspection stage and challenge the keeper or secure the gauge. Compare the surge with Bram at the sluice and with the gate left closed."},
  {"id":"starfall_bell","title":"The bell behind the telescope","chapter":8,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells"],"rules":"Noor’s group has reached Starfall’s east balcony. The calibration bell can hit Sen across the chamber wall.","steps":"Move Noor onto the calibration bell. Open its command and ring for Sen. Check the damage forecast and remaining charge, then read the recovered ledger."},
+ {"id":"starfall_east_grille","title":"The nights the mirror stayed warm","chapter":8,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"The Far gauge led Noor to the east galleries. Galen is one tile west of the grille control. The outer relief enters from the gardens this phase.","steps":"Have Galen wait at the control. Send Noor through the raised grille to read the log or challenge the terrace archer. End the phase to see the gardens' relief march in."},
  {"id":"reddeep_quench","title":"The last shift at Reddeep","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers have started down the service road. The Shift bailiff reaches them this enemy phase.","steps":"Have Bram wait beside the workers on the quench walk. Follow them to the lower refuge. Replay and end the phase before moving Bram to see the detention."},
  {"id":"crown_service_moat","title":"The bridge the workers built","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers reached shelter at Reddeep and laid planks across the palace moat. Sera is on the garden bank, within reach of the new crossing.","steps":"Send Sera across to the service court. Inspect the Moat watch’s Longbow before committing to the fight."},
  {"id":"sun_ring_drainage","title":"The signal beneath the engine","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Rhea has reached the lower ring. An Anchor detail will arrive across the condenser bridge this enemy phase unless the drainage signal recalls it.","steps":"Have Rhea wait at the signal and read the standing order. Replay and end the phase without turning it to see the detail enter from the condenser court."},
@@ -103,11 +104,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ["petra","bram","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(setup.chapter-1,"embassy_road_camp")):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="inspection_mark"):return false
- if id=="starfall_bell":
+ if id in ["starfall_bell","starfall_east_grille"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Starfall" or level.map.size()!=16 or level.map[0].length()!=23 or level.deployment<4:return false
-  if not level.get("site_scenes",[]).any(func(site):return site.id=="calibration_bell" and site.has("siege")):return false
+  if level.place!="Starfall" or level.deployment<4:return false
   if not ["lyra","noor","galen","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  var sites=level.get("site_scenes",[])
+  if id=="starfall_bell" and not sites.any(func(site):return site.id=="calibration_bell" and game.Bells.point(site)==Vector2i(15,3) and site.has("siege")):return false
+  if id=="starfall_east_grille":
+   if level.map.size()!=22 or level.map[0].length()!=30:return false
+   if not sites.any(func(site):return site.id=="east_grille" and Vector2i(site.position[0],site.position[1])==Vector2i(22,6) and site.has("opens_tile") and Vector2i(site.opens_tile[0],site.opens_tile[1])==Vector2i(22,4)):return false
+   if not sites.any(func(site):return site.id=="mirror_log" and Vector2i(site.position[0],site.position[1])==Vector2i(23,3)):return false
  if id=="reddeep_quench":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Reddeep" or level.map.size()!=16 or level.map[0].length()!=22 or level.deployment<4:return false
@@ -356,7 +362,8 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id in ["cinderford_orchard","cinderford_ferry"]:game.deployed=["lyra","oren","sera","ivo"]
  if id in ["aqueduct_cistern","aqueduct_tailrace"]:game.deployed=["lyra","petra","bram","sera"]
  if id=="aqueduct_tailrace":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"embassy_road_camp"))
- if id=="starfall_bell":game.deployed=["lyra","noor","galen","sera"]
+ if id in ["starfall_bell","starfall_east_grille"]:game.deployed=["lyra","noor","galen","sera"]
+ if id=="starfall_east_grille":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"inspection_mark"))
  if id=="reddeep_quench":game.deployed=["lyra","bram","hale","sera"]
  if id=="crown_service_moat":
   game.deployed=["lyra","sera","elian","rhea"]
@@ -654,6 +661,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(16,2),"noor":Vector2i(15,2),"galen":Vector2i(17,6),"sera":Vector2i(16,6)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="starfall_east_grille":
+  var placements={"lyra":Vector2i(19,7),"noor":Vector2i(22,5),"galen":Vector2i(21,6),"sera":Vector2i(25,5)}
+  game.turn=3
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
  elif id=="reddeep_quench":
   var placements={"lyra":Vector2i(14,11),"bram":Vector2i(14,12),"hale":Vector2i(10,14),"sera":Vector2i(11,12)}
   game.turn=4

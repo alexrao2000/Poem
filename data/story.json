@@ -941,6 +941,9 @@
         }
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "chapter_09", "event": "mirror_log", "seen": true, "lines": [
+          {"speaker": "hale", "expression": "somber", "text": "You’ve written down the night shift. My brother worked those hours. Ivo, send someone to the quench stairs when the bell goes. That’s when their overseer leaves.", "when_absent": [{"speaker": "lyra", "text": "The mirror log puts the night shift at the quench stairs. Send a runner to the treatment station when the bell goes."}]}
+        ]},
         {"at": "closing", "event": "quench_workers", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the west stairs, the workers take the old warning bell off a scrap cart. One of them carries its clapper all the way to the palace."}
         ]},
