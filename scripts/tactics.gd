@@ -179,6 +179,8 @@ func plan(game,unit: Dictionary) -> Dictionary:
  var foes=game.living("enemy" if unit.team=="player" else "player")
  if unit.team=="player":
   var goals=game.capture_tiles()
+  if game.commander_standard_active():
+   goals=goals.filter(func(tile):return (tile==game.objective_position())==(unit.id=="lyra"))
   if here in goals:return {"position":here,"action":"wait","target":"","alert":true}
   var reachable_goal=goals.find_custom(func(point):return point in free)
   if reachable_goal>=0:return {"position":goals[reachable_goal],"action":"wait","target":"","alert":true}

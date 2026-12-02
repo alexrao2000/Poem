@@ -291,6 +291,12 @@ The six Charter recruits each bring a starting skill. Sable can hold position wi
 
 **Stand fast** gives a Knight a second counter when they begin a defense above half health and have held their square. It comes after the attacker’s follow-up, if both fighters survive. The Knight still needs enough weapon uses and reach. Weapon break can stop both counters. Try **Rook at the abbey gate** in Debug, then restart and move him before ending the phase to compare.
 
+## Leader claims the primary standard
+
+With **Leader claims the primary standard** enabled, the leader always deploys on seize maps. Send them to the primary standard. Standing allies and local companies can hold the secondary standards. When a map requires a defense, keep the leader on the primary standard through enemy phase. Recover them before they bleed out if death’s door is enabled. A final fall loses the battle even with permadeath off.
+
+Switching it on during a battle without the leader applies at the next deployment. The rule applies to seize objectives, including a war table with multiple standards. Try **The tollhouse standard** in Debug. The Nintendo DS manual describes how Marth claims seize points in *Shadow Dragon*. [Nintendo’s Shadow Dragon manual](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_ds_21/Manual_NintendoDS_FireEmblemShadowDragon_EN.pdf#page=10)
+
 ## High ground
 
 Enable **High ground** to raise the marked ridges at West Beacon and the terraces at Charter Steps. A grounded fighter attacking downhill gets +15 hit and +2 damage before defenses. Attacking uphill costs 15 hit. Same-height exchanges and exchanges involving an airborne fighter use the ordinary forecast. Both armies use the same rule. The terraces keep the movement cost of the ground underneath.

@@ -7,6 +7,7 @@ const SETUPS=[
  {"id":"camp_experience","title":"Lessons at Kingsroad","chapter":4,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["camp_experience"],"rules":"The company has 150 XP set aside. Rook and Sera are close to another level.","steps":"Open a company record and spend camp experience on a recruit. Compare training several fighters near their next level with giving one fighter most of the pool. Restart the setup to try another allocation."},
  {"id":"gate_notebook","title":"The gatekeeper’s notebook","chapter":3,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["family_traditions","proficiency","skill_assignment"],"rules":"Rook arrives at the gate with his foster father’s old roster. Oren has earned twelve lance practice and prepared Steady hand.","steps":"Open Rook’s company record and read the family notebook. Choose a technique, then deploy him and inspect his inherited skill. Restart the setup to compare another choice."},
  {"id":"stand_fast","title":"Rook at the abbey gate","chapter":3,"permadeath":false,"action_saves":true,"death_door":false,"flags":["skill_assignment","durability"],"rules":"Rook has prepared Stand fast. He can counter twice above half health if he stays on his square and his lance has the reach and uses.","steps":"End the phase with Rook in place and watch his exchange with the sword guard. Restart, move Rook before ending the phase, or switch off Assign combat skills to compare."},
+ {"id":"leader_standard","title":"The tollhouse standard","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["commander_standard"],"rules":"Oren has reached the tollhouse’s standard. Only Lyra can claim it under this rule. The tollmaster is still beside the gate.","steps":"Move Oren off the standard. Bring Lyra onto it and choose Claim primary standard. Restart and disable Leader claims the primary standard to compare."},
  {"id":"salt_wings","title":"Wings over the salt piers","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["reedwings","canto"],"rules":"Bram rides a reedwing off the quay. The archer on the middle pier covers the water around him.","steps":"Choose Bram and move over the open water between the bridges. Inspect the pier archer’s range before throwing a javelin. A bow triples its weapon might against a reedwing. At camp, use a Rider’s company record to change mounts."},
  {"id":"first_lesson","title":"At Oren’s shoulder","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_lessons"],"rules":"Lyra and Oren have reached support rank C. They hold neighboring squares at Cinderford.","steps":"Select Oren and choose Assist an ally to teach Lyra Set your feet. Leave her in place for four extra defense against physical attacks. Restart the setup and have Lyra teach Oren Find the opening for extra damage on player phase."},
  {"id":"press_room","title":"The furnace press","chapter":9,"permadeath":false,"action_saves":true,"death_door":false,"flags":["armored_press"],"rules":"Flint works a four-square carriage on the east bank. Each of its three sections braces him against both weapon and magical attacks.","steps":"Inspect each section. Mara’s axe has leverage on the wheel, Tarin’s magic opens the type bed, and Oren’s lance can spring the latch. Attack the plates in any order, or take your chances with the armored captain."},
@@ -37,6 +38,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="training_seals" and (game.content.chapters.size()<=setup.chapter or game.training_seals_issued(setup.chapter)!=2):return false
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
  if id=="stand_fast" and (game.recruit_templates.get("rook",{}).get("job")!="Knight" or game.content.chapters[3].get("environment")!="abbey"):return false
+ if id=="leader_standard" and (game.content.chapters[1].get("environment")!="river" or game.content.chapters[1].get("objective")!="seize"):return false
  game.new_campaign(setup.permadeath);game.rng.seed=seed_value
  game.action_saves=setup.action_saves;game.death_door=setup.death_door
  for flag in setup.flags:game.trials.flags[flag]=true
@@ -130,6 +132,11 @@ static func start(game,id: String,seed_value: int) -> bool:
     fighter.x=positions[fighter.id].x;fighter.y=positions[fighter.id].y
    if fighter.id=="enemy_3":game.ready_equipment(fighter,"iron_sword")
    elif fighter.team=="enemy":fighter.ai="guard"
+ elif id=="leader_standard":
+  var positions={"lyra":Vector2i(11,4),"oren":Vector2i(12,4),"enemy_0":Vector2i(13,4)}
+  for fighter in game.units:
+   if positions.has(fighter.id):
+    fighter.x=positions[fighter.id].x;fighter.y=positions[fighter.id].y
  elif id=="bridge_companies":
   var positions={"lyra":Vector2i(7,4),"oren":Vector2i(8,4),"ivo":Vector2i(6,4),"sera":Vector2i(6,5),"enemy_1":Vector2i(9,4),"enemy_2":Vector2i(9,3),"enemy_3":Vector2i(9,5)}
   for fighter in game.units:

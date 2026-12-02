@@ -45,6 +45,13 @@ func configure(parent: Control):
  column.add_child(dialogue)
  for label in [heading,values,detail,place,standard,dialogue,survey]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
+static func standard_text(game,point: Vector2i,defense=false) -> String:
+ var claim=game.standard_claim(point)
+ if game.primary_requires_leader(point) and claim!="enemy":
+  return "Held by "+game.leader_name() if game.ally_holds_standard(point) else game.leader_name()+" must claim this standard"
+ if claim=="local":return "Held by "+str(game.local_companies().get(point,""))
+ return (DEFENSE_STATUS if defense else STANDARD_STATUS)[claim]
+
 func inspect(game,point: Vector2i,selected=null):
  tile=point
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
@@ -72,11 +79,10 @@ func inspect(game,point: Vector2i,selected=null):
    if point==Vector2i(gate.position[0],gate.position[1]):place.text="Exit · "+gate.name
  place.visible=not place.text.is_empty()
  var defense=game.is_defense_tile(point)
- standard.visible=defense or (show_survey and point in game.capture_tiles())
+ standard.visible=defense or game.primary_requires_leader(point) or (show_survey and point in game.capture_tiles())
  if standard.visible and not game.Fog.known(game,point):standard.text="Position unscouted"
  elif standard.visible:
-  var claim=game.standard_claim(point)
-  standard.text="Held by "+str(game.local_companies().get(point,"")) if claim=="local" else (DEFENSE_STATUS if defense else STANDARD_STATUS)[claim]
+  standard.text=standard_text(game,point,defense)
  var events=game.site_events_at(point)
  var can_refill=events.any(func(scene):return scene.get("refill_tonics",false))
  var has_dialogue=events.any(func(scene):return not scene.lines.is_empty())

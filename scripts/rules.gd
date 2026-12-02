@@ -306,17 +306,35 @@ func standard_claim(tile: Vector2i) -> String:
 	if occupant!=null and occupant.hp>0:return occupant.team
 	return "local" if local_companies().has(tile) else "unheld"
 
+func commander_standard(level: Dictionary) -> bool:
+	return trials.flags.commander_standard and level.objective=="seize" and not (trials.flags.courier and level.has("dispatch")) and not (trials.flags.evacuation and level.has("exits"))
+
+func leader_name() -> String:
+	return recruit_templates.lyra.name
+
+func commander_standard_active() -> bool:
+	return commander_standard(info()) and not Evac.active(self) and units.any(func(unit):return unit.team=="player" and unit.id=="lyra")
+
+func primary_requires_leader(tile: Vector2i) -> bool:
+	return tile==objective_position() and commander_standard_active()
+
 func ally_holds_standard(tile: Vector2i) -> bool:
+	if primary_requires_leader(tile):
+		var occupant=at(tile)
+		return occupant!=null and occupant.id=="lyra" and occupant.team=="player" and occupant.hp>0
 	return standard_claim(tile) in ["player","local"]
+
+func must_deploy_leader() -> bool:
+	return trials.flags.reset_pressure or (trials.flags.section_restarts and permadeath) or commander_standard(info())
 
 func ensure_leader():
 	Fatigue.replace_resting(self)
-	if not (trials.flags.reset_pressure or (trials.flags.section_restarts and permadeath)):return
+	if not must_deploy_leader():return
 	deployed.erase("lyra");deployed.push_front("lyra");deployed=deployed.slice(0,int(info().deployment))
 
 func deployment_slots(use_formation=true) -> Array:
 	var chosen=deployed.duplicate()
-	if trials.flags.reset_pressure or (trials.flags.section_restarts and permadeath):
+	if must_deploy_leader():
 		chosen.erase("lyra");chosen.push_front("lyra");chosen=chosen.slice(0,6)
 	var ready=available().filter(func(unit):return unit.id in chosen and not Fatigue.resting(self,unit)).slice(0,int(info().deployment)).map(func(unit):return unit.id)
 	var slots=[];slots.resize(int(info().deployment));slots.fill("")
@@ -853,7 +871,7 @@ func raise_stat(unit: Dictionary,key: String,amount: int) -> int:
 	return int(unit[key])-before
 
 func leader_fall_is_defeat() -> bool:
-	return permadeath or trials.flags.reset_pressure
+	return permadeath or trials.flags.reset_pressure or commander_standard_active()
 
 func commits_losses_during_battle() -> bool:
 	return permadeath and (action_saves or trials.flags.section_restarts or trials.flags.death_legacies)

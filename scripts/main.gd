@@ -822,6 +822,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("85c7c49feb7b3a66048e457cf9ce344bdd729816d9b89f5c28e734087f0b1143")
 		roads_between_template.content.prior_charter_signatures.push_front("13a35f35615a2d036f8ea4591d3ac85e4057bf35717adc265f41ec5104f9772f")
 		roads_between_template.content.prior_charter_signatures.push_front("31348fdf74e986cce0188cf85c6d54528b22660e2dbabe3ef9ea3850a2bc1548")
+		roads_between_template.content.prior_charter_signatures.push_front("7d947ef181d5af37d3c1d5748c2da82b6e8cbaca517cba17b9726f5de9f7d7a3")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1024,8 +1025,9 @@ func show_camp():
 		card.configure(u,game.class_name_for(u),portrait,game.item_for(u),u.id in game.deployed,unlocked,
 			unlocked and supports_ready(u),game.deployed.size()>=deployment_limit,game.content.chapters.size(),
 			condition)
-		if u.id=="lyra" and (game.trials.flags.reset_pressure or (game.trials.flags.section_restarts and game.permadeath)):
-			card.deploy_button.disabled=true;card.deploy_button.tooltip_text="The lord leads the company in this experiment."
+		if u.id=="lyra" and game.must_deploy_leader():
+			card.deploy_button.disabled=true
+			card.deploy_button.tooltip_text="The company leader must claim the primary standard." if game.commander_standard(game.info()) else "The lord leads the company in this experiment."
 		interface_audio.watch(card.portrait_button);interface_audio.watch(card.deploy_button)
 		card.inspect_requested.connect(func():show_dossier(u))
 		card.deployment_requested.connect(func():
@@ -1269,9 +1271,7 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 		if passenger!=null:health+=(", paired with " if passenger.get("paired",false) else ", carrying ")+passenger.name
 		parts.append(health)
 	if game.is_defense_tile(tile):parts.append(TerrainCard.DEFENSE_STATUS[ValleyBattle.standard_claim(game.at(tile))])
-	elif tile in game.capture_tiles():
-		var claim=game.standard_claim(tile)
-		parts.append("Held by "+str(game.local_companies().get(tile,"")) if claim=="local" else TerrainCard.STANDARD_STATUS[claim])
+	elif tile in game.capture_tiles():parts.append(TerrainCard.standard_text(game,tile))
 	if threats==0:parts.append("Outside enemy reach")
 	elif threats==1:parts.append("1 enemy can attack here")
 	elif threats>1:parts.append("%d enemies can attack here"%threats)
@@ -1311,6 +1311,12 @@ func objective_text(chapter: Dictionary={}) -> String:
 		"rout":return "Defeat every enemy"
 		"seize":
 			var required=Rules.standard_tiles(chapter).size()
+			var leader_seizes=game.commander_standard_active() if screen=="battle" and chapter==game.info() else game.commander_standard(chapter)
+			if leader_seizes:
+				var order="%s must hold the primary standard"%game.leader_name()
+				if required>1:order+=" · company holds all %d"%required
+				if Rules.standard_hold_required(chapter):order+=" through enemy phase"
+				return order
 			if Rules.standard_hold_required(chapter):
 				return "Hold the standard through an enemy phase" if required==1 else "Hold all %d standards through an enemy phase"%required
 			if required>1:return "Hold all %d standards with standing allies"%required
@@ -1350,6 +1356,7 @@ func battle_objective_text() -> String:
 			var held=points.filter(game.ally_holds_standard).size()
 			var local_count=points.filter(func(point):return game.standard_claim(point)=="local").size()
 			var aid=" · %d local"%local_count if local_count>0 else ""
+			if game.commander_standard_active() and not game.ally_holds_standard(game.objective_position()):aid+=" · %s to primary"%game.leader_name()
 			if Rules.standard_hold_required(game.info()):
 				var status="Defending" if game.phase=="enemy" and game.standard_hold_turn==game.turn and held==points.size() else "Hold through enemy phase"
 				return "%d/%d held%s · %s"%[held,points.size(),aid,status]
@@ -1652,7 +1659,8 @@ func update_side():
 			var listeners=FieldAssists.chorus(game,selected)
 			if not listeners.is_empty():
 				button_in(side,"Sing Millwheel Round · %d"%listeners.size(),show_rally_song,busy)
-			button_in(side,"Wait / secure position",wait_action,busy)
+			var at_primary=selected.id=="lyra" and game.primary_requires_leader(game.pos(selected))
+			button_in(side,"Claim primary standard" if at_primary else "Wait / secure position",wait_action,busy)
 			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy)
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
@@ -3321,7 +3329,7 @@ func show_battle_result(outcome: String):
 	else:
 		label_in(v,"THE STANDARD FALLS",38,GOLD)
 		if game.defense_lost():label_in(v,"The enemy captured the defense position.",24).name="DefeatDefensePosition"
-		else:label_in(v,"Lyra has fallen. This chapter is lost." if (game.permadeath or game.trials.flags.reset_pressure) and game.units.any(func(u):return u.id=="lyra" and u.hp<=0) else "Your company is scattered.",24)
+		else:label_in(v,"%s has fallen. This chapter is lost."%game.leader_name() if game.leader_fall_is_defeat() and game.units.any(func(u):return u.id=="lyra" and u.hp<=0) else "Your company is scattered.",24)
 		var committed=game.lost_ids()
 		var losses=game.units.filter(func(unit):return unit.team=="player" and unit.id in committed).map(func(unit):return unit.name)
 		if not losses.is_empty():
