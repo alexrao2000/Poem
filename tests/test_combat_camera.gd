@@ -65,6 +65,14 @@ func run():
  assert(middle.distance_to(wide.anchor)<start.distance_to(wide.anchor) and middle!=wide.anchor,"Camera keeps advancing while the arena is revealed")
  entrance.custom_step(.5)
  assert(camera.position.is_equal_approx(wide.anchor) and director.focus.is_equal_approx(wide.focus),"Entry settles into the exact normal composition without changing its focus or lens")
+ var reveal_entry=director.enter(a,b,true);reveal_entry.pause()
+ var descent=camera.position-wide.anchor
+ assert(descent.y>.74 and descent.z>.6,"Entry starts high and wide before continuing the tactical push")
+ reveal_entry.custom_step(Transition.ARENA_REVEAL_SECONDS*.48)
+ var still_in_motion=camera.position.distance_to(wide.anchor)/descent.length()
+ assert(still_in_motion>.65 and still_in_motion<.92,"Most camera movement remains visible after the opaque part of the reveal")
+ reveal_entry.custom_step(Director.ENTRANCE_SECONDS)
+ assert(camera.position.is_equal_approx(wide.anchor))
  director.enter(a,b,true,false,1).pause();director.stop();var cancelled=camera.transform
  await process_frame
  assert(camera.transform==cancelled,"Stopping the entrance releases camera ownership")

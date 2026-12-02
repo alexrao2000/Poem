@@ -4,6 +4,7 @@ extends Node
 const MIN_SHOT_ASPECT = 1.4
 const MELEE_RADIUS = 4.78
 const ARCHERY_SPACING=3.65
+const ENTRANCE_SECONDS=.36
 
 static func archery_spacing(tiles: int) -> float:
  return ARCHERY_SPACING+.82*clampf(tiles-2,0,2)
@@ -132,7 +133,9 @@ func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted
  return movement
 
 static func entrance_frame(frame: Dictionary,weight: float) -> Dictionary:
- var start=frame.focus+(frame.anchor-frame.focus)*1.08+Vector3.UP*.30
+ var view=frame.anchor-frame.focus
+ var rise=lerpf(.74,1.02,smoothstep(4.5,9.5,view.length()))
+ var start=frame.focus+view*1.17+Vector3.UP*rise
  return {"anchor":start.lerp(frame.anchor,weight),"focus":frame.focus,"lens":frame.lens}
 
 func establish(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false):
@@ -140,12 +143,12 @@ func establish(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false):
  var frame=frame_for(attacker,defender,"wide",ranged,mounted)
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens;apply_frame()
 
-func enter(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false,duration=.22) -> Tween:
+func enter(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false,duration=ENTRANCE_SECONDS) -> Tween:
  establish(attacker,defender,ranged,mounted)
  var frame=frame_for(attacker,defender,"wide",ranged,mounted)
  var opening=entrance_frame(frame,0)
  anchor=opening.anchor;apply_frame()
- movement=create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+ movement=create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
  movement.tween_method(func(weight):
   anchor=entrance_frame(frame,weight).anchor;apply_frame()
  ,0.0,1.0,duration)

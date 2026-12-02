@@ -2913,7 +2913,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	await get_tree().process_frame
 	director.enter(actor.position,defender.position,ranged,mounted)
 	var reveal_height=1.25 if mounted else .95
-	await veil.reveal(.22,func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)).finished
+	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)).finished
 	veil.hide()
 	var displayed_hp={};var entries=[]
 	var arena_order=[a,b] if actor_on_left else [b,a]

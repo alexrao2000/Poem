@@ -110,10 +110,6 @@ func watch_cue(node,app):
  await process_frame
  if node.text not in ["3","NO DAMAGE","MISS","CRIT 999","+999"]:return
  saw_cue=true;cue_types[node.text]=true
- if node.text=="MISS":
-  var victim=app.unit_nodes[cue_recipient.id];var base=app.map_position(app.game.pos(cue_recipient))
-  assert(victim.position.distance_to(base)>.12 and is_equal_approx(victim.position.x,base.x) and is_equal_approx(victim.position.y,base.y),"Actual missed attack shows a perpendicular sidestep with unchanged tile height")
-  assert(victim.player.facing=="east","Miss reaction keeps the defender looking toward the incoming attack")
  var target=app.unit_nodes[cue_recipient.id];var tile=app.map_position(app.game.pos(cue_recipient));var largest_recoil=0.0;var content=node.text
  var away=Vector2(app.game.pos(cue_recipient)-app.game.pos(cue_attacker)).normalized()
  var direction=Vector3(away.x,0,away.y)
@@ -121,6 +117,10 @@ func watch_cue(node,app):
   if node.text in ["3","CRIT 999"]:
    var offset=target.position-tile;largest_recoil=maxf(largest_recoil,offset.length())
    assert(absf(offset.y)<.00001 and offset.dot(direction)>=-.00001 and offset.cross(direction).length()<.00001,"Map damage recoils directly away from the attacker without changing tile height")
+  elif node.text=="MISS":
+   var offset=target.position-tile;largest_recoil=maxf(largest_recoil,offset.length())
+   assert(absf(offset.y)<.00001 and absf(offset.dot(direction))<.00001,"A miss sidestep is perpendicular and preserves tile height")
+   assert(target.player.facing=="east","Miss reaction keeps the defender looking toward the incoming attack")
   elif node.text=="NO DAMAGE":assert(target.position==tile,"A blocked quick-map hit stays planted")
   var bounds=node.get_global_rect().grow(5)
   assert(app.map_navigation.safe_rect().encloses(bounds),"Full floating result remains in the action area throughout its rise and fade")
@@ -128,3 +128,4 @@ func watch_cue(node,app):
   await process_frame
  if content in ["3","CRIT 999"]:
   assert(largest_recoil>=(.138 if content=="CRIT 999" else .078),"Normal and critical map hits show their intended distinct recoil distance")
+ elif content=="MISS":assert(largest_recoil>.12,"The actual miss reaches its full sidestep during the result cue")

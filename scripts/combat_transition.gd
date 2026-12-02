@@ -10,6 +10,7 @@ const APPROACH_SECONDS=.32
 const FRAMED_APERTURE=.58
 const FRAMED_HOLD_SECONDS=.08
 const APPROACH_COVER_SECONDS=.10
+const ARENA_REVEAL_SECONDS=.26
 static var opening_mask: GradientTexture2D
 var progress=0.0:
  set(value):progress=clampf(value,0,1);queue_redraw()
