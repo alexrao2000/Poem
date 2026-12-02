@@ -820,6 +820,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.night_signal=NightSignal.combat_station(game,earlier_site if tabletop else game.info(),midpoint,axis,tabletop)
  if field_setting==ReadingDesks.SETTING and not tabletop:
   context.reading_desk=ReadingDesks.nearby(game,midpoint,axis)
+  var ferry_shelter=ReadingDesks.ferry_shelter(game.info())
+  context.scribe_ferry_annex=ferry_shelter.x>=0 and midpoint.distance_to(Vector2(ferry_shelter))<=4.1
  if field_setting==UnlockedMill.SETTING:
   context.mill={"race":true,"wheel_x":-5.5} if tabletop else UnlockedMill.arena_context(game,midpoint,axis)
  if field_setting==CharterSteps.SETTING:
@@ -1273,6 +1275,7 @@ func battle_landscape(parent,center,context={}):
  parent.set_meta("arena_surface",surface)
  var river=theme=="river"
  var settling_basin=river and context.get("pale_settling_basin",false)
+ var ferry_annex=theme=="abbey" and context.get("scribe_ferry_annex",false)
  var rain_soaked=context.get("scheduled_rain",false) or theme=="forest" or setting==UnlockedMill.SETTING or (theme=="road" and setting=="bent_mile")
  if lowwater:
   LowwaterCamp.arena(self,parent,center,surface,wooden_floor,context.get("lowwater_landing_x",INF))
@@ -1303,7 +1306,7 @@ func battle_landscape(parent,center,context={}):
    var outer_paint=ground_material(0,true) if rain_soaked else null
    if theme=="furnace":outer_paint=ground_material(3,false,true)
    ground(parent,center-Vector3(0,.06,0),Vector2(70,70),3 if stone else 0,outer_paint)
-  if not wooden_floor:
+  if not wooden_floor and not ferry_annex:
    var floor_paint=ground_material(surface,false,true) if theme=="furnace" and surface==3 else null
    if settling_basin:
     var depth=33.0
@@ -1419,7 +1422,8 @@ func battle_landscape(parent,center,context={}):
  if theme=="forest":TrailLanterns.fighting_lane(parent,center)
  if theme=="aqueduct":aqueduct_gallery(parent,center,water_level)
  if setting==ReadingDesks.SETTING:ReadingDesks.arena(self,parent,center,context.get("reading_desk",{}))
- if theme=="abbey":
+ if ferry_annex:ReadingDesks.ferry_arena(self,parent,center,wooden_floor)
+ elif theme=="abbey":
   ground(parent,center+Vector3(0,-.025,-55.6),Vector2(170,88),0).name="AbbeyGardenLawn"
   abbey_grove(parent,center+Vector3(0,-.025,-14.6),1.85,2.24)
   var arcade_anchor=center+Vector3(0,0,-9.7)

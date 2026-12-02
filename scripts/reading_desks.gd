@@ -31,6 +31,60 @@ static func fixtures(scenery,parent,game):
 		var room=game.objective_position()
 		var height=preload("res://scripts/map_surface.gd").height_at(game,room)
 		furniture(scenery,parent,Vector3(room.x-.22,height,room.y-.35),.8,.19,CLERK,false)
+	if authored:
+		var shelter=ferry_shelter(game.info())
+		if shelter.x>=0:
+			var height=preload("res://scripts/map_surface.gd").height_at(game,shelter)
+			ferry_porch(scenery,parent,Vector3(shelter.x+.20,height,shelter.y-.31),.50,.19)
+
+static func ferry_shelter(level: Dictionary) -> Vector2i:
+	for site in level.get("site_scenes",[]):
+		if site.id=="late_ferry_clerk" and site.has("escort"):
+			return Vector2i(site.escort.shelter[0],site.escort.shelter[1])
+	return Vector2i(-1,-1)
+
+static func ferry_porch(scenery,parent: Node3D,point: Vector3,size: float,yaw: float):
+	var porch=Node3D.new();porch.name="FerryAnnex";parent.add_child(porch,true)
+	porch.position=point;porch.scale=Vector3.ONE*size;porch.rotation.y=yaw
+	var stone=preload("res://scripts/fortification.gd").wall_paint(Color("a8a292"))
+	var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+	var slate=Color("52606a")
+	scenery.block(porch,Vector3(0,.08,0),Vector3(2.2,.16,1.52),stone)
+	scenery.block(porch,Vector3(0,.97,-.58),Vector3(2.06,1.92,.17),stone)
+	for side in [-1,1]:
+		var x=side*.95
+		scenery.block(porch,Vector3(x,.97,0),Vector3(.19,1.90,1.29),stone)
+		scenery.block(porch,Vector3(x,1.02,.65),Vector3(.105,1.89,.103),oak)
+		scenery.timber_span(porch,Vector3(x,1.50,.67),Vector3(x-side*.45,1.95,.67),Vector2(.079,.106),oak)
+	var pitch=.21
+	for row in 6:
+		var z=(row-2.5)*.24
+		for col in 8:
+			var x=(col-3.5)*.28+(row%2-.5)*.06
+			var tile=scenery.block(porch,Vector3(x,2.06-z*pitch,z),Vector3(.277,.065,.29),slate.lightened(((row*3+col*2)%5)*.024))
+			tile.rotation.x=pitch
+	scenery.block(porch,Vector3(0,.63,-.30),Vector3(1.62,.095,.42),oak).name="TallyBench"
+	var slate_board=scenery.block(porch,Vector3(.23,.698,-.27),Vector3(.52,.043,.27),WOOD)
+	slate_board.rotation.y=.075
+	for mark in 8:
+		var x=.02+mark*.056
+		scenery.block(porch,Vector3(x,.726,-.27),Vector3(.013,.008,.17),PAGE.darkened(.18))
+	scenery.barrel(porch,Vector3(-.64,.16,.27),.57)
+
+static func ferry_arena(scenery,parent: Node3D,center: Vector3,wooden_floor: bool):
+	var stone=preload("res://scripts/fortification.gd").wall_paint(Color("a29d89"))
+	var water=scenery.water_material("river")
+	if not wooden_floor:
+		scenery.ground(parent,center+Vector3(0,0,13),Vector2(70,33),3,scenery.ground_material(3,true)).name="FerryPaving"
+	scenery.mesh(parent,scenery.plane_shape(Vector2(74,6.5)),center+Vector3(0,-.034,-7.10),Vector3.ONE,water).name="FerryWater"
+	for depth in [-3.78,-10.38]:
+		scenery.block(parent,center+Vector3(0,.03,depth),Vector3(72,.17,.36),stone)
+	for section in 6:
+		scenery.bridge(parent,center+Vector3(-7.1,-.02,-4.22-section*1.16),true).scale=Vector3(1.17,1.2,1.92)
+	ferry_porch(scenery,parent,center+Vector3(5.4,0,-3.02),1.67,-.12)
+	scenery.house(parent,center+Vector3(-6.8,0,-13.8),2.1,0,true)
+	scenery.house(parent,center+Vector3(7.8,0,-15.1),1.86,2,true)
+	scenery.abbey_grove(parent,center+Vector3(0,-.02,-18.3),1.75,2.0)
 
 static func refresh(parent: Node3D,game,site: Dictionary):
 	var station=parent.get_node_or_null("ReadingDesk_"+site.id)

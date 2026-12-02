@@ -1433,20 +1433,25 @@
         "route_position": [0.479167, 0.28125],
         "route_note": "The abbey’s old scriptorium has doors onto three roads.",
         "intro": "The witnesses have come to the abbey precinct to draft a charter. Hold the writing room while they read their terms into the record.",
-        "tactical_brief": "Hold the writing room for eight phases. To finish early, read at the west scales, east ferry steps and south kitchen stile. Keep an ally in the writing room through the next enemy phase. The east guard can throw a javelin at the ferry steps.",
+        "tactical_brief": "Hold the writing room for eight phases, or read at the scales, ferry steps and kitchen stile and hold through the next enemy phase. The southeast plank reaches the ferry annex behind the javelin guard. With Escort civilians on, cover the late ferry clerk until she reaches the annex porch.",
         "outro": "The witnesses agree that food and ferry traffic cannot be pledged by any single ruler. Somebody still has to carry that promise to each town.",
         "map": [
-          "....#...#.......",
-          "....p...p....fff",
-          "....pp.p+.....ff",
-          "..p.#.+.#.p.....",
-          "fpp.....#.ppp...",
-          ".ppppp.pppppppp.",
-          "ffff#.p.#.......",
-          ".ff.#.p.#.......",
-          "....#fp.#.......",
-          "..pppppf........",
-          "....ff.ff......."
+          "....#...#.......ff...#.",
+          "....p...p....ffff...p#.",
+          "....pp.p+.....ff..p.p#.",
+          "..p.#.+.#.p.....##..p..",
+          "fpp.....#.ppp.....p....",
+          ".ppppp.pppppppp.ppppp..",
+          "ffff#.p.#.........p....",
+          ".ff.#.p.#.......p.pppp.",
+          "....#fp.#.......p~pppp.",
+          "..pppppf........p~p+..f",
+          "....ff.ff...p...p~p.ppf",
+          "....fff.#..ppp...~..p..",
+          "....f..p#...pppp.==pp..",
+          "..pppppp...pp..p.~~ppf.",
+          "...#...#..pppfpp.~~..f.",
+          ".fff..ppppp....ff~~...."
         ],
         "site_scenes": [
           {
@@ -1468,6 +1473,15 @@
             "lines": [
               {"speaker": "narrator", "text": "An oven boy carries the last clause from the south stile to his mother, who cannot leave her pot. He brings back a question. Does a thumbprint count if a burn has taken off the ridges?"},
               {"speaker": "lyra", "text": "Ask her to draw the ladle. The people who eat here know whose hand that is."}
+            ]
+          },
+          {
+            "id": "late_ferry_clerk",
+            "position": [15, 12],
+            "escort": {"name": "Nessa, the late ferry clerk", "shelter": [19, 9]},
+            "lines": [
+              {"speaker": "narrator", "text": "Nessa comes up the annex steps with a plank under one arm. Its edge is scored with a line for each boat since the second bell."},
+              {"speaker": "lyra", "text": "Keep that for the evening clerk. If the new charter promises a late boat, she ought to be the one who can say it came."}
             ]
           }
         ],
@@ -1491,7 +1505,8 @@
           {"position": [11, 3], "job": "Knight", "ai": "sentry", "name": "East cloister guard", "item": "javelin"},
           {"position": [11, 6], "job": "Corsair", "ai": "pursue", "name": "East road raider", "item": "great_axe"},
           {"position": [0, 5], "job": "Rider", "ai": "pursue", "name": "West road reserve", "item": "javelin", "arrival_turn": 5, "arrival_phase": "enemy"},
-          {"position": [2, 9], "job": "Vanguard", "ai": "pursue", "name": "Lower gate soldiers", "item": "tempered_sword", "arrival_turn": 7, "arrival_phase": "enemy"}
+          {"position": [2, 9], "job": "Vanguard", "ai": "pursue", "name": "Lower gate soldiers", "item": "tempered_sword", "arrival_turn": 7, "arrival_phase": "enemy"},
+          {"position": [21, 12], "job": "Duelist", "ai": "pursue", "name": "Ferry warrant runner", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [
           {"position": [12, 9], "job": "Arcanist", "ai": "pursue", "name": "Ward relief Arcanist", "item": "gale", "arrival_turn": 4, "arrival_phase": "enemy"}
@@ -1713,6 +1728,14 @@
               "text": "Leave it there. His mother said he wanted the men to know he saw them come back."
             }
           ]
+        },
+        {
+          "at": "opening", "chapter": "witness", "event": "late_ferry_clerk", "seen": true,
+          "lines": [{"speaker": "narrator", "text": "The late ferry clerk sets her tally board on the mill stair. She has chalked the first unscheduled trip above the old marks. Four millers made it home just after the second bell."}]
+        },
+        {
+          "at": "opening", "chapter": "witness", "event": "@detained_late_ferry_clerk", "seen": true,
+          "lines": [{"speaker": "narrator", "text": "The mill committee sends somebody to ask after the late ferry clerk. The river guard shows her a receipt for one plank. They will give her the plank back as soon as she can say what it is worth."}]
         }
       ],
       "exchanges": [
