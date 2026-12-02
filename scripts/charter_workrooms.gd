@@ -94,6 +94,77 @@ static func archive_map(scenery,parent,game):
   if not site.has("escort"):continue
   var tile=Vector2i(site.escort.shelter[0],site.escort.shelter[1])
   bindery_stove(scenery,parent,Vector3(tile.x-.32,MapSurface.height_at(game,tile),tile.y+.24),.63)
+ var proof=plate_proof(game.info())
+ if not proof.is_empty():
+  var site=Vector2i(proof.position[0],proof.position[1])
+  copper_table(scenery,parent,Vector3(site.x-.29,MapSurface.height_at(game,site),site.y+.29),.57,game.site_scene_token(proof) in game.story_seen)
+
+static func plate_proof(level: Dictionary) -> Dictionary:
+ for site in level.get("site_scenes",[]):
+  if site.id=="plate_proof":return site
+ return {}
+
+static func plate_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var site=plate_proof(game.info())
+ if site.is_empty() or midpoint.y<11.5:return {}
+ var offset=Vector2(site.position[0],site.position[1])-midpoint
+ return {"table_x":-4.3 if offset.dot(axis)<0 else 4.2,"copied":game.site_scene_token(site) in game.story_seen}
+
+static func refresh_proof(parent: Node3D,game,site: Dictionary):
+ if site.id!="plate_proof":return
+ var copy=parent.get_node_or_null("PlateProofTable/ProofSheet")
+ if copy!=null:copy.visible=game.site_scene_token(site) not in game.story_seen
+
+static func copper_table(scenery,parent: Node3D,at: Vector3,scale_value: float,copied: bool):
+ var table=Node3D.new();table.name="PlateProofTable";parent.add_child(table)
+ table.position=at;table.scale=Vector3.ONE*scale_value;table.rotation.y=-.11
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ for x in [-.48,.48]:
+  for z in [-.26,.26]:scenery.block(table,Vector3(x,.46,z),Vector3(.101,.92,.099),oak)
+  scenery.block(table,Vector3(x,.25,0),Vector3(.078,.073,.50),FRAME)
+ scenery.block(table,Vector3(0,.82,0),Vector3(1.18,.105,.72),oak)
+ scenery.block(table,Vector3(-.08,.889,0),Vector3(.80,.031,.57),Color("a87755")).name="CopperSurvey"
+ for stroke in [Vector4(-.34,-.10,-.19,-.06),Vector4(-.19,-.06,.01,-.11),Vector4(.01,-.11,.24,-.06),Vector4(-.06,-.20,-.04,.17)]:
+  scenery.timber_span(table,Vector3(stroke.x,.910,stroke.y),Vector3(stroke.z,.910,stroke.w),Vector2(.018,.011),scenery.material(FRAME))
+ var copy=scenery.block(table,Vector3(.16,.921,.10),Vector3(.51,.017,.305),PAPER)
+ copy.name="ProofSheet";copy.rotation.y=.12;copy.visible=not copied;copy.set_meta("dynamic",true)
+ scenery.cylinder(table,Vector3(.44,.94,-.204),.104,.046,IRON,.037).name="ProofInk"
+
+static func plate_vault(scenery,room: Node3D,terrain: String,context: Dictionary):
+ var masonry=Fortification.wall_paint(Color("777b75"))
+ var mortar=Fortification.wall_paint(Color("626663"))
+ var cap=Fortification.wall_paint(Color("8a8980"))
+ scenery.block(room,Vector3(0,3.8,-16.0),Vector3(39,7.6,.47),mortar).name="VaultRearWall"
+ for x in [-19.4,19.4]:
+  scenery.block(room,Vector3(x,3.8,-2.0),Vector3(.52,7.6,28.1),mortar)
+  scenery.block(room,Vector3(x,1.19,-2.0),Vector3(.67,.24,28.1),cap)
+ scenery.block(room,Vector3(0,7.82,-2.0),Vector3(39.5,.39,28.1),masonry).name="VaultCeiling"
+ for x in [-15.0,-9.5,-4.0,1.5,7.0,12.5,18.0]:
+  archive_pier(scenery,room,Vector3(x,0,-10.0),1.26)
+  scenery.block(room,Vector3(x,5.41,-10),Vector3(1.05,.34,1.05),cap)
+ for x in [-12.25,-6.75,-1.25,4.25,9.75,15.25]:
+  scenery.arch_span(room,Vector3(x,4.35,-9.87),2.36,.38,.52).material_override=masonry
+  scenery.block(room,Vector3(x,1.84,-15.58),Vector3(3.50,3.69,.33),Fortification.wall_paint(Color("454d4d")))
+  for family in 2:
+   var shelf=type_case(scenery,room,Vector3(x-.79+family*1.54,0,-13.80),1.69)
+   shelf.rotation.y=(family-.5)*.10
+ for z in [-3.8,-9.5,-13.0]:
+  scenery.block(room,Vector3(0,7.15,z),Vector3(38,.38,.55),FRAME)
+ var intake=scenery.mesh(room,scenery.plane_shape(Vector2(35.5,2.32)),Vector3(0,.002,-6.56),Vector3.ONE,scenery.water_material("archive"))
+ intake.name="PlateVaultIntake"
+ for z in [-7.74,-5.38]:scenery.block(room,Vector3(0,.061,z),Vector3(37,.14,.24),masonry)
+ for x in [-10.7,10.4]:
+  scenery.bridge(room,Vector3(x,0,-6.56),true).scale=Vector3(2.76,1.3,1.83)
+ var glow=StandardMaterial3D.new();glow.albedo_color=Color("ffd5a0");glow.emission_enabled=true;glow.emission=Color("ffa756")
+ for x in [-8.0,1.5,10.6]:
+  var sconce=Vector3(x,3.55,-8.6)
+  scenery.cylinder(room,sconce+Vector3.UP*.37,.83,.046,IRON)
+  var lamp=scenery.cylinder(room,sconce,.35,.15,Color("725741"),.095)
+  var flame=OmniLight3D.new();flame.name="VaultLamp";room.add_child(flame,true);flame.position=lamp.position-Vector3.UP*.17
+  flame.light_color=Color("f6bd7f");flame.light_energy=1.26;flame.omni_range=12.0
+  scenery.cylinder(room,sconce-Vector3.UP*.18,.056,.092,Color("ffd5a0")).material_override=glow
+ copper_table(scenery,room,Vector3(context.table_x,.015,-4.35),1.64,context.copied)
+ if terrain=="=":scenery.arena_deck(room,Vector3.ZERO)
 
 static func archive_span(scenery,parent: Node3D,game,tile: Vector2i,at: Vector3):
  var span=Node3D.new();span.name="ArchiveBridge_%d_%d"%[tile.x,tile.y];parent.add_child(span)
@@ -179,6 +250,10 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
  var loading_yard=not archive and context.get("kiln_loading_yard",false)
  var surface: Material=floor_material() if archive else scenery.ground_material(1,true,true)
  scenery.ground(room,Vector3(0,-.015,0),Vector2(60,60),3,surface).name="WorkroomFloor"
+ var vault=context.get("archive_plate_vault",{})
+ if archive and not vault.is_empty():
+  plate_vault(scenery,room,terrain,vault)
+  return
  if loading_yard:KilnYard.loading_ovens(scenery,room)
  else:
   var painted=ShaderMaterial.new();painted.shader=preload("res://assets/shaders/workroom-paint.gdshader")

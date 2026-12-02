@@ -1090,6 +1090,7 @@ const PRIOR_HARD_RESERVE_IDS={
 	"Scribe’s Close":{"Ward relief Arcanist":"enemy_7"},
 	"Mill Gate":{"Mobile field surgeon":"enemy_6"},
 	"Charter Steps":{"East watch relief":"enemy_6"},
+	"Drowned Archive":{"Ward map escort":"enemy_5"},
 }
 
 const PRIOR_BATTLE_LAYOUTS={
@@ -1132,7 +1133,8 @@ const PRIOR_BATTLE_LAYOUTS={
 	"b6cdb4feaae69ba08ba3acbd869917a2b47f15497f2bb886cc87d27cb79bd5c6":["6b457e532962dc7cb334896fd328a1f0593701606f51afc329b8ea22ded05884"],
 	"4d53acfc87a3ca5d933cbfd50e62770829dd7ac5b56592ee16cfe4b0cf20dfe0":["084ef5b2704ea7beebb8e2188c61fa4a8b618014af55c90ac63721e9a72f77b7","030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4"],
 	"5c181b675b86e207260f28d2f6340f8a23c7998fff62d3dacd928629b1706fde":["87380ae44357f3ff3739c4debeec23e59e935a858a3b7936b4b84e2f911f0fa3","7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201"],
-	"ef4db1972e4c894905fffea92d455cd26ed18131af220d7390d9d9fa059bcbfa":["416c7a8e65deb6b58322acc84c5ae3d2f9740b68a06dc83e61de276d3d0d4896"]
+	"ef4db1972e4c894905fffea92d455cd26ed18131af220d7390d9d9fa059bcbfa":["416c7a8e65deb6b58322acc84c5ae3d2f9740b68a06dc83e61de276d3d0d4896"],
+	"53222886ce5916309474faa98e0754ad1dc0329140ca9856f46d4032f63a2911":["dd797ac318294a6182e420011c8844fa4ebdf0f127e61fc5ab42529029aa5589"]
 }
 
 func layout_data() -> Array:

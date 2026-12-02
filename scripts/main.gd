@@ -864,6 +864,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("dff56a84971616752d2b9ecfd198cb59c5ff6138c400604f5a5ff536bd5a11d3")
 		roads_between_template.content.prior_charter_signatures.push_front("705e7478a89e5efa80d150575369d348486cd5104a267b26f36e3fc16aae9baf")
 		roads_between_template.content.prior_charter_signatures.push_front("7130a54dc6be400961732078479f15c97a982f560bdeca0c3536fa485836c0a9")
+		roads_between_template.content.prior_charter_signatures.push_front("f7722787eec5ad40605e2c5e63247b029376fbee343560d54dad6396f617d4d8")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1499,6 +1500,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		if scene.has("supply_post"):game.SupplyPosts.refresh(world,game)
 		if scene.has("reading"):scenery.ReadingDesks.refresh(world,game,scene)
 		if scene.id==game.Flood.stop_scene(game.info()):scenery.AqueductReservoir.refresh_sluice(world,game)
+		if game.info().get("field_setting","")=="print_room":scenery.Workrooms.refresh_proof(world,game,scene)
 		if scene.has("stop_reserve"):
 			scenery.UnlockedMill.refresh(world,game,scene)
 			if game.info().get("field_setting","")=="charter_steps":scenery.CharterSteps.refresh_registry(world,game,scene)

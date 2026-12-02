@@ -816,6 +816,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.pale_settling_basin=settlement.x>=0 and midpoint.distance_to(Vector2(settlement))<=4.6
  if field_setting=="print_room" and not tabletop:
   context.archive_roll=Workrooms.archive_context(game,midpoint,axis)
+  context.archive_plate_vault=Workrooms.plate_context(game,midpoint,axis)
  if field_setting=="night_beacon":
   context.night_signal=NightSignal.combat_station(game,earlier_site if tabletop else game.info(),midpoint,axis,tabletop)
  if field_setting==ReadingDesks.SETTING and not tabletop:

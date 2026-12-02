@@ -1980,7 +1980,7 @@
         "route_position": [0.729167, 0.59375],
         "route_note": "The archive preserves the survey from before the river towns were placed under one seal.",
         "intro": "The original valley survey is in the archive. Break the guard around its door before the Ward takes the plates.",
-        "tactical_brief": "Broken stairs divide the vault. The lower bridges are the longer approach, but they keep you out of the gallery’s first volley. Reach the muster roll beside the low stair before enemy phase three to stand down the sweep. When the command press is deployed, its wheel faces the upper bridge. The low bridge reaches the return latch before the gallery can cover it.",
+        "tactical_brief": "The upper gallery can fire over the first bridge. Use the lower aisle to reach the return latch when the command press is deployed. The plate vault adds a deep southern crossing. If the east watch brought its key, the shorter gangway opens beside the vault. Read the muster roll before enemy phase three to turn back the low-stair sweep.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
         "site_scenes": [
           {
@@ -2043,6 +2043,14 @@
                 "text": "Kes shuts the bindery door with one heel. The parcel starts to cry. Inside, beside the baby, are six damp pages of forwarding addresses. The apprentice spreads them by the stove before he takes off his own wet coat."
               }
             ]
+          },
+          {
+            "id": "plate_proof",
+            "position": [12, 18],
+            "lines": [
+              {"speaker": "narrator", "text": "The floor plan has a cart axle drawn across a river. The axle is the width of the footbridge at Reed. An engraver put a nick in the copper for every place the cart could turn."},
+              {"speaker": "lyra", "text": "Bring the proof to the table upstairs. I want the road under the new ink to show through."}
+            ]
           }
         ],
         "map": [
@@ -2056,7 +2064,18 @@
           "~..~#..=ppp#...~",
           "~.......~..#....",
           "~.......~.......",
-          "~~~~.....~~~...."
+          "~~~~.....~~~....",
+          "~pp..#..~ppp...~",
+          "~pp.....~.##...~",
+          "~pp..#..~.p..p.~",
+          "~ppppppp~ppppp.~",
+          "~...#..p~p..#..~",
+          "~..+#..p~p.....~",
+          "~pppp..p~pppp..~",
+          "~....#..~..pp..~",
+          "~.......~.#pp..~",
+          "~....ppp=ppppp.~",
+          "~~#..#..~...#.~~"
         ],
         "objective": "boss",
         "objective_position": [14, 4],
@@ -2076,7 +2095,8 @@
           {"position": [8, 1], "job": "Arcanist", "ai": "sentry", "name": "Upper gallery reader", "item": "thunder"},
           {"position": [10, 3], "job": "Ranger", "ai": "sentry", "name": "Gallery bow", "item": "longbow"},
           {"position": [12, 6], "job": "Warden", "ai": "sentry", "name": "Archive medic", "item": "vigil_staff"},
-          {"position": [3, 8], "job": "Corsair", "ai": "pursue", "name": "Low stair sweep", "item": "war_hammer", "arrival_turn": 3, "arrival_phase": "enemy"}
+          {"position": [3, 8], "job": "Corsair", "ai": "pursue", "name": "Low stair sweep", "item": "war_hammer", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [12, 17], "job": "Vanguard", "ai": "sentry", "name": "Plate vault examiner", "item": "hookguard_sword"}
         ],
         "hard_enemies": [
           {"position": [13, 9], "job": "Duelist", "ai": "pursue", "name": "Ward map escort", "item": "dueling_sword", "arrival_turn": 5, "arrival_phase": "enemy"}
@@ -2100,7 +2120,12 @@
         },
         {
           "at": "opening", "chapter": "steps", "event": "east_watch_roll", "seen": true,
-          "lines": [{"speaker": "narrator", "text": "The east watch turn up at the archive without spears. One carries the key he was told to throw down the well. He sets it on the first dry step and waits."}]
+          "bridge": [8, 14],
+          "lines": [{"speaker": "narrator", "text": "The east watch turn up at the archive without spears. One unlocks the plate vault and lowers a gangway across the old intake. He sets the key on the first dry step and waits."}]
+        },
+        {
+          "at": "closing", "chapter": "archive", "event": "plate_proof", "seen": true,
+          "lines": [{"speaker": "narrator", "text": "The clerk lays the copper proof over the survey. At Reed the nick matches the width of the cart. Lyra marks where a rider could cross and finds room for the rest of the company on the other bank."}]
         }
       ],
       "opening": [
