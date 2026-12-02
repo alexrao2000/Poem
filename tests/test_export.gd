@@ -48,13 +48,16 @@ func run():
  for recruit in roster_rules.content.roster:
   for training in [""]+roster_rules.promotion_options(recruit).map(func(path):return path.id):
    assert(not encounters.start_recruit(roster_rules,recruit.id,training,309).is_empty() and roster_rules.valid_save(roster_rules.save_data("battle")),"Packed full-roster encounters retain all 72 base and promoted positions")
+ var late_draft=load("res://scripts/campaign_draft.gd").new();late_draft.load_roads_between_template()
+ var extended_rules=load("res://scripts/rules.gd").new(late_draft.compile().content)
  for recruit in roster_rules.content.roster:
   for item in roster_rules.equipment:
    if item.kind!=recruit.weapon:continue
-   var setup=encounters.start_recruit(roster_rules,recruit.id,"",309,item.id)
+   var rules=extended_rules if int(item.unlock)>=roster_rules.content.chapters.size() else roster_rules
+   var setup=encounters.start_recruit(rules,recruit.id,"",309,item.id)
    assert(not setup.is_empty())
-   var actor=roster_rules.units.filter(func(u):return u.id==setup.actor)[0];var recipient=roster_rules.units.filter(func(u):return u.id==setup.target)[0]
-   assert(actor.item==item.id and roster_rules.distance(actor,recipient)==int(item.max_range) and roster_rules.valid_save(roster_rules.save_data("battle")),"Packed equipment starters retain all catalogued legal item/recruit pairs")
+   var actor=rules.units.filter(func(u):return u.id==setup.actor)[0];var recipient=rules.units.filter(func(u):return u.id==setup.target)[0]
+   assert(actor.item==item.id and rules.distance(actor,recipient)==int(item.max_range) and rules.valid_save(rules.save_data("battle")),"Packed equipment starters retain all catalogued legal item/recruit pairs")
  assert(load("res://scripts/casualty_card.gd").lines.size()==32,"Export includes all recruit casualty dialogue")
  for id in ["maelin","tovin"]:
   var portrait=load("res://assets/portraits/"+id+"-v1.png") as Texture2D

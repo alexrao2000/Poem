@@ -1667,7 +1667,11 @@ func update_side():
 				var after=maxi(0,left-game.Barriers.power(selected))
 				button_in(side,"Strike %s · %d → %d"%[site.barrier.name,left,after],strike_wall.bind(site),busy)
 			var invocation=game.StaffArts.name_for(game,selected)
-			if not invocation.is_empty():
+			if invocation==game.GroupStaff.ART:
+				var patients_in_range=game.GroupStaff.forecast(game,selected)
+				var light=button_in(side,"Gather light · %d %s"%[patients_in_range.size(),"ally" if patients_in_range.size()==1 else "allies"],show_group_staff,busy or patients_in_range.is_empty())
+				light.name="OpenGroupStaff";light.tooltip_text="Heal injured allies within three tiles. Spends two staff uses when durability is on."
+			elif not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty()))
 			if game.trials.flags.convoy:button_in(side,"Field pack · equip or trade",show_field_pack,busy)
 			if game.Battalions.ready(game,selected):
@@ -5196,6 +5200,44 @@ func show_staff_arts():
 			show_battle())
 	button_in(frame,"Return to battle",show_battle)
 
+func show_group_staff():
+	if selected==null or busy:return
+	var rows=game.GroupStaff.forecast(game,selected)
+	if rows.is_empty():return
+	screen="staff_arts";reset_ui()
+	var frame=menu_panel(660);var list=scrolling_column(frame)
+	campaign_heading(list,game.item_for(selected).name.to_upper(),16)
+	label_in(list,game.GroupStaff.ART,34,GOLD)
+	label_in(list,"%s heals standing allies within three tiles."%selected.name,19)
+	for row in rows:
+		label_in(list,"%s   ·   %d → %d HP"%[row.unit.name,row.before,row.after],22)
+	var cost="One action · Two staff uses" if game.trials.flags.durability else "One action"
+	label_in(list,cost,18,GOLD)
+	button_in(frame,"Cast Gather light",cast_group_staff).name="ConfirmGroupStaff"
+	button_in(frame,"Return to battle",show_battle).grab_focus()
+
+func cast_group_staff():
+	if busy or selected==null or not action_save_ready():return
+	var caster=selected;var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
+	var rows=game.GroupStaff.cast(game,caster)
+	if rows.is_empty() or not checkpoint_action("staff_gather_light"):return
+	var previous_hp={}
+	for row in rows:previous_hp[row.unit.id]=row.before
+	busy=true;show_battle()
+	await frame_map_action([caster]+rows.map(func(row):return row.unit),map_cue_padding("+12"))
+	var actor=unit_nodes.get(caster.id)
+	if is_instance_valid(actor):
+		actor.player.play("act","",true)
+		await wait_for_map_contact(actor)
+	for row in rows:
+		var patient=unit_nodes.get(row.unit.id)
+		if is_instance_valid(patient):patient.recover_health(float(row.after)/maxi(1,int(row.unit.max_hp)),false)
+	await show_terrain_recovery(previous_hp,fighters.EquipmentVisuals.staff_core(game.GroupStaff.ITEM))
+	if is_instance_valid(actor):actor.finish_move()
+	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
+	await show_progress(before,bonds,caster.id)
+	busy=false;finish_action()
+
 func cast_staff_art(ally: Dictionary,tile: Vector2i):
 	if busy or selected==null or not action_save_ready():return
 	var caster=selected;var previous=ally.duplicate(true);var art=game.StaffArts.name_for(game,caster)
@@ -5661,7 +5703,7 @@ func map_recovery_label(recipient,cue_text: String,font_size: int) -> Label:
 	label.position=camera.unproject_position(map_position(game.pos(recipient))+Vector3.UP*1.1)-Vector2(label.get_minimum_size().x*.5,20)
 	return label
 
-func show_terrain_recovery(previous_hp: Dictionary):
+func show_terrain_recovery(previous_hp: Dictionary,crystal=CombatHeal.RECOVERY_TINT):
 	var safe=map_navigation.safe_rect()
 	var rows={}
 	var labels: Array[Label]=[]
@@ -5681,7 +5723,7 @@ func show_terrain_recovery(previous_hp: Dictionary):
 		if row==0:
 			var effect=preload("res://scripts/map_heal.gd").new();pieces.add_child(effect)
 			var contact=ground+camera.global_basis.y*.55
-			effect.cast(contact,contact,ground,false)
+			effect.cast(contact,contact,ground,false,crystal)
 			effects.append(effect)
 	if labels.is_empty():return
 	play_sfx("heal");skip_combat=false

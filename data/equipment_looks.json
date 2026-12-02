@@ -226,6 +226,15 @@
     "grip": "565277",
     "accent": "c8b18d"
   },
+  "commons_staff": {
+    "kind": "staff",
+    "core": "b6e29d",
+    "rings": 3,
+    "crown": "petal",
+    "steel": "d4d6ad",
+    "grip": "3c5943",
+    "accent": "bbb976"
+  },
   "hookguard_sword": {
     "kind": "sword",
     "width": 0.87,

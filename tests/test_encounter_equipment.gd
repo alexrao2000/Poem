@@ -19,14 +19,19 @@ func run():
  for invalid in [["oren","unknown"],["oren","thunder"],["lyra","beacon_staff"]]:
   assert(session.start_recruit_encounter(game,invalid[0],"",invalid[1]).is_empty() and game.save_data("battle")==original)
  var count=0;var expected_count=0
- for recruit in game.content.roster:expected_count+=game.equipment.filter(func(item):return item.kind==recruit.weapon).size()*(1+game.promotion_options(recruit).size())*2
+ for recruit in game.content.roster:
+  var issuable=game.equipment.filter(func(item):return item.kind==recruit.weapon and int(item.unlock)<game.content.chapters.size())
+  expected_count+=issuable.size()*(1+game.promotion_options(recruit).size())*2
  for seed_value in [17,309]:
   session.set_combat_seed(game,seed_value)
   for recruit in game.content.roster:
    for path in [""]+game.promotion_options(recruit).map(func(p):return p.id):
     for item in game.equipment:
      if item.kind!=recruit.weapon:continue
-     var setup=session.start_recruit_encounter(game,recruit.id,path,item.id);assert(not setup.is_empty(),recruit.id+" / "+path+" / "+item.id)
+     var setup=session.start_recruit_encounter(game,recruit.id,path,item.id)
+     if int(item.unlock)>=game.content.chapters.size():
+      assert(setup.is_empty());continue
+     assert(not setup.is_empty(),recruit.id+" / "+path+" / "+item.id)
      var snapshot=canonical(game.save_data("battle"));assert(game.valid_save(snapshot))
      var actor=game.units.filter(func(u):return u.id==setup.actor)[0];var target=game.units.filter(func(u):return u.id==setup.target)[0]
      assert(game.item_for(actor).id==item.id and actor.get("promotion","")==path and game.distance(actor,target)==int(item.max_range))
@@ -66,7 +71,9 @@ func controls():
     assert(equipment.icon.resource_path=="res://assets/ui/items/"+item.id+".svg" and equipment.get_popup().get_item_icon(equipment.selected)==equipment.icon,"The selected control and popup entry retain the same actual item artwork")
     var detail=app.ui.find_child("EncounterDetail",true,false)
     var chapter=maxi(maxi(Encounters.scene_for_recruit(app.game.content.roster,recruit.id).chapter,int(recruit.join)),int(item.unlock))
-    assert(detail.text.contains(app.game.content.chapters[chapter].place) and detail.text.contains(item.name) and detail.text.contains("target %d tile"%int(item.max_range)))
+    if chapter>=app.game.content.chapters.size():
+     assert(app.ui.find_child("StageRecruitEncounter",true,false).disabled and detail.text.contains("no scheduled arrival"))
+    else:assert(detail.text.contains(app.game.content.chapters[chapter].place) and detail.text.contains(item.name) and detail.text.contains("target %d tile"%int(item.max_range)))
   for name in ["EncounterEquipment","EncounterDetail","StageRecruitEncounter"]:
    var control=app.ui.find_child(name,true,false);var scroll=control.get_parent().get_parent();scroll.ensure_control_visible(control);await process_frame;await process_frame
    assert(scroll.get_global_rect().grow(1).encloses(control.get_global_rect()) and control.size.x>=control.get_minimum_size().x)

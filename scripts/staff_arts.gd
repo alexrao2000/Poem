@@ -2,6 +2,7 @@ extends RefCounted
 ## Alternate invocations share their staff's ordinary durability. Destinations
 ## are checked again when the cast is committed, including other formations.
 const NAMES={"waymark_staff":"Recall","solace_staff":"Ward","horizon_staff":"Warp"}
+const Group=preload("res://scripts/group_staff.gd")
 const WARD_RESISTANCE=5
 const WARP_RANGE=4
 const DIRECTIONS=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
@@ -13,6 +14,7 @@ static func name_for(game,actor: Dictionary) -> String:
 static func item_art(game,id: String) -> String:
  if id=="mend_staff" and game.trials.flags.field_venom:return "Restore"
  if game.trials.flags.status_staves and id in game.Conditions.FORMS:return game.Conditions.FORMS[id]
+ if game.trials.flags.staff_arts and id==Group.ITEM:return Group.ART
  return NAMES.get(id,"") if game.trials.flags.staff_arts else ""
 
 static func candidates(game,actor: Dictionary) -> Array:

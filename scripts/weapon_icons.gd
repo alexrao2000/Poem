@@ -38,6 +38,7 @@ const ITEM_TEXTURES={
  "solace_staff":preload("res://assets/ui/items/solace_staff.svg"),
  "horizon_staff":preload("res://assets/ui/items/horizon_staff.svg"),
  "vesper_staff":preload("res://assets/ui/items/vesper_staff.svg"),
+ "commons_staff":preload("res://assets/ui/items/commons_staff.svg"),
  "hookguard_sword":preload("res://assets/ui/items/hookguard_sword.svg"),
  "forkhead_lance":preload("res://assets/ui/items/forkhead_lance.svg"),
  "bearded_axe":preload("res://assets/ui/items/bearded_axe.svg"),

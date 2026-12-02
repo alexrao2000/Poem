@@ -374,7 +374,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, capture with surrender terms | — |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
-| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories | — |
+| Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges, enemy chest raids, raids on supply posts | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
 | Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques, family notebooks with skill and practice inheritance | — |
@@ -400,6 +400,8 @@ Choose **Debug → Choose an experiment setup → Three staves at the gate**. Th
 | Horizon | Warp | Send an adjacent ally to any free, passable square within four tiles of the caster. |
 
 The caster spends their action, gains 15 experience and spends one use if durability is enabled. A relocated ally retains their action state, their paired companion and any dispatch. The arrival square is chosen on the battle map before the invocation.
+
+At **The Unlocked Mill**, the new Commons staff can heal an ally from up to two tiles away. With **Staff invocations** on, choose **Gather light** to preview and heal every injured standing ally within three tiles. Each receives half the caster’s usual healing, rounded up and capped by missing HP. The caster earns 30 XP once and spends one action. The blessing costs two staff uses with durability on. A carried or downed patient still needs individual treatment. Try **The mill yard infirmary** in Debug to compare spending both uses now, repositioning to reach a third ally, or using the two charges for separate treatments. The group blessing draws on the multi-ally recovery staff in the original Fire Emblem. [Nintendo’s original manual](https://www.nintendo.co.jp/data/software/manual/man_ta2j.pdf#page=35)
 
 ## Battlefield consequences
 

@@ -16,13 +16,13 @@ static func usable(game,unit: Dictionary,uses=1) -> bool:
  var available=remaining(game,unit,game.item_for(unit))
  return available<0 or available>=uses
 
-static func spend(game,unit: Dictionary):
+static func spend(game,unit: Dictionary,uses: int=1):
  if not game.trials.flags.durability:return
  var item=game.item_for(unit)
  var available=remaining(game,unit,item)
  if available<=0:return
  if not unit.has("weapon_uses"):unit.weapon_uses={}
- unit.weapon_uses[item.id]=available-1
+ unit.weapon_uses[item.id]=maxi(0,available-uses)
 
 static func draw_spare(game,unit: Dictionary):
  if usable(game,unit):return
