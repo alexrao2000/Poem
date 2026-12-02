@@ -11,6 +11,7 @@ const FRAMED_APERTURE=.58
 const FRAMED_HOLD_SECONDS=.08
 const APPROACH_COVER_SECONDS=.10
 const ARENA_REVEAL_SECONDS=.26
+const FOLIO_CUT=preload("res://assets/shaders/storybook-combat-cut.gdshader")
 static var opening_mask: GradientTexture2D
 var progress=0.0:
  set(value):progress=clampf(value,0,1);queue_redraw()
@@ -23,11 +24,14 @@ var ink=INK
 var cool_streak=COOL_STREAK
 var warm_streak=WARM_STREAK
 
-func configure(parent: Control,source=Callable(),horizon=Color.TRANSPARENT,subject_bounds=Callable()):
+func configure(parent: Control,source=Callable(),horizon=Color.TRANSPARENT,subject_bounds=Callable(),folio=false):
  name="CombatTransition";mouse_filter=Control.MOUSE_FILTER_IGNORE;z_index=30
  parent.add_child(self);set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  focal_source=source
  subject_bounds_source=subject_bounds
+ if folio:
+  var paper=ShaderMaterial.new()
+  paper.shader=FOLIO_CUT;material=paper
  set_horizon(horizon)
 
 func set_horizon(horizon: Color):
@@ -124,6 +128,18 @@ func edge_streaks(center: Vector2,subjects: Rect2) -> Array:
 func _draw():
  if progress<=0:return
  var center=projected_focus()
+ if material!=null:
+  var focus=center.clamp(size*.08,size*.92)
+  var half_open=.24
+  if not revealing and subject_bounds_source.is_valid():
+   var subjects: Rect2=subject_bounds_source.call()
+   if subjects.has_area():
+    half_open=maxf(half_open,maxf(absf(subjects.position.x-focus.x),absf(subjects.end.x-focus.x))/maxf(1.0,size.x)+.08)
+  material.set_shader_parameter("progress",progress)
+  material.set_shader_parameter("focus",focus/size.max(Vector2.ONE))
+  material.set_shader_parameter("subject_width",half_open)
+  draw_rect(Rect2(Vector2.ZERO,size),Color.WHITE)
+  return
  var envelope=sin(progress*PI)
  if (streaks or revealing) and focal_source.is_valid():
   draw_texture_rect(aperture_mask(),aperture_rect(center),false,Color(ink,shade_alpha()))

@@ -69,4 +69,36 @@ func check_title_entry(compiled: Dictionary):
  assert(app.persist_campaign("camp") and not FileAccess.file_exists(app.save_path))
  app.close_campaign_preview();await process_frame
  assert(app.ui.find_children("*","Button",true,false).any(func(button):return button.text=="Continue The Unwritten Road"))
+ await check_combat_cut(app,compiled)
  await Shutdown.dispose(app)
+
+func check_combat_cut(app,compiled: Dictionary):
+ var game=Rules.new(compiled.content)
+ Draft.prepare_playtest(game,compiled.settings,0,69517,0)
+ game.start_battle()
+ var north=game.info().site_scenes[0]
+ var painter=game.living("player")[1];painter.x=13;painter.y=8
+ assert(game.Winch.lower(game,painter).id==north.id)
+ var swordsman=game.living("player")[0];swordsman.x=16;swordsman.y=8
+ var watch=game.living("enemy")[1];watch.x=17;watch.y=8
+ app.scenery.batching_enabled=false
+ app.game=game;app.make_map(false);app.show_battle()
+ var state=game.save_data("battle").duplicate(true)
+ var phases={"map":false,"arena":false,"return":false}
+ var observe=func():
+  var veil=app.ui.get_node_or_null("CombatTransition")
+  if veil==null or not veil.visible:return
+  assert(veil.material is ShaderMaterial and veil.material.shader==app.CombatTransition.FOLIO_CUT)
+  if app.stage.visible:
+   assert(app.stage.has_node("ArenaInkRoad"))
+   phases.arena=true
+  elif app.world.visible:
+   if veil.revealing:phases.return=true
+   else:phases.map=true
+ process_frame.connect(observe)
+ await app.cinematic(swordsman,watch,[{"actor":swordsman.id,"target":watch.id,"damage":1,"remaining":watch.hp-1,"hit":true,"crit":false}])
+ process_frame.disconnect(observe)
+ assert(phases.values().all(func(seen):return seen))
+ assert(app.ui.get_node_or_null("CombatTransition")==null and app.world.visible and app.markers.visible)
+ assert(game.save_data("battle")==state)
+ print("PASS: the tome uses a full paper cut on the way into the shared ink-road arena and restores the same battle")

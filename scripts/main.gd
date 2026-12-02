@@ -3133,8 +3133,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	# Skip disables its button first, so acknowledge the one-shot request itself.
 	playback.skip_requested.connect(func():interface_audio.cue("back");skip_combat=true)
 	var horizon=environment.sky.sky_material.sky_horizon_color
+	var folio_cut=game.info().get("field_setting","")==scenery.Storybook.SETTING
 	var veil=CombatTransition.new();veil.configure(ui,func():return camera.unproject_position(focus),horizon,
-		func():return map_navigation.combat_bounds(combat_sprites) if not combat_sprites.is_empty() else Rect2())
+		func():return map_navigation.combat_bounds(combat_sprites) if not combat_sprites.is_empty() else Rect2(),folio_cut)
 	veil.conceal_framed()
 	var chart_ink=ValleyBattle.grid_material(world)
 	play_sfx("valley-approach" if chart_ink!=null else "approach")
