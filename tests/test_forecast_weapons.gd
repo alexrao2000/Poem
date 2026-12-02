@@ -39,6 +39,11 @@ func run():
  change.pressed.emit()
  assert(a.item=="light_lance" and app.target==b and not a.acted and a.weapon_uses.light_lance==3)
  assert(app.forecast_panel.records[0].weapon.text=="Willow lance" and game.forecast(a,b).opening_hits==2)
+ var order=app.forecast_panel.find_child("StrikeOrder",true,false)
+ assert(order!=null and not order.arrows.is_empty())
+ var symbols=order.arrows[0].get_theme_font("font")
+ for symbol in ["→","←","↑","↓","−","×","◆","✓"]:
+  assert(symbols.has_char(symbol.unicode_at(0)),"Packaged font must draw "+symbol)
  var loaded=Rules.new();assert(loaded.load_game(app.save_path)=="battle")
  assert(loaded.at(Vector2i(4,4)).item=="light_lance" and loaded.rng.state==rng_state)
  press_key(app,KEY_X,true);assert(a.item=="light_lance")

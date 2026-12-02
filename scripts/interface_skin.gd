@@ -20,6 +20,7 @@ const GOLD=Color("d6ae69")
 static var display_font: FontVariation
 static var small_caps_font: FontVariation
 static var reading_face: FontVariation
+static var body_font: FontVariation
 
 static func display() -> Font:
  if display_font==null:
@@ -57,6 +58,11 @@ static func sheet(dark=false,horizontal=18,vertical=12) -> StyleBoxTexture:
 static func build() -> Theme:
  var theme=Theme.new()
  theme.default_font_size=17
+ if body_font==null:
+  body_font=FontVariation.new()
+  body_font.base_font=ThemeDB.fallback_font
+  body_font.fallbacks=[POEM_STANDARD,READING_FACE]
+ theme.default_font=body_font
  theme.set_color("font_color","Label",Color("443e36"))
  theme.set_stylebox("panel","PanelContainer",sheet())
  theme.set_stylebox("panel","TooltipPanel",sheet(true,12,8))
