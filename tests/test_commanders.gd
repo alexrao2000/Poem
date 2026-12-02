@@ -120,7 +120,9 @@ func verify_fitted_base_commanders(app):
  for entry in [[1,"renn","Steel","Plume","pike"],[2,"cale","Hood","Mask","recurve"],
   [3,"ash","Hood","Jewel","thunder"],[4,"orr","Faceplate","Plume","pike"],
   [5,"vale","Faceplate","SurveySeam","tempered_sword"],[6,"kest","Faceplate","Plume","pike"],
-  [7,"mal","Faceplate","VisorSlit","javelin"],[8,"sen","Hood","Jewel","thunder"]]:
+  [7,"mal","Faceplate","VisorSlit","javelin"],[8,"sen","Hood","Jewel","thunder"],
+  [9,"flint","Faceplate","VisorSlit","pike"],[10,"regent_guard","Linen","Plume","javelin"],
+  [11,"vael","Hood","Jewel","thunder"]]:
   app.game.chapter=entry[0];app.game.start_battle()
   var unit=app.game.living("enemy")[0]
   app.prepare_stage_preview({"environment":app.game.info().environment})
@@ -142,6 +144,7 @@ func verify_fitted_base_commanders(app):
   if unit.job=="Knight":assert(not rig.get_node("KnightCuirass").is_visible_in_tree())
   if entry[1]=="mal":
    assert(not rig.get_node("KnightFauld").is_visible_in_tree() and actor.poses.throw.clip=="LanceThrow")
+  if entry[1]=="vael":assert(actor.get_meta("source_model","").ends_with("study_enemy_arcanist_male.tscn"))
   if entry[1]=="orr":
    assert(actor.mount.get_meta("mount_appearance").coat=="443538")
    assert(actor.mount.rein_grip_position().is_finite() and actor.ground_contact_position().is_finite())
@@ -164,7 +167,7 @@ func verify_fitted_base_commanders(app):
   app.show_commander_model_view(entry[0]);await process_frame
   assert(app.preview_actor.model.get_meta("company_art","")==entry[1])
   app.close_model_view();app.debug_session.end(app.game)
- print("PASS: eight fitted commanders use their individual armor, hoods, motion and equipment in ordinary combat and Debug, including Orr’s horse and 119 infantry fall poses")
+ print("PASS: eleven fitted commanders use their individual armor, hoods, motion and equipment in ordinary combat and Debug, including Orr’s horse and 170 infantry fall poses")
 
 func verify_charter_officers(app):
  var campaign=app.roads_between_campaign()

@@ -305,6 +305,7 @@
   "Warden Flint": {
     "id": "flint",
     "job": "Knight",
+    "fitted_study": true,
     "appearance": {
       "cloth": "443d3f",
       "cape": "76333b",
@@ -336,6 +337,7 @@
   "Lord Regent’s Guard": {
     "id": "regent_guard",
     "job": "Knight",
+    "fitted_study": true,
     "appearance": {
       "cloth": "aab0b2",
       "cape": "76333b",
@@ -367,11 +369,16 @@
   "Regent Vael": {
     "id": "vael",
     "job": "Arcanist",
+    "fitted_study": true,
     "appearance": {
       "cloth": "4a365b",
       "cape": "422d4b",
       "hair": "24202a",
       "skin": "d9b59c",
+      "body_rig": "caster_male",
+      "face_shape": "angular",
+      "hair_detail": "long",
+      "mirror_near_face": true,
       "hood": "4a365b",
       "face_variant": 6,
       "circlet": "9b79a9",
