@@ -5,6 +5,10 @@ const Overlay=preload("res://scripts/map_overlay.gd")
 const FOLIO_WASH=preload("res://assets/shaders/storybook-fog.gdshader")
 const STAFF_RADIUS=3
 const HAND_BONUS=3
+const DEFAULT_SIGHT=3
+const MIN_SIGHT=2
+const MAX_SIGHT=6
+const RANGER_BONUS=2
 const STAFF_LIGHT=Color("ffe3a3")
 static var folio_wash: ShaderMaterial
 
@@ -40,7 +44,8 @@ static func sight(game) -> Dictionary:
  return result
 
 static func standing_sight(game,unit: Dictionary) -> int:
- var radius=5 if unit.job=="Ranger" else 3
+ var radius=int(game.info().get("fog_range",DEFAULT_SIGHT))
+ if unit.job=="Ranger":radius+=RANGER_BONUS
  if not unit.get("airborne",false) and game.high_ground(game.pos(unit)):radius+=1
  return radius
 

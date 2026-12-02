@@ -32,7 +32,7 @@ In Battle, open **Lighting** and enable **Override environment lighting** to cho
 
 In Battle, choose **Schedule rain** to set the first wet turn and the number of turns it lasts. Enable **Forecast rain** in the campaign rules. During the storm, plain tiles cost two movement for grounded fighters. Paved paths remain open at their usual cost.
 
-In Battle, enable **Support fog of war** for a chapter that should use the campaign’s **Fog and scouting** rule. With fog enabled in the current playtest rules, **Starting sight** shows coverage from the opening deployment. Moving a deployment immediately updates the preview.
+In Battle, enable **Support fog of war** for a chapter that should use the campaign’s **Fog and scouting** rule. **Base sight** sets the chapter’s ordinary scouting radius from two to six tiles. The default is three, and Rangers always see two farther. **Starting sight** shows coverage from the opening deployment with fog active. Moving a deployment or changing **Base sight** immediately updates the preview.
 
 Choose **Storybook folio** under **Map scenery** to paint on the leaves of an open book. An ink well uses the same tile event fields as a floodgate. Put the control on walkable ground adjacent to water, then set the direction and crossing length. With field engineering enabled, an ally can spend their action on **Draw an ink road**. Either army can use it. Copy **The Unwritten Road** from **Open drafts** for three working crossings, a lantern, and a boss fight in the manuscript.
 

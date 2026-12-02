@@ -1779,6 +1779,7 @@ func verify_starting_sight(app):
  await process_frame
  var editor=app.campaign_editor
  var preview=editor.find_child("EditorStartingSight",true,false)
+ var base_sight=editor.find_child("EditorBaseSight",true,false)
  var play_state=app.game.save_data("battle").duplicate(true)
  var authored=tome.encode();var dirty=tome.dirty
  assert(preview.visible and not preview.disabled and editor.grid.starting_sight.is_empty())
@@ -1790,6 +1791,22 @@ func verify_starting_sight(app):
  assert(editor.grid.starting_sight==playtest.Fog.sight(playtest))
  assert(not editor.grid.starting_sight.has(Vector2i(19,6)))
  assert(tome.encode()==authored and tome.dirty==dirty)
+ var ordinary=editor.grid.starting_sight.duplicate()
+ assert(base_sight.visible and base_sight.value==3)
+ base_sight.value=6
+ assert(editor.grid.starting_sight.size()>ordinary.size())
+ var copy=Draft.new()
+ assert(copy.decode(tome.encode()).is_empty())
+ var long_sight=copy.compile(false)
+ var resumed=Draft.Rules.new(long_sight.content)
+ Draft.prepare_playtest(resumed,long_sight.settings,0,0,0)
+ resumed.start_battle()
+ assert(editor.grid.starting_sight==resumed.Fog.sight(resumed))
+ base_sight.value=2
+ assert(editor.grid.starting_sight.size()<ordinary.size())
+ base_sight.value=3
+ assert(not editor.level().has("fog_range") and tome.encode()==authored)
+ assert(editor.grid.starting_sight==ordinary)
  var previous_sight=editor.grid.starting_sight.duplicate()
  editor.level().deployment_positions[0]=[8,8]
  editor.changed()
@@ -1799,7 +1816,7 @@ func verify_starting_sight(app):
  app.campaign_draft=original_draft
  app.close_campaign_editor()
  await process_frame
- print("PASS: the editor previews real opening fog sight, updates moved deployments and leaves play state untouched")
+ print("PASS: authored scouting radius round-trips into real opening sight, and preview changes leave play state untouched")
 
 func run():
  check_document()

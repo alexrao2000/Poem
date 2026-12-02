@@ -49,6 +49,8 @@ var encounter_panel: VBoxContainer
 var grid: Control
 var sight_preview_enabled=false
 var sight_preview_button: CheckButton
+var base_sight: SpinBox
+var base_sight_label: Label
 var terrain_changed=false
 var fill_connected=false
 var fill_terrain: CheckButton
@@ -186,6 +188,15 @@ func build_battle(panel: VBoxContainer):
   if enabled:layout.fog_enabled=true
   else:layout.erase("fog_enabled")
   changed())
+ var visibility=Draft.Rules.Fog
+ base_sight=spin(int(layout.get("fog_range",visibility.DEFAULT_SIGHT)),visibility.MIN_SIGHT,visibility.MAX_SIGHT,func(value):
+  if value==visibility.DEFAULT_SIGHT:layout.erase("fog_range")
+  else:layout.fog_range=int(value)
+  changed())
+ base_sight.name="EditorBaseSight"
+ base_sight.suffix="tiles"
+ base_sight.tooltip_text="Standing allies scout this far. Rangers see two tiles farther."
+ base_sight_label=field_label(parameters,"Base sight",base_sight)
  field_label(parameters,"Lighting",build_lighting_controls(layout))
  var score_controls=HBoxContainer.new();score_controls.add_theme_constant_override("separation",8)
  var theme=choice(draft.music_ids,layout.score_theme,func(value):layout.score_theme=value;changed())
@@ -2481,6 +2492,8 @@ func validation():
 
 func refresh_starting_sight(selected_ready: bool):
  var supported=Draft.Rules.Fog.supports_fog(level())
+ base_sight.visible=supported
+ base_sight_label.visible=supported
  sight_preview_button.visible=supported
  sight_preview_button.disabled=not selected_ready
  var sight={}
