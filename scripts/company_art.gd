@@ -17,6 +17,7 @@ const CLOTH=["Cloth","Trim","Pants","Linen","ScarfStripe","SashSeam","SurveySeam
 const LEATHER=["Leather","Boot","Oxblood leather","Dark leather"]
 const STEEL=["Steel","Faceplate","Blued steel"]
 const HAIR=["Hair","SilverHair","Auburn"]
+const AIM_FOCUS={"Vanguard":.47,"Duelist":.58,"Knight":.40,"Corsair":.52,"Ranger":.66,"Arcanist":.38,"Warden":.28,"Rider":.51}
 
 static var looks: Dictionary={}
 static var cache: Dictionary={}
@@ -29,6 +30,9 @@ var critical=false
 var rig: Skeleton3D
 var motion: SkeletonModifier3D
 var fall_key: String
+var aim_focus=.47
+var expression=0.0
+var expression_target=0.0
 
 static func key_for(unit: Dictionary) -> String:
  if unit.get("team","")=="player":return str(unit.get("company_identity",unit.get("id","")))
@@ -150,6 +154,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
  fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))
+ aim_focus=AIM_FOCUS.get(unit.job,.47)
  process_priority=1
  return true
 
@@ -174,6 +179,14 @@ func pose_overrides() -> Dictionary:
 func combat_pose(key: String):
  if key=="critical_windup":critical=true
  elif key not in ["strike","recover"]:critical=false
+ match key:
+  "critical_windup","critical_throw_windup","critical_strike","critical_throw","critical_hit":expression_target=1.0
+  "windup","throw_windup":expression_target=aim_focus
+  "strike","throw":expression_target=maxf(aim_focus,expression_target)
+  "cast_windup","cast":expression_target=.30
+  "hit":expression_target=.78
+  "guard","evade":expression_target=.58
+  _ :expression_target=0.0
 
 func animation_pose(key: String) -> String:
  return "critical_recover" if critical and key=="recover" else key
@@ -181,8 +194,11 @@ func animation_pose(key: String) -> String:
 func materials_remapped(copies: Dictionary):
  if face!=null:face=copies.get(face,face)
 
-func _process(_delta):
+func _process(delta):
  if face==null or not is_instance_valid(identity) or not identity.is_visible_in_tree():return
+ if not is_equal_approx(expression,expression_target):
+  expression=move_toward(expression,expression_target,delta*7.5)
+  face.set_shader_parameter("battle_focus",expression)
  var next: bool=identity.blink.closed
  if next==closed:return
  closed=next;face.set_shader_parameter("eyes_closed",closed)

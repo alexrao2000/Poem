@@ -105,6 +105,16 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
    phases+=1
   layer.identity.blink.set_closed(true);layer._process(0)
   assert(layer.face.get_shader_parameter("eyes_closed"))
+  layer.identity.blink.set_closed(false)
+  actor.pose("windup",.3);layer._process(.2)
+  assert(is_equal_approx(layer.face.get_shader_parameter("battle_focus"),Company.AIM_FOCUS[unit.job]))
+  actor.pose("critical_windup",.3);layer._process(.022)
+  assert(layer.expression>Company.AIM_FOCUS[unit.job] and layer.expression<1.0)
+  layer._process(.25);assert(layer.face.get_shader_parameter("battle_focus")==1.0)
+  actor.pose("strike",.16);layer._process(.07)
+  assert(layer.face.get_shader_parameter("battle_focus")==1.0 and not layer.face.get_shader_parameter("eyes_closed"))
+  actor.pose("idle",.2);layer._process(.2)
+  assert(layer.face.get_shader_parameter("battle_focus")==0.0)
  actor.queue_free();await process_frame
 
 func check_motion(actor,layer,id: String):
