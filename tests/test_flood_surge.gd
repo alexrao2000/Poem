@@ -54,6 +54,7 @@ func run():
  editor.edit_tile(Vector2i(7,7),true)
  assert(Vector2i(7,7) not in game.Flood.points(level.flood))
  editor.edit_tile(Vector2i(7,7),false);assert(Vector2i(7,7) in game.Flood.points(level.flood))
+ await verify_upper_sluice(app,copy,content)
  await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
  print("PASS: two-bank flood forecast, both armies, exposed and carried units, nonlethal damage, checkpoints on both sides of the surge, editor brush, map ripples and phase warning")
  quit()
@@ -68,3 +69,53 @@ func check_enemy_footing(content):
  var fair=tactics.plan(game,foe);assert(fair.action=="attack" and fair.position==Vector2i(11,7))
  game.trials.flags.flood_surges=true
  var wet=tactics.plan(game,foe);assert(wet.action=="attack" and wet.position!=Vector2i(11,7))
+
+func verify_upper_sluice(app,draft,content):
+ var game=Rules.new(content)
+ var debug=preload("res://scripts/debug_experiments.gd")
+ assert(debug.start(game,"aqueduct_sluice",Rules.DEFAULT_COMBAT_SEED))
+ var control=game.Flood.stop_position(game.info())
+ var sluice=game.site_events_at(control)[0]
+ var bram=game.living("player").filter(func(unit):return unit.id=="bram")[0]
+ var lyra=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ var old=game.save_data("battle").duplicate(true)
+ old.campaign_id="2764805df53115d283ea527228931161d41cb4dfa52ce40238f6c112f165d58e"
+ var checkpoint=Rules.new(content);assert(checkpoint.restore_save(old)=="battle")
+ assert(game.Flood.imminent(game) and game.reachable(bram).has(control))
+ app.game=game;app.make_map();app.show_battle();await process_frame
+ var locate=app.side.find_child("LocateFloodControl",true,false)
+ assert(locate!=null and app.markers.has_node("FloodMarks"))
+ locate.pressed.emit();assert(app.cursor_tile==control and "Stop surges" in app.terrain_card.dialogue.text)
+ var valve=app.world.get_node("SluiceValve/Handle")
+ assert(is_equal_approx(valve.rotation.z,.27))
+ assert(game.move_unit(bram,control) and game.complete_site_scene(sluice).is_empty(),"Movement alone leaves the sluice closed")
+ bram.acted=true
+ assert(game.complete_site_scene(sluice).diverted and not game.Flood.active(game))
+ app.scenery.AqueductReservoir.refresh_sluice(app.world,game);app.show_battle();await process_frame
+ assert(is_equal_approx(valve.rotation.z,-1.02) and not app.markers.has_node("FloodMarks"))
+ assert(app.side.find_child("LocateFloodControl",true,false)==null and "Water diverted" in app.terrain_card.dialogue.text)
+ var copy=Rules.new(content);assert(copy.import_code(game.export_code("battle"))=="battle" and not copy.Flood.active(copy))
+ var story=draft.compile().story
+ var early=game.Outcomes.lines(story,7,"closing",game.story_seen).back().text
+ var late=game.Outcomes.lines(story,7,"closing",checkpoint.story_seen).back().text
+ assert("bake before dark" in early and "climbs to the aqueduct" in late)
+ var health=lyra.hp
+ game.begin_enemy_phase();game.next_player_turn()
+ checkpoint.begin_enemy_phase();checkpoint.next_player_turn()
+ assert(game.last_surge.is_empty() and lyra.hp==health and checkpoint.last_surge.losses.lyra==6)
+ game.start_battle();assert(game.Flood.active(game),"The sluice can be operated on a fresh attempt")
+ var original=draft.data.chapters[7].level
+ var malformed=original.duplicate(true);malformed.flood.stop_scene="lost_control"
+ assert("flood stop" in draft.battle_problem(malformed))
+ var bad=original.duplicate(true);bad.flood.stop_scene=1
+ assert("tile scene" in draft.map_structure_problem(bad))
+ app.show_campaign_editor("title")
+ var editor=app.campaign_editor
+ editor.draft=draft;editor.selected=7;editor.active_tab=0;editor.rebuild();await process_frame
+ var selector=editor.find_child("EditorFloodStop",true,false)
+ assert(selector.get_selected_metadata()=="upper_sluice")
+ selector.select(0);selector.item_selected.emit(0)
+ assert(not original.flood.has("stop_scene"))
+ selector.select(1);selector.item_selected.emit(1)
+ assert(original.flood.stop_scene=="upper_sluice" and draft.playtest_problem().is_empty())
+ print("PASS: the upper sluice extinguishes a scheduled surge through a saved action, restores its state after reload, resets on deployment, selects both closing scenes and is editable")

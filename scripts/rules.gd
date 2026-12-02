@@ -223,7 +223,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("opens_tile") or (scene.get("signal_light",false) and Fog.active(self)):return true
 	if not scene.get("stop_reserve","").is_empty():
 		return enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve)
-	return not scene.lines.is_empty() or scene.get("refill_tonics",false) or not site_recruit(scene).is_empty()
+	return not scene.lines.is_empty() or scene.get("refill_tonics",false) or not site_recruit(scene).is_empty() or scene.id==Flood.stop_scene(info())
 
 func available_site_scenes() -> Array:
 	return info().get("site_scenes",[]).filter(unread_site_scene)
@@ -236,7 +236,7 @@ func site_visitor(scene: Dictionary):
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
-	if scene.lines.is_empty() and not can_refill and not scene.has("supply_post") and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)):return null
+	if scene.lines.is_empty() and not can_refill and not scene.has("supply_post") and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)) and scene.id!=Flood.stop_scene(info()):return null
 	return unit
 
 func pending_site_scenes() -> Array:
@@ -255,8 +255,10 @@ func release_latch(caster: Dictionary,scene: Dictionary) -> Dictionary:
 	return record_site_scene(scene,caster)
 
 func record_site_scene(scene: Dictionary,visitor: Dictionary) -> Dictionary:
+	var diverted=scene.id==Flood.stop_scene(info()) and Flood.active(self)
 	story_seen.append(site_scene_token(scene))
 	var result={}
+	if diverted:result.diverted=true
 	if scene.get("signal_light",false) and Fog.active(self):result.lit=true
 	if scene.has("opens_tile"):result.opened=scene.opens_tile.duplicate()
 	if not scene.get("stop_reserve","").is_empty() and enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve):
@@ -404,6 +406,8 @@ func start_battle():
 	dispatch={}
 	story_seen.erase(Readings.token(chapter))
 	story_seen.erase("dispatch_delivered_%d"%chapter)
+	var flood_stop=Flood.stop_scene(info())
+	if not flood_stop.is_empty():story_seen.erase(site_scene_token({"id":flood_stop}))
 	for site in info().get("site_scenes",[]):
 		if site.has("escort"):
 			story_seen.erase(Civilians.taken(chapter,site.id));story_seen.erase(site_scene_token(site))

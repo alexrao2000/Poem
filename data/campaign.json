@@ -1457,6 +1457,7 @@
       "id": 7,
       "title": "Stone Remembers",
       "place": "Old Aqueduct",
+      "flood": {"first": 3, "interval": 3, "damage": 6, "tiles": [[6,4],[7,4],[8,4],[9,4],[6,5],[7,5]], "stop_scene": "upper_sluice"},
       "route_note": "The aqueduct and Glass Harbor use the same line in the Crown survey. The old engineers checked their straightedge against those two marks.",
       "route_position": [0.71, 0.31],
       "score_theme": "aqueduct",
@@ -1584,7 +1585,18 @@
           "item": "dueling_sword"
         }
       ],
-      "tactical_brief": "The upper inspection gallery is longer but offers a healing station. Split the company or use the lower channel as a shielded advance. Petra can anchor either narrow route.",
+      "tactical_brief": "The upper inspection gallery links the healing station to the old sluice. The shorter lower walk has two breaks in the paving. Send a runner ahead to open the millrace before bringing the company across.",
+      "site_scenes": [
+        {
+          "id": "upper_sluice",
+          "position": [7, 1],
+          "lines": [
+            {"speaker": "narrator", "text": "A slate at the sluice shows three marks cut by the same hand. The lowest says mill. The middle says ferry. At the top is the Crown."},
+            {"speaker": "petra", "expression": "resolute", "text": "The mills shared this water. The garrison made us hold it above the top mark to feed the engine.", "when_absent": [{"speaker": "lyra", "text": "The garrison nailed an order over the mill mark. All the water above that line goes to the engine."}]},
+            {"speaker": "lyra", "expression": "resolute", "text": "Open the bypass to the mill mark. The old race can take the load while the company crosses."}
+          ]
+        }
+      ],
       "landmarks": [
         {
           "kind": "arch",

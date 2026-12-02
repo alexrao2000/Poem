@@ -3,7 +3,19 @@ extends RefCounted
 ## The schedule follows battle turns, so resuming a committed phase needs no separate clock.
 
 static func active(game) -> bool:
- return game.trials.flags.flood_surges and game.info().has("flood")
+ if not game.trials.flags.flood_surges or not game.info().has("flood"):return false
+ var stop=stop_scene(game.info())
+ return stop.is_empty() or game.site_scene_token({"id":stop}) not in game.story_seen
+
+static func stop_scene(level: Dictionary) -> String:
+ return level.get("flood",{}).get("stop_scene","")
+
+static func stop_position(level: Dictionary) -> Vector2i:
+ var stop=stop_scene(level)
+ if not stop.is_empty():
+  for scene in level.get("site_scenes",[]):
+   if scene.id==stop:return Vector2i(scene.position[0],scene.position[1])
+ return Vector2i(-1,-1)
 
 static func points(flood: Dictionary) -> Array[Vector2i]:
  var tiles: Array[Vector2i]=[]

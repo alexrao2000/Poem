@@ -2,6 +2,7 @@ extends RefCounted
 ## A continuous pool joins the water tiles to gently sloped banks outside the grid.
 
 const RiverBank = preload("res://scripts/river_bank.gd")
+const MapSurface = preload("res://scripts/map_surface.gd")
 const WATER_LEVEL = -.085
 const HALF_LENGTH = 38.0
 const ROWS = 60
@@ -71,6 +72,32 @@ static func build(scenery,parent: Node3D,board: Vector2i,extent: float,game=null
   for index in grove.size():
    var point = bank_point(grove[index],GRASS[1+index%2],side)*scale_axes
    scenery.conifer(bank,point-Vector3.UP*.045,23*index+side+7,"mountain")
+ if game!=null:build_sluice(scenery,parent,game)
+
+static func build_sluice(scenery,parent: Node3D,game):
+ var tile = game.Flood.stop_position(game.info())
+ if tile.x<0:return
+ var stand = Node3D.new()
+ stand.name = "SluiceValve";stand.set_meta("dynamic",true)
+ stand.position = Vector3(tile.x+.31,MapSurface.height_at(game,tile),tile.y-.32)
+ parent.add_child(stand)
+ var masonry = scenery.detail_material(3)
+ var bronze = scenery.material(Color("ad8750"))
+ scenery.block(stand,Vector3(0,.07,0),Vector3(.37,.14,.27),masonry)
+ scenery.block(stand,Vector3(0,.27,0),Vector3(.23,.38,.18),masonry)
+ var handle = Node3D.new();handle.name = "Handle";handle.position = Vector3(0,.53,.07);stand.add_child(handle)
+ var ring = TorusMesh.new();ring.inner_radius=.123;ring.outer_radius=.167;ring.rings=12;ring.ring_segments=8
+ scenery.mesh(handle,ring,Vector3.ZERO,Vector3.ONE,bronze).rotation.x = PI*.5
+ for angle in [0.0,PI*.5]:
+  scenery.block(handle,Vector3.ZERO,Vector3(.029,.29,.027),bronze).rotation.z=angle
+ scenery.block(handle,Vector3(0,.141,.032),Vector3(.056,.055,.068),Color("6e4829"))
+ refresh_sluice(parent,game)
+
+static func refresh_sluice(parent: Node3D,game):
+ var handle = parent.get_node_or_null("SluiceValve/Handle")
+ if handle==null:return
+ var diverted = game.site_scene_token({"id":game.Flood.stop_scene(game.info())}) in game.story_seen
+ handle.rotation.z = -1.02 if diverted else .27
 
 static func build_approach(scenery,bank: Node3D,side: int,scale_axes: Vector3,offset_z: float):
  var landing = bank_point(offset_z/scale_axes.z,GRASS[1],side)*scale_axes

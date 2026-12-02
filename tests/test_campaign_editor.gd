@@ -83,7 +83,12 @@ func check_document():
  assert(draft.playtest_readiness(0)==["",""])
  var compiled=draft.compile()
  assert(compiled.content.chapters.size()==12 and compiled.content.section_starts==[0,4,8])
- assert(compiled.story.chapters==draft.base_story.chapters)
+ var expected_story=draft.base_story.chapters.duplicate(true)
+ for index in expected_story.size():
+  for beat in expected_story[index].get("outcomes",[]):
+   beat.token=Rules.Outcomes.token(index,beat.event)
+   beat.erase("event")
+ assert(compiled.story.chapters==expected_story)
  assert(canonical(compiled.content.bonds)==canonical(Rules.new().supports.entries))
  assert(compiled.content.trial_scenes==draft.base_trial_scenes)
  var original=draft.encode()

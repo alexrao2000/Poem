@@ -328,7 +328,9 @@ Turn on **Flood surges** for Chapter 14, **The Lower Flood**. Six HP are at stak
 
 Wave marks identify exposed squares. Select the forecast above **End player phase** to cycle through them. On a surge turn the command panel names exposed allies. Water leaves each standing fighter at one HP or more. Paired companions and carried patients stay sheltered. Saving and resuming preserves the phase and its schedule.
 
-In the campaign editor, enable **Mark a floodplain**, set the first phase, interval and HP loss, and paint passable tiles with the **Floodplain** brush. Right-click or Backspace erases a square. The same hazard applies to both armies.
+At **Old Aqueduct** in Chapter 8, the lower walk surges after enemy phases three and six. Finish an action at the upper sluice on (7, 1) to open the old millrace and clear the warnings. The closing scene follows the water down to the village. **Turn the old sluice** in Debug starts just before the first surge.
+
+In the campaign editor, enable **Mark a floodplain**, set the first phase, interval and HP loss, and paint passable tiles with the **Floodplain** brush. Right-click or Backspace erases a square. Assign a tile scene under **Stop surges after** to let its completion divert the water for the current attempt. The same hazard applies to both armies.
 
 ## Siege bells
 

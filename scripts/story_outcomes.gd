@@ -93,5 +93,6 @@ static func lines(story: Dictionary,index: int,kind: String,seen: Array) -> Arra
  var chapter=story.chapters[index]
  var result=chapter[kind].duplicate()
  for beat in chapter.get("outcomes",[]):
-  if beat.at==kind and (beat.token in seen)==beat.seen:result.append_array(beat.lines)
+  var trigger=beat.token if beat.has("token") else token(index,beat.event)
+  if beat.at==kind and (trigger in seen)==beat.seen:result.append_array(beat.lines)
  return result

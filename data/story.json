@@ -680,6 +680,14 @@
           "text": "For once, let the news arrive before the soldiers.",
           "expression": "relieved"
         }
+      ],
+      "outcomes": [
+        {"at": "closing", "event": "upper_sluice", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At the first downstream mill, the keeper chalks the hour on the door. There is time to grind a sack and bake before dark."}
+        ]},
+        {"at": "closing", "event": "upper_sluice", "seen": false, "lines": [
+          {"speaker": "narrator", "text": "A mill keeper climbs to the aqueduct after the gate falls. She helps the company find the old release and stays until she hears her wheel take the water."}
+        ]}
       ]
     },
     {

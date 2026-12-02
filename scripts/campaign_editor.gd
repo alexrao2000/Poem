@@ -271,6 +271,18 @@ func build_flood_controls(panel: VBoxContainer,layout: Dictionary):
  field_label(form,"First enemy phase",spin(flood.first,1,99,func(value):flood.first=int(value);changed()))
  field_label(form,"Phases between surges",spin(flood.interval,1,9,func(value):flood.interval=int(value);changed()))
  field_label(form,"HP lost to high water",spin(flood.damage,1,20,func(value):flood.damage=int(value);changed()))
+ var stop=OptionButton.new();stop.name="EditorFloodStop";stop.custom_minimum_size.y=42
+ stop.add_item("No tile scene");stop.set_item_metadata(0,"")
+ for scene in layout.get("site_scenes",[]):
+  var index=stop.item_count
+  stop.add_item(scene.id.capitalize()+" · "+tile_scene_label(scene));stop.set_item_metadata(index,scene.id)
+  if scene.id==flood.get("stop_scene",""):stop.select(index)
+ stop.item_selected.connect(func(index):
+  var scene_id=stop.get_item_metadata(index)
+  if scene_id.is_empty():flood.erase("stop_scene")
+  else:flood.stop_scene=scene_id
+  changed())
+ field_label(form,"Stop surges after",stop)
 
 func build_rain_controls(panel: VBoxContainer,layout: Dictionary):
  if layout.presentation=="valley_table":return
@@ -1248,11 +1260,13 @@ func phase_scene_label(scene: Dictionary) -> String:
  if scene.get("on_defense",false):return "Defense begins"
  return "Turn %d · %s phase"%[scene.turn,scene.phase.capitalize()]
 
-func confirm_remove_battle_scene(scenes: Array,index: int,trigger: String,refresh: Callable):
+func confirm_remove_battle_scene(scenes: Array,index: int,trigger: String,refresh: Callable,on_remove=Callable()):
  var dialog=ConfirmationDialog.new();dialog.title="Remove this %s scene?"%trigger
  dialog.dialog_text="This removes its dialogue and trigger."
  add_child(dialog);dialog.popup_centered()
- dialog.confirmed.connect(func():scenes.remove_at(index);refresh_tile_scene_markers();changed();refresh.call();dialog.queue_free())
+ dialog.confirmed.connect(func():
+  if on_remove.is_valid():on_remove.call(scenes[index])
+  scenes.remove_at(index);refresh_tile_scene_markers();changed();refresh.call();dialog.queue_free())
  dialog.canceled.connect(dialog.queue_free)
 
 func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
@@ -1273,7 +1287,9 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  var index=selected_site_scene
  var scene=scenes[index]
  heading(panel,"Use the floodgate command while standing on this tile." if scene.has("floodgate") else "Triggers when a standing ally finishes an action on the tile.",15)
- action(actions,"Remove tile scene",func():confirm_remove_battle_scene(scenes,index,"tile",build_tile_dialogue.bind(panel,layout)))
+ action(actions,"Remove tile scene",func():
+  confirm_remove_battle_scene(scenes,index,"tile",build_tile_dialogue.bind(panel,layout),func(removed):
+   if removed.id==Draft.Rules.Flood.stop_scene(layout):layout.flood.erase("stop_scene")))
  var picker=OptionButton.new();picker.name="EditorTileScene";picker.custom_minimum_size.y=42
  for stored in scenes:picker.add_item(tile_scene_label(stored))
  picker.select(index);picker.item_selected.connect(func(value):selected_site_scene=value;build_tile_dialogue(panel,layout));panel.add_child(picker)

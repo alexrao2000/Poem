@@ -840,6 +840,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("2dc534051013c62b22f6ab235fb9945976076ed3729918811af98d84bd4beebd")
 		roads_between_template.content.prior_charter_signatures.push_front("b9cc30e41afa5056aa07f3421eb2ba405b0c97ec470e9b2c60377d8a99a3b25b")
 		roads_between_template.content.prior_charter_signatures.push_front("1c231a946217b3645c8abcf0341538c531f4eac821e327c034412ecf75b5312d")
+		roads_between_template.content.prior_charter_signatures.push_front("2764805df53115d283ea527228931161d41cb4dfa52ce40238f6c112f165d58e")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1319,6 +1320,8 @@ func mission_brief(chapter: Dictionary) -> String:
 	if game.trials.flags.flood_surges and chapter.has("flood"):
 		var flood=chapter.flood
 		brief+=" Marked tiles flood after enemy phase %d and every %d phases thereafter. High water costs up to %d HP."%[flood.first,flood.interval,flood.damage]
+		var stop=game.Flood.stop_position(chapter)
+		if stop.x>=0:brief+=" Complete the tile event at (%d, %d) to stop the surges."%[stop.x,stop.y]
 	if game.trials.flags.high_ground and not chapter.get("ridges",[]).is_empty():
 		brief+=" Raised terraces favor downhill attacks. Check the forecast before attacking from the road below."
 	return brief
@@ -1472,6 +1475,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		if (effects.has("opened") and side_gate==null) or effects.has("lit"):make_map(false)
 		if scene.has("supply_post"):game.SupplyPosts.refresh(world,game)
 		if scene.has("reading"):scenery.ReadingDesks.refresh(world,game,scene)
+		if scene.id==game.Flood.stop_scene(game.info()):scenery.AqueductReservoir.refresh_sluice(world,game)
 		if scene.has("stop_reserve"):
 			scenery.UnlockedMill.refresh(world,game,scene)
 			if game.info().get("field_setting","")=="print_room":scenery.Workrooms.refresh_roll(world,game,scene)
@@ -1491,6 +1495,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		var point=effects.opened
 		notices.append(("Footbridge lowered" if game.info().map[int(point[1])][int(point[0])]=="~" else "Gate open")+" at (%d, %d)."%point)
 	if effects.has("lit"):notices.append("Signal lit. The surrounding ground is visible.")
+	if effects.has("diverted"):notices.append("Water diverted. The marked tiles will stay dry.")
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
@@ -1872,6 +1877,9 @@ func update_side():
 		warning.name="FloodForecast"
 		var hazard=game.info().flood
 		warning.tooltip_text=game.Flood.forecast(game)+". Locate the marked tiles. Exposed fighters lose up to %d HP."%hazard.damage
+		var stop=game.Flood.stop_position(game.info())
+		if selected==null and stop.x>=0 and game.Fog.known(game,stop):
+			button_in(side,"Locate "+game.Flood.stop_scene(game.info()).capitalize(),focus_map_point.bind(stop),busy).name="LocateFloodControl"
 		if game.Flood.imminent(game):
 			var tiles=game.Flood.points(hazard)
 			var exposed=game.living("player").filter(func(unit):return game.pos(unit) in tiles and game.Flood.damage(unit,hazard)>0)

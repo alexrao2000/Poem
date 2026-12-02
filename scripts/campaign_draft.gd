@@ -83,6 +83,9 @@ func new_document(stock: bool) -> Dictionary:
    var opens_section=templates.section_starts.any(func(value):return int(value)==index)
    result.chapters.append({"key":"chapter_%02d"%(index+1),"source":index,"section":opens_section,
     "level":level,"opening":story.opening,"closing":story.closing})
+   if story.has("outcomes"):
+    var key=result.chapters[-1].key
+    result.chapters[-1].outcomes=story.outcomes.map(func(beat):return beat.merged({"chapter":key}))
    if opens_section:result.chapters[-1].section_scenes=section_scene_defaults(index)
  else:
   result.chapters.append({"key":"chapter_01","source":-1,"section":true,"level":blank_level(),"opening":[],"closing":[],"section_scenes":{}})
@@ -818,6 +821,7 @@ func map_structure_problem(level: Dictionary) -> String:
  if level.has("flood"):
   var flood=level.flood
   if level.presentation=="valley_table" or not flood is Dictionary or not integer(flood.get("first"),1,99) or not integer(flood.get("interval"),1,9) or not integer(flood.get("damage"),1,20):return "Set the flood’s first phase, interval and HP loss on a battlefield map."
+  if flood.has("stop_scene") and (not valid_text(flood.stop_scene,32) or not flood.stop_scene.is_valid_identifier()):return "Choose a tile scene to stop the surges."
   if not flood.get("tiles") is Array or flood.tiles.size()>width*level.map.size():return "Choose floodplain tiles inside the battlefield."
   var marked={}
   for pair in flood.tiles:
@@ -884,6 +888,12 @@ func battle_problem(level: Dictionary) -> String:
   if level.map[int(tile[1])][int(tile[0])] not in Rules.RIDGE_TERRAIN:return "Mark high ground on plain, path, or hill."
  if level.has("flood") and (level.flood.tiles.is_empty() or not level.flood.tiles.all(func(tile):return walkable(level,tile))):
   return "Paint the floodplain on at least one passable tile."
+ var flood_stop=Rules.Flood.stop_scene(level)
+ if not flood_stop.is_empty():
+  var stops=level.get("site_scenes",[]).filter(func(site):return site.id==flood_stop)
+  if stops.is_empty() or not walkable(level,stops[0].position):return "Choose a flood stop on a passable tile scene."
+  var point=Vector2i(stops[0].position[0],stops[0].position[1])
+  if not route_from_deployment(level,point):return "Connect the flood stop to the deployment area."
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
  for gate in level.get("exits",[]):
