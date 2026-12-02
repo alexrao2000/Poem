@@ -741,8 +741,9 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	var available=Wear.remaining(self,a,item) if trials.flags.durability else -1
 	var opening=group if available<0 else mini(group,available)
 	var faster=attack_speed(a)-attack_speed(b)>=4
+	var stand_fast=not faster and a.team!=phase and a.job=="Knight" and not a.get("moved",false) and a.hp*2>a.max_hp and Skills.known(self,a,"stand_fast") and can_attack(a,b)
 	var followup=mini(group,maxi(0,available-opening)) if available>=0 else group
-	if not faster or not art.is_empty():followup=0
+	if (not faster and not stand_fast) or not art.is_empty():followup=0
 	var wrath=20 if Skills.known(self,a,"wrath") and (a.hp-cost)*2<=a.max_hp else 0
 	var skill_hit=8 if Skills.known(self,a,"steady_hand") else 0
 	if a.get("field_lesson","")=="sight" and terrain_stats.avoid>0:skill_hit+=15
@@ -750,6 +751,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true) ->
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
 	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a)}
 	if triangle_reversed:form.triangle_reversed=true
+	if stand_fast and followup>0:form.stand_fast=true
 	if Conditions.applies_venom(self,item,b):form.venom=true
 	if include_support and not use_art and trials.flags.support_strikes:
 		var shot=SupportStrikes.partner_shot(self,a,b)
@@ -804,7 +806,8 @@ func combat(a: Dictionary,b: Dictionary,use_art=false) -> Array:
 			for swing in f.followup_hits:
 				if b.hp<=0 or not can_attack(a,b):break
 				result.append(strike(a,b))
-		elif not broken and attack_speed(b)-attack_speed(a)>=4 and can_attack(b,a): result.append(strike(b,a))
+		var defensive_followup=exchange_forecast[b.id].get("stand_fast",false) or (not f.double and attack_speed(b)-attack_speed(a)>=4)
+		if not broken and defensive_followup and can_attack(b,a):result.append(strike(b,a))
 	a.acted = true
 	Canto.budget_after_attack(self,a)
 	var consequences=commit_casualties()

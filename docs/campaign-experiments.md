@@ -289,6 +289,8 @@ Enable **Assign combat skills** and open a recruit’s company record at the war
 
 The six Charter recruits each bring a starting skill. Sable can hold position with Pavise. Meret’s Field dressing adds three HP to each staff heal. Jory gains critical chance at low HP with Wrath. Tem’s Steady hand adds eight hit. Linnet gains ten avoid with Light step on ground that grants no avoid. Arden can recover HP on a critical hit through Sol. Camp training can change each of these. In the campaign editor, set **Company → Starting skill** to choose a recruit’s first assignment.
 
+**Stand fast** gives a Knight a second counter when they begin a defense above half health and have held their square. It comes after the attacker’s follow-up, if both fighters survive. The Knight still needs enough weapon uses and reach. Weapon break can stop both counters. Try **Rook at the abbey gate** in Debug, then restart and move him before ending the phase to compare.
+
 ## High ground
 
 Enable **High ground** to raise the marked ridges at West Beacon and the terraces at Charter Steps. A grounded fighter attacking downhill gets +15 hit and +2 damage before defenses. Attacking uphill costs 15 hit. Same-height exchanges and exchanges involving an airborne fighter use the ordinary forecast. Both armies use the same rule. The terraces keep the movement cost of the ground underneath.

@@ -159,6 +159,11 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
    note_text="If no Break" if attack.get("opening_hits",1)>1 else "If opener misses"
   elif index==0 and result.get("break_on_hit",false) and attack.counter:
    note_text="Break on hit"
+  if available and result.get("stand_fast",false):
+   if note_text==rules.class_name_for(unit):
+    note_text="Stand fast";note_color=Color("375f4b")
+   var explanation="Stand fast gives this Knight a second counter if both fighters survive."
+   card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   var elevation=int(result.get("elevation",0))
   var incline=""
   if available and elevation!=0:
