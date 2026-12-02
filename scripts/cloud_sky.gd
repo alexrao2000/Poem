@@ -10,10 +10,38 @@ static var cover: ImageTexture
 static var night_cover: ImageTexture
 
 static func image(night=false) -> Image:
+ if not night:return daylight()
+ return starfall()
+
+static func daylight() -> Image:
+ var banks=FastNoiseLite.new()
+ banks.seed=2857;banks.frequency=1.0;banks.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+ banks.fractal_octaves=3;banks.fractal_gain=.42
+ var wisps=FastNoiseLite.new()
+ wisps.seed=9121;wisps.frequency=1.0;wisps.noise_type=FastNoiseLite.TYPE_SIMPLEX
+ wisps.fractal_octaves=2
+ var result=Image.create(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8)
+ for y in range(SIZE.y/2):
+  var latitude=float(y)/(SIZE.y-1)*PI
+  var elevation=cos(latitude)
+  var radius=sin(latitude)
+  var fade=smoothstep(.055,.35,elevation)
+  # Sample the dome directly so cloud edges keep their width near the horizon.
+  for x in range(SIZE.x):
+   var longitude=float(x)/(SIZE.x-1)*TAU
+   var east=cos(longitude)*radius
+   var north=sin(longitude)*radius
+   var bank=banks.get_noise_3d(east*4.15+8.2,elevation*10.5+2.7,north*4.15-4.3)
+   var wisp=wisps.get_noise_3d(east*2.2-3.4,elevation*16.0+5.5,north*2.2+9.3)
+   var opacity=(smoothstep(-.09,.43,bank)*.91+smoothstep(.22,.62,wisp)*.19)*fade
+   result.set_pixel(x,y,Color(1,1,1,minf(opacity,1.0)))
+ result.generate_mipmaps()
+ return result
+
+static func starfall() -> Image:
  var noise=FastNoiseLite.new();noise.seed=7139;noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
  noise.frequency=.85;noise.fractal_octaves=4;noise.fractal_gain=.5
  var result=Image.create(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8)
- var opacity=.18 if night else 1.0
  for y in range(SIZE.y/2):
   var elevation=cos(float(y)/(SIZE.y-1)*PI)
   var radius=sqrt(maxf(0,1-elevation*elevation))/maxf(elevation,.08)
@@ -22,10 +50,9 @@ static func image(night=false) -> Image:
    var angle=float(x)/(SIZE.x-1)*TAU
    var value=noise.get_noise_2d(cos(angle)*radius*1.7,sin(angle)*radius*1.7)
    var density=smoothstep(-.04,.32,value)*fade
-   result.set_pixel(x,y,Color(1,1,1,density*opacity))
- if night:
-  paint_stars(result)
-  paint_chart_stars(result)
+   result.set_pixel(x,y,Color(1,1,1,density*.18))
+ paint_stars(result)
+ paint_chart_stars(result)
  result.generate_mipmaps();return result
 
 static func paint_stars(panorama: Image):

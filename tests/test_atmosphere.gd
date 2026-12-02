@@ -247,6 +247,10 @@ func verify_clouds():
     if alpha<.02:clear+=1
    if y==0:assert(image.get_pixel(x,y)==image.get_pixel(0,y),"The zenith has no directional pinching seam")
  assert(total/(1024*256)>.15 and total/(1024*256)<.45 and bright>1000 and clear>10000,"Cloud cover keeps both substantial cloud banks and open sky")
+ var horizon_change=0.0
+ for y in range(224,239):
+  for x in range(1024):horizon_change+=absf(image.get_pixel(x,y).a-image.get_pixel(x,y+1).a)
+ assert(horizon_change/(1024*15)<.07,"The low action camera sees soft banks above the horizon without compressed cloud stripes")
  for x in range(1024):assert(image.get_pixel(x,255).a==0,"Clouds fade out before meeting the distant horizon")
  assert(CloudSky.tint("observatory").a<CloudSky.tint("village").a and CloudSky.tint("engine").a==0 and CloudSky.tint("furnace").a==0,"Night cloud contrast is reduced and enclosed industrial skies stay clear")
 
