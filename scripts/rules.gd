@@ -1086,6 +1086,7 @@ const PRIOR_HARD_RESERVE_IDS={
 	"Lantern Quay":{"Shipboard signaler":"enemy_7"},
 	"House of Measures":{"Lower court relief":"enemy_6"},
 	"Pale Weir":{"Stone road escort":"enemy_5"},
+	"West Beacon":{"Ridge flankers":"enemy_6"},
 }
 
 const PRIOR_BATTLE_LAYOUTS={
@@ -1124,7 +1125,8 @@ const PRIOR_BATTLE_LAYOUTS={
 	"d30d0802e327da637502284fc08237172201133163fbf384a02d3375ec9d687d":["5987f7492c0818bb7b5f636ddbf173bcbf5413a2dc8ccc8552be7341af2d41a9"],
 	"63777cfd374748add02e13ba7776bdb2ef309122483dad5c92f42f93cb452c34":["70c1b94dbe842221a70d9d51546ae2f8de0caa23289fa7859de2786b8cac7613"],
 	"5d542482e92f1f185acb44d8164eec391fb0033a1c7615bb98528fc228f866e5":["176d2a44606cb46959a800435f29e78b9a9891de1b6c737c96c1611d256d4418"],
-	"68ff3f34e4223ac5da1ebe195d3c5655c9c9574fef541db30b0525c52b365257":["59ca24e87fd360c126fc1fc84c23cd723e29de78d46bce1f60a87768fae7bf47"]
+	"68ff3f34e4223ac5da1ebe195d3c5655c9c9574fef541db30b0525c52b365257":["59ca24e87fd360c126fc1fc84c23cd723e29de78d46bce1f60a87768fae7bf47"],
+	"b6cdb4feaae69ba08ba3acbd869917a2b47f15497f2bb886cc87d27cb79bd5c6":["6b457e532962dc7cb334896fd328a1f0593701606f51afc329b8ea22ded05884"]
 }
 
 func layout_data() -> Array:

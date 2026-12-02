@@ -508,7 +508,9 @@ func landscape(parent,game):
     MeasuresCourt.border_wall(self,parent,p,x==board.x-1 and y<board.y-1)
    elif t=="#" and point==mill.get("store"):
     continue
-   elif t=="#" and theme=="mountain":boulder(parent,p+Vector3(0,.2,0),.8)
+   elif t=="#" and theme=="mountain":
+    var borders_road=field_setting=="night_beacon" and [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].any(func(step):return game.terrain(point+step)=="p")
+    boulder(parent,p+Vector3(0,.2,0),.62 if borders_road else .8)
    elif t=="#" and not building_cells.has(Vector2i(x,y)):
     if theme=="abbey" and y==ABBEY_COURT_BACK_ROW:continue
     for row in range(3):

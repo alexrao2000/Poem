@@ -41,7 +41,7 @@ static func combat_station(game,level: Dictionary,midpoint: Vector2,axis: Vector
   var offset=Vector2(site.position[0],site.position[1])-midpoint
   if offset.length()>=distance:continue
   distance=offset.length()
-  nearest={"side":-1 if offset.dot(axis)<0 else 1,"lit":lit(game,site)}
+  nearest={"side":-1 if offset.dot(axis)<0 else 1,"lit":lit(game,site),"charcoal":site.id=="charcoal_lamp"}
  return nearest
 
 static func map(scenery,parent: Node3D,game):
@@ -50,7 +50,10 @@ static func map(scenery,parent: Node3D,game):
   var board=game.board_size()
   map_post(scenery,parent,game,Vector2i(board.x-1,board.y/2),true)
  for site in candidates:
-  map_post(scenery,parent,game,Vector2i(site.position[0],site.position[1]),lit(game,site))
+  var cell=Vector2i(site.position[0],site.position[1])
+  map_post(scenery,parent,game,cell,lit(game,site))
+  if site.id=="charcoal_lamp":
+   fuel_baskets(scenery,parent,Vector3(cell.x+.22,MapSurface.height_at(game,cell),cell.y+.37),.53)
 
 static func mount(parent: Node3D,label: String,point: Vector3,scale_value: float) -> Node3D:
  var node=Node3D.new();node.name=label;node.position=point;node.scale=Vector3.ONE*scale_value
@@ -93,6 +96,19 @@ static func lantern(scenery,parent: Node3D,point: Vector3,open: bool):
   var glow=OmniLight3D.new();glow.name="SignalGlow";glow.position=Vector3(0,.025,.23);lamp.add_child(glow)
   glow.light_color=Color("f7aa60");glow.light_energy=1.45;glow.omni_range=2.45
 
+static func fuel_baskets(scenery,parent: Node3D,point: Vector3,scale_value: float):
+ var group=mount(parent,"FuelBaskets",point,scale_value)
+ for index in 2:
+  var basket=mount(group,"Basket",Vector3(.37*index,0,-.18*index),1.0-.16*index)
+  scenery.cylinder(basket,Vector3(0,.143,0),.278,.166,Color("71513d"),.203).name="WickerBody"
+  for y in [.08,.152,.224,.274]:
+   scenery.cylinder(basket,Vector3(0,y,0),.026,lerpf(.166,.21,y/.28),Color("947155"))
+  scenery.cylinder(basket,Vector3(0,.286,0),.035,.179,Color("302d30")).name="CoalBed"
+  for i in 7:
+   var edge=Vector2.from_angle(i*2.399)*(.045+.023*i)
+   var fuel=scenery.block(basket,Vector3(edge.x,.298+(i%3)*.017,edge.y),Vector3(.068,.048,.064),Color("26282c").lightened((i%5)*.03))
+   fuel.rotation=Vector3(.26*i,i*.39,-i*.12)
+
 static func shelter(scenery,parent: Node3D,point: Vector3,station: Dictionary):
  var hut=mount(parent,"NightSignalShelter",point,1.62)
  hut.rotation.y=-station.side*.18
@@ -116,3 +132,4 @@ static func shelter(scenery,parent: Node3D,point: Vector3,station: Dictionary):
    var piece=scenery.block(hut,Vector3(x,1.852-z*.26,z),Vector3(.239,.022,.231),SLATE.lightened(.023*((index+row*3)%5)))
    piece.rotation.x=.26
  lantern(scenery,hut,Vector3(.16,1.22,.43),station.lit)
+ if station.get("charcoal",false):fuel_baskets(scenery,hut,Vector3(.76,0,.52),1.14)

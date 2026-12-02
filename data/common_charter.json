@@ -1258,7 +1258,7 @@
         "route_position": [0.1875, 0.21875],
         "route_note": "A signal tower watches the two ridges above the western road.",
         "intro": "Keep the signal house manned until three copies of the town’s answer have gone out.",
-        "tactical_brief": "Use the protected rise to blunt the first attack. Save a runner for the southern path when the late reinforcements arrive. Reach the shutter lamp east of the ridge before enemy phase six to send the signal corps down the empty road. With field talks enabled, Tem can approach the guard by the beacon. In fog, the old watch lantern on the north path and the shutter lamp east of the ridge each light five tiles.",
+        "tactical_brief": "Fall back on the protected rise or take the charcoal road below the ridge. Light the charcoal lamp to see the road’s far end in fog. Reach the original shutter lamp before enemy phase six to turn back the signal corps. With field talks enabled, Tem can still approach the beacon guard.",
         "outro": "Three fires answer from the valley. The first delegates are bound for the abbey with their own copies.",
         "site_scenes": [
           {
@@ -1288,21 +1288,36 @@
                 "text": "Leave the red showing. Even a Granite rider knows what a washed-out bridge costs a horse."
               }
             ]
+          },
+          {
+            "id": "charcoal_lamp",
+            "position": [16, 14],
+            "signal_light": true,
+            "lines": [
+              {"speaker": "narrator", "text": "A charcoal burner has rubbed the stones white on one side of the road. You can follow the pale faces downhill as soon as the lamp is lit."},
+              {"speaker": "recruit_tem", "text": "Turn the lamp toward the brush first. I want to know who was waiting for the next load.", "when_absent": [{"speaker": "narrator", "text": "The burner sets a sack down by the lamp. “Somebody else made tracks in this lot,” she says."}]}
+            ]
           }
         ],
         "ridges": [[4,3],[5,3],[5,2],[8,2],[9,2],[8,3],[9,3],[9,0],[10,0],[3,9],[4,9],[4,8]],
         "map": [
-          "hhhh............",
-          "h..h.pppppph....",
-          ".....p..hh......",
-          "f...hp..hh......",
-          "....ppp.........",
-          ".....p.+........",
-          ".....p..h#......",
-          ".....p...#......",
-          "....hp..........",
-          "...hhpp.........",
-          "...hh.fff......."
+          "hhhh............hffff##",
+          "h..h.pppppph....hhffh#f",
+          ".....p..hh......hp..h#f",
+          "f...hp..hh.........p..#",
+          "....ppp.........h..p..#",
+          ".....p.+........f..pf.#",
+          ".....p..h#.........pph#",
+          ".....p...#........#pph#",
+          "....hp...........##pph#",
+          "...hhpp.........h...pp.",
+          "...hh.fff.......f.#.pp.",
+          "..fff#p########p###pp..",
+          "...fpppp...hh..ppppphh.",
+          "..fpp....h.hf..p...#hh.",
+          "..hpp..ffh....pppppphhf",
+          "...pppppppppppp..ppff..",
+          "..fhhhh..ff...ppppp.ff."
         ],
         "objective": "survive",
         "objective_position": [12, 5],
@@ -1362,7 +1377,8 @@
           },
           {"position": [11, 4], "job": "Corsair", "ai": "pursue", "name": "Torchrush crew", "item": "great_axe"},
           {"position": [0, 9], "job": "Rider", "ai": "pursue", "name": "North road relief", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
-          {"position": [10, 9], "job": "Arcanist", "ai": "pursue", "name": "Granite signal corps", "item": "gale", "arrival_turn": 6, "arrival_phase": "enemy"}
+          {"position": [10, 9], "job": "Arcanist", "ai": "pursue", "name": "Granite signal corps", "item": "gale", "arrival_turn": 6, "arrival_phase": "enemy"},
+          {"position": [20, 14], "job": "Ranger", "ai": "sentry", "name": "Charcoal path watcher", "item": "longbow"}
         ],
         "hard_enemies": [
           {"position": [14, 1], "job": "Duelist", "ai": "pursue", "name": "Ridge flankers", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"}
@@ -1552,6 +1568,10 @@
         {
           "at": "opening", "chapter": "measures", "event": "erased_roster", "seen": true,
           "lines": [{"speaker": "narrator", "text": "Three drivers wait at the abbey door. When the clerk reads their names, two step forward. The third says the man named on the page died last winter. He has come for the man’s partner, who is still at work."}]
+        },
+        {
+          "at": "opening", "chapter": "beacon", "event": "charcoal_lamp", "seen": true,
+          "lines": [{"speaker": "narrator", "text": "The charcoal burner arrives at the abbey by the pale stones. A woman from the mill helps her set down the sack. She has never been as far as the abbey. The clerk carries a second chair to the door."}]
         }
       ],
       "exchanges": [
