@@ -188,7 +188,45 @@ func check_binder(app):
   assert(Vertices.minimum(model,surfaces)>=-.001)
  model.queue_free()
  print("PASS: The Binder uses his portrait, fitted hood and face, ground clearance on defeat, and a saved one-time challenge")
+ await check_binder_thunder(app,viewer,boss)
  await check_binder_defeat(app,viewer,boss)
+
+func check_binder_thunder(app,viewer: Dictionary,boss: Dictionary):
+ viewer.x=28;viewer.y=6
+ app.make_map(false);app.show_battle()
+ var ink=app.CombatSpell.INK_THUNDER
+ assert(app.game.can_attack(boss,viewer) and app.game.item_for(boss).id=="thunder")
+ assert(app.combat_spell_visual(boss)==ink)
+ var ordinary=boss.duplicate();ordinary.boss=false
+ assert(app.combat_spell_visual(ordinary)=="thunder")
+ var before=app.game.save_data("battle").duplicate(true)
+ var phases={"gathering":false,"flight":false,"impact":false,"map":false}
+ var observe=func():
+  var charge=app.stage.get_node_or_null("CombatCharge")
+  if charge!=null:
+   assert(charge.spell==ink and charge.get_node("Element0").mesh==app.CombatSpell.folded_leaf())
+   phases.gathering=true
+  var flight=app.stage.get_node_or_null("CombatProjectile")
+  if flight!=null:
+   assert(flight.spell==ink and flight.find_child("FoldedLeaf0",true,false)!=null)
+   phases.flight=true
+  var burst=app.stage.get_node_or_null("CombatImpact/ElementalBurst")
+  if burst!=null:
+   assert(burst.spell==ink)
+   phases.impact=true
+  var map_flight=app.pieces.get_node_or_null("MapProjectile")
+  if map_flight!=null:
+   assert(map_flight.spell==ink and map_flight.find_child("FoldedLeaf0",true,false)!=null)
+   phases.map=true
+ process_frame.connect(observe)
+ var events=[{"actor":boss.id,"target":viewer.id,"damage":1,"remaining":viewer.hp-1,"hit":true,"crit":false}]
+ await app.cinematic(boss,viewer,events)
+ app.preferences.values.combat="map"
+ await app.cinematic(boss,viewer,events)
+ app.preferences.values.combat="all"
+ process_frame.disconnect(observe)
+ assert(phases.values().all(func(seen):return seen) and app.game.save_data("battle")==before)
+ print("PASS: The Binder’s ink thunder uses folded leaves and a distinct impact in 3D and on the tactical map")
 
 func check_binder_defeat(app,viewer: Dictionary,boss: Dictionary):
  viewer.x=28;viewer.y=6

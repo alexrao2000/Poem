@@ -17,6 +17,7 @@ const ELEMENTAL_WAKES={
  "ember":{"span":.22,"width":.135,"opacity":.52},
  "gale":{"span":.35,"width":.16,"opacity":.38},
  "thunder":{"span":.18,"width":.072,"opacity":.58},
+ Spell.INK_THUNDER:{"span":.21,"width":.092,"opacity":.57},
 }
 static var shaft_meshes: Array[CylinderMesh]=[null,null]
 static var arrow_tip: ArrayMesh
@@ -79,10 +80,17 @@ func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",ap
    for i in range(3):
     var ring=piece(body,shape,colors.accent,true);ring.name="WindCrescent"+str(i)
     ring.rotation=Vector3(.5,0,i*TAU/3);ring.position.z=(i-1)*.08
-  elif spell=="thunder":
+  elif Spell.is_thunder(spell):
    var shape=Spell.bolt()
    for i in range(2):
     var bolt=piece(body,shape,colors.core if i==0 else colors.accent,true);bolt.name="ThunderBolt"+str(i);bolt.rotation.z=i*PI/2
+   if spell==Spell.INK_THUNDER:
+    for i in 4:
+     var leaf=piece(body,Spell.folded_leaf(),colors.core if i%2==0 else colors.wake,true)
+     var angle=float(i)*TAU/4+.19
+     leaf.name="FoldedLeaf%d"%i
+     leaf.position=Vector3(cos(angle)*.24,sin(angle)*.24,-.07+i*.095)
+     leaf.rotation=Vector3(.21,angle*.7,angle)
   else:
    if spell_core==null:
     spell_core=SphereMesh.new();spell_core.radius=.14;spell_core.height=.28;spell_core.radial_segments=12;spell_core.rings=6
@@ -168,6 +176,7 @@ func _process(_dt):
    body.global_basis=Basis(rotation).scaled(Vector3.ONE*visual_scale)
   body.position=-(body.basis*axe_tip)*smoothstep(.55,1.0,progress)
  if kind=="magic" and spell=="gale":body.rotate_object_local(Vector3.FORWARD,progress*TAU*2)
+ if kind=="magic" and spell==Spell.INK_THUNDER:body.rotate_object_local(Vector3.FORWARD,progress*TAU*.75)
  if wake!=null:
   update_wake(direction.normalized())
   if travel_end>1.0:

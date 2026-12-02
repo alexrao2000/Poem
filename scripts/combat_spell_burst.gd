@@ -31,9 +31,9 @@ func apply_progress():
  if spell=="gale":
   body.rotation.y=progress*TAU*.65
   width=(.7+growth*.5)*critical_scale;height=(.55+growth*.55)*height_scale
- elif spell=="thunder":width=critical_scale;height=height_scale
+ elif Spell.is_thunder(spell):width=critical_scale;height=height_scale
  body.scale=Vector3(width,height,width)
- body.material_override.albedo_color.a=pow(1.0-progress,1.3)*(.85 if spell=="thunder" else .7)
+ body.material_override.albedo_color.a=pow(1.0-progress,1.3)*(.85 if Spell.is_thunder(spell) else .7)
 
 static func shape(folio: String) -> ArrayMesh:
  if meshes.has(folio):return meshes[folio]
@@ -45,7 +45,7 @@ static func shape(folio: String) -> ArrayMesh:
     var a=wind_point(strand,step/32.0);var b=wind_point(strand,(step+1)/32.0)
     var wa=sin(step/32.0*PI)*.095;var wb=sin((step+1)/32.0*PI)*.095
     quad(surface,a-Vector3.UP*wa,a+Vector3.UP*wa,b+Vector3.UP*wb,b-Vector3.UP*wb,colors.core if strand==0 else colors.accent)
- elif folio=="thunder":
+ elif Spell.is_thunder(folio):
   var path=[Vector3(.08,2.7,0),Vector3(-.15,2.22,.035),Vector3(.13,1.77,-.025),Vector3(-.08,1.28,.015),Vector3(.11,.72,-.02),Vector3(0,.035,0)]
   for axis in [Vector3.RIGHT,Vector3.BACK]:
    for step in range(path.size()-1):
@@ -55,6 +55,12 @@ static func shape(folio: String) -> ArrayMesh:
     var elbow=start+Vector3(side*.35,-.23,.06);var end=elbow+Vector3(side*.18,-.34,-.10)
     strip(surface,start,elbow,axis,.022,.016,colors.accent)
     strip(surface,elbow,end,axis,.016,0,colors.accent)
+  if folio==Spell.INK_THUNDER:
+   for i in range(9):
+    var direction=Vector3(cos(i*2.4),0,sin(i*2.4))
+    var center=direction*(.48+float(i%4)*.18)+Vector3.UP*(.15+float(i%6)*.24)
+    var side=direction.cross(Vector3.UP)*.10;var top=Vector3.UP*.071
+    quad(surface,center-side,center+top,center+side,center-top,colors.accent if i%2 else colors.core)
  else:
   for tongue in range(7):
    var angle=tongue*TAU/7;var side=Vector3(cos(angle),0,sin(angle))

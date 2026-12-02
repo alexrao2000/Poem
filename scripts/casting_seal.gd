@@ -17,7 +17,7 @@ static func shape(folio: String) -> ArrayMesh:
   var angle=i*TAU/4
   stroke(surface,polar(angle,.25),polar(angle+PI*.5,.25),.009,colors.core)
   stroke(surface,polar(angle,.61),polar(angle,.69),.012,colors.core)
- var count=3 if folio=="ember" else 4 if folio=="gale" else 6
+ var count=3 if folio=="ember" else 4 if folio in ["gale",Spell.INK_THUNDER] else 6
  for i in range(count):
   var angle=i*TAU/count+PI*.25
   var axis=polar(angle,1);var tangent=Vector3(-axis.z,0,axis.x)
@@ -30,6 +30,14 @@ static func shape(folio: String) -> ArrayMesh:
     var center=axis*(.40+offset)
     stroke(surface,center-tangent*.08-axis*.025,center+tangent*.045,.008,colors.accent)
     stroke(surface,center+tangent*.045,center-tangent*.005+axis*.05,.008,colors.core)
+  elif folio==Spell.INK_THUNDER:
+   var inner=axis*.30;var outer=axis*.49
+   for side in [-1,1]:
+    var lower=inner+side*tangent*.085;var upper=outer+side*tangent*.085
+    stroke(surface,inner,lower,.009,colors.core)
+    stroke(surface,lower,upper,.008,colors.accent)
+    stroke(surface,upper,outer,.009,colors.core)
+   stroke(surface,inner,outer,.008,colors.wake)
   else:
    var points=[axis*.50-tangent*.025,axis*.41+tangent*.025,axis*.41-tangent*.025,axis*.30+tangent*.025]
    for j in range(3):stroke(surface,points[j],points[j+1],.009,colors.core if j==1 else colors.accent)

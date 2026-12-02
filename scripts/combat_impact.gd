@@ -48,7 +48,7 @@ func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=n
    burst.mesh=burst_mesh(event.crit,spell);burst.material_override=accent_material();burst.position.z=.01
    motion.tween_property(burst,"scale",Vector3.ONE*1.18,.23).from(Vector3.ONE*.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
    motion.tween_property(burst.material_override,"albedo_color:a",0.0,.2).set_delay(.08)
-  if not blocked and spell in ["ember","gale","thunder"]:
+  if not blocked and (spell in ["ember","gale"] or Spell.is_thunder(spell)):
    var floor_point=point-Vector3.UP*1.1 if ground==null else ground
    elemental=SpellBurst.new();add_child(elemental)
    elemental.begin(spell,floor_point,point.y-floor_point.y,event.crit,accent_material())
@@ -113,7 +113,7 @@ static func guard_mesh() -> ArrayMesh:
 
 static func burst_mesh(critical: bool,spell="") -> ArrayMesh:
  var colors={"core":Color("ffe1a0"),"accent":Color("ffab3f")} if spell.is_empty() else Spell.palette(spell)
- var forks=int(critical)*2+int(spell=="thunder")
+ var forks=int(critical)*2+int(Spell.is_thunder(spell))
  var key=Vector3i(colors.core.to_rgba32(),colors.accent.to_rgba32(),forks)
  if burst_geometry.has(key):return burst_geometry[key]
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -122,7 +122,7 @@ static func burst_mesh(critical: bool,spell="") -> ArrayMesh:
   var direction=Vector2(cos(angle),sin(angle))
   var length=.45+float(i%4)*.13
   ribbon(surface,direction*.12,direction*length*(1.3 if critical else 1.0),.022 if i%2 else .038,colors.core if i%2 else colors.accent)
- if critical or spell=="thunder":
+ if critical or Spell.is_thunder(spell):
   for i in range(5 if critical else 3):
    var direction=Vector2.from_angle(i*TAU/5+.2);var side=direction.orthogonal();var previous=direction*.14
    for j in range(1,6):

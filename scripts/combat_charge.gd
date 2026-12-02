@@ -28,8 +28,9 @@ func begin(actor: Node3D,folio: String,duration: float):
  ring.mesh=ring_mesh;ring.rotation.x=PI/2;ring.material_override=material(colors.accent);add_child(ring)
  for i in range(3):
   var mote=MeshInstance3D.new();mote.name="Element"+str(i)
-  if spell=="gale":mote.mesh=Spell.crescent()
-  elif spell=="thunder":mote.mesh=Spell.bolt()
+  if spell==Spell.INK_THUNDER:mote.mesh=Spell.folded_leaf()
+  elif spell=="gale":mote.mesh=Spell.crescent()
+  elif Spell.is_thunder(spell):mote.mesh=Spell.bolt()
   else:
    if ember_mesh==null:
     ember_mesh=SphereMesh.new();ember_mesh.radius=.045;ember_mesh.height=.09;ember_mesh.radial_segments=8;ember_mesh.rings=4
@@ -93,7 +94,11 @@ func _process(dt):
   var mote=motes[i]
   mote.position=Vector3(cos(phase)*radius,sin(phase)*radius,-.025)
   mote.rotation=Vector3(0,0,phase)
-  var size_value=(.35 if spell=="gale" else .16 if spell=="thunder" else 1.0)*(.5+strength*.5)
+  var size_value=.5+strength*.5
+  match spell:
+   "gale":size_value*=.35
+   "thunder":size_value*=.16
+   Spell.INK_THUNDER:size_value*=.65
   mote.scale=Vector3.ONE*size_value
   if spell=="ember":mote.scale.y*=1.8
   mote.material_override.albedo_color.a=strength*.7

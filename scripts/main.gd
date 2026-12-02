@@ -45,6 +45,7 @@ const CombatImpact=preload("res://scripts/combat_impact.gd")
 const CombatHitStop=preload("res://scripts/combat_hit_stop.gd")
 const CombatHeal=preload("res://scripts/combat_heal.gd")
 const CombatProjectile=preload("res://scripts/combat_projectile.gd")
+const CombatSpell=preload("res://scripts/combat_spell.gd")
 const PROJECTILE_FLIGHT_TIME=.23
 const AXE_FLIGHT_TIME=.32
 const BOW_FLIGHT_TIME=.39
@@ -241,6 +242,13 @@ func combat_release_sound(unit: Dictionary) -> String:
 	var family=game.item_for(unit).id if unit.weapon=="magic" else unit.weapon
 	var effect="release_"+family
 	return effect if sfx_streams.has(effect) else "magic" if unit.weapon=="magic" else "swing"
+
+func combat_spell_visual(unit: Dictionary) -> String:
+	if unit.weapon!="magic":return ""
+	var folio=game.item_for(unit).id
+	if folio=="thunder" and game.info().get("field_setting","")==scenery.Storybook.SETTING and Commanders.profile(unit).get("id","")=="the_binder":
+		return CombatSpell.INK_THUNDER
+	return folio
 
 func attack_uses_projectile(weapon: String, distance: int) -> bool:
 	return weapon in ["bow","magic"] or (weapon in ["lance","axe"] and distance>1)
@@ -3302,7 +3310,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not await combat_wait(who.pose("idle",.18)):break
 			continue
 		var shot_mounted=(game.Riding.mounted(unit) or game.Riding.mounted(b)) if assisting else mounted
-		var spell=game.item_for(unit).id if unit.weapon=="magic" else ""
+		var spell=combat_spell_visual(unit)
 		banner.mark_actor(a.id if assisting else unit.id)
 		if event.has("cast_cost"):
 			if not assisting:
@@ -6245,12 +6253,12 @@ func map_combat_feedback(events: Array):
 				flight=shot.fly(map_contact_point(actor),map_contact_point(victim),"magic","gale")
 			elif attack_uses_projectile(attacker.weapon,game.distance(attacker,unit)):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
-				flight=shot.fly(map_release_point(actor),map_contact_point(victim),attacker.weapon,game.item_for(attacker).id if attacker.weapon=="magic" else "",fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
+				flight=shot.fly(map_release_point(actor),map_contact_point(victim),attacker.weapon,combat_spell_visual(attacker),fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
 		if flight!=null:await flight.finished
 		var wounded=event.hit and event.damage>0 and event.remaining<=0 and game.DeathDoor.downed(unit)
 		if victim!=null and event.hit:
 			var contact=preload("res://scripts/map_impact.gd").new();pieces.add_child(contact)
-			var spell=game.item_for(attackers[0]).id if not attackers.is_empty() and attackers[0].weapon=="magic" else ""
+			var spell=combat_spell_visual(attackers[0]) if not attackers.is_empty() else ""
 			contact.contact(map_contact_point(victim),camera,event,"gale" if event.has("emplacement") else spell)
 		if victim!=null:
 			if wounded:victim.fall_wounded(unit.bleed_turns)
