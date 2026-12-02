@@ -129,7 +129,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
    if plate.name!="KnightShield":plate.hide()
  if id in ["recruit_meret","recruit_linnet"] and unit.job=="Warden" and str(unit.get("promotion","")).is_empty():
   identity.cloak.anchor.hide()
- if id=="recruit_tem" and unit.job=="Ranger" and str(unit.get("promotion","")).is_empty():
+ if ((id=="recruit_tem" and unit.job=="Ranger") or (id=="recruit_arden" and unit.job=="Vanguard")) and str(unit.get("promotion","")).is_empty():
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
  var skin_shade=ShaderMaterial.new()
