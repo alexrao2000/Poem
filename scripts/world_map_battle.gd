@@ -5,10 +5,11 @@ const GRID_INK=preload("res://assets/shaders/valley-grid.gdshader")
 const RouteSeals=preload("res://scripts/route_seals.gd")
 const Orders=preload("res://scripts/war_table_orders.gd")
 const SURVEY_FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
-const SURVEY_COLUMNS="ABCDEFGHIJKLMNOPQRSTUVWX"
+const SURVEY_COLUMNS="ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 const REVEAL_SECONDS=1.75
 const WIDTH=24
 const HEIGHT=16
+const DEFAULT_SIZE=Vector2i(WIDTH,HEIGHT)
 const STANDARD_COLORS={"local":Color("41987e"),"player":Color("456d87"),"enemy":Color("a95143"),"unheld":Color("c4a16a")}
 const WATER=[
  [[.2,8.2],[2,8.8],[4,9.5],[6,9.1],[8,9.4],[10,9.8],[12,10.3],[15,10.7],[17,11.4],
@@ -198,7 +199,7 @@ static func build_survey_rule(parent: Node3D,size: Vector2,center: Vector3,scene
    if not numbered:continue
    var label=Label3D.new()
    label.name="Column_%d"%index if along_columns else "Row_%d"%index
-   label.text=SURVEY_COLUMNS[index] if along_columns else str(index+1)
+   label.text=survey_column(index) if along_columns else str(index+1)
    label.font=SURVEY_FONT;label.font_size=96;label.pixel_size=.002
    label.outline_size=0;label.modulate=brass;label.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    label.position=Vector3(index,-.012,bottom+.211) if along_columns else Vector3(-.696,-.012,index)
@@ -249,11 +250,12 @@ static func build_local_watch(marker: Node3D,scenery) -> Node3D:
 
 static func build_landmarks(parent: Node3D,game,scenery):
  var group=Node3D.new();group.name="ValleyLandmarks";parent.add_child(group)
- var sites=reached_places(game.content.chapters,game.chapter)
+ var dimensions: Vector2i=game.board_size()
+ var sites=reached_places(game.content.chapters,game.chapter,dimensions)
  var models={}
  for chapter in game.content.chapters.slice(0,game.chapter):
   if chapter.place.is_empty() or chapter.get("presentation","")=="valley_table":continue
-  var point=route_tile(chapter.route_position)
+  var point=route_tile(chapter.route_position,dimensions)
   models[point]=LOCATION_MODELS.get(chapter.environment,"")
  var objective=game.objective_position() if game.info().objective=="seize" else Vector2i(-1,-1)
  if objective.x>=0 and not sites.has(objective):sites[objective]=[]
@@ -328,20 +330,28 @@ static func build_landmarks(parent: Node3D,game,scenery):
 static func reveal_origin(level: Dictionary) -> Vector2i:
  var fallback=level.objective_position if level.objective in ["seize","defend"] else CAPITAL
  var position=level.get("reveal_position",fallback)
- return Vector2i(position[0],position[1])
+ return Vector2i(position[0],position[1]).clamp(Vector2i.ZERO,board_size(level)-Vector2i.ONE)
 
-static func route_tile(pin: Array) -> Vector2i:
- return Vector2i(floori(pin[0]*WIDTH),floori(pin[1]*HEIGHT)).clamp(Vector2i.ZERO,Vector2i(WIDTH-1,HEIGHT-1))
+static func board_size(level: Dictionary) -> Vector2i:
+ var rows=level.get("map",[])
+ return DEFAULT_SIZE if rows.is_empty() else Vector2i(rows[0].length(),rows.size())
+
+static func route_tile(pin: Array,dimensions: Vector2i=DEFAULT_SIZE) -> Vector2i:
+ return Vector2i(floori(pin[0]*dimensions.x),floori(pin[1]*dimensions.y)).clamp(Vector2i.ZERO,dimensions-Vector2i.ONE)
+
+static func survey_column(index: int) -> String:
+ var letter=SURVEY_COLUMNS[index%26]
+ return letter if index<26 else survey_column(index/26-1)+letter
 
 static func survey_mark(point: Vector2i) -> String:
- return "%s-%d"%[SURVEY_COLUMNS[point.x],point.y+1]
+ return "%s-%d"%[survey_column(point.x),point.y+1]
 
-static func reached_places(chapters: Array,chapter_index: int) -> Dictionary:
+static func reached_places(chapters: Array,chapter_index: int,dimensions: Vector2i=DEFAULT_SIZE) -> Dictionary:
  var places={}
  for index in range(0,chapter_index):
   var chapter=chapters[index]
   if chapter.place.is_empty() or chapter.get("presentation","")=="valley_table":continue
-  var tile=route_tile(chapter.route_position)
+  var tile=route_tile(chapter.route_position,dimensions)
   if not places.has(tile):places[tile]=[]
   if chapter.place not in places[tile]:places[tile].append(chapter.place)
  return places
@@ -353,12 +363,12 @@ static func default_route_arena(chapter: Dictionary) -> bool:
 static func reuses_route_arena(chapter: Dictionary) -> bool:
  return chapter.get("route_arena",default_route_arena(chapter))
 
-static func arena_at(chapters: Array,chapter_index: int,point: Vector2i,terrain: String) -> Dictionary:
+static func arena_at(chapters: Array,chapter_index: int,point: Vector2i,terrain: String,dimensions: Vector2i=DEFAULT_SIZE) -> Dictionary:
  var theme=TERRAIN_ARENAS.get(terrain,"road")
  var remembered={}
  for index in range(chapter_index-1,-1,-1):
   var chapter=chapters[index]
-  if chapter.get("presentation","")=="valley_table" or route_tile(chapter.route_position)!=point:continue
+  if chapter.get("presentation","")=="valley_table" or route_tile(chapter.route_position,dimensions)!=point:continue
   var environment=chapter.get("environment","village")
   if reuses_route_arena(chapter):
    return {"environment":environment,"chapter":chapter,"reused":true}

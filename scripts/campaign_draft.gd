@@ -361,8 +361,8 @@ func remove_chapter(index: int) -> int:
  var removed=data.chapters.pop_at(index)
  terrain_history.erase(removed.key)
  var next=mini(index,data.chapters.size()-1)
- var tile=Valley.route_tile(removed.level.route_position)
  for chapter in data.chapters:
+  var tile=Valley.route_tile(removed.level.route_position,Valley.board_size(chapter.level))
   if chapter.has("outcomes"):
    chapter.outcomes=chapter.outcomes.filter(func(beat):return beat.chapter!=removed.key)
    for beat in chapter.outcomes:
@@ -792,11 +792,9 @@ func map_structure_problem(level: Dictionary) -> String:
   return "A battle needs a rectangular terrain grid."
  var width=level.map[0].length()
  if width<MIN_BOARD.x or width>MAX_BOARD.x:return "A battle grid must be 6–32 tiles wide."
- if level.presentation=="valley_table" and (width!=24 or level.map.size()!=16):
-  return "The valley chart uses a 24 by 16 grid."
  if level.has("reveal_position"):
   var origin=level.reveal_position
-  if level.presentation!="valley_table" or not point_valid(origin) or origin[0]>=Valley.WIDTH or origin[1]>=Valley.HEIGHT:
+  if level.presentation!="valley_table" or not point_valid(origin) or origin[0]>=width or origin[1]>=level.map.size():
    return "Choose a reveal origin inside a war table."
  for row in level.map:
   if not row is String or row.length()!=width:return "Terrain rows must have the same width."
@@ -1025,7 +1023,7 @@ func valley_marks(index: int) -> Dictionary:
   var route=data.chapters[prior].level
   var terrain=route.get("route_terrain","")
   if route.presentation=="valley_table" or terrain.is_empty():continue
-  var tile=Valley.route_tile(route.route_position)
+  var tile=Valley.route_tile(route.route_position,Valley.board_size(level))
   if level.objective in ["seize","defend"] and tile==objective:continue
   marks[tile]={"terrain":terrain,"place":route.title if route.place.is_empty() else route.place}
  return marks
@@ -1062,7 +1060,7 @@ func earlier_route_index(index: int,key: String) -> int:
 func site_position(index: int,site: Dictionary) -> Array:
  var anchor=earlier_route_index(index,site.get("route_key",""))
  if anchor<0:return site.position
- var tile=Valley.route_tile(data.chapters[anchor].level.route_position)
+ var tile=Valley.route_tile(data.chapters[anchor].level.route_position,Valley.board_size(data.chapters[index].level))
  return [tile.x,tile.y]
 
 func bridge_sites(index: int) -> Array[Vector2i]:
@@ -1090,7 +1088,7 @@ func local_guard_posts(index: int) -> Dictionary:
   var anchor=earlier_route_index(index,key)
   if anchor<0:continue
   var place=data.chapters[anchor].level
-  var tile=Valley.route_tile(place.route_position)
+  var tile=Valley.route_tile(place.route_position,Valley.board_size(level))
   posts[key]={"tile":[tile.x,tile.y],"label":place.place}
  return posts
 
@@ -1101,7 +1099,7 @@ func standard_pin_tiles(index: int) -> Array:
  for key in level.get("extra_standard_pins",[]):
   var anchor=earlier_route_index(index,key)
   if anchor>=0:
-   var tile=Valley.route_tile(data.chapters[anchor].level.route_position)
+   var tile=Valley.route_tile(data.chapters[anchor].level.route_position,Valley.board_size(level))
    positions.append([tile.x,tile.y])
  return positions
 

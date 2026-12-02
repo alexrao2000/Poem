@@ -12,7 +12,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Built **The Roads Between**, the default 26-chapter campaign with 30 regular recruits, equipment, promotions, and bond conversations. The original 12-chapter campaign has a separate save.
 - [x] Turned the world atlas into a tactical battlefield in Chapters 12 and 26. Earlier locations become terrain and landmarks, and the battle atlas can show enemy reach and replay the reveal.
-- [x] Expanded all 24 location maps with additional approaches, tactical choices and story consequences. The 26 chapter boards span 216 to 391 tiles.
+- [x] Expanded all 24 location maps with additional approaches, tactical choices and story consequences. The 26 chapter boards span 216 to 600 tiles, and the editor supports boards up to 768 tiles.
 - [x] Added animated 2D map sprites on 3D terrain, a zoom into animated 3D combat, and paired Calm and Ablaze arrangements that share a playhead.
 - [x] Implemented the campaign experiment switches. They cover permadeath, action saves, casualty rewards and recruits, chapter-section retreats, enemy preparations after retries, rescue and revival, and sacrifice effects.
 - [x] Added Debug mode with isolated test saves, reports, and restore codes.
@@ -124,7 +124,7 @@ Exports are generated locally and ignored by Git. If `build/web/index.html` or t
 
 **Continue The Roads Between** opens its local save. A save from the first 13 chapters resumes in place, and a completed 13-chapter run resumes at **The Lower Flood** in Chapter 14. Older save codes can also be imported from the title. Choose **Poem · 12 chapters** in the chronicle selector to start the shorter route.
 
-The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the company to seize the capital standard, and Chapter 26 asks it to keep two standards through an enemy phase. Press **V** during either battle to review the atlas, show enemy reach, or replay the reveal.
+The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the company to seize the capital standard. Chapter 26 uses a 30 × 20 chart with routes through Needle Weir, the north saddle, and the outer council terraces. Hold both standards through an enemy phase. Press **V** during either battle to review the atlas, show enemy reach, or replay the reveal. Use **Both sides of the warrant** in Debug to start with six allies split across the final chart.
 
 ## Campaign editor
 

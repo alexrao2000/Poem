@@ -523,6 +523,10 @@ func verify_custom_atlas(app,scratch: String):
  assert("".join(editor.level().map).replace(".","")=="o")
  var empty_grid=editor.find_child("EditorGrid",true,false)
  assert(empty_grid.atlas==picture and empty_grid.board_size()==Vector2i(24,16))
+ editor.find_child("EditorMapWidth",true,false).value=32
+ editor.find_child("EditorMapHeight",true,false).value=24
+ controls(app,"Resize map").pressed.emit();await process_frame
+ assert(empty_grid.board_size()==Vector2i(32,24) and Valley.survey_mark(Vector2i(31,23))=="AF-24")
  var reveal_tool=editor.find_child("EditorBrush",true,false).item_count-1
  var origin=Vector2i(1,3)
  var default_origin=Vector2i(11,4)
@@ -543,7 +547,7 @@ func verify_custom_atlas(app,scratch: String):
  assert(Valley.reveal_origin(restored.compile().content.chapters[start])==origin)
  var malformed=restored.data.duplicate();malformed.route_atlas="AAAAAAAA"
  assert(restored.structural_problem(malformed).contains("invalid route atlas"))
- malformed=restored.data.duplicate(true);malformed.chapters[start].level.reveal_position=[24,16]
+ malformed=restored.data.duplicate(true);malformed.chapters[start].level.reveal_position=[32,24]
  assert(restored.structural_problem(malformed).contains("reveal origin"))
  malformed=restored.data.duplicate(true)
  var ordinary=malformed.chapters.find_custom(func(record):return record.level.presentation=="battlefield")
@@ -561,7 +565,8 @@ func verify_custom_atlas(app,scratch: String):
  assert(app.valley_reveal_active and ink.get_shader_parameter("origin")==Vector2(origin))
  assert(app.canvas.get_node("ValleyRouteSeals").origin==Vector2(origin))
  app.valley_reveal_skip=true;await finish_presentation(app)
- assert(app.world.get_node("ValleyChart").material_override.albedo_texture==picture and app.game.board_size()==Vector2i(24,16))
+ assert(app.world.get_node("ValleyChart").material_override.albedo_texture==picture and app.game.board_size()==Vector2i(32,24))
+ assert(app.world.get_node("ValleySurveyRule/Column_31").text=="AF")
  assert(app.world.get_node("ValleyStandard2").visible and app.game.capture_tiles()==[default_origin,Vector2i(9,4)])
  var before_size=root.size;var before_scale=root.content_scale_size
  root.size=Vector2i(1440,900);root.content_scale_size=root.size

@@ -57,7 +57,8 @@ func verify_cart(compiled: Dictionary,index: int):
 	assert(granary in Valley.tabletop_pieces(game,app.world,[]) and mill in Valley.tabletop_pieces(game,app.world,[]))
 	var site: Dictionary=granary.get_meta("site")
 	var tile=Vector2i(site.position[0],site.position[1])
-	var mill_tile=Vector2i(12,11)
+	var mill_site: Dictionary=mill.get_meta("site")
+	var mill_tile=Vector2i(mill_site.position[0],mill_site.position[1])
 	verify_arena(app,game,tile,"grain_yard","CharterGrainWagon",false)
 	verify_arena(app,game,mill_tile,"mill_gate","MillWagonBlockade",false)
 	var unit=game.living("player")[0];unit.x=tile.x;unit.y=tile.y
@@ -85,7 +86,6 @@ func verify_cart(compiled: Dictionary,index: int):
 	resumed.turn=4;resumed.begin_enemy_phase();app.highlight()
 	assert(Valley.Orders.tile_caption(resumed,tile)=="Interception closed")
 	assert(not app.world.get_node("WarTableOrders/quarry_receipt").visible and app.world.get_node("WarTableOrders/mill_blockade").visible)
-	var mill_site: Dictionary=resumed.info().site_scenes.filter(func(current):return current.id=="mill_blockade")[0]
 	resumed.next_player_turn()
 	var courier=resumed.living("player")[0];courier.x=mill_tile.x;courier.y=mill_tile.y
 	assert(resumed.wait_unit(courier) and resumed.complete_site_scene(mill_site).intercepted==mill_site.stop_reserve)

@@ -30,6 +30,7 @@ var map_rect=Rect2()
 var seal_scale=1.0
 var editable=false
 var map_picture: Texture2D=MAP
+var survey_size=Valley.DEFAULT_SIZE
 var survey_terrain: Array
 var survey_standards: Array[Vector2i]
 var battle_counters: Dictionary
@@ -77,9 +78,19 @@ func enable_pin_editor():
  editable=true
  mouse_filter=Control.MOUSE_FILTER_STOP
 
-func set_war_table_overlay(battle: Dictionary):
+func set_war_table_overlay(battle: Dictionary,dimensions: Vector2i=Vector2i.ZERO):
  survey_terrain=battle.get("map",[])
  survey_standards=Rules.marked_objective_tiles(battle)
+ set_survey_size(Valley.board_size(battle) if dimensions==Vector2i.ZERO else dimensions)
+ queue_redraw()
+
+func set_survey_size(dimensions: Vector2i):
+ if dimensions==survey_size:return
+ survey_size=dimensions
+ for index in positions.size():
+  var pin=positions[index]
+  survey_cells[index]=Valley.route_tile([pin.x,pin.y],survey_size)
+ battle_tile=battle_tile.clamp(Vector2i.ZERO,survey_size-Vector2i.ONE)
  queue_redraw()
 
 func set_battle_positions(occupants: Dictionary,standards: Array[Vector2i],local_posts: Dictionary={}):
@@ -97,7 +108,7 @@ func set_battle_enemy_reach(tiles: Dictionary):
  queue_redraw()
 
 func battle_tile_box(tile: Vector2i) -> Rect2:
- var cell=map_rect.size/Vector2(Valley.WIDTH,Valley.HEIGHT)
+ var cell=map_rect.size/Vector2(survey_size)
  return Rect2(map_rect.position+Vector2(tile)*cell,cell)
 
 func battle_counter_point(tile: Vector2i) -> Vector2:
@@ -113,7 +124,7 @@ func enable_battle_tile_picker(enabled: bool):
  queue_redraw()
 
 func select_battle_tile(tile: Vector2i):
- battle_tile=tile.clamp(Vector2i.ZERO,Vector2i(Valley.WIDTH-1,Valley.HEIGHT-1))
+ battle_tile=tile.clamp(Vector2i.ZERO,survey_size-Vector2i.ONE)
  battle_tile_selected.emit(battle_tile)
  queue_redraw()
 
@@ -125,7 +136,7 @@ func draw_battle_positions():
  for tile in battle_claims:
   var color=Valley.STANDARD_COLORS[battle_claims[tile]].lightened(.26)
   draw_rect(battle_tile_box(tile).grow(-1),color,false,2.0)
- var cell=map_rect.size/Vector2(Valley.WIDTH,Valley.HEIGHT)
+ var cell=map_rect.size/Vector2(survey_size)
  var radius=clampf(minf(cell.x,cell.y)*.19,3.0,5.5)
  var paper=Color("f9e8bb")
  for tile in battle_counters:
@@ -162,7 +173,7 @@ func place_pin(position: Vector2):
  if not editable:return
  positions[selected]=position.clamp(Vector2.ZERO,Vector2.ONE)
  var pin=positions[selected]
- survey_cells[selected]=Valley.route_tile([pin.x,pin.y])
+ survey_cells[selected]=Valley.route_tile([pin.x,pin.y],survey_size)
  arrange()
  pin_placed.emit(selected,positions[selected])
 
@@ -178,7 +189,7 @@ func _gui_input(event):
  if editable:place_pin(pin)
  else:
   grab_focus()
-  select_battle_tile(Valley.route_tile([pin.x,pin.y]))
+  select_battle_tile(Valley.route_tile([pin.x,pin.y],survey_size))
  accept_event()
 
 func arrange():
@@ -235,15 +246,15 @@ func _draw():
   draw_polyline(path,Color("674c30"),4.0,true)
   draw_polyline(path,Color("f6d48b"),2.0,true)
  var tick=Color(.34,.23,.14,.53)
- for index in range(1,Valley.WIDTH):
-  var x=map_rect.position.x+map_rect.size.x*index/Valley.WIDTH
+ for index in range(1,survey_size.x):
+  var x=map_rect.position.x+map_rect.size.x*index/survey_size.x
   draw_line(Vector2(x,map_rect.end.y-4),Vector2(x,map_rect.end.y),tick)
- for index in range(1,Valley.HEIGHT):
-  var y=map_rect.position.y+map_rect.size.y*index/Valley.HEIGHT
+ for index in range(1,survey_size.y):
+  var y=map_rect.position.y+map_rect.size.y*index/survey_size.y
   draw_line(Vector2(map_rect.position.x,y),Vector2(map_rect.position.x+4,y),tick)
  if not editable:
   var cell=Vector2(survey_cells[selected])+Vector2(.5,.5)
-  var mark=map_rect.position+map_rect.size*cell/Vector2(Valley.WIDTH,Valley.HEIGHT)
+  var mark=map_rect.position+map_rect.size*cell/Vector2(survey_size)
   var stamp=Color("5f3e20")
   draw_line(Vector2(mark.x,map_rect.end.y-7),Vector2(mark.x,map_rect.end.y),stamp,2)
   draw_line(Vector2(map_rect.position.x,mark.y),Vector2(map_rect.position.x+7,mark.y),stamp,2)

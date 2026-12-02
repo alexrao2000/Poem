@@ -759,7 +759,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var earlier_site={}
  var wagon_delivery=false
  if tabletop:
-  var profile=Valley.arena_at(game.content.chapters,game.chapter,point,tile)
+  var profile=Valley.arena_at(game.content.chapters,game.chapter,point,tile,game.board_size())
   theme=profile.environment
   earlier_site=profile.chapter
   var delivery=Valley.Orders.nearby_delivery(game,point,midpoint)

@@ -71,6 +71,7 @@ func verify_epilogues(draft,earlier):
  app.settings_path="";app.save_path="/private/tmp/poem-epilogue-%d.json"%Time.get_ticks_usec()
  root.add_child(app);await process_frame
  verify_commander_fate(app,draft)
+ verify_council_layouts(app.roads_between_campaign().content)
  var game=Rules.new(app.roads_between_campaign().content);app.game=game
  earlier.campaign_id="b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79"
  assert(game.restore_save(earlier)=="battle")
@@ -120,6 +121,36 @@ func verify_epilogues(draft,earlier):
  assert(not person.has("epilogue_event"))
  editor.free();panel.free()
  print("PASS: all six battlefield passages, memorial and paired credits, saved event migration, editor controls and chapter removal")
+
+func verify_council_layouts(content: Dictionary):
+ var signature=content.battle_revisions.keys()[0]
+ var revision=content.battle_revisions[signature]
+ var chapter: int=revision.chapter
+ var previous=content.duplicate(true)
+ previous.erase("battle_revisions")
+ previous.authoring_signature="560eabf29a791d9d1d725131337b7a4d2aa28a0e68d0c3ddbc7cc3a7ed1ad097"
+ previous.chapters[chapter].merge(revision.fields,true)
+ var resumed=Rules.new(content);resumed.chapter=chapter;resumed.start_battle()
+ var current=resumed.save_data("battle").duplicate(true)
+ assert(resumed.board_size()==Vector2i(30,20))
+ for hard in [false,true]:
+  var old=Rules.new(previous);old.chapter=chapter;old.trials.flags.hard_campaign=hard
+  old.trials.flags.tactical_rewind=true;old.start_battle()
+  assert(old.layout_signature()==signature)
+  var site=old.available_site_scenes().filter(func(scene):return scene.id=="quarry_receipt")[0]
+  var lyra: Dictionary=old.living("player")[0];lyra.x=site.position[0];lyra.y=site.position[1]
+  assert(old.wait_unit(lyra) and old.complete_site_scene(site).intercepted=="Ash road reserve")
+  var saved=old.save_data("battle").duplicate(true)
+  assert(resumed.valid_save(saved) and resumed.board_size()==Vector2i(30,20))
+  assert(resumed.restore_save(saved)=="battle" and resumed.board_size()==Vector2i(24,16))
+  assert(resumed.capture_tiles()==[Vector2i(21,1),Vector2i(11,4)] and resumed.at(Vector2i(6,11)).id==lyra.id)
+  assert(resumed.enemy_waves==saved.enemy_waves and resumed.rng.state==int(saved.rng) and resumed.story_seen==old.story_seen)
+  assert(resumed.rewind.opening.layout_signature==signature)
+  assert(resumed.valid_save(current) and resumed.board_size()==Vector2i(24,16))
+  var reopened=Rules.new(content)
+  assert(reopened.import_code(resumed.export_code("battle"))=="battle" and reopened.board_size()==Vector2i(24,16))
+  assert(resumed.restore_save(current)=="battle" and resumed.board_size()==Vector2i(30,20))
+ print("PASS: active Standard and Hard finale saves keep the 24 × 16 chart, units, reserves, warrant and rewind across export, import, and newer battles")
 
 func verify_commander_fate(app,draft):
  var compiled=app.roads_between_campaign()

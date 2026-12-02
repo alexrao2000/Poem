@@ -185,12 +185,12 @@ func build_battle(panel: VBoxContainer):
  field_label(parameters,"Score",score_controls)
  var width=spin(layout.map[0].length(),Draft.MIN_BOARD.x,Draft.MAX_BOARD.x,Callable())
  var height=spin(layout.map.size(),Draft.MIN_BOARD.y,Draft.MAX_BOARD.y,Callable())
- var fixed_chart=layout.presentation=="valley_table"
- if fixed_chart:
+ width.name="EditorMapWidth";height.name="EditorMapHeight"
+ var war_table=layout.presentation=="valley_table"
+ if war_table:
   var reveal=action(panel,"Preview atlas reveal",func():reveal_preview_requested.emit())
   reveal.name="EditorPreviewReveal"
   reveal.tooltip_text="Watch the current chart become the battlefield and return to this draft."
- width.editable=not fixed_chart;height.editable=not fixed_chart
  field_label(parameters,"Width",width);field_label(parameters,"Height",height)
  panel.add_child(hold)
  build_dispatch_controls(panel,layout)
@@ -202,11 +202,12 @@ func build_battle(panel: VBoxContainer):
   if dimensions==grid.board_size():return
   draft.terrain_history.erase(chapter().key)
   draft.resize_map(layout,dimensions)
+  grid.marks=draft.valley_marks(selected)
   grid.cursor=grid.cursor.clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
-  grid.queue_redraw();update_terrain_history();changed(),fixed_chart)
+  grid.queue_redraw();update_terrain_history();changed())
  var tools=row(panel)
  var available=TOOLS.slice(0,REVEAL_ORIGIN)
- if fixed_chart:available.append(TOOLS[REVEAL_ORIGIN])
+ if war_table:available.append(TOOLS[REVEAL_ORIGIN])
  else:
   if layout.has("flood"):available.append(TOOLS[FLOODPLAIN])
   available.append(TOOLS[RIDGE])
@@ -236,7 +237,7 @@ func build_battle(panel: VBoxContainer):
  grid_help=heading(panel,"",15)
  placement_hint=heading(panel,"",15);placement_hint.name="EditorMovePlacementStatus"
  grid=Grid.new();grid.name="EditorGrid";panel.add_child(grid)
- grid.configure(layout,draft.valley_marks(selected),draft.route_texture() if fixed_chart else null)
+ grid.configure(layout,draft.valley_marks(selected),draft.route_texture() if war_table else null)
  refresh_linked_standards()
  refresh_tile_scene_markers()
  grid.stroke_started.connect(func():terrain_changed=false)
@@ -244,7 +245,7 @@ func build_battle(panel: VBoxContainer):
  grid.placement_canceled.connect(clear_placement_selection)
  grid.tile_edited.connect(edit_tile)
  grid.terrain_segment_edited.connect(paint_terrain_segment)
- if fixed_chart:
+ if war_table:
   var inspected=heading(panel,"",15)
   inspected.name="EditorAtlasTile"
   var show_tile=func(point):
@@ -1163,7 +1164,7 @@ func build_route_survey(panel: VBoxContainer,chart: Control) -> Callable:
    var terrain=Draft.Rules.TERRAIN_PROFILES[terrain_symbol].name
    location.text="Selected pin · %s · %s"%[Draft.Valley.survey_mark(tile),terrain]
    var earlier=draft.data.chapters.map(func(record):return record.level)
-   var arena=Draft.Valley.arena_at(earlier,index,tile,terrain_symbol)
+   var arena=Draft.Valley.arena_at(earlier,index,tile,terrain_symbol,chart.survey_size)
    if arena.reused:location.text+=" · "+arena.environment.capitalize()+" arena"
    var authored=draft.data.chapters[index].level
    var pins=authored.get("extra_standard_pins",[])

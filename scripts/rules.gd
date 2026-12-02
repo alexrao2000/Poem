@@ -2,6 +2,7 @@ extends RefCounted
 # The simulation has no scene, rendering, or audio dependencies.
 # The movement search caches step costs per cell, with zero for blocked cells.
 var content: Dictionary
+var authored_chapters: Array
 var equipment: Array
 var promotions: Array
 const Courier=preload("res://scripts/courier_objective.gd")
@@ -139,9 +140,11 @@ func _init(campaign: Dictionary={}):
 	if content.has("retry_tuning"):trials.retry_tuning=trials.resolved_retry_tuning(content.retry_tuning)
 	equipment = JSON.parse_string(FileAccess.get_file_as_string("res://data/equipment.json"))
 	promotions = JSON.parse_string(FileAccess.get_file_as_string("res://data/promotions.json"))
+	authored_chapters=content.chapters
 	new_campaign()
 
 func new_campaign(permadeath_enabled=false):
+	if content.has("battle_revisions"):content.chapters=authored_chapters
 	rewind.reset()
 	run_id=""
 	camp_experience=0
@@ -1216,7 +1219,22 @@ func has_save_header(data) -> bool:
 	return data.roster is Array and data.units is Array and data.deployed is Array
 
 func valid_save(data) -> bool:
-	return valid_current_save(migrate_chronicle_save(data))
+	var updated=migrate_chronicle_save(data)
+	var previous=content.chapters
+	content.chapters=chapters_for_save(updated)
+	var valid=valid_current_save(updated)
+	content.chapters=previous
+	return valid
+
+func chapters_for_save(data) -> Array:
+	if not content.has("battle_revisions") or not has_save_header(data):return content.chapters
+	if data.stage!="battle":return authored_chapters
+	var signature=data.get("layout_signature","")
+	var revision=content.battle_revisions.get(signature,{}) if signature is String else {}
+	if revision.is_empty() or int(data.chapter)!=revision.chapter:return authored_chapters
+	var chapters=authored_chapters.duplicate()
+	chapters[revision.chapter]=chapters[revision.chapter].merged(revision.fields,true)
+	return chapters
 
 func migrate_chronicle_save(data):
 	var previous_ids=content.get("prior_charter_signatures",[])
@@ -1448,7 +1466,11 @@ func restore_save(data) -> String:
 	var continue_chronicle=not previous.is_empty() and has_save_header(data) and data.get("campaign_id")==previous.signature \
 		and data.completed and data.stage=="ending" and int(data.chapter)==int(previous.chapter_count)-1
 	data=migrate_chronicle_save(data)
-	if not valid_current_save(data):return ""
+	var previous_chapters=content.chapters
+	content.chapters=chapters_for_save(data)
+	if not valid_current_save(data):
+		content.chapters=previous_chapters
+		return ""
 	data=data.duplicate(true)
 	if data.has("trials") and not data.trials.get("flags",{}).has("skill_assignment"):
 		Skills.restore_starting_skills(self,data)

@@ -174,7 +174,7 @@ Choose a later seize battle in the overlay and switch on Require this pin as a s
 
 Use Open atlas image in Route to use your own PNG or JPEG for a campaign. The picker accepts images up to 6 MB and 8 megapixels. Poem centers the image in a 3:2 crop, sizes it to 1,200 by 800 pixels, and stores it inside the campaign JSON. The route screen and war tables use the same picture. Place chapter pins and paint the table’s terrain against that picture.
 
-Use Add blank war table in Route when you want to paint your own geography. It inserts a battle after the selected chapter and opens its 24 by 16 grid on the current atlas. The base grid starts with a stronghold objective and plain terrain. Earlier route pins still supply their assigned terrain.
+Use Add blank war table in Route when you want to paint your own geography. It inserts a battle after the selected chapter and opens a 24 by 16 grid on the current atlas. Use Width, Height and Resize map to change it up to 32 by 24 tiles. The base grid starts with a stronghold objective and plain terrain. Earlier route pins stay at the same place on the illustration and supply terrain, standards and linked scenes to their corresponding tiles on the resized board.
 
 ## Game data and playtest
 

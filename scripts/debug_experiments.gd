@@ -1,6 +1,9 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
+const COUNCIL_COMPANY={"lyra":Vector2i(8,15),"recruit_jory":Vector2i(14,14),"recruit_sable":Vector2i(13,5),
+ "recruit_tem":Vector2i(25,5),"recruit_arden":Vector2i(24,10),"recruit_linnet":Vector2i(11,15)}
 const SETUPS=[
+ {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the expanded council chart on turn three. Lyra is by the granary and Jory is by the mill. The single wagon warrant can only go to one of them.","steps":"Send Lyra north for the granary or Jory east for the mill, then wait on the site. At the outer terraces, Tem can shoot the Terrace watch from three tiles away. Open Atlas to compare the routes and enemy reach."},
  {"id":"aqueduct_sluice","title":"Turn the old sluice","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"High water is due after this enemy phase. Lyra and Petra are on the marked lower walk. Bram is two tiles from the sluice.","steps":"Have Bram finish an action on the upper sluice at (7, 1). Watch the warning markers clear. Restart the setup and end the phase without reaching the control to see the surge."},
  {"id":"aqueduct_cistern","title":"The cistern above the water","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Petra stands on the low southern bridge. The surge arrives after this enemy phase. Sera is on the dry gallery.","steps":"Have Bram turn the upper sluice to protect Petra, or end the phase and compare Petra’s and Sera’s HP. Have Sera finish an action at the cistern tally to recover the old gatekeeper’s list."},
  {"id":"starfall_bell","title":"The bell behind the telescope","chapter":8,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells"],"rules":"Noor’s group has reached Starfall’s east balcony. The calibration bell can hit Sen across the chamber wall.","steps":"Move Noor onto the calibration bell. Open its command and ring for Sen. Check the damage forecast and remaining charge, then read the recovered ledger."},
@@ -75,6 +78,11 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="sun_ring_drainage" and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
   setup=setup.merged({"chapter":11},true)
  if game.content.chapters.size()<=setup.chapter:return false
+ if id=="council_terraces":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Council War Table" or level.map.size()!=20 or level.map[0].length()!=30 or level.deployment<COUNCIL_COMPANY.size():return false
+  if not COUNCIL_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.enemies.any(func(enemy):return enemy.name=="Terrace watch"):return false
  if id=="aqueduct_sluice" and (game.Flood.stop_scene(game.content.chapters[setup.chapter])!="upper_sluice" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("petra",{}).get("join",99)>setup.chapter or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="aqueduct_cistern":
   var level=game.content.chapters[setup.chapter]
@@ -312,6 +320,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="sun_ring_drainage":game.deployed=["lyra","rhea","oren","noor"]
  if id=="lowwater_levee":game.deployed=["lyra","oren","ivo","recruit_sable"]
  if id=="needle_tailrace":game.deployed=["lyra","mara","sera","recruit_sable"]
+ if id=="council_terraces":
+  game.deployed=COUNCIL_COMPANY.keys()
+  for member in game.roster:
+   if member.id in game.deployed and member.level<21:game.award_xp(member,100*(21-int(member.level))-int(member.xp))
  if id=="bent_drovers_cut":game.deployed=["lyra","oren","ivo","recruit_sable"]
  if id=="archive_plate_vault":
   game.deployed=["lyra","ivo","recruit_arden","recruit_tem"]
@@ -576,6 +588,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,14),"ivo":Vector2i(6,15),"recruit_arden":Vector2i(7,15),"recruit_tem":Vector2i(7,14)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="council_terraces":
+  game.turn=3
+  for unit in game.living("player"):
+   var tile=COUNCIL_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
  elif id=="steps_registry_lane":
   var placements={"lyra":Vector2i(6,3),"oren":Vector2i(13,2),"sera":Vector2i(17,13),"recruit_arden":Vector2i(18,13)}
   for unit in game.units:

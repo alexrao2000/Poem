@@ -2222,60 +2222,66 @@
         "route_position": [0.854167, 0.09375],
         "route_note": "The original survey became the battlefield for the towns’ final stand.",
         "intro": "Vey has closed the charter roads by force. Hold the abbey junction and the council post through an enemy phase so the towns can sign together.",
-        "tactical_brief": "Hold the abbey and council standards through the counterattack. Vey’s javelins guard the paved approach. The northern ridge reaches the council beyond her range, but the signal company watches it. The wagon train can feed the quarry and stand down the Ash road riders at the Warm Granary before enemy phase 4, or block the Southern levy at the mill before enemy phase 7.",
+        "tactical_brief": "Hold the abbey and council standards through the counterattack. The Needle bridge leads to Vey’s paved approach. The north saddle avoids her javelins and exposes you to the signal company. The mill and the outer terraces reach the council from the east. Send the wagon train to the Warm Granary before enemy phase 4 to stand down the Ash road riders, or to Mill Gate before enemy phase 7 to block the Southern levy.",
         "outro": "The charter is signed in the open square. Each town keeps a copy, and no single seal can close the roads again. Above the river, morning comes on its own.",
         "map": [
-          ".....hhh..........hhhh..",
-          "....hhhh...ff......hho..",
-          ".fhh...hh...f.....o.pp..",
-          ".ff.p.ppppppp......p.p..",
-          ".fffppf.f..+ppppppppp...",
-          "..ffpf....+p.fff+..p....",
-          "...fpfff..p.fff.....p.hh",
-          "....ppp...p....~...pphhh",
-          ".....ppp=ppp...~=ppp.hhh",
-          "ff....p~~.p.=ppp~..h.hhh",
-          "...pppp~~...~.p..~.h....",
-          ".....p=..pp~=pp=.~p.....",
-          "....~p..h=ppp..~~~~.....",
-          "....p...hh......~.~~~~..",
-          ".....hhh..hhh..~~~.~~~~.",
-          "...............~~~......"
+          "......hhhh............hhhhh...",
+          ".....hhhhh....ff......ppppp...",
+          ".fhhh....hh....f..ppppp...op..",
+          ".fhhhpp#####...f..p..o....ppp.",
+          ".####pp.##......ppp....+..p.p.",
+          ".####ppppppppp+pp.......opp.p.",
+          "..fffpf.......p.ffff+pppp..pp.",
+          "....fpffff...ppffpppp....ppphh",
+          "....fpffff...pppppf....ffp#hhh",
+          ".....p.......p.....~....#p##hh",
+          "....ppp...=ppp.....~~.pppp###h",
+          "ff..p...p==.pp.~..pp=pp.pph##h",
+          "..fffpppp~~.p..=ppp..~..h...##",
+          "....p=~~~~~~=~~=~~~~~~~~~....#",
+          "...ppp.~p=pp=.=p...~~~~~~.....",
+          "...pp~ffp.p=..p....ff~~~......",
+          "...pppppp.hpppp.ff..~.~~~~~...",
+          "......hhfff.fhff...~~~..~~~~~.",
+          "......hhhh..hhhh...~~~..~~~~~.",
+          "...................~~~........"
         ],
         "objective": "seize",
-        "objective_position": [21, 1],
-        "turn_limit": 12,
+        "objective_position": [26, 2],
+        "turn_limit": 14,
         "enemy_level": 20,
         "hard_bonuses": {"max_hp": 22, "pow": 9, "speed": 4, "defense": 4},
         "deployment_positions": [
-          [2, 11],
-          [3, 11],
-          [2, 12],
-          [3, 12],
-          [2, 13],
-          [3, 13]
+          [3, 14],
+          [4, 14],
+          [3, 15],
+          [4, 15],
+          [3, 16],
+          [4, 16]
         ],
         "enemies": [
-          {"position": [20, 4], "job": "Knight", "ai": "guard", "name": "Dame Vey", "item": "javelin"},
-          {"position": [15, 2], "job": "Ranger", "ai": "sentry", "name": "North signal company", "item": "longbow"},
-          {"position": [17, 5], "job": "Arcanist", "ai": "sentry", "name": "Granite survey corps", "item": "thunder"},
-          {"position": [16, 11], "job": "Knight", "ai": "sentry", "name": "Mill road garrison", "item": "pike"},
-          {"position": [12, 13], "job": "Rider", "ai": "pursue", "name": "Ash road reserve", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
-          {"position": [11, 15], "job": "Corsair", "ai": "pursue", "name": "Southern levy company", "item": "war_hammer", "arrival_turn": 7, "arrival_phase": "enemy"}
+          {"position": [24, 6], "job": "Knight", "ai": "guard", "name": "Dame Vey", "item": "javelin"},
+          {"position": [19, 2], "job": "Ranger", "ai": "sentry", "name": "North signal company", "item": "longbow"},
+          {"position": [22, 6], "job": "Arcanist", "ai": "sentry", "name": "Granite survey corps", "item": "thunder"},
+          {"position": [17, 12], "job": "Knight", "ai": "sentry", "name": "Mill road garrison", "item": "pike"},
+          {"position": [15, 17], "job": "Rider", "ai": "pursue", "name": "Ash road reserve", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [14, 18], "job": "Corsair", "ai": "pursue", "name": "Southern levy company", "item": "war_hammer", "arrival_turn": 7, "arrival_phase": "enemy"},
+          {"position": [28, 5], "job": "Ranger", "ai": "sentry", "name": "Terrace watch", "item": "longbow"}
         ],
         "hard_enemies": [
-          {"position": [23, 0], "job": "Vanguard", "ai": "pursue", "name": "Capital relief infantry", "item": "estoc", "arrive_on_defense": true},
-          {"position": [22, 3], "job": "Warden", "ai": "sentry", "name": "Granite surgeons", "item": "mend_staff", "arrival_turn": 4, "arrival_phase": "enemy"}
+          {"position": [29, 1], "job": "Vanguard", "ai": "pursue", "name": "Capital relief infantry", "item": "estoc", "arrive_on_defense": true},
+          {"position": [27, 4], "job": "Warden", "ai": "sentry", "name": "Granite surgeons", "item": "mend_staff", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [28, 7], "job": "Rider", "ai": "pursue", "name": "East terrace outriders", "item": "riders_bane", "arrival_turn": 6, "arrival_phase": "enemy"}
         ],
         "hold_enemy_phase": true,
         "extra_standard_pins": [
           "witness"
         ],
-        "reveal_position": [3, 10],
+        "reveal_position": [4, 13],
         "site_scenes": [
           {
             "id": "pale_lock",
-            "position": [16, 5],
+            "position": [20, 6],
             "lines": [
               {"speaker": "narrator", "text": "The lock crews cross the lower river with fresh medicine for the charter companies."}
             ],
@@ -2285,7 +2291,7 @@
           {
             "id": "quarry_receipt",
             "route_key": "kiln",
-            "position": [6, 11],
+            "position": [8, 14],
             "shared_order": "the wagon warrant",
             "stop_reserve": "Ash road reserve",
             "lines": [
@@ -2299,7 +2305,7 @@
             "route_key": "mill",
             "shared_order": "the wagon warrant",
             "stop_reserve": "Southern levy company",
-            "position": [12, 11],
+            "position": [15, 14],
             "lines": [
               {"speaker": "narrator", "text": "They get the first cart sideways. Arden’s old shift knew the trick of unhitching a team in the dark. The teams go home, the axles stay on the bridge, and the southern levy has nowhere to cross."}
             ]
@@ -2455,7 +2461,7 @@
           ]
         },
         {"speaker": "lyra", "text": "There’s one wagon train. Send it west and the quarry riders can take bread home. Send it east and the millers can close the levy bridge. Whoever gets there first carries my warrant."},
-        {"speaker": "lyra", "text": "Vey has sight of the paved road. The ridge comes down behind her, at the council steps. We need the two flags still flying when the delegates cross."}
+        {"speaker": "lyra", "text": "Vey has sight of the paved road. The ridge comes down behind her, and the mill road climbs the council terraces from the other side. Leave room for the delegates at both flags. They’re coming with children."}
       ],
       "closing": [
         {"speaker": "narrator", "text": "The last levy company lowers its flag. The delegates lay their copies of the charter across the survey and sign where their roads meet."},
