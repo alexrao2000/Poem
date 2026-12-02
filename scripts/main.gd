@@ -5483,47 +5483,81 @@ func field_talk(foe: Dictionary):
 	show_battle();play_sfx("heal");busy=false;finish_action()
 	show_notice(joined.name+" joined the company.")
 
+func staff_forecast_panel(art: String,description: String,rows: int,charges: int) -> VBoxContainer:
+	screen="staff_arts";reset_ui()
+	var frame=menu_panel(576,false,clampf(220.0+44.0*rows,286.0,424.0))
+	frame.get_parent().name="StaffForecast"
+	frame.add_theme_constant_override("separation",8)
+	var band=PanelContainer.new()
+	band.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,14,8))
+	frame.add_child(band)
+	var heading=HBoxContainer.new();heading.add_theme_constant_override("separation",12);band.add_child(heading)
+	var item=game.item_for(selected)
+	var icon=TextureRect.new();icon.texture=WeaponIcons.get_item_icon(item.id,item.kind)
+	icon.custom_minimum_size=Vector2(32,32);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;heading.add_child(icon)
+	var title=label_in(heading,art,30,InterfaceSkin.LIGHT)
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var caster=label_in(heading,selected.name,19,InterfaceSkin.GOLD)
+	caster.name="StaffCaster";caster.autowrap_mode=TextServer.AUTOWRAP_OFF
+	caster.custom_minimum_size.x=minf(154,ceilf(caster.get_theme_font("font").get_string_size(selected.name,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x))
+	caster.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;caster.tooltip_text=selected.name
+	caster.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;caster.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var cost="One action"
+	if game.trials.flags.durability:cost+=" · %d staff use%s"%[charges,"" if charges==1 else "s"]
+	label_in(frame,"%s · %s"%[item.name,cost],16,Color("735839"))
+	if not description.is_empty():label_in(frame,description,17)
+	return frame
+
 func show_staff_arts():
 	if selected==null or not game.can_act(selected):return
 	var art=game.StaffArts.name_for(game,selected)
-	screen="staff_arts";reset_ui()
-	var frame=menu_panel(720);var panel=scrolling_column(frame)
-	label_in(panel,selected.name+" · "+art,32,GOLD)
 	var help={"Recall":"Bring an ally two or three tiles away to an open square beside the caster.","Ward":"Grant an adjacent ally five resistance until the next player phase.","Warp":"Send an adjacent ally to an open tile within four spaces of the caster.",
 		game.StaffArts.TETHER_ART:"Pull an enemy two or three tiles away onto a free square beside the caster. Commanders hold their ground.",
-		game.StaffArts.RIVET_ART:"Restore up to four uses to one item an adjacent ally holds. Spends one action and one staff use."}
-	label_in(panel,help.get(art,game.Conditions.HELP.get(art,"")),19)
-	for recipient in game.StaffArts.candidates(game,selected):
+		game.StaffArts.RIVET_ART:"Restore up to four uses to one item an adjacent ally holds."}
+	var recipients=game.StaffArts.candidates(game,selected)
+	var count=recipients.size()
+	if art==game.StaffArts.RIVET_ART:
+		count=0
+		for recipient in recipients:count+=game.StaffArts.repair_choices(game,selected,recipient).size()
+	var frame=staff_forecast_panel(art,help.get(art,game.Conditions.HELP.get(art,"")),count,1)
+	var panel=scrolling_column(frame)
+	for recipient in recipients:
 		if art==game.StaffArts.RIVET_ART:
 			for repair in game.StaffArts.repair_choices(game,selected,recipient):
-				var label="%s · %s · %d → %d uses"%[recipient.name,repair.item.name,repair.before,repair.after]
-				button_in(panel,label,cast_staff_art.bind(recipient,game.pos(recipient),repair.item.id)).name="Repair_"+recipient.id+"_"+repair.item.id
+				var label="%s · %s · %d to %d uses"%[recipient.name,repair.item.name,repair.before,repair.after]
+				var command=button_in(panel,label,cast_staff_art.bind(recipient,game.pos(recipient),repair.item.id))
+				command.name="Repair_"+recipient.id+"_"+repair.item.id;command.clip_text=true;command.tooltip_text=label
 			continue
 		var tiles=game.StaffArts.destinations(game,selected,recipient)
 		if tiles.is_empty():continue
 		var chance=game.Conditions.accuracy(game,selected,recipient,art)
 		var description=art+" "+recipient.name+(" · %d%%"%chance if chance<100 else "")
-		button_in(panel,description,func():
+		var command=button_in(panel,description,func():
 			if not game.StaffArts.relocates(art):cast_staff_art(recipient,tiles[0]);return
 			staff_recipient=recipient;drop_mode=true;target=null;cursor_visible=true;cursor_tile=tiles[0]
 			show_battle())
-	button_in(frame,"Return to battle",show_battle)
+		command.clip_text=true;command.tooltip_text=description
+	InterfaceSkin.title_action(button_in(frame,"Return to battle",show_battle)).grab_focus()
 
 func show_group_staff():
 	if selected==null or busy:return
 	var rows=game.GroupStaff.forecast(game,selected)
 	if rows.is_empty():return
-	screen="staff_arts";reset_ui()
-	var frame=menu_panel(660);var list=scrolling_column(frame)
-	campaign_heading(list,game.item_for(selected).name.to_upper(),16)
-	label_in(list,game.GroupStaff.ART,34,GOLD)
-	label_in(list,"%s heals standing allies within three tiles."%selected.name,19)
+	var frame=staff_forecast_panel(game.GroupStaff.ART,"Heal standing allies within three tiles.",rows.size(),2)
+	var list=scrolling_column(frame)
 	for row in rows:
-		label_in(list,"%s   ·   %d → %d HP"%[row.unit.name,row.before,row.after],22)
-	var cost="One action · Two staff uses" if game.trials.flags.durability else "One action"
-	label_in(list,cost,18,GOLD)
-	button_in(frame,"Cast Gather light",cast_group_staff).name="ConfirmGroupStaff"
-	button_in(frame,"Return to battle",show_battle).grab_focus()
+		var line=HBoxContainer.new();line.add_theme_constant_override("separation",12);list.add_child(line)
+		var recipient=label_in(line,row.unit.name,19)
+		recipient.autowrap_mode=TextServer.AUTOWRAP_OFF;recipient.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		recipient.size_flags_horizontal=Control.SIZE_EXPAND_FILL;recipient.tooltip_text=row.unit.name
+		var change=label_in(line,"%d to %d HP"%[row.before,row.after],20,Color("416957"))
+		change.autowrap_mode=TextServer.AUTOWRAP_OFF
+	var commands=HBoxContainer.new();commands.add_theme_constant_override("separation",8);frame.add_child(commands)
+	InterfaceSkin.primary(button_in(commands,"Cast Gather light",cast_group_staff)).name="ConfirmGroupStaff"
+	var back=InterfaceSkin.title_action(button_in(commands,"Return to battle",show_battle))
+	for command in commands.get_children():command.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	back.grab_focus()
 
 func cast_group_staff():
 	if busy or selected==null or not action_save_ready():return
@@ -5591,17 +5625,14 @@ func show_latch_staff():
 	if busy or selected==null:return
 	var sites=game.StaffArts.latch_targets(game,selected)
 	if sites.is_empty():return
-	screen="staff_arts";reset_ui()
-	var frame=menu_panel(660);var list=scrolling_column(frame)
-	campaign_heading(list,game.item_for(selected).name.to_upper(),16)
-	label_in(list,game.StaffArts.LATCH_ART,34,GOLD)
-	label_in(list,"%s opens a gate so both armies can pass."%selected.name,19)
-	label_in(list,"One action · One staff use" if game.trials.flags.durability else "One action",18,GOLD)
+	var frame=staff_forecast_panel(game.StaffArts.LATCH_ART,"Open a gate for both armies.",sites.size(),1)
+	var list=scrolling_column(frame)
 	for site in sites:
 		var gate=game.Winch.point(site.opens_tile)
-		var label="Open %s · (%d, %d)"%[site.id.capitalize(),gate.x,gate.y]
-		button_in(list,label,cast_latch_staff.bind(site)).name="OpenGate_"+site.id
-	button_in(frame,"Return to battle",show_battle).grab_focus()
+		var command=button_in(list,"Open "+site.id.capitalize(),cast_latch_staff.bind(site))
+		command.name="OpenGate_"+site.id;command.clip_text=true
+		command.tooltip_text="%s · (%d, %d)"%[site.id.capitalize(),gate.x,gate.y]
+	InterfaceSkin.title_action(button_in(frame,"Return to battle",show_battle)).grab_focus()
 
 func cast_latch_staff(site: Dictionary):
 	if busy or selected==null or not action_save_ready():return

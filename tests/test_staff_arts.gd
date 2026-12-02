@@ -160,6 +160,7 @@ func verify_group_staff():
  app.click_tile(game.pos(caster));app.side.find_child("OpenGroupStaff",true,false).pressed.emit();await process_frame
  var cast=app.ui.find_child("ConfirmGroupStaff",true,false)
  assert(app.screen=="staff_arts" and cast!=null and not cast.disabled)
+ await verify_compact_forecast(app,cast)
  cast.pressed.emit()
  var restored=Rules.new(canon.content)
  assert(restored.load_game(app.save_path)=="battle" and member(restored,"ivo").acted)
@@ -174,6 +175,20 @@ func verify_group_staff():
  assert(not app.busy and maximum==2 and two_seals and not app.stage.visible)
  await Shutdown.dispose(app)
  print("PASS: Gather light previews eligible standing allies, clips health gains, spends two uses and one action, saves before the shared map cue, and keeps the revised Warden rig")
+
+func verify_compact_forecast(app,command: Button):
+ var panel=app.ui.find_child("StaffForecast",true,false)
+ assert(panel!=null and panel.size.x<=576 and panel.size.y<=424)
+ var focus=app.get_viewport().gui_get_focus_owner()
+ assert(focus is Button and focus.text=="Return to battle")
+ for extent in [Vector2(900,690),Vector2(720,640)]:
+  app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+  app.ui.size=extent
+  await process_frame;await process_frame
+  assert(Rect2(Vector2.ZERO,extent).encloses(panel.get_global_rect()))
+  assert(panel.get_global_rect().encloses(command.get_global_rect()) and panel.get_global_rect().encloses(focus.get_global_rect()))
+ app.ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ await process_frame
 
 func verify_latch_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
@@ -203,6 +218,7 @@ func verify_latch_staff():
  app.click_tile(game.pos(caster));app.side.find_child("OpenLatchStaff",true,false).pressed.emit();await process_frame
  var button=app.ui.find_child("OpenGate_petitioners_gate",true,false)
  assert(app.screen=="staff_arts" and button!=null)
+ await verify_compact_forecast(app,button)
  button.pressed.emit()
  var resumed=Rules.new(canon.content)
  assert(resumed.load_game(app.save_path)=="battle" and resumed.terrain(gate)=="p" and member(resumed,"ivo").acted)
@@ -267,7 +283,7 @@ func verify_rivet_staff():
  app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit();await process_frame
  var open=app.ui.find_child("Repair_sera_longbow",true,false)
  var other=app.ui.find_child("Repair_lyra_tempered_sword",true,false)
- assert(app.screen=="staff_arts" and open.text.contains("0 → 4") and other.text.contains("1 → 5"))
+ assert(app.screen=="staff_arts" and open.text.contains("0 to 4") and other.text.contains("1 to 5"))
  open.pressed.emit()
  var saved=Rules.new(canon.content)
  assert(saved.load_game(app.save_path)=="battle")
