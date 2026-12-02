@@ -9,6 +9,7 @@ const SETUPS=[
  {"id":"sun_ring_drainage","title":"The signal beneath the engine","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Rhea has reached the lower ring. An Anchor detail will arrive across the condenser bridge this enemy phase unless the drainage signal recalls it.","steps":"Have Rhea wait at the signal and read the standing order. Replay and end the phase without turning it to see the detail enter from the condenser court."},
  {"id":"lowwater_levee","title":"The riders at the lower levee","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Oren is at the western end of the levee bridge. A mounted patrol arrives on the eastern end this phase, and high water will hit the marked boards.","steps":"Have Sable read the west bank roll. Inspect the bridge and finish the phase to see where the patrol crosses."},
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
+ {"id":"bent_drovers_cut","title":"The last ones through the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation"],"rules":"Lyra and Oren left by the original roads. Ivo is wounded beside the drovers’ cut. Sable is the last ally on her feet.","steps":"Have Sable rescue Ivo. End the phase, move Sable onto the southern exit and withdraw with him. Read the arrival at the kiln."},
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
@@ -101,6 +102,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Needle Weir" or level.map.size()!=15 or level.map[0].length()!=23 or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="tailrace_grate" and site.has("barrier")):return false
   if not ["lyra","mara","sera","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+ if id=="bent_drovers_cut":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=16 or level.deployment<4:return false
+  if not level.get("exits",[]).any(func(gate):return gate.id=="drovers_cut"):return false
+  if not ["lyra","oren","ivo","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="cinderford_orchard":
   var level=game.content.chapters[setup.chapter]
@@ -253,6 +259,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="sun_ring_drainage":game.deployed=["lyra","rhea","oren","noor"]
  if id=="lowwater_levee":game.deployed=["lyra","oren","ivo","recruit_sable"]
  if id=="needle_tailrace":game.deployed=["lyra","mara","sera","recruit_sable"]
+ if id=="bent_drovers_cut":game.deployed=["lyra","oren","ivo","recruit_sable"]
  if id=="windscar_packet":game.deployed=["lyra","silas","bram","sera"]
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
@@ -491,6 +498,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(9,13),"mara":Vector2i(11,12),"sera":Vector2i(10,12),"recruit_sable":Vector2i(10,13)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="bent_drovers_cut":
+  var placements={"lyra":Vector2i(8,0),"oren":Vector2i(15,5),"ivo":Vector2i(5,18),"recruit_sable":Vector2i(6,18)}
+  for enemy in game.living("enemy"):enemy.ai="guard"
+  for ally in game.living("player"):
+   var tile=placements[ally.id];ally.x=tile.x;ally.y=tile.y
+   if ally.id in ["lyra","oren"] and not game.Evac.depart(game,ally):return false
+   if ally.id=="ivo":ally.hp=0;game.DeathDoor.fall(game,ally)
  elif id=="aqueduct_sluice":
   var positions={"lyra":Vector2i(6,4),"petra":Vector2i(8,4),"bram":Vector2i(5,1),"ivo":Vector2i(4,1)}
   game.turn=3

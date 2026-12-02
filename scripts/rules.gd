@@ -1081,6 +1081,7 @@ const MAX_SAVE_CODE_LENGTH=1000000
 const PRIOR_HARD_RESERVE_IDS={
 	"Lowwater Camp":{"Flood ward Arcanist":"enemy_6"},
 	"Needle Weir":{"Southern winch crew":"enemy_5"},
+	"The Bent Mile":{"Toll captain":"enemy_6"},
 }
 
 const PRIOR_BATTLE_LAYOUTS={
@@ -1114,7 +1115,8 @@ const PRIOR_BATTLE_LAYOUTS={
 	"0246945e180c5869248243d9ae0db0eb12db2becc373f1b4958ceb657a60b376":["d921535f2a057615a914ac0b785a7da9da318da342ab0878d76886fa4c434560"],
 	"5ec716c7612a43bd8b8e5daf13acf68418c8dd549c80046adde73010b566f8ac":["9fb84eaed8f2d0d9aa1215fbd6fc4435fb321ef6d00b2e6d9e6f89f80f89034d"],
 	"74f48f26bbfac4a7d91e6fd25853fe7ba19f92c09ba2c0dc43636a817f9a3289":["6ca43ff2576fb8b5f0dde191fce723e1d2385a1325cdc21dea5bdaa24e478c40"],
-	"708e569bdca056a6b813ec5f8a0ef774f4ff0d5f738e6ecfe1005982ba07e4ef":["9b335cc60b218efc575cc7bc9eaf2f78298ace62dffd2ce6f0545d1789f1e701"]
+	"708e569bdca056a6b813ec5f8a0ef774f4ff0d5f738e6ecfe1005982ba07e4ef":["9b335cc60b218efc575cc7bc9eaf2f78298ace62dffd2ce6f0545d1789f1e701"],
+	"9b850ad74e4b98af061ca2658ce1c39b65ec839e22f0c679938f8961c404deb8":["1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014"]
 }
 
 func layout_data() -> Array:

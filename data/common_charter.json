@@ -380,7 +380,7 @@
         "route_position": [0.229167, 0.53125],
         "route_note": "The mills used the Bent Mile after the river towpath failed.",
         "intro": "The toll crew is impounding every third grain cart. Clear the levies from the road so the flooded towns can get flour.",
-        "tactical_brief": "The toll wall breaks the center lane. Keep a rear guard when the foragers return from the southwest. During a withdrawal, the short chalk road turns north through the toll wall. The broad wagon road runs east under the reeve’s position. With civilian escorts enabled, leave someone on the southern drovers’ lane to get the flour sampler past the returning foragers.",
+        "tactical_brief": "The toll wall breaks the center lane. Guard the flour shed when the foragers return. During a withdrawal, the chalk road turns north and the wagon road runs east under the reeve’s position. The drovers’ cut runs farther south through hedges and a stone fold. With civilian escorts enabled, leave someone on the lane with the flour sampler.",
         "outro": "The grain is moving again. One driver stays behind to testify about the Ward’s granaries.",
         "map": [
           "ffff....ppp.....",
@@ -393,11 +393,21 @@
           "...fff..p..f....",
           "...f.ppppppf....",
           "..pppp.....ff...",
-          "....h.....h....."
+          "....h.....h.....",
+          "...fff.....#hh..",
+          "..ppppp....#hhh.",
+          "f.p###p....#hhh.",
+          "f.p..fppppp.hh..",
+          "f.p..f....p##h..",
+          "f.pff.....p.#h..",
+          "..p...#...p.f...",
+          "..ppppppppp.ff..",
+          "...f..p..f......"
         ],
         "exits": [
           {"id":"chalk_road","name":"the chalk road","position":[8,0]},
-          {"id":"wagon_road","name":"the wagon road","position":[15,5]}
+          {"id":"wagon_road","name":"the wagon road","position":[15,5]},
+          {"id": "drovers_cut", "name": "the drovers’ cut", "position": [6, 19]}
         ],
         "objective": "rout",
         "objective_position": [13, 4],
@@ -418,7 +428,8 @@
           {"position": [12, 3], "job": "Arcanist", "ai": "sentry", "name": "Levy assessor", "item": "ember"},
           {"position": [11, 6], "job": "Rider", "ai": "pursue", "name": "Wagon outrider", "item": "javelin"},
           {"position": [1, 9], "job": "Corsair", "ai": "pursue", "name": "Foraging gang", "item": "hatchet", "arrival_turn": 3, "arrival_phase": "enemy"},
-          {"position": [14, 9], "job": "Vanguard", "ai": "sentry", "name": "Granite rearguard", "item": "tempered_sword", "arrival_turn": 4, "arrival_phase": "enemy"}
+          {"position": [14, 9], "job": "Vanguard", "ai": "sentry", "name": "Granite rearguard", "item": "tempered_sword", "arrival_turn": 4, "arrival_phase": "enemy"},
+          {"position": [8, 14], "job": "Duelist", "ai": "pursue", "name": "Southfold guard", "item": "dueling_sword"}
         ],
         "hard_enemies": [
           {"position": [12, 10], "job": "Duelist", "ai": "pursue", "name": "Toll captain", "item": "dueling_sword", "arrival_turn": 2, "arrival_phase": "enemy"}
@@ -669,6 +680,16 @@
               "speaker": "narrator",
               "text": "The lead driver has nailed a toll receipt to his splashboard. Behind him every cart carries another. The reeve stood beside the broad road and counted his own signature going past until the ink ran out."
             }
+          ]
+        },
+        {
+          "at": "opening",
+          "chapter": "bent_mile",
+          "event": "@escape_drovers_cut",
+          "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The last company comes to the kiln with sheep burrs in their clothes. The drover has made them carry two lengths of the fence because she says she cannot close the fold by herself."},
+            {"speaker": "lyra", "text": "Put them by the hearth. We can mend the fold while the bread rises."}
           ]
         }
       ],

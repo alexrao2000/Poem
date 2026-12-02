@@ -855,6 +855,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("2017690ac1abd58b2d80e4b1c12f518089ba20a2630869a86f19978625522e03")
 		roads_between_template.content.prior_charter_signatures.push_front("d9b68c12c2941f0958c03338e2259f5bdc574b607a3e6f822dee446027ef3698")
 		roads_between_template.content.prior_charter_signatures.push_front("ec129f4f16bc98b7610a2d2abb04a4b09deeb49b088215e3580d032ea8d81ddf")
+		roads_between_template.content.prior_charter_signatures.push_front("77abc0e8dd8fb17937f3e9c902b6d486512d8b75804a93e7b699e0cf3da1a378")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -3505,7 +3506,8 @@ func show_battle_result(outcome: String):
 		var turn_count="%d %s"%[turns,"turn" if turns==1 else "turns"]
 		var allies=game.living("player").size()
 		var defeated=game.units.filter(func(u):return u.team=="enemy" and u.hp<=0).size()
-		label_in(v,"%s  ·  %d %s standing  ·  %d %s defeated"%[turn_count,allies,"ally" if allies==1 else "allies",defeated,"foe" if defeated==1 else "foes"],18,GOLD)
+		var company_count="%d evacuated"%game.evacuated.size() if game.Evac.completed(game) else "%d %s standing"%[allies,"ally" if allies==1 else "allies"]
+		label_in(v,"%s  ·  %s  ·  %d %s defeated"%[turn_count,company_count,defeated,"foe" if defeated==1 else "foes"],18,GOLD)
 		if campaign_preview.get("return","") not in ["chapter","route"]:
 			var experience=game.victory_experience()
 			if experience>0:label_in(v,"Camp experience earned · %d XP"%experience,18,GOLD).name="CampExperienceAward"
@@ -3517,7 +3519,7 @@ func show_battle_result(outcome: String):
 			if not recovered.is_empty():label_in(v,"For the convoy · "+", ".join(recovered),16)
 		var summary=GridContainer.new();summary.columns=2;summary.add_theme_constant_override("h_separation",24);summary.add_theme_constant_override("v_separation",8);v.add_child(summary)
 		var next_chapter=game.chapter+1
-		for unit in game.units:
+		for unit in game.units+game.evacuated:
 			if unit.team!="player":continue
 			var row=HBoxContainer.new();row.size_flags_horizontal=Control.SIZE_EXPAND_FILL;summary.add_child(row)
 			var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(unit);portrait.custom_minimum_size=Vector2(55,55);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(portrait)
@@ -3526,11 +3528,12 @@ func show_battle_result(outcome: String):
 			var status="Rescued after battle" if downed else "With the company at victory"
 			if not downed and next_chapter<game.content.chapters.size():status="Ready for the next march"
 			if unit.hp<=0 and not downed:status="Fallen — permanently lost" if lost else "Recovering at camp"
+			if unit.has("escaped_via"):status="Carried to safety" if downed else "Evacuated safely"
 			if not lost and next_chapter<game.content.chapters.size():
 				var condition=game.trials.deployment_condition(game,unit,next_chapter)
 				if condition.recovering:
 					var recovery="Next deployment · %d HP, %d tonic"%[condition.hp,condition.tonics]
-					status=status+"\n"+recovery if downed else recovery
+					status=status+"\n"+recovery if downed or unit.has("escaped_via") else recovery
 			label_in(row,"%s · Lv %d\n%s"%[unit.name,unit.level,status],16).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var single_battle=campaign_preview.get("return","")=="chapter"
 		button_in(frame,"Return to editor" if single_battle else "Continue the chronicle",func():
