@@ -1,6 +1,6 @@
 # Poem
 
-A playable tactical RPG prototype built with Godot 4.5.1 and GDScript. Lead a company of 30 regular recruits through the 26 chapters of **The Roads Between**, or play the original 12-chapter **Poem** campaign. Choose equipment and promotions, and build relationships between battles. The death legacies experiment can also enlist Maelin or Tovin after a permanent Warden or Ranger loss.
+A playable tactical RPG prototype built with Godot 4.5.1 and GDScript. Lead a company of 30 regular recruits through the 26 chapters of **The Roads Between**, play the original 12-chapter **Poem** campaign, or escape a painted manuscript in **The Unwritten Road**. Choose equipment and promotions, and build relationships between battles. The death legacies experiment can also enlist Maelin or Tovin after a permanent Warden or Ranger loss.
 
 The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enlarge the sprites with tactical indicators hidden. The fighters emerge before the surrounding 3D arena, and the return opens on the same spot on the map with updated health and status. Browser and macOS exports run locally.
 
@@ -124,7 +124,13 @@ Exports are generated locally and ignored by Git. If `build/web/index.html` or t
 
 **Continue The Roads Between** opens its local save. A save from the first 13 chapters resumes in place, and a completed 13-chapter run resumes at **The Lower Flood** in Chapter 14. Older save codes can also be imported from the title. Choose **Poem · 12 chapters** in the chronicle selector to start the shorter route.
 
-The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the company to seize the capital standard. Chapter 26 uses a 30 × 20 chart with routes through Needle Weir, the north saddle, and the outer council terraces. Hold both standards through an enemy phase. Press **V** during either battle to review the atlas, show enemy reach, or replay the reveal. Use **Both sides of the warrant** in Debug to start with six allies split across the final chart.
+The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the company to seize the capital standard on a 34 × 23 chart. Chapter 26 uses a 42 × 28 chart with routes through Needle Weir, the north saddle, and the outer council terraces. Hold both standards through an enemy phase. Press **V** during either battle to review the atlas, show enemy reach, or replay the reveal. Use **Both sides of the warrant** in Debug to start with six allies split across the final chart.
+
+## The Unwritten Road
+
+Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. Stand on an inkwell and choose **Draw an ink road**. The action paints a crossing three tiles long, and either army can use it. The outer margins also connect the banks.
+
+Fog and scouting starts enabled. Rangers see five tiles and most allies see three. **Raise lantern** spends the selected unit’s action to extend their sight by three tiles through the enemy phase. Once an inkwell is in sight, **Next site** or **J** finds it and the terrain card explains which road it paints. Finish an action on the marginal lantern to open it and spot foes up to five tiles away for the rest of the battle. The chapter has its own continue slot on the title screen.
 
 ## Campaign editor
 
@@ -135,6 +141,8 @@ Open **Campaign editor** from the title screen or Debug tools. Start a new draft
 Use **Save draft** for the local library and **Transfer JSON** to copy a campaign between the browser and macOS builds. **Play from start**, **Play chapter**, and **Resume playtest** use a save tied to that edition of the draft. Return to the editor from the war council, battle menu, or ending.
 
 **Open drafts → Copy The Roads Between** opens the complete 26-chapter chronicle for editing or individual chapter playtests. **Copy Poem with the Valley battle** opens the earlier 13-chapter route. **Add valley battle** inserts that tactical board in any draft. Set terrain in Route to carry earlier chapter pins onto later war tables. In Poem’s original campaign, reach Crown Approach and open **Route → Unroll the war table** to try the encounter with the current company.
+
+**Open drafts → Copy The Unwritten Road** opens the manuscript battlefield. **Support fog of war** allows an authored chapter to use the **Fog and scouting** rule. **Starting sight** previews opening visibility for the current playtest deployment.
 
 On the war table, each standard shows its current holder on its flag and terrain card. A furled flag marks an unheld standard. After a Valley victory the camera returns to the atlas as the grid fades and earlier chapter seals reappear. Click or press **Tab** to go directly to the result.
 

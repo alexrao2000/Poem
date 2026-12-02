@@ -2004,7 +2004,7 @@ func update_side():
 				find_civilian.tooltip_text="Find the civilian and shelter. Keep an ally within one tile when enemies approach."
 		for foe in game.Fog.enemies(game):
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
-		if not game.available_site_scenes().is_empty():
+		if not game.Fog.visible_sites(game).is_empty():
 			button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player").name="NextSite"
 		if not patients.is_empty():
 			var rescue=button_in(side,"Next downed ally [K]",focus_next_downed,busy or game.phase!="player")
@@ -2218,13 +2218,13 @@ func highlight():
 		MapOverlay.tiles(markers,unclaimed,Color(.90,.68,.21,.39),.023,"RequiredStandards",map_height)
 		MapOverlay.tiles(markers,held,Color(.34,.73,.60,.40),.023,"HeldStandards",map_height)
 	var events={}
-	for scene in game.available_site_scenes():
+	for scene in game.Fog.visible_sites(game):
 		var tile=Vector2i(scene.position[0],scene.position[1])
 		if scene.has("floodgate"):events[tile]="floodgate"
 		elif scene.has("shared_order"):
 			if game.info().get("presentation","")!="valley_table":events[tile]="warrant"
 		elif scene.has("supply_post"):
-			if game.Fog.known(game,tile):events[tile]="supply_post"
+			events[tile]="supply_post"
 		elif scene.has("chest"):events[tile]="chest"
 		elif not game.site_recruit(scene).is_empty():events[tile]="recruit"
 		elif events.get(tile)!="recruit" and scene.get("refill_tonics",false):events[tile]="tonic"
@@ -2332,7 +2332,7 @@ func _input(event):
 			get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_G and not event.echo and (game.Courier.active(game) or game.info().objective=="defend" or game.capture_tiles().size()>1):
 			focus_next_standard();get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_J and not event.echo and not game.available_site_scenes().is_empty():
+		if event.keycode==KEY_J and not event.echo and not game.Fog.visible_sites(game).is_empty():
 			focus_next_site();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_K and not event.echo:
 			focus_next_downed();get_viewport().set_input_as_handled();return
@@ -6341,7 +6341,7 @@ func focus_next_standard():
 
 func focus_next_site():
 	var sites: Array[Vector2i]=[]
-	for scene in game.available_site_scenes():
+	for scene in game.Fog.visible_sites(game):
 		var point=Vector2i(scene.position[0],scene.position[1])
 		if point not in sites:sites.append(point)
 	focus_next_map_point(sites)

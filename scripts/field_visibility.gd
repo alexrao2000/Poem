@@ -2,8 +2,10 @@ extends RefCounted
 ## Scouts read a wider stretch of the ridge. The shutter-lamp site's normal
 ## completion token lights the same station on resuming a saved chapter.
 const Overlay=preload("res://scripts/map_overlay.gd")
+const FOLIO_WASH=preload("res://assets/shaders/storybook-fog.gdshader")
 const STAFF_RADIUS=3
 const STAFF_LIGHT=Color("ffe3a3")
+static var folio_wash: ShaderMaterial
 
 static func active(game) -> bool:
  return game.trials.flags.fog and supports_fog(game.info())
@@ -67,6 +69,12 @@ static func enemies(game) -> Array:
  var visible=sight(game)
  return foes.filter(func(unit):return visible.has(game.pos(unit)))
 
+static func visible_sites(game) -> Array:
+ var sites=game.available_site_scenes()
+ if not active(game):return sites
+ var visible=sight(game)
+ return sites.filter(func(site):return visible.has(Vector2i(site.position[0],site.position[1])))
+
 static func raise_lantern(game,unit: Dictionary) -> bool:
  if not active(game) or unit.team!="player" or not game.can_act(unit):return false
  unit.lantern_raised=true;unit.acted=true
@@ -99,7 +107,13 @@ static func draw(parent,game,height_at: Callable):
     if visible.has(tile+direction):neighbors+=1
    var ink=Color("101c34");ink.a=.51 if neighbors>0 else .70
    Overlay.rectangle(surface,Vector2(tile),Vector2(.501,.501),h,ink)
- if shaded:Overlay.finish(parent,surface,"UnscoutedGround")
+ if shaded:
+  var fog=Overlay.finish(parent,surface,"UnscoutedGround")
+  if game.info().get("field_setting","")=="storybook":
+   if folio_wash==null:
+    folio_wash=ShaderMaterial.new()
+    folio_wash.shader=FOLIO_WASH
+   fog.material_override=folio_wash
  if game.staff_lights.is_empty():return
  var lights=SurfaceTool.new();lights.begin(Mesh.PRIMITIVE_TRIANGLES)
  for tile in game.staff_lights:

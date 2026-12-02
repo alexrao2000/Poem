@@ -56,6 +56,7 @@ func inspect(game,point: Vector2i,selected=null):
  tile=point
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
  if not visible:return
+ var known=game.Fog.known(game,point)
  var terrain=game.terrain_profile(point)
  var symbol=game.terrain(point)
  var folio=game.info().get("field_setting","")=="storybook"
@@ -71,7 +72,7 @@ func inspect(game,point: Vector2i,selected=null):
  if game.terrain(point)=="." and move_cost==2 and game.Rain.active(game):detail.text="Rain-softened ground · +1 move"
  if game.high_ground(point) and (selected==null or not selected.get("airborne",false)):
   detail.text+="\nHigh ground · +%d hit and +%d damage downhill"%[game.RIDGE_HIT,game.RIDGE_DAMAGE]
- if not game.Fog.known(game,point):detail.text="Unscouted · advance or raise a lantern"
+ if not known:detail.text="Unscouted · advance or raise a lantern"
  if game.Fog.active(game) and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
  if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   var region="Steam vent" if game.Flood.is_steam(game.info()) else "Floodplain"
@@ -86,10 +87,10 @@ func inspect(game,point: Vector2i,selected=null):
  place.visible=not place.text.is_empty()
  var defense=game.is_defense_tile(point)
  standard.visible=defense or game.primary_requires_leader(point) or (show_survey and point in game.capture_tiles())
- if standard.visible and not game.Fog.known(game,point):standard.text="Position unscouted"
+ if standard.visible and not known:standard.text="Position unscouted"
  elif standard.visible:
   standard.text=standard_text(game,point,defense)
- var events=game.site_events_at(point)
+ var events=game.site_events_at(point) if known else []
  var can_refill=events.any(func(scene):return scene.get("refill_tonics",false))
  var has_dialogue=events.any(func(scene):return not scene.lines.is_empty())
  var can_recruit=events.any(func(scene):return not game.site_recruit(scene).is_empty())
@@ -135,7 +136,7 @@ func inspect(game,point: Vector2i,selected=null):
   var gate=gates[0].floodgate
   dialogue.text="%s · %d tiles %s\nCosts one action · both armies can cross"%["Ink road" if folio else "Floodgate deck",gate.length,gate.direction]
  dialogue.visible=not events.is_empty()
- if point==game.Flood.stop_position(game.info()) and game.Fog.known(game,point):
+ if point==game.Flood.stop_position(game.info()) and known:
   var stop=game.Flood.stop_scene(game.info())
   if game.site_scene_token({"id":stop}) in game.story_seen:
    dialogue.text=stop.capitalize()+(" · Pressure released" if game.Flood.is_steam(game.info()) else " · Water diverted");dialogue.show()
@@ -144,18 +145,18 @@ func inspect(game,point: Vector2i,selected=null):
  if show_survey and deadline.is_empty():
   var order=Valley.Orders.tile_caption(game,point)
   if not order.is_empty():dialogue.text=order;dialogue.show()
- if game.info().get("field_setting","")=="scribe_close" and game.Fog.known(game,point):
+ if game.info().get("field_setting","")=="scribe_close" and known:
   for site in game.Readings.stations(game.info()):
    if point!=Vector2i(site.position[0],site.position[1]) or game.unread_site_scene(site):continue
    dialogue.text=site.reading+" · Copy filed";dialogue.show();break
  var armory=game.Armory.nearby(game,point)
  if not armory.is_empty():
-  if game.Fog.known(game,point):
+  if known:
    var price=int(armory.armory.price)
    dialogue.text=armory.armory.name+" · "+("%d ingot%s"%[price,"" if price==1 else "s"] if game.Armory.pending(game,armory) else "sold out")
    dialogue.show()
   else:dialogue.hide()
- if game.trials.flags.supply_raids and game.Fog.known(game,point):
+ if game.trials.flags.supply_raids and known:
   for site in game.SupplyPosts.sites(game.info()):
    if point!=game.SupplyPosts.point(site):continue
    dialogue.show()
@@ -166,7 +167,7 @@ func inspect(game,point: Vector2i,selected=null):
     _:
      dialogue.text=supply.name+" · finish an action here"
      if game.SupplyPosts.threat_available(game,site):dialogue.text+="\n%s approaches from enemy phase %d"%[supply.raider,supply.turn]
- if game.trials.flags.treasure and game.Fog.known(game,point):
+ if game.trials.flags.treasure and known:
   for raid in game.Raids.sites(game.info()):
    var state=game.Raids.state(game,raid)
    var exit=Vector2i(raid.chest.raid.exit[0],raid.chest.raid.exit[1])

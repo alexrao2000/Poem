@@ -10,7 +10,7 @@ Copy Hold the Valley Roads opens a tested Hard campaign at Chapter 12 with a fix
 
 Use Move to… above the Battle workspace to move the selected chapter to a specific number. The preview shows where it will land in the current order. Chapter-linked recruits, scenes, and standards follow their chapter. Check campaign flags links that reorder a war table ahead of a required route location.
 
-Use Recruit on visit in Story’s Tile events to offer a reserve or a recruit scheduled for a later chapter. A standing ally recruits them by finishing an action on the tile. They join the company for the next deployment. The site can also play dialogue and replenish field tonics. In battle, choose Next site or press J to cycle through available tile events.
+Use Recruit on visit in Story’s Tile events to offer a reserve or a recruit scheduled for a later chapter. A standing ally recruits them by finishing an action on the tile. They join the company for the next deployment. The site can also play dialogue and replenish field tonics. In battle, choose Next site or press J to cycle through available tile events in sight.
 
 Company shows the recruit’s portrait and tactical sprite as you change appearance or class. Use Starting equipment to assign any weapon compatible with their class. The recruit arrives with it equipped. Chapter and legacy unlocks govern later choices from the shared arsenal. Preview 3D model opens the selected recruit with their equipped weapon. Choose a combat action to see the animation, then use Return to editor to resume editing the same recruit.
 
@@ -31,6 +31,10 @@ The map workspace combines a terrain brush with controls for deployment tiles, e
 In Battle, open **Lighting** and enable **Override environment lighting** to choose the sun, upper sky, horizon, key strength, fill strength, and arena haze. **Preview arena** shows the authored palette at the selected tile. Draft export includes these settings. A world map battle uses its own palette on the war table and inherits a region’s palette when a duel takes place in that region’s arena.
 
 In Battle, choose **Schedule rain** to set the first wet turn and the number of turns it lasts. Enable **Forecast rain** in the campaign rules. During the storm, plain tiles cost two movement for grounded fighters. Paved paths remain open at their usual cost.
+
+In Battle, enable **Support fog of war** for a chapter that should use the campaign’s **Fog and scouting** rule. With fog enabled in the current playtest rules, **Starting sight** shows coverage from the opening deployment. Moving a deployment immediately updates the preview.
+
+Choose **Storybook folio** under **Map scenery** to paint on the leaves of an open book. An ink well uses the same tile event fields as a floodgate. Put the control on walkable ground adjacent to water, then set the direction and crossing length. With field engineering enabled, an ally can spend their action on **Draw an ink road**. Either army can use it. Copy **The Unwritten Road** from **Open drafts** for three working crossings, a lantern, and a boss fight in the manuscript.
 
 Choose **House of Measures** under **Map scenery** for a paved court with a weighing office and a counterseal desk. A blocked square near a secondary standard can hold the balance. A blocked square near the primary standard can hold the counterseal desk. Preview arena favors the office closest to the selected tile.
 

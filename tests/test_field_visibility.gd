@@ -3,6 +3,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Tracks=preload("res://scripts/tracked_threats.gd")
 const Scenery=preload("res://scripts/scenery.gd")
+const TerrainCard=preload("res://scripts/terrain_card.gd")
 func _initialize():call_deferred("run")
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
@@ -36,8 +37,34 @@ func run():
  resumed.start_battle();assert(resumed.site_scene_token(lamp) not in resumed.story_seen and not resumed.Fog.known(resumed,Vector2i(14,4)))
  game.trials.flags.fog=false;assert(game.Fog.known(game,Vector2i(15,10)) and game.Fog.enemies(game)==game.living("enemy"))
  game.chapter=0;game.trials.flags.fog=true;assert(not game.Fog.active(game))
+ verify_folio_sites()
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
  quit()
+
+func verify_folio_sites():
+ var draft=Draft.new();draft.load_storybook_template()
+ var built=draft.compile();var game=Rules.new(built.content)
+ Draft.prepare_playtest(game,built.settings,0,1139,0);game.start_battle()
+ var north=game.info().site_scenes[0]
+ var point=Vector2i(north.position[0],north.position[1])
+ var guide=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ guide.x=6;guide.y=8
+ var host=Control.new();root.add_child(host)
+ var card=TerrainCard.new();card.configure(host);card.inspect(game,point)
+ assert(north in game.site_events_at(point) and north not in game.Fog.visible_sites(game))
+ assert(card.detail.text.begins_with("Unscouted") and not card.dialogue.visible)
+ var field=Node3D.new();root.add_child(field)
+ game.Fog.draw(field,game,func(_point):return 0.0)
+ assert(field.get_node("UnscoutedGround").material_override.shader==game.Fog.FOLIO_WASH)
+ assert(game.Fog.raise_lantern(game,guide) and north in game.Fog.visible_sites(game))
+ card.inspect(game,point)
+ assert(card.dialogue.visible and card.dialogue.text.begins_with("Ink road"))
+ game.next_player_turn();card.inspect(game,point)
+ assert(north not in game.Fog.visible_sites(game) and not card.dialogue.visible)
+ game.trials.flags.fog=false;card.inspect(game,point)
+ assert(north in game.Fog.visible_sites(game) and card.dialogue.visible)
+ field.free();host.free()
+ print("PASS: the folio’s unscouted sites shade like ink, gain their terrain card on discovery, and become unscouted when the lantern expires")
 
 func verify_station(game,lit: bool):
  var scenery=Scenery.new();scenery.batching_enabled=false
