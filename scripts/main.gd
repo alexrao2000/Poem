@@ -3928,7 +3928,13 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	var turns=HBoxContainer.new();panel.add_child(turns)
 	button_in(turns,"Turn left",func():preview_actor.rotation.y-=PI/6).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(turns,"Turn right",func():preview_actor.rotation.y+=PI/6).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	label_in(panel,"Preview action",15,GOLD)
+	var action_row=HBoxContainer.new();action_row.add_theme_constant_override("separation",8);panel.add_child(action_row)
+	var action_label=label_in(action_row,"Preview action",15,GOLD)
+	action_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;action_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var close_up=CheckButton.new();close_up.name="PreviewCloseUp";close_up.text="Close-up"
+	close_up.add_theme_font_size_override("font_size",16)
+	close_up.tooltip_text="Inspect the face and upper costume. Playing an action restores the full view."
+	action_row.add_child(close_up);interface_audio.watch(close_up)
 	var actions=[["Ready","idle"],["Attack preparation","windup"],["Critical preparation","critical_windup"],["Attack","strike"],["Recovery","recover"]]
 	if unit.weapon=="magic":actions=[["Ready","idle"],["Casting preparation","windup"],["Critical preparation","critical_windup"],["Cast","strike"],["Recovery","recover"]]
 	if unit.weapon=="staff":actions=[["Ready","idle"],["Healing preparation","cast_windup"],["Heal","cast"]]
@@ -3945,7 +3951,18 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 		choice.add_item(entry[0]);choice.set_item_metadata(choice.item_count-1,entry[1])
 	panel.add_child(choice)
 	var action_player=preload("res://scripts/preview_action.gd").new();action_player.name="PreviewActionPlayer";stage.add_child(action_player);action_player.configure(preview_actor)
-	choice.item_selected.connect(func(index):action_player.play(str(choice.get_item_metadata(index))))
+	var framing=preload("res://scripts/preview_camera.gd").new();framing.name="PreviewCamera";stage.add_child(framing)
+	var play_action=func(action: String):
+		if action!="idle" and close_up.button_pressed:
+			close_up.set_pressed_no_signal(false)
+			framing.set_close_up(false)
+		action_player.play(action)
+	choice.item_selected.connect(func(index):play_action.call(str(choice.get_item_metadata(index))))
+	close_up.toggled.connect(func(enabled):
+		if enabled and action_player.selected_action!="idle":
+			choice.select(0)
+			action_player.play("idle")
+		framing.set_close_up(enabled))
 	if not model_spec.is_empty() and (preview_actor.contact!=null or model_spec.get("aim_targets",false)):
 		var contact_target=preload("res://scripts/model_contact_target.gd").new();preview_actor.add_child(contact_target);contact_target.configure(preview_actor,preview_unit.get("item",""))
 		var target_choice=OptionButton.new();target_choice.name="StudyTarget";target_choice.custom_minimum_size.y=42
@@ -3959,20 +3976,21 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 			elif not action.contains("throw") and action!="critical_strike":action="strike"
 			for at in range(choice.item_count):
 				if choice.get_item_metadata(at)==action:choice.select(at);break
-			action_player.play(action))
-	button_in(panel,"Play again",func():action_player.play(str(choice.get_item_metadata(choice.selected))))
+			play_action.call(action))
+	button_in(panel,"Play again",func():play_action.call(str(choice.get_item_metadata(choice.selected))))
 	var return_label="Return to editor [Esc]" if from_editor else "Return to debug tools [Esc]" if not model_spec.is_empty() else "Return to training [Esc]" if preview_return.is_valid() else "Return to record [Esc]"
 	button_in(panel,return_label,close_model_view)
-	var framing=preload("res://scripts/preview_camera.gd").new();framing.name="PreviewCamera";stage.add_child(framing)
 	framing.configure(preview_actor,camera,panel.get_parent(),actions.map(func(entry):return entry[1]))
 	framing.add_hint(ui)
 	if model_choice_control!=null:
 		model_choice_control.item_selected.connect(func(index):
 			var yaw=preview_actor.rotation.y;var zoom=framing.zoom;var keep_focus=model_choice_control.has_focus()
+			var inspecting=framing.close_up
 			var action=str(choice.get_item_metadata(choice.selected));var selected_model=str(model_choice_control.get_item_metadata(index))
 			show_model_view(unit,on_close,{},selected_model,editor_context)
 			preview_actor.rotation.y=yaw
-			var next_camera=stage.get_node("PreviewCamera");next_camera.zoom=zoom;next_camera.reframe()
+			var next_camera=stage.get_node("PreviewCamera");next_camera.close_up=inspecting;next_camera.zoom=zoom;next_camera.reframe()
+			ui.find_child("PreviewCloseUp",true,false).set_pressed_no_signal(inspecting)
 			var next_choice=ui.find_child("PreviewAction",true,false)
 			for at in range(next_choice.item_count):
 				if next_choice.get_item_metadata(at)==action:

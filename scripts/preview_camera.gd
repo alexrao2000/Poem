@@ -18,6 +18,7 @@ var last_size=Vector2.ZERO
 var zoom=1.0
 var dragging=false
 var face_height=1.8
+var close_up=false
 var hint: Label
 
 func configure(subject: Node3D,view: Camera3D,panel: Control,poses: Array):
@@ -93,21 +94,32 @@ func clear_rect() -> Rect2:
  var left=controls.get_global_rect().end.x+28
  return Rect2(left,28,maxf(64,size.x-left-28),maxf(64,size.y-56))
 
+func set_close_up(enabled: bool):
+ close_up=enabled
+ zoom=1.0
+ reframe()
+
 func reframe():
  var size=camera.get_viewport().get_visible_rect().size
  var area=clear_rect();last_size=size;last_rect=controls.get_global_rect()
  camera.projection=Camera3D.PROJECTION_PERSPECTIVE;camera.keep_aspect=Camera3D.KEEP_HEIGHT;camera.fov=35;camera.v_offset=0
- var center=actor.global_position+Vector3(0,(low+high)*.5,0)
+ # The full envelope accounts for weapons and falls. A steady portrait frame
+ # uses the standing eye line so those excursions do not shrink the face.
+ var frame_low=face_height-.79 if close_up else low
+ var frame_high=face_height+.44 if close_up else high
+ var frame_radius=.46 if close_up else radius
+ var center_height=(frame_low+frame_high)*.5
+ var center=actor.global_position+Vector3(0,center_height,0)
  var backward=Vector3(0,.10,1).normalized()
  camera.position=center+backward;camera.look_at(center)
  var inverse=camera.global_basis.inverse()
  var focal=size.y/(2*tan(deg_to_rad(camera.fov)*.5))
  var shift=area.get_center().x-size.x*.5
  var distance=1.0
- for x in [-radius,radius]:
-  for y in [low,high]:
-   for z in [-radius,radius]:
-    var point=inverse*Vector3(x,y-(low+high)*.5,z)
+ for x in [-frame_radius,frame_radius]:
+  for y in [frame_low,frame_high]:
+   for z in [-frame_radius,frame_radius]:
+    var point=inverse*Vector3(x,y-center_height,z)
     distance=maxf(distance,point.z+absf(point.x*focal+shift*point.z)/(area.size.x*.5))
     distance=maxf(distance,point.z+absf(point.y*focal)/(area.size.y*.5))
  distance*=zoom

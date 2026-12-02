@@ -102,7 +102,25 @@ func run():
  app.preferences.values.character_models="revised"
  var nell=app.game.roster.filter(func(unit):return unit.id=="nell")[0]
  app.show_model_view(nell,callback);await process_frame;assert(app.preview_actor is Imported)
+ var frame=app.stage.get_node("PreviewCamera")
+ var toggle=app.ui.find_child("PreviewCloseUp",true,false)
+ var full=app.camera.global_transform
+ toggle.button_pressed=true
+ assert(frame.close_up and app.camera.global_transform!=full)
+ for size in [Vector2i(720,640),Vector2i(1440,900)]:
+  viewport.size=size;await process_frame;await process_frame
+  for turn in range(12):
+   app.preview_actor.rotation.y=turn*PI/6
+   assert(frame.clear_rect().has_point(app.camera.unproject_position(app.preview_actor.socket_position("gaze"))),"Portrait crop holds the eye line through a full turn")
+ frame.zoom=.85;frame.reframe()
  select_model(app,1);await process_frame;assert(app.preview_actor is Actor and app.preferences.values.character_models=="revised")
+ frame=app.stage.get_node("PreviewCamera");toggle=app.ui.find_child("PreviewCloseUp",true,false)
+ assert(frame.close_up and toggle.button_pressed and is_equal_approx(frame.zoom,.85),"Comparison keeps the selected close-up and zoom")
+ var action=app.ui.find_child("PreviewAction",true,false);var attack=action_index(action,"strike")
+ action.select(attack);action.item_selected.emit(attack)
+ assert(not frame.close_up and not toggle.button_pressed and frame.zoom==1.0,"Action playback restores whole-outfit framing")
+ toggle.button_pressed=true
+ assert(frame.close_up and action.get_item_metadata(action.selected)=="idle" and app.stage.get_node("PreviewActionPlayer").selected_action=="idle")
  app.close_model_view();await process_frame;app.show_model_view(nell,callback);await process_frame
  assert(app.preview_actor is Imported and app.ui.find_child("PreviewModels",true,false).selected==0,"Reopening uses the active setting, not the last temporary override")
  app.close_model_view();await process_frame
@@ -117,5 +135,5 @@ func run():
  assert(canonical(app.game.save_data("camp"))==saved and app.preferences.values==preferences)
  assert(FileAccess.get_file_as_string(app.save_path)==disk and FileAccess.get_file_as_string(app.settings_path)==settings and not FileAccess.file_exists(app.save_path+".debug"))
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
- print("PASS: %d roster/promotion model builds, %d viewer layouts with matching animated map sprites, eight live model swaps with held-revival cleanup and retained rotation/zoom/action; inherited settings, fallback, source-study isolation and unchanged saves/preferences"%[builds,layouts])
+ print("PASS: %d roster/promotion model builds, %d viewer layouts, held-revival cleanup, full-turn portrait framing, retained close-up through swaps, full action framing on replay and unchanged saves/preferences"%[builds,layouts])
  quit()

@@ -85,6 +85,8 @@ Validation: `python3 -m unittest discover -s tests -p test_quaternius_import.py 
 
 ## Inspecting the source models
 
+Choose **Close-up** in a company or Debug model viewer to see the face and upper costume in the ready pose. Drag or use the turn buttons to inspect either side. Choosing another pose restores the full action view.
+
 Enable **Debug mode** in Options, open **Debug tools**, then choose **View female duelist rig** or **View male duelist rig**. Both open the ordinary rotating/zooming outfit viewer with the imported skeleton, selected clips and an original Poem iron sword. The source figures are labeled as studies; they do not replace a recruit or write a save. Closing the viewer returns to the same debug tools; leaving debug restores the original campaign.
 
 The two wrapper scenes attach the sword to `hand_r`, plus chest/eye and blade-edge sockets. The palm offset is fixed through animation. The sword clip uses 0–0.36 s for preparation, 0.36–0.433 s for the forward crossing, and 0.433 s onward for recovery. The measured crossing is approximately 1.6 m forward and 1.3 m high; this is the unmodified source clip. The optional arm fit described below adjusts that crossing to the actual opponent.
