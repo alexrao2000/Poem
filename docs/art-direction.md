@@ -82,6 +82,10 @@ Lantern Quay’s tactical water and close-up water use the same layered ripple s
 
 </details>
 
+### Charter Steps
+
+[Charter Steps](../assets/art/charter-steps.webp) is an original 1672 × 941 illustration made with built-in image generation on December 1, 2026. It depicts an open civic square with two worn stone landings, a three-arched council portico and a side gate where an attendant keeps a tally. The same gate, slate and council standards appear on the map and in nearby close-ups. The slate leaves the bench when the gate is opened and the attendant takes it to the clerk.
+
 ### Opening company study
 
 Revised models for Lyra, Oren, Sera, and Ivo paint their eyes and expressions directly onto a denser sculpted head. The face still blinks, narrows for critical attacks, reacts to hits, and closes on defeat. Each recruit has individual head and eye proportions. The new faces also carry through their revised promotions.

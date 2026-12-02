@@ -107,22 +107,38 @@ func verify_charter_steps(app,compiled):
  mover.x=latch.x;mover.y=latch.y
  assert(game.terrain(gate)=="#" and not game.reachable(mover,{},3).has(yard))
  var old=game.save_data("battle").duplicate(true)
+ old.campaign_id="a91e651a29ea0f04f4710e2fa6183dadf9b4f0166db465099c740747862999f2"
+ var resumed=Rules.new(game.content)
+ assert(resumed.restore_save(old)=="battle" and resumed.terrain(gate)=="#")
  old.campaign_id="98b13040c798ffa32cecbb0c48dd504e11d857bdbad098204b7e63a5cbdb2c1b"
  var old_relief=old.enemy_waves.filter(func(wave):return wave.unit.name=="East watch relief")[0]
  old_relief.unit.item="estoc"
- var resumed=Rules.new(game.content)
  assert(resumed.restore_save(old)=="battle" and resumed.terrain(gate)=="#")
  assert(resumed.enemy_waves.any(func(wave):return wave.unit.name=="East watch relief" and wave.unit.item=="estoc"))
+ assert(app.DialogueBackdrop.location_texture(game.info(),23,"opening").resource_path.ends_with("charter-steps.webp"))
+ assert(app.chapter_dialogue(23,"closing").any(func(line):return line.text.contains("leaves a place in the minutes")))
  app.make_map();app.show_battle()
+ assert(app.world.has_node("CouncilPortico") and not app.world.has_node("CastleGate"))
+ assert(app.world.has_node("UpperCouncilStandard") and app.world.has_node("LowerCouncilStandard"))
+ verify_council_gate(app,game,false)
  assert(game.wait_unit(mover) and site in game.pending_site_scenes())
- app.present_site_scenes()
+ var present=[false]
+ present_council_scene(app,present)
  assert(app.screen=="dialogue")
- app.finish_dialogue();await process_frame;await process_frame
+ app.finish_dialogue()
+ var saw_swing=false
+ while not present[0]:
+  await process_frame
+  var moving=app.world.get_node_or_null("CouncilSideGate_petitioners_gate/GateLeafRight")
+  if moving!=null and moving.rotation.y>.08 and moving.rotation.y<1.40:saw_swing=true
+ assert(saw_swing)
  assert(app.screen=="battle" and game.terrain(gate)=="p" and game.reachable(mover,{},3).get(yard)==3)
+ verify_council_gate(app,game,true)
  assert(resumed.load_game(app.save_path)=="battle" and resumed.terrain(gate)=="p")
  var ward=game.living("enemy").filter(func(unit):return unit.name=="Ward seal bearer")[0]
  assert(preload("res://scripts/tactics.gd").new().threatened_tiles(game,ward).has(Vector2i(9,6)))
  assert(app.chapter_dialogue(23,"closing").any(func(line):return line.text.contains("Give her a chair")))
+ assert(not app.chapter_dialogue(23,"closing").any(func(line):return line.text.contains("leaves a place in the minutes")))
  var standards=game.capture_tiles()
  for index in standards.size():
   guards[index].x=standards[index].x;guards[index].y=standards[index].y
@@ -133,4 +149,29 @@ func verify_charter_steps(app,compiled):
  assert(game.result()=="victory" and app.chapter_dialogue(23,"closing").any(func(line):return line.speaker=="edrin"))
  game.start_battle()
  assert(game.terrain(gate)=="#" and game.site_scene_token(site) not in game.story_seen)
- print("PASS: the Charter Steps side gate, the seal bearer’s firing lane, saved crossing, prior hard save, defense relief and council testimony")
+ print("PASS: the Charter Steps side gate on map and arena, the seal bearer’s firing lane, saved crossing, prior hard saves, defense relief and alternate public testimony")
+
+func present_council_scene(app,present: Array):
+ present[0]=await app.present_site_scenes()
+
+func verify_council_gate(app,game,opened: bool):
+ var node_path="CouncilSideGate_petitioners_gate"
+ var map_gate=app.world.get_node(node_path)
+ assert(map_gate.get_meta("gate_open")==opened and map_gate.position==Vector3(8,0,6))
+ assert((app.world.find_child("TallySlate",true,false)==null)==opened)
+ var previous=app.scenery.batching_enabled;app.scenery.batching_enabled=false
+ for pair in [[Vector2i(7,6),Vector2i(9,5)],[Vector2i(5,3),Vector2i(6,3)],[Vector2i(13,2),Vector2i(13,3)]]:
+  var context=app.scenery.combat_context(game,{"x":pair[0].x,"y":pair[0].y},{"x":pair[1].x,"y":pair[1].y})
+  var stage=Node3D.new();root.add_child(stage)
+  app.scenery.battle_landscape(stage,Vector3.ZERO,context)
+  assert(stage.has_node("CouncilPortico") and stage.has_node("CouncilPaving") and not stage.has_node("CastleGate"))
+  if pair[0]==Vector2i(7,6):
+   var arena_gate=stage.get_node(node_path)
+   assert(arena_gate.get_meta("gate_open")==opened and arena_gate.position.z<-6)
+   assert((stage.find_child("TallySlate",true,false)==null)==opened)
+   for leaf in arena_gate.find_children("GateLeaf*","Node3D",false,false):
+    assert(is_equal_approx(absf(leaf.rotation.y),1.48 if opened else 0.0))
+  elif pair[0].x<7:assert(stage.has_node("LowerCouncilStandard"))
+  else:assert(stage.has_node("UpperCouncilStandard"))
+  stage.free()
+ app.scenery.batching_enabled=previous

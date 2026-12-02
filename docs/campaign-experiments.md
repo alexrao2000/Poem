@@ -441,7 +441,7 @@ Send a runner to the north watch rail or the shutter east of the ridge to light 
 
 With **Local companies hold standards** enabled, reading the north watch’s oil book in chapter 21 brings the West Ridge Lamplighters to the secondary standard in chapter 24. Taking the roll call in chapter 25 brings the Witness Plain Carters to their own town on the final war table. An empty standard that the locals guard flies green. A friendly unit can reinforce it. An enemy can take it, and clears the locals’ hold for as long as they occupy it. Lyra’s army still has to claim the primary standard and survive the required enemy phase.
 
-At the Charter Steps, enable **Field engineering** and finish an action at the petitioners’ gate to shorten the southern route to the upper standard. The shortcut enters the Ward seal bearer’s range. On Hard, taking both standards summons the East watch relief with a Hookguard sword. The gate attendant’s tally reaches the clerk if you use her crossing.
+At the Charter Steps, enable **Field engineering** and finish an action at the petitioners’ gate to shorten the southern route to the upper standard. The shortcut enters the Ward seal bearer’s range. On Hard, taking both standards summons the East watch relief with a Hookguard sword. The gate attendant carries her tally to the clerk after the gate swings open. If the gate stays locked, the clerk leaves room in the minutes for the witnesses he could not hear.
 
 In the story editor, an opening battlefield consequence can assign a named local company to any secondary standard. A post linked to a route pin follows the town when the author moves it. The same saved deeds drive both the opening conversation and the battle objective.
 

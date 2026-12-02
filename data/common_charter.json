@@ -1577,6 +1577,7 @@
         "title": "Room for Every Banner",
         "place": "Charter Steps",
         "environment": "castle",
+        "field_setting": "charter_steps",
         "score_theme": "crown",
         "presentation": "battlefield",
         "route_position": [0.8125, 0.28125],
@@ -1702,7 +1703,14 @@
           "at": "closing", "chapter": "steps", "event": "petitioners_gate", "seen": true,
           "lines": [
             {"speaker": "narrator", "text": "The gate attendant brings the slate to the clerk. He counts the marks and pulls a fresh sheet for the total. The woman puts a finger where the first mark went."},
-            {"speaker": "lyra", "text": "Start with the first name. Give her a chair while she thinks of it."}
+            {"speaker": "lyra", "text": "Start with the first name. Give her a chair while she thinks of it."},
+            {"speaker": "narrator", "text": "She starts with a ferryman from Lowwater. By the time she reaches the back of the slate the clerk has sent for another chair."}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "steps", "event": "petitioners_gate", "seen": false,
+          "lines": [
+            {"speaker": "narrator", "text": "The lower flag comes down last. The people waiting by the locked side gate hear the clerk, but he cannot hear them. He leaves a place in the minutes for their names."}
           ]
         },
         {
@@ -1720,7 +1728,8 @@
             {"speaker": "narrator", "text": "The town was once made to leave its petitions outside these very gates."}
           ]
         },
-        {"speaker": "lyra", "text": "Then someone can read this one while they are open."}
+        {"speaker": "lyra", "text": "Then someone can read this one while they are open. Put a flag in the lower square so the people on the road know where they can stand."},
+        {"speaker": "narrator", "text": "On the upper landing Edrin has already ordered the clerk to stamp the minutes. They say the square was empty."}
       ],
       "closing": [
         {"speaker": "narrator", "text": "Vey’s letter comes down folded around a pinch of quarry dust."},

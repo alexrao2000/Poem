@@ -171,7 +171,7 @@ func build_battle(panel: VBoxContainer):
   if value=="standard":layout.erase("field_setting")
   else:layout.field_setting=value
   changed())
- var scenery_names={"measures_court":"House of Measures","mill_gate":"The Unlocked Mill","scribe_close":"Scribe’s Close"}
+ var scenery_names={"charter_steps":"Charter Steps","measures_court":"House of Measures","mill_gate":"The Unlocked Mill","scribe_close":"Scribe’s Close"}
  for index in setting.item_count:
   var field: String=setting.get_item_metadata(index)
   setting.set_item_text(index,scenery_names.get(field,field.capitalize()))

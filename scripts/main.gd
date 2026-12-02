@@ -829,6 +829,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("f6fe7ca6bc6ee55da153d7b1d75c981a2d281e900ac3aa1ee9cc3275122ba25c")
 		roads_between_template.content.prior_charter_signatures.push_front("63dd32f5661c3f75d8bcd2cef207ac265a1acc449de50038146e2fed0533768f")
 		roads_between_template.content.prior_charter_signatures.push_front("15c590082d190352ebfb1dc8d1466b29053112dba8811ee827e8ae3146c1874b")
+		roads_between_template.content.prior_charter_signatures.push_front("a91e651a29ea0f04f4710e2fa6183dadf9b4f0166db465099c740747862999f2")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1450,15 +1451,22 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		show_dialogue(scene.lines,func():finished[0]=true,"opening",game.chapter,true,revisit)
 		while not finished[0]:await get_tree().process_frame
 	var effects={}
+	var side_gate: Node3D
 	if site:
 		effects=game.complete_site_scene(scene)
-		if effects.has("opened") or effects.has("lit"):make_map(false)
+		if effects.has("opened"):side_gate=scenery.CharterSteps.passage_node(world,scene)
+		if (effects.has("opened") and side_gate==null) or effects.has("lit"):make_map(false)
 		if scene.has("supply_post"):game.SupplyPosts.refresh(world,game)
 		if scene.has("reading"):scenery.ReadingDesks.refresh(world,game,scene)
 		if scene.has("stop_reserve"):scenery.UnlockedMill.refresh(world,game,scene)
 	else:game.story_seen.append(token)
 	show_battle()
-	if not persist_campaign("battle",true,reason) and game.action_saves:
+	var saved=persist_campaign("battle",true,reason)
+	if side_gate!=null:
+		if saved or not game.action_saves:
+			play_sfx("guard");await scenery.CharterSteps.swing_open(side_gate)
+		rebuild_terrain_map();show_battle()
+	if not saved and game.action_saves:
 		busy=false;update_side();return false
 	var notices=PackedStringArray()
 	if effects.has("opened"):
@@ -5283,6 +5291,8 @@ func cast_latch_staff(site: Dictionary):
 		play_sfx("magic")
 		await light.cast(map_release_point(actor),mark+Vector3.UP*.48,mark,true,color).finished
 		play_sfx("guard")
+	var side_gate=scenery.CharterSteps.passage_node(world,site)
+	if side_gate!=null:await scenery.CharterSteps.swing_open(side_gate)
 	rebuild_terrain_map()
 	if not site.lines.is_empty():
 		var read=[false]

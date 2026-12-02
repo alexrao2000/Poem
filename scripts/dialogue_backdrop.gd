@@ -27,6 +27,7 @@ static func location_texture(location: Dictionary,chapter: int,kind: String,atla
  if location.get("presentation","")=="valley_table":return atlas if atlas!=null else VALLEY_ATLAS
  match location.get("field_setting",""):
   "bent_mile":return preload("res://assets/art/bent-mile-road.webp")
+  "charter_steps":return preload("res://assets/art/charter-steps.webp")
   "lantern_quay":return preload("res://assets/art/lantern-quay-dusk.webp")
   "lowwater_camp":return preload("res://assets/art/lowwater-landing.webp")
   "measures_court":return preload("res://assets/art/house-of-measures.webp")

@@ -23,6 +23,7 @@ const CHAPTERS={
 const WAR_TABLE={"sun":"ffe3b4","energy":.87,"ambient":.60,"top":"433448","horizon":"947167","haze":.08}
 const SCENERY={
  "bent_mile":{"sun":"ead0a9","energy":.88,"ambient":.56,"top":"82929a","horizon":"bbafa3","haze":.26},
+ "charter_steps":{"sun":"f4d8af","energy":.92,"ambient":.61,"top":"6d7a91","horizon":"c4b9a7","haze":.23},
  "print_room":{"sun":"e2e7e5","energy":.91,"ambient":.64,"top":"818e99","horizon":"a4a9a1","haze":.11},
  "grain_yard":{"sun":"ffdcaf","energy":1.01,"ambient":.63,"top":"aeb5b2","horizon":"cbc3ae","haze":.19},
  "lantern_quay":{"sun":"e8aa7d","energy":.71,"ambient":.62,"top":"233654","horizon":"717b96","haze":.34},

@@ -101,7 +101,8 @@ func verify_latch_staff():
  game.trials.flags.engineering=true
  var rng=game.rng.state
  app.preferences.values.auto_end=false;app.make_map();app.show_battle()
- assert(app.world.find_child("KilnGate",true,false)!=null)
+ var gate_node="CouncilSideGate_"+site.id
+ assert(app.world.has_node(gate_node) and not app.world.get_node(gate_node).get_meta("gate_open"))
  app.click_tile(game.pos(caster));app.side.find_child("OpenLatchStaff",true,false).pressed.emit();await process_frame
  var button=app.ui.find_child("OpenGate_petitioners_gate",true,false)
  assert(app.screen=="staff_arts" and button!=null)
@@ -112,7 +113,7 @@ func verify_latch_staff():
  assert(game.terrain(gate)=="p" and gate in game.reachable(ally) and game.release_latch(caster,site).is_empty())
  var deadline=Time.get_ticks_msec()+5000
  while app.screen!="dialogue" and Time.get_ticks_msec()<deadline:await process_frame
- assert(app.screen=="dialogue" and app.world.find_child("KilnGate",true,false)==null)
+ assert(app.screen=="dialogue" and app.world.get_node(gate_node).get_meta("gate_open"))
  app.finish_dialogue()
  while app.busy and Time.get_ticks_msec()<deadline:
   await process_frame
@@ -125,7 +126,7 @@ func verify_latch_staff():
  caster=member(game,"ivo");app.click_tile(game.pos(caster));app.show_latch_staff()
  app.save_path=save_path+"-missing/record.json"
  await app.cast_latch_staff(site)
- assert(app.save_failed and app.screen=="battle" and app.world.find_child("KilnGate",true,false)==null)
+ assert(app.save_failed and app.screen=="battle" and app.world.get_node(gate_node).get_meta("gate_open"))
  app.save_path=save_path
  await app.retry_action_save()
  assert(not app.save_failed and resumed.load_game(save_path)=="battle" and resumed.terrain(gate)=="p")

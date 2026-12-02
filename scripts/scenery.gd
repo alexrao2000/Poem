@@ -31,6 +31,7 @@ const MeasuresCourt=preload("res://scripts/measures_court.gd")
 const NightSignal=preload("res://scripts/night_signal.gd")
 const ReadingDesks=preload("res://scripts/reading_desks.gd")
 const UnlockedMill=preload("res://scripts/unlocked_mill.gd")
+const CharterSteps=preload("res://scripts/charter_steps.gd")
 const ReedTollhouse=preload("res://scripts/reed_tollhouse.gd")
 const AbbeyMosaic=preload("res://scripts/abbey_mosaic.gd")
 const AbbeyVigil=preload("res://scripts/abbey_vigil.gd")
@@ -397,6 +398,7 @@ func landscape(parent,game):
  var field_setting=game.info().get("field_setting","standard")
  var mill=UnlockedMill.places(game) if field_setting==UnlockedMill.SETTING else {}
  var measures=MeasuresCourt.station_tiles(game) if field_setting==MeasuresCourt.SETTING else {}
+ var council_gates=CharterSteps.passages(game) if field_setting==CharterSteps.SETTING else {}
  var barriers={}
  for site in game.info().get("site_scenes",[]):
   if site.has("barrier") and (game.trials.flags.barriers or game.site_scene_token(site) in game.story_seen):
@@ -460,6 +462,11 @@ func landscape(parent,game):
    else:
     var floor=ground(parent,p,Vector2.ONE,0,ground_paint);floor.name="MapGround"
    if barriers.has(Vector2i(x,y)):game.Barriers.build(self,parent,game,barriers[Vector2i(x,y)])
+   elif council_gates.has(point):
+    var passage=council_gates[point]
+    CharterSteps.gate(self,parent,p,.74,passage)
+    var near_side=Vector3(sin(passage.yaw),0,cos(passage.yaw))
+    CharterSteps.petition_bench(self,parent,p+near_side*.38+Vector3(near_side.z,0,-near_side.x)*.52,.37,passage.opened)
    elif engineered_gates.has(Vector2i(x,y)):preload("res://scripts/field_winch.gd").gate(self,parent,p,t=="~")
    elif decks.has(Vector2i(x,y)):game.Winch.deck(self,parent,p,decks[Vector2i(x,y)])
    elif t=="=":bridge(parent,p,theme in ["harbor","road"])
@@ -480,9 +487,12 @@ func landscape(parent,game):
       var stone=block(parent,p+Vector3((col-1)*.32+(.04 if row%2 else 0),.17+row*.28,0),Vector3(.3,.26,.7),Color.WHITE)
       stone.material_override=detail_material(3)
    elif t=="o":
-    cylinder(parent,p+Vector3(.3,.65,-.3),1.3,.025,Color("a99463"))
-    var flag=WindCloth.new();parent.add_child(flag);flag.position=p+Vector3(.3,1.05,-.3)
-    flag.configure(Vector2(.45,.32),Color("a54c47"),true,x*.71+y*.37)
+    if field_setting==CharterSteps.SETTING:
+     CharterSteps.standard(self,parent,p+Vector3(.30,0,-.30),point==game.objective_position(),1.0)
+    else:
+     cylinder(parent,p+Vector3(.3,.65,-.3),1.3,.025,Color("a99463"))
+     var flag=WindCloth.new();parent.add_child(flag);flag.position=p+Vector3(.3,1.05,-.3)
+     flag.configure(Vector2(.45,.32),Color("a54c47"),true,x*.71+y*.37)
    elif t=="+":sanctuary(parent,p)
  # Authored landmarks communicate the chapter instead of a repeated village frame.
  var vents=[]
@@ -516,12 +526,13 @@ func landscape(parent,game):
   KingsroadHoist.build(self,parent,KingsroadHoist.MAP_SITE,KingsroadHoist.MAP_SCALE,-.16)
   KingsroadHoist.build_landing(self,parent,KingsroadHoist.MAP_LANDING,KingsroadHoist.MAP_LANDING_SCALE)
  if theme=="aqueduct" and field_setting=="standard":AqueductWheel.new().build(self,parent,AqueductWheel.MAP_SITE,AqueductWheel.MAP_SCALE,-.28)
- if theme=="castle" and field_setting!=MeasuresCourt.SETTING:Fortification.build_map_gate(self,parent)
+ if field_setting==CharterSteps.SETTING:CharterSteps.map_hall(self,parent,game)
+ if theme=="castle" and field_setting not in [MeasuresCourt.SETTING,CharterSteps.SETTING]:Fortification.build_map_gate(self,parent)
  if theme=="furnace" and field_setting=="standard":
   ReddeepCart.build(self,parent,ReddeepCart.MAP_SITE,ReddeepCart.MAP_SCALE)
   reddeep_works.fringe(self,parent,board)
  if theme=="forest":TrailLanterns.roadside(parent)
- if theme in ["village","river","forest","road","castle"]:
+ if theme in ["village","river","forest","road","castle"] and field_setting!=CharterSteps.SETTING:
   var base=-.15 if theme in ["forest","village"] else 0.0
   var far_spread=(board.x+9)/23.0
   var near_spread=(board.x+7)/21.0
@@ -746,6 +757,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.reading_desk=ReadingDesks.nearby(game,midpoint,axis)
  if field_setting==UnlockedMill.SETTING:
   context.mill={"race":true,"wheel_x":-5.5} if tabletop else UnlockedMill.arena_context(game,midpoint,axis)
+ if field_setting==CharterSteps.SETTING:
+  context.council={"upper":true} if tabletop else CharterSteps.arena_context(game,midpoint,axis)
  if theme=="village":
   context.chimney_wind=Vector2(ChimneySmoke.WIND.dot(axis),ChimneySmoke.WIND.dot(depth))
   if village_streamside:context.village_stream_direction=int(signf(axis.y))
@@ -1166,6 +1179,10 @@ func battle_landscape(parent,center,context={}):
  var setting=context.get("field_setting","standard")
  if setting==MeasuresCourt.SETTING:
   MeasuresCourt.arena(self,parent,center,context)
+  if batching_enabled:batcher.combine(parent)
+  return theme
+ if setting==CharterSteps.SETTING:
+  CharterSteps.arena(self,parent,center,context)
   if batching_enabled:batcher.combine(parent)
   return theme
  if setting in ["print_room","grain_yard"]:

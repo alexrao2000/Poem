@@ -1,0 +1,222 @@
+extends RefCounted
+## Two council landings and the petitioners' passage share map and duel scenery.
+
+const SETTING="charter_steps"
+const MapSurface=preload("res://scripts/map_surface.gd")
+const Fortification=preload("res://scripts/fortification.gd")
+const WindCloth=preload("res://scripts/wind_cloth.gd")
+const OAK=Color("5a4437")
+const IRON=Color("41494c")
+const BRASS=Color("b0985e")
+const SLATE=Color("535f6b")
+const LOWER=Color("647749")
+const UPPER=Color("5a728c")
+const WARD=Color("694858")
+const OPEN_ANGLE=1.48
+const LEAVES=["GateLeafLeft","GateLeafRight"]
+
+static func passages(game) -> Dictionary:
+ var gates={}
+ for site in game.info().get("site_scenes",[]):
+  if not site.has("opens_tile"):continue
+  var tile=Vector2i(site.opens_tile[0],site.opens_tile[1])
+  if game.info().map[tile.y][tile.x]!="#":continue
+  var control=Vector2i(site.position[0],site.position[1])
+  var direction=Vector2(control-tile).normalized()
+  var opened=game.site_scene_token(site) in game.story_seen
+  gates[tile]={"id":site.id,"opened":opened,"yaw":atan2(direction.x,direction.y)}
+ return gates
+
+static func map_hall(scenery,parent: Node3D,game):
+ var upper=game.objective_position()
+ var at=Vector3(upper.x,MapSurface.height_at(game,upper),upper.y-.99)
+ council_hall(scenery,parent,at,.33,0.0)
+ for site in game.info().get("site_scenes",[]):
+  if not site.get("refill_tonics",false):continue
+  var tile=Vector2i(site.position[0],site.position[1])
+  petition_bench(scenery,parent,Vector3(tile.x-.24,MapSurface.height_at(game,tile),tile.y-.28),.39,true)
+ map_streets(scenery,parent,game.board_size())
+
+static func map_streets(scenery,parent: Node3D,board: Vector2i):
+ var cobbles=scenery.ground_material(1,true)
+ var east=board.x-.5
+ scenery.ground(parent,Vector3((board.x-1)*.5,-.143,-1.72),Vector2(board.x,2.46),1,cobbles).name="NorthCouncilStreet"
+ scenery.ground(parent,Vector3(east+1.20,-.143,(board.y-1)*.5),Vector2(2.40,board.y),1,cobbles).name="EastCouncilStreet"
+ for column in range(0,board.x,3):
+  var yaw=.14 if column%2==0 else -.12
+  townhouse(scenery,parent,Vector3(column+.48,-.14,-3.13-column%2*.55),.99-column%4*.071,yaw,column)
+ for row in range(1,board.y,3):
+  townhouse(scenery,parent,Vector3(east+3.06,-.14,row),.90+row%4*.055,-PI*.5,row+2)
+ for offset in [Vector3(-.73,-.14,.5),Vector3(-.64,-.14,board.y-1.64)]:
+  scenery.barrel(parent,offset,.61)
+
+static func townhouse(scenery,parent: Node3D,at: Vector3,scale_value: float,yaw: float,pattern: int):
+ var house=Node3D.new();house.name="CouncilTownhouse";parent.add_child(house,true)
+ house.position=at;house.scale=Vector3.ONE*scale_value;house.rotation.y=yaw
+ scenery.house(house,Vector3.ZERO,1.0,pattern%4)
+
+static func standard(scenery,parent: Node3D,at: Vector3,upper: bool,scale_value: float):
+ var fixture=Node3D.new();fixture.name="UpperCouncilStandard" if upper else "LowerCouncilStandard"
+ parent.add_child(fixture,true);fixture.position=at;fixture.scale=Vector3.ONE*scale_value
+ scenery.block(fixture,Vector3(0,.052,0),Vector3(.28,.104,.25),Fortification.wall_paint(Color("948f81")))
+ scenery.cylinder(fixture,Vector3(0,.66,0),1.32,.018,BRASS)
+ scenery.cylinder(fixture,Vector3(0,1.335,0),.066,.032,BRASS,.016)
+ cloth(fixture,Vector3(0,1.09,0),Vector2(.49,.32),UPPER if upper else LOWER,0.0)
+ return fixture
+
+static func near_standard(level: Dictionary,point: Vector2) -> bool:
+ var upper=Vector2(level.objective_position[0],level.objective_position[1])
+ for position in level.get("extra_standards",[]):
+  if point.distance_squared_to(Vector2(position[0],position[1]))<point.distance_squared_to(upper):return false
+ return true
+
+static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var context={"upper":near_standard(game.info(),midpoint)}
+ var nearest=3.65
+ var gates=passages(game)
+ for tile in gates:
+  var offset=Vector2(tile)-midpoint
+  if offset.length()>=nearest:continue
+  nearest=offset.length()
+  var passage=gates[tile].duplicate()
+  passage.x=clampf(offset.dot(axis)*2.0,-3,3)
+  passage.yaw=clampf(wrapf(passage.yaw+axis.angle(),-PI*.5,PI*.5),-.21,.21)
+  context.gate=passage
+ return context
+
+static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
+ var bridge=context.get("terrain","")=="="
+ scenery.ground(parent,center+Vector3(0,-.07 if bridge else 0,0),Vector2(66,54),1,scenery.ground_material(1,true)).name="CouncilPaving"
+ if bridge:scenery.arena_deck(parent,center)
+ var layout=context.get("council",{})
+ var upper=layout.get("upper",true)
+ var gate_info=layout.get("gate",{})
+ if not gate_info.is_empty():
+  var gate_x=gate_info.x*1.55
+  gate(scenery,parent,center+Vector3(gate_x,0,-7.1),2.0,gate_info)
+  var side=-1.0 if gate_x>=0.0 else 1.0
+  gate_wing(scenery,parent,center+Vector3(gate_x+side*3.0,.0,-7.4),2.7,1.52)
+  gate_wing(scenery,parent,center+Vector3(gate_x-side*3.25,.0,-7.8),3.3,1.68)
+  petition_bench(scenery,parent,center+Vector3(gate_x+side*2.18,0,-6.6),1.12,gate_info.opened)
+  terrace(scenery,parent,center+Vector3(gate_x-side*4.5,0,-9.6),6.5,4,.20)
+  council_hall(scenery,parent,center+Vector3(gate_x-side*4.5,.80,-13.8),1.16,-side*.10)
+ else:
+  var depth=-7.4 if upper else -9.3
+  var stairs=center+Vector3(.5,0,depth)
+  terrace(scenery,parent,stairs,10.3,4,.20)
+  terrace(scenery,parent,stairs+Vector3(0,.80,-3.25),7.8,3,.20)
+  council_hall(scenery,parent,stairs+Vector3(0,1.40,-6.80),1.48,.045)
+  petition_bench(scenery,parent,center+Vector3(-4.7,0,-5.9),1.12,true)
+ standard(scenery,parent,center+Vector3(5.62,.04,-5.45),upper,1.58)
+ for side in [-1,1]:
+  var x=side*(10.4 if side<0 else 11.3)
+  gate_wing(scenery,parent,center+Vector3(x,0,-8.7),4.8,.76)
+  scenery.tree(parent,center+Vector3(x+side*1.2,0,-12.7),91+side*12,"castle")
+ for site in [Vector4(-12.3,-12.1,2.36,-.23),Vector4(-7.7,-18.5,2.7,.11),
+  Vector4(-2.7,-23.1,2.9,-.09),Vector4(5.0,-21.2,2.62,.19),Vector4(10.0,-16.3,2.75,.18),
+  Vector4(14.4,-9.4,2.32,-.38)]:
+  townhouse(scenery,parent,center+Vector3(site.x,0,site.y),site.z,site.w,absi(int(site.x)))
+
+static func gate_wing(scenery,parent: Node3D,at: Vector3,width: float,height: float):
+ scenery.block(parent,at+Vector3.UP*height*.5,Vector3(width,height,.67),Fortification.wall_paint(Color("8d897c"))).name="CouncilRetainingWall"
+ scenery.block(parent,at+Vector3.UP*(height+.034),Vector3(width+.10,.14,.79),Fortification.wall_paint(Color("a49b86"))).name="CouncilWallCoping"
+
+static func terrace(scenery,parent: Node3D,nose: Vector3,width: float,count: int,rise: float):
+ var stone=Fortification.wall_paint(Color("a8a18e"))
+ var edge=Fortification.wall_paint(Color("b3a991"))
+ var tread=.44
+ for index in count:
+  var height=(index+1)*rise
+  var z=-index*tread
+  var depth=tread+.04 if index<count-1 else 2.04
+  scenery.block(parent,nose+Vector3(0,height*.5,z-(depth-tread)*.5),Vector3(width,height,depth),stone).name="CouncilStair"
+  scenery.block(parent,nose+Vector3(0,height-.027,z+tread*.5-.045),Vector3(width+.07,.055,.115),edge).name="StoneNosing"
+ for side in [-1,1]:
+  var x=side*(width*.5+.16)
+  var foot=nose+Vector3(x,.13,.23)
+  var crest=nose+Vector3(x,count*rise+.13,-(count-1)*tread-.18)
+  scenery.timber_span(parent,foot,crest,Vector2(.31,.30),stone).name="StairCheek"
+  scenery.block(parent,crest+Vector3(0,-.06,-.67),Vector3(.31,.52,1.27),stone).name="LandingRail"
+
+static func council_hall(scenery,parent: Node3D,at: Vector3,scale_value: float,yaw: float):
+ var hall=Node3D.new();hall.name="CouncilPortico"
+ parent.add_child(hall);hall.position=at;hall.scale=Vector3.ONE*scale_value;hall.rotation.y=yaw
+ var stone=Fortification.wall_paint(Color("9e9687"))
+ var trim=Fortification.wall_paint(Color("b4a996"))
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ scenery.block(hall,Vector3(0,1.54,-.92),Vector3(7.31,3.08,.20),stone)
+ for x in [-3.51,-1.17,1.17,3.51]:
+  scenery.block(hall,Vector3(x,.10,0),Vector3(.46,.20,.57),trim).name="PorticoPlinth"
+  scenery.block(hall,Vector3(x,1.11,0),Vector3(.30,1.91,.46),stone).name="PorticoPier"
+  scenery.block(hall,Vector3(x,2.085,0),Vector3(.44,.18,.54),trim).name="PorticoCapital"
+ for x in [-2.34,0.0,2.34]:
+  scenery.arch_span(hall,Vector3(x,2.04,0),.93,.20,.42).material_override=trim
+  scenery.block(hall,Vector3(x,.99,-.79),Vector3(1.44,1.98,.15),oak).name="RecessedCouncilDoor"
+  scenery.block(hall,Vector3(x,1.27,-.69),Vector3(1.37,.056,.05),IRON)
+  scenery.block(hall,Vector3(x,.49,-.69),Vector3(1.37,.054,.05),IRON)
+  scenery.cylinder(hall,Vector3(x,1.92,-.2),.17,.085,BRASS,.04).name="CouncilLamp"
+ scenery.block(hall,Vector3(0,3.40,-.30),Vector3(7.67,.38,1.66),trim).name="PorticoCornice"
+ scenery.block(hall,Vector3(0,3.78,-.37),Vector3(7.30,.58,1.43),stone)
+ for row in 6:
+  var roof=scenery.block(hall,Vector3(0,4.03+row*.070,.49-row*.271),Vector3(7.69,.095,.305),SLATE.lightened((row%3)*.041))
+  roof.rotation.x=.25;roof.name="CouncilSlateCourse"
+ scenery.block(hall,Vector3(0,4.48,-.96),Vector3(7.75,.13,.22),SLATE.lightened(.11))
+ cloth(hall,Vector3(2.96,3.66,.59),Vector2(1.40,.53),WARD,-PI*.5)
+
+static func gate(scenery,parent: Node3D,at: Vector3,scale_value: float,entry: Dictionary):
+ var passage=Node3D.new();passage.name="CouncilSideGate_"+entry.id
+ parent.add_child(passage);passage.position=at;passage.scale=Vector3.ONE*scale_value;passage.rotation.y=entry.yaw
+ passage.set_meta("gate_open",entry.opened)
+ var stone=Fortification.wall_paint(Color("a19a88"))
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ for side in [-1,1]:
+  var x=side*.64
+  scenery.block(passage,Vector3(x,.46,0),Vector3(.25,.92,.43),stone).name="GateJamb"
+  scenery.block(passage,Vector3(x,.067,0),Vector3(.32,.134,.50),stone)
+  var leaf=Node3D.new();leaf.name=LEAVES[0 if side<0 else 1];passage.add_child(leaf)
+  leaf.set_meta("dynamic",true)
+  leaf.position.x=side*.516
+  leaf.rotation.y=side*OPEN_ANGLE if entry.opened else 0.0
+  for board in 4:
+   var height=1.04+board*.067
+   scenery.block(leaf,Vector3(-side*(board+.5)*.126,height*.5,0),Vector3(.122,height,.070),oak)
+  for y in [.23,.76]:
+   scenery.block(leaf,Vector3(-side*.25,y,.045),Vector3(.50,.052,.045),IRON)
+   for pin in 3:scenery.cylinder(leaf,Vector3(-side*(.08+pin*.16),y,.072),.032,.018,BRASS).rotation.x=PI*.5
+ scenery.arch_span(passage,Vector3(0,.87,0),.52,.16,.42).material_override=stone
+ scenery.block(passage,Vector3(0,1.59,0),Vector3(1.63,.12,.55),stone).name="GateCap"
+ for link in 6:
+  var chain=scenery.cylinder(passage,Vector3(.70,1.37-link*.076,.277),.066,.021,IRON)
+  chain.rotation.z=(-1 if link%2 else 1)*.26
+ scenery.cylinder(passage,Vector3(.70,.93,.277),.086,.032,BRASS,.020).name="WinchChainPull"
+ return passage
+
+static func passage_node(parent: Node3D,site: Dictionary) -> Node3D:
+ return parent.get_node_or_null("CouncilSideGate_"+site.id)
+
+static func swing_open(passage: Node3D):
+ var motion=passage.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+ motion.tween_property(passage.get_node(LEAVES[0]),"rotation:y",-OPEN_ANGLE,.40)
+ motion.tween_property(passage.get_node(LEAVES[1]),"rotation:y",OPEN_ANGLE,.43).set_delay(.045)
+ await motion.finished
+
+static func petition_bench(scenery,parent: Node3D,at: Vector3,scale_value: float,slate_collected: bool):
+ var bench=Node3D.new();bench.name="PetitionBench";parent.add_child(bench,true);bench.position=at;bench.scale=Vector3.ONE*scale_value
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ scenery.block(bench,Vector3(0,.40,0),Vector3(1.08,.081,.30),oak)
+ for x in [-.42,.42]:scenery.block(bench,Vector3(x,.19,0),Vector3(.085,.38,.23),OAK)
+ scenery.block(bench,Vector3(0,.15,.045),Vector3(.92,.058,.060),oak)
+ if slate_collected:return
+ var board=Node3D.new();board.name="TallySlate";bench.add_child(board)
+ board.position=Vector3(.67,.31,.11);board.rotation=Vector3(-.21,0,-.105)
+ scenery.block(board,Vector3.ZERO,Vector3(.36,.57,.050),OAK)
+ scenery.block(board,Vector3(0,0,.028),Vector3(.32,.54,.015),SLATE.darkened(.19))
+ for row in 3:
+  for mark in 4:
+   var tick=scenery.block(board,Vector3(-.116+mark*.047,.17-row*.163,.040),Vector3(.008,.086,.007),Color("c8c2b2"))
+   tick.rotation.z=(mark-1)*.075
+  scenery.block(board,Vector3(-.043,.17-row*.163,.044),Vector3(.196,.009,.007),Color("d4ccbb")).rotation.z=.39
+
+static func cloth(parent: Node3D,at: Vector3,extent: Vector2,tint: Color,tilt: float):
+ var flag=WindCloth.new();parent.add_child(flag)
+ flag.position=at;flag.rotation.z=tilt;flag.configure(extent,tint,true,at.x*.54+at.z*.42)
