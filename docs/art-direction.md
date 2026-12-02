@@ -1059,3 +1059,5 @@ Walking sprites use the existing terrain contact timing for small dust accents, 
 ### Common Charter dialogue expressions
 
 Each of the six Charter recruits now has a pair of expression portraits drawn from their original bust. Sable’s worried look appears when she learns Ada went back for the toll book. Tem narrows his eyes at the duplicated cargo figures and brightens when he recognizes the printer’s letter. Arden looks down when he remembers guarding the mill and meets the delegates’ eyes when he asks for signed wage receipts. The campaign and friendships use 24 expression cues across the six sheets.
+
+The six expression sheets use Godot’s texture import compression at quality 0.96. The four commander atlases use 0.99. All ten retain their dimensions and exact alpha from the original PNGs, and the source art remains available for future edits. A decode comparison measured mean color error between 1.27 and 2.36 on the 255-point scale. The ten imported textures occupy 8.66 MB less in both builds.
