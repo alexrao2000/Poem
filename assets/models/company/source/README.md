@@ -41,6 +41,8 @@ The commander sprite studio poses the same fitted rigs and equipment used in com
 
 The ordinary Imperial Arcanist and Warden use a fitted plum hood and ivory veil. The openings follow the brow and cheeks, and the cloth at the shoulder weights into the upper spine. Their portraits and spell and staff motion use the existing face maps and combat rig.
 
+The ordinary Imperial Knight uses a closed plate visor and a red horsehair crest. The crest follows the motion of the existing head and hair joints.
+
 ```sh
 godot --path . res://assets/models/company/source/render_commander_sprites.tscn \
   -- "$PWD/build/review/commander-sprite-bake"

@@ -718,9 +718,9 @@ def crested_plume(art,point,fixed,plume_pose,sweep=0.0):
 def closed_helmet(art,skull,point,fixed,plume_pose,identity):
     river_helmet(art,skull,fixed,"tollhouse")
     visor=[]
-    highs={"kest":.210,"regent_guard":.209}
+    highs={"kest":.210,"regent_guard":.209,"imperial_knight":.208}
     heights=(.028,.043,.070,.100,.113,.124,.142,.176,highs.get(identity,.196))
-    angle_drop={"kest":.021,"mal":.006,"flint":.003,"regent_guard":.018}.get(identity,.012)
+    angle_drop={"kest":.021,"mal":.006,"flint":.003,"regent_guard":.018,"imperial_knight":.016}.get(identity,.012)
     for i,h in enumerate(heights):
         row=[]
         for j in range(51):
@@ -735,7 +735,7 @@ def closed_helmet(art,skull,point,fixed,plume_pose,identity):
         pin=skull(.129,side*1.15,.046)
         tube(art,[(pin+Vector((0,0,z)),size,size) for z,size in [(-.016,.007),(0,.011),(.016,.007)]],
              "Thread",fixed,sides=14)
-    sweep={"kest":.077,"mal":.021,"flint":.093,"regent_guard":.063}.get(identity,0.0)
+    sweep={"kest":.077,"mal":.021,"flint":.093,"regent_guard":.063,"imperial_knight":.077}.get(identity,0.0)
     crested_plume(art,point,fixed,plume_pose,sweep)
     if identity=="kest":
         for side in (-1,1):
@@ -1416,7 +1416,7 @@ def make_head(bone,entry,gender):
                     lock(art,[point(.003*side,-.090,.074),point(.018*side,-.084,.071),
                               point(.032*side,-.072,.063),point(.041*side,-.063,.052)],
                          .008,.005,"Hair",fixed,.94)
-    if helmet and entry["id"] in {"renn","kest","mal","flint","regent_guard"}:
+    if helmet and entry["id"] in {"renn","kest","mal","flint","regent_guard","imperial_knight"}:
         closed_helmet(art,skull,point,fixed,hair_pose,entry["id"])
     elif helmet and entry["id"]=="orr":
         marshal_helmet(art,skull,point,fixed,hair_pose)

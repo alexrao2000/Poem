@@ -102,6 +102,13 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   for slot in cloth_slots:
    assert(head.get_active_material(slot) is ShaderMaterial)
    assert(head.mesh.surface_get_arrays(slot)[Mesh.ARRAY_VERTEX].size()>100)
+ if id=="imperial_knight":
+  var head=rig.get_node("CompanyHead")
+  var visor_and_crest=range(head.mesh.get_surface_count()).filter(func(slot):
+   return head.mesh.surface_get_material(slot).resource_name.get_slice(".",0) in ["VisorSlit","Plume"])
+  assert(head.visible and visor_and_crest.size()==2,"The ordinary Knight has a fitted visor and crest")
+  for slot in visor_and_crest:
+   assert(head.mesh.surface_get_arrays(slot)[Mesh.ARRAY_VERTEX].size()>100)
  looks_seen[id]=true
  if unit.get("promotion","")!="":assert(actor.get_meta("promotion_look","")==unit.promotion)
  if unit.get("boss",false):
