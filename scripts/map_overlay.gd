@@ -75,7 +75,7 @@ static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -
   var center=Vector2(tile)+Vector2(-.27,-.27)
   var height=float(elevation.call(tile))+.074
   var effect=events[tile]
-  var badge_color=Color("3d8269") if effect=="tonic" else Color("3e6d88") if effect=="recruit" else Color("257b84") if effect=="floodgate" else Color("a9814d")
+  var badge_color=Color("3d8269") if effect=="tonic" else Color("3e6d88") if effect=="recruit" else Color("257b84") if effect=="floodgate" else Color("94584e") if effect=="supply_post" else Color("a9814d")
   rectangle(surface,center,Vector2.ONE*.16,height,Color("233a3b"))
   rectangle(surface,center,Vector2.ONE*.132,height+.002,badge_color)
   var face=Color("fff2cf")
@@ -91,6 +91,10 @@ static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -
    rectangle(surface,center,Vector2(.084,.060),height+.004,face)
    rectangle(surface,center+Vector2.UP*.010,Vector2(.084,.014),height+.005,badge_color)
    rectangle(surface,center,Vector2(.016,.022),height+.006,face)
+  elif effect=="supply_post":
+   rectangle(surface,center+Vector2.DOWN*.015,Vector2(.085,.055),height+.004,face)
+   rectangle(surface,center+Vector2.UP*.021,Vector2(.061,.017),height+.004,face)
+   rectangle(surface,center,Vector2(.016,.062),height+.005,badge_color)
   elif effect=="tonic":
    rectangle(surface,center,Vector2(.083,.023),height+.004,face)
    rectangle(surface,center,Vector2(.023,.083),height+.004,face)

@@ -80,6 +80,7 @@ const Conditions=preload("res://scripts/staff_conditions.gd")
 const StaffArts=preload("res://scripts/staff_arts.gd")
 const Treasure=preload("res://scripts/field_treasure.gd")
 const Raids=preload("res://scripts/chest_raids.gd")
+const SupplyPosts=preload("res://scripts/supply_posts.gd")
 const Evac=preload("res://scripts/field_evacuation.gd")
 const Workshop=preload("res://scripts/weapon_workshop.gd")
 const Fog=preload("res://scripts/field_visibility.gd")
@@ -202,6 +203,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 
 func unread_site_scene(scene: Dictionary) -> bool:
 	if ReserveOrders.spent(self,scene):return false
+	if scene.has("supply_post"):return SupplyPosts.pending(self,scene)
 	if scene.has("siege"):return trials.flags.siege_bells
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
 	if scene.has("barrier"):return trials.flags.barriers
@@ -224,7 +226,7 @@ func site_visitor(scene: Dictionary):
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
-	if scene.lines.is_empty() and not can_refill and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)):return null
+	if scene.lines.is_empty() and not can_refill and not scene.has("supply_post") and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)):return null
 	return unit
 
 func pending_site_scenes() -> Array:
@@ -369,6 +371,8 @@ func start_battle():
 		if site.has("escort"):
 			story_seen.erase(Civilians.taken(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
+		if site.has("supply_post"):
+			story_seen.erase(SupplyPosts.token(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
@@ -1179,7 +1183,7 @@ func valid_current_save(data) -> bool:
 		if unit.x<0 or unit.y<0:return false
 		if not old_authored_camp and (unit.x>=bounds[0].length() or unit.y>=bounds.size()):return false
 	if not Courier.valid(self,data) or not valid_enemy_waves(data,combat_ids) or not Surrender.valid(self,data,combat_ids):return false
-	if not Raids.valid(self,data):return false
+	if not Raids.valid(self,data) or not SupplyPosts.valid(self,data):return false
 	for unit in data.units:
 		if not unit.get("carried_by","").is_empty():
 			if not combat_ids.has(unit.carried_by):return false

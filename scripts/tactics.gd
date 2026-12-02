@@ -164,7 +164,7 @@ func plan(game,unit: Dictionary) -> Dictionary:
  var free=[]
  for p in options:
   if p==here or not occupants.has(p):free.append(p)
- var raid=plan_chest_raid(game,unit,free,options,occupants)
+ var raid=plan_raid(game,unit,free,options,occupants)
  if not raid.is_empty():return raid
  var can_pursue_objective=unit.team=="enemy" and unit.weapon!="staff" and unit.get("ai","pursue")=="pursue" and game.info().objective=="defend"
  var objective=game.objective_position() if can_pursue_objective else Vector2i(-1,-1)
@@ -258,11 +258,16 @@ func plan(game,unit: Dictionary) -> Dictionary:
  if pursuit.cost==INF:return idle
  return {"position":pursuit.position,"action":"wait","target":"","alert":true}
 
-func plan_chest_raid(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:
- var site=game.Raids.holder_order(game,unit)
- if site.is_empty() or game.turn<int(site.chest.raid.turn):return {}
- var goal=game.Raids.destination(game,site)
- if goal in free:return {"position":goal,"action":"chest_raid","target":"","alert":true}
+func plan_raid(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:
+ var chest=game.Raids.holder_order(game,unit)
+ if not chest.is_empty() and game.turn>=int(chest.chest.raid.turn):
+  return advance_raid(game,unit,game.Raids.destination(game,chest),"chest_raid",free,moves,occupants)
+ var post=game.SupplyPosts.raid_due(game,unit)
+ if post.is_empty():return {}
+ return advance_raid(game,unit,game.SupplyPosts.point(post),"supply_raid",free,moves,occupants)
+
+func advance_raid(game,unit: Dictionary,goal: Vector2i,action: String,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:
+ if goal in free:return {"position":goal,"action":action,"target":"","alert":true}
  var field=_reverse_field(game,unit,[goal],occupants)
  var here=game.pos(unit)
  var best=here
@@ -362,6 +367,9 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
  match choice.action:
   "chest_raid":
    choice.raid_notice=game.Raids.execute(game,unit)
+   if not choice.raid_notice.is_empty():return []
+  "supply_raid":
+   choice.raid_notice=game.SupplyPosts.execute(game,unit)
    if not choice.raid_notice.is_empty():return []
   "siege":
    if target!=null:return game.Bells.fire(game,unit,target)

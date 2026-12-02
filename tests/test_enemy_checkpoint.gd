@@ -29,7 +29,6 @@ func run():
   var enemy=app.game.living("enemy")[0];var reserve=app.game.living("enemy")[1]
   lord.x=0;lord.y=0;ally.x=10;ally.y=4;enemy.x=8;enemy.y=4;reserve.x=12;reserve.y=7;reserve.boss=true
   enemy.job="Vanguard";enemy.weapon="sword";enemy.item="iron_sword";enemy.hp=enemy.max_hp;enemy.speed=50
-  ally.job="Vanguard";ally.weapon="sword";ally.item="iron_sword"
   planner.choice={"position":Vector2i(9,4),"target":"","action":"wait"}
   if scenario=="kill":
    ally.hp=1;ally.speed=0;enemy.pow=100

@@ -439,6 +439,8 @@ func make_map(change_score=true):
 	world.set_meta("high_ground",game.trials.flags.high_ground);world.set_meta("engineering",game.trials.flags.engineering);world.set_meta("siege_bells",game.trials.flags.siege_bells);world.set_meta("barriers",game.trials.flags.barriers);world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
 	scenery.landscape(world,game)
 	game.Treasure.fixtures(scenery,world,game,map_height)
+	game.SupplyPosts.fixtures(scenery,world,game,map_height)
+	world.set_meta("supply_raids",game.trials.flags.supply_raids)
 	game.Bells.fixtures(scenery,world,game)
 	refresh_pieces()
 
@@ -818,6 +820,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("87608e826fbf25decee28afbba62c03e4aada149c16710dca2fb5551bb91b873")
 		roads_between_template.content.prior_charter_signatures.push_front("c997835906065125298de246fc1c75dfffd3935b3d68c7a1df7d26855c469f48")
 		roads_between_template.content.prior_charter_signatures.push_front("85c7c49feb7b3a66048e457cf9ce344bdd729816d9b89f5c28e734087f0b1143")
+		roads_between_template.content.prior_charter_signatures.push_front("13a35f35615a2d036f8ea4591d3ac85e4057bf35717adc265f41ec5104f9772f")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 	return roads_between_template.duplicate(true)
 
@@ -1436,6 +1439,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if site:
 		effects=game.complete_site_scene(scene)
 		if effects.has("opened") or effects.has("lit"):make_map(false)
+		if scene.has("supply_post"):game.SupplyPosts.refresh(world,game)
 	else:game.story_seen.append(token)
 	show_battle()
 	if not persist_campaign("battle",true,reason) and game.action_saves:
@@ -1448,6 +1452,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
+	if site and scene.has("supply_post") and game.SupplyPosts.state(game,scene)=="secured":notices.append("Secured %s."%scene.supply_post.name)
 	if not notices.is_empty():show_notice(" ".join(notices))
 	return true
 
@@ -1944,6 +1949,8 @@ func highlight():
 		var tile=Vector2i(scene.position[0],scene.position[1])
 		if scene.has("floodgate"):events[tile]="floodgate"
 		elif scene.has("shared_order"):events[tile]="warrant"
+		elif scene.has("supply_post"):
+			if game.Fog.known(game,tile):events[tile]="supply_post"
 		elif scene.has("chest"):events[tile]="chest"
 		elif not game.site_recruit(scene).is_empty():events[tile]="recruit"
 		elif events.get(tile)!="recruit" and scene.get("refill_tonics",false):events[tile]="tonic"
@@ -2499,9 +2506,10 @@ func end_turn(resuming=false):
 		var night=game.Fog.active(game)
 		var seen=game.Fog.sight(game) if night else {}
 		var events=tactics.apply_plan(game,e,choice)
-		if choice.has("raid_notice"):game.Treasure.refresh_lids(world,game)
+		if choice.action=="chest_raid":game.Treasure.refresh_lids(world,game)
 		var challenge=commander_challenge(e,chosen,events)
 		if not checkpoint_action("enemy_"+choice.action):return
+		if night and choice.action=="supply_raid" and not seen.has(game.pos(e)):game.SupplyPosts.refresh(world,game)
 		# Keep the whole action durable before its first presentation await.
 		# Existing map figures retain pre-action health until feedback completes.
 		if night:
@@ -2516,6 +2524,7 @@ func end_turn(resuming=false):
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path)
 		if not choice.get("raid_notice","").is_empty():show_notice(choice.raid_notice)
+		if choice.action=="supply_raid":game.SupplyPosts.refresh(world,game)
 		if choice.action=="breach":
 			var site=game.info().site_scenes.filter(func(entry):return entry.id==choice.barrier)[0]
 			await present_breach(site)
@@ -4518,7 +4527,7 @@ func close_music_room():
 func close_options():
 	var saved=preferences.save_file(settings_path)
 	if options_return=="battle":
-		if world.get_meta("high_ground",false)!=game.trials.flags.high_ground or world.get_meta("engineering",false)!=game.trials.flags.engineering or world.get_meta("siege_bells",false)!=game.trials.flags.siege_bells or world.get_meta("barriers",false)!=game.trials.flags.barriers or world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game) or world.get_meta("treasure",false)!=game.trials.flags.treasure:
+		if world.get_meta("high_ground",false)!=game.trials.flags.high_ground or world.get_meta("engineering",false)!=game.trials.flags.engineering or world.get_meta("siege_bells",false)!=game.trials.flags.siege_bells or world.get_meta("barriers",false)!=game.trials.flags.barriers or world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game) or world.get_meta("treasure",false)!=game.trials.flags.treasure or world.get_meta("supply_raids",false)!=game.trials.flags.supply_raids:
 			selected=null;target=null;origin=null;make_map(false)
 		else:refresh_pieces()
 		show_battle()

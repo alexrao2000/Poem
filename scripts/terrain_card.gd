@@ -123,6 +123,17 @@ func inspect(game,point: Vector2i,selected=null):
   var gate=gates[0].floodgate
   dialogue.text="Floodgate deck · %d tiles %s\nCosts one action · both armies can cross"%[gate.length,gate.direction]
  dialogue.visible=not events.is_empty()
+ if game.trials.flags.supply_raids and game.Fog.known(game,point):
+  for site in game.SupplyPosts.sites(game.info()):
+   if point!=game.SupplyPosts.point(site):continue
+   dialogue.show()
+   var supply=site.supply_post
+   match game.SupplyPosts.state(game,site):
+    "secured":dialogue.text=supply.name+" · secured"
+    "raided":dialogue.text=supply.name+" · supplies taken"
+    _:
+     dialogue.text=supply.name+" · finish an action here"
+     if game.SupplyPosts.threat_available(game,site):dialogue.text+="\n%s approaches from enemy phase %d"%[supply.raider,supply.turn]
  if game.trials.flags.treasure and game.Fog.known(game,point):
   for raid in game.Raids.sites(game.info()):
    var state=game.Raids.state(game,raid)

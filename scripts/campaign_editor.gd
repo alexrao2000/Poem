@@ -1332,6 +1332,30 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   if value:scene.refill_tonics=true
   else:scene.erase("refill_tonics")
   changed())
+ var raiders=Draft.Rules.SupplyPosts.candidates(layout)
+ if layout.presentation!="valley_table" and (not raiders.is_empty() or scene.has("supply_post")):
+  var supply=CheckButton.new();supply.name="EditorSupplyPost";supply.text="Place a supply post under threat"
+  supply.button_pressed=scene.has("supply_post");panel.add_child(supply)
+  supply.toggled.connect(func(enabled):
+   if enabled and not raiders.is_empty():
+    var first=raiders[0]
+    scene.supply_post={"name":"Field supplies","raider":first.name,"turn":maxi(2,int(first.get("arrival_turn",1)))}
+   else:scene.erase("supply_post")
+   build_tile_dialogue(panel,layout);changed())
+  if scene.has("supply_post"):
+   var post=scene.supply_post
+   var names=raiders.map(func(foe):return foe.name)
+   if post.raider not in names:names.push_front(post.raider)
+   field_label(panel,"Supply post name",line_edit(post.name,"Name on the field",40,func(value):post.name=value;changed()))
+   var raider=choice(names,post.raider,func(value):
+    post.raider=value
+    for foe in raiders:
+     if foe.name==value:post.turn=maxi(post.turn,int(foe.get("arrival_turn",1)))
+    build_tile_dialogue(panel,layout);changed())
+   raider.name="EditorSupplyRaider";raider.clip_text=true;raider.fit_to_longest_item=false
+   field_label(panel,"Assigned raider",raider)
+   var turn=spin(post.turn,1,99,func(value):post.turn=int(value);changed())
+   turn.name="EditorSupplyRaidTurn";field_label(panel,"Earliest enemy phase",turn)
  if layout.presentation!="valley_table":
   var siege=CheckButton.new();siege.name="EditorSiegeBell";siege.text="Place a siege bell"
   siege.button_pressed=scene.has("siege");panel.add_child(siege)

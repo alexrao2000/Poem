@@ -32,6 +32,8 @@ In Battle, open **Lighting** and enable **Override environment lighting** to cho
 
 For a flooded settlement, choose **Village** as the environment and **Lowwater Camp** under **Map scenery**. The evacuation shelter follows the objective marker. A skiff and short mooring appear beside it when the board has a nearby stretch of unobstructed shore. Draw water to the north or south edge to continue the channel beyond the playable grid.
 
+In **Story → Tile events**, enable **Place a supply post under threat** to set its name, enemy raider and earliest enemy phase. Pick a mobile, named enemy present on all difficulties. A reinforcement can raid from the phase it arrives. Give the post its own tile and a walkable route from both sides. The post can use the same **Refill the visiting ally’s field tonics** and dialogue settings as other tile scenes. **Battlefield consequences** can respond to securing the post or to an enemy raid.
+
 Use Preview score in Battle to listen to the selected chapter theme. Calm and Ablaze share the same playhead. Close the preview to return to your draft.
 
 Drag to paint a continuous line with the terrain brush. Leaving and reentering the board starts a fresh line in the same stroke. Undo terrain and Redo terrain reverse whole brush strokes. On the focused Battle grid, use Command-Z or Control-Z to undo and add Shift to redo. Resizing a board starts a fresh terrain history for that chapter.

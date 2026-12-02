@@ -329,6 +329,12 @@ Enable **Field surrender**. Inspect a soldier to see the HP threshold. At one-th
 
 At the Bent Mile, the terms offered change whom Lyra meets at the kiln. In the campaign editor, a later opening or closing can respond to **Granted safe conduct** or **Impounded surrendered arms** in an earlier chapter.
 
+## Raids on supply posts
+
+Enable **Raids on supply posts** before deploying at the Bent Mile. The Foraging gang enters from the southwest on enemy phase three and heads for the West flour shed. Finish an allied action on the shed’s tile to send its flour on to the kiln and bring the visitor’s tonic stock back to two. Blocking the tile or stopping the gang buys time. If the gang reaches it first, it spends its action taking the supplies. The next chapter shows the result. Suspending or changing the switch preserves whichever outcome already happened.
+
+At the war council the briefing names the raider and their first possible phase. On the map select **Next site** or press **J** to find the post. The terrain card shows its status. Authors can assign a raider and start phase in **Story → Tile events** and link either result in **Battlefield consequences**. Fire Emblem’s original manual describes the pressure from thieves approaching villages. [Nintendo’s original Fire Emblem overview](https://www.nintendo.com/jp/famicom/software/fmc-fe1/index.html)
+
 ## Mechanics backlog
 
 This list tracks independently playable experiments for Poem. Checking an item means its rules can be reached from the game. Difficulty and player preference still need human judgment.
@@ -339,7 +345,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy and field equipment trades | — |
-| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges, enemy chest raids | — |
+| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast flood surges, enemy chest raids, raids on supply posts | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
 | Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques, family notebooks with skill and practice inheritance | — |
 

@@ -376,6 +376,15 @@
               {"speaker": "recruit_jory", "text": "I carried those receipts. Eighteen full sacks every Thursday. I remember because the horse got an apple on Thursdays.", "when_absent": [{"speaker": "narrator", "text": "The courier’s receipt says eighteen full sacks. There is no space on it to write what was inside them."}]},
               {"speaker": "narrator", "text": "Kit folds the lid into a piece of sacking and ties the whole thing shut. At the abbey, she says, they can weigh what a full sack means."}
             ]
+          },
+          {
+            "id": "west_flour_shed",
+            "position": [5, 9],
+            "supply_post": {"name": "West flour shed", "raider": "Foraging gang", "turn": 3},
+            "refill_tonics": true,
+            "lines": [
+              {"speaker": "narrator", "text": "The miller counts four sacks in the shed. He loads three onto a handcart and tucks the fourth under a wagon blanket. The families at the kiln will know which cart to look for."}
+            ]
           }
         ],
         "route_terrain": "p"
@@ -555,6 +564,18 @@
         ]
       },
       "outcomes": [
+        {
+          "at": "opening", "chapter": "bent_mile", "event": "west_flour_shed", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "A handcart arrives at the kiln with the sacks from the west shed. Someone has flour on both sleeves before the guard has finished reading the warrant."}
+          ]
+        },
+        {
+          "at": "opening", "chapter": "bent_mile", "event": "@post_raided_west_flour_shed", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "A miller comes to the kiln with empty hands. The foragers slashed the bottoms of the sacks as they dragged them away. He asks for a broom to gather what fell between the boards."}
+          ]
+        },
         {
           "at": "opening", "chapter": "bent_mile", "event": "@safe_conduct", "seen": true,
           "lines": [

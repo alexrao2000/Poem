@@ -703,6 +703,9 @@ func site_scenes_valid(scenes) -> bool:
    if box.has("raid"):
     var raid=box.raid
     if not raid is Dictionary or not integer(raid.get("turn"),1,99) or not point_valid(raid.get("exit")):return false
+  if scene.has("supply_post"):
+   var post=scene.supply_post
+   if not post is Dictionary or not valid_text(post.get("name"),40) or post.name.strip_edges().is_empty() or not valid_text(post.get("raider"),80) or post.raider.strip_edges().is_empty() or not integer(post.get("turn"),1,99):return false
   if not scene.get("signal_light",false) is bool:return false
   if scene.has("opens_tile") and not point_valid(scene.opens_tile):return false
   if scene.has("floodgate"):
@@ -923,6 +926,9 @@ func battle_problem(level: Dictionary) -> String:
     if assigned.size()>1:return "Give each raider only one chest order."
     var source=Vector2i(raider.position[0],raider.position[1])
     if not route_between(level,spot,[source]) or not route_between(level,Vector2i(exit[0],exit[1]),[spot]):return "Connect the keyholder, chest, and escape tile by land."
+  if site.has("supply_post"):
+   var problem=supply_post_problem(level,site)
+   if not problem.is_empty():return problem
   if site.has("floodgate"):
    if level.presentation=="valley_table" or site.has("route_key") or site.has("opens_tile") or site.has("barrier") or site.has("siege") or site.has("escort") or site.has("chest") or site.has("reading") or site.has("recruit") or site.has("shared_order") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the floodgate its own site on a battlefield map."
    var control=Rules.Winch.point(site.position)
@@ -1340,6 +1346,26 @@ func apply_recruit(recruit: Dictionary,authored: Dictionary):
 
 static func point_valid(value) -> bool:
  return value is Array and value.size()==2 and value.all(func(coordinate):return integer(coordinate,0,99))
+
+func supply_post_problem(level: Dictionary,site: Dictionary) -> String:
+ var post=site.supply_post
+ var spot=Rules.SupplyPosts.point(site)
+ if level.presentation=="valley_table" or not walkable(level,site.position) or not route_from_deployment(level,spot):return "Connect the supply post to the deployment area on a battlefield map."
+ if ["chest","escort","siege","barrier","reading","floodgate","opens_tile","signal_light","recruit","stop_reserve","shared_order","route_key"].any(func(kind):return site.has(kind)):
+  return "Give the supply post its own tile scene."
+ if level.site_scenes.any(func(other):return other.id!=site.id and Rules.SupplyPosts.point(other)==spot):return "Give the supply post its own tile."
+ var eligible=Rules.SupplyPosts.candidates(level).filter(func(foe):return foe.name==post.raider)
+ var names=level.enemies+level.hard_enemies
+ if eligible.size()!=1 or names.filter(func(foe):return foe.get("name","")==post.raider).size()!=1:
+  return "Choose a uniquely named mobile enemy as the raider."
+ var raider=eligible[0]
+ var earliest=int(raider.get("arrival_turn",1))
+ if int(post.turn)<earliest:return "Schedule the raid after its raider arrives."
+ var other_posts=Rules.SupplyPosts.sites(level).filter(func(other):return other.id!=site.id and other.supply_post.raider==post.raider)
+ if not other_posts.is_empty() or Rules.Raids.sites(level).any(func(chest):return chest.chest.keeper==post.raider):return "Give the raider one order."
+ var source=Vector2i(raider.position[0],raider.position[1])
+ if not route_between(level,spot,[source]):return "Connect the raider to the supply post by land."
+ return ""
 
 static func walkable(level: Dictionary,position: Array) -> bool:
  var x=int(position[0]);var y=int(position[1])
