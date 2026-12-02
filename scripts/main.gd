@@ -491,6 +491,7 @@ func refresh_pieces():
 		var visual=MapUnit.new();visual.name=str(u.id).validate_node_name();visual.position=map_position(tile)
 		var count=tile_counts[tile] if first_occupants[tile].id==u.id else 0
 		pieces.add_child(visual);visual.configure(map_catalog,u,map_facings.get(u.id,"south"),passenger_names.get(u.id,""),count,tabletop,paired_leads.has(u.id))
+		if limited and u.team=="player" and u.hp>0 and u.get("lantern_raised",false):visual.show_hand_lamp(scenery)
 		if u.has("press_role"):
 			preload("res://scripts/press_model.gd").build(scenery,visual,u.press_role,game.Press.FACINGS[game.info().press_facing])
 			if game.Press.part(u):visual.sprite.hide()

@@ -4,6 +4,7 @@ extends "res://visuals/unit_3d.gd"
 # resolution stays in Rules. Owned motion always returns to the original tile.
 
 const TACTICAL_PIXEL_SIZE=1.0/48.0
+const Lantern=preload("res://scripts/night_signal.gd")
 const CONTACT_SIZE=Vector2(.58,.40)
 const HEALTH_COLORS=[Color("e87c63"),Color("f2c45e"),Color("acd86b")]
 const RESCUE_BADGES=[
@@ -27,6 +28,7 @@ var commander_insignia: Sprite3D
 var rescue_marker: Sprite3D
 var carry_marker: Sprite3D
 var shared_marker: Sprite3D
+var hand_lamp: Node3D
 var reaction_motion: Tween
 var reaction_origin=Vector3.ZERO
 var departing=false
@@ -87,6 +89,27 @@ func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="
   insignia.pixel_size=1.0/100;insignia.position=Vector3(.30,crown_height,0);insignia.no_depth_test=true;insignia.render_priority=3
   insignia.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(insignia)
   commander_insignia=insignia
+
+func show_hand_lamp(scenery: RefCounted) -> void:
+ hand_lamp=Node3D.new()
+ hand_lamp.name="HandLamp"
+ hand_lamp.scale=Vector3.ONE*.82
+ add_child(hand_lamp)
+ Lantern.lantern(scenery,hand_lamp,Vector3.ZERO,true)
+ var glow=hand_lamp.get_node("SignalLantern/SignalGlow") as OmniLight3D
+ glow.light_energy=.92
+ glow.omni_range=1.65
+ update_hand_lamp()
+
+func update_hand_lamp() -> void:
+ var camera=get_viewport().get_camera_3d()
+ var right=Vector3.RIGHT
+ if camera!=null:
+  right=camera.global_basis.x
+  right.y=0.0
+  right=right.normalized()
+ hand_lamp.position=right*.43+right.cross(Vector3.UP)*.09+Vector3.UP*(sprite.position.y+.50)
+ hand_lamp.visible=not downed and not departing and not transferring
 
 func show_rescue_countdown(turns: int):
  if not is_instance_valid(rescue_marker):
@@ -226,6 +249,7 @@ func _process(dt):
  ring.visible=ring.visible and tactical_details_visible
  refresh_tint(1.0 if downed else sprite.modulate.a)
  if pinions!=null:update_pinions()
+ if hand_lamp!=null:update_hand_lamp()
  if departing:set_defeat_opacity(defeat_opacity);ring.hide()
  if transferring:apply_opacity(rescue_opacity);ring.hide()
 

@@ -125,6 +125,7 @@ func verify_hand_lantern_input():
  button.grab_focus();app.cancel_selection()
  assert(not app.markers.has_node("HandLanternPreview"))
  await verify_move_reveals_on_arrival(app,game,guide)
+ verify_hand_lamp_visual(app,game,guide)
  await Shutdown.dispose(app)
  print("PASS: keyboard focus previews lantern coverage and clears it when focus or selection changes")
 
@@ -146,6 +147,27 @@ func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
  app.cancel_selection()
  assert(game.pos(guide)==Vector2i(6,8) and not app.unit_nodes[keeper.id].visible)
  print("PASS: moving into sight reveals the keeper on arrival and undo restores the old sight")
+
+func verify_hand_lamp_visual(app,game,guide: Dictionary):
+ var lamp_path="HandLamp/SignalLantern"
+ assert(not app.unit_nodes[guide.id].has_node(lamp_path))
+ app.click_tile(game.pos(guide))
+ app.raise_field_lantern()
+ var bearer=app.unit_nodes[guide.id]
+ var lamp=bearer.get_node(lamp_path)
+ assert(lamp.is_visible_in_tree())
+ assert(lamp.get_node("LampGlass").material_override.emission_enabled)
+ assert(is_equal_approx(lamp.get_node("SignalGlow").omni_range,1.65))
+ bearer.sprite.position.y+=.3
+ bearer.update_hand_lamp()
+ assert(is_equal_approx(lamp.get_parent().position.y,bearer.sprite.position.y+.5))
+ game.trials.flags.fog=false;app.refresh_pieces()
+ assert(not app.unit_nodes[guide.id].has_node(lamp_path))
+ game.trials.flags.fog=true;app.refresh_pieces()
+ assert(app.unit_nodes[guide.id].has_node(lamp_path))
+ game.next_player_turn();app.refresh_pieces()
+ assert(not app.unit_nodes[guide.id].has_node(lamp_path))
+ print("PASS: the raised lantern lights its map sprite, follows its height, and expires with the next player phase")
 
 func verify_station(game,lit: bool):
  var scenery=Scenery.new();scenery.batching_enabled=false
