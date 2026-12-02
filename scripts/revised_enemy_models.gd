@@ -7,6 +7,7 @@ const Fits=preload("res://scripts/combat_models.gd")
 const BODY_STUDIES={
  "knight_female":{"job":"Knight","scene":"res://assets/models/quaternius/study_enemy_knight_female.tscn"},
  "corsair_female":{"job":"Corsair","scene":"res://assets/models/quaternius/study_enemy_corsair_female.tscn"},
+ "caster_male":{"job":"Arcanist","study":"caster","scene":"res://assets/models/quaternius/study_enemy_arcanist_male.tscn"},
 }
 var models=Fits.new("")
 var bodies={}
@@ -25,7 +26,7 @@ func _init():
   models.catalog.enemy_classes[entry.study_enemy_class]=spec
  for key in BODY_STUDIES:
   var body=BODY_STUDIES[key]
-  var spec=studies[key].duplicate(true);spec.scene=body.scene;spec.appearance="Identity";spec.study_enemy_class=body.job
+  var spec=studies[body.get("study",key)].duplicate(true);spec.scene=body.scene;spec.appearance="Identity";spec.study_enemy_class=body.job
   var fitted=Fits.new("")
   fitted.catalog={"enemy_classes":{body.job:spec}}
   bodies[key]=fitted

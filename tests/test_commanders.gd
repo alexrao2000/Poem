@@ -122,6 +122,7 @@ func verify_charter_officers(app):
  await verify_river_knights(app)
  await verify_ward_knights(app)
  await verify_corsair_officers(app)
+ await verify_remaining_officers(app)
  print("PASS: thirteen Charter commanders across four isolated atlases, eye crops, unique greetings, ordinary-unit fallbacks, Dame Vey’s finale dialogue, and old save migration")
 
 func verify_vey_combat(app,vey: Dictionary):
@@ -335,3 +336,44 @@ func verify_corsair_officers(app):
    game.turn=game.info().turn_limit;game.begin_enemy_phase();game.next_player_turn()
    assert(game.result()=="victory" and app.chapter_dialogue(entry[0],"closing").any(func(line):return line.speaker=="fennel"))
  print("PASS: Durn, Fennel and Barrow’s tailored coats, separate Corsair rigs, their equipped weapons, 51 fall samples, and Fennel’s quay scene")
+
+func verify_remaining_officers(app):
+ var game=app.game
+ for entry in [[16,"olt","thunder"],[20,"linn","riders_bane"],[21,"vey_herald","thunder"]]:
+  game.chapter=entry[0];game.start_battle()
+  var commander=game.living("enemy")[0]
+  app.prepare_stage_preview({"environment":"village"})
+  var actor=app.make_fighter(commander,Vector3.ZERO)
+  await process_frame
+  assert(actor.model.get_meta("company_art","")==entry[1] and commander.item==entry[2])
+  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+  var costume=rig.get_node("CompanyCostume").mesh
+  var materials=[]
+  for index in costume.get_surface_count():materials.append(costume.surface_get_material(index).resource_name)
+  if entry[1]=="linn":
+   assert(actor.mount.bones.has("Horse") and actor.get_meta("mount_appearance").coat=="60575a")
+   assert("Fur" in materials and actor.socket_node("projectile")!=null)
+   var gait=actor.pose("advance",.1);gait.custom_step(.1);actor.advance_stride(.7)
+   assert(actor.mount.ground_contact_position().is_finite())
+  else:
+   assert(actor.get_meta("source_model","").ends_with("study_enemy_arcanist_male.tscn"))
+   assert("Mantle" in materials and "Linen" in materials)
+   assert(actor.socket_node("projectile")==rig.get_node("CastingHand/Release"))
+   var surfaces=Vertices.prepare(actor,func(material):
+    return not (material is ShaderMaterial and material.shader.resource_path.ends_with("character.gdshader") and material.get_shader_parameter("cloth_floor_enabled")))
+   actor.set_process(false);actor.pose("down",.01)
+   var fall=actor.player.get_animation("Death01")
+   for index in range(17):
+    actor.player.seek(fall.length*index/16.0,true,true);actor.player.pause();actor.refresh_skeleton()
+    assert(Vertices.minimum(actor,surfaces)>.006,entry[1]+" stays above the arena floor")
+  actor.queue_free();await process_frame
+  if entry[1]!="olt":
+   var ally=game.living("player")[0];var goal=game.objective_position()
+   ally.x=goal.x;ally.y=goal.y
+   game.turn=game.info().turn_limit;game.begin_enemy_phase();game.next_player_turn()
+   assert(game.result()=="victory" and app.chapter_dialogue(entry[0],"closing").any(func(line):return line.speaker==entry[1]))
+   var old=game.save_data("battle").duplicate(true)
+   old.campaign_id="60a3a1872ca09b01d61c63747a7411a8756f22d413a8ebd6a563e4d1cf87fdf6"
+   var resumed=Rules.new(game.content)
+   assert(resumed.restore_save(old)=="battle" and resumed.result()=="victory")
+ print("PASS: all thirteen Charter commanders are fitted, including Olt’s ledger cases, Linn’s moving horse and the Herald’s casting rig, with both new closing scenes")

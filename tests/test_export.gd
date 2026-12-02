@@ -76,10 +76,12 @@ func run():
  var noll={}
  var fitted_knights=[]
  var fitted_corsairs=[]
+ var final_officers=[]
  for chapter in range(13,26):
   painted.chapter=chapter;painted.start_battle()
   if chapter in [13,14,18,24]:fitted_knights.append(painted.living("enemy")[0])
   if chapter in [15,17,22]:fitted_corsairs.append(painted.living("enemy")[0])
+  if chapter in [16,20,21]:final_officers.append(painted.living("enemy")[0])
   if chapter==19:noll=painted.living("enemy")[0]
   if chapter==23:edrin=painted.living("enemy")[0]
   var portrait=app.portraits.get_unit_portrait(painted.living("enemy")[0])
@@ -134,6 +136,11 @@ func run():
   assert(corsair.model.get_meta("company_art","")==["durn","fennel","barrow"][index])
   assert(corsair.weapon_trail_points().size()==2)
   corsair.queue_free()
+ for index in final_officers.size():
+  var officer=app.make_fighter(final_officers[index],Vector3.ZERO)
+  assert(officer.model.get_meta("company_art","")==["olt","linn","vey_herald"][index])
+  assert(officer.socket_node("projectile")!=null)
+  officer.queue_free()
  for id in ["bram","una"]:
   var rider=app.game.recruit_templates[id].merged({"team":"player","dismounted":true},true)
   app.game.normalize_equipment(rider)

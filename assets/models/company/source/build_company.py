@@ -285,7 +285,7 @@ def edrin_uniform(art, neck, chest, depth, waist, spine):
             tip=sash(t+side*.029,u+.17,.004)
             lock(art,[stem,belly,tip],.0038,.0017,"Thread",spine,1.06)
 
-def surveyor_mantle(art,neck,chest,depth,spine):
+def surveyor_mantle(art,neck,chest,depth,spine,cloth="Hood",pin=True):
     def fabric(t,a):
         drape=max(0,math.cos(a-.27))
         fold=.006*math.cos(10*a+8*t)*math.sin(t*math.pi)
@@ -302,7 +302,8 @@ def surveyor_mantle(art,neck,chest,depth,spine):
             pigment=.88+.14*math.cos(a*7+t*14)+.075*math.cos(a*17-t*9)
             row.append((p,spine(p),(j/60,t),pigment))
         wrap.append(row)
-    art.rings(wrap,lambda i,j:"SurveySeam" if i in (15,17) else "Hood",reverse=True)
+    art.rings(wrap,lambda i,j:"SurveySeam" if i in (15,17) else cloth,reverse=True)
+    if not pin:return
 
     center=fabric(.82,.26)+Vector((0,-.020,0))
     disc=[]
@@ -319,6 +320,48 @@ def surveyor_mantle(art,neck,chest,depth,spine):
         ray=Vector((math.sin(a),-.025,math.cos(a)))
         lock(art,[center+Vector((0,-.007,0)),center+ray*(.027 if i%2==0 else .018)+Vector((0,-.006,0))],
              .0025,.0011,"Thread",spine)
+
+def ward_clerk_layers(art,neck,chest,depth,spine,herald):
+    surveyor_mantle(art,neck,chest,depth,spine,"Mantle",herald)
+    collar=[((0,neck.y-.006,neck.z+z),w,d) for z,w,d in
+            [(-.043,.080,.075),(-.031,.082,.075),(.008,.074,.066),
+             (.043,.073,.065),(.057,.078,.069)]]
+    tube(art,collar,lambda i,j:"Thread" if i==3 else "Linen" if herald else "Trim",spine,sides=32)
+    if herald:
+        for ribbon in range(3):
+            x=(-.72+ribbon*.35)*chest
+            lock(art,[(x,-depth*.97,neck.z-.145),(x*.91,-depth*1.21,neck.z-.239),
+                      (x*.82,-depth*1.18,neck.z-.38),(x*.76,-depth,neck.z-.455)],
+                 .012,.003,"Thread",spine,.93)
+        return
+    for side in (-1,1):
+        x=chest*.52*side
+        z=neck.z-.340+.027*side
+        y=-depth*1.09
+        tube(art,[((x,y,z+offset),w,d) for offset,w,d in
+                  [(-.083,.047,.029),(-.068,.056,.036),(.033,.050,.037),(.042,.046,.034)]],
+             lambda i,j:"Thread" if i==2 else "Leather",spine,sides=18)
+        for j in range(3):
+            letter=x+(.017*j-.018)
+            tube(art,[((letter,y-.013,z+h),.012,.004) for h in (.030,.068+j*.008)],
+                 "Linen",spine,sides=10)
+        lock(art,[(x-.039,y-.039,z+.018),(x,y-.047,z+.001),(x+.039,y-.039,z+.018)],
+             .011,.003,"Trim",spine)
+
+def picket_fur(art,neck,chest,depth,spine):
+    surveyor_mantle(art,neck,chest,depth,spine,"Trim",False)
+    for side in (-1,1):
+        for row in range(4):
+            level=row/3
+            for j in range(15):
+                u=j/14
+                theta=lerp(.56,2.66,u)
+                x=side*(chest*lerp(.63,1.12,level)+.016*math.sin(theta*5))
+                y=-depth*1.21*math.cos(theta)
+                z=neck.z-.112-.09*level
+                lock(art,[(x*.93,y,z),(x,y-.007,z-.016),(x+side*.028,y+.009,z-.045),
+                          (x+side*.041,y+.016,z-.061+.012*math.cos(j*2.4))],
+                     .0125,.0068,"Fur",spine,.82+.052*((j+row)%6))
 
 def river_uniform(art,neck,chest,depth,waist,spine,keeper):
     # Hedd wears a canvas apron over plate. Strake’s red sash sits below
@@ -425,7 +468,8 @@ def council_armor(art,neck,chest,depth,waist,spine,assayer):
                        front(z+.030,side*.52,.003)]
                 lock(art,trace,.0024,.0013,"Thread",spine,.94)
 
-def river_helmet(art,skull,fixed,keeper):
+def river_helmet(art,skull,fixed,style):
+    keeper=style!="river"
     def shell(t,a,lift=0):
         brow=max(0,math.cos(a))
         rim=lerp(.083 if keeper else .061,.173 if keeper else .161,smooth(.04,.95,brow))
@@ -453,6 +497,12 @@ def river_helmet(art,skull,fixed,keeper):
             t=.25+stripe*.084+.047*math.cos(a*6)
             engraved.append(shell(t,a,.0040))
         lock(art,engraved,.0032,.0017,"Thread",fixed,.88)
+    if style=="ridge":
+        for side in (-1,1):
+            for index in range(5):
+                a=side*lerp(.23,1.08,index/4)
+                lock(art,[shell(.28,a,.004),shell(.40,a+side*.07,.004),shell(.48,a+side*.12,.004)],
+                     .0020,.0015,"Thread",fixed,.93)
     if not keeper:
         for side in (-1,1):
             guard=[]
@@ -581,7 +631,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"noll","durn","fennel","barrow"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"noll","durn","fennel","barrow","olt","vey_herald"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -693,6 +743,10 @@ def make_outfit(bone,entry,gender):
         council_armor(art,neck,chest,depth,waist,spine,identity=="pell")
     if identity in {"durn","fennel","barrow"}:
         corsair_officer_coat(art,neck,chest,depth,waist,spine,identity)
+    if identity in {"olt","vey_herald"}:
+        ward_clerk_layers(art,neck,chest,depth,spine,identity=="vey_herald")
+    if identity=="linn":
+        picket_fur(art,neck,chest,depth,spine)
     if identity in {"recruit_sable","recruit_jory","recruit_linnet","recruit_tem"}:
         mantle=identity in {"recruit_linnet","recruit_tem"}
         cloth="Cloth" if mantle else "Trim"
@@ -929,7 +983,7 @@ def make_head(bone,entry,gender):
                     lock(art,[point(x,-.028,.094),point(x*1.03,-.034,.064),
                               point(x*.86,-.044,.042),point(x*.69,-.034,.033)],
                          .011,.0064,"Hair",fixed,.70+.072*(i%5))
-    elif hair_style in {"beard","bald"} or entry.get("beard_style","") or "stubble" in entry:
+    elif not entry.get("clean_shaven",False) and (hair_style in {"beard","bald"} or beard or "stubble" in entry):
         long=entry.get("beard_style","")=="long"
         if "stubble" not in entry:
             count=13 if entry["id"]=="strake" else 9
@@ -976,7 +1030,7 @@ def make_head(bone,entry,gender):
                 visor.append(row)
             art.rings(visor,lambda i,j:"VisorSlit" if i==4 else "Thread" if i in (0,3,5,7) else "Steel",False)
     if helmet_style:
-        river_helmet(art,skull,fixed,helmet_style=="weir")
+        river_helmet(art,skull,fixed,helmet_style)
     if enemy_headgear and entry["job"] in {"Vanguard","Duelist","Ranger"}:
         mask=[]
         for i in range(8):
@@ -990,7 +1044,7 @@ def make_head(bone,entry,gender):
         art.rings(mask,lambda i,j:"Thread" if i==6 else "Mask",False)
     if "hood" in entry or enemy_headgear and entry["job"]=="Ranger":
         surveyor=entry["id"]=="noll"
-        edge=.72 if surveyor else .51
+        edge=1.02 if entry["id"]=="vey_herald" else .72 if surveyor else .51
         def hood_point(t,u,relief=0):
             a=lerp(edge,TAU-edge,u)
             rim=lerp(-.045,.084,smooth(.1,.8,math.cos(a)))
@@ -1017,6 +1071,18 @@ def make_head(bone,entry,gender):
                         length=1 if index%2==0 else .51
                         tip=hood_point(progress+.067*math.cos(a)*length,u+.024*math.sin(a)*length,.0045)
                         lock(art,[center,tip],.0014,.0009,"Thread",fixed,1.02)
+    if entry.get("spectacles",False):
+        for side in (-1,1):
+            ring=[]
+            for j in range(23):
+                a=TAU*j/22
+                x=side*(.042+.025*math.sin(a))
+                ring.append(point(x,-.079+(.018 if abs(x)>.054 else 0),.122+.022*math.cos(a)))
+            lock(art,ring,.0023,.0022,"Thread",fixed,1.08)
+            lock(art,[point(side*.067,-.066,.125),point(side*.087,-.008,.132),
+                      point(side*.093,.039,.119)],.0023,.0019,"Thread",fixed)
+        lock(art,[point(-.018,-.080,.127),point(0,-.093,.136),point(.018,-.080,.127)],
+             .0025,.0019,"Thread",fixed)
     if entry["id"] in {"recruit_meret","recruit_tem"}:
         coif=entry["id"]=="recruit_meret"
         rows=[]
@@ -1068,6 +1134,7 @@ def generate(entry):
              "Linen":"e8dac0","ScarfStripe":"814657","SashSeam":"452633","SurveySeam":"484969","Leather":"513429",
              "Boot":"47342a","Thread":entry.get("metal","bca36b"),"SilverHair":"aaa0a1",
              "Quilt":entry.get("quilt",entry["cloth"]),
+             "Mantle":entry.get("mantle",entry["cape"]),"Fur":"b99b81",
              "HairTie":entry.get("hair_tie",entry["cape"]),
              "Mask":entry["cape"] if entry["job"]=="Ranger" else "473b3a",
              "Hood":entry.get("hood",entry["cloth"]),

@@ -1176,6 +1176,15 @@
         ],
         "route_terrain": "h"
       },
+      "outcomes": [
+        {
+          "at": "closing", "chapter": "beacon", "event": "@commander_survives", "seen": true,
+          "lines": [
+            {"speaker": "linn", "text": "I posted a light on every road to watch for your scouts. We saw women on the abbey path with printers’ plates under their coats."},
+            {"speaker": "lyra", "text": "Mark your lanterns on this chart. There are still families coming up from the mill who need to find that path."}
+          ]
+        }
+      ],
       "opening": [
         {
           "speaker": "vela",
@@ -1330,6 +1339,13 @@
               "speaker": "narrator",
               "text": "Ada asks for the first copy. She folds it into the oilskin pocket where her grandson keeps the ferry key."
             }
+          ]
+        },
+        {
+          "at": "closing", "chapter": "witness", "event": "@commander_survives", "seen": true,
+          "lines": [
+            {"speaker": "vey_herald", "text": "I was sent with one chair and one seal. I locked the other doors before the first witness came."},
+            {"speaker": "lyra", "text": "Walk round with the clerk. Put the next hour for a reading on every door you locked."}
           ]
         }
       ],

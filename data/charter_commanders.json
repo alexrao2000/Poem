@@ -112,6 +112,21 @@
   "Quartermaster Olt": {
     "id": "olt",
     "job": "Arcanist",
+    "appearance": {
+      "skin": "9b7358",
+      "hair": "837a74",
+      "cloth": "493541",
+      "cape": "545261",
+      "mantle": "4e4a57",
+      "metal": "ac895e",
+      "face_shape": "angular",
+      "hair_style": "short",
+      "hair_fringe": "cropped",
+      "spectacles": true,
+      "body_rig": "caster_male",
+      "mirror_near_face": true,
+      "face_variant": 5
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-river-v1.png",
       "region": [
@@ -245,6 +260,22 @@
   "Picket Chief Linn": {
     "id": "linn",
     "job": "Rider",
+    "appearance": {
+      "skin": "ab7d61",
+      "hair": "473637",
+      "steel": "6d6864",
+      "cloth": "39363d",
+      "cape": "693947",
+      "metal": "b49665",
+      "face_shape": "broad",
+      "hair_style": "short",
+      "hair_detail": "ringlets",
+      "beard_style": "short",
+      "helmet_style": "ridge",
+      "mount_profile": "linn",
+      "mirror_near_face": true,
+      "face_variant": 5
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-coast-v1.png",
       "region": [
@@ -267,6 +298,21 @@
   "Dame Vey’s Herald": {
     "id": "vey_herald",
     "job": "Arcanist",
+    "appearance": {
+      "skin": "966749",
+      "hair": "332726",
+      "cloth": "433e47",
+      "cape": "713849",
+      "mantle": "672f40",
+      "hood": "a8a09c",
+      "metal": "c5a368",
+      "face_shape": "tapered",
+      "hair_style": "bald",
+      "clean_shaven": true,
+      "body_rig": "caster_male",
+      "mirror_near_face": true,
+      "face_variant": 6
+    },
     "portrait": {
       "path": "res://assets/portraits/charter-commanders-abbey-v1.png",
       "region": [

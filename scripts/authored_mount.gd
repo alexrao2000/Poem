@@ -34,7 +34,7 @@ func configure_mount(id: String,overrides: Dictionary={}) -> String:
  base_lift=source_rig.position.y
  var painter=load("res://scripts/fighters.gd").new();var look=painter.enemy_looks.Rider if enemy_colors else painter.profiles.get(id,{}).get("appearance",{})
  if not overrides.is_empty():look=look.duplicate(true);look.merge(overrides,true)
- Mount.build(painter,self,"enemy_rider" if enemy_colors else id,Color(look.get("cloth","3d566d")),Color(look.get("metal","bca26b")),Color("554337"))
+ Mount.build(painter,self,look.get("mount_profile","enemy_rider") if enemy_colors else id,Color(look.get("cloth","3d566d")),Color(look.get("metal","bca26b")),Color("554337"))
  for bone in bones.values():bone.set_meta("dynamic",true)
  for name_value in ["LeftStirrup","RightStirrup"]:bones.Horse.get_node(name_value).set_meta("dynamic",true)
  reins.set_meta("dynamic",true)
