@@ -177,6 +177,11 @@ func verify_roads_chronicle(app,normal_disk: String):
  crown.level.tactical_brief="The inner wall has a broad central gate and two side breaches. Draw the mobile riders into the courtyard, then advance on the throne standard with healing support."
  crown.level.enemies=crown.level.enemies.slice(0,9)
  crown.erase("outcomes")
+ var engine=old_draft.data.chapters[12]
+ engine.level.map=["##############","##ppppphpppp##","##ppppppppppp#","ppppp~~~~~pppp","pppp+~~~~~ppop","ppppp~~~~~+ppp","ppppp~~~~~pppp","##ppppppppppp#","##ppppphpppp##","##############"]
+ engine.level.tactical_brief="The sealed engine core forces a northern or southern approach. Both routes have armored defenders and ranged support. Break through to Vael; defeating his remaining guards is optional."
+ engine.level.enemies=engine.level.enemies.slice(0,10)
+ engine.level.erase("site_scenes");engine.erase("outcomes")
  var old_chronicle=old_draft.compile()
  var expanded=app.roads_between_campaign()
  assert(old_chronicle.content.authoring_signature==expanded.content.previous_chronicle.signature)

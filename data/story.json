@@ -1103,6 +1103,11 @@
           "text": "I know a square with room for a very long table.",
           "expression": "reassuring"
         }
+      ],
+      "outcomes": [
+        {"at": "closing", "event": "drainage_signal", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At first light, the anchor crew carries a brazier down to the people waiting outside the city. They ask where to put it and wait for someone to answer."}
+        ]}
       ]
     }
   ]

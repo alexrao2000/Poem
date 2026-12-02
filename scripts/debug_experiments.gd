@@ -6,6 +6,7 @@ const SETUPS=[
  {"id":"starfall_bell","title":"The bell behind the telescope","chapter":8,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells"],"rules":"Noor’s group has reached Starfall’s east balcony. The calibration bell can hit Sen across the chamber wall.","steps":"Move Noor onto the calibration bell. Open its command and ring for Sen. Check the damage forecast and remaining charge, then read the recovered ledger."},
  {"id":"reddeep_quench","title":"The last shift at Reddeep","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers have started down the service road. The Shift bailiff reaches them this enemy phase.","steps":"Have Bram wait beside the workers on the quench walk. Follow them to the lower refuge. Replay and end the phase before moving Bram to see the detention."},
  {"id":"crown_service_moat","title":"The bridge the workers built","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers reached shelter at Reddeep and laid planks across the palace moat. Sera is on the garden bank, within reach of the new crossing.","steps":"Send Sera across to the service court. Inspect the Moat watch’s Longbow before committing to the fight."},
+ {"id":"sun_ring_drainage","title":"The signal beneath the engine","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Rhea has reached the lower ring. An Anchor detail will arrive across the condenser bridge this enemy phase unless the drainage signal recalls it.","steps":"Have Rhea wait at the signal and read the standing order. Replay and end the phase without turning it to see the detail enter from the condenser court."},
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
@@ -59,6 +60,8 @@ static func start(game,id: String,seed_value: int) -> bool:
  var matches=SETUPS.filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
+ if id=="sun_ring_drainage" and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
+  setup=setup.merged({"chapter":11},true)
  if game.content.chapters.size()<=setup.chapter:return false
  if id=="aqueduct_sluice" and (game.Flood.stop_scene(game.content.chapters[setup.chapter])!="upper_sluice" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("petra",{}).get("join",99)>setup.chapter or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="aqueduct_cistern":
@@ -81,6 +84,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Crown Approach" or level.map.size()!=16 or level.map[0].length()!=24 or level.deployment<4:return false
   if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(9,"quench_workers")):return false
   if not ["lyra","sera","elian","rhea"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+ if id=="sun_ring_drainage":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="The Sun Engine" or level.map.size()!=16 or level.map[0].length()!=23 or level.deployment<4:return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="drainage_signal" and site.get("stop_reserve","")=="Anchor detail"):return false
+  if not ["lyra","rhea","oren","noor"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="cinderford_orchard":
   var level=game.content.chapters[setup.chapter]
@@ -230,6 +238,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="crown_service_moat":
   game.deployed=["lyra","sera","elian","rhea"]
   game.story_seen.append(game.Outcomes.token(9,"quench_workers"))
+ if id=="sun_ring_drainage":game.deployed=["lyra","rhea","oren","noor"]
  if id=="windscar_packet":game.deployed=["lyra","silas","bram","sera"]
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
  if id=="outer_harbor_coffer":game.deployed=["lyra","nell","sera","ivo"]
@@ -450,6 +459,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,11),"sera":Vector2i(7,12),"elian":Vector2i(6,12),"rhea":Vector2i(6,13)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="sun_ring_drainage":
+  var placements={"lyra":Vector2i(3,12),"rhea":Vector2i(4,11),"oren":Vector2i(6,12),"noor":Vector2i(5,13)}
+  game.turn=4
+  for unit in game.units:
+   if unit.team=="enemy":unit.ai="guard"
+   else:
+    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
  elif id=="aqueduct_sluice":
   var positions={"lyra":Vector2i(6,4),"petra":Vector2i(8,4),"bram":Vector2i(5,1),"ivo":Vector2i(4,1)}
   game.turn=3

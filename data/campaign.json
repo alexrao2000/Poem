@@ -2352,16 +2352,22 @@
       "intro": "The engine feeds on every oath sworn to the crown. Break its keeper’s hold before the valley becomes its fuel.",
       "outro": "The artificial sun breaks into a thousand harmless lights. In the valley, morning arrives on its own. Lyra plants the broken standard beside the river. No throne is raised in its place.",
       "map": [
-        "##############",
-        "##ppppphpppp##",
-        "##ppppppppppp#",
-        "ppppp~~~~~pppp",
-        "pppp+~~~~~ppop",
-        "ppppp~~~~~+ppp",
-        "ppppp~~~~~pppp",
-        "##ppppppppppp#",
-        "##ppppphpppp##",
-        "##############"
+        "#################pppp##",
+        "##ppppphpppp##ppppppp##",
+        "##ppppppppppp#pp#ppppp#",
+        "ppppp~~~~~pppppp#ppppp#",
+        "pppp+~~~~~ppoppp#ppppp#",
+        "ppppp~~~~~+pppppppp#pp#",
+        "ppppp~~~~~ppppppppp#pp#",
+        "##ppppppppppp#pppppppp#",
+        "##ppppphpppp##pppp#ppp#",
+        "##ppp#####pppp#ppppppp#",
+        "#pppppp~~~~ppp#p#ppppp#",
+        "#pppppp~~~~p+ppp#ppppp#",
+        "##ppppp====ppppppp#pp##",
+        "##ppppppppppppp#ppppp##",
+        "####pphhhpphhpppp######",
+        "########pppppp#########"
       ],
       "turn_limit": 6,
       "deployment": 6,
@@ -2487,9 +2493,22 @@
           "job": "Arcanist",
           "ai": "sentry",
           "item": "ember"
+        },
+        {"name": "Condenser guard", "position": [17, 8], "job": "Knight", "ai": "guard", "item": "javelin"},
+        {"name": "Anchor detail", "position": [11, 12], "job": "Arcanist", "ai": "pursue", "item": "ember", "arrival_turn": 4, "arrival_phase": "enemy"}
+      ],
+      "tactical_brief": "The upper and inner rings reach Vael. The lower maintenance stair opens a third approach through the condenser court. Turn the drainage signal before enemy phase four to call off the next Anchor detail.",
+      "site_scenes": [
+        {
+          "id": "drainage_signal",
+          "position": [5, 11],
+          "stop_reserve": "Anchor detail",
+          "lines": [
+            {"speaker": "rhea", "expression": "concerned", "text": "The guards have standing orders to come down the moment the furnace goes quiet. They’ll be in the channel when it fills.", "when_absent": [{"speaker": "lyra", "text": "The order on the wall says enter the channel when the furnace goes quiet. They would still obey it."}]},
+            {"speaker": "lyra", "expression": "resolute", "text": "Turn the signal to evacuate. Anybody who hears it can go home, whatever oath they swore."}
+          ]
         }
       ],
-      "tactical_brief": "The sealed engine core forces a northern or southern approach. Both routes have armored defenders and ranged support. Break through to Vael; defeating his remaining guards is optional.",
       "landmarks": [
         {
           "kind": "engine",
