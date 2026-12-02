@@ -20,6 +20,7 @@ const SETUPS=[
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
  {"id":"needle_lockhouses","title":"The ferry book under his coat","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"Neri has crossed the plank the lock tender put down for him. A bailiff is approaching the shelter. The assessment riders are still waiting on an order.","steps":"Move Sable within one tile of Neri to shield him from detention. Send Bram to the receipt desk and have him wait before enemy phase six."},
  {"id":"bent_drovers_cut","title":"The last ones through the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation"],"rules":"Lyra and Oren left by the original roads. Ivo is wounded beside the drovers’ cut. Sable is the last ally on her feet.","steps":"Have Sable rescue Ivo. End the phase, move Sable onto the southern exit and withdraw with him. Read the arrival at the kiln."},
+ {"id":"bent_east_warrants","title":"Names scraped from the wax","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","forecast_rain","hard_campaign"],"rules":"Needle Weir’s receipts got the plank lowered. Nell is at the west end. The porter has orders to carry away the chest on phase four.","steps":"Cross the plank with Nell and pick the chest. Sera can fight the bridge bow from three tiles away. Replay and leave the warrants to see the porter make for the wagon exit."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
  {"id":"mill_south_race","title":"The price of iron","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","field_armories"],"rules":"The company came through the lower race. Jory is standing one tile from the wheel shed, with a levy rider on the far end of the road.","steps":"Move Jory to the armory and trade an ingot for the Rider-stop pike. On his next action, compare it with the Willow lance in the forecast against the levy rider."},
@@ -167,9 +168,16 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not sites.any(func(site):return site.id=="assessment_receipts" and site.get("stop_reserve","")=="Assessment riders"):return false
  if id=="bent_drovers_cut":
   var level=game.content.chapters[setup.chapter]
-  if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=16 or level.deployment<4:return false
-  if not level.get("exits",[]).any(func(gate):return gate.id=="drovers_cut"):return false
+  if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length() not in [16,35] or level.deployment<4:return false
+  var gates=level.get("exits",[])
+  for gate_id in ["drovers_cut","chalk_road","wagon_road"]:
+   if not gates.any(func(gate):return gate.id==gate_id):return false
   if not ["lyra","oren","ivo","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+ if id=="bent_east_warrants":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
+  if not game.Raids.sites(level).any(func(site):return site.id=="east_toll_chest"):return false
+  if not ["lyra","nell","sera","bram"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id=="archive_plate_vault":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or level.map.size()!=22 or level.map[0].length()!=16 or level.deployment<4:return false
@@ -418,6 +426,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.roster:
    if member.id in game.deployed and member.level<21:game.award_xp(member,100*(21-int(member.level))-int(member.xp))
  if id=="bent_drovers_cut":game.deployed=["lyra","oren","ivo","recruit_sable"]
+ if id=="bent_east_warrants":
+  game.deployed=["lyra","nell","sera","bram"]
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"assessment_receipts"))
+  for member in game.roster:
+   if member.id=="sera" and not game.equip(member,"longbow"):return false
  if id=="archive_plate_vault":
   game.deployed=["lyra","ivo","recruit_arden","recruit_tem"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"east_watch_roll"))
@@ -777,12 +790,23 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
  elif id=="bent_drovers_cut":
-  var placements={"lyra":Vector2i(8,0),"oren":Vector2i(15,5),"ivo":Vector2i(5,18),"recruit_sable":Vector2i(6,18)}
+  var exits=game.info().exits
+  var chalk=exits.filter(func(gate):return gate.id=="chalk_road")[0]
+  var wagon=exits.filter(func(gate):return gate.id=="wagon_road")[0]
+  var placements={"lyra":game.Winch.point(chalk.position),"oren":game.Winch.point(wagon.position),"ivo":Vector2i(5,18),"recruit_sable":Vector2i(6,18)}
   for enemy in game.living("enemy"):enemy.ai="guard"
   for ally in game.living("player"):
    var tile=placements[ally.id];ally.x=tile.x;ally.y=tile.y
    if ally.id in ["lyra","oren"] and not game.Evac.depart(game,ally):return false
    if ally.id=="ivo":ally.hp=0;game.DeathDoor.fall(game,ally)
+ elif id=="bent_east_warrants":
+  var placements={"lyra":Vector2i(3,5),"nell":Vector2i(21,8),"sera":Vector2i(21,5),"bram":Vector2i(20,7)}
+  game.turn=3
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):
+   if enemy.name!="Toll chest porter":enemy.ai="guard"
  elif id=="archive_plate_vault":
   var placements={"lyra":Vector2i(6,14),"ivo":Vector2i(6,15),"recruit_arden":Vector2i(7,15),"recruit_tem":Vector2i(7,14)}
   for unit in game.living("player"):

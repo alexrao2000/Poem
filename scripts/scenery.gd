@@ -886,6 +886,12 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   elif not passage.is_empty():
    var gate=Vector2(passage.tile)-midpoint
    if gate.length()<4.8:context.bent_mile_gate_x=clampf(gate.dot(axis)*1.9,-4.5,4.5)
+  if not tabletop:
+   var chest=BentMileRoad.east_chest(game.info())
+   var offset=Vector2(chest)-midpoint
+   if chest.x>=0 and offset.length()<=4.8:
+    var side=offset.dot(axis)
+    context.bent_mile_east_x=clampf(side*.6,-.7,.7)+(-2.8 if side<0 else 2.8)
  if theme=="castle":
   if tabletop:
    context.raised_gate=(game.info().objective=="seize" and point==game.objective_position()) or not earlier_site.is_empty()
@@ -1490,7 +1496,7 @@ func battle_landscape(parent,center,context={}):
   landmark(group,Vector3.ZERO,item.kind,item.get("roof_variant",0),map_site,vented)
   if theme=="road" and item.kind=="tower" and map_site!=Vector2.INF:Fortification.kingsroad_standard(self,group,Vector3.ZERO,map_site)
   if vented:vents.append(ChimneySmoke.vent(group.position,group.scale.x*HOUSE_SCALE,map_site))
- if theme=="road" and setting=="bent_mile":BentMileRoad.arena(self,parent,center,context.get("bent_mile_gate_x",INF))
+ if theme=="road" and setting=="bent_mile":BentMileRoad.arena(self,parent,center,context.get("bent_mile_gate_x",INF),context.get("bent_mile_east_x",INF))
  elif not lowwater and theme in ["village","road"]:
   cart(parent,center+Vector3(-6,0,-3.8));fence(parent,center+Vector3(3,0,-4),5.0)
   for i in range(3):barrel(parent,center+Vector3(6+i*.4,0,-4.3),1.0)

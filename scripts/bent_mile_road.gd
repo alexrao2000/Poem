@@ -20,6 +20,11 @@ static func gate_site(game) -> Dictionary:
     return {"tile":tile,"yaw":0.0 if along==Vector2i.RIGHT else PI*.5}
  return {}
 
+static func east_chest(level: Dictionary) -> Vector2i:
+ for site in level.get("site_scenes",[]):
+  if site.id=="east_toll_chest" and site.has("chest"):return Vector2i(site.position[0],site.position[1])
+ return Vector2i(-1,-1)
+
 static func map(scenery,parent: Node3D,game):
  var passage=gate_site(game)
  if not passage.is_empty():
@@ -32,8 +37,16 @@ static func map(scenery,parent: Node3D,game):
  for site in game.SupplyPosts.sites(game.info()):
   var tile=game.SupplyPosts.point(site)
   wagon(scenery,parent,Vector3(tile.x+.86,Surface.height_at(game,tile),tile.y+.81),.48,.22)
+ var chest=east_chest(game.info())
+ if chest.x>=0 and game.terrain(chest+Vector2i.RIGHT)==".":
+  var chest_verge=Vector3(chest.x+.87,Surface.height_at(game,chest),chest.y-.08)
+  weigh_shed(scenery,parent,chest_verge,.65,.23).name="EastWeighShed"
 
-static func arena(scenery,parent: Node3D,center: Vector3,gate_x: float):
+static func arena(scenery,parent: Node3D,center: Vector3,gate_x: float,east_x: float):
+ if is_finite(east_x):
+  weigh_shed(scenery,parent,center+Vector3(east_x,0,-3.92),1.30,-.11).name="EastWeighShed"
+  wagon(scenery,parent,center+Vector3(-east_x-1.8,0,-3.86),.98,.65)
+  return
  if is_finite(gate_x):
   toll(scenery,parent,center+Vector3(gate_x,0,-6.75),1.43,0.0)
   for side in [-1,1]:
@@ -88,6 +101,7 @@ static func weigh_shed(scenery,parent: Node3D,point: Vector3,scale_value: float,
    var edge=scale_position+Vector3(side*.105,.032,0)
    scenery.timber_span(shed,balance+Vector3(x,-.012,0),edge,Vector2(.009,.009),scenery.material(IRON))
  sack(scenery,shed,Vector3(-.42,.45,-.22),.8,-.13)
+ return shed
 
 static func wagon(scenery,parent: Node3D,point: Vector3,scale_value: float,yaw: float):
  var loadout=placement(parent,"FlourWagon",point,scale_value,yaw)

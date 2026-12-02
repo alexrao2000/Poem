@@ -1,0 +1,198 @@
+{
+  "enemies": [
+    {
+      "ai": "guard",
+      "item": "war_hammer",
+      "job": "Corsair",
+      "name": "Reeve Durn",
+      "position": [
+        13,
+        4
+      ]
+    },
+    {
+      "ai": "sentry",
+      "item": "longbow",
+      "job": "Ranger",
+      "name": "Hedgerow bow",
+      "position": [
+        2,
+        1
+      ]
+    },
+    {
+      "ai": "sentry",
+      "item": "ember",
+      "job": "Arcanist",
+      "name": "Levy assessor",
+      "position": [
+        12,
+        3
+      ]
+    },
+    {
+      "ai": "pursue",
+      "item": "javelin",
+      "job": "Rider",
+      "name": "Wagon outrider",
+      "position": [
+        11,
+        6
+      ]
+    },
+    {
+      "ai": "pursue",
+      "arrival_phase": "enemy",
+      "arrival_turn": 3,
+      "item": "hatchet",
+      "job": "Corsair",
+      "name": "Foraging gang",
+      "position": [
+        1,
+        9
+      ]
+    },
+    {
+      "ai": "sentry",
+      "arrival_phase": "enemy",
+      "arrival_turn": 4,
+      "item": "tempered_sword",
+      "job": "Vanguard",
+      "name": "Granite rearguard",
+      "position": [
+        14,
+        9
+      ]
+    },
+    {
+      "ai": "pursue",
+      "item": "dueling_sword",
+      "job": "Duelist",
+      "name": "Southfold guard",
+      "position": [
+        8,
+        14
+      ]
+    }
+  ],
+  "exits": [
+    {
+      "id": "chalk_road",
+      "name": "the chalk road",
+      "position": [
+        8,
+        0
+      ]
+    },
+    {
+      "id": "wagon_road",
+      "name": "the wagon road",
+      "position": [
+        15,
+        5
+      ]
+    },
+    {
+      "id": "drovers_cut",
+      "name": "the drovers’ cut",
+      "position": [
+        6,
+        19
+      ]
+    }
+  ],
+  "hard_enemies": [
+    {
+      "ai": "pursue",
+      "arrival_phase": "enemy",
+      "arrival_turn": 2,
+      "item": "dueling_sword",
+      "job": "Duelist",
+      "name": "Toll captain",
+      "position": [
+        12,
+        10
+      ]
+    }
+  ],
+  "map": [
+    "ffff....ppp.....",
+    "f..ff...p..hhh..",
+    "..ff....p.hh....",
+    ".....###p#......",
+    "........p.......",
+    "...ppppppppppppp",
+    ".....f..p.......",
+    "...fff..p..f....",
+    "...f.ppppppf....",
+    "..pppp.....ff...",
+    "....h.....h.....",
+    "...fff.....#hh..",
+    "..ppppp....#hhh.",
+    "f.p###p....#hhh.",
+    "f.p..fppppp.hh..",
+    "f.p..f....p##h..",
+    "f.pff.....p.#h..",
+    "..p...#...p.f...",
+    "..ppppppppp.ff..",
+    "...f..p..f......"
+  ],
+  "route_note": "The mills used the Bent Mile after the river towpath failed.",
+  "site_scenes": [
+    {
+      "escort": {
+        "name": "Kit, the flour sampler",
+        "shelter": [
+          2,
+          9
+        ]
+      },
+      "id": "flour_sampler",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Inside the cooper’s shed, Kit tips three cups of flour onto the black lid of a barrel. Two little heaps are white. The third is grey with grit. She lays the reeve’s receipt beside it."
+        },
+        {
+          "speaker": "recruit_jory",
+          "text": "I carried those receipts. Eighteen full sacks every Thursday. I remember because the horse got an apple on Thursdays.",
+          "when_absent": [
+            {
+              "speaker": "narrator",
+              "text": "The courier’s receipt says eighteen full sacks. There is no space on it to write what was inside them."
+            }
+          ]
+        },
+        {
+          "speaker": "narrator",
+          "text": "Kit folds the lid into a piece of sacking and ties the whole thing shut. At the abbey, she says, they can weigh what a full sack means."
+        }
+      ],
+      "position": [
+        7,
+        8
+      ]
+    },
+    {
+      "id": "west_flour_shed",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The miller counts four sacks in the shed. He loads three onto a handcart and tucks the fourth under a wagon blanket. The families at the kiln will know which cart to look for."
+        }
+      ],
+      "position": [
+        5,
+        9
+      ],
+      "refill_tonics": true,
+      "supply_post": {
+        "name": "West flour shed",
+        "raider": "Foraging gang",
+        "turn": 3
+      }
+    }
+  ],
+  "tactical_brief": "The toll wall breaks the center lane. Guard the flour shed when the foragers return. During a withdrawal, the chalk road turns north and the wagon road runs east under the reeve’s position. The drovers’ cut runs farther south through hedges and a stone fold. With civilian escorts enabled, leave someone on the lane with the flour sampler.",
+  "promised_bridges": []
+}

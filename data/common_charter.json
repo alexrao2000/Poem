@@ -434,35 +434,35 @@
         "score_theme": "road",
         "presentation": "battlefield",
         "route_position": [0.229167, 0.53125],
-        "route_note": "The mills used the Bent Mile after the river towpath failed.",
+        "route_note": "The east wagon road crosses the mill brook before the turn for Kiln Court.",
         "intro": "The toll crew is impounding every third grain cart. Clear the levies from the road so the flooded towns can get flour.",
-        "tactical_brief": "The toll wall breaks the center lane. Guard the flour shed when the foragers return. During a withdrawal, the chalk road turns north and the wagon road runs east under the reeve’s position. The drovers’ cut runs farther south through hedges and a stone fold. With civilian escorts enabled, leave someone on the lane with the flour sampler.",
+        "tactical_brief": "Protect the west flour shed and take the branch road to the east toll chest. The high bridge is covered by a bow. Needle Weir’s receipts bring out a side plank. The paved ford stays open through the storm. During a withdrawal, the chalk road turns north, the wagon road continues east, and the drovers’ cut runs south.",
         "outro": "The grain is moving again. One driver stays behind to testify about the Ward’s granaries.",
         "map": [
-          "ffff....ppp.....",
-          "f..ff...p..hhh..",
-          "..ff....p.hh....",
-          ".....###p#......",
-          "........p.......",
-          "...ppppppppppppp",
-          ".....f..p.......",
-          "...fff..p..f....",
-          "...f.ppppppf....",
-          "..pppp.....ff...",
-          "....h.....h.....",
-          "...fff.....#hh..",
-          "..ppppp....#hhh.",
-          "f.p###p....#hhh.",
-          "f.p..fppppp.hh..",
-          "f.p..f....p##h..",
-          "f.pff.....p.#h..",
-          "..p...#...p.f...",
-          "..ppppppppp.ff..",
-          "...f..p..f......"
+          "ffff....ppp.......ff..~fff...h.....",
+          "f..ff...p..hhh...ff..h~ff...hh.....",
+          "..ff....p.hh........hh~...pphh.....",
+          ".....###p#......hh.#..~..pph.......",
+          "........p...........pp~..p.hh.ff...",
+          "...ppppppppppppppppppp=pppppppppppp",
+          ".....f..p...........pp~....pp..h..h",
+          "...fff..p..f.......f.p~....p.hhh...",
+          "...f.ppppppf.....ppppp~pppppphhh...",
+          "..pppp.....ff......#.p~.p.#.f.ff...",
+          "....h.....h.......#..p~.pp#..ff..f.",
+          "...fff.....#hh.......p~.p..ffff..f.",
+          "..ppppp....#hhh....f.p~.p.#.f....f.",
+          "f.p###p....#hhpppppppp=ppppp.......",
+          "f.p..fppppp.hh.......p~............",
+          "f.p..f....p##h...f....~.ff..h..h...",
+          "f.pff.....p.#h...ff...~.fff.hhhh...",
+          "..p...#...p.f....pp...~..ff.hhhh...",
+          "..ppppppppp.ff.....p..~..ff..hhh.f.",
+          "...f..p..f............~..ff...h..f."
         ],
         "exits": [
           {"id":"chalk_road","name":"the chalk road","position":[8,0]},
-          {"id":"wagon_road","name":"the wagon road","position":[15,5]},
+          {"id":"wagon_road","name":"the wagon road","position":[34,5]},
           {"id": "drovers_cut", "name": "the drovers’ cut", "position": [6, 19]}
         ],
         "objective": "rout",
@@ -485,10 +485,13 @@
           {"position": [11, 6], "job": "Rider", "ai": "pursue", "name": "Wagon outrider", "item": "javelin"},
           {"position": [1, 9], "job": "Corsair", "ai": "pursue", "name": "Foraging gang", "item": "hatchet", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [14, 9], "job": "Vanguard", "ai": "sentry", "name": "Granite rearguard", "item": "tempered_sword", "arrival_turn": 4, "arrival_phase": "enemy"},
-          {"position": [8, 14], "job": "Duelist", "ai": "pursue", "name": "Southfold guard", "item": "dueling_sword"}
+          {"position": [8, 14], "job": "Duelist", "ai": "pursue", "name": "Southfold guard", "item": "dueling_sword"},
+          {"position": [24, 4], "job": "Ranger", "ai": "sentry", "name": "East bridge bow", "item": "longbow"},
+          {"position": [26, 7], "job": "Corsair", "ai": "pursue", "name": "Toll chest porter", "item": "hatchet"}
         ],
         "hard_enemies": [
-          {"position": [12, 10], "job": "Duelist", "ai": "pursue", "name": "Toll captain", "item": "dueling_sword", "arrival_turn": 2, "arrival_phase": "enemy"}
+          {"position": [12, 10], "job": "Duelist", "ai": "pursue", "name": "Toll captain", "item": "dueling_sword", "arrival_turn": 2, "arrival_phase": "enemy"},
+          {"position": [28, 6], "job": "Rider", "ai": "pursue", "name": "East warrant escort", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"}
         ],
         "site_scenes": [
           {
@@ -508,6 +511,15 @@
             "refill_tonics": true,
             "lines": [
               {"speaker": "narrator", "text": "The miller counts four sacks in the shed. He loads three onto a handcart and tucks the fourth under a wagon blanket. The families at the kiln will know which cart to look for."}
+            ]
+          },
+          {
+            "id": "east_toll_chest",
+            "position": [24, 9],
+            "chest": {"name": "East toll chest", "keeper": "Toll chest porter", "ingots": 2, "raid": {"turn": 4, "exit": [34, 5]}},
+            "lines": [
+              {"speaker": "narrator", "text": "The east road chest holds two ingots and a stack of warrants. At the bottom of each warrant there is a mark where someone scraped a household’s name off the wax."},
+              {"speaker": "lyra", "text": "Mark the blank places. At the kilns we can ask who was standing at the scale when the clerk drew up the list."}
             ]
           }
         ],
@@ -553,8 +565,9 @@
           {"speaker": "narrator", "text": "The tithe clerk takes Ada’s ferry book out of his coat. Neri’s name is wet where someone has tried to erase it."},
           {"speaker": "lyra", "text": "Who brought you the book? I’d like you to write down where they are keeping the boy."}
         ]},
-        {"at": "opening", "chapter": "needle", "event": "assessment_receipts", "seen": true, "lines": [
-          {"speaker": "lyra", "text": "Here are your six axle marks, Reeve. They’re on your second receipt too. Ask your weigh clerk to leave her scales out."}
+        {"at": "opening", "chapter": "needle", "event": "assessment_receipts", "seen": true, "bridge": [22, 8], "lines": [
+          {"speaker": "lyra", "text": "Here are your six axle marks, Reeve. They’re on your second receipt too. Ask your weigh clerk to leave her scales out."},
+          {"speaker": "narrator", "text": "The clerk weighs both receipts in her hand. Then she puts the plank down across the brook and calls the next cart through herself."}
         ]}
       ],
       "opening": [
@@ -704,6 +717,12 @@
         ]
       },
       "outcomes": [
+        {"at": "opening", "chapter": "bent_mile", "event": "east_toll_chest", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The potter holds a scraped warrant up to the kiln fire. Under the gouge she can read three letters from her mother’s name. She takes the flour cart’s handle before the driver can ask."}
+        ]},
+        {"at": "opening", "chapter": "bent_mile", "event": "@raid_east_toll_chest", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "A driver saw the toll porter leave with the warrants in a sack. When the potter asks whose names were on them, all she can show is the empty groove the chest wore in the floor."}
+        ]},
         {
           "at": "opening", "chapter": "bent_mile", "event": "west_flour_shed", "seen": true,
           "lines": [

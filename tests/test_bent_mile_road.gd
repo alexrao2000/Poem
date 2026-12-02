@@ -4,6 +4,8 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Road=preload("res://scripts/bent_mile_road.gd")
 const Backdrop=preload("res://scripts/dialogue_backdrop.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
+const Tactics=preload("res://scripts/tactics.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const PREVIOUS="31348fdf74e986cce0188cf85c6d54528b22660e2dbabe3ef9ea3850a2bc1548"
 
@@ -26,6 +28,7 @@ func run():
  var gate=app.world.get_node("BentMileToll")
  assert(gate.position==Vector3(8,0,3) and not app.world.has_node("KingsroadHoist"))
  assert(app.world.has_node("BentMileWeighShed/ScaleBeam") and app.world.find_children("FlourWagon*","Node3D",false,false).size()==2)
+ assert(app.world.has_node("EastWeighShed/ScaleBeam"))
  assert(app.world.has_node("SupplyPost_west_flour_shed/Sacks"))
  assert(app.lighting_state().horizon==Color("bbafa3"))
  var near=app.scenery.combat_context(game,{"x":7,"y":4},{"x":8,"y":4})
@@ -38,11 +41,58 @@ func run():
   assert(stage.has_node("BentMileWeighShed/ScaleBeam") and stage.has_node("FlourWagon/RoadCart"))
   assert(stage.get_node("ArenaGround").material_override.get_shader_parameter("rain_soaked"))
   stage.free()
+ var east=app.scenery.combat_context(game,{"x":22,"y":5},{"x":24,"y":4})
+ var east_stage=Node3D.new();root.add_child(east_stage)
+ app.scenery.battle_landscape(east_stage,Vector3.ZERO,east)
+ assert(east_stage.has_node("EastWeighShed/ScaleBeam"))
+ east_stage.free()
  var painting=Backdrop.location_texture(game.info(),index,"opening")
  assert(painting.resource_path.ends_with("bent-mile-road.webp") and painting.get_size()==Vector2(1672,941))
  app.show_dialogue(canon.story.chapters[index].opening,func():pass)
  await process_frame
  assert(app.ui.find_child("DialogueBackdrop",true,false).artwork==painting)
+ verify_east_road(canon,draft)
  await Shutdown.dispose(app)
  print("PASS: the Bent Mile uses its original toll road painting, positions a raised boom at the playable gate, shares the weigh shed and wagons with the close-up, and accepts the previous supply-raid save")
  quit()
+
+func verify_east_road(canon: Dictionary,draft):
+ var game=Rules.new(canon.content)
+ var plank=Vector2i(22,8)
+ var chest=Vector2i(24,9)
+ var wagon_exit=Vector2i(34,5)
+ var opened_at_needle=game.Outcomes.token(draft.index_for("needle"),"assessment_receipts")
+ var planner=Tactics.new()
+ for claim in [true,false]:
+  assert(Debug.start(game,"bent_east_warrants",Rules.DEFAULT_COMBAT_SEED) and game.Rain.active(game))
+  assert(game.board_size()==Vector2i(35,20) and wagon_exit in game.Evac.points(game))
+  var nell=game.at(Vector2i(21,8))
+  var site=game.Raids.sites(game.info())[0]
+  assert(game.reachable(nell,game.occupied_tiles(),20).get(chest)==4)
+  game.story_seen.erase(opened_at_needle)
+  assert(game.terrain(plank)=="~" and game.reachable(nell,game.occupied_tiles(),20).get(chest)==12)
+  game.story_seen.append(opened_at_needle)
+  assert(game.terrain(plank)=="=" and plank in game.movement_path(nell,chest))
+  if claim:
+   assert(game.move_unit(nell,chest) and game.Treasure.open_chest(game,nell,site))
+   assert(game.Treasure.bonus_ingots(game)==2)
+  game.begin_enemy_phase();game.next_player_turn()
+  game.begin_enemy_phase()
+  assert(game.at(Vector2i(28,6)).name=="East warrant escort")
+  var porter=game.living("enemy").filter(func(unit):return unit.name==site.chest.keeper)[0]
+  if claim:
+   assert(planner.plan(game,porter).action!="chest_raid")
+  else:
+   var loaded=Rules.new(canon.content)
+   while game.turn<=8 and game.Raids.state(game,site)!="escaped":
+    var order=planner.plan(game,porter)
+    planner.apply_plan(game,porter,order)
+    if game.Raids.state(game,site)=="carried":
+     assert(loaded.import_code(game.export_code("battle"))=="battle" and loaded.Raids.state(loaded,site)=="carried")
+    game.next_player_turn();game.begin_enemy_phase()
+   assert(game.Raids.state(game,site)=="escaped" and not game.units.has(porter))
+   assert(game.Treasure.bonus_ingots(game)==0)
+  var published=game.Outcomes.lines(canon.story,draft.index_for("kiln"),"opening",game.story_seen)
+  assert(published.any(func(line):return line.text.contains("three letters"))==claim)
+  assert(published.any(func(line):return line.text.contains("empty groove"))!=claim)
+ print("PASS: the receipts open a four-move route during rain, the east escort arrives on phase four, and the chest can be opened or carried off the eastern road")
