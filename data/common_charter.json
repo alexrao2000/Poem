@@ -2050,28 +2050,36 @@
         "score_theme": "crown",
         "presentation": "battlefield",
         "route_position": [0.8125, 0.28125],
-        "route_note": "The lower square and the upper council door can each be barricaded.",
+        "route_note": "The two council stairs open onto a lower square and the walled procession court.",
         "intro": "The Ward has posted its seal above the council stairs. Take the two standards and hold them while the towns enter the square.",
-        "tactical_brief": "Keep both standards through the enemy phase. The west stairs reach the seal bearer, and the lower street goes round the original gate. The outer registry lane climbs behind the council door. On Hard, seal the watch roll in the outer registry before ending a phase with both flags to turn back the east relief.",
+        "tactical_brief": "Keep both standards through the enemy phase. The west stairs reach the seal bearer, and the lower street goes round the original gate. The outer registry lane climbs behind the council door. On Hard, sign the watch roll to recall the east relief. With Escort civilians on, shelter the reader in the eastern court before taking both flags. Opening the procession gate makes her walk four steps.",
         "outro": "The delegates read the charter in the open square. The Ward claims the old royal maps still give it control of the crossings.",
         "ridges": [[7,2],[8,2],[9,2],[9,3],[9,4],[12,4],[12,5],[13,3],[14,2],[14,3]],
         "map": [
-          "........#...#.......##..",
-          "...p....#...#......p#...",
-          "...p..pppp..#o....pp#...",
-          "....ppo.#...#...##.p..#.",
-          "........#...p......pp...",
-          "........#...p.....#p..#.",
-          "....#...#...#...#.#ppp..",
-          "....#...ppppp......p.#..",
-          "....#.......#......ppp..",
-          "....#+......#......p.#..",
-          ".................p..pp..",
-          "....#...p#...p..#pp..#..",
-          "...ppp..p#...ppppppp.#..",
-          "...ppppppppppp.#pppp..#.",
-          "....#..p..#...p..p....#.",
-          "..#..#...#...####.##...."
+          "........#...#.......##.....#..#p...#..",
+          "...p....#...#......p#...f..#p.#p...#..",
+          "...p..pppp..#o....pp#.....p#p.#p...ff.",
+          "....ppo.#...#...##.p..#.ppp#p.#p...#..",
+          "........#...p......pp......pp.#p...#..",
+          "........#...p.....#p..#..#..pp#p...#..",
+          "....#...#...#...#.#ppp...#...p#p...#..",
+          "....#...ppppp......p.#..ppppppppppppp.",
+          "....#.......#......ppp....ffp.#p...#..",
+          "....#+......#......p.#..p.h.p.#pppp#..",
+          ".................p..pp..ppp.p.#pp..#..",
+          "....#...p#...p..#pp..#....p.p.#pp..#..",
+          "...ppp..p#...ppppppp.#....ppp.#pp..#..",
+          "...ppppppppppp.#pppp..#.ppppp.#pp.....",
+          "....#..p..#...p..p....#...f.pp#ppp..p.",
+          "..#..#...#...####.##....pppppp#pppppp.",
+          "...ppp....#...ppppppp.....f.pp#pp..#..",
+          "....f.pppp...#......ppppppp.pp#pp..#..",
+          ".....f....ppppppppppppppp.p..p#pp..#..",
+          "....fff..p.....##.ppppppppp..p#pp..#..",
+          "...fff..ppppppppppp.hh....ppppppppppp.",
+          "...f...#.p......f..hhh.....#.p#pp..#..",
+          ".......#..p.ff...ff........#.p#pp..#..",
+          ".......f...pppff...f......f#.p#pp..#.."
         ],
         "objective": "seize",
         "objective_position": [13, 2],
@@ -2093,10 +2101,12 @@
           {"position": [9, 5], "job": "Arcanist", "ai": "guard", "name": "Ward seal bearer", "item": "gale"},
           {"position": [2, 7], "job": "Duelist", "ai": "pursue", "name": "Watch relief", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [14, 7], "job": "Rider", "ai": "pursue", "name": "Granite reserve", "item": "riders_bane", "arrival_turn": 5, "arrival_phase": "enemy"},
-          {"position": [17, 10], "job": "Knight", "ai": "sentry", "name": "Registry steward", "item": "javelin"}
+          {"position": [17, 10], "job": "Knight", "ai": "sentry", "name": "Registry steward", "item": "javelin"},
+          {"position": [29, 16], "job": "Vanguard", "ai": "sentry", "name": "Procession bailiff", "item": "estoc"}
         ],
         "hard_enemies": [
-          {"position": [13, 9], "job": "Vanguard", "ai": "pursue", "name": "East watch relief", "item": "hookguard_sword", "arrive_on_defense": true}
+          {"position": [13, 9], "job": "Vanguard", "ai": "pursue", "name": "East watch relief", "item": "hookguard_sword", "arrive_on_defense": true},
+          {"position": [32, 21], "job": "Rider", "ai": "pursue", "name": "Procession watch", "item": "javelin", "arrival_turn": 6, "arrival_phase": "enemy"}
         ],
         "route_terrain": "o",
         "route_arena": true,
@@ -2129,6 +2139,24 @@
             "lines": [
               {"speaker": "narrator", "text": "The registry clerk asks which stamp holds the watch. The Ward sent its order before the council sat. The town wrote a second order and left the wax blank."},
               {"speaker": "lyra", "text": "Use the one that says who sent it. Leave the other where the watch can find it."}
+            ]
+          },
+          {
+            "id": "procession_gate",
+            "position": [29, 15],
+            "opens_tile": [30, 15],
+            "lines": [
+              {"speaker": "narrator", "text": "The bar comes up. A row of deep iron scratches stops just short of the door jamb. The clerk says the last procession was turned away here, all but the men with town seals."},
+              {"speaker": "lyra", "text": "Hold it while Anwen crosses. I want the names of the people she read to outside."}
+            ]
+          },
+          {
+            "id": "procession_reader",
+            "position": [29, 15],
+            "escort": {"name": "Anwen, the public reader", "shelter": [33, 15]},
+            "lines": [
+              {"speaker": "narrator", "text": "Anwen pulls the petition out of her sleeve. On the back she has drawn the door the procession used the last time it was let through. Someone on the other side has written the same lane in a different hand."},
+              {"speaker": "recruit_linnet", "text": "Keep that. The maps belong to the people who had to find the road twice.", "when_absent": [{"speaker": "lyra", "text": "Let the archivist see both names for the lane. One of them may be missing from his map."}]}
             ]
           }
         ]
@@ -2379,6 +2407,12 @@
         "route_arena": true
       },
       "outcomes": [
+        {"at": "opening", "chapter": "steps", "event": "procession_reader", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "Anwen reads both names for the lane. Beneath the silt, the last ward map has room for one. The archivist asks how much of the town he has left out by copying it."}
+        ]},
+        {"at": "opening", "chapter": "steps", "event": "@detained_procession_reader", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "A reader’s sleeve catches on the archive latch. It still has the pin that held Anwen’s petition. The ward clerk brings it back with a receipt for the cloth."}
+        ]},
         {
           "at": "opening", "chapter": "steps", "event": "petitioners_gate", "seen": true,
           "lines": [

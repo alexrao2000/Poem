@@ -158,7 +158,7 @@ func verify_council_gate(app,game,opened: bool):
  var node_path="CouncilSideGate_petitioners_gate"
  var map_gate=app.world.get_node(node_path)
  assert(map_gate.get_meta("gate_open")==opened and map_gate.position==Vector3(8,0,6))
- assert((app.world.find_child("TallySlate",true,false)==null)==opened)
+ assert(app.world.has_node("CouncilGateBench_petitioners_gate/TallySlate")==not opened)
  var previous=app.scenery.batching_enabled;app.scenery.batching_enabled=false
  for pair in [[Vector2i(7,6),Vector2i(9,5)],[Vector2i(5,3),Vector2i(6,3)],[Vector2i(13,2),Vector2i(13,3)]]:
   var context=app.scenery.combat_context(game,{"x":pair[0].x,"y":pair[0].y},{"x":pair[1].x,"y":pair[1].y})
@@ -168,7 +168,7 @@ func verify_council_gate(app,game,opened: bool):
   if pair[0]==Vector2i(7,6):
    var arena_gate=stage.get_node(node_path)
    assert(arena_gate.get_meta("gate_open")==opened and arena_gate.position.z<-6)
-   assert((stage.find_child("TallySlate",true,false)==null)==opened)
+   assert(stage.has_node("CouncilGateBench_petitioners_gate/TallySlate")==not opened)
    for leaf in arena_gate.find_children("GateLeaf*","Node3D",false,false):
     assert(is_equal_approx(absf(leaf.rotation.y),1.48 if opened else 0.0))
   elif pair[0].x<7:assert(stage.has_node("LowerCouncilStandard"))

@@ -417,6 +417,8 @@ func landscape(parent,game):
  var measures_yard=MeasuresCourt.delivery_site(game.info()) if measures_walls else Vector2i(-1,-1)
  var measures_stores=[measures_yard+Vector2i(-3,1),measures_yard+Vector2i(1,-3)] if measures_yard.x>=0 else []
  var council_gates=CharterSteps.passages(game) if field_setting==CharterSteps.SETTING else {}
+ var procession_walls=council_gates.keys().filter(func(tile):return council_gates[tile].id=="procession_gate")
+ var procession_wall_x=procession_walls[0].x if not procession_walls.is_empty() else -1
  var barriers={}
  for site in game.info().get("site_scenes",[]):
   if site.has("barrier") and (game.trials.flags.barriers or game.site_scene_token(site) in game.story_seen):
@@ -494,7 +496,7 @@ func landscape(parent,game):
     var passage=council_gates[point]
     CharterSteps.gate(self,parent,p,.74,passage)
     var near_side=Vector3(sin(passage.yaw),0,cos(passage.yaw))
-    CharterSteps.petition_bench(self,parent,p+near_side*.38+Vector3(near_side.z,0,-near_side.x)*.52,.37,passage.opened)
+    CharterSteps.petition_bench(self,parent,p+near_side*.38+Vector3(near_side.z,0,-near_side.x)*.52,.37,passage.opened).name="CouncilGateBench_"+passage.id
    elif point==grille_cell:StarfallTerrain.grille(self,parent,p,t!="#")
    elif engineered_gates.has(point):
     var gate=game.Winch.gate(self,parent,p,t=="~")
@@ -520,6 +522,8 @@ func landscape(parent,game):
     MeasuresCourt.storeroom(self,parent,p,.42,0.0 if x<measures_yard.x else PI*.5)
    elif t=="#" and measures_walls and MeasuresCourt.wall_alignment(game,point,measures_yard)!=Vector2i.ZERO:
     MeasuresCourt.border_wall(self,parent,p,MeasuresCourt.wall_alignment(game,point,measures_yard)==Vector2i.DOWN)
+   elif t=="#" and x==procession_wall_x:
+    CharterSteps.procession_wall(self,parent,p)
    elif t=="#" and (point==mill.get("store") or point==mill.get("south_shed")):
     continue
    elif t=="#" and StarfallTerrain.in_garden(point,starfall_log) and not building_cells.has(point):

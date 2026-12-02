@@ -8,11 +8,11 @@ func build(scene: Dictionary,setting: String,shared: bool):
  figure.texture=APPRENTICE if setting=="print_room" else RUNNER;figure.hframes=2
  figure.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  figure.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
- figure.pixel_size=.044;figure.no_depth_test=true;figure.render_priority=3
- figure.position=Vector3(.32 if shared else .04,.64,.10);add_child(figure)
+ figure.pixel_size=.025;figure.no_depth_test=true;figure.render_priority=3
+ figure.position=Vector3(.32 if shared else .04,.375,.10);add_child(figure)
  var flag=Label3D.new();flag.text="◆";flag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  flag.modulate=Color("91f1bd");flag.outline_modulate=Color("234a42");flag.outline_size=10
- flag.font_size=34;flag.pixel_size=.009;flag.position=figure.position+Vector3.UP*.74
+ flag.font_size=34;flag.pixel_size=.009;flag.position=figure.position+Vector3.UP*.48
  flag.no_depth_test=true;flag.render_priority=4;add_child(flag)
 
 func walk(to: Vector3):

@@ -38,13 +38,22 @@ func run():
   game.start_battle();assert(game.Civilians.active(game).size()==1)
  var previous_edition="2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010"
  var previous_lane="e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2"
- var crossing=Rules.new(built.content);crossing.content.prior_charter_signatures=[previous_edition]
- crossing.chapter=15;crossing.trials.flags.tactical_rewind=true;crossing.start_battle()
- crossing.wait_unit(crossing.units[0])
- var former=crossing.save_data("battle").duplicate(true)
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path=""
+ root.add_child(app);await process_frame
+ var campaign=app.roads_between_campaign().content
+ await preload("helpers/game_shutdown.gd").dispose(app)
+ var legacy=campaign.duplicate(true)
+ var revision=legacy.battle_revisions[previous_lane]
+ legacy.chapters[15]=legacy.chapters[15].merged(revision.fields,true)
+ var old_battle=Rules.new(legacy)
+ old_battle.chapter=15;old_battle.trials.flags.tactical_rewind=true;old_battle.start_battle()
+ old_battle.wait_unit(old_battle.units[0])
+ var former=old_battle.save_data("battle").duplicate(true)
  for entry in [former,former.rewind.opening]:
   entry.campaign_id=previous_edition;entry.layout_signature=previous_lane
  former.trials.checkpoint.campaign_id=previous_edition
+ var crossing=Rules.new(campaign)
  assert(crossing.restore_save(former)=="battle" and crossing.units[0].acted)
  assert(crossing.valid_save(crossing.save_data("battle")) and crossing.rewind.use(crossing))
  var intercept=Rules.new(built.content);intercept.chapter=16;intercept.trials.flags.civilians=true;intercept.start_battle()
@@ -58,7 +67,8 @@ func run():
  mover.x=goal.x;mover.y=goal.y
  assert(intercept.Civilians.next_tile(intercept,site_to_guard)==intercept.Civilians.position(intercept,site_to_guard))
  intercept.trials.flags.civilians=false;assert(intercept.Civilians.advance(intercept).is_empty())
- var site=copy.data.chapters[16].level.site_scenes[-1];site.escort.shelter=[0,0];site.position=[0,0]
+ var site=copy.data.chapters[16].level.site_scenes.filter(func(entry):return entry.has("escort"))[0]
+ site.escort.shelter=[0,0];site.position=[0,0]
  assert(not copy.battle_problem(copy.data.chapters[16].level).is_empty())
  print("PASS: three civilian roads, guarded movement, camp and battle persistence, shelter and detention, distinct later testimony, editor validation and reset")
  quit()

@@ -40,7 +40,38 @@ static func map_hall(scenery,parent: Node3D,game):
  if not roll.is_empty():
   var site=Vector2i(roll.position[0],roll.position[1])
   registry(scenery,parent,Vector3(site.x-.21,MapSurface.height_at(game,site),site.y-.28),.51,game.site_scene_token(roll) in game.story_seen)
+ var shelter=procession_shelter(game.info())
+ if shelter.x>=0:
+  reader_shelter(scenery,parent,Vector3(shelter.x+.23,MapSurface.height_at(game,shelter),shelter.y-.28),.55)
  map_streets(scenery,parent,game.board_size())
+
+static func procession_shelter(level: Dictionary) -> Vector2i:
+ for site in level.get("site_scenes",[]):
+  if site.id=="procession_reader" and site.has("escort"):
+   return Vector2i(site.escort.shelter[0],site.escort.shelter[1])
+ return Vector2i(-1,-1)
+
+static func procession_wall(scenery,parent: Node3D,at: Vector3):
+ var segment=Node3D.new();segment.name="ProcessionCourtWall";parent.add_child(segment,true)
+ segment.position=at;segment.rotation.y=PI*.5
+ gate_wing(scenery,segment,Vector3.ZERO,1.0,.72)
+ var stone=Fortification.wall_paint(Color("999383"))
+ scenery.block(segment,Vector3(.29,.42,.035),Vector3(.17,.82,.78),stone)
+
+static func reader_shelter(scenery,parent: Node3D,at: Vector3,size: float):
+ var shelter=Node3D.new();shelter.name="ProcessionReadersPorch";parent.add_child(shelter)
+ shelter.position=at;shelter.scale=Vector3.ONE*size;shelter.rotation.y=-.19
+ var stone=Fortification.wall_paint(Color("a49b84"))
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ scenery.block(shelter,Vector3(0,.10,0),Vector3(2.02,.19,1.26),stone).name="ReaderStoop"
+ scenery.block(shelter,Vector3(0,.86,-.58),Vector3(1.95,1.58,.16),stone)
+ for x in [-.86,.86]:
+  scenery.block(shelter,Vector3(x,.86,.39),Vector3(.17,1.55,.17),stone)
+  scenery.timber_span(shelter,Vector3(x,1.20,.39),Vector3(x*.62,1.67,.39),Vector2(.086,.085),oak)
+ var canopy=scenery.block(shelter,Vector3(0,1.78,0),Vector3(2.14,.11,1.45),SLATE)
+ canopy.rotation.x=.18
+ petition_bench(scenery,shelter,Vector3(-.18,.19,-.14),1.27,false)
+ cloth(shelter,Vector3(.76,1.18,.44),Vector2(.37,.26),LOWER,-.12)
 
 static func watch_roll(level: Dictionary) -> Dictionary:
  for site in level.get("site_scenes",[]):
@@ -110,6 +141,10 @@ static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
   var offset=Vector2(roll.position[0],roll.position[1])-midpoint
   if offset.length()<4.8:
    context.registry={"x":-5.0 if offset.dot(axis)<=0 else 5.0,"signed":game.site_scene_token(roll) in game.story_seen}
+ var shelter=procession_shelter(game.info())
+ if shelter.x>=0:
+  var offset=Vector2(shelter)-midpoint
+  if offset.length()<5.5:context.reader_porch_x=-5.0 if offset.dot(axis)<=0 else 5.0
  var nearest=3.65
  var gates=passages(game)
  for tile in gates:
@@ -134,6 +169,8 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
  var registry_site=layout.get("registry",{})
  if not registry_site.is_empty():
   registry(scenery,parent,center+Vector3(registry_site.x,0,-5.3),1.63,registry_site.signed)
+ if layout.has("reader_porch_x"):
+  reader_shelter(scenery,parent,center+Vector3(layout.reader_porch_x,0,-8.0),1.53)
  var gate_info=layout.get("gate",{})
  if not gate_info.is_empty():
   var gate_x=gate_info.x*1.55
@@ -141,7 +178,7 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
   var side=-1.0 if gate_x>=0.0 else 1.0
   gate_wing(scenery,parent,center+Vector3(gate_x+side*3.0,.0,-7.4),2.7,1.52)
   gate_wing(scenery,parent,center+Vector3(gate_x-side*3.25,.0,-7.8),3.3,1.68)
-  petition_bench(scenery,parent,center+Vector3(gate_x+side*2.18,0,-6.6),1.12,gate_info.opened)
+  petition_bench(scenery,parent,center+Vector3(gate_x+side*2.18,0,-6.6),1.12,gate_info.opened).name="CouncilGateBench_"+gate_info.id
   terrace(scenery,parent,center+Vector3(gate_x-side*4.5,0,-9.6),6.5,4,.20)
   council_hall(scenery,parent,center+Vector3(gate_x-side*4.5,.80,-13.8),1.16,-side*.10)
  else:
@@ -270,13 +307,13 @@ static func swing_open(passage: Node3D):
  motion.tween_property(passage.get_node(LEAVES[1]),"rotation:y",OPEN_ANGLE,.43).set_delay(.045)
  await motion.finished
 
-static func petition_bench(scenery,parent: Node3D,at: Vector3,scale_value: float,slate_collected: bool):
+static func petition_bench(scenery,parent: Node3D,at: Vector3,scale_value: float,slate_collected: bool) -> Node3D:
  var bench=Node3D.new();bench.name="PetitionBench";parent.add_child(bench,true);bench.position=at;bench.scale=Vector3.ONE*scale_value
  var oak=scenery.building_material(scenery.BuildingFinish.OAK)
  scenery.block(bench,Vector3(0,.40,0),Vector3(1.08,.081,.30),oak)
  for x in [-.42,.42]:scenery.block(bench,Vector3(x,.19,0),Vector3(.085,.38,.23),OAK)
  scenery.block(bench,Vector3(0,.15,.045),Vector3(.92,.058,.060),oak)
- if slate_collected:return
+ if slate_collected:return bench
  var board=Node3D.new();board.name="TallySlate";bench.add_child(board)
  board.position=Vector3(.67,.31,.11);board.rotation=Vector3(-.21,0,-.105)
  scenery.block(board,Vector3.ZERO,Vector3(.36,.57,.050),OAK)
@@ -286,6 +323,7 @@ static func petition_bench(scenery,parent: Node3D,at: Vector3,scale_value: float
    var tick=scenery.block(board,Vector3(-.116+mark*.047,.17-row*.163,.040),Vector3(.008,.086,.007),Color("c8c2b2"))
    tick.rotation.z=(mark-1)*.075
   scenery.block(board,Vector3(-.043,.17-row*.163,.044),Vector3(.196,.009,.007),Color("d4ccbb")).rotation.z=.39
+ return bench
 
 static func cloth(parent: Node3D,at: Vector3,extent: Vector2,tint: Color,tilt: float):
  var flag=WindCloth.new();parent.add_child(flag)
