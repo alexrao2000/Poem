@@ -1448,11 +1448,20 @@
         "score_theme": "windscar",
         "presentation": "battlefield",
         "route_position": [0.1875, 0.21875],
-        "route_note": "A signal tower watches the two ridges above the western road.",
+        "route_note": "The charcoal road bends beneath a long basalt ridge and the eastern signal ladder.",
         "intro": "Keep the signal house manned until three copies of the town’s answer have gone out.",
-        "tactical_brief": "Fall back on the protected rise or take the charcoal road below the ridge. Light the charcoal lamp to see the road’s far end in fog. Reach the original shutter lamp before enemy phase six to turn back the signal corps. With field talks enabled, Tem can still approach the beacon guard.",
+        "tactical_brief": "Hold for seven turns. Three routes reach the eastern ridge: the high saddle, the charcoal pass and the south ladder. With Fog on, open the eastern shutters to reveal the paths beyond the ladder. Read the old red shutter before enemy phase six to turn back the signal corps. Tem can still talk to the beacon guard with Field talks on.",
         "outro": "Three fires answer from the valley. The first delegates are bound for the abbey with their own copies.",
         "site_scenes": [
+          {
+            "id": "ladder_lamp",
+            "position": [29, 13],
+            "signal_light": true,
+            "lines": [
+              {"speaker": "narrator", "text": "The last rung stops below the roof. The lamplighter has to pass the horn case up before she can pull herself onto the ledge. A patch cut from an old coat keeps the horn from knocking against the stone."},
+              {"speaker": "recruit_tem", "text": "Hand it here. If anyone is coming up the road, I’d rather they heard us first.", "when_absent": [{"speaker": "lyra", "text": "Let them see the light before you blow the horn. Give them time to move off the road."}]}
+            ]
+          },
           {
             "id": "widows_wick",
             "position": [5, 1],
@@ -1491,25 +1500,33 @@
             ]
           }
         ],
-        "ridges": [[4,3],[5,3],[5,2],[8,2],[9,2],[8,3],[9,3],[9,0],[10,0],[3,9],[4,9],[4,8]],
+        "ridges": [[4,3],[5,3],[5,2],[8,2],[9,2],[8,3],[9,3],[9,0],[10,0],[3,9],[4,9],[4,8],[22,4],[23,4],[25,4],[26,4],[27,4],[28,4],[29,4],[30,4],[30,5],[30,6],[31,6],[31,7],[31,8],[31,9],[31,10],[31,11],[32,15],[32,16]],
         "map": [
-          "hhhh............hffff##",
-          "h..h.pppppph....hhffh#f",
-          ".....p..hh......hp..h#f",
-          "f...hp..hh.........p..#",
-          "....ppp.........h..p..#",
-          ".....p.+........f..pf.#",
-          ".....p..h#.........pph#",
-          ".....p...#........#pph#",
-          "....hp...........##pph#",
-          "...hhpp.........h...pp.",
-          "...hh.fff.......f.#.pp.",
-          "..fff#p########p###pp..",
-          "...fpppp...hh..ppppphh.",
-          "..fpp....h.hf..p...#hh.",
-          "..hpp..ffh....pppppphhf",
-          "...pppppppppppp..ppff..",
-          "..fhhhh..ff...ppppp.ff."
+          "hhhh............hffff###.............",
+          "h..h.pppppph....hhffh#f#.............",
+          ".....p..hh......hp..h#f#......p.hh.f.",
+          "f...hp..hh.........p..##.hhh..ppp....",
+          "....ppp.........h..p..ppppppppp......",
+          ".....p.+........f..pf.##.....fphhh...",
+          ".....p..h#.........pph##......pp.....",
+          ".....p...#........#pph####hhh.pppfh..",
+          "....hp...........##pph##f#..h.ppp....",
+          "...hhpp.........h...pp.#f#..h..p.....",
+          "...hh.fff.......f.#.pp.#p#..ff.p..h..",
+          "..fff#p########p###pp..#p...ff.p##f..",
+          "...fpppp...hh..ppppphh.pppppppppp.h..",
+          "..fpp....h.hf..p...#hh.#p...f..p..f..",
+          "..hpp..ffh....pppppphhf#p.h###.p...h.",
+          "...pppppppppppp..ppff..#p.h#...ppph#.",
+          "..fhhhh..ff...ppppp.ff.#pppp...#..fh.",
+          "....ffpp...hh..ppp.hhhh....#pp##.....",
+          "....ffpp...hhh..ppp..f..ppp#hppp...f.",
+          "......fpp...h..f.pppp..ppp#..hh....fp",
+          "....hh..pppphhhh.ffffpppp#ppp..f....p",
+          "...hh..ff.ppppppppppppppp.hhppppp.fhp",
+          "...h...ff.hhh..ff...hhh.##f.h...p..h.",
+          "....f..fh...f...hh.fff..##....f.ppph.",
+          "....hh...f..fff..hh...##hh......hhh.."
         ],
         "objective": "survive",
         "objective_position": [12, 5],
@@ -1570,10 +1587,12 @@
           {"position": [11, 4], "job": "Corsair", "ai": "pursue", "name": "Torchrush crew", "item": "great_axe"},
           {"position": [0, 9], "job": "Rider", "ai": "pursue", "name": "North road relief", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
           {"position": [10, 9], "job": "Arcanist", "ai": "pursue", "name": "Granite signal corps", "item": "gale", "arrival_turn": 6, "arrival_phase": "enemy"},
-          {"position": [20, 14], "job": "Ranger", "ai": "sentry", "name": "Charcoal path watcher", "item": "longbow"}
+          {"position": [20, 14], "job": "Ranger", "ai": "sentry", "name": "Charcoal path watcher", "item": "longbow"},
+          {"position": [34, 13], "job": "Ranger", "ai": "sentry", "name": "Ladder lookout", "item": "longbow"}
         ],
         "hard_enemies": [
-          {"position": [14, 1], "job": "Duelist", "ai": "pursue", "name": "Ridge flankers", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"}
+          {"position": [14, 1], "job": "Duelist", "ai": "pursue", "name": "Ridge flankers", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
+          {"position": [33, 20], "job": "Rider", "ai": "pursue", "name": "Ladder levy", "item": "javelin", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "route_terrain": "h"
       },
@@ -1709,6 +1728,9 @@
         "route_terrain": "+"
       },
       "outcomes": [
+        {"at": "opening", "chapter": "beacon", "event": "ladder_lamp", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "A lamplighter in a patched coat sets a dented horn on the clerk’s table. There were three long notes from the ladder, she says. Anyone the Ward held on the hill should know there was somebody waiting on the road."}
+        ]},
         {
           "at": "closing", "chapter": "bent_mile", "event": "flour_sampler", "seen": true,
           "lines": [

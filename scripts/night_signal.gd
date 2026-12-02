@@ -41,7 +41,7 @@ static func combat_station(game,level: Dictionary,midpoint: Vector2,axis: Vector
   var offset=Vector2(site.position[0],site.position[1])-midpoint
   if offset.length()>=distance:continue
   distance=offset.length()
-  nearest={"side":-1 if offset.dot(axis)<0 else 1,"lit":lit(game,site),"charcoal":site.id=="charcoal_lamp"}
+  nearest={"side":-1 if offset.dot(axis)<0 else 1,"lit":lit(game,site),"charcoal":site.id=="charcoal_lamp","ladder":site.id=="ladder_lamp"}
  return nearest
 
 static func map(scenery,parent: Node3D,game):
@@ -51,9 +51,13 @@ static func map(scenery,parent: Node3D,game):
   map_post(scenery,parent,game,Vector2i(board.x-1,board.y/2),true)
  for site in candidates:
   var cell=Vector2i(site.position[0],site.position[1])
-  map_post(scenery,parent,game,cell,lit(game,site))
-  if site.id=="charcoal_lamp":
-   fuel_baskets(scenery,parent,Vector3(cell.x+.22,MapSurface.height_at(game,cell),cell.y+.37),.53)
+  if site.id=="ladder_lamp":
+   var at=Vector3(cell.x+.33,MapSurface.height_at(game,cell),cell.y-.30)
+   ladder_station(scenery,parent,at,.58,-.36,lit(game,site))
+  else:
+   map_post(scenery,parent,game,cell,lit(game,site))
+   if site.id=="charcoal_lamp":
+    fuel_baskets(scenery,parent,Vector3(cell.x+.22,MapSurface.height_at(game,cell),cell.y+.37),.53)
 
 static func mount(parent: Node3D,label: String,point: Vector3,scale_value: float) -> Node3D:
  var node=Node3D.new();node.name=label;node.position=point;node.scale=Vector3.ONE*scale_value
@@ -110,6 +114,9 @@ static func fuel_baskets(scenery,parent: Node3D,point: Vector3,scale_value: floa
    fuel.rotation=Vector3(.26*i,i*.39,-i*.12)
 
 static func shelter(scenery,parent: Node3D,point: Vector3,station: Dictionary):
+ if station.get("ladder",false):
+  ladder_station(scenery,parent,point,1.54,-station.side*.18,station.lit)
+  return
  var hut=mount(parent,"NightSignalShelter",point,1.62)
  hut.rotation.y=-station.side*.18
  var oak=scenery.building_material(scenery.BuildingFinish.OAK)
@@ -133,3 +140,26 @@ static func shelter(scenery,parent: Node3D,point: Vector3,station: Dictionary):
    piece.rotation.x=.26
  lantern(scenery,hut,Vector3(.16,1.22,.43),station.lit)
  if station.get("charcoal",false):fuel_baskets(scenery,hut,Vector3(.76,0,.52),1.14)
+
+static func ladder_station(scenery,parent: Node3D,at: Vector3,scale_value: float,yaw: float,open: bool):
+ var station=mount(parent,"LadderSignalStation",at,scale_value)
+ station.rotation.y=yaw
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var basalt=scenery.detail_material(3)
+ for course in 5:
+  var width=1.35-course*.045
+  scenery.block(station,Vector3(0,.18+course*.175,0),Vector3(width,.17,.91),basalt)
+ scenery.block(station,Vector3(0,1.07,.015),Vector3(1.54,.16,1.06),oak).name="LanternLanding"
+ for x in [-.59,.59]:
+  var foot=Vector3(x,1.15,-.31)
+  var top=Vector3(x,1.98,-.31)
+  scenery.timber_span(station,foot,top,Vector2(.096,.105),oak)
+  scenery.timber_span(station,foot+Vector3(0,0,.56),top,Vector2(.067,.078),oak)
+ scenery.block(station,Vector3(0,2.00,-.01),Vector3(1.64,.10,.97),SLATE).rotation.x=.20
+ for side in [-1,1]:
+  var x=side*.19-.13
+  scenery.timber_span(station,Vector3(x,.05,.78),Vector3(x,1.23,.48),Vector2(.062,.071),oak).name="LadderRail"
+ for rung in range(6):
+  var t=float(rung+1)/7.0
+  scenery.block(station,Vector3(-.13,1.23*t,lerpf(.78,.48,t)),Vector3(.42,.045,.067),oak).name="LadderRung"
+ lantern(scenery,station,Vector3(.41,1.63,.27),open)

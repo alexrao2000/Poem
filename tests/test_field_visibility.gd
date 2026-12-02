@@ -44,7 +44,9 @@ func verify_station(game,lit: bool):
  var snapshot=game.save_data("battle").duplicate(true)
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
  var posts=field.find_children("ShutterLamp*","Node3D",false,false)
- assert(posts.size()==3 and posts.size()==scenery.NightSignal.stations(game.info()).size())
+ var stations=scenery.NightSignal.stations(game.info())
+ assert(posts.size()==stations.filter(func(site):return site.id!="ladder_lamp").size())
+ assert(field.has_node("LadderSignalStation/SignalLantern"))
  var post=posts.filter(func(node):return node.get_meta("signal_tile")==Vector2i(10,6))[0]
  verify_lantern(post.get_node("SignalLantern"),lit)
  field.free()
