@@ -16,6 +16,7 @@ var survey: Label
 var show_survey=false
 var places: Dictionary={}
 var tile=Vector2i(-1,-1)
+var signal_preview: Array
 
 func configure(parent: Control):
  name="TerrainCard";mouse_filter=Control.MOUSE_FILTER_IGNORE;parent.add_child(self)
@@ -54,6 +55,7 @@ static func standard_text(game,point: Vector2i,defense=false) -> String:
 
 func inspect(game,point: Vector2i,selected=null):
  tile=point
+ signal_preview.clear()
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
  if not visible:return
  var known=game.Fog.known(game,point)
@@ -115,8 +117,12 @@ func inspect(game,point: Vector2i,selected=null):
    if deadline[0].has("shared_order"):dialogue.text+="\nSpend "+deadline[0].shared_order
  var signals=events.filter(func(scene):return scene.get("signal_light",false))
  if game.Fog.active(game) and not signals.is_empty():
-  var radius=game.Fog.signal_radius(signals[0])
-  dialogue.text=("Light signal · %d tiles"%radius if deadline.is_empty() else dialogue.text+"\nLight signal · %d tiles"%radius)
+  var radius=int(signals.map(game.Fog.signal_radius).max())
+  signal_preview=game.Fog.newly_lit(point,bounds,game.Fog.sight(game),radius)
+  var count=signal_preview.size()
+  var coverage="All tiles already in sight" if count==0 else "%d %s outside current sight"%[count,"tile" if count==1 else "tiles"]
+  var signal_note="Light signal · Range %d\n%s"%[radius,coverage]
+  dialogue.text=signal_note if deadline.is_empty() else dialogue.text+"\n"+signal_note
  var chests=events.filter(func(site):return site.has("chest"))
  if not chests.is_empty():
   var chest=chests[0]

@@ -267,14 +267,27 @@ func verify_signal_view(app):
  Draft.prepare_playtest(game,edition.settings,0,811,0);game.start_battle()
  var site=game.info().site_scenes.filter(func(entry):return entry.id=="margin_lantern")[0]
  var point=game.Winch.point(site.position)
+ app.game=game;app.make_map();app.show_battle()
+ app.preview_route(point)
+ assert(app.terrain_card.signal_preview.is_empty() and app.markers.find_child("SignalLightPreview",true,false)==null)
  var lyra=game.living("player")[0];lyra.x=point.x;lyra.y=point.y
  var copyist=game.living("enemy").filter(func(unit):return unit.name=="Copyist")[0]
  copyist.x=22;copyist.y=8
  assert(not game.Fog.known(game,game.pos(copyist)))
- app.game=game;app.make_map();app.show_battle()
+ app.make_map();app.show_battle()
+ var unopened=game.save_data("battle").duplicate(true)
+ var previous_sight=game.Fog.sight(game)
+ app.preview_route(point)
+ var expected=app.terrain_card.signal_preview.duplicate()
+ assert(game.pos(copyist) in expected and expected.size()==36)
+ assert("36 tiles outside current sight" in app.terrain_card.dialogue.text)
+ assert(app.route_preview.has_node("SignalLightPreview") and not app.unit_nodes[copyist.id].visible)
+ app.preview_route(Vector2i(-1,-1))
+ assert(app.terrain_card.signal_preview.is_empty() and not app.route_preview.has_node("SignalLightPreview"))
  app.click_tile(point);app.focus_map_unit()
  await app.map_navigation.motion.finished
- app.cursor_tile=point;app.cursor_visible=true
+ app.focus_map_point(point)
+ assert(app.route_preview.has_node("SignalLightPreview") and game.save_data("battle")==unopened)
  var before=app.map_navigation.capture_view()
  app.wait_action()
  assert(app.screen=="dialogue" and not game.Fog.known(game,game.pos(copyist)))
@@ -283,9 +296,13 @@ func verify_signal_view(app):
  assert(app.screen=="battle" and app.cursor_visible and app.cursor_tile==point)
  assert(app.map_navigation.capture_view()==before)
  assert(app.unit_nodes[copyist.id].visible and game.site_scene_token(site) in game.story_seen)
+ var revealed=game.Fog.sight(game).keys().filter(func(tile):return not previous_sight.has(tile))
+ assert(revealed.size()==expected.size() and expected.all(func(tile):return tile in revealed))
+ app.preview_route(point)
+ assert(app.terrain_card.signal_preview.is_empty() and app.markers.find_child("SignalLightPreview",true,false)==null)
  assert(app.ui.get_node("ScoutingReport").get_child(0).text=="Signal lit. 1 enemy and 1 site came into view.")
  assert(app.markers.has_node("ScoutingDiscoveries"))
- print("PASS: lighting a permanent signal preserves the focused view and marks the new enemy after its scene")
+ print("PASS: inspecting a scouted signal previews exactly the new sight without naming the enemy, and lighting it preserves the focused view")
 
 func verify_authored_lamp():
  var draft=Draft.new();draft.load_riverwatch_template()

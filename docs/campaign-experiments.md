@@ -475,6 +475,8 @@ Enable **Fog and scouting** at Glass Harbor, Greywood, or West Beacon. The Unwri
 
 At Glass Harbor, finish an action at either quay lamp to light the market or the bonded landing. Try **A light on the market quay** in Debug to reveal Admiral Vale and the bow above him. At West Beacon, send a runner to the north watch rail or the shutter east of the ridge. The eastern shutter also diverts the signal corps if you reach it before their arrival. Each lit station reveals a five-tile radius for the rest of the battle. Hand lanterns and permanent signals survive a mid-battle save. In the campaign editor, **Support fog of war** allows fog on an ordinary battlefield, and **Light a signal after an action on this tile** turns a tile scene into a permanent signal. Choose its sight distance with **Signal radius**.
 
+Point at a scouted signal or use **Next site [J]** to see the squares it would light outside the company’s current sight. The terrain card gives the count. Enemies and sites in that area stay hidden until the signal opens.
+
 The Lantern staff becomes available at West Beacon. With **Staff invocations** and **Fog and scouting** enabled, select **Kindle light** and aim anywhere within five tiles that would uncover new ground. The preview counts the new squares and keeps hidden units concealed until casting. The light reveals a three-tile radius through enemy phase and costs one action and one staff use when durability is on. Try **A light over the ridge** in Debug to compare scouting with healing Lyra. Fire Emblem’s earlier manuals describe staves that target distant positions. [Nintendo’s Mystery of the Emblem manual](https://www.nintendo.co.jp/clvs/manuals/ja/pdf/CLV-P-VAAGJ.pdf#page=17)
 
 ## Local companies hold standards

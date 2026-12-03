@@ -155,6 +155,13 @@ static func draw_staff_aim(parent,targets: Dictionary,aim: Vector2i,height_at: C
  if targets.has(aim):
   Overlay.tiles(parent,targets[aim],Color(.98,.71,.24,.33),.044,"LanternPreviewArea",height_at)
 
+static func draw_light_preview(parent: Node3D,tiles: Array,marker_name: String,height_at: Callable):
+ var light=Overlay.tiles(parent,tiles,Color(.98,.71,.24,.44),.073,marker_name,height_at)
+ if light==null:return
+ var paint=light.material_override.duplicate() as StandardMaterial3D
+ paint.render_priority=1
+ light.material_override=paint
+
 static func draw(parent,game,height_at: Callable):
  if not active(game):return
  var visible=sight(game);var bounds=game.board_size()

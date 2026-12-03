@@ -2867,11 +2867,7 @@ func show_hand_lantern_preview(tiles: Array):
 	var previous=markers.get_node_or_null("HandLanternPreview")
 	if previous!=null:
 		markers.remove_child(previous);previous.queue_free()
-	var ink=MapOverlay.tiles(markers,tiles,Color(.98,.71,.24,.44),.073,"HandLanternPreview",map_height)
-	if ink!=null:
-		var paint=ink.material_override.duplicate() as StandardMaterial3D
-		paint.render_priority=1
-		ink.material_override=paint
+	game.Fog.draw_light_preview(markers,tiles,"HandLanternPreview",map_height)
 
 func raise_field_lantern():
 	if busy or selected==null or not action_save_ready():return
@@ -5022,6 +5018,9 @@ func preview_route(destination: Vector2i):
 			MapOverlay.tiles(route_preview,known,Color(.91,.42,.23,.43),.036,"TetherReach",map_height)
 		return
 	if busy or drop_mode or not scout_targets.is_empty():return
+	if is_instance_valid(terrain_card) and not terrain_card.signal_preview.is_empty():
+		if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
+		game.Fog.draw_light_preview(route_preview,terrain_card.signal_preview,"SignalLightPreview",map_height)
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING and not markers.has_node("InkRoadPreview"):
 		for site in game.site_events_at(destination):
 			if not site.has("floodgate") or not game.Fog.known(game,destination):continue
