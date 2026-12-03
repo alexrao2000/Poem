@@ -74,6 +74,7 @@ func inspect(game,point: Vector2i,selected=null):
   detail.text+="\nHigh ground · +%d hit and +%d damage downhill"%[game.RIDGE_HIT,game.RIDGE_DAMAGE]
   if game.Fog.active(game):detail.text+="\nScouts one tile farther"
  if not known:detail.text="Unscouted · advance or raise a lantern"
+ if not known and selected!=null and game.Fog.can_probe(game,selected):detail.text="Unscouted · movement can be interrupted"
  if game.Fog.active(game) and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
  if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   var region="Steam vent" if game.Flood.is_steam(game.info()) else "Floodplain"

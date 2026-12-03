@@ -467,6 +467,8 @@ Enable **Dismount Riders** to trade a Rider’s action for a change of stance. O
 
 ## Night fog and signal lamps
 
+**Advance into fog** lets a selected ally attempt the teal movement tiles beyond shared sight. An unseen enemy leaves that route in the preview. On contact the ally stops at the last open tile and spends their action. Use a scout or a lantern when you need to know the route before committing. Ordinary attacks and mounted retreats still use scouted ground.
+
 Enable **Fog and scouting** at Glass Harbor, Greywood, or West Beacon. The Unwritten Road starts with fog enabled. Each standing ally scouts three tiles in every direction. Rangers scout five. **Raise lantern** spends the selected ally’s action and extends their sight by three through the enemy phase. The company can move and target within its shared sight. Hostile patrols know the ground and can attack from outside it.
 
 At Glass Harbor, finish an action at either quay lamp to light the market or the bonded landing. Try **A light on the market quay** in Debug to reveal Admiral Vale and the bow above him. At West Beacon, send a runner to the north watch rail or the shutter east of the ridge. The eastern shutter also diverts the signal corps if you reach it before their arrival. Each lit station reveals a five-tile radius for the rest of the battle. Hand lanterns and permanent signals survive a mid-battle save. In the campaign editor, **Support fog of war** allows fog on an ordinary battlefield, and **Light five tiles around this signal** turns a tile scene into a permanent signal.

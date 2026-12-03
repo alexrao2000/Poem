@@ -126,6 +126,7 @@ func verify_hand_lantern_input():
  assert(not app.markers.has_node("HandLanternPreview"))
  await verify_move_reveals_on_arrival(app,game,guide)
  verify_hand_lamp_visual(app,game,guide)
+ await verify_advance_into_fog(app)
  await Shutdown.dispose(app)
  print("PASS: keyboard focus previews lantern coverage and clears it when focus or selection changes")
 
@@ -168,6 +169,38 @@ func verify_hand_lamp_visual(app,game,guide: Dictionary):
  game.next_player_turn();app.refresh_pieces()
  assert(not app.unit_nodes[guide.id].has_node(lamp_path))
  print("PASS: the raised lantern lights its map sprite, follows its height, and expires with the next player phase")
+
+func verify_advance_into_fog(app):
+ var edition=app.storybook_campaign()
+ var game=Rules.new(edition.content)
+ Draft.prepare_playtest(game,edition.settings,0,811,0);game.start_battle()
+ var lyra=game.living("player")[0]
+ var patrol=game.living("enemy").filter(func(unit):return unit.name=="Red ink keeper")[0]
+ lyra.x=8;lyra.y=1;patrol.x=12;patrol.y=1
+ var target=game.pos(patrol)
+ assert(not game.Fog.known(game,target))
+ assert(game.field_move(lyra,target).is_empty() and not lyra.moved)
+ game.trials.flags.fog_probe=true
+ var route=game.movement_path(lyra,target,true)
+ assert(route.size()==5 and route.back()==target)
+ patrol.y=2
+ assert(game.movement_path(lyra,target,true)==route)
+ patrol.y=1
+ app.game=game;app.make_map();app.show_battle()
+ assert(not app.unit_nodes[patrol.id].visible)
+ app.click_tile(game.pos(lyra))
+ assert(app.markers.has_node("UnscoutedMovementRange"))
+ app.cursor_visible=true;app.cursor_tile=target
+ app.activate_map_cursor()
+ assert(app.busy and game.pos(lyra)==Vector2i(11,1) and lyra.acted)
+ assert(not app.unit_nodes[patrol.id].visible)
+ while app.busy:await process_frame
+ assert(app.unit_nodes[patrol.id].visible and not game.undo_move(lyra))
+ var restored=Rules.new(edition.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ var scout=restored.living("player")[0]
+ assert(restored.trials.flags.fog_probe and scout.acted and restored.pos(scout)==Vector2i(11,1))
+ print("PASS: an unseen patrol leaves the preview unchanged, then stops Lyra before contact and spends her action")
 
 func verify_station(game,lit: bool):
  var scenery=Scenery.new();scenery.batching_enabled=false

@@ -15,6 +15,9 @@ static var folio_wash: ShaderMaterial
 static func active(game) -> bool:
  return game.trials.flags.fog and supports_fog(game.info())
 
+static func can_probe(game,unit: Dictionary) -> bool:
+ return game.trials.flags.fog_probe and unit.team=="player" and active(game)
+
 static func supports_fog(level: Dictionary) -> bool:
  if level.get("presentation","")=="valley_table":return false
  return level.get("fog_enabled",false) or level.get("field_setting","")=="night_beacon" or level.get("site_scenes",[]).any(func(site):return site.get("signal_light",false))

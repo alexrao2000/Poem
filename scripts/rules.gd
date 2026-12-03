@@ -607,9 +607,10 @@ func travel_cost(unit: Dictionary,tile: String) -> int:
 		if Riding.mounted(unit) and tile in ["f","h"]:return 3
 	return TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
 
-func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
+func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false) -> Dictionary:
 	if occupied==null:occupied=occupied_tiles()
 	var limited=u.team=="player" and Fog.active(self)
+	var open_fog=limited and probe
 	var visible=Fog.sight(self) if limited else {}
 	var start = pos(u)
 	var costs = {start:0}
@@ -628,9 +629,10 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
 				var tile = terrain(q)
 				var movement=travel_cost(u,tile)
 				step_cost = 0
-				if movement>0 and (not limited or visible.has(q)):
+				var known=not limited or visible.has(q)
+				if movement>0 and (known or open_fog):
 					var other = occupied.get(q)
-					if other==null or other.team==u.team:
+					if other==null or other.team==u.team or not known:
 						step_cost = movement
 				step_costs[q] = step_cost
 			if step_cost == 0: continue
@@ -640,10 +642,12 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1) -> Dictionary:
 				queue.append(q)
 	return costs
 
-func movement_path(unit: Dictionary,destination: Vector2i) -> Array:
-	var costs=reachable(unit);var start=pos(unit)
+func movement_path(unit: Dictionary,destination: Vector2i,probe=false) -> Array:
+	var costs=reachable(unit,null,-1,probe);var start=pos(unit)
 	if not costs.has(destination):return []
-	if destination!=start and at(destination)!=null:return []
+	var occupant=at(destination)
+	if destination!=start and occupant!=null:
+		if not probe or occupant.team==unit.team or Fog.known(self,destination):return []
 	var path=[destination];var point=destination
 	while point!=start:
 		var cost=travel_cost(unit,terrain(point))
@@ -654,6 +658,27 @@ func movement_path(unit: Dictionary,destination: Vector2i) -> Array:
 		if previous==point:return []
 		path.push_front(previous);point=previous
 	return path
+
+func field_move(unit: Dictionary,destination: Vector2i) -> Dictionary:
+	if not can_act(unit) or unit.get("moved",false):return {}
+	var probe=Fog.can_probe(self,unit)
+	var path=movement_path(unit,destination,probe)
+	if path.is_empty():return {}
+	var stopped=false
+	if probe:
+		var occupied=occupied_tiles()
+		for index in range(1,path.size()):
+			var contact=occupied.get(path[index])
+			if contact==null or contact.team==unit.team:continue
+			path=path.slice(0,index)
+			while path.size()>1 and occupied.has(path.back()):path.pop_back()
+			stopped=true
+			break
+	var cost=0
+	for point in path.slice(1):cost+=travel_cost(unit,terrain(point))
+	commit_movement(unit,path.back(),cost)
+	if stopped:unit.acted=true
+	return {"path":path,"stopped":stopped}
 
 func movement_allowance(u: Dictionary) -> int:
 	if u.has("press_role") or u.get("pinned",false) or Conditions.immobile(self,u):return 0
@@ -669,10 +694,13 @@ func move_unit(u: Dictionary,destination: Vector2i) -> bool:
 	if destination!=pos(u) and at(destination)!=null:return false
 	var costs=reachable(u)
 	if not costs.has(destination):return false
-	if trials.flags.canto and u.team=="player" and Riding.mounted(u):u.ride_cost=costs[destination]
+	commit_movement(u,destination,costs[destination])
+	return true
+
+func commit_movement(u: Dictionary,destination: Vector2i,cost: int) -> void:
+	if trials.flags.canto and u.team=="player" and Riding.mounted(u):u.ride_cost=cost
 	u.move_origin=[u.x,u.y];u.x=destination.x;u.y=destination.y;u.moved=true
 	DeathDoor.synchronize(self,u)
-	return true
 
 func undo_move(u: Dictionary) -> bool:
 	if action_saves or not can_act(u) or not u.has("move_origin"):return false

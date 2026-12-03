@@ -2070,6 +2070,7 @@ func update_side():
 			if selected.get("moved",false):battle_hint.text=battle_hint.text.trim_prefix("Blue: move · ")
 			if target!=null:battle_hint.text="Enter: confirm attack · Esc: undo"
 			if game.Canto.eligible(game,selected):battle_hint.text="Canto · Enter a blue tile to ride on, or hold position."
+			if target==null and selection_can_move() and game.Fog.can_probe(game,selected):battle_hint.text="Teal: unscouted move · Enter: act · Esc: undo"
 			if game.action_saves:battle_hint.text=battle_hint.text.replace("Esc: undo","Esc: deselect")
 		if not scout_targets.is_empty():battle_hint.text="Gold: light target · Enter: cast · Esc: cancel"
 		elif drop_mode and not staff_recipient.is_empty():battle_hint.text="Gold: arrival tiles · Enter: cast · Esc: cancel"
@@ -2279,8 +2280,19 @@ func highlight():
 			MapOverlay.tiles(markers,[game.pos(staff_recipient)],Color(.43,.55,.81,.52),.042,"TetherTarget",map_height)
 			preview_route(cursor_tile)
 		return
-	var range_map=game.reachable(selected) if selection_can_move() else {game.pos(selected):0}
-	MapOverlay.tiles(markers,range_map.keys(),Color(.18,.49,.85,.30),.032,"MovementRange",map_height)
+	var probe=selection_can_move() and game.Fog.can_probe(game,selected)
+	var range_map=game.reachable(selected,null,-1,probe) if selection_can_move() else {game.pos(selected):0}
+	var move_tiles=range_map.keys()
+	if probe:
+		var known=game.Fog.sight(game)
+		move_tiles=move_tiles.filter(func(tile):return known.has(tile))
+		var unknown=range_map.keys().filter(func(tile):return not known.has(tile))
+		var trail=MapOverlay.tiles(markers,unknown,Color(.26,.69,.67,.48),.039,"UnscoutedMovementRange",map_height)
+		if trail!=null:
+			var paint=trail.material_override.duplicate() as StandardMaterial3D
+			paint.render_priority=1
+			trail.material_override=paint
+	MapOverlay.tiles(markers,move_tiles,Color(.18,.49,.85,.30),.032,"MovementRange",map_height)
 	var healing=selected.weapon=="staff"
 	var reach=ActionRange.tiles(game,selected,range_map)
 	for point in range_map:reach.erase(point)
@@ -2503,14 +2515,15 @@ func click_tile(p: Vector2i,unit_id=""):
 		return
 	if selected!=null and game.Canto.eligible(game,selected) and (p==game.pos(selected) or game.at(p)==null):
 		mounted_retreat(p);return
-	if not game.Fog.known(game,p):return
-	if selected!=null and selected.team=="player":
+	var known=game.Fog.known(game,p)
+	if not known and (not selection_can_move() or not game.Fog.can_probe(game,selected)):return
+	if known and selected!=null and selected.team=="player":
 		for site in game.Barriers.targets(game,selected):
 			if game.Barriers.point(site)==p:
 				show_wall_forecast(site);return
-	var occupants=game.occupants(p)
+	var occupants=game.occupants(p) if known else []
 	if occupants.size()>1 and unit_id.is_empty():show_tile_units(p);return
-	var u=game.at(p)
+	var u=game.at(p) if known else null
 	if not unit_id.is_empty():
 		var chosen=occupants.filter(func(unit):return unit.id==unit_id)
 		if chosen.is_empty():return
@@ -2531,15 +2544,18 @@ func click_tile(p: Vector2i,unit_id=""):
 		cancel_selection();selected=u;play_sfx("select");highlight();update_side();return
 	if u!=null and u.team=="enemy" and (selected==null or selected.team=="enemy"):
 		selected=u;target=null;play_sfx("select");highlight();update_side();return
-	if u==null and selection_can_move() and game.reachable(selected).has(p):
+	if u==null and selection_can_move():
 		origin=game.pos(selected)
-		var path=game.movement_path(selected,p)
-		if game.move_unit(selected,p):
-			if not checkpoint_action("move"):return
-			target=null
-			await present_friendly_movement(selected,path)
+		var march=game.field_move(selected,p)
+		if march.is_empty():origin=null;return
+		if not checkpoint_action("scouting contact" if march.stopped else "move"):return
+		target=null
+		await present_friendly_movement(selected,march.path)
+		if march.stopped:
+			show_notice("%s encountered a patrol. Action spent."%selected.name)
+			await finish_action()
+		else:
 			refresh_pieces();highlight();update_side()
-		else:origin=null
 
 func rebuild_terrain_map():
 	var view=map_navigation.capture_view()
@@ -4867,7 +4883,8 @@ func preview_route(destination: Vector2i):
 		return
 	if busy or drop_mode or not scout_targets.is_empty() or selected==null:return
 	if not selection_can_move() and not (game.Canto.eligible(game,selected) and game.Canto.destinations(game,selected).has(destination)):return
-	var path=game.movement_path(selected,destination)
+	var probe=selection_can_move() and game.Fog.can_probe(game,selected)
+	var path=game.movement_path(selected,destination,probe)
 	if path.size()<2:return
 	if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 	MapOverlay.route(route_preview,path,map_height)
