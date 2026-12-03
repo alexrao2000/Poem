@@ -2207,6 +2207,7 @@ func highlight():
 	for id in unit_nodes:unit_nodes[id].selected=selected!=null and selected.id==id
 	ValleyBattle.Orders.refresh(world,game)
 	ValleyBattle.refresh_chapter_signals(world,game)
+	if game.info().get("field_setting","")==scenery.Storybook.SETTING:scenery.Storybook.refresh_sites(world,game)
 	route_preview=null;last_hover=Vector2i(-1,-1)
 	for n in markers.get_children():
 		markers.remove_child(n);n.queue_free()

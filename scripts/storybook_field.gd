@@ -58,13 +58,23 @@ static func build(scenery,parent: Node3D,game):
  keep(scenery,parent,Vector3(goal.x-.24,0,goal.y-.32),.54)
  for site in game.info().get("site_scenes",[]):
   var tile=Winch.point(site.position)
+  var fixture: Node3D
   if site.has("floodgate"):
-   inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55)
+   fixture=inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55)
    if game.site_scene_token(site) in game.story_seen:
     var across=site.floodgate.direction in ["east","west"]
     for point in Winch.water_span(site):ink_path(scenery,parent,point,across,site.floodgate.direction in ["west","north"])
   elif site.get("signal_light",false):
-   marginal_lantern(scenery,parent,Vector3(tile.x-.28,.04,tile.y-.21),game.site_scene_token(site) in game.story_seen)
+   fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.28,.04,tile.y-.21),game.site_scene_token(site) in game.story_seen)
+  if fixture!=null:fixture.set_meta("scouting_tile",tile)
+ refresh_sites(parent,game)
+
+static func refresh_sites(parent: Node3D,game):
+ var limited=game.Fog.active(game)
+ var seen=game.Fog.sight(game) if limited else {}
+ for fixture in parent.get_children():
+  if fixture.has_meta("scouting_tile"):
+   fixture.visible=not limited or seen.has(fixture.get_meta("scouting_tile"))
 
 static func binding_and_trim(scenery,parent: Node3D,size: Vector2,center: Vector3):
  var upper=-.80;var lower=size.y-.20
@@ -151,20 +161,22 @@ static func keep(scenery,parent: Node3D,at: Vector3,extent: float):
  scenery.block(root,Vector3(.23,1.63,.02),Vector3(.045,.42,.045),Color("a98360"))
  scenery.block(root,Vector3(.37,1.78,.028),Vector3(.26,.14,.034),ROAD)
 
-static func inkwell(scenery,parent: Node3D,at: Vector3,extent: float):
+static func inkwell(scenery,parent: Node3D,at: Vector3,extent: float) -> Node3D:
  var root=Node3D.new();root.name="InkWell";parent.add_child(root,true)
  root.position=at;root.scale=Vector3.ONE*extent
  scenery.cylinder(root,Vector3(0,.09,0),.18,.21,Color("655160"),.24)
  scenery.cylinder(root,Vector3(0,.183,0),.028,.23,GOLD)
  scenery.cylinder(root,Vector3(0,.200,0),.014,.182,ROAD)
  scenery.timber_span(root,Vector3(.08,.20,.04),Vector3(-.35,.67,-.05),Vector2(.037,.037),scenery.material(Color("daba86")))
+ return root
 
-static func marginal_lantern(scenery,parent: Node3D,at: Vector3,opened: bool):
- var root=Node3D.new();root.name="MarginalLantern";parent.add_child(root);root.position=at
+static func marginal_lantern(scenery,parent: Node3D,at: Vector3,opened: bool) -> Node3D:
+ var root=Node3D.new();root.name="MarginalLantern";parent.add_child(root,true);root.position=at
  scenery.block(root,Vector3(0,.27,0),Vector3(.045,.54,.047),Color("694a43"))
  var color=Color("ebc672") if opened else Color("8b7777")
  scenery.block(root,Vector3(.13,.45,.035),Vector3(.15,.19,.11),color)
  scenery.cylinder(root,Vector3(.13,.56,.035),.05,.117,Color("624f59"),.046)
+ return root
 
 static func ink_path(scenery,parent: Node3D,tile: Vector2i,horizontal: bool,reverse: bool):
  var holder=Node3D.new();holder.name=ink_name(tile);parent.add_child(holder)
