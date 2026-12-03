@@ -325,6 +325,9 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
  parent.set_meta(MAP_STATE,state)
  if field!=null and game.info().get("field_setting","")=="night_beacon":
   NightSignal.sync_rock_sight(field,game.board_size(),limited,visible)
+ if field!=null and game.info().get("field_setting","")=="print_room":
+  var lamps=field.get_meta("archive_lamps",{})
+  for tile in lamps:lamps[tile].visible=not limited or visible.has(tile)
  for layer in MAP_LAYERS:
   var node=parent.get_node_or_null(NodePath(layer))
   if node==null:continue

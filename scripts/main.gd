@@ -955,8 +955,17 @@ func roads_between_campaign() -> Dictionary:
 		var drowned_archive_legacy={
 			"chapter":draft.index_for("archive"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/drowned_archive_legacy.json"))}
+		drowned_archive_legacy.fields.fog_enabled=false
 		for signature in ["53222886ce5916309474faa98e0754ad1dc0329140ca9856f46d4032f63a2911","dd797ac318294a6182e420011c8844fa4ebdf0f127e61fc5ab42529029aa5589"]:
 			roads_between_template.content.battle_revisions[signature]=drowned_archive_legacy
+		var archive_index=draft.index_for("archive")
+		var archive=roads_between_template.content.chapters[archive_index]
+		var archive_before_lamps=archive.map.duplicate()
+		archive_before_lamps[17]="~pppp..p~pppp..=ppppppp==p#p.ppppppp.."
+		roads_between_template.content.battle_revisions["52797c1c14f3e5738f92e64b32ed31729776fb1e9c75b9cf5a5dc5f1568d5c8b"]={
+			"chapter":archive_index,"fields":{"map":archive_before_lamps,"fog_enabled":false,
+			"site_scenes":archive.site_scenes.filter(func(site):return not site.get("signal_light",false)),
+			"tactical_brief":"The upper gallery can fire over the first bridge. Use the lower aisle to reach the return latch when the command press is deployed. The plate vault gives a lower route, and the east watch can lower a shorter gangway. Read the muster roll before enemy phase three to recall the low-stair sweep. In the east stack hall, breach the plaster partition to reach the copper proof before its courier moves on phase five with Chest raids on."}}
 		var greywood_legacy={
 			"chapter":draft.index_for("chapter_03"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/greywood_legacy.json"))}
@@ -1051,6 +1060,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("ce17e060cd0c1db84714bd6cfed0518ccd8d2aad890ca7267be437b51e41be5a")
 		roads_between_template.content.prior_charter_signatures.push_front("964281170413d282ae1a35c1ca296ba35f0beeb2bb12a74224e42abc63bcf418")
 		roads_between_template.content.prior_charter_signatures.push_front("0b6397c2994956c00f5a46052ec2b8815fbf17981140fa900ccd4c8c7a5620ae")
+		roads_between_template.content.prior_charter_signatures.push_front("d23f4ea984cf31543f06731992e71b6a9815406e91602216c1f0da3e32c45aa3")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1089,7 +1099,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Scout the darkened page and paint roads across rivers of ink."
 	var roads=roads_between_campaign()
 	roads.settings.fog=true
-	roads.title_briefing="Scout through fog at Greywood, Glass Harbor and West Beacon. Raise a lantern when you need to see farther."
+	roads.title_briefing="Scout through fog at Greywood, Glass Harbor, West Beacon and the Drowned Archive. Raise a lantern when you need to see farther."
 	return {"The Roads Between":roads,"The Unwritten Road":storybook_campaign(),
 		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}
 
@@ -1791,8 +1801,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if site:
 		if scene.get("signal_light",false):
 			before_sight=game.Fog.sight(game)
-			if game.Fog.active(game) and game.info().get("field_setting","")==scenery.Storybook.SETTING:
-				await present_folio_signal(game.Winch.point(scene.position))
+			if game.Fog.active(game):await present_signal_fixture(game.Winch.point(scene.position))
 		effects=game.complete_site_scene(scene)
 		if effects.has("opened"):side_gate=scenery.CharterSteps.passage_node(world,scene)
 		if effects.has("lit"):rebuild_terrain_map(true)
@@ -1825,7 +1834,9 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if effects.has("opened"):
 		var point=effects.opened
 		notices.append(("Footbridge lowered" if game.info().map[int(point[1])][int(point[0])]=="~" else "Gate open")+" at (%d, %d)."%point)
-	if effects.has("lit"):notices.append("Signal relit." if effects.has("relit") else "Signal lit.")
+	if effects.has("lit"):
+		var archive=game.info().get("field_setting","")=="print_room"
+		notices.append("Shutter lamp opened." if archive else "Signal relit." if effects.has("relit") else "Signal lit.")
 	if effects.has("diverted"):
 		notices.append("Pressure released. The vent tiles are safe." if game.Flood.is_steam(game.info()) else "Water diverted. The marked tiles will stay dry.")
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
@@ -1837,12 +1848,15 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	elif not notices.is_empty():show_notice(" ".join(notices))
 	return true
 
-func present_folio_signal(point: Vector2i):
-	var lamp=scenery.Storybook.signal_lamp(world,point)
+func present_signal_fixture(point: Vector2i):
+	var setting=game.info().get("field_setting","")
+	var lamp: Node3D
+	if setting==scenery.Storybook.SETTING:lamp=scenery.Storybook.signal_lamp(world,point)
+	elif setting=="print_room":lamp=world.get_meta("archive_lamps",{}).get(point)
 	if lamp==null:return
 	show_battle()
 	play_sfx("guard");skip_combat=false
-	var motion=scenery.Storybook.open_signal_lamp(lamp)
+	var motion=scenery.Workrooms.open_archive_lamp(lamp) if setting=="print_room" else scenery.Storybook.open_signal_lamp(lamp)
 	while motion.is_running():
 		if skip_combat:motion.kill();break
 		await get_tree().process_frame
@@ -2158,7 +2172,11 @@ func update_side():
 			if not listeners.is_empty():
 				button_in(side,"Sing Millwheel Round · %d"%listeners.size(),show_rally_song,busy)
 			var at_primary=selected.id=="lyra" and game.primary_requires_leader(game.pos(selected))
-			button_in(side,"Claim primary standard" if at_primary else "Wait / secure position",wait_action,busy)
+			var at_archive_lamp=game.info().get("field_setting","")=="print_room" and game.Fog.active(game) and game.site_events_at(game.pos(selected)).any(func(site):return site.get("signal_light",false))
+			var wait_label="Claim primary standard" if at_primary else "Open shutter lamp" if at_archive_lamp else "Wait / secure position"
+			var wait_button=button_in(side,wait_label,wait_action,busy)
+			if at_archive_lamp and not at_primary:
+				wait_button.name="OpenArchiveLamp";wait_button.tooltip_text="Spend this action to keep the surrounding tiles in sight."
 			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy)
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)

@@ -5,6 +5,7 @@ const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"re
 const COUNTERMARCH_COMPANY={"lyra":Vector2i(37,4),"recruit_jory":Vector2i(36,7),"recruit_sable":Vector2i(19,7),"recruit_linnet":Vector2i(39,5)}
 const VALLEY_COMPANY={"lyra":Vector2i(17,12),"bram":Vector2i(14,6),"sera":Vector2i(17,9),"oren":Vector2i(24,15)}
 const STAIR_COMPANY={"lyra":Vector2i(9,4),"recruit_arden":Vector2i(9,2),"recruit_sable":Vector2i(10,3),"recruit_linnet":Vector2i(10,4)}
+const SHUTTER_COMPANY={"lyra":Vector2i(3,2),"recruit_arden":Vector2i(5,2),"recruit_sable":Vector2i(7,15),"recruit_linnet":Vector2i(9,15)}
 const FOLIO_COMPANY={"lyra":Vector2i(8,10),"oren":Vector2i(9,8),"sera":Vector2i(6,8),"ivo":Vector2i(5,10)}
 const FOLIO_SCOUT={"id":"folio_upper_ink","title":"The hidden ink well","chapter":0,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","engineering"],
@@ -43,6 +44,7 @@ const SETUPS=[
  {"id":"bent_east_warrants","title":"Names scraped from the wax","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","forecast_rain","hard_campaign"],"rules":"Needle Weir’s receipts got the plank lowered. Nell is at the west end. The porter has orders to carry away the chest on phase four.","steps":"Cross the plank with Nell and pick the chest. Sera can fight the bridge bow from three tiles away. Replay and leave the warrants to see the porter make for the wagon exit."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
  {"id":"archive_counterproof","title":"The river under the copper","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","treasure","chest_raids","hard_campaign"],"rules":"The original type is safe. The Copper courier can reach the proof case this phase. Mara has a throwing axe, and Nell is beside the partition.","steps":"Breach the stack partition with Mara. Move Nell through the opening and pick the case. Replay and give the courier time to take it and run for the east doors."},
+ {"id":"archive_shutters","title":"Light below the flood line","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"The gallery and the plate vault are dark. Arden has reached the upper shutter. Linnet is across the first intake near the low lamp, and Sable is on the opposite bank.","steps":"Move Arden east and have him wait at the gallery lamp to uncover the bowman. Move Linnet south and wait to reveal the vault examiner. Sable can cross the service bridge to join Linnet."},
  {"id":"council_countermarch","title":"The flag above the rail","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"Vey is still guarding the paved road. Lyra is one step from the council standard and Sable has yet to take the abbey flag.","steps":"Move Lyra one square north onto the council standard, then end the phase. Vey heads for the steps, leaving the road that Jory needs. Replay and leave the flag empty to see her hold position."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
  {"id":"steps_encircle","title":"Three sides of the stair","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["encircle","tactical_rewind","durability"],"rules":"Arden has the top of the stair. Sable holds the east landing. Lyra faces the wounded guard from below, with a seal bearer behind her.","steps":"Have Lyra target the Upper stair guard. Compare the ordinary forecast with Encircle, then confirm. If Arden or Sable spends their action first, the formation closes. Phase recall lets you try either approach again."},
@@ -256,6 +258,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    var sites=level.get("site_scenes",[])
    if not sites.any(func(site):return site.id=="stack_partition" and site.has("barrier")):return false
    if not sites.any(func(site):return site.id=="counterproof_box" and site.has("chest")):return false
+ if id=="archive_shutters":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Drowned Archive" or level.deployment<SHUTTER_COMPANY.size():return false
+  if not SHUTTER_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  var shutters=level.get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
+  if not ["gallery_shutter","vault_shutter"].all(func(key):return shutters.any(func(site):return site.id==key)):return false
  if id in ["steps_registry_lane","steps_procession_gate"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Charter Steps" or level.deployment<4:return false
@@ -591,6 +599,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.site_scene_token({"id":"type_case"}))
   for member in game.roster:
    if member.id=="mara" and not game.equip(member,"casting_axe"):return false
+ if id=="archive_shutters":game.deployed=SHUTTER_COMPANY.keys()
  if id=="steps_registry_lane":game.deployed=["lyra","oren","sera","recruit_arden"]
  if id=="steps_encircle":
   game.deployed=STAIR_COMPANY.keys()
@@ -1060,6 +1069,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):
    if enemy.name!="Copper courier":enemy.ai="guard"
+ elif id=="archive_shutters":
+  for member in game.living("player"):
+   var tile=SHUTTER_COMPANY[member.id];member.x=tile.x;member.y=tile.y
+  game.rewind.begin_phase(game)
  elif id=="council_countermarch":
   for member in game.living("player"):
    var tile=COUNTERMARCH_COMPANY[member.id];member.x=tile.x;member.y=tile.y

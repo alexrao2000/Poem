@@ -161,7 +161,7 @@ func has_harbor_mist(game) -> bool:
 
 func default_signal_sites(game) -> Array:
  var level=game.info()
- if not game.Fog.active(game) or level.get("field_setting","") in [Storybook.SETTING,"night_beacon"] or has_harbor_mist(game):return []
+ if not game.Fog.active(game) or level.get("field_setting","") in [Storybook.SETTING,"night_beacon","print_room"] or has_harbor_mist(game):return []
  var signals=NightSignal.stations(level)
  if level.get("environment","")=="forest":
   signals.erase(GreywoodShelter.lamp_site(level))
@@ -940,6 +940,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.archive_roll=Workrooms.archive_context(game,midpoint,axis)
   context.archive_plate_vault=Workrooms.plate_context(game,midpoint,axis)
   context.archive_counterproof=Workrooms.stack_context(game,midpoint,axis)
+  if game.Fog.active(game):context.archive_signal=NightSignal.combat_station(game,game.info(),midpoint,axis,false)
  if field_setting=="night_beacon":
   context.night_signal=NightSignal.combat_station(game,earlier_site if tabletop else game.info(),midpoint,axis,tabletop)
  var signals=default_signal_sites(game)

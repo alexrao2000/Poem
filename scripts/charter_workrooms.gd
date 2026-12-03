@@ -5,6 +5,7 @@ const ARCHIVE=preload("res://assets/art/drowned-archive.webp")
 const KilnYard=preload("res://scripts/kiln_yard.gd")
 const MapSurface=preload("res://scripts/map_surface.gd")
 const Fortification=preload("res://scripts/fortification.gd")
+const NightSignal=preload("res://scripts/night_signal.gd")
 const PAPER=Color("d6c59e")
 const WOOD=Color("705842")
 const FRAME=Color("4f443b")
@@ -103,6 +104,56 @@ static func archive_map(scenery,parent,game):
   var tile=Vector2i(stack.position[0],stack.position[1])
   var at=Vector3(tile.x+.30,MapSurface.height_at(game,tile),tile.y-.32)
   engraving_bench(scenery,parent,at,.49)
+ var lamps={}
+ if game.Fog.active(game):
+  var seen=game.Fog.sight(game)
+  for site in NightSignal.stations(game.info()):
+   var tile=Vector2i(site.position[0],site.position[1])
+   var at=Vector3(tile.x-.31,MapSurface.height_at(game,tile),tile.y-.29)
+   var lamp=archive_lamp(scenery,parent,at,.72,NightSignal.lit(game,site))
+   lamp.visible=seen.has(tile)
+   lamps[tile]=lamp
+ parent.set_meta("archive_lamps",lamps)
+
+static func archive_lamp(scenery,parent: Node3D,at: Vector3,extent: float,opened: bool) -> Node3D:
+ var stand=Node3D.new();stand.name="ArchiveShutterLamp";stand.set_meta("dynamic",true)
+ parent.add_child(stand,true);stand.position=at;stand.scale=Vector3.ONE*extent
+ scenery.block(stand,Vector3(0,.07,0),Vector3(.46,.14,.42),scenery.detail_material(3))
+ scenery.cylinder(stand,Vector3(0,.16,0),.08,.14,IRON,.10)
+ scenery.cylinder(stand,Vector3(0,.52,0),.68,.042,IRON,.052)
+ scenery.cylinder(stand,Vector3(0,.80,0),.048,.145,BRASS,.108)
+ for side in [-1,1]:
+  scenery.timber_span(stand,Vector3(0,.53,0),Vector3(side*.18,.77,0),Vector2(.037,.033),scenery.material(IRON))
+ var box=Node3D.new();box.name="Hood";stand.add_child(box);box.position=Vector3(0,1.03,0)
+ scenery.block(box,Vector3(0,0,-.095),Vector3(.43,.35,.075),IRON)
+ scenery.block(box,Vector3(0,-.181,.005),Vector3(.48,.045,.32),BRASS)
+ scenery.block(box,Vector3(0,.181,.005),Vector3(.51,.054,.35),IRON)
+ scenery.cylinder(box,Vector3(0,.234,-.014),.06,.141,BRASS,.119)
+ var glass=StandardMaterial3D.new();glass.roughness=.46;glass.emission_enabled=true;glass.emission=Color("ffc672")
+ glass.albedo_color=Color("ffc784" if opened else "675347");glass.emission_energy_multiplier=1.4 if opened else 0.0
+ scenery.block(box,Vector3(0,0,.008),Vector3(.32,.288,.14),glass).name="Lens"
+ for side in [-1,1]:
+  var shutter=Node3D.new();shutter.name="LeftShutter" if side<0 else "RightShutter"
+  box.add_child(shutter);shutter.position=Vector3(side*.208,0,.132)
+  shutter.rotation.y=side*1.12 if opened else 0.0
+  scenery.block(shutter,Vector3(-side*.103,0,0),Vector3(.205,.332,.042),IRON)
+  for y in [-.12,.12]:scenery.block(shutter,Vector3(-side*.103,y,.022),Vector3(.177,.018,.016),BRASS)
+  scenery.cylinder(shutter,Vector3(-side*.145,.025,.033),.034,.023,BRASS).rotation.x=PI*.5
+ var glow=OmniLight3D.new();glow.name="LampLight";box.add_child(glow)
+ glow.position=Vector3(0,.03,.19);glow.light_color=Color("ffbe71")
+ glow.omni_range=3.05;glow.light_energy=1.45 if opened else 0.0
+ return stand
+
+static func open_archive_lamp(lamp: Node3D) -> Tween:
+ var hood=lamp.get_node("Hood")
+ var glass=hood.get_node("Lens").material_override
+ var motion=lamp.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+ motion.tween_property(hood.get_node("LeftShutter"),"rotation:y",-1.12,.44)
+ motion.tween_property(hood.get_node("RightShutter"),"rotation:y",1.12,.44)
+ motion.tween_property(glass,"albedo_color",Color("ffc784"),.32).set_delay(.10)
+ motion.tween_property(glass,"emission_energy_multiplier",1.4,.32).set_delay(.10)
+ motion.tween_property(hood.get_node("LampLight"),"light_energy",1.45,.32).set_delay(.10)
+ return motion
 
 static func plate_proof(level: Dictionary) -> Dictionary:
  for site in level.get("site_scenes",[]):
@@ -304,6 +355,8 @@ static func archive_pier(scenery,parent: Node3D,at: Vector3,scale_value: float):
 static func arena(scenery,parent,center: Vector3,setting: String,terrain: String,context: Dictionary):
  var archive=setting=="print_room"
  var room=Node3D.new();parent.add_child(room);room.name="DrownedArchive" if archive else "KilnCourt";room.position=center
+ var light=context.get("archive_signal",{})
+ if not light.is_empty():archive_lamp(scenery,room,Vector3(light.side*3.1,.015,-3.2),1.45,light.lit)
  var loading_yard=not archive and context.get("kiln_loading_yard",false)
  var surface: Material=floor_material() if archive else scenery.ground_material(1,true,true)
  scenery.ground(room,Vector3(0,-.015,0),Vector2(60,60),3,surface).name="WorkroomFloor"

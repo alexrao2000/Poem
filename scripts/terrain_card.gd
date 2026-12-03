@@ -135,6 +135,7 @@ func inspect(game,point: Vector2i,selected=null):
   var count=signal_preview.size()
   var coverage="All tiles already in sight" if count==0 else "%d %s outside current sight"%[count,"tile" if count==1 else "tiles"]
   var action="Relight signal" if signals.any(func(site):return game.Fog.signal_snuffed(game,site)) else "Light signal"
+  if game.info().get("field_setting","")=="print_room":action="Open shutter lamp"
   var signal_note="%s · Range %d\n%s"%[action,radius,coverage]
   dialogue.text=signal_note if deadline.is_empty() else dialogue.text+"\n"+signal_note
  var chests=events.filter(func(site):return site.has("chest"))

@@ -2338,13 +2338,14 @@
         "press_facing": "Southwest",
         "place": "Drowned Archive",
         "field_setting": "print_room",
+        "fog_enabled": true,
         "environment": "observatory",
         "score_theme": "starfall",
         "presentation": "battlefield",
         "route_position": [0.729167, 0.59375],
         "route_note": "The old intake runs past the drawn survey and the drowned shelves of the east stack hall.",
         "intro": "The original valley survey is in the archive. Break the guard around its door before the Ward takes the plates.",
-        "tactical_brief": "The upper gallery can fire over the first bridge. Use the lower aisle to reach the return latch when the command press is deployed. The plate vault gives a lower route, and the east watch can lower a shorter gangway. Read the muster roll before enemy phase three to recall the low-stair sweep. In the east stack hall, breach the plaster partition to reach the copper proof before its courier moves on phase five with Chest raids on.",
+        "tactical_brief": "With fog enabled, finish an action at a shutter lamp to uncover the gallery or the plate vault. The upper bridge is quick and exposed to the gallery bow. The lower service bridge reaches the vault, and a signed east watch roll opens an earlier gangway. Read the muster roll before enemy phase three to recall the low-stair sweep. Reach the return latch if the command press is deployed. Breach the east partition before the copper courier moves on phase five with Chest raids on.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
         "site_scenes": [
           {
@@ -2417,6 +2418,24 @@
             ]
           },
           {
+            "id": "gallery_shutter",
+            "position": [6, 2],
+            "signal_light": true,
+            "signal_range": 5,
+            "lines": [
+              {"speaker": "narrator", "text": "{visitor} lifts the shutter on the gallery lamp. Light catches the bowman’s boots between two stacks of type cases."}
+            ]
+          },
+          {
+            "id": "vault_shutter",
+            "position": [9, 16],
+            "signal_light": true,
+            "signal_range": 5,
+            "lines": [
+              {"speaker": "narrator", "text": "{visitor} opens the low lamp beside the service bridge. Its light picks out the dry steps to the plates and the examiner waiting at the foot of them."}
+            ]
+          },
+          {
             "id": "stack_partition",
             "position": [26, 16],
             "barrier": {"name": "Stack partition", "strength": 2},
@@ -2450,7 +2469,7 @@
           "~ppppppp~ppppp.~...#.pp.~.#p...p..ppp.",
           "~...#..p~p..#..~.pppppp.~.#ppppp..ppp.",
           "~..+#..p~p.....~.p....p.~.#ppppppppp..",
-          "~pppp..p~pppp..=ppppppp==p#p.ppppppp..",
+          "~pppp..p=pppp..=ppppppp==p#p.ppppppp..",
           "~....#..~..pp..~.p#ppp..~.#p.....p.ppp",
           "~.......~.#pp..~.p#p.p..~.#p..#..p.p..",
           "~....ppp=ppppp.=ppp..pp~~p#pppp...pp..",

@@ -22,6 +22,8 @@ func run():
  for y in range(11):level.map[y]=level.map[y].substr(0,8)+"~"+level.map[y].substr(9)
  assert(draft.route_from_deployment(level,game.objective_position()),"The deep crossing reaches Brann with the old aisles closed")
  level.map[20]=level.map[20].substr(0,8)+"~"+level.map[20].substr(9)
+ assert(draft.route_from_deployment(level,game.objective_position()),"The service bridge reaches the lower aisle independently of the deep crossing")
+ level.map[17]=level.map[17].substr(0,8)+"~"+level.map[17].substr(9)
  assert(not draft.route_from_deployment(level,game.objective_position()))
  var key=game.Outcomes.token(draft.index_for("steps"),"east_watch_roll")
  var bridge=Vector2i(8,14)
@@ -33,9 +35,13 @@ func run():
  assert(copy.import_code(game.export_code("battle"))=="battle" and copy.terrain(bridge)=="=")
  copy.story_seen.erase(key)
  var scout=copy.living("player").filter(func(unit):return unit.id==tem.id)[0]
- assert(copy.terrain(bridge)=="~" and copy.movement_path(scout,landing).is_empty())
- var route=game.movement_path(tem,landing)
- assert(bridge in route and game.move_unit(tem,landing) and game.distance(tem,examiner)==3 and game.can_attack(tem,examiner))
+ var service_route=copy.movement_path(scout,landing)
+ assert(copy.terrain(bridge)=="~" and (service_route.is_empty() or Vector2i(8,17) in service_route))
+ var lamp_tile=Vector2i(9,16)
+ var lamp_route=game.movement_path(tem,lamp_tile)
+ var lamp_detour=copy.movement_path(scout,lamp_tile)
+ assert(bridge in lamp_route and (lamp_detour.is_empty() or lamp_route.size()<lamp_detour.size()))
+ assert(game.move_unit(tem,landing) and game.distance(tem,examiner)==3 and game.can_attack(tem,examiner))
 
  var scenery=Scenery.new();scenery.batching_enabled=false
  var map=Node3D.new();root.add_child(map);scenery.landscape(map,game)
@@ -142,5 +148,51 @@ func verify_legacy_archive(draft):
  assert(resumed.Raids.state(resumed,site)=="carried" and resumed.Raids.destination(resumed,site)==Vector2i(15,10))
  resumed.new_campaign();resumed.chapter=index;resumed.start_battle()
  assert(resumed.board_size()==Vector2i(38,26))
+ await verify_shutters(app,current,index)
  await preload("helpers/game_shutdown.gd").dispose(app)
  print("PASS: a suspended raid keeps the old archive and its exit while a fresh battle uses the east stack hall")
+
+func verify_shutters(app,content: Dictionary,index: int):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"archive_shutters",69517) and game.board_size()==Vector2i(38,26))
+ assert(game.Fog.active(game) and game.terrain(Vector2i(8,17))=="=" and game.terrain(Vector2i(8,14))=="~")
+ var bow=game.at(Vector2i(10,3));var examiner=game.at(Vector2i(12,17))
+ assert(bow.name=="Gallery bow" and examiner.name=="Plate vault examiner")
+ app.game=game;app.save_path="/private/tmp/poem-archive-shutters-%d.json"%Time.get_ticks_usec()
+ app.make_map();app.show_battle()
+ assert(not app.unit_nodes[bow.id].visible and not app.unit_nodes[examiner.id].visible)
+ for pair in [[Vector2i(5,2),Vector2i(6,2),bow],[Vector2i(9,15),Vector2i(9,16),examiner]]:
+  var visitor=game.at(pair[0]);var target: Vector2i=pair[1];var foe=pair[2]
+  assert(game.move_unit(visitor,target) and not game.Fog.known(game,game.pos(foe)))
+  app.refresh_pieces();app.highlight();app.click_tile(target)
+  app.terrain_card.inspect(game,target,visitor)
+  assert(app.terrain_card.dialogue.text.contains("Open shutter lamp") and game.pos(foe) in app.terrain_card.signal_preview)
+  app.side.get_node("OpenArchiveLamp").pressed.emit()
+  assert(app.screen=="dialogue" and app.dialogue_label.text.contains(visitor.name))
+  app.finish_dialogue();await process_frame
+  var lamp=app.world.get_meta("archive_lamps")[target]
+  assert(app.busy and not app.unit_nodes[foe.id].visible and lamp.get_node("Hood/LampLight").light_energy<1.45)
+  while app.busy:await process_frame
+  assert(app.unit_nodes[foe.id].visible and is_equal_approx(app.world.get_meta("archive_lamps")[target].get_node("Hood/LampLight").light_energy,1.45))
+ var resumed=Rules.new(content)
+ assert(resumed.load_game(app.campaign_save_path())=="battle" and resumed.Fog.known(resumed,resumed.pos(bow)) and resumed.Fog.known(resumed,resumed.pos(examiner)))
+ var scene=scenery_for_lamp(resumed)
+ assert(not scene.is_empty() and scene.lit)
+ assert(resumed.rewind.use(resumed) and not resumed.Fog.known(resumed,resumed.pos(bow)))
+ var legacy=content.duplicate(true)
+ var prior=legacy.battle_revisions["52797c1c14f3e5738f92e64b32ed31729776fb1e9c75b9cf5a5dc5f1568d5c8b"]
+ legacy.chapters[index]=legacy.chapters[index].merged(prior.fields,true)
+ legacy.authoring_signature="d23f4ea984cf31543f06731992e71b6a9815406e91602216c1f0da3e32c45aa3"
+ var old=Rules.new(legacy);old.chapter=index;old.trials.flags.fog=true;old.start_battle()
+ assert(resumed.import_code(old.export_code("battle"))=="battle" and not resumed.Fog.active(resumed))
+ assert(resumed.terrain(Vector2i(8,17))=="~" and resumed.board_size()==Vector2i(38,26))
+ print("PASS: two Archive shutters reveal exactly their previewed ambushers, light the nearby arena, save and recall their state, and preserve the earlier Archive battle on import")
+
+func scenery_for_lamp(game) -> Dictionary:
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var context=scenery.combat_context(game,{"x":6,"y":2},{"x":8,"y":1})
+ var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3.ZERO,context)
+ var lamp=arena.get_node("DrownedArchive/ArchiveShutterLamp/Hood/LampLight")
+ assert(lamp.light_energy>1)
+ arena.free()
+ return context.get("archive_signal",{})
