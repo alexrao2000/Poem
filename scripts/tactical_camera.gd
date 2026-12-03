@@ -218,3 +218,21 @@ func keep_visible(point: Vector3,occlusion=Rect2()):
  # The board tile being tracked anchors this pan. A tilted view can need
  # extra space past one edge to keep the tile clear of the command panel.
  if source!=null and target!=null:camera.position+=source-target
+
+func focus_subjects(subjects: Array,frame: Rect2):
+ if subjects.is_empty() or not frame.has_area():return
+ stop()
+ var before=capture_view()
+ var viewport=camera.get_viewport().get_visible_rect().size
+ var reference=viewport.y if camera.keep_aspect==Camera3D.KEEP_HEIGHT else viewport.x
+ camera.size=maxf(8.0,minf(home_view.size*.78,reference/45.0))
+ var fit=combat_bounds(subjects).size/frame.size
+ camera.size*=maxf(1.0,maxf(fit.x,fit.y)*1.005)
+ var source=ground_at(combat_bounds(subjects).get_center())
+ var destination=ground_at(frame.get_center())
+ if source!=null and destination!=null:camera.position+=source-destination
+ var after=capture_view()
+ apply_return(1.0,before,before)
+ zoom_goal=after.size
+ motion=camera.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+ motion.tween_method(apply_return.bind(before,after),0.0,1.0,.22)

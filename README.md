@@ -118,6 +118,8 @@ Exports are generated locally and ignored by Git. If `build/web/index.html` or t
 4. Use **Wait** to commit movement without attacking. Right-click or press **Escape** to undo an uncommitted move.
 5. End the player phase when ready. Complete the displayed objective to advance to the next chapter.
 
+Press **F** to zoom in on the selected unit or on the company leader. If a forecast is open, both fighters stay in frame. Press **Home** for the whole battlefield. Both views are also available from **Menu [M]**.
+
 ## The Roads Between
 
 **Begin the chronicle** preselects the 26-chapter **The Roads Between**. The second half, **The Common Charter**, follows the company from a flood evacuation to a struggle over control of the valley’s crossings. Six recruits join across three new sections, with early relief arrivals when permadeath and section restarts are enabled.

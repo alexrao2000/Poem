@@ -200,6 +200,7 @@ func fitted_map_home():
  assert(is_equal_approx(camera.size,fitted.size*1.5),"Zoom-out respects the fitted portrait home size")
  assert(app.game.save_data("battle")==battle)
  await verify_forecast_opening(app,viewport)
+ await verify_unit_focus(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d complete default map views, live Home resizing, exact manual framing and fitted portrait zoom bounds"%layouts)
 
@@ -222,10 +223,42 @@ func verify_forecast_opening(app,viewport: SubViewport):
   var formation=app.map_navigation.combat_bounds(pair)
   assert(opening.grow(1).encloses(formation),
    "In a narrow forecast at %s, both map sprites (%s) fit between the portraits (%s)"%[size,formation,opening])
+ var key=InputEventKey.new();key.keycode=KEY_F;key.pressed=true;app._input(key)
+ await app.map_navigation.motion.finished
+ var opening=app.forecast_panel.map_opening(app.terrain_card.get_rect().end.y)
+ var pair=[app.unit_nodes[ally.id],app.unit_nodes[foe.id]]
+ assert(opening.encloses(app.map_navigation.combat_bounds(pair)) and app.target==foe)
+ key.keycode=KEY_HOME;app._input(key)
  app.cancel_selection()
  assert(app.forecast_panel==null and app.map_navigation.capture_view()==home)
  assert(app.game.save_data("battle")==saved)
  print("PASS: a narrow forecast keeps both tactical sprites clear across resizes and restores the exact Home view on dismissal")
+
+func verify_unit_focus(app,viewport: SubViewport):
+ var edition=app.storybook_campaign()
+ var game=load("res://scripts/rules.gd").new(edition.content)
+ load("res://scripts/campaign_draft.gd").prepare_playtest(game,edition.settings,0,813,0)
+ game.start_battle()
+ app.game=game;app.make_map();app.show_battle();await process_frame
+ var ally=game.living("player")[0]
+ var actor=app.unit_nodes[ally.id];var nav=app.map_navigation
+ var saved=game.save_data("battle").duplicate(true)
+ for dimensions in [Vector2i(1440,900),Vector2i(1024,640),Vector2i(720,640)]:
+  viewport.size=dimensions;await process_frame
+  app.map_camera()
+  var before=nav.capture_view();var size=actor.screen_bounds(app.camera).size
+  app.show_battle_menu()
+  app.battle_menu.find_child("FocusMapUnit",true,false).pressed.emit()
+  await nav.motion.finished
+  var bounds=actor.screen_bounds(app.camera)
+  assert(app.screen=="battle" and app.selected==null and bounds.size.y>size.y)
+  assert(bounds.get_center().distance_to(nav.safe_rect().get_center())<5.0,
+   "Focus at %s projected to %s instead of %s"%[dimensions,bounds.get_center(),nav.safe_rect().get_center()])
+  assert(not app.side.get_parent().get_global_rect().intersects(bounds))
+  app.show_battle_menu()
+  app.battle_menu.find_child("MapOverview",true,false).pressed.emit()
+  assert(nav.capture_view()==before and nav.at_home() and game.save_data("battle")==saved)
+ print("PASS: Focus unit enlarges and centers the company leader at three widths, and Overview restores the exact map")
 
 func resized_combat_return():
  var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED

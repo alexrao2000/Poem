@@ -437,6 +437,23 @@ func fit_home_forecast():
 	var first=unit_nodes[selected.id];var second=unit_nodes[target.id]
 	TacticalCamera.fit_projection(camera,opening,func():return first.screen_bounds(camera).merge(second.screen_bounds(camera)))
 
+func focus_map_unit():
+	if busy or screen!="battle" or game.phase!="player":return
+	var unit=selected
+	var company=game.living("player")
+	if unit==null and not company.is_empty():unit=company[0]
+	if unit==null:return
+	var actor=unit_nodes.get(unit.id)
+	if not is_instance_valid(actor) or not actor.visible:return
+	var subjects=[actor]
+	var frame=map_navigation.safe_rect().grow(-22)
+	if target!=null and is_instance_valid(forecast_panel):
+		var defender=unit_nodes.get(target.id)
+		var opening=forecast_panel.map_opening(terrain_card.get_rect().end.y).grow(-8)
+		if is_instance_valid(defender) and defender.visible and opening.size.x>=40 and opening.size.y>=32:
+			subjects.append(defender);frame=opening
+	map_navigation.focus_subjects(subjects,frame)
+
 func resize_map_home():
 	if screen=="battle" and not busy and map_navigation.at_home():map_camera()
 	elif screen=="editor_reveal_preview" and not busy:map_camera()
@@ -2129,6 +2146,10 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 	label_in(commands,"Battle menu"+(" / DEBUG" if debug_session.active else ""),40,GOLD)
 	label_in(commands,"Turn %d · %s"%[game.turn,game.info().title],17)
 	button_in(commands,"Return to battle",close_battle_menu).grab_focus()
+	var view_row=HBoxContainer.new();view_row.add_theme_constant_override("separation",8);commands.add_child(view_row)
+	var focus=button_in(view_row,"Focus unit [F]",func():close_battle_menu();focus_map_unit());focus.name="FocusMapUnit"
+	var overview=button_in(view_row,"Overview [Home]",func():close_battle_menu();map_camera());overview.name="MapOverview"
+	for command in [focus,overview]:command.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var save_row=HBoxContainer.new();commands.add_child(save_row)
 	button_in(save_row,"Save",func():close_battle_menu();save_with_feedback("battle")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if game.trials.flags.tactical_rewind:
@@ -2148,7 +2169,7 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 		encounter_button=button_in(option_row,"Combat encounters",func():close_battle_menu();show_debug_encounters("battle_menu"));encounter_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var retreat=label_in(commands,restart_summary(),15,GOLD);retreat.name="RestartPreview"
 	button_in(commands,("War council (restart section)" if game.trials.flags.section_restarts and game.permadeath else "War council (restart map)"),func():close_battle_menu();restart_campaign_attempt())
-	var control_guide="Arrows / Enter: select · Q/E: allies · W: wait\nR: ranges · T: track · Space: end · Esc: undo\nWheel / + −: zoom · Middle drag: pan · Home: reset\nTab: skip animation · M / Esc: close menu"
+	var control_guide="Arrows / Enter: select · Q/E: allies · W: wait\nR: ranges · T: track · Space: end · Esc: undo\nWheel / + −: zoom · Middle drag: pan\nTab: skip animation · M / Esc: close menu"
 	if game.action_saves:control_guide=control_guide.replace("Esc: undo","Esc: deselect")
 	label_in(commands,control_guide,14,Color("777163"))
 	var buttons=commands.find_children("*","Button",true,false).filter(func(b):return not b.disabled)
@@ -2157,6 +2178,8 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 		button.focus_next=button.get_path_to(buttons[(i+1)%buttons.size()]);button.focus_neighbor_bottom=button.focus_next
 		button.focus_previous=button.get_path_to(buttons[(i-1+buttons.size())%buttons.size()]);button.focus_neighbor_top=button.focus_previous
 		button.focus_neighbor_left=NodePath(".");button.focus_neighbor_right=NodePath(".")
+	focus.focus_neighbor_right=focus.get_path_to(overview)
+	overview.focus_neighbor_left=overview.get_path_to(focus)
 	if encounter_button!=null:
 		option_button.focus_neighbor_right=option_button.get_path_to(encounter_button)
 		encounter_button.focus_neighbor_left=encounter_button.get_path_to(option_button)
@@ -2351,6 +2374,7 @@ func _input(event):
 		if event.keycode==KEY_V and not event.echo and terrain_card.show_survey:
 			open_battle_atlas("OpenBattleAtlas");get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_HOME:map_camera();get_viewport().set_input_as_handled();return
+		if event.keycode==KEY_F and not event.echo:focus_map_unit();get_viewport().set_input_as_handled();return
 		if event.keycode in [KEY_EQUAL,KEY_PLUS,KEY_MINUS]:
 			var anchor=camera.unproject_position(map_position(cursor_tile)) if cursor_visible else Vector2((ui.size.x-325)*.5,ui.size.y*.5)
 			map_navigation.zoom(-1 if event.keycode==KEY_MINUS else 1,anchor);get_viewport().set_input_as_handled();return
