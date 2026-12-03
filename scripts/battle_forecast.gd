@@ -64,7 +64,8 @@ class OrderStrip extends Control:
   if attack.counter and not attack.get("break_on_hit",false) and counter.double:planned.append(b)
   var exertion=attack.has("cast_cost") or counter.has("cast_cost") or attack.get("support",{}).has("cast_cost")
   var contingency="If able" if exertion else "If both survive"
-  condition=text_node("If opener hits" if attack.get("break_on_hit",false) and attack.counter else contingency if planned.size()>1 else "No counter",Color("685b43"))
+  var opener_breaks=attack.get("break_on_hit",false) and attack.counter
+  condition=text_node("No counter" if opener_breaks and attack.has("encircle") else "If opener hits" if opener_breaks else contingency if planned.size()>1 else "No counter",Color("685b43"))
   for i in range(planned.size()):
    var unit=planned[i];order.append(unit.id)
    var chip=text_node("%d · %s"%[i+1,unit.name],Color("fff2d3"))
@@ -128,17 +129,17 @@ class Card extends Control:
   draw_colored_polygon(band,Color(1,.9,.7,.13),uv,ORNAMENT)
   draw_line(Vector2(14,size.y-56),Vector2(size.x-14,size.y-56),Color("baa779"),1)
 
-func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,use_art=false):
+func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,use_art=false,use_encircle=false):
  name="BattleForecast";mouse_filter=Control.MOUSE_FILTER_IGNORE
  parent.add_child(self);set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- var attack=rules.forecast(a,b,use_art);var counter=rules.forecast(b,a)
+ var attack=rules.forecast(a,b,use_art,true,false,use_encircle);var counter=rules.forecast(b,a)
  for index in range(2):
   var unit=a if index==0 else b;var result=attack if index==0 else counter
   var available=index==0 or attack.counter
   var card=Card.new();card.enemy=unit.team=="enemy";card.mouse_filter=Control.MOUSE_FILTER_STOP;add_child(card)
   var heading=label(card,unit.name,26,Color("fff2d3"));heading.add_theme_font_override("font",InterfaceSkin.display())
   var art=rules.CombatArts.for_unit(rules,a) if index==0 and attack.art_cost>0 else {}
-  var weapon=label(card,art.get("name",rules.item_for(unit).name),16)
+  var weapon=label(card,rules.Encircle.NAME if result.has("encircle") else art.get("name",rules.item_for(unit).name),16)
   var icon=TextureRect.new();icon.name="WeaponIcon";icon.texture=Icons.get_item_icon(rules.item_for(unit).id,unit.weapon);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;card.add_child(icon)
   var matchup=MatchupMarker.new();matchup.advantage=result.triangle;matchup.visible=available and result.triangle!=0
   matchup.tooltip_text="Weapon advantage" if result.triangle>0 else "Weapon disadvantage"
@@ -165,15 +166,16 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
   var opponent=b if index==0 else a
   if available and unit.team=="player" and unit.get("resolve_until",-1)>=rules.turn and rules.can_attack(unit,opponent):
    var ordinary=unit.duplicate();ordinary.erase("resolve_until")
-   var added_damage=int(result.damage)-int(rules.forecast(ordinary,opponent,index==0 and use_art).damage)
+   var added_damage=int(result.damage)-int(rules.forecast(ordinary,opponent,index==0 and use_art,true,false,index==0 and use_encircle).damage)
    if added_damage>0:
     note_text=("Effective · +%d" if result.effective else "Opening +%d")%added_damage
     if not result.effective:note_color=Color("375f4b")
     card.tooltip_text="The forecast includes %d extra damage from the sacrifice opening."%added_damage
   if available and result.get("first_guard",false):
-   note_text="First hit guarded";card.tooltip_text="The paired defender blocks the first hit. A second hit can deal normal damage."
+   note_text="First hit guarded"
+   card.tooltip_text="The paired defender blocks Encircle." if result.has("encircle") else "The paired defender blocks the first hit. A second hit can deal normal damage."
   elif index==1 and attack.get("break_on_hit",false) and available:
-   note_text="If no Break" if attack.get("opening_hits",1)>1 else "If opener misses"
+   note_text="Broken on hit" if attack.has("encircle") else "If no Break" if attack.get("opening_hits",1)>1 else "If opener misses"
   elif index==0 and result.get("break_on_hit",false) and attack.counter:
    note_text="Break on hit"
   if available and result.get("stand_fast",false):

@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-03
 
+- **Encircle formations** lets three ready allies surround a foe and commit their actions to one guaranteed strike. Try **Three sides of the stair** in Debug or import the [prepared battle](build/review/encircle/three-sides-of-the-stair.txt). Select Lyra, target the Upper stair guard and compare the two forecasts. Arden and Sable spend their actions only after you confirm. Phase recall restores all three allies. The [browser replay](build/review/encircle/three-sides-of-the-stair.mp4) shows the forecast, the two sprites closing the flanks, Lyra’s strike and the return to the map.
+
 - Choose **Enter the Binder’s Folio** from the title to open the two-chapter tome with fog and field engineering enabled. Painted roads keep their path and landing in sight until blotted. The brush lifts the fog when it finishes the stroke. Import [Before the first stroke](build/review/visible-ink/before-the-first-stroke.txt), select Oren at the north well and use **Draw an ink road** to spot the watch on the far landing. The [matched browser views](build/review/visible-ink/the-road-through-fog.jpg) show the last stroke and the watch revealed.
 
 - **Recover enemy gear** marks foes carrying spare equipment and awards it to the convoy after victory. At Lowwater, the company can cut the ferry painter or let the Dike raider arrive and recover the Tether staff for Needle Weir. Try **The hook from the flood** in Debug or import the [replay](build/review/recovered-gear/the-hook-from-the-flood.txt). The editor can assign the reward and link it to a later scene.

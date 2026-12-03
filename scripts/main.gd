@@ -115,9 +115,11 @@ var status: Label
 var objective_label: Label
 var selected = null
 var attack_with_art=false
+var attack_with_encircle=false
 var target = null:
 	set(value):
-		if target!=value:attack_with_art=false
+		if target!=value:
+			attack_with_art=false;attack_with_encircle=false
 		target=value
 var origin = null
 var busy = false
@@ -1966,7 +1968,9 @@ func update_side():
 		if target!=null:
 			var form=game.CombatArts.for_unit(game,selected)
 			if not game.CombatArts.ready(game,selected):attack_with_art=false
-			var f=game.forecast(selected,target,attack_with_art)
+			var flankers=game.Encircle.flankers(game,selected,target)
+			if flankers.is_empty():attack_with_encircle=false
+			var f=game.forecast(selected,target,attack_with_art,true,false,attack_with_encircle)
 			if game.Press.part(target):
 				label_in(side,"Break this section to remove 4 DEF and RES from the captain.",16,GOLD)
 			elif target.get("press_role","")==game.Press.CORE:
@@ -1983,7 +1987,7 @@ func update_side():
 			var faces=[]
 			for unit in [selected,target]:
 				var face=portraits.get_forecast_portrait(unit);faces.append(face if face!=null else map_catalog.preview_sprite(unit))
-			forecast_panel=BattleForecast.new();forecast_panel.configure(ui,game,selected,target,faces,attack_with_art)
+			forecast_panel=BattleForecast.new();forecast_panel.configure(ui,game,selected,target,faces,attack_with_art,attack_with_encircle)
 			forecast_panel.resized.connect(resize_map_home)
 			var target_id=target.id
 			forecast_panel.track_target(func():
@@ -1997,7 +2001,8 @@ func update_side():
 			if f.counter:
 				counter_note="Counter if both survive."
 				if f.break_on_hit:
-					counter_note="Counter if neither opening hit breaks the foe." if f.opening_hits>1 else "Counter only if the opening strike misses."
+					if f.has("encircle"):counter_note="Encircle prevents the counter with Break."
+					else:counter_note="Counter if neither opening hit breaks the foe." if f.opening_hits>1 else "Counter only if the opening strike misses."
 				elif response_cost>0:counter_note="Foe needs %d HP to counter."%[response_cost+1]
 				elif counter.effective:counter_note="Foe has an effective counter!"
 			elif response_cost>0 and target.hp<=response_cost:
@@ -2023,11 +2028,18 @@ func update_side():
 				var price=int(form.cost)+game.casting_cost(game.item_for(selected))
 				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,price],toggle_attack_art,busy or not game.CombatArts.ready(game,selected))
 				select_art.name="ChooseCombatArt";select_art.tooltip_text="One strike · %s might · %+d hit · %+d critical. Leave at least 1 HP."%[str(form.might),form.hit,form.crit]
+			if not flankers.is_empty():
+				var helpers="%s and %s"%[flankers[0].name,flankers[1].name]
+				if attack_with_encircle:label_in(side,helpers+" also spend their actions.",15,GOLD).name="EncircleCost"
+				var formation=button_in(side,"Use ordinary attack" if attack_with_encircle else "Encircle · +%d damage"%game.Encircle.DAMAGE,toggle_attack_encircle,busy)
+				formation.name="ChooseEncircle"
+				formation.tooltip_text="One guaranteed strike. %s spend their actions. A surviving foe can counter."%helpers
 			var attack_controls: Control=side
 			if game.Supply.forecast_weapons(game,selected,target).size()>1:
 				var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);side.add_child(row)
 				attack_controls=row
-			var confirm=InterfaceSkin.primary(button_in(attack_controls,"Confirm "+form.name if attack_with_art else "Confirm attack",player_attack,busy))
+			var command="Confirm Encircle" if attack_with_encircle else "Confirm "+form.name if attack_with_art else "Confirm attack"
+			var confirm=InterfaceSkin.primary(button_in(attack_controls,command,player_attack,busy))
 			if attack_controls!=side:
 				confirm.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 				confirm.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;confirm.tooltip_text=confirm.text
@@ -3184,7 +3196,11 @@ func tonic():
 
 func toggle_attack_art():
 	if busy or selected==null or target==null or not game.CombatArts.ready(game,selected):return
-	attack_with_art=not attack_with_art;update_side()
+	attack_with_encircle=false;attack_with_art=not attack_with_art;update_side()
+
+func toggle_attack_encircle():
+	if busy or selected==null or target==null or game.Encircle.flankers(game,selected,target).is_empty():return
+	attack_with_art=false;attack_with_encircle=not attack_with_encircle;update_side()
 
 func cycle_attack_weapon(direction: int) -> bool:
 	if busy or screen!="battle" or selected==null or target==null:return false
@@ -3198,18 +3214,19 @@ func cycle_attack_weapon(direction: int) -> bool:
 
 func player_attack():
 	if busy or selected==null or target==null or not action_save_ready():return
-	var a=selected;var b=target;var use_art=attack_with_art
+	var a=selected;var b=target;var use_art=attack_with_art;var use_encircle=attack_with_encircle
 	busy=true
 	target=null;attack_with_art=false
 	update_side()
 	var initial_hp={a.id:a.hp,b.id:b.hp}
 	var before=game.progress_snapshot()
 	var bonds_before=game.supports.state.duplicate(true)
-	var events=game.combat(a,b,use_art)
+	var events=game.combat(a,b,use_art,use_encircle)
 	if events.is_empty():
-		target=b;attack_with_art=use_art;busy=false;update_side();return
+		target=b;attack_with_art=use_art;attack_with_encircle=use_encircle;busy=false;update_side();return
 	var challenge=commander_challenge(a,b,events)
-	if not checkpoint_action("attack"):return
+	if not checkpoint_action("encircle" if use_encircle else "attack"):return
+	if use_encircle:await present_encircle(b,events[0].encircle)
 	await cinematic(a,b,events,initial_hp,challenge)
 	update_side()
 	await show_progress(before,bonds_before,a.id)
@@ -3217,6 +3234,24 @@ func player_attack():
 	if game.Press.part(b) and b.hp==0:
 		var left=game.Press.remaining(game.units)
 		show_notice(b.name+" broken · "+("%d sections left"%left if left>0 else "Commander exposed"))
+
+func present_encircle(foe: Dictionary,helpers: Array):
+	var tiles=[]
+	var actors=[]
+	for ally in game.living("player"):
+		if not helpers.any(func(member):return member.id==ally.id):continue
+		var actor=unit_nodes.get(ally.id)
+		if actor==null:continue
+		tiles.append(game.pos(ally));actors.append(actor)
+		actor.act_toward(game.pos(foe),game.pos(ally));map_facings[ally.id]=actor.player.facing
+	var pins=MapOverlay.tiles(markers,tiles,Color(.97,.70,.30,.60),.069,"EncircleFlanks",map_height)
+	var callout=show_notice("Encircle · %s and %s hold the flanks."%[helpers[0].name,helpers[1].name])
+	play_sfx("guard")
+	await get_tree().create_timer(.56).timeout
+	for actor in actors:
+		if is_instance_valid(actor):actor.finish_move()
+	if is_instance_valid(pins):pins.queue_free()
+	if is_instance_valid(callout):callout.queue_free()
 
 func mounted_retreat(tile: Vector2i):
 	if busy or selected==null or not action_save_ready():return
@@ -3777,6 +3812,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif event.has("combat_art"):
 			displayed_hp[event.actor]-=event.art_cost;banner.set_health(event.actor,displayed_hp[event.actor])
 			caption.show_line("%s  ·  −%d HP"%[event.combat_art,event.art_cost],"finish")
+		elif event.has("encircle"):caption.show_line("ENCIRCLE","finish")
 		var blocked=event.hit and event.damage<=0
 		var contact_socket="guard" if blocked else "impact"
 		var interception: Node3D
@@ -3889,7 +3925,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
 		if is_instance_valid(interception):interception.queue_free();caption.hide()
-		if event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost"):caption.hide()
+		if event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle"):caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -6747,6 +6783,7 @@ func map_combat_feedback(events: Array):
 		var cue_text="GUARD" if event.has("guard_id") else "BREAK · "+str(int(event.damage)) if event.get("weapon_break",false) else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
 		if event.has("emplacement"):cue_text="%s · %s"%[event.emplacement,cue_text]
 		if event.has("combat_art"):cue_text="%s · %s"%[event.combat_art,cue_text]
+		if event.has("encircle"):cue_text="Encircle · "+cue_text
 		if event.get("venom",false):cue_text="VENOM · "+cue_text
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
 		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)

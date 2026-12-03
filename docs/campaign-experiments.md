@@ -599,6 +599,12 @@ With **Adjacent support strikes** enabled, an unpaired ally standing beside the 
 
 The helper gets one attempt per friendly phase, even if their own action has already been spent. A support blow uses one weapon charge, can miss, grants training and deals half their usual damage with a minimum of one on a landed hit. A braced guard can block it. It cannot critical, double or break a weapon triangle. Enemy formations can assist each other too. Paired formations, patient carriers and HP-cost combat arts use their own combat rules.
 
+## Encircle formations
+
+Enable **Encircle formations** in Campaign options. Put three ready, grounded allies on three sides of a grounded foe. Each ally needs an equipped sword, lance or axe that can attack at one tile. Select the foe with one of those allies, then choose **Encircle** in the forecast. The named flanking allies spend their actions pinning the foe. The lead spends one weapon use for a guaranteed hit with six extra damage. A surviving foe can counter. If all four sides are occupied, the forecast picks the first two eligible flankers in north, east, south, west order, skipping the leader.
+
+Try **Three sides of the stair** in Debug. Arden and Sable hold the two approaches while Lyra faces the Upper stair guard. Compare the ordinary forecast with **Encircle**. Spending either ally’s action makes the formation unavailable. Use **Phase recall** to try the exchange again. The campaign editor can turn the rule on for a custom chronicle.
+
 ## Status staves and cures
 
 Enable **Status staves and cures** for hostile invocations and cures. The Beacon staff’s **Silence** seals a caster’s magic and staff commands within three tiles. The Vigil staff’s **Freeze** prevents movement within two tiles. The Vesper staff’s **Sleep** prevents an enemy within two tiles from moving, acting or countering. Conditions last through the afflicted unit’s next friendly phase. The Mending staff’s **Restore** clears them on an ally within two tiles, including at full HP.

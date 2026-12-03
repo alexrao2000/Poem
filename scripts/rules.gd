@@ -25,6 +25,7 @@ const Winch=preload("res://scripts/field_winch.gd")
 const Anchors=preload("res://scripts/engine_anchors.gd")
 const Ferries=preload("res://scripts/field_ferries.gd")
 const GearDrops=preload("res://scripts/recovered_gear.gd")
+const Encircle=preload("res://scripts/encircle.gd")
 const Summons=preload("res://scripts/summoned_reserves.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
@@ -873,7 +874,7 @@ func combat_defense(unit: Dictionary,magical: bool) -> int:
 	if unit.get("field_lesson","")=="ward":ward+=4
 	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
 
-func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,discord=false) -> Dictionary:
+func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,discord=false,use_encircle=false) -> Dictionary:
 	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a) else {}
 	var cost=int(art.get("cost",0))
 	var support_attack=supports.nearby_rank(self,a);var support_defense=supports.nearby_rank(self,b)
@@ -918,7 +919,9 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if Conditions.applies_venom(self,item,b):form.venom=true
 	if trials.flags.exposing_strikes and a.team==phase and item.get("exposing",false) and not Press.part(b) and Conditions.exposure(self,b)==0:
 		form.exposes_guard=true
-	if include_support and not use_art and trials.flags.support_strikes:
+	var circle=Encircle.flankers(self,a,b) if use_encircle and not use_art else []
+	if not circle.is_empty():Encircle.prepare(form,circle)
+	elif include_support and not use_art and trials.flags.support_strikes:
 		var shot=SupportStrikes.partner_shot(self,a,b)
 		if not shot.is_empty():form.support=shot
 	return form
@@ -962,11 +965,14 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	if not Wear.usable(self,a):event.broken=item_for(a).name
 	return event
 
-func combat(a: Dictionary,b: Dictionary,use_art=false) -> Array:
+func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false) -> Array:
 	var discord=a.team=="enemy" and a.team==b.team and Conditions.has(self,a,"disoriented")
 	if a.team!=phase or a.acted or not can_attack(a,b,discord): return []
 	if use_art and not CombatArts.ready(self,a):return []
-	var f=forecast(a,b,use_art,not discord,discord)
+	var f=forecast(a,b,use_art,not discord,discord,use_encircle)
+	if use_encircle and not f.has("encircle"):return []
+	if use_encircle:
+		for ally in Encircle.flankers(self,a,b):wait_unit(ally)
 	var art=CombatArts.for_unit(self,a) if use_art else {}
 	a.hp-=f.art_cost
 	var exchange_forecast={a.id:f.duplicate(true),b.id:forecast(b,a,false,not discord,discord)}
@@ -976,7 +982,8 @@ func combat(a: Dictionary,b: Dictionary,use_art=false) -> Array:
 	var broken=false
 	for swing in f.opening_hits:
 		if b.hp<=0 or not can_attack(a,b,discord):break
-		var hit=strike(a,b,f if use_art else {})
+		var hit=strike(a,b,f if use_art or use_encircle else {})
+		if use_encircle:hit.encircle=f.encircle
 		if use_art:
 			hit.combat_art=art.name;hit.art_cost=f.art_cost
 		result.append(hit)

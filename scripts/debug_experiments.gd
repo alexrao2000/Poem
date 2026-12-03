@@ -3,6 +3,7 @@ extends RefCounted
 const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"recruit_sable":Vector2i(19,7),
  "recruit_tem":Vector2i(35,8),"recruit_arden":Vector2i(39,13),"recruit_linnet":Vector2i(25,21)}
 const VALLEY_COMPANY={"lyra":Vector2i(17,12),"bram":Vector2i(14,6),"sera":Vector2i(17,9),"oren":Vector2i(24,15)}
+const STAIR_COMPANY={"lyra":Vector2i(9,4),"recruit_arden":Vector2i(9,2),"recruit_sable":Vector2i(10,3),"recruit_linnet":Vector2i(10,4)}
 const FOLIO_COMPANY={"lyra":Vector2i(8,10),"oren":Vector2i(9,8),"sera":Vector2i(6,8),"ivo":Vector2i(5,10)}
 const FOLIO_SCOUT={"id":"folio_upper_ink","title":"The hidden ink well","chapter":0,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","engineering"],
@@ -42,6 +43,7 @@ const SETUPS=[
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
  {"id":"archive_counterproof","title":"The river under the copper","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","treasure","chest_raids","hard_campaign"],"rules":"The original type is safe. The Copper courier can reach the proof case this phase. Mara has a throwing axe, and Nell is beside the partition.","steps":"Breach the stack partition with Mara. Move Nell through the opening and pick the case. Replay and give the courier time to take it and run for the east doors."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
+ {"id":"steps_encircle","title":"Three sides of the stair","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["encircle","tactical_rewind","durability"],"rules":"Arden has the top of the stair. Sable holds the east landing. Lyra faces the wounded guard from below, with a seal bearer behind her.","steps":"Have Lyra target the Upper stair guard. Compare the ordinary forecast with Encircle, then confirm. If Arden or Sable spends their action first, the formation closes. Phase recall lets you try either approach again."},
  {"id":"steps_procession_gate","title":"Both names for the lane","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","staff_arts","durability"],"rules":"Anwen is at the closed gate. Sable is close enough to prevent her detention, and Linnet has one use left on the Latch staff.","steps":"Open the passage from three tiles away with Linnet. Keep Sable by Anwen through the first enemy phase, then give the reader time to reach shelter before taking the standards. Replay and move Sable away to see what the bailiff does."},
  {"id":"mill_south_race","title":"The price of iron","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","field_armories"],"rules":"The company came through the lower race. Jory is standing one tile from the wheel shed, with a levy rider on the far end of the road.","steps":"Move Jory to the armory and trade an ingot for the Rider-stop pike. On his next action, compare it with the Willow lance in the forecast against the levy rider."},
  {"id":"mill_east_lease","title":"A door opened from this side","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"Arden is at the east winch. Jory can reach the posted leases in one move if the deck is down. The East tally detail and the faster lease-road riders are due this phase.","steps":"Have Arden lower the floodgate. Ride across with Jory and wait at the leases to recall the tally detail. The lease-road riders will still arrive."},
@@ -258,6 +260,11 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=24 or level.map[0].length()!=38:return false
    if not sites.any(func(site):return site.id=="procession_reader" and site.has("escort")):return false
    if not sites.any(func(site):return site.id=="procession_gate" and site.has("opens_tile")):return false
+ if id=="steps_encircle":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Charter Steps" or level.deployment<STAIR_COMPANY.size():return false
+  if not STAIR_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.enemies.any(func(unit):return unit.name=="Upper stair guard"):return false
  if id in ["mill_south_race","mill_east_lease"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Mill Gate" or level.deployment<4:return false
@@ -574,6 +581,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.roster:
    if member.id=="mara" and not game.equip(member,"casting_axe"):return false
  if id=="steps_registry_lane":game.deployed=["lyra","oren","sera","recruit_arden"]
+ if id=="steps_encircle":
+  game.deployed=STAIR_COMPANY.keys()
+  if not game.equip(game.roster[0],"tempered_sword"):return false
  if id=="steps_procession_gate":
   game.deployed=["lyra","recruit_sable","recruit_arden","recruit_linnet"]
   for member in game.roster:
@@ -1045,6 +1055,14 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="player":
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
    elif unit.get("boss",false):unit.x=14;unit.y=3
+ elif id=="steps_encircle":
+  for member in game.living("player"):
+   var tile=STAIR_COMPANY[member.id];member.x=tile.x;member.y=tile.y
+  var guard=game.living("enemy").filter(func(unit):return unit.name=="Upper stair guard")[0]
+  var lyra=game.at(STAIR_COMPANY.lyra)
+  if game.Encircle.flankers(game,lyra,guard).size()!=2:return false
+  guard.hp=mini(guard.max_hp,int(game.forecast(lyra,guard).damage)+4)
+  game.rewind.begin_phase(game)
  elif id=="steps_procession_gate":
   var placements={"lyra":Vector2i(5,3),"recruit_arden":Vector2i(14,2),"recruit_sable":Vector2i(29,14),"recruit_linnet":Vector2i(27,15)}
   game.turn=4
