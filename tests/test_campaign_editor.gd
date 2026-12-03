@@ -1823,6 +1823,8 @@ func verify_authored_signal_radius(editor,tome):
  var signal_index=editor.level().site_scenes.find_custom(func(site):return site.id=="margin_lantern")
  var signal_site=editor.level().site_scenes[signal_index]
  var site_picker=editor.find_child("EditorTileScene",true,false)
+ assert(site_picker.get_item_text(signal_index)=="Signal lamp 18, 8")
+ assert(site_picker.get_item_text(0)=="Ink road 13, 8")
  site_picker.select(signal_index);site_picker.item_selected.emit(signal_index)
  var radius=editor.find_child("EditorSignalRange",true,false)
  assert(radius.get_parent().visible and radius.value==5)
@@ -1845,6 +1847,31 @@ func verify_authored_signal_radius(editor,tome):
  radius.value=5
  assert(not signal_site.has("signal_range"))
  print("PASS: a custom signal reveals eight tiles after a JSON round trip and a suspended battle")
+
+func verify_signal_arena_preview(app):
+ var original=app.campaign_draft
+ var draft=Draft.new();draft.load_riverwatch_template()
+ draft.data.chapters[0].level.site_scenes=[{
+  "id":"landing_signal","position":[7,4],"signal_light":true,"signal_range":7,"lines":[]
+ }]
+ draft.data.settings.fog=true
+ app.campaign_draft=draft;app.show_campaign_editor("title")
+ await process_frame
+ var before=draft.encode()
+ var battle=app.game.save_data("battle").duplicate(true)
+ app.campaign_editor.grid.cursor=Vector2i(9,4)
+ app.open_editor_arena_preview(0,Vector2i(9,4),false)
+ await process_frame
+ var lamp=app.stage.get_node_or_null("ShutterLamp/SignalLantern")
+ assert(app.screen=="arena_preview" and lamp!=null)
+ assert(not lamp.get_meta("signal_open") and not lamp.has_node("SignalGlow"))
+ app.close_model_view()
+ for _frame in 4:await process_frame
+ assert(app.screen=="campaign_editor" and app.campaign_editor.grid.cursor==Vector2i(9,4))
+ assert(app.campaign_draft==draft and draft.encode()==before and app.game.save_data("battle")==battle)
+ app.campaign_draft=original;app.close_campaign_editor()
+ await process_frame
+ print("PASS: the arena preview shows the draft’s unlit signal and returns to its selected tile")
 
 func run():
  check_document()
@@ -1873,6 +1900,7 @@ func run():
  app.campaign_playtest_directory=scratch
  root.add_child(app);await process_frame
  await verify_starting_sight(app)
+ await verify_signal_arena_preview(app)
  app.game.story_seen=["opening_0"]
  assert(app.persist_campaign("battle"))
  var installed=app.game

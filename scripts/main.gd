@@ -726,8 +726,10 @@ func open_editor_arena_preview(chapter_index: int,tile: Vector2i,from_route: boo
 	if screen!="campaign_editor":return
 	var view_state=editor_preview_state("Route","EditorPreviewRouteArena") if from_route else editor_preview_state("Battle","EditorPreviewArena")
 	var return_to=campaign_editor_return
-	var preview_game=Rules.new(campaign_draft.compile(false).content)
+	var compiled=campaign_draft.compile(false)
+	var preview_game=Rules.new(compiled.content)
 	preview_game.chapter=chapter_index
+	preview_game.trials.flags.fog=compiled.settings.get("fog",false)
 	var neighbor=tile+(Vector2i.LEFT if tile.x>0 else Vector2i.RIGHT)
 	var arena=scenery.combat_context(preview_game,{"x":neighbor.x,"y":neighbor.y},{"x":tile.x,"y":tile.y})
 	var terrain=preview_game.terrain_profile(tile)

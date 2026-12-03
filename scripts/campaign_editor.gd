@@ -1421,6 +1421,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    scene.erase("signal_light");scene.erase("signal_range")
    range_field.set_value_no_signal(sight.SIGNAL_DEFAULT)
   signal_row.visible=enabled
+  picker.set_item_text(index,tile_scene_label(scene))
   changed())
  var refill=CheckButton.new();refill.name="EditorTileSceneTonics";refill.text="Refill the visiting ally’s field tonics"
  refill.button_pressed=scene.get("refill_tonics",false);panel.add_child(refill)
@@ -1560,7 +1561,11 @@ func add_armory_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictiona
    build_tile_dialogue(panel,layout);changed()).name="EditorAddArmoryOffer"
 
 func tile_scene_label(scene: Dictionary) -> String:
- return "Tile %d, %d"%draft.site_position(selected,scene)
+ var point=draft.site_position(selected,scene)
+ var kind="Tile"
+ if scene.get("signal_light",false):kind="Signal lamp"
+ elif scene.has("floodgate") and level().get("field_setting","")=="storybook":kind="Ink road"
+ return "%s %d, %d"%[kind,point[0],point[1]]
 
 func refresh_tile_scene_markers():
  grid.site_tiles=level().get("site_scenes",[]).map(func(scene):return draft.site_position(selected,scene))
