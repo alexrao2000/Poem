@@ -83,6 +83,9 @@ func inspect(game,point: Vector2i,selected=null):
  if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   var region="Steam vent" if game.Flood.is_steam(game.info()) else "Floodplain"
   detail.text="%s · up to %d HP"%[region,game.info().flood.damage]+"\n"+game.Flood.forecast(game)
+ if not known:
+  var last_seen=game.Fog.unconfirmed_reports(game,seen).get(point,0)
+  if last_seen>0:detail.text+="\nEnemy last seen · Turn %d"%last_seen
  var had_place=place.visible
  var had_standard=standard.visible
  var had_dialogue=dialogue.visible

@@ -25,6 +25,46 @@ static func active(game) -> bool:
 static func can_probe(game,unit: Dictionary) -> bool:
  return game.trials.flags.fog_probe and unit.team=="player" and active(game)
 
+static func reports_active(game) -> bool:
+ return game.trials.flags.scouting_reports and active(game)
+
+static func record_reports(game):
+ if not reports_active(game):return
+ # A reversible move can show the board without committing a sighting.
+ if not game.action_saves and game.phase=="player" and game.units.any(func(unit):return unit.team=="player" and unit.has("move_origin") and game.can_act(unit)):return
+ var seen=sight(game)
+ for id in game.scouting_reports.keys():
+  var report=game.scouting_reports[id]
+  if seen.has(Vector2i(report[0],report[1])):game.scouting_reports.erase(id)
+ for enemy in game.living("enemy"):
+  var tile=game.pos(enemy)
+  if seen.has(tile):game.scouting_reports[enemy.id]=[tile.x,tile.y,game.turn]
+
+static func unconfirmed_reports(game,seen: Dictionary) -> Dictionary:
+ var result={}
+ if not reports_active(game) or game.scouting_reports.is_empty():return result
+ var visible={}
+ for enemy in game.living("enemy"):
+  if seen.has(game.pos(enemy)):visible[enemy.id]=true
+ for id in game.scouting_reports:
+  var report=game.scouting_reports[id]
+  var tile=Vector2i(report[0],report[1])
+  if not seen.has(tile) and not visible.has(id):result[tile]=maxi(result.get(tile,0),int(report[2]))
+ return result
+
+static func valid_reports(game,data: Dictionary,level: Dictionary) -> bool:
+ var reports=data.get("scouting_reports",{})
+ if not reports is Dictionary:return false
+ if reports.is_empty():return true
+ if data.stage!="battle" or not supports_fog(level):return false
+ var height=level.map.size();var width=level.map[0].length()
+ if reports.size()>width*height*2:return false
+ for id in reports:
+  var report=reports[id]
+  if not id is String or id.is_empty() or id.length()>80 or not report is Array or report.size()!=3:return false
+  if not game.trials.integer(report[0],0,width-1) or not game.trials.integer(report[1],0,height-1) or not game.trials.integer(report[2],1,int(data.turn)):return false
+ return true
+
 static func supports_fog(level: Dictionary) -> bool:
  if level.get("presentation","")=="valley_table":return false
  return level.get("fog_enabled",false) or level.get("field_setting","")=="night_beacon" or level.get("site_scenes",[]).any(func(site):return site.get("signal_light",false))

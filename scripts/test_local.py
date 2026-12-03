@@ -29,6 +29,9 @@ for name in SUITES:
     elif name == "mount_stride":
         # Sample several fully blended steps during the short mounted approach.
         command.extend(["--fixed-fps", "120"])
+    elif name == "campaign_settings":
+        # Advance menus and skipped deployments without waiting for display time.
+        command.extend(["--fixed-fps", "60"])
     if name == "export":
         command.extend(["--main-pack", str(ROOT / "build/web/index.pck")])
     # The model preference suite plays 24 full 3D exchanges at normal speed.

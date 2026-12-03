@@ -485,7 +485,9 @@ func add_field_map():
 	panel.visible=not busy and target==null
 	field_map=BattleMapInset.new();field_map.arrange(map_navigation);panel.add_child(field_map)
 	field_map.tile_pressed.connect(func(tile: Vector2i):
-		if screen=="battle" and not busy and target==null:map_navigation.center_ground_point(map_position(tile)))
+		if screen!="battle" or busy or target!=null:return
+		map_navigation.center_ground_point(map_position(tile))
+		if field_map.reports.has(tile):terrain_card.inspect(game,tile,selected))
 	field_map.refresh(game)
 
 func toggle_field_map():
@@ -5530,6 +5532,7 @@ func action_save_ready() -> bool:
 
 func checkpoint_action(reason="action") -> bool:
 	if not game.action_saves:
+		game.Fog.record_reports(game)
 		debug_session.observe(game,"battle",reason,"not_requested");return true
 	if persist_campaign("battle",true,reason):return true
 	busy=false;drop_mode=false;selected=null;target=null;origin=null;refresh_pieces();highlight();update_side()
@@ -6726,6 +6729,7 @@ func critical_cutin(unit: Dictionary,from_right=null):
 	cutin.queue_free()
 
 func persist_campaign(stage_name: String,notify_failure=true,reason="save") -> bool:
+	if stage_name=="battle":game.Fog.record_reports(game)
 	var saved=game.save_game(campaign_save_path(),stage_name)
 	debug_session.observe(game,stage_name,reason,"written" if saved else "failed")
 	save_failed=not saved

@@ -479,6 +479,8 @@ Point at a scouted signal or use **Next site [J]** to see the squares it would l
 
 Press **I** to open the north-up field map. Gold pennants mark public objectives. Teal squares mark scouted crossing controls, gold squares mark signal lamps, and coral diamonds mark visible enemies. A lamp takes on a brighter gold after it is lit. Click a square on the chart to center the battlefield there while keeping your zoom.
 
+Switch on **Scouting reports** to keep a patrol’s last observed square on the chart after it disappears into fog. A hollow amber diamond marks the old square. Click it to inspect the turn when the patrol was seen. Committed orders and the start of a player phase update the reports. Scouting the old square empty clears the mark. Seeing the patrol elsewhere updates its location. The reports travel with a battle save and return to their earlier state when you rewind the phase.
+
 The Lantern staff becomes available at West Beacon. With **Staff invocations** and **Fog and scouting** enabled, select **Kindle light** and aim anywhere within five tiles that would uncover new ground. The preview counts the new squares and keeps hidden units concealed until casting. The light reveals a three-tile radius through enemy phase and costs one action and one staff use when durability is on. Try **A light over the ridge** in Debug to compare scouting with healing Lyra. Fire Emblem’s earlier manuals describe staves that target distant positions. [Nintendo’s Mystery of the Emblem manual](https://www.nintendo.co.jp/clvs/manuals/ja/pdf/CLV-P-VAAGJ.pdf#page=17)
 
 ## Local companies hold standards

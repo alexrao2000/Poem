@@ -123,6 +123,8 @@ Press **F** to zoom in on the selected unit or on the company leader. If a forec
 
 Press **I** for the field map. It outlines the camera’s view and marks the allies and enemies in sight. Click a square on the chart to pan there at the current zoom.
 
+Enable **Scouting reports** under **Options → Campaign** to record last sightings in fog battles. A hollow amber diamond marks the last reported square. Select it on the chart to see the turn it was scouted.
+
 ## The Roads Between
 
 **Begin the chronicle** preselects the 26-chapter **The Roads Between**. The second half, **The Common Charter**, follows the company from a flood evacuation to a struggle over control of the valley’s crossings. Six recruits join across three new sections, with early relief arrivals when permadeath and section restarts are enabled.

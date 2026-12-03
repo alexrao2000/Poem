@@ -8,6 +8,7 @@ const GROUND={".":Color("a29576"),"p":Color("c9af82"),"f":Color("6b8067"),
 const DARK=Color("293947")
 const ALLY=Color("c1e4df")
 const ENEMY=Color("efad91")
+const REPORT=Color("d7ad78")
 const OBJECTIVE=Color("ffd278")
 const SITE_COLORS={"visit":Color("cbd2ab"),"crossing":Color("88d8d1"),
  "signal":Color("e8bb66"),"lit_signal":Color("fff1ad")}
@@ -17,6 +18,7 @@ var dimensions=Vector2i.ZERO
 var terrain: ImageTexture
 var allies: Array[Vector2i]=[]
 var enemies: Array[Vector2i]=[]
+var reports: Dictionary={}
 var objectives: Array[Vector2i]=[]
 var sites: Dictionary={}
 var view: Dictionary={}
@@ -27,7 +29,6 @@ func arrange(navigator):
  custom_minimum_size=Vector2(190,132)
  mouse_filter=Control.MOUSE_FILTER_STOP
  texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
- tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Gold pennants mark objectives. Click to center the map."
  resized.connect(queue_redraw)
 
 func refresh(game):
@@ -48,6 +49,10 @@ func refresh(game):
  for unit in game.living("enemy"):
   var tile: Vector2i=game.pos(unit)
   if not limited or seen.has(tile):enemies.append(tile)
+ reports=game.Fog.unconfirmed_reports(game,seen)
+ tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Gold pennants mark objectives. Click to center the map."
+ if game.Fog.reports_active(game):
+  tooltip_text+=" Hollow amber diamonds show last sightings."
  sites.clear()
  for event in game.info().get("site_scenes",[]):
   var tile=Vector2i(event.position[0],event.position[1])
@@ -110,6 +115,11 @@ func _draw():
    var corners=PackedVector2Array()
    for direction in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:corners.append(center+direction*layer)
    draw_colored_polygon(corners,DARK if layer>3 else ENEMY)
+ for point in reports:
+  var center=chart_point(Vector2(point),area)
+  var outline=PackedVector2Array([center+Vector2.UP*3.5,center+Vector2.RIGHT*3.5,center+Vector2.DOWN*3.5,center+Vector2.LEFT*3.5,center+Vector2.UP*3.5])
+  draw_polyline(outline,DARK,2.9,true)
+  draw_polyline(outline,REPORT,1.15,true)
  for point in objectives:
   var base=chart_point(Vector2(point),area)+Vector2(-1.8,1.7)
   var top=base+Vector2.UP*6

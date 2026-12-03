@@ -46,6 +46,7 @@ var units: Array = []
 var evacuated: Array=[]
 var enemy_waves: Array = []
 var staff_lights: Array[Vector2i]=[]
+var scouting_reports: Dictionary={}
 var deployed: Array = []
 var formation_order: Array = []
 var rng := RandomNumberGenerator.new()
@@ -162,6 +163,7 @@ func new_campaign(permadeath_enabled=false):
 	civilian_tiles.clear();evacuated.clear();units.clear()
 	enemy_waves.clear()
 	staff_lights.clear()
+	scouting_reports.clear()
 	completed = false
 	story_seen.clear()
 	supports.state.clear();battle_supports.clear()
@@ -408,6 +410,7 @@ func enemy_formation() -> Array:
 func start_battle():
 	rewind.reset()
 	staff_lights.clear()
+	scouting_reports.clear()
 	last_surge.clear()
 	last_venom.clear()
 	Raids.reset_transit(self)
@@ -465,6 +468,7 @@ func start_battle():
 			enemy_waves.append(wave)
 	Press.deploy(self)
 	trials.prepare_battle(self)
+	Fog.record_reports(self)
 	rewind.begin_phase(self)
 
 func build_enemy(entry: Dictionary,index: int) -> Dictionary:
@@ -1048,6 +1052,7 @@ func finish_chapter(road: int=-1) -> bool:
 func advance_chapter():
 	civilian_tiles.clear();dispatch={}
 	staff_lights.clear()
+	scouting_reports.clear()
 	var next=Forks.next_chapter(self)
 	if next>chapter+1:
 		for id in trials.injuries:
@@ -1090,6 +1095,7 @@ func next_player_turn() -> Array:
 		var recovery=defensive_terrain(u,pos(u)).heal
 		if u.hp>0 and recovery>0 and not Press.part(u):u.hp=mini(u.max_hp,u.hp+recovery)
 	bring_in_enemy_waves()
+	Fog.record_reports(self)
 	rewind.begin_phase(self)
 	return civilian_updates
 
@@ -1243,6 +1249,7 @@ func save_data(stage: String,include_rewind=true) -> Dictionary:
 	if stage=="battle" and not dispatch.is_empty():saved.dispatch=dispatch.duplicate(true)
 	if stage=="battle" and not enemy_waves.is_empty():saved.enemy_waves=enemy_waves
 	if stage=="battle" and not staff_lights.is_empty():saved.staff_lights=staff_lights.map(func(tile):return [tile.x,tile.y])
+	if stage=="battle" and not scouting_reports.is_empty():saved.scouting_reports=scouting_reports.duplicate(true)
 	if stage=="battle" and standard_hold_turn>0:saved.standard_hold_turn=standard_hold_turn
 	if stage=="battle" and include_rewind:
 		rewind.protect(self)
@@ -1415,6 +1422,7 @@ func valid_current_save(data) -> bool:
 	var combat_ids={}
 	var bounds=content.chapters[int(data.chapter)].map
 	if not Fog.valid_staff_lights(data,content.chapters[int(data.chapter)]):return false
+	if not Fog.valid_reports(self,data,content.chapters[int(data.chapter)]):return false
 	var old_authored_camp=data.stage=="camp" and content.has("authoring_signature")
 	for unit in data.units:
 		if not valid_unit(unit,true) or combat_ids.has(unit.id) or not Evac.valid(self,data,unit) or not Parley.valid(self,unit,content.chapters[int(data.chapter)]):return false
@@ -1572,6 +1580,11 @@ func restore_save(data) -> String:
 	dispatch=data.get("dispatch",{})
 	enemy_waves=data.get("enemy_waves",[])
 	staff_lights.assign(data.get("staff_lights",[]).map(func(tile):return Vector2i(int(tile[0]),int(tile[1]))))
+	scouting_reports.clear()
+	var reports: Dictionary=data.get("scouting_reports",{})
+	for id in reports:
+		var report=reports[id]
+		scouting_reports[id]=[int(report[0]),int(report[1]),int(report[2])]
 	standard_hold_turn=int(data.get("standard_hold_turn",0))
 	# Older authored camps let the player select six allies on smaller maps.
 	if deployed.size()>int(info().deployment):
@@ -1597,7 +1610,7 @@ func restore_save(data) -> String:
 		return "camp"
 	# Old layouts cannot safely resume units on redesigned walls or water.
 	if data.stage=="battle" and not matches_layout_signature(data.get("layout_signature","")):
-		units.clear();evacuated.clear();enemy_waves.clear();staff_lights.clear();dispatch={};standard_hold_turn=0;phase="player";return "camp"
+		units.clear();evacuated.clear();enemy_waves.clear();staff_lights.clear();scouting_reports.clear();dispatch={};standard_hold_turn=0;phase="player";return "camp"
 	if data.stage=="battle" and not rewind.opening.is_empty():rewind.opening.layout_signature=layout_signature()
 	return data.stage
 
