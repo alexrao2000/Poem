@@ -172,7 +172,7 @@ These controls apply to campaign battles; menus and the visual workshop have the
 | Pan the tactical map | Middle-button drag |
 | Zoom in on the selected unit or the company leader | F |
 | Fit the whole battlefield | Home |
-| Skip a chapter card, phase announcement, combat scene, or casualty card | Tab |
+| Skip an ink-road animation, chapter card, phase announcement, combat scene, or casualty card | Tab |
 | Play combat animation at double speed | Hold Shift, or click **Fast ×2** to toggle |
 | Inspect 3D combat at half speed in Debug mode | Hold Z |
 | Reveal or advance dialogue | Fresh Space / Enter |

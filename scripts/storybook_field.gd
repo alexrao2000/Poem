@@ -234,7 +234,7 @@ static func drawing_brush(scenery,parent: Node3D) -> Node3D:
  ink_mesh(scenery,brush,bristles,"InkBristles")
  return brush
 
-static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callable=Callable()):
+static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callable=Callable(),skip_requested: Callable=Callable()):
  var spans=Winch.water_span(site)
  var strokes=[]
  for tile in spans:
@@ -261,7 +261,12 @@ static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callabl
   motion.parallel().tween_property(brush,"position",painted_edge,.21)
  motion.tween_property(brush,"position",Vector3.UP*.57,.18).as_relative()
  motion.parallel().tween_property(brush,"scale",Vector3.ONE*.001,.18)
- await motion.finished
+ while motion.is_running():
+  if skip_requested.is_valid() and skip_requested.call():
+   motion.kill()
+   for stroke in strokes:stroke.scale.x=1.0
+   break
+  await parent.get_tree().process_frame
  parent.remove_child(brush);brush.queue_free()
 
 static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float):

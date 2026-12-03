@@ -114,8 +114,37 @@ func check_title_entry(compiled: Dictionary):
  assert(app.ui.find_children("*","Button",true,false).any(func(button):return button.text=="Continue The Unwritten Road"))
  await check_prior_tome_saves(app)
  await check_combat_cut(app,compiled)
+ await check_brush_skip(app,compiled)
  await check_binder(app)
  await Shutdown.dispose(app)
+
+func check_brush_skip(app,compiled: Dictionary):
+ var game=Rules.new(compiled.content)
+ Draft.prepare_playtest(game,compiled.settings,0,69517,0);game.start_battle()
+ game.action_saves=true
+ var painter=game.living("player").filter(func(unit):return unit.id=="oren")[0]
+ painter.x=13;painter.y=8
+ var site=game.Winch.control(game,painter)
+ var crossing=game.Winch.water_span(site)
+ app.game=game;app.make_map(false);app.show_battle()
+ app.click_tile(game.pos(painter))
+ app.side.get_node("LowerFloodgate").pressed.emit()
+ assert(app.busy and app.world.has_node("DrawingBrush"))
+ assert(app.battle_hint.text.contains("Skip brush"))
+ var saved=Rules.new(compiled.content)
+ assert(saved.load_game(app.campaign_save_path())=="battle")
+ assert(saved.units.filter(func(unit):return unit.id==painter.id)[0].acted)
+ assert(crossing.all(func(tile):return saved.terrain(tile)=="="))
+ var before=game.save_data("battle").duplicate(true)
+ var key=InputEventKey.new();key.keycode=KEY_TAB;key.pressed=true;app._input(key)
+ while app.screen=="battle" and app.busy:await process_frame
+ assert(app.screen=="dialogue" and not app.world.has_node("DrawingBrush") and not app.skip_combat)
+ for tile in crossing:
+  assert(is_equal_approx(app.world.get_node(Book.ink_name(tile)+"/Stroke").scale.x,1.0))
+ app.finish_dialogue()
+ while app.busy:await process_frame
+ assert(app.screen=="battle" and app.game.save_data("battle")==before)
+ print("PASS: Tab settles every stroke of the committed road and keeps the crossing dialogue and save")
 
 func check_combat_cut(app,compiled: Dictionary):
  var game=Rules.new(compiled.content)

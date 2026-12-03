@@ -2637,13 +2637,16 @@ func lower_floodgate():
 	if not checkpoint_action("draw_ink_road" if ink else "lower_floodgate"):return
 	busy=true
 	if ink:
+		skip_combat=false
 		show_battle()
+		battle_hint.text="Tab · Skip brush animation";arrange_battle_hint()
 		var brush_user=unit_nodes.get(selected.id)
 		if brush_user!=null:
 			var lead: Vector2i=game.Winch.water_span(site)[0]
 			brush_user.act_toward(lead,control_tile)
 			map_facings[selected.id]=brush_user.player.facing
-		await scenery.Storybook.draw_crossing(scenery,world,site,play_sfx.bind("folio-stroke"))
+		await scenery.Storybook.draw_crossing(scenery,world,site,play_sfx.bind("folio-stroke"),func():return skip_combat)
+		skip_combat=false
 		if is_instance_valid(brush_user):brush_user.rest_pose()
 	if not site.lines.is_empty():
 		var finished=[false]
