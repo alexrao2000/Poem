@@ -1821,10 +1821,37 @@ func verify_starting_sight(app):
  assert(editor.grid.ink_access.size()==3 and editor.grid.ink_access.values().count("opening")==3)
  ink_access.button_pressed=false
  assert(editor.grid.ink_access.is_empty() and tome.encode()==unaltered)
+ await verify_tile_event_brush(editor,tome)
  app.campaign_draft=original_draft
  app.close_campaign_editor()
  await process_frame
  print("PASS: authored scouting radius round-trips into real opening sight, and preview changes leave play state untouched")
+
+func verify_tile_event_brush(editor,tome):
+ var before=tome.encode()
+ var tools=editor.find_child("EditorBrush",true,false)
+ for index in tools.item_count:
+  if tools.get_item_text(index)=="Tile events":tools.select(index);tools.item_selected.emit(index)
+ assert(not editor.grid.paint_on_drag)
+ var existing=Vector2i(18,8)
+ editor.grid.tile_edited.emit(existing,true)
+ assert(tome.encode()==before)
+ editor.grid.cursor=existing
+ var activate=InputEventKey.new();activate.keycode=KEY_ENTER;activate.pressed=true
+ editor.grid._gui_input(activate)
+ await process_frame;await process_frame
+ var story=editor.book.get_current_tab_control()
+ assert(story.name=="Story" and story.scroll_vertical>0)
+ var picker=editor.find_child("EditorTileScene",true,false)
+ assert(picker.has_focus() and picker.text=="Signal lamp 18, 8" and tome.encode()==before)
+ editor.book.current_tab=0
+ var count=editor.level().site_scenes.size()
+ editor.grid.tile_edited.emit(Vector2i(10,10),false)
+ await process_frame;await process_frame
+ picker=editor.find_child("EditorTileScene",true,false)
+ assert(editor.level().site_scenes.size()==count+1 and picker.text=="Tile 10, 10")
+ assert(editor.level().site_scenes.pop_back().position==[10,10] and tome.encode()==before)
+ print("PASS: the tile-event map tool opens and focuses an existing event without editing, and adds a new one at the chosen tile")
 
 func verify_authored_signal_radius(editor,tome):
  var signal_index=editor.level().site_scenes.find_custom(func(site):return site.id=="margin_lantern")

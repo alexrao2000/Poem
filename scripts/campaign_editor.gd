@@ -17,7 +17,7 @@ const LocalTextExport=preload("res://scripts/local_text_export.gd")
 const StorySurvivors=preload("res://scripts/story_survivors.gd")
 const BattlefieldLighting=preload("res://scripts/battlefield_lighting.gd")
 const MAX_CAMPAIGN_FILE_BYTES=4*Draft.MAX_DRAFT_LENGTH
-const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain","High ground"]
+const TOOLS=["Terrain","Deployment","Enemy","Hard-mode enemy","Objective","Move placement","Extra standard","Copy placement","Reveal origin","Floodplain","High ground","Tile events"]
 const OBJECTIVE_PLACEMENT=4
 const MOVE_PLACEMENT=5
 const EXTRA_STANDARD=6
@@ -25,6 +25,7 @@ const COPY_PLACEMENT=7
 const REVEAL_ORIGIN=8
 const FLOODPLAIN=9
 const RIDGE=10
+const TILE_EVENTS=11
 const GOLD=Color("896937")
 var draft: RefCounted
 var library: RefCounted
@@ -45,6 +46,8 @@ var selected_stock=0
 var selected_arrival=0
 var survey_chapter=""
 var encounter_panel: VBoxContainer
+var tile_event_panel: VBoxContainer
+var book: TabContainer
 var grid: Control
 var sight_preview_enabled=false
 var sight_preview_button: CheckButton
@@ -113,7 +116,7 @@ func rebuild():
  action(steps,"Duplicate",func():insert_chapter(true),full)
  action(steps,"Add valley battle",func():insert_chapter(false,true),full).name="AddValleyBattle"
  action(steps,"Remove",confirm_remove,draft.data.chapters.size()<=1)
- var book=TabContainer.new();book.name="CampaignEditorTabs";book.size_flags_vertical=SIZE_EXPAND_FILL
+ book=TabContainer.new();book.name="CampaignEditorTabs";book.size_flags_vertical=SIZE_EXPAND_FILL
  add_child(book)
  build_battle(page(book,"Battle"))
  encounter_panel=page(book,"Encounters")
@@ -233,6 +236,7 @@ func build_battle(panel: VBoxContainer):
   grid.fit_map();update_terrain_history();changed())
  var tools=row(panel)
  var available=TOOLS.slice(0,REVEAL_ORIGIN)
+ available.append(TOOLS[TILE_EVENTS])
  if war_table:available.append(TOOLS[REVEAL_ORIGIN])
  else:
   if layout.has("flood"):available.append(TOOLS[FLOODPLAIN])
@@ -489,8 +493,10 @@ func show_brush_options():
  if brush==REVEAL_ORIGIN:
   var mark=Draft.Valley.survey_mark(Draft.Valley.reveal_origin(level()))
   grid_help.text="The grid reveals from %s. Choose a tile to move the origin. Right-click or press Backspace to restore the default."%mark
+ if brush==TILE_EVENTS:
+  grid_help.text="Choose a tile to edit its event or add one at that position."
  grid.show_reveal_origin=brush==REVEAL_ORIGIN
- grid.paint_on_drag=not placement_hint.visible and brush not in [EXTRA_STANDARD,REVEAL_ORIGIN] and (brush!=0 or not fill_connected)
+ grid.paint_on_drag=not placement_hint.visible and brush not in [EXTRA_STANDARD,REVEAL_ORIGIN,TILE_EVENTS] and (brush!=0 or not fill_connected)
  grid.connect_terrain_strokes=brush==0 and not fill_connected
  clear_placement_selection()
 
@@ -602,6 +608,9 @@ func paint_terrain_segment(points: Array[Vector2i],erase: bool):
 func edit_tile(point: Vector2i,erase: bool):
  if brush in [MOVE_PLACEMENT,COPY_PLACEMENT]:
   use_placement_tool(point,erase);return
+ if brush==TILE_EVENTS:
+  if not erase:open_tile_event.call_deferred(point)
+  return
  var layout=level()
  var position=[point.x,point.y]
  if brush==FLOODPLAIN:
@@ -954,8 +963,8 @@ func build_story(panel: VBoxContainer):
  build_phase_scenes(events,record)
  var encounters=VBoxContainer.new();encounters.add_theme_constant_override("separation",8);panel.add_child(encounters)
  build_encounter_dialogue(encounters,record)
- var tile_events=VBoxContainer.new();tile_events.add_theme_constant_override("separation",8);panel.add_child(tile_events)
- build_tile_dialogue(tile_events,layout)
+ tile_event_panel=VBoxContainer.new();tile_event_panel.add_theme_constant_override("separation",8);panel.add_child(tile_event_panel)
+ build_tile_dialogue(tile_event_panel,layout)
  var section_story=VBoxContainer.new();section_story.add_theme_constant_override("separation",8);panel.add_child(section_story)
  section_story.visible=record.section
  section.toggled.connect(func(value):record.section=value;section_story.visible=value;changed())
@@ -1342,19 +1351,41 @@ func confirm_remove_battle_scene(scenes: Array,index: int,trigger: String,refres
   scenes.remove_at(index);refresh_tile_scene_markers();changed();refresh.call();dialog.queue_free())
  dialog.canceled.connect(dialog.queue_free)
 
+func add_tile_event(layout: Dictionary,point: Vector2i) -> bool:
+ var scenes=layout.get("site_scenes",[])
+ if scenes.size()>=Draft.MAX_SITE_SCENES:return false
+ var ids=scenes.map(func(scene):return scene.id)
+ var number=1
+ while "site_%02d"%number in ids:number+=1
+ scenes.append({"id":"site_%02d"%number,"position":[point.x,point.y],"lines":[]})
+ layout.site_scenes=scenes
+ selected_site_scene=scenes.size()-1;refresh_tile_scene_markers();changed()
+ return true
+
+func open_tile_event(point: Vector2i):
+ var layout=level()
+ var scenes=layout.get("site_scenes",[])
+ var index=scenes.find_custom(func(site):return same_tile(draft.site_position(selected,site),point))
+ if index>=0:selected_site_scene=index
+ elif not add_tile_event(layout,point):
+  grid_help.text="This battle already has %d tile events."%Draft.MAX_SITE_SCENES
+  return
+ var story_page=tile_event_panel.get_parent().get_parent() as ScrollContainer
+ book.current_tab=book.get_tab_idx_from_control(story_page)
+ build_tile_dialogue(tile_event_panel,layout)
+ var picker=tile_event_panel.get_node_or_null("EditorTileScene") as OptionButton
+ await get_tree().process_frame
+ if is_instance_valid(picker) and picker.is_visible_in_tree():
+  picker.grab_focus()
+  story_page.scroll_vertical=roundi(tile_event_panel.position.y)
+
 func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()
  heading(panel,"Tile events",21)
  var scenes=layout.get("site_scenes",[])
  var actions=row(panel)
  action(actions,"Add tile scene",func():
-  var ids=scenes.map(func(scene):return scene.id)
-  var number=1
-  while "site_%02d"%number in ids:number+=1
-  scenes.append({"id":"site_%02d"%number,"position":[grid.cursor.x,grid.cursor.y],"lines":[]})
-  layout.site_scenes=scenes
-  selected_site_scene=scenes.size()-1;refresh_tile_scene_markers();changed()
-  build_tile_dialogue(panel,layout),scenes.size()>=Draft.MAX_SITE_SCENES).name="EditorAddTileScene"
+  if add_tile_event(layout,grid.cursor):build_tile_dialogue(panel,layout),scenes.size()>=Draft.MAX_SITE_SCENES).name="EditorAddTileScene"
  if scenes.is_empty():return
  selected_site_scene=clampi(selected_site_scene,0,scenes.size()-1)
  var index=selected_site_scene
