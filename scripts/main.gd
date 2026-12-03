@@ -2307,8 +2307,8 @@ func highlight():
 		var floodgate=game.Winch.control(game,selected)
 		if not floodgate.is_empty():
 			var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
-			var tint=Color(.92,.46,.26,.74) if ink else Color(.32,.74,.76,.4)
-			MapOverlay.tiles(markers,game.Winch.water_span(floodgate),tint,.035,"FloodgateSpan",map_height)
+			if ink:scenery.Storybook.preview_crossing(markers,floodgate,map_height)
+			else:MapOverlay.tiles(markers,game.Winch.water_span(floodgate),Color(.32,.74,.76,.4),.035,"FloodgateSpan",map_height)
 	var danger={}
 	if show_danger:
 		for enemy in game.Fog.enemies(game):danger.merge(tactics.threatened_tiles(game,enemy))
@@ -4963,7 +4963,14 @@ func preview_route(destination: Vector2i):
 			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 			MapOverlay.tiles(route_preview,known,Color(.91,.42,.23,.43),.036,"TetherReach",map_height)
 		return
-	if busy or drop_mode or not scout_targets.is_empty() or selected==null:return
+	if busy or drop_mode or not scout_targets.is_empty():return
+	if game.info().get("field_setting","")==scenery.Storybook.SETTING and not markers.has_node("InkRoadPreview"):
+		for site in game.site_events_at(destination):
+			if not site.has("floodgate") or not game.Fog.known(game,destination):continue
+			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
+			scenery.Storybook.preview_crossing(route_preview,site,map_height)
+			break
+	if selected==null:return
 	if not selection_can_move() and not (game.Canto.eligible(game,selected) and game.Canto.destinations(game,selected).has(destination)):return
 	var probe=selection_can_move() and game.Fog.can_probe(game,selected)
 	var path=game.movement_path(selected,destination,probe)

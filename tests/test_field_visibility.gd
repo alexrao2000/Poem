@@ -151,7 +151,10 @@ func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
  guide.x=6;guide.y=8
  app.make_map(false);app.show_battle()
  var keeper=game.living("enemy").filter(func(unit):return unit.name=="Red ink keeper")[0]
+ var well=Vector2i(13,8)
  assert(not app.unit_nodes[keeper.id].visible)
+ app.preview_route(well)
+ assert(app.markers.find_child("InkRoadPreview",true,false)==null)
  app.click_tile(game.pos(guide))
  var wash=app.markers.get_node("UnscoutedGround")
  app.cursor_visible=true;app.cursor_tile=Vector2i(9,8)
@@ -166,10 +169,21 @@ func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
  var discovery=app.markers.get_node("ScoutingDiscoveries")
  assert(discovery.mesh.get_surface_count()==1)
  assert(app.ui.get_node("ScoutingReport").get_child(0).text=="1 enemy and 1 site came into view.")
+ var surveyed=game.save_data("battle").duplicate(true)
+ app.preview_route(well)
+ var draft=app.markers.find_child("InkRoadPreview",true,false)
+ var span=draft.mesh.get_aabb()
+ assert(roundi(span.position.x)==14 and roundi(span.end.x)==16)
+ assert(roundi(span.position.z)==8 and roundi(span.end.z)==8)
+ assert(game.terrain(Vector2i(14,8))=="~" and game.save_data("battle")==surveyed)
+ app.preview_route(Vector2i(12,8))
+ assert(app.markers.find_child("InkRoadPreview",true,false)==null)
  app.cancel_selection()
  assert(game.pos(guide)==Vector2i(6,8) and not app.unit_nodes[keeper.id].visible)
  assert(not app.markers.has_node("ScoutingDiscoveries") and not app.ui.has_node("ScoutingReport"))
- print("PASS: moving into sight marks the keeper and well on arrival, and undo removes both cues with the new sight")
+ app.preview_route(well)
+ assert(app.markers.find_child("InkRoadPreview",true,false)==null)
+ print("PASS: arriving reveals the keeper and well, the scouted crossing previews three ink cells, and undo closes the new sight")
 
 func verify_hand_lamp_visual(app,game,guide: Dictionary):
  var lamp_path="HandLamp/SignalLantern"

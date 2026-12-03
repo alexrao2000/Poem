@@ -6,6 +6,7 @@ const Page=preload("res://assets/shaders/storybook-page.gdshader")
 const Lane=preload("res://assets/shaders/storybook-lane.gdshader")
 const Surface=preload("res://scripts/map_surface.gd")
 const Winch=preload("res://scripts/field_winch.gd")
+const Overlay=preload("res://scripts/map_overlay.gd")
 const INK=Color("292e49")
 const GOLD=Color("c89c5b")
 const ROAD=Color("ad5245")
@@ -192,6 +193,27 @@ static func ink_path(scenery,parent: Node3D,tile: Vector2i,horizontal: bool,reve
 
 static func ink_name(tile: Vector2i) -> String:
  return "InkRoad_%d_%d"%[tile.x,tile.y]
+
+static func preview_crossing(parent: Node3D,site: Dictionary,elevation: Callable):
+ var step: Vector2i=Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
+ var along=Vector3(step.x,0,step.y)
+ var across=Vector3(-step.y,0,step.x)
+ var stroke=SurfaceTool.new();stroke.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for tile in Winch.water_span(site):
+  var point=Vector3(tile.x,float(elevation.call(tile))+.048,tile.y)
+  for edge in [-.31,.31]:
+   var rail=point+across*edge
+   for dash in [-.38,.12]:
+    var start=rail+along*dash
+    var end=start+along*.27
+    Overlay.ribbon(stroke,start,end,.039,0,Color("684152"))
+    Overlay.ribbon(stroke,start,end,.026,.003,Color("f3b785"))
+  var crease=point-along*.05
+  Overlay.ribbon(stroke,crease-across*.22,crease+across*.22,.016,.003,Color(.93,.66,.48,.56))
+ var note=Overlay.finish(parent,stroke,"InkRoadPreview")
+ var paint=note.material_override.duplicate() as StandardMaterial3D
+ paint.render_priority=1
+ note.material_override=paint
 
 static func drawing_brush(scenery,parent: Node3D) -> Node3D:
  var brush=Node3D.new();brush.name="DrawingBrush";parent.add_child(brush)
