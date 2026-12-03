@@ -739,7 +739,7 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 	# The numeric fields are LineEdits inside SpinBoxes and inherit the field style.
 	var panel=menu_panel(1180)
 	campaign_editor=preload("res://scripts/campaign_editor.gd").new();panel.add_child(campaign_editor)
-	campaign_editor.section_theme=editor_theme
+	campaign_editor.theme=editor_theme
 	campaign_editor.active_tab=view_state.get("tab",0)
 	campaign_editor.selected_person=view_state.get("person",0)
 	campaign_editor.survey_chapter=view_state.get("survey","")

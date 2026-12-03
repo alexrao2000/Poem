@@ -27,7 +27,6 @@ const FLOODPLAIN=9
 const RIDGE=10
 const GOLD=Color("896937")
 var draft: RefCounted
-var section_theme: Theme
 var library: RefCounted
 var portrait_library: RefCounted
 var sprite_catalog: RefCounted
@@ -112,7 +111,7 @@ func rebuild():
  action(steps,"Add valley battle",func():insert_chapter(false,true),full).name="AddValleyBattle"
  action(steps,"Remove",confirm_remove,draft.data.chapters.size()<=1)
  var book=TabContainer.new();book.name="CampaignEditorTabs";book.size_flags_vertical=SIZE_EXPAND_FILL
- book.theme=section_theme;add_child(book)
+ add_child(book)
  build_battle(page(book,"Battle"))
  encounter_panel=page(book,"Encounters")
  build_story(page(book,"Story"))
@@ -850,7 +849,7 @@ func show_deployment_preview():
  pressure.editable=compiled.settings.reset_pressure
  field_label(row(panel),"Starting retry pressure",pressure)
  panel.add_child(scroll);refresh.call(start_pressure)
- popup_editor_dialog(dialog,Vector2i(560,420))
+ popup_editor_dialog(dialog,Vector2i(560,448))
 
 func build_field_talk(panel: Control,enemy: Dictionary):
  var people={"":"No field talk"}
@@ -2310,9 +2309,11 @@ func save_draft() -> bool:
 
 func open_library():
  var dialog=AcceptDialog.new();dialog.title="Local campaign drafts";add_child(dialog)
+ dialog.ok_button_text="Close"
  dialog.close_requested.connect(dialog.queue_free)
  dialog.confirmed.connect(dialog.queue_free)
  var scroll=ScrollContainer.new();scroll.custom_minimum_size=Vector2(360,240);dialog.add_child(scroll)
+ scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  var list=VBoxContainer.new();list.size_flags_horizontal=SIZE_EXPAND_FILL;scroll.add_child(list)
  heading(list,"Campaign templates",21)
  action(list,"Copy Poem’s campaign",open_template.bind(draft.load_poem_template.bind(false)))
@@ -2342,7 +2343,7 @@ func open_library():
   copy.name="EditorCopyDraft_"+record.key;copy.size_flags_horizontal=SIZE_FILL
   var remove=action(actions,"Remove",func():confirm_remove_draft(record,dialog,feedback))
   remove.name="EditorRemoveDraft_"+record.key;remove.size_flags_horizontal=SIZE_FILL
- dialog.popup_centered(Vector2i(440,320))
+ dialog.popup_centered(Vector2i(440,360))
 
 func open_saved_draft(record: Dictionary,make_copy: bool,dialog: AcceptDialog,feedback: Label):
  if dirty and not save_draft():feedback.text=status.text;return
@@ -2392,6 +2393,7 @@ func open_template(load_draft: Callable,trial=false):
 
 func show_transfer():
  var dialog=AcceptDialog.new();dialog.name="EditorTransferDialog";dialog.title="Campaign JSON";add_child(dialog)
+ dialog.ok_button_text="Close"
  dialog.canceled.connect(dialog.queue_free)
  dialog.confirmed.connect(dialog.queue_free)
  var panel=VBoxContainer.new();panel.add_theme_constant_override("separation",8);dialog.add_child(panel)

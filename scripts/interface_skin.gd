@@ -81,6 +81,31 @@ static func build() -> Theme:
  theme.set_constant("v_separation","PopupMenu",10)
  theme.set_constant("item_start_padding","PopupMenu",9)
  theme.set_constant("item_end_padding","PopupMenu",12)
+ var window_frame=sheet(true)
+ window_frame.set_expand_margin(SIDE_TOP,36)
+ window_frame.set_expand_margin(SIDE_BOTTOM,8)
+ window_frame.set_expand_margin(SIDE_LEFT,8)
+ window_frame.set_expand_margin(SIDE_RIGHT,8)
+ var inactive_frame=window_frame.duplicate() as StyleBoxTexture
+ inactive_frame.modulate_color=Color("bbbfba")
+ theme.set_stylebox("embedded_border","Window",window_frame)
+ theme.set_stylebox("embedded_unfocused_border","Window",inactive_frame)
+ theme.set_font("title_font","Window",display())
+ theme.set_font_size("title_font_size","Window",22)
+ theme.set_color("title_color","Window",LIGHT)
+ theme.set_constant("title_height","Window",38)
+ theme.set_constant("close_h_offset","Window",22)
+ theme.set_constant("close_v_offset","Window",25)
+ var window_body=StyleBoxFlat.new()
+ window_body.bg_color=Color("f5ead0")
+ window_body.border_color=GOLD
+ window_body.border_width_top=1
+ window_body.content_margin_left=16
+ window_body.content_margin_right=16
+ window_body.content_margin_top=12
+ window_body.content_margin_bottom=12
+ theme.set_stylebox("panel","AcceptDialog",window_body)
+ theme.set_constant("buttons_separation","AcceptDialog",8)
  theme.set_type_variation("CommandButton","Button")
  theme.set_type_variation("TitleAction","Button")
  for type in BUTTONS:
