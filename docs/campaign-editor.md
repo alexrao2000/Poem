@@ -40,6 +40,8 @@ With **Fog and scouting** on in the draft rules, **Preview arena** shows nearby 
 
 Choose **Storybook folio** under **Map scenery** to paint on the leaves of an open book. An ink well uses the same tile event fields as a floodgate. Put the control on walkable ground adjacent to water, then set the direction and crossing length. With field engineering enabled, an ally can spend their action on **Draw an ink road**. Either army can use it. Copy **The Unwritten Road** from **Open drafts** for three working crossings, a lantern, and a boss fight in the manuscript.
 
+An ink well can sit on an island reached by another ink road. The editor follows available crossings from the deployment area and flags wells that are still cut off. You can put the tile events in any order. Enable **Gates and drawbridges** in Rules to use the crossings during play.
+
 Choose **House of Measures** under **Map scenery** for a paved court with a weighing office and a counterseal desk. A blocked square near a secondary standard can hold the balance. A blocked square near the primary standard can hold the counterseal desk. Preview arena favors the office closest to the selected tile.
 
 Choose **Scribe’s Close** under **Map scenery** for the public scriptorium and its courtyard painting. On defense maps, the writing table marks the defended position. In **Story → Tile events**, set the reading landmark to scales, ferry, or kitchen. The furniture comes into view in a nearby close-up, and the table holds a sealed copy after the scene is read.

@@ -937,6 +937,8 @@ func battle_problem(level: Dictionary) -> String:
    return "Connect the dispatch to the deployment area and its receiving station."
  if not Rules.ReserveOrders.valid_orders(level):return "A shared order needs at least two sites on different tiles, each stopping a different reserve."
  var opened={};var emplacements={};var reading_tiles={};var flood_controls={}
+ var folio=level.get("field_setting","")=="storybook"
+ var ink_roads={}
  for site in level.get("site_scenes",[]):
   if site.has("reading"):
    if level.objective!="defend" or level.has("dispatch") or level.has("exits"):return "Public readings need a defense chapter with a single position to protect."
@@ -993,7 +995,8 @@ func battle_problem(level: Dictionary) -> String:
    if flood_controls.has(control):return "Give each floodgate its own control tile."
    flood_controls[control]=true
    var span=Rules.Winch.water_span(site)
-   if not walkable(level,site.position) or not route_from_deployment(level,control):return "Connect the floodgate control to a deployment tile."
+   if not walkable(level,site.position):return "Place the ink well on its bank." if folio else "Connect the floodgate control to a deployment tile."
+   if not folio and not route_from_deployment(level,control):return "Connect the floodgate control to a deployment tile."
    var far_bank=span[-1]+Rules.Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
    if not walkable(level,[far_bank.x,far_bank.y]):return "End the floodgate span at a passable bank."
    for tile in span:
@@ -1001,6 +1004,7 @@ func battle_problem(level: Dictionary) -> String:
      return "The floodgate must cross a continuous stretch of water."
     if opened.has(tile):return "Give each floodgate its own crossing."
     opened[tile]=true
+   if folio:ink_roads[control]=span
   if site.has("opens_tile"):
    var latch=Vector2i(site.position[0],site.position[1])
    var gate=Vector2i(site.opens_tile[0],site.opens_tile[1])
@@ -1012,6 +1016,7 @@ func battle_problem(level: Dictionary) -> String:
   if not site.get("stop_reserve","").is_empty():
    var reserves=(level.enemies+level.hard_enemies).filter(func(enemy):return Rules.delayed_enemy(enemy) and enemy.get("name","")==site.stop_reserve)
    if reserves.size()!=1:return "A reserve interception needs a unique named reinforcement."
+ if not ink_roads.is_empty() and not ink_controls_connected(level,ink_roads):return "Give every ink well a path from deployment through dry ground or reachable ink roads."
  if Rules.delayed_enemy(level.enemies[0]):return "The commander must start on the board."
  if level.objective=="defend":
   if not walkable(level,level.objective_position):return "Put the defense position on passable terrain."
@@ -1197,6 +1202,24 @@ func wall_tile(level: Dictionary,tile: Vector2i) -> bool:
 func route_from_deployment(level: Dictionary,goal: Vector2i) -> bool:
  var deployments=level.deployment_positions.map(func(point):return Vector2i(point[0],point[1]))
  return route_between(level,goal,deployments)
+
+func ink_controls_connected(level: Dictionary,ink_roads: Dictionary) -> bool:
+ var frontier=level.deployment_positions.map(Rules.Winch.point)
+ var visited={}
+ for tile in frontier:visited[tile]=true
+ var pending=ink_roads.duplicate()
+ while not frontier.is_empty():
+  var point=frontier.pop_back()
+  if pending.has(point):
+   for deck in pending[point]:
+    visited[deck]=true;frontier.append(deck)
+   pending.erase(point)
+   if pending.is_empty():return true
+  for direction in Tactics.DIRECTIONS:
+   var next=point+direction
+   if not visited.has(next) and walkable(level,[next.x,next.y]):
+    visited[next]=true;frontier.append(next)
+ return false
 
 func route_between(level: Dictionary,goal: Vector2i,origins: Array) -> bool:
  var frontier=[goal]

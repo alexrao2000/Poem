@@ -81,6 +81,7 @@ func run():
   assert(signf(gate.position.x)==direction and gate.has_node("FoldedKeep/GildedDoorArch") and gate.has_node("GiltFoldLines"))
   court.free()
  check_index_ending(compiled,resumed)
+ check_chained_ink_roads()
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
  quit()
@@ -99,6 +100,34 @@ func check_index_ending(compiled: Dictionary,game):
  assert(written.size()==unread.size() and written[-1].text.contains("woman steps from the open folio"))
  assert(written.slice(0,-1)==unread.slice(0,-1))
  print("PASS: painting the index crossing changes the closing scene and survives a battle transfer")
+
+func check_chained_ink_roads():
+ var draft=Draft.new();draft.load_storybook_template()
+ var level=draft.data.chapters[0].level
+ for index in level.map.size():
+  var row=level.map[index]
+  level.map[index]=row.substr(0,14)+"~~~"+row.substr(17,6)+"~~~"+row.substr(26)
+ level.enemies.filter(func(unit):return unit.name=="Copyist")[0].position=[26,6]
+ var inner=level.site_scenes.pop_at(2)
+ level.site_scenes.push_front(inner)
+ var sites=level.site_scenes
+ var index_well=Vector2i(22,12)
+ assert(not draft.route_from_deployment(level,index_well) and draft.playtest_problem(0).is_empty())
+ level.site_scenes=sites.filter(func(site):return site.id not in ["upper_ink","lower_ink"])
+ assert("Give every ink well a path" in draft.playtest_problem(0))
+ level.site_scenes=sites
+ var transferred=Draft.new()
+ assert(transferred.decode(draft.encode()).is_empty() and transferred.battle_readiness(0).title=="Ready")
+ var compiled=transferred.compile();var game=Rules.new(compiled.content)
+ Draft.prepare_playtest(game,compiled.settings,0,155139,0);game.start_battle()
+ var scout=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ for step in [Vector2i(9,10),Vector2i(12,8),Vector2i(13,8),Vector2i(18,8),Vector2i(21,10),index_well]:
+  assert(game.move_unit(scout,step))
+  if step==Vector2i(13,8):assert(game.Winch.lower(game,scout).id=="upper_ink")
+  if step==index_well:assert(game.Winch.lower(game,scout).id=="index_ink")
+  game.next_player_turn()
+ assert(game.terrain(Vector2i(15,8))=="=" and game.terrain(Vector2i(24,12))=="=")
+ print("PASS: the editor accepts an ink well on the far side of an openable crossing, rejects an isolated well, and a Ranger can paint both roads in order")
 
 func check_title_entry(compiled: Dictionary):
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-storybook-test-%d.json"%Time.get_ticks_usec()

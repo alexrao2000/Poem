@@ -12,11 +12,12 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Built **The Roads Between**, the default 26-chapter campaign with 30 regular recruits, equipment, promotions, and bond conversations. The original 12-chapter campaign has a separate save.
 - [x] Turned the world atlas into a tactical battlefield in Chapters 12 and 26. Earlier locations become terrain and landmarks, and the battle atlas can show enemy reach and replay the reveal.
-- [x] Expanded all 24 location maps with additional approaches, tactical choices and story consequences. The 26 chapter boards span 216 to 600 tiles, and the editor supports boards up to 768 tiles.
+- [x] Expanded all 24 location maps with additional approaches, tactical choices and story consequences. Their boards range from 384 to 988 tiles. The final atlas has 1,176 tiles, and the editor supports battlefields up to 48 × 36.
 - [x] Added animated 2D map sprites on 3D terrain, a zoom into animated 3D combat, and paired Calm and Ablaze arrangements that share a playhead.
 - [x] Implemented the campaign experiment switches. They cover permadeath, action saves, casualty rewards and recruits, chapter-section retreats, enemy preparations after retries, rescue and revival, and sacrifice effects.
 - [x] Added Debug mode with isolated test saves, reports, and restore codes.
 - [x] Built a campaign editor for chapters, maps, encounters, rosters, story scenes, rules, and custom atlases. Drafts support local playtests and JSON transfer. [Campaign editor guide](docs/campaign-editor.md)
+- [x] Added fog of war, hand lanterns, permanent signals, and a storybook battlefield where units paint roads across rivers of ink. The editor can preview starting sight and signal coverage, and supports wells reached by earlier crossings. [Fog and scouting](docs/campaign-experiments.md#night-fog-and-signal-lamps) · [Storybook maps](docs/campaign-editor.md#authoring)
 - [x] Added timed position defense and Riverwatch, a one-chapter defense template you can play or edit from Open drafts. [Defense objective](docs/campaign-editor.md#authoring)
 - [x] Built local Web and macOS packages. The [difficulty playtest notes](docs/balance-playtest.md) cover the original 13-chapter route.
 - [x] Built portrait-based 3D heads and costumes for all 32 recruits, including the six Common Charter arrivals, eight enemy classes, and all 12 commanders. The live combat models retain their fitted gear, mounts, and promotion outfits across all 64 recruit promotion combinations. [Combat model guide](docs/combat-models.md) · [Blender source guide](assets/models/company/source/README.md)
