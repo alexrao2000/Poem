@@ -963,6 +963,8 @@ func build_story(panel: VBoxContainer):
  build_phase_scenes(events,record)
  var encounters=VBoxContainer.new();encounters.add_theme_constant_override("separation",8);panel.add_child(encounters)
  build_encounter_dialogue(encounters,record)
+ var conversations=VBoxContainer.new();conversations.add_theme_constant_override("separation",8);panel.add_child(conversations)
+ build_ally_dialogue(conversations,layout,func():build_outcomes(aftermath,record);changed())
  tile_event_panel=VBoxContainer.new();tile_event_panel.add_theme_constant_override("separation",8);panel.add_child(tile_event_panel)
  build_tile_dialogue(tile_event_panel,layout)
  var section_story=VBoxContainer.new();section_story.add_theme_constant_override("separation",8);panel.add_child(section_story)
@@ -1018,6 +1020,42 @@ func build_encounter_dialogue(panel: VBoxContainer,record: Dictionary):
     if scenes.any(func(scene):return scene.recruit==person.id and scene.kind==kind):continue
     scenes.append({"recruit":person.id,"kind":kind,"line":"","reply":""})
     record.exchanges=scenes;build_encounter_dialogue(panel,record);changed();return,scenes.size()>=Draft.Outcomes.ENCOUNTER_LIMIT)
+
+func build_ally_dialogue(panel: VBoxContainer,layout: Dictionary,refresh_outcomes: Callable):
+ for child in panel.get_children():panel.remove_child(child);child.queue_free()
+ heading(panel,"Battlefield conversations",21)
+ var talks=layout.get("ally_talks",[])
+ var people=draft.data.recruits
+ for index in talks.size():
+  var talk=talks[index]
+  var members=row(panel)
+  for side in 2:
+   var choices=people.filter(func(person):return person.id!=talk.members[1-side])
+   var picker=choice(choices.map(func(person):return person.id),talk.members[side],func(id):
+    talk.members[side]=id;build_ally_dialogue(panel,layout,refresh_outcomes);refresh_outcomes.call())
+   picker.name="EditorAllyTalk_%d_%d"%[index,side]
+   picker.fit_to_longest_item=false;picker.clip_text=true;picker.size_flags_horizontal=SIZE_EXPAND_FILL
+   for option in choices.size():picker.set_item_text(option,choices[option].name)
+   members.add_child(picker)
+  action(members,"Remove",func():
+   talks.remove_at(index)
+   if talks.is_empty():layout.erase("ally_talks")
+   build_ally_dialogue(panel,layout,refresh_outcomes);refresh_outcomes.call())
+  dialogue_editor(panel,"EditorAllyTalkLines_%d"%index,112,func():return talk.lines,func(lines):
+   var had_lines=not talk.lines.is_empty()
+   talk.lines=lines
+   if had_lines!=not lines.is_empty():refresh_outcomes.call()
+   else:changed())
+ action(panel,"Add battlefield conversation",func():
+  var ids=talks.map(func(entry):return entry.id)
+  var number=1
+  while "conversation_%02d"%number in ids:number+=1
+  for first in people:
+   for second in people:
+    if first.id==second.id or talks.any(func(entry):return first.id in entry.members and second.id in entry.members):continue
+    talks.append({"id":"conversation_%02d"%number,"members":[first.id,second.id],"lines":[]})
+    layout.ally_talks=talks;build_ally_dialogue(panel,layout,refresh_outcomes);changed();return
+ ,talks.size()>=Draft.Rules.Parley.ALLY_TALK_LIMIT).name="EditorAddAllyTalk"
 
 func build_outcomes(panel: VBoxContainer,record: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()

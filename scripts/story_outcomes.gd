@@ -13,6 +13,8 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  var ids=level.get("site_scenes",[]).map(func(site):return site.id)
  for exchange in exchanges:
   if not exchange.line.strip_edges().is_empty():ids.append("@exchange_%s_%s"%[exchange.kind,exchange.recruit])
+ for talk in level.get("ally_talks",[]):
+  if not talk.lines.is_empty():ids.append("@ally_talk_"+talk.id)
  for site in level.get("site_scenes",[]):
   if site.has("escort"):ids.append("@detained_"+site.id)
   if site.get("chest",{}).has("raid"):ids.append("@raid_"+site.id)
@@ -44,6 +46,7 @@ static func token(index: int,event: String) -> String:
  if event.begins_with("@post_raided_"):return preload("res://scripts/supply_posts.gd").token(index,event.trim_prefix("@post_raided_"))
  if event.begins_with("@escape_"):return preload("res://scripts/field_evacuation.gd").token(index,event.trim_prefix("@escape_"))
  if event.begins_with("@talk_"):return "parley_%d_%s"%[index,event.trim_prefix("@talk_")]
+ if event.begins_with("@ally_talk_"):return preload("res://scripts/field_parley.gd").ally_talk_token(index,event.trim_prefix("@ally_talk_"))
  return "dispatch_delivered_%d"%index if event==DISPATCH else "site_scene_%d_%s"%[index,event]
 
 static func stock_source(beat: Dictionary,index: int) -> int:
@@ -68,6 +71,11 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
     title="Enemy raided "+post.supply_post.name
    elif chapter.level.get("site_scenes",[]).any(func(site):return site.has("supply_post") and site.id==event):title="Secured "+title
    if str(event).begins_with("@talk_"):title="Recruited "+str(event).trim_prefix("@talk_").trim_prefix("recruit_").capitalize()
+   if str(event).begins_with("@ally_talk_"):
+    var talk_id=event.trim_prefix("@ally_talk_")
+    var talk=chapter.level.ally_talks.filter(func(entry):return entry.id==talk_id)[0]
+    var speakers=document.recruits.filter(func(person):return person.id in talk.members)
+    title="Spoke in battle · "+" and ".join(speakers.map(func(person):return person.name))
    if str(event).begins_with("@exchange_"):
     var exchange=event.trim_prefix("@exchange_").split("_",true,1)
     var people=document.recruits.filter(func(person):return person.id==exchange[1])

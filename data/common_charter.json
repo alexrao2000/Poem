@@ -860,6 +860,13 @@
         "route_position": [0.395833, 0.78125],
         "route_note": "The quay lamp guides the captains in. The loading berths reach the outer moorings.",
         "intro": "The contracted fleet is in reach. Keep the quay lamp lit until the last captain gets a copy of the orders.",
+        "ally_talks": [
+          {"id": "return_manifest", "members": ["recruit_sable", "recruit_jory"], "lines": [
+            {"speaker": "recruit_jory", "text": "The pilots want a return manifest before they untie. They left me a column for officers and one for cargo."},
+            {"speaker": "recruit_sable", "text": "At Lowwater I counted a sail as cargo. A girl came out from under it when we reached the landing. She’d been sent off two boats because her name wasn’t on the levy roll."},
+            {"speaker": "recruit_jory", "expression": "somber", "text": "Give me the back of the sheet. I’ll ask who’s coming home before I ask what they’re carrying."}
+          ]}
+        ],
         "tactical_brief": "Hold the lamp while the east piers come under attack. The pilots will honor one sealed order. Use it at the chain desk to turn back the South quay boarder, or carry it to the outer post to recall the Outer cutter crew. The old storm bell and quay sounder still cover the inner routes.",
         "outro": "Four captains cut their pennants loose. They agree to carry witnesses up the coast.",
         "map": [
@@ -1175,6 +1182,10 @@
         {"at": "opening", "chapter": "quay", "event": "inner_chain_order", "seen": true, "lines": [
           {"speaker": "narrator", "text": "A grain skipper brings her chain fee to the weigh room in a little purse. The chain pilot follows her in. He has written the date the south berth was shut on the back of her receipt."}
         ]},
+        {"at": "opening", "chapter": "quay", "event": "@ally_talk_return_manifest", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The pilots return the manifest folded the other way round. On the outside are the passengers’ names. A deckhand shows the clerk the one he wrote himself."},
+          {"speaker": "lyra", "text": "Read his name back to him before you take the sheet. He’s been waiting to hear whether you got it right."}
+        ]},
         {"at": "opening", "chapter": "quay", "event": "outer_berth_order", "seen": true,
           "guard": {"standard": "6,3", "company": "Outer Pilots"},
           "lines": [
@@ -1450,7 +1461,7 @@
         "route_position": [0.1875, 0.21875],
         "route_note": "The charcoal road bends beneath a long basalt ridge and the eastern signal ladder.",
         "intro": "Keep the signal house manned until three copies of the town’s answer have gone out.",
-        "tactical_brief": "Survive seven enemy phases. With Fog and scouting on, light the north rail, charcoal pass and eastern ladder signals to win early. Finish an action on each signal tile. The high saddle and south ladder both reach the far ridge. Read the red shutter before enemy phase six to turn back the signal corps. Tem can talk to the beacon guard with Field talks on.",
+        "tactical_brief": "Survive seven enemy phases. With Fog and scouting on, light the north rail, charcoal pass and eastern ladder signals to win early. Finish an action on each signal tile. The high saddle and south ladder both reach the far ridge. Read the red shutter before enemy phase six to turn back the signal corps. Tem can talk to the beacon guard with Battlefield conversations on.",
         "outro": "The first delegates come down from the ridge carrying their own copies of the proposed charter.",
         "site_scenes": [
           {
@@ -1654,6 +1665,13 @@
         "route_position": [0.479167, 0.28125],
         "route_note": "The abbey’s roads reach the ferry annex and two crossings to the compositor’s yard. A reply to West Beacon can open a footbridge to the writing room.",
         "intro": "The witnesses have come to the abbey precinct to draft a charter. Hold the writing room while they read their terms into the record.",
+        "ally_talks": [
+          {"id": "stretcher_plank", "members": ["recruit_meret", "recruit_linnet"], "lines": [
+            {"speaker": "recruit_linnet", "text": "The mill asked for bandages on the east bank. Last month I carried a man the length of the race because we couldn’t get his litter round the winch."},
+            {"speaker": "recruit_meret", "text": "Look where the cart lane comes down to the water. Could you get a board over there? It needs to take the two of us and somebody who can’t stand."},
+            {"speaker": "recruit_linnet", "expression": "resolute", "text": "The wheelwright has a beam drying under the shed. I’ll send her the width of the litter. She can tell us where to set our feet."}
+          ]}
+        ],
         "tactical_brief": "Hold the writing room for eight phases, or read at the scales, ferry steps and kitchen stile and hold through the next enemy phase. The southeast plank reaches the ferry annex. Cover its clerk with Escort civilians on. Two bridges and the north road reach the compositor’s yard. With Raids on supply posts on, secure the spare type before the ledger foragers take it on enemy phase five.",
         "outro": "The witnesses agree that food and ferry traffic cannot be pledged by any single ruler. Somebody still has to carry that promise to each town.",
         "map": [
@@ -1900,6 +1918,13 @@
         "route_position": [0.520833, 0.71875],
         "route_note": "Beyond the wheelhouse, the lease road runs along an eastern millrace.",
         "intro": "The millers have refused a levy order and the provost has locked the mill. Clear his soldiers from the crossings.",
+        "ally_talks": [
+          {"id": "watch_signature", "members": ["recruit_tem", "recruit_arden"], "lines": [
+            {"speaker": "recruit_tem", "text": "This is the order that closed the mill after dusk. Your name is at the bottom. Was Barrow standing here when you signed it?"},
+            {"speaker": "recruit_arden", "expression": "somber", "text": "No. I signed it over supper. I knew a woman would be waiting at the gate, and I signed before my tea went cold."},
+            {"speaker": "recruit_tem", "text": "Then take it to the clerk under your own name. I can walk up the stairs with you."}
+          ]}
+        ],
         "tactical_brief": "The cartway reaches the mill watch. The north footbridges reach the shift bell, which can turn back the dock crew before enemy phase five. The south road reaches the wheel shed armory. Beyond the mill there are two fixed crossings. With Gates and drawbridges on, lower the east winch for a shorter route to the lease office. The posted leases turn back the East tally detail before enemy phase five.",
         "outro": "The millstones begin to turn. The millers post the charter beside the flour tally and send a copy upriver.",
         "map": [
@@ -1999,6 +2024,10 @@
       "outcomes": [
         {"at": "opening", "chapter": "witness", "event": "spare_type", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At Mill Gate three people wait beside a tray of loose letters. The first copy has the millers’ names in the same size as the provost’s. They would like the clerk to leave them that way."}
+        ]},
+        {"at": "opening", "chapter": "witness", "event": "@ally_talk_stretcher_plank", "seen": true, "bridge": [23, 6], "lines": [
+          {"speaker": "narrator", "text": "The wheelwright has laid the sled beam across the race where the cart lane reaches the water. Two mill hands cross it with an empty litter, turn, and carry it back without taking a hand off either pole."},
+          {"speaker": "recruit_meret", "text": "Put a rag round the near end so we can find it in a hurry. Keep the far bank clear.", "when_absent": [{"speaker": "lyra", "text": "Tie a rag at this end where the stretcher hands can see it. Leave room to turn on the south side."}]}
         ]},
         {"at": "opening", "chapter": "witness", "event": "@post_raided_spare_type", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The compositor sets an empty case on the mill rail. There are still letters in his apron. A mill hand asks whether the case is deep enough for the ones they cut out of wood tonight."}
@@ -2175,6 +2204,10 @@
       "outcomes": [
         {"at": "opening", "chapter": "mill", "event": "east_lease_roll", "seen": true, "lines": [
           {"speaker": "narrator", "text": "A woman takes her rent receipt out of her shoe on the council steps. She had thought she was paying for a different stone from the miller beside her. They ask the door clerk if two names can go on one complaint."}
+        ]},
+        {"at": "opening", "chapter": "mill", "event": "@ally_talk_watch_signature", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The clerk sets the old watch order where the queue can see it. Beside the guard’s signature he rules a second line for the name of the person left waiting outside."},
+          {"speaker": "recruit_arden", "text": "Leave a little more room. I remember two women, and the second brought her daughter.", "when_absent": [{"speaker": "narrator", "text": "The next woman in line brings her daughter up to the desk. The clerk rules a third line."}]}
         ]},
         {
           "at": "opening",

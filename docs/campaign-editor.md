@@ -116,6 +116,8 @@ An authored gate on a blocked land tile can also be opened with the **Latch staf
 
 In **Story → Personal encounters**, choose a recruit and write what they say the first time they face the commander or heal an ally on that map. You can set a portrait expression and add a reply. The encounter becomes available as a condition under **Battlefield consequences**, so a later opening, closing, or epilogue can refer back to it.
 
+In **Story → Battlefield conversations**, pick two company members and write their dialogue. With **Battlefield conversations** enabled in the campaign rules, either person can start it from an adjacent tile. The speaker spends their action. Choose **Spoke in battle** under **Battlefield consequences** to use the conversation in a later chapter. Meret and Linnet’s conversation at Scribe’s Close opens a footbridge at Mill Gate.
+
 Seize, Defend, and Survive chapters can branch on **Commander survived the victory** or **Commander fell before victory**. Choose the condition under **Battlefield consequences** for a closing scene or a later chapter. The Roads Between uses survival scenes at Lowwater and Needle Weir and both outcomes at the final council. The northern ridge goes around Vey’s javelin range, and holding both flags with her alive changes who takes the first bridge watch.
 
 An opening consequence can also place a bridge at deployment. Under **Battlefield consequences**, choose the earlier battle event and set **Bridge ready at deployment**. The list offers water between two walkable banks. A tile already served by a field winch has its own controls. The bridge carries both armies whenever the chosen condition holds.

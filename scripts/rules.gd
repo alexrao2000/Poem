@@ -131,6 +131,7 @@ func _init(campaign: Dictionary={}):
 		if level.has("march_fork"):story_limit+=1
 		if level.get("track_commander_fate",false):story_limit+=1
 		if not Fog.relay_sites(level).is_empty():story_limit+=1
+		story_limit+=level.get("ally_talks",[]).size()
 		story_limit+=2+level.get("exchanges",[]).size()+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
 	for template in content.roster:recruit_templates[template.id]=template

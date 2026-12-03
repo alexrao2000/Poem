@@ -1,5 +1,41 @@
 extends RefCounted
 const Art=preload("res://scripts/charter_art.gd")
+const ALLY_TALK_LIMIT=8
+
+static func ally_talk_token(chapter: int,id: String) -> String:
+ return "ally_talk_%d_%s"%[chapter,id]
+
+static func ally_talks(game) -> Array:
+ if game.phase!="player" or not game.trials.flags.field_talks:return []
+ var scenes=game.info().get("ally_talks",[])
+ if scenes.is_empty():return []
+ var available={}
+ for ally in game.living("player"):
+  if not game.Conditions.has(game,ally,"asleep"):available[ally.id]=ally
+ var talks=[]
+ for scene in scenes:
+  if scene.lines.is_empty() or ally_talk_token(game.chapter,scene.id) in game.story_seen:continue
+  var first=available.get(scene.members[0],{});var second=available.get(scene.members[1],{})
+  if first.is_empty() or second.is_empty() or not (game.can_act(first) or game.can_act(second)):continue
+  talks.append({"scene":scene,"first":first,"second":second})
+ return talks
+
+static func partner(talk: Dictionary,speaker: Dictionary) -> Dictionary:
+ if talk.first==speaker:return talk.second
+ if talk.second==speaker:return talk.first
+ return {}
+
+static func speak(game,speaker: Dictionary,id: String) -> Array:
+ if speaker not in game.units or not game.can_act(speaker):return []
+ for talk in ally_talks(game):
+  if talk.scene.id!=id:continue
+  var listener=partner(talk,speaker)
+  if listener.is_empty() or game.distance(speaker,listener)!=1:return []
+  if not game.wait_unit(speaker):return []
+  game.supports.earn(game,speaker)
+  game.story_seen.append(ally_talk_token(game.chapter,id))
+  return talk.scene.lines
+ return []
 
 static func prepare(game,entry: Dictionary,enemy: Dictionary):
  if not game.trials.flags.field_talks or not entry.has("parley") or enemy.boss:return

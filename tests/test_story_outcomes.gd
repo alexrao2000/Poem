@@ -1,6 +1,8 @@
 extends SceneTree
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
@@ -74,6 +76,7 @@ func verify_epilogues(draft,earlier):
  verify_commander_fate(app,draft)
  verify_council_layouts(app.roads_between_campaign().content)
  verify_outer_terrace(app.roads_between_campaign().content)
+ await verify_ally_talks(app,draft)
  var game=Rules.new(app.roads_between_campaign().content);app.game=game
  earlier.campaign_id="b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79"
  assert(game.restore_save(earlier)=="battle")
@@ -122,7 +125,77 @@ func verify_epilogues(draft,earlier):
  draft.remove_chapter(draft.index_for(person.epilogue_event.chapter))
  assert(not person.has("epilogue_event"))
  editor.free();panel.free()
+ await Shutdown.dispose(app)
  print("PASS: all six battlefield passages, memorial and paired credits, saved event migration, editor controls and chapter removal")
+
+func verify_ally_talks(app,draft):
+ var edition=app.roads_between_campaign()
+ var cases=[["quay","measures","return_manifest","passengers’ names"],
+  ["mill","steps","watch_signature","person left waiting outside"]]
+ for row in cases:
+  var battle=draft.index_for(row[0]);var later=draft.index_for(row[1])
+  var game=Rules.new(edition.content)
+  Draft.prepare_playtest(game,edition.settings,battle,222,0)
+  var talk=game.info().ally_talks[0]
+  game.deployed=["lyra"]+talk.members;game.start_battle()
+  var allies=game.living("player");var speaker=allies.filter(func(unit):return unit.id==talk.members[1])[0]
+  var listener=allies.filter(func(unit):return unit.id==talk.members[0])[0]
+  var origin=game.pos(speaker)
+  var near=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].map(func(offset):return origin+offset).filter(
+   func(tile):return game.terrain_profile(tile).move>0 and game.at(tile)==null)[0]
+  listener.x=near.x;listener.y=near.y
+  assert(game.Parley.speak(game,speaker,row[2]).is_empty())
+  assert(not Draft.Outcomes.lines(edition.story,later,"opening",game.story_seen).any(func(line):return row[3] in line.text))
+  game.trials.flags.field_talks=true
+  assert(game.Parley.speak(game,speaker,row[2])==talk.lines and speaker.acted and not listener.acted)
+  assert(game.Parley.speak(game,listener,row[2]).is_empty())
+  assert(Draft.Outcomes.lines(edition.story,later,"opening",game.story_seen).any(func(line):return row[3] in line.text))
+ var game=Rules.new(edition.content);app.game=game;app.story=edition.story
+ assert(Debug.start(game,"scribe_stretcher_plank",Rules.DEFAULT_COMBAT_SEED))
+ var talk=game.Parley.ally_talks(game)[0]
+ var speaker=talk.first;var listener=talk.second
+ assert(game.distance(speaker,listener)==1 and not speaker.acted and not listener.acted)
+ var millyard=draft.index_for("mill");var crossing=Vector2i(23,6)
+ assert(game.field_terrain(edition.content.chapters[millyard],crossing,millyard,game.story_seen)=="~")
+ var prior=game.save_data("battle").duplicate(true)
+ prior.campaign_id="964281170413d282ae1a35c1ca296ba35f0beeb2bb12a74224e42abc63bcf418"
+ assert(Rules.new(edition.content).restore_save(prior)=="battle")
+ var stage=game.pos(listener)
+ listener.x-=2;assert(game.Parley.speak(game,speaker,talk.scene.id).is_empty());listener.x=stage.x
+ game.trials.flags.status_staves=true;game.Conditions.apply(listener,"Sleep")
+ assert(game.Parley.speak(game,speaker,talk.scene.id).is_empty());game.Conditions.clear(listener)
+ app.make_map();app.show_battle();await process_frame
+ assert(app.ui.find_child("FindAllyTalk",true,false)!=null)
+ var key=InputEventKey.new();key.pressed=true;key.keycode=KEY_H;app._input(key)
+ assert(app.cursor_tile in [game.pos(speaker),game.pos(listener)] and not speaker.acted)
+ app.click_tile(game.pos(speaker));await process_frame
+ var command=app.ui.find_child("AllyTalk_stretcher_plank",true,false)
+ assert(command!=null and command.text=="Talk to Linnet")
+ var seed_state=game.rng.state
+ command.pressed.emit()
+ var token=game.Parley.ally_talk_token(game.chapter,talk.scene.id)
+ assert(app.screen=="dialogue" and app.dialogue_lines==talk.scene.lines and token in game.story_seen)
+ assert(speaker.acted and not listener.acted and game.rng.state==seed_state)
+ var loaded=Rules.new(edition.content)
+ assert(loaded.load_game(app.campaign_save_path())=="battle" and token in loaded.story_seen)
+ app.finish_dialogue();assert(app.screen=="battle" and not app.busy)
+ assert(game.Parley.ally_talks(game).is_empty() and loaded.rewind.use(loaded) and token not in loaded.story_seen)
+ game.begin_enemy_phase();game.next_player_turn();assert(game.finish_chapter() and game.chapter==millyard)
+ assert(game.terrain(crossing)=="=" and app.chapter_dialogue(millyard,"opening").any(func(line):return "sled beam" in line.text))
+ assert(loaded.field_terrain(edition.content.chapters[millyard],crossing,millyard,loaded.story_seen)=="~")
+ var editor=preload("res://scripts/campaign_editor.gd").new();editor.draft=draft
+ var panel=VBoxContainer.new();root.add_child(panel)
+ var level=draft.data.chapters[draft.index_for("witness")].level
+ editor.build_ally_dialogue(panel,level,func():pass)
+ var picker=panel.find_child("EditorAllyTalk_0_0",true,false)
+ assert(picker.get_item_text(picker.selected)=="Meret")
+ panel.find_child("EditorAddAllyTalk",true,false).pressed.emit()
+ assert(level.ally_talks.size()==2 and panel.find_child("EditorAllyTalkLines_1",true,false)!=null)
+ var repeated=level.ally_talks[0].duplicate(true);repeated.id="second_pass"
+ repeated.members.reverse();level.ally_talks.append(repeated)
+ assert("one battlefield conversation" in draft.playtest_problem())
+ level.ally_talks.resize(1);editor.free();panel.free()
+ print("PASS: all six Charter allies can talk, only the speaker spends an action, saves and recall record it, and the editor and Mill Gate use the completed conversation")
 
 func verify_council_layouts(content: Dictionary):
  var signatures=["794ae2b1622076fd1f9ba45281c91f87b3ff30ae8713904e5637b42369154fc6","c648b1d5fe6a947427bbb1a6c0b99db2296fe580bfc7b80d8c1f599bd7dad730"]

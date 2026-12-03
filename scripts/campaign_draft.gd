@@ -34,7 +34,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","ally_talks"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
 
@@ -148,6 +148,8 @@ func recruit_in_use(id: String) -> bool:
   for enemy in chapter.level.enemies+chapter.level.get("hard_enemies",[]):
    if enemy.has("parley") and (id in [enemy.parley.recruit,enemy.parley.speaker] or dialogue_uses(enemy.parley.lines,id)):return true
   if chapter.get("exchanges",[]).any(func(exchange):return exchange.recruit==id):return true
+  for talk in chapter.level.get("ally_talks",[]):
+   if id in talk.members or dialogue_uses(talk.lines,id):return true
   if chapter.get("outcomes",[]).any(func(beat):return dialogue_uses(beat.lines,id)):return true
   for scene in chapter.get("phase_scenes",[])+chapter.level.get("site_scenes",[]):
    if scene.get("recruit","")==id or dialogue_uses(scene.lines,id):return true
@@ -639,6 +641,8 @@ func structural_problem(document) -> String:
  for chapter in document.chapters:
   for encounter in chapter.get("exchanges",[]):
    if not people.has(encounter.recruit):return "Choose a company member for each personal encounter."
+  for talk in chapter.level.get("ally_talks",[]):
+   if not talk.members.all(func(id):return people.has(id)):return "Choose two company members for each battlefield conversation."
   for scene in chapter.level.get("site_scenes",[]):
    if scene.has("recruit") and not people.has(scene.recruit):
     return "A recruitment site needs a recruit from the company roster."
@@ -802,6 +806,18 @@ func map_structure_problem(level: Dictionary) -> String:
   return "A chapter references an unknown environment or score."
  if level.get("presentation") not in ["battlefield","valley_table"] or level.get("objective") not in OBJECTIVES:
   return "A chapter references an unknown presentation or objective."
+ var talks=level.get("ally_talks",[])
+ if not talks is Array or talks.size()>Rules.Parley.ALLY_TALK_LIMIT:return "A chapter can have up to eight battlefield conversations."
+ var talk_ids={};var pairs={}
+ for talk in talks:
+  if not talk is Dictionary or not valid_text(talk.get("id"),32) or not talk.id.is_valid_identifier() or talk_ids.has(talk.id):return "Give each battlefield conversation a unique ID."
+  var members=talk.get("members",[])
+  if not members is Array or members.size()!=2 or members[0]==members[1] or not members.all(func(id):return valid_text(id,40) and id.is_valid_identifier()):return "A battlefield conversation needs two different company members."
+  var pair=members.duplicate();pair.sort()
+  var pair_id="|".join(pair)
+  if pairs.has(pair_id):return "Each pair can have one battlefield conversation in a chapter."
+  if not dialogue_valid(talk.get("lines")):return "A battlefield conversation contains invalid dialogue."
+  talk_ids[talk.id]=true;pairs[pair_id]=true
  if not level.get("hold_enemy_phase",false) is bool:return "Choose whether standards must be held through an enemy phase."
  if not level.get("fog_enabled",false) is bool:return "Choose whether this battlefield supports fog of war."
  var fog=Rules.Fog

@@ -1021,6 +1021,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("84c889c0565d89f3c733106cd64b7b3340a8f3032ff5e190ff4a6b27ffbff067")
 		roads_between_template.content.prior_charter_signatures.push_front("47f712a65a7499f2fb01fedf4c220a3aa63820fa5d74fce77f253958d316d712")
 		roads_between_template.content.prior_charter_signatures.push_front("ce17e060cd0c1db84714bd6cfed0518ccd8d2aad890ca7267be437b51e41be5a")
+		roads_between_template.content.prior_charter_signatures.push_front("964281170413d282ae1a35c1ca296ba35f0beeb2bb12a74224e42abc63bcf418")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2014,6 +2015,12 @@ func update_side():
 					button_in(side,"Offer terms to "+enemy.name,show_surrender.bind(enemy),busy)
 				if game.Parley.can_talk(game,selected,enemy):
 					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
+			for talk in game.Parley.ally_talks(game):
+				var listener=game.Parley.partner(talk,selected)
+				if not listener.is_empty() and game.distance(selected,listener)==1:
+					var conversation=button_in(side,"Talk to "+listener.name,ally_talk.bind(talk.scene.id),busy)
+					conversation.name="AllyTalk_"+talk.scene.id
+					conversation.tooltip_text="Spends the selected ally’s action."
 			var floodgate=game.Winch.control(game,selected)
 			if not floodgate.is_empty():
 				var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
@@ -2168,6 +2175,8 @@ func update_side():
 				find_civilian.tooltip_text="Find the civilian and shelter. Keep an ally within one tile when enemies approach."
 		for foe in game.Fog.enemies(game):
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
+		if not game.Parley.ally_talks(game).is_empty():
+			button_in(side,"Find conversation [H]",focus_next_conversation,busy).name="FindAllyTalk"
 		if not game.Fog.visible_sites(game).is_empty():
 			button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player").name="NextSite"
 		if not patients.is_empty():
@@ -2527,6 +2536,8 @@ func _input(event):
 			focus_next_standard();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_J and not event.echo and not game.Fog.visible_sites(game).is_empty():
 			focus_next_site();get_viewport().set_input_as_handled();return
+		if event.keycode==KEY_H and not event.echo and not game.Parley.ally_talks(game).is_empty():
+			focus_next_conversation();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_K and not event.echo:
 			focus_next_downed();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_L and not event.echo and not terrain_card.places.is_empty():
@@ -5830,6 +5841,14 @@ func field_talk(foe: Dictionary):
 	show_battle();play_sfx("heal");busy=false;finish_action()
 	show_notice(joined.name+" joined the company.")
 
+func ally_talk(id: String):
+	if screen!="battle" or busy or selected==null or not action_save_ready():return
+	var lines=game.Parley.speak(game,selected,id)
+	if lines.is_empty() or not checkpoint_action("ally_conversation"):return
+	busy=true;refresh_pieces()
+	show_dialogue(lines,func():
+		show_battle();busy=false;finish_action())
+
 func staff_forecast_panel(art: String,description: String,rows: int,charges: int) -> VBoxContainer:
 	screen="staff_arts";reset_ui()
 	var frame=menu_panel(576,false,clampf(220.0+44.0*rows,286.0,424.0))
@@ -6680,6 +6699,14 @@ func focus_next_site():
 		var point=Vector2i(scene.position[0],scene.position[1])
 		if point not in sites:sites.append(point)
 	focus_next_map_point(sites)
+
+func focus_next_conversation():
+	var participants: Array[Vector2i]=[]
+	for talk in game.Parley.ally_talks(game):
+		for ally in [talk.first,talk.second]:
+			var tile=game.pos(ally)
+			if tile not in participants:participants.append(tile)
+	focus_next_map_point(participants)
 
 func focus_next_landmark():
 	var landmarks: Array[Vector2i]=[]

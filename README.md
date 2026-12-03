@@ -39,6 +39,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 
 - [x] Painted thirteen Common Charter commanders for forecasts, challenge captions and critical cut-ins. Dame Vey also has her own portrait in the finale dialogue.
 - [x] Wrote a personal exchange for each Charter recruit’s arrival battle. Four face their chapter commander and the two Wardens speak with their first patient. [Personal encounters](docs/campaign-experiments.md#personal-encounters)
+- [x] Added three adjacent-ally conversations across the Charter roster. Their words change later chapter openings, and Meret and Linnet arrange a crossing at Mill Gate. [Battlefield conversations](docs/campaign-experiments.md#personal-encounters)
 - [x] Added optional high-ground combat on the West Beacon ridges and Charter Steps terraces. Both armies see the effects in battle forecasts, and campaign authors can paint their own high ground. [High ground](docs/campaign-experiments.md#high-ground)
 - [x] Added a three-tile bridge the player can lower at Lowwater. It shortens the trip to the raiders’ ferry and gives the Ward a new approach to the refuge. [Gates and drawbridges](docs/campaign-experiments.md#gates-and-drawbridges)
 - [x] Timed all six Charter recruits’ map actions to their release poses and fitted their field selection bounds. Debug can stage each recruit with either promotion or their original class in the expanded campaign.
