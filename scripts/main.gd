@@ -32,6 +32,7 @@ var story: Dictionary
 var roads_between_template: Dictionary
 var storybook_template: Dictionary
 var last_margin_template: Dictionary
+var binders_folio_template: Dictionary
 var profiles: Dictionary
 var dialogue_lines: Array=[]
 var dialogue_index=0
@@ -1051,7 +1052,13 @@ func title_chronicles() -> Dictionary:
 		last_margin_template=draft.compile()
 		last_margin_template.content.prior_charter_signatures=["e4b7d2258122fc4b85117296cf81345ccafd95dcd1a73df382bd866b56967e60"]
 		last_margin_template.title_slot=".last-margin"
-	return {"The Roads Between":roads_between_campaign(),"The Unwritten Road":storybook_campaign(),"The Last Margin":last_margin_template.duplicate(true)}
+	if binders_folio_template.is_empty():
+		var folio=CampaignDraftModel.new()
+		folio.load_binders_folio_template()
+		binders_folio_template=folio.compile()
+		binders_folio_template.title_slot=".binders-folio"
+	return {"The Roads Between":roads_between_campaign(),"The Unwritten Road":storybook_campaign(),
+		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}
 
 func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_to: String,setup: Dictionary={}):
 	var prefix="valley-front-" if return_to=="route" else "campaign-playtest-"

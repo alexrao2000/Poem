@@ -50,6 +50,8 @@ An ink well can sit on an island reached by another ink road. The editor follows
 
 Ink roads can also lead to evacuation exits on the edge of the field. **Copy The Last Margin** in **Open drafts** gives you a 34 × 24 example with two rivers, four wells and two exits. With field engineering enabled, the editor follows the connected roads when checking each exit. Open Story to edit the ending attached to the last ally’s exit.
 
+**Copy The Binder’s Folio** gives you both manuscript battles in a single editable chronicle. In the second chapter’s **Story** tab, the opening scene tied to the first chapter’s index well has a bridge reward. When the earlier event occurred, the bridge is passable from deployment and appears as a gilded ink road on a folio map.
+
 Set **Far-bank light radius** on a storybook ink road to reveal the landing and its surroundings after the crossing is painted. Set it to zero for an ordinary road. Enable fog support on the battlefield and **Fog and scouting** in Rules to play with the light. The southern nib on the second river in **The Last Margin** gives you a working example.
 
 In Battle, **Ink well access** outlines opening wells in teal and wells reached after a crossing in gold. Red outlines mark a well with no approach or an invalid crossing. The count updates as you edit terrain and tile events.

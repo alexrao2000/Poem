@@ -309,6 +309,26 @@ func load_last_margin_template():
  var leaf=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_last_margin.json"))
  data.chapters[0].merge(leaf,true)
 
+func load_binders_folio_template():
+ load_storybook_template()
+ var folio=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_binders_folio.json"))
+ data.title=folio.title
+ for rule in folio.rules:data.settings[rule]=true
+ var first=data.chapters[0]
+ first.merge(folio.first,true)
+ first.level.merge(folio.first_level,true)
+ var second=data.chapters[insert_chapter(0,false)]
+ var leaf=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_last_margin.json"))
+ second.merge(leaf,true)
+ for outcome in second.outcomes:outcome.chapter=second.key
+ second.outcomes.append_array(folio.second_outcomes)
+ var row: String=second.level.map[folio.narrow_river.row]
+ var column: int=folio.narrow_river.column
+ second.level.map[folio.narrow_river.row]=row.substr(0,column)+folio.narrow_river.terrain+row.substr(column+folio.narrow_river.terrain.length())
+ second.level.route_position=folio.second_route_position
+ for recruit in data.recruits:
+  if folio.epilogues.has(recruit.id):recruit.ending=folio.epilogues[recruit.id]
+
 func load_riverwatch_template():
  data=new_document(false)
  data.title="Riverwatch"

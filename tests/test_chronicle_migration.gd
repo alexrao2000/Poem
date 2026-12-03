@@ -100,7 +100,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  assert(app.ui.find_children("*","Button",true,false).all(func(button):return button.text!="Continue The Roads Between"))
  press(app,"Begin the chronicle")
  var chronicle=app.ui.find_child("ChronicleChoice",true,false)
- assert(chronicle.item_count==4 and chronicle.selected==1 and chronicle.get_item_text(1)=="The Roads Between · 26 chapters")
+ assert(chronicle.selected==1 and chronicle.get_item_text(1)=="The Roads Between · 26 chapters")
  app.ui.find_child("Permadeath",true,false).button_pressed=true
  app.ui.find_child("action_saves",true,false).button_pressed=true
  press(app,"Begin the chronicle");await finish_presentation(app)

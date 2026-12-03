@@ -84,9 +84,54 @@ func run():
  check_chained_ink_roads()
  check_crossing_response(compiled)
  check_gilded_ink_road()
+ check_linked_folio()
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
  quit()
+
+func check_linked_folio():
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var transferred=Draft.new()
+ assert(transferred.decode(draft.encode()).is_empty())
+ assert(transferred.playtest_problem().is_empty(),transferred.playtest_problem())
+ var compiled=transferred.compile()
+ assert(compiled.content.chapters.size()==2 and compiled.content.section_starts==[0])
+ var crossing=Vector2i(14,10)
+ for indexed in [false,true]:
+  var game=Rules.new(compiled.content)
+  Draft.prepare_playtest(game,compiled.settings,0,17165,0);game.start_battle()
+  assert(game.Fog.walls_block_sight(game) and game.trials.flags.engineering and not game.Evac.active(game))
+  var painter=game.living("player").filter(func(unit):return unit.id=="oren")[0]
+  painter.x=22;painter.y=12;painter.xp=43
+  if indexed:assert(game.Winch.lower(game,painter).id=="index_ink")
+  for foe in game.living("enemy"):foe.hp=0
+  assert(game.result()=="victory" and game.finish_chapter())
+  assert(game.chapter==1 and not game.completed and game.Evac.active(game))
+  var opening: Array=game.Outcomes.lines(compiled.story,1,"opening",game.story_seen)
+  assert(opening[-1].text.contains("strokes join the banks" if indexed else "without a splash"))
+  var restored=Rules.new(compiled.content)
+  assert(restored.import_code(game.export_code("camp"))=="camp")
+  restored.start_battle()
+  assert(restored.Fog.active(restored) and restored.board_size()==Vector2i(34,24))
+  assert(restored.terrain(crossing)==("=" if indexed else "~"))
+  var scout=restored.living("player").filter(func(unit):return unit.id=="oren")[0]
+  assert(scout.xp==43)
+  scout.x=13;scout.y=10
+  assert(restored.reachable(scout).has(Vector2i(16,10))==indexed)
+  var renderer=preload("res://scripts/scenery.gd").new();renderer.batching_enabled=false
+  var world=Node3D.new();root.add_child(world);renderer.landscape(world,restored)
+  assert(world.has_node(Book.ink_name(crossing))==indexed)
+  world.free()
+  assert(restored.import_code(restored.export_code("battle"))=="battle")
+  assert(restored.terrain(crossing)==("=" if indexed else "~"))
+  for ally in restored.living("player"):
+   ally.x=33;ally.y=19
+   assert(restored.Evac.depart(restored,ally))
+  assert(restored.result()=="victory")
+  var ending: Array=restored.Outcomes.lines(compiled.story,1,"closing",restored.story_seen)
+  assert(ending.any(func(line):return line.text.contains("fine red thread")))
+  assert(ending.any(func(line):return line.text.contains("the woman asks for a chair"))==indexed)
+ print("PASS: the linked fog chapters retain the company, index crossing and both ending branches through transfer")
 
 func check_gilded_ink_road():
  var draft=Draft.new();draft.load_last_margin_template()
@@ -244,7 +289,7 @@ func check_title_entry(compiled: Dictionary):
  assert(stroke.stereo and stroke.get_length()>.19 and stroke.get_length()<.21)
  app.show_campaign_rules()
  var menu=app.ui.find_child("ChronicleChoice",true,false)
- assert(menu.item_count==4 and menu.selected==1)
+ assert(menu.item_count==5 and menu.selected==1)
  menu.select(2);menu.item_selected.emit(2)
  assert(app.ui.find_child("fog",true,false).button_pressed and app.ui.find_child("engineering",true,false).button_pressed)
  var start=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Begin the chronicle")[0]
@@ -278,7 +323,11 @@ func check_last_margin_title(app):
  var choice=app.ui.find_child("ChronicleChoice",true,false)
  var rules=["fog","engineering","evacuation","death_door","action_saves"]
  assert(choice.get_item_text(3)=="The Last Margin · 1 chapter")
+ assert(choice.get_item_text(4)=="The Binder’s Folio · 2 chapters")
  var original=rules.map(func(key):return app.ui.find_child(key,true,false).button_pressed)
+ choice.select(4);choice.item_selected.emit(4)
+ assert(rules.all(func(key):return app.ui.find_child(key,true,false).button_pressed))
+ assert(app.ui.find_child("fog_walls",true,false).button_pressed)
  choice.select(3);choice.item_selected.emit(3)
  assert(rules.all(func(key):return app.ui.find_child(key,true,false).button_pressed))
  choice.select(1);choice.item_selected.emit(1)
@@ -313,6 +362,12 @@ func check_last_margin_title(app):
  assert(app.screen=="camp" and app.campaign_save_path()==app.save_path+".last-margin")
  app.close_campaign_preview();await process_frame
  assert(not FileAccess.file_exists(app.save_path) and FileAccess.file_exists(app.save_path+".unwritten-road"))
+ var folio: Dictionary=app.title_chronicles()["The Binder’s Folio"]
+ app.start_campaign_preview(folio,0,false,"title")
+ assert(app.game.content.chapters.size()==2 and app.campaign_save_path()==app.save_path+".binders-folio")
+ assert(app.persist_campaign("camp"))
+ app.close_campaign_preview();await process_frame
+ assert(FileAccess.file_exists(app.save_path+".last-margin") and FileAccess.file_exists(app.save_path+".binders-folio"))
  print("PASS: The Last Margin starts, resumes and imports through its own title slot, and all title actions remain reachable in a compact viewport")
 
 func check_brush_skip(app,compiled: Dictionary):

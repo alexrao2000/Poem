@@ -2454,6 +2454,7 @@ func open_library():
  action(list,"Copy Riverwatch",open_template.bind(draft.load_riverwatch_template)).name="EditorRiverwatchTemplate"
  action(list,"Copy The Unwritten Road",open_template.bind(draft.load_storybook_template)).name="EditorStorybookTemplate"
  action(list,"Copy The Last Margin",open_template.bind(draft.load_last_margin_template)).name="EditorLastMarginTemplate"
+ action(list,"Copy The Binder’s Folio",open_template.bind(draft.load_binders_folio_template)).name="EditorBindersFolioTemplate"
  action(list,"Copy Hold the Valley Roads",open_template.bind(draft.load_valley_roads_trial,true))
  var signals=row(list)
  var permanent=CheckButton.new();permanent.name="EditorSignalsPermadeath"

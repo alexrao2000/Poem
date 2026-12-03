@@ -481,6 +481,8 @@ In **The Unwritten Road**, drawing the north ink road alerts the Rubric guard. I
 
 In **The Last Margin**, the southern nib on the second river draws a gold-edged road. The landing keeps a four-tile radius in sight while the company prepares to reach the Knife slit. Inspect the nib to preview the area. The light persists with the road when you save and reload.
 
+**The Binder’s Folio** puts both battles in one chronicle. The index well in the first chapter records a choice. Painting it opens the narrow middle crossing in the first river of the second chapter. The shorter route runs close to the Black nib guard. The two ink wells are still available to the company on either path.
+
 At Glass Harbor, finish an action at either quay lamp to light the market or the bonded landing. Try **A light on the market quay** in Debug to reveal Admiral Vale and the bow above him. At West Beacon, send a runner to the north watch rail or the shutter east of the ridge. The eastern shutter also diverts the signal corps if you reach it before their arrival. Each lit station reveals a five-tile radius for the rest of the battle. Hand lanterns and permanent signals survive a mid-battle save. In the campaign editor, **Support fog of war** allows fog on an ordinary battlefield, and **Light a signal after an action on this tile** turns a tile scene into a permanent signal. Choose its sight distance with **Signal radius**.
 
 Point at a scouted signal or use **Next site [J]** to see the squares it would light outside the company’s current sight. The terrain card gives the count. Enemies and sites in that area stay hidden until the signal opens.

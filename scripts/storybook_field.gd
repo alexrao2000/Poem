@@ -87,6 +87,12 @@ static func build(scenery,parent: Node3D,game):
   elif site.get("signal_light",false):
    fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.site_scene_token(site) in game.story_seen)
   if fixture!=null:fixture.set_meta("scouting_tile",tile)
+ for crossing in game.info().get("promised_bridges",[]):
+  if (crossing.token in game.story_seen)!=crossing.seen:continue
+  var tile=Winch.point(crossing.position)
+  if parent.has_node(ink_name(tile)):continue
+  var horizontal=tile.x>0 and tile.x+1<bounds.size.x and map[tile.y][tile.x-1] not in ["#","~"] and map[tile.y][tile.x+1] not in ["#","~"]
+  ink_path(scenery,parent,tile,horizontal,false,true)
  refresh_sites(parent,game)
 
 static func margin_exit(scenery,parent: Node3D,gate: Dictionary,bounds: Vector2i):

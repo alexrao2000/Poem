@@ -1,0 +1,93 @@
+{
+  "title": "The Binder’s Folio",
+  "rules": ["fog_walls", "evacuation", "death_door", "action_saves"],
+  "first_level": {
+    "outro": "The clasp comes loose. The Binder tears out the last leaf and takes the company with it.",
+    "tactical_brief": "Paint a crossing at either western well and find the Binder. If you can spare a unit, try the index well on the far side. The north well wakes the Rubric guard."
+  },
+  "first": {
+    "closing": [
+      {
+        "speaker": "narrator",
+        "text": "The Binder's cloak collapses into loose paper. Under it, a hand catches hold of the stitching."
+      },
+      {
+        "speaker": "lyra",
+        "text": "Hold on to each other. He's taking the page with him."
+      }
+    ],
+    "outcomes": [
+      {
+        "at": "closing",
+        "chapter": "chapter_01",
+        "event": "index_ink",
+        "seen": true,
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The names the company wrote lift out of the index one by one. A wet line follows them into the fold."
+          }
+        ]
+      },
+      {
+        "at": "closing",
+        "chapter": "chapter_01",
+        "event": "index_ink",
+        "seen": false,
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The index goes under first. Lyra can still see the names through the ink until the page closes over them."
+          }
+        ]
+      }
+    ]
+  },
+  "second_route_position": [0.72, 0.42],
+  "narrow_river": {"row": 10, "column": 13, "terrain": "p~p"},
+  "second_outcomes": [
+    {
+      "at": "opening",
+      "chapter": "chapter_01",
+      "event": "index_ink",
+      "seen": true,
+      "bridge": [14, 10],
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The wet names settle on the narrowest part of the first river. Their strokes join the banks. The path is wide enough for one person at a time, and the Binder's guard is close."
+        }
+      ]
+    },
+    {
+      "at": "opening",
+      "chapter": "chapter_01",
+      "event": "index_ink",
+      "seen": false,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The middle of the first river looks narrow enough to jump. A loose stone goes down without a splash. There are still wells at the ends of the bank."
+        }
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_01",
+      "event": "index_ink",
+      "seen": true,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "By morning, a woman steps from the open folio and gives her name. When Lyra recognizes it, the woman asks for a chair. She wants to wait for the others."
+        }
+      ]
+    }
+  ],
+  "epilogues": {
+    "lyra": "Lyra left the folio open at every halt and kept an empty place beside it.",
+    "oren": "Oren cut a new clasp from his spear shaft. He slid it back whenever a traveler wanted to read a name.",
+    "sera": "Sera marked the crossings in the flyleaf. She left enough space for someone walking the other way to add a path of their own.",
+    "ivo": "Ivo kept a lamp at the wagon step and a blanket over the rail for anyone coming out of the cold paper."
+  }
+}

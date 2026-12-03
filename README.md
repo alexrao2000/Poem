@@ -1,6 +1,6 @@
 # Poem
 
-A playable tactical RPG prototype built with Godot 4.5.1 and GDScript. Lead a company of 30 regular recruits through the 26 chapters of **The Roads Between**, play the original 12-chapter **Poem** campaign, or escape a painted manuscript in **The Unwritten Road**. Choose equipment and promotions, and build relationships between battles. The death legacies experiment can also enlist Maelin or Tovin after a permanent Warden or Ranger loss.
+A playable tactical RPG prototype built with Godot 4.5.1 and GDScript. Lead a company of 30 regular recruits through the 26 chapters of **The Roads Between**, play the original 12-chapter **Poem** campaign, or escape a painted manuscript in **The Binder’s Folio**. Choose equipment and promotions, and build relationships between battles. The death legacies experiment can also enlist Maelin or Tovin after a permanent Warden or Ranger loss.
 
 The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enlarge the sprites with tactical indicators hidden. The fighters emerge before the surrounding 3D arena, and the return opens on the same spot on the map with updated health and status. Browser and macOS exports run locally.
 
@@ -134,7 +134,11 @@ Enable **Scouting reports** under **Options → Campaign** to record last sighti
 
 The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the company to seize the capital standard on a 34 × 23 chart. Chapter 26 uses a 42 × 28 chart with routes through Needle Weir, the north saddle, and the outer council terraces. Hold both standards through an enemy phase. Press **V** during either battle to review the atlas, show enemy reach, or replay the reveal. Use **Both sides of the warrant** in Debug to start with six allies split across the final chart.
 
-## The Unwritten Road
+## The Binder’s Folio
+
+Choose **Begin the chronicle → The Binder’s Folio · 2 chapters** to play the two manuscript battles as one story. The Binder traps Lyra’s company in an illustrated tome. Use Sera or a hand lantern to scout ahead, then spend a unit’s action at an inkwell to paint a road. Your company and its experience carry over to the next page. Restoring the names at the index well opens a narrow crossing in **The Last Margin** and changes who makes it out of the book. Fog, walls that block sight, field engineering and evacuation start enabled. The two-chapter chronicle has its own continue slot.
+
+### Standalone chapters
 
 Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. Inspect a scouted inkwell with the pointer or map cursor to see the planned crossing. Stand on the well and choose **Draw an ink road**. The action paints a crossing three tiles long, and either army can use it. The outer margins also connect the banks.
 
@@ -154,7 +158,7 @@ Use **Save draft** for the local library and **Transfer JSON** to copy a campaig
 
 **Open drafts → Copy The Roads Between** opens the complete 26-chapter chronicle for editing or individual chapter playtests. **Copy Poem with the Valley battle** opens the earlier 13-chapter route. **Add valley battle** inserts that tactical board in any draft. Set terrain in Route to carry earlier chapter pins onto later war tables. In Poem’s original campaign, reach Crown Approach and open **Route → Unroll the war table** to try the encounter with the current company.
 
-**Open drafts → Copy The Unwritten Road** opens the manuscript battlefield. **Support fog of war** allows an authored chapter to use the **Fog and scouting** rule. **Starting sight** previews opening visibility for the current playtest deployment.
+**Open drafts → Copy The Binder’s Folio** opens both manuscript battles and their linked outcomes. **Support fog of war** allows an authored chapter to use the **Fog and scouting** rule. **Starting sight** previews opening visibility for the current playtest deployment.
 
 On the war table, each standard shows its current holder on its flag and terrain card. A furled flag marks an unheld standard. After a Valley victory the camera returns to the atlas as the grid fades and earlier chapter seals reappear. Click or press **Tab** to go directly to the result.
 
@@ -203,7 +207,7 @@ Click an enemy to inspect its stats and reach. **Track [T]** keeps that enemy’
 ### Roster and objectives
 
 - **30 regular recruits across 8 starting classes** in The Roads Between. Recruits have portraits, dossiers, battle calls, casualty dialogue, and epilogues.
-- **26 authored chapters** in The Roads Between, including the Valley battle fought on the campaign atlas. The original 12-chapter Poem and the one-chapter Unwritten Road each have a local save.
+- **26 authored chapters** in The Roads Between, including the Valley battle fought on the campaign atlas. The original 12-chapter Poem, the two-chapter Binder’s Folio, and each standalone tome chapter have separate local saves.
 - Named enemy commanders have individual portraits, model palettes, critical calls, and clickable crown markers on the map.
 - Persistent levels and experience, deployment selection, and an experimental permadeath toggle.
 
@@ -297,7 +301,7 @@ Browser storage can be cleared by the browser. Returning to the war council rest
 2. Copy the `POEM1:` code. Battle transfer exports the live state and returns to the same map.
 3. In the destination build, open the transfer screen. Paste the code or choose **Open code file** to select its text file, then choose **Import pasted code**.
 
-To import a campaign draft’s code, start the matching draft version in **Campaign Editor** and open transfer from its war council. Open transfer from the title screen for a code from Poem or The Roads Between.
+To import a campaign draft’s code, start the matching draft version in **Campaign Editor** and open transfer from its war council. Open transfer from the title screen for a code from a built-in chronicle.
 
 In a browser, **Open browser copy / paste** provides a native text field. Paste there, choose **Use code**, then **Import pasted code**. Nothing is uploaded.
 
