@@ -22,6 +22,7 @@ const DEFAULT_COMBAT_SEED=472019
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
 const Winch=preload("res://scripts/field_winch.gd")
+const Summons=preload("res://scripts/summoned_reserves.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
 const RIDGE_TERRAIN=[".","p","h"]
@@ -497,7 +498,7 @@ func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	return enemy
 
 static func delayed_enemy(entry: Dictionary) -> bool:
-	return entry.has("arrival_site") or entry.get("arrive_on_defense",false) or entry.get("arrival_turn",1)>1 or entry.get("arrival_phase","player")=="enemy"
+	return Summons.delayed(entry)
 
 static func reinforcement_schedule(entry: Dictionary,level: Dictionary) -> Dictionary:
 	if entry.has("arrival_site"):
@@ -513,6 +514,8 @@ static func reserve_controls(level: Dictionary) -> Array:
 	return level.get("site_scenes",[]).filter(func(site):return site.has("opens_tile") or site.has("floodgate"))
 
 func reserve_alerted(wave: Dictionary) -> bool:
+	var summoner=Summons.name_for(self,wave)
+	if not summoner.is_empty():return not Summons.caster_for(self,summoner).is_empty()
 	return not wave.has("arrival_site") or site_scene_token({"id":wave.arrival_site}) in story_seen
 
 func site_reserve_warning(scene: Dictionary) -> String:
@@ -532,17 +535,22 @@ func bring_in_enemy_waves():
 	var occupied=occupied_tiles()
 	var waiting=[]
 	for wave in enemy_waves:
+		var summoner=Summons.name_for(self,wave)
+		var caster=Summons.caster_for(self,summoner) if not summoner.is_empty() else {}
+		if not summoner.is_empty() and caster.is_empty():continue
 		var due=turn>wave.turn or (turn==wave.turn and (phase=="enemy" or wave.phase=="player"))
 		if wave.get("arrive_on_defense",false):due=phase=="enemy" and standard_hold_turn==turn
 		if wave.has("arrival_site"):due=phase=="enemy" and reserve_alerted(wave)
+		if not caster.is_empty():due=phase=="enemy" and turn>=wave.turn and not Summons.blocked(self,caster)
 		if not due:
 			waiting.append(wave);continue
 		var enemy=wave.unit
-		var site=wave_tile(pos(enemy),occupied)
+		var anchor=pos(enemy)
+		var site=wave_tile(anchor,occupied) if caster.is_empty() else anchor if Summons.can_land(self,enemy) else Vector2i(-1,-1)
 		if site.x<0:
 			waiting.append(wave);continue
 		enemy.x=site.x;enemy.y=site.y
-		if trials.flags.reserve_pause or wave.has("arrival_site"):
+		if trials.flags.reserve_pause or wave.has("arrival_site") or not caster.is_empty():
 			enemy.arrival_pause=true;enemy.acted=true
 		occupied[site]=enemy;units.append(enemy)
 	enemy_waves=waiting
@@ -1249,9 +1257,10 @@ const PRIOR_BATTLE_LAYOUTS={
 }
 
 func layout_data() -> Array:
-	# Equipment changes are safe for an existing battle: each unit saves its item.
+	# The layout signature protects positions and ordinary schedules. Optional
+	# summons use the same saved wave and equipment is saved on each unit.
 	var placement=info().enemies.duplicate(true)
-	for entry in placement:entry.erase("item");entry.erase("parley");entry.erase("wing_mount")
+	for entry in placement:entry.erase("item");entry.erase("parley");entry.erase("wing_mount");entry.erase("summon_caster")
 	var result=[info().map,info().deployment_positions,placement,info().objective_position]
 	var standards=info().get("extra_standards",[])
 	if not standards.is_empty():result.append(standards)

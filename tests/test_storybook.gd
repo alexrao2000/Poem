@@ -85,6 +85,7 @@ func run():
  check_crossing_response(compiled)
  check_gilded_ink_road()
  check_linked_folio()
+ check_copyist_summons()
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
  quit()
@@ -132,6 +133,53 @@ func check_linked_folio():
   assert(ending.any(func(line):return line.text.contains("fine red thread")))
   assert(ending.any(func(line):return line.text.contains("the woman asks for a chair"))==indexed)
  print("PASS: the linked fog chapters retain the company, index crossing and both ending branches through transfer")
+
+func check_copyist_summons():
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var authored=draft.data.chapters[0].level.enemies.filter(func(foe):return foe.name=="Closing rider")[0]
+ authored.summon_caster="Red ink keeper"
+ assert(draft.playtest_problem(0).contains("Arcanist or Warden"))
+ authored.summon_caster="Copyist"
+ var compiled=draft.compile()
+ var anchor=Vector2i(27,14)
+ for control in ["arrival","hold","silence","defeat","rule off","hidden"]:
+  var game=Rules.new(compiled.content)
+  Draft.prepare_playtest(game,compiled.settings,0,7654,0)
+  game.trials.flags.status_staves=true
+  game.trials.flags.tactical_rewind=true
+  game.trials.flags.summoned_reserves=control!="rule off"
+  game.start_battle()
+  game.turn=6
+  var scout=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+  var caster=game.living("enemy").filter(func(unit):return unit.name=="Copyist")[0]
+  if control!="hidden":
+   scout.x=27;scout.y=11;scout.lantern_raised=true
+   caster.x=25;caster.y=11
+  var spring=game.enemy_waves.filter(func(wave):return wave.unit.name=="Closing rider")[0]
+  assert(game.Summons.marks(game).has(anchor)==(control not in ["hidden","rule off"]))
+  if control=="hold":
+   scout.x=anchor.x;scout.y=anchor.y
+  if control in ["silence","rule off"]:caster.silenced=true
+  if control=="defeat":caster.hp=0
+  var enabled=control not in ["hold","silence","defeat"]
+  game.begin_enemy_phase()
+  assert((spring.unit in game.living("enemy"))==enabled)
+  assert(game.enemy_waves.has(spring)==(control in ["hold","silence"]))
+  if enabled:
+   assert(game.pos(spring.unit)==anchor and game.reserve_waiting(spring.unit)==(control!="rule off"))
+  var restored=Rules.new(compiled.content)
+  assert(restored.import_code(game.export_code("battle"))=="battle")
+  restored.next_player_turn()
+  if control in ["hold","silence"]:
+   if control=="hold":
+    var guard=restored.living("player").filter(func(unit):return unit.id=="sera")[0]
+    guard.x=27;guard.y=11
+   restored.begin_enemy_phase()
+   assert(restored.at(anchor).name=="Closing rider" and restored.reserve_waiting(restored.at(anchor)))
+  elif control=="defeat":
+   restored.begin_enemy_phase()
+   assert(restored.at(anchor)==null)
+ print("PASS: the Copyist's summon respects fog, occupied ground and Silence, and cancels on defeat. A saved blocked summon can arrive on a later phase.")
 
 func check_gilded_ink_road():
  var draft=Draft.new();draft.load_last_margin_template()

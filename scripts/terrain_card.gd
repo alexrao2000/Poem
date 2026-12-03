@@ -173,6 +173,16 @@ func inspect(game,point: Vector2i,selected=null):
   if not approaching.is_empty():
    dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+approaching+"\nReinforcement approach"
    dialogue.show()
+  var marks=game.Summons.marks(game)
+  if marks.has(point):
+   var seal=marks[point]
+   dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+"%s summons %s\n%s"%[seal.caster.name,seal.reserve,seal.when]
+   dialogue.show()
+  else:
+   var caster=game.at(point)
+   if caster!=null and game.Summons.is_preparing(game,caster):
+    dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+"Summoning caster · defeat to stop the ritual"
+    dialogue.show()
  if point==game.Flood.stop_position(game.info()) and known:
   var stop=game.Flood.stop_scene(game.info())
   if game.site_scene_token({"id":stop}) in game.story_seen:

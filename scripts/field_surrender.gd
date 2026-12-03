@@ -24,7 +24,7 @@ static func next_report(game) -> Dictionary:
  var next={}
  var earliest=INF
  for wave in game.enemy_waves:
-  if wave.unit.id in known or not game.reserve_alerted(wave):continue
+  if wave.unit.id in known or not game.reserve_alerted(wave) or not game.Summons.name_for(game,wave).is_empty():continue
   var when=int(game.turn)*2+1 if wave.has("arrival_site") else INF if wave.get("arrive_on_defense",false) else int(wave.turn)*2+int(wave.phase=="enemy")
   if next.is_empty() or when<earliest:
    next=wave;earliest=when

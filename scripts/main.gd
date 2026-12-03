@@ -1056,6 +1056,7 @@ func title_chronicles() -> Dictionary:
 		var folio=CampaignDraftModel.new()
 		folio.load_binders_folio_template()
 		binders_folio_template=folio.compile()
+		binders_folio_template.content.prior_charter_signatures=["46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f"]
 		binders_folio_template.title_slot=".binders-folio"
 	return {"The Roads Between":roads_between_campaign(),"The Unwritten Road":storybook_campaign(),
 		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}
@@ -2440,6 +2441,7 @@ func highlight():
 			var seen=game.Fog.sight(game)
 			approaches=approaches.filter(func(point):return seen.has(point))
 		MapOverlay.crossing_reserve_marks(markers,approaches,map_height)
+	MapOverlay.summon_marks(markers,game.Summons.marks(game).keys(),map_height)
 	if game.trials.flags.treasure and game.trials.flags.chest_raids:
 		for site in game.Raids.sites(game.info()):
 			if not game.Raids.pending(game,site):continue
@@ -3111,13 +3113,14 @@ func end_turn(resuming=false):
 		var had_downed=game.units.any(func(unit):return game.DeathDoor.downed(unit))
 		var had_expiring_conditions=game.units.any(func(unit):
 			return unit.team=="player" and (game.Conditions.has(game,unit,"asleep") or game.Conditions.exposure(game,unit)>0))
-		var pending=game.enemy_waves.size()
+		var pending=game.enemy_waves.duplicate()
 		var waiting_defense: Array[String]=[]
 		if game.info().get("presentation","")=="valley_table":
 			for wave in game.enemy_waves:
 				if wave.get("arrive_on_defense",false):waiting_defense.append(wave.unit.id)
 		var consequences=game.begin_enemy_phase()
-		var reinforced=game.enemy_waves.size()<pending
+		var reserves=arrived_reserves(pending)
+		var reinforced=not reserves.is_empty()
 		if not checkpoint_action("enemy_phase"):return
 		var losses=[]
 		for unit in game.units:
@@ -3135,7 +3138,7 @@ func end_turn(resuming=false):
 				actor.hide();arriving.append(actor)
 		update_side();await announce_phase("enemy")
 		if not arriving.is_empty():await present_table_reserves(arriving)
-		if reinforced:show_reinforcement_notice()
+		if reinforced:await present_reserve_arrivals(reserves)
 		show_venom_losses()
 	if not await present_phase_scenes():return
 	for e in game.living("enemy"):
@@ -3196,7 +3199,7 @@ func end_turn(resuming=false):
 	var recovery_before={}
 	for unit in game.units:
 		if unit.hp>0 and unit.hp<unit.max_hp:recovery_before[unit.id]=unit.hp
-	var pending=game.enemy_waves.size()
+	var pending=game.enemy_waves.duplicate()
 	var travels=game.next_player_turn()
 	if not checkpoint_action("player_phase"):
 		sync_field_rain();highlight()
@@ -3228,7 +3231,7 @@ func end_turn(resuming=false):
 	if not allies.is_empty():await frame_map_action([allies[0]])
 	await announce_phase("player")
 	if not await present_phase_scenes():return
-	if game.enemy_waves.size()<pending:show_reinforcement_notice()
+	await present_reserve_arrivals(arrived_reserves(pending))
 	await show_terrain_recovery(recovery_before)
 	show_venom_losses()
 	busy=false;update_side()
@@ -3255,9 +3258,32 @@ func present_surge(surge: Dictionary):
 	for crest in crests:
 		if is_instance_valid(crest):crest.queue_free()
 
-func show_reinforcement_notice():
-	var assembling=game.units.any(game.reserve_waiting)
-	show_notice("Enemy reserves arrived · they act next turn." if assembling else "Enemy reinforcements arrived.")
+func arrived_reserves(pending: Array) -> Array:
+	return pending.filter(func(wave):return wave.unit in game.units and wave.unit.hp>0)
+
+func present_reserve_arrivals(arrivals: Array):
+	var ordinary=arrivals.filter(func(wave):return game.Summons.name_for(game,wave).is_empty())
+	if not ordinary.is_empty():
+		var assembling=ordinary.any(func(wave):return game.reserve_waiting(wave.unit))
+		show_notice("Enemy reserves arrived · they act next turn." if assembling else "Enemy reinforcements arrived.")
+	var summoned=arrivals.filter(func(wave):
+		return not game.Summons.name_for(game,wave).is_empty() and game.Fog.known(game,game.pos(wave.unit)))
+	if summoned.is_empty():return
+	show_notice("An enemy summon takes shape · It acts next turn." if summoned.size()==1 else "Enemy summons take shape · They act next turn.")
+	if phase_skip or game.info().get("field_setting","")!="storybook":return
+	var folds=[]
+	for wave in summoned:
+		var fold=preload("res://scripts/storybook_defeat.gd").new()
+		pieces.add_child(fold);fold.build(map_position(game.pos(wave.unit))+Vector3.UP*.31)
+		fold.scatter(.76)
+		folds.append(fold)
+	var motion=create_tween()
+	motion.tween_method(func(progress: float):
+		for fold in folds:
+			if is_instance_valid(fold):fold.scatter(progress),.76,.19,.45).set_trans(Tween.TRANS_SINE)
+	await motion.finished
+	for fold in folds:
+		if is_instance_valid(fold):fold.queue_free()
 
 func present_table_reserves(arriving: Array[Node3D]):
 	if phase_skip:

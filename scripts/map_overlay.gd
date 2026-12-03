@@ -155,6 +155,22 @@ static func crossing_reserve_marks(parent: Node3D,points: Array,elevation: Calla
  paint.render_priority=1
  mark.material_override=paint
 
+static func summon_marks(parent: Node3D,points: Array,elevation: Callable):
+ if points.is_empty():return
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for tile in points:
+  var h=float(elevation.call(tile))+.071
+  var center=Vector3(tile.x,h,tile.y)
+  for index in 4:
+   var angle=TAU*index/4.0
+   var a=center+Vector3(cos(angle),0,sin(angle))*.39
+   var b=center+Vector3(-sin(angle),0,cos(angle))*.39
+   ribbon(surface,a,b,.033,0,Color("4b2c64"))
+   ribbon(surface,a,b,.015,.003,Color("f3b5ff"))
+  rectangle(surface,Vector2(tile),Vector2(.022,.15),h,Color("f3b5ff"))
+  rectangle(surface,Vector2(tile),Vector2(.15,.022),h,Color("f3b5ff"))
+ finish(parent,surface,"SummonSeals")
+
 static func ribbon(surface: SurfaceTool,a: Vector3,b: Vector3,width: float,height: float,color: Color):
  var offset=Vector2(b.x-a.x,b.z-a.z).orthogonal().normalized()*width
  var side=Vector3(offset.x,0,offset.y);var lift=Vector3.UP*height

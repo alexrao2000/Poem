@@ -317,6 +317,8 @@ func load_binders_folio_template():
  var first=data.chapters[0]
  first.merge(folio.first,true)
  first.level.merge(folio.first_level,true)
+ for reserve in first.level.enemies+first.level.hard_enemies:
+  if folio.summoners.has(reserve.name):reserve.summon_caster=folio.summoners[reserve.name]
  var second=data.chapters[insert_chapter(0,false)]
  var leaf=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_last_margin.json"))
  second.merge(leaf,true)
@@ -947,6 +949,8 @@ func map_structure_problem(level: Dictionary) -> String:
    if not enemy.get("arrive_on_defense",false) is bool:return "Choose whether an enemy arrives to contest the standards."
    if enemy.has("arrival_site") and (not valid_text(enemy.arrival_site,32) or not enemy.arrival_site.is_valid_identifier()):
     return "Choose a valid crossing for the reinforcement."
+   if enemy.has("summon_caster") and (not valid_text(enemy.summon_caster,80) or enemy.summon_caster.is_empty()):
+    return "Choose a named caster for the summon."
    if enemy.has("wing_mount") and (enemy.job!="Rider" or not enemy.wing_mount is bool or not enemy.wing_mount):return "Give a reedwing mount to a Rider."
    if enemy.has("item") and not gear_for(enemy.job).any(func(item):return item.id==enemy.item):
     return "An enemy has equipment their class cannot use."
@@ -1102,8 +1106,12 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    var event="recruitment site" if scene.has("recruit") else "tonic cache" if scene.lines.is_empty() else "tile dialogue"
    return "Move the %s at %d, %d to passable terrain."%[event,scene.position[0],scene.position[1]]
  var crossing_ids=Rules.reserve_controls(level).map(func(site):return site.id)
+ var casters=Rules.Summons.authored_casters(level).map(func(enemy):return enemy.name)
  for enemy in level.enemies+level.hard_enemies:
   if enemy.has("arrival_site") and enemy.arrival_site not in crossing_ids:return "Choose an existing bridge, gate or ink well for "+enemy.get("name",enemy.job)+"’s arrival."
+  if not enemy.has("summon_caster"):continue
+  if enemy==level.enemies[0] or not Rules.Summons.scheduled(enemy):return "Give the summon a scheduled enemy phase."
+  if not enemy.summon_caster in casters:return "Choose a uniquely named Arcanist or Warden deployed in both difficulties."
  var positions=level.deployment_positions+level.enemies.map(func(enemy):return enemy.position)+level.hard_enemies.map(func(enemy):return enemy.position)
  for position in positions:
   if not walkable(level,position):return "Move the placement at %d, %d to passable terrain."%position

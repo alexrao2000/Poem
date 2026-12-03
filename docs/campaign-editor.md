@@ -52,6 +52,8 @@ Ink roads can also lead to evacuation exits on the edge of the field. **Copy The
 
 **Copy The Binder’s Folio** gives you both manuscript battles in a single editable chronicle. In the second chapter’s **Story** tab, the opening scene tied to the first chapter’s index well has a bridge reward. When the earlier event occurred, the bridge is passable from deployment and appears as a gilded ink road on a folio map.
 
+Use **Summoning caster** on a reserve to bind its arrival to an Arcanist or Warden with a unique name who deploys at the start in every difficulty. The reserve uses its assigned enemy phase and its placement marks the landing tile. Turn on **Enemy summons** under **Rules**. Defeating the caster cancels their remaining summons. The Copyist in **The Binder’s Folio** is a working example.
+
 Set **Far-bank light radius** on a storybook ink road to reveal the landing and its surroundings after the crossing is painted. Set it to zero for an ordinary road. Enable fog support on the battlefield and **Fog and scouting** in Rules to play with the light. The southern nib on the second river in **The Last Margin** gives you a working example.
 
 In Battle, **Ink well access** outlines opening wells in teal and wells reached after a crossing in gold. Red outlines mark a well with no approach or an invalid crossing. The count updates as you edit terrain and tile events.

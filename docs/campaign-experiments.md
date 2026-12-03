@@ -483,6 +483,10 @@ In **The Last Margin**, the southern nib on the second river draws a gold-edged 
 
 **The Binder’s Folio** puts both battles in one chronicle. The index well in the first chapter records a choice. Painting it opens the narrow middle crossing in the first river of the second chapter. The shorter route runs close to the Black nib guard. The two ink wells are still available to the company on either path.
 
+**Enemy summons** starts enabled in **The Binder’s Folio**. The Copyist prepares the Closing rider for enemy phase six. On Hard, he also prepares the Amber proofreader for enemy phase five. A violet seal appears when the caster and landing tile are both in sight. Inspect it for the scheduled phase. Summons can counter as soon as they appear and take their first orders on the following enemy phase.
+
+Defeat the Copyist to cancel his remaining summons. Silence, Sleep, or standing on the landing tile delays the next attempt. Pending summons survive a battle save. With the rule off, those enemies arrive as ordinary reserves.
+
 At Glass Harbor, finish an action at either quay lamp to light the market or the bonded landing. Try **A light on the market quay** in Debug to reveal Admiral Vale and the bow above him. At West Beacon, send a runner to the north watch rail or the shutter east of the ridge. The eastern shutter also diverts the signal corps if you reach it before their arrival. Each lit station reveals a five-tile radius for the rest of the battle. Hand lanterns and permanent signals survive a mid-battle save. In the campaign editor, **Support fog of war** allows fog on an ordinary battlefield, and **Light a signal after an action on this tile** turns a tile scene into a permanent signal. Choose its sight distance with **Signal radius**.
 
 Point at a scouted signal or use **Next site [J]** to see the squares it would light outside the company’s current sight. The terrain card gives the count. Enemies and sites in that area stay hidden until the signal opens.

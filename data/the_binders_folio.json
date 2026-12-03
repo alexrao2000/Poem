@@ -1,9 +1,13 @@
 {
   "title": "The Binder’s Folio",
-  "rules": ["fog_walls", "evacuation", "death_door", "action_saves"],
+  "rules": ["fog_walls", "evacuation", "death_door", "action_saves", "summoned_reserves"],
+  "summoners": {
+    "Closing rider": "Copyist",
+    "Amber proofreader": "Copyist"
+  },
   "first_level": {
     "outro": "The clasp comes loose. The Binder tears out the last leaf and takes the company with it.",
-    "tactical_brief": "Paint a crossing at either western well and find the Binder. If you can spare a unit, try the index well on the far side. The north well wakes the Rubric guard."
+    "tactical_brief": "Paint a crossing at either western well and find the Binder. The Copyist can summon a rider on enemy phase six. Taking him out stops the summons. Reach the index well to restore the names. The north well wakes the Rubric guard."
   },
   "first": {
     "closing": [

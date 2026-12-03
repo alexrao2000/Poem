@@ -715,7 +715,14 @@ func build_encounters():
  encounter_panel.add_child(selector)
  var enemy=enemies[selected_enemy]
  var enemy_index=selected_enemy
+ var last_name=[enemy.get("name","")]
  var display=line_edit(enemy.get("name",""),"Enemy name",80,func(value):
+  if not value.is_empty():
+   var old_name=last_name[0]
+   if not old_name.is_empty() and not enemies.any(func(other):return other!=enemy and other.get("name","")==old_name):
+    for reserve in enemies:
+     if reserve.get("summon_caster","")==old_name:reserve.summon_caster=value
+   last_name[0]=value
   enemy.name=value
   selector.set_item_text(enemy_index,encounter_name(enemy,enemy_index,layout.enemies.size()))
   changed())
@@ -784,6 +791,7 @@ func build_encounters():
  var phase=choice(["player","enemy"],enemy.get("arrival_phase","player"),func(value):
   if value=="player":enemy.erase("arrival_phase")
   else:enemy.arrival_phase=value
+  if not Draft.Rules.Summons.scheduled(enemy):enemy.erase("summon_caster")
   sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
  phase.name="EditorEncounterArrivalPhase";phase.disabled=is_commander or reactive or tied_to_crossing;field_label(fields,"Arrival phase",phase)
  var arrive: CheckButton
@@ -792,7 +800,7 @@ func build_encounters():
   arrive.text="Arrive to contest the standards";arrive.button_pressed=reactive;arrive.disabled=is_commander or tied_to_crossing
   encounter_panel.add_child(arrive)
   arrive.toggled.connect(func(enabled):
-   if enabled:enemy.arrive_on_defense=true
+   if enabled:enemy.arrive_on_defense=true;enemy.erase("summon_caster")
    else:enemy.erase("arrive_on_defense")
    turn.editable=not enabled;phase.disabled=enabled
    sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
@@ -804,7 +812,7 @@ func build_encounters():
  if crossing_names.size()>1 and not is_commander:
   var crossing=choice(crossing_names.keys(),arrival_site,func(value):
    if value.is_empty():enemy.erase("arrival_site")
-   else:enemy.arrival_site=value
+   else:enemy.arrival_site=value;enemy.erase("summon_caster")
    var scheduled=not enemy.has("arrival_site")
    var defense=arrive!=null and arrive.button_pressed
    turn.editable=scheduled and not defense;phase.disabled=not turn.editable
@@ -814,6 +822,22 @@ func build_encounters():
   crossing.tooltip_text="The reserve assembles at enemy phase after the crossing opens. It first acts the following turn."
   for index in crossing.item_count:crossing.set_item_text(index,crossing_names[crossing.get_item_metadata(index)])
   field_label(fields,"Arrive when opened",crossing)
+ var casters=[""]+Draft.Rules.Summons.authored_casters(layout).filter(func(caster):return caster!=enemy).map(func(caster):return caster.name)
+ var summoner=enemy.get("summon_caster","")
+ if not summoner in casters:casters.append(summoner)
+ if casters.size()>1 and not is_commander:
+  var summons=choice(casters,summoner,func(value):
+   if value.is_empty():enemy.erase("summon_caster")
+   else:
+    enemy.summon_caster=value
+    enemy.arrival_phase="enemy"
+    enemy.erase("arrival_site")
+    enemy.erase("arrive_on_defense")
+   changed();build_encounters())
+  summons.name="EditorSummonCaster"
+  summons.set_item_text(0,"No caster required")
+  summons.tooltip_text="With Enemy summons enabled, the caster must be able to cast on the scheduled enemy phase."
+  field_label(fields,"Summoning caster",summons)
  var default_role="class"
  if enemy.has("raider"):default_role="advance" if enemy.raider else "hold"
  var role=choice(["class","advance","hold"],default_role,func(value):
@@ -935,6 +959,7 @@ func encounter_name(enemy: Dictionary,index: int,standard_count: int) -> String:
  if schedule.has("arrival_site"):role+=" · Crossing response"
  elif schedule.get("arrive_on_defense",false):role+=" · Counterattack"
  elif not schedule.is_empty():role+=" · Turn %d %s"%[schedule.turn,schedule.phase]
+ if enemy.has("summon_caster"):role+=" · Summoned"
  return "%s · %d, %d%s"%[name,enemy.position[0],enemy.position[1],role]
 
 func build_story(panel: VBoxContainer):
