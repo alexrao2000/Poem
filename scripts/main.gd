@@ -5034,7 +5034,10 @@ func preview_route(destination: Vector2i):
 	if not busy and drop_mode and selected!=null and not staff_recipient.is_empty() and game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
 		if destination in game.StaffArts.destinations(game,selected,staff_recipient):
 			var reach=ActionRange.tiles(game,staff_recipient,{destination:0})
-			var known=reach.keys().filter(func(tile):return game.Fog.known(game,tile))
+			var known=reach.keys()
+			if game.Fog.active(game):
+				var seen=game.Fog.sight(game)
+				known=known.filter(func(tile):return seen.has(tile))
 			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 			MapOverlay.tiles(route_preview,known,Color(.91,.42,.23,.43),.036,"TetherReach",map_height)
 		return

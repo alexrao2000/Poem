@@ -36,6 +36,7 @@ func run():
  game.trials.flags.staff_arts=false;ivo.acted=false
  assert(game.StaffArts.destinations(game,ivo,scout).is_empty())
  scout.hp-=3;assert(game.can_heal(ivo,scout))
+ verify_fog_warp()
  await verify_group_staff()
  await verify_latch_staff()
  await verify_rivet_staff()
@@ -43,6 +44,24 @@ func run():
  await verify_tether_staff()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
  quit()
+
+func verify_fog_warp():
+ var game=Rules.new();assert(Drills.start(game,"three_staves",21))
+ var caster=member(game,"galen");var patient=member(game,"oren")
+ game.units=[caster,patient]
+ var clear=game.StaffArts.destinations(game,caster,patient)
+ game.info().fog_enabled=true;game.info().fog_range=2;game.trials.flags.fog=true
+ var seen=game.Fog.sight(game)
+ var visible=clear.filter(func(tile):return seen.has(tile))
+ var hidden=clear.filter(func(tile):return not seen.has(tile))
+ assert(not visible.is_empty() and not hidden.is_empty())
+ assert(game.StaffArts.destinations(game,caster,patient)==visible)
+ var before=game.save_data("battle")
+ assert(not game.StaffArts.invoke(game,caster,patient,hidden[0]))
+ assert(game.save_data("battle")==before)
+ caster.lantern_raised=true
+ assert(game.StaffArts.destinations(game,caster,patient)==clear)
+ print("PASS: Warp keeps only visible open squares and sees newly lit destinations as soon as the caster raises a lantern")
 
 func verify_tether_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
@@ -62,6 +81,14 @@ func verify_tether_staff():
  assert(first==Vector2i(11,3) and game.can_attack(guard,ferry_reader) and game.reachable(tem).has(steps))
  assert(art.destinations(game,caster,guard)==[north,east,Vector2i(9,5)])
  assert(guard in art.candidates(game,caster) and tem not in art.candidates(game,caster))
+ var all_units=game.units
+ game.units=[caster,guard]
+ game.info().fog_enabled=true;game.info().fog_range=2;game.trials.flags.fog=true
+ assert(not game.Fog.known(game,first) and art.destinations(game,caster,guard).is_empty())
+ caster.lantern_raised=true
+ assert(art.destinations(game,caster,guard)==[north,east,Vector2i(9,5)])
+ caster.erase("lantern_raised");game.units=all_units
+ game.info().erase("fog_enabled");game.info().erase("fog_range");game.trials.flags.fog=false
  var before=game.save_data("battle").duplicate(true)
  commander.x=10;commander.y=3
  assert(art.destinations(game,caster,commander).is_empty())

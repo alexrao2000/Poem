@@ -3,6 +3,7 @@ extends RefCounted
 ## are checked again when the cast is committed, including other formations.
 const NAMES={"waymark_staff":"Recall","solace_staff":"Ward","horizon_staff":"Warp"}
 const Group=preload("res://scripts/group_staff.gd")
+const ActionRange=preload("res://scripts/action_range.gd")
 const LATCH_ITEM="latch_staff"
 const LATCH_ART="Release latch"
 const LATCH_RANGE=3
@@ -52,7 +53,7 @@ static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[
  if actor.team!="player" or actor.id==recipient.id or recipient.hp<=0:return result
  if art==TETHER_ART:
   if recipient.team!="enemy" or recipient.get("boss",false) or game.Press.part(recipient):return result
-  if actor not in game.units or recipient not in game.units or not game.Fog.known(game,game.pos(recipient)):return result
+  if actor not in game.units or recipient not in game.units:return result
  elif actor.team!=recipient.team:return result
  if not game.can_act(actor) or not recipient.get("carried_by","").is_empty() or not game.Wear.usable(game,actor):return result
  var distance=game.distance(actor,recipient)
@@ -60,21 +61,21 @@ static func destinations(game,actor: Dictionary,recipient: Dictionary) -> Array[
  match art:
   "Ward":
    if distance==1 and not recipient.get("warded",false):result.append(game.pos(recipient))
-  "Recall",TETHER_ART:
-   if distance<2 or distance>3:return result
-   for direction in DIRECTIONS:
-    var tile=center+direction
-    if open_tile(game,tile,recipient):result.append(tile)
-  "Warp":
-   if distance!=1:return result
-   for y in range(-WARP_RANGE,WARP_RANGE+1):
-    for x in range(-WARP_RANGE+absi(y),WARP_RANGE-absi(y)+1):
-     var tile=center+Vector2i(x,y)
-     if open_tile(game,tile,recipient):result.append(tile)
+  "Recall","Warp",TETHER_ART:
+   var warp=art=="Warp"
+   if warp:
+    if distance!=1:return result
+   elif distance not in [2,3]:return result
+   var limited=game.Fog.active(game)
+   var seen=game.Fog.sight(game) if limited else {}
+   if art==TETHER_ART and limited and not seen.has(game.pos(recipient)):return result
+   var occupied=game.occupied_tiles()
+   var offsets=ActionRange.offsets(0,WARP_RANGE,WARP_RANGE) if warp else DIRECTIONS
+   for offset in offsets:
+    var tile=center+offset
+    if (not limited or seen.has(tile)) and not occupied.has(tile) and game.travel_cost(recipient,game.terrain(tile))>0:
+     result.append(tile)
  return result
-
-static func open_tile(game,tile: Vector2i,recipient: Dictionary={}) -> bool:
- return game.Fog.known(game,tile) and game.travel_cost(recipient,game.terrain(tile))>0 and game.at(tile)==null
 
 static func invoke(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i) -> bool:
  return not resolve(game,actor,recipient,tile).is_empty()
