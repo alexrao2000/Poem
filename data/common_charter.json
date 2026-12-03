@@ -60,7 +60,7 @@
           {"position": [13, 5], "job": "Corsair", "ai": "pursue", "name": "Toll cutter", "item": "great_axe"},
           {"position": [14, 7], "job": "Vanguard", "ai": "pursue", "name": "South-bank infantry", "item": "tempered_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [11, 1], "job": "Rider", "ai": "sentry", "name": "North road escort", "item": "javelin"},
-          {"position": [13, 9], "job": "Corsair", "ai": "pursue", "name": "Dike raider", "item": "great_axe", "arrival_turn": 5, "arrival_phase": "enemy"},
+          {"position": [13, 9], "job": "Corsair", "ai": "pursue", "name": "Dike raider", "item": "great_axe", "packed_gear": "tether_staff", "arrival_turn": 5, "arrival_phase": "enemy"},
           {"position": [13, 12], "job": "Rider", "ai": "pursue", "name": "Levee patrol", "item": "javelin", "arrival_turn": 2, "arrival_phase": "enemy"},
           {"position": [22, 18], "job": "Corsair", "ai": "pursue", "name": "Pump-yard raider", "item": "casting_axe", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
@@ -372,6 +372,11 @@
         {"recruit": "recruit_meret", "kind": "heal", "expression": "concerned", "line": "Breathe while I count. The woman in the wagon made it to six this morning. Can you give me seven?", "reply": "Seven. Count it again."}
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "lowwater", "event": "@recovered_gear", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The lockkeeper rubs flood silt from the recovered staff and finds three grooves worn clean through the brass hook. She takes it in both hands."},
+          {"speaker": "recruit_sable", "text": "You lent this to the landing when the ferry broke loose. What will you do with it now?", "when_absent": [{"speaker": "lyra", "text": "The landing used this to pull the ferry back, didn’t it?"}]},
+          {"speaker": "narrator", "text": "‘Pull their sentry off my catwalk,’ she says, and puts the staff back in the wagon."}
+        ]},
         {"at": "opening", "chapter": "lowwater", "event": "pump_yard_cache", "seen": true, "bridge": [16, 17], "lines": [
           {"speaker": "recruit_meret", "expression": "relieved", "text": "The lower lock tender got the last jar from the pump yard. She laid the side plank down for Ada’s boy and lit a lamp on the east rail.", "when_absent": [{"speaker": "lyra", "text": "The lock tender got her jar. The light on the east rail marks a plank Ada’s boy can use."}]}
         ]},

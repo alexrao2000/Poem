@@ -752,6 +752,15 @@ func build_encounters():
  gear_choice.set_item_text(0,"Class default")
  for index in gear.size():gear_choice.set_item_text(index+1,gear[index].name)
  field_label(fields,"Equipment",gear_choice)
+ var spares=draft.reward_gear()
+ var packed=choice([""]+spares.map(func(item):return item.id),enemy.get("packed_gear",""),func(value):
+  if value.is_empty():enemy.erase("packed_gear")
+  else:enemy.packed_gear=value
+  changed())
+ packed.name="EditorEncounterPackedGear"
+ packed.set_item_text(0,"No reward")
+ for index in spares.size():packed.set_item_text(index+1,spares[index].name)
+ field_label(row(encounter_panel),"Recover on victory",packed)
  var strength=spin(int(enemy.get("level",0)),0,Draft.Rules.MAX_LEVEL,func(value):
   if value==0:enemy.erase("level")
   else:enemy.level=int(value)

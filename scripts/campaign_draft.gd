@@ -964,11 +964,16 @@ func map_structure_problem(level: Dictionary) -> String:
    if enemy.has("wing_mount") and (enemy.job!="Rider" or not enemy.wing_mount is bool or not enemy.wing_mount):return "Give a reedwing mount to a Rider."
    if enemy.has("item") and not gear_for(enemy.job).any(func(item):return item.id==enemy.item):
     return "An enemy has equipment their class cannot use."
+   if enemy.has("packed_gear") and not reward_gear().any(func(item):return item.id==enemy.packed_gear):
+    return "Choose a specialty item for recoverable enemy gear."
  return ""
 
 func gear_for(job: String) -> Array:
  var weapon=templates.classes[job].weapon
  return equipment.filter(func(item):return item.kind==weapon)
+
+func reward_gear() -> Array:
+ return equipment.filter(func(item):return item.id!=Rules.DEFAULT_ITEMS[item.kind])
 
 func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var occupied={}

@@ -33,6 +33,7 @@ const SETUPS=[
  {"id":"sun_engine_anchors","title":"Cut the engine’s feed","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engine_anchors","tactical_rewind"],"rules":"The furnace feed from Reddeep is still live. The other two anchors are inside the Sun Engine, where Rhea and Oren are ready at the collars.","steps":"Have Lyra inspect Vael’s counter first. Cancel the forecast. Release either of the other two anchors, then compare the same forecast. Use Phase recall to restore the feed and repeat."},
  {"id":"sun_service_steam","title":"Wait for the white needle","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The cooks left a bridge across the service channel. Rhea and the Boiler sentinel stand over grates that will discharge this phase.","steps":"Send Oren across the bridge and have him turn the bleeder wheel. Replay and end the phase with the wheel untouched to see the steam. Noor can trade ranged attacks with the sentinel."},
  {"id":"lowwater_levee","title":"The riders at the lower levee","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Oren is at the western end of the levee bridge. A mounted patrol arrives on the eastern end this phase, and high water will hit the marked boards.","steps":"Have Sable read the west bank roll. Inspect the bridge and finish the phase to see where the patrol crosses."},
+ {"id":"lowwater_enemy_gear","title":"The hook from the flood","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","enemy_gear","staff_arts","tactical_rewind"],"rules":"Lyra holds the landing for the final phase. The wounded Dike raider has a Tether staff packed in his baggage. Sable is one tile away.","steps":"Inspect the raider or forecast Sable’s attack. Defeat him and hold the landing. Take the staff from the convoy at Needle Weir and give it to a Warden."},
  {"id":"lowwater_pump_yard","title":"Names under the lids","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","supply_raids","hard_campaign"],"rules":"Lyra holds the landing. Oren is by the marsh bridge as the water rises. Sable can reach the pump-yard provisions before this phase’s raiders arrive.","steps":"Move Sable to the jars and have her wait. Check how much of the bridge Oren can reach before the flood. Replay and end the phase with the jars untouched to see the raid."},
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
  {"id":"needle_lockhouses","title":"The ferry book under his coat","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"Neri has crossed the plank the lock tender put down for him. A bailiff is approaching the shelter. The assessment riders are still waiting on an order.","steps":"Move Sable within one tile of Neri to shield him from detention. Send Bram to the receipt desk and have him wait before enemy phase six."},
@@ -203,11 +204,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=25 or level.map[0].length()!=36:return false
    if not game.Flood.is_steam(level) or game.Flood.stop_scene(level)!="bleeder_wheel":return false
    if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(10,"night_larder")):return false
- if id in ["lowwater_levee","lowwater_pump_yard"]:
+ if id in ["lowwater_levee","lowwater_pump_yard","lowwater_enemy_gear"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Lowwater Camp" or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="west_bank_roll"):return false
   if not ["lyra","oren","ivo","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="lowwater_enemy_gear" and not level.enemies.any(func(foe):return foe.name=="Dike raider" and foe.get("packed_gear","")=="tether_staff"):return false
   if id=="lowwater_pump_yard":
    if level.map.size()!=22 or level.map[0].length()!=34:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="pump_yard_cache" and site.has("supply_post") and game.Winch.point(site.position)==Vector2i(19,18)):return false
@@ -546,7 +548,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.roster:
    if member.id in game.deployed and member.level<11:game.award_xp(member,100*(11-int(member.level))-int(member.xp))
    if member.id=="sera" and not game.equip(member,"longbow"):return false
- if id in ["lowwater_levee","lowwater_pump_yard"]:game.deployed=["lyra","oren","ivo","recruit_sable"]
+ if id in ["lowwater_levee","lowwater_pump_yard","lowwater_enemy_gear"]:game.deployed=["lyra","oren","ivo","recruit_sable"]
  if id=="lowwater_pump_yard":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"workshop_roll"))
  if id=="needle_tailrace":game.deployed=["lyra","mara","sera","recruit_sable"]
  if id=="needle_lockhouses":
@@ -966,6 +968,19 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="enemy":unit.ai="guard"
    else:
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="lowwater_enemy_gear":
+  var placements={"lyra":Vector2i(5,4),"oren":Vector2i(6,4),"ivo":Vector2i(11,7),"recruit_sable":Vector2i(12,9)}
+  for wave in game.enemy_waves:
+   if wave.unit.name=="Dike raider":
+    var raider=wave.unit;raider.hp=1;game.units.append(raider)
+    break
+  game.enemy_waves.clear()
+  for unit in game.units:
+   if unit.team=="enemy":unit.ai="guard"
+   else:
+    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.turn=int(game.info().turn_limit)
+  game.rewind.begin_phase(game)
  elif id=="lowwater_pump_yard":
   var placements={"lyra":Vector2i(5,4),"oren":Vector2i(7,18),"ivo":Vector2i(6,18),"recruit_sable":Vector2i(18,18)}
   game.turn=5

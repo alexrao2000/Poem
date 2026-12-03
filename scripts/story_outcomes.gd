@@ -5,6 +5,7 @@ const DISPATCH="@dispatch"
 const COMMANDER_SURVIVES="@commander_survives"
 const COMMANDER_FALLS="@commander_falls"
 const SIGNAL_RELAY="@signal_relay"
+const GearDrops=preload("res://scripts/recovered_gear.gd")
 const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
 const BRANCH_LIMIT=16
 const ENCOUNTER_LIMIT=8
@@ -24,6 +25,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  for gate in level.get("exits",[]):ids.append("@escape_"+gate.id)
  if not preload("res://scripts/public_readings.gd").stations(level).is_empty():ids.append("@public_record")
  if not preload("res://scripts/field_visibility.gd").relay_sites(level).is_empty():ids.append(SIGNAL_RELAY)
+ if GearDrops.has_carriers(level):ids.append(GearDrops.EVENT)
  if level.has("press_facing"):ids.append("@press_broken")
  if level.has("march_fork"):ids.append_array(preload("res://scripts/campaign_forks.gd").EVENTS)
  if level.has("dispatch"):ids.append(DISPATCH)
@@ -36,6 +38,7 @@ static func token(index: int,event: String) -> String:
  if event.begins_with("@exchange_"):return "exchange_%d_%s"%[index,event.trim_prefix("@exchange_")]
  if event=="@public_record":return preload("res://scripts/public_readings.gd").token(index)
  if event==SIGNAL_RELAY:return preload("res://scripts/field_visibility.gd").relay_token(index)
+ if event==GearDrops.EVENT:return GearDrops.token(index)
  if event=="@press_broken":return preload("res://scripts/armored_press.gd").token(index)
  var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
  if road>=0:return preload("res://scripts/campaign_forks.gd").token(index,road)
@@ -85,6 +88,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if road>=0:title="Led the march · "+chapter.level.march_fork.roads[road].mission
    if event=="@public_record":title="Secured every public reading"
    if event==SIGNAL_RELAY:title="Completed the signal relay"
+   if event==GearDrops.EVENT:title="Recovered enemy gear"
    if event=="@press_broken":title="Broke all three press sections"
    if event=="@safe_conduct":title="Granted safe conduct"
    if event=="@impound_arms":title="Impounded surrendered arms"

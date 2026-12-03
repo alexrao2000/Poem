@@ -400,6 +400,14 @@ Enable **Field armories** and **Supply convoy and trading** to buy gear during a
 
 At Lantern Quay the boatbuilder offers a Throwing spear, a Watchtower bow, or a Mending staff for one ingot. The company keeps the gear and receipt after a victory, and the receipt opens a line in **Weights and Measures**. Retrying the battle restores the stock and unspends the ingot. Choose **The boatyard’s spare gear** in Debug to try the purchase. The experiment takes its cue from Fire Emblem’s battlefield shops. [Nintendo’s Sacred Stones manual](https://www.nintendo.co.jp/3ds/ambassador/pdf/man_pajj.pdf#page=18)
 
+## Recover enemy gear
+
+Enable **Recover enemy gear** and **Supply convoy and trading**. Marked opponents carry spare equipment in addition to what they wield. Inspect them or open the attack forecast to read the item. Defeat a carrier and win the chapter to send one copy to the convoy. A foe who survives, surrenders or never arrives keeps their baggage. Recalling the defeat also recalls the reward.
+
+At Lowwater, cutting the ferry painter keeps the Dike raider away. Let the raider arrive and defeat him to recover the Tether staff from his baggage. It gives a Warden an early chance to try **Draw in** at Needle Weir and changes that chapter’s opening. Try **The hook from the flood** in Debug.
+
+In the campaign editor, choose an enemy under **Encounters** and set **Recover on victory**. With the convoy and recovery rules on, any specialty item can serve as the reward. Use **Recovered enemy gear** as a condition in Story.
+
 ## Mechanics backlog
 
 This list tracks independently playable experiments for Poem. Checking an item means its rules can be reached from the game. Difficulty and player preference still need human judgment.

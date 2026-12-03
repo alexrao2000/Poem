@@ -24,6 +24,7 @@ const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe",
 const Winch=preload("res://scripts/field_winch.gd")
 const Anchors=preload("res://scripts/engine_anchors.gd")
 const Ferries=preload("res://scripts/field_ferries.gd")
+const GearDrops=preload("res://scripts/recovered_gear.gd")
 const Summons=preload("res://scripts/summoned_reserves.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
@@ -132,6 +133,7 @@ func _init(campaign: Dictionary={}):
 			for tile in level.ridges:ridges[Vector2i(tile[0],tile[1])]=true
 			ridges_by_chapter[index]=ridges
 		if level.has("march_fork"):story_limit+=1
+		if GearDrops.has_carriers(level):story_limit+=1
 		if level.get("track_commander_fate",false):story_limit+=1
 		var relays=Fog.relay_sites(level).size()
 		if relays>0:story_limit+=1+relays
@@ -427,6 +429,7 @@ func enemy_formation() -> Array:
 
 func start_battle():
 	Ferries.reset(self)
+	story_seen.erase(GearDrops.token(chapter))
 	rewind.reset()
 	staff_lights.clear()
 	scouting_reports.clear()
@@ -1087,6 +1090,7 @@ func finish_chapter(road: int=-1) -> bool:
 	Raids.settle(self)
 	Parley.mark_lost(self)
 	Surrender.settle(self)
+	GearDrops.settle(self)
 	Fatigue.settle(self)
 	for u in units+evacuated:
 		if u.team!="player": continue
@@ -1276,7 +1280,7 @@ func layout_data() -> Array:
 	# The layout signature protects positions and ordinary schedules. Optional
 	# summons use the same saved wave and equipment is saved on each unit.
 	var placement=info().enemies.duplicate(true)
-	for entry in placement:entry.erase("item");entry.erase("parley");entry.erase("wing_mount");entry.erase("summon_caster")
+	for entry in placement:entry.erase("item");entry.erase("parley");entry.erase("wing_mount");entry.erase("summon_caster");entry.erase("packed_gear")
 	var result=[info().map,info().deployment_positions,placement,info().objective_position]
 	var standards=info().get("extra_standards",[])
 	if not standards.is_empty():result.append(standards)

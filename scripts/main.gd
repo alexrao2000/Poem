@@ -558,6 +558,8 @@ func refresh_pieces():
 		var visual=MapUnit.new();visual.name=str(u.id).validate_node_name();visual.position=map_position(tile)
 		var count=tile_counts[tile] if first_occupants[tile].id==u.id else 0
 		pieces.add_child(visual);visual.configure(map_catalog,u,map_facings.get(u.id,"south"),passenger_names.get(u.id,""),count,tabletop,paired_leads.has(u.id),ridge_night)
+		var packed=game.GearDrops.item_for(game,u)
+		if not packed.is_empty():visual.show_packed_gear(preload("res://scripts/weapon_icons.gd").get_item_icon(packed.id,packed.kind))
 		if limited and u.team=="player" and u.hp>0 and u.get("lantern_raised",false):visual.show_hand_lamp(scenery)
 		if u.has("press_role"):
 			preload("res://scripts/press_model.gd").build(scenery,visual,u.press_role,game.Press.FACINGS[game.info().press_facing])
@@ -962,6 +964,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front(before_engine_anchors)
 		roads_between_template.content.prior_charter_signatures.push_front("eca2b64da0bab35e97f23880e1c6dde0b823417bc329b0f31699f840ae13d504")
+		roads_between_template.content.prior_charter_signatures.push_front("00629423cdd6ddaefbe9ed6b72222705257a16952546d664199a20c5136ba007")
 		roads_between_template.content.prior_charter_signatures.push_front("118a4cb200428acc472831b059ffb1230caa4242e2d913a53208b1e4c3d184c8")
 		roads_between_template.content.prior_charter_signatures.push_front("81968c0ac2fcfe29f8ef3aa3e79d73d5a58f52b0b044cfceb19921cfecc2ddb1")
 		roads_between_template.content.prior_charter_signatures.push_front("98b13040c798ffa32cecbb0c48dd504e11d857bdbad098204b7e63a5cbdb2c1b")
@@ -1589,6 +1592,8 @@ func mission_brief(chapter: Dictionary) -> String:
 		var station=chapter.dispatch.destination
 		return "Collect %s at (%d, %d). Carry it to (%d, %d), or spend an action to pass it to an adjacent ally. A fallen courier drops it."%[chapter.dispatch.name,pickup[0],pickup[1],station[0],station[1]]
 	var brief=chapter.get("tactical_brief","")
+	if game.GearDrops.enabled(game) and game.GearDrops.has_carriers(chapter):
+		brief+=" Marked foes carry spare equipment. Defeat them before victory to bring it back to the convoy."
 	if game.trials.flags.fog and game.trials.flags.contested_signals and not game.Fog.relay_sites(chapter).is_empty():
 		brief+=" Guard the lit relay lamps. Enemy pursuers can snuff them."
 	if game.trials.flags.field_ferries and not game.Ferries.sites(chapter).is_empty():
@@ -1925,6 +1930,8 @@ func update_side():
 			if game.trials.flags.surrender and game.Surrender.eligible(selected):
 				label_in(side,"Accepts terms at %d HP with two allies beside them."%game.Surrender.limit(selected),16,GOLD)
 			for chest in game.Treasure.held_keys(game,selected):label_in(side,"Carries the key to the "+chest.chest.name+".",16,GOLD)
+			var packed=game.GearDrops.item_for(game,selected)
+			if not packed.is_empty():label_in(side,"Recover on victory · "+packed.name,16,GOLD).name="EnemyPackedGear"
 			var order=game.Raids.holder_order(game,selected)
 			if not order.is_empty():
 				var carrying=game.Raids.state(game,order)=="carried"
@@ -1961,6 +1968,8 @@ func update_side():
 				label_in(side,"Armor · +%d DEF/RES from %d sections"%[left*game.Press.ARMOR,left] if left>0 else "Armor broken · no retaliation",16,GOLD)
 			var versus=label_in(side,("Effective vs " if f.effective else "VS  ")+target.name,19,GOLD)
 			versus.autowrap_mode=TextServer.AUTOWRAP_OFF;versus.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;versus.tooltip_text=versus.text
+			var prize=game.GearDrops.item_for(game,target)
+			if not prize.is_empty():label_in(side,"Packed gear · "+prize.name,15,GOLD).name="ForecastPackedGear"
 			var counter=game.forecast(target,selected)
 			if f.elevation!=0:
 				var incline="Downhill · +%d hit · +%d damage"%[Rules.RIDGE_HIT,Rules.RIDGE_DAMAGE] if f.elevation>0 else "Uphill · −%d hit"%Rules.RIDGE_HIT
@@ -4124,6 +4133,10 @@ func show_battle_result(outcome: String):
 		label_in(v,"CHAPTER COMPLETE",18,GOLD);label_in(v,game.info().title,38)
 		label_in(v,game.info().outro,24)
 		if game.Fog.relay_ready(game):label_in(v,"Signal relay complete",18,GOLD).name="SignalRelayComplete"
+		var gear=game.GearDrops.field_rewards(game)
+		if not gear.is_empty():
+			var names=gear.map(func(copy):return game.Supply.item_label(game,copy))
+			label_in(v,"Recovered for the convoy · "+", ".join(names),18,GOLD).name="RecoveredEnemyGear"
 		var turns=game.standard_hold_turn if game.standard_hold_turn>0 else game.turn
 		if game.info().objective=="defend":turns=mini(turns,int(game.info().turn_limit))
 		var turn_count="%d %s"%[turns,"turn" if turns==1 else "turns"]
@@ -4374,6 +4387,8 @@ func chapter_dialogue(index: int,kind: String) -> Array:
 		var victory_event=game.Outcomes.commander_victory_token(game)
 		if not victory_event.is_empty() and victory_event not in events:events=events+[victory_event]
 		if game.result()=="victory" and game.Fog.relay_ready(game):events=events+[game.Fog.relay_token(index)]
+		var gear_event=game.GearDrops.victory_token(game)
+		if not gear_event.is_empty():events=events+[gear_event]
 	return CampaignDraftModel.Outcomes.lines(story,index,kind,events)
 
 func show_dialogue(lines: Array,on_complete: Callable,kind="opening",backdrop_chapter=-1,use_losses=true,revisit=-1):

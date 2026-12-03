@@ -25,6 +25,7 @@ var pinions: Sprite3D
 var unit_id=""
 var downed=false
 var commander_insignia: Sprite3D
+var packed_gear_icon: Sprite3D
 var rescue_marker: Sprite3D
 var carry_marker: Sprite3D
 var shared_marker: Sprite3D
@@ -92,6 +93,18 @@ func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="
   insignia.pixel_size=1.0/100;insignia.position=Vector3(.30,crown_height,0);insignia.no_depth_test=true;insignia.render_priority=3
   insignia.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(insignia)
   commander_insignia=insignia
+
+func show_packed_gear(texture: Texture2D):
+ if texture==null:return
+ packed_gear_icon=Sprite3D.new();packed_gear_icon.name="PackedGearIcon"
+ packed_gear_icon.texture=texture
+ packed_gear_icon.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+ packed_gear_icon.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR
+ packed_gear_icon.pixel_size=1.0/260.0
+ packed_gear_icon.position=Vector3(-.29,maxf(.94,(sprite.texture.get_height()+sprite.offset.y)*sprite.pixel_size*sprite.scale.y+.07),0)
+ packed_gear_icon.no_depth_test=true;packed_gear_icon.render_priority=3
+ packed_gear_icon.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(packed_gear_icon)
 
 func show_hand_lamp(scenery: RefCounted) -> void:
  hand_lamp=Node3D.new()
@@ -240,7 +253,7 @@ func set_tactical_details_visible(value: bool, draw_over_scenery=true):
  if pinions!=null:pinions.no_depth_test=draw_over_scenery
  health.visible=value
  ring.visible=value and selected and not departing and not transferring
- for icon in [commander_insignia,rescue_marker,carry_marker,shared_marker]:
+ for icon in [commander_insignia,packed_gear_icon,rescue_marker,carry_marker,shared_marker]:
   if is_instance_valid(icon):icon.visible=value
 
 func set_cutaway_dim(value: float):
