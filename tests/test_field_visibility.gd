@@ -143,6 +143,7 @@ func verify_hand_lantern_input():
  await verify_move_reveals_on_arrival(app,game,guide)
  verify_hand_lamp_visual(app,game,guide)
  await verify_advance_into_fog(app)
+ await verify_signal_view(app)
  await Shutdown.dispose(app)
  print("PASS: keyboard focus previews lantern coverage and clears it when focus or selection changes")
 
@@ -223,6 +224,32 @@ func verify_advance_into_fog(app):
  var scout=restored.living("player")[0]
  assert(restored.trials.flags.fog_probe and scout.acted and restored.pos(scout)==Vector2i(11,1))
  print("PASS: an unseen patrol leaves the preview unchanged, then stops Lyra before contact and spends her action")
+
+func verify_signal_view(app):
+ var edition=app.storybook_campaign()
+ var game=Rules.new(edition.content)
+ Draft.prepare_playtest(game,edition.settings,0,811,0);game.start_battle()
+ var site=game.info().site_scenes.filter(func(entry):return entry.id=="margin_lantern")[0]
+ var point=game.Winch.point(site.position)
+ var lyra=game.living("player")[0];lyra.x=point.x;lyra.y=point.y
+ var copyist=game.living("enemy").filter(func(unit):return unit.name=="Copyist")[0]
+ copyist.x=22;copyist.y=8
+ assert(not game.Fog.known(game,game.pos(copyist)))
+ app.game=game;app.make_map();app.show_battle()
+ app.click_tile(point);app.focus_map_unit()
+ await app.map_navigation.motion.finished
+ app.cursor_tile=point;app.cursor_visible=true
+ var before=app.map_navigation.capture_view()
+ app.wait_action()
+ assert(app.screen=="dialogue" and not game.Fog.known(game,game.pos(copyist)))
+ app.finish_dialogue()
+ while app.busy:await process_frame
+ assert(app.screen=="battle" and app.cursor_visible and app.cursor_tile==point)
+ assert(app.map_navigation.capture_view()==before)
+ assert(app.unit_nodes[copyist.id].visible and game.site_scene_token(site) in game.story_seen)
+ assert(app.ui.get_node("ScoutingReport").get_child(0).text=="Signal lit. 1 enemy and 1 site came into view.")
+ assert(app.markers.has_node("ScoutingDiscoveries"))
+ print("PASS: lighting a permanent signal preserves the focused view and marks the new enemy after its scene")
 
 func verify_authored_lamp():
  var draft=Draft.new();draft.load_riverwatch_template()

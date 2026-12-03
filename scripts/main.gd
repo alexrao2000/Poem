@@ -356,16 +356,19 @@ func show_notice(message: String,hold=2.2) -> PanelContainer:
 
 	return panel
 
-func show_scouting_feedback(previous: Dictionary):
+func show_scouting_feedback(previous: Dictionary,message=""):
 	if screen!="battle" or not game.Fog.active(game):return
 	var found=game.Fog.discoveries(game,previous)
 	game.Fog.mark_discoveries(markers,found,map_height)
 	var labels=PackedStringArray()
 	var foes=found.enemies.size()
 	var sites=found.sites.size()
+	var hold=1.6 if message.is_empty() else 2.2
 	if foes>0:labels.append("1 enemy" if foes==1 else "%d enemies"%foes)
 	if sites>0:labels.append("1 site" if sites==1 else "%d sites"%sites)
-	if not labels.is_empty():show_notice(" and ".join(labels)+" came into view.",1.6).name="ScoutingReport"
+	if not labels.is_empty():
+		message=(message+" "+" and ".join(labels)+" came into view.").strip_edges()
+	if not message.is_empty():show_notice(message,hold).name="ScoutingReport"
 
 func save_with_feedback(stage_name: String):
 	if stage_name=="battle":cancel_selection()
@@ -1638,11 +1641,14 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		show_dialogue(scene.lines,func():finished[0]=true,"opening",game.chapter,true,revisit)
 		while not finished[0]:await get_tree().process_frame
 	var effects={}
+	var before_sight={}
 	var side_gate: Node3D
 	if site:
+		if scene.get("signal_light",false):before_sight=game.Fog.sight(game)
 		effects=game.complete_site_scene(scene)
 		if effects.has("opened"):side_gate=scenery.CharterSteps.passage_node(world,scene)
-		if (effects.has("opened") and side_gate==null) or effects.has("lit"):make_map(false)
+		if effects.has("lit"):rebuild_terrain_map(true)
+		elif effects.has("opened") and side_gate==null:make_map(false)
 		if scene.has("supply_post"):game.SupplyPosts.refresh(world,game)
 		if scene.has("reading"):scenery.ReadingDesks.refresh(world,game,scene)
 		if scene.id==game.Flood.stop_scene(game.info()):
@@ -1664,21 +1670,22 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if side_gate!=null:
 		if saved or not game.action_saves:
 			play_sfx("guard");await scenery.CharterSteps.swing_open(side_gate)
-		rebuild_terrain_map();show_battle()
+		rebuild_terrain_map(effects.has("lit"));show_battle()
 	if not saved and game.action_saves:
 		busy=false;update_side();return false
 	var notices=PackedStringArray()
 	if effects.has("opened"):
 		var point=effects.opened
 		notices.append(("Footbridge lowered" if game.info().map[int(point[1])][int(point[0])]=="~" else "Gate open")+" at (%d, %d)."%point)
-	if effects.has("lit"):notices.append("Signal lit. The surrounding ground is visible.")
+	if effects.has("lit"):notices.append("Signal lit.")
 	if effects.has("diverted"):
 		notices.append("Pressure released. The vent tiles are safe." if game.Flood.is_steam(game.info()) else "Water diverted. The marked tiles will stay dry.")
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
 	if site and scene.has("supply_post") and game.SupplyPosts.state(game,scene)=="secured":notices.append("Secured %s."%scene.supply_post.name)
-	if not notices.is_empty():show_notice(" ".join(notices))
+	if effects.has("lit"):show_scouting_feedback(before_sight," ".join(notices))
+	elif not notices.is_empty():show_notice(" ".join(notices))
 	return true
 
 func show_battle():
@@ -2604,20 +2611,20 @@ func click_tile(p: Vector2i,unit_id=""):
 			refresh_pieces();highlight();update_side()
 			show_scouting_feedback(before_sight)
 
-func rebuild_terrain_map():
+func rebuild_terrain_map(keep_inspection=false):
 	var view=map_navigation.capture_view()
 	var facings=map_facings.duplicate()
+	var inspected=cursor_visible
 	make_map(false)
 	camera.projection=view.projection;camera.fov=view.fov
 	map_navigation.apply_return(1.0,view,view);map_navigation.zoom_goal=view.size
 	map_facings=facings
 	for id in unit_nodes:unit_nodes[id].rest_pose(facings.get(id,"south"))
+	if keep_inspection:cursor_visible=inspected
 
 func sync_field_rain():
 	if world.get_meta("scheduled_rain",false)==game.Rain.active(game):return
-	var inspected=cursor_visible
-	rebuild_terrain_map()
-	cursor_visible=inspected
+	rebuild_terrain_map(true)
 
 func lower_floodgate():
 	if busy or selected==null or not action_save_ready():return
