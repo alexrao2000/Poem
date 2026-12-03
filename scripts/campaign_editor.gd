@@ -378,7 +378,7 @@ func build_rain_controls(panel: VBoxContainer,layout: Dictionary):
  duration.name="EditorRainLength";field_label(form,"Turns of rain",duration)
 
 func build_dispatch_controls(panel: VBoxContainer,layout: Dictionary):
- var toggle=CheckButton.new();toggle.name="EditorDispatch";toggle.text="Add a courier objective"
+ var toggle=CheckButton.new();toggle.name="EditorDispatch";toggle.text="Add a dispatch"
  toggle.button_pressed=layout.has("dispatch");panel.add_child(toggle)
  toggle.toggled.connect(func(enabled):
   if enabled:
@@ -387,18 +387,35 @@ func build_dispatch_controls(panel: VBoxContainer,layout: Dictionary):
   else:layout.erase("dispatch")
   changed();rebuild())
  if not layout.has("dispatch"):return
- heading(panel,"The courier collects the dispatch at the objective tile. Enable Courier objectives in Rules to play this variant.",16)
+ heading(panel,"Enable Courier objectives in Rules to use this dispatch.",16)
+ var optional=CheckButton.new();optional.name="EditorOptionalDispatch";optional.text="Optional delivery"
+ optional.button_pressed=layout.dispatch.get("optional",false);panel.add_child(optional)
+ optional.tooltip_text="The chapter keeps its primary objective and records the delivery for later story consequences."
+ optional.toggled.connect(func(enabled):
+  if enabled:layout.dispatch.optional=true
+  else:layout.dispatch.erase("optional")
+  changed())
+ var separate=CheckButton.new();separate.name="EditorSeparateDispatchPickup";separate.text="Separate pickup tile"
+ separate.button_pressed=layout.dispatch.has("pickup");panel.add_child(separate)
+ separate.toggled.connect(func(enabled):
+  if enabled:layout.dispatch.pickup=layout.objective_position.duplicate()
+  else:layout.dispatch.erase("pickup")
+  changed();rebuild())
  var form=GridContainer.new();form.columns=2;panel.add_child(form)
  var title=line_edit(layout.dispatch.name,"Dispatch name",45,func(value):layout.dispatch.name=value;changed())
  field_label(form,"Dispatch",title)
- var station=HBoxContainer.new()
+ if layout.dispatch.has("pickup"):field_label(form,"Pickup",dispatch_point_controls(layout,"pickup"))
+ field_label(form,"Receiving station",dispatch_point_controls(layout,"destination"))
+
+func dispatch_point_controls(layout: Dictionary,key: String) -> HBoxContainer:
+ var coordinates=HBoxContainer.new()
  for axis in 2:
   var span=layout.map[0].length() if axis==0 else layout.map.size()
-  var value=spin(layout.dispatch.destination[axis],0,span-1,func(number):
-   layout.dispatch.destination[axis]=int(number);grid.queue_redraw();changed())
+  var value=spin(layout.dispatch[key][axis],0,span-1,func(number):
+   layout.dispatch[key][axis]=int(number);grid.queue_redraw();changed())
   value.prefix="X " if axis==0 else "Y "
-  station.add_child(value)
- field_label(form,"Receiving station",station)
+  coordinates.add_child(value)
+ return coordinates
 
 func build_evacuation_controls(panel: VBoxContainer,layout: Dictionary):
  if layout.objective!="rout" and not layout.has("exits"):return

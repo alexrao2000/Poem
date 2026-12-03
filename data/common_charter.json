@@ -857,6 +857,7 @@
       "section": true,
       "level": {
         "title": "The Lantern Quay",
+        "dispatch": {"name": "pilots’ manifest", "pickup": [17, 8], "destination": [30, 17], "optional": true},
         "place": "Lantern Quay",
         "environment": "harbor",
         "field_setting": "lantern_quay",
@@ -1200,6 +1201,11 @@
           {"speaker": "narrator", "text": "The pilots return the manifest folded the other way round. On the outside are the passengers’ names. A deckhand shows the clerk the one he wrote himself."},
           {"speaker": "lyra", "text": "Read his name back to him before you take the sheet. He’s been waiting to hear whether you got it right."}
         ]},
+        {"at": "opening", "chapter": "quay", "event": "@dispatch", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The outer boat brings a manifest signed by passengers as well as pilots. A lock hand puts her thumb on the line that names her brother. The clerk had entered him as cargo."},
+          {"speaker": "recruit_jory", "text": "I took the paper out. She’s the one who brought the people in.", "when_absent": [{"speaker": "lyra", "text": "Put her name next to his. She knew which berth to wait at."}]},
+          {"speaker": "narrator", "text": "The lock hand asks for a copy. There are two others at the weir whose families will want to see their names."}
+        ]},
         {"at": "opening", "chapter": "quay", "event": "outer_quay_ferry", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The ferry pilot opens his book at the noon crossing. The clerk has charged him by the mile of stone pier. He puts a damp piece of rope on the scales and asks her to measure the water between the knots."},
           {"speaker": "recruit_jory", "text": "I’ll hold that end. From one post to the other, clerk. We can agree on the distance first.", "when_absent": [{"speaker": "lyra", "text": "Measure from one post to the other. We can agree on the distance first."}]}
@@ -1394,6 +1400,10 @@
         ]
       },
       "outcomes": [
+        {"at": "opening", "chapter": "quay", "event": "@dispatch", "seen": true, "bridge": [9, 10], "lines": [
+          {"speaker": "narrator", "text": "The lock hand brings the pilots’ manifest to the south towpath. The two men reading it are late for their watch. Neither has been listed as a passenger before."},
+          {"speaker": "narrator", "text": "They lift a spare gate beam from its rack and run it across the feeder channel. Use it before the water takes the lower road, she says. We’ll pull it up after the last person is across."}
+        ]},
         {"at": "closing", "chapter": "pale_weir", "event": "tail_brake", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The watch bell carries along the dry tailrace. Two answering strokes come from the ridge. The keeper makes a mark beside the white scratch and takes her hands off the brake."}
         ]},

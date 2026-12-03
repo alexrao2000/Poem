@@ -335,18 +335,21 @@ static func marked_objective_tiles(level: Dictionary) -> Array[Vector2i]:
 
 func mission_tiles() -> Array[Vector2i]:
 	if Evac.active(self):return Evac.points(self)
-	if Courier.active(self):return [Courier.position(self),Courier.destination(self)]
+	if dispatch_is_objective():return [Courier.position(self),Courier.destination(self)]
 	return marked_objective_tiles(info())
 
 func capture_tiles() -> Array[Vector2i]:
-	if Evac.active(self) or Courier.active(self):return []
+	if Evac.active(self) or dispatch_is_objective():return []
 	return standard_tiles(info())
 
 func primary_standard_claimed() -> bool:
 	return not capture_tiles().is_empty() and standard_claim(objective_position())=="player"
 
 func is_defense_tile(tile: Vector2i) -> bool:
-	return not Courier.active(self) and info().objective=="defend" and tile==objective_position()
+	return not dispatch_is_objective() and info().objective=="defend" and tile==objective_position()
+
+func dispatch_is_objective() -> bool:
+	return Courier.active(self) and Courier.required(info())
 
 func defense_lost() -> bool:
 	if info().objective!="defend":return false
@@ -369,7 +372,7 @@ func standard_claim(tile: Vector2i) -> String:
 	return "local" if local_companies().has(tile) else "unheld"
 
 func commander_standard(level: Dictionary) -> bool:
-	return trials.flags.commander_standard and level.objective=="seize" and not (trials.flags.courier and level.has("dispatch")) and not (trials.flags.evacuation and level.has("exits"))
+	return trials.flags.commander_standard and level.objective=="seize" and not (trials.flags.courier and Courier.required(level)) and not (trials.flags.evacuation and level.has("exits"))
 
 func leader_name() -> String:
 	return recruit_templates.lyra.name
@@ -854,7 +857,7 @@ func begin_enemy_phase() -> Dictionary:
 	DeathDoor.end_player_phase(self)
 	var consequences=commit_casualties()
 	if standard_hold_required(info()):
-		standard_hold_turn=turn if not Courier.active(self) and capture_tiles().all(ally_holds_standard) else 0
+		standard_hold_turn=turn if not dispatch_is_objective() and capture_tiles().all(ally_holds_standard) else 0
 	phase="enemy"
 	for rider in units:rider.erase("canto_steps")
 	bring_in_enemy_waves()
@@ -1071,7 +1074,7 @@ func result() -> String:
 	if Evac.completed(self):return "victory"
 	if living("player").is_empty(): return "defeat"
 	if Evac.active(self):return ""
-	if Courier.active(self):return "victory" if dispatch.get("delivered",false) else ""
+	if dispatch_is_objective():return "victory" if dispatch.get("delivered",false) else ""
 	if defense_lost():return "defeat"
 	var boss_alive = units.any(func(u): return u.get("boss",false) and u.hp>0)
 	match info().objective:

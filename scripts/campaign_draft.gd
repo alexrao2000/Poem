@@ -933,6 +933,7 @@ func map_structure_problem(level: Dictionary) -> String:
  if level.has("dispatch"):
   var dispatch=level.dispatch
   if not dispatch is Dictionary or not valid_text(dispatch.get("name"),45) or dispatch.name.strip_edges().is_empty() or not point_valid(dispatch.get("destination")):return "A dispatch needs a name and a receiving station."
+  if not dispatch.get("optional",false) is bool or not point_valid(dispatch.get("pickup",level.get("objective_position"))):return "Choose a valid dispatch pickup and objective type."
  if not point_valid(level.get("objective_position")):return "An objective needs a tile."
  var additional=level.get("extra_standards",[])
  if not additional is Array or additional.size()>MAX_EXTRA_STANDARDS or not additional.all(point_valid):
@@ -1030,8 +1031,8 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if at.x not in [0,level.map[0].length()-1] and at.y not in [0,level.map.size()-1]:return "Place the exit on the edge of the field."
  if level.has("dispatch"):
   var station=level.dispatch.destination
-  if station==level.objective_position:return "Separate the dispatch and its receiving station."
-  var desk=level.objective_position
+  var desk=level.dispatch.get("pickup",level.objective_position)
+  if Rules.Courier.pickup(level)==Vector2i(station[0],station[1]):return "Separate the dispatch and its receiving station."
   if not walkable(level,station) or not walkable(level,desk):return "Place the dispatch and its receiving station on passable tiles."
   var pickup=Vector2i(desk[0],desk[1])
   if not route_from_deployment(level,pickup) or not route_between(level,Vector2i(station[0],station[1]),[pickup]):
@@ -1041,13 +1042,13 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var ink_roads={}
  for site in level.get("site_scenes",[]):
   if site.get("signal_relay",false):
-   if level.objective!="survive" or level.presentation=="valley_table" or level.has("dispatch"):return "A signal relay needs a survival battlefield."
+   if level.objective!="survive" or level.presentation=="valley_table" or Rules.Courier.required(level):return "A signal relay needs a survival battlefield."
    var point=Vector2i(site.position[0],site.position[1])
    if relay_tiles.has(point) or not route_from_deployment(level,point):return "Give each relay signal its own reachable tile."
    if ["shared_order","armory","supply_post","opens_tile"].any(func(kind):return site.has(kind)):return "Give each relay signal its own tile scene."
    relay_tiles[point]=true
   if site.has("reading"):
-   if level.objective!="defend" or level.has("dispatch") or level.has("exits"):return "Public readings need a defense chapter with a single position to protect."
+   if level.objective!="defend" or Rules.Courier.required(level) or level.has("exits"):return "Public readings need a defense chapter with a single position to protect."
    var tile=Vector2i(site.position[0],site.position[1])
    if not walkable(level,site.position) or not route_from_deployment(level,tile) or reading_tiles.has(tile):return "Give each public reading its own reachable tile."
    if site.lines.is_empty() or site.has("chest") or site.has("escort") or site.has("siege") or site.has("barrier") or site.has("opens_tile") or site.has("stop_reserve") or site.has("route_key"):return "Give each public reading its own spoken tile scene."

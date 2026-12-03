@@ -176,7 +176,9 @@ func _draw():
   draw_circle(mark,maxf(2.5,cell*.13),Color("246966"))
   draw_circle(mark,maxf(1.0,cell*.07),Color("cbf1da"))
  for gate in level.get("exits",[]):draw_token(gate.position,"E",Color("277961"))
- if level.has("dispatch"):draw_token(level.dispatch.destination,"D",Color("247369"))
+ if level.has("dispatch"):
+  draw_token(level.dispatch.destination,"D",Color("247369"))
+  if level.dispatch.has("pickup"):draw_token(level.dispatch.pickup,"P",Color("a67431"))
  var standards=Rules.marked_objective_tiles(level)
  standards.append_array(linked_standards)
  for point in standards:

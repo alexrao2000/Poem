@@ -1061,6 +1061,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("964281170413d282ae1a35c1ca296ba35f0beeb2bb12a74224e42abc63bcf418")
 		roads_between_template.content.prior_charter_signatures.push_front("0b6397c2994956c00f5a46052ec2b8815fbf17981140fa900ccd4c8c7a5620ae")
 		roads_between_template.content.prior_charter_signatures.push_front("d23f4ea984cf31543f06731992e71b6a9815406e91602216c1f0da3e32c45aa3")
+		roads_between_template.content.prior_charter_signatures.push_front("d29a71d77be2a48082d8bf7ef32573497505e0e161280286ce47c3a7f34e9000")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1605,11 +1606,13 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 	return " · ".join(parts)
 
 func mission_brief(chapter: Dictionary) -> String:
-	if game.trials.flags.courier and chapter.has("dispatch"):
-		var pickup=chapter.objective_position
-		var station=chapter.dispatch.destination
-		return "Collect %s at (%d, %d). Carry it to (%d, %d), or spend an action to pass it to an adjacent ally. A fallen courier drops it."%[chapter.dispatch.name,pickup[0],pickup[1],station[0],station[1]]
 	var brief=chapter.get("tactical_brief","")
+	if game.trials.flags.courier and chapter.has("dispatch"):
+		var pickup=game.Courier.pickup(chapter)
+		var station=chapter.dispatch.destination
+		var orders="Collect %s at (%d, %d). Carry it to (%d, %d), or spend an action to pass it to an adjacent ally. A fallen courier drops it."%[chapter.dispatch.name,pickup.x,pickup.y,station[0],station[1]]
+		if game.Courier.required(chapter):return orders
+		brief+=" Optional dispatch. "+orders
 	if game.GearDrops.enabled(game) and game.GearDrops.has_carriers(chapter):
 		brief+=" Marked foes carry spare equipment. Defeat them before victory to bring it back to the convoy."
 	if game.trials.flags.fog and game.trials.flags.contested_signals and not game.Fog.relay_sites(chapter).is_empty():
@@ -1642,7 +1645,7 @@ func mission_brief(chapter: Dictionary) -> String:
 func objective_text(chapter: Dictionary={}) -> String:
 	if chapter.is_empty():chapter=game.info()
 	if chapter.has("exits") and (game.trials.flags.evacuation or (chapter==game.info() and game.Evac.active(game))):return "Withdraw the company through a marked exit"
-	if game.trials.flags.courier and chapter.has("dispatch"):
+	if game.trials.flags.courier and game.Courier.required(chapter):
 		return "Recover "+chapter.dispatch.name+" and deliver it to the receiving station"
 	match chapter.objective:
 		"rout":return "Defeat every enemy"
@@ -1670,7 +1673,7 @@ func objective_text(chapter: Dictionary={}) -> String:
 
 func battle_objective_text() -> String:
 	if game.Evac.active(game):return "Withdraw the company · %d off the road"%game.evacuated.size()
-	if game.Courier.active(game):
+	if game.dispatch_is_objective():
 		if game.dispatch.has("carrier"):
 			var tile=game.Courier.destination(game)
 			var holder=game.units.filter(func(unit):return game.Courier.carrying(game,unit))
@@ -2278,7 +2281,7 @@ func update_side():
 		if not game.Surrender.reports(game).is_empty():button_in(side,"Reserve reports",show_reserve_reports,busy)
 		if game.Evac.active(game):
 			button_in(side,"Next exit [G]",focus_next_standard,busy or game.phase!="player").name="NextExit"
-		elif game.Courier.active(game):
+		elif game.dispatch_is_objective():
 			button_in(side,"Locate dispatch [G]",focus_next_standard,busy or game.phase!="player").name="InspectDispatch"
 		elif game.info().objective=="defend":
 			button_in(side,"Inspect defense [G]",focus_next_standard,busy or game.phase!="player").name="InspectDefense"
@@ -2286,6 +2289,11 @@ func update_side():
 			button_in(side,"Next standard [G]",focus_next_standard,busy or game.phase!="player").name="NextStandard"
 		elif not game.Fog.relay_points(game).is_empty():
 			button_in(side,"Next relay signal [G]",focus_next_standard,busy or game.phase!="player").name="NextRelaySignal"
+		if game.Courier.active(game) and not game.dispatch_is_objective():
+			if game.Courier.pending(game):
+				var dispatch_button=button_in(side,"Locate "+game.info().dispatch.name,focus_dispatch,busy or game.phase!="player")
+				dispatch_button.name="InspectSideDispatch";dispatch_button.tooltip_text="Optional dispatch. Find its pickup or receiving station."
+			else:label_in(side,"Delivered · "+game.info().dispatch.name,17,GOLD)
 		if game.living("player").any(func(rider):return game.Canto.eligible(game,rider)):
 			button_in(side,"Continue mounted retreat",select_pending_rider,busy)
 		for site in game.Civilians.active(game):
@@ -2520,10 +2528,10 @@ func highlight(presentation_sight=null):
 		if game.Fog.known(game,person):MapOverlay.tiles(markers,[person],Color(.28,.83,.52,.55),.047,"CivilianSquare",map_height)
 		if game.Fog.known(game,goal):MapOverlay.tiles(markers,[goal],Color(.61,.91,.69,.68),.048,"CivilianShelter",map_height)
 	var standards=game.capture_tiles()
-	if game.Courier.active(game):
+	if game.Courier.pending(game):
 		MapOverlay.tiles(markers,[game.Courier.position(game)],Color(.98,.68,.16,.66),.048,"DispatchPosition",map_height)
 		MapOverlay.tiles(markers,[game.Courier.destination(game)],Color(.18,.83,.75,.61),.049,"DispatchDestination",map_height)
-	if not game.Courier.active(game) and game.info().objective=="defend" and game.info().get("presentation","")!="valley_table":
+	if game.is_defense_tile(game.objective_position()) and game.info().get("presentation","")!="valley_table":
 		MapOverlay.tiles(markers,[game.objective_position()],Color(.91,.69,.23,.49),.044,"DefensePosition",map_height)
 	if standards.size()>1:
 		var held=standards.filter(game.ally_holds_standard)
@@ -2666,9 +2674,9 @@ func _input(event):
 			toggle_tracked_threat();get_viewport().set_input_as_handled();return
 		if event.keycode in [KEY_X,KEY_Y] and not event.echo and cycle_attack_weapon(1 if event.keycode==KEY_X else -1):
 			get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_G and not event.echo and (game.Evac.active(game) or game.Courier.active(game) or game.info().objective=="defend" or game.capture_tiles().size()>1 or not game.Fog.relay_points(game).is_empty()):
+		if event.keycode==KEY_G and not event.echo and (game.Evac.active(game) or game.dispatch_is_objective() or game.info().objective=="defend" or game.capture_tiles().size()>1 or not game.Fog.relay_points(game).is_empty()):
 			focus_next_standard();get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_J and not event.echo and not game.Fog.visible_sites(game).is_empty():
+		if event.keycode==KEY_J and not event.echo and (not game.Fog.visible_sites(game).is_empty() or (game.Courier.pending(game) and not game.dispatch_is_objective())):
 			focus_next_site();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_H and not event.echo and not game.Parley.ally_talks(game).is_empty():
 			focus_next_conversation();get_viewport().set_input_as_handled();return
@@ -6972,13 +6980,16 @@ func cycle_ready_ally(direction: int):
 
 func focus_next_standard():
 	if game.Evac.active(game):focus_next_map_point(game.Evac.points(game));return
-	if game.Courier.active(game):
-		var tile=game.Courier.destination(game) if game.dispatch.has("carrier") else game.Courier.position(game)
-		focus_next_map_point([tile]);return
+	if game.dispatch_is_objective():focus_dispatch();return
 	var relay=game.Fog.relay_points(game)
 	if not relay.is_empty():focus_next_map_point(relay);return
 	var goals=game.mission_tiles()
 	if game.info().objective=="defend" or goals.size()>1:focus_next_map_point(goals)
+
+func focus_dispatch():
+	if not game.Courier.pending(game):return
+	var tile=game.Courier.destination(game) if game.dispatch.has("carrier") else game.Courier.position(game)
+	focus_next_map_point([tile])
 
 func focus_next_site():
 	var sites: Array[Vector2i]=[]
@@ -6986,6 +6997,9 @@ func focus_next_site():
 		var point=Vector2i(scene.position[0],scene.position[1])
 		if point not in sites:sites.append(point)
 	for point in game.Ferries.marks(game):
+		if point not in sites:sites.append(point)
+	if game.Courier.pending(game) and not game.dispatch_is_objective():
+		var point=game.Courier.destination(game) if game.dispatch.has("carrier") else game.Courier.position(game)
 		if point not in sites:sites.append(point)
 	focus_next_map_point(sites)
 

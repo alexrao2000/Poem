@@ -1,8 +1,18 @@
 extends RefCounted
-## A dispatch starts at the objective tile. Its holder and any drop persist
+## Dispatches can start apart from the objective. Their holder and drop persist
 ## independently of the switch, so toggling the experiment cannot teleport it.
 static func active(game) -> bool:
  return game.trials.flags.courier and game.info().has("dispatch")
+
+static func required(level: Dictionary) -> bool:
+ return level.has("dispatch") and not level.dispatch.get("optional",false)
+
+static func pending(game) -> bool:
+ return active(game) and not game.dispatch.get("delivered",false)
+
+static func pickup(level: Dictionary) -> Vector2i:
+ var tile=level.dispatch.get("pickup",level.objective_position)
+ return Vector2i(tile[0],tile[1])
 
 static func destination(game) -> Vector2i:
  var point=game.info().dispatch.destination
@@ -15,13 +25,13 @@ static func position(game) -> Vector2i:
  if game.dispatch.has("ground"):
   var point=game.dispatch.ground
   return Vector2i(point[0],point[1])
- return game.objective_position()
+ return pickup(game.info())
 
 static func carrying(game,unit: Dictionary) -> bool:
  return game.dispatch.get("carrier","")==unit.id
 
 static func action(game,unit: Dictionary) -> String:
- if not active(game) or not game.can_act(unit) or unit.team!="player" or game.dispatch.has("delivered"):return ""
+ if not pending(game) or not game.can_act(unit) or unit.team!="player":return ""
  if carrying(game,unit):return "deliver" if game.pos(unit)==destination(game) else ""
  if game.dispatch.has("carrier"):return ""
  var tile=position(game)
@@ -49,7 +59,7 @@ static func drop_on_fall(game,unit: Dictionary):
  if not carrying(game,unit):return
  var point=game.pos(unit)
  if game.terrain(point)=="~":
-  var start=game.objective_position();var nearest=start
+  var start=pickup(game.info());var nearest=start
   var cells=[start];var seen={start:true};var index=0
   while index<cells.size():
    var tile=cells[index];index+=1

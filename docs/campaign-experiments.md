@@ -67,7 +67,9 @@ Enable **Courier objectives** for Chapter 19, **Weights and Measures**. The orig
 
 On the pickup square, choose **Collect scales ledger**. A carrier can spend an action on **Assist an ally → Pass dispatch**, or carry the ledger all the way to the station and choose **Deliver scales ledger**. A downed courier drops the ledger immediately. A standing ally can recover a dropped dispatch on its tile or from an adjacent tile while the drop is clear of enemies. Press **G** to locate the dispatch or its destination. A resumed battle keeps the holder or drop position.
 
-To author a mission, choose **Add a courier objective** on the editor’s Battle tab. Name the dispatch and set the receiving station. The objective brush places the pickup point. Enable **Courier objectives** on the Rules tab to start the draft with this victory condition. The editor checks that a route connects the deployment area, dispatch and receiving station.
+At Lantern Quay, **Courier objectives** adds the pilots’ manifest alongside the seven-phase defense. Collect it at the outer sounder’s pier and carry it to the receiving station at the east mooring. The quay ferry shortens the trip with **Field ferries** on. Delivery brings witnesses to the House of Measures and gives the company a separate footbridge over Pale Weir’s feeder channel. Try **Names on the pilots’ manifest** in Debug.
+
+To author a mission, choose **Add a dispatch** on the editor’s Battle tab. Name it and set the receiving station. Use the chapter’s objective tile or turn on **Separate pickup tile**. **Optional delivery** keeps the primary victory condition and makes delivery available as a battlefield consequence. Enable **Courier objectives** on the Rules tab to use the dispatch. The editor checks that a route connects the deployment area, pickup and receiving station.
 
 ## Starting positions
 

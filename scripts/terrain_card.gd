@@ -242,7 +242,7 @@ func inspect(game,point: Vector2i,selected=null):
     dialogue.text="Raid escape · "+raid.chest.name;dialogue.show()
    if point==Vector2i(raid.position[0],raid.position[1]) and not state.is_empty():
     dialogue.text=raid.chest.name.capitalize()+(" · contents stolen" if state=="carried" else " · taken off the field");dialogue.show()
- if game.Courier.active(game):
+ if game.Courier.pending(game):
   if point==game.Courier.destination(game):
    standard.text="Receiving station · "+game.info().dispatch.name;standard.show()
   elif point==game.Courier.position(game):
