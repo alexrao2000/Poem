@@ -882,6 +882,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var context={"chapter":game.chapter,"environment":theme,"terrain":tile,
   "field_setting":field_setting,
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
+ if theme=="engine":context.engine_feed=game.Anchors.feed_ratio(game)
  if field_setting==Storybook.SETTING:
   var attacker_tile=game.terrain(game.pos(a))
   context.ink_bridge=tile=="=" or attacker_tile=="="
@@ -1357,7 +1358,7 @@ func refresh_bleeder(parent: Node3D,game):
  var operated=game.site_scene_token({"id":game.Flood.stop_scene(game.info())}) in game.story_seen
  handle.rotation.z=PI*.38 if operated else .20
 
-func sun_engine(parent: Node3D,anchor: Vector3,scale_value=1.0):
+func sun_engine(parent: Node3D,anchor: Vector3,scale_value=1.0,feed_ratio=1.0):
  var chamber=Node3D.new();chamber.name="SunEngineChamber";chamber.position=anchor
  chamber.scale=Vector3.ONE*scale_value;parent.add_child(chamber)
  var iron=material(Color("434e55"))
@@ -1374,6 +1375,7 @@ func sun_engine(parent: Node3D,anchor: Vector3,scale_value=1.0):
   block(chamber,Vector3(x,2.83,0),Vector3(.14,.16,2.07),bronze).name="EngineBrace"
  var orbit=preload("res://scripts/clockwork_orbit.gd").new();chamber.add_child(orbit)
  orbit.position=Vector3.UP*3.45;orbit.configure("engine",1.875,1.2)
+ orbit.set_engine_feed(feed_ratio)
  EngineConduits.build(self,chamber,orbit.conduit_light)
 
 func sun_engine_basin(parent: Node3D,anchor: Vector3):
@@ -1678,7 +1680,7 @@ func battle_landscape(parent,center,context={}):
    ReddeepCart.build(self,parent,center+ReddeepCart.ARENA_SITE,ReddeepCart.ARENA_SCALE,ReddeepCart.ARENA_YAW)
  if theme=="engine":
   sun_engine_basin(parent,mechanism)
-  sun_engine(parent,mechanism)
+  sun_engine(parent,mechanism,1.0,context.get("engine_feed",1.0))
   EngineVault.build(self,parent,mechanism+Vector3(0,-.06,-5.0),Vector3.ONE)
  ground_cover.add_arena(parent,center,context)
  if batching_enabled:batcher.combine(parent)

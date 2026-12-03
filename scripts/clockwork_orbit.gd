@@ -19,6 +19,7 @@ var core: MeshInstance3D
 var core_material: StandardMaterial3D
 var conduit_light: StandardMaterial3D
 var core_color=Color.WHITE
+var feed_ratio=1.0
 
 func configure(kind: String,radius=1.1,core_radius=.55):
  theme=kind;name="ClockworkOrbit"
@@ -79,8 +80,13 @@ func update_motion():
   var breath=sin(angle*24)
   core.scale=Vector3.ONE*(1+breath*.02)
   core.rotation=Vector3(.13,angle*3.0,-.10)
-  core_material.albedo_color=core_color.lerp(Color.WHITE,.04+breath*.04)
-  conduit_light.emission_energy_multiplier=.48+breath*.20
+  core_material.albedo_color=core_color.lerp(Color.WHITE,.04+breath*.04).darkened((1.0-feed_ratio)*.56)
+  conduit_light.emission_energy_multiplier=(.48+breath*.20)*lerpf(.10,1.0,feed_ratio)
+
+func set_engine_feed(ratio: float):
+ if theme!="engine" or is_equal_approx(feed_ratio,ratio):return
+ feed_ratio=clampf(ratio,0.0,1.0)
+ update_motion()
 
 func _process(dt):
  if core==null or not is_visible_in_tree():return

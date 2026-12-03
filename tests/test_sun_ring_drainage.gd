@@ -5,6 +5,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Surface=preload("res://scripts/map_surface.gd")
+const Fixtures=preload("res://scripts/engine_anchor_fixture.gd")
 
 func _initialize():call_deferred("run")
 
@@ -54,8 +55,76 @@ func run():
  assert(game.Outcomes.lines(edition.story,12,"closing",game.story_seen).all(func(line):return "anchor crew" not in line.text))
  world.queue_free();await process_frame
  verify_steam(edition)
+ verify_anchors(edition)
  print("PASS: wider Sun Engine in both campaigns, original signal recall, larder bridge, independent steam option, nonlethal losses, turned bleeder and save recovery")
  quit()
+
+func verify_anchors(edition):
+ var stock=Rules.new()
+ assert(Debug.start(stock,"sun_engine_anchors",472019) and stock.chapter==11)
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"sun_engine_anchors",472019) and game.chapter==12)
+ var boss=game.living("enemy")[0]
+ var ordinary=game.living("enemy")[1]
+ var lyra=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ var rhea=game.living("player").filter(func(unit):return unit.id=="rhea")[0]
+ var oren=game.living("player").filter(func(unit):return unit.id=="oren")[0]
+ var before=game.attack_power(boss)
+ var return_hit=game.forecast(boss,lyra).damage
+ var plain=game.attack_power(ordinary)
+ var seed_before=game.rng.state
+ assert(game.Anchors.state(game)=={"total":3,"live":3})
+ assert(game.Anchors.control(game,lyra).is_empty())
+ var map=Node3D.new();root.add_child(map)
+ var scenery=Scenery.new()
+ scenery.sun_engine(map,Vector3.ZERO)
+ Fixtures.refresh(scenery,map,game)
+ var ring=map.get_node("EngineAnchors/gallery_anchor")
+ var core=map.get_node("SunEngineChamber/ClockworkOrbit")
+ var before_light: float=core.conduit_light.emission_energy_multiplier
+ assert(ring.get_node("LiveFeed").visible)
+
+ game.rewind.begin_phase(game)
+ var gallery=game.Anchors.release(game,rhea)
+ assert(gallery.id=="gallery_anchor" and rhea.acted and game.Anchors.release(game,rhea).is_empty())
+ assert(game.attack_power(boss)==before-3 and game.forecast(boss,lyra).damage==return_hit-3)
+ Fixtures.refresh(scenery,map,game)
+ assert(ring.get_node("ReleasedFeed").visible and not ring.get_node("LiveFeed").visible)
+ assert(is_equal_approx(core.feed_ratio,2.0/3.0) and core.conduit_light.emission_energy_multiplier<before_light)
+ assert(is_equal_approx(scenery.combat_context(game,lyra,boss).engine_feed,2.0/3.0))
+ assert(game.rewind.use(game) and not game.Anchors.released(game,gallery))
+ rhea=game.living("player").filter(func(unit):return unit.id=="rhea")[0]
+ oren=game.living("player").filter(func(unit):return unit.id=="oren")[0]
+ assert(game.Anchors.release(game,rhea).id=="gallery_anchor")
+ assert(game.Anchors.release(game,oren).id=="condenser_anchor")
+ assert(game.attack_power(game.living("enemy")[0])==before-6)
+ assert(game.attack_power(game.living("enemy")[1])==plain and game.rng.state==seed_before)
+ var loaded=Rules.new(edition.content)
+ assert(loaded.import_code(game.export_code("battle"))=="battle" and loaded.Anchors.state(loaded).live==1)
+ loaded.start_battle()
+ assert(loaded.Anchors.state(loaded).live==3)
+ map.free()
+
+ var reddeep=Rules.new(edition.content)
+ Draft.prepare_playtest(reddeep,edition.settings,9,7318,0)
+ reddeep.trials.flags.engine_anchors=true;reddeep.start_battle()
+ var carrier=reddeep.living("player")[0]
+ carrier.x=15;carrier.y=11
+ assert(reddeep.Anchors.release(reddeep,carrier).id=="furnace_anchor")
+ for enemy in reddeep.living("enemy"):enemy.hp=0
+ reddeep.enemy_waves.clear()
+ assert(reddeep.result()=="victory" and reddeep.finish_chapter())
+ reddeep.advance_chapter();reddeep.advance_chapter()
+ assert(reddeep.info().place=="The Sun Engine" and reddeep.Anchors.state(reddeep).live==2)
+ var opening=reddeep.Outcomes.lines(edition.story,reddeep.chapter,"opening",reddeep.story_seen)
+ assert(opening[-1].text.contains("only two bright needles"))
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(reddeep.export_code("camp"))=="camp")
+ resumed.start_battle()
+ assert(resumed.Anchors.state(resumed).live==2)
+ resumed.trials.flags.engine_anchors=false
+ assert(resumed.Anchors.bonus(resumed,resumed.living("enemy")[0])==0)
+ print("PASS: three anchors link the furnace and final chamber, alter the real forecast, persist across saves, rewind, and reset only local releases on redeployment")
 
 func verify_steam(edition):
  var game=Rules.new(edition.content)

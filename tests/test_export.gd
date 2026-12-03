@@ -56,7 +56,11 @@ func run():
   for training in [""]+roster_rules.promotion_options(recruit).map(func(path):return path.id):
    assert(not encounters.start_recruit(roster_rules,recruit.id,training,309).is_empty() and roster_rules.valid_save(roster_rules.save_data("battle")),"Packed full-roster encounters retain all 72 base and promoted positions")
  var late_draft=load("res://scripts/campaign_draft.gd").new();late_draft.load_roads_between_template()
- var extended_rules=load("res://scripts/rules.gd").new(late_draft.compile().content)
+ var late_campaign=late_draft.compile().content
+ var extended_rules=load("res://scripts/rules.gd").new(late_campaign)
+ var engine_rules=load("res://scripts/rules.gd").new(late_campaign)
+ var anchor_setup=load("res://scripts/debug_experiments.gd")
+ assert(anchor_setup.start(engine_rules,"sun_engine_anchors",472019) and engine_rules.Anchors.state(engine_rules).live==3,"Packed expedition reaches all three authored engine anchors")
  for recruit in roster_rules.content.roster:
   for item in roster_rules.equipment:
    if item.kind!=recruit.weapon:continue

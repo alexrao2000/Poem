@@ -23,6 +23,7 @@ const BattleForecast=preload("res://scripts/battle_forecast.gd")
 const CloudSky=preload("res://scripts/cloud_sky.gd")
 const FOG_FIELDS=["fog_enabled","fog_mode","fog_density","fog_depth_begin","fog_depth_end","fog_depth_curve","fog_light_color","fog_light_energy","fog_sky_affect"]
 const BattlefieldLighting=preload("res://scripts/battlefield_lighting.gd")
+const AnchorFixtures=preload("res://scripts/engine_anchor_fixture.gd")
 var map_catalog=preload("res://scripts/campaign_catalog.gd").new()
 var map_facings: Dictionary={}
 const InterfaceSkin=preload("res://scripts/interface_skin.gd")
@@ -913,6 +914,7 @@ func roads_between_campaign() -> Dictionary:
 		var draft=CampaignDraftModel.new()
 		draft.load_roads_between_template()
 		roads_between_template=draft.compile()
+		var before_engine_anchors="a93041f5694e35c84cfa16a0082e393c6a9ced7eb7611d18c9da10fc6ece823e"
 		roads_between_template.content.previous_chronicle=CampaignDraftModel.ROADS_BETWEEN_PRIOR_RELEASE
 		roads_between_template.content.battle_revisions={
 			"794ae2b1622076fd1f9ba45281c91f87b3ff30ae8713904e5637b42369154fc6":{
@@ -945,6 +947,7 @@ func roads_between_campaign() -> Dictionary:
 			roads_between_template.content.battle_revisions[signature]=valley_legacy
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
+		roads_between_template.content.prior_charter_signatures.push_front(before_engine_anchors)
 		roads_between_template.content.prior_charter_signatures.push_front("118a4cb200428acc472831b059ffb1230caa4242e2d913a53208b1e4c3d184c8")
 		roads_between_template.content.prior_charter_signatures.push_front("81968c0ac2fcfe29f8ef3aa3e79d73d5a58f52b0b044cfceb19921cfecc2ddb1")
 		roads_between_template.content.prior_charter_signatures.push_front("98b13040c798ffa32cecbb0c48dd504e11d857bdbad098204b7e63a5cbdb2c1b")
@@ -1568,6 +1571,11 @@ func mission_brief(chapter: Dictionary) -> String:
 		var station=chapter.dispatch.destination
 		return "Collect %s at (%d, %d). Carry it to (%d, %d), or spend an action to pass it to an adjacent ally. A fallen courier drops it."%[chapter.dispatch.name,pickup[0],pickup[1],station[0],station[1]]
 	var brief=chapter.get("tactical_brief","")
+	if game.trials.flags.engine_anchors and not game.Anchors.sites(chapter).is_empty():
+		brief+=" A unit can spend its action at an amber collar to release an engine anchor."
+		if chapter.has("anchor_network") and chapter==game.info():
+			var feeds=game.Anchors.state(game)
+			brief+=" Active anchors add %d attack to the keeper’s magic."%(feeds.live*game.Anchors.MIGHT)
 	var reserve=game.Forks.intercepted(game.content.chapters,int(chapter.get("id",0)),game.story_seen)
 	if not reserve.is_empty():brief+=" Your march cut off the "+reserve+" before this battle."
 	if game.trials.flags.reedwings:
@@ -1888,6 +1896,9 @@ func update_side():
 			if cast_cost>0:
 				label_in(side,"Spell cost · %d HP per cast"%cast_cost if selected.hp>cast_cost else "Too weak to cast · needs %d HP"%[cast_cost+1],15,GOLD).name="SpellExertion"
 		if selected.team=="enemy":
+			var anchor_attack=game.Anchors.bonus(game,selected)
+			if anchor_attack>0:
+				label_in(side,"Engine anchors · ATK +%d"%anchor_attack,15,GOLD).name="EngineAnchorPower"
 			if game.trials.flags.surrender and game.Surrender.eligible(selected):
 				label_in(side,"Accepts terms at %d HP with two allies beside them."%game.Surrender.limit(selected),16,GOLD)
 			for chest in game.Treasure.held_keys(game,selected):label_in(side,"Carries the key to the "+chest.chest.name+".",16,GOLD)
@@ -1954,6 +1965,9 @@ func update_side():
 			elif response_cost>0 and target.hp<=response_cost:
 				counter_note="Foe is too weak to cast a counter."
 			label_in(side,counter_note,14,GOLD)
+			var anchor_attack=game.Anchors.bonus(game,target)
+			if anchor_attack>0:
+				label_in(side,"Engine anchors · Enemy ATK +%d"%anchor_attack,15,GOLD).name="EngineAnchorForecast"
 			if f.get("venom",false) or (f.counter and counter.get("venom",false)):
 				var threat="Both weapons inflict venom" if f.get("venom",false) and f.counter and counter.get("venom",false) else "Inflicts venom on a damaging hit" if f.get("venom",false) else "Enemy counter can inflict venom"
 				label_in(side,threat,15,Color("78407d")).name="VenomForecast"
@@ -2033,6 +2047,11 @@ func update_side():
 					conversation.name="AllyTalk_"+talk.scene.id
 					conversation.tooltip_text="Spends the selected ally’s action."
 			var floodgate=game.Winch.control(game,selected)
+			var anchor=game.Anchors.control(game,selected)
+			if not anchor.is_empty():
+				var release=InterfaceSkin.primary(button_in(side,"Release "+anchor.engine_anchor.name,release_engine_anchor,busy))
+				release.name="ReleaseEngineAnchor"
+				release.tooltip_text="Spends one action. The linked commander loses %d attack."%game.Anchors.MIGHT
 			if not floodgate.is_empty():
 				var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 				var lever=button_in(side,"Draw an ink road" if ink else "Lower the floodgate deck",lower_floodgate,busy)
@@ -2389,6 +2408,7 @@ func highlight():
 	for id in unit_nodes:unit_nodes[id].selected=selected!=null and selected.id==id
 	ValleyBattle.Orders.refresh(world,game)
 	ValleyBattle.refresh_chapter_signals(world,game)
+	AnchorFixtures.refresh(scenery,world,game)
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING:scenery.Storybook.refresh_sites(world,game)
 	route_preview=null;last_hover=Vector2i(-1,-1)
 	for n in markers.get_children():
@@ -2425,7 +2445,8 @@ func highlight():
 	var events={}
 	for scene in game.Fog.visible_sites(game):
 		var tile=Vector2i(scene.position[0],scene.position[1])
-		if scene.has("floodgate"):events[tile]="floodgate"
+		if scene.has(game.Anchors.FIELD):events[tile]="anchor"
+		elif scene.has("floodgate"):events[tile]="floodgate"
 		elif scene.has("shared_order"):
 			if game.info().get("presentation","")!="valley_table":events[tile]="warrant"
 		elif scene.has("supply_post"):
@@ -3023,6 +3044,26 @@ func perform_courier_action():
 	if busy or selected==null or not action_save_ready():return
 	if game.Courier.take_action(game,selected) and checkpoint_action("dispatch"):
 		play_sfx("select");finish_action()
+
+func release_engine_anchor():
+	if busy or selected==null or not action_save_ready():return
+	var site=game.Anchors.release(game,selected)
+	if site.is_empty() or not checkpoint_action("release_anchor"):return
+	busy=true
+	play_sfx("guard")
+	AnchorFixtures.refresh(scenery,world,game)
+	if not site.lines.is_empty():
+		var done=[false]
+		show_dialogue(site.lines,func():done[0]=true,"opening",game.chapter,true)
+		while not done[0]:await get_tree().process_frame
+	show_battle()
+	var feeds=game.Anchors.state(game)
+	var name=site.engine_anchor.name.capitalize()
+	var note=name+" released."
+	if feeds.total>0:note+=" Linked commander attack −%d."%game.Anchors.MIGHT
+	show_notice(note)
+	busy=false
+	finish_action()
 
 func wait_action():
 	if busy or drop_mode or not scout_targets.is_empty() or selected==null or not action_save_ready():return

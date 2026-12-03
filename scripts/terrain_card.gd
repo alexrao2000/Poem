@@ -163,6 +163,11 @@ func inspect(game,point: Vector2i,selected=null):
    dialogue.text+="\nLights far bank · %d new tiles"%signal_preview.size()
  dialogue.visible=not events.is_empty()
  if known:
+  if game.trials.flags.engine_anchors:
+   for anchor in game.Anchors.sites(game.info()):
+    if game.Winch.point(anchor.position)!=point:continue
+    dialogue.text=anchor.engine_anchor.name.capitalize()+"\n"+("Released" if game.Anchors.released(game,anchor) else "Release on tile · Spends one action")
+    dialogue.show()
   for control in game.reserve_controls(game.info()):
    if game.Winch.point(control.position)!=point:continue
    var warning=game.site_reserve_warning(control)

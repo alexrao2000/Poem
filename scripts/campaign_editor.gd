@@ -765,6 +765,13 @@ func build_encounters():
    else:layout.press_facing=value
    changed())
   press.name="EditorCommandPress";field_label(fields,"Command press extends",press)
+  if enemy.job=="Arcanist":
+   var network=line_edit(layout.get("anchor_network",""),"Optional network ID",32,func(value):
+    if value.is_empty():layout.erase("anchor_network")
+    else:layout.anchor_network=value
+    changed())
+   network.name="EditorCommanderAnchorNetwork"
+   field_label(fields,"Anchor network",network)
  if not is_commander:build_field_talk(encounter_panel,enemy)
  var hard_only=enemy_index>=layout.enemies.size()
  var group=layout.hard_enemies if hard_only else layout.enemies
@@ -1592,6 +1599,16 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   if value:scene.refill_tonics=true
   else:scene.erase("refill_tonics")
   changed())
+ if layout.presentation=="battlefield":
+  var anchor=CheckButton.new();anchor.name="EditorEngineAnchor";anchor.text="Place an engine anchor"
+  anchor.button_pressed=scene.has("engine_anchor");panel.add_child(anchor)
+  anchor.toggled.connect(func(enabled):
+   if enabled:scene.engine_anchor={"network":"sun_engine","name":"engine anchor"}
+   else:scene.erase("engine_anchor")
+   build_tile_dialogue(panel,layout);changed())
+  if scene.has("engine_anchor"):
+   field_label(panel,"Anchor name",line_edit(scene.engine_anchor.name,"Name on the field",40,func(value):scene.engine_anchor.name=value;changed()))
+   field_label(panel,"Anchor network",line_edit(scene.engine_anchor.network,"Network ID",32,func(value):scene.engine_anchor.network=value;changed()))
  var raiders=Draft.Rules.SupplyPosts.candidates(layout)
  if layout.presentation!="valley_table" and (not raiders.is_empty() or scene.has("supply_post")):
   var supply=CheckButton.new();supply.name="EditorSupplyPost";supply.text="Place a supply post under threat"
@@ -1734,7 +1751,8 @@ func add_armory_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictiona
 func tile_scene_label(scene: Dictionary) -> String:
  var point=draft.site_position(selected,scene)
  var kind="Tile"
- if scene.get("signal_relay",false):kind="Relay signal"
+ if scene.has("engine_anchor"):kind="Engine anchor"
+ elif scene.get("signal_relay",false):kind="Relay signal"
  elif scene.get("signal_light",false):kind="Signal lamp"
  elif scene.has("floodgate") and level().get("field_setting","")=="storybook":kind="Ink road"
  return "%s %d, %d"%[kind,point[0],point[1]]

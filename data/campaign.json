@@ -2398,6 +2398,15 @@
       "tactical_brief": "The furnace channels split the yards. The quench workers take the lower catwalk before the Shift bailiff arrives on turn four. Farther east, the vent crew can take either slag crossing or the footboards if Starfall’s mirror log reached them.",
       "site_scenes": [
         {
+          "id": "furnace_anchor",
+          "position": [15, 11],
+          "engine_anchor": {"network": "sun_engine", "name": "furnace anchor"},
+          "lines": [
+            {"speaker": "hale", "expression": "resolute", "text": "The feed is stamped ‘Palace.’ We kept turning it up and the furnace floor kept getting colder.", "when_absent": [{"speaker": "lyra", "text": "This feed runs to the palace. The gauge is rising even as the furnace floor goes cold."}]},
+            {"speaker": "lyra", "text": "Open the collar and cut the feed. Leave what heat is left down here."}
+          ]
+        },
+        {
           "id": "quench_workers",
           "position": [20, 12],
           "escort": {"name": "Quench workers", "shelter": [15, 14]},
@@ -2689,6 +2698,7 @@
       "deployment": 6,
       "enemy_count": 13,
       "environment": "engine",
+      "anchor_network": "sun_engine",
       "objective_position": [
         12,
         4
@@ -2824,6 +2834,24 @@
         "tiles": [[26, 17], [26, 18], [27, 17], [27, 18], [28, 17], [29, 17], [30, 17]]
       },
       "site_scenes": [
+        {
+          "id": "gallery_anchor",
+          "position": [10, 1],
+          "engine_anchor": {"network": "sun_engine", "name": "gallery anchor"},
+          "lines": [
+            {"speaker": "noor", "text": "That needle tracks his voice. The feed opens whenever he starts giving orders.", "when_absent": [{"speaker": "lyra", "text": "Every time he raises his voice, the needle climbs. Wedge the collar open."}]},
+            {"speaker": "narrator", "text": "The collar springs back. The needle falls while Vael is still speaking."}
+          ]
+        },
+        {
+          "id": "condenser_anchor",
+          "position": [11, 11],
+          "engine_anchor": {"network": "sun_engine", "name": "condenser anchor"},
+          "lines": [
+            {"speaker": "oren", "text": "The pipe is hot enough to shine. Ease the collar out one tooth at a time.", "when_absent": [{"speaker": "lyra", "text": "The pipe is shining. Back off the collar slowly, one tooth at a time."}]},
+            {"speaker": "narrator", "text": "A shiver runs up the feed pipe. The light above the keeper dims."}
+          ]
+        },
         {
           "id": "drainage_signal",
           "position": [5, 11],

@@ -320,6 +320,12 @@ At West Beacon, contest the northern rise before the watcher can fire into the r
 
 With **Fog and scouting** enabled, a grounded ally on a marked ridge sees one tile farther. Their lantern still adds three tiles. In **One step up the ridge** at West Beacon, Tem reveals Picket Chief Linn by climbing to the crest.
 
+## Engine anchors
+
+Enable **Engine anchors** to give Vael three sources of power worth three attack each. One is on Reddeep’s lower furnace walk. The other two are in the Sun Engine’s upper gallery and condenser passage. Move an ally onto an amber collar and choose **Release** to spend their action. The collar goes dark and Vael’s combat forecast updates. Releasing the furnace anchor reduces his starting attack in the later battle and changes the arrival dialogue.
+
+A battle save preserves releases. Phase recall can reverse releases made in the current player phase. Redeploying closes the collars on the current map. In Debug, choose **Cut the engine’s feed** to compare the same forecast before and after Rhea or Oren releases an anchor.
+
 ## Forecast rain
 
 Enable **Forecast rain** at the Bent Mile. Rain falls during turns two and three. Plain ground costs two movement for both armies, and paved paths and bridges still cost one. Airborne riders keep their usual movement. The war council gives the schedule and the phase plate tracks it. The map and close-ups show the same storm.

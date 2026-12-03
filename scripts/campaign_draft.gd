@@ -34,7 +34,7 @@ const STRATEGIES=["pursue","sentry","guard"]
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","ally_talks"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","ally_talks","anchor_network"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
 
@@ -742,6 +742,10 @@ func site_scenes_valid(scenes) -> bool:
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
   if not scene.get("refill_tonics",false) is bool or not valid_text(scene.get("stop_reserve",""),80):return false
+  if scene.has(Rules.Anchors.FIELD):
+   var anchor=scene.engine_anchor
+   if not anchor is Dictionary or not valid_text(anchor.get("network"),32) or not anchor.network.is_valid_identifier():return false
+   if not valid_text(anchor.get("name"),40) or anchor.name.strip_edges().is_empty():return false
   if scene.has("shared_order") and (not valid_text(scene.shared_order,40) or scene.shared_order.strip_edges().is_empty()):return false
   if scene.has("reading_prop") and (not scene.has("reading") or scene.reading_prop not in preload("res://scripts/reading_desks.gd").PLACES):return false
   if scene.has("reading") and (not valid_text(scene.reading,40) or scene.reading.strip_edges().is_empty()):return false
@@ -829,6 +833,8 @@ func map_structure_problem(level: Dictionary) -> String:
   return "A chapter references an unknown environment or score."
  if level.get("presentation") not in ["battlefield","valley_table"] or level.get("objective") not in OBJECTIVES:
   return "A chapter references an unknown presentation or objective."
+ if level.has("anchor_network") and (not valid_text(level.anchor_network,32) or not level.anchor_network.is_valid_identifier()):
+  return "Use letters, numbers and underscores for a linked anchor network."
  var talks=level.get("ally_talks",[])
  if not talks is Array or talks.size()>Rules.Parley.ALLY_TALK_LIMIT:return "A chapter can have up to eight battlefield conversations."
  var talk_ids={};var pairs={}
@@ -976,6 +982,12 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not route_from_deployment(level,point):return "Connect the flood stop to the deployment area."
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
+ if level.has("anchor_network") and level.enemies[0].job!="Arcanist":return "An anchor network needs an Arcanist commander."
+ for site in Rules.Anchors.sites(level):
+  if level.presentation!="battlefield" or not walkable(level,site.position):
+   return "Place an engine anchor on a walkable battlefield tile."
+  for effect in ["armory","chest","barrier","escort","siege","reading","floodgate","opens_tile","signal_light","supply_post","recruit","stop_reserve","refill_tonics"]:
+   if site.has(effect):return "Give the engine anchor its own tile event."
  if level.enemies[0].has("arrival_site"):return "The commander must deploy before a crossing opens."
  for gate in level.get("exits",[]):
   var at=Rules.Winch.point(gate.position)

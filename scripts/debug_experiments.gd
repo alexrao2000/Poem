@@ -26,6 +26,7 @@ const SETUPS=[
  {"id":"crown_service_moat","title":"The bridge the workers built","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers reached shelter at Reddeep and laid planks across the palace moat. Sera is on the garden bank, within reach of the new crossing.","steps":"Send Sera across to the service court. Inspect the Moat watch’s Longbow before committing to the fight."},
  {"id":"crown_night_larder","title":"A room above the kitchen","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"The vent crew marked the courtyard. Rhea is by the scullery release and Lyra is out of tonics. The east stair relief comes in this enemy phase.","steps":"Have Rhea open the shutter. Move Lyra through and take on the Larder guard. Read the drawing at the refuge and check Lyra’s tonics."},
  {"id":"sun_ring_drainage","title":"The signal beneath the engine","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Rhea has reached the lower ring. An Anchor detail will arrive across the condenser bridge this enemy phase unless the drainage signal recalls it.","steps":"Have Rhea wait at the signal and read the standing order. Replay and end the phase without turning it to see the detail enter from the condenser court."},
+ {"id":"sun_engine_anchors","title":"Cut the engine’s feed","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engine_anchors","tactical_rewind"],"rules":"The furnace feed from Reddeep is still live. The other two anchors are inside the Sun Engine, where Rhea and Oren are ready at the collars.","steps":"Have Lyra inspect Vael’s counter first. Cancel the forecast. Release either of the other two anchors, then compare the same forecast. Use Phase recall to restore the feed and repeat."},
  {"id":"sun_service_steam","title":"Wait for the white needle","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The cooks left a bridge across the service channel. Rhea and the Boiler sentinel stand over grates that will discharge this phase.","steps":"Send Oren across the bridge and have him turn the bleeder wheel. Replay and end the phase with the wheel untouched to see the steam. Noor can trade ranged attacks with the sentinel."},
  {"id":"lowwater_levee","title":"The riders at the lower levee","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Oren is at the western end of the levee bridge. A mounted patrol arrives on the eastern end this phase, and high water will hit the marked boards.","steps":"Have Sable read the west bank roll. Inspect the bridge and finish the phase to see where the patrol crosses."},
  {"id":"lowwater_pump_yard","title":"Names under the lids","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","supply_raids","hard_campaign"],"rules":"Lyra holds the landing. Oren is by the marsh bridge as the water rises. Sable can reach the pump-yard provisions before this phase’s raiders arrive.","steps":"Move Sable to the jars and have her wait. Check how much of the bridge Oren can reach before the flood. Replay and end the phase with the jars untouched to see the raid."},
@@ -128,7 +129,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not level.get("site_scenes",[]).any(func(entry):return entry.id=="upper_ink" and entry.has("floodgate") and game.Winch.point(entry.position)==Vector2i(13,8)):return false
   if not level.enemies.any(func(unit):return unit.name=="Red ink keeper"):return false
   if id=="folio_wall_sight" and (level.map.size()<15 or level.map[0].length()<13 or level.map[13][11]!="#" or not level.enemies.any(func(unit):return unit.name=="Page cutter")):return false
- if id in ["sun_ring_drainage","sun_service_steam"] and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
+ if id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"] and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
   setup=setup.merged({"chapter":11},true)
  if game.content.chapters.size()<=setup.chapter:return false
  if id=="valley_abbey_horn":
@@ -183,11 +184,15 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=22 or level.map[0].length()!=32:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="scullery_shutter" and game.Winch.point(site.position)==Vector2i(24,13)):return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="night_larder" and game.Winch.point(site.position)==Vector2i(25,9) and site.get("refill_tonics",false)):return false
- if id in ["sun_ring_drainage","sun_service_steam"]:
+ if id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="The Sun Engine" or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="drainage_signal" and site.get("stop_reserve","")=="Anchor detail"):return false
   if not ["lyra","rhea","oren","noor"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="sun_engine_anchors":
+   if level.get("anchor_network","")!="sun_engine" or level.map.size()!=25 or level.map[0].length()!=36:return false
+   var points=game.Anchors.sites(level).map(func(site):return game.Winch.point(site.position))
+   if not Vector2i(10,1) in points or not Vector2i(11,11) in points:return false
   if id=="sun_service_steam":
    if level.map.size()!=25 or level.map[0].length()!=36:return false
    if not game.Flood.is_steam(level) or game.Flood.stop_scene(level)!="bleeder_wheel":return false
@@ -520,7 +525,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if member.id!="lyra":continue
    if member.level<12:game.award_xp(member,100*(12-int(member.level))-int(member.xp))
    if not game.equip(member,"tempered_sword"):return false
- if id in ["sun_ring_drainage","sun_service_steam"]:game.deployed=["lyra","rhea","oren","noor"]
+ if id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"]:game.deployed=["lyra","rhea","oren","noor"]
  if id=="sun_service_steam":game.story_seen.append(game.Outcomes.token(10,"night_larder"))
  if id=="valley_abbey_horn":
   game.deployed=VALLEY_COMPANY.keys()
@@ -920,6 +925,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="enemy":unit.ai="guard"
    else:
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="sun_engine_anchors":
+  var placements={"lyra":Vector2i(11,4),"rhea":Vector2i(10,1),"oren":Vector2i(11,11),"noor":Vector2i(10,2)}
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
  elif id=="sun_service_steam":
   var placements={"lyra":Vector2i(24,19),"rhea":Vector2i(27,18),"oren":Vector2i(24,17),"noor":Vector2i(28,16)}
   game.turn=5

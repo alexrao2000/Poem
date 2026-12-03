@@ -22,6 +22,7 @@ const DEFAULT_COMBAT_SEED=472019
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
 const Winch=preload("res://scripts/field_winch.gd")
+const Anchors=preload("res://scripts/engine_anchors.gd")
 const Summons=preload("res://scripts/summoned_reserves.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
@@ -234,6 +235,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("armory"):return Armory.pending(self,scene)
 	if scene.has("siege"):return trials.flags.siege_bells
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
+	if scene.has(Anchors.FIELD):return trials.flags.engine_anchors
 	if scene.has("barrier"):return trials.flags.barriers
 	if scene.has("chest"):return trials.flags.treasure and Raids.state(self,scene).is_empty()
 	if scene.has("floodgate"):return trials.flags.engineering
@@ -250,6 +252,7 @@ func site_events_at(tile: Vector2i) -> Array:
 	return available_site_scenes().filter(func(scene):return Vector2i(scene.position[0],scene.position[1])==tile)
 
 func site_visitor(scene: Dictionary):
+	if scene.has(Anchors.FIELD):return null
 	if scene.has("chest") or scene.has("barrier") or scene.has("siege") or scene.has("floodgate") or scene.has("armory"):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null
@@ -437,7 +440,7 @@ func start_battle():
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
 		if site.has("supply_post"):
 			story_seen.erase(SupplyPosts.token(chapter,site.id));story_seen.erase(site_scene_token(site))
-		if site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.has("armory") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
+		if site.has(Anchors.FIELD) or site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.has("armory") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
 	battle_supports=supports.state.duplicate(true)
@@ -781,7 +784,7 @@ func ready_equipment(u: Dictionary,id: String) -> bool:
 	return false
 
 func attack_power(u: Dictionary) -> int:
-	return int(u.pow)+Pair.bonus(self,u,"ATK")+int(item_for(u).might)+(int(trials.sacrifice_tuning.attack) if u.get("resolve_until",-1)>=turn else 0)
+	return int(u.pow)+Pair.bonus(self,u,"ATK")+int(item_for(u).might)+Anchors.bonus(self,u)+(int(trials.sacrifice_tuning.attack) if u.get("resolve_until",-1)>=turn else 0)
 
 func attack_speed(u: Dictionary) -> int:
 	return maxi(0,int(u.speed)+Pair.bonus(self,u,"SPD")-int(item_for(u).weight))
