@@ -136,6 +136,8 @@ Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder t
 
 Fog and scouting starts enabled. Rangers see five tiles and most allies see three. Hover over or focus **Raise lantern** to preview the tiles it would uncover. Activating it spends the selected unit’s action to extend their sight by three tiles through the enemy phase. Once an inkwell is in sight, **Next site** or **J** finds it and the terrain card explains which road it paints. Finish an action on the marginal lantern to open it and spot foes up to five tiles away for the rest of the battle. The chapter has its own continue slot on the title screen.
 
+While playing **The Unwritten Road**, enable **Debug mode** in Options. In Debug tools, choose **Choose an experiment setup → The hidden ink well**. Sera can reveal the crossing from her starting square, and Oren can move onto the well and paint it. Turn Debug mode off to restore your original campaign.
+
 ## Campaign editor
 
 Chapter 19 has an optional courier mission. Enable **Courier objectives** to take the scales ledger out of the eastern office and carry or relay it to the west road. **G** locates the ledger and its receiving station.

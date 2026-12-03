@@ -3,6 +3,11 @@ extends RefCounted
 const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"recruit_sable":Vector2i(19,7),
  "recruit_tem":Vector2i(35,8),"recruit_arden":Vector2i(39,13),"recruit_linnet":Vector2i(25,21)}
 const VALLEY_COMPANY={"lyra":Vector2i(17,12),"bram":Vector2i(14,6),"sera":Vector2i(17,9),"oren":Vector2i(24,15)}
+const FOLIO_COMPANY={"lyra":Vector2i(8,10),"oren":Vector2i(9,8),"sera":Vector2i(6,8),"ivo":Vector2i(5,10)}
+const FOLIO_SCOUT={"id":"folio_upper_ink","title":"The hidden ink well","chapter":0,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","engineering"],
+ "rules":"The Unwritten Road · Sera is just outside sight of the upper ink well. Oren is four tiles west of it.",
+ "steps":"Raise Sera’s lantern. Inspect the well with J to see the three squares it will paint. Move Oren onto the well and choose Draw an ink road."}
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
  {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Use the single wagon warrant at either site, and have Arden read the bell order to recall the Terrace levy. Tem can duel the Terrace watch from three tiles away. The copper proof has opened the crossing ahead of Linnet."},
@@ -100,10 +105,21 @@ const SETUPS=[
  {"id":"aqueduct_retry","title":"Rescue or retry at Old Aqueduct","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","reset_pressure","sacrifice_cost"],"rules":"Old Aqueduct · Permadeath OFF. Hard forces, action saves, death’s door, reset preparation and sacrifice costs ON. Pressure starts at one.","steps":"Lyra and Tarin each have one phase ending left. Have Ivo heal Lyra and Oren carry Tarin to save both. To test the other outcome, end the phase and choose Regroup and retry. Deploy at Old Aqueduct again with injuries, pressure two, no enemy tonics and further raider movement."}
 ]
 
+static func choices(game) -> Array:
+ if game.content.chapters[0].get("field_setting","")=="storybook":
+  return [FOLIO_SCOUT]
+ return SETUPS
+
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=SETUPS.filter(func(setup):return setup.id==id)
+ var matches=([FOLIO_SCOUT]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
+ if id=="folio_upper_ink":
+  var level=game.content.chapters[0]
+  if level.get("field_setting","")!="storybook" or level.title!="The Unwritten Road" or level.deployment!=4:return false
+  if not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",-1)==0):return false
+  if not level.get("site_scenes",[]).any(func(entry):return entry.id=="upper_ink" and entry.has("floodgate") and game.Winch.point(entry.position)==Vector2i(13,8)):return false
+  if not level.enemies.any(func(unit):return unit.name=="Red ink keeper"):return false
  if id in ["sun_ring_drainage","sun_service_steam"] and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
   setup=setup.merged({"chapter":11},true)
  if game.content.chapters.size()<=setup.chapter:return false
@@ -457,6 +473,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
+ if id=="folio_upper_ink":game.deployed.assign(FOLIO_COMPANY.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -625,6 +642,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var point=placements[member.id];member.x=point.x;member.y=point.y
    if member.id=="lyra":member.hp=member.max_hp-8
+ elif id=="folio_upper_ink":
+  for unit in game.units:
+   var tile=FOLIO_COMPANY.get(unit.id,game.pos(unit))
+   if unit.team=="enemy" and unit.name=="Red ink keeper":tile=Vector2i(12,9)
+   unit.x=tile.x;unit.y=tile.y
  elif id=="beacon_scouting_ridge":
   var placements={"lyra":Vector2i(5,4),"oren":Vector2i(4,4),"ivo":Vector2i(6,4),"recruit_tem":Vector2i(7,3)}
   for member in game.living("player"):

@@ -115,6 +115,7 @@ func check_title_entry(compiled: Dictionary):
  await check_prior_tome_saves(app)
  await check_combat_cut(app,compiled)
  await check_brush_skip(app,compiled)
+ await check_folio_experiment(app,compiled)
  await check_binder(app)
  await Shutdown.dispose(app)
 
@@ -145,6 +146,36 @@ func check_brush_skip(app,compiled: Dictionary):
  while app.busy:await process_frame
  assert(app.screen=="battle" and app.game.save_data("battle")==before)
  print("PASS: Tab settles every stroke of the committed road and keeps the crossing dialogue and save")
+
+func check_folio_experiment(app,compiled: Dictionary):
+ var game=Rules.new(compiled.content)
+ Draft.prepare_playtest(game,compiled.settings,0,6812,0);game.start_battle()
+ app.game=game;app.make_map(false);app.show_battle()
+ var before=game.save_data("battle").duplicate(true)
+ var regular_path=app.campaign_save_path()
+ assert(app.campaign_preview.get("return","")=="title")
+ app.debug_session.begin(game,"battle")
+ app.show_debug_tools("battle")
+ app.ui.find_child("OpenExperimentSetups",true,false).pressed.emit()
+ assert(app.screen=="debug_experiments")
+ var setup=app.ui.find_child("StartExperiment_folio_upper_ink",true,false)
+ assert(setup!=null and app.campaign_save_path()!=regular_path)
+ assert(app.ui.find_child("StartExperiment_council_terraces",true,false)==null)
+ setup.pressed.emit()
+ assert(app.screen=="battle" and game.Fog.active(game) and game.trials.flags.engineering)
+ var well=Vector2i(13,8)
+ assert(not game.Fog.known(game,well))
+ var sera=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ var oren=game.living("player").filter(func(unit):return unit.id=="oren")[0]
+ app.click_tile(game.pos(sera));app.raise_field_lantern()
+ while app.busy:await process_frame
+ assert(game.Fog.known(game,well) and game.Fog.enemies(game).any(func(unit):return unit.name=="Red ink keeper"))
+ app.click_tile(game.pos(oren));app.click_tile(well)
+ while app.busy:await process_frame
+ assert(game.pos(oren)==well and app.side.has_node("LowerFloodgate"))
+ assert(app.debug_session.end(game)=="battle" and not app.debug_session.active)
+ assert(game.save_data("battle")==before and app.campaign_save_path()==regular_path)
+ print("PASS: the tome Debug setup exposes the well and keeper by lantern, reaches the draw command, and restores the original battle exactly")
 
 func check_combat_cut(app,compiled: Dictionary):
  var game=Rules.new(compiled.content)

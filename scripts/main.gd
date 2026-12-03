@@ -5207,8 +5207,9 @@ func show_debug_tools(return_to: String):
 		else:show_notice("Experiment checkpoint unavailable for this position.")
 	).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(checkpoint_actions,"Restore experiment checkpoint",restore_debug_experiment,saved_test.is_empty()).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if campaign_preview.is_empty() or campaign_preview.get("return","")=="title":
+		button_in(panel,"Choose an experiment setup",show_debug_experiments).name="OpenExperimentSetups"
 	if campaign_preview.is_empty():
-		button_in(panel,"Choose an experiment setup",show_debug_experiments)
 		button_in(panel,"Campaign editor",func():show_campaign_editor("debug_tools"))
 	button_in(panel,"Stage a combat encounter",show_debug_encounters).name="OpenCombatEncounters"
 	button_in(panel,"Replay dialogue",show_debug_dialogue).name="DebugDialogueScenes"
@@ -5461,7 +5462,7 @@ func show_debug_experiments():
 	label_in(panel,"Try a campaign rule",36,GOLD)
 	label_in(panel,"Starting a setup replaces the Debug company, losses, supplies and rule settings. Each uses combat seed %d. The default seed is %d."%[debug_session.combat_seed,Rules.DEFAULT_COMBAT_SEED],19)
 	label_in(panel,"Change individual rules in Options. Turn off Debug mode to return to your campaign.",17)
-	for setup in preload("res://scripts/debug_experiments.gd").SETUPS:
+	for setup in preload("res://scripts/debug_experiments.gd").choices(game):
 		label_in(panel,setup.title,26,GOLD)
 		label_in(panel,setup.rules,17)
 		label_in(panel,setup.steps,18)
