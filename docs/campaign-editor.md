@@ -34,6 +34,8 @@ In Battle, choose **Schedule rain** to set the first wet turn and the number of 
 
 In Battle, enable **Support fog of war** for a chapter that should use the campaign’s **Fog and scouting** rule. **Base sight** sets the chapter’s ordinary scouting radius from two to six tiles. The default is three, and Rangers always see two farther. **Starting sight** shows coverage from the opening deployment with fog active. Moving a deployment or changing **Base sight** immediately updates the preview.
 
+Enable **Walls block scouting** in Rules to make blocked terrain cut off the company’s ground sight. **Starting sight** shows the shadows. Gates and breakable walls let ground scouts see farther once opened. **Signal coverage** shows the full area a signal reveals above the walls.
+
 In **Story → Tile events**, set a signal to light when a standing ally finishes an action on that tile. **Signal radius** sets how far it reveals for the rest of the battle, from two to nine tiles. Ordinary signals reach five tiles. Use `{visitor}` in the signal scene’s text to name the ally who lights it. Select a lamp under **Battle → Signal coverage** to highlight and count the tiles it will reveal.
 
 On a survival battlefield, enable **Count toward a signal relay victory** on each signal you want in the relay. With **Fog and scouting** enabled, lighting every relay signal wins the chapter. Each signal needs a reachable square of its own. Choose **Completed the signal relay** in Story to attach closing dialogue or an opening scene or crossing in a later chapter. West Beacon and Scribe’s Close in **Copy The Roads Between** show a complete example.

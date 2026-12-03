@@ -79,6 +79,9 @@ func inspect(game,point: Vector2i,selected=null):
   if limited:detail.text+="\nScouts one tile farther"
  if not known:detail.text="Unscouted · advance or raise a lantern"
  if not known and selected!=null and game.Fog.can_probe(game,selected):detail.text="Unscouted · movement can be interrupted"
+ if symbol=="#" and game.Fog.walls_block_sight(game):
+  if folio:heading.text="PAPER WALL"
+  detail.text="Blocks ground sight" if known else "Unscouted · blocks ground sight"
  if limited and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
  if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   var region="Steam vent" if game.Flood.is_steam(game.info()) else "Floodplain"

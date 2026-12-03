@@ -1,6 +1,8 @@
 extends RefCounted
 ## Scouts read a wider stretch of the ridge. The shutter-lamp site's normal
 ## completion token lights the same station on resuming a saved chapter.
+## Ground sight traces tile centers. A diagonal seam is opaque when both
+## neighboring squares are walls. The face of the first wall stays visible.
 const Overlay=preload("res://scripts/map_overlay.gd")
 const FOLIO_WASH=preload("res://assets/shaders/storybook-fog.gdshader")
 const RIDGE_FOG=preload("res://assets/shaders/ridge-fog.gdshader")
@@ -99,16 +101,53 @@ static func supports_fog(level: Dictionary) -> bool:
 static func signal_radius(site: Dictionary) -> int:
  return int(site.get("signal_range",SIGNAL_DEFAULT))
 
-static func light_radius(result: Dictionary,center: Vector2i,radius: int,bounds: Vector2i):
+static func walls_block_sight(game) -> bool:
+ return game.trials.flags.fog_walls and active(game)
+
+static func ground_sight_filter(game) -> Callable:
+ if not walls_block_sight(game):return Callable()
+ var walls={}
+ return func(tile: Vector2i):
+  if not walls.has(tile):walls[tile]=game.terrain(tile)=="#"
+  return walls[tile]
+
+static func clear_sight(origin: Vector2i,target: Vector2i,wall_at: Callable) -> bool:
+ var offset=target-origin
+ var delta=offset.abs()
+ var step=offset.sign()
+ var tile=origin
+ # Compare the parametric distances to the next vertical and horizontal
+ # edges as integers so a corner behaves the same from either end.
+ var edge_x=delta.y
+ var edge_y=delta.x
+ while tile!=target:
+  if edge_x<edge_y:
+   tile.x+=step.x
+   edge_x+=2*delta.y
+  elif edge_y<edge_x:
+   tile.y+=step.y
+   edge_y+=2*delta.x
+  else:
+   if wall_at.call(tile+Vector2i(step.x,0)) and wall_at.call(tile+Vector2i(0,step.y)):return false
+   tile+=step
+   edge_x+=2*delta.y
+   edge_y+=2*delta.x
+  if tile!=target and wall_at.call(tile):return false
+ return true
+
+static func light_radius(result: Dictionary,center: Vector2i,radius: int,bounds: Vector2i,wall_at=Callable()):
  for y in range(maxi(0,center.y-radius),mini(bounds.y,center.y+radius+1)):
   var width=radius-absi(center.y-y)
   for x in range(maxi(0,center.x-width),mini(bounds.x,center.x+width+1)):
-   result[Vector2i(x,y)]=true
+   var tile=Vector2i(x,y)
+   if wall_at.is_valid() and (result.has(tile) or not clear_sight(center,tile,wall_at)):continue
+   result[tile]=true
 
 static func sight(game) -> Dictionary:
  var result={}
  if not active(game):return result
  var bounds=game.board_size()
+ var wall_at=ground_sight_filter(game)
  for unit in game.units:
   if unit.team!="player" or not unit.get("carried_by","").is_empty():continue
   if unit.hp<=0:
@@ -116,7 +155,7 @@ static func sight(game) -> Dictionary:
    continue
   var radius=standing_sight(game,unit)
   if unit.get("lantern_raised",false):radius+=HAND_BONUS
-  light_radius(result,game.pos(unit),radius,bounds)
+  light_radius(result,game.pos(unit),radius,bounds,Callable() if unit.get("airborne",false) else wall_at)
  for site in game.info().get("site_scenes",[]):
   if site.get("signal_light",false) and game.site_scene_token(site) in game.story_seen:
    light_radius(result,Vector2i(site.position[0],site.position[1]),signal_radius(site),bounds)
@@ -129,14 +168,15 @@ static func standing_sight(game,unit: Dictionary) -> int:
  if not unit.get("airborne",false) and game.high_ground(game.pos(unit)):radius+=1
  return radius
 
-static func newly_lit(center: Vector2i,bounds: Vector2i,current: Dictionary,radius=STAFF_RADIUS) -> Array:
+static func newly_lit(center: Vector2i,bounds: Vector2i,current: Dictionary,radius=STAFF_RADIUS,wall_at=Callable()) -> Array:
  var area={}
- light_radius(area,center,radius,bounds)
+ light_radius(area,center,radius,bounds,wall_at)
  return area.keys().filter(func(tile):return not current.has(tile))
 
 static func hand_lantern_preview(game,unit: Dictionary) -> Array:
  if not active(game) or unit.team!="player" or not game.can_act(unit):return []
- return newly_lit(game.pos(unit),game.board_size(),sight(game),standing_sight(game,unit)+HAND_BONUS)
+ var wall_at=Callable() if unit.get("airborne",false) else ground_sight_filter(game)
+ return newly_lit(game.pos(unit),game.board_size(),sight(game),standing_sight(game,unit)+HAND_BONUS,wall_at)
 
 static func valid_staff_lights(data: Dictionary,level: Dictionary) -> bool:
  var points=data.get("staff_lights",[])
