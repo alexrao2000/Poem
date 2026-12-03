@@ -133,7 +133,8 @@ func _init(campaign: Dictionary={}):
 			ridges_by_chapter[index]=ridges
 		if level.has("march_fork"):story_limit+=1
 		if level.get("track_commander_fate",false):story_limit+=1
-		if not Fog.relay_sites(level).is_empty():story_limit+=1
+		var relays=Fog.relay_sites(level).size()
+		if relays>0:story_limit+=1+relays
 		story_limit+=level.get("ally_talks",[]).size()
 		story_limit+=2+level.get("exchanges",[]).size()+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
@@ -236,6 +237,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("supply_post"):return SupplyPosts.pending(self,scene)
 	if scene.has("armory"):return Armory.pending(self,scene)
 	if scene.has("siege"):return trials.flags.siege_bells
+	if Fog.active(self) and scene.get("signal_relay",false) and Fog.signal_snuffed(self,scene):return true
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
 	if scene.has(Anchors.FIELD):return trials.flags.engine_anchors
 	if scene.has("barrier"):return trials.flags.barriers
@@ -278,6 +280,9 @@ func release_latch(caster: Dictionary,scene: Dictionary) -> Dictionary:
 	return record_site_scene(scene,caster)
 
 func record_site_scene(scene: Dictionary,visitor: Dictionary) -> Dictionary:
+	if scene.get("signal_relay",false) and Fog.signal_snuffed(self,scene):
+		story_seen.erase(Fog.snuff_token(chapter,scene))
+		return {"lit":true,"relit":true}
 	var diverted=scene.id==Flood.stop_scene(info()) and Flood.active(self)
 	story_seen.append(site_scene_token(scene))
 	var result={}
@@ -434,6 +439,7 @@ func start_battle():
 	dispatch={}
 	story_seen.erase(Readings.token(chapter))
 	story_seen.erase(Fog.relay_token(chapter))
+	for site in Fog.relay_sites(info()):story_seen.erase(Fog.snuff_token(chapter,site))
 	story_seen.erase("dispatch_delivered_%d"%chapter)
 	var flood_stop=Flood.stop_scene(info())
 	if not flood_stop.is_empty():story_seen.erase(site_scene_token({"id":flood_stop}))

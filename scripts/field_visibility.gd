@@ -34,7 +34,31 @@ static func relay_points(game) -> Array[Vector2i]:
  return points
 
 static func relay_progress(game,sites: Array) -> int:
- return sites.filter(func(site):return game.site_scene_token(site) in game.story_seen).size()
+ return sites.filter(func(site):return signal_lit(game,site)).size()
+
+static func snuff_token(chapter: int,site: Dictionary) -> String:
+ return "signal_snuffed_%d_%s"%[chapter,site.id]
+
+static func signal_snuffed(game,site: Dictionary) -> bool:
+ return snuff_token(game.chapter,site) in game.story_seen
+
+static func signal_lit(game,site: Dictionary) -> bool:
+ return game.site_scene_token(site) in game.story_seen and not signal_snuffed(game,site)
+
+static func contested(game,unit: Dictionary) -> Array:
+ if not game.trials.flags.contested_signals or not active(game) or game.phase!="enemy":return []
+ if unit.team!="enemy" or unit.weapon=="staff" or unit.get("boss",false) or unit.get("ai","")!="pursue":return []
+ if not game.can_act(unit):return []
+ return relay_sites(game.info()).filter(func(site):return signal_lit(game,site))
+
+static func snuff(game,unit: Dictionary) -> bool:
+ var tile: Vector2i=game.pos(unit)
+ for site in contested(game,unit):
+  if tile!=Vector2i(site.position[0],site.position[1]):continue
+  if not game.wait_unit(unit):return false
+  game.story_seen.append(snuff_token(game.chapter,site))
+  return true
+ return false
 
 static func relay_ready(game) -> bool:
  if not active(game):return false
@@ -45,11 +69,15 @@ static func relay_token(chapter: int) -> String:
  return "signal_relay_%d"%chapter
 
 static func valid_relay_history(game,seen: Array) -> bool:
+ var snuffed={}
  for index in game.content.chapters.size():
-  if relay_token(index) not in seen:continue
   var sites=relay_sites(game.content.chapters[index])
-  if sites.is_empty() or sites.any(func(site):return game.site_scene_token(site,index) not in seen):return false
- return true
+  var complete=relay_token(index) in seen
+  if complete and (sites.is_empty() or sites.any(func(site):return game.site_scene_token(site,index) not in seen)):return false
+  if not complete:
+   for site in sites:
+    if game.site_scene_token(site,index) in seen:snuffed[snuff_token(index,site)]=true
+ return not seen.any(func(token):return token is String and token.begins_with("signal_snuffed_") and not snuffed.has(token))
 
 static func can_probe(game,unit: Dictionary) -> bool:
  return game.trials.flags.fog_probe and unit.team=="player" and active(game)
@@ -159,10 +187,10 @@ static func sight(game) -> Dictionary:
  for site in game.info().get("site_scenes",[]):
   var ink_radius=int(site.get("floodgate",{}).get("light_radius",0))
   if not site.get("signal_light",false) and ink_radius==0:continue
-  if game.site_scene_token(site) not in game.story_seen:continue
   if site.get("signal_light",false):
+   if not signal_lit(game,site):continue
    light_radius(result,Vector2i(site.position[0],site.position[1]),signal_radius(site),bounds)
-  elif ink_radius>0:
+  elif ink_radius>0 and game.site_scene_token(site) in game.story_seen:
    light_radius(result,game.Winch.far_bank(site),ink_radius,bounds)
  for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result

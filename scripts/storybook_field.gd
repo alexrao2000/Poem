@@ -85,7 +85,7 @@ static func build(scenery,parent: Node3D,game):
     var gilded=int(site.floodgate.get("light_radius",0))>0
     for point in Winch.water_span(site):ink_path(scenery,parent,point,across,site.floodgate.direction in ["west","north"],gilded)
   elif site.get("signal_light",false):
-   fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.site_scene_token(site) in game.story_seen)
+   fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.Fog.signal_lit(game,site))
   if fixture!=null:fixture.set_meta("scouting_tile",tile)
  for crossing in game.info().get("promised_bridges",[]):
   if (crossing.token in game.story_seen)!=crossing.seen:continue

@@ -31,7 +31,7 @@ static func stations(level: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
 
 static func lit(game,site: Dictionary) -> bool:
- return not game.Fog.active(game) or game.site_scene_token(site) in game.story_seen
+ return not game.Fog.active(game) or game.Fog.signal_lit(game,site)
 
 static func combat_station(game,level: Dictionary,midpoint: Vector2,axis: Vector2,tabletop: bool) -> Dictionary:
  var candidates=stations(level)

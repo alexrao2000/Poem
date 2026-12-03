@@ -92,7 +92,8 @@ func inspect(game,point: Vector2i,selected=null):
  if limited:
   for site in game.Fog.relay_sites(game.info()):
    if point==Vector2i(site.position[0],site.position[1]):
-    detail.text+="\nRelay signal · " + ("Lit" if game.site_scene_token(site) in game.story_seen else "Unlit")
+    var state="Lit" if game.Fog.signal_lit(game,site) else "Extinguished" if game.Fog.signal_snuffed(game,site) else "Unlit"
+    detail.text+="\nRelay signal · "+state
  var had_place=place.visible
  var had_standard=standard.visible
  var had_dialogue=dialogue.visible
@@ -133,7 +134,8 @@ func inspect(game,point: Vector2i,selected=null):
   signal_preview=game.Fog.newly_lit(point,bounds,seen,radius)
   var count=signal_preview.size()
   var coverage="All tiles already in sight" if count==0 else "%d %s outside current sight"%[count,"tile" if count==1 else "tiles"]
-  var signal_note="Light signal · Range %d\n%s"%[radius,coverage]
+  var action="Relight signal" if signals.any(func(site):return game.Fog.signal_snuffed(game,site)) else "Light signal"
+  var signal_note="%s · Range %d\n%s"%[action,radius,coverage]
   dialogue.text=signal_note if deadline.is_empty() else dialogue.text+"\n"+signal_note
  var chests=events.filter(func(site):return site.has("chest"))
  if not chests.is_empty():

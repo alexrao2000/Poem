@@ -158,5 +158,51 @@ func verify_relay(draft):
  assert(picker.get_item_text(0)=="Signal lamp 29, 13" and not editor.level().site_scenes[0].has("signal_relay"))
  control.button_pressed=true
  assert(picker.get_item_text(0)=="Relay signal 29, 13" and reopened.playtest_problem().is_empty())
+ await verify_contested_signal(app,edition)
  await Shutdown.dispose(app)
  print("PASS: the campaign editor keeps three reachable relay signals, West Beacon wins through the real third signal, and the saved abbey reply opens the shorter footbridge")
+
+func verify_contested_signal(app,edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"beacon_contested_signal",Rules.DEFAULT_COMBAT_SEED))
+ var lamp=Vector2i(16,14)
+ var site=game.Fog.relay_sites(game.info()).filter(func(entry):return entry.id=="charcoal_lamp")[0]
+ var token=game.Fog.snuff_token(game.chapter,site)
+ var watcher=Vector2i(20,14)
+ var planner=Tactics.new()
+ var beginning=game.export_code("battle")
+ var alternate=Rules.new(edition.content)
+ for guard in [false,true]:
+  assert(alternate.import_code(beginning)=="battle")
+  if guard:
+   var sable=alternate.at(Vector2i(16,15))
+   assert(alternate.move_unit(sable,lamp) and alternate.wait_unit(sable))
+  else:alternate.trials.flags.contested_signals=false
+  alternate.begin_enemy_phase()
+  var foe=alternate.at(Vector2i(18,14))
+  assert(planner.plan(alternate,foe).action!="snuff_signal" and alternate.Fog.signal_lit(alternate,site))
+ assert(game.Fog.known(game,watcher))
+ app.game=game;app.story=edition.story;app.make_map();app.show_battle();await process_frame
+ assert(app.battle_objective_text().contains("Relay 1/3 lit"))
+ await app.end_turn()
+ assert(game.turn==2 and game.at(lamp).name=="Torchrush crew" and token in game.story_seen)
+ assert(app.battle_objective_text().contains("Relay 0/3 lit") and not game.Fog.known(game,watcher))
+ var post=app.world.find_children("ShutterLamp*","Node3D",false,false).filter(func(node):return node.get_meta("signal_tile")==lamp)[0]
+ assert(not post.get_node("SignalLantern").has_node("SignalGlow"))
+ var loaded=Rules.new(edition.content)
+ assert(loaded.import_code(game.export_code("battle"))=="battle" and not loaded.Fog.known(loaded,watcher))
+ var bad=loaded.save_data("battle")
+ bad.story_seen.erase(loaded.site_scene_token(site))
+ assert(not Rules.new(edition.content).valid_save(bad))
+ var raider=game.at(lamp)
+ var sable=game.at(Vector2i(16,15))
+ for attempt in 12:
+  if raider.hp<=0:break
+  sable.acted=false;game.combat(sable,raider)
+ assert(raider.hp<=0)
+ sable.acted=false
+ assert(game.move_unit(sable,lamp) and game.wait_unit(sable))
+ assert(await app.present_site_scenes())
+ assert(app.screen=="battle" and game.Fog.known(game,watcher) and token not in game.story_seen)
+ assert(game.story_seen.count(game.site_scene_token(site))==1)
+ print("PASS: West Beacon’s raider spends an action snuffing a relay lamp, fog returns after the save, a guard keeps the lamp lit, and an ally can restore the signal without replaying the story")

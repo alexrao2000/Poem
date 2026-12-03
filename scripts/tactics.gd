@@ -180,6 +180,11 @@ func plan(game,unit: Dictionary) -> Dictionary:
     free=[here];break
    if post in free and not occupants.has(post):
     return {"position":post,"action":"wait","target":"","alert":true}
+ var lamps=game.Fog.contested(game,unit).map(func(site):return Vector2i(site.position[0],site.position[1]))
+ var lamp=Vector2i(-1,-1);var lamp_cost=INF
+ for point in lamps:
+  if point in free and options[point]<lamp_cost:lamp=point;lamp_cost=options[point]
+ if lamp.x>=0:return {"position":lamp,"action":"snuff_signal","target":"","alert":true}
  var foes=game.living("enemy" if unit.team=="player" else "player")
  if unit.team=="player":
   var goals=game.capture_tiles()
@@ -400,6 +405,8 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
   "supply_raid":
    choice.raid_notice=game.SupplyPosts.execute(game,unit)
    if not choice.raid_notice.is_empty():return []
+  "snuff_signal":
+   if game.Fog.snuff(game,unit):choice.signal_snuffed=true;return []
   "siege":
    if target!=null:return game.Bells.fire(game,unit,target)
   "breach":

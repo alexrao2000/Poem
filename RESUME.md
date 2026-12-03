@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-03
 
+- **Contested relay signals** lets a pursuer spend an action putting out an unguarded relay lamp at West Beacon. The lights go out on the tactical map and in nearby fights, fog closes over the area, and the relay loses that light until an ally finishes an action at the post. Try **Keep the charcoal lamp lit** in Debug or import the [saved position](build/review/contested-signals/keep-the-charcoal-lamp-lit.txt). A guard stops the raid by occupying the lamp’s square.
+
 - New **Roads Between** campaigns start with fog at Greywood, Glass Harbor and West Beacon. The chronicle picker describes **The Binder’s Folio**, where the company scouts a darkened manuscript and paints shared crossings, and remembers changes to each chronicle’s rule switches while the picker is open. [Brush crossing preview](build/review/binders-folio/brush.mp4).
 - **Field ferries** adds a working skiff at Lantern Quay. Crossing and calling it back each spend an action. The skiff carries paired allies and rescued patients, and a blocked landing leaves the action available. The first crossing changes the hearing in the next chapter. Try **The knot at the outer berth** in Debug, import the [saved position](build/review/quay-ferry/before-crossing.txt), or watch [Jory cross](build/review/quay-ferry/crossing.mp4). The editor can place and validate a ferry route in Story.
 

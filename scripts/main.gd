@@ -1587,6 +1587,8 @@ func mission_brief(chapter: Dictionary) -> String:
 		var station=chapter.dispatch.destination
 		return "Collect %s at (%d, %d). Carry it to (%d, %d), or spend an action to pass it to an adjacent ally. A fallen courier drops it."%[chapter.dispatch.name,pickup[0],pickup[1],station[0],station[1]]
 	var brief=chapter.get("tactical_brief","")
+	if game.trials.flags.fog and game.trials.flags.contested_signals and not game.Fog.relay_sites(chapter).is_empty():
+		brief+=" Guard the lit relay lamps. Enemy pursuers can snuff them."
 	if game.trials.flags.field_ferries and not game.Ferries.sites(chapter).is_empty():
 		brief+=" Use a marked berth to cross or call the ferry. The trip costs one action."
 	if game.trials.flags.engine_anchors and not game.Anchors.sites(chapter).is_empty():
@@ -1758,7 +1760,8 @@ func present_site_scenes() -> bool:
 	return true
 
 func present_battle_scene(scene: Dictionary,token: String,reason: String,site=false) -> bool:
-	if not scene.lines.is_empty():
+	var relighting=site and scene.get("signal_relay",false) and game.Fog.signal_snuffed(game,scene)
+	if not relighting and not scene.lines.is_empty():
 		var finished=[false]
 		var revisit=int(scene.get("revisit_chapter",-1)) if site else -1
 		var lines=scene.lines
@@ -1807,7 +1810,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if effects.has("opened"):
 		var point=effects.opened
 		notices.append(("Footbridge lowered" if game.info().map[int(point[1])][int(point[0])]=="~" else "Gate open")+" at (%d, %d)."%point)
-	if effects.has("lit"):notices.append("Signal lit.")
+	if effects.has("lit"):notices.append("Signal relit." if effects.has("relit") else "Signal lit.")
 	if effects.has("diverted"):
 		notices.append("Pressure released. The vent tiles are safe." if game.Flood.is_steam(game.info()) else "Water diverted. The marked tiles will stay dry.")
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
@@ -3264,6 +3267,11 @@ func end_turn(resuming=false):
 					figure.position=map_position(stretch[0]);figure.visible=true
 					await animate_map_move(e,stretch)
 				figure.position=map_position(game.pos(e));figure.visible=seen.has(game.pos(e))
+			if choice.get("signal_snuffed",false):
+				rebuild_terrain_map(true);refresh_pieces();highlight();update_side()
+				play_sfx("guard");show_notice("The relay lamp at %s went out. Relight it to restore sight."%str(game.pos(e)))
+				await get_tree().create_timer(.45).timeout
+				continue
 			if friendly_exchange and (not seen.has(game.pos(e)) or not seen.has(game.pos(chosen))):
 				refresh_pieces();continue
 			if choice.action!="breach" and not seen.has(game.pos(e)) and (chosen==null or chosen.team!="player" or events.is_empty()):

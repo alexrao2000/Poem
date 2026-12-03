@@ -59,7 +59,7 @@ func refresh(game):
   var tile=Vector2i(event.position[0],event.position[1])
   if limited and not seen.has(tile):continue
   var signal_event=limited and event.get("signal_light",false)
-  if signal_event and game.site_scene_token(event) in game.story_seen:
+  if signal_event and game.Fog.signal_lit(game,event):
    sites[tile]="lit_signal"
   elif game.unread_site_scene(event):
    if signal_event:sites[tile]="signal"
