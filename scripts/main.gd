@@ -2497,7 +2497,7 @@ func _input(event):
 			toggle_tracked_threat();get_viewport().set_input_as_handled();return
 		if event.keycode in [KEY_X,KEY_Y] and not event.echo and cycle_attack_weapon(1 if event.keycode==KEY_X else -1):
 			get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_G and not event.echo and (game.Courier.active(game) or game.info().objective=="defend" or game.capture_tiles().size()>1):
+		if event.keycode==KEY_G and not event.echo and (game.Evac.active(game) or game.Courier.active(game) or game.info().objective=="defend" or game.capture_tiles().size()>1):
 			focus_next_standard();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_J and not event.echo and not game.Fog.visible_sites(game).is_empty():
 			focus_next_site();get_viewport().set_input_as_handled();return
@@ -2873,9 +2873,41 @@ func open_field_chest(site: Dictionary):
 func withdraw_unit():
 	if busy or selected==null or not action_save_ready():return
 	var rider=selected
+	var gate=game.Evac.gate_at(game,rider)
 	if not game.Evac.depart(game,rider) or not checkpoint_action("withdraw"):return
-	play_sfx("select");finish_action()
+	var cut=world.get_node_or_null("MarginExit_"+gate.id)
+	var actor=unit_nodes.get(rider.id)
+	if is_instance_valid(cut) and is_instance_valid(actor):await present_margin_departure(cut,actor)
+	else:play_sfx("select")
+	finish_action()
 	if game.result().is_empty():show_notice(rider.name+" is clear of the field.")
+
+func present_margin_departure(cut: Node3D,actor: MapUnit):
+	busy=true;skip_combat=false
+	var commands=side.get_parent();commands.hide()
+	for mark in markers.get_children():
+		if mark.name not in game.Fog.MAP_LAYERS:mark.hide()
+	var outward=cut.global_transform.basis.z
+	var left=cut.get_node("LeftFold") as Node3D
+	var right=cut.get_node("RightFold") as Node3D
+	var light=cut.get_node("MarginLight") as Node3D
+	actor.set_tactical_details_visible(false)
+	actor.face_step(Vector2i(roundi(outward.x),roundi(outward.z)))
+	play_sfx("folio-fold")
+	var motion=create_tween()
+	motion.tween_property(left,"rotation:z",1.0,.18).set_trans(Tween.TRANS_SINE)
+	motion.parallel().tween_property(right,"rotation:z",-1.0,.18).set_trans(Tween.TRANS_SINE)
+	motion.parallel().tween_property(light,"scale:x",2.5,.18)
+	motion.parallel().tween_property(actor,"global_position",actor.global_position+outward*.22,.18)
+	motion.tween_property(actor,"global_position",cut.global_position+outward*.31,.28).set_trans(Tween.TRANS_SINE)
+	motion.parallel().tween_property(actor,"scale",actor.scale*Vector3(.08,.22,.08),.28).set_trans(Tween.TRANS_SINE)
+	motion.tween_callback(actor.hide)
+	motion.tween_property(left,"rotation:z",0.0,.17).set_trans(Tween.TRANS_SINE)
+	motion.parallel().tween_property(right,"rotation:z",0.0,.17).set_trans(Tween.TRANS_SINE)
+	motion.parallel().tween_property(light,"scale:x",1.0,.17)
+	await combat_wait(motion)
+	actor.hide();left.rotation.z=0.0;right.rotation.z=0.0;light.scale.x=1.0
+	commands.show();busy=false;skip_combat=false
 
 func add_raise_lantern_command():
 	var button=button_in(side,"Raise lantern",raise_field_lantern,busy)

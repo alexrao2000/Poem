@@ -169,6 +169,7 @@ These controls apply to campaign battles; menus and the visual workshop have the
 | Cancel a drop choice, selection, or uncommitted move | Right-click / Escape |
 | Rescue a downed ally | Select an adjacent ready ally, then click the gold patient tile or choose Rescue & triage |
 | Find downed allies | Choose Next downed ally or press K. The cursor visits the shortest bleed countdowns first, then carried allies |
+| Find a withdrawal exit | Choose Next exit or press G to cycle through the marked exits |
 | Place a carried ally | Rescue & triage → Choose drop tile, then click a gold tile or press Enter |
 | End the player phase | Space |
 | Toggle enemy threat ranges | R |
@@ -180,7 +181,7 @@ These controls apply to campaign battles; menus and the visual workshop have the
 | Zoom in on the selected unit or the company leader | F |
 | Fit the whole battlefield | Home |
 | Toggle the field map | I |
-| Skip an ink-road animation, chapter card, phase announcement, combat scene, or casualty card | Tab |
+| Skip an ink-road or paper-fold escape animation, chapter card, phase announcement, combat scene, or casualty card | Tab |
 | Play combat animation at double speed | Hold Shift, or click **Fast ×2** to toggle |
 | Inspect 3D combat at half speed in Debug mode | Hold Z |
 | Reveal or advance dialogue | Fresh Space / Enter |

@@ -5,6 +5,7 @@ const Debug=preload("res://scripts/debug_experiments.gd")
 func _initialize():call_deferred("run")
 func run():
  check_folio_evacuation()
+ await check_folio_departure()
  var draft=Draft.new();draft.load_roads_between_template()
  assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
  var built=draft.compile()
@@ -105,3 +106,47 @@ func check_folio_evacuation():
   var closing=Draft.Outcomes.lines(built.story,0,"closing",resumed.story_seen)
   assert(closing.size()==2 and closing[-1].text.contains(route.line))
  print("PASS: The Last Margin needs ink engineering on both rivers, reaches both exits through real moves, and saves each route and its closing scene")
+
+func check_folio_departure():
+ var draft=Draft.new();draft.load_last_margin_template()
+ var built=draft.compile();var game=Rules.new(built.content)
+ Draft.prepare_playtest(game,built.settings,0,221804,0);game.start_battle()
+ var slit=Vector2i(33,19)
+ var scout=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ var warden=game.living("player").filter(func(unit):return unit.id=="ivo")[0]
+ for ally in game.living("player"):
+  if ally.id not in [scout.id,warden.id]:
+   ally.x=slit.x;ally.y=slit.y;assert(game.Evac.depart(game,ally))
+ scout.x=slit.x;scout.y=slit.y;warden.x=slit.x-1;warden.y=slit.y
+ warden.hp=0;game.DeathDoor.fall(game,warden)
+ assert(game.DeathDoor.rescue(game,scout,warden));game.next_player_turn()
+ var before=game.export_code("battle")
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-margin-departure-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var result=""
+ for skip in [false,true]:
+  assert(game.import_code(before)=="battle")
+  app.game=game;app.make_map();app.show_battle()
+  var next=InputEventKey.new();next.keycode=KEY_G;next.pressed=true
+  app._input(next);assert(app.cursor_tile==Vector2i(33,5))
+  app._input(next);assert(app.cursor_tile==slit and app.terrain_card.place.text=="Exit · Knife slit")
+  app.click_tile(slit,scout.id)
+  var cut=app.world.get_node("MarginExit_knife_slit")
+  var fold=cut.get_node("LeftFold")
+  var walker=app.unit_nodes[scout.id];var start=walker.global_position
+  app.withdraw_unit()
+  assert(app.busy and not walker.tactical_details_visible and game.result()=="victory")
+  var saved=Rules.new(built.content)
+  assert(saved.load_game(app.save_path)=="battle" and saved.Evac.completed(saved) and saved.evacuated.size()==4)
+  if skip:
+   var tab=InputEventKey.new();tab.keycode=KEY_TAB;tab.pressed=true;app._input(tab)
+  var opened=false;var deadline=Time.get_ticks_msec()+4500
+  while app.screen!="result" and Time.get_ticks_msec()<deadline:
+   if is_instance_valid(walker) and fold.rotation.z>.45 and walker.global_position.distance_to(start)>.1:opened=true
+   await process_frame
+  assert(opened!=skip and app.screen=="result" and not app.busy and is_zero_approx(fold.rotation.z))
+  if skip:assert(game.export_code("battle")==result)
+  else:result=game.export_code("battle")
+ await preload("helpers/game_shutdown.gd").dispose(app)
+ print("PASS: G cycles folio exits and finishing or skipping the paper-fold departure preserves the same saved rescue and victory")

@@ -96,11 +96,15 @@ static func margin_exit(scenery,parent: Node3D,gate: Dictionary,bounds: Vector2i
  var cut=Node3D.new();cut.name="MarginExit_"+gate.id;parent.add_child(cut)
  cut.position=Vector3(tile.x+edge.x*.50,.025,tile.y+edge.y*.50)
  cut.rotation.y=atan2(edge.x,edge.y)
- var folds=SurfaceTool.new();folds.begin(Mesh.PRIMITIVE_TRIANGLES)
- triangle(folds,Vector3(-.43,0,-.26),Vector3(.12,.025,-.03),Vector3(-.38,.34,.42),Color("c9aa76"))
- triangle(folds,Vector3(.43,0,-.26),Vector3(.38,.25,.42),Vector3(-.06,.025,-.03),Color("edcf96"))
- quad(folds,Vector3(0,.025,.09),Vector2(.16,.27),Color("f3d590"))
- ink_mesh(scenery,cut,folds,"CutPaper")
+ for side in [-1.0,1.0]:
+  var fold=Node3D.new();fold.name="LeftFold" if side<0.0 else "RightFold"
+  cut.add_child(fold);fold.position.x=side*.38
+  var paper=SurfaceTool.new();paper.begin(Mesh.PRIMITIVE_TRIANGLES)
+  triangle(paper,Vector3(side*.05,0,-.26),Vector3(-side*.48,.025,-.03),Vector3(0,.30,.42),Color("c9aa76" if side<0.0 else "edcf96"))
+  ink_mesh(scenery,fold,paper,"CutPaper")
+ var light=SurfaceTool.new();light.begin(Mesh.PRIMITIVE_TRIANGLES)
+ quad(light,Vector3(0,.025,.09),Vector2(.16,.27),Color("f3d590"))
+ ink_mesh(scenery,cut,light,"MarginLight")
 
 static func refresh_sites(parent: Node3D,game):
  var limited=game.Fog.active(game)
