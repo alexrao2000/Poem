@@ -6,6 +6,8 @@ const Imported=preload("res://scripts/imported_fighter.gd")
 const Projectile=preload("res://scripts/combat_projectile.gd")
 const Camera=preload("res://scripts/combat_camera.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
+const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
+const Rider=preload("res://scripts/imported_rider.gd")
 
 func _initialize():call_deferred("run")
 
@@ -35,6 +37,8 @@ func run():
 			choose(app.ui.find_child("EncounterTraining",true,false),training)
 			if id=="recruit_tem" and training in ["","sharpshooter"]:
 				choose(app.ui.find_child("EncounterEquipment",true,false),"longbow" if training.is_empty() else "scout_bow")
+			if id=="recruit_jory" and training in ["","outrider"]:
+				choose(app.ui.find_child("EncounterEquipment",true,false),"light_lance" if training.is_empty() else "javelin")
 			var start=app.ui.find_child("StageRecruitEncounter",true,false)
 			assert(not start.disabled);start.pressed.emit()
 			assert(app.screen=="battle" and app.selected.id==id and app.selected.get("promotion","")==training)
@@ -44,6 +48,7 @@ func run():
 			assert(app.game.content.title==compiled.content.title and app.game.valid_save(app.game.save_data("battle")))
 			if unit.weapon=="staff" and training.is_empty():await check_staff_exchange(app,patient)
 			if id=="recruit_tem" and training in ["","sharpshooter"]:await check_bow_exchange(app,patient)
+			if id=="recruit_jory" and training in ["","outrider"]:await check_rider_exchange(app,patient)
 			app.show_battle_menu()
 			var link=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0]
 			link.pressed.emit();assert(app.screen=="debug_encounters")
@@ -120,3 +125,46 @@ func check_bow_exchange(app,foe: Dictionary):
 		saw_flight=true
 	assert(archer.acted and saw_draw and saw_flight and app.world.visible)
 	print("PASS: Tem’s ",range_tiles,"-tile shot keeps both actors in frame and releases from the fitted bow across a ",lane," m lane")
+
+func check_rider_exchange(app,foe: Dictionary):
+	var rider=app.selected
+	var range_tiles=app.game.distance(rider,foe)
+	app.click_tile(app.game.pos(foe))
+	assert(app.target.id==foe.id)
+	var approached=false
+	var loaded=false
+	var released=false
+	var recovered=false
+	app.player_attack()
+	while app.busy:
+		await process_frame
+		var riders=app.stage.get_children().filter(func(node):return node is Rider and node.model.get_meta("company_art","")=="recruit_jory")
+		if riders.is_empty():continue
+		var actor=riders[0]
+		var mount=actor.mount
+		if range_tiles==1:
+			if actor.pose_name=="advance" and mount.clock!=0.0:
+				assert(actor.player.assigned_animation==JoryMotion.APPROACH)
+				approached=true
+			if actor.pose_name in ["windup","critical_windup"] and mount.brace.y<-.065:
+				assert(actor.player.assigned_animation==JoryMotion.THRUST)
+				loaded=true
+			if actor.pose_name=="strike" and app.stage.has_node("CombatImpact"):
+				var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+				var grip=rig.get_node("WeaponHand/Grip")
+				assert(actor.socket_position("trail_tip").distance_to(grip.arms.aim_point)<.008)
+				released=true
+			if actor.pose_name=="recover" and mount.brace.length()<.025:
+				recovered=true
+		else:
+			assert(mount.brace==Vector3.ZERO)
+			if actor.pose_name in ["throw_windup","critical_throw_windup"]:
+				assert(actor.player.assigned_animation=="LanceThrowWindup")
+				loaded=true
+			var flight=app.stage.get_node_or_null("CombatProjectile")
+			if actor.pose_name=="throw" and flight!=null and flight.body.has_node("HeldSpear"):
+				assert(flight.origin.distance_to(actor.projectile_source().get_node("TrailTip").global_position)<.002)
+				released=true
+	assert(rider.acted and loaded and released and app.world.visible)
+	if range_tiles==1:assert(approached and recovered)
+	print("PASS: Jory completes the mounted ", "approach, brace, thrust and recovery" if range_tiles==1 else "two-tile javelin throw", " through battle")

@@ -8,6 +8,9 @@ const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
+const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
+const Mount=preload("res://scripts/mount_visuals.gd")
+const Reins=preload("res://scripts/mounted_reins.gd")
 const BowFit=preload("res://tests/test_authored_bow.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
 const EXTRA_PHASES=["critical_windup","critical_throw_windup","revive"]
@@ -79,6 +82,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(visible_gear.size()==1 and visible_gear[0].name=="KnightShield","Sable’s own plates carry the outfit and the existing shield follows the forearm")
  if id=="recruit_sable":check_sable_brace(actor,rig)
  if id=="recruit_tem":check_tem_draw(actor,rig)
+ if id=="recruit_jory":await check_jory_strike(actor,rig)
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
   check_staff_signature(actor,rig,id)
@@ -297,6 +301,50 @@ func check_tem_draw(actor,rig: Skeleton3D):
   actor.clear_aim()
  actor.rotation.y=0
  bow.combat_pose("idle")
+
+func check_jory_strike(actor,rig: Skeleton3D):
+ var mount=actor.mount
+ var horse=mount.bones.Horse
+ var grip=rig.get_node("WeaponHand/Grip")
+ var feet=range(4).map(func(index):return mount.bones["HorseFoot"+str(index)])
+ var toe=Mount.LEVEL_HOOF_CENTER-Vector3.UP*Mount.HOOF_RADII.y
+ assert(actor.poses.advance.clip==JoryMotion.APPROACH and actor.poses.windup.clip==JoryMotion.THRUST)
+ assert(actor.poses.critical_strike.clip==JoryMotion.THRUST and actor.poses.throw.clip=="LanceThrow")
+ for side in [-1,1]:
+  actor.rotation.y=-side*PI/2
+  actor.force_update_transform()
+  var target=actor.global_position+Vector3(side*2.10,1.1,.06)
+  actor.aim_at(target)
+  await actor.pose("windup",.008).finished
+  assert(horse.rotation.x<-.09 and mount.brace.y<-.07 and grip.lift==1.0)
+  await actor.pose("strike",.008).finished
+  assert(actor.socket_position("trail_tip").distance_to(target)<.005)
+  await actor.pose("recover",.008).finished
+  assert(mount.brace==Vector3.ZERO)
+  actor.player.stop();actor.player.play(JoryMotion.THRUST)
+  actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+  var planted=feet.map(func(foot):return foot.to_global(toe))
+  var seat=horse.to_global(Mount.SADDLE_CENTER)
+  var rider=mount.source_rig.global_position
+  var previous=[]
+  for step in 90:
+   actor.player.seek(step*.01,true,true);actor.refresh_skeleton()
+   for index in feet.size():
+    assert(feet[index].to_global(toe).distance_to(planted[index])<.001)
+    assert(feet[index].global_basis.y.normalized().dot(Vector3.UP)>.9999)
+   assert((horse.to_global(Mount.SADDLE_CENTER)-seat).distance_to(mount.source_rig.global_position-rider)<.001)
+   var bit=mount.reins.to_local(mount.bones.HorseHead.to_global(Reins.BIT))
+   assert(mount.reins.inputs[1].distance_to(bit)<.001)
+   var originals=grip.arms.solve()
+   var solved=grip.arms.chain.map(func(bone):return rig.get_bone_pose_rotation(bone))
+   if not previous.is_empty():
+    for index in solved.size():assert(previous[index].angle_to(solved[index])<.24)
+   previous=solved
+   for index in grip.arms.chain.size():rig.set_bone_pose_rotation(grip.arms.chain[index],originals[index])
+  actor.clear_aim()
+ actor.rotation.y=0
+ mount.begin_pose("idle",.008)
+ assert(mount.brace==Vector3.ZERO)
 
 func check_fall(actor,id: String):
  for listener in actor.pose_listeners:listener.combat_pose("down")

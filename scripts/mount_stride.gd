@@ -19,10 +19,14 @@ static func solve(clock: float) -> Dictionary:
  var height=sqrt(REACH*REACH-support.x*support.x);var result={}
  for index in range(4):
   var target=FootPath.foot(phase_for(clock,index),LENGTH*.25,LIFT)
-  var down=height-target.y;var distance=clampf(Vector2(target.x,down).length(),absf(UPPER-LOWER)+.00001,UPPER+LOWER-.00001)
-  var bend=1.0 if index%2==0 else -1.0
-  var upper=atan2(-target.x,down)+bend*acos(clampf((UPPER*UPPER+distance*distance-LOWER*LOWER)/(2*UPPER*distance),-1,1))
-  var knee=-bend*acos(clampf((distance*distance-UPPER*UPPER-LOWER*LOWER)/(2*UPPER*LOWER),-1,1))
-  result["HorseLeg"+str(index)]=Vector3(upper,0,0)
-  result["HorseKnee"+str(index)]=Vector3(knee,0,0)
+  var joint=angles(Vector2(target.x,height-target.y),index)
+  result["HorseLeg"+str(index)]=Vector3(joint.x,0,0)
+  result["HorseKnee"+str(index)]=Vector3(joint.y,0,0)
  return result
+
+static func angles(target: Vector2,index: int) -> Vector2:
+ var distance=clampf(target.length(),absf(UPPER-LOWER)+.00001,UPPER+LOWER-.00001)
+ var bend=1.0 if index%2==0 else -1.0
+ var upper=atan2(-target.x,target.y)+bend*acos(clampf((UPPER*UPPER+distance*distance-LOWER*LOWER)/(2*UPPER*distance),-1,1))
+ var knee=-bend*acos(clampf((distance*distance-UPPER*UPPER-LOWER*LOWER)/(2*UPPER*LOWER),-1,1))
+ return Vector2(upper,knee)

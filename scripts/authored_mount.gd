@@ -11,6 +11,7 @@ var source_rig: Node3D
 var skeleton: Skeleton3D
 var rein_grip: Node3D
 var base_lift=0.0
+var rig_rest=Vector3.ZERO
 var support_height=0.0
 var air_lift=0.0
 var clock=0.0
@@ -20,6 +21,10 @@ var pose_name="idle"
 var transition: Tween
 var configured=false
 var mount_motion=preload("res://scripts/mount_motion.gd").new()
+var brace=Vector3.ZERO:
+ set(value):
+  brace=value
+  update_pose()
 func register_bone(key: String,node: Node3D):
  bones[key]=node;rest[key]={"rotation":node.rotation,"position":node.position}
 func configure_unit_mount(unit: Dictionary) -> String:
@@ -32,7 +37,7 @@ func configure_mount(id: String,overrides: Dictionary={},mount_id: String="") ->
  if configured:return "Mount is already configured"
  var model=get_parent();source_rig=model.get_node_or_null("Rig");skeleton=model.get_node_or_null("Rig/Armature/Skeleton3D") as Skeleton3D;rein_grip=model.get_node_or_null("Rig/Armature/Skeleton3D/ReinHand/Grip")
  if source_rig==null or skeleton==null or rein_grip==null:return "Mounted model needs its source rig and rein grip"
- base_lift=source_rig.position.y
+ rig_rest=source_rig.position;base_lift=rig_rest.y
  var painter=load("res://scripts/fighters.gd").new();var look=painter.enemy_looks.Rider if enemy_colors else painter.profiles.get(id,{}).get("appearance",{})
  if not overrides.is_empty():look=look.duplicate(true);look.merge(overrides,true)
  var coat_id=mount_id if not mount_id.is_empty() else id
@@ -48,11 +53,13 @@ func _ready():
  if skeleton!=null:skeleton.skeleton_updated.connect(refresh_reins)
 func fit_reins(pad: Vector3):rein_grip.position=pad
 func rein_grip_position() -> Vector3:return rein_grip.global_position
+func rein_hand_target() -> Vector3:return bones.Horse.to_global(Vector3(-.23,1.8-Mount.BODY_HEIGHT,-.27))
 func refresh_reins():
  if is_instance_valid(reins) and is_inside_tree():reins.update()
 func begin_pose(key: String,duration: float):
  if transition and transition.is_valid():transition.kill()
  pose_name=key
+ if key not in ["windup","critical_windup","strike","critical_strike","recover"] and brace!=Vector3.ZERO:brace=Vector3.ZERO
  if key=="advance":clock=0.0
  transition=create_tween();transition.tween_property(self,"gait_weight",1.0 if key=="advance" else 0.0,maxf(.001,duration)).set_trans(Tween.TRANS_SINE)
 func set_clock(value: float):
@@ -61,15 +68,29 @@ func update_pose():
  if not configured:return
  var poses=Stride.solve(clock)
  for key in poses:bones[key].rotation=poses[key]*gait_weight
- for index in range(4):
-  var basis=bones["HorseLeg"+str(index)].basis*bones["HorseKnee"+str(index)].basis
-  bones["HorseFoot"+str(index)].quaternion=basis.get_rotation_quaternion().inverse()
  var lowest=INF
+ var ankles: Array[Vector3]=[]
  for index in range(4):
   var leg=bones["HorseLeg"+str(index)];var knee=bones["HorseKnee"+str(index)];var foot=bones["HorseFoot"+str(index)]
-  var point=rest.Horse.position+leg.position+leg.basis*knee.position+leg.basis*knee.basis*foot.position+Mount.LEVEL_HOOF_CENTER
-  lowest=minf(lowest,point.y-Mount.HOOF_RADII.y)
- support_height=-lowest+air_lift;bones.Horse.position.y=rest.Horse.position.y+support_height;source_rig.position.y=base_lift+support_height
+  var ankle=leg.position+leg.basis*knee.position+leg.basis*knee.basis*foot.position
+  ankles.append(ankle)
+  lowest=minf(lowest,rest.Horse.position.y+ankle.y-Mount.HOOF_RADII.y)
+ support_height=-lowest+air_lift
+ var horse=bones.Horse
+ var bound=rest.Horse.position+Vector3.UP*support_height
+ horse.position=bound+Vector3(0,brace.y,brace.z)
+ horse.rotation.x=brace.x
+ var unstretch=horse.transform.affine_inverse()
+ for index in range(4):
+  var leg=bones["HorseLeg"+str(index)];var knee=bones["HorseKnee"+str(index)];var foot=bones["HorseFoot"+str(index)]
+  if brace!=Vector3.ZERO:
+   var offset=unstretch*(bound+ankles[index])-leg.position
+   var joint=Stride.angles(Vector2(offset.z,-offset.y),index)
+   leg.rotation.x=joint.x;knee.rotation.x=joint.y
+  var hoof_basis=horse.basis*leg.basis*knee.basis
+  foot.quaternion=hoof_basis.get_rotation_quaternion().inverse()
+ var seat=horse.transform*Mount.SADDLE_CENTER-rest.Horse.position-Mount.SADDLE_CENTER
+ source_rig.position=rig_rest+transform.basis*seat
 func _process(delta):
  if not configured or not is_visible_in_tree():return
  elapsed+=maxf(0,delta);update_pose()

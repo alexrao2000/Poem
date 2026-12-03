@@ -31,7 +31,7 @@ func solve() -> Array[Quaternion]:
    var point=stirrup.global_position+mount.global_basis*Vector3(0,.0275-toe.y,toe.z)
    var desired=Transform3D(rig.get_bone_global_rest(foot).basis,rig.to_local(point))
    fit_limb(legs[at],desired,Vector3(side*.8,0,1))
-  var goal=rig.to_local(mount.to_global(Vector3(-.23,1.8+mount.support_height,-.27)))
+  var goal=rig.to_local(mount.rein_hand_target())
   fit_limb(left_arm,Transform3D(Basis(Vector3.RIGHT,Vector3.BACK,Vector3.DOWN),goal),Vector3(1,-.35,0))
  chain=combined;return originals
 func fit_limb(limb: Array[int],desired: Transform3D,pole: Vector3):
