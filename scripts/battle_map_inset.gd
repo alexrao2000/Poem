@@ -8,6 +8,7 @@ const GROUND={".":Color("a29576"),"p":Color("c9af82"),"f":Color("6b8067"),
 const DARK=Color("293947")
 const ALLY=Color("c1e4df")
 const ENEMY=Color("efad91")
+const OBJECTIVE=Color("ffd278")
 const SITE_COLORS={"visit":Color("cbd2ab"),"crossing":Color("88d8d1"),
  "signal":Color("e8bb66"),"lit_signal":Color("fff1ad")}
 
@@ -16,6 +17,7 @@ var dimensions=Vector2i.ZERO
 var terrain: ImageTexture
 var allies: Array[Vector2i]=[]
 var enemies: Array[Vector2i]=[]
+var objectives: Array[Vector2i]=[]
 var sites: Dictionary={}
 var view: Dictionary={}
 
@@ -25,7 +27,7 @@ func arrange(navigator):
  custom_minimum_size=Vector2(190,132)
  mouse_filter=Control.MOUSE_FILTER_STOP
  texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
- tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Teal marks crossings and gold marks signal lamps. Click to center the map."
+ tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Gold pennants mark objectives. Click to center the map."
  resized.connect(queue_redraw)
 
 func refresh(game):
@@ -40,6 +42,7 @@ func refresh(game):
    if limited and not seen.has(tile):color=color.lerp(DARK,.64)
    image.set_pixel(x,y,color)
  terrain=ImageTexture.create_from_image(image)
+ objectives.assign(game.mission_tiles())
  allies.assign(game.living("player").map(game.pos))
  enemies.clear()
  for unit in game.living("enemy"):
@@ -107,6 +110,15 @@ func _draw():
    var corners=PackedVector2Array()
    for direction in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:corners.append(center+direction*layer)
    draw_colored_polygon(corners,DARK if layer>3 else ENEMY)
+ for point in objectives:
+  var base=chart_point(Vector2(point),area)+Vector2(-1.8,1.7)
+  var top=base+Vector2.UP*6
+  draw_line(base,top,DARK,2.6)
+  draw_line(base,top,OBJECTIVE,1.0)
+  var banner=PackedVector2Array([top,top+Vector2(6,0),top+Vector2(4.2,2.2),top+Vector2(6,4.4),top+Vector2(0,4.4)])
+  draw_colored_polygon(banner,OBJECTIVE)
+  banner.append(top)
+  draw_polyline(banner,DARK,.8,true)
 
 func draw_camera(area: Rect2):
  var frame: Rect2=navigation.camera.get_viewport().get_visible_rect()

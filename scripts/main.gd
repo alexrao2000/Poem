@@ -5025,7 +5025,8 @@ func animate_map_move(unit,path: Array):
 	moving_id=""
 
 func preview_route(destination: Vector2i):
-	if screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,destination,selected)
+	if screen=="battle" and is_instance_valid(terrain_card) and (destination!=last_hover or terrain_card.tile!=destination):
+		terrain_card.inspect(game,destination,selected)
 	if destination==last_hover:return
 	last_hover=destination
 	if is_instance_valid(route_preview):

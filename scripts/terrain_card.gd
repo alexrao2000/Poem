@@ -58,7 +58,9 @@ func inspect(game,point: Vector2i,selected=null):
  signal_preview.clear()
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
  if not visible:return
- var known=game.Fog.known(game,point)
+ var limited=game.Fog.active(game)
+ var seen=game.Fog.sight(game) if limited else {}
+ var known=not limited or seen.has(point)
  var terrain=game.terrain_profile(point)
  var symbol=game.terrain(point)
  var folio=game.info().get("field_setting","")=="storybook"
@@ -74,10 +76,10 @@ func inspect(game,point: Vector2i,selected=null):
  if game.terrain(point)=="." and move_cost==2 and game.Rain.active(game):detail.text="Rain-softened ground · +1 move"
  if game.high_ground(point) and (selected==null or not selected.get("airborne",false)):
   detail.text+="\nHigh ground · +%d hit and +%d damage downhill"%[game.RIDGE_HIT,game.RIDGE_DAMAGE]
-  if game.Fog.active(game):detail.text+="\nScouts one tile farther"
+  if limited:detail.text+="\nScouts one tile farther"
  if not known:detail.text="Unscouted · advance or raise a lantern"
  if not known and selected!=null and game.Fog.can_probe(game,selected):detail.text="Unscouted · movement can be interrupted"
- if game.Fog.active(game) and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
+ if limited and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
  if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   var region="Steam vent" if game.Flood.is_steam(game.info()) else "Floodplain"
   detail.text="%s · up to %d HP"%[region,game.info().flood.damage]+"\n"+game.Flood.forecast(game)
@@ -116,9 +118,9 @@ func inspect(game,point: Vector2i,selected=null):
    dialogue.text="Stop "+reserve+"\n"+arrival.capitalize()
    if deadline[0].has("shared_order"):dialogue.text+="\nSpend "+deadline[0].shared_order
  var signals=events.filter(func(scene):return scene.get("signal_light",false))
- if game.Fog.active(game) and not signals.is_empty():
+ if limited and not signals.is_empty():
   var radius=int(signals.map(game.Fog.signal_radius).max())
-  signal_preview=game.Fog.newly_lit(point,bounds,game.Fog.sight(game),radius)
+  signal_preview=game.Fog.newly_lit(point,bounds,seen,radius)
   var count=signal_preview.size()
   var coverage="All tiles already in sight" if count==0 else "%d %s outside current sight"%[count,"tile" if count==1 else "tiles"]
   var signal_note="Light signal · Range %d\n%s"%[radius,coverage]
