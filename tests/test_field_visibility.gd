@@ -158,18 +158,24 @@ func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
  assert(app.busy and game.pos(guide)==Vector2i(9,8))
  assert(app.markers.get_node("UnscoutedGround")==wash and not app.unit_nodes[keeper.id].visible)
  assert(not app.side.get_parent().visible)
+ assert(not app.markers.has_node("ScoutingDiscoveries") and not app.ui.has_node("ScoutingReport"))
  while app.busy:await process_frame
  assert(app.unit_nodes[keeper.id].visible and app.side.get_parent().visible)
  assert(app.markers.get_node("UnscoutedGround")!=wash)
+ var discovery=app.markers.get_node("ScoutingDiscoveries")
+ assert(discovery.mesh.get_surface_count()==1)
+ assert(app.ui.get_node("ScoutingReport").get_child(0).text=="1 enemy and 1 site came into view.")
  app.cancel_selection()
  assert(game.pos(guide)==Vector2i(6,8) and not app.unit_nodes[keeper.id].visible)
- print("PASS: moving into sight reveals the keeper on arrival and undo restores the old sight")
+ assert(not app.markers.has_node("ScoutingDiscoveries") and not app.ui.has_node("ScoutingReport"))
+ print("PASS: moving into sight marks the keeper and well on arrival, and undo removes both cues with the new sight")
 
 func verify_hand_lamp_visual(app,game,guide: Dictionary):
  var lamp_path="HandLamp/SignalLantern"
  assert(not app.unit_nodes[guide.id].has_node(lamp_path))
  app.click_tile(game.pos(guide))
  app.raise_field_lantern()
+ assert(app.markers.has_node("ScoutingDiscoveries") and app.ui.has_node("ScoutingReport"))
  var bearer=app.unit_nodes[guide.id]
  var lamp=bearer.get_node(lamp_path)
  assert(lamp.is_visible_in_tree())

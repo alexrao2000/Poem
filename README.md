@@ -170,6 +170,7 @@ These controls apply to campaign battles; menus and the visual workshop have the
 | Open or close the atlas during a Valley battle | V; choose **Atlas** on the map to open it |
 | Zoom the tactical map | Mouse wheel / + / − |
 | Pan the tactical map | Middle-button drag |
+| Zoom in on the selected unit or the company leader | F |
 | Fit the whole battlefield | Home |
 | Skip a chapter card, phase announcement, combat scene, or casualty card | Tab |
 | Play combat animation at double speed | Hold Shift, or click **Fast ×2** to toggle |

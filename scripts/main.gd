@@ -348,11 +348,24 @@ func weapon_label(parent,kind: String,text_value: String,font_size=18,item_id: S
 	label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;label.autowrap_mode=TextServer.AUTOWRAP_OFF;label.tooltip_text=text_value
 	return label
 
-func show_notice(message: String,hold=2.2):
+func show_notice(message: String,hold=2.2) -> PanelContainer:
 	var panel=PanelContainer.new();panel.name="Notice";panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(panel)
 	panel.anchor_left=.5;panel.anchor_right=.5;panel.offset_left=-300;panel.offset_right=300;panel.offset_top=110
 	var text_label=label_in(panel,message,18);text_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	var fade=panel.create_tween();fade.tween_interval(hold);fade.tween_property(panel,"modulate:a",0.0,.3);fade.tween_callback(panel.queue_free)
+
+	return panel
+
+func show_scouting_feedback(previous: Dictionary):
+	if screen!="battle" or not game.Fog.active(game):return
+	var found=game.Fog.discoveries(game,previous)
+	game.Fog.mark_discoveries(markers,found,map_height)
+	var labels=PackedStringArray()
+	var foes=found.enemies.size()
+	var sites=found.sites.size()
+	if foes>0:labels.append("1 enemy" if foes==1 else "%d enemies"%foes)
+	if sites>0:labels.append("1 site" if sites==1 else "%d sites"%sites)
+	if not labels.is_empty():show_notice(" and ".join(labels)+" came into view.",1.6).name="ScoutingReport"
 
 func save_with_feedback(stage_name: String):
 	if stage_name=="battle":cancel_selection()
@@ -2227,6 +2240,9 @@ func close_battle_menu():
 	refit_home_after_resize()
 
 func highlight():
+	var scouting_report=ui.get_node_or_null("ScoutingReport")
+	if scouting_report!=null:
+		ui.remove_child(scouting_report);scouting_report.queue_free()
 	for id in unit_nodes:unit_nodes[id].selected=selected!=null and selected.id==id
 	ValleyBattle.Orders.refresh(world,game)
 	ValleyBattle.refresh_chapter_signals(world,game)
@@ -2575,6 +2591,7 @@ func click_tile(p: Vector2i,unit_id=""):
 		selected=u;target=null;play_sfx("select");highlight();update_side();return
 	if u==null and selection_can_move():
 		origin=game.pos(selected)
+		var before_sight=game.Fog.sight(game)
 		var march=game.field_move(selected,p)
 		if march.is_empty():origin=null;return
 		if not checkpoint_action("scouting contact" if march.stopped else "move"):return
@@ -2585,6 +2602,7 @@ func click_tile(p: Vector2i,unit_id=""):
 			await finish_action()
 		else:
 			refresh_pieces();highlight();update_side()
+			show_scouting_feedback(before_sight)
 
 func rebuild_terrain_map():
 	var view=map_navigation.capture_view()
@@ -2792,8 +2810,9 @@ func show_hand_lantern_preview(tiles: Array):
 
 func raise_field_lantern():
 	if busy or selected==null or not action_save_ready():return
+	var before_sight=game.Fog.sight(game)
 	if game.Fog.raise_lantern(game,selected) and checkpoint_action("lantern"):
-		play_sfx("select");finish_action()
+		play_sfx("select");finish_action(before_sight)
 
 func perform_courier_action():
 	if busy or selected==null or not action_save_ready():return
@@ -2850,11 +2869,12 @@ func player_attack():
 func mounted_retreat(tile: Vector2i):
 	if busy or selected==null or not action_save_ready():return
 	var rider=selected
+	var before_sight=game.Fog.sight(game)
 	var path=game.movement_path(rider,tile)
 	if path.is_empty() or not game.Canto.finish(game,rider,tile):return
 	if not checkpoint_action("canto"):return
 	await present_friendly_movement(rider,path)
-	finish_action()
+	finish_action(before_sight)
 
 func change_rider_stance():
 	if busy or selected==null or not action_save_ready():return
@@ -2868,10 +2888,11 @@ func select_pending_rider() -> bool:
 			highlight();update_side();map_navigation.keep_visible(map_position(cursor_tile),action_occlusion());return true
 	return false
 
-func finish_action():
+func finish_action(before_sight=null):
 	staff_recipient={};drop_mode=false
 	scout_targets.clear()
 	selected=null;target=null;origin=null;refresh_pieces();highlight();update_side()
+	if before_sight!=null:show_scouting_feedback(before_sight)
 	if not await present_site_scenes():return
 	if await check_result():return
 	persist_campaign("battle")
@@ -5742,6 +5763,7 @@ func cancel_scout_staff():
 func cast_lantern_staff():
 	if busy or selected==null or not scout_targets.has(cursor_tile) or not action_save_ready():return
 	var caster=selected;var tile=cursor_tile
+	var before_sight=game.Fog.sight(game)
 	var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
 	if not game.StaffArts.kindle(game,caster,tile):return
 	busy=true;skip_combat=false;scout_targets.clear();cursor_visible=false
@@ -5764,7 +5786,7 @@ func cast_lantern_staff():
 	refresh_pieces();show_battle()
 	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
 	await show_progress(before,bonds,caster.id)
-	busy=false;finish_action()
+	busy=false;finish_action(before_sight)
 
 func show_latch_staff():
 	if busy or selected==null:return

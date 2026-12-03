@@ -101,6 +101,44 @@ static func visible_sites(game) -> Array:
  var visible=sight(game)
  return sites.filter(func(site):return visible.has(Vector2i(site.position[0],site.position[1])))
 
+static func discoveries(game,previous: Dictionary) -> Dictionary:
+ var found={"enemies":{},"sites":{}}
+ if not active(game):return found
+ var visible=sight(game)
+ for enemy in game.living("enemy"):
+  var tile: Vector2i=game.pos(enemy)
+  if visible.has(tile) and not previous.has(tile):found.enemies[tile]=true
+ for site in game.available_site_scenes():
+  var tile=Vector2i(site.position[0],site.position[1])
+  if visible.has(tile) and not previous.has(tile):found.sites[tile]=true
+ return found
+
+static func mark_discoveries(parent: Node3D,found: Dictionary,height_at: Callable):
+ if found.enemies.is_empty() and found.sites.is_empty():return
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for category in ["enemies","sites"]:
+  var foe=category=="enemies"
+  var color=Color("ffc6a9") if foe else Color("ffebad")
+  var border=Color("7d343d") if foe else Color("896743")
+  for tile in found[category]:
+   var height=height_at.call(tile)+.080
+   var pad=.44 if foe else .33
+   for direction in [Vector2.ONE,Vector2(-1,1),Vector2(-1,-1),Vector2(1,-1)]:
+    var corner=Vector2(tile)+direction*pad
+    var x=corner-Vector2(direction.x*.085,0)
+    var z=corner-Vector2(0,direction.y*.085)
+    Overlay.rectangle(surface,x,Vector2(.12,.037),height,border)
+    Overlay.rectangle(surface,z,Vector2(.037,.12),height,border)
+    Overlay.rectangle(surface,x,Vector2(.100,.017),height+.003,color)
+    Overlay.rectangle(surface,z,Vector2(.017,.100),height+.003,color)
+ var cue=Overlay.finish(parent,surface,"ScoutingDiscoveries")
+ var paint=cue.material_override.duplicate() as StandardMaterial3D
+ paint.render_priority=1
+ cue.material_override=paint
+ var fade=cue.create_tween();fade.tween_interval(.83)
+ fade.tween_property(paint,"albedo_color:a",0.0,.40)
+ fade.tween_callback(cue.queue_free)
+
 static func raise_lantern(game,unit: Dictionary) -> bool:
  if not active(game) or unit.team!="player" or not game.can_act(unit):return false
  unit.lantern_raised=true;unit.acted=true
