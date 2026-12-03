@@ -98,8 +98,8 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
    var stance: Transform3D=planted[0][0]
    stance.origin.z+=.34*(step-return_step)
    stance.origin.y+=.070*sin(PI*step)+.046*sin(PI*return_step)
-   place_foot(rig,legs[0],stance,planted[0][1],planted[0][2])
-   place_foot(rig,legs[1],planted[1][0],planted[1][1],planted[1][2])
+   Pose.place_foot(rig,legs[0],stance,planted[0][1],planted[0][2])
+   Pose.place_foot(rig,legs[1],planted[1][0],planted[1][1],planted[1][2])
   for entry in tracks:
    var bone=entry[2]
    match entry[3]:
@@ -128,8 +128,3 @@ static func beat(time: float) -> Array:
 
 static func leg(rig: Skeleton3D,side: String) -> Array:
  return ["thigh","calf","foot","ball"].map(func(name_value):return rig.find_bone(name_value+"_"+side))
-
-static func place_foot(rig: Skeleton3D,chain: Array,stance: Transform3D,toe: Quaternion,bend: Vector3):
- Pose.place_chain(rig,chain,stance.origin,bend)
- Pose.align(rig,chain[2],stance.basis)
- rig.set_bone_pose_rotation(chain[3],toe)

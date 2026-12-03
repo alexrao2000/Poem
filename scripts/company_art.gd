@@ -11,6 +11,7 @@ const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const CapeFloor=preload("res://assets/models/lyra/cape_floor.gd")
 const Motion=preload("res://scripts/company_motion.gd")
 const StaffMotion=preload("res://scripts/charter_staff_motion.gd")
+const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const FallFit=preload("res://scripts/authored_fall_fit.gd")
 const COMPANY_DIR="res://assets/models/company/"
 const CAPACITY=20
@@ -28,6 +29,7 @@ var face: ShaderMaterial
 var closed=false
 var passing_cut=false
 var staff_motion_id=""
+var sable_motion=false
 var critical=false
 var rig: Skeleton3D
 var motion: SkeletonModifier3D
@@ -160,13 +162,15 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  model.set_meta("company_art",id)
  passing_cut=unit.get("team","")=="player" and unit.get("weapon","")=="sword" and unit.get("item","")!="estoc"
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):staff_motion_id=id
+ sable_motion=id=="recruit_sable" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
  model.set_meta("passing_cut",passing_cut)
  motion=Motion.new();motion.name="CompanyMotion"
  var first_modifier=rig.get_children().find_custom(func(child):return child is SkeletonModifier3D)
  rig.add_child(motion)
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
- motion.staff_clip=not staff_motion_id.is_empty()
+ if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP]
+ if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.THRUST]
  fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))
  aim_focus=AIM_FOCUS.get(unit.job,.47)
  process_priority=1
@@ -177,6 +181,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  var floor_error=FallFit.apply(player,fall_key)
  if not floor_error.is_empty():return floor_error
  if not staff_motion_id.is_empty():return StaffMotion.configure(player,rig,staff_motion_id)
+ if sable_motion:return SableMotion.configure(player,rig)
  return Cut.configure(player,rig) if passing_cut else ""
 
 static func fall_curve_key(id: String,promotion: String,dismounted=false) -> String:
@@ -187,6 +192,7 @@ func begin_motion(key: String,section: Dictionary,reversing: bool):
 
 func pose_overrides() -> Dictionary:
  if not staff_motion_id.is_empty():return StaffMotion.poses()
+ if sable_motion:return SableMotion.poses()
  if not passing_cut:return {}
  var poses=Cut.poses()
  poses.critical_recover={"clip":"Sword_Attack","from":.433,"to":1.5333333}

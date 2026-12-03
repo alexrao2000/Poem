@@ -36,6 +36,11 @@ static func place_chain(rig: Skeleton3D,chain: Array,target: Vector3,bend: Vecto
  var bent_end=global_pose(rig,chain[2]).origin
  turn(rig,chain[1],Basis(Contact.rotation_between(bent_end-wanted_joint,wanted_end-wanted_joint)))
 
+static func place_foot(rig: Skeleton3D,chain: Array,stance: Transform3D,toe: Quaternion,bend: Vector3):
+ place_chain(rig,chain,stance.origin,bend)
+ align(rig,chain[2],stance.basis)
+ rig.set_bone_pose_rotation(chain[3],toe)
+
 # The rig is still detached when a fighter is configured. Compose the local
 # pose directly while baking, before Godot starts updating the live skeleton.
 static func global_pose(rig: Skeleton3D,bone: int) -> Transform3D:

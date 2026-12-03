@@ -77,7 +77,8 @@ var style: Vector3
 var chest: int
 var neck: int
 var mounted: bool
-var staff_clip=false
+var authored_clips=[]
+var authored=false
 var phase="idle"
 var start=0.0
 var end=1.0
@@ -103,6 +104,7 @@ func enter(key: String,section: Dictionary,reverse: bool):
   previous_body=before[0]
   previous_head=before[1]
  phase=key
+ authored=section.clip in authored_clips
  start=section.from
  end=section.to
  backwards=reverse
@@ -174,7 +176,7 @@ func _process_modification():
  if rig==null or chest<0 or neck<0 or player==null:return
  var time=progress()
  if time>=.22:settling=false
- if staff_clip and phase in ["cast_windup","cast","cast_recover"]:return
+ if authored:return
  var motion=offsets(time)
  var weight=gesture_weight(time)
  if weight!=0:

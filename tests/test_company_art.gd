@@ -6,6 +6,7 @@ const Shutdown=preload("helpers/game_shutdown.gd")
 const Commanders=preload("res://scripts/commanders.gd")
 const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
+const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
 const EXTRA_PHASES=["critical_windup","critical_throw_windup","revive"]
 const RELEASES=["strike","cast","throw","critical_throw","critical_strike"]
@@ -74,6 +75,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id=="recruit_sable" and unit.get("promotion","").is_empty():
   var visible_gear=layer.identity.armor.anchors.filter(func(anchor):return anchor.visible)
   assert(visible_gear.size()==1 and visible_gear[0].name=="KnightShield","Sable’s own plates carry the outfit and the existing shield follows the forearm")
+ if id=="recruit_sable":check_sable_brace(actor,rig)
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
   check_staff_signature(actor,rig,id)
@@ -203,6 +205,47 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String):
  var raised=rig.get_bone_global_pose(hand).origin-rig.get_bone_global_pose(shoulder).origin
  var palm=rig.get_bone_global_pose(hand).basis.x
  assert(raised.z>.27 and (raised.y<-.24 and palm.y>.88 if id=="recruit_meret" else raised.y>-.10 and palm.z>.68))
+
+func check_sable_brace(actor,rig: Skeleton3D):
+ var guard=actor.socket_node("guard")
+ var shield=guard.get_parent()
+ var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+ var pelvis=rig.find_bone("pelvis")
+ assert(actor.poses.guard.clip==SableMotion.GUARD and actor.poses.strike.clip==SableMotion.THRUST)
+ assert(actor.poses.windup.to==actor.poses.strike.from and actor.poses.strike.to==actor.poses.recover.from)
+ assert(actor.poses.throw.clip=="LanceThrow")
+ assert(actor.poses.critical_strike.clip==SableMotion.THRUST)
+ for name_value in [SableMotion.GUARD,SableMotion.THRUST]:
+  actor.player.stop();actor.player.play(name_value)
+  actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+  var lower=rig.get_bone_global_pose(pelvis).origin
+  var stance=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+  var clip=actor.player.get_animation(name_value)
+  var joints=["upperarm_l","lowerarm_l","thigh_l","calf_l","thigh_r","calf_r"]
+  for joint in joints:
+   var track=clip.find_track(NodePath("Armature/Skeleton3D:"+joint),Animation.TYPE_ROTATION_3D)
+   assert(track>=0)
+   var last=clip.rotation_track_interpolate(track,0.0)
+   for frame in range(1,ceili(clip.length*100)):
+    var next=clip.rotation_track_interpolate(track,frame*.01)
+    assert(last.angle_to(next)<.32)
+    last=next
+  for index in 15:
+   actor.player.seek(clip.length*index/14.0,true,true);actor.refresh_skeleton()
+   for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(stance[foot])<.002)
+  var keyed=SableMotion.BRACE if name_value==SableMotion.GUARD else SableMotion.SET
+  actor.player.seek(keyed,true,true);actor.refresh_skeleton()
+  var shield_pose=rig.global_transform.affine_inverse()*shield.global_transform
+  assert(rig.get_bone_global_pose(pelvis).origin.y<lower.y-.075)
+  assert(shield_pose.origin.z>.30 and shield_pose.origin.y>1.11 and shield_pose.basis.z.normalized().z<-.96)
+ var strike_time=actor.poses.strike.to
+ for direction in [-1,1]:
+  actor.rotation.y=PI*.5*direction;actor.force_update_transform()
+  var target=rig.to_global(Vector3(.06,1.12,2.05))
+  actor.aim_at(target)
+  actor.player.seek(strike_time,true,true);actor.refresh_skeleton()
+  assert(actor.socket_position("trail_tip").distance_to(target)<.008)
+ actor.clear_aim()
 
 func check_fall(actor,id: String):
  for listener in actor.pose_listeners:listener.combat_pose("down")
