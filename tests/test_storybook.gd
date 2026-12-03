@@ -116,6 +116,7 @@ func check_chained_ink_roads():
  assert(draft.ink_well_access(level)=={Vector2i(13,8):"opening",Vector2i(13,15):"opening",index_well:"linked"})
  level.site_scenes=sites.filter(func(site):return site.id not in ["upper_ink","lower_ink"])
  assert("Ink well at 22, 12 needs a path" in draft.playtest_problem(0))
+ assert(draft.battle_readiness(0).targets==[{"tile":index_well,"kind":"ink_well"}])
  assert(draft.ink_well_access(level)=={index_well:"blocked"})
  level.site_scenes=sites
  var transferred=Draft.new()
@@ -136,7 +137,8 @@ func check_chained_ink_roads():
   level.objective=objective
   assert(draft.battle_readiness(0).title=="Ready")
   draft.data.settings.engineering=false
-  assert(draft.battle_readiness(0).title=="Check the route")
+  var readiness=draft.battle_readiness(0)
+  assert(readiness.title=="Check the route" and readiness.targets==[{"tile":Vector2i(29,8),"kind":objective}])
   draft.data.settings.engineering=true
  print("PASS: a seize or defense objective beyond both crossings is reachable only with field engineering enabled")
 

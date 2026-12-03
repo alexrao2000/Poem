@@ -1822,10 +1822,32 @@ func verify_starting_sight(app):
  ink_access.button_pressed=false
  assert(editor.grid.ink_access.is_empty() and tome.encode()==unaltered)
  await verify_tile_event_brush(editor,tome)
+ await verify_readiness_tile(editor,tome)
  app.campaign_draft=original_draft
  app.close_campaign_editor()
  await process_frame
  print("PASS: authored scouting radius round-trips into real opening sight, and preview changes leave play state untouched")
+
+func verify_readiness_tile(editor,tome):
+ var level=editor.level()
+ for y in level.map.size():
+  var row=level.map[y]
+  level.map[y]=row.substr(0,14)+"~~~"+row.substr(17,6)+"~~~"+row.substr(26)
+ level.enemies.filter(func(unit):return unit.name=="Copyist")[0].position=[26,6]
+ level.site_scenes=level.site_scenes.filter(func(site):return site.id not in ["upper_ink","lower_ink"])
+ editor.book.current_tab=2
+ var before=tome.encode()
+ editor.show_readiness()
+ await process_frame
+ var jump=editor.find_child("EditorReadinessTile_0_22_12",true,false)
+ assert(jump!=null and jump.text=="Show ink well at 22, 12")
+ jump.pressed.emit()
+ await process_frame;await process_frame;await process_frame
+ assert(editor.book.get_current_tab_control().name=="Battle")
+ assert(editor.grid.has_focus() and editor.grid.cursor==Vector2i(22,12))
+ assert(editor.grid.ink_access=={Vector2i(22,12):"blocked"} and tome.encode()==before)
+ assert(editor.book.get_current_tab_control().scroll_vertical>0)
+ print("PASS: campaign readiness jumps to the isolated well with the ink access overlay and leaves the authored chapter intact")
 
 func verify_tile_event_brush(editor,tome):
  var before=tome.encode()

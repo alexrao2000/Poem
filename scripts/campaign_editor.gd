@@ -2481,7 +2481,27 @@ func show_readiness():
    chapter_button.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
    if not readiness.description.is_empty():
     heading(section,readiness.description,16).name="EditorReadinessNote_%d"%index
+   for target in readiness.get("targets",[]):
+    var tile: Vector2i=target.tile
+    var kind: String=target.kind
+    var label: String={"ink_well":"Ink well","seize":"Standard","defend":"Defense position"}[kind]
+    var jump=action(section,"Show %s at %d, %d"%[label.to_lower(),tile.x,tile.y],func():
+     show_readiness_tile.call_deferred(index,tile,kind=="ink_well"))
+    jump.name="EditorReadinessTile_%d_%d_%d"%[index,tile.x,tile.y]
+    jump.alignment=HORIZONTAL_ALIGNMENT_LEFT
  popup_editor_dialog(dialog,Vector2i(560,420))
+
+func show_readiness_tile(index: int,tile: Vector2i,show_ink_wells: bool):
+ active_tab=0
+ if show_ink_wells:ink_access_enabled=true
+ select_chapter(index)
+ var target=grid
+ target.cursor=tile
+ await get_tree().process_frame
+ if not is_instance_valid(target) or not target.is_visible_in_tree():return
+ target.grab_focus()
+ var page_scroll=book.get_current_tab_control() as ScrollContainer
+ page_scroll.ensure_control_visible(target)
 
 func import_campaign_text(raw: String,feedback: Label):
  var incoming=Draft.new()

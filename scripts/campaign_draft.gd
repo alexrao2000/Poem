@@ -909,7 +909,7 @@ func gear_for(job: String) -> Array:
  var weapon=templates.classes[job].weapon
  return equipment.filter(func(item):return item.kind==weapon)
 
-func battle_problem(level: Dictionary) -> String:
+func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var occupied={}
  for tile in level.get("ridges",[]):
   if level.map[int(tile[1])][int(tile[0])] not in Rules.RIDGE_TERRAIN:return "Mark high ground on plain, path, or hill."
@@ -1015,8 +1015,10 @@ func battle_problem(level: Dictionary) -> String:
    if reserves.size()!=1:return "A reserve interception needs a unique named reinforcement."
  if not ink_roads.is_empty():
   var reachable=ink_route_tiles(level,ink_roads)
-  for well in ink_roads:
-   if not reachable.has(well):return "Ink well at %d, %d needs a path from deployment or a reachable ink road."%[well.x,well.y]
+  var isolated=ink_roads.keys().filter(func(well):return not reachable.has(well))
+  if not isolated.is_empty():
+   for well in isolated:targets.append({"tile":well,"kind":"ink_well"})
+   return "Ink well at %d, %d needs a path from deployment or a reachable ink road."%[isolated[0].x,isolated[0].y]
  if Rules.delayed_enemy(level.enemies[0]):return "The commander must start on the board."
  if level.objective=="defend":
   if not walkable(level,level.objective_position):return "Put the defense position on passable terrain."
@@ -1184,22 +1186,24 @@ func battle_readiness(index: int) -> Dictionary:
  var link_issue=route_link_problem(index)
  if not link_issue.is_empty():return {"title":"Needs edits","description":link_issue}
  var level=battle_level(index)
- var issue=battle_problem(level)
- if not issue.is_empty():return {"title":"Needs edits","description":issue}
+ var targets: Array[Dictionary]=[]
+ var issue=battle_problem(level,targets)
+ if not issue.is_empty():return {"title":"Needs edits","description":issue,"targets":targets}
  var goals=Rules.marked_objective_tiles(level)
- var connected=goals.all(func(goal):return route_from_deployment(level,goal))
- if not connected and level.get("field_setting","")=="storybook" and data.settings.get("engineering",false):
+ var isolated=goals.filter(func(goal):return not route_from_deployment(level,goal))
+ if not isolated.is_empty() and level.get("field_setting","")=="storybook" and data.settings.get("engineering",false):
   var ink_roads={}
   for site in level.get("site_scenes",[]):
    if site.has("floodgate"):ink_roads[Rules.Winch.point(site.position)]=Rules.Winch.water_span(site)
   if not ink_roads.is_empty():
    var reachable=ink_route_tiles(level,ink_roads)
-   connected=goals.all(func(goal):return reachable.has(goal))
- if connected:return {"title":"Ready","description":""}
+   isolated=isolated.filter(func(goal):return not reachable.has(goal))
+ if isolated.is_empty():return {"title":"Ready","description":""}
  var message="The defense position is cut off from every deployment tile."
  if level.objective=="seize":
   message="The seize tile is cut off from every deployment tile." if goals.size()==1 else "A required standard is cut off from every deployment tile."
- return {"title":"Check the route","description":message}
+ for goal in isolated:targets.append({"tile":goal,"kind":level.objective})
+ return {"title":"Check the route","description":message,"targets":targets}
 
 func wall_tile(level: Dictionary,tile: Vector2i) -> bool:
  return tile.y>=0 and tile.y<level.map.size() and tile.x>=0 and tile.x<level.map[tile.y].length() and level.map[tile.y][tile.x]=="#"

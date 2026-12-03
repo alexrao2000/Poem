@@ -136,7 +136,7 @@ The chapter picker and editing controls sit above the Battle, Encounters, Story,
 
 Use Copy in Open drafts to start a separate edition of a saved campaign. Use Remove to free its place in the library.
 
-Check campaign lists the battles that need edits and flags seize tiles with no passable route from deployment. Select a chapter in the list to open its Battle workspace. You can still test a disconnected objective while you work on the map.
+Check campaign lists the battles that need edits and flags required standards, defense positions, and ink wells that are cut off. Select a chapter to open its Battle workspace, or choose the button below a route warning to focus the exact square. Jumping to an ink well also turns on the Ink well access overlay. You can still test a disconnected objective while you work on the map.
 
 In Rules, Playtest setup lets you override the combat seed or choose a starting level of retry pressure. Enable Enemies prepare after resets to set the starting pressure. A saved draft remembers its selected chapter and setup when you save or start a playtest. Each setup opens its own playtest save. The campaign JSON carries the campaign rules while the local library remembers these playtest choices on this device.
 
