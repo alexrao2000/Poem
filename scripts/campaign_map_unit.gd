@@ -29,6 +29,7 @@ var rescue_marker: Sprite3D
 var carry_marker: Sprite3D
 var shared_marker: Sprite3D
 var hand_lamp: Node3D
+var hand_lift=0.0
 var reaction_motion: Tween
 var reaction_origin=Vector3.ZERO
 var departing=false
@@ -101,6 +102,17 @@ func show_hand_lamp(scenery: RefCounted) -> void:
  glow.omni_range=1.65
  update_hand_lamp()
 
+func lift_hand_lamp(scenery: RefCounted) -> Tween:
+ if hand_lamp==null:show_hand_lamp(scenery)
+ var glow=hand_lamp.get_node("SignalLantern/SignalGlow") as OmniLight3D
+ hand_lift=-.24;glow.light_energy=.12;update_hand_lamp()
+ var lift=create_tween()
+ lift.tween_property(self,"hand_lift",.26,.21).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+ lift.parallel().tween_property(glow,"light_energy",1.22,.21)
+ lift.tween_property(self,"hand_lift",0.0,.15).set_trans(Tween.TRANS_SINE)
+ lift.parallel().tween_property(glow,"light_energy",.92,.15)
+ return lift
+
 func update_hand_lamp() -> void:
  var camera=get_viewport().get_camera_3d()
  var right=Vector3.RIGHT
@@ -108,7 +120,7 @@ func update_hand_lamp() -> void:
   right=camera.global_basis.x
   right.y=0.0
   right=right.normalized()
- hand_lamp.position=right*.43+right.cross(Vector3.UP)*.09+Vector3.UP*(sprite.position.y+.50)
+ hand_lamp.position=right*(.43+hand_lift*.22)+right.cross(Vector3.UP)*.09+Vector3.UP*(sprite.position.y+.50+hand_lift)
  hand_lamp.visible=not downed and not departing and not transferring
 
 func show_rescue_countdown(turns: int):

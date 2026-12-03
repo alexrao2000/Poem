@@ -141,7 +141,7 @@ func verify_hand_lantern_input():
  button.grab_focus();app.cancel_selection()
  assert(not app.markers.has_node("HandLanternPreview"))
  await verify_move_reveals_on_arrival(app,game,guide)
- verify_hand_lamp_visual(app,game,guide)
+ await verify_hand_lamp_visual(app,game,guide)
  await verify_advance_into_fog(app)
  await verify_signal_view(app)
  await Shutdown.dispose(app)
@@ -174,8 +174,23 @@ func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
 func verify_hand_lamp_visual(app,game,guide: Dictionary):
  var lamp_path="HandLamp/SignalLantern"
  assert(not app.unit_nodes[guide.id].has_node(lamp_path))
+ var foe=game.living("enemy").filter(func(unit):return unit.name=="Red ink keeper")[0]
+ var rng=game.rng.state
  app.click_tile(game.pos(guide))
+ var command=app.side.get_node("RaiseLantern")
+ command.mouse_entered.emit()
+ assert(app.markers.has_node("HandLanternPreview"))
  app.raise_field_lantern()
+ command.mouse_exited.emit();command.mouse_entered.emit()
+ var original=app.unit_nodes[guide.id]
+ assert(app.busy and guide.acted and guide.lantern_raised and original.hand_lift<0)
+ assert(not app.unit_nodes[foe.id].visible and not app.ui.has_node("ScoutingReport"))
+ assert(not app.markers.has_node("HandLanternPreview"))
+ var raised=false
+ while app.busy:
+  if is_instance_valid(original) and original.hand_lift>.12:raised=true
+  await process_frame
+ assert(raised and app.unit_nodes[foe.id].visible and game.rng.state==rng)
  assert(app.markers.has_node("ScoutingDiscoveries") and app.ui.has_node("ScoutingReport"))
  var bearer=app.unit_nodes[guide.id]
  var lamp=bearer.get_node(lamp_path)
@@ -191,7 +206,14 @@ func verify_hand_lamp_visual(app,game,guide: Dictionary):
  assert(app.unit_nodes[guide.id].has_node(lamp_path))
  game.next_player_turn();app.refresh_pieces()
  assert(not app.unit_nodes[guide.id].has_node(lamp_path))
- print("PASS: the raised lantern lights its map sprite, follows its height, and expires with the next player phase")
+ app.click_tile(game.pos(guide))
+ app.raise_field_lantern()
+ assert(app.busy)
+ var skip=InputEventKey.new();skip.keycode=KEY_TAB;skip.pressed=true;app._input(skip)
+ while app.busy:await process_frame
+ assert(not app.skip_combat and app.unit_nodes[guide.id].has_node(lamp_path) and app.unit_nodes[foe.id].visible)
+ assert(game.rng.state==rng)
+ print("PASS: lifting the lantern raises and lights the prop before revealing sight, Skip uses the same result, and the lamp follows the sprite until expiry")
 
 func verify_advance_into_fog(app):
  var edition=app.storybook_campaign()

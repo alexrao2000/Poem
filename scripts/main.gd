@@ -2797,7 +2797,7 @@ func add_raise_lantern_command():
 	var active={"hover":false,"focus":false}
 	var refresh=func(kind: String,enabled: bool):
 		active[kind]=enabled
-		show_hand_lantern_preview(tiles if active.hover or active.focus else [])
+		show_hand_lantern_preview(tiles if not busy and (active.hover or active.focus) else [])
 	button.mouse_entered.connect(refresh.bind("hover",true))
 	button.mouse_exited.connect(refresh.bind("hover",false))
 	button.focus_entered.connect(refresh.bind("focus",true))
@@ -2818,8 +2818,18 @@ func show_hand_lantern_preview(tiles: Array):
 func raise_field_lantern():
 	if busy or selected==null or not action_save_ready():return
 	var before_sight=game.Fog.sight(game)
-	if game.Fog.raise_lantern(game,selected) and checkpoint_action("lantern"):
-		play_sfx("select");finish_action(before_sight)
+	if not game.Fog.raise_lantern(game,selected) or not checkpoint_action("lantern"):return
+	play_sfx("select")
+	var bearer=unit_nodes.get(selected.id)
+	if is_instance_valid(bearer):
+		busy=true;skip_combat=false
+		show_hand_lantern_preview([])
+		var lift=bearer.lift_hand_lamp(scenery)
+		while lift.is_running():
+			if skip_combat:lift.kill();break
+			await get_tree().process_frame
+		busy=false;skip_combat=false
+	finish_action(before_sight)
 
 func perform_courier_action():
 	if busy or selected==null or not action_save_ready():return
