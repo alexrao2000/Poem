@@ -42,6 +42,7 @@ func run():
 	var resumed=Rules.new(compiled.content)
 	assert(resumed.load_game(app.save_path)=="battle" and resumed.site_scene_token(plan.bell) in resumed.story_seen)
 	game.start_battle();app.make_map();assert(not app.world.get_node("MillShiftBell/DockReleaseCloth").visible)
+	verify_stretcher(app,game,draft)
 	await Shutdown.dispose(app)
 	print("PASS: The Unlocked Mill uses its original bridge layout, turns the same wheel across both views, marks the dock crew’s saved release, and reopens the previous edition")
 	quit()
@@ -64,3 +65,42 @@ func verify_arenas(app,wheel,game,rung: bool):
 		arena_wheel.seek_phase(1.7);app.scenery.transfer_environment_motion(stage,app.world,"village");assert(is_equal_approx(wheel.phase,1.7))
 		stage.free()
 	app.scenery.batching_enabled=previous
+
+func verify_stretcher(app,game,draft):
+	var crossing=Vector2i(23,6)
+	assert(game.terrain(crossing)=="~" and not app.world.has_node("StretcherCrossing"))
+	var promise=game.Outcomes.token(draft.index_for("witness"),"@ally_talk_stretcher_plank")
+	game.story_seen.append(promise)
+	assert(game.terrain(crossing)=="=" and Mill.stretcher_tile(game)==crossing)
+	var before=game.save_data("battle").duplicate(true)
+	var batching=app.scenery.batching_enabled;app.scenery.batching_enabled=false
+	app.make_map();app.show_battle()
+	var bridge=app.world.get_node("StretcherCrossing")
+	assert(bridge.position==Vector3(crossing.x,Mill.Surface.BRIDGE_HEIGHT,crossing.y))
+	assert(bridge.find_children("StretcherBoard*","MeshInstance3D",false,false).size()==3)
+	for board in bridge.find_children("StretcherBoard*","MeshInstance3D",false,false):
+		assert(is_equal_approx((board.transform*board.get_aabb()).end.y,0.0))
+	assert(app.world.find_children("MillRaceCoping*","MeshInstance3D",false,false).size()>100)
+	var water=app.world.find_children("MapWater*","MeshInstance3D",false,false)[0]
+	assert(water.material_override.get_shader_parameter("flow_direction")==Vector2.DOWN)
+	var cloth=bridge.get_node("StretcherMark")
+	cloth.seek_phase(2.3)
+	var positions=[{"x":22,"y":6},{"x":23,"y":6}]
+	for facing in [positions,[positions[1],positions[0]]]:
+		var context=app.scenery.combat_context(game,facing[0],facing[1])
+		assert(context.mill.has("stretcher_x") and not context.mill.has("wheel_x"))
+		var stage=Node3D.new();root.add_child(stage)
+		app.scenery.battle_landscape(stage,Vector3.ZERO,context)
+		var replica=stage.get_node("StretcherCrossing")
+		assert(absf(replica.position.x)>=2.7 and not stage.has_node("MillWaterwheel"))
+		assert(stage.has_node("ArenaGround") and not stage.has_node("ArenaDeck"))
+		assert(stage.get_node("ArenaMillRace").material_override.get_shader_parameter("flow_direction")==Vector2.RIGHT)
+		app.scenery.transfer_environment_motion(app.world,stage,"village")
+		assert(is_equal_approx(replica.get_node("StretcherMark").phase,cloth.phase))
+		stage.free()
+	assert(before==game.save_data("battle"))
+	game.story_seen.erase(promise)
+	var near=app.scenery.combat_context(game,positions[0],positions[1])
+	assert(not near.mill.has("stretcher_x"))
+	app.scenery.batching_enabled=batching
+	print("PASS: only the earned crossing has the marked boards, they preserve walking height and the save, and both combat facings keep the same rag phase and channel style")

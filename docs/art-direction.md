@@ -75,6 +75,8 @@ Lantern Quay’s tactical water and close-up water use the same layered ripple s
 
 [The Unlocked Mill](../assets/art/unlocked-mill.webp) is an original 1672 × 941 illustration made with built-in image generation on December 1, 2026. The cutaway millstone, silvery oak and bronze shift bell anchor the battlefield. The waterwheel carries its rotational phase through the approach, close-up exchange and return. A teal strip on the bell records the dock crew’s release.
 
+Weathered retaining stone lines the millrace, with narrower coping stones along the top and ripples running down the channel. The crossing earned by Meret and Linnet uses three lengthwise boards on two joists. An ochre rag marks the near end. Exchanges by this crossing take place on the towpath with the boards and rag visible across the water. The cloth keeps its wind phase when the camera cuts back to the map.
+
 <details>
 <summary>Generation prompt</summary>
 

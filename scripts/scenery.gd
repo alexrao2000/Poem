@@ -104,6 +104,7 @@ const WATER_STYLES={
  "river":{"deep_color":Color("28453b"),"crest_color":Color("a4b593"),"flow_direction":Vector2(0,1),"wave_scale":Vector2(.94,1.08),"wave_speed":1.14,"crest_strength":.31},
  "lowwater":{"deep_color":Color("354b42"),"crest_color":Color("9eae9a"),"flow_direction":Vector2(0,1),"wave_scale":Vector2(.70,.39),"wave_speed":1.10,"crest_strength":.22},
  "road":{"deep_color":Color("285054"),"crest_color":Color("a3b8a6"),"flow_direction":Vector2(1,0),"wave_scale":Vector2(.83,.92),"wave_speed":.86,"crest_strength":.30},
+ "mill_gate":{"deep_color":Color("31504e"),"crest_color":Color("a3b9aa"),"flow_direction":Vector2.DOWN,"wave_scale":Vector2(.77,.72),"wave_speed":.95,"crest_strength":.24},
  "harbor":{"deep_color":Color("263945"),"crest_color":Color("b4ad98"),"flow_direction":Vector2(.8,.6),"wave_scale":Vector2(.51,.62),"wave_speed":.54,"crest_strength":.43},
  "harbor_mist":{"deep_color":Color("354e5b"),"crest_color":Color("abbabc"),"flow_direction":Vector2(.8,.6),"wave_scale":Vector2(.51,.62),"wave_speed":.54,"crest_strength":.27},
  "aqueduct":{"deep_color":Color("425654"),"crest_color":Color("94a29b"),"flow_direction":Vector2(1,0),"wave_scale":Vector2(.82,1.4),"wave_speed":.42,"crest_strength":.24},
@@ -455,7 +456,7 @@ func landscape(parent,game):
  var grille_cell=game.Winch.point(starfall_grille.opens_tile) if starfall_grille.has("opens_tile") else StarfallTerrain.NO_SITE
  var breakwater_site=HarborBreakwater.map_site(board)
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
- var water_theme="lowwater" if lowwater else "road" if not mill.is_empty() else theme
+ var water_theme="lowwater" if lowwater else UnlockedMill.SETTING if not mill.is_empty() else theme
  if field_setting=="print_room":water_theme="archive"
  var harbor_mist=has_harbor_mist(game)
  if harbor_mist:water_theme="harbor_mist"
@@ -482,7 +483,7 @@ func landscape(parent,game):
     for x in range(area[0],area[0]+area[2]):building_cells[Vector2i(x,y)]=true
  if lowwater:
   LowwaterCamp.edge_reaches(self,parent,game,MAP_WATER_LEVEL)
- elif theme=="village":
+ elif theme=="village" and mill.is_empty():
   CinderfordStream.build(self,parent,game,extent,MAP_WATER_LEVEL)
  elif theme=="river":
   var water=water_material(theme)
@@ -498,7 +499,9 @@ func landscape(parent,game):
    if t in ["~","="]:
     var water=quay_water if quay_has_brazier else water_material(water_theme)
     var water_cell=mesh(parent,plane_shape(Vector2.ONE),p+Vector3.UP*MAP_WATER_LEVEL,Vector3.ONE,water);water_cell.name="MapWater"
-    if t=="~" and (theme in MapGround.NATURAL or lowwater):
+    if t=="~" and not mill.is_empty():
+     UnlockedMill.water_edge(self,parent,game,point,p)
+    elif t=="~" and (theme in MapGround.NATURAL or lowwater):
      var bank=RiverBank.build(game,Vector2i(x,y))
      if bank!=null:
       var shore=mesh(parent,bank,p,Vector3.ONE,ground_paint);shore.name="RiverBank"
@@ -523,6 +526,7 @@ func landscape(parent,game):
     var side_wall=game.terrain(point+Vector2i.LEFT)=="#" or game.terrain(point+Vector2i.RIGHT)=="#"
     if t=="#" and north_south and side_wall:gate.rotation.y=PI*.5
    elif decks.has(Vector2i(x,y)):game.Winch.deck(self,parent,p,decks[Vector2i(x,y)])
+   elif t=="=" and point==mill.get("stretcher"):UnlockedMill.map_stretcher(self,parent,game,point,p)
    elif t=="=" and field_setting=="print_room":Workrooms.archive_span(self,parent,game,point,p)
    elif t=="=" and theme=="harbor":harbor_pier(parent,p,game,point)
    elif t=="=":bridge(parent,p,theme=="road")
@@ -640,11 +644,11 @@ func landscape(parent,game):
   for i in range(22):
    var point=Vector3(-4+((i*7)%23)*far_spread,base,-3-(i%3)*1.3)
    if lowwater and not LowwaterCamp.clear_of_reach(game,point):continue
-   tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater else point,i*23,theme)
+   tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater and mill.is_empty() else point,i*23,theme)
   for i in range(12):
    var point=Vector3(-3+((i*13)%21)*near_spread,base,board.y+2+i%3)
    if lowwater and not LowwaterCamp.clear_of_reach(game,point):continue
-   tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater else point,i*11,theme)
+   tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater and mill.is_empty() else point,i*11,theme)
  elif theme=="mountain":
   var slope=PassEscarpment.build(parent,Vector3((game.board_size().x-1)*.5,-.15,-2.1),Vector3(.72,.66,.77))
   if field_setting=="night_beacon":NightSignal.ridge_paint(slope)
@@ -1440,9 +1444,10 @@ func battle_landscape(parent,center,context={}):
   return theme
  var stone=theme in ["abbey","aqueduct","observatory","castle","engine","furnace"]
  var greywood_creek=context.get("greywood_creek",false)
- var wooden_floor=tile=="=" or greywood_creek
  var lowwater=theme=="village" and setting=="lowwater_camp"
  var mill=context.get("mill",{})
+ var stretcher_crossing=mill.has("stretcher_x")
+ var wooden_floor=(tile=="=" and not stretcher_crossing) or greywood_creek
  var mill_race=mill.get("race",false)
  var continuous_floor=not wooden_floor and theme in MapGround.CONTINUOUS_ARENAS
  var road_canal=theme=="road" and context.get("road_canal",false) and (not wooden_floor or context.get("road_bridge",false))
@@ -1450,7 +1455,7 @@ func battle_landscape(parent,center,context={}):
  var harbor_quayside=theme=="harbor" and not wooden_floor and context.get("harbor_quay",false)
  var harbor_signal=context.get("harbor_signal",{})
  var harbor_mist=context.get("harbor_mist",false)
- var surface=maxi(0,MapGround.surface_for(tile,theme))
+ var surface=1 if stretcher_crossing else maxi(0,MapGround.surface_for(tile,theme))
  parent.set_meta("arena_surface",surface)
  var river=theme=="river"
  var settling_basin=river and context.get("pale_settling_basin",false)

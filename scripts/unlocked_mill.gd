@@ -6,11 +6,14 @@ const Surface=preload("res://scripts/map_surface.gd")
 const Stone=preload("res://scripts/fortification.gd")
 const Roof=preload("res://scripts/architecture.gd")
 const RiverBank=preload("res://scripts/river_bank.gd")
+const WindCloth=preload("res://scripts/wind_cloth.gd")
 const RACE_NEAR=-4.1
 const RACE_FAR=-6.6
+const NO_TILE=Vector2i(-1,-1)
+const STRETCHER_SUFFIX="_stretcher_plank"
 
 static func places(game) -> Dictionary:
-	var result={"wheel":Vector2i(-1,-1),"store":Vector2i(-1,-1),"south_shed":Vector2i(-1,-1),"bell":{},"lease":{}}
+	var result={"wheel":NO_TILE,"store":NO_TILE,"south_shed":NO_TILE,"bell":{},"lease":{},"stretcher":stretcher_tile(game)}
 	for site in game.info().get("site_scenes",[]):
 		if result.bell.is_empty() and not site.get("stop_reserve","").is_empty():result.bell=site
 		if site.id=="east_lease_roll":result.lease=site
@@ -31,6 +34,14 @@ static func places(game) -> Dictionary:
 				var gap=Vector2(tile-standard).length_squared()
 				if gap<store_gap:store_gap=gap;result.store=tile
 	return result
+
+static func stretcher_tile(game) -> Vector2i:
+	for promise in game.info().get("promised_bridges",[]):
+		if not promise.token.begins_with("ally_talk_") or not promise.token.ends_with(STRETCHER_SUFFIX):continue
+		if (promise.token in game.story_seen)!=promise.seen:continue
+		var tile=Vector2i(promise.position[0],promise.position[1])
+		if game.terrain(tile)=="=":return tile
+	return NO_TILE
 
 static func position(tile: Vector2i,y: float) -> Vector3:
 	return Vector3(tile.x,y,tile.y)
@@ -56,7 +67,55 @@ static func map(scenery,parent: Node3D,game,plan: Dictionary,water_level: float)
 	for edge in [0,game.board_size().y-1]:
 		for channel in RiverBank.edge_channels(game,edge):
 			var origin=Vector3(channel.x+(channel.y-1)*.5,water_level,edge)
-			RiverBank.canal_outlet(scenery,parent,origin,-1.0 if edge==0 else 1.0,channel.y*.5,"road",23).name="MillRaceExtension"
+			RiverBank.canal_outlet(scenery,parent,origin,-1.0 if edge==0 else 1.0,channel.y*.5,SETTING,23).name="MillRaceExtension"
+
+static func water_edge(scenery,parent: Node3D,game,tile: Vector2i,origin: Vector3):
+	for side in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+		if game.terrain(tile+side) in ["~","=","#"]:continue
+		var edge=origin+Vector3(side.x,0,side.y)*.458
+		var yaw=PI*.5 if side.x!=0 else 0.0
+		revetment(scenery,parent,edge,yaw,.99,1.0,-side.x if side.x!=0 else -side.y)
+
+static func revetment(scenery,parent: Node3D,edge: Vector3,yaw: float,length: float,scale_value: float,wet_side: int):
+	var along=Vector3(cos(yaw),0,-sin(yaw))
+	var across=Vector3(sin(yaw),0,cos(yaw))*wet_side
+	var wet_stone=Stone.wall_paint(Color("6a6c5e"));var stone=Stone.wall_paint(Color("908373"))
+	var foundation=scenery.block(parent,edge+Vector3.DOWN*.068*scale_value+across*.019*scale_value,
+		Vector3(length,.18*scale_value,.15*scale_value),wet_stone)
+	foundation.name="MillRaceRevetment";foundation.rotation.y=yaw
+	var block_width=length/3.0
+	for piece in 3:
+		var offset=(piece-1)*block_width
+		var height=.055+piece*.006
+		var cap=scenery.block(parent,edge+along*offset+Vector3.UP*.011*scale_value,
+			Vector3(block_width-.012,height*scale_value,.185*scale_value),stone)
+		cap.name="MillRaceCoping";cap.rotation.y=yaw
+
+static func map_stretcher(scenery,parent: Node3D,game,tile: Vector2i,origin: Vector3):
+	var east_west=[Vector2i.LEFT,Vector2i.RIGHT].all(func(side):return game.terrain(tile+side) not in ["~","#"])
+	stretcher_span(scenery,parent,origin+Vector3.UP*Surface.BRIDGE_HEIGHT,1.12,.94,0.0 if east_west else PI*.5,1.0)
+
+static func stretcher_span(scenery,parent: Node3D,deck_top: Vector3,length: float,width: float,yaw: float,scale_value: float):
+	var span=Node3D.new();span.name="StretcherCrossing";parent.add_child(span)
+	span.position=deck_top;span.rotation.y=yaw
+	var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+	var wood=scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
+	var pitch=width/3.0
+	for board in 3:
+		var z=(board-1)*pitch
+		var extent=length if board==1 else length-.026*scale_value
+		scenery.block(span,Vector3(0,-.044*scale_value,z),Vector3(extent,.088*scale_value,pitch-.011*scale_value),wood if board==1 else oak).name="StretcherBoard"
+	for end in [-1,1]:
+		var x=end*length*.35
+		scenery.block(span,Vector3(x,-.119*scale_value,0),Vector3(.124*scale_value,.087*scale_value,width*.96),oak).name="StretcherJoist"
+		for z in [-pitch,0,pitch]:
+			scenery.cylinder(span,Vector3(x,.003*scale_value,z),.009*scale_value,.021*scale_value,Color("57463a")).name="StretcherPeg"
+	var stake=Vector3(-length*.43,.187*scale_value,-width*.43)
+	scenery.block(span,stake,Vector3(.058,.424,.060)*scale_value,oak).name="StretcherStake"
+	var rag=WindCloth.new();span.add_child(rag)
+	rag.position=stake+Vector3(0,.113*scale_value,.033*scale_value)
+	rag.configure(Vector2(.28,.196)*scale_value,Color("c5875c"),false,.79)
+	rag.name="StretcherMark"
 
 static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
 	var plan=places(game)
@@ -64,7 +123,13 @@ static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
 	if plan.wheel.x>=0:
 		var offset=Vector2(plan.wheel)-midpoint
 		context.race=true
-		context.wheel_x=clampf(offset.dot(axis)*1.45,-7.4,7.4)
+		if offset.length()<=12.0:context.wheel_x=clampf(offset.dot(axis)*1.45,-7.4,7.4)
+	if plan.stretcher.x>=0:
+		var crossing=Vector2(plan.stretcher)-midpoint
+		if crossing.length_squared()<=10.24:
+			var lateral=crossing.dot(axis)
+			context.race=true
+			context.stretcher_x=clampf(lateral,-1.0,1.0)+(-2.7 if lateral<0 else 2.7)
 	if not plan.bell.is_empty():
 		var site=plan.bell;var offset=Vector2(site.position[0],site.position[1])-midpoint
 		if offset.length()<5.2:
@@ -84,18 +149,19 @@ static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
 static func arena_race(scenery,parent: Node3D,center: Vector3,paint: Material,deck_clearance=0.0):
 	scenery.ground(parent,center+Vector3(0,-deck_clearance,(35+RACE_NEAR)*.5),Vector2(70,35-RACE_NEAR),0,paint).name="ArenaGround"
 	scenery.ground(parent,center+Vector3(0,0,(RACE_FAR-35)*.5),Vector2(70,35+RACE_FAR),0).name="MillFarBank"
-	var water=scenery.water_material("road")
+	var water=scenery.water_material(SETTING,1)
 	scenery.mesh(parent,scenery.plane_shape(Vector2(70,RACE_NEAR-RACE_FAR)),center+Vector3(0,-.14,(RACE_NEAR+RACE_FAR)*.5),Vector3.ONE,water).name="ArenaMillRace"
-	var stone=Stone.wall_paint(Color("999282"))
 	for edge in [RACE_NEAR,RACE_FAR]:
-		scenery.block(parent,center+Vector3(0,-.095,edge),Vector3(70,.33,.36),stone).name="MillRaceRevetment"
 		for pier in range(-14,15):
-			scenery.block(parent,center+Vector3(pier*2.43,.062,edge),Vector3(2.40,.11,.44),stone).name="MillRaceCoping"
+			revetment(scenery,parent,center+Vector3(pier*2.43,-deck_clearance if edge==RACE_NEAR else 0,edge),0.0,2.43,2.1,-1 if edge==RACE_NEAR else 1)
 
 static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary,wooden: bool):
+	if context.has("stretcher_x"):
+		var middle=(RACE_FAR+RACE_NEAR)*.5
+		stretcher_span(scenery,parent,center+Vector3(context.stretcher_x,.034,middle),RACE_NEAR-RACE_FAR+.66,1.64,PI*.5,1.96)
 	if context.has("lease_x"):
 		lease_board(scenery,parent,center+Vector3(context.lease_x,0,-3.20),1.73,context.lease_read)
-	elif context.get("race",false):
+	elif context.has("wheel_x"):
 		var lateral: float=context.wheel_x
 		if absf(lateral)<3.8:lateral=-3.8 if lateral<=0 else 3.8
 		var wheel_pos=center+Vector3(lateral,-.12,-5.35 if not wooden else -4.95)
@@ -181,6 +247,7 @@ static func refresh(world: Node3D,game,site: Dictionary):
 	if mark!=null:mark.visible=game.site_scene_token(site) in game.story_seen
 
 static func transfer(source: Node3D,destination: Node3D):
-	var previous=source.get_node_or_null("MillWaterwheel")
-	var next=destination.get_node_or_null("MillWaterwheel")
-	if previous!=null and next!=null:next.seek_phase(previous.phase)
+	for path in ["MillWaterwheel","StretcherCrossing/StretcherMark"]:
+		var previous=source.get_node_or_null(path)
+		var next=destination.get_node_or_null(path)
+		if previous!=null and next!=null:next.seek_phase(previous.phase)
