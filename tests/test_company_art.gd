@@ -9,6 +9,7 @@ const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
+const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const Mount=preload("res://scripts/mount_visuals.gd")
 const Reins=preload("res://scripts/mounted_reins.gd")
 const BowFit=preload("res://tests/test_authored_bow.gd")
@@ -83,6 +84,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id=="recruit_sable":check_sable_brace(actor,rig)
  if id=="recruit_tem":check_tem_draw(actor,rig)
  if id=="recruit_jory":await check_jory_strike(actor,rig)
+ if id=="recruit_arden":await check_arden_cut(actor,rig)
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
   check_staff_signature(actor,rig,id)
@@ -142,7 +144,8 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  check_motion(actor,layer,id)
  if unit.job=="Corsair":check_fall(actor,id)
  if verify_poses:
-  if unit.weapon=="sword" and unit.item!="estoc":assert(actor.poses.windup.clip==Cut.CLIP)
+  if unit.weapon=="sword" and unit.item!="estoc":
+   assert(actor.poses.windup.clip==(ArdenMotion.CLIP if id=="recruit_arden" else Cut.CLIP))
   for key in ["idle","windup","strike","recover"]:
    actor.pose(key,.008)
    await actor.pose_tween.finished
@@ -345,6 +348,47 @@ func check_jory_strike(actor,rig: Skeleton3D):
  actor.rotation.y=0
  mount.begin_pose("idle",.008)
  assert(mount.brace==Vector3.ZERO)
+
+func check_arden_cut(actor,rig: Skeleton3D):
+ var clip=actor.player.get_animation(ArdenMotion.CLIP)
+ var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+ var arms=["upperarm_l","lowerarm_l","upperarm_r","lowerarm_r","hand_r"].map(func(bone):return rig.find_bone(bone))
+ var pelvis=rig.find_bone("pelvis")
+ assert(actor.poses.windup.clip==ArdenMotion.CLIP and not actor.model.get_meta("passing_cut"))
+ assert(actor.poses.critical_windup.duration>actor.poses.windup.duration)
+ assert(actor.poses.windup.to==actor.poses.strike.from and actor.poses.strike.to==actor.poses.recover.from)
+ actor.player.stop();actor.player.play(ArdenMotion.CLIP)
+ actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+ var stance=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+ var ready=rig.get_bone_global_pose(pelvis).origin
+ var previous=[]
+ for step in range(ceili(clip.length*100)+1):
+  actor.player.seek(minf(step*.01,clip.length),true,true);actor.refresh_skeleton()
+  for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(stance[foot])<.002)
+  for point in actor.weapon_trail_points():assert(point.y>actor.global_position.y+.45)
+  var next=arms.map(func(bone):return rig.get_bone_pose_rotation(bone))
+  if not previous.is_empty():
+   for index in next.size():assert(previous[index].angle_to(next[index])<.31)
+  previous=next
+ for time in [ArdenMotion.SET,ArdenMotion.REGUARD]:
+  actor.player.seek(time,true,true);actor.refresh_skeleton()
+  var edge=actor.weapon_trail_points()
+  assert(edge[0].direction_to(edge[1]).y>.85)
+  assert(rig.get_bone_global_pose(pelvis).origin.y<ready.y-.03)
+ for direction in [-1,1]:
+  actor.rotation.y=-direction*PI*.5;actor.force_update_transform()
+  for critical in [false,true]:
+   var point=actor.global_position+Vector3(direction*1.42,1.68 if critical else 1.05,.04)
+   actor.aim_at(point)
+   await actor.pose("critical_windup" if critical else "windup",.008).finished
+   await actor.pose("strike",.008).finished
+   var edge=actor.weapon_trail_points()
+   assert(actor.player.assigned_animation==ArdenMotion.CLIP)
+   assert(Geometry3D.get_closest_point_to_segment(point,edge[0],edge[1]).distance_to(point)<.006)
+   await actor.pose("recover",.008).finished
+   assert(actor.player.assigned_animation==ArdenMotion.CLIP)
+  actor.clear_aim()
+ actor.rotation.y=0
 
 func check_fall(actor,id: String):
  for listener in actor.pose_listeners:listener.combat_pose("down")

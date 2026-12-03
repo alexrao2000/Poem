@@ -14,6 +14,7 @@ const StaffMotion=preload("res://scripts/charter_staff_motion.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
+const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const FallFit=preload("res://scripts/authored_fall_fit.gd")
 const COMPANY_DIR="res://assets/models/company/"
 const CAPACITY=20
@@ -34,6 +35,7 @@ var staff_motion_id=""
 var sable_motion=false
 var tem_motion=false
 var jory_motion=false
+var arden_motion=false
 var critical=false
 var rig: Skeleton3D
 var motion: SkeletonModifier3D
@@ -164,7 +166,9 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
    add_child(cape)
    cape.configure(model,mesh)
  model.set_meta("company_art",id)
- passing_cut=unit.get("team","")=="player" and unit.get("weapon","")=="sword" and unit.get("item","")!="estoc"
+ var cut=unit.get("team","")=="player" and unit.get("weapon","")=="sword" and unit.get("item","")!="estoc"
+ arden_motion=cut and id=="recruit_arden" and unit.get("job","")=="Vanguard"
+ passing_cut=cut and not arden_motion
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):staff_motion_id=id
  sable_motion=id=="recruit_sable" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
  tem_motion=id=="recruit_tem" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
@@ -179,6 +183,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.THRUST]
  if tem_motion:motion.authored_clips=[TemMotion.CLIP]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST]
+ if arden_motion:motion.authored_clips=[ArdenMotion.CLIP]
  fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))
  aim_focus=AIM_FOCUS.get(unit.job,.47)
  process_priority=1
@@ -192,6 +197,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  if sable_motion:return SableMotion.configure(player,rig)
  if tem_motion:return TemMotion.configure(player,rig)
  if jory_motion:return JoryMotion.configure(player)
+ if arden_motion:return ArdenMotion.configure(player,rig)
  return Cut.configure(player,rig) if passing_cut else ""
 
 static func fall_curve_key(id: String,promotion: String,dismounted=false) -> String:
@@ -205,6 +211,7 @@ func pose_overrides() -> Dictionary:
  if sable_motion:return SableMotion.poses()
  if tem_motion:return TemMotion.poses()
  if jory_motion:return JoryMotion.poses()
+ if arden_motion:return ArdenMotion.poses()
  if not passing_cut:return {}
  var poses=Cut.poses()
  poses.critical_recover={"clip":"Sword_Attack","from":.433,"to":1.5333333}

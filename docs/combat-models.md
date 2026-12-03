@@ -22,6 +22,8 @@ Tem gathers the bow low over a planted stance and settles at full draw before re
 
 Jory leans into the mounted approach. As he lowers the lance, his horse drops its forequarters over four planted hooves. The saddle moves with the horse, and Jory settles upright as he lifts the lance to carry. His Rider outfit and both promotions use the approach, thrust, and recovery. At two tiles, the javelin uses its mounted throw.
 
+Arden sets his sword in a high guard with both feet planted. His weight shifts forward as he cuts, then he lifts the edge back to guard before settling. Vanguard, Standard Bearer and Dawnblade use the same guard, cut and recovery in ordinary and critical exchanges. His estoc uses its fitted thrust.
+
 The fitted roster uses the original garment colors with woven cloth, worked leather, and brushed steel. The detail follows each garment’s UVs and fades at screen sizes that can no longer resolve the grain. Lyra’s mantle and trim use the same detail with their existing floor contact. Defeated fighters use the standard fade, including their finished surfaces.
 
 Hair has directional strand shading over the painted colors on the fitted heads. The shading bends with the hair UVs. Fine grain fades at tactical distances, and the broader directional sheen remains visible as the camera moves.

@@ -1,0 +1,127 @@
+extends RefCounted
+## Arden keeps his feet under him, raises the sword in front of his shoulder
+## and cuts across the opening before returning to the same high guard.
+
+const Pose=preload("res://scripts/skeletal_pose.gd")
+const Rotation=preload("res://scripts/skeletal_contact.gd")
+const CLIP="ArdenEscortCut"
+const SET=.34
+const CONTACT=.50
+const REGUARD=1.02
+const RESET=1.26
+const TRACK_TYPES=[Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]
+const KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.13,Vector3(-.024,-.038,-.012),Vector3(.052,-.089,.042),Vector3(-.32,1.16,-.19),Vector3(-.29,.88,.39),.64],
+ [.27,Vector3(-.030,-.071,-.027),Vector3(.090,-.17,.053),Vector3(-.34,1.23,.022),Vector3(.27,.949,.16),1.0],
+ [SET,Vector3(-.029,-.071,-.029),Vector3(.10,-.18,.063),Vector3(-.33,1.23,-.023),Vector3(.24,.96,.14),1.0],
+ [.42,Vector3(-.010,-.068,.036),Vector3(.21,.09,-.010),Vector3(-.265,1.18,.24),Vector3(-.19,.81,.55),.83],
+ [CONTACT,Vector3(.008,-.063,.101),Vector3(.25,.26,-.042),Vector3(-.11,1.09,.425),Vector3(.086,.19,.98),.82],
+ [.64,Vector3(.026,-.063,.075),Vector3(.20,.43,-.09),Vector3(.165,.93,.40),Vector3(.80,-.23,.55),.68],
+ [.77,Vector3(.015,-.051,.040),Vector3(.10,.19,-.04),Vector3(.10,1.04,.34),Vector3(.59,.63,.50),.80],
+ [.89,Vector3(-.004,-.043,.014),Vector3(.071,.025,.015),Vector3(-.095,1.12,.236),Vector3(.37,.896,.26),.90],
+ [REGUARD,Vector3(-.022,-.039,-.010),Vector3(.039,-.087,.027),Vector3(-.285,1.18,.052),Vector3(.27,.949,.16),.88],
+ [RESET,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
+
+static func poses() -> Dictionary:
+ var strike={"clip":CLIP,"from":SET,"to":CONTACT}
+ var recover={"clip":CLIP,"from":CONTACT,"to":RESET,"duration":.42}
+ return {"windup":{"clip":CLIP,"from":0.0,"to":SET,"duration":.40},
+  "critical_windup":{"clip":CLIP,"from":0.0,"to":SET,"duration":.49},
+  "strike":strike,"critical_strike":strike.duplicate(),
+  "recover":recover,"critical_recover":recover.duplicate(),"guard":{"clip":CLIP,"from":0.0,"to":SET}}
+
+static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
+ var idle=player.get_animation("Sword_Idle")
+ var grip=rig.get_node_or_null("WeaponHand/Grip")
+ var blade=grip.get_node_or_null("Weapon") if grip!=null else null
+ var pelvis=rig.find_bone("pelvis")
+ var chest=rig.find_bone("spine_02")
+ var legs=[]
+ var arms=[]
+ for side in ["l","r"]:
+  legs.append(["thigh","calf","foot","ball"].map(func(name_value):return rig.find_bone(name_value+"_"+side)))
+  arms.append(["upperarm","lowerarm","hand"].map(func(name_value):return rig.find_bone(name_value+"_"+side)))
+ if idle==null or blade==null or pelvis<0 or chest<0 or (arms+legs).any(func(chain):return chain.has(-1)):
+  return "Arden’s sword cut needs the fitted Vanguard armature."
+ var axis=(grip.transform*blade.transform).basis*(blade.get_node("TrailTip").position-blade.get_node("TrailInner").position)
+ var original=[]
+ for bone in rig.get_bone_count():original.append(rig.get_bone_pose(bone))
+ var clip=Animation.new();clip.length=RESET
+ var tracks=[]
+ for index in idle.get_track_count():
+  var type=idle.track_get_type(index)
+  if type not in TRACK_TYPES:continue
+  var path=idle.track_get_path(index)
+  var bone=rig.find_bone(path.get_concatenated_subnames())
+  if bone<0:continue
+  var track=clip.add_track(type)
+  clip.track_set_path(track,path)
+  tracks.append([index,track,bone,type])
+ Pose.sample(idle,tracks,rig,0.0)
+ var feet=[]
+ for leg in legs:
+  var foot=Pose.global_pose(rig,leg[2])
+  var hip=Pose.global_pose(rig,leg[0]).origin
+  var knee=Pose.global_pose(rig,leg[1]).origin
+  feet.append([foot,rig.get_bone_pose_rotation(leg[3]),(knee-hip).slide(hip.direction_to(foot.origin)).normalized()])
+ var left=Pose.global_pose(rig,arms[0][2])
+ var left_rest=left.origin-Pose.global_pose(rig,arms[0][0]).origin
+ var right=Pose.global_pose(rig,arms[1][2])
+ var elbow_at_rest=[]
+ for arm in arms:
+  var shoulder=Pose.global_pose(rig,arm[0]).origin
+  var elbow=Pose.global_pose(rig,arm[1]).origin
+  var wrist=Pose.global_pose(rig,arm[2]).origin
+  elbow_at_rest.append((elbow-shoulder).slide(shoulder.direction_to(wrist)).normalized())
+ var blade_at_rest=(right.basis*axis).normalized()
+ var times=KEYS.map(func(key):return key[0])
+ for frame in range(1,ceili(RESET*60)):times.append(frame/60.0)
+ times.sort()
+ var last=-1.0
+ for time in times:
+  if is_equal_approx(time,last):continue
+  last=time
+  var stance=sample(time,right.origin,blade_at_rest)
+  Pose.sample(idle,tracks,rig,0.0)
+  if time>0.0 and time<RESET:
+   var parent=Pose.global_pose(rig,rig.get_bone_parent(pelvis)).basis.inverse()
+   rig.set_bone_pose_position(pelvis,rig.get_bone_pose_position(pelvis)+parent*stance[0])
+   for index in legs.size():
+    var foot=feet[index]
+    Pose.place_foot(rig,legs[index],foot[0],foot[1],foot[2])
+   Pose.turn(rig,chest,Basis.from_euler(stance[1]))
+   var arm_weight=smoothstep(0,.17,time)*(1.0-smoothstep(1.08,RESET,time))
+   var left_elbow=elbow_at_rest[0].slerp(Vector3(.82,-.63,-.21).normalized(),arm_weight)
+   var right_elbow=elbow_at_rest[1].slerp(Vector3(-.64,-.74,-.24).normalized(),arm_weight)
+   var shoulder=Pose.global_pose(rig,arms[0][0]).origin
+   var free_hand=shoulder+left_rest.lerp(Vector3(.11,-.30,.19),stance[4])
+   Pose.place_chain(rig,arms[0],free_hand,left_elbow)
+   Pose.align(rig,arms[0][2],left.basis)
+   Pose.place_chain(rig,arms[1],stance[2],right_elbow)
+   Pose.align(rig,arms[1][2],Basis(Rotation.rotation_between(blade_at_rest,stance[3]))*right.basis)
+  for entry in tracks:
+   var track=entry[1];var bone=entry[2]
+   match entry[3]:
+    Animation.TYPE_POSITION_3D:clip.position_track_insert_key(track,time,rig.get_bone_pose_position(bone))
+    Animation.TYPE_ROTATION_3D:clip.rotation_track_insert_key(track,time,rig.get_bone_pose_rotation(bone))
+    Animation.TYPE_SCALE_3D:clip.scale_track_insert_key(track,time,rig.get_bone_pose_scale(bone))
+ for bone in rig.get_bone_count():rig.set_bone_pose(bone,original[bone])
+ rig.force_update_all_bone_transforms()
+ if player.get_animation_library("").add_animation(CLIP,clip)!=OK:return "Could not install Arden’s sword cut."
+ return ""
+
+static func sample(time: float,ready: Vector3,blade: Vector3) -> Array:
+ for index in range(1,KEYS.size()):
+  var a=KEYS[index-1];var b=KEYS[index]
+  if time>b[0]:continue
+  var weight=smoothstep(a[0],b[0],time)
+  var ready_a=a[4]==Vector3.ZERO
+  var ready_b=b[4]==Vector3.ZERO
+  var hand_a=ready if ready_a else a[3]
+  var hand_b=ready if ready_b else b[3]
+  var blade_a=blade if ready_a else a[4].normalized()
+  var blade_b=blade if ready_b else b[4].normalized()
+  return [a[1].lerp(b[1],weight),a[2].lerp(b[2],weight),hand_a.lerp(hand_b,weight),blade_a.slerp(blade_b,weight),lerpf(a[5],b[5],weight)]
+ return [Vector3.ZERO,Vector3.ZERO,ready,blade,0.0]
