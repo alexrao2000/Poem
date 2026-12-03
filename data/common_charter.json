@@ -1450,13 +1450,14 @@
         "route_position": [0.1875, 0.21875],
         "route_note": "The charcoal road bends beneath a long basalt ridge and the eastern signal ladder.",
         "intro": "Keep the signal house manned until three copies of the town’s answer have gone out.",
-        "tactical_brief": "Hold for seven turns. Three routes reach the eastern ridge: the high saddle, the charcoal pass and the south ladder. With Fog on, open the eastern shutters to reveal the paths beyond the ladder. Read the old red shutter before enemy phase six to turn back the signal corps. Tem can still talk to the beacon guard with Field talks on.",
-        "outro": "Three fires answer from the valley. The first delegates are bound for the abbey with their own copies.",
+        "tactical_brief": "Survive seven enemy phases. With Fog and scouting on, light the north rail, charcoal pass and eastern ladder signals to win early. Finish an action on each signal tile. The high saddle and south ladder both reach the far ridge. Read the red shutter before enemy phase six to turn back the signal corps. Tem can talk to the beacon guard with Field talks on.",
+        "outro": "The first delegates come down from the ridge carrying their own copies of the proposed charter.",
         "site_scenes": [
           {
             "id": "ladder_lamp",
             "position": [29, 13],
             "signal_light": true,
+            "signal_relay": true,
             "lines": [
               {"speaker": "narrator", "text": "The last rung stops below the roof. The lamplighter has to pass the horn case up before she can pull herself onto the ledge. A patch cut from an old coat keeps the horn from knocking against the stone."},
               {"speaker": "recruit_tem", "text": "Hand it here. If anyone is coming up the road, I’d rather they heard us first.", "when_absent": [{"speaker": "lyra", "text": "Let them see the light before you blow the horn. Give them time to move off the road."}]}
@@ -1466,6 +1467,7 @@
             "id": "widows_wick",
             "position": [5, 1],
             "signal_light": true,
+            "signal_relay": true,
             "lines": [
               {"speaker": "narrator", "text": "A little tin of lamp oil sits on the north rail beside a widow’s grocery book. Every household on the ridge has signed for a spoonful. At the bottom somebody has drawn a thumb with a bandage on it."},
               {"speaker": "lyra", "text": "We spent three days asking who pays for this watch. Here they all are. Put our name down for the next tin."}
@@ -1494,6 +1496,7 @@
             "id": "charcoal_lamp",
             "position": [16, 14],
             "signal_light": true,
+            "signal_relay": true,
             "lines": [
               {"speaker": "narrator", "text": "A charcoal burner has rubbed the stones white on one side of the road. You can follow the pale faces downhill as soon as the lamp is lit."},
               {"speaker": "recruit_tem", "text": "Turn the lamp toward the brush first. I want to know who was waiting for the next load.", "when_absent": [{"speaker": "narrator", "text": "The burner sets a sack down by the lamp. “Somebody else made tracks in this lot,” she says."}]}
@@ -1600,6 +1603,10 @@
         {"at": "opening", "chapter": "pale_weir", "event": "tail_brake", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the beacon a lamplighter sets out two dry coats. The lock keeper sent word that the tailrace was low. “We were looking for you at the south ladder,” she says."}
         ]},
+        {"at": "closing", "chapter": "beacon", "event": "@signal_relay", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "From the ladder, all three points of light are visible at once. A fourth appears on the abbey roof. Someone there lifts the lantern twice, then sets it down by the water."},
+          {"speaker": "recruit_tem", "text": "They’ve run the guide rope across the ferry ditch. Show it to the people behind us. A lantern gets hard to see when you’re standing right under it.", "when_absent": [{"speaker": "lyra", "text": "The abbey has answered. There’s a guide rope down by the ferry ditch. Send someone back to show the others where it starts."}]}
+        ]},
         {
           "at": "closing", "chapter": "beacon", "event": "@commander_survives", "seen": true,
           "lines": [
@@ -1619,7 +1626,7 @@
         {"speaker": "lyra", "text": "Light all three. Let the Ward spend the night wondering which road they missed."}
       ],
       "closing": [
-        {"speaker": "narrator", "text": "The last fire is nearly down when a point of light appears on the abbey roof."},
+        {"speaker": "narrator", "text": "The door of the abbey kitchen stays open until the first people come down from the ridge."},
         {"speaker": "lyra", "text": "We can ask the towns for a charter now. They need somewhere safe to decide what goes in it."}
       ],
       "phase_scenes": [
@@ -1628,7 +1635,7 @@
           "turn": 6,
           "phase": "player",
           "lines": [
-            {"speaker": "narrator", "text": "The last signal goes up. A reserve crew comes over the south ridge."}
+            {"speaker": "narrator", "text": "In the hollow, the wet stones shine like old lead. A family on the north road puts out its hand lamp and feels for the wall."}
           ]
         }
       ]
@@ -1645,7 +1652,7 @@
         "score_theme": "common_measure",
         "presentation": "battlefield",
         "route_position": [0.479167, 0.28125],
-        "route_note": "The abbey’s roads reach the ferry annex and two crossings to the compositor’s yard.",
+        "route_note": "The abbey’s roads reach the ferry annex and two crossings to the compositor’s yard. A reply to West Beacon can open a footbridge to the writing room.",
         "intro": "The witnesses have come to the abbey precinct to draft a charter. Hold the writing room while they read their terms into the record.",
         "tactical_brief": "Hold the writing room for eight phases, or read at the scales, ferry steps and kitchen stile and hold through the next enemy phase. The southeast plank reaches the ferry annex. Cover its clerk with Escort civilians on. Two bridges and the north road reach the compositor’s yard. With Raids on supply posts on, secure the spare type before the ledger foragers take it on enemy phase five.",
         "outro": "The witnesses agree that food and ferry traffic cannot be pledged by any single ruler. Somebody still has to carry that promise to each town.",
@@ -1748,6 +1755,10 @@
         "route_terrain": "+"
       },
       "outcomes": [
+        {"at": "opening", "chapter": "beacon", "event": "@signal_relay", "seen": true, "bridge": [17, 9], "lines": [
+          {"speaker": "narrator", "text": "The abbey ferryman ties a strip from the charcoal lamp to the guide rope. A single plank spans the ditch. The ferryman has been waiting so he can take the clerk across first."},
+          {"speaker": "recruit_linnet", "text": "Leave it there when we’re through. The clerk will have to read the ferry clause on both sides.", "when_absent": [{"speaker": "lyra", "text": "Leave the plank for the witnesses. Put a lamp at each end."}]}
+        ]},
         {"at": "opening", "chapter": "beacon", "event": "ladder_lamp", "seen": true, "lines": [
           {"speaker": "narrator", "text": "A lamplighter in a patched coat sets a dented horn on the clerk’s table. There were three long notes from the ladder, she says. Anyone the Ward held on the hill should know there was somebody waiting on the road."}
         ]},

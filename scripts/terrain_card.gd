@@ -86,6 +86,10 @@ func inspect(game,point: Vector2i,selected=null):
  if not known:
   var last_seen=game.Fog.unconfirmed_reports(game,seen).get(point,0)
   if last_seen>0:detail.text+="\nEnemy last seen · Turn %d"%last_seen
+ if limited:
+  for site in game.Fog.relay_sites(game.info()):
+   if point==Vector2i(site.position[0],site.position[1]):
+    detail.text+="\nRelay signal · " + ("Lit" if game.site_scene_token(site) in game.story_seen else "Unlit")
  var had_place=place.visible
  var had_standard=standard.visible
  var had_dialogue=dialogue.visible

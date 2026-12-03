@@ -4,6 +4,8 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
+const Tactics=preload("res://scripts/tactics.gd")
 
 func _initialize():call_deferred("run")
 
@@ -50,6 +52,7 @@ func run():
  field.free();arena.free()
  print("PASS: West Beacon’s larger lower road, independent entrances, fog reveal and three-tile bow forecast, saved lamp and Scribe’s Close testimony")
  verify_ladder(draft,edition)
+ await verify_relay(draft)
  quit()
 
 func verify_ladder(draft,edition: Dictionary):
@@ -88,3 +91,72 @@ func verify_ladder(draft,edition: Dictionary):
  var scene=game.Outcomes.lines(edition.story,draft.index_for("witness"),"opening",saved.story_seen)
  assert(scene.any(func(line):return line.text.contains("dented horn")))
  print("PASS: three independent eastern routes, the lookout hidden until the ladder lamp is lit, a three-tile exchange, the Hard levy, and the saved horn testimony")
+
+func verify_relay(draft):
+ var beacon=draft.index_for("beacon");var witness=draft.index_for("witness")
+ var authored=draft.data.chapters[beacon].level
+ var original=authored.duplicate(true)
+ authored.site_scenes[0].position=authored.site_scenes[1].position.duplicate()
+ assert("own reachable tile" in draft.playtest_problem(beacon))
+ draft.data.chapters[beacon].level=original
+ var reopened=Draft.new()
+ assert(reopened.decode(draft.encode()).is_empty() and reopened.playtest_problem().is_empty())
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-relay-%d.json"%Time.get_ticks_usec()
+ root.size=Vector2i(1024,640);root.add_child(app);await process_frame
+ var edition=app.roads_between_campaign()
+ app.game=Rules.new(edition.content);app.story=edition.story
+ var game=app.game
+ assert(Debug.start(game,"beacon_signal_relay",Rules.DEFAULT_COMBAT_SEED))
+ var marked=game.Fog.relay_points(game)
+ assert(marked==[Vector2i(29,13),Vector2i(5,1),Vector2i(16,14)])
+ assert(game.result().is_empty() and game.Fog.relay_progress(game,game.Fog.relay_sites(game.info()))==2)
+ var bridge=Vector2i(17,9);var from=Vector2i(16,9);var to=Vector2i(19,9)
+ assert(game.field_terrain(edition.content.chapters[witness],bridge,witness,game.story_seen)=="~")
+ app.make_map();app.field_map_enabled=true;app.show_battle();await process_frame
+ assert(app.battle_objective_text().contains("Relay 2/3 lit") and app.field_map.objectives==marked)
+ var focus=app.ui.find_child("NextRelaySignal",true,false)
+ assert(focus!=null and app.ui.get_global_rect().encloses(focus.get_global_rect()))
+ app.focus_next_standard();assert(app.cursor_tile in marked)
+ var current=app.cursor_tile
+ var key=InputEventKey.new();key.pressed=true;key.keycode=KEY_G;app._input(key)
+ assert(app.cursor_tile==marked[(marked.find(current)+1)%marked.size()])
+ app.field_map.tile_pressed.emit(marked[0]);assert("Relay signal · Unlit" in app.terrain_card.detail.text)
+ var camp=game.save_data("battle").duplicate(true)
+ camp.campaign_id="ce17e060cd0c1db84714bd6cfed0518ccd8d2aad890ca7267be437b51e41be5a"
+ assert(Rules.new(edition.content).restore_save(camp)=="battle")
+ app.click_tile(marked[0]);assert(app.selected.id=="ivo");app.wait_action()
+ var deadline=Time.get_ticks_msec()+8000
+ while app.screen!="result" and Time.get_ticks_msec()<deadline:
+  if app.screen=="dialogue":app.finish_dialogue()
+  await process_frame
+ assert(app.screen=="result" and game.result()=="victory" and game.turn==5 and not game.living("enemy").is_empty())
+ assert(app.ui.find_child("SignalRelayComplete",true,false)!=null)
+ assert(app.chapter_dialogue(beacon,"closing").any(func(line):return "A fourth appears" in line.text))
+ var reloaded=Rules.new(edition.content)
+ assert(reloaded.import_code(game.export_code("battle"))=="battle" and reloaded.result()=="victory")
+ reloaded.trials.flags.fog=false
+ assert(reloaded.result().is_empty() and reloaded.Fog.relay_points(reloaded).is_empty())
+ reloaded.turn=8;assert(reloaded.result()=="victory")
+ var march=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Continue the chronicle")[0]
+ march.pressed.emit();assert(app.screen=="dialogue");app.finish_dialogue()
+ assert(game.chapter==witness and game.Fog.relay_token(beacon) in game.story_seen)
+ assert(app.chapter_dialogue(witness,"opening").any(func(line):return "A single plank" in line.text))
+ var keeper=Rules.new(edition.content)
+ assert(keeper.restore_save(game.save_data("camp"))=="camp" and keeper.terrain(bridge)=="=")
+ var walker={"team":"player","job":"Civilian"};var planner=Tactics.new()
+ var shortcut=planner.distance_field(keeper,walker,[to]).get(from,INF)
+ keeper.story_seen.erase(game.Fog.relay_token(beacon))
+ assert(keeper.terrain(bridge)=="~" and shortcut==3 and planner.distance_field(keeper,walker,[to]).get(from,INF)==7)
+ app.campaign_draft=reopened;app.show_campaign_editor("title")
+ await process_frame
+ var editor=app.campaign_editor
+ editor.select_chapter(beacon)
+ var control=editor.find_child("EditorSignalRelay",true,false)
+ var picker=editor.find_child("EditorTileScene",true,false)
+ assert(control!=null and control.button_pressed and picker.get_item_text(0)=="Relay signal 29, 13")
+ control.button_pressed=false
+ assert(picker.get_item_text(0)=="Signal lamp 29, 13" and not editor.level().site_scenes[0].has("signal_relay"))
+ control.button_pressed=true
+ assert(picker.get_item_text(0)=="Relay signal 29, 13" and reopened.playtest_problem().is_empty())
+ await Shutdown.dispose(app)
+ print("PASS: the campaign editor keeps three reachable relay signals, West Beacon wins through the real third signal, and the saved abbey reply opens the shorter footbridge")

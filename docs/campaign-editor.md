@@ -36,6 +36,8 @@ In Battle, enable **Support fog of war** for a chapter that should use the campa
 
 In **Story → Tile events**, set a signal to light when a standing ally finishes an action on that tile. **Signal radius** sets how far it reveals for the rest of the battle, from two to nine tiles. Ordinary signals reach five tiles. Use `{visitor}` in the signal scene’s text to name the ally who lights it. Select a lamp under **Battle → Signal coverage** to highlight and count the tiles it will reveal.
 
+On a survival battlefield, enable **Count toward a signal relay victory** on each signal you want in the relay. With **Fog and scouting** enabled, lighting every relay signal wins the chapter. Each signal needs a reachable square of its own. Choose **Completed the signal relay** in Story to attach closing dialogue or an opening scene or crossing in a later chapter. West Beacon and Scribe’s Close in **Copy The Roads Between** show a complete example.
+
 With **Fog and scouting** on in the draft rules, **Preview arena** shows nearby signal fixtures with their shutters closed. In the **Tile events** list, signals and storybook ink crossings are labeled with their type and coordinates.
 
 Choose **Storybook folio** under **Map scenery** to paint on the leaves of an open book. An ink well uses the same tile event fields as a floodgate. Put the control on walkable ground adjacent to water, then set the direction and crossing length. With field engineering enabled, an ally can spend their action on **Draw an ink road**. Either army can use it. Copy **The Unwritten Road** from **Open drafts** for three working crossings, a lantern, and a boss fight in the manuscript.

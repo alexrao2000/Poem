@@ -130,6 +130,7 @@ func _init(campaign: Dictionary={}):
 			ridges_by_chapter[index]=ridges
 		if level.has("march_fork"):story_limit+=1
 		if level.get("track_commander_fate",false):story_limit+=1
+		if not Fog.relay_sites(level).is_empty():story_limit+=1
 		story_limit+=2+level.get("exchanges",[]).size()+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
 	for template in content.roster:recruit_templates[template.id]=template
@@ -422,6 +423,7 @@ func start_battle():
 	for gate in info().get("exits",[]):story_seen.erase(Evac.token(chapter,gate.id))
 	dispatch={}
 	story_seen.erase(Readings.token(chapter))
+	story_seen.erase(Fog.relay_token(chapter))
 	story_seen.erase("dispatch_delivered_%d"%chapter)
 	var flood_stop=Flood.stop_scene(info())
 	if not flood_stop.is_empty():story_seen.erase(site_scene_token({"id":flood_stop}))
@@ -1015,6 +1017,7 @@ func result() -> String:
 			if not boss_alive: return "victory"
 		"survive","defend":
 			if Readings.token(chapter) in story_seen:return "victory"
+			if Fog.relay_ready(self):return "victory"
 			if turn>info().turn_limit or (enemy_waves.is_empty() and living("enemy").is_empty()):return "victory"
 		"seize":
 			var defended=phase=="player" and turn>1 and standard_hold_turn==turn-1
@@ -1028,6 +1031,7 @@ func finish_chapter(road: int=-1) -> bool:
 		if road not in [0,1]:return false
 		story_seen.append(Forks.token(chapter,road))
 	elif road!=-1:return false
+	if Fog.relay_ready(self) and result()=="victory" and Fog.relay_token(chapter) not in story_seen:story_seen.append(Fog.relay_token(chapter))
 	var commander_event=Outcomes.commander_victory_token(self)
 	if not commander_event.is_empty() and commander_event not in story_seen:story_seen.append(commander_event)
 	camp_experience+=victory_experience()
@@ -1376,6 +1380,7 @@ func valid_current_save(data) -> bool:
 	if not ReserveOrders.valid_history(content.chapters,data.get("story_seen",[])):return false
 	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Outcomes.valid_commander_history(content.chapters,data.get("story_seen",[])):return false
+	if not Fog.valid_relay_history(self,data.get("story_seen",[])):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	var ids={}
 	var company_captains={}

@@ -487,7 +487,7 @@ func add_field_map():
 	field_map.tile_pressed.connect(func(tile: Vector2i):
 		if screen!="battle" or busy or target!=null:return
 		map_navigation.center_ground_point(map_position(tile))
-		if field_map.reports.has(tile):terrain_card.inspect(game,tile,selected))
+		if field_map.reports.has(tile) or tile in game.Fog.relay_points(game):terrain_card.inspect(game,tile,selected))
 	field_map.refresh(game)
 
 func toggle_field_map():
@@ -1020,6 +1020,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("35dd54fc9fd79ad4b1cf884b2101d706666839857aa64ae716e215c757d7f133")
 		roads_between_template.content.prior_charter_signatures.push_front("84c889c0565d89f3c733106cd64b7b3340a8f3032ff5e190ff4a6b27ffbff067")
 		roads_between_template.content.prior_charter_signatures.push_front("47f712a65a7499f2fb01fedf4c220a3aa63820fa5d74fce77f253958d316d712")
+		roads_between_template.content.prior_charter_signatures.push_front("ce17e060cd0c1db84714bd6cfed0518ccd8d2aad890ca7267be437b51e41be5a")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1593,7 +1594,10 @@ func objective_text(chapter: Dictionary={}) -> String:
 				return "Hold the standard through an enemy phase" if required==1 else "Hold all %d standards through an enemy phase"%required
 			if required>1:return "Hold all %d standards with standing allies"%required
 			return "Occupy the golden standard with any standing ally"
-		"survive":return "Survive %d enemy phases or defeat every enemy"%chapter.turn_limit
+		"survive":
+			if game.trials.flags.fog and not Rules.Fog.relay_sites(chapter).is_empty():
+				return "Light all relay signals, survive %d enemy phases, or defeat every enemy"%chapter.turn_limit
+			return "Survive %d enemy phases or defeat every enemy"%chapter.turn_limit
 		"defend":
 			if not Rules.Readings.stations(chapter).is_empty():
 				return "Defend for %d phases, defeat every enemy, or visit each lectern and end an enemy phase with an ally holding the defense tile."%chapter.turn_limit
@@ -1615,7 +1619,11 @@ func battle_objective_text() -> String:
 			var standing=game.living("enemy").size()
 			if standing==0 and not game.enemy_waves.is_empty():return "Defeat every enemy · Reinforcements expected"
 			return "Defeat every enemy · %d remaining"%standing
-		"survive":return "Survive · %d/%d enemy phases · or defeat every enemy"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
+		"survive":
+			var status="Survive · %d/%d enemy phases"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
+			var relay=game.Fog.relay_sites(game.info()) if game.Fog.active(game) else []
+			if not relay.is_empty():return status+" · Relay %d/%d lit"%[game.Fog.relay_progress(game,relay),relay.size()]
+			return status+" · or defeat every enemy"
 		"defend":
 			var status="Defend the position · %d/%d phases"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
 			var sites=Rules.Readings.stations(game.info())
@@ -2149,6 +2157,8 @@ func update_side():
 			button_in(side,"Inspect defense [G]",focus_next_standard,busy or game.phase!="player").name="InspectDefense"
 		elif game.capture_tiles().size()>1:
 			button_in(side,"Next standard [G]",focus_next_standard,busy or game.phase!="player").name="NextStandard"
+		elif not game.Fog.relay_points(game).is_empty():
+			button_in(side,"Next relay signal [G]",focus_next_standard,busy or game.phase!="player").name="NextRelaySignal"
 		if game.living("player").any(func(rider):return game.Canto.eligible(game,rider)):
 			button_in(side,"Continue mounted retreat",select_pending_rider,busy)
 		for site in game.Civilians.active(game):
@@ -2513,7 +2523,7 @@ func _input(event):
 			toggle_tracked_threat();get_viewport().set_input_as_handled();return
 		if event.keycode in [KEY_X,KEY_Y] and not event.echo and cycle_attack_weapon(1 if event.keycode==KEY_X else -1):
 			get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_G and not event.echo and (game.Evac.active(game) or game.Courier.active(game) or game.info().objective=="defend" or game.capture_tiles().size()>1):
+		if event.keycode==KEY_G and not event.echo and (game.Evac.active(game) or game.Courier.active(game) or game.info().objective=="defend" or game.capture_tiles().size()>1 or not game.Fog.relay_points(game).is_empty()):
 			focus_next_standard();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_J and not event.echo and not game.Fog.visible_sites(game).is_empty():
 			focus_next_site();get_viewport().set_input_as_handled();return
@@ -3913,6 +3923,7 @@ func show_battle_result(outcome: String):
 	if outcome=="victory":
 		label_in(v,"CHAPTER COMPLETE",18,GOLD);label_in(v,game.info().title,38)
 		label_in(v,game.info().outro,24)
+		if game.Fog.relay_ready(game):label_in(v,"Signal relay complete",18,GOLD).name="SignalRelayComplete"
 		var turns=game.standard_hold_turn if game.standard_hold_turn>0 else game.turn
 		if game.info().objective=="defend":turns=mini(turns,int(game.info().turn_limit))
 		var turn_count="%d %s"%[turns,"turn" if turns==1 else "turns"]
@@ -4162,6 +4173,7 @@ func chapter_dialogue(index: int,kind: String) -> Array:
 	if index==game.chapter and kind=="closing":
 		var victory_event=game.Outcomes.commander_victory_token(game)
 		if not victory_event.is_empty() and victory_event not in events:events=events+[victory_event]
+		if game.result()=="victory" and game.Fog.relay_ready(game):events=events+[game.Fog.relay_token(index)]
 	return CampaignDraftModel.Outcomes.lines(story,index,kind,events)
 
 func show_dialogue(lines: Array,on_complete: Callable,kind="opening",backdrop_chapter=-1,use_losses=true,revisit=-1):
@@ -6657,6 +6669,8 @@ func focus_next_standard():
 	if game.Courier.active(game):
 		var tile=game.Courier.destination(game) if game.dispatch.has("carrier") else game.Courier.position(game)
 		focus_next_map_point([tile]);return
+	var relay=game.Fog.relay_points(game)
+	if not relay.is_empty():focus_next_map_point(relay);return
 	var goals=game.mission_tiles()
 	if game.info().objective=="defend" or goals.size()>1:focus_next_map_point(goals)
 

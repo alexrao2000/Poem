@@ -11,7 +11,7 @@ func run():
  for chapter in range(12):app.game.story_seen.append("opening_"+str(chapter))
  app.game.permadeath=true;app.game.trials.flags.section_restarts=true
  assert(app.game.content.chapters.filter(func(chapter):return chapter.has("route_note")).map(
-  func(chapter):return chapter.place)==["Reed Crossing","Hallow Abbey","Old Aqueduct","Starfall"])
+  func(chapter):return chapter.place)==["Reed Crossing","Greywood","Hallow Abbey","Old Aqueduct","Starfall"])
  var count=0
  for dimensions in [Vector2(720,640),Vector2(768,900),Vector2(900,640),Vector2(959,640),Vector2(960,640),Vector2(1024,640),Vector2(1280,720),Vector2(1440,900)]:
   for chapter in range(12):
@@ -119,7 +119,7 @@ func run():
  await Shutdown.dispose(app);await process_frame
  print("PASS: ",count," campaign route layouts, all twelve chapter markers selectable at 720, live focus and reflow, locked briefing protection, read-only campaign state and Escape return")
  print("PASS: unequal section ranges and reached rally points agree in the route, war council and Debug report")
- print("PASS: four stock survey notes stay with their reached briefings at all eight viewport sizes")
+ print("PASS: five stock survey notes stay with their reached briefings at all eight viewport sizes")
  quit()
 
 func observe_atlas_draws(route,frames: int) -> Array:

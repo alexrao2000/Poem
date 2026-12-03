@@ -1480,15 +1480,26 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   changed())
  range_field.name="EditorSignalRange";range_field.suffix="tiles"
  field_label(signal_row,"Signal radius",range_field)
+ var relay_control=CheckButton.new();relay_control.name="EditorSignalRelay";relay_control.text="Count toward a signal relay victory"
+ relay_control.button_pressed=scene.get("signal_relay",false);panel.add_child(relay_control)
+ relay_control.visible=(layout.objective=="survive" and signal_control.button_pressed) or relay_control.button_pressed
+ relay_control.toggled.connect(func(enabled):
+  if enabled:scene.signal_relay=true
+  else:scene.erase("signal_relay")
+  relay_control.visible=(layout.objective=="survive" and signal_control.button_pressed) or enabled
+  picker.set_item_text(index,tile_scene_label(scene))
+  changed())
  var signal_dialogue_hint=heading(panel,"Write {visitor} in the dialogue to name the ally who lights this signal.",15)
  signal_dialogue_hint.visible=signal_control.button_pressed
  signal_row.visible=signal_control.button_pressed
  signal_control.toggled.connect(func(enabled):
   if enabled:scene.signal_light=true
   else:
-   scene.erase("signal_light");scene.erase("signal_range")
+   scene.erase("signal_light");scene.erase("signal_range");scene.erase("signal_relay")
+   relay_control.set_pressed_no_signal(false)
    range_field.set_value_no_signal(sight.SIGNAL_DEFAULT)
   signal_row.visible=enabled;signal_dialogue_hint.visible=enabled
+  relay_control.visible=enabled and layout.objective=="survive"
   picker.set_item_text(index,tile_scene_label(scene))
   changed())
  var refill=CheckButton.new();refill.name="EditorTileSceneTonics";refill.text="Refill the visiting ally’s field tonics"
@@ -1631,7 +1642,8 @@ func add_armory_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictiona
 func tile_scene_label(scene: Dictionary) -> String:
  var point=draft.site_position(selected,scene)
  var kind="Tile"
- if scene.get("signal_light",false):kind="Signal lamp"
+ if scene.get("signal_relay",false):kind="Relay signal"
+ elif scene.get("signal_light",false):kind="Signal lamp"
  elif scene.has("floodgate") and level().get("field_setting","")=="storybook":kind="Ink road"
  return "%s %d, %d"%[kind,point[0],point[1]]
 

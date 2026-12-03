@@ -22,6 +22,33 @@ static var ridge_fog: ShaderMaterial
 static func active(game) -> bool:
  return game.trials.flags.fog and supports_fog(game.info())
 
+static func relay_sites(level: Dictionary) -> Array:
+ if level.get("objective")!="survive":return []
+ return level.get("site_scenes",[]).filter(func(site):return site.get("signal_relay",false))
+
+static func relay_points(game) -> Array[Vector2i]:
+ var points: Array[Vector2i]=[]
+ if active(game):points.assign(relay_sites(game.info()).map(func(site):return Vector2i(site.position[0],site.position[1])))
+ return points
+
+static func relay_progress(game,sites: Array) -> int:
+ return sites.filter(func(site):return game.site_scene_token(site) in game.story_seen).size()
+
+static func relay_ready(game) -> bool:
+ if not active(game):return false
+ var sites=relay_sites(game.info())
+ return not sites.is_empty() and relay_progress(game,sites)==sites.size()
+
+static func relay_token(chapter: int) -> String:
+ return "signal_relay_%d"%chapter
+
+static func valid_relay_history(game,seen: Array) -> bool:
+ for index in game.content.chapters.size():
+  if relay_token(index) not in seen:continue
+  var sites=relay_sites(game.content.chapters[index])
+  if sites.is_empty() or sites.any(func(site):return game.site_scene_token(site,index) not in seen):return false
+ return true
+
 static func can_probe(game,unit: Dictionary) -> bool:
  return game.trials.flags.fog_probe and unit.team=="player" and active(game)
 

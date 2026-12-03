@@ -749,6 +749,7 @@ func site_scenes_valid(scenes) -> bool:
     if id not in stock or id in seen:return false
     seen.append(id)
   if not scene.get("signal_light",false) is bool:return false
+  if not scene.get("signal_relay",false) is bool or (scene.get("signal_relay",false) and not scene.get("signal_light",false)):return false
   if scene.has("signal_range") and (not scene.get("signal_light",false) or not integer(scene.signal_range,Rules.Fog.SIGNAL_MIN,Rules.Fog.SIGNAL_MAX)):return false
   if scene.has("opens_tile") and not point_valid(scene.opens_tile):return false
   if scene.has("floodgate"):
@@ -948,9 +949,15 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not route_from_deployment(level,pickup) or not route_between(level,Vector2i(station[0],station[1]),[pickup]):
    return "Connect the dispatch to the deployment area and its receiving station."
  if not Rules.ReserveOrders.valid_orders(level):return "A shared order needs at least two sites on different tiles, each stopping a different reserve."
- var opened={};var emplacements={};var reading_tiles={};var flood_controls={}
+ var opened={};var emplacements={};var reading_tiles={};var relay_tiles={};var flood_controls={}
  var ink_roads={}
  for site in level.get("site_scenes",[]):
+  if site.get("signal_relay",false):
+   if level.objective!="survive" or level.presentation=="valley_table" or level.has("dispatch"):return "A signal relay needs a survival battlefield."
+   var point=Vector2i(site.position[0],site.position[1])
+   if relay_tiles.has(point) or not route_from_deployment(level,point):return "Give each relay signal its own reachable tile."
+   if ["shared_order","armory","supply_post","opens_tile"].any(func(kind):return site.has(kind)):return "Give each relay signal its own tile scene."
+   relay_tiles[point]=true
   if site.has("reading"):
    if level.objective!="defend" or level.has("dispatch") or level.has("exits"):return "Public readings need a defense chapter with a single position to protect."
    var tile=Vector2i(site.position[0],site.position[1])

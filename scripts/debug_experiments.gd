@@ -38,6 +38,7 @@ const SETUPS=[
  {"id":"scribe_press_yard","title":"The letters in his apron","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","hard_campaign"],"rules":"Lyra holds the writing room. Linnet has reached the compositor’s yard, where the Ledger foragers are close enough to take the spare type this phase.","steps":"Move Linnet one tile east and wait to secure the type and refill her tonic. Tem can cover the yard at longbow range. Replay and end the phase with the type unclaimed."},
  {"id":"beacon_charcoal_road","title":"The pale side of the stones","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Ivo has reached the charcoal lamp. Tem can see the path as far as the last bend, but someone is waiting beyond it.","steps":"Have Ivo wait at the lamp to light it. Then move Tem along the charcoal road and aim his longbow at the newly visible watcher."},
  {"id":"beacon_east_ladder","title":"Three notes from the ladder","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The eastern ladder lamp is still closed. Ivo has reached the lamplighter, and Tem is below the saddle. The Ladder levy arrives this enemy phase.","steps":"Have Ivo wait at the lamp. Send Tem to the bend two tiles east and one south to challenge the lookout with his longbow. Decide whether to stay when the levy comes up the southern road."},
+ {"id":"beacon_signal_relay","title":"The abbey answers","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The north rail and charcoal signals are lit. Ivo has reached the eastern ladder.","steps":"Press G to locate the relay signals. Have Ivo wait at the eastern ladder to send the third signal. Continue to Scribe’s Close to see where the abbey laid the plank."},
  {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. The outer deck is open, but this floodgate saves six tiles on the way to the east bank.","steps":"Have Lyra lower the floodgate deck. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
  {"id":"pale_tailrace_brake","title":"Half a tooth before the white scratch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The receipt paid for a service plank over the north run. Downstream, the low causeway floods this phase. Bram and Sera are on the crossing, and Meret has reached the bank.","steps":"Move Meret one tile south and have her wait at the brake before enemy phase. Sera is under a longbow. Compare the turn with the brake untouched."},
  {"id":"measures_south_court","title":"The erased names","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Lyra holds the west scales. Meret has reached the east gallery, and Jory is close to the bailiff in the southern court.","steps":"Move Meret to the clerk’s table and wait to collect a copy of the watch list. Send Jory across the south court to challenge the bailiff."},
@@ -257,10 +258,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="scribe_press_yard":
    if level.map.size()!=24 or level.map[0].length()!=36:return false
    if not game.SupplyPosts.sites(level).any(func(site):return site.id=="spare_type"):return false
- if id in ["beacon_charcoal_road","beacon_east_ladder"]:
+ if id in ["beacon_charcoal_road","beacon_east_ladder","beacon_signal_relay"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="West Beacon" or level.deployment<4:return false
-  if id=="beacon_east_ladder" and (level.map.size()!=25 or level.map[0].length()!=37):return false
+  if id!="beacon_charcoal_road" and (level.map.size()!=25 or level.map[0].length()!=37):return false
+  if id=="beacon_signal_relay":
+   var ids=game.Fog.relay_sites(level).map(func(site):return site.id)
+   if ids.size()!=3 or not ["charcoal_lamp","ladder_lamp","widows_wick"].all(func(lamp):return lamp in ids):return false
   var lamp_id="charcoal_lamp" if id=="beacon_charcoal_road" else "ladder_lamp"
   if not level.get("site_scenes",[]).any(func(site):return site.id==lamp_id and site.get("signal_light",false)):return false
   if not ["lyra","ivo","recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
@@ -548,7 +552,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="mill_east_lease":game.deployed=["lyra","recruit_jory","recruit_meret","recruit_arden"]
  if id=="scribe_ferry_annex":game.deployed=["lyra","bram","recruit_tem","recruit_meret"]
  if id=="scribe_press_yard":game.deployed=["lyra","recruit_tem","recruit_linnet","recruit_sable"]
- if id in ["beacon_charcoal_road","beacon_east_ladder"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
+ if id in ["beacon_charcoal_road","beacon_east_ladder","beacon_signal_relay"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
  if id=="pale_settling_basin":game.deployed=["lyra","bram","sera","recruit_sable"]
  if id=="pale_tailrace_brake":
   game.deployed=["lyra","bram","sera","recruit_meret"]
@@ -1024,13 +1028,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(13,14),"ivo":Vector2i(16,14),"recruit_tem":Vector2i(14,14),"recruit_sable":Vector2i(13,15)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
- elif id=="beacon_east_ladder":
+ elif id in ["beacon_east_ladder","beacon_signal_relay"]:
   var placements={"lyra":Vector2i(24,12),"ivo":Vector2i(29,13),"recruit_tem":Vector2i(29,12),"recruit_sable":Vector2i(28,15)}
   game.turn=5
   game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+  if id=="beacon_signal_relay":
+   for site in game.Fog.relay_sites(game.info()):
+    if site.id in ["charcoal_lamp","widows_wick"]:game.story_seen.append(game.site_scene_token(site))
  elif id=="pale_settling_basin":
   var placements={"lyra":Vector2i(8,12),"bram":Vector2i(7,12),"sera":Vector2i(7,13),"recruit_sable":Vector2i(6,13)}
   for unit in game.living("player"):
