@@ -72,7 +72,7 @@ func run():
   Vector2i(4,2),Vector2i(3,4),Vector2i(3,4),Vector2i(10,4),
  ]
  var themes=app.game.content.chapters.map(func(chapter):return chapter.environment)
- assert(locations.size()==themes.size() and Field.TRACKS.size()==themes.size()+1)
+ assert(locations.size()==themes.size() and themes.all(func(theme):return Field.TRACKS.has(theme)))
  for chapter in locations.size():
   active_decoder=await verify_combat_voice(app,chapter,themes[chapter],locations[chapter])
  app.preferences.values.music=0
@@ -86,12 +86,17 @@ func run():
  await settle(app.field_audio)
  verify_voice(app.field_audio,"engine")
  await verify_war_table_ambience(app)
+ var tome=app.storybook_campaign()
+ app.game=Draft.Rules.new(tome.content);app.story=tome.story
+ Draft.prepare_playtest(app.game,tome.settings,0,2817,0)
+ app.selected=null;app.target=null;app.origin=null
+ await verify_combat_voice(app,0,"folio",Vector2i(12,8))
  app.show_camp()
  await settle(app.field_audio)
  assert(not app.field_audio.player.playing and app.field_audio.player.stream==null)
  await Shutdown.dispose(app)
  viewport.queue_free();await process_frame
- print("PASS: twelve battlefield loops and a war-table room loop, bounded one-voice fades, rapid retargeting and mute, combat and tactical menu continuity in all twelve chapters, score and save isolation")
+ print("PASS: battlefield, war-table and folio loops, bounded one-voice fades, rapid retargeting and mute, combat and tactical menu continuity, score and save isolation")
  quit()
 
 func verify_war_table_ambience(app):

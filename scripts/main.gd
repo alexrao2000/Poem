@@ -121,7 +121,8 @@ var sfx_streams: Dictionary={}
 var sfx_players: Array=[]
 var interface_audio=preload("res://scripts/ui_audio.gd").new()
 var travel_audio=preload("res://scripts/travel_audio.gd").new()
-var field_audio=preload("res://scripts/field_audio.gd").new()
+const FieldAudio=preload("res://scripts/field_audio.gd")
+var field_audio=FieldAudio.new()
 var music_transition: Tween
 var sprites: Array = []
 var unit_nodes: Dictionary={}
@@ -296,7 +297,7 @@ func box(color: Color) -> StyleBoxFlat:
 
 func tactical_field_ambience() -> String:
 	var level=game.info()
-	return "valley-table" if level.get("presentation","")=="valley_table" else level.get("environment","")
+	return "valley-table" if level.get("presentation","")=="valley_table" else FieldAudio.location_track(level)
 
 func reset_ui():
 	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
@@ -735,7 +736,7 @@ func open_editor_arena_preview(chapter_index: int,tile: Vector2i,from_route: boo
 	screen="arena_preview";preview_return=func():restore_editor_after_preview(return_to,view_state)
 	reset_ui()
 	prepare_stage_preview(arena)
-	field_audio.select(arena.environment)
+	field_audio.select(FieldAudio.location_track(arena))
 	var director=CombatCamera.new();director.name="ArenaPreviewCamera";stage.add_child(director)
 	director.configure(camera)
 	director.establish(Vector3(33.4,0,0),Vector3(36.6,0,0),false)
@@ -3233,7 +3234,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var arena_context=scenery.combat_context(game,a,b,opening_direction)
 	var old_lighting=battle_lighting(arena_context.environment,true,arena_context.get("field_setting",""),arena_context.lighting,arena_context.get("harbor_mist",false))
 	veil.set_horizon(environment.sky.sky_material.sky_horizon_color)
-	field_audio.select(arena_context.environment)
+	field_audio.select(FieldAudio.location_track(arena_context))
 	scenery.battle_landscape(stage,Vector3(35,0,0),arena_context)
 	scenery.transfer_environment_motion(world,stage,arena_context.environment)
 	world.hide();pieces.hide()

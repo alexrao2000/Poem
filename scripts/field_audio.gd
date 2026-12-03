@@ -13,6 +13,7 @@ const TRACKS={
  "aqueduct":"res://assets/audio/field-aqueduct.wav",
  "observatory":"res://assets/audio/field-observatory.wav",
  "castle":"res://assets/audio/field-castle.wav",
+ "folio":"res://assets/audio/field-folio.wav",
  "valley-table":"res://assets/audio/field-valley-table.wav",
 }
 const LOOP_FRAMES=176400
@@ -24,6 +25,9 @@ var requested_theme=""
 var playing_theme=""
 var effects_db=-12.0
 var fade: Tween
+
+static func location_track(location: Dictionary) -> String:
+ return "folio" if location.get("field_setting","")=="storybook" else location.get("environment","")
 
 func _ready():
  player=AudioStreamPlayer.new()
