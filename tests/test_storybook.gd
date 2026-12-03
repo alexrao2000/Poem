@@ -373,12 +373,17 @@ func check_last_margin_title(app):
  assert(choice.get_item_text(3)=="The Last Margin · 1 chapter")
  assert(choice.get_item_text(4)=="The Binder’s Folio · 2 chapters")
  var original=rules.map(func(key):return app.ui.find_child(key,true,false).button_pressed)
+ var fog=app.ui.find_child("fog",true,false)
+ fog.button_pressed=false
  choice.select(4);choice.item_selected.emit(4)
  assert(rules.all(func(key):return app.ui.find_child(key,true,false).button_pressed))
  assert(app.ui.find_child("fog_walls",true,false).button_pressed)
+ assert(app.ui.find_child("ChronicleBriefing",true,false).text.contains("paint roads across rivers of ink"))
  choice.select(3);choice.item_selected.emit(3)
  assert(rules.all(func(key):return app.ui.find_child(key,true,false).button_pressed))
  choice.select(1);choice.item_selected.emit(1)
+ assert(not fog.button_pressed)
+ fog.button_pressed=true
  assert(rules.map(func(key):return app.ui.find_child(key,true,false).button_pressed)==original)
  choice.select(3);choice.item_selected.emit(3)
  app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Begin the chronicle")[0].pressed.emit()

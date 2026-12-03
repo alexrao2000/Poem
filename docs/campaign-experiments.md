@@ -276,6 +276,12 @@ With **Gates and drawbridges** enabled, finish a unit’s action at Needle Weir�
 
 For an authored map, choose **Story → Tile dialogue → Open a gate or lower a footbridge**. Set the visiting square to the winch and the target to water for a bridge or a wall for a gate. The editor checks that the winch can be reached from deployment.
 
+## Field ferries
+
+Enable **Field ferries** at **The Lantern Quay**. The turquoise-marked berth on the middle pier takes an ally directly across to the outer moorings. **Cross on quay ferry** spends their action and takes their paired companion or rescued patient along. The far berth needs to be scouted, passable and empty. The boat stays at the arrival berth. A fighter can spend an action at the opposite berth to call it back empty.
+
+From the outer berth, the company can reach the pilots’ seal post before the cutters arrive. The first crossing changes the next chapter’s opening. Try **The knot at the outer berth** in Debug. Jory begins beside the boat, and Oren can call it back. A battle save and Phase recall preserve the position of the boat.
+
 ## Supply convoy and trading
 
 Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supply convoy**. There is one additional copy of each specialty weapon or staff as its chapter or legacy unlock arrives. Existing equipped, worn and forged gear stays with its owner. Each recruit can carry up to three different specialty items, including equipment for another class. Class basics are always available.
@@ -479,7 +485,7 @@ Enable **Dismount Riders** to trade a Rider’s action for a change of stance. O
 
 **Advance into fog** lets a selected ally attempt the teal movement tiles beyond shared sight. An unseen enemy leaves that route in the preview. On contact the ally stops at the last open tile and spends their action. Use a scout or a lantern when you need to know the route before committing. Ordinary attacks and mounted retreats still use scouted ground.
 
-Enable **Fog and scouting** at Glass Harbor, Greywood, or West Beacon. The Unwritten Road starts with fog enabled. Each standing ally scouts three tiles in every direction. Rangers scout five. **Raise lantern** spends the selected ally’s action and extends their sight by three through the enemy phase. The company can move and target within its shared sight. Hostile patrols know the ground and can attack from outside it.
+**Fog and scouting** starts enabled in The Binder’s Folio, its standalone chapters and new Roads Between runs. In The Roads Between, fog covers Glass Harbor, Greywood and West Beacon. Each standing ally scouts three tiles in every direction. Rangers scout five. **Raise lantern** spends the selected ally’s action and extends their sight by three through the enemy phase. The company can move and target within its shared sight. Hostile patrols know the ground and can attack from outside it.
 
 Turn on **Walls block scouting** to hide what lies beyond solid walls. The face of the wall stays visible, and a scout can look around an open corner. Hand lantern previews follow the same rule. Airborne scouts, permanent signal lamps and Lantern staff light can see over walls. Opening a gate or breaking a wall immediately opens the sightline. Try **Around the paper wall** in the tome’s Debug menu. Preview Sera’s lantern from behind the fold, then move her one tile south and one east to bring the Page cutter into bow range.
 

@@ -122,6 +122,11 @@ static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -
    for offset in [-.026,.0,.026]:
     rectangle(surface,center+Vector2(offset,0),Vector2(.012,.089),height+.004,face)
    rectangle(surface,center,Vector2(.09,.014),height+.005,face)
+  elif effect in ["ferry","ferry_docked"]:
+   var color=Color("a1edde") if effect=="ferry_docked" else face
+   rectangle(surface,center+Vector2.DOWN*.030,Vector2(.078,.024),height+.004,color)
+   rectangle(surface,center+Vector2.UP*.019,Vector2(.009,.045),height+.005,color)
+   rectangle(surface,center+Vector2(.031,-.021),Vector2(.027,.025),height+.005,color)
   elif effect=="chest":
    rectangle(surface,center,Vector2(.084,.060),height+.004,face)
    rectangle(surface,center+Vector2.UP*.010,Vector2(.084,.014),height+.005,badge_color)

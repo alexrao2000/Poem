@@ -937,6 +937,15 @@
               {"speaker": "narrator", "text": "The outer pilot seals the cutters’ order shut. He reads it back across the water in the flat voice people use when they want to be heard through a thick door."},
               {"speaker": "recruit_jory", "text": "That’s a good voice. My sister used it through the stable wall when the boats came after dark.", "when_absent": [{"speaker": "lyra", "text": "Wait until they answer him. The first boat will be the one that brings people back."}]}
             ]
+          },
+          {
+            "id": "outer_quay_ferry",
+            "position": [19, 8],
+            "ferry": {"name": "quay ferry", "other_berth": [27, 8]},
+            "lines": [
+              {"speaker": "recruit_jory", "text": "Leave a hitch in the rope for the next person. My sister could find it with cold hands and never needed a lantern.", "when_absent": [{"speaker": "narrator", "text": "{visitor} leaves a hitch in the rope where the next person can find it by touch."}]},
+              {"speaker": "narrator", "text": "The pilot takes down the crossing in his book. He rules a line for the person he’ll bring back."}
+            ]
           }
         ],
         "objective": "defend",
@@ -1185,6 +1194,10 @@
         {"at": "opening", "chapter": "quay", "event": "@ally_talk_return_manifest", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The pilots return the manifest folded the other way round. On the outside are the passengers’ names. A deckhand shows the clerk the one he wrote himself."},
           {"speaker": "lyra", "text": "Read his name back to him before you take the sheet. He’s been waiting to hear whether you got it right."}
+        ]},
+        {"at": "opening", "chapter": "quay", "event": "outer_quay_ferry", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The ferry pilot opens his book at the noon crossing. The clerk has charged him by the mile of stone pier. He puts a damp piece of rope on the scales and asks her to measure the water between the knots."},
+          {"speaker": "recruit_jory", "text": "I’ll hold that end. From one post to the other, clerk. We can agree on the distance first.", "when_absent": [{"speaker": "lyra", "text": "Measure from one post to the other. We can agree on the distance first."}]}
         ]},
         {"at": "opening", "chapter": "quay", "event": "outer_berth_order", "seen": true,
           "guard": {"standard": "6,3", "company": "Outer Pilots"},

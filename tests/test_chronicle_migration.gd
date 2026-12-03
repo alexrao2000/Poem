@@ -101,11 +101,17 @@ func verify_roads_chronicle(app,normal_disk: String):
  press(app,"Begin the chronicle")
  var chronicle=app.ui.find_child("ChronicleChoice",true,false)
  assert(chronicle.selected==1 and chronicle.get_item_text(1)=="The Roads Between · 26 chapters")
+ assert(app.ui.find_child("fog",true,false).button_pressed)
  app.ui.find_child("Permadeath",true,false).button_pressed=true
  app.ui.find_child("action_saves",true,false).button_pressed=true
  press(app,"Begin the chronicle");await finish_presentation(app)
  assert(app.screen=="camp" and app.game.chapter==0 and app.game.content.chapters.size()==26)
  assert(app.game.permadeath and app.game.action_saves and app.game.run_id.length()==24)
+ var fog_fields=[]
+ for chapter in app.game.content.chapters.size():
+  var field=Rules.new(app.game.content);field.chapter=chapter;field.trials.flags.fog=app.game.trials.flags.fog
+  if field.Fog.active(field):fog_fields.append(field.info().place)
+ assert(fog_fields==["Greywood","Glass Harbor","West Beacon"])
  var path=app.campaign_save_path()
  assert(path==app.save_path+".roads-between" and not FileAccess.file_exists(path))
  press(app,"Deploy company  >");await finish_presentation(app)
@@ -140,6 +146,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  app.transfer_text.text=near_capital
  press(app,"Import pasted code");await finish_presentation(app)
  assert(app.screen=="battle" and canonical(app.game.save_data("battle"))==canonical(app.game.migrate_chronicle_save(late.decode_save_code(near_capital))))
+ assert(not app.game.trials.flags.fog)
  assert(app.campaign_save_path()==path)
  assert(app.world.has_node("ValleyChart") and app.game.info().presentation=="valley_table")
  app.click_tile(Vector2i(22,2),"lyra");app.click_tile(goal);await finish_presentation(app)

@@ -23,6 +23,7 @@ const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":2
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
 const Winch=preload("res://scripts/field_winch.gd")
 const Anchors=preload("res://scripts/engine_anchors.gd")
+const Ferries=preload("res://scripts/field_ferries.gd")
 const Summons=preload("res://scripts/summoned_reserves.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
@@ -230,6 +231,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 	return {}
 
 func unread_site_scene(scene: Dictionary) -> bool:
+	if scene.has(Ferries.FIELD):return false
 	if ReserveOrders.spent(self,scene):return false
 	if scene.has("supply_post"):return SupplyPosts.pending(self,scene)
 	if scene.has("armory"):return Armory.pending(self,scene)
@@ -416,6 +418,7 @@ func enemy_formation() -> Array:
 	return formation
 
 func start_battle():
+	Ferries.reset(self)
 	rewind.reset()
 	staff_lights.clear()
 	scouting_reports.clear()

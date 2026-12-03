@@ -5,6 +5,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Backdrop=preload("res://scripts/dialogue_backdrop.gd")
 const CloudSky=preload("res://scripts/cloud_sky.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():
@@ -17,6 +18,7 @@ func run():
  var portable=Draft.new()
  assert(portable.decode(draft.encode()).is_empty())
  var content=portable.compile()
+ check_ferry(content)
  var game=Rules.new(content.content)
  game.chapter=17;game.start_battle()
  var painting=Backdrop.location_texture(game.info(),game.chapter,"closing")
@@ -83,3 +85,41 @@ func run():
  await Shutdown.dispose(app)
  print("PASS: Lantern Quay uses the dusk painting and lighting, the flame phase and aligned water reflections carry into the arena, and older battles reopen")
  quit()
+
+func check_ferry(content: Dictionary):
+ var game=Rules.new(content.content)
+ assert(Debug.start(game,"quay_ferry",4953))
+ var site=game.Ferries.sites(game.info())[0]
+ var near=Vector2i(19,8);var far=Vector2i(27,8)
+ var jory=game.living("player").filter(func(unit):return unit.id=="recruit_jory")[0]
+ var oren=game.living("player").filter(func(unit):return unit.id=="oren")[0]
+ var sable=game.living("player").filter(func(unit):return unit.id=="recruit_sable")[0]
+ assert(game.Ferries.dock(game,site)==near and game.Ferries.marks(game).size()==2)
+ assert(not game.reachable(jory).has(far))
+ sable.y=8
+ assert(game.Ferries.order(game,jory).reason=="The far berth is blocked.")
+ assert(game.Ferries.travel(game,jory).is_empty() and not jory.acted)
+ sable.y=10
+ game.rewind.begin_phase(game)
+ var crossed=game.Ferries.travel(game,jory)
+ assert(crossed.crossing and crossed.first and game.pos(jory)==far and jory.acted)
+ assert(game.Ferries.dock(game,site)==far and game.Ferries.travel(game,jory).is_empty())
+ var copy=Rules.new(content.content)
+ assert(copy.import_code(game.export_code("battle"))=="battle" and copy.Ferries.dock(copy,site)==far)
+ assert(game.move_unit(oren,near))
+ var recalled=game.Ferries.travel(game,oren)
+ assert(not recalled.crossing and not recalled.first and game.pos(oren)==near and oren.acted)
+ assert(game.Ferries.dock(game,site)==near)
+ assert(game.rewind.use(game) and game.Ferries.dock(game,site)==near and not game.site_scene_token(site) in game.story_seen)
+ jory=game.at(near);oren=game.at(Vector2i(18,8))
+ oren.hp=0;game.DeathDoor.fall(game,oren)
+ assert(game.DeathDoor.rescue(game,jory,oren))
+ game.begin_enemy_phase();game.next_player_turn()
+ assert(game.Ferries.travel(game,jory).crossing and game.pos(oren)==far and game.DeathDoor.passenger(game,jory)==oren)
+ assert(copy.import_code(game.export_code("battle"))=="battle" and copy.Ferries.dock(copy,site)==far)
+ game.advance_chapter()
+ var opening: Array=game.Outcomes.lines(content.story,game.chapter,"opening",game.story_seen)
+ assert(opening.any(func(line):return line.text.contains("water between the knots")))
+ copy.start_battle()
+ assert(copy.Ferries.dock(copy,site)==near and not copy.site_scene_token(site) in copy.story_seen)
+ print("PASS: a quay ferry respects blocked berths, saves docking, recalls empty, carries patients, rewinds and carries the crossing into the next chapter's story")

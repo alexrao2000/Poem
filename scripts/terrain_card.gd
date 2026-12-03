@@ -163,6 +163,11 @@ func inspect(game,point: Vector2i,selected=null):
    dialogue.text+="\nLights far bank · %d new tiles"%signal_preview.size()
  dialogue.visible=not events.is_empty()
  if known:
+  var berths=game.Ferries.marks(game)
+  if berths.has(point):
+   var berth=berths[point]
+   dialogue.text=berth.site.ferry.name.capitalize()+"\n"+("Boat moored here" if berth.moored else "Call boat from here")
+   dialogue.show()
   if game.trials.flags.engine_anchors:
    for anchor in game.Anchors.sites(game.info()):
     if game.Winch.point(anchor.position)!=point:continue

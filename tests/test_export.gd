@@ -61,6 +61,8 @@ func run():
  var engine_rules=load("res://scripts/rules.gd").new(late_campaign)
  var anchor_setup=load("res://scripts/debug_experiments.gd")
  assert(anchor_setup.start(engine_rules,"sun_engine_anchors",472019) and engine_rules.Anchors.state(engine_rules).live==3,"Packed expedition reaches all three authored engine anchors")
+ var quay_rules=load("res://scripts/rules.gd").new(late_campaign)
+ assert(anchor_setup.start(quay_rules,"quay_ferry",472019) and quay_rules.Ferries.marks(quay_rules).size()==2,"Packed campaign contains both quay ferry berths")
  for recruit in roster_rules.content.roster:
   for item in roster_rules.equipment:
    if item.kind!=recruit.weapon:continue

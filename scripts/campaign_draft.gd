@@ -746,6 +746,10 @@ func site_scenes_valid(scenes) -> bool:
    var anchor=scene.engine_anchor
    if not anchor is Dictionary or not valid_text(anchor.get("network"),32) or not anchor.network.is_valid_identifier():return false
    if not valid_text(anchor.get("name"),40) or anchor.name.strip_edges().is_empty():return false
+  if scene.has(Rules.Ferries.FIELD):
+   var ferry=scene.ferry
+   if not ferry is Dictionary or not point_valid(ferry.get("other_berth")):return false
+   if not valid_text(ferry.get("name"),40) or ferry.name.strip_edges().is_empty():return false
   if scene.has("shared_order") and (not valid_text(scene.shared_order,40) or scene.shared_order.strip_edges().is_empty()):return false
   if scene.has("reading_prop") and (not scene.has("reading") or scene.reading_prop not in preload("res://scripts/reading_desks.gd").PLACES):return false
   if scene.has("reading") and (not valid_text(scene.reading,40) or scene.reading.strip_edges().is_empty()):return false
@@ -982,6 +986,22 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not route_from_deployment(level,point):return "Connect the flood stop to the deployment area."
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
+ var ferry_berths={}
+ for site in Rules.Ferries.sites(level):
+  if level.presentation!="battlefield" or not walkable(level,site.position) or not walkable(level,site.ferry.other_berth):
+   return "Put both ferry berths on passable battlefield tiles."
+  var berths=Rules.Ferries.berths(site)
+  var offset: Vector2i=berths[1]-berths[0]
+  var span=absi(offset.x)+absi(offset.y)
+  if offset.x*offset.y!=0 or span<2 or span>Rules.Ferries.MAX_SPAN:return "Put ferry berths two to twelve tiles apart in a straight line."
+  for index in range(1,span):
+   var tile: Vector2i=berths[0]+offset.sign()*index
+   if level.map[tile.y][tile.x]!="~":return "Leave open water between the ferry berths."
+  for tile in berths:
+   if ferry_berths.has(tile):return "Give each ferry its own berths."
+   ferry_berths[tile]=true
+  for effect in ["armory","chest","barrier","escort","siege","reading","floodgate","opens_tile","signal_light","supply_post","recruit","stop_reserve","refill_tonics","engine_anchor"]:
+   if site.has(effect):return "Give the ferry its own tile event."
  if level.has("anchor_network") and level.enemies[0].job!="Arcanist":return "An anchor network needs an Arcanist commander."
  for site in Rules.Anchors.sites(level):
   if level.presentation!="battlefield" or not walkable(level,site.position):

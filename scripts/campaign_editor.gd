@@ -1609,6 +1609,20 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   if scene.has("engine_anchor"):
    field_label(panel,"Anchor name",line_edit(scene.engine_anchor.name,"Name on the field",40,func(value):scene.engine_anchor.name=value;changed()))
    field_label(panel,"Anchor network",line_edit(scene.engine_anchor.network,"Network ID",32,func(value):scene.engine_anchor.network=value;changed()))
+  var ferry=CheckButton.new();ferry.name="EditorFieldFerry";ferry.text="Place a ferry route"
+  ferry.button_pressed=scene.has("ferry");panel.add_child(ferry)
+  ferry.toggled.connect(func(enabled):
+   if enabled:scene.ferry={"name":"ferry","other_berth":scene.position.duplicate()}
+   else:scene.erase("ferry")
+   build_tile_dialogue(panel,layout);changed())
+  if scene.has("ferry"):
+   field_label(panel,"Ferry name",line_edit(scene.ferry.name,"Name at the berth",40,func(value):scene.ferry.name=value;changed()))
+   var coordinates=row(panel)
+   for axis in 2:
+    var bound=layout.map[0].length() if axis==0 else layout.map.size()
+    var coord=spin(scene.ferry.other_berth[axis],0,bound-1,func(value):scene.ferry.other_berth[axis]=int(value);changed())
+    coord.name="EditorFerryBerth"+str(axis)
+    field_label(coordinates,"Far berth X" if axis==0 else "Far berth Y",coord)
  var raiders=Draft.Rules.SupplyPosts.candidates(layout)
  if layout.presentation!="valley_table" and (not raiders.is_empty() or scene.has("supply_post")):
   var supply=CheckButton.new();supply.name="EditorSupplyPost";supply.text="Place a supply post under threat"
@@ -1751,7 +1765,8 @@ func add_armory_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictiona
 func tile_scene_label(scene: Dictionary) -> String:
  var point=draft.site_position(selected,scene)
  var kind="Tile"
- if scene.has("engine_anchor"):kind="Engine anchor"
+ if scene.has("ferry"):kind="Ferry berth"
+ elif scene.has("engine_anchor"):kind="Engine anchor"
  elif scene.get("signal_relay",false):kind="Relay signal"
  elif scene.get("signal_light",false):kind="Signal lamp"
  elif scene.has("floodgate") and level().get("field_setting","")=="storybook":kind="Ink road"

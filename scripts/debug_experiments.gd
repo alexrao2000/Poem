@@ -52,6 +52,7 @@ const SETUPS=[
  {"id":"measures_delivery_yard","title":"A receipt for the weight","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["local_companies","convoy","field_armories","hard_campaign"],"rules":"The Outer Pilots hold the west scales. Meret is at the delivery-yard equipment shelf. Sable is one square from the counterseal standard.","steps":"Take Meret to the armory and buy the Solace or Latch staff. Move Sable to the primary standard and hold both through enemy phase. The bonded riders arrive this phase."},
  {"id":"lantern_outer_berths","title":"The pilot’s tide slate","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells"],"rules":"Lyra holds the lamp while Sera approaches the outer storm bell. That bell has one charge. The inner sounder still has two.","steps":"Move Sera off the crosswalk and onto the outer platform. Ring the bell at the Breakwater runner, then read the slate the pilot left there."},
  {"id":"quay_pilots_seal","title":"One order for two berths","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Lyra holds the landing. Sera and Oren are each one tile from a pilot. They can use the same seal once.","steps":"Have Sera wait at the outer post to stop the cutters on phase five, or have Oren wait at the chain desk to stop the south boarder on phase six. Replay to compare the other choice."},
+ {"id":"quay_ferry","title":"The knot at the outer berth","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","tactical_rewind"],"rules":"Jory is at the near berth. The ferry is ready to cross the water to the outer moorings. Sable is on the far pier.","steps":"Have Jory cross on the quay ferry. The ferry stays on the outer pier. Move Oren onto the near berth and call it back, or use Phase recall to restore the departure."},
  {"id":"kiln_ash_yard","title":"A shot across the loading yard","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["high_ground"],"rules":"Sera and the Ash-bank watch both have bows that reach three tiles. The watch has the high ground.","steps":"Inspect the three-tile exchange. Then move Sera onto the ash bank and compare the forecast when the two archers share the same height."},
  {"id":"kiln_firing_floor","title":"The wash tender’s apron","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The warrants earned a plank over the wash channel. Sable and the drying floor guard are standing over grates due to discharge this phase.","steps":"Send Meret over the plank and have her wait at the valve to divert the steam. Replay with the valve untouched to compare the damage to both armies."},
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
@@ -310,6 +311,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="quay_pilots_seal":
    if level.map.size()!=23 or level.map[0].length()!=36:return false
    if not ["inner_chain_order","outer_berth_order"].all(func(id_value):return sites.any(func(site):return site.id==id_value and site.has("shared_order"))):return false
+ if id=="quay_ferry":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Lantern Quay" or level.deployment<4:return false
+  var ferries=game.Ferries.sites(level)
+  if not ferries.any(func(site):return site.id=="outer_quay_ferry" and game.Ferries.berths(site)==[Vector2i(19,8),Vector2i(27,8)]):return false
+  if not ["lyra","oren","recruit_jory","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id in ["kiln_ash_yard","kiln_firing_floor"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Kiln Court" or level.deployment<4:return false
@@ -578,6 +585,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"outer_berth_order"))
  if id in ["lantern_outer_berths","quay_pilots_seal"]:game.deployed=["lyra","oren","sera","recruit_meret"]
  if id=="quay_pilots_seal":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"wash_valve"))
+ if id=="quay_ferry":game.deployed=["lyra","oren","recruit_jory","recruit_sable"]
  if id=="kiln_ash_yard":
   game.deployed=["lyra","mara","sera","ivo"]
   for member in game.roster:
@@ -1104,6 +1112,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+ elif id=="quay_ferry":
+  var placements={"lyra":Vector2i(6,4),"oren":Vector2i(18,8),"recruit_jory":Vector2i(19,8),"recruit_sable":Vector2i(27,10)}
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
  elif id=="kiln_ash_yard":
   var placements={"lyra":Vector2i(13,11),"mara":Vector2i(12,10),"sera":Vector2i(13,10),"ivo":Vector2i(12,11)}
   for unit in game.living("player"):

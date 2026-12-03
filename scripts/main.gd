@@ -24,6 +24,7 @@ const CloudSky=preload("res://scripts/cloud_sky.gd")
 const FOG_FIELDS=["fog_enabled","fog_mode","fog_density","fog_depth_begin","fog_depth_end","fog_depth_curve","fog_light_color","fog_light_energy","fog_sky_affect"]
 const BattlefieldLighting=preload("res://scripts/battlefield_lighting.gd")
 const AnchorFixtures=preload("res://scripts/engine_anchor_fixture.gd")
+const FerryVisuals=preload("res://scripts/field_ferry_visuals.gd")
 var map_catalog=preload("res://scripts/campaign_catalog.gd").new()
 var map_facings: Dictionary={}
 const InterfaceSkin=preload("res://scripts/interface_skin.gd")
@@ -651,25 +652,35 @@ func show_campaign_rules():
 	chronicle.select(0 if debug_session.active else 1);chronicle.custom_minimum_size.y=42;chronicle.visible=not debug_session.active
 	label_in(panel,"Chronicle",17,GOLD).visible=chronicle.visible
 	panel.add_child(chronicle)
+	var chronicle_note=label_in(panel,"",18)
+	chronicle_note.name="ChronicleBriefing"
 	var permanent=CheckButton.new();permanent.name="Permadeath";permanent.text="Permadeath";permanent.button_pressed=draft.permadeath;panel.add_child(permanent)
 	permanent.toggled.connect(func(value):draft.permadeath=value)
 	label_in(panel,"On: fallen allies stay lost after victory, and Lyra’s loss ends the attempt. Off: fallen allies recover for the next chapter. Additional experiments below can change these consequences.",20)
 	label_in(panel,"These choices apply when you begin. You can change them later in Options. Turning permadeath off keeps earlier losses; Debug mode has a revival control.",18)
 	label_in(panel,"Campaign experiments",24,GOLD)
 	var switches={}
+	var baseline=draft.duplicate()
+	var overrides={}
 	for setting in CampaignSettings.SWITCHES:
 		var toggle=CheckButton.new();toggle.name=setting.key;toggle.text=setting.name;toggle.button_pressed=draft[setting.key];panel.add_child(toggle)
-		toggle.toggled.connect(func(value):draft[setting.key]=value)
+		toggle.toggled.connect(func(value):
+			draft[setting.key]=value
+			overrides.get_or_add(chronicle.selected,{})[setting.key]=value)
 		label_in(panel,setting.text,16)
 		switches[setting.key]=toggle
-	var previous_switches={}
-	chronicle.item_selected.connect(func(index):
-		var defaults=editions[index].get("settings",{})
+	var apply_edition=func(index):
+		var edition: Dictionary=editions[index]
+		var defaults: Dictionary=edition.get("settings",{})
+		var choices: Dictionary=overrides.get(index,{})
+		chronicle_note.text=edition.get("title_briefing","")
+		chronicle_note.visible=not chronicle_note.text.is_empty()
 		for key in switches:
-			if defaults.get(key,false):
-				previous_switches.get_or_add(key,draft[key]);switches[key].button_pressed=true
-			elif previous_switches.has(key):
-				switches[key].button_pressed=previous_switches[key];previous_switches.erase(key))
+			var enabled: bool=choices.get(key,defaults.get(key,false) or baseline[key])
+			draft[key]=enabled
+			switches[key].set_pressed_no_signal(enabled)
+	chronicle.item_selected.connect(apply_edition)
+	apply_edition.call(chronicle.selected)
 	InterfaceSkin.primary(button_in(frame,"Begin the chronicle",func():
 		if chronicle.selected>0:
 			var compiled=editions[chronicle.selected]
@@ -948,6 +959,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front(before_engine_anchors)
+		roads_between_template.content.prior_charter_signatures.push_front("eca2b64da0bab35e97f23880e1c6dde0b823417bc329b0f31699f840ae13d504")
 		roads_between_template.content.prior_charter_signatures.push_front("118a4cb200428acc472831b059ffb1230caa4242e2d913a53208b1e4c3d184c8")
 		roads_between_template.content.prior_charter_signatures.push_front("81968c0ac2fcfe29f8ef3aa3e79d73d5a58f52b0b044cfceb19921cfecc2ddb1")
 		roads_between_template.content.prior_charter_signatures.push_front("98b13040c798ffa32cecbb0c48dd504e11d857bdbad098204b7e63a5cbdb2c1b")
@@ -1061,7 +1073,11 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template=folio.compile()
 		binders_folio_template.content.prior_charter_signatures=["46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f"]
 		binders_folio_template.title_slot=".binders-folio"
-	return {"The Roads Between":roads_between_campaign(),"The Unwritten Road":storybook_campaign(),
+		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Scout the darkened page and paint roads across rivers of ink."
+	var roads=roads_between_campaign()
+	roads.settings.fog=true
+	roads.title_briefing="Scout through fog at Greywood, Glass Harbor and West Beacon. Raise a lantern when you need to see farther."
+	return {"The Roads Between":roads,"The Unwritten Road":storybook_campaign(),
 		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}
 
 func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_to: String,setup: Dictionary={}):
@@ -1571,6 +1587,8 @@ func mission_brief(chapter: Dictionary) -> String:
 		var station=chapter.dispatch.destination
 		return "Collect %s at (%d, %d). Carry it to (%d, %d), or spend an action to pass it to an adjacent ally. A fallen courier drops it."%[chapter.dispatch.name,pickup[0],pickup[1],station[0],station[1]]
 	var brief=chapter.get("tactical_brief","")
+	if game.trials.flags.field_ferries and not game.Ferries.sites(chapter).is_empty():
+		brief+=" Use a marked berth to cross or call the ferry. The trip costs one action."
 	if game.trials.flags.engine_anchors and not game.Anchors.sites(chapter).is_empty():
 		brief+=" A unit can spend its action at an amber collar to release an engine anchor."
 		if chapter.has("anchor_network") and chapter==game.info():
@@ -2047,6 +2065,11 @@ func update_side():
 					conversation.name="AllyTalk_"+talk.scene.id
 					conversation.tooltip_text="Spends the selected ally’s action."
 			var floodgate=game.Winch.control(game,selected)
+			var ferry=game.Ferries.order(game,selected)
+			if not ferry.is_empty():
+				var label="Cross on "+ferry.site.ferry.name if ferry.crossing else "Call "+ferry.site.ferry.name
+				var sail=InterfaceSkin.primary(button_in(side,label,ferry_action,busy or not ferry.reason.is_empty()))
+				sail.name="FieldFerry";sail.tooltip_text=ferry.reason if not ferry.reason.is_empty() else "Spends one action. The boat stays at the arrival berth."
 			var anchor=game.Anchors.control(game,selected)
 			if not anchor.is_empty():
 				var release=InterfaceSkin.primary(button_in(side,"Release "+anchor.engine_anchor.name,release_engine_anchor,busy))
@@ -2212,7 +2235,7 @@ func update_side():
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
 		if not game.Parley.ally_talks(game).is_empty():
 			button_in(side,"Find conversation [H]",focus_next_conversation,busy).name="FindAllyTalk"
-		if not game.Fog.visible_sites(game).is_empty():
+		if not game.Fog.visible_sites(game).is_empty() or not game.Ferries.marks(game).is_empty():
 			button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player").name="NextSite"
 		if not patients.is_empty():
 			var rescue=button_in(side,"Next downed ally [K]",focus_next_downed,busy or game.phase!="player")
@@ -2409,6 +2432,7 @@ func highlight():
 	ValleyBattle.Orders.refresh(world,game)
 	ValleyBattle.refresh_chapter_signals(world,game)
 	AnchorFixtures.refresh(scenery,world,game)
+	FerryVisuals.refresh(scenery,world,game)
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING:scenery.Storybook.refresh_sites(world,game)
 	route_preview=null;last_hover=Vector2i(-1,-1)
 	for n in markers.get_children():
@@ -2455,6 +2479,8 @@ func highlight():
 		elif not game.site_recruit(scene).is_empty():events[tile]="recruit"
 		elif events.get(tile)!="recruit" and scene.get("refill_tonics",false):events[tile]="tonic"
 		elif not events.has(tile):events[tile]="dialogue"
+	var berths=game.Ferries.marks(game)
+	for tile in berths:events[tile]="ferry_docked" if berths[tile].moored else "ferry"
 	MapOverlay.site_badges(markers,events,map_height)
 	var approaches=game.reserve_landings().keys()
 	if not approaches.is_empty():
@@ -3044,6 +3070,34 @@ func perform_courier_action():
 	if busy or selected==null or not action_save_ready():return
 	if game.Courier.take_action(game,selected) and checkpoint_action("dispatch"):
 		play_sfx("select");finish_action()
+
+func ferry_action():
+	if busy or selected==null or not action_save_ready():return
+	var rider=selected
+	var trip=game.Ferries.travel(game,rider)
+	if trip.is_empty() or not checkpoint_action("field_ferry"):return
+	var skiff=FerryVisuals.boat(world,trip.site)
+	busy=true;skip_combat=false
+	if is_instance_valid(skiff):
+		play_sfx("select")
+		var actor=unit_nodes.get(rider.id) if trip.crossing else null
+		if is_instance_valid(actor):
+			actor.act_toward(trip.to,trip.from)
+			map_facings[rider.id]=actor.player.facing
+		var docks=[trip.from,trip.to] if trip.crossing else [trip.to,trip.from]
+		await FerryVisuals.sail(skiff,actor,docks,[map_position(trip.from),map_position(trip.to)],func():return skip_combat)
+	skip_combat=false
+	if trip.first and not trip.site.lines.is_empty():
+		var done=[false]
+		show_dialogue(StorySurvivors.with_visitor(trip.site.lines,rider.name),func():done[0]=true,"opening",game.chapter,true)
+		while not done[0]:await get_tree().process_frame
+	show_battle()
+	busy=false
+	await finish_action()
+	if screen=="battle" and not busy:
+		cursor_tile=trip.to if trip.crossing else trip.from;cursor_visible=true
+		highlight();terrain_card.inspect(game,cursor_tile)
+		map_navigation.keep_visible(map_position(cursor_tile),action_occlusion())
 
 func release_engine_anchor():
 	if busy or selected==null or not action_save_ready():return
@@ -6801,6 +6855,8 @@ func focus_next_site():
 	var sites: Array[Vector2i]=[]
 	for scene in game.Fog.visible_sites(game):
 		var point=Vector2i(scene.position[0],scene.position[1])
+		if point not in sites:sites.append(point)
+	for point in game.Ferries.marks(game):
 		if point not in sites:sites.append(point)
 	focus_next_map_point(sites)
 

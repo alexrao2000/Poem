@@ -1,0 +1,70 @@
+extends RefCounted
+## The boat has one berth at a time. Movement and docking commit together,
+## before presentation, and use the chapter's ordinary event history.
+
+const FIELD="ferry"
+const MAX_SPAN=12
+
+static func sites(level: Dictionary) -> Array:
+ return level.get("site_scenes",[]).filter(func(site):return site.has(FIELD))
+
+static func berths(site: Dictionary) -> Array[Vector2i]:
+ return [point(site.position),point(site.ferry.other_berth)]
+
+static func point(tile: Array) -> Vector2i:
+ return Vector2i(tile[0],tile[1])
+
+static func token(chapter: int,site: Dictionary) -> String:
+ return "ferry_docked_%d_%s"%[chapter,site.id]
+
+static func dock(game,site: Dictionary) -> Vector2i:
+ return berths(site)[int(token(game.chapter,site) in game.story_seen)]
+
+static func reset(game):
+ for site in sites(game.info()):
+  game.story_seen.erase(token(game.chapter,site))
+  game.story_seen.erase(game.site_scene_token(site))
+
+static func marks(game) -> Dictionary:
+ var result={}
+ if not game.trials.flags.field_ferries:return result
+ var limited=game.Fog.active(game)
+ var seen=game.Fog.sight(game) if limited else {}
+ for site in sites(game.info()):
+  var here=dock(game,site)
+  for tile in berths(site):
+   if not limited or seen.has(tile):result[tile]={"site":site,"moored":tile==here}
+ return result
+
+static func order(game,unit: Dictionary) -> Dictionary:
+ if not game.trials.flags.field_ferries or unit.team!="player" or unit not in game.units or not game.can_act(unit):return {}
+ var origin=game.pos(unit)
+ for site in sites(game.info()):
+  var ends=berths(site)
+  if origin not in ends:continue
+  var other: Vector2i=ends[1-ends.find(origin)]
+  var crossing=origin==dock(game,site)
+  var reason=""
+  if not game.Fog.known(game,other):reason="Scout the far berth first."
+  elif crossing and (game.at(other)!=null or game.travel_cost(unit,game.terrain(other))<=0):reason="The far berth is blocked."
+  return {"site":site,"from":origin,"to":other,"crossing":crossing,"reason":reason}
+ return {}
+
+static func travel(game,unit: Dictionary) -> Dictionary:
+ var trip=order(game,unit)
+ if trip.is_empty() or not trip.reason.is_empty() or not game.wait_unit(unit):return {}
+ var key=token(game.chapter,trip.site)
+ var ends=berths(trip.site)
+ var landing: Vector2i=trip.to if trip.crossing else trip.from
+ if landing==ends[1]:game.story_seen.append(key)
+ else:game.story_seen.erase(key)
+ trip.first=false
+ if trip.crossing:
+  unit.x=landing.x;unit.y=landing.y;unit.moved=true
+  unit.erase("move_origin");unit.erase("ride_cost")
+  game.DeathDoor.synchronize(game,unit)
+  var crossed=game.site_scene_token(trip.site)
+  if not crossed in game.story_seen:
+   game.story_seen.append(crossed)
+   trip.first=true
+ return trip

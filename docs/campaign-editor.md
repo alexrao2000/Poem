@@ -56,6 +56,8 @@ Use **Summoning caster** on a reserve to bind its arrival to an Arcanist or Ward
 
 Enable **Engine anchors** under **Rules**. In **Story → Tile events**, place an engine anchor on passable ground and give it a network ID. In **Encounters**, give an Arcanist commander the same ID. Each intact anchor on that network adds three attack, including anchors from earlier chapters. An ally can spend their action at a collar to release it. The furnace feed at Reddeep and the two collars in the Sun Engine share `sun_engine`.
 
+Enable **Field ferries** under **Rules**. In **Story → Tile events**, place a ferry on a passable berth and set the other berth two to twelve tiles away in a straight line over open water. The ferry begins at the tile event. Its dialogue plays on the first crossing. That crossing can be used as a battlefield consequence in a later chapter. The Lantern Quay has a working route.
+
 Set **Far-bank light radius** on a storybook ink road to reveal the landing and its surroundings after the crossing is painted. Set it to zero for an ordinary road. Enable fog support on the battlefield and **Fog and scouting** in Rules to play with the light. The southern nib on the second river in **The Last Margin** gives you a working example.
 
 In Battle, **Ink well access** outlines opening wells in teal and wells reached after a crossing in gold. Red outlines mark a well with no approach or an invalid crossing. The count updates as you edit terrain and tile events.
