@@ -226,7 +226,7 @@ func setup_audio():
 	add_child(field_audio)
 	score_director=ScoreDirector.new();add_child(score_director);score_director.configure(preferences.volume_db("music"),campaign_score_profile(game.chapter))
 	music=score_director.player;score=score_director.score
-	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke"]:
+	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold"]:
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
 	for family in ["sword","axe","lance","bow","ember","gale","thunder"]:
 		sfx_streams["release_"+family]=load("res://assets/audio/release_"+family+".wav")
@@ -3208,7 +3208,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		func():return map_navigation.combat_bounds(combat_sprites) if not combat_sprites.is_empty() else Rect2(),folio_cut)
 	veil.conceal_framed()
 	var chart_ink=ValleyBattle.grid_material(world)
-	play_sfx("valley-approach" if chart_ink!=null else "approach")
+	play_sfx("folio-fold" if folio_cut else "valley-approach" if chart_ink!=null else "approach")
 	var push_time=CombatTransition.APPROACH_SECONDS
 	var push=map_navigation.approach_combat(focus,push_time,combat_sprites)
 	push.parallel().tween_method(dim_bystanders.bind(bystanders),0.0,1.0,push_time)

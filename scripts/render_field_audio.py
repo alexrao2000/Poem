@@ -270,6 +270,25 @@ def render_folio_stroke():
     return np.rint(stereo * 32767).astype("<i2")
 
 
+def render_folio_fold():
+    """Two inward paper sweeps meet at the book’s spine."""
+    time = np.arange(round(.315 * RATE)) / RATE
+    random = np.random.default_rng(87271)
+    stereo = np.zeros((len(time), 2))
+    for center, width, pan in [(.108, .057, -.58), (.171, .062, .58)]:
+        body = band_noise(random, 330, 1320)[:len(time)]
+        rim = band_noise(random, 1450, 4600)[:len(time)]
+        swell = np.exp(-((time - center) / width) ** 2)
+        crease = np.exp(-((time - center - .043) / .017) ** 2)
+        movement = .114 * body * swell + .075 * rim * crease
+        stereo += movement[:, None] * np.sqrt([(1-pan)/2, (1+pan)/2])
+    settle = np.exp(-((time - .265) / .020) ** 2)
+    spine = band_noise(random, 82, 405)[:len(time)]
+    stereo += (.075 * settle * spine)[:, None]
+    gate = np.minimum(1, time / .018) * np.minimum(1, (time[-1] - time) / .026)
+    return np.rint(stereo * gate[:, None] * 32767).astype("<i2")
+
+
 def render_mill_round():
     """A two-part field call, with a lower voice answering one beat later."""
     score = np.zeros((int(RATE * 2.45), 2))
@@ -310,6 +329,7 @@ def main():
     write_audio(destination / "valley-unroll.wav", render_table_unroll())
     write_audio(destination / "valley-approach.wav", render_table_approach())
     write_audio(destination / "folio-stroke.wav", render_folio_stroke())
+    write_audio(destination / "folio-fold.wav", render_folio_fold())
 
 
 if __name__ == "__main__":

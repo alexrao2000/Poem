@@ -179,7 +179,10 @@ func verify_combat_voice(app,chapter: int,theme: String,point: Vector2i) -> Audi
  var frozen=app.game.save_data("battle").duplicate(true)
  app.busy=true
  app.cinematic(ally,foe,events)
- assert(app.sfx_players.any(func(player):return player.playing and player.stream==app.sfx_streams.approach))
+ var approach=app.sfx_streams["folio-fold"] if theme=="folio" else app.sfx_streams.approach
+ assert(app.sfx_players.any(func(player):return player.playing and player.stream==approach))
+ if theme=="folio":
+  assert(approach.stereo and approach.get_length()<app.CombatTransition.APPROACH_SECONDS)
  for frame in range(180):
   if app.stage.visible:break
   await process_frame

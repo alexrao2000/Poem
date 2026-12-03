@@ -179,7 +179,7 @@ func run():
   if case=="mixed":
    assert((shots[1].a.x-shots[2].a.x)*opening_direction>0,"Long weapon steps back to regain reach after a short-weapon counter, including from the right")
   if case in ["swords","mixed","axe"]:
-   var expected=["approach","release_"+a.weapon,"hit","release_sword","hit","release_"+a.weapon,"hit"]
+   var expected=["approach","release_"+a.weapon,"impact_"+a.weapon,"release_sword","impact_sword","release_"+a.weapon,"impact_"+a.weapon]
    assert(sound_cues==expected,"Expected the strike and counter cues in order for %s. Observed %s."%[case,sound_cues])
   assert(app.game.save_data("battle")==saved and app.game.rng.state==rng,"Animation never changes campaign outcomes")
   assert(app.world.visible and not app.stage.visible and app.camera.projection==Camera3D.PROJECTION_ORTHOGONAL,"Every exchange returns to the map")
