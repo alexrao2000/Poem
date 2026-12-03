@@ -160,9 +160,11 @@ func inspect(game,point: Vector2i,selected=null):
   var gate=gates[0].floodgate
   dialogue.text="%s · %d tiles %s\nCosts one action · both armies can cross"%["Ink road" if folio else "Floodgate deck",gate.length,gate.direction]
   var ink_radius=int(gate.get("light_radius",0))
-  if limited and ink_radius>0:
-   signal_preview=game.Fog.newly_lit(game.Winch.far_bank(gates[0]),bounds,seen,ink_radius)
-   dialogue.text+="\nLights far bank · %d new tiles"%signal_preview.size()
+  if limited and folio:
+   signal_preview=game.Fog.ink_road_preview(game,gates[0],bounds,seen)
+   var reach="Lights far bank" if ink_radius>0 else "Lights road and landing"
+   var count=signal_preview.size()
+   dialogue.text+="\n%s · %d new %s"%[reach,count,"tile" if count==1 else "tiles"]
  dialogue.visible=not events.is_empty()
  if known:
   var ink_banks=game.Winch.ink_banks(game,point)

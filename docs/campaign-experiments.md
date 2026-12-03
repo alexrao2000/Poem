@@ -505,7 +505,7 @@ In **The Unwritten Road**, drawing the north ink road alerts the Rubric guard. I
 
 In **The Last Margin**, the southern nib on the second river draws a gold-edged road. The landing keeps a four-tile radius in sight while the company prepares to reach the Knife slit. Inspect the nib to preview the area. The light persists with the road when you save and reload.
 
-**The Binder’s Folio** puts both battles in one chronicle. The index well in the first chapter records a choice. Painting it opens the narrow middle crossing in the first river of the second chapter. The shorter route runs close to the Black nib guard. The two ink wells are still available to the company on either path.
+**The Binder’s Folio** puts both battles in one chronicle. Choose **Enter the Binder’s Folio** from the title. An open ink road keeps its span and landing visible after the brush reaches the far bank, even once the painter leaves. Gilded ink also reveals a wider area. The index well in the first chapter records a choice. Painting it opens the narrow middle crossing in the first river of the second chapter. The shorter route runs close to the Black nib guard. The two ink wells are still available to the company on either path.
 
 **Enemy summons** starts enabled in **The Binder’s Folio**. The Copyist prepares the Closing rider for enemy phase six. On Hard, he also prepares the Amber proofreader for enemy phase five. A violet seal appears when the caster and landing tile are both in sight. Inspect it for the scheduled phase. Summons can counter as soon as they appear and take their first orders on the following enemy phase.
 

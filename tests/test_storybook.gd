@@ -28,13 +28,21 @@ func run():
  west.x=13;west.y=8
  assert(game.Winch.control(game,west).id==north.id)
  assert(game.Winch.water_span(north).all(func(tile):return game.terrain(tile)=="~"))
+ var landing=game.Winch.far_bank(north)
+ var before=game.Fog.sight(game)
+ var preview=game.Fog.ink_road_preview(game,north,game.board_size(),before)
+ assert(preview==[landing])
  assert(game.Winch.lower(game,west).id==north.id and west.acted)
  assert(game.Winch.control(game,west).is_empty())
  assert(game.Winch.water_span(north).all(func(tile):return game.terrain(tile)=="="))
  assert(game.Winch.water_span(south).all(func(tile):return game.terrain(tile)=="~"))
  assert(game.reachable(opponent,game.occupied_tiles(),10).has(Vector2i(15,8)))
+ assert(game.Fog.known(game,landing) and not game.Fog.known(game,landing+Vector2i.RIGHT))
+ west.x=6;west.y=10
  var resumed=Rules.new(compiled.content)
  assert(resumed.import_code(game.export_code("battle"))=="battle" and resumed.terrain(Vector2i(15,8))=="=")
+ assert(resumed.Fog.known(resumed,landing) and not resumed.Fog.known(resumed,landing+Vector2i.DOWN))
+ assert(game.Winch.water_span(north).all(func(tile):return resumed.Fog.known(resumed,tile)))
  var scout=resumed.living("player").filter(func(unit):return unit.id=="ivo")[0]
  scout.x=18;scout.y=8
  var light=resumed.info().site_scenes.filter(func(site):return site.id=="margin_lantern")[0]
@@ -370,6 +378,11 @@ func check_title_entry(compiled: Dictionary):
  await Shutdown.dispose(app)
 
 func check_last_margin_title(app):
+ app.show_title()
+ app.ui.find_child("OpenBindersFolio",true,false).pressed.emit()
+ var shortcut=app.ui.find_child("ChronicleChoice",true,false)
+ assert(shortcut.get_item_text(shortcut.selected)=="The Binder’s Folio · 2 chapters")
+ assert(app.ui.find_child("fog",true,false).button_pressed and app.ui.find_child("engineering",true,false).button_pressed)
  app.show_campaign_rules()
  var choice=app.ui.find_child("ChronicleChoice",true,false)
  var rules=["fog","engineering","evacuation","death_door","action_saves"]
@@ -434,10 +447,16 @@ func check_brush_skip(app,compiled: Dictionary):
  painter.x=13;painter.y=8
  var site=game.Winch.control(game,painter)
  var crossing=game.Winch.water_span(site)
+ var landing=game.Winch.far_bank(site)
+ var sentry=game.at(Vector2i(19,6))
+ sentry.x=landing.x;sentry.y=landing.y
  app.game=game;app.make_map(false);app.show_battle()
+ assert(not app.unit_nodes[sentry.id].visible)
  app.click_tile(game.pos(painter))
+ assert(app.terrain_card.dialogue.text.contains("Lights road and landing · 1 new tile\n"))
  app.side.get_node("LowerFloodgate").pressed.emit()
  assert(app.busy and app.world.has_node("DrawingBrush"))
+ assert(not app.unit_nodes[sentry.id].visible and not app.terrain_card.visible)
  assert(app.battle_hint.text.contains("Skip brush"))
  var saved=Rules.new(compiled.content)
  assert(saved.load_game(app.campaign_save_path())=="battle")
@@ -452,6 +471,8 @@ func check_brush_skip(app,compiled: Dictionary):
  app.finish_dialogue()
  while app.busy:await process_frame
  assert(app.screen=="battle" and app.game.save_data("battle")==before)
+ assert(app.unit_nodes[sentry.id].visible and app.terrain_card.visible)
+ assert(app.ui.get_node("ScoutingReport").get_child(0).text.contains("1 enemy came into view"))
  print("PASS: Tab settles every stroke of the committed road and keeps the crossing dialogue and save")
 
 func check_ink_blotting(app,compiled: Dictionary):

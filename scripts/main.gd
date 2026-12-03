@@ -505,7 +505,7 @@ func resize_map_home():
 	if screen=="battle" and not busy and map_navigation.at_home():map_camera()
 	elif screen=="editor_reveal_preview" and not busy:map_camera()
 
-func make_map(change_score=true):
+func make_map(change_score=true,presentation_sight=null):
 	drop_mode=false
 	scout_targets.clear()
 	atlas_grid_enabled=false;atlas_units_enabled=false;atlas_reach_enabled=false
@@ -525,11 +525,11 @@ func make_map(change_score=true):
 	world.set_meta("supply_raids",game.trials.flags.supply_raids)
 	game.Bells.fixtures(scenery,world,game)
 	game.Armory.fixtures(scenery,world,game)
-	refresh_pieces()
+	refresh_pieces(presentation_sight)
 
-func refresh_pieces():
+func refresh_pieces(presentation_sight=null):
 	var limited=game.Fog.active(game)
-	var seen=game.Fog.sight(game) if limited else {}
+	var seen=presentation_sight if presentation_sight!=null else game.Fog.sight(game) if limited else {}
 	var previous=unit_nodes.duplicate()
 	for n in pieces.get_children():pieces.remove_child(n);n.queue_free()
 	sprites.clear();unit_nodes.clear()
@@ -625,6 +625,8 @@ func show_title():
 			if not Rules.new(compiled.content).read_saved_data(title_campaign_path(compiled)).is_empty():
 				InterfaceSkin.title_action(button_in(v,"Continue "+name,start_campaign_preview.bind(compiled,0,true,"title")))
 	InterfaceSkin.title_action(button_in(v,"Transfer a local save",func():show_save_transfer("title")))
+	if not debug_session.active:
+		InterfaceSkin.title_action(button_in(v,"Enter the Binder’s Folio",show_campaign_rules.bind("The Binder’s Folio"))).name="OpenBindersFolio"
 	var extras=HBoxContainer.new();extras.add_theme_constant_override("separation",8);v.add_child(extras)
 	InterfaceSkin.title_action(button_in(extras,"Options",func():show_options("title"))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	InterfaceSkin.title_action(button_in(extras,"Credits",show_credits)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -640,7 +642,7 @@ func show_title():
 	host.resized.connect(arrange);v.minimum_size_changed.connect(arrange)
 	arrange.call();MenuLayout.configure(host)
 
-func show_campaign_rules():
+func show_campaign_rules(initial_chronicle=""):
 	screen="campaign_rules";reset_ui();title_backdrop()
 	var draft=CampaignSettings.snapshot(game)
 	var frame=menu_panel(720);var panel=scrolling_column(frame)
@@ -653,7 +655,9 @@ func show_campaign_rules():
 	for name in chronicles:
 		var length=chronicles[name].content.chapters.size()
 		chronicle.add_item("%s · %d %s"%[name,length,"chapter" if length==1 else "chapters"])
-	chronicle.select(0 if debug_session.active else 1);chronicle.custom_minimum_size.y=42;chronicle.visible=not debug_session.active
+	var requested_index=chronicles.keys().find(initial_chronicle)
+	chronicle.select(0 if debug_session.active else maxi(1,requested_index+1))
+	chronicle.custom_minimum_size.y=42;chronicle.visible=not debug_session.active
 	label_in(panel,"Chronicle",17,GOLD).visible=chronicle.visible
 	panel.add_child(chronicle)
 	var chronicle_note=label_in(panel,"",18)
@@ -1840,7 +1844,7 @@ func present_folio_signal(point: Vector2i):
 		await get_tree().process_frame
 	skip_combat=false
 
-func show_battle():
+func show_battle(presentation_sight=null):
 	sync_field_rain()
 	prefetch_battle_models()
 	screen="battle";reset_ui()
@@ -1865,7 +1869,9 @@ func show_battle():
 	terrain_card.inspect(game,cursor_tile if cursor_visible else inspected,selected)
 	if field_map_enabled:add_field_map()
 	ui.resized.connect(arrange_battle_side)
-	update_side();highlight()
+	update_side();highlight(presentation_sight)
+	if presentation_sight!=null:
+		panel.hide();terrain_card.hide()
 
 func update_side():
 	if screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,terrain_card.tile,selected)
@@ -2096,8 +2102,9 @@ func update_side():
 				var lever=button_in(side,label,lower_floodgate,busy)
 				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%floodgate.floodgate.length
 				var ink_radius=int(floodgate.floodgate.get("light_radius",0))
-				if ink_radius>0 and game.Fog.active(game):
-					lever.tooltip_text+="\nKeeps the far bank in sight · Range %d"%ink_radius
+				if ink and game.Fog.active(game):
+					lever.tooltip_text+="\nKeeps the crossing and landing in sight."
+					if ink_radius>0:lever.tooltip_text+=" Far-bank light radius: %d."%ink_radius
 				var warning="" if repaint else game.site_reserve_warning(floodgate)
 				if not warning.is_empty():lever.tooltip_text+="\n"+warning+". The reserve acts on the following turn."
 			for road in game.Winch.blot_controls(game,selected):
@@ -2444,7 +2451,7 @@ func close_battle_menu():
 	get_viewport().gui_release_focus();ui.remove_child(battle_menu);battle_menu.queue_free();battle_menu=null;screen="battle"
 	refit_home_after_resize()
 
-func highlight():
+func highlight(presentation_sight=null):
 	var scouting_report=ui.get_node_or_null("ScoutingReport")
 	if scouting_report!=null:
 		ui.remove_child(scouting_report);scouting_report.queue_free()
@@ -2454,12 +2461,14 @@ func highlight():
 	ValleyBattle.refresh_chapter_signals(world,game)
 	AnchorFixtures.refresh(scenery,world,game)
 	FerryVisuals.refresh(scenery,world,game)
-	if game.info().get("field_setting","")==scenery.Storybook.SETTING:scenery.Storybook.refresh_sites(world,game)
+	if game.info().get("field_setting","")==scenery.Storybook.SETTING:
+		scenery.Storybook.refresh_sites(world,game,presentation_sight)
 	route_preview=null;last_hover=Vector2i(-1,-1)
 	for n in markers.get_children():
 		if n.name in game.Fog.MAP_LAYERS:continue
 		markers.remove_child(n);n.queue_free()
-	game.Fog.draw(markers,game,map_height,world)
+	game.Fog.draw(markers,game,map_height,world,presentation_sight)
+	if presentation_sight!=null:return
 	if game.Flood.active(game):
 		var exposed=game.Flood.points(game.info().flood)
 		if game.Flood.is_steam(game.info()):MapOverlay.steam_marks(markers,exposed,game.Flood.imminent(game),map_height)
@@ -2828,11 +2837,11 @@ func click_tile(p: Vector2i,unit_id=""):
 			refresh_pieces();highlight();update_side()
 			show_scouting_feedback(before_sight)
 
-func rebuild_terrain_map(keep_inspection=false):
+func rebuild_terrain_map(keep_inspection=false,presentation_sight=null):
 	var view=map_navigation.capture_view()
 	var facings=map_facings.duplicate()
 	var inspected=cursor_visible
-	make_map(false)
+	make_map(false,presentation_sight)
 	camera.projection=view.projection;camera.fov=view.fov
 	map_navigation.apply_return(1.0,view,view);map_navigation.zoom_goal=view.size
 	map_facings=facings
@@ -2849,18 +2858,17 @@ func lower_floodgate():
 	var control=game.Winch.control(game,selected)
 	if control.is_empty():return
 	var repaint=game.site_scene_token(control) in game.story_seen
-	var light=int(control.floodgate.get("light_radius",0))>0 and game.Fog.active(game)
-	var before_sight=game.Fog.sight(game) if light else null
+	var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
+	var before_sight=game.Fog.sight(game) if ink and game.Fog.active(game) else null
 	var site=game.Winch.lower(game,selected)
 	if site.is_empty():return
-	var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
-	rebuild_terrain_map()
+	rebuild_terrain_map(false,before_sight)
 	cursor_tile=control_tile;cursor_visible=true
 	if not checkpoint_action("draw_ink_road" if ink else "lower_floodgate"):return
 	busy=true
 	if ink:
 		skip_combat=false
-		show_battle()
+		show_battle(before_sight)
 		battle_hint.text="Tab · Skip brush animation";arrange_battle_hint()
 		var brush_user=unit_nodes.get(selected.id)
 		if brush_user!=null:
@@ -2870,6 +2878,10 @@ func lower_floodgate():
 		await scenery.Storybook.draw_crossing(scenery,world,site,play_sfx.bind("folio-stroke"),func():return skip_combat)
 		skip_combat=false
 		if is_instance_valid(brush_user):brush_user.rest_pose()
+		if before_sight!=null:
+			refresh_pieces()
+			scenery.Storybook.refresh_sites(world,game)
+			game.Fog.draw(markers,game,map_height,world)
 	if not repaint and not site.lines.is_empty():
 		var finished=[false]
 		show_dialogue(site.lines,func():finished[0]=true,"opening",game.chapter,true)
@@ -2877,11 +2889,14 @@ func lower_floodgate():
 	show_battle()
 	highlight()
 	var warning="" if repaint else game.site_reserve_warning(site)
-	if not light:
+	if before_sight==null:
 		if warning.is_empty():show_notice("The ink has dried. Both armies can cross." if ink else "Deck lowered. Both armies can cross.")
 		else:show_notice(warning,3.2)
 	busy=false
-	var report=("The ink road lights the far bank. "+warning).strip_edges() if light else ""
+	var report=""
+	if before_sight!=null:
+		report="The ink lights the far bank." if int(site.floodgate.get("light_radius",0))>0 else "Road painted. Both armies can cross."
+		if not warning.is_empty():report+=" "+warning+"."
 	await finish_action(before_sight,report)
 
 func blot_ink_road(site: Dictionary):

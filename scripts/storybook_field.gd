@@ -122,9 +122,9 @@ static func margin_exit(scenery,parent: Node3D,gate: Dictionary,bounds: Vector2i
  quad(light,Vector3(0,.025,.09),Vector2(.16,.27),Color("f3d590"))
  ink_mesh(scenery,cut,light,"MarginLight")
 
-static func refresh_sites(parent: Node3D,game):
+static func refresh_sites(parent: Node3D,game,presentation_sight=null):
  var limited=game.Fog.active(game)
- var seen=game.Fog.sight(game) if limited else {}
+ var seen=presentation_sight if presentation_sight!=null else game.Fog.sight(game) if limited else {}
  for fixture in parent.get_children():
   if fixture.has_meta("scouting_tile"):
    fixture.visible=not limited or seen.has(fixture.get_meta("scouting_tile"))

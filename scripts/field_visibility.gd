@@ -172,6 +172,16 @@ static func light_radius(result: Dictionary,center: Vector2i,radius: int,bounds:
    if wall_at.is_valid() and (result.has(tile) or not clear_sight(center,tile,wall_at)):continue
    result[tile]=true
 
+static func light_ink_road(result: Dictionary,game,site: Dictionary,bounds: Vector2i):
+ var bank=game.Winch.far_bank(site)
+ for tile in game.Winch.water_span(site):result[tile]=true
+ light_radius(result,bank,int(site.floodgate.get("light_radius",0)),bounds)
+
+static func ink_road_preview(game,site: Dictionary,bounds: Vector2i,seen: Dictionary) -> Array:
+ var area={}
+ light_ink_road(area,game,site,bounds)
+ return area.keys().filter(func(tile):return not seen.has(tile))
+
 static func sight(game) -> Dictionary:
  var result={}
  if not active(game):return result
@@ -185,14 +195,12 @@ static func sight(game) -> Dictionary:
   var radius=standing_sight(game,unit)
   if unit.get("lantern_raised",false):radius+=HAND_BONUS
   light_radius(result,game.pos(unit),radius,bounds,Callable() if unit.get("airborne",false) else wall_at)
+ var folio=game.info().get("field_setting","")=="storybook"
  for site in game.info().get("site_scenes",[]):
-  var ink_radius=int(site.get("floodgate",{}).get("light_radius",0))
-  if not site.get("signal_light",false) and ink_radius==0:continue
-  if site.get("signal_light",false):
-   if not signal_lit(game,site):continue
+  if site.get("signal_light",false) and signal_lit(game,site):
    light_radius(result,Vector2i(site.position[0],site.position[1]),signal_radius(site),bounds)
-  elif ink_radius>0 and game.Winch.deck_open(game.chapter,site,game.story_seen):
-   light_radius(result,game.Winch.far_bank(site),ink_radius,bounds)
+  elif folio and site.has("floodgate") and game.Winch.deck_open(game.chapter,site,game.story_seen):
+   light_ink_road(result,game,site,bounds)
  for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
 
@@ -305,9 +313,9 @@ static func draw_light_preview(parent: Node3D,tiles: Array,marker_name: String,h
  paint.render_priority=1
  light.material_override=paint
 
-static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null):
+static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,presentation_sight=null):
  var limited=active(game)
- var visible=sight(game) if limited else {}
+ var visible=presentation_sight if presentation_sight!=null else sight(game) if limited else {}
  var state=[]
  if limited:
   # Story tokens change the elevation of opened bridges as well as illuminating signals.
