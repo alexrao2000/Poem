@@ -41,6 +41,7 @@ func run():
  game.chapter=0;game.trials.flags.fog=true;assert(not game.Fog.active(game))
  verify_folio_sites()
  verify_ridge_sight(built.content)
+ verify_authored_lamp()
  await verify_hand_lantern_input()
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
  quit()
@@ -205,6 +206,32 @@ func verify_advance_into_fog(app):
  var scout=restored.living("player")[0]
  assert(restored.trials.flags.fog_probe and scout.acted and restored.pos(scout)==Vector2i(11,1))
  print("PASS: an unseen patrol leaves the preview unchanged, then stops Lyra before contact and spends her action")
+
+func verify_authored_lamp():
+ var draft=Draft.new();draft.load_riverwatch_template()
+ var site={"id":"landing_signal","position":[7,4],"signal_light":true,"signal_range":7,"lines":[]}
+ draft.data.chapters[0].level.site_scenes=[site];draft.data.settings.fog=true
+ assert(draft.playtest_problem().is_empty())
+ var edition=draft.compile();var game=Rules.new(edition.content)
+ Draft.prepare_playtest(game,edition.settings,0,811,0);game.start_battle()
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var scout=game.living("player")[0];scout.x=7;scout.y=4
+ for lit in [false,true]:
+  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+  var post=field.get_node("ShutterLamp")
+  assert(post.get_meta("signal_tile")==Vector2i(7,4))
+  verify_lantern(post.get_node("SignalLantern"),lit)
+  field.free()
+  var context=scenery.combat_context(game,{"x":8,"y":4},{"x":9,"y":4})
+  assert(context.field_signal.lit==lit)
+  var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3(35,0,0),context)
+  verify_lantern(stage.get_node("ShutterLamp/SignalLantern"),lit)
+  stage.free()
+  if not lit:
+   assert(game.wait_unit(scout) and game.complete_site_scene(site).lit)
+ game.trials.flags.fog=false
+ assert(scenery.default_signal_sites(game).is_empty())
+ print("PASS: an authored village signal opens the same shutters on the map and nearby arena")
 
 func verify_station(game,lit: bool):
  var scenery=Scenery.new();scenery.batching_enabled=false

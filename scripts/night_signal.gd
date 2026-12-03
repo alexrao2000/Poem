@@ -66,14 +66,18 @@ static func mount(parent: Node3D,label: String,point: Vector3,scale_value: float
 
 static func map_post(scenery,parent: Node3D,game,cell: Vector2i,open: bool):
  var point=Vector3(cell.x+.32,MapSurface.height_at(game,cell),cell.y-.31)
- var post=mount(parent,"ShutterLamp",point,.60)
+ var post=signal_post(scenery,parent,point,.60,open)
  post.set_meta("signal_tile",cell)
+
+static func signal_post(scenery,parent: Node3D,point: Vector3,extent: float,open: bool) -> Node3D:
+ var post=mount(parent,"ShutterLamp",point,extent)
  var oak=scenery.building_material(scenery.BuildingFinish.OAK)
  scenery.block(post,Vector3(-.12,.08,0),Vector3(.27,.16,.28),scenery.detail_material(3))
  scenery.block(post,Vector3(-.12,.63,0),Vector3(.10,1.16,.11),oak)
  scenery.block(post,Vector3(.02,1.22,0),Vector3(.37,.066,.096),oak)
  scenery.timber_span(post,Vector3(-.12,1.00,0),Vector3(.12,1.21,0),Vector2(.068,.060),oak)
  lantern(scenery,post,Vector3(.16,.96,.02),open)
+ return post
 
 static func glass(open: bool) -> StandardMaterial3D:
  if lit_glass==null:

@@ -158,6 +158,14 @@ func has_harbor_mist(game) -> bool:
  var level=game.info()
  return level.get("environment","")=="harbor" and level.get("field_setting","")!="lantern_quay" and game.Fog.active(game)
 
+func default_signal_sites(game) -> Array:
+ var level=game.info()
+ if not game.Fog.active(game) or level.get("field_setting","") in [Storybook.SETTING,"night_beacon"] or has_harbor_mist(game):return []
+ var signals=NightSignal.stations(level)
+ if level.get("environment","")=="forest":
+  signals.erase(GreywoodShelter.lamp_site(level))
+ return signals
+
 func water_material(theme="",across_stage: int=0) -> ShaderMaterial:
  var style=WATER_STYLES.get(theme,{})
  var key="water" if style.is_empty() else "water_"+theme
@@ -669,6 +677,9 @@ func landscape(parent,game):
  elif theme=="engine":EngineVault.build(self,parent,Vector3(center.x-.5,-.15,-.88),EngineVault.MAP_SCALE)
 
  CharterLandscape.build(self,parent,game)
+ for site in default_signal_sites(game):
+  var point=Vector2i(site.position[0],site.position[1])
+  NightSignal.map_post(self,parent,game,point,NightSignal.lit(game,site))
  if game.info().has("dispatch"):preload("res://scripts/dispatch_station.gd").build(self,parent,game)
  ground_cover.add_map(parent,game,building_cells)
  if batching_enabled:batcher.combine(parent)
@@ -925,6 +936,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.archive_counterproof=Workrooms.stack_context(game,midpoint,axis)
  if field_setting=="night_beacon":
   context.night_signal=NightSignal.combat_station(game,earlier_site if tabletop else game.info(),midpoint,axis,tabletop)
+ var signals=default_signal_sites(game)
+ if not signals.is_empty():
+  context.field_signal=NightSignal.combat_station(game,{"site_scenes":signals},midpoint,axis,false)
  if field_setting==ReadingDesks.SETTING and not tabletop:
   context.reading_desk=ReadingDesks.nearby(game,midpoint,axis)
   var ferry_shelter=ReadingDesks.ferry_shelter(game.info())
@@ -1402,6 +1416,9 @@ func battle_landscape(parent,center,context={}):
  var tile=context.get("terrain","p")
  parent.set_meta("terrain",tile)
  var setting=context.get("field_setting","standard")
+ var nearby_signal=context.get("field_signal",{})
+ if not nearby_signal.is_empty():
+  NightSignal.signal_post(self,parent,center+Vector3(nearby_signal.side*3.3,0,-3.4),1.48,nearby_signal.lit)
  if setting==Storybook.SETTING:
   Storybook.arena(self,parent,center,context.get("ink_bridge",false),context.get("folio_gate_side",0.0))
   if batching_enabled:batcher.combine(parent)
