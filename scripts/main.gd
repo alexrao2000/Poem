@@ -3908,10 +3908,19 @@ func show_ending():
 		if not trial_scene.is_empty():
 			persist_campaign("ending");show_dialogue(trial_scene,show_ending,"closing");return
 	screen="ending";reset_ui()
-	var v=menu_panel()
+	var finale: Dictionary=game.content.chapters[-1]
+	var folio=finale.get("field_setting","")==scenery.Storybook.SETTING
+	if folio:
+		select_score_theme();music_mix(false)
+		var backdrop=DialogueBackdrop.new()
+		var painting=DialogueBackdrop.location_texture(finale,game.chapter,"closing")
+		backdrop.begin(ui,[world,pieces,markers],game.chapter,"closing",painting)
+		backdrop.name="FolioEpilogue"
+	var v=menu_panel(754,true,560) if folio else menu_panel()
 	label_in(v,game.content.get("title","DAWN WITHOUT KINGS"),40,GOLD)
-	label_in(v,game.content.chapters[-1].outro,22)
+	label_in(v,finale.outro,22)
 	var scroll=ScrollContainer.new();scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;v.add_child(scroll)
+	if folio:scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	var list=VBoxContainer.new();list.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(list)
 	var pairs=game.supports.ending_pairs(game)
 	for u in game.roster:
@@ -3925,9 +3934,17 @@ func show_ending():
 			add_epilogue_passage(list,u)
 			add_epilogue_passage(list,partner)
 			continue
-		label_in(list,u.name+" · "+game.class_name_for(u)+" · Level "+str(int(u.level)),19,Color(u.color))
-		label_in(list,"Fell in chapter %02d — %s. The company carries their memory."%[int(u.fallen_chapter)+1,game.content.chapters[int(u.fallen_chapter)].title] if u.get("fallen",false) else u.get("ending",profiles.get(u.id,{}).get("ending",u.bio)),17).name="Ending_"+u.id
-		add_epilogue_passage(list,u)
+		var passage=list
+		if folio:
+			var row=HBoxContainer.new();row.add_theme_constant_override("separation",12);list.add_child(row)
+			var face=TextureRect.new();face.name="EpiloguePortrait_"+u.id
+			face.texture=portraits.get_unit_portrait(u);face.custom_minimum_size=Vector2(64,64)
+			face.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;face.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			face.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(face)
+			passage=VBoxContainer.new();passage.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(passage)
+		label_in(passage,u.name+" · "+game.class_name_for(u)+" · Level "+str(int(u.level)),19,GOLD if folio else Color(u.color))
+		label_in(passage,"Fell in chapter %02d — %s. The company carries their memory."%[int(u.fallen_chapter)+1,game.content.chapters[int(u.fallen_chapter)].title] if u.get("fallen",false) else u.get("ending",profiles.get(u.id,{}).get("ending",u.bio)),17).name="Ending_"+u.id
+		add_epilogue_passage(passage,u)
 	if not game.trials.read_scenes.is_empty() or not game.trials.events.is_empty():button_in(v,"Company memories",show_campaign_trials)
 	button_in(v,"Return to title" if campaign_preview.is_empty() or campaign_preview.return=="title" else "Return to editor",show_title)
 
