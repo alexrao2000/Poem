@@ -3,6 +3,7 @@ extends RefCounted
 ## give the rules their deck tiles and the renderer its brush strokes.
 const SETTING="storybook"
 const Page=preload("res://assets/shaders/storybook-page.gdshader")
+const Lane=preload("res://assets/shaders/storybook-lane.gdshader")
 const Surface=preload("res://scripts/map_surface.gd")
 const Winch=preload("res://scripts/field_winch.gd")
 const INK=Color("292e49")
@@ -246,24 +247,61 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
  scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"
  if ink_bridge:
   scenery.block(parent,center+Vector3(0,-.01,-7.2),Vector3(61,.022,12.3),INK).name="ArenaInkRiver"
-  scenery.block(parent,center+Vector3(0,-.01,0),Vector3(36,.022,4.8),ROAD).name="ArenaInkRoad"
-  for z in [-2.03,2.03]:scenery.block(parent,center+Vector3(0,.005,z),Vector3(36,.008,.055),GOLD)
- else:
-  scenery.block(parent,center+Vector3(0,-.015,-1.10),Vector3(29,.024,5.3),Color("ceb18c"))
+ arena_lane(scenery,parent,center,ink_bridge)
  var relief=SurfaceTool.new();relief.begin(Mesh.PRIMITIVE_TRIANGLES)
- for index in 20:
-  var x=-23.0+index*2.55
-  if not is_zero_approx(gate_side) and absf(x-gate_side*COURT_OFFSET)<4.2:continue
-  var point=center+Vector3(x,0,-10.0-(index*7)%5)
-  pine(relief,point,2.3+(index%4)*.6,Color("647461").darkened((index%3)*.06))
-  if index%3==0:
-   triangle(relief,point+Vector3(-7,0,-4),point+Vector3(-1.0,5.6,-4),point+Vector3(6,0,-4),Color("a39899"))
+ for index in 8:
+  var point=center+Vector3(-29.0+index*8.0,0,-19.0-(index*7)%5)
+  folded_peak(relief,point,5.1+(index*3)%5,Color("a294a1").darkened((index%3)*.045))
+ for row in 3:
+  for index in 16:
+   var x=-25.0+index*3.35+(index*17%7-3)*.23+row*.92
+   if not is_zero_approx(gate_side) and absf(x-gate_side*COURT_OFFSET)<4.9:continue
+   var point=center+Vector3(x,0,-8.6-row*3.9-(index*7+row*3)%6*.41)
+   var tint=Color("4c6256").lerp(Color("7e8979"),row*.4).lightened((index%5)*.023)
+   folded_pine(relief,point,2.0+(index*7+row*2)%6*.38,tint,index+row)
  ink_mesh(scenery,parent,relief,"ArenaPaperForest")
  if is_zero_approx(gate_side):
   keep(scenery,parent,center+Vector3(5.6,0,-15.8),3.6)
  else:
   stronghold_court(scenery,parent,center,gate_side)
  inkwell(scenery,parent,center+Vector3(-5.7,0,-4.4),2.05)
+
+static func arena_lane(scenery,parent: Node3D,center: Vector3,ink_bridge: bool):
+ var material=ShaderMaterial.new();material.shader=Lane
+ var dimensions=Vector2(36.0,4.8) if ink_bridge else Vector2(29.0,5.3)
+ material.set_shader_parameter("dimensions",dimensions)
+ material.set_shader_parameter("pigment",Color("a05b55") if ink_bridge else Color("bfa178"))
+ material.set_shader_parameter("edging",Color("e6b772") if ink_bridge else Color("9a7255"))
+ var at=center+Vector3(0,.006,0 if ink_bridge else -1.10)
+ var lane=scenery.mesh(parent,scenery.plane_shape(dimensions),at,Vector3.ONE,material)
+ lane.name="ArenaInkRoad" if ink_bridge else "ArenaPaperLane"
+ lane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+static func folded_peak(mesh: SurfaceTool,at: Vector3,height: float,tint: Color):
+ var left=at+Vector3(-7.5,0,.30)
+ var right=at+Vector3(6.8,0,-.20)
+ var peak=at+Vector3(-.75,height,-.65)
+ var shelf=at+Vector3(-3.8,height*.51,-.32)
+ var crease=at+Vector3(.85,0,1.3)
+ triangle(mesh,left,shelf,crease,tint)
+ triangle(mesh,shelf,peak,crease,tint.lightened(.09))
+ triangle(mesh,peak,right,crease,tint.darkened(.17))
+
+static func folded_pine(mesh: SurfaceTool,at: Vector3,height: float,tint: Color,index: int):
+ for layer in 4:
+  var base=at+Vector3(0,height*(.045+layer*.19),-layer*.10)
+  var width=height*(.33-layer*.055)
+  var lean=height*.020*(index%5-2)
+  var left=base+Vector3(-width,.04,.16)
+  var right=base+Vector3(width*.91,.02,-.06)
+  var ridge=base+Vector3(lean*.34,0,width*.47)
+  var peak=base+Vector3(lean,height*(.31+layer*.019),-.10)
+  var shadow=Color("304e44").lerp(tint,.68)
+  triangle(mesh,left,peak,ridge,tint.lightened(layer*.026))
+  triangle(mesh,ridge,peak,right,shadow)
+  var under=base+Vector3(lean*.12,-.035,.11)
+  triangle(mesh,left,ridge,under,shadow.darkened(.15))
+  triangle(mesh,ridge,right,under,shadow.darkened(.28))
 
 static func stronghold_court(scenery,parent: Node3D,center: Vector3,side: float):
  var court=Node3D.new();court.name="PaperStronghold";parent.add_child(court)
