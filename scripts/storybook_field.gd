@@ -11,6 +11,9 @@ const Overlay=preload("res://scripts/map_overlay.gd")
 const INK=Color("292e49")
 const GOLD=Color("c89c5b")
 const ROAD=Color("ad5245")
+const LAMP_PAPER=Color("9b7b73")
+const LAMP_GOLD=Color("ffdc8e")
+const SHUTTER_ANGLE=1.05
 const COURT_OFFSET=.9
 const WASH={"p":Color("cfb383"),"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
 const BANKS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
@@ -78,7 +81,7 @@ static func build(scenery,parent: Node3D,game):
     var across=site.floodgate.direction in ["east","west"]
     for point in Winch.water_span(site):ink_path(scenery,parent,point,across,site.floodgate.direction in ["west","north"])
   elif site.get("signal_light",false):
-   fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.28,.04,tile.y-.21),game.site_scene_token(site) in game.story_seen)
+   fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.site_scene_token(site) in game.story_seen)
   if fixture!=null:fixture.set_meta("scouting_tile",tile)
  refresh_sites(parent,game)
 
@@ -187,11 +190,45 @@ static func inkwell(scenery,parent: Node3D,at: Vector3,extent: float) -> Node3D:
 
 static func marginal_lantern(scenery,parent: Node3D,at: Vector3,opened: bool) -> Node3D:
  var root=Node3D.new();root.name="MarginalLantern";parent.add_child(root,true);root.position=at
- scenery.block(root,Vector3(0,.27,0),Vector3(.045,.54,.047),Color("694a43"))
- var color=Color("ebc672") if opened else Color("8b7777")
- scenery.block(root,Vector3(.13,.45,.035),Vector3(.15,.19,.11),color)
- scenery.cylinder(root,Vector3(.13,.56,.035),.05,.117,Color("624f59"),.046)
+ var timber=Color("694a43")
+ scenery.block(root,Vector3(0,.34,0),Vector3(.065,.68,.066),timber)
+ scenery.block(root,Vector3(-.065,.72,0),Vector3(.207,.053,.079),timber)
+ var box=Node3D.new();box.name="PaperHouse";root.add_child(box);box.position=Vector3(-.12,.56,.045)
+ var paper=StandardMaterial3D.new()
+ paper.albedo_color=LAMP_GOLD if opened else LAMP_PAPER
+ paper.roughness=1.0
+ paper.emission_enabled=true;paper.emission=Color("ffad61")
+ paper.emission_energy_multiplier=.85 if opened else 0.0
+ scenery.block(box,Vector3.ZERO,Vector3(.238,.238,.172),paper).name="LanternPaper"
+ for y in [-.132,.132]:scenery.block(box,Vector3(0,y,0),Vector3(.288,.034,.204),GOLD)
+ scenery.cylinder(box,Vector3(0,.175,0),.067,.157,Color("69525f"),.068)
+ for side in [-1,1]:
+  var hinge=Node3D.new();hinge.name="LeftShutter" if side<0 else "RightShutter"
+  box.add_child(hinge);hinge.position=Vector3(side*.129,0,.106)
+  hinge.rotation.y=side*SHUTTER_ANGLE if opened else 0.0
+  scenery.block(hinge,Vector3(-side*.061,0,0),Vector3(.122,.24,.022),Color("844d4a"))
+  scenery.block(hinge,Vector3(-side*.061,-.062,.013),Vector3(.116,.014,.012),GOLD)
+ var glow=OmniLight3D.new();glow.name="LanternGlow";box.add_child(glow)
+ glow.position=Vector3(0,.03,.16);glow.light_color=Color("ffd08b")
+ glow.omni_range=1.5;glow.light_energy=.56 if opened else 0.0
  return root
+
+static func signal_lamp(parent: Node3D,point: Vector2i) -> Node3D:
+ for fixture in parent.get_children():
+  if fixture.get_meta("scouting_tile",Vector2i(-1,-1))==point and fixture.has_node("PaperHouse"):
+   return fixture
+ return null
+
+static func open_signal_lamp(lamp: Node3D) -> Tween:
+ var box=lamp.get_node("PaperHouse")
+ var paper=box.get_node("LanternPaper").material_override
+ var motion=lamp.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+ motion.tween_property(box.get_node("LeftShutter"),"rotation:y",-SHUTTER_ANGLE,.42)
+ motion.tween_property(box.get_node("RightShutter"),"rotation:y",SHUTTER_ANGLE,.42)
+ motion.tween_property(paper,"albedo_color",LAMP_GOLD,.34).set_delay(.08)
+ motion.tween_property(paper,"emission_energy_multiplier",.85,.34).set_delay(.08)
+ motion.tween_property(box.get_node("LanternGlow"),"light_energy",.56,.34).set_delay(.08)
+ return motion
 
 static func ink_path(scenery,parent: Node3D,tile: Vector2i,horizontal: bool,reverse: bool):
  var holder=Node3D.new();holder.name=ink_name(tile);parent.add_child(holder)

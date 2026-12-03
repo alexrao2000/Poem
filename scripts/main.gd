@@ -1697,7 +1697,10 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	var before_sight={}
 	var side_gate: Node3D
 	if site:
-		if scene.get("signal_light",false):before_sight=game.Fog.sight(game)
+		if scene.get("signal_light",false):
+			before_sight=game.Fog.sight(game)
+			if game.Fog.active(game) and game.info().get("field_setting","")==scenery.Storybook.SETTING:
+				await present_folio_signal(game.Winch.point(scene.position))
 		effects=game.complete_site_scene(scene)
 		if effects.has("opened"):side_gate=scenery.CharterSteps.passage_node(world,scene)
 		if effects.has("lit"):rebuild_terrain_map(true)
@@ -1740,6 +1743,17 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if effects.has("lit"):show_scouting_feedback(before_sight," ".join(notices))
 	elif not notices.is_empty():show_notice(" ".join(notices))
 	return true
+
+func present_folio_signal(point: Vector2i):
+	var lamp=scenery.Storybook.signal_lamp(world,point)
+	if lamp==null:return
+	show_battle()
+	play_sfx("guard");skip_combat=false
+	var motion=scenery.Storybook.open_signal_lamp(lamp)
+	while motion.is_running():
+		if skip_combat:motion.kill();break
+		await get_tree().process_frame
+	skip_combat=false
 
 func show_battle():
 	sync_field_rain()

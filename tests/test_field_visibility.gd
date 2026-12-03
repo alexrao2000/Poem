@@ -274,8 +274,11 @@ func verify_signal_view(app):
  var copyist=game.living("enemy").filter(func(unit):return unit.name=="Copyist")[0]
  copyist.x=22;copyist.y=8
  assert(not game.Fog.known(game,game.pos(copyist)))
- app.make_map();app.show_battle()
  var unopened=game.save_data("battle").duplicate(true)
+ assert(game.restore_save(unopened)=="battle")
+ copyist=game.living("enemy").filter(func(unit):return unit.name=="Copyist")[0]
+ app.make_map();app.show_battle()
+ var preview_state=game.save_data("battle").duplicate(true)
  var previous_sight=game.Fog.sight(game)
  app.preview_route(point)
  var expected=app.terrain_card.signal_preview.duplicate()
@@ -287,13 +290,24 @@ func verify_signal_view(app):
  app.click_tile(point);app.focus_map_unit()
  await app.map_navigation.motion.finished
  app.focus_map_point(point)
- assert(app.route_preview.has_node("SignalLightPreview") and game.save_data("battle")==unopened)
+ assert(app.route_preview.has_node("SignalLightPreview") and game.save_data("battle")==preview_state)
  var before=app.map_navigation.capture_view()
+ var lamp=app.scenery.Storybook.signal_lamp(app.world,point)
+ var shutter=lamp.get_node("PaperHouse/LeftShutter")
+ var paper=lamp.get_node("PaperHouse/LanternPaper").material_override
+ assert(is_zero_approx(shutter.rotation.y) and is_zero_approx(paper.emission_energy_multiplier))
  app.wait_action()
  assert(app.screen=="dialogue" and not game.Fog.known(game,game.pos(copyist)))
  assert("under Lyra’s hand" in app.dialogue_lines[0].text and "{visitor}" in site.lines[0].text)
  app.finish_dialogue()
- while app.busy:await process_frame
+ var saw_warming=false
+ while app.busy:
+  if is_instance_valid(lamp) and lamp.is_inside_tree() and paper.emission_energy_multiplier>.03:
+   saw_warming=true
+   assert(app.screen=="battle" and shutter.rotation.y<-.1)
+   assert(not app.unit_nodes[copyist.id].visible and game.Fog.sight(game)==previous_sight)
+  await process_frame
+ assert(saw_warming)
  assert(app.screen=="battle" and app.cursor_visible and app.cursor_tile==point)
  assert(app.map_navigation.capture_view()==before)
  assert(app.unit_nodes[copyist.id].visible and game.site_scene_token(site) in game.story_seen)
@@ -303,7 +317,19 @@ func verify_signal_view(app):
  assert(app.terrain_card.signal_preview.is_empty() and app.markers.find_child("SignalLightPreview",true,false)==null)
  assert(app.ui.get_node("ScoutingReport").get_child(0).text=="Signal lit. 1 enemy and 1 site came into view.")
  assert(app.markers.has_node("ScoutingDiscoveries"))
- print("PASS: inspecting a scouted signal previews exactly the new sight without naming the enemy, and lighting it preserves the focused view")
+ var opened=app.scenery.Storybook.signal_lamp(app.world,point)
+ assert(opened.get_node("PaperHouse/RightShutter").rotation.y>.99 and opened.get_node("PaperHouse/LanternGlow").light_energy>.5)
+ var skipped=Rules.new(edition.content)
+ assert(skipped.restore_save(unopened)=="battle")
+ app.game=skipped;app.make_map();app.show_battle()
+ app.click_tile(point);app.wait_action();app.finish_dialogue()
+ while app.screen=="dialogue":await process_frame
+ assert(app.busy and not skipped.Fog.known(skipped,game.pos(copyist)))
+ var skip=InputEventKey.new();skip.keycode=KEY_TAB;skip.pressed=true;app._input(skip)
+ while app.busy:await process_frame
+ assert(not app.skip_combat and skipped.export_code("battle")==game.export_code("battle"))
+ assert(app.unit_nodes[copyist.id].visible)
+ print("PASS: a scouted lamp previews the exact new sight, its shutters warm before revealing the enemy, and Tab saves the same result")
 
 func verify_authored_lamp():
  var draft=Draft.new();draft.load_riverwatch_template()
