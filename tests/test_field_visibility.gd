@@ -52,6 +52,10 @@ func verify_ridge_sight(content: Dictionary):
  var chief=game.at(Vector2i(12,5))
  assert(chief.name=="Picket Chief Linn" and chief not in game.Fog.enemies(game))
  assert(game.Fog.standing_sight(game,scout)==5)
+ var markers=Node3D.new();root.add_child(markers)
+ game.Fog.draw(markers,game,func(_tile):return 0.0)
+ assert(markers.get_node("UnscoutedGround").material_override.shader==game.Fog.RIDGE_FOG)
+ markers.free()
  assert(game.move_unit(scout,Vector2i(8,3)))
  assert(game.Fog.standing_sight(game,scout)==6 and chief in game.Fog.enemies(game))
  game.trials.flags.high_ground=false

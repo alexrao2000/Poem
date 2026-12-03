@@ -3,6 +3,7 @@ extends RefCounted
 ## completion token lights the same station on resuming a saved chapter.
 const Overlay=preload("res://scripts/map_overlay.gd")
 const FOLIO_WASH=preload("res://assets/shaders/storybook-fog.gdshader")
+const RIDGE_FOG=preload("res://assets/shaders/ridge-fog.gdshader")
 const STAFF_RADIUS=3
 const HAND_BONUS=3
 const DEFAULT_SIGHT=3
@@ -11,6 +12,7 @@ const MAX_SIGHT=6
 const RANGER_BONUS=2
 const STAFF_LIGHT=Color("ffe3a3")
 static var folio_wash: ShaderMaterial
+static var ridge_fog: ShaderMaterial
 
 static func active(game) -> bool:
  return game.trials.flags.fog and supports_fog(game.info())
@@ -127,11 +129,17 @@ static func draw(parent,game,height_at: Callable):
    Overlay.rectangle(surface,Vector2(tile),Vector2(.501,.501),h,ink)
  if shaded:
   var fog=Overlay.finish(parent,surface,"UnscoutedGround")
-  if game.info().get("field_setting","")=="storybook":
+  var setting=game.info().get("field_setting","")
+  if setting=="storybook":
    if folio_wash==null:
     folio_wash=ShaderMaterial.new()
     folio_wash.shader=FOLIO_WASH
    fog.material_override=folio_wash
+  elif setting=="night_beacon":
+   if ridge_fog==null:
+    ridge_fog=ShaderMaterial.new()
+    ridge_fog.shader=RIDGE_FOG
+   fog.material_override=ridge_fog
  if game.staff_lights.is_empty():return
  var lights=SurfaceTool.new();lights.begin(Mesh.PRIMITIVE_TRIANGLES)
  for tile in game.staff_lights:
