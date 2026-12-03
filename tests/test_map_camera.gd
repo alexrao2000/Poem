@@ -258,6 +258,30 @@ func verify_unit_focus(app,viewport: SubViewport):
   app.show_battle_menu()
   app.battle_menu.find_child("MapOverview",true,false).pressed.emit()
   assert(nav.capture_view()==before and nav.at_home() and game.save_data("battle")==saved)
+ var home=nav.capture_view()
+ var key=InputEventKey.new();key.keycode=KEY_I;key.pressed=true;app._input(key)
+ await process_frame;await process_frame
+ var chart=app.field_map
+ assert(chart!=null and chart.visible and chart.dimensions==Vector2i(32,22))
+ assert(chart.allies.size()==4 and chart.enemies.is_empty())
+ var point=Vector2i(22,12)
+ var aim=chart.get_global_rect().position+chart.chart_point(Vector2(point),chart.chart_rect())
+ for pressing in [true,false]:
+  var click=InputEventMouseButton.new();click.button_index=MOUSE_BUTTON_LEFT;click.pressed=pressing;click.position=aim
+  viewport.push_input(click,true)
+ assert(app.camera.size==home.size and nav.capture_view()!=home and app.selected==null)
+ assert(app.camera.unproject_position(app.map_position(point)).distance_to(nav.safe_rect().get_center())<1.0)
+ assert(game.save_data("battle")==saved and chart.enemies.is_empty())
+ var panned=nav.capture_view()
+ viewport.size=Vector2i(860,710);await process_frame;await process_frame
+ assert(nav.capture_view()==panned and chart.view.viewport.size==Vector2(860,710))
+ var keeper=game.living("enemy").filter(func(unit):return unit.name=="Red ink keeper")[0]
+ keeper.x=7;keeper.y=10
+ app.refresh_pieces();app.highlight()
+ assert(chart.enemies==[Vector2i(7,10)])
+ app._input(key)
+ assert(app.field_map==null and not app.field_map_enabled)
+ print("PASS: the fog-aware field map shows only scouted enemies and clicking the chart pans without changing the battle")
  print("PASS: Focus unit enlarges and centers the company leader at three widths, and Overview restores the exact map")
 
 func resized_combat_return():

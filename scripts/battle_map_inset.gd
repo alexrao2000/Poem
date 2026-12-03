@@ -1,0 +1,101 @@
+extends Control
+## A north-up chart of the battle with the camera's ground footprint.
+signal tile_pressed(tile: Vector2i)
+
+const GROUND={".":Color("a29576"),"p":Color("c9af82"),"f":Color("6b8067"),
+ "h":Color("a48e80"),"#":Color("615b69"),"~":Color("3f6276"),
+ "=":Color("c48768"),"+":Color("c3a354"),"o":Color("9d6858")}
+const DARK=Color("293947")
+const ALLY=Color("c1e4df")
+const ENEMY=Color("efad91")
+
+var navigation
+var dimensions=Vector2i.ZERO
+var terrain: ImageTexture
+var allies: Array[Vector2i]=[]
+var enemies: Array[Vector2i]=[]
+var view: Dictionary={}
+
+func arrange(navigator):
+ navigation=navigator
+ name="FieldMapChart"
+ custom_minimum_size=Vector2(190,132)
+ mouse_filter=Control.MOUSE_FILTER_STOP
+ texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+ tooltip_text="Allies are circles. Visible enemies are diamonds. Click a tile to center the battlefield there."
+ resized.connect(queue_redraw)
+
+func refresh(game):
+ dimensions=game.board_size()
+ var image=Image.create_empty(dimensions.x,dimensions.y,false,Image.FORMAT_RGB8)
+ var limited=game.Fog.active(game)
+ var seen=game.Fog.sight(game) if limited else {}
+ for y in dimensions.y:
+  for x in dimensions.x:
+   var tile=Vector2i(x,y)
+   var color: Color=GROUND.get(game.terrain(tile),GROUND["."])
+   if limited and not seen.has(tile):color=color.lerp(DARK,.64)
+   image.set_pixel(x,y,color)
+ terrain=ImageTexture.create_from_image(image)
+ allies.assign(game.living("player").map(game.pos))
+ enemies.clear()
+ for unit in game.living("enemy"):
+  var tile: Vector2i=game.pos(unit)
+  if not limited or seen.has(tile):enemies.append(tile)
+ queue_redraw()
+
+func chart_rect() -> Rect2:
+ if dimensions==Vector2i.ZERO:return Rect2()
+ var available=size-Vector2(4,4)
+ var bounds=Vector2(dimensions)
+ var span=bounds*minf(available.x/bounds.x,available.y/bounds.y)
+ return Rect2((size-span)*.5,span)
+
+func chart_point(tile: Vector2,area: Rect2) -> Vector2:
+ return area.position+(tile+Vector2(.5,.5))*area.size/Vector2(dimensions)
+
+func _process(_delta):
+ if not is_visible_in_tree() or navigation==null:return
+ var current: Dictionary=navigation.capture_view()
+ current["viewport"]=navigation.camera.get_viewport().get_visible_rect()
+ if current==view:return
+ view=current
+ queue_redraw()
+
+func _gui_input(event):
+ if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_LEFT or not event.pressed:return
+ var area=chart_rect()
+ if not area.has_point(event.position):return
+ var cell=(event.position-area.position)*Vector2(dimensions)/area.size
+ tile_pressed.emit(Vector2i(cell.floor()))
+ accept_event()
+
+func _draw():
+ if terrain==null:return
+ var area=chart_rect()
+ draw_rect(area.grow(1),Color("ac9365"),false,1)
+ draw_texture_rect(terrain,area,false)
+ draw_camera(area)
+ for point in allies:
+  var center=chart_point(Vector2(point),area)
+  draw_circle(center,3.3,DARK)
+  draw_circle(center,2.25,ALLY)
+ for point in enemies:
+  var center=chart_point(Vector2(point),area)
+  for layer in [3.8,2.6]:
+   var corners=PackedVector2Array()
+   for direction in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:corners.append(center+direction*layer)
+   draw_colored_polygon(corners,DARK if layer>3 else ENEMY)
+
+func draw_camera(area: Rect2):
+ var frame: Rect2=navigation.camera.get_viewport().get_visible_rect()
+ var outline=PackedVector2Array()
+ for corner in [frame.position,Vector2(frame.end.x,frame.position.y),frame.end,Vector2(frame.position.x,frame.end.y)]:
+  var point=navigation.ground_at(corner)
+  if point==null:return
+  outline.append(chart_point(Vector2(point.x,point.z),area))
+ var boundary=PackedVector2Array([area.position,Vector2(area.end.x,area.position.y),area.end,Vector2(area.position.x,area.end.y)])
+ for visible_part in Geometry2D.intersect_polygons(outline,boundary):
+  draw_colored_polygon(visible_part,Color(1,.95,.80,.09))
+  visible_part.append(visible_part[0])
+  draw_polyline(visible_part,Color("f8e6b4"),1,true)

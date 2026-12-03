@@ -236,3 +236,9 @@ func focus_subjects(subjects: Array,frame: Rect2):
  zoom_goal=after.size
  motion=camera.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
  motion.tween_method(apply_return.bind(before,after),0.0,1.0,.22)
+
+func center_ground_point(point: Vector3):
+ stop()
+ var source=ground_at(camera.unproject_position(point))
+ var destination=ground_at(safe_rect().get_center())
+ if source!=null and destination!=null:camera.position+=source-destination

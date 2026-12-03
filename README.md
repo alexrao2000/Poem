@@ -120,6 +120,8 @@ Exports are generated locally and ignored by Git. If `build/web/index.html` or t
 
 Press **F** to zoom in on the selected unit or on the company leader. If a forecast is open, both fighters stay in frame. Press **Home** for the whole battlefield. Both views are also available from **Menu [M]**.
 
+Press **I** for the field map. It outlines the camera’s view and marks the allies and enemies in sight. Click a square on the chart to pan there at the current zoom.
+
 ## The Roads Between
 
 **Begin the chronicle** preselects the 26-chapter **The Roads Between**. The second half, **The Common Charter**, follows the company from a flood evacuation to a struggle over control of the valley’s crossings. Six recruits join across three new sections, with early relief arrivals when permadeath and section restarts are enabled.
@@ -172,6 +174,7 @@ These controls apply to campaign battles; menus and the visual workshop have the
 | Pan the tactical map | Middle-button drag |
 | Zoom in on the selected unit or the company leader | F |
 | Fit the whole battlefield | Home |
+| Toggle the field map | I |
 | Skip an ink-road animation, chapter card, phase announcement, combat scene, or casualty card | Tab |
 | Play combat animation at double speed | Hold Shift, or click **Fast ×2** to toggle |
 | Inspect 3D combat at half speed in Debug mode | Hold Z |

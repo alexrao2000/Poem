@@ -17,6 +17,7 @@ const MapOverlay=preload("res://scripts/map_overlay.gd")
 const MapSurface=preload("res://scripts/map_surface.gd")
 const TerrainCard=preload("res://scripts/terrain_card.gd")
 const BattleHeader=preload("res://scripts/battle_header.gd")
+const BattleMapInset=preload("res://scripts/battle_map_inset.gd")
 const MenuLayout=preload("res://scripts/menu_layout.gd")
 const BattleForecast=preload("res://scripts/battle_forecast.gd")
 const CloudSky=preload("res://scripts/cloud_sky.gd")
@@ -103,6 +104,8 @@ var battle_header: Control
 var forecast_panel: Control
 var battle_menu: Control
 var battle_hint: Label
+var field_map: Control
+var field_map_enabled=false
 var status: Label
 var objective_label: Label
 var selected = null
@@ -282,6 +285,7 @@ func music_mix(battle: bool):
 
 func _process(dt):
 	clock+=dt
+	if is_instance_valid(field_map):field_map.get_parent().visible=screen=="battle" and not busy and target==null
 	if screen=="dialogue" and is_instance_valid(dialogue_label) and dialogue_stage.history==null:
 		dialogue_reveal+=dt*float(preferences.values.text_speed)
 		dialogue_label.visible_characters=-1 if preferences.values.text_speed==0 else int(dialogue_reveal)
@@ -312,6 +316,7 @@ func reset_ui():
 	forecast_panel=null
 	battle_menu=null
 	battle_hint=null
+	field_map=null
 	if is_instance_valid(ui):
 		canvas.remove_child(ui)
 		ui.queue_free()
@@ -469,6 +474,25 @@ func focus_map_unit():
 		if is_instance_valid(defender) and defender.visible and opening.size.x>=40 and opening.size.y>=32:
 			subjects.append(defender);frame=opening
 	map_navigation.focus_subjects(subjects,frame)
+
+func add_field_map():
+	var panel=PanelContainer.new();panel.name="FieldMap";ui.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	panel.offset_left=22;panel.offset_right=236;panel.offset_top=-234;panel.offset_bottom=-76
+	panel.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,10,10))
+	panel.visible=not busy and target==null
+	field_map=BattleMapInset.new();field_map.arrange(map_navigation);panel.add_child(field_map)
+	field_map.tile_pressed.connect(func(tile: Vector2i):
+		if screen=="battle" and not busy and target==null:map_navigation.center_ground_point(map_position(tile)))
+	field_map.refresh(game)
+
+func toggle_field_map():
+	if busy or screen!="battle":return
+	field_map_enabled=not field_map_enabled
+	if field_map_enabled:add_field_map()
+	elif is_instance_valid(field_map):
+		var panel=field_map.get_parent()
+		ui.remove_child(panel);panel.queue_free();field_map=null
 
 func resize_map_home():
 	if screen=="battle" and not busy and map_navigation.at_home():map_camera()
@@ -1711,6 +1735,7 @@ func show_battle():
 		terrain_card.places=ValleyBattle.reached_places(game.content.chapters,game.chapter,game.board_size())
 	var inspected=game.pos(selected) if selected!=null else game.pos(game.living("player")[0]) if not game.living("player").is_empty() else Vector2i.ZERO
 	terrain_card.inspect(game,cursor_tile if cursor_visible else inspected,selected)
+	if field_map_enabled:add_field_map()
 	ui.resized.connect(arrange_battle_side)
 	update_side();highlight()
 
@@ -2169,7 +2194,8 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 	var view_row=HBoxContainer.new();view_row.add_theme_constant_override("separation",8);commands.add_child(view_row)
 	var focus=button_in(view_row,"Focus unit [F]",func():close_battle_menu();focus_map_unit());focus.name="FocusMapUnit"
 	var overview=button_in(view_row,"Overview [Home]",func():close_battle_menu();map_camera());overview.name="MapOverview"
-	for command in [focus,overview]:command.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var inset=button_in(view_row,("Hide map" if field_map_enabled else "Field map")+" [I]",func():close_battle_menu();toggle_field_map());inset.name="ToggleFieldMap"
+	for command in [focus,overview,inset]:command.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var save_row=HBoxContainer.new();commands.add_child(save_row)
 	button_in(save_row,"Save",func():close_battle_menu();save_with_feedback("battle")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if game.trials.flags.tactical_rewind:
@@ -2200,6 +2226,8 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 		button.focus_neighbor_left=NodePath(".");button.focus_neighbor_right=NodePath(".")
 	focus.focus_neighbor_right=focus.get_path_to(overview)
 	overview.focus_neighbor_left=overview.get_path_to(focus)
+	overview.focus_neighbor_right=overview.get_path_to(inset)
+	inset.focus_neighbor_left=inset.get_path_to(overview)
 	if encounter_button!=null:
 		option_button.focus_neighbor_right=option_button.get_path_to(encounter_button)
 		encounter_button.focus_neighbor_left=encounter_button.get_path_to(option_button)
@@ -2250,6 +2278,7 @@ func highlight():
 	var scouting_report=ui.get_node_or_null("ScoutingReport")
 	if scouting_report!=null:
 		ui.remove_child(scouting_report);scouting_report.queue_free()
+	if is_instance_valid(field_map):field_map.refresh(game)
 	for id in unit_nodes:unit_nodes[id].selected=selected!=null and selected.id==id
 	ValleyBattle.Orders.refresh(world,game)
 	ValleyBattle.refresh_chapter_signals(world,game)
@@ -2398,6 +2427,7 @@ func _input(event):
 			open_battle_atlas("OpenBattleAtlas");get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_HOME:map_camera();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_F and not event.echo:focus_map_unit();get_viewport().set_input_as_handled();return
+		if event.keycode==KEY_I and not event.echo:toggle_field_map();get_viewport().set_input_as_handled();return
 		if event.keycode in [KEY_EQUAL,KEY_PLUS,KEY_MINUS]:
 			var anchor=camera.unproject_position(map_position(cursor_tile)) if cursor_visible else Vector2((ui.size.x-325)*.5,ui.size.y*.5)
 			map_navigation.zoom(-1 if event.keycode==KEY_MINUS else 1,anchor);get_viewport().set_input_as_handled();return
