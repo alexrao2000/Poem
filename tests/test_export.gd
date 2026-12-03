@@ -81,6 +81,7 @@ func run():
  app.show_campaign_rules()
  var standard_chronicle=app.ui.find_child("ChronicleChoice",true,false)
  assert(standard_chronicle.selected==1 and standard_chronicle.get_item_text(1)=="The Roads Between · 26 chapters")
+ assert(standard_chronicle.get_item_text(3)=="The Last Margin · 1 chapter")
  var expanded=app.roads_between_campaign()
  var painted=load("res://scripts/rules.gd").new(expanded.content)
  var edrin={}

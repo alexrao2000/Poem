@@ -57,7 +57,7 @@ func run():
 					var popup=picker.get_popup()
 					assert(popup.get_theme_stylebox("panel","PopupMenu").texture==InterfaceSkin.INDIGO)
 					assert(popup.get_theme_font("font","PopupMenu")==InterfaceSkin.display())
-					assert(popup.get_theme_color("font_color","PopupMenu")==InterfaceSkin.LIGHT and picker.item_count==3)
+					assert(popup.get_theme_color("font_color","PopupMenu")==InterfaceSkin.LIGHT and picker.item_count==4)
 				"credits":app.show_credits()
 				"options":app.show_options("camp")
 				"save_transfer":app.show_save_transfer("camp")

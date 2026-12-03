@@ -149,7 +149,7 @@ func check_title_entry(compiled: Dictionary):
  assert(stroke.stereo and stroke.get_length()>.19 and stroke.get_length()<.21)
  app.show_campaign_rules()
  var menu=app.ui.find_child("ChronicleChoice",true,false)
- assert(menu.item_count==3 and menu.selected==1)
+ assert(menu.item_count==4 and menu.selected==1)
  menu.select(2);menu.item_selected.emit(2)
  assert(app.ui.find_child("fog",true,false).button_pressed and app.ui.find_child("engineering",true,false).button_pressed)
  var start=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Begin the chronicle")[0]
@@ -170,12 +170,55 @@ func check_title_entry(compiled: Dictionary):
  assert(app.persist_campaign("camp") and not FileAccess.file_exists(app.save_path))
  app.close_campaign_preview();await process_frame
  assert(app.ui.find_children("*","Button",true,false).any(func(button):return button.text=="Continue The Unwritten Road"))
+ await check_last_margin_title(app)
  await check_prior_tome_saves(app)
  await check_combat_cut(app,compiled)
  await check_brush_skip(app,compiled)
  await check_folio_experiment(app,compiled)
  await check_binder(app)
  await Shutdown.dispose(app)
+
+func check_last_margin_title(app):
+ app.show_campaign_rules()
+ var choice=app.ui.find_child("ChronicleChoice",true,false)
+ var rules=["fog","engineering","evacuation","death_door","action_saves"]
+ assert(choice.get_item_text(3)=="The Last Margin · 1 chapter")
+ var original=rules.map(func(key):return app.ui.find_child(key,true,false).button_pressed)
+ choice.select(3);choice.item_selected.emit(3)
+ assert(rules.all(func(key):return app.ui.find_child(key,true,false).button_pressed))
+ choice.select(1);choice.item_selected.emit(1)
+ assert(rules.map(func(key):return app.ui.find_child(key,true,false).button_pressed)==original)
+ choice.select(3);choice.item_selected.emit(3)
+ app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Begin the chronicle")[0].pressed.emit()
+ if app.screen=="dialogue":app.finish_dialogue()
+ assert(app.screen=="camp" and app.game.info().title=="The Last Margin" and app.game.Evac.active(app.game))
+ assert(app.campaign_save_path()==app.save_path+".last-margin" and not FileAccess.file_exists(app.save_path))
+ assert(app.persist_campaign("camp"))
+ var code=app.game.export_code("camp")
+ app.close_campaign_preview();await process_frame
+ var road=app.roads_between_campaign()
+ var sample=Rules.new(road.content)
+ Draft.prepare_playtest(sample,road.settings,0,0,0)
+ assert(sample.save_game(app.roads_between_save_path(),"camp"))
+ app.show_title()
+ app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=Vector2(720,640)
+ await process_frame;await process_frame
+ var plate=app.ui.get_node("TitleMenuPlate")
+ assert(Rect2(Vector2.ZERO,app.ui.size).encloses(plate.get_rect()))
+ var scroll=plate.get_child(0)
+ plate.find_child("OpenCampaignEditor",true,false).grab_focus()
+ await process_frame
+ assert(scroll.follow_focus and scroll.get_global_rect().intersects(plate.find_child("OpenCampaignEditor",true,false).get_global_rect()))
+ plate.find_children("*","Button",true,false).filter(func(button):return button.text=="Continue The Last Margin")[0].pressed.emit()
+ await process_frame
+ assert(app.screen=="camp" and app.game.info().title=="The Last Margin")
+ app.close_campaign_preview();await process_frame
+ app.show_save_transfer("title");app.transfer_text.text=code
+ await app.import_pasted_save()
+ assert(app.screen=="camp" and app.campaign_save_path()==app.save_path+".last-margin")
+ app.close_campaign_preview();await process_frame
+ assert(not FileAccess.file_exists(app.save_path) and FileAccess.file_exists(app.save_path+".unwritten-road"))
+ print("PASS: The Last Margin starts, resumes and imports through its own title slot, and all title actions remain reachable in a compact viewport")
 
 func check_brush_skip(app,compiled: Dictionary):
  var game=Rules.new(compiled.content)

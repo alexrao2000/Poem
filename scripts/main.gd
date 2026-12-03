@@ -31,6 +31,7 @@ var portraits=Portraits.new()
 var story: Dictionary
 var roads_between_template: Dictionary
 var storybook_template: Dictionary
+var last_margin_template: Dictionary
 var profiles: Dictionary
 var dialogue_lines: Array=[]
 var dialogue_index=0
@@ -598,7 +599,7 @@ func show_title():
 	title_backdrop()
 	var plate=PanelContainer.new();plate.name="TitleMenuPlate";ui.add_child(plate)
 	plate.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,26,22))
-	var v=VBoxContainer.new();v.add_theme_constant_override("separation",9);plate.add_child(v)
+	var v=scrolling_column(plate);v.add_theme_constant_override("separation",9)
 	var mark=label_in(v,"A TACTICAL CHRONICLE"+(" / DEBUG" if debug_session.active else ""),15,InterfaceSkin.GOLD)
 	mark.add_theme_font_override("font",InterfaceSkin.display())
 	var title=label_in(v,"POEM",88,InterfaceSkin.LIGHT);title.name="TitleWordmark"
@@ -609,12 +610,11 @@ func show_title():
 	begin.custom_minimum_size.y=48
 	InterfaceSkin.title_action(button_in(v,"Continue saved campaign",load_campaign,game.read_saved_data(campaign_save_path()).is_empty()))
 	if not debug_session.active and not save_path.is_empty():
-		var compiled=roads_between_campaign()
-		if not Rules.new(compiled.content).read_saved_data(roads_between_save_path()).is_empty():
-			InterfaceSkin.title_action(button_in(v,"Continue The Roads Between",func():start_campaign_preview(compiled,0,true,"title")))
-		var tome=storybook_campaign()
-		if not Rules.new(tome.content).read_saved_data(title_campaign_path(tome)).is_empty():
-			InterfaceSkin.title_action(button_in(v,"Continue The Unwritten Road",func():start_campaign_preview(tome,0,true,"title")))
+		var chronicles=title_chronicles()
+		for name in chronicles:
+			var compiled=chronicles[name]
+			if not Rules.new(compiled.content).read_saved_data(title_campaign_path(compiled)).is_empty():
+				InterfaceSkin.title_action(button_in(v,"Continue "+name,start_campaign_preview.bind(compiled,0,true,"title")))
 	InterfaceSkin.title_action(button_in(v,"Transfer a local save",func():show_save_transfer("title")))
 	var extras=HBoxContainer.new();extras.add_theme_constant_override("separation",8);v.add_child(extras)
 	InterfaceSkin.title_action(button_in(extras,"Options",func():show_options("title"))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -625,9 +625,10 @@ func show_title():
 	var host=ui
 	var arrange=func():
 		if plate.is_queued_for_deletion():return
-		plate.size=Vector2(minf(502,host.size.x-56),0)
+		var natural_height=v.get_combined_minimum_size().y+plate.get_theme_stylebox("panel").get_minimum_size().y
+		plate.size=Vector2(minf(502,host.size.x-56),minf(natural_height,host.size.y-28))
 		plate.position=Vector2(clampf(host.size.x*.045,26,62),maxf(14.0,(host.size.y-plate.size.y)*.5))
-	host.resized.connect(arrange);plate.minimum_size_changed.connect(arrange)
+	host.resized.connect(arrange);v.minimum_size_changed.connect(arrange)
 	arrange.call();MenuLayout.configure(host)
 
 func show_campaign_rules():
@@ -638,8 +639,11 @@ func show_campaign_rules():
 	label_in(panel,"Campaign options",38)
 	var chronicle=OptionButton.new();chronicle.name="ChronicleChoice"
 	chronicle.add_item("Poem · 12 chapters")
-	chronicle.add_item("The Roads Between · %d chapters"%roads_between_campaign().content.chapters.size())
-	chronicle.add_item("The Unwritten Road · 1 chapter")
+	var chronicles=title_chronicles()
+	var editions=[{}]+chronicles.values()
+	for name in chronicles:
+		var length=chronicles[name].content.chapters.size()
+		chronicle.add_item("%s · %d %s"%[name,length,"chapter" if length==1 else "chapters"])
 	chronicle.select(0 if debug_session.active else 1);chronicle.custom_minimum_size.y=42;chronicle.visible=not debug_session.active
 	label_in(panel,"Chronicle",17,GOLD).visible=chronicle.visible
 	panel.add_child(chronicle)
@@ -648,22 +652,23 @@ func show_campaign_rules():
 	label_in(panel,"On: fallen allies stay lost after victory, and Lyra’s loss ends the attempt. Off: fallen allies recover for the next chapter. Additional experiments below can change these consequences.",20)
 	label_in(panel,"These choices apply when you begin. You can change them later in Options. Turning permadeath off keeps earlier losses; Debug mode has a revival control.",18)
 	label_in(panel,"Campaign experiments",24,GOLD)
-	var book_switches={}
+	var switches={}
 	for setting in CampaignSettings.SWITCHES:
 		var toggle=CheckButton.new();toggle.name=setting.key;toggle.text=setting.name;toggle.button_pressed=draft[setting.key];panel.add_child(toggle)
 		toggle.toggled.connect(func(value):draft[setting.key]=value)
 		label_in(panel,setting.text,16)
-		if setting.key in ["fog","engineering"]:book_switches[setting.key]=toggle
+		switches[setting.key]=toggle
 	var previous_switches={}
 	chronicle.item_selected.connect(func(index):
-		for key in book_switches:
-			if index==2:
-				previous_switches.get_or_add(key,draft[key]);book_switches[key].button_pressed=true
-			elif previous_switches.has(key):book_switches[key].button_pressed=previous_switches[key]
-		if index!=2:previous_switches.clear())
+		var defaults=editions[index].get("settings",{})
+		for key in switches:
+			if defaults.get(key,false):
+				previous_switches.get_or_add(key,draft[key]);switches[key].button_pressed=true
+			elif previous_switches.has(key):
+				switches[key].button_pressed=previous_switches[key];previous_switches.erase(key))
 	InterfaceSkin.primary(button_in(frame,"Begin the chronicle",func():
 		if chronicle.selected>0:
-			var compiled=storybook_campaign() if chronicle.selected==2 else roads_between_campaign()
+			var compiled=editions[chronicle.selected]
 			compiled.settings=draft
 			start_campaign_preview(compiled,0,false,"title");return
 		game.new_campaign(draft.permadeath)
@@ -1033,6 +1038,14 @@ func storybook_campaign() -> Dictionary:
 
 func title_campaign_path(compiled: Dictionary) -> String:
 	return save_path+compiled.title_slot if compiled.has("title_slot") else roads_between_save_path()
+
+func title_chronicles() -> Dictionary:
+	if last_margin_template.is_empty():
+		var draft=CampaignDraftModel.new()
+		draft.load_last_margin_template()
+		last_margin_template=draft.compile()
+		last_margin_template.title_slot=".last-margin"
+	return {"The Roads Between":roads_between_campaign(),"The Unwritten Road":storybook_campaign(),"The Last Margin":last_margin_template.duplicate(true)}
 
 func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_to: String,setup: Dictionary={}):
 	var prefix="valley-front-" if return_to=="route" else "campaign-playtest-"
@@ -4830,10 +4843,10 @@ func import_pasted_save():
 			return
 		if campaign_id.length()==64 and campaign_id.is_valid_hex_number():
 			if transfer_return=="title" and not debug_session.active:
-				var tome=storybook_campaign()
-				var tome_ids=tome.content.prior_charter_signatures+[tome.content.authoring_signature]
-				compiled=tome if campaign_id in tome_ids else roads_between_campaign()
-			if compiled.is_empty() or campaign_id not in ([compiled.content.authoring_signature,compiled.content.get("previous_chronicle",{}).get("signature","")]+compiled.content.get("prior_charter_signatures",[])):
+				for edition in title_chronicles().values():
+					if campaign_id in ([edition.content.authoring_signature,edition.content.get("previous_chronicle",{}).get("signature","")]+edition.content.get("prior_charter_signatures",[])):
+						compiled=edition;break
+			if compiled.is_empty():
 				show_notice("This code belongs to a different campaign. Open the matching draft or war table, then import from its war council.",7.0)
 				return
 			receiving=Rules.new(compiled.content)
