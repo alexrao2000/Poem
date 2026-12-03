@@ -94,6 +94,20 @@ func run():
   assert(seen.all(func(value):return value) and not banner.visible and not active.is_running())
   banner.queue_free();await process_frame
  assert(resized_phases==6)
+ var folio=Banner.new();folio.configure(host,"enemy",2,true)
+ var folded=[false];animate(folio,folded)
+ assert(folio.paper and folio.scale.is_equal_approx(Vector2(1,.50)) and is_zero_approx(folio.modulate.a))
+ var reached_full_size=false
+ while not folded[0]:
+  await process_frame
+  if not reached_full_size and is_equal_approx(folio.scale.y,1.0):
+   reached_full_size=true
+   host.size=Vector2(1024,640)
+   assert(folio.pivot_offset.is_equal_approx(folio.size*.5))
+   assert(Rect2(Vector2.ZERO,folio.size).encloses(folio.heading.get_rect()))
+ assert(reached_full_size and not folio.visible and not folio.motion.is_running())
+ assert(folio.heading.text=="ENEMY PHASE" and folio.detail.text=="TURN 02")
+ print("PASS: folio phase unfolds, centers on resize and cleans up")
  host.queue_free()
  app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-phases.json";root.add_child(app);await process_frame
  app.deploy_company();await process_frame

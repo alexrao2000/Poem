@@ -1581,7 +1581,8 @@ func announce_chapter():
 
 func announce_phase(side: String):
 	phase_skip=false;phase_banner_active=true;play_sfx("phase")
-	var banner=PhaseBanner.new();banner.configure(ui,side,game.turn)
+	var folio=game.info().get("field_setting","")==scenery.Storybook.SETTING
+	var banner=PhaseBanner.new();banner.configure(ui,side,game.turn,folio)
 	await banner.play(func():return phase_skip)
 	ui.remove_child(banner);banner.queue_free();phase_banner_active=false
 
