@@ -116,14 +116,26 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  for subject in subjects:
   if is_instance_valid(subject) and subject.has_method("camera_padding_for"):padding=maxf(padding,subject.camera_padding_for(phase))
  frame.anchor=frame.focus+(frame.anchor-frame.focus)*padding
- if weapon=="bow" and phase in ["windup","release","impact"]:
+ var sighted_archer=false
+ if weapon=="bow" or (ranged and phase=="wide"):
+  sighted_archer=subjects.any(func(archer):
+   if not is_instance_valid(archer) or not archer.visible or not archer.position.is_equal_approx(attacker):return false
+   var model=archer.get("model")
+   return archer.get("kind")=="bow" and model is Node3D and model.get_meta("company_art","")=="recruit_tem")
+ if (weapon=="bow" and phase in ["windup","release","impact"]) or (sighted_archer and phase=="wide"):
   var archer_on_left=defender.x>=attacker.x
   var along=1.0 if archer_on_left else -1.0
   var lane=attacker.distance_to(defender)
-  var subject=attacker.lerp(defender,.37 if phase=="windup" else .54 if phase=="release" else .61)
-  var aim=subject+Vector3.UP*(1.19 if mounted else .93)
+  var center=.37 if phase=="windup" else .54 if phase=="release" else .61
   var radius=maxf(6.65 if mounted else 5.95,lane*(1.17 if phase!="impact" else 1.12))
   var angle=.78 if phase=="windup" else .63
+  if sighted_archer:
+   match phase:
+    "wide":center=.43;angle=-.64
+    "windup":center=.34;angle=-.79
+    "release":center=.50;angle=-.38
+    "impact":center=.61;angle=-.18
+  var aim=attacker.lerp(defender,center)+Vector3.UP*(1.19 if mounted else .93)
   return {"anchor":aim+Vector3(along*sin(angle)*radius,.68,cos(angle)*radius),"focus":aim,"lens":45.0}
  if company_models and phase in ["windup","release","impact"]:
   # Follow the preparation and release while keeping the full travel lane in frame.

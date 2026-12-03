@@ -3642,6 +3642,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			gathering=preload("res://scripts/combat_charge.gd").new();stage.add_child(gathering)
 			gathering.begin(who,spell,.4 if event.crit else .28)
 		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
+		if who is ImportedFighter:windup_duration=float(who.poses.get(preparation,{}).get("duration",windup_duration))
 		await combat_wait(who.pose(preparation,windup_duration))
 		if skip_combat:
 			if is_instance_valid(gathering):gathering.queue_free()
@@ -3704,7 +3705,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if skip_combat:break
 		if is_instance_valid(interception):interception.queue_free();caption.hide()
 		if event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost"):caption.hide()
-		var recover=who.pose("recover",.29 if passing_cut else .16)
+		var recover_duration=.29 if passing_cut else .16
+		if who is ImportedFighter:recover_duration=float(who.poses.get("recover",{}).get("duration",recover_duration))
+		var recover=who.pose("recover",recover_duration)
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))
 			if skip_combat:break

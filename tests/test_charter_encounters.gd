@@ -3,6 +3,9 @@ const Rules=preload("res://scripts/rules.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Encounters=preload("res://scripts/debug_encounters.gd")
 const Imported=preload("res://scripts/imported_fighter.gd")
+const Projectile=preload("res://scripts/combat_projectile.gd")
+const Camera=preload("res://scripts/combat_camera.gd")
+const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 
 func _initialize():call_deferred("run")
 
@@ -30,6 +33,8 @@ func run():
 		for training in [""]+app.game.promotion_options(unit).map(func(path):return path.id):
 			choose(app.ui.find_child("EncounterRecruit",true,false),id)
 			choose(app.ui.find_child("EncounterTraining",true,false),training)
+			if id=="recruit_tem" and training in ["","sharpshooter"]:
+				choose(app.ui.find_child("EncounterEquipment",true,false),"longbow" if training.is_empty() else "scout_bow")
 			var start=app.ui.find_child("StageRecruitEncounter",true,false)
 			assert(not start.disabled);start.pressed.emit()
 			assert(app.screen=="battle" and app.selected.id==id and app.selected.get("promotion","")==training)
@@ -38,6 +43,7 @@ func run():
 			assert(app.game.can_heal(app.selected,patient) if app.selected.weapon=="staff" else app.game.can_attack(app.selected,patient))
 			assert(app.game.content.title==compiled.content.title and app.game.valid_save(app.game.save_data("battle")))
 			if unit.weapon=="staff" and training.is_empty():await check_staff_exchange(app,patient)
+			if id=="recruit_tem" and training in ["","sharpshooter"]:await check_bow_exchange(app,patient)
 			app.show_battle_menu()
 			var link=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0]
 			link.pressed.emit();assert(app.screen=="debug_encounters")
@@ -79,3 +85,38 @@ func check_staff_exchange(app,patient: Dictionary):
 			saw_follow_through=true
 	assert(saw_seal and saw_follow_through and app.game.rng.state==expected)
 	print("PASS: ",healer.name," casts from the held staff and follows through while the seal heals the actual patient")
+
+func check_bow_exchange(app,foe: Dictionary):
+	var archer=app.selected
+	var range_tiles=app.game.distance(archer,foe)
+	var lane=2.0*Camera.archery_spacing(range_tiles)
+	app.click_tile(app.game.pos(foe))
+	assert(app.target.id==foe.id)
+	var saw_draw=false
+	var saw_flight=false
+	app.player_attack()
+	while app.busy:
+		await process_frame
+		var actors=app.stage.get_children().filter(func(node):return node is Imported)
+		var archers=actors.filter(func(node):return node.model.get_meta("company_art","")=="recruit_tem")
+		if archers.is_empty():continue
+		var actor=archers[0]
+		var defender=actors.filter(func(other):return other!=actor)[0]
+		if actor.pose_name in ["windup","critical_windup"]:
+			assert(actor.player.assigned_animation==TemMotion.CLIP)
+			assert(app.camera.position.distance_to(actor.position)<app.camera.position.distance_to(defender.position))
+			saw_draw=true
+		var flight=app.stage.get_node_or_null("CombatProjectile")
+		if flight==null or flight.kind!="bow" or actor.pose_name!="strike":continue
+		var bow=actor.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Bow")
+		var arrow=bow.get_node("Weapon/NockedArrow")
+		var tip=arrow.to_global(Vector3(0,0,-Projectile.ARROW_LENGTH*.5-.075))
+		assert(is_equal_approx(actor.position.distance_to(defender.position),lane))
+		assert(flight.origin.distance_to(tip)<.002 and bow.projectile_spent)
+		assert(bow.follow_through==1.0 and flight.origin.distance_to(flight.destination)>lane-2.0)
+		var polygon=app.camera.get_viewport().get_visible_rect()
+		for subject in [actor,defender]:
+			assert(polygon.has_point(app.camera.unproject_position(subject.socket_position("gaze"))))
+		saw_flight=true
+	assert(archer.acted and saw_draw and saw_flight and app.world.visible)
+	print("PASS: Tem’s ",range_tiles,"-tile shot keeps both actors in frame and releases from the fitted bow across a ",lane," m lane")

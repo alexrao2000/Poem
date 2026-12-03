@@ -7,6 +7,8 @@ const Commanders=preload("res://scripts/commanders.gd")
 const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
+const TemMotion=preload("res://scripts/tem_bow_motion.gd")
+const BowFit=preload("res://tests/test_authored_bow.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
 const EXTRA_PHASES=["critical_windup","critical_throw_windup","revive"]
 const RELEASES=["strike","cast","throw","critical_throw","critical_strike"]
@@ -76,6 +78,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   var visible_gear=layer.identity.armor.anchors.filter(func(anchor):return anchor.visible)
   assert(visible_gear.size()==1 and visible_gear[0].name=="KnightShield","Sable’s own plates carry the outfit and the existing shield follows the forearm")
  if id=="recruit_sable":check_sable_brace(actor,rig)
+ if id=="recruit_tem":check_tem_draw(actor,rig)
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
   check_staff_signature(actor,rig,id)
@@ -246,6 +249,54 @@ func check_sable_brace(actor,rig: Skeleton3D):
   actor.player.seek(strike_time,true,true);actor.refresh_skeleton()
   assert(actor.socket_position("trail_tip").distance_to(target)<.008)
  actor.clear_aim()
+
+func check_tem_draw(actor,rig: Skeleton3D):
+ var bow=rig.get_node("WeaponHand/Bow")
+ var weapon=bow.get_node("Weapon")
+ var arrow=weapon.get_node("NockedArrow")
+ var pelvis=rig.find_bone("pelvis")
+ var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+ var clip=actor.player.get_animation(TemMotion.CLIP)
+ assert(actor.poses.windup.clip==TemMotion.CLIP and actor.poses.critical_windup.duration>actor.poses.windup.duration)
+ assert(actor.poses.windup.to==actor.poses.strike.from and actor.poses.strike.to==actor.poses.recover.from)
+ for side in [-1,1]:
+  actor.rotation.y=-side*PI/2
+  actor.force_update_transform()
+  var target=actor.global_position+Vector3(side*8.94,1.4,0)
+  actor.aim_at(target)
+  for critical in [false,true]:
+   bow.combat_pose("critical_windup" if critical else "windup")
+   actor.player.stop();actor.player.play(TemMotion.CLIP)
+   actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+   var height=rig.get_bone_global_pose(pelvis).origin.y
+   var stance=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+   var previous=[]
+   for step in range(ceili(clip.length*100)+1):
+    var time=minf(step*.01,clip.length)
+    actor.player.seek(time,true,true);actor.refresh_skeleton()
+    for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(stance[foot])<.002)
+    var originals=bow.arms.solve()
+    var solved=bow.arms.chain.map(func(bone):return rig.get_bone_pose_rotation(bone))
+    if not previous.is_empty():
+     for index in solved.size():
+      var turn=previous[index].angle_to(solved[index])
+      assert(turn<.26,"Tem’s %s turned %f rad at %f"%[rig.get_bone_name(bow.arms.chain[index]),turn,time])
+    previous=solved
+    for index in bow.arms.chain.size():rig.set_bone_pose_rotation(bow.arms.chain[index],originals[index])
+   for time in [TemMotion.DRAWN,TemMotion.AIM]:
+    actor.player.seek(time,true,true);actor.refresh_skeleton()
+    var nock=weapon.to_global(Vector3(0,0,.22+bow.draw_length()))
+    assert(is_equal_approx(bow.draw,1.0) and bow.follow_through==0.0)
+    assert(rig.get_bone_global_pose(pelvis).origin.y<height-.03)
+    assert(BowFit.draw_pad(rig).distance_to(nock)<.001)
+    assert((-arrow.global_basis.z.normalized()).dot(arrow.global_position.direction_to(target))>.9999)
+   actor.player.seek(TemMotion.RELEASE,true,true);actor.refresh_skeleton()
+   var rest_nock=weapon.to_global(Vector3(0,0,.22))
+   assert(bow.follow_through==1.0 and is_zero_approx(bow.draw))
+   assert(BowFit.draw_pad(rig).distance_to(rest_nock)>.30)
+  actor.clear_aim()
+ actor.rotation.y=0
+ bow.combat_pose("idle")
 
 func check_fall(actor,id: String):
  for listener in actor.pose_listeners:listener.combat_pose("down")

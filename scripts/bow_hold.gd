@@ -43,7 +43,9 @@ func target_pose() -> Transform3D:
  if not bow.holding:return clear_floor(rig.get_bone_global_pose(right_chain[0])) if not solving_left else rig.get_bone_global_pose(left_chain[0])
  if solving_left:
   var transform=rig.get_bone_global_pose(right_chain[0])*bow.transform*bow.get_node("Weapon").transform
-  var nock=transform*Vector3(0,0,.22+bow.draw_length()*bow.hand_draw)
+  var anchor=Vector3(0,0,.22+bow.draw_length()*bow.hand_draw)
+  anchor+=Vector3(.042,.024,.073)*bow.follow_through
+  var nock=transform*anchor
   # Finger pads sit ahead of the left wrist; the palm faces the bow string.
   var basis=Basis(Vector3.DOWN,Vector3.FORWARD,Vector3.RIGHT)
   return rig.get_bone_global_pose(left_chain[0]).interpolate_with(Transform3D(basis,nock-basis*bow.finger_pad),smoothstep(0,1,bow.lift))

@@ -1,0 +1,109 @@
+extends RefCounted
+## Tem gathers the bow low, settles before releasing, and holds the sightline
+## while the arrow crosses the field. The fitted bow solver owns both hands.
+
+const Pose=preload("res://scripts/skeletal_pose.gd")
+const CLIP="TemSightedBow"
+const DRAWN=.67
+const AIM=.82
+const RELEASE=.99
+const LOWER=1.48
+const CONTROLS=["lift","draw","hand_draw","follow_through"]
+const TRACK_TYPES=[Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]
+const KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
+ [.17,Vector3(-.027,-.045,.022),Vector3(.046,-.10,-.057),Vector3(.02,.02,0)],
+ [.40,Vector3(-.042,-.060,.008),Vector3(.07,-.143,-.082),Vector3(.43,.43,0)],
+ [DRAWN,Vector3(-.035,-.038,-.024),Vector3(.035,-.16,-.048),Vector3(1,1,0)],
+ [AIM,Vector3(-.035,-.038,-.024),Vector3(.035,-.16,-.048),Vector3(1,1,0)],
+ [.86,Vector3(-.036,-.035,-.021),Vector3(.033,-.153,-.04),Vector3(.80,1,.25)],
+ [.94,Vector3(-.044,-.030,-.030),Vector3(.024,-.207,-.052),Vector3(0,1,1)],
+ [RELEASE,Vector3(-.044,-.030,-.030),Vector3(.024,-.207,-.052),Vector3(0,1,1)],
+ [1.10,Vector3(-.035,-.021,-.023),Vector3(.018,-.139,-.034),Vector3(0,.77,.68)],
+ [1.31,Vector3(-.010,-.013,-.007),Vector3(.018,-.048,-.014),Vector3(0,.15,.15)],
+ [LOWER,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
+]
+
+static func poses() -> Dictionary:
+ var strike={"clip":CLIP,"from":AIM,"to":RELEASE}
+ return {"windup":{"clip":CLIP,"from":0.0,"to":AIM,"duration":.49},
+  "critical_windup":{"clip":CLIP,"from":0.0,"to":AIM,"duration":.57},
+  "strike":strike,"critical_strike":strike.duplicate(),"recover":{"clip":CLIP,"from":RELEASE,"to":LOWER,"duration":.26}}
+
+static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
+ var source=player.get_animation("BowDraw")
+ var pelvis=rig.find_bone("pelvis")
+ var chest=rig.find_bone("spine_02")
+ var legs=[]
+ for side in ["l","r"]:
+  legs.append(["thigh","calf","foot","ball"].map(func(joint):return rig.find_bone(joint+"_"+side)))
+ if source==null or pelvis<0 or chest<0 or legs.any(func(leg):return leg.has(-1)):
+  return "Tem’s sighted draw needs the fitted Ranger armature."
+ var original=[]
+ for bone in rig.get_bone_count():original.append(rig.get_bone_pose(bone))
+ var clip=Animation.new();clip.length=LOWER
+ var tracks=[]
+ var fingers=[]
+ for index in source.get_track_count():
+  var type=source.track_get_type(index)
+  if type not in TRACK_TYPES:continue
+  var path=source.track_get_path(index)
+  var bone=rig.find_bone(path.get_concatenated_subnames())
+  if bone<0:continue
+  var track=clip.add_track(type);clip.track_set_path(track,path)
+  var entry=[index,track,bone,type]
+  tracks.append(entry)
+  var name_value=rig.get_bone_name(bone)
+  if type==Animation.TYPE_ROTATION_3D and name_value.ends_with("_l") and name_value.get_slice("_",0) in ["thumb","index","middle","ring","pinky"]:
+   fingers.append(entry)
+ Pose.sample(source,tracks,rig,0)
+ var feet=[]
+ for leg in legs:
+  var hip=Pose.global_pose(rig,leg[0]).origin
+  var knee=Pose.global_pose(rig,leg[1]).origin
+  var foot=Pose.global_pose(rig,leg[2])
+  feet.append([foot,rig.get_bone_pose_rotation(leg[3]),(knee-hip).slide(hip.direction_to(foot.origin)).normalized()])
+ var controls=[]
+ for channel in CONTROLS:
+  var track=clip.add_track(Animation.TYPE_VALUE)
+  clip.track_set_path(track,NodePath("Armature/Skeleton3D/WeaponHand/Bow:"+channel))
+  controls.append(track)
+ var times=KEYS.map(func(key):return key[0])
+ for frame in range(1,ceili(LOWER*60)):times.append(frame/60.0)
+ times.sort()
+ var last=-1.0
+ for time in times:
+  if is_equal_approx(time,last):continue
+  last=time
+  var stance=sample(time)
+  Pose.sample(source,tracks,rig,0)
+  if stance[0]!=Vector3.ZERO:
+   var parent=Pose.global_pose(rig,rig.get_bone_parent(pelvis)).basis
+   rig.set_bone_pose_position(pelvis,rig.get_bone_pose_position(pelvis)+parent.inverse()*stance[0])
+   for index in legs.size():
+    var foot=feet[index]
+    Pose.place_foot(rig,legs[index],foot[0],foot[1],foot[2])
+   Pose.turn(rig,chest,Basis.from_euler(stance[1]))
+  var form:Vector3=stance[2]
+  var lift=smoothstep(0.0,DRAWN,time)*(1.0-smoothstep(RELEASE,LOWER,time))
+  Pose.sample(source,fingers,rig,form.y*(1.0-form.z))
+  for entry in tracks:
+   var track=entry[1];var bone=entry[2]
+   match entry[3]:
+    Animation.TYPE_POSITION_3D:clip.position_track_insert_key(track,time,rig.get_bone_pose_position(bone))
+    Animation.TYPE_ROTATION_3D:clip.rotation_track_insert_key(track,time,rig.get_bone_pose_rotation(bone))
+    Animation.TYPE_SCALE_3D:clip.scale_track_insert_key(track,time,rig.get_bone_pose_scale(bone))
+  clip.track_insert_key(controls[0],time,lift)
+  for index in 3:clip.track_insert_key(controls[index+1],time,form[index])
+ for bone in rig.get_bone_count():rig.set_bone_pose(bone,original[bone])
+ rig.force_update_all_bone_transforms()
+ if player.get_animation_library("").add_animation(CLIP,clip)!=OK:return "Could not install Tem’s sighted draw."
+ return ""
+
+static func sample(time: float) -> Array:
+ for index in range(1,KEYS.size()):
+  var a=KEYS[index-1];var b=KEYS[index]
+  if time>b[0]:continue
+  var progress=smoothstep(a[0],b[0],time)
+  return [a[1].lerp(b[1],progress),a[2].lerp(b[2],progress),a[3].lerp(b[3],progress)]
+ return KEYS.back().slice(1)
