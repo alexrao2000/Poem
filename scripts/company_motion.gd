@@ -77,6 +77,7 @@ var style: Vector3
 var chest: int
 var neck: int
 var mounted: bool
+var staff_clip=false
 var phase="idle"
 var start=0.0
 var end=1.0
@@ -173,6 +174,7 @@ func _process_modification():
  if rig==null or chest<0 or neck<0 or player==null:return
  var time=progress()
  if time>=.22:settling=false
+ if staff_clip and phase in ["cast_windup","cast","cast_recover"]:return
  var motion=offsets(time)
  var weight=gesture_weight(time)
  if weight!=0:

@@ -5,6 +5,7 @@ const Company=preload("res://scripts/company_art.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Commanders=preload("res://scripts/commanders.gd")
 const Cut=preload("res://assets/models/lyra/sword_motion.gd")
+const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
 const EXTRA_PHASES=["critical_windup","critical_throw_windup","revive"]
 const RELEASES=["strike","cast","throw","critical_throw","critical_strike"]
@@ -75,6 +76,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(visible_gear.size()==1 and visible_gear[0].name=="KnightShield","Sable’s own plates carry the outfit and the existing shield follows the forearm")
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
+  check_staff_signature(actor,rig,id)
  if id in ["recruit_tem","recruit_arden"] and unit.get("promotion","").is_empty():
   assert(not layer.identity.cloak.anchor.visible,"The fitted base outfit supplies the visible shoulder layers")
   if is_instance_valid(layer.identity.mantle):assert(not layer.identity.mantle.anchor.visible)
@@ -170,6 +172,37 @@ func check_motion(actor,layer,id: String):
   actor.pose("advance",.025)
   actor.advance_stride(actor.stride_length*.24)
   assert(is_equal_approx(motion.progress(),actor.stride_phase),"A paused stride samples the same cursor as its feet")
+
+func check_staff_signature(actor,rig: Skeleton3D,id: String):
+ var hand=rig.find_bone("hand_l")
+ var shoulder=rig.find_bone("upperarm_l")
+ var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+ var clip=actor.player.get_animation(CharterStaff.CLIP)
+ assert(clip!=null and actor.poses.cast_windup.to==actor.poses.cast.from and actor.poses.cast.to==actor.poses.cast_recover.from)
+ for joint in CharterStaff.ARM:
+  var track=clip.find_track(NodePath("Armature/Skeleton3D:"+joint),Animation.TYPE_ROTATION_3D)
+  assert(track>=0)
+  var previous=clip.rotation_track_interpolate(track,0.0)
+  for step in range(1,109):
+   var next=clip.rotation_track_interpolate(track,step*.01)
+   assert(previous.angle_to(next)<.40,id+" keeps the wrist and elbow continuous between keys")
+   previous=next
+ actor.player.stop();actor.player.play(CharterStaff.CLIP)
+ actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+ var planted=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+ var ready=rig.get_bone_global_pose(hand).origin
+ var source=actor.socket_node("projectile")
+ var weapon=source.get_parent()
+ for index in 17:
+  actor.player.seek(clip.length*index/16.0,true,true);actor.refresh_skeleton()
+  assert(source.global_position.is_equal_approx(weapon.to_global(Vector3(0,.78,0))))
+  assert(weapon.global_basis.y.normalized().dot(Vector3.UP)>.85 and weapon.to_global(Vector3(0,-.625,0)).y>=actor.global_position.y+.014)
+  for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(planted[foot])<.001)
+ assert(rig.get_bone_global_pose(hand).origin.is_equal_approx(ready))
+ actor.player.seek(CharterStaff.RELEASED,true,true);actor.refresh_skeleton()
+ var raised=rig.get_bone_global_pose(hand).origin-rig.get_bone_global_pose(shoulder).origin
+ var palm=rig.get_bone_global_pose(hand).basis.x
+ assert(raised.z>.27 and (raised.y<-.24 and palm.y>.88 if id=="recruit_meret" else raised.y>-.10 and palm.z>.68))
 
 func check_fall(actor,id: String):
  for listener in actor.pose_listeners:listener.combat_pose("down")

@@ -4,6 +4,7 @@ extends Node
 # Travel loops the combat gait in place so inspection never moves the model away.
 
 const Actor=preload("res://scripts/fighter_actor.gd")
+const Imported=preload("res://scripts/imported_fighter.gd")
 signal finished
 var actor: Node3D
 var current: Tween
@@ -24,7 +25,9 @@ func play(key: String):
  elif key=="idle":pending=[["idle",.18]]
  elif key=="strike":pending=[["windup",.26],["strike",.16]]
  elif key=="critical_strike":pending=[["critical_windup",.4],["strike",.16]]
- elif key=="cast":pending=[["cast_windup",.28],["cast",.18]]
+ elif key=="cast":
+  pending=[["cast_windup",.28],["cast",.18]]
+  if actor is Imported and actor.poses.has("cast_recover"):pending.append_array([["hold",.28],["cast_recover",.54]])
  elif key=="throw":pending=[["idle",.16],["throw_windup",.26],["throw",.16]]
  elif key=="critical_throw":pending=[["idle",.16],["critical_throw_windup",.4],["throw",.16]]
  elif key=="throw_recover":pending=[["idle",.16],["throw_windup",.26],["throw",.16],["recover",.28]]

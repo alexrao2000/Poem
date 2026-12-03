@@ -3564,6 +3564,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if event.has("staff_art"):caption.show_line(event.staff_art+" · "+recipient.name,"revival")
 			if event.get("revived",false):
 				whom.pose("revive",.45);caption.show_line("REVIVED · ACTION SPENT","revival")
+			if who is ImportedFighter and who.poses.has("cast_recover"):who.pose("cast_recover",.54)
 			if not await combat_wait(healing_motion):
 				if is_instance_valid(recovery):recovery.queue_free()
 				break

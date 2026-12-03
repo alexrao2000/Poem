@@ -14,6 +14,8 @@ New profiles use **Revised models** by default. The normal campaign selector att
 
 Ordinary sword cuts use a planted rear foot, a passing step, and a shared follow-through. Estoc thrusts, critical attacks, and other weapons retain their fitted animations. The duel camera stays on one side of the line during a melee counter. Ranged and mounted exchanges use wider framing.
 
+Meret and Linnet have separate staff animations with their base and advanced outfits. Meret leans toward the patient and holds her free hand low with an open palm. Linnet raises their free hand and traces a short sign before bringing it back toward their chest. Both plant their feet and keep the staff in its supporting hand. They hold the final gesture until the recipient’s seal opens, then lower the free hand through the recovery. The model viewer’s Heal action plays the full sequence.
+
 The fitted roster uses the original garment colors with woven cloth, worked leather, and brushed steel. The detail follows each garment’s UVs and fades at screen sizes that can no longer resolve the grain. Lyra’s mantle and trim use the same detail with their existing floor contact. Defeated fighters use the standard fade, including their finished surfaces.
 
 Hair has directional strand shading over the painted colors on the fitted heads. The shading bends with the hair UVs. Fine grain fades at tactical distances, and the broader directional sheen remains visible as the camera moves.
