@@ -105,6 +105,7 @@ func run():
  await verify_roster_framing()
  verify_bow_orbits()
  verify_staff_shots()
+ verify_charter_treatment()
  await verify_live_portrait()
  var host=Control.new();root.add_child(host);host.size=Vector2(1440,900)
  var veil=Transition.new();veil.configure(host)
@@ -350,6 +351,45 @@ func verify_staff_shots():
  assert(minimum>24,"Staff shots retain both silhouettes through the cast and response")
  director.stop();viewport.free()
  print("PASS: %d continuous staff frames from both sides, including mounted and portrait cases, staff crystal and %0.1f px minimum margin"%[samples,minimum])
+
+func verify_charter_treatment():
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var view=Camera3D.new();viewport.add_child(view);view.current=true
+ var director=Director.new();viewport.add_child(director);director.set_process(false)
+ var healer=StaffFigure.new();var patient=StaffFigure.new();patient.kind="lance"
+ viewport.add_child(healer);viewport.add_child(patient)
+ director.configure(view,[healer,patient],true)
+ for direction in [-1,1]:
+  healer.position=Vector3(35-direction*2,0,0);patient.position=Vector3(35+direction*2,0,0)
+  healer.crystal=Vector3(-direction*.65,2.22,.16)
+  for dimensions in [Vector2i(720,960),Vector2i(1024,640),Vector2i(1440,900)]:
+   viewport.size=dimensions;director.establish(healer.position,patient.position,true)
+   var wide_height=actor_height(view,healer.position)
+   var motion=director.shot(healer.position,patient.position,"gesture",true,false,.28)
+   motion.pause()
+   for step in 16:
+    motion.custom_step(.02);director.apply_frame()
+    assert(view.position.z>0 and projects_inside(view,healer.socket_position("projectile"),dimensions))
+   assert(director.staff_coverage.is_equal_approx(Vector2(1,0)))
+   assert(actor_height(view,healer.position)>wide_height*1.30)
+   assert(projects_inside(view,healer.position+Vector3.UP,dimensions))
+   director.cut_to_staff_seal(healer.position,patient.position)
+   assert(director.staff_coverage==Vector2(0,1) and view.position.z>0)
+   for height in [.05,1,1.82]:assert(projects_inside(view,patient.position+Vector3.UP*height,dimensions))
+   var ground=view.unproject_position(patient.position)
+   assert(ground.y<dimensions.y*.87)
+   var return_shot=director.shot(healer.position,patient.position,"wide",true,false,.2)
+   return_shot.pause();return_shot.custom_step(.21);director.apply_frame()
+   assert(director.staff_coverage.is_equal_approx(Vector2.ONE))
+   assert(projects_inside(view,healer.socket_position("projectile"),dimensions))
+ director.stop();viewport.free()
+ print("PASS: both Charter treatment angles enlarge the healer, keep the staff crown in view, show the recipient from seal to face, and restore the wide shot at desktop and portrait sizes")
+
+func actor_height(view: Camera3D,position: Vector3) -> float:
+ return view.unproject_position(position).y-view.unproject_position(position+Vector3.UP*1.82).y
+
+func projects_inside(view: Camera3D,point: Vector3,dimensions: Vector2i) -> bool:
+ return not view.is_position_behind(point) and Rect2(Vector2.ZERO,Vector2(dimensions)).grow(-12).has_point(view.unproject_position(point))
 
 func verify_live_portrait():
  var viewport=SubViewport.new();viewport.size=Vector2i(1024,640);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED

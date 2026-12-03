@@ -52,6 +52,10 @@ func run():
   assert(effect.amount.visible and effect.amount.text=="+12" and not effect.source_spark.visible,"Recovery cue appears when the seal opens")
   assert(effect.seal.global_position.distance_to(Vector3(9,.055,4))<.0001,"Recovery circle stays at the feet even for mounted allies")
   assert(effect.glow.global_position.distance_to(to)<.0001,"Bloom follows recipient height under transformed parents")
+  effect.place_number_beside(Vector3(.86,0,0))
+  effect.bloom(.2)
+  assert(effect.amount.anchor.is_equal_approx(to+Vector3(.86,0,0)) and is_equal_approx(effect.amount.pixel_size,.0044))
+  assert(effect.glow.global_position.is_equal_approx(to),"Close views move the number beside the patient without moving the seal or bloom")
   await motion.finished;await process_frame
   assert(reference.get_ref()==null,"Completed recovery releases all temporary geometry")
  for connected in [true,false]:

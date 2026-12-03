@@ -18,6 +18,7 @@ var custom_seal=false
 var origin=Vector3.ZERO
 var destination=Vector3.ZERO
 var ground_point=Vector3.ZERO
+var number_offset=Vector3.ZERO
 var crystal=RECOVERY_TINT
 var seal_tint=PALE_TINT
 var source_spark: MeshInstance3D
@@ -30,6 +31,11 @@ var motion: Tween
 var recipient: WeakRef
 
 func follow_recipient(actor: Node3D):recipient=weakref(actor)
+
+func place_number_beside(offset: Vector3):
+ number_offset=offset
+ amount.anchor=destination+number_offset
+ amount.pixel_size=.0044
 
 static func make_seal() -> ArrayMesh:
  if seal_mesh!=null:return seal_mesh
@@ -126,7 +132,7 @@ func bloom(progress: float):
  var actor=recipient.get_ref() if recipient!=null else null
  if is_instance_valid(actor):
   destination=actor.socket_position("recovery")
-  amount.anchor=destination
+ amount.anchor=destination+number_offset
  amount.show();amount.rise=.5+progress*.45;amount.modulate.a=1-smoothstep(.65,1.0,progress)
  if resisted:return
  paint_seal(1.0+progress*.30,(1.0-progress)*.85,seal_tint)

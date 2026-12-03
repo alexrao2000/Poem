@@ -16,6 +16,8 @@ Ordinary sword cuts use a planted rear foot, a passing step, and a shared follow
 
 Meret and Linnet have separate staff animations with their base and advanced outfits. Meret leans toward the patient and holds her free hand low with an open palm. Linnet raises their free hand and traces a short sign before bringing it back toward their chest. Both plant their feet and keep the staff in its supporting hand. They hold the final gesture until the recipient’s seal opens, then lower the free hand through the recovery. The model viewer’s Heal action plays the full sequence.
 
+For ordinary healing between grounded allies, Meret and Linnet get a close three-quarter shot that keeps the free hand and staff crown visible. The flash stays on the caster through its release. The camera cuts to the recipient when the seal opens and their health rises. The recovery number sits beside the patient.
+
 Sable plants both feet and brings her shield forward before lowering her spear into the thrust. She keeps the shield up through the recovery and uses the same planted brace when she intercepts a hit for a partner. Her Knight outfit and both promotions use the motion. Javelins retain their long-range throw.
 
 Tem gathers the bow low over a planted stance and settles at full draw before release. His fingers open and the drawing hand follows through while the arrow crosses the arena. His Ranger outfit and both promotions use the same motion. The camera favors Tem during the draw and moves toward the arrow’s path on release. The two-tile Scout bow leaves 7.30 metres between fighters. The Watchtower bow’s three-tile shot opens that to 8.94 metres.

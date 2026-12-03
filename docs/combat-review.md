@@ -14,6 +14,8 @@ The roster pass keeps the fitted contact poses and adds separate class movement 
 
 Staff users raise the staff and gather their free hand. A flash at the crystal is followed by a seal and rising light around the recipient. The health display starts rising when the seal opens. Both battle views show the same floor mark for each invocation. Discord draws broken rings under its target, Kindle light puts a sunburst on the chosen square, and Gather light opens three petals under each patient. Ordinary treatment and revival use the recovery circle.
 
+Meret and Linnet’s ordinary treatments open on both fighters, move in on the caster’s gesture, and cut to the patient at the instant the seal opens. The two angles stay on the same side of the action and fit both horizontal placements and narrower windows.
+
 Bow shots stage the archer and target farther apart in the arena. The camera starts with the draw, follows the visible arrow and favors the target at impact. The longer lane grows for three-tile shots. Equipment range on the tactical map still comes from the equipped bow.
 
 From the project root, run the capture script in graphical Godot. Optional names after the output directory select a subset of the starters.

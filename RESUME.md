@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-03
 
+- Meret and Linnet’s ordinary treatments now move in on their hand gestures and cut to the patient as the recovery seal opens. The health number appears beside the patient. Use the [prepared Scribe’s Close battle](build/review/wardens-camera/two-wardens.txt) and heal Lyra with Meret, then Oren with Linnet. The [browser replay](build/review/wardens-camera/gesture-and-recovery.mp4) includes both casts.
+
 - In **The Roads We Keep**, Vey leaves the paved road when the company raises the council flag and heads toward its bearer. The abbey flag can still be empty. Try **The flag above the rail** in Debug or import the [prepared battle](build/review/council-countermarch/the-flag-above-the-rail.txt). Move Lyra one square north and end the phase. The [browser replay](build/review/council-countermarch/the-flag-above-the-rail.mp4) shows Vey giving the order and leaving the road. In-progress finale saves keep the earlier guard order.
 
 - **Encircle formations** lets three ready allies surround a foe and commit their actions to one guaranteed strike. Try **Three sides of the stair** in Debug or import the [prepared battle](build/review/encircle/three-sides-of-the-stair.txt). Select Lyra, target the Upper stair guard and compare the two forecasts. Arden and Sable spend their actions only after you confirm. Phase recall restores all three allies. The [browser replay](build/review/encircle/three-sides-of-the-stair.mp4) shows the forecast, the two sprites closing the flanks, Lyra’s strike and the return to the map.

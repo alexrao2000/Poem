@@ -31,9 +31,11 @@ var archers_in_scene=false
 var keep_archery_pair=false
 var mounted_pair=false
 var staff_exchange=false
+var staff_coverage=Vector2.ONE
 
 func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false):
  staff_exchange=is_staff_exchange
+ staff_coverage=Vector2.ONE
  subjects=actors.duplicate()
  var kinds=subjects.map(func(actor):return actor.get("kind") if is_instance_valid(actor) else "")
  close_melee_pair=not kinds.is_empty() and kinds.all(func(kind):return kind in SHORT_MELEE)
@@ -106,6 +108,7 @@ static func studied_frame(attacker: Vector3,defender: Vector3,phase: String,pole
  return {"anchor":anchor,"focus":aim,"lens":fov}
 
 func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,weapon="") -> Dictionary:
+ if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
   return staff_frame(attacker,defender,phase,mounted)
  if follows_studied_duel(ranged,mounted) and phase!="finish":
@@ -166,6 +169,21 @@ static func staff_frame(caster: Vector3,recipient: Vector3,phase: String,mounted
  var offset=Vector3(sin(angle)*direction*radius,.64,cos(angle)*radius)
  return {"anchor":aim+offset,"focus":aim,"lens":46.0}
 
+static func staff_detail(caster: Vector3,recipient: Vector3,receiving: bool) -> Dictionary:
+ var direction=1.0 if recipient.x>=caster.x else -1.0
+ var subject=recipient if receiving else caster
+ var aim=subject+Vector3.UP*(.94 if receiving else 1.23)
+ var angle=-direction*.43 if receiving else direction*.57
+ var radius=3.44 if receiving else 3.38
+ return {"anchor":aim+Vector3(sin(angle)*radius,.42,cos(angle)*radius),"focus":aim,"lens":42.0}
+
+func cut_to_staff_seal(caster: Vector3,recipient: Vector3):
+ if movement and movement.is_valid():movement.kill()
+ var frame=staff_detail(caster,recipient,true)
+ staff_coverage=Vector2(0,1)
+ anchor=frame.anchor;focus=frame.focus;lens=frame.lens
+ apply_frame()
+
 func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,duration=.24,weapon="") -> Tween:
  if movement and movement.is_valid():movement.kill()
  var frame=frame_for(attacker,defender,phase,ranged,mounted,weapon)
@@ -175,10 +193,13 @@ func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted
  if keep_archery_pair or staff_exchange:
   var old_focus=focus;var old_view=anchor-focus;var new_view: Vector3=frame.anchor-frame.focus
   var old_lens=lens
+  var old_coverage=staff_coverage
+  var next_coverage=Vector2(1,0) if phase=="gesture" else Vector2.ONE
   movement.tween_method(func(weight):
    focus=old_focus.lerp(frame.focus,weight)
    anchor=focus+old_view.slerp(new_view,weight)
    lens=lerpf(old_lens,frame.lens,weight)
+   staff_coverage=old_coverage.lerp(next_coverage,weight)
   ,0.0,1.0,duration)
   return movement
  movement.tween_property(self,"anchor",frame.anchor,duration)
@@ -197,6 +218,7 @@ func establish(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false):
  var frame=frame_for(attacker,defender,"wide",ranged,mounted)
  keep_archery_pair=ranged and archers_in_scene
  mounted_pair=mounted
+ staff_coverage=Vector2.ONE
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens;apply_frame()
 
 func enter(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false,duration=ENTRANCE_SECONDS) -> Tween:
@@ -232,17 +254,21 @@ func fit_combat_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
  var extent=Vector3(1.49,1.48,.47) if mounted_pair else Vector3(.88,1.04,.40)
  if staff_exchange:extent=Vector3(1.49,1.48,.67) if mounted_pair else Vector3(1.05,1.13,.66)
  var pullback=0.0
- for subject in subjects:
+ for index in subjects.size():
+  var subject=subjects[index]
   if not is_instance_valid(subject) or not subject.visible:continue
+  var weight=staff_coverage[mini(index,1)] if staff_exchange else 1.0
+  if is_zero_approx(weight):continue
   var center=subject.global_position+Vector3.UP*extent.y-shot_anchor
   # The farthest corner of a world-space box is the sum of its half-extents
   # along each side plane. Back away just enough to clear the nearer edge.
-  pullback=maxf(pullback,maxf(left.dot(center)+left.abs().dot(extent),right.dot(center)+right.abs().dot(extent)))
+  var clearance=maxf(left.dot(center)+left.abs().dot(extent),right.dot(center)+right.abs().dot(extent))
   if staff_exchange and subject.has_method("socket_position"):
    # A fallen patient can lie beyond the standing body envelope.
    for socket in ["gaze","projectile"] if subject.get("kind")=="staff" else ["gaze"]:
     var point: Vector3=subject.socket_position(socket)-shot_anchor
-    pullback=maxf(pullback,maxf(left.dot(point),right.dot(point))+.18)
+    clearance=maxf(clearance,maxf(left.dot(point),right.dot(point))+.18)
+  pullback=maxf(pullback,clearance*weight)
  return shot_anchor+axes.z*pullback
 
 func apply_frame():
