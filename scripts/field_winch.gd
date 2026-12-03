@@ -7,6 +7,7 @@ const IRON=Color("45545a")
 const FLOOD_DIRECTIONS={"east":Vector2i.RIGHT,"south":Vector2i.DOWN,"west":Vector2i.LEFT,"north":Vector2i.UP}
 const MIN_SPAN=2
 const MAX_SPAN=6
+const BLOT_PREFIX="ink_blotted_"
 
 static func point(coords: Array) -> Vector2i:
  return Vector2i(coords[0],coords[1])
@@ -28,10 +29,51 @@ static func spans_tile(site: Dictionary,tile: Vector2i) -> bool:
  var distance=offset.x*step.x+offset.y*step.y
  return distance>=1 and distance<=int(site.floodgate.length) and offset==step*distance
 
+static func blot_token(index: int,site: Dictionary) -> String:
+ return "%s%d_%s"%[BLOT_PREFIX,index,site.id]
+
+static func deck_open(index: int,site: Dictionary,seen: Array) -> bool:
+ return "site_scene_%d_%s"%[index,site.id] in seen and blot_token(index,site) not in seen
+
+static func ink_banks(game,tile: Vector2i) -> Array:
+ if not game.trials.flags.ink_blotting or not game.trials.flags.engineering or game.info().get("field_setting","")!="storybook":return []
+ return game.info().get("site_scenes",[]).filter(func(site):
+  return site.has("floodgate") and deck_open(game.chapter,site,game.story_seen) and tile in [point(site.position),far_bank(site)])
+
+static func blot_controls(game,unit: Dictionary) -> Array:
+ if unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return []
+ return ink_banks(game,game.pos(unit))
+
+static func blot_problem(game,site: Dictionary) -> String:
+ var span=water_span(site)
+ if game.Fog.active(game):
+  var seen=game.Fog.sight(game)
+  if span.any(func(tile):return not seen.has(tile)):return "Scout the entire crossing first."
+ var occupants=game.occupied_tiles()
+ if span.any(func(tile):return occupants.has(tile)):return "Someone is still on the crossing."
+ if not game.action_saves and game.units.any(func(unit):
+  return game.can_act(unit) and unit.has("move_origin") and point(unit.move_origin) in span):
+  return "Finish moving off the crossing first."
+ return ""
+
+static func blot(game,unit: Dictionary,site: Dictionary) -> bool:
+ if site not in blot_controls(game,unit) or not blot_problem(game,site).is_empty() or not game.wait_unit(unit):return false
+ game.story_seen.append(blot_token(game.chapter,site))
+ return true
+
+static func valid_blots(chapters: Array,seen: Array) -> bool:
+ var allowed={}
+ for index in chapters.size():
+  var level=chapters[index]
+  if level.get("field_setting","")!="storybook":continue
+  for site in level.get("site_scenes",[]):
+   if site.has("floodgate") and "site_scene_%d_%s"%[index,site.id] in seen:allowed[blot_token(index,site)]=true
+ return not seen.any(func(token):return token.begins_with(BLOT_PREFIX) and not allowed.has(token))
+
 static func lowered_decks(game) -> Dictionary:
  var tiles={}
  for site in game.info().get("site_scenes",[]):
-  if not site.has("floodgate") or game.site_scene_token(site) not in game.story_seen:continue
+  if not site.has("floodgate") or not deck_open(game.chapter,site,game.story_seen):continue
   var vertical=site.floodgate.direction in ["north","south"]
   for tile in water_span(site):tiles[tile]=vertical
  return tiles
@@ -57,9 +99,12 @@ static func control(game,unit: Dictionary) -> Dictionary:
 static func lower(game,unit: Dictionary) -> Dictionary:
  var site=control(game,unit)
  if site.is_empty():return {}
- game.story_seen.append(game.site_scene_token(site))
+ var blotted=blot_token(game.chapter,site)
+ if blotted in game.story_seen:game.story_seen.erase(blotted)
+ else:
+  game.story_seen.append(game.site_scene_token(site))
+  game.supports.earn(game,unit)
  unit.acted=true
- game.supports.earn(game,unit)
  return site
 
 static func fixtures(scenery,parent,game) -> Dictionary:

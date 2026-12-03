@@ -518,6 +518,7 @@ func make_map(change_score=true):
 	battle_lighting(theme,false,level.get("field_setting",""),null,scenery.has_harbor_mist(game))
 	world.set_meta("high_ground",game.trials.flags.high_ground);world.set_meta("engineering",game.trials.flags.engineering);world.set_meta("siege_bells",game.trials.flags.siege_bells);world.set_meta("barriers",game.trials.flags.barriers);world.set_meta("treasure",game.trials.flags.treasure);world.set_meta("night_fog",game.Fog.active(game));world.set_meta("evacuation",game.Evac.active(game))
 	world.set_meta("scheduled_rain",game.Rain.active(game))
+	world.set_meta("ink_blotting",game.trials.flags.ink_blotting)
 	scenery.landscape(world,game)
 	game.Treasure.fixtures(scenery,world,game,map_height)
 	game.SupplyPosts.fixtures(scenery,world,game,map_height)
@@ -2081,13 +2082,20 @@ func update_side():
 				release.tooltip_text="Spends one action. The linked commander loses %d attack."%game.Anchors.MIGHT
 			if not floodgate.is_empty():
 				var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
-				var lever=button_in(side,"Draw an ink road" if ink else "Lower the floodgate deck",lower_floodgate,busy)
+				var repaint=game.site_scene_token(floodgate) in game.story_seen
+				var label=("Redraw ink road" if repaint else "Draw an ink road") if ink else "Lower the floodgate deck"
+				var lever=button_in(side,label,lower_floodgate,busy)
 				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%floodgate.floodgate.length
 				var ink_radius=int(floodgate.floodgate.get("light_radius",0))
 				if ink_radius>0 and game.Fog.active(game):
 					lever.tooltip_text+="\nKeeps the far bank in sight · Range %d"%ink_radius
-				var warning=game.site_reserve_warning(floodgate)
+				var warning="" if repaint else game.site_reserve_warning(floodgate)
 				if not warning.is_empty():lever.tooltip_text+="\n"+warning+". The reserve acts on the following turn."
+			for road in game.Winch.blot_controls(game,selected):
+				var problem=game.Winch.blot_problem(game,road)
+				var blot=button_in(side,"Blot out ink road",blot_ink_road.bind(road),busy or not problem.is_empty())
+				blot.name="BlotInkRoad_"+road.id
+				blot.tooltip_text=problem if not problem.is_empty() else "Spend one action to close the road to both armies."
 			var siege=game.Bells.station(game,selected)
 			if not siege.is_empty():
 				var charges=game.Bells.remaining(game,siege)
@@ -2831,6 +2839,7 @@ func lower_floodgate():
 	var control_tile=game.pos(selected)
 	var control=game.Winch.control(game,selected)
 	if control.is_empty():return
+	var repaint=game.site_scene_token(control) in game.story_seen
 	var light=int(control.floodgate.get("light_radius",0))>0 and game.Fog.active(game)
 	var before_sight=game.Fog.sight(game) if light else null
 	var site=game.Winch.lower(game,selected)
@@ -2852,19 +2861,34 @@ func lower_floodgate():
 		await scenery.Storybook.draw_crossing(scenery,world,site,play_sfx.bind("folio-stroke"),func():return skip_combat)
 		skip_combat=false
 		if is_instance_valid(brush_user):brush_user.rest_pose()
-	if not site.lines.is_empty():
+	if not repaint and not site.lines.is_empty():
 		var finished=[false]
 		show_dialogue(site.lines,func():finished[0]=true,"opening",game.chapter,true)
 		while not finished[0]:await get_tree().process_frame
 	show_battle()
 	highlight()
-	var warning=game.site_reserve_warning(site)
+	var warning="" if repaint else game.site_reserve_warning(site)
 	if not light:
 		if warning.is_empty():show_notice("The ink has dried. Both armies can cross." if ink else "Deck lowered. Both armies can cross.")
 		else:show_notice(warning,3.2)
 	busy=false
 	var report=("The ink road lights the far bank. "+warning).strip_edges() if light else ""
 	await finish_action(before_sight,report)
+
+func blot_ink_road(site: Dictionary):
+	if busy or selected==null or not action_save_ready():return
+	var bank=game.pos(selected)
+	if not game.Winch.blot(game,selected,site) or not checkpoint_action("blot_ink_road"):return
+	busy=true;skip_combat=false
+	show_battle()
+	battle_hint.text="Tab · Skip blotting";arrange_battle_hint()
+	await scenery.Storybook.blot_crossing(scenery,world,site,bank==game.Winch.far_bank(site),play_sfx.bind("folio-stroke"),func():return skip_combat)
+	skip_combat=false
+	rebuild_terrain_map(true);show_battle()
+	cursor_tile=bank;cursor_visible=true
+	show_notice("Ink road blotted. Redraw it from the inkwell.")
+	busy=false
+	await finish_action()
 
 func show_siege_bell(site: Dictionary):
 	if busy or selected==null or game.Bells.station(game,selected)!=site:return
@@ -5466,7 +5490,8 @@ func close_music_room():
 func close_options():
 	var saved=preferences.save_file(settings_path)
 	if options_return=="battle":
-		if world.get_meta("high_ground",false)!=game.trials.flags.high_ground or world.get_meta("engineering",false)!=game.trials.flags.engineering or world.get_meta("siege_bells",false)!=game.trials.flags.siege_bells or world.get_meta("barriers",false)!=game.trials.flags.barriers or world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game) or world.get_meta("treasure",false)!=game.trials.flags.treasure or world.get_meta("supply_raids",false)!=game.trials.flags.supply_raids:
+		var ink_changed=world.get_meta("ink_blotting",false)!=game.trials.flags.ink_blotting and game.info().get("field_setting","")==scenery.Storybook.SETTING
+		if ink_changed or world.get_meta("high_ground",false)!=game.trials.flags.high_ground or world.get_meta("engineering",false)!=game.trials.flags.engineering or world.get_meta("siege_bells",false)!=game.trials.flags.siege_bells or world.get_meta("barriers",false)!=game.trials.flags.barriers or world.get_meta("night_fog",false)!=game.Fog.active(game) or world.get_meta("evacuation",false)!=game.Evac.active(game) or world.get_meta("treasure",false)!=game.trials.flags.treasure or world.get_meta("supply_raids",false)!=game.trials.flags.supply_raids:
 			selected=null;target=null;origin=null;make_map(false)
 		else:refresh_pieces()
 		show_battle()

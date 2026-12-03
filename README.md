@@ -146,6 +146,8 @@ Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder t
 
 Fog and scouting starts enabled. Rangers see five tiles and most allies see three. Hover over or focus **Raise lantern** to preview the tiles it would uncover. Activating it spends the selected unit’s action to extend their sight by three tiles through the enemy phase. Once an inkwell is in sight, **Next site** or **J** finds it and the terrain card explains which road it paints. Finish an action on the marginal lantern to open it and spot foes up to five tiles away for the rest of the battle. The chapter has its own continue slot on the title screen.
 
+Enable **Blot out ink roads** to cut a crossing behind the company. Once the entire span is in sight and empty, a unit on either bank can blot it out for one action. The original inkwell can redraw the road. Try **The ink behind us** in Debug.
+
 While playing **The Unwritten Road**, enable **Debug mode** in Options. In Debug tools, choose **Choose an experiment setup → The hidden ink well**. Sera can reveal the crossing from her starting square, and Oren can move onto the well and paint it. Turn Debug mode off to restore your original campaign.
 
 **The Last Margin** is a 34 × 24 manuscript battle. Choose **Begin the chronicle → The Last Margin · 1 chapter**. Paint a crossing on each of two ink rivers and evacuate through the Outer margin or the Knife slit. The southern crossing on the second river keeps the far bank in sight once painted. Inspect its nib to preview the area it will reveal. Bring wounded allies along and watch for riders behind you. The final exit determines the closing scene. The chapter has its own continue slot and an editable copy in the campaign library.

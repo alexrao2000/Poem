@@ -135,6 +135,8 @@ func _init(campaign: Dictionary={}):
 		if level.get("track_commander_fate",false):story_limit+=1
 		var relays=Fog.relay_sites(level).size()
 		if relays>0:story_limit+=1+relays
+		if level.get("field_setting","")=="storybook":
+			story_limit+=level.get("site_scenes",[]).filter(func(site):return site.has("floodgate")).size()
 		story_limit+=level.get("ally_talks",[]).size()
 		story_limit+=2+level.get("exchanges",[]).size()+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
@@ -238,6 +240,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("armory"):return Armory.pending(self,scene)
 	if scene.has("siege"):return trials.flags.siege_bells
 	if Fog.active(self) and scene.get("signal_relay",false) and Fog.signal_snuffed(self,scene):return true
+	if scene.has("floodgate") and Winch.blot_token(chapter,scene) in story_seen:return trials.flags.engineering
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
 	if scene.has(Anchors.FIELD):return trials.flags.engine_anchors
 	if scene.has("barrier"):return trials.flags.barriers
@@ -444,6 +447,7 @@ func start_battle():
 	var flood_stop=Flood.stop_scene(info())
 	if not flood_stop.is_empty():story_seen.erase(site_scene_token({"id":flood_stop}))
 	for site in info().get("site_scenes",[]):
+		if site.has("floodgate"):story_seen.erase(Winch.blot_token(chapter,site))
 		if site.has("escort"):
 			story_seen.erase(Civilians.taken(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
@@ -591,7 +595,7 @@ static func field_terrain(level: Dictionary,tile: Vector2i,index: int,seen: Arra
 	var base=level.map[tile.y][tile.x]
 	if base=="~":
 		for site in level.get("site_scenes",[]):
-			if site.has("floodgate") and "site_scene_%d_%s"%[index,site.id] in seen and Winch.spans_tile(site,tile):return "="
+			if site.has("floodgate") and Winch.deck_open(index,site,seen) and Winch.spans_tile(site,tile):return "="
 		for bridge in level.get("promised_bridges",[]):
 			if tile==Vector2i(bridge.position[0],bridge.position[1]) and (bridge.token in seen)==bridge.seen:return "="
 	if base in ["#","~"]:
@@ -1428,6 +1432,7 @@ func valid_current_save(data) -> bool:
 	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Outcomes.valid_commander_history(content.chapters,data.get("story_seen",[])):return false
 	if not Fog.valid_relay_history(self,data.get("story_seen",[])):return false
+	if not Winch.valid_blots(content.chapters,data.get("story_seen",[])):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	var ids={}
 	var company_captains={}

@@ -483,6 +483,8 @@ Enable **Dismount Riders** to trade a Rider’s action for a change of stance. O
 
 ## Night fog and signal lamps
 
+In the tome, **Blot out ink roads** lets a unit close a crossing from either bank. Scout the span and clear everyone off it before spending the action. A gilded crossing loses its light when blotted. The original inkwell can redraw it. An enemy reserve alerted by the first stroke still assembles. Try **The ink behind us** in Debug.
+
 **Advance into fog** lets a selected ally attempt the teal movement tiles beyond shared sight. An unseen enemy leaves that route in the preview. On contact the ally stops at the last open tile and spends their action. Use a scout or a lantern when you need to know the route before committing. Ordinary attacks and mounted retreats still use scouted ground.
 
 Enable **Contested relay signals** to give enemy pursuers a new order at West Beacon. A raider who can reach an unoccupied lit relay lamp can spend an action to put it out. Its sight and relay progress drop until an ally finishes an action on the lamp. Keep a guard on the lamp to prevent the raid. Ordinary scouting lamps remain permanent. Try **Keep the charcoal lamp lit** in Debug. In the campaign editor, the rule applies to tile events that count toward a signal relay victory.

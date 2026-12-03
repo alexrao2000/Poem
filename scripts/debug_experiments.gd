@@ -12,7 +12,11 @@ const FOLIO_WALL={"id":"folio_wall_sight","title":"Around the paper wall","chapt
  "permadeath":false,"action_saves":false,"death_door":true,"flags":["fog","fog_walls","engineering"],
  "rules":"The Unwritten Road · Sera is in the lee of a folded wall. The Binder’s Page cutter is just on the other side.",
  "steps":"Preview Raise lantern. Then move Sera one square south and one east around the wall to reveal the Page cutter. Target it with her bow or undo to return to cover."}
-const FOLIO_SETUPS=[FOLIO_SCOUT,FOLIO_WALL]
+const FOLIO_BLOT={"id":"folio_blot_road","title":"The ink behind us","chapter":0,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","engineering","ink_blotting","tactical_rewind"],
+ "rules":"The upper crossing is drawn. Ivo is still on it, and Oren has reached the far bank.",
+ "steps":"Select Oren to see why the crossing cannot close yet. Move Ivo to the square just south of Oren and wait. Then blot out the road with Oren. Sera can redraw it at the inkwell."}
+const FOLIO_SETUPS=[FOLIO_SCOUT,FOLIO_WALL,FOLIO_BLOT]
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
  {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Use the single wagon warrant at either site, and have Arden read the bell order to recall the Terrace levy. Tem can duel the Terrace watch from three tiles away. The copper proof has opened the crossing ahead of Linnet."},
@@ -677,6 +681,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=FOLIO_COMPANY.get(unit.id,game.pos(unit))
    if unit.team=="enemy" and unit.name=="Red ink keeper":tile=Vector2i(12,9)
    unit.x=tile.x;unit.y=tile.y
+ elif id=="folio_blot_road":
+  var positions={"lyra":Vector2i(18,8),"oren":Vector2i(17,8),"sera":Vector2i(13,8),"ivo":Vector2i(16,8),"Red ink keeper":Vector2i(12,9)}
+  for unit in game.units:
+   var tile=positions.get(unit.id,positions.get(unit.name,game.pos(unit)))
+   unit.x=tile.x;unit.y=tile.y
+  game.story_seen.append(game.site_scene_token({"id":"upper_ink"}))
+  game.rewind.begin_phase(game)
  elif id=="folio_wall_sight":
   var positions={"sera":Vector2i(10,13),"lyra":Vector2i(7,12),"oren":Vector2i(7,13),"ivo":Vector2i(7,14),"Page cutter":Vector2i(12,13)}
   for unit in game.units:

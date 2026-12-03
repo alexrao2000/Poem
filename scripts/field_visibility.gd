@@ -191,7 +191,7 @@ static func sight(game) -> Dictionary:
   if site.get("signal_light",false):
    if not signal_lit(game,site):continue
    light_radius(result,Vector2i(site.position[0],site.position[1]),signal_radius(site),bounds)
-  elif ink_radius>0 and game.site_scene_token(site) in game.story_seen:
+  elif ink_radius>0 and game.Winch.deck_open(game.chapter,site,game.story_seen):
    light_radius(result,game.Winch.far_bank(site),ink_radius,bounds)
  for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result

@@ -165,6 +165,11 @@ func inspect(game,point: Vector2i,selected=null):
    dialogue.text+="\nLights far bank · %d new tiles"%signal_preview.size()
  dialogue.visible=not events.is_empty()
  if known:
+  var ink_banks=game.Winch.ink_banks(game,point)
+  if not ink_banks.is_empty():
+   var problem=game.Winch.blot_problem(game,ink_banks[0])
+   dialogue.text="Ink crossing · "+(problem if not problem.is_empty() else "Blot out for one action")
+   dialogue.show()
   var berths=game.Ferries.marks(game)
   if berths.has(point):
    var berth=berths[point]

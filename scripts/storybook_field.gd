@@ -80,10 +80,18 @@ static func build(scenery,parent: Node3D,game):
   var fixture: Node3D
   if site.has("floodgate"):
    fixture=inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55)
-   if game.site_scene_token(site) in game.story_seen:
+   if Winch.deck_open(game.chapter,site,game.story_seen):
     var across=site.floodgate.direction in ["east","west"]
     var gilded=int(site.floodgate.get("light_radius",0))>0
     for point in Winch.water_span(site):ink_path(scenery,parent,point,across,site.floodgate.direction in ["west","north"],gilded)
+    if game.trials.flags.ink_blotting:
+     var bank=Winch.far_bank(site)
+     var blotter=Node3D.new();blotter.name="InkBlotter_"+site.id;parent.add_child(blotter)
+     blotter.position=Vector3(bank.x+.26,.01,bank.y+.24);blotter.rotation.y=.26
+     scenery.block(blotter,Vector3(0,.023,0),Vector3(.32,.046,.24),GOLD)
+     scenery.block(blotter,Vector3(0,.060,0),Vector3(.29,.046,.21),Color("ebd4a3"))
+     scenery.block(blotter,Vector3(0,.085,0),Vector3(.17,.010,.11),ROAD.darkened(.20))
+     blotter.set_meta("scouting_tile",bank)
   elif site.get("signal_light",false):
    fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.Fog.signal_lit(game,site))
   if fixture!=null:fixture.set_meta("scouting_tile",tile)
@@ -352,6 +360,32 @@ static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callabl
    break
   await parent.get_tree().process_frame
  parent.remove_child(brush);brush.queue_free()
+
+static func blot_crossing(scenery,parent: Node3D,site: Dictionary,from_far: bool,sound: Callable,skip_requested: Callable):
+ var span=Winch.water_span(site)
+ if from_far:span.reverse()
+ var step: Vector2i=Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
+ if from_far:step=-step
+ var direction=Vector3(step.x,0,step.y)
+ var height=Vector3.UP*(Surface.BRIDGE_HEIGHT+.055)
+ var pad=Node3D.new();pad.name="BlottingPaper";parent.add_child(pad)
+ pad.position=Vector3(span[0].x,0,span[0].y)+height-direction*.5
+ pad.rotation.y=-atan2(direction.z,direction.x)
+ scenery.block(pad,Vector3(0,.033,0),Vector3(.28,.066,.72),Color("f4d8a8"))
+ scenery.block(pad,Vector3(-.11,.069,0),Vector3(.045,.012,.63),ROAD.darkened(.18))
+ var motion=parent.create_tween()
+ for tile in span:
+  var stroke=parent.get_node_or_null(ink_name(tile)+"/Stroke") as Node3D
+  if stroke==null:continue
+  motion.tween_callback(sound)
+  motion.tween_method(func(length: float):
+   stroke.scale.x=length
+   if not from_far:stroke.position.x=.5-length,1.0,.001,.19)
+  motion.parallel().tween_property(pad,"position",Vector3(tile.x,0,tile.y)+height+direction*.5,.19)
+ motion.tween_property(pad,"scale",Vector3.ONE*.001,.13)
+ while motion.is_running() and not skip_requested.call():await parent.get_tree().process_frame
+ if motion.is_running():motion.kill()
+ parent.remove_child(pad);pad.queue_free()
 
 static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float):
  var paper=page_material(Vector2(34,18),false)

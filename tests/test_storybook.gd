@@ -223,6 +223,8 @@ func check_gilded_ink_road():
  var reopened=Rules.new(compiled.content)
  assert(reopened.import_code(game.export_code("battle"))=="battle" and reopened.Fog.sight(reopened)==after)
  assert(reopened.rewind.use(reopened) and reopened.terrain(road)=="~" and not reopened.Fog.known(reopened,game.pos(keeper)))
+ game.trials.flags.ink_blotting=true;painter.acted=false
+ assert(game.Winch.blot(game,painter,site) and game.terrain(road)=="~" and game.Fog.sight(game)==before)
  print("PASS: painting the gilded road spends an action, opens a shared crossing and reveals the far bank. Draft transfer, battle saves and phase recall preserve its light.")
 
 func check_crossing_response(compiled: Dictionary):
@@ -362,6 +364,7 @@ func check_title_entry(compiled: Dictionary):
  await check_prior_tome_saves(app)
  await check_combat_cut(app,compiled)
  await check_brush_skip(app,compiled)
+ await check_ink_blotting(app,compiled)
  await check_folio_experiment(app,compiled)
  await check_binder(app)
  await Shutdown.dispose(app)
@@ -450,6 +453,52 @@ func check_brush_skip(app,compiled: Dictionary):
  while app.busy:await process_frame
  assert(app.screen=="battle" and app.game.save_data("battle")==before)
  print("PASS: Tab settles every stroke of the committed road and keeps the crossing dialogue and save")
+
+func check_ink_blotting(app,compiled: Dictionary):
+ var game=Rules.new(compiled.content)
+ var debug=preload("res://scripts/debug_experiments.gd")
+ assert(debug.start(game,"folio_blot_road",Rules.DEFAULT_COMBAT_SEED))
+ var near=Vector2i(13,8);var far=Vector2i(17,8)
+ var site=game.Winch.ink_banks(game,far)[0]
+ var span=game.Winch.water_span(site)
+ var painted=game.site_scene_token(site)
+ var blotted=game.Winch.blot_token(game.chapter,site)
+ var oren=game.at(far);var ivo=game.at(span[-1]);var sera=game.at(near)
+ assert(ivo.id=="ivo" and oren.id=="oren" and sera.id=="sera")
+ app.game=game;app.make_map();app.show_battle()
+ app.click_tile(far)
+ var blot=app.side.get_node("BlotInkRoad_upper_ink")
+ assert(blot.disabled and blot.tooltip_text.contains("still on the crossing") and not game.Winch.blot(game,oren,site))
+ game.action_saves=false
+ assert(game.move_unit(ivo,Vector2i(17,9)))
+ assert(game.Winch.blot_problem(game,site).contains("Finish moving"))
+ assert(game.wait_unit(ivo))
+ game.action_saves=true
+ app.refresh_pieces();app.update_side()
+ app.side.get_node("BlotInkRoad_upper_ink").pressed.emit()
+ assert(app.busy and app.world.has_node("BlottingPaper"))
+ var saved=Rules.new(compiled.content)
+ assert(saved.load_game(app.campaign_save_path())=="battle" and saved.at(far).acted)
+ assert(saved.story_seen.has(painted) and saved.story_seen.has(blotted))
+ assert(span.all(func(tile):return saved.terrain(tile)=="~"))
+ assert(saved.reserve_landings().values().has("Rubric guard"))
+ var invalid=saved.save_data("battle");invalid.story_seen.erase(painted)
+ assert(not saved.valid_save(invalid))
+ var skip=InputEventKey.new();skip.keycode=KEY_TAB;skip.pressed=true;app._input(skip)
+ while app.busy:await process_frame
+ assert(app.screen=="battle" and span.all(func(tile):return not app.world.has_node(Book.ink_name(tile))))
+ assert(not app.world.has_node("BlottingPaper"))
+ var recalled=Rules.new(compiled.content)
+ assert(recalled.import_code(game.export_code("battle"))=="battle" and recalled.rewind.use(recalled))
+ assert(span.all(func(tile):return recalled.terrain(tile)=="="))
+ app.click_tile(near)
+ assert(app.side.get_node("LowerFloodgate").text=="Redraw ink road")
+ app.side.get_node("LowerFloodgate").pressed.emit()
+ assert(app.busy and app.world.has_node("DrawingBrush"));app._input(skip)
+ while app.busy:await process_frame
+ assert(app.screen=="battle" and span.all(func(tile):return game.terrain(tile)=="="))
+ assert(game.story_seen.count(painted)==1 and blotted not in game.story_seen)
+ print("PASS: the company can blot an empty road from the far bank, saves before the animation, restores it on phase recall, and redraws without erasing the enemy warning or replaying dialogue")
 
 func check_folio_experiment(app,compiled: Dictionary):
  var game=Rules.new(compiled.content)

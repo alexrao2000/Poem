@@ -78,10 +78,10 @@ func verify_floodgate(draft):
  assert(loaded.restore_save(old)=="battle" and loaded.terrain(stretch[0])=="~")
  game.start_battle();assert(stretch.all(func(tile):return game.terrain(tile)=="~"))
  var layout=draft.data.chapters[13].level
- var editor=preload("res://scripts/campaign_editor.gd").new()
- editor.draft=draft;editor.selected=13
+ app.campaign_draft=draft;app.campaign_editor_chapter=13;app.show_campaign_editor("title")
+ var editor=app.campaign_editor
  editor.selected_site_scene=layout.site_scenes.find(layout.site_scenes.filter(func(site):return site.has("floodgate"))[0])
- var panel=VBoxContainer.new();root.add_child(panel)
+ var panel=editor.tile_event_panel
  editor.build_tile_dialogue(panel,layout)
  var heading=panel.find_child("EditorFloodgateDirection",true,false)
  var length=panel.find_child("EditorFloodgateLength",true,false)
@@ -90,7 +90,6 @@ func verify_floodgate(draft):
  length.value=3;assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
  var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty())
  assert(copy.data.chapters[13].level.site_scenes[editor.selected_site_scene].floodgate.direction=="east")
- editor.free();panel.free()
  await verify_charter_steps(app,compiled)
  await Shutdown.dispose(app)
  print("PASS: explicit Lowwater order, preview, three textured deck tiles, both armies’ shorter paths, closing dialogue, action save, phase recall, old save and editor round trip")
