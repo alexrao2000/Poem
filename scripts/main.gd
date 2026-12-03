@@ -26,6 +26,7 @@ const BattlefieldLighting=preload("res://scripts/battlefield_lighting.gd")
 var map_catalog=preload("res://scripts/campaign_catalog.gd").new()
 var map_facings: Dictionary={}
 const InterfaceSkin=preload("res://scripts/interface_skin.gd")
+const StorySurvivors=preload("res://scripts/story_survivors.gd")
 var portraits=Portraits.new()
 var story: Dictionary
 var roads_between_template: Dictionary
@@ -880,7 +881,7 @@ func open_editor_dialogue_preview(lines: Array,kind: String,opener: Button,losse
 	var art_chapter=revisit if revisit>=0 else chapter
 	var location=campaign_draft.data.chapters[art_chapter].level
 	var painting=DialogueBackdrop.location_texture(location,art_chapter,"closing" if revisit>=0 else kind,campaign_draft.route_texture())
-	begin_dialogue(lines,return_to_editor,kind,chapter,losses,painting,true)
+	begin_dialogue(StorySurvivors.with_visitor(lines,"the visiting ally"),return_to_editor,kind,chapter,losses,painting,true)
 	dialogue_stage.next_button.grab_focus()
 
 func restore_editor_after_preview(return_to: String,view_state: Dictionary):
@@ -1023,6 +1024,7 @@ func storybook_campaign() -> Dictionary:
 		draft.load_storybook_template()
 		storybook_template=draft.compile()
 		storybook_template.content.prior_charter_signatures=[
+			"1c30ff0a40bf1f82b4b16e5c7c7324230e67eb249c35cab0e846cb468afa09c2",
 			"8daf1b35f434454570a209f4ec88d4142bad91945c95198df4a5b2ccc9698595",
 			"d0c6a47d435dd2f670d8d45f36d6245e90368fab5f6366089f6628e739eaca61",
 		]
@@ -1685,7 +1687,11 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if not scene.lines.is_empty():
 		var finished=[false]
 		var revisit=int(scene.get("revisit_chapter",-1)) if site else -1
-		show_dialogue(scene.lines,func():finished[0]=true,"opening",game.chapter,true,revisit)
+		var lines=scene.lines
+		if site and scene.get("signal_light",false):
+			var visitor=game.site_visitor(scene)
+			if visitor!=null:lines=StorySurvivors.with_visitor(lines,visitor.name)
+		show_dialogue(lines,func():finished[0]=true,"opening",game.chapter,true,revisit)
 		while not finished[0]:await get_tree().process_frame
 	var effects={}
 	var before_sight={}
@@ -4094,7 +4100,7 @@ func show_dialogue(lines: Array,on_complete: Callable,kind="opening",backdrop_ch
 func begin_dialogue(lines: Array,on_complete: Callable,kind: String,backdrop_chapter: int,losses: Array,painting: Texture2D,editor_preview=false):
 	var backdrop=DialogueBackdrop.new()
 	backdrop.begin(ui,[world,pieces,markers],backdrop_chapter,kind,painting)
-	dialogue_lines=lines if kind=="support" else preload("res://scripts/story_survivors.gd").resolve(lines,losses)
+	dialogue_lines=lines if kind=="support" else StorySurvivors.resolve(lines,losses)
 	dialogue_index=0;dialogue_callback=on_complete
 	dialogue_stage=preload("res://scripts/dialogue_stage.gd").new();ui.add_child(dialogue_stage)
 	dialogue_stage.configure(advance_dialogue,finish_dialogue,show_dialogue_history,editor_preview)

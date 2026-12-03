@@ -227,6 +227,11 @@ func check_combat_cut(app,compiled: Dictionary):
 func check_prior_tome_saves(app):
  var draft=Draft.new();draft.load_storybook_template()
  var chapter=draft.data.chapters[0]
+ var lamp=chapter.level.site_scenes.filter(func(site):return site.id=="margin_lantern")[0]
+ lamp.lines[0].text="A paper lantern hangs from an inked nail. Ivo opens its shutters and the far bank comes into focus."
+ var previous=draft.compile()
+ assert(previous.content.authoring_signature=="1c30ff0a40bf1f82b4b16e5c7c7324230e67eb249c35cab0e846cb468afa09c2")
+ var editions=[previous]
  chapter.erase("outcomes")
  chapter.level.site_scenes.filter(func(site):return site.id=="index_ink")[0].lines=[]
  var defaults=draft.new_document(false)
@@ -239,6 +244,8 @@ func check_prior_tome_saves(app):
   chapter.level.score_theme=theme
   var legacy=draft.compile()
   assert(legacy.content.authoring_signature==historical[theme])
+  editions.append(legacy)
+ for legacy in editions:
   var game=Rules.new(legacy.content)
   Draft.prepare_playtest(game,legacy.settings,0,619301,0)
   game.start_battle()
@@ -250,7 +257,7 @@ func check_prior_tome_saves(app):
   assert(app.screen=="battle" and app.campaign_save_path()==app.save_path+".unwritten-road")
   assert(app.game.info().score_theme=="folio" and app.score_director.current_id=="folio")
   assert(app.game.terrain(Vector2i(15,8))=="=" and app.game.rng.state==game.rng.state)
- print("PASS: both earlier tome transfers keep the painted road and play the synchronized theme")
+ print("PASS: all three earlier tome transfers keep the painted road, combat seed and synchronized theme")
 
 func check_binder(app):
  var boss=app.game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]

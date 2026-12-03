@@ -291,6 +291,7 @@ func verify_signal_view(app):
  var before=app.map_navigation.capture_view()
  app.wait_action()
  assert(app.screen=="dialogue" and not game.Fog.known(game,game.pos(copyist)))
+ assert("under Lyra’s hand" in app.dialogue_lines[0].text and "{visitor}" in site.lines[0].text)
  app.finish_dialogue()
  while app.busy:await process_frame
  assert(app.screen=="battle" and app.cursor_visible and app.cursor_tile==point)

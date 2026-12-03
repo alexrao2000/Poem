@@ -1429,13 +1429,15 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   changed())
  range_field.name="EditorSignalRange";range_field.suffix="tiles"
  field_label(signal_row,"Signal radius",range_field)
+ var signal_dialogue_hint=heading(panel,"Write {visitor} in the dialogue to name the ally who lights this signal.",15)
+ signal_dialogue_hint.visible=signal_control.button_pressed
  signal_row.visible=signal_control.button_pressed
  signal_control.toggled.connect(func(enabled):
   if enabled:scene.signal_light=true
   else:
    scene.erase("signal_light");scene.erase("signal_range")
    range_field.set_value_no_signal(sight.SIGNAL_DEFAULT)
-  signal_row.visible=enabled
+  signal_row.visible=enabled;signal_dialogue_hint.visible=enabled
   picker.set_item_text(index,tile_scene_label(scene))
   changed())
  var refill=CheckButton.new();refill.name="EditorTileSceneTonics";refill.text="Refill the visiting ally’s field tonics"
