@@ -3,6 +3,7 @@ extends Control
 # Numbered buttons swap occupied or empty starting tiles; only Apply commits it.
 
 signal changed
+signal contact_button_added(button: Button)
 const Icons=preload("res://scripts/terrain_icons.gd")
 const Rules=preload("res://scripts/rules.gd")
 const COLORS={".":"aeb58f","p":"cab58d","=":"ad9371","f":"758d70","h":"a19a79","o":"9b9c8c","+":"b7c5aa","#":"6e7471","~":"799da7"}
@@ -13,6 +14,9 @@ var units={}
 var map_sprites: RefCounted
 var preview_rules
 var preview_order=[]
+var fog_active=false
+var opening_sight: Dictionary
+var contacts: Array
 var enemy_markers=[]
 var foes: Array[Button]=[]
 var inspected_id=""
@@ -62,12 +66,13 @@ func restore_defaults():
  draft=defaults.duplicate();selected=-1;inspected_id="";danger.clear();refresh();changed.emit()
 
 func inspected_unit() -> Dictionary:
- for unit in preview_rules.living("enemy"):
+ for unit in contacts:
   if unit.id==inspected_id:return unit
  return {}
 
 func inspect_enemy(id: String):
  inspected_id=id;selected=-1
+ if inspected_unit().is_empty():inspected_id=""
  refresh();changed.emit()
 
 func set_all_reach(enabled: bool):
@@ -87,28 +92,39 @@ func deployment_area(dimensions: Vector2i) -> Rect2i:
  var origin=(first+last-extent+Vector2i.ONE)/2
  return Rect2i(origin.clamp(Vector2i.ZERO,dimensions-extent),extent)
 
-func prepare_enemy_buttons():
- if not foes.is_empty():return
- for unit in preview_rules.living("enemy"):
+func refresh_contacts():
+ fog_active=preview_rules.Fog.active(preview_rules)
+ opening_sight=preview_rules.Fog.sight(preview_rules)
+ var previous_ids=contacts.map(func(unit):return unit.id)
+ contacts=preview_rules.living("enemy")
+ if fog_active:contacts=contacts.filter(func(unit):return opening_sight.has(preview_rules.pos(unit)))
+ enemy_markers=contacts.map(func(unit):return {"position":[unit.x,unit.y],"name":unit.name,"job":unit.job})
+ if inspected_unit().is_empty():inspected_id=""
+ if previous_ids==contacts.map(func(unit):return unit.id):return
+ for button in foes:
+  remove_child(button)
+  button.queue_free()
+ foes.clear()
+ for unit in contacts:
   var id=unit.id;var button=Button.new();button.name="PlanEnemy_"+id;button.toggle_mode=true;button.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
   for state in ["normal","hover","pressed","focus"]:
    var style=StyleBoxFlat.new();style.bg_color=Color(0,0,0,0);style.border_color=Color("f5d386") if state in ["pressed","focus"] else Color("ca8580");style.set_border_width_all(0 if state=="normal" else 2);style.set_corner_radius_all(3);button.add_theme_stylebox_override(state,style)
   button.pressed.connect(func():inspect_enemy(id));add_child(button);foes.append(button)
+  contact_button_added.emit(button)
 
 func refresh():
  var positions_changed=draft!=preview_order
  if positions_changed:
   if not preview_rules.set_formation_order(draft):return
   preview_rules.start_battle();preview_order=draft.duplicate()
-  enemy_markers=preview_rules.living("enemy").map(func(unit):return {"position":[unit.x,unit.y],"name":unit.name,"job":unit.job})
- prepare_enemy_buttons()
- var enemies=preview_rules.living("enemy")
+  refresh_contacts()
  for index in range(foes.size()):
-  foes[index].tooltip_text=enemies[index].name+" · "+preview_rules.class_name_for(enemies[index]);foes[index].set_pressed_no_signal(enemies[index].id==inspected_id)
+  var unit=contacts[index]
+  foes[index].tooltip_text=unit.name+" · "+preview_rules.class_name_for(unit);foes[index].set_pressed_no_signal(unit.id==inspected_id)
  if not show_all_reach:all_danger.clear()
  elif positions_changed or all_danger.is_empty():
   all_danger.clear()
-  for enemy in enemies:all_danger.merge(tactics.threatened_tiles(preview_rules,enemy))
+  for enemy in contacts:all_danger.merge(tactics.threatened_tiles(preview_rules,enemy))
  var inspected=inspected_unit()
  danger=tactics.threatened_tiles(preview_rules,inspected) if not inspected.is_empty() else {}
  for index in range(slots.size()):
@@ -166,9 +182,13 @@ func _draw():
  draw_rect(map_rect.grow(4),Color("78684b"))
  for y in range(map_area.position.y,map_area.end.y):
   for x in range(map_area.position.x,map_area.end.x):
-   var symbol=chapter.map[y][x];var rect=Rect2(map_position(Vector2i(x,y)),Vector2.ONE*cell_size)
-   draw_rect(rect,Color(COLORS.get(symbol,"aeb58f")));draw_rect(rect,Color(1,1,.9,.10),false,1)
+   var tile=Vector2i(x,y);var symbol=chapter.map[y][x]
+   var rect=Rect2(map_position(tile),Vector2.ONE*cell_size)
+   draw_rect(rect,Color(COLORS.get(symbol,"aeb58f")))
    if symbol not in [".","p"]:draw_texture_rect(Icons.get_icon(symbol),rect.grow(-cell_size*.14),false,Color(1,1,1,.6))
+   if fog_active and not opening_sight.has(tile):
+    draw_rect(rect,Color("301d3ab8" if chapter.get("field_setting")=="storybook" else "142739b8"))
+   draw_rect(rect,Color(1,1,.9,.10),false,1)
  for point in all_danger:
   if map_area.has_point(point) and not danger.has(point):draw_rect(Rect2(map_position(point),Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.18))
  for point in danger:

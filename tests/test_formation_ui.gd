@@ -8,6 +8,62 @@ const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
 
+func check_opening_fog(app,viewport):
+ var tome=Draft.new();tome.load_storybook_template()
+ # Place the keeper just inside Sera's sight from the front slot.
+ tome.data.chapters[0].level.enemies[1].position=[10,9]
+ var compiled=tome.compile()
+ var original=app.game
+ var game=Rules.new(compiled.content);app.game=game
+ Draft.prepare_playtest(game,compiled.settings,0,239782,0)
+ game.story_seen=["opening_0"]
+ var before=canonical(game.save_data("camp"))
+ var disk=FileAccess.get_file_as_string(app.save_path)
+ app.show_formation();await process_frame
+ var board=app.ui.find_child("FormationBoard",true,false)
+ var picker=app.ui.find_child("FormationEnemyChoice",true,false)
+ var inspector=app.ui.find_child("FormationInspector",true,false)
+ var reach=app.ui.find_child("FormationAllReach",true,false)
+ var keeper_tile=Vector2i(10,9)
+ var keeper=board.preview_rules.living("enemy").filter(func(unit):return unit.name=="Red ink keeper")[0]
+ assert(board.fog_active and not board.opening_sight.has(keeper_tile))
+ assert(board.foes.is_empty() and board.enemy_markers.is_empty() and picker.item_count==1 and picker.disabled and reach.disabled)
+ board.inspect_enemy(keeper.id)
+ assert(not inspector.visible and board.inspected_id.is_empty() and board.danger.is_empty())
+ var range_key=InputEventKey.new();range_key.keycode=KEY_R;range_key.pressed=true
+ app._unhandled_input(range_key)
+ assert(not board.show_all_reach and board.all_danger.is_empty())
+ var sera=board.draft.find("sera")
+ board.choose(sera);board.choose(0);await process_frame
+ assert(board.opening_sight.has(keeper_tile) and board.enemy_markers.size()==1)
+ assert(board.foes.size()==1 and picker.item_count==2 and not picker.disabled and not reach.disabled)
+ assert(picker.get_item_metadata(1)==keeper.id and "Red ink keeper" in picker.get_item_text(1))
+ board.foes[0].pressed.emit();await process_frame
+ assert(inspector.visible and inspector.heading.text==keeper.name and picker.selected==1)
+ app._unhandled_input(range_key)
+ var actual=Rules.new(compiled.content)
+ assert(actual.restore_save(before)=="camp" and actual.set_formation_order(board.draft))
+ actual.start_battle()
+ assert(board.opening_sight==actual.Fog.sight(actual))
+ assert(board.contacts.map(func(unit):return unit.id)==actual.Fog.enemies(actual).map(func(unit):return unit.id))
+ assert(board.danger==app.tactics.threatened_tiles(board.preview_rules,board.inspected_unit()))
+ assert(board.all_danger==board.danger)
+ for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:
+  viewport.size=dimensions;await process_frame;await process_frame
+  assert(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(picker.get_global_rect()))
+  assert(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(reach.get_global_rect()))
+ board.restore_defaults();await process_frame
+ assert(board.foes.is_empty() and picker.item_count==1 and not inspector.visible and board.all_danger.is_empty())
+ assert(not board.has_node("PlanEnemy_"+keeper.id))
+ assert(canonical(game.save_data("camp"))==before and FileAccess.get_file_as_string(app.save_path)==disk)
+ game.trials.flags.fog=false
+ app.show_formation();await process_frame
+ board=app.ui.find_child("FormationBoard",true,false)
+ picker=app.ui.find_child("FormationEnemyChoice",true,false)
+ assert(not board.fog_active and board.opening_sight.is_empty() and board.foes.size()==7 and picker.item_count==8)
+ app.game=original
+ print("PASS: formation sight matches actual deployment, hides patrol markers, names and range, reacts to a scout swap, and preserves the live camp and its save")
+
 func check_large_formation(app,viewport):
  var draft=Draft.new();draft.load_roads_between_template()
  var start=draft.index_for("council_roads")
@@ -188,6 +244,7 @@ func run():
   var point=app.game.info().deployment_positions[draft.find(unit.id)];assert(app.game.pos(unit)==Vector2i(point[0],point[1]))
  var battle=canonical(app.game.save_data("battle"));assert(saved.load_game(app.save_path)=="battle" and canonical(saved.save_data("battle"))==battle)
  await check_large_formation(app,viewport)
+ await check_opening_fog(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d actual formation layouts, %d enemy inspections across eight classes, staff exclusions, exact individual/combined threat overlays, %d threatened-slot badges and held-R protection; camp buttons; occupied/empty swaps, Hard/pressure preview, default reset, Escape cancellation, untouched draft saves/RNG, keyboard/pointer swap, explicit Apply round trip and real deployment"%[layouts,inspections,warnings])
  quit()

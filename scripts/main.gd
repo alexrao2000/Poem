@@ -1121,6 +1121,17 @@ func save_and_return_from_preview(stage_name: String):
 	var reason="return_to_route" if campaign_preview.return=="route" else "return_to_title"
 	if persist_campaign(stage_name,true,reason):close_campaign_preview()
 
+func preparation_backdrop(node_name: String):
+	# Runtime lookup avoids 4.5.1 shutdown retention observed with this direct preload.
+	var backdrop=load("res://scripts/painted_backdrop.gd").new();backdrop.name=node_name
+	backdrop.configure(ui,[world,markers,pieces,stage])
+	var bg=ColorRect.new();bg.color=Color("182b3a");bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	backdrop.add_child(bg);bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var painting=TextureRect.new();painting.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	painting.texture=DialogueBackdrop.location_texture(game.info(),game.chapter,"opening",game.content.get("route_atlas"))
+	painting.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;painting.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	painting.modulate=Color(.53,.58,.64,.82);backdrop.add_child(painting);painting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
 func show_camp():
 	drop_mode=false
 	game.ensure_leader()
@@ -1137,15 +1148,7 @@ func show_camp():
 	if not trial_scene.is_empty():
 		persist_campaign("camp");show_dialogue(trial_scene,show_camp);return
 	reset_ui()
-	# Runtime lookup avoids 4.5.1 shutdown retention observed with this direct preload.
-	var backdrop=load("res://scripts/painted_backdrop.gd").new();backdrop.name="CouncilBackdrop"
-	backdrop.configure(ui,[world,markers,pieces,stage])
-	var bg=ColorRect.new();bg.color=Color("182b3a");bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	backdrop.add_child(bg);bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var painting=TextureRect.new();painting.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	painting.texture=DialogueBackdrop.location_texture(game.info(),game.chapter,"opening",game.content.get("route_atlas"))
-	painting.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;painting.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	painting.modulate=Color(.53,.58,.64,.82);backdrop.add_child(painting);painting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	preparation_backdrop("CouncilBackdrop")
 	var shell=MarginContainer.new();shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for k in ["margin_left","margin_right","margin_top","margin_bottom"]:shell.add_theme_constant_override(k,28)
 	ui.add_child(shell)
@@ -1220,10 +1223,14 @@ func show_camp():
 				var current=roster_view.get_ref();var control=selection.get_ref()
 				if current!=null and control!=null and control.has_focus():current.ensure_control_visible(control)).call_deferred()
 	ui.resized.connect(fit_company);fit_company.call()
+	var standalone_folio=game.content.chapters.size()==1 and game.info().get("field_setting","")=="storybook"
 	for u in game.roster:
-		var unlocked=game.trials.joined(game,u) and not u.get("fallen",false)
+		var joined=game.trials.joined(game,u)
+		var fallen=u.get("fallen",false)
+		if standalone_folio and not joined and not fallen:continue
+		var unlocked=joined and not fallen
 		var card=preload("res://scripts/company_card.gd").new();cards.add_child(card)
-		var portrait=portraits.get_unit_portrait(u) if unlocked or u.get("fallen",false) else map_catalog.preview_sprite(u)
+		var portrait=portraits.get_unit_portrait(u) if unlocked or fallen else map_catalog.preview_sprite(u)
 		var condition=game.trials.deployment_condition(game,u)
 		if game.trials.flags.fatigue and unlocked and u.id!="lyra":
 			condition.fatigue=int(u.get("fatigue",0));condition.limit=game.Fatigue.limit(u);condition.resting=game.Fatigue.resting(game,u)
@@ -1255,18 +1262,19 @@ func show_camp():
 
 func show_formation():
 	screen="formation";reset_ui()
+	if game.info().get("field_setting","")=="storybook":preparation_backdrop("FormationBackdrop")
 	var frame=menu_panel(1240)
 	label_in(frame,"STARTING POSITIONS",30,GOLD)
 	label_in(frame,"Select two numbered starting tiles to swap their allies. Empty tiles can be used too.",17)
 	var row=HBoxContainer.new();row.add_theme_constant_override("separation",20);row.size_flags_vertical=Control.SIZE_EXPAND_FILL;frame.add_child(row)
-	var board=preload("res://scripts/formation_board.gd").new();row.add_child(board);board.configure(game,map_catalog)
+	var board=preload("res://scripts/formation_board.gd").new();row.add_child(board)
+	board.contact_button_added.connect(interface_audio.watch)
+	board.configure(game,map_catalog)
 	for slot in board.slots:interface_audio.watch(slot)
-	for foe in board.foes:interface_audio.watch(foe)
 	var details=VBoxContainer.new();details.custom_minimum_size.x=240;row.add_child(details)
 	label_in(details,"%02d / %s"%[game.chapter+1,game.info().title],23,GOLD)
-	var enemy_choice=OptionButton.new();enemy_choice.name="FormationEnemyChoice";enemy_choice.clip_text=true;enemy_choice.add_item("Inspect an enemy…");enemy_choice.set_item_metadata(0,"");details.add_child(enemy_choice)
-	for enemy in board.preview_rules.living("enemy"):
-		enemy_choice.add_item(enemy.name+" / "+game.class_name_for(enemy));enemy_choice.set_item_metadata(enemy_choice.item_count-1,enemy.id)
+	var enemy_choice=OptionButton.new();enemy_choice.name="FormationEnemyChoice"
+	enemy_choice.clip_text=true;enemy_choice.fit_to_longest_item=false;details.add_child(enemy_choice)
 	interface_audio.watch(enemy_choice);enemy_choice.item_selected.connect(func(index):board.inspect_enemy(enemy_choice.get_item_metadata(index)))
 	if game.board_size().x>=34 or game.board_size().y>=24:
 		var focus_starts=CheckButton.new();focus_starts.name="FormationFocusStarts";focus_starts.text="Focus starting tiles"
@@ -1281,11 +1289,29 @@ func show_formation():
 	var hint=label_in(details,"",16);hint.name="FormationHint"
 	hint.autowrap_mode=TextServer.AUTOWRAP_OFF;hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	button_in(details,"Restore default positions",board.restore_defaults).name="DefaultFormation"
+	var legend_row=HBoxContainer.new();legend_row.add_theme_constant_override("separation",12);frame.add_child(legend_row)
+	var legend_text="Dark tiles: unscouted · !: threatened start · Gold: objective" if board.fog_active else "!: threatened start · Gold: objective · Red: inspected / pale red: all foes"
+	var legend=label_in(legend_row,legend_text,15,Color("766e5e"));legend.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var all_reach=CheckButton.new();all_reach.name="FormationAllReach"
+	all_reach.text="Scouted reach [R]" if board.fog_active else "All enemy reach [R]"
+	legend_row.add_child(all_reach);all_reach.toggled.connect(board.set_all_reach);interface_audio.watch(all_reach)
 	var refresh=func():
 		var enemy=board.inspected_unit();var inspecting=not enemy.is_empty()
 		var previous_view=inspector.visible
 		inspector.visible=inspecting;slot_list.visible=not inspecting
 		if inspecting:inspector.inspect(board.preview_rules,enemy)
+		var ids=board.contacts.map(func(contact):return contact.id)
+		if ids!=enemy_choice.get_meta("contacts",[]) or enemy_choice.item_count==0:
+			enemy_choice.set_meta("contacts",ids)
+			enemy_choice.clear()
+			var prompt="No foes in starting sight" if ids.is_empty() else "Inspect a scouted enemy…" if board.fog_active else "Inspect an enemy…"
+			enemy_choice.add_item(prompt);enemy_choice.set_item_metadata(0,"")
+			for contact in board.contacts:
+				var caption=contact.name if board.fog_active else contact.name+" / "+game.class_name_for(contact)
+				enemy_choice.add_item(caption)
+				enemy_choice.set_item_metadata(enemy_choice.item_count-1,contact.id)
+		enemy_choice.disabled=ids.is_empty()
+		all_reach.disabled=ids.is_empty()
 		for index in range(enemy_choice.item_count):
 			if enemy_choice.get_item_metadata(index)==board.inspected_id:enemy_choice.select(index)
 		for index in range(choices.size()):
@@ -1293,12 +1319,9 @@ func show_formation():
 			choices[index].text="%d / %s"%[index+1,unit.get("name","Empty")]
 			choices[index].tooltip_text=game.class_name_for(unit) if not unit.is_empty() else "An ally can start here."
 		hint.text="Choose a blue tile to swap." if inspecting else "Choose another slot to swap." if board.selected>=0 else "Inspect a foe from the list."
+		if not inspecting and board.selected<0 and ids.is_empty():hint.text="Swap allies to scout."
 		if previous_view!=inspecting:scroll.scroll_vertical=0
 	board.changed.connect(refresh);refresh.call()
-	var legend_row=HBoxContainer.new();legend_row.add_theme_constant_override("separation",12);frame.add_child(legend_row)
-	var legend=label_in(legend_row,"!: threatened start · Gold: objective · Red: inspected / pale red: all foes",15,Color("766e5e"));legend.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var all_reach=CheckButton.new();all_reach.name="FormationAllReach";all_reach.text="All enemy reach [R]";legend_row.add_child(all_reach)
-	all_reach.toggled.connect(board.set_all_reach);interface_audio.watch(all_reach)
 	var actions=HBoxContainer.new();actions.add_theme_constant_override("separation",12);frame.add_child(actions)
 	button_in(actions,"Apply formation",func():
 		if game.set_formation_order(board.draft):show_camp();persist_campaign("camp",true,"formation")).name="ApplyFormation"
@@ -2468,7 +2491,9 @@ func _unhandled_input(event):
 		get_viewport().set_input_as_handled();return
 	if screen=="formation" and event is InputEventKey and event.pressed and event.keycode==KEY_R:
 		if not event.echo:
-			var toggle=ui.find_child("FormationAllReach",true,false);toggle.button_pressed=not toggle.button_pressed;interface_audio.cue("select")
+			var toggle=ui.find_child("FormationAllReach",true,false)
+			if not toggle.disabled:
+				toggle.button_pressed=not toggle.button_pressed;interface_audio.cue("select")
 		get_viewport().set_input_as_handled();return
 	if screen in ["options","save_transfer"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		interface_audio.cue("back")

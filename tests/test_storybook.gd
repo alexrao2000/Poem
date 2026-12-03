@@ -109,6 +109,15 @@ func check_title_entry(compiled: Dictionary):
  assert(app.game.trials.flags.fog and app.game.trials.flags.engineering and app.campaign_save_path()==app.save_path+".unwritten-road")
  if app.screen=="dialogue":app.finish_dialogue()
  assert(app.screen=="camp" and app.chapter_dialogue(0,"opening")[0].text.contains("page turns"))
+ var council=app.ui.get_node("CouncilBackdrop")
+ var company=app.ui.find_child("CompanyCards",true,false)
+ assert(company.get_children().map(func(card):return str(card.name))==["Company_lyra","Company_oren","Company_sera","Company_ivo"])
+ var painting=council.get_child(1).texture
+ var before=app.game.save_data("camp")
+ app.show_formation();await process_frame
+ assert(app.ui.get_node("FormationBackdrop").get_child(1).texture==painting and not app.world.visible)
+ app.show_camp()
+ assert(app.game.save_data("camp")==before)
  assert(app.persist_campaign("camp") and not FileAccess.file_exists(app.save_path))
  app.close_campaign_preview();await process_frame
  assert(app.ui.find_children("*","Button",true,false).any(func(button):return button.text=="Continue The Unwritten Road"))

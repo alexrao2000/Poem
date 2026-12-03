@@ -75,6 +75,8 @@ At the war council, choose **Positions** to arrange the selected company before 
 
 Position choices carry forward to the next chapter’s numbered starting tiles. Removing or losing an ally leaves the surviving placements intact, and new selections fill free slots. Experiments that require Lyra still require her deployment, but she can use any starting tile. Old saves without a formation keep their previous placement; loading an active battle preserves its existing unit positions.
 
+With **Fog and scouting** enabled, the map shades tiles outside the draft formation’s opening sight. Moving a Ranger between starting tiles updates sight immediately, including the enemy picker and the **Scouted reach** overlay. Apply the formation to open the battle with the sight shown in the preview.
+
 ## Complete combat scene starters
 
 In Debug tools, choose **Stage a combat encounter**. Eight starters cover sword, lance, bow, staff healing, axe, magic, duelist and mounted combat across village, river, abbey, harbor, mountain, observatory and furnace settings. The selected ally and marked target are already in range; press **Enter** to preview an attack and **Enter** again to confirm. Healing takes one Enter press. The initial tactical view stays clear of forecast portraits.
