@@ -4,6 +4,7 @@ extends RefCounted
 const SETTING="storybook"
 const Page=preload("res://assets/shaders/storybook-page.gdshader")
 const Lane=preload("res://assets/shaders/storybook-lane.gdshader")
+const River=preload("res://assets/shaders/storybook-river.gdshader")
 const Surface=preload("res://scripts/map_surface.gd")
 const Winch=preload("res://scripts/field_winch.gd")
 const Overlay=preload("res://scripts/map_overlay.gd")
@@ -11,7 +12,8 @@ const INK=Color("292e49")
 const GOLD=Color("c89c5b")
 const ROAD=Color("ad5245")
 const COURT_OFFSET=.9
-const WASH={"p":Color("cfb383"),"~":INK,"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
+const WASH={"p":Color("cfb383"),"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
+const BANKS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
 
 static func page_material(dimensions: Vector2,ruled: bool) -> ShaderMaterial:
  var material=ShaderMaterial.new();material.shader=Page
@@ -33,17 +35,24 @@ static func build(scenery,parent: Node3D,game):
  binding_and_trim(scenery,parent,size,center)
  var terrain=SurfaceTool.new();terrain.begin(Mesh.PRIMITIVE_TRIANGLES)
  var relief=SurfaceTool.new();relief.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var river=SurfaceTool.new();river.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var map=game.info().map
+ var bounds=Rect2i(Vector2i.ZERO,game.board_size())
  for y in int(size.y):
   for x in int(size.x):
-   var symbol=game.info().map[y][x]
+   var symbol=map[y][x]
    var tile=Vector2i(x,y)
    var ground=Vector3(x,0,y)
    if WASH.has(symbol):
     var hue: Color=WASH[symbol]
-    var extent=.498 if symbol in ["~","#"] else .47
+    var extent=.498 if symbol=="#" else .47
     quad(terrain,ground+Vector3.UP*.006,Vector2(extent,extent),hue.lightened(float((x*9+y*7)%11)*.009))
-   if symbol=="~" and (x+y)%3==0:
-    quad(terrain,ground+Vector3((x%3-1)*.10,.012,(y%3-1)*.14),Vector2(.26,.014),Color("595673"))
+   if symbol=="~":
+    var banks=Color(0,0,0,0)
+    for side in BANKS.size():
+     var neighbor=tile+BANKS[side]
+     if not bounds.has_point(neighbor) or map[neighbor.y][neighbor.x]!="~":banks[side]=1.0
+    quad(river,ground+Vector3.UP*.007,Vector2(.5,.5),banks)
    if symbol=="f" and (x+y)%2==0:
     pine(relief,ground+Vector3(.24,.012,.30),.62+(x%3)*.08,Color("536959"))
    if symbol=="h" and (x-y)%3==0:
@@ -56,6 +65,8 @@ static func build(scenery,parent: Node3D,game):
     quad(terrain,ground+Vector3.UP*(Surface.RIDGE_HEIGHT-.005),Vector2(.48,.48),Color("b29075"))
  ink_mesh(scenery,parent,terrain,"ManuscriptTerrain")
  ink_mesh(scenery,parent,relief,"FoldedLandmarks")
+ var river_paint=ShaderMaterial.new();river_paint.shader=River
+ ink_mesh(scenery,parent,river,"RiverWash",river_paint)
  var goal: Vector2i=game.objective_position()
  keep(scenery,parent,Vector3(goal.x-.24,0,goal.y-.32),.54)
  for site in game.info().get("site_scenes",[]):
@@ -106,13 +117,15 @@ static func quad(mesh: SurfaceTool,center: Vector3,extent: Vector2,tint: Color):
 static func triangle(mesh: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,tint: Color):
  for point in [a,b,c]:mesh.set_color(tint);mesh.add_vertex(point)
 
-static func ink_mesh(scenery,parent: Node3D,mesh: SurfaceTool,id: String):
+static func ink_mesh(scenery,parent: Node3D,mesh: SurfaceTool,id: String,material: Material=null):
  var shape=mesh.commit()
  if shape==null or shape.get_surface_count()==0:return
- var material=StandardMaterial3D.new()
- material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
- material.cull_mode=BaseMaterial3D.CULL_DISABLED
- material.vertex_color_use_as_albedo=true;material.vertex_color_is_srgb=true
+ if material==null:
+  var ink=StandardMaterial3D.new()
+  ink.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+  ink.cull_mode=BaseMaterial3D.CULL_DISABLED
+  ink.vertex_color_use_as_albedo=true;ink.vertex_color_is_srgb=true
+  material=ink
  scenery.mesh(parent,shape,Vector3.ZERO,Vector3.ONE,material).name=id
 
 static func pine(mesh: SurfaceTool,at: Vector3,height: float,ink: Color):

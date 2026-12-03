@@ -44,6 +44,13 @@ func run():
  var renderer=preload("res://scripts/scenery.gd").new();renderer.batching_enabled=false
  var world=Node3D.new();root.add_child(world);renderer.landscape(world,resumed)
  assert(world.has_node("OpenFolio") and world.has_node("FoldedLandmarks") and world.has_node("MarginalLantern"))
+ var river=world.get_node("RiverWash")
+ assert(river.material_override.shader==Book.River)
+ var colors=river.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+ var tiles=0
+ for row in resumed.info().map:tiles+=row.count("~")
+ assert(colors.size()==tiles*6 and colors.count(Color(0,0,0,0))>0)
+ assert(colors.count(Color(1,0,0,0))>0 and colors.count(Color(0,1,0,0))>0)
  assert(world.has_node(Book.ink_name(Vector2i(15,8))) and not world.has_node(Book.ink_name(Vector2i(15,15))))
  var partially_painted=[false]
  var observe_stroke=func():
