@@ -6,6 +6,7 @@ const IRON=Color("454b53")
 const BRASS=Color("897551")
 const RED=Color("874637")
 const SLATE=Color("4a5663")
+const ROCK_PAINT=&"ridge_rock_paint"
 const ROCKS=[Vector3(-13,.83,-6.3),Vector3(-10.8,.57,-7.1),Vector3(-8.2,.97,-4.2),Vector3(-1.9,.52,-7.6),Vector3(1.6,.82,-6.25),Vector3(2.8,.44,-5.9),Vector3(9.4,.69,-4.6),Vector3(11.8,1.03,-6.8)]
 static var lit_glass: StandardMaterial3D
 static var unlit_glass: StandardMaterial3D
@@ -18,6 +19,25 @@ static func night_paving(source: ShaderMaterial) -> ShaderMaterial:
 static func ridge_paint(slope: MeshInstance3D) -> void:
  var dusk=slope.material_override.duplicate() as StandardMaterial3D
  dusk.albedo_color=Color("748895");slope.material_override=dusk
+
+static func make_rock_paint(source: ShaderMaterial,field: Node3D,game) -> ShaderMaterial:
+ var paint=source.duplicate() as ShaderMaterial
+ var bounds: Vector2i=game.board_size()
+ var limited=game.Fog.active(game)
+ field.set_meta(ROCK_PAINT,paint)
+ paint.set_shader_parameter("ridge_stone",true)
+ paint.set_shader_parameter("ridge_board_size",Vector2(bounds))
+ sync_rock_sight(field,bounds,limited,game.Fog.sight(game) if limited else {})
+ return paint
+
+static func sync_rock_sight(field: Node3D,bounds: Vector2i,limited: bool,seen: Dictionary):
+ if not field.has_meta(ROCK_PAINT):return
+ var patch=Image.create_empty(bounds.x,bounds.y,false,Image.FORMAT_L8)
+ if limited:
+  for tile in seen:patch.set_pixelv(tile,Color.WHITE)
+ else:patch.fill(Color.WHITE)
+ var paint: ShaderMaterial=field.get_meta(ROCK_PAINT)
+ paint.set_shader_parameter("ridge_sight",ImageTexture.create_from_image(patch))
 
 static func crags(scenery,parent: Node3D,center: Vector3,shelter_site: Vector3):
  var paint=night_paving(scenery.ground_material(1))

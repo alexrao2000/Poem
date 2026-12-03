@@ -40,11 +40,13 @@ var rescue_opacity=1.0
 var tactical_details_visible=true
 var cutaway_dim=0.0
 var on_war_table=false
+var on_night_ridge=false
 
-func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="",shared_count=0,war_table=false,paired=false):
+func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="",shared_count=0,war_table=false,paired=false,night_ridge=false):
  unit_id=unit.id;team=unit.team;spent=unit.acted;downed=unit.get("downed",false)
  flying=unit.get("airborne",false) and not downed
  on_war_table=war_table
+ on_night_ridge=night_ridge
  hp_ratio=clampf(float(unit.hp)/maxf(1,unit.max_hp),0,1)
  setup(source,source.asset_id_for(unit))
  sprite.pixel_size=TACTICAL_PIXEL_SIZE;sprite.no_depth_test=true;sprite.render_priority=2
@@ -246,7 +248,7 @@ func set_cutaway_dim(value: float):
  refresh_tint(sprite.modulate.a)
 
 func refresh_tint(alpha: float):
- var tint=Color(.78,.78,.78) if spent else Color.WHITE
+ var tint=(Color(.92,.92,.94) if on_night_ridge else Color(.78,.78,.78)) if spent else Color.WHITE
  if team=="enemy" and not spent and not visual_id.begins_with("enemy."):tint=Color(1,.72,.68)
  if downed:tint=Color("d8a178")
  if cutaway_dim>0:tint*=Color.WHITE.lerp(CUTAWAY_TINT,cutaway_dim)
@@ -275,7 +277,7 @@ func update_pinions():
 func update_frame():
  super.update_frame()
  if spent and catalog.has_method("spent_frame_texture"):
-  sprite.texture=catalog.spent_frame_texture(visual_id,player.frame_index())
+  sprite.texture=catalog.spent_frame_texture(visual_id,player.frame_index(),on_night_ridge)
  else:sprite.texture=catalog.frame_texture(visual_id,player.frame_index())
  var frame=player.asset.frames[player.frame_index()]
  var scale_value=catalog.frame_scale(player.asset,frame)

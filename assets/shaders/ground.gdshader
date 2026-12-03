@@ -8,6 +8,9 @@ const float WANG_FAR_MIP = 4.0;
 uniform sampler2D atlas_texture : source_color, filter_linear_mipmap;
 uniform sampler2D wang_texture : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool night_field = false;
+uniform bool ridge_stone = false;
+uniform sampler2D ridge_sight : filter_linear, repeat_disable;
+uniform vec2 ridge_board_size = vec2(1.0);
 uniform bool wang_enabled = false;
 uniform int natural_surface = 0;
 uniform float wang_scale = 2.44921875;
@@ -66,6 +69,7 @@ void fragment() {
 	vec2 uv = abs(fract(world_position.xz * 0.25) * 2.0 - 1.0) * 0.496 + 0.002;
 	vec3 paint;
 	float paving = 1.0;
+	float road = 0.0;
 	if (blend_edges) {
 		vec2 ground = world_position.xz;
 		ground += vec2(sin(ground.y * 5.1 + ground.x * 2.3), cos(ground.x * 4.7 - ground.y * 2.1)) * 0.035;
@@ -75,6 +79,7 @@ void fragment() {
 		float total = dot(weights, vec4(1.0));
 		weights = total > 0.001 ? weights / total : vec4(1.0, 0.0, 0.0, 0.0);
 		paving = weights.a;
+		road = weights.g;
 		if (wang_enabled) {
 			paint = wang_paint(index, 0, local_uv, dx, dy) * weights.r
 				+ texture(atlas_texture, uv + vec2(0.5, 0.0)).rgb * weights.g
@@ -112,6 +117,14 @@ void fragment() {
 	}
 	if (night_field) {
 		float luminance = dot(ALBEDO, vec3(0.21, 0.72, 0.07));
-		ALBEDO = mix(ALBEDO, vec3(luminance), 0.28) * vec3(0.46, 0.59, 0.81);
+		vec3 pasture = mix(ALBEDO, vec3(luminance), 0.35) * vec3(0.46, 0.63, 0.72);
+		vec3 track = mix(ALBEDO, vec3(luminance), 0.62) * vec3(0.72, 0.76, 0.83);
+		ALBEDO = mix(pasture, track, road);
+	}
+	if (ridge_stone) {
+		float sight = texture(ridge_sight, (world_position.xz + vec2(0.5)) / ridge_board_size).r;
+		float grain = dot(ALBEDO, vec3(0.21, 0.72, 0.07));
+		vec3 slate = mix(ALBEDO, vec3(grain), 0.72);
+		ALBEDO = slate * mix(vec3(0.19, 0.26, 0.38), vec3(0.55, 0.66, 0.76), sight);
 	}
 }

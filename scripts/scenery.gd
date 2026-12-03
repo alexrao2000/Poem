@@ -259,9 +259,9 @@ func cylinder(parent,p,height,radius,color,top=-1.0):
   if cylinders.size()<MAX_CACHED_CYLINDERS:cylinders[key]=shape
  return mesh(parent,shape,p,Vector3.ONE,material(color))
 
-func boulder(parent,p,radius):
+func boulder(parent,p,radius,paint: Material=null):
  var forms=preload("res://scripts/rock_forms.gd")
- var rock=mesh(parent,forms.mesh(forms.variant_at(p)),p,Vector3(radius,radius*.6,radius*.8),ground_material(1))
+ var rock=mesh(parent,forms.mesh(forms.variant_at(p)),p,Vector3(radius,radius*.6,radius*.8),paint if paint!=null else ground_material(1))
  rock.name="Boulder";return rock
 
 func arch_span(parent,p,inner_radius=.5,thickness=.4,depth=.6):
@@ -323,14 +323,14 @@ func conifer(parent,p,seed_value,theme):
  crown.extra_cull_margin=.02
  crown.set_meta("conifer_variant",variant)
 
-func ridge_edges(parent,game,point: Vector2i):
+func ridge_edges(parent,game,point: Vector2i,stone: Material=null):
  var height=MapSurface.RIDGE_HEIGHT
  for side in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
   if game.high_ground(point+side):continue
   var outward=Vector3(side.x,0,side.y)
   var center=Vector3(point.x,height*.5,point.y)+outward*.485
   var ledge=block(parent,center,Vector3(.07,height,1) if side.x!=0 else Vector3(1,height,.07),Color.WHITE)
-  ledge.name="RidgeFace";ledge.material_override=detail_material(3)
+  ledge.name="RidgeFace";ledge.material_override=stone if stone!=null else detail_material(3)
   if game.terrain(point)=="p" and game.terrain(point+side)=="p":
    for tread in 3:
     var step_height=height*(3-tread)/4.0
@@ -450,6 +450,7 @@ func landscape(parent,game):
  var decks=game.Winch.lowered_decks(game)
  var steam_tiles=game.Flood.points(game.info().flood) if game.Flood.is_steam(game.info()) else []
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
+ var ridge_stone=NightSignal.make_rock_paint(ground_material(1),parent,game) if field_setting=="night_beacon" else null
  var theme=game.info().get("environment","village")
  var starfall_log=StarfallTerrain.log_point(game.info())
  var starfall_grille=StarfallTerrain.garden_site(game.info(),"east_grille")
@@ -495,7 +496,7 @@ func landscape(parent,game):
    var t=game.terrain(point)
    var raised=game.high_ground(point)
    var p=Vector3(x,MapSurface.RIDGE_HEIGHT if raised else 0.0,y)
-   if raised:ridge_edges(parent,game,point)
+   if raised:ridge_edges(parent,game,point,ridge_stone)
    if t in ["~","="]:
     var water=quay_water if quay_has_brazier else water_material(water_theme)
     var water_cell=mesh(parent,plane_shape(Vector2.ONE),p+Vector3.UP*MAP_WATER_LEVEL,Vector3.ONE,water);water_cell.name="MapWater"
@@ -531,7 +532,7 @@ func landscape(parent,game):
    elif t=="=" and theme=="harbor":harbor_pier(parent,p,game,point)
    elif t=="=":bridge(parent,p,theme=="road")
    elif t=="f":tree(parent,p+Vector3(.22,0,-.22),x+y*17,theme)
-   elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32)
+   elif t=="h":boulder(parent,p+Vector3(.22,0,-.2),.32,ridge_stone)
    elif t=="#" and field_setting=="grain_yard":KilnYard.brick_stack(self,parent,game,Vector2i(x,y))
    elif t=="#" and field_setting=="print_room":Workrooms.type_case(self,parent,p,1.02)
    elif t=="#" and quay_has_brazier and board.x>=22 and board.y>=16 and point in [Vector2i(19,3),Vector2i(16,10),Vector2i(18,15)]:
@@ -554,7 +555,7 @@ func landscape(parent,game):
     StarfallTerrain.garden_wall(self,parent,p,joins_x,x==board.x-1 or y==board.y-1)
    elif t=="#" and theme=="mountain":
     var borders_road=field_setting=="night_beacon" and [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].any(func(step):return game.terrain(point+step)=="p")
-    boulder(parent,p+Vector3(0,.2,0),.62 if borders_road else .8)
+    boulder(parent,p+Vector3(0,.2,0),.62 if borders_road else .8,ridge_stone)
    elif t=="#" and not building_cells.has(Vector2i(x,y)):
     if theme=="abbey" and y==ABBEY_COURT_BACK_ROW:continue
     for row in range(3):

@@ -93,13 +93,14 @@ func frame_scale(asset: Dictionary, frame: Dictionary) -> Vector2:
  if density>0:return Vector2(density,density)
  return Vector2(asset.logical_frame_px[0],asset.logical_frame_px[1])/Vector2(frame.rect[2],frame.rect[3])
 
-func spent_frame_texture(id: String,index: int) -> Texture2D:
+func spent_frame_texture(id: String,index: int,night_ridge=false) -> Texture2D:
  var original=frame_texture(id,index)
  if original==null:return null
- var key=id+":"+str(index)
+ var key=id+":"+str(index)+ (":night" if night_ridge else "")
  if spent_textures.has(key):return spent_textures[key]
  var gray=original.get_image().duplicate()
  if gray.is_compressed():gray.decompress()
- gray.adjust_bcs(1.0,1.0,0.0)
+ if night_ridge:gray.adjust_bcs(1.13,.89,.11)
+ else:gray.adjust_bcs(1.0,1.0,0.0)
  spent_textures[key]=ImageTexture.create_from_image(gray)
  return spent_textures[key]

@@ -6,6 +6,7 @@ extends RefCounted
 const Overlay=preload("res://scripts/map_overlay.gd")
 const FOLIO_WASH=preload("res://assets/shaders/storybook-fog.gdshader")
 const RIDGE_FOG=preload("res://assets/shaders/ridge-fog.gdshader")
+const NightSignal=preload("res://scripts/night_signal.gd")
 const STAFF_RADIUS=3
 const HAND_BONUS=3
 const DEFAULT_SIGHT=3
@@ -304,7 +305,7 @@ static func draw_light_preview(parent: Node3D,tiles: Array,marker_name: String,h
  paint.render_priority=1
  light.material_override=paint
 
-static func draw(parent: Node3D,game,height_at: Callable):
+static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null):
  var limited=active(game)
  var visible=sight(game) if limited else {}
  var state=[]
@@ -314,6 +315,8 @@ static func draw(parent: Node3D,game,height_at: Callable):
    visible,game.story_seen.duplicate(),game.staff_lights.duplicate()]
  if parent.get_meta(MAP_STATE,[])==state:return
  parent.set_meta(MAP_STATE,state)
+ if field!=null and game.info().get("field_setting","")=="night_beacon":
+  NightSignal.sync_rock_sight(field,game.board_size(),limited,visible)
  for layer in MAP_LAYERS:
   var node=parent.get_node_or_null(NodePath(layer))
   if node==null:continue
