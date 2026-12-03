@@ -1,0 +1,384 @@
+{
+  "level": {
+    "title": "The Last Margin",
+    "place": "The Sealed Leaf",
+    "environment": "castle",
+    "score_theme": "folio",
+    "field_setting": "storybook",
+    "presentation": "battlefield",
+    "route_position": [
+      0.53,
+      0.35
+    ],
+    "route_note": "A sliver of real daylight shows through two cuts on the outer edge of the folio.",
+    "intro": "The Binder tears the company’s road out of the page. Two cuts in the outer margin open back into the room.",
+    "outro": "The company is out. Behind them, the Binder’s riders reach the blank edge and stand still.",
+    "tactical_brief": "Paint one road across each ink river. The north exit is watched by a bow and the Binder. The south exit is farther from the lamp, and riders arrive behind you. Bring every ally out, carrying anyone who cannot walk.",
+    "map": [
+      ".............~~~.........~~~......",
+      ".............~~~.........~~~......",
+      ".............~~~.........~~~......",
+      ".fffff.......~~~....ffff.~~~fffff.",
+      ".fffff.......~~~hhhhffff.~~~fffff.",
+      ".fffffffff...~~~hhhhffff.~~~....pp",
+      ".fffffffff...~~~hhhhffff.~~~.hhhpp",
+      ".fffffffffppp~~~p+ppp....~~~.hhopp",
+      ".hhhff....p..~~~....p....~~~.hhhpp",
+      ".hhh......p..~~~ff..p....~~~....pp",
+      "....ppppppppp~~~ff..ppppp~~~pppppp",
+      ".......p.....~~~ff..p###.~~~.....p",
+      ".......p.###.~~~ff..p###.~~~#####p",
+      ".ffffffp.###.~~~.fffp###.~~~.....p",
+      ".ffffffp.....~~~.fffp###.~~~.....p",
+      ".ffffffp.....~~~....p....~~~.fff.p",
+      ".ffffffpppppp~~~pp+ppppp.~~~.fff.p",
+      ".ffhhhhh.....~~~....fffpp~~~pppf.p",
+      ".ffhhhhh.....~~~....fffff~~~.fpf.p",
+      "...hhfffffff.~~~hhhhfffff~~~hhpppp",
+      ".....fffffff.~~~hhhhfffff~~~hhhh..",
+      ".....fffffff.~~~hhhh.....~~~......",
+      ".....fffffff.~~~hhhh.....~~~......",
+      ".............~~~.........~~~......"
+    ],
+    "objective": "rout",
+    "objective_position": [
+      31,
+      7
+    ],
+    "turn_limit": 16,
+    "deployment_positions": [
+      [
+        8,
+        10
+      ],
+      [
+        8,
+        11
+      ],
+      [
+        7,
+        10
+      ],
+      [
+        7,
+        11
+      ]
+    ],
+    "enemy_level": 5,
+    "fog_enabled": true,
+    "exits": [
+      {
+        "id": "outer_margin",
+        "name": "Outer margin",
+        "position": [
+          33,
+          5
+        ]
+      },
+      {
+        "id": "knife_slit",
+        "name": "Knife slit",
+        "position": [
+          33,
+          19
+        ]
+      }
+    ],
+    "enemies": [
+      {
+        "position": [
+          31,
+          7
+        ],
+        "job": "Arcanist",
+        "ai": "guard",
+        "name": "The Binder",
+        "item": "thunder"
+      },
+      {
+        "position": [
+          11,
+          9
+        ],
+        "job": "Vanguard",
+        "ai": "sentry",
+        "name": "Black nib guard",
+        "item": "iron_sword"
+      },
+      {
+        "position": [
+          11,
+          14
+        ],
+        "job": "Corsair",
+        "ai": "sentry",
+        "name": "Paper hound",
+        "item": "hatchet"
+      },
+      {
+        "position": [
+          21,
+          10
+        ],
+        "job": "Vanguard",
+        "ai": "sentry",
+        "name": "Seam scribe",
+        "item": "iron_sword"
+      },
+      {
+        "position": [
+          22,
+          15
+        ],
+        "job": "Warden",
+        "ai": "sentry",
+        "name": "Page stitcher",
+        "item": "mend_staff"
+      },
+      {
+        "position": [
+          29,
+          8
+        ],
+        "job": "Ranger",
+        "ai": "sentry",
+        "name": "Margin bow",
+        "item": "scout_bow"
+      },
+      {
+        "position": [
+          31,
+          17
+        ],
+        "job": "Knight",
+        "ai": "guard",
+        "name": "Slit keeper",
+        "item": "iron_lance"
+      },
+      {
+        "position": [
+          5,
+          11
+        ],
+        "job": "Rider",
+        "ai": "pursue",
+        "name": "Binding rider",
+        "item": "javelin",
+        "arrival_turn": 5,
+        "arrival_phase": "enemy"
+      },
+      {
+        "position": [
+          28,
+          21
+        ],
+        "job": "Corsair",
+        "ai": "pursue",
+        "name": "Paper shearer",
+        "item": "hatchet",
+        "arrival_turn": 8,
+        "arrival_phase": "enemy"
+      }
+    ],
+    "hard_enemies": [
+      {
+        "position": [
+          24,
+          6
+        ],
+        "job": "Duelist",
+        "ai": "pursue",
+        "name": "Ink bailiff",
+        "item": "dueling_sword",
+        "arrival_turn": 6,
+        "arrival_phase": "enemy"
+      }
+    ],
+    "site_scenes": [
+      {
+        "id": "seam_nib",
+        "position": [
+          24,
+          10
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 3
+        },
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "Fresh ink sits on the old thread marks. The new line reaches all the way to the outer bank."
+          }
+        ]
+      },
+      {
+        "id": "knife_nib",
+        "position": [
+          24,
+          17
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 3
+        },
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The page curls under the brush. When the company lays it flat, they can see a slit along the edge."
+          }
+        ]
+      },
+      {
+        "id": "upper_well",
+        "position": [
+          12,
+          7
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 3
+        },
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The top of the river is already dry. The brush catches on the raised ink and leaves a firm edge for the next boot."
+          }
+        ]
+      },
+      {
+        "id": "lower_well",
+        "position": [
+          12,
+          16
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 3
+        },
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The reflections hold still as the last stroke dries. The prints on the other side are still fresh."
+          }
+        ]
+      },
+      {
+        "id": "seam_lamp",
+        "position": [
+          17,
+          7
+        ],
+        "signal_light": true,
+        "signal_range": 6,
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "When {visitor} raises the paper shutters, fresh sword marks appear across the seam. Someone was here before them."
+          }
+        ]
+      },
+      {
+        "id": "fold_shelter",
+        "position": [
+          18,
+          16
+        ],
+        "refill_tonics": true,
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The fold shelters a cup of clean water and a roll of cloth. The surface of the water has never been painted."
+          }
+        ]
+      }
+    ],
+    "lighting": {
+      "sun": "dfc0a6",
+      "energy": 0.79,
+      "ambient": 0.66,
+      "top": "382c50",
+      "horizon": "a58a86",
+      "haze": 0.16
+    }
+  },
+  "opening": [
+    {
+      "speaker": "narrator",
+      "text": "The Binder lays a ruler across the leaf and draws his blade along it. The road drops away in two long strips."
+    },
+    {
+      "speaker": "sera",
+      "text": "Both cuts go from edge to edge. We can still make a road across, if the ink will take.",
+      "when_absent": [
+        {
+          "speaker": "narrator",
+          "text": "The cuts run from edge to edge. There is nowhere to go around either river."
+        }
+      ]
+    },
+    {
+      "speaker": "ivo",
+      "text": "I can see the room through that tear. Look for daylight once we reach the far bank.",
+      "when_absent": [
+        {
+          "speaker": "narrator",
+          "text": "Through a tear on the far side, real daylight falls across the ink."
+        }
+      ]
+    },
+    {
+      "speaker": "lyra",
+      "text": "Get to the far edge. If anyone falls, we take them with us."
+    }
+  ],
+  "phase_scenes": [
+    {
+      "id": "hoofbeats_in_the_binding",
+      "turn": 4,
+      "phase": "player",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Hoofbeats come from the stitched edge behind the company."
+        },
+        {
+          "speaker": "lyra",
+          "text": "The next person across waits on the bank. We need somebody watching our road."
+        }
+      ]
+    }
+  ],
+  "closing": [
+    {
+      "speaker": "narrator",
+      "text": "The last hand clears the page. A spear follows it through, catches in the paper, and snaps its painted shaft."
+    }
+  ],
+  "outcomes": [
+    {
+      "at": "closing",
+      "chapter": "chapter_01",
+      "event": "@escape_outer_margin",
+      "seen": true,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The outer margin has room for everyone’s footprints. Lyra tears it free and takes it to the window to dry."
+        }
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_01",
+      "event": "@escape_knife_slit",
+      "seen": true,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The slit closes behind them. On the other side of the leaf, a fine red thread now leads to the last place they stood."
+        }
+      ]
+    }
+  ]
+}

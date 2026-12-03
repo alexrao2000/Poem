@@ -4,6 +4,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 func _initialize():call_deferred("run")
 func run():
+ check_folio_evacuation()
  var draft=Draft.new();draft.load_roads_between_template()
  assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
  var built=draft.compile()
@@ -50,3 +51,57 @@ func run():
  var bad=draft.data.chapters[15].level.exits[0];bad.position=[3,3];assert(not draft.battle_problem(draft.data.chapters[15].level).is_empty())
  print("PASS: three escape routes, last survivor rescue, allegiance and experience after leaving, locked objectives, no repeated departures, saved withdrawals and different next-chapter scenes")
  quit()
+
+func check_folio_evacuation():
+ var draft=Draft.new();draft.load_last_margin_template()
+ assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
+ var level=draft.battle_level(0)
+ assert(level.map.size()==24 and level.map[0].length()==34)
+ var targets=[{"tile":Vector2i(33,5),"kind":"exit"},{"tile":Vector2i(33,19),"kind":"exit"}]
+ assert(not draft.route_from_deployment(level,Vector2i(33,5)) and not draft.route_from_deployment(level,Vector2i(33,19)))
+ assert(draft.battle_readiness(0).title=="Ready")
+ draft.data.settings.engineering=false
+ assert(draft.battle_readiness(0).targets==targets)
+ draft.data.settings.engineering=true
+ var isolated=level.duplicate(true)
+ for y in isolated.map.size():draft.paint(isolated,Vector2i(32,y),"#")
+ assert(not draft.battle_problem(isolated).is_empty())
+ var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty())
+ var built=copy.compile()
+ var routes=[
+  {"start":Vector2i(11,7),"exit":"outer_margin","line":"window to dry",
+   "wells":{"upper_well":Vector2i(12,7),"seam_nib":Vector2i(24,10)},
+   "steps":[Vector2i(12,7),Vector2i(16,7),Vector2i(20,7),Vector2i(22,9),Vector2i(24,10),Vector2i(28,10),Vector2i(31,10),Vector2i(32,7),Vector2i(33,5)]},
+  {"start":Vector2i(11,16),"exit":"knife_slit","line":"fine red thread",
+   "wells":{"lower_well":Vector2i(12,16),"knife_nib":Vector2i(24,17)},
+   "steps":[Vector2i(12,16),Vector2i(16,16),Vector2i(20,16),Vector2i(24,17),Vector2i(28,17),Vector2i(30,17),Vector2i(33,19)]}]
+ for route in routes:
+  var game=Rules.new(built.content)
+  Draft.prepare_playtest(game,built.settings,0,221804,0);game.start_battle()
+  assert(game.Fog.active(game) and game.Evac.active(game) and game.death_door and game.action_saves)
+  var scout=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+  scout.x=route.start.x;scout.y=route.start.y
+  game.living("enemy")[0].hp=0
+  assert(game.result().is_empty())
+  for step in route.steps:
+   assert(game.move_unit(scout,step),"Cannot move from %s to %s"%[game.pos(scout),step])
+   var key=route.wells.find_key(step)
+   if key!=null:
+    var far_bank=step+Vector2i(4,0)
+    assert(game.movement_path(scout,far_bank).is_empty())
+    var ink=game.Winch.lower(game,scout)
+    assert(ink.id==key and game.Winch.water_span(ink).all(func(tile):return game.terrain(tile)=="="))
+   game.next_player_turn()
+  var resumed=Rules.new(built.content)
+  assert(resumed.import_code(game.export_code("battle"))=="battle")
+  var last=resumed.living("player").filter(func(unit):return unit.id=="sera")[0]
+  var gate=resumed.Evac.gate_at(resumed,last)
+  assert(gate.id==route.exit)
+  for ally in resumed.living("player"):
+   if ally.id!="sera":
+    ally.x=33;ally.y=gate.position[1]
+    assert(resumed.Evac.depart(resumed,ally))
+  assert(resumed.Evac.depart(resumed,last) and resumed.result()=="victory")
+  var closing=Draft.Outcomes.lines(built.story,0,"closing",resumed.story_seen)
+  assert(closing.size()==2 and closing[-1].text.contains(route.line))
+ print("PASS: The Last Margin needs ink engineering on both rivers, reaches both exits through real moves, and saves each route and its closing scene")

@@ -2374,6 +2374,7 @@ func open_library():
  action(list,"Copy Poem with the Valley battle",open_template.bind(draft.load_poem_template.bind(true))).name="EditorValleyTemplate"
  action(list,"Copy Riverwatch",open_template.bind(draft.load_riverwatch_template)).name="EditorRiverwatchTemplate"
  action(list,"Copy The Unwritten Road",open_template.bind(draft.load_storybook_template)).name="EditorStorybookTemplate"
+ action(list,"Copy The Last Margin",open_template.bind(draft.load_last_margin_template)).name="EditorLastMarginTemplate"
  action(list,"Copy Hold the Valley Roads",open_template.bind(draft.load_valley_roads_trial,true))
  var signals=row(list)
  var permanent=CheckButton.new();permanent.name="EditorSignalsPermadeath"
@@ -2491,8 +2492,8 @@ func show_readiness():
    for target in readiness.get("targets",[]):
     var tile: Vector2i=target.tile
     var kind: String=target.kind
-    var label: String={"ink_well":"Ink well","seize":"Standard","defend":"Defense position"}[kind]
-    var jump=action(section,"Show %s at %d, %d"%[label.to_lower(),tile.x,tile.y],func():
+    var label: String={"ink_well":"ink well","seize":"standard","defend":"defense position","exit":"exit"}[kind]
+    var jump=action(section,"Show %s at %d, %d"%[label,tile.x,tile.y],func():
      show_readiness_tile.call_deferred(index,tile,kind=="ink_well"))
     jump.name="EditorReadinessTile_%d_%d_%d"%[index,tile.x,tile.y]
     jump.alignment=HORIZONTAL_ALIGNMENT_LEFT

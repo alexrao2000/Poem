@@ -42,6 +42,8 @@ Choose **Storybook folio** under **Map scenery** to paint on the leaves of an op
 
 An ink well can sit on an island reached by another ink road. The editor follows available crossings from the deployment area and flags wells that are still cut off. You can put the tile events in any order. With **Gates and drawbridges** enabled, **Check campaign** also includes ink roads when checking access to seize and defense objectives.
 
+Ink roads can also lead to evacuation exits on the edge of the field. **Copy The Last Margin** in **Open drafts** gives you a 34 × 24 example with two rivers, four wells and two exits. With field engineering enabled, the editor follows the connected roads when checking each exit. Open Story to edit the ending attached to the last ally’s exit.
+
 In Battle, **Ink well access** outlines opening wells in teal and wells reached after a crossing in gold. Red outlines mark a well with no approach or an invalid crossing. The count updates as you edit terrain and tile events.
 
 Choose **Tile events** in the Battle map’s tool list and select a square to open its event in Story. Selecting an empty square creates a tile event there. The keyboard cursor and Enter open the same editor. In Story, **Show on map** returns to the selected event’s square, including events that follow a route pin.

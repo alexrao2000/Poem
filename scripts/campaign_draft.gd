@@ -300,6 +300,13 @@ func load_storybook_template():
  for recruit in data.recruits:
   if endings.has(recruit.id):recruit.ending=endings[recruit.id]
 
+func load_last_margin_template():
+ data=new_document(false)
+ data.title="The Last Margin"
+ for rule in ["fog","engineering","evacuation","death_door","action_saves"]:data.settings[rule]=true
+ var leaf=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_last_margin.json"))
+ data.chapters[0].merge(leaf,true)
+
 func load_riverwatch_template():
  data=new_document(false)
  data.title="Riverwatch"
@@ -911,6 +918,8 @@ func gear_for(job: String) -> Array:
 
 func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var occupied={}
+ var folio=level.get("field_setting","")=="storybook"
+ var ink_exits: Array[Vector2i]=[]
  for tile in level.get("ridges",[]):
   if level.map[int(tile[1])][int(tile[0])] not in Rules.RIDGE_TERRAIN:return "Mark high ground on plain, path, or hill."
  if level.has("flood") and (level.flood.tiles.is_empty() or not level.flood.tiles.all(func(tile):return walkable(level,tile))):
@@ -924,8 +933,11 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
  for gate in level.get("exits",[]):
-  var at=Vector2i(gate.position[0],gate.position[1])
-  if not walkable(level,gate.position) or not route_from_deployment(level,at):return "Connect each evacuation exit to a deployment tile."
+  var at=Rules.Winch.point(gate.position)
+  if not walkable(level,gate.position):return "Connect each evacuation exit to a deployment tile."
+  if not route_from_deployment(level,at):
+   if not folio:return "Connect each evacuation exit to a deployment tile."
+   ink_exits.append(at)
   if at.x not in [0,level.map[0].length()-1] and at.y not in [0,level.map.size()-1]:return "Place the exit on the edge of the field."
  if level.has("dispatch"):
   var station=level.dispatch.destination
@@ -937,7 +949,6 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    return "Connect the dispatch to the deployment area and its receiving station."
  if not Rules.ReserveOrders.valid_orders(level):return "A shared order needs at least two sites on different tiles, each stopping a different reserve."
  var opened={};var emplacements={};var reading_tiles={};var flood_controls={}
- var folio=level.get("field_setting","")=="storybook"
  var ink_roads={}
  for site in level.get("site_scenes",[]):
   if site.has("reading"):
@@ -1013,12 +1024,17 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not site.get("stop_reserve","").is_empty():
    var reserves=(level.enemies+level.hard_enemies).filter(func(enemy):return Rules.delayed_enemy(enemy) and enemy.get("name","")==site.stop_reserve)
    if reserves.size()!=1:return "A reserve interception needs a unique named reinforcement."
- if not ink_roads.is_empty():
+ if not ink_roads.is_empty() or not ink_exits.is_empty():
   var reachable=ink_route_tiles(level,ink_roads)
   var isolated=ink_roads.keys().filter(func(well):return not reachable.has(well))
   if not isolated.is_empty():
    for well in isolated:targets.append({"tile":well,"kind":"ink_well"})
    return "Ink well at %d, %d needs a path from deployment or a reachable ink road."%[isolated[0].x,isolated[0].y]
+  var engineering=data.settings.get("engineering",false)
+  var disconnected=ink_exits.filter(func(exit):return not engineering or not reachable.has(exit))
+  if not disconnected.is_empty():
+   for exit in disconnected:targets.append({"tile":exit,"kind":"exit"})
+   return "Connect each evacuation exit to deployment. Ink roads count when field engineering is enabled."
  if Rules.delayed_enemy(level.enemies[0]):return "The commander must start on the board."
  if level.objective=="defend":
   if not walkable(level,level.objective_position):return "Put the defense position on passable terrain."

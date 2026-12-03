@@ -72,6 +72,8 @@ static func build(scenery,parent: Node3D,game):
  ink_mesh(scenery,parent,river,"RiverWash",river_paint)
  var goal: Vector2i=game.objective_position()
  keep(scenery,parent,Vector3(goal.x-.24,0,goal.y-.32),.54)
+ if game.Evac.active(game):
+  for gate in game.info().exits:margin_exit(scenery,parent,gate,game.board_size())
  for site in game.info().get("site_scenes",[]):
   var tile=Winch.point(site.position)
   var fixture: Node3D
@@ -84,6 +86,21 @@ static func build(scenery,parent: Node3D,game):
    fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.site_scene_token(site) in game.story_seen)
   if fixture!=null:fixture.set_meta("scouting_tile",tile)
  refresh_sites(parent,game)
+
+static func margin_exit(scenery,parent: Node3D,gate: Dictionary,bounds: Vector2i):
+ var tile=Winch.point(gate.position)
+ var edge=Vector2i.DOWN
+ if tile.x==0:edge=Vector2i.LEFT
+ elif tile.x==bounds.x-1:edge=Vector2i.RIGHT
+ elif tile.y==0:edge=Vector2i.UP
+ var cut=Node3D.new();cut.name="MarginExit_"+gate.id;parent.add_child(cut)
+ cut.position=Vector3(tile.x+edge.x*.50,.025,tile.y+edge.y*.50)
+ cut.rotation.y=atan2(edge.x,edge.y)
+ var folds=SurfaceTool.new();folds.begin(Mesh.PRIMITIVE_TRIANGLES)
+ triangle(folds,Vector3(-.43,0,-.26),Vector3(.12,.025,-.03),Vector3(-.38,.34,.42),Color("c9aa76"))
+ triangle(folds,Vector3(.43,0,-.26),Vector3(.38,.25,.42),Vector3(-.06,.025,-.03),Color("edcf96"))
+ quad(folds,Vector3(0,.025,.09),Vector2(.16,.27),Color("f3d590"))
+ ink_mesh(scenery,cut,folds,"CutPaper")
 
 static func refresh_sites(parent: Node3D,game):
  var limited=game.Fog.active(game)

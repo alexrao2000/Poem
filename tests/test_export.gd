@@ -17,6 +17,8 @@ func skip_packed_opening(app):
 func run():
  assert(FileAccess.get_file_as_string("res://scripts/browser_journal.js").contains("poemSaveJournal"),"Export includes browser checkpoint recovery")
  assert(FileAccess.get_file_as_string("res://scripts/web_campaign_files.js").contains("poemCampaignFiles"),"Export includes the browser campaign file picker")
+ var folio_exit=load("res://scripts/campaign_draft.gd").new();folio_exit.load_last_margin_template()
+ assert(folio_exit.playtest_problem().is_empty() and folio_exit.compile().content.chapters[0].exits.size()==2,"Export includes both playable exits in The Last Margin")
  var sprites=load("res://scripts/campaign_catalog.gd").new()
  assert(sprites.open("res://visuals/units.json") and sprites.commander_errors.is_empty())
  assert(sprites.assets.keys().filter(func(id):return id.begins_with("commander.")).size()==26)
