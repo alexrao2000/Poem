@@ -1821,12 +1821,41 @@ func verify_starting_sight(app):
  assert(editor.grid.ink_access.size()==3 and editor.grid.ink_access.values().count("opening")==3)
  ink_access.button_pressed=false
  assert(editor.grid.ink_access.is_empty() and tome.encode()==unaltered)
+ verify_crossing_reserve_editor(editor,tome)
  await verify_tile_event_brush(editor,tome)
  await verify_readiness_tile(editor,tome)
  app.campaign_draft=original_draft
  app.close_campaign_editor()
  await process_frame
  print("PASS: authored scouting radius round-trips into real opening sight, and preview changes leave play state untouched")
+
+func verify_crossing_reserve_editor(editor,tome):
+ var before=tome.encode()
+ var enemies=editor.level().enemies
+ editor.selected_enemy=enemies.find_custom(func(enemy):return enemy.name=="Rubric guard")
+ editor.build_encounters()
+ var enemy=enemies[editor.selected_enemy]
+ var crossing=editor.find_child("EditorEncounterArrivalSite",true,false)
+ var turn=editor.find_child("EditorEncounterArrivalTurn",true,false)
+ var phase=editor.find_child("EditorEncounterArrivalPhase",true,false)
+ assert(crossing.get_selected_metadata()=="upper_ink" and not turn.editable and phase.disabled)
+ crossing.select(0);crossing.item_selected.emit(0)
+ assert(not enemy.has("arrival_site") and turn.editable and not phase.disabled)
+ for index in crossing.item_count:
+  if crossing.get_item_metadata(index)!="lower_ink":continue
+  crossing.select(index);crossing.item_selected.emit(index);break
+ var transferred=Draft.new()
+ assert(transferred.decode(tome.encode()).is_empty())
+ var edition=transferred.compile()
+ var game=Draft.Rules.new(edition.content)
+ Draft.prepare_playtest(game,edition.settings,0,410,0);game.start_battle()
+ var reserve=game.enemy_waves.filter(func(wave):return wave.unit.name=="Rubric guard")[0]
+ assert(reserve.arrival_site=="lower_ink" and not game.reserve_alerted(reserve))
+ for index in crossing.item_count:
+  if crossing.get_item_metadata(index)!="upper_ink":continue
+  crossing.select(index);crossing.item_selected.emit(index);break
+ assert(tome.encode()==before)
+ print("PASS: the editor links a reserve to a chosen crossing and preserves the arrival condition through JSON transfer")
 
 func verify_readiness_tile(editor,tome):
  var level=editor.level()

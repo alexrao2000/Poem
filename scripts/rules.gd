@@ -281,6 +281,8 @@ func record_site_scene(scene: Dictionary,visitor: Dictionary) -> Dictionary:
 	if not scene.get("stop_reserve","").is_empty() and enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve):
 		enemy_waves=enemy_waves.filter(func(wave):return wave.unit.name!=scene.stop_reserve)
 		result.intercepted=scene.stop_reserve
+	var warning=site_reserve_warning(scene)
+	if not warning.is_empty():result.reserve_warning=warning
 	if scene.get("refill_tonics",false) and visitor.potions<2:
 		visitor.potions=2
 		result.resupplied=visitor.name
@@ -495,15 +497,35 @@ func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	return enemy
 
 static func delayed_enemy(entry: Dictionary) -> bool:
-	return entry.get("arrive_on_defense",false) or entry.get("arrival_turn",1)>1 or entry.get("arrival_phase","player")=="enemy"
+	return entry.has("arrival_site") or entry.get("arrive_on_defense",false) or entry.get("arrival_turn",1)>1 or entry.get("arrival_phase","player")=="enemy"
 
 static func reinforcement_schedule(entry: Dictionary,level: Dictionary) -> Dictionary:
+	if entry.has("arrival_site"):
+		return {"turn":1,"phase":"enemy","arrival_site":entry.arrival_site}
 	if standard_hold_required(level) and entry.get("arrive_on_defense",false):
 		return {"turn":1,"phase":"enemy","arrive_on_defense":true}
 	var arrival_turn=entry.get("arrival_turn",1)
 	var arrival_phase=entry.get("arrival_phase","player")
 	if arrival_turn==1 and arrival_phase=="player":return {}
 	return {"turn":arrival_turn,"phase":arrival_phase}
+
+static func reserve_controls(level: Dictionary) -> Array:
+	return level.get("site_scenes",[]).filter(func(site):return site.has("opens_tile") or site.has("floodgate"))
+
+func reserve_alerted(wave: Dictionary) -> bool:
+	return not wave.has("arrival_site") or site_scene_token({"id":wave.arrival_site}) in story_seen
+
+func site_reserve_warning(scene: Dictionary) -> String:
+	var waiting=enemy_waves.filter(func(wave):return wave.get("arrival_site","")==scene.id)
+	if waiting.is_empty():return ""
+	var who=waiting[0].unit.name if waiting.size()==1 else "%d reserves"%waiting.size()
+	return who+" · Assembles next enemy phase"
+
+func reserve_landings() -> Dictionary:
+	var landings={}
+	for wave in enemy_waves:
+		if wave.has("arrival_site") and reserve_alerted(wave):landings[pos(wave.unit)]=wave.unit.name
+	return landings
 
 func bring_in_enemy_waves():
 	if enemy_waves.is_empty():return
@@ -512,6 +534,7 @@ func bring_in_enemy_waves():
 	for wave in enemy_waves:
 		var due=turn>wave.turn or (turn==wave.turn and (phase=="enemy" or wave.phase=="player"))
 		if wave.get("arrive_on_defense",false):due=phase=="enemy" and standard_hold_turn==turn
+		if wave.has("arrival_site"):due=phase=="enemy" and reserve_alerted(wave)
 		if not due:
 			waiting.append(wave);continue
 		var enemy=wave.unit
@@ -519,7 +542,7 @@ func bring_in_enemy_waves():
 		if site.x<0:
 			waiting.append(wave);continue
 		enemy.x=site.x;enemy.y=site.y
-		if trials.flags.reserve_pause:
+		if trials.flags.reserve_pause or wave.has("arrival_site"):
 			enemy.arrival_pause=true;enemy.acted=true
 		occupied[site]=enemy;units.append(enemy)
 	enemy_waves=waiting
@@ -1013,13 +1036,13 @@ func result() -> String:
 	var boss_alive = units.any(func(u): return u.get("boss",false) and u.hp>0)
 	match info().objective:
 		"rout":
-			if enemy_waves.is_empty() and living("enemy").is_empty():return "victory"
+			if living("enemy").is_empty() and not enemy_waves.any(reserve_alerted):return "victory"
 		"boss":
 			if not boss_alive: return "victory"
 		"survive","defend":
 			if Readings.token(chapter) in story_seen:return "victory"
 			if Fog.relay_ready(self):return "victory"
-			if turn>info().turn_limit or (enemy_waves.is_empty() and living("enemy").is_empty()):return "victory"
+			if turn>info().turn_limit or (living("enemy").is_empty() and not enemy_waves.any(reserve_alerted)):return "victory"
 		"seize":
 			var defended=phase=="player" and turn>1 and standard_hold_turn==turn-1
 			if (defended or not standard_hold_required(info())) and capture_tiles().all(ally_holds_standard):
@@ -1136,9 +1159,11 @@ const PRIOR_HARD_RESERVE_IDS={
 	"Mill Gate":{"Mobile field surgeon":["enemy_6","enemy_7"]},
 	"Charter Steps":{"East watch relief":["enemy_6","enemy_7"]},
 	"Drowned Archive":{"Ward map escort":["enemy_5","enemy_6"]},
+	"The Binder’s Folio":{"Amber proofreader":["enemy_8"]},
 }
 
 const PRIOR_BATTLE_LAYOUTS={
+	"a522b5dd5fcec348069f99f27458922b3f2876f9116cd8462a5e7bb1f1416b1b":["dd39e9eec3c38c8882634e3cd5624e98ef2ddea1053ee9114067a413292acffe"],
 	"084ef5b2704ea7beebb8e2188c61fa4a8b618014af55c90ac63721e9a72f77b7":["030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4"],
 	# The new tailrace stays clear of all earlier aqueduct placements.
 	"d44ed4e3ba171145bd40ffd804dce6741f3da7ae32c1790cf198c0d8e729a023":["62159f1768963b19afd89ca2a7501e04ebb660c36ef635e20368aa1d6fb28092","180318bcf379828c09c8569ff90e96185fb7f187a4d027406bcd2c74356f901e"],
@@ -1483,6 +1508,7 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 		var schedule=reinforcement_schedule(authored,level)
 		if schedule.is_empty() or unit.job!=authored.job or unit.get("boss",false):return false
 		if wave.get("turn")!=schedule.turn or wave.get("phase")!=schedule.phase:return false
+		if wave.get("arrival_site","")!=schedule.get("arrival_site",""):return false
 		var reactive=wave.get("arrive_on_defense",false)
 		if not reactive is bool or reactive!=schedule.get("arrive_on_defense",false):return false
 		if unit.x!=authored.position[0] or unit.y!=authored.position[1]:return false

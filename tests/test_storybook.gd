@@ -82,9 +82,59 @@ func run():
   court.free()
  check_index_ending(compiled,resumed)
  check_chained_ink_roads()
+ check_crossing_response(compiled)
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
  quit()
+
+func check_crossing_response(compiled: Dictionary):
+ var game=Rules.new(compiled.content)
+ Draft.prepare_playtest(game,compiled.settings,0,410,0)
+ game.trials.flags.tactical_rewind=true
+ game.start_battle()
+ var painter=game.living("player")[0]
+ var north=game.info().site_scenes[0];var south=game.info().site_scenes[1]
+ var landing=Vector2i(18,9)
+ var waiting=game.enemy_waves.filter(func(wave):return wave.get("arrival_site","")==north.id)
+ assert(waiting.size()==1 and not game.reserve_alerted(waiting[0]) and not game.trials.flags.reserve_pause)
+ assert(game.site_reserve_warning(north).contains("Rubric guard") and game.site_reserve_warning(south).is_empty())
+ painter.x=13;painter.y=15
+ assert(game.Winch.lower(game,painter).id==south.id)
+ game.begin_enemy_phase()
+ assert(game.at(landing)==null and waiting[0] in game.enemy_waves)
+ painter.x=13;painter.y=8
+ game.next_player_turn()
+ assert(game.Winch.lower(game,painter).id==north.id and game.reserve_alerted(waiting[0]))
+ assert(game.reserve_landings()=={landing:"Rubric guard"})
+ var reopened=Rules.new(compiled.content)
+ assert(reopened.import_code(game.export_code("battle"))=="battle")
+ assert(reopened.rewind.use(reopened) and reopened.terrain(Vector2i(15,8))=="~")
+ assert(reopened.terrain(Vector2i(15,15))=="=" and reopened.at(landing)==null)
+ reopened.begin_enemy_phase()
+ assert(reopened.at(landing)==null)
+ var altered=game.save_data("battle").duplicate(true)
+ altered.enemy_waves[-1].arrival_site=south.id
+ assert(reopened.restore_save(altered).is_empty())
+ game.begin_enemy_phase()
+ var guard=game.at(landing)
+ assert(guard.name=="Rubric guard" and game.reserve_waiting(guard) and not game.can_act(guard))
+ assert(game.reserve_landings().is_empty())
+ assert(reopened.import_code(game.export_code("battle"))=="battle")
+ assert(reopened.reserve_waiting(reopened.at(landing)))
+ reopened.bring_in_enemy_waves()
+ assert(reopened.living("enemy").filter(func(enemy):return enemy.name=="Rubric guard").size()==1)
+ reopened.next_player_turn()
+ reopened.begin_enemy_phase()
+ assert(reopened.can_act(reopened.at(landing)))
+ var rout=Rules.new(compiled.content)
+ Draft.prepare_playtest(rout,compiled.settings,0,410,0);rout.start_battle()
+ rout.info().objective="rout"
+ rout.units=rout.living("player")
+ rout.enemy_waves=rout.enemy_waves.filter(func(wave):return wave.has("arrival_site"))
+ assert(rout.result()=="victory")
+ rout.story_seen.append(rout.site_scene_token(north))
+ assert(rout.result().is_empty())
+ print("PASS: only the upper ink road alerts a reserve, which assembles without acting. Saves, phase recall, and rout resolve the pending state correctly.")
 
 func check_index_ending(compiled: Dictionary,game):
  var unread=game.Outcomes.lines(compiled.story,0,"closing",game.story_seen)
@@ -319,11 +369,16 @@ func check_combat_cut(app,compiled: Dictionary):
 func check_prior_tome_saves(app):
  var draft=Draft.new();draft.load_storybook_template()
  var chapter=draft.data.chapters[0]
+ chapter.level.enemies=chapter.level.enemies.filter(func(enemy):return not enemy.has("arrival_site"))
+ chapter.level.site_scenes[0].lines.pop_back()
+ chapter.level.tactical_brief="Stand on an ink well and spend an action to draw a three-tile road. Both armies can cross it. Light the marginal lantern to scout the far bank. The top and bottom margins remain open."
+ var baseline=draft.compile()
+ assert(baseline.content.authoring_signature=="d2e7e9d49cb8c2022d8774d5af1bdc34f43d8969c06c9ee80156846997bef933")
  var lamp=chapter.level.site_scenes.filter(func(site):return site.id=="margin_lantern")[0]
  lamp.lines[0].text="A paper lantern hangs from an inked nail. Ivo opens its shutters and the far bank comes into focus."
  var previous=draft.compile()
  assert(previous.content.authoring_signature=="1c30ff0a40bf1f82b4b16e5c7c7324230e67eb249c35cab0e846cb468afa09c2")
- var editions=[previous]
+ var editions=[baseline,previous]
  chapter.erase("outcomes")
  chapter.level.site_scenes.filter(func(site):return site.id=="index_ink")[0].lines=[]
  var defaults=draft.new_document(false)
@@ -340,6 +395,7 @@ func check_prior_tome_saves(app):
  for legacy in editions:
   var game=Rules.new(legacy.content)
   Draft.prepare_playtest(game,legacy.settings,0,619301,0)
+  game.trials.flags.hard_campaign=true
   game.start_battle()
   var painter=game.living("player")[0];painter.x=13;painter.y=8
   assert(game.Winch.lower(game,painter).id=="upper_ink")
@@ -349,7 +405,9 @@ func check_prior_tome_saves(app):
   assert(app.screen=="battle" and app.campaign_save_path()==app.save_path+".unwritten-road")
   assert(app.game.info().score_theme=="folio" and app.score_director.current_id=="folio")
   assert(app.game.terrain(Vector2i(15,8))=="=" and app.game.rng.state==game.rng.state)
- print("PASS: all three earlier tome transfers keep the painted road, combat seed and synchronized theme")
+  assert(app.game.enemy_waves.any(func(wave):return wave.unit.id=="enemy_8" and wave.unit.name=="Amber proofreader"))
+  assert(not app.game.enemy_waves.any(func(wave):return wave.has("arrival_site")))
+ print("PASS: four earlier tome transfers keep the painted road, combat seed, synchronized theme and their exact Hard reserves")
 
 func check_binder(app):
  var boss=app.game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]

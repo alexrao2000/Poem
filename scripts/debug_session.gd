@@ -213,8 +213,9 @@ static func compare_deployments(reference,prepared) -> Dictionary:
  var reserves=[]
  for wave in prepared.enemy_waves:
   var unit=wave.unit
-  reserves.append({"id":unit.id,"name":unit.name,"raider":false,
-   "arrival":{"turn":wave.turn,"phase":wave.phase,"arrive_on_defense":wave.get("arrive_on_defense",false)},
+  var arrival={"turn":wave.turn,"phase":wave.phase,"arrive_on_defense":wave.get("arrive_on_defense",false)}
+  if wave.has("arrival_site"):arrival.arrival_site=wave.arrival_site
+  reserves.append({"id":unit.id,"name":unit.name,"raider":false,"arrival":arrival,
    "before":waiting[unit.id],"after":enemy_deployment(prepared,unit)})
  result.reserves=reserves
  return result

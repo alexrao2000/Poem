@@ -1033,6 +1033,7 @@ func storybook_campaign() -> Dictionary:
 		draft.load_storybook_template()
 		storybook_template=draft.compile()
 		storybook_template.content.prior_charter_signatures=[
+			"d2e7e9d49cb8c2022d8774d5af1bdc34f43d8969c06c9ee80156846997bef933",
 			"1c30ff0a40bf1f82b4b16e5c7c7324230e67eb249c35cab0e846cb468afa09c2",
 			"8daf1b35f434454570a209f4ec88d4142bad91945c95198df4a5b2ccc9698595",
 			"d0c6a47d435dd2f670d8d45f36d6245e90368fab5f6366089f6628e739eaca61",
@@ -1618,7 +1619,7 @@ func battle_objective_text() -> String:
 		"rout":
 			if game.Fog.active(game):return "Defeat every enemy · %d in sight"%game.Fog.enemies(game).size()
 			var standing=game.living("enemy").size()
-			if standing==0 and not game.enemy_waves.is_empty():return "Defeat every enemy · Reinforcements expected"
+			if standing==0 and game.enemy_waves.any(game.reserve_alerted):return "Defeat every enemy · Reinforcements expected"
 			return "Defeat every enemy · %d remaining"%standing
 		"survive":
 			var status="Survive · %d/%d enemy phases"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
@@ -1777,6 +1778,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
+	if effects.has("reserve_warning"):notices.append(effects.reserve_warning)
 	if site and scene.has("supply_post") and game.SupplyPosts.state(game,scene)=="secured":notices.append("Secured %s."%scene.supply_post.name)
 	if effects.has("lit"):show_scouting_feedback(before_sight," ".join(notices))
 	elif not notices.is_empty():show_notice(" ".join(notices))
@@ -2026,6 +2028,8 @@ func update_side():
 				var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 				var lever=button_in(side,"Draw an ink road" if ink else "Lower the floodgate deck",lower_floodgate,busy)
 				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%floodgate.floodgate.length
+				var warning=game.site_reserve_warning(floodgate)
+				if not warning.is_empty():lever.tooltip_text+="\n"+warning+". The reserve acts on the following turn."
 			var siege=game.Bells.station(game,selected)
 			if not siege.is_empty():
 				var charges=game.Bells.remaining(game,siege)
@@ -2419,6 +2423,12 @@ func highlight():
 		elif events.get(tile)!="recruit" and scene.get("refill_tonics",false):events[tile]="tonic"
 		elif not events.has(tile):events[tile]="dialogue"
 	MapOverlay.site_badges(markers,events,map_height)
+	var approaches=game.reserve_landings().keys()
+	if not approaches.is_empty():
+		if game.Fog.active(game):
+			var seen=game.Fog.sight(game)
+			approaches=approaches.filter(func(point):return seen.has(point))
+		MapOverlay.crossing_reserve_marks(markers,approaches,map_height)
 	if game.trials.flags.treasure and game.trials.flags.chest_raids:
 		for site in game.Raids.sites(game.info()):
 			if not game.Raids.pending(game,site):continue
@@ -2780,7 +2790,9 @@ func lower_floodgate():
 		while not finished[0]:await get_tree().process_frame
 	show_battle()
 	highlight()
-	show_notice("The ink has dried. Both armies can cross." if ink else "Deck lowered. Both armies can cross.")
+	var warning=game.site_reserve_warning(site)
+	if warning.is_empty():show_notice("The ink has dried. Both armies can cross." if ink else "Deck lowered. Both armies can cross.")
+	else:show_notice(warning,3.2)
 	busy=false
 	await finish_action()
 
@@ -5999,6 +6011,8 @@ func show_latch_staff():
 		var command=button_in(list,"Open "+site.id.capitalize(),cast_latch_staff.bind(site))
 		command.name="OpenGate_"+site.id;command.clip_text=true
 		command.tooltip_text="%s · (%d, %d)"%[site.id.capitalize(),gate.x,gate.y]
+		var warning=game.site_reserve_warning(site)
+		if not warning.is_empty():command.tooltip_text+="\n"+warning
 	InterfaceSkin.title_action(button_in(frame,"Return to battle",show_battle)).grab_focus()
 
 func cast_latch_staff(site: Dictionary):
@@ -6028,7 +6042,7 @@ func cast_latch_staff(site: Dictionary):
 		var read=[false]
 		show_dialogue(site.lines,func():read[0]=true,"opening",game.chapter)
 		while not read[0]:await get_tree().process_frame
-	show_battle();show_notice("Gate opened. Both armies can pass.")
+	show_battle();show_notice(result.get("reserve_warning","Gate opened. Both armies can pass."))
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
 

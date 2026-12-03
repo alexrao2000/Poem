@@ -137,6 +137,24 @@ static func site_badges(parent: Node3D,events: Dictionary,elevation: Callable) -
    rectangle(surface,center+Vector2.DOWN*.035,Vector2(.05,.019),height+.004,face)
  return finish(parent,surface,"SiteBadges")
 
+static func crossing_reserve_marks(parent: Node3D,points: Array,elevation: Callable):
+ if points.is_empty():return
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for tile in points:
+  var center=Vector2(tile)
+  var height=float(elevation.call(tile))+.072
+  var ink=Color("793c43");var paper=Color("ffdb9f")
+  for side in [-1.0,1.0]:
+   rectangle(surface,center+Vector2(0,.35*side),Vector2(.38,.027),height,ink)
+   rectangle(surface,center+Vector2(.35*side,0),Vector2(.027,.35),height,ink)
+   var foot=center+Vector2(.115*side,.09*side)
+   rectangle(surface,foot,Vector2(.079,.13),height,ink)
+   rectangle(surface,foot+Vector2(0,.035),Vector2(.048,.078),height+.004,paper)
+ var mark=finish(parent,surface,"CrossingReserveApproaches")
+ var paint=mark.material_override.duplicate() as StandardMaterial3D
+ paint.render_priority=1
+ mark.material_override=paint
+
 static func ribbon(surface: SurfaceTool,a: Vector3,b: Vector3,width: float,height: float,color: Color):
  var offset=Vector2(b.x-a.x,b.z-a.z).orthogonal().normalized()*width
  var side=Vector3(offset.x,0,offset.y);var lift=Vector3.UP*height

@@ -775,25 +775,45 @@ func build_encounters():
   selected_enemy=layout.enemies.size()+layout.hard_enemies.size()-1 if enabled else layout.enemies.size()-1
   grid.queue_redraw();changed();build_encounters())
  var reactive=Draft.Rules.standard_hold_required(layout) and enemy.get("arrive_on_defense",false)
+ var tied_to_crossing=enemy.has("arrival_site")
  var turn=spin(int(enemy.get("arrival_turn",1)),1,99,func(value):
   if value==1:enemy.erase("arrival_turn")
   else:enemy.arrival_turn=int(value)
   sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
- turn.name="EditorEncounterArrivalTurn";turn.editable=not is_commander and not reactive;field_label(fields,"Arrival turn",turn)
+ turn.name="EditorEncounterArrivalTurn";turn.editable=not is_commander and not reactive and not tied_to_crossing;field_label(fields,"Arrival turn",turn)
  var phase=choice(["player","enemy"],enemy.get("arrival_phase","player"),func(value):
   if value=="player":enemy.erase("arrival_phase")
   else:enemy.arrival_phase=value
   sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
- phase.name="EditorEncounterArrivalPhase";phase.disabled=is_commander or reactive;field_label(fields,"Arrival phase",phase)
+ phase.name="EditorEncounterArrivalPhase";phase.disabled=is_commander or reactive or tied_to_crossing;field_label(fields,"Arrival phase",phase)
+ var arrive: CheckButton
  if Draft.Rules.standard_hold_required(layout):
-  var arrive=CheckButton.new();arrive.name="EditorEncounterDefenseArrival"
-  arrive.text="Arrive to contest the standards";arrive.button_pressed=reactive;arrive.disabled=is_commander
+  arrive=CheckButton.new();arrive.name="EditorEncounterDefenseArrival"
+  arrive.text="Arrive to contest the standards";arrive.button_pressed=reactive;arrive.disabled=is_commander or tied_to_crossing
   encounter_panel.add_child(arrive)
   arrive.toggled.connect(func(enabled):
    if enabled:enemy.arrive_on_defense=true
    else:enemy.erase("arrive_on_defense")
    turn.editable=not enabled;phase.disabled=enabled
    sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
+ var crossing_names={"":"Use arrival turn or defense"}
+ for site in Draft.Rules.reserve_controls(layout):
+  crossing_names[site.id]=tile_scene_label(site) if site.has("floodgate") else "Gate · "+tile_scene_label(site)
+ var arrival_site=enemy.get("arrival_site","")
+ if not crossing_names.has(arrival_site):crossing_names[arrival_site]="Missing crossing"
+ if crossing_names.size()>1 and not is_commander:
+  var crossing=choice(crossing_names.keys(),arrival_site,func(value):
+   if value.is_empty():enemy.erase("arrival_site")
+   else:enemy.arrival_site=value
+   var scheduled=not enemy.has("arrival_site")
+   var defense=arrive!=null and arrive.button_pressed
+   turn.editable=scheduled and not defense;phase.disabled=not turn.editable
+   if arrive!=null:arrive.disabled=not scheduled
+   sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
+  crossing.name="EditorEncounterArrivalSite"
+  crossing.tooltip_text="The reserve assembles at enemy phase after the crossing opens. It first acts the following turn."
+  for index in crossing.item_count:crossing.set_item_text(index,crossing_names[crossing.get_item_metadata(index)])
+  field_label(fields,"Arrive when opened",crossing)
  var default_role="class"
  if enemy.has("raider"):default_role="advance" if enemy.raider else "hold"
  var role=choice(["class","advance","hold"],default_role,func(value):
@@ -861,7 +881,7 @@ func show_deployment_preview():
    var note=" · Raider" if enemy.raider else ""
    if enemy.has("arrival"):
     var arrival=enemy.arrival
-    note=" · Arrives on defense" if arrival.arrive_on_defense else " · Turn %d %s"%[arrival.turn,arrival.phase]
+    note=" · Arrives when crossing opens" if arrival.has("arrival_site") else " · Arrives on defense" if arrival.arrive_on_defense else " · Turn %d %s"%[arrival.turn,arrival.phase]
    heading(card,enemy.name+note,17)
    var placement="Tile %s · HP %s · Attack %s"%[deployment_change(enemy,"position"),deployment_change(enemy,"hp"),deployment_change(enemy,"attack")]
    heading(card,placement,15).name="EditorDeploymentPlacement_"+enemy.id
@@ -912,7 +932,8 @@ func encounter_name(enemy: Dictionary,index: int,standard_count: int) -> String:
  if name.is_empty():name=enemy.job
  var role=" · Commander" if index==0 and standard_count>0 else " · Hard only" if index>=standard_count else ""
  var schedule=Draft.Rules.reinforcement_schedule(enemy,level())
- if schedule.get("arrive_on_defense",false):role+=" · Counterattack"
+ if schedule.has("arrival_site"):role+=" · Crossing response"
+ elif schedule.get("arrive_on_defense",false):role+=" · Counterattack"
  elif not schedule.is_empty():role+=" · Turn %d %s"%[schedule.turn,schedule.phase]
  return "%s · %d, %d%s"%[name,enemy.position[0],enemy.position[1],role]
 

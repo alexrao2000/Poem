@@ -924,6 +924,8 @@ func map_structure_problem(level: Dictionary) -> String:
    if not integer(enemy.get("arrival_turn",1),1,99) or enemy.get("arrival_phase","player") not in ["player","enemy"]:
     return "Set an enemy arrival to a player or enemy phase between turns 1 and 99."
    if not enemy.get("arrive_on_defense",false) is bool:return "Choose whether an enemy arrives to contest the standards."
+   if enemy.has("arrival_site") and (not valid_text(enemy.arrival_site,32) or not enemy.arrival_site.is_valid_identifier()):
+    return "Choose a valid crossing for the reinforcement."
    if enemy.has("wing_mount") and (enemy.job!="Rider" or not enemy.wing_mount is bool or not enemy.wing_mount):return "Give a reedwing mount to a Rider."
    if enemy.has("item") and not gear_for(enemy.job).any(func(item):return item.id==enemy.item):
     return "An enemy has equipment their class cannot use."
@@ -949,6 +951,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not route_from_deployment(level,point):return "Connect the flood stop to the deployment area."
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
+ if level.enemies[0].has("arrival_site"):return "The commander must deploy before a crossing opens."
  for gate in level.get("exits",[]):
   var at=Rules.Winch.point(gate.position)
   if not walkable(level,gate.position):return "Connect each evacuation exit to a deployment tile."
@@ -1075,6 +1078,9 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not scene.has("barrier") and (scene.get("signal_light",false) or not scene.lines.is_empty() or scene.get("refill_tonics",false) or scene.has("recruit") or not scene.get("stop_reserve","").is_empty()) and not walkable(level,scene.position):
    var event="recruitment site" if scene.has("recruit") else "tonic cache" if scene.lines.is_empty() else "tile dialogue"
    return "Move the %s at %d, %d to passable terrain."%[event,scene.position[0],scene.position[1]]
+ var crossing_ids=Rules.reserve_controls(level).map(func(site):return site.id)
+ for enemy in level.enemies+level.hard_enemies:
+  if enemy.has("arrival_site") and enemy.arrival_site not in crossing_ids:return "Choose an existing bridge, gate or ink well for "+enemy.get("name",enemy.job)+"’s arrival."
  var positions=level.deployment_positions+level.enemies.map(func(enemy):return enemy.position)+level.hard_enemies.map(func(enemy):return enemy.position)
  for position in positions:
   if not walkable(level,position):return "Move the placement at %d, %d to passable terrain."%position

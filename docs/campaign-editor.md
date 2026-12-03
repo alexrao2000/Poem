@@ -44,6 +44,8 @@ With **Fog and scouting** on in the draft rules, **Preview arena** shows nearby 
 
 Choose **Storybook folio** under **Map scenery** to paint on the leaves of an open book. An ink well uses the same tile event fields as a floodgate. Put the control on walkable ground adjacent to water, then set the direction and crossing length. With field engineering enabled, an ally can spend their action on **Draw an ink road**. Either army can use it. Copy **The Unwritten Road** from **Open drafts** for three working crossings, a lantern, and a boss fight in the manuscript.
 
+In **Encounters**, use **Arrive when opened** on a reserve to link it to a bridge, gate or ink well in the same chapter. The reserve assembles in the next enemy phase after the control is used. It first acts the following turn. Its approach is marked when the landing is scouted. A dormant reserve does not prevent victory on a rout map. The Rubric guard in **The Unwritten Road** shows the north-road setup.
+
 An ink well can sit on an island reached by another ink road. The editor follows available crossings from the deployment area and flags wells that are still cut off. You can put the tile events in any order. With **Gates and drawbridges** enabled, **Check campaign** also includes ink roads when checking access to seize and defense objectives.
 
 Ink roads can also lead to evacuation exits on the edge of the field. **Copy The Last Margin** in **Open drafts** gives you a 34 × 24 example with two rivers, four wells and two exits. With field engineering enabled, the editor follows the connected roads when checking each exit. Open Story to edit the ending attached to the last ally’s exit.

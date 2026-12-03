@@ -124,7 +124,7 @@ func inspect(game,point: Vector2i,selected=null):
   var waves=game.enemy_waves.filter(func(wave):return wave.unit.name==reserve)
   if not waves.is_empty():
    var wave=waves[0]
-   var arrival="before the standards are held" if wave.get("arrive_on_defense",false) else "before %s phase %d"%[wave.phase,wave.turn]
+   var arrival="before the crossing response arrives" if wave.has("arrival_site") else "before the standards are held" if wave.get("arrive_on_defense",false) else "before %s phase %d"%[wave.phase,wave.turn]
    dialogue.text="Stop "+reserve+"\n"+arrival.capitalize()
    if deadline[0].has("shared_order"):dialogue.text+="\nSpend "+deadline[0].shared_order
  var signals=events.filter(func(scene):return scene.get("signal_light",false))
@@ -158,6 +158,17 @@ func inspect(game,point: Vector2i,selected=null):
   var gate=gates[0].floodgate
   dialogue.text="%s · %d tiles %s\nCosts one action · both armies can cross"%["Ink road" if folio else "Floodgate deck",gate.length,gate.direction]
  dialogue.visible=not events.is_empty()
+ if known:
+  for control in game.reserve_controls(game.info()):
+   if game.Winch.point(control.position)!=point:continue
+   var warning=game.site_reserve_warning(control)
+   if warning.is_empty():continue
+   dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+warning.replace(" · ","\n")
+   dialogue.show()
+  var approaching=game.reserve_landings().get(point,"")
+  if not approaching.is_empty():
+   dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+approaching+"\nReinforcement approach"
+   dialogue.show()
  if point==game.Flood.stop_position(game.info()) and known:
   var stop=game.Flood.stop_scene(game.info())
   if game.site_scene_token({"id":stop}) in game.story_seen:

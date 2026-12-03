@@ -11,7 +11,7 @@
     ],
     "route_note": "When the book takes a traveler, the roads disappear between its lines.",
     "intro": "The Binder has folded the company into a page of his manuscript. Leave the margins and find him before the story closes.",
-    "tactical_brief": "Stand on an ink well and spend an action to draw a three-tile road. Both armies can cross it. Light the marginal lantern to scout the far bank. The top and bottom margins remain open.",
+    "tactical_brief": "Spend an action at an ink well to draw a road either army can cross. Inspect the north well for a possible response. The south well gives you a quieter route. Light the marginal lantern to scout ahead.",
     "outro": "At the outer edge of the page, the company leaves their road drawn for the next reader.",
     "map": [
       ".......pppppppppppppp...........",
@@ -145,6 +145,14 @@
         "item": "javelin",
         "arrival_turn": 6,
         "arrival_phase": "enemy"
+      },
+      {
+        "position": [18, 9],
+        "job": "Knight",
+        "ai": "sentry",
+        "name": "Rubric guard",
+        "item": "iron_lance",
+        "arrival_site": "upper_ink"
       }
     ],
     "hard_enemies": [
@@ -182,6 +190,10 @@
                 "text": "The ink has soaked through. The road is holding."
               }
             ]
+          },
+          {
+            "speaker": "narrator",
+            "text": "The wet line runs straight toward a pair of empty boots. The Binder has left them facing the company."
           }
         ]
       },
