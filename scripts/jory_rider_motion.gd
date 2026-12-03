@@ -1,12 +1,17 @@
 extends RefCounted
-## Jory gathers the horse under him before the strike. The horse owns the
-## hoof and saddle positions, and the existing arm solver owns spear contact.
+## Jory gathers the horse under him before a thrust or throw. The mounted
+## rig keeps the seat, hooves and rein hand attached through the weight shift.
 
+const Hand=preload("res://scripts/authored_hand_pose.gd")
 const APPROACH="JoryGatheredTrot"
 const THRUST="JoryMountedThrust"
+const THROW="JoryMountedThrow"
 const SET=.36
 const CONTACT=.52
 const BALANCE=.89
+const THROW_SET=.43
+const RELEASE=.59
+const RESEAT=.97
 const CHEST=NodePath("Armature/Skeleton3D:spine_02")
 const GRIP="Armature/Skeleton3D/WeaponHand/Grip:"
 const TRAVEL_LEAN=Vector3(.122,.048,-.062)
@@ -19,16 +24,31 @@ const KEYS=[
  [.65,Vector3(-.026,-.045,-.050),Vector3(.094,.10,-.052),Vector2(.64,.82)],
  [BALANCE,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
 ]
+const THROW_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
+ [.16,Vector3(.027,-.026,.022),Vector3(-.038,-.11,.065),Vector2(.42,0)],
+ [THROW_SET,Vector3(.078,-.052,.066),Vector3(-.097,-.225,.115),Vector2(1,0)],
+ [RELEASE,Vector3(-.088,-.073,-.051),Vector3(.275,.25,-.10),Vector2(1,1)],
+ [.73,Vector3(-.059,-.049,-.043),Vector3(.165,.13,-.08),Vector2(.82,.72)],
+ [RESEAT,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
+]
 
-static func poses() -> Dictionary:
+static func poses(javelin: bool) -> Dictionary:
  var hit={"clip":THRUST,"from":SET,"to":CONTACT}
- return {"advance":{"clip":APPROACH},
+ var result={"advance":{"clip":APPROACH},
   "windup":{"clip":THRUST,"from":0.0,"to":SET,"duration":.38},
   "critical_windup":{"clip":THRUST,"from":0.0,"to":SET,"duration":.47},
   "strike":hit,"critical_strike":hit.duplicate(),
   "recover":{"clip":THRUST,"from":CONTACT,"to":BALANCE,"duration":.28}}
+ if javelin:
+  result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.43}
+  result.critical_throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.52}
+  result.throw={"clip":THROW,"from":THROW_SET,"to":RELEASE}
+  result.critical_throw=result.throw.duplicate()
+  result.throw_recover={"clip":THROW,"from":RELEASE,"to":RESEAT,"duration":.31}
+ return result
 
-static func configure(player: AnimationPlayer) -> String:
+static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> String:
  var source=player.get_animation("LanceIdle")
  if source==null or source.find_track(CHEST,Animation.TYPE_ROTATION_3D)<0:
   return "Jory’s seated strike needs the fitted Rider idle."
@@ -37,38 +57,56 @@ static func configure(player: AnimationPlayer) -> String:
  var steady=moving.find_track(CHEST,Animation.TYPE_ROTATION_3D)
  for index in moving.track_get_key_count(steady):
   moving.track_set_key_value(steady,index,Basis.from_euler(TRAVEL_LEAN).get_rotation_quaternion()*source.track_get_key_value(original,index))
- var thrust=source.duplicate(true)
- thrust.length=BALANCE
- thrust.remove_track(thrust.find_track(CHEST,Animation.TYPE_ROTATION_3D))
- var chest=thrust.add_track(Animation.TYPE_ROTATION_3D)
- thrust.track_set_path(chest,CHEST)
- var brace=thrust.add_track(Animation.TYPE_VALUE)
- thrust.track_set_path(brace,NodePath("../Mount:brace"))
+ var library=player.get_animation_library("")
+ var thrust=seated_clip(source,original,KEYS,["lift","thrust"])
+ if library.add_animation(APPROACH,moving)!=OK or library.add_animation(THRUST,thrust)!=OK:
+  return "Could not install Jory’s mounted lance motion."
+ if javelin:
+  var thrown=seated_clip(source,original,THROW_KEYS,["throw_raise","throw_push"])
+  open_hand(thrown,rig)
+  if library.add_animation(THROW,thrown)!=OK:return "Could not install Jory’s mounted javelin motion."
+ return ""
+
+static func seated_clip(source: Animation,original: int,keys: Array,channels: Array) -> Animation:
+ var clip=source.duplicate(true)
+ clip.length=keys.back()[0]
+ clip.remove_track(clip.find_track(CHEST,Animation.TYPE_ROTATION_3D))
+ var chest=clip.add_track(Animation.TYPE_ROTATION_3D)
+ clip.track_set_path(chest,CHEST)
+ var brace=clip.add_track(Animation.TYPE_VALUE)
+ clip.track_set_path(brace,NodePath("../Mount:brace"))
  var controls=[]
- for channel in ["lift","thrust"]:
-  var track=thrust.add_track(Animation.TYPE_VALUE)
-  thrust.track_set_path(track,NodePath(GRIP+channel))
+ for channel in channels:
+  var track=clip.add_track(Animation.TYPE_VALUE)
+  clip.track_set_path(track,NodePath(GRIP+channel))
   controls.append(track)
- var times=KEYS.map(func(key):return key[0])
- for frame in range(1,ceili(BALANCE*60.0)):times.append(frame/60.0)
+ var times=keys.map(func(key):return key[0])
+ for frame in range(1,ceili(clip.length*60.0)):times.append(frame/60.0)
  times.sort()
  var last=-1.0
  for time in times:
   if is_equal_approx(time,last):continue
   last=time
-  var stance=sample(time)
-  thrust.rotation_track_insert_key(chest,time,Basis.from_euler(stance[1]).get_rotation_quaternion()*source.rotation_track_interpolate(original,time))
-  thrust.track_insert_key(brace,time,stance[0])
-  for index in controls.size():thrust.track_insert_key(controls[index],time,stance[2][index])
- var library=player.get_animation_library("")
- if library.add_animation(APPROACH,moving)!=OK or library.add_animation(THRUST,thrust)!=OK:
-  return "Could not install Jory’s mounted lance motion."
- return ""
+  var stance=sample(keys,time)
+  clip.rotation_track_insert_key(chest,time,Basis.from_euler(stance[1]).get_rotation_quaternion()*source.rotation_track_interpolate(original,time))
+  clip.track_insert_key(brace,time,stance[0])
+  for index in controls.size():clip.track_insert_key(controls[index],time,stance[2][index])
+ return clip
 
-static func sample(time: float) -> Array:
- for index in range(1,KEYS.size()):
-  var a=KEYS[index-1];var b=KEYS[index]
+static func open_hand(clip: Animation,rig: Skeleton3D):
+ for joint in Hand.names():
+  var track=clip.find_track(NodePath("Armature/Skeleton3D:"+joint),Animation.TYPE_ROTATION_3D)
+  var closed=clip.rotation_track_interpolate(track,0.0)
+  var loose=rig.get_bone_rest(rig.find_bone(joint)).basis.get_rotation_quaternion()
+  clip.rotation_track_insert_key(track,RELEASE-.042,closed)
+  clip.rotation_track_insert_key(track,RELEASE,loose)
+  clip.rotation_track_insert_key(track,.73,loose)
+  clip.rotation_track_insert_key(track,RESEAT,closed)
+
+static func sample(keys: Array,time: float) -> Array:
+ for index in range(1,keys.size()):
+  var a=keys[index-1];var b=keys[index]
   if time>b[0]:continue
   var weight=smoothstep(a[0],b[0],time)
   return [a[1].lerp(b[1],weight),a[2].lerp(b[2],weight),a[3].lerp(b[3],weight)]
- return KEYS.back().slice(1)
+ return keys.back().slice(1)

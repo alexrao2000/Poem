@@ -182,7 +182,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP]
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.THRUST,SableMotion.THROW]
  if tem_motion:motion.authored_clips=[TemMotion.CLIP]
- if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST]
+ if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW]
  if arden_motion:motion.authored_clips=[ArdenMotion.CLIP]
  fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))
  aim_focus=AIM_FOCUS.get(unit.job,.47)
@@ -196,7 +196,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  if not staff_motion_id.is_empty():return StaffMotion.configure(player,rig,staff_motion_id)
  if sable_motion:return SableMotion.configure(player,rig,uses_javelin())
  if tem_motion:return TemMotion.configure(player,rig)
- if jory_motion:return JoryMotion.configure(player)
+ if jory_motion:return JoryMotion.configure(player,rig,uses_javelin())
  if arden_motion:return ArdenMotion.configure(player,rig)
  return Cut.configure(player,rig) if passing_cut else ""
 
@@ -213,7 +213,7 @@ func pose_overrides() -> Dictionary:
  if not staff_motion_id.is_empty():return StaffMotion.poses()
  if sable_motion:return SableMotion.poses(uses_javelin())
  if tem_motion:return TemMotion.poses()
- if jory_motion:return JoryMotion.poses()
+ if jory_motion:return JoryMotion.poses(uses_javelin())
  if arden_motion:return ArdenMotion.poses()
  if not passing_cut:return {}
  var poses=Cut.poses()

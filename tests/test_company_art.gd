@@ -42,6 +42,7 @@ func run():
   var unit=entry.duplicate(true)
   app.game.initialize_recruit(unit)
   unit.team="player"
+  if unit.id=="recruit_jory":unit.item="javelin"
   await inspect(app,unit,unit.id,true)
   for promotion in app.game.promotions.filter(func(p):return p.base==unit.job):
    unit.promotion=promotion.id
@@ -85,7 +86,9 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   check_sable_brace(actor,rig)
   check_sable_throw(actor,rig)
  if id=="recruit_tem":check_tem_draw(actor,rig)
- if id=="recruit_jory":await check_jory_strike(actor,rig)
+ if id=="recruit_jory":
+  await check_jory_strike(actor,rig)
+  await check_jory_throw(actor,rig)
  if id=="recruit_arden":await check_arden_cut(actor,rig)
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
@@ -344,7 +347,7 @@ func check_jory_strike(actor,rig: Skeleton3D):
  var feet=range(4).map(func(index):return mount.bones["HorseFoot"+str(index)])
  var toe=Mount.LEVEL_HOOF_CENTER-Vector3.UP*Mount.HOOF_RADII.y
  assert(actor.poses.advance.clip==JoryMotion.APPROACH and actor.poses.windup.clip==JoryMotion.THRUST)
- assert(actor.poses.critical_strike.clip==JoryMotion.THRUST and actor.poses.throw.clip=="LanceThrow")
+ assert(actor.poses.critical_strike.clip==JoryMotion.THRUST)
  for side in [-1,1]:
   actor.rotation.y=-side*PI/2
   actor.force_update_transform()
@@ -380,6 +383,56 @@ func check_jory_strike(actor,rig: Skeleton3D):
  actor.rotation.y=0
  mount.begin_pose("idle",.008)
  assert(mount.brace==Vector3.ZERO)
+
+func check_jory_throw(actor,rig: Skeleton3D):
+ var mount=actor.mount
+ var horse=mount.bones.Horse
+ var grip=rig.get_node("WeaponHand/Grip")
+ var javelin=actor.projectile_source()
+ var feet=range(4).map(func(index):return mount.bones["HorseFoot"+str(index)])
+ var toe=Mount.LEVEL_HOOF_CENTER-Vector3.UP*Mount.HOOF_RADII.y
+ var clip=actor.player.get_animation(JoryMotion.THROW)
+ assert(actor.poses.throw_windup.clip==JoryMotion.THROW and actor.poses.throw.clip==JoryMotion.THROW)
+ assert(actor.poses.throw_windup.to==actor.poses.throw.from and actor.poses.throw.to==actor.poses.throw_recover.from)
+ var finger=clip.find_track(NodePath("Armature/Skeleton3D:index_02_r"),Animation.TYPE_ROTATION_3D)
+ assert(clip.rotation_track_interpolate(finger,0).angle_to(clip.rotation_track_interpolate(finger,JoryMotion.RELEASE))>.1)
+ for side in [-1,1]:
+  actor.rotation.y=-side*PI/2
+  actor.force_update_transform()
+  actor.aim_at(actor.global_position+Vector3(side*4,1.16 if side<0 else 2.28,.06))
+  var preparation="critical_throw_windup" if side>0 else "throw_windup"
+  await actor.pose(preparation,.008).finished
+  assert(mount.brace.x>.065 and grip.throw_raise==1.0 and javelin.visible)
+  var poised=mount.brace
+  var cast=actor.pose("throw",.008)
+  assert(mount.brace.distance_to(poised)<.001)
+  await cast.finished
+  assert(mount.brace.x<-.08 and grip.throw_push==1.0 and not javelin.visible)
+  await actor.pose("recover",.008).finished
+  assert(mount.brace==Vector3.ZERO and not javelin.visible)
+  grip.combat_pose(preparation)
+  actor.player.stop();actor.player.play(JoryMotion.THROW)
+  actor.player.seek(0,true,true);actor.player.pause();actor.refresh_skeleton()
+  var planted=feet.map(func(foot):return foot.to_global(toe))
+  var seat=horse.to_global(Mount.SADDLE_CENTER)
+  var rider=mount.source_rig.global_position
+  for step in 49:
+   actor.player.seek(clip.length*step/48.0,true,true);actor.refresh_skeleton()
+   for index in feet.size():assert(feet[index].to_global(toe).distance_to(planted[index])<.002)
+   assert((horse.to_global(Mount.SADDLE_CENTER)-seat).distance_to(mount.source_rig.global_position-rider)<.001)
+   var bit=mount.reins.to_local(mount.bones.HorseHead.to_global(Reins.BIT))
+   assert(mount.reins.inputs[1].distance_to(bit)<.001)
+   var originals=grip.arms.solve()
+   var left_hand=rig.to_global(rig.get_bone_global_pose(rig.find_bone("hand_l")).origin)
+   assert(left_hand.distance_to(mount.rein_hand_target())<.012,"Jory’s left hand should hold the rein through the weight transfer")
+   for foot in ["r","l"]:
+    var ball=rig.to_global(rig.get_bone_global_pose(rig.find_bone("ball_"+foot)).origin)
+    var stirrup=horse.get_node("RightStirrup" if foot=="r" else "LeftStirrup")
+    assert(ball.distance_to(stirrup.global_position+Vector3.UP*.0275)<.002)
+   for index in grip.arms.chain.size():rig.set_bone_pose_rotation(grip.arms.chain[index],originals[index])
+  actor.clear_aim()
+ actor.rotation.y=0
+ await actor.pose("idle",.008).finished
 
 func check_arden_cut(actor,rig: Skeleton3D):
  var clip=actor.player.get_animation(ArdenMotion.CLIP)

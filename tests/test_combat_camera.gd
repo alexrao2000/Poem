@@ -106,6 +106,7 @@ func run():
  await verify_roster_framing()
  verify_bow_orbits()
  verify_shield_throw()
+ verify_mounted_throw()
  verify_staff_shots()
  verify_charter_treatment()
  await verify_live_portrait()
@@ -211,6 +212,31 @@ func verify_shield_throw():
       assert(safe.has_point(camera.unproject_position(point)),"Sable’s throw must leave room for the spear and the target’s feet")
  viewport.free()
  print("PASS: Sable’s preparation shows the shield from the thrower’s side, then moves along the flight lane in both attack directions and viewport shapes")
+
+func verify_mounted_throw():
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var camera=Camera3D.new();viewport.add_child(camera);camera.current=true
+ var director=Director.new();viewport.add_child(director)
+ var rider=WeaponFigure.new();viewport.add_child(rider);rider.model=rider;rider.kind="lance"
+ rider.set_meta("company_art","recruit_jory")
+ rider.poses={"throw":{"clip":"JoryMountedThrow"}}
+ director.configure(camera,[rider])
+ for size in [Vector2i(1440,900),Vector2i(720,960)]:
+  viewport.size=size
+  var clear=Rect2(Vector2(size)*Vector2(.025,.025),Vector2(size)*Vector2(.95,.85))
+  for side in [-1,1]:
+   rider.position=Vector3(35-2*side,0,0)
+   var target=Vector3(35+2*side,0,0)
+   var windup=director.frame_for(rider.position,target,"windup",true,true,"lance")
+   var release=director.frame_for(rider.position,target,"release",true,true,"lance")
+   assert(side*windup.focus.x<side*release.focus.x and windup.anchor.z>0 and release.anchor.z>0)
+   for shot in [windup,release]:
+    camera.position=Director.anchor_for_view(shot.anchor,shot.focus,Vector2(size))
+    camera.look_at(shot.focus);camera.fov=shot.lens
+    for point in [rider.position+Vector3(-side*.94,0,0),rider.position+Vector3(-side*.64,3.18,0),target+Vector3(side*.88,0,0),target+Vector3.UP*2.90]:
+     assert(clear.has_point(camera.unproject_position(point)),"Mounted preparation should leave room for hooves and the raised javelin")
+ viewport.free()
+ print("PASS: Jory’s javelin framing keeps the raised spear, hooves and mounted target in view while moving along the lane")
 
 func verify_focused_reveal(host: Control,veil: Control):
  var target=[Vector2.ZERO]

@@ -139,6 +139,7 @@ func check_rider_exchange(app,foe: Dictionary):
 	var loaded=false
 	var released=false
 	var recovered=false
+	var close_view=false
 	app.player_attack()
 	while app.busy:
 		await process_frame
@@ -161,16 +162,20 @@ func check_rider_exchange(app,foe: Dictionary):
 			if actor.pose_name=="recover" and mount.brace.length()<.025:
 				recovered=true
 		else:
-			assert(mount.brace==Vector3.ZERO)
 			if actor.pose_name in ["throw_windup","critical_throw_windup"]:
-				assert(actor.player.assigned_animation=="LanceThrowWindup")
-				loaded=true
+				assert(actor.player.assigned_animation==JoryMotion.THROW)
+				loaded=loaded or mount.brace.x>.06
+				close_view=close_view or absf(app.camera.fov-44.0)<.08
 			var flight=app.stage.get_node_or_null("CombatProjectile")
 			if actor.pose_name=="throw" and flight!=null and flight.body.has_node("HeldSpear"):
+				assert(mount.brace.x<-.08 and not actor.projectile_source().visible)
 				assert(flight.origin.distance_to(actor.projectile_source().get_node("TrailTip").global_position)<.002)
 				released=true
-	assert(rider.acted and loaded and released and app.world.visible)
-	if range_tiles==1:assert(approached and recovered)
+			if actor.pose_name=="recover" and mount.brace.length()<.025:
+				assert(not actor.projectile_source().visible)
+				recovered=true
+	assert(rider.acted and loaded and released and recovered and app.world.visible)
+	assert(approached if range_tiles==1 else close_view)
 	print("PASS: Jory completes the mounted ", "approach, brace, thrust and recovery" if range_tiles==1 else "two-tile javelin throw", " through battle")
 
 func check_arden_exchange(app,foe: Dictionary):

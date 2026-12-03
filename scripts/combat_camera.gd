@@ -9,6 +9,7 @@ const PAIR_SAFE_WIDTH=.92
 const SHORT_MELEE=["sword","axe"]
 const POLEARMS=["lance","javelin"]
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
+const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
 
 static func archery_spacing(tiles: int) -> float:
  return ARCHERY_SPACING+.82*clampf(tiles-2,0,2)
@@ -120,6 +121,9 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var thrower=company_fighter_at(attacker,"recruit_sable","lance")
   if thrower!=null and thrower.get("poses").get("throw",{}).get("clip","")==SableMotion.THROW:
    return shield_throw_frame(attacker,defender,phase,mounted)
+  thrower=company_fighter_at(attacker,"recruit_jory","lance")
+  if thrower!=null and thrower.get("poses").get("throw",{}).get("clip","")==JoryMotion.THROW:
+   return mounted_throw_frame(attacker,defender,phase)
  var frame=frame_pair(attacker,defender,phase,ranged,mounted,weapon,close_melee_pair);var padding=1.0
  for subject in subjects:
   if is_instance_valid(subject) and subject.has_method("camera_padding_for"):padding=maxf(padding,subject.camera_padding_for(phase))
@@ -170,6 +174,14 @@ static func shield_throw_frame(attacker: Vector3,defender: Vector3,phase: String
  var radius=(5.25 if mounted else 4.95) if phase=="windup" else (5.85 if mounted else 5.45)
  var aim=attacker.lerp(defender,center)+Vector3.UP*(1.13 if mounted else .98)
  return {"anchor":aim+Vector3(direction*sin(angle)*radius,.54,cos(angle)*radius),"focus":aim,"lens":43.0}
+
+static func mounted_throw_frame(attacker: Vector3,defender: Vector3,phase: String) -> Dictionary:
+ var direction=1.0 if defender.x>=attacker.x else -1.0
+ var center=.33 if phase=="windup" else .51 if phase=="release" else .60
+ var angle=-.39 if phase=="windup" else -.14 if phase=="release" else .16
+ var radius=6.18 if phase=="windup" else 6.64
+ var aim=attacker.lerp(defender,center)+Vector3.UP*1.42
+ return {"anchor":aim+Vector3(direction*sin(angle)*radius,.60,cos(angle)*radius),"focus":aim,"lens":44.0}
 
 static func staff_frame(caster: Vector3,recipient: Vector3,phase: String,mounted: bool) -> Dictionary:
  var middle=(caster+recipient)*.5
