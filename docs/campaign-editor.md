@@ -34,7 +34,7 @@ In Battle, choose **Schedule rain** to set the first wet turn and the number of 
 
 In Battle, enable **Support fog of war** for a chapter that should use the campaign’s **Fog and scouting** rule. **Base sight** sets the chapter’s ordinary scouting radius from two to six tiles. The default is three, and Rangers always see two farther. **Starting sight** shows coverage from the opening deployment with fog active. Moving a deployment or changing **Base sight** immediately updates the preview.
 
-In **Story → Tile events**, set a signal to light when a standing ally finishes an action on that tile. **Signal radius** sets how many tiles it reveals for the rest of the battle, from two to nine. Ordinary signals reveal five.
+In **Story → Tile events**, set a signal to light when a standing ally finishes an action on that tile. **Signal radius** sets how far it reveals for the rest of the battle, from two to nine tiles. Ordinary signals reach five tiles. Select a lamp under **Battle → Signal coverage** to highlight and count the tiles it will reveal.
 
 With **Fog and scouting** on in the draft rules, **Preview arena** shows nearby signal fixtures with their shutters closed. In the **Tile events** list, signals and storybook ink crossings are labeled with their type and coordinates.
 

@@ -185,7 +185,7 @@ These controls apply to campaign battles; menus and the visual workshop have the
 | Apply Options or return from save transfer | Fresh Escape |
 | Skip the current dialogue sequence | Fresh Escape |
 
-All 24 recruits change expression during campaign scenes and support conversations.
+Recruits change expression during campaign scenes and support conversations, including the six Common Charter arrivals.
 
 History pauses text reveal while you reread the current conversation and returns to the same position. Arrow keys, Page Up/Down and Home/End scroll the transcript. Dialogue keys act once per fresh press; held keys do not dismiss following lines. Menu back-navigation also requires a fresh Escape for each level. Enter or Space activates **Skip scene** when that button has keyboard focus.
 
@@ -195,9 +195,9 @@ Click an enemy to inspect its stats and reach. **Track [T]** keeps that enemy’
 
 ### Roster and objectives
 
-- **24 named recruits across 8 classes**, each with a portrait, dossier, battle call, casualty dialogue, and epilogue. Recruitment happens automatically at the relevant chapter's war council.
-- **12 authored battlefields** with rout, seize, boss, and six-turn defense objectives, opening and closing dialogue, and a campaign ending.
-- **12 named enemy commanders** with individual portraits, model palettes, critical calls, and clickable crown markers on the map.
+- **30 regular recruits across 8 starting classes** in The Roads Between. Recruits have portraits, dossiers, battle calls, casualty dialogue, and epilogues.
+- **26 authored chapters** in The Roads Between, including the Valley battle fought on the campaign atlas. The original 12-chapter Poem and the one-chapter Unwritten Road each have a local save.
+- Named enemy commanders have individual portraits, model palettes, critical calls, and clickable crown markers on the map.
 - Persistent levels and experience, deployment selection, and an experimental permadeath toggle.
 
 ### Equipment and combat

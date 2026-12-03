@@ -25,6 +25,7 @@ var site_tiles: Array
 var linked_standards: Array[Vector2i]
 var show_reveal_origin=false
 var starting_sight: Dictionary
+var signal_coverage: Dictionary
 var zoom_level=1
 var pan=Vector2.ZERO
 
@@ -92,6 +93,11 @@ func show_starting_sight(sight: Dictionary):
  starting_sight=sight
  queue_redraw()
 
+func show_signal_coverage(coverage: Dictionary):
+ if signal_coverage==coverage:return
+ signal_coverage=coverage
+ queue_redraw()
+
 func _draw():
  if level.is_empty() or cell_size()<=0:return
  var rect=board_rect()
@@ -112,6 +118,9 @@ func _draw():
    draw_rect(square,color)
    if not starting_sight.is_empty() and not starting_sight.has(point):
     draw_rect(square,Color(0.07,0.11,0.20,0.58))
+   if signal_coverage.has(point):
+    draw_rect(square,Color(.95,.69,.28,.34))
+    draw_rect(square.grow(-1),Color(.99,.79,.42,.58),false,1)
    draw_rect(square,Color(.20,.14,.10,.32),false,1)
    if marks.has(point):
     var marker=square.position+Vector2(cell*.78,cell*.22)

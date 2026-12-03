@@ -51,6 +51,10 @@ var sight_preview_enabled=false
 var sight_preview_button: CheckButton
 var base_sight: SpinBox
 var base_sight_label: Label
+var signal_coverage_picker: OptionButton
+var signal_coverage_count: Label
+var signal_coverage_id=""
+var signal_coverage_options=[]
 var terrain_changed=false
 var fill_connected=false
 var fill_terrain: CheckButton
@@ -270,6 +274,18 @@ func build_battle(panel: VBoxContainer):
  sight_preview_button.button_pressed=sight_preview_enabled
  view_controls.add_child(sight_preview_button)
  sight_preview_button.toggled.connect(func(value):sight_preview_enabled=value;validation())
+ var signal_row=row(panel)
+ signal_coverage_picker=OptionButton.new();signal_coverage_picker.name="EditorSignalCoverage"
+ signal_coverage_picker.custom_minimum_size.y=42
+ signal_coverage_picker.fit_to_longest_item=false;signal_coverage_picker.clip_text=true
+ signal_coverage_picker.tooltip_text="Preview which tiles a permanent signal will reveal after an ally lights it."
+ signal_coverage_options=[]
+ field_label(signal_row,"Signal coverage",signal_coverage_picker)
+ signal_coverage_count=heading(signal_row,"",15,false)
+ signal_coverage_count.size_flags_vertical=SIZE_SHRINK_CENTER
+ signal_coverage_picker.item_selected.connect(func(index):
+  signal_coverage_id=signal_coverage_picker.get_item_metadata(index)
+  refresh_signal_coverage())
  grid=Grid.new();grid.name="EditorGrid";panel.add_child(grid)
  grid.configure(layout,draft.valley_marks(selected),draft.route_texture() if war_table else null)
  refresh_linked_standards()
@@ -2504,6 +2520,7 @@ func validation():
  play_buttons[1].text="Test this battle" if not issue.is_empty() and selected_ready else "Play chapter"
  play_buttons[2].text="Resume battle test" if not issue.is_empty() and selected_ready else "Resume playtest"
  refresh_starting_sight(selected_ready)
+ refresh_signal_coverage()
 
 func refresh_starting_sight(selected_ready: bool):
  var supported=Draft.Rules.Fog.supports_fog(level())
@@ -2520,6 +2537,35 @@ func refresh_starting_sight(selected_ready: bool):
   game.start_battle()
   sight=game.Fog.sight(game)
  grid.show_starting_sight(sight)
+
+func refresh_signal_coverage():
+ var fog=Draft.Rules.Fog
+ var signals={}
+ if fog.supports_fog(level()):
+  for site in level().get("site_scenes",[]):
+   if site.get("signal_light",false):signals[site.id]=site
+ signal_coverage_picker.get_parent().visible=not signals.is_empty()
+ var options=[["","Off"]]
+ for key in signals:options.append([key,tile_scene_label(signals[key])])
+ if options!=signal_coverage_options:
+  signal_coverage_options=options
+  signal_coverage_picker.clear()
+  var current=0
+  for index in options.size():
+   var choice_row=options[index]
+   signal_coverage_picker.add_item(choice_row[1])
+   signal_coverage_picker.set_item_metadata(index,choice_row[0])
+   if choice_row[0]==signal_coverage_id:current=index
+  signal_coverage_picker.select(current)
+  signal_coverage_id=options[current][0]
+ var coverage={}
+ if signals.has(signal_coverage_id):
+  var site=signals[signal_coverage_id]
+  var position=Draft.Rules.Winch.point(draft.site_position(selected,site))
+  fog.light_radius(coverage,position,fog.signal_radius(site),grid.board_size())
+ signal_coverage_count.visible=not coverage.is_empty()
+ signal_coverage_count.text="%d revealed tiles"%coverage.size()
+ grid.show_signal_coverage(coverage)
 
 func page(book: TabContainer,title: String) -> VBoxContainer:
  var scroll=ScrollContainer.new();scroll.name=title;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;book.add_child(scroll)

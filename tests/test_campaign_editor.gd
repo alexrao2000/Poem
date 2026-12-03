@@ -1828,8 +1828,17 @@ func verify_authored_signal_radius(editor,tome):
  site_picker.select(signal_index);site_picker.item_selected.emit(signal_index)
  var radius=editor.find_child("EditorSignalRange",true,false)
  assert(radius.get_parent().visible and radius.value==5)
+ var preview=editor.find_child("EditorSignalCoverage",true,false)
+ assert(preview.get_parent().visible and preview.item_count==2 and preview.selected==0)
+ assert(preview.get_item_text(1)=="Signal lamp 18, 8" and editor.grid.signal_coverage.is_empty())
+ var unaltered=tome.encode()
+ preview.select(1);preview.item_selected.emit(1)
+ assert(editor.grid.signal_coverage.size()==61 and Vector2i(23,8) in editor.grid.signal_coverage)
+ assert(Vector2i(24,8) not in editor.grid.signal_coverage and tome.encode()==unaltered)
  radius.value=8
  assert(signal_site.signal_range==8)
+ assert(editor.grid.signal_coverage.size()==145 and Vector2i(26,8) in editor.grid.signal_coverage)
+ assert(Vector2i(27,8) not in editor.grid.signal_coverage)
  var restored=Draft.new()
  assert(restored.decode(tome.encode()).is_empty())
  var edition=restored.compile()
@@ -1846,7 +1855,9 @@ func verify_authored_signal_radius(editor,tome):
  assert(resumed_signal.import_code(game.export_code("battle"))=="battle" and resumed_signal.Fog.known(resumed_signal,far))
  radius.value=5
  assert(not signal_site.has("signal_range"))
- print("PASS: a custom signal reveals eight tiles after a JSON round trip and a suspended battle")
+ preview.select(0);preview.item_selected.emit(0)
+ assert(editor.grid.signal_coverage.is_empty() and tome.encode()==unaltered)
+ print("PASS: the signal coverage preview follows its authored radius, matches the actual reveal after JSON transfer, and leaves the draft unchanged")
 
 func verify_signal_arena_preview(app):
  var original=app.campaign_draft
