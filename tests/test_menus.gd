@@ -1,5 +1,6 @@
 extends SceneTree
 const Shutdown=preload("helpers/game_shutdown.gd")
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 ## Measure every roster menu, fixed action area and scrollable reading region.
 var layouts=0
 var scrolled={}
@@ -50,7 +51,13 @@ func run():
 		for screen in ["title","campaign_rules","credits","options","save_transfer","ending"]:
 			match screen:
 				"title":app.show_title()
-				"campaign_rules":app.show_campaign_rules()
+				"campaign_rules":
+					app.show_campaign_rules()
+					var picker=app.ui.find_child("ChronicleChoice",true,false)
+					var popup=picker.get_popup()
+					assert(popup.get_theme_stylebox("panel","PopupMenu").texture==InterfaceSkin.INDIGO)
+					assert(popup.get_theme_font("font","PopupMenu")==InterfaceSkin.display())
+					assert(popup.get_theme_color("font_color","PopupMenu")==InterfaceSkin.LIGHT and picker.item_count==3)
 				"credits":app.show_credits()
 				"options":app.show_options("camp")
 				"save_transfer":app.show_save_transfer("camp")
