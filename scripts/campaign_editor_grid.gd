@@ -10,6 +10,7 @@ const Valley=preload("res://scripts/world_map_battle.gd")
 const Rules=preload("res://scripts/rules.gd")
 const COLORS={".":"bac08b","p":"ccb185","=":"bd9968","f":"547558","h":"9d937c","o":"ddbc68",
  "+":"85b29b","#":"474650","~":"6b9cad"}
+const INK_ACCESS={"opening":Color("006e63"),"linked":Color("a8661d"),"blocked":Color("9c3e51")}
 const MAP_INSET=Vector2(4,4)
 const MAX_ZOOM=4
 var level: Dictionary
@@ -26,6 +27,7 @@ var linked_standards: Array[Vector2i]
 var show_reveal_origin=false
 var starting_sight: Dictionary
 var signal_coverage: Dictionary
+var ink_access: Dictionary
 var zoom_level=1
 var pan=Vector2.ZERO
 
@@ -98,6 +100,11 @@ func show_signal_coverage(coverage: Dictionary):
  signal_coverage=coverage
  queue_redraw()
 
+func show_ink_access(access: Dictionary):
+ if ink_access==access:return
+ ink_access=access
+ queue_redraw()
+
 func _draw():
  if level.is_empty() or cell_size()<=0:return
  var rect=board_rect()
@@ -142,12 +149,20 @@ func _draw():
   var ink=Color("795540") if terrain_at(tile) in Rules.RIDGE_TERRAIN else Color("a94450")
   draw_polyline(ridge,Color("f5e5aa"),4,true)
   draw_polyline(ridge,ink,2,true)
+ var bounds=Rect2i(Vector2i.ZERO,board_size())
  for site in level.get("site_scenes",[]):
   if not site.has("floodgate"):continue
+  var control=Rules.Winch.point(site.position)
+  var ink=INK_ACCESS.get(ink_access.get(control,""))
+  if ink!=null and bounds.has_point(control):
+   var well=Rect2(rect.position+Vector2(control)*cell,Vector2.ONE*cell).grow(-1)
+   draw_rect(well,Color("f0e3b9"),false,4)
+   draw_rect(well,ink,false,2)
   for point in Rules.Winch.water_span(site):
-   if not Rect2i(Vector2i.ZERO,board_size()).has_point(point):continue
+   if not bounds.has_point(point):continue
    var square=Rect2(rect.position+Vector2(point)*cell,Vector2.ONE*cell).grow(-2)
-   draw_rect(square,Color("d2af77") if terrain_at(point)=="~" else Color("ca7473"),false,2)
+   var color=Color("d2af77") if terrain_at(point)=="~" else Color("ca7473")
+   draw_rect(square,color if ink==null else ink,false,2)
  for index in level.deployment_positions.size():
   draw_token(level.deployment_positions[index],str(index+1),Color("294f70"))
  for index in level.enemies.size():

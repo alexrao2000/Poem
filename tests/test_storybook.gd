@@ -113,8 +113,10 @@ func check_chained_ink_roads():
  var sites=level.site_scenes
  var index_well=Vector2i(22,12)
  assert(not draft.route_from_deployment(level,index_well) and draft.playtest_problem(0).is_empty())
+ assert(draft.ink_well_access(level)=={Vector2i(13,8):"opening",Vector2i(13,15):"opening",index_well:"linked"})
  level.site_scenes=sites.filter(func(site):return site.id not in ["upper_ink","lower_ink"])
- assert("Give every ink well a path" in draft.playtest_problem(0))
+ assert("Ink well at 22, 12 needs a path" in draft.playtest_problem(0))
+ assert(draft.ink_well_access(level)=={index_well:"blocked"})
  level.site_scenes=sites
  var transferred=Draft.new()
  assert(transferred.decode(draft.encode()).is_empty() and transferred.battle_readiness(0).title=="Ready")

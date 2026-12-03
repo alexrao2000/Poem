@@ -1814,6 +1814,13 @@ func verify_starting_sight(app):
  preview.button_pressed=false
  assert(editor.grid.starting_sight.is_empty() and app.game.save_data("battle")==play_state)
  verify_authored_signal_radius(editor,tome)
+ var ink_access=editor.find_child("EditorInkAccess",true,false)
+ var unaltered=tome.encode()
+ assert(ink_access.visible and not ink_access.button_pressed and editor.grid.ink_access.is_empty())
+ ink_access.button_pressed=true
+ assert(editor.grid.ink_access.size()==3 and editor.grid.ink_access.values().count("opening")==3)
+ ink_access.button_pressed=false
+ assert(editor.grid.ink_access.is_empty() and tome.encode()==unaltered)
  app.campaign_draft=original_draft
  app.close_campaign_editor()
  await process_frame

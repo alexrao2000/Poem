@@ -54,6 +54,9 @@ var signal_coverage_picker: OptionButton
 var signal_coverage_count: Label
 var signal_coverage_id=""
 var signal_coverage_options=[]
+var ink_access_button: CheckButton
+var ink_access_count: Label
+var ink_access_enabled=false
 var terrain_changed=false
 var fill_connected=false
 var fill_terrain: CheckButton
@@ -285,6 +288,16 @@ func build_battle(panel: VBoxContainer):
  signal_coverage_picker.item_selected.connect(func(index):
   signal_coverage_id=signal_coverage_picker.get_item_metadata(index)
   refresh_signal_coverage())
+ var ink_row=row(panel)
+ ink_access_button=CheckButton.new();ink_access_button.name="EditorInkAccess"
+ ink_access_button.text="Ink well access";ink_access_button.button_pressed=ink_access_enabled
+ ink_access_button.tooltip_text="Teal wells are reachable at deployment. Gold wells require an ink road. Red wells lack an approach or a valid crossing."
+ ink_row.add_child(ink_access_button)
+ ink_access_count=heading(ink_row,"",15,false)
+ ink_access_count.size_flags_horizontal=SIZE_EXPAND_FILL
+ ink_access_count.size_flags_vertical=SIZE_SHRINK_CENTER
+ ink_access_count.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ ink_access_button.toggled.connect(func(value):ink_access_enabled=value;refresh_ink_access())
  grid=Grid.new();grid.name="EditorGrid";panel.add_child(grid)
  grid.configure(layout,draft.valley_marks(selected),draft.route_texture() if war_table else null)
  refresh_linked_standards()
@@ -2525,6 +2538,7 @@ func validation():
  play_buttons[2].text="Resume battle test" if not issue.is_empty() and selected_ready else "Resume playtest"
  refresh_starting_sight(selected_ready)
  refresh_signal_coverage()
+ refresh_ink_access()
 
 func refresh_starting_sight(selected_ready: bool):
  var supported=Draft.Rules.Fog.supports_fog(level())
@@ -2570,6 +2584,16 @@ func refresh_signal_coverage():
  signal_coverage_count.visible=not coverage.is_empty()
  signal_coverage_count.text="%d revealed tiles"%coverage.size()
  grid.show_signal_coverage(coverage)
+
+func refresh_ink_access():
+ var layout=level()
+ var available=layout.get("field_setting","")=="storybook" and layout.get("site_scenes",[]).any(func(site):return site.has("floodgate"))
+ ink_access_button.get_parent().visible=available
+ ink_access_count.visible=available and ink_access_enabled
+ var access=draft.ink_well_access(layout) if ink_access_count.visible else {}
+ var states=access.values()
+ ink_access_count.text="%d reachable now · %d after crossing · %d cut off or invalid"%[states.count("opening"),states.count("linked"),states.count("blocked")]
+ grid.show_ink_access(access)
 
 func page(book: TabContainer,title: String) -> VBoxContainer:
  var scroll=ScrollContainer.new();scroll.name=title;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;book.add_child(scroll)

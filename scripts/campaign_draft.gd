@@ -994,17 +994,14 @@ func battle_problem(level: Dictionary) -> String:
    var control=Rules.Winch.point(site.position)
    if flood_controls.has(control):return "Give each floodgate its own control tile."
    flood_controls[control]=true
-   var span=Rules.Winch.water_span(site)
    if not walkable(level,site.position):return "Place the ink well on its bank." if folio else "Connect the floodgate control to a deployment tile."
    if not folio and not route_from_deployment(level,control):return "Connect the floodgate control to a deployment tile."
-   var far_bank=span[-1]+Rules.Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
-   if not walkable(level,[far_bank.x,far_bank.y]):return "End the floodgate span at a passable bank."
-   for tile in span:
-    if tile.x<0 or tile.y<0 or tile.y>=level.map.size() or tile.x>=level.map[tile.y].length() or level.map[tile.y][tile.x]!="~":
-     return "The floodgate must cross a continuous stretch of water."
+   var crossing=floodgate_crossing(level,site)
+   if not crossing.problem.is_empty():return crossing.problem
+   for tile in crossing.span:
     if opened.has(tile):return "Give each floodgate its own crossing."
     opened[tile]=true
-   if folio:ink_roads[control]=span
+   if folio:ink_roads[control]=crossing.span
   if site.has("opens_tile"):
    var latch=Vector2i(site.position[0],site.position[1])
    var gate=Vector2i(site.opens_tile[0],site.opens_tile[1])
@@ -1018,8 +1015,8 @@ func battle_problem(level: Dictionary) -> String:
    if reserves.size()!=1:return "A reserve interception needs a unique named reinforcement."
  if not ink_roads.is_empty():
   var reachable=ink_route_tiles(level,ink_roads)
-  if not ink_roads.keys().all(func(point):return reachable.has(point)):
-   return "Give every ink well a path from deployment through dry ground or reachable ink roads."
+  for well in ink_roads:
+   if not reachable.has(well):return "Ink well at %d, %d needs a path from deployment or a reachable ink road."%[well.x,well.y]
  if Rules.delayed_enemy(level.enemies[0]):return "The commander must start on the board."
  if level.objective=="defend":
   if not walkable(level,level.objective_position):return "Put the defense position on passable terrain."
@@ -1210,6 +1207,37 @@ func wall_tile(level: Dictionary,tile: Vector2i) -> bool:
 func route_from_deployment(level: Dictionary,goal: Vector2i) -> bool:
  var deployments=level.deployment_positions.map(func(point):return Vector2i(point[0],point[1]))
  return route_between(level,goal,deployments)
+
+func floodgate_crossing(level: Dictionary,site: Dictionary) -> Dictionary:
+ var span=Rules.Winch.water_span(site)
+ var bank=span[-1]+Rules.Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
+ if not walkable(level,[bank.x,bank.y]):return {"problem":"End the floodgate span at a passable bank."}
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ for tile in span:
+  if not bounds.has_point(tile) or level.map[tile.y][tile.x]!="~":
+   return {"problem":"The floodgate must cross a continuous stretch of water."}
+ return {"problem":"","span":span}
+
+func ink_well_access(level: Dictionary) -> Dictionary:
+ var access={};var roads={};var claimed={};var invalid={}
+ for site in level.get("site_scenes",[]):
+  if not site.has("floodgate"):continue
+  var well=Rules.Winch.point(site.position)
+  if access.has(well):invalid[well]=true
+  access[well]="blocked"
+  var crossing=floodgate_crossing(level,site)
+  if not walkable(level,site.position) or not crossing.problem.is_empty():continue
+  for tile in crossing.span:
+   if claimed.has(tile):invalid[well]=true;invalid[claimed[tile]]=true
+   claimed[tile]=well
+  roads[well]=crossing.span
+ for well in invalid:roads.erase(well)
+ var initial=ink_route_tiles(level,{})
+ var reachable=ink_route_tiles(level,roads)
+ for well in roads:
+  if initial.has(well):access[well]="opening"
+  elif reachable.has(well):access[well]="linked"
+ return access
 
 func ink_route_tiles(level: Dictionary,ink_roads: Dictionary) -> Dictionary:
  var frontier=level.deployment_positions.map(Rules.Winch.point)
