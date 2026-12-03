@@ -30,7 +30,7 @@ const MAX_DRAFT_LENGTH=1000000
 const FIELD_SETTINGS=["standard","bent_mile","canal","charter_steps","grain_yard","lantern_quay","lowwater_camp","measures_court","mill_gate","night_beacon","print_room","scribe_close","storybook"]
 const ENVIRONMENTS=["village","river","forest","abbey","road","harbor","mountain","aqueduct","observatory","furnace","castle","engine"]
 const OBJECTIVES=["rout","boss","seize","survive","defend"]
-const STRATEGIES=["pursue","sentry","guard"]
+const STRATEGIES=Rules.ENEMY_STRATEGIES
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
@@ -579,7 +579,11 @@ func structural_problem(document) -> String:
    var match_key=scene.recruit+"|"+scene.kind
    if used_exchanges.has(match_key):return "A recruit can have one encounter per trigger in a chapter."
    used_exchanges[match_key]=true
-  if not phase_scenes_valid(chapter.get("phase_scenes",[])):return "A chapter has an invalid phase scene."
+  var phase_scenes=chapter.get("phase_scenes",[])
+  if not phase_scenes_valid(phase_scenes):return "A chapter has an invalid phase scene."
+  if phase_scenes.any(func(scene):return scene.get("on_countermarch",false)):
+   var opponents=chapter.level.enemies+chapter.level.hard_enemies
+   if not opponents.any(func(enemy):return enemy.get("ai","")=="retake"):return "Assign an enemy to retake the primary standard before adding countermarch dialogue."
   var section=chapter.get("section_scenes",{})
   if not section is Dictionary:return "A chapter has invalid section dialogue."
   for kind in section:
@@ -731,6 +735,7 @@ func phase_scenes_valid(scenes) -> bool:
   if not integer(scene.get("turn"),1,99) or scene.get("phase") not in ["player","enemy"] or not dialogue_valid(scene.get("lines")):
    return false
   if not scene.get("on_defense",false) is bool:return false
+  if not scene.get("on_countermarch",false) is bool or (scene.get("on_countermarch",false) and scene.get("on_defense",false)):return false
   found[scene.id]=true
  return true
 
@@ -949,6 +954,8 @@ func map_structure_problem(level: Dictionary) -> String:
    if not enemy is Dictionary or not templates.classes.has(enemy.get("job")) or not point_valid(enemy.get("position")):
     return "An enemy needs a class and a tile."
    if enemy.get("ai","pursue") not in STRATEGIES or not valid_text(enemy.get("name",""),80):return "An enemy has an invalid strategy or name."
+   if enemy.get("ai","")=="retake" and (level.objective!="seize" or enemy.job=="Warden"):
+    return "Give the retake order to an armed enemy on a seize map."
    if enemy.has("parley"):
     var talk=enemy.parley
     if not talk is Dictionary or not valid_text(talk.get("recruit"),40) or not valid_text(talk.get("speaker"),40) or not dialogue_valid(talk.get("lines")):return "A field talk needs a recruit, a speaker and valid dialogue."

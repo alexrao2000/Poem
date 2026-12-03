@@ -1619,6 +1619,20 @@ func verify_standards_through_enemy_phase(app):
  assert(editor.find_child("EditorPhaseScene",true,false).get_item_text(0)=="Defense begins")
  assert(not editor.find_child("EditorPhaseSceneTurn",true,false).editable)
  assert(editor.find_child("EditorPhaseScenePhase",true,false).disabled)
+ var countermarch=editor.find_child("EditorPhaseSceneCountermarch",true,false)
+ countermarch.button_pressed=true
+ assert(not editor.find_child("EditorPhaseSceneDefense",true,false).button_pressed)
+ assert(editor.find_child("EditorPhaseScene",true,false).get_item_text(0)=="Enemy retakes the standard")
+ var counter_draft=Draft.new()
+ assert(not counter_draft.decode(draft.encode()).is_empty())
+ var initial_strategy=level.enemies[0].ai
+ level.enemies[0].ai="retake"
+ assert(counter_draft.decode(draft.encode()).is_empty())
+ assert(counter_draft.compile().content.chapters[0].enemies[0].ai=="retake")
+ assert(counter_draft.compile().content.chapters[0].phase_scenes[0].on_countermarch)
+ level.enemies[0].ai=initial_strategy
+ editor.find_child("EditorPhaseSceneDefense",true,false).button_pressed=true
+ assert(not countermarch.button_pressed)
  var decoded=Draft.new()
  assert(decoded.decode(draft.encode()).is_empty() and decoded.compile().content.chapters[0].hold_enemy_phase)
  assert(decoded.data.chapters[0].level.enemies[1].arrive_on_defense)

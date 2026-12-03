@@ -2613,7 +2613,7 @@
         "route_position": [0.854167, 0.09375],
         "route_note": "The old survey marks three routes to the council and a dry stair cut beneath the east terraces.",
         "intro": "Vey has closed the charter roads by force. Hold the abbey junction and the council post through an enemy phase so the towns can sign together.",
-        "tactical_brief": "Hold the abbey and council standards through the counterattack. The paved road passes Vey, the north saddle passes the signal company, and Mill Gate reaches the east stair. Read the bell order on the east stair before enemy phase 9 to turn back the Terrace levy. The wagon train can still stand down the Ash road riders by phase 4 or block the Southern levy by phase 7.",
+        "tactical_brief": "Hold the abbey and council standards through the counterattack. Vey guards the paved road until you raise the council flag. Then she leaves the road to retake the steps. The north saddle passes the signal company, and Mill Gate reaches the east stair. Read the bell order before enemy phase 9 to turn back the Terrace levy. Use the wagon train to stand down the Ash road riders by phase 4 or block the Southern levy by phase 7.",
         "outro": "The charter is signed in the open square. Each town keeps a copy, and no single seal can close the roads again. Above the river, morning comes on its own.",
         "map": [
           "........hhhhhh.................hhhhhhh....",
@@ -2659,7 +2659,7 @@
           [5, 22]
         ],
         "enemies": [
-          {"position": [34, 9], "job": "Knight", "ai": "guard", "name": "Dame Vey", "item": "javelin"},
+          {"position": [34, 9], "job": "Knight", "ai": "retake", "name": "Dame Vey", "item": "javelin"},
           {"position": [27, 3], "job": "Ranger", "ai": "sentry", "name": "North signal company", "item": "longbow"},
           {"position": [31, 9], "job": "Arcanist", "ai": "sentry", "name": "Granite survey corps", "item": "thunder"},
           {"position": [24, 17], "job": "Knight", "ai": "sentry", "name": "Mill road garrison", "item": "pike"},
@@ -2900,6 +2900,17 @@
           "phase": "player",
           "lines": [
             {"speaker": "lyra", "text": "I can see the south road from here. Keep somebody where the bridge joins the abbey track. We still need two flags."}
+          ]
+        },
+        {
+          "id": "vey_countermarch",
+          "turn": 1,
+          "phase": "enemy",
+          "on_countermarch": true,
+          "lines": [
+            {"speaker": "narrator", "text": "A blue work flag goes up over the council rail. Vey takes the levy roll from the runner and points him toward the steps."},
+            {"speaker": "dame_vey", "text": "That rail is where we call the bridge crews. If they read the roll from there, the valley will answer them. With me."},
+            {"speaker": "lyra", "text": "She’s leaving the road. Get the witness cart across before she changes her mind."}
           ]
         },
         {

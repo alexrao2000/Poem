@@ -1049,6 +1049,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("47f712a65a7499f2fb01fedf4c220a3aa63820fa5d74fce77f253958d316d712")
 		roads_between_template.content.prior_charter_signatures.push_front("ce17e060cd0c1db84714bd6cfed0518ccd8d2aad890ca7267be437b51e41be5a")
 		roads_between_template.content.prior_charter_signatures.push_front("964281170413d282ae1a35c1ca296ba35f0beeb2bb12a74224e42abc63bcf418")
+		roads_between_template.content.prior_charter_signatures.push_front("0b6397c2994956c00f5a46052ec2b8815fbf17981140fa900ccd4c8c7a5620ae")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1951,6 +1952,8 @@ func update_side():
 				label_in(side,"Will speak to "+caller+" from an adjacent tile.",16,GOLD)
 			var behavior={"guard":"Holds position","sentry":"Waits until approached","pursue":"Advances toward the company"}
 			var intent=("Heals nearby allies" if selected.get("ai","")=="guard" else "Moves to heal wounded allies") if selected.weapon=="staff" else behavior.get(selected.get("ai","pursue"),"Advances")
+			if selected.get("ai","")=="retake":
+				intent="Marches on the primary standard" if game.primary_standard_claimed() else "Holds until the primary standard is claimed"
 			if selected.has("press_role"):
 				var left=game.Press.remaining(game.units)
 				label_in(side,"Command press · %d/3 sections · +%d DEF/RES to captain"%[left,left*game.Press.ARMOR],17,GOLD)

@@ -3,6 +3,10 @@ extends RefCounted
 const DIRECTIONS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
 const ActionRange=preload("res://scripts/action_range.gd")
 
+func anchored(game,unit: Dictionary) -> bool:
+ var strategy=unit.get("ai","")
+ return not game.Conditions.has(game,unit,"disoriented") and (strategy=="guard" or (strategy=="retake" and not game.primary_standard_claimed()))
+
 func _attack_offsets(game,unit: Dictionary) -> Array[Vector2i]:
  var item=game.item_for(unit)
  if not game.weapon_ready(unit,item):return []
@@ -18,8 +22,7 @@ func threatened_tiles(game,unit: Dictionary) -> Dictionary:
   if not seen.has(game.pos(unit)):return {}
   for tile in occupants.keys():
    if not seen.has(tile):occupants.erase(tile)
- var anchored=unit.get("ai","")=="guard" and not game.Conditions.has(game,unit,"disoriented")
- var moves={game.pos(unit):0} if anchored else game.reachable(unit,occupants)
+ var moves={game.pos(unit):0} if anchored(game,unit) else game.reachable(unit,occupants)
  var water=game.Flight.water_targets(game)
  var steps=[] if unit.weapon=="staff" else _attack_offsets(game,unit)
  var stations=game.Bells.active(game).map(game.Bells.point)
@@ -100,6 +103,17 @@ func _attack_positions(game,unit: Dictionary,center: Vector2i,steps: Array[Vecto
   if game.travel_cost(unit,game.terrain(p))>0 and (other==null or other.id==unit.id):result.append(p)
  return result
 
+func _approach_objective(game,unit: Dictionary,objective: Vector2i,free: Array,occupants: Dictionary,flood_risk: Dictionary) -> Vector2i:
+ var goals=_attack_positions(game,unit,objective,_attack_offsets(game,unit),occupants) if occupants.has(objective) else [objective]
+ var field=_reverse_field(game,unit,goals,occupants)
+ var destination=game.pos(unit)
+ var remaining=field.get(destination,INF)+flood_risk.get(destination,0)
+ for tile in free:
+  var cost=field.get(tile,INF)+flood_risk.get(tile,0)
+  if cost<remaining:
+   remaining=cost;destination=tile
+ return destination
+
 func _pursuit(game,unit: Dictionary,foes: Array,free: Array,options: Dictionary,occupants: Dictionary) -> Dictionary:
  var priority={}
  var flood_risk=game.Flood.risk(game,unit)
@@ -163,14 +177,16 @@ func plan(game,unit: Dictionary) -> Dictionary:
  var disoriented=game.Conditions.has(game,unit,"disoriented")
  var occupants=game.occupied_tiles()
  var options={here:0}
- if not unit.get("moved",false) and (unit.get("ai","")!="guard" or disoriented):options=game.reachable(unit,occupants)
+ var stationary=anchored(game,unit)
+ if not unit.get("moved",false) and not stationary:options=game.reachable(unit,occupants)
  var free=[]
  for p in options:
   if p==here or not occupants.has(p):free.append(p)
  if disoriented:return plan_discord(game,unit,free,options,occupants)
  var raid=plan_raid(game,unit,free,options,occupants)
  if not raid.is_empty():return raid
- var can_pursue_objective=unit.team=="enemy" and unit.weapon!="staff" and unit.get("ai","pursue")=="pursue" and game.info().objective=="defend"
+ var retaking=unit.team=="enemy" and unit.get("ai","")=="retake" and not stationary
+ var can_pursue_objective=retaking or (unit.team=="enemy" and unit.weapon!="staff" and unit.get("ai","pursue")=="pursue" and game.info().objective=="defend")
  var objective=game.objective_position() if can_pursue_objective else Vector2i(-1,-1)
  if can_pursue_objective and objective in free:
   return {"position":objective,"action":"wait","target":"","alert":true}
@@ -214,6 +230,12 @@ func plan(game,unit: Dictionary) -> Dictionary:
    if not cannon.is_empty():return cannon
   return aid
  var flood_risk=game.Flood.risk(game,unit)
+ if retaking:
+  if free.any(func(tile):return game.in_weapon_range(unit,absi(tile.x-objective.x)+absi(tile.y-objective.y))):
+   foes=[game.at(objective)]
+  else:
+   var destination=_approach_objective(game,unit,objective,free,occupants,flood_risk)
+   if destination!=here:return {"position":destination,"action":"wait","target":"","alert":true}
  var best=idle;var best_score=-INF
  var try_arts=unit.team=="enemy" and game.CombatArts.ready(game,unit)
  var probe=unit.duplicate(true)
@@ -252,15 +274,9 @@ func plan(game,unit: Dictionary) -> Dictionary:
    for tile in free:
     if field.get(tile,INF)<closest:intercept=tile;closest=field[tile]
    if intercept!=here or here in goals:return {"position":intercept,"action":"wait","target":"","alert":true}
- if unit.get("ai","")=="guard":return idle
+ if stationary or retaking:return idle
  if can_pursue_objective:
-  var goals=_attack_positions(game,unit,objective,_attack_offsets(game,unit),occupants) if occupants.has(objective) else [objective]
-  var field=_reverse_field(game,unit,goals,occupants)
-  var remaining=field.get(here,INF)+flood_risk.get(here,0)
-  for p in free:
-   var cost=field.get(p,INF)+flood_risk.get(p,0)
-   if cost<remaining:
-    remaining=cost;best.position=p
+  best.position=_approach_objective(game,unit,objective,free,occupants,flood_risk)
   if best.position!=here:
    best.alert=true
    return best

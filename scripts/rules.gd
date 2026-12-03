@@ -21,6 +21,7 @@ const MAX_CAMP_EXPERIENCE=300
 const DEFAULT_COMBAT_SEED=472019
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
+const ENEMY_STRATEGIES=["pursue","sentry","guard","retake"]
 const Winch=preload("res://scripts/field_winch.gd")
 const Anchors=preload("res://scripts/engine_anchors.gd")
 const Ferries=preload("res://scripts/field_ferries.gd")
@@ -224,6 +225,8 @@ func phase_scene_token(scene: Dictionary) -> String:
 func pending_phase_scenes() -> Array:
 	return info().get("phase_scenes",[]).filter(func(scene):
 		var due=phase=="enemy" and standard_hold_turn==turn if scene.get("on_defense",false) else scene.turn==turn and scene.phase==phase
+		if scene.get("on_countermarch",false):
+			due=phase=="enemy" and primary_standard_claimed() and living("enemy").any(func(unit):return unit.ai=="retake" and can_act(unit))
 		return due and not scene.lines.is_empty() and phase_scene_token(scene) not in story_seen)
 
 func site_scene_token(scene: Dictionary,chapter_index=-1) -> String:
@@ -338,6 +341,9 @@ func mission_tiles() -> Array[Vector2i]:
 func capture_tiles() -> Array[Vector2i]:
 	if Evac.active(self) or Courier.active(self):return []
 	return standard_tiles(info())
+
+func primary_standard_claimed() -> bool:
+	return not capture_tiles().is_empty() and standard_claim(objective_position())=="player"
 
 func is_defense_tile(tile: Vector2i) -> bool:
 	return not Courier.active(self) and info().objective=="defend" and tile==objective_position()
@@ -1198,6 +1204,7 @@ const PRIOR_HARD_RESERVE_IDS={
 }
 
 const PRIOR_BATTLE_LAYOUTS={
+	"7bb48f48120f19bcfe356c9c35cf3cb93a3163939203ea8eb3ac748200652cf1":["17ba63c1876e76be509069b95c885b2bac324e4c06a2c2f0f92208ea89d53e51"],
 	"a522b5dd5fcec348069f99f27458922b3f2876f9116cd8462a5e7bb1f1416b1b":["dd39e9eec3c38c8882634e3cd5624e98ef2ddea1053ee9114067a413292acffe"],
 	"084ef5b2704ea7beebb8e2188c61fa4a8b618014af55c90ac63721e9a72f77b7":["030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4"],
 	# The new tailrace stays clear of all earlier aqueduct placements.
@@ -1604,7 +1611,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if unit.has("canto_steps") and (not unit.acted or unit.hp<=0):return false
 		if unit.has("resolve_until") and not trials.integer(unit.resolve_until,0,9007199254740990):return false
 		if unit.has("carried_by") and unit.hp==0 and not DeathDoor.downed(unit):return false
-		if unit.has("ai") and unit.ai not in ["guard","sentry","pursue"]:return false
+		if unit.has("ai") and unit.ai not in ENEMY_STRATEGIES:return false
 		if unit.has("move_origin"):
 			if not unit.move_origin is Array or unit.move_origin.size()!=2:return false
 			for coordinate in unit.move_origin:

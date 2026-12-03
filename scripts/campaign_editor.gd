@@ -260,6 +260,7 @@ func build_battle(panel: VBoxContainer):
    grid.connect_terrain_strokes=not value)
  job_choice=choice(draft.templates.classes.keys(),"Vanguard",Callable());tools.add_child(job_choice)
  ai_choice=choice(Draft.STRATEGIES,"pursue",Callable());tools.add_child(ai_choice)
+ ai_choice.set_item_text(Draft.STRATEGIES.find("retake"),"Retake primary standard")
  enemy_name=line_edit("","Enemy name",80,Callable());tools.add_child(enemy_name)
  var history=row(panel)
  undo_terrain=action(history,"Undo terrain",func():step_terrain(false));undo_terrain.name="EditorUndoTerrain"
@@ -741,7 +742,9 @@ func build_encounters():
    else:enemy.erase("wing_mount")
    changed())
   field_label(fields,"Mount",wing)
- field_label(fields,"Strategy",choice(Draft.STRATEGIES,enemy.get("ai","pursue"),func(value):enemy.ai=value;changed()))
+ var strategy=choice(Draft.STRATEGIES,enemy.get("ai","pursue"),func(value):enemy.ai=value;changed())
+ strategy.set_item_text(Draft.STRATEGIES.find("retake"),"Retake primary standard")
+ field_label(fields,"Strategy",strategy)
  var gear=draft.gear_for(enemy.job)
  var equipment_ids=[""]+gear.map(func(item):return item.id)
  var gear_choice=choice(equipment_ids,enemy.get("item",""),func(value):
@@ -1430,16 +1433,31 @@ func build_phase_scenes(panel: VBoxContainer,record: Dictionary):
  defense.tooltip_text="Plays once when all required standards are held at the start of the enemy phase."
  defense.button_pressed=scene.get("on_defense",false)
  panel.add_child(defense)
- turn.editable=not defense.button_pressed;phase.disabled=defense.button_pressed
+ var countermarch=CheckButton.new();countermarch.name="EditorPhaseSceneCountermarch"
+ countermarch.text="When the enemy moves to retake the primary standard"
+ countermarch.tooltip_text="Plays once at the start of an enemy phase while an ally holds the primary standard and an enemy with the retake order can act."
+ countermarch.button_pressed=scene.get("on_countermarch",false)
+ panel.add_child(countermarch)
+ var sync_trigger=func():
+  var reactive=defense.button_pressed or countermarch.button_pressed
+  turn.editable=not reactive;phase.disabled=reactive
+  picker.set_item_text(index,phase_scene_label(scene))
+ sync_trigger.call()
  defense.toggled.connect(func(enabled):
-  if enabled:scene.on_defense=true
+  if enabled:
+   scene.on_defense=true;scene.erase("on_countermarch");countermarch.set_pressed_no_signal(false)
   else:scene.erase("on_defense")
-  turn.editable=not enabled;phase.disabled=enabled
-  picker.set_item_text(index,phase_scene_label(scene));changed())
+  sync_trigger.call();changed())
+ countermarch.toggled.connect(func(enabled):
+  if enabled:
+   scene.on_countermarch=true;scene.erase("on_defense");defense.set_pressed_no_signal(false)
+  else:scene.erase("on_countermarch")
+  sync_trigger.call();changed())
  dialogue_editor(panel,"EditorPhaseSceneLines",132,func():return scene.lines,func(lines):scene.lines=lines;changed())
 
 func phase_scene_label(scene: Dictionary) -> String:
  if scene.get("on_defense",false):return "Defense begins"
+ if scene.get("on_countermarch",false):return "Enemy retakes the standard"
  return "Turn %d · %s phase"%[scene.turn,scene.phase.capitalize()]
 
 func confirm_remove_battle_scene(scenes: Array,index: int,trigger: String,refresh: Callable,on_remove=Callable()):

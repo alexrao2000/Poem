@@ -605,6 +605,12 @@ Enable **Encircle formations** in Campaign options. Put three ready, grounded al
 
 Try **Three sides of the stair** in Debug. Arden and Sable hold the two approaches while Lyra faces the Upper stair guard. Compare the ordinary forecast with **Encircle**. Spending either ally’s action makes the formation unavailable. Use **Phase recall** to try the exchange again. The campaign editor can turn the rule on for a custom chronicle.
 
+## Retaking a standard
+
+In **The Roads We Keep**, Dame Vey guards the paved road until an ally raises the council flag. At the start of the enemy phase, she leaves for the council steps even if the abbey flag is still empty. She takes a reachable route toward the bearer and attacks the bearer when in range. If the standard empties, she holds where she stands. Drawing her away lets the other wing use the paved road.
+
+Try **The flag above the rail** in Debug. Move Lyra north and end the phase, or leave the flag empty and compare Vey’s response. In the campaign editor, assign **Retake primary standard** to an armed enemy on a seize map. In Story, a phase scene can play once when an enemy with that order is ready to respond. Finale saves already in progress keep Vey’s earlier guard order.
+
 ## Status staves and cures
 
 Enable **Status staves and cures** for hostile invocations and cures. The Beacon staff’s **Silence** seals a caster’s magic and staff commands within three tiles. The Vigil staff’s **Freeze** prevents movement within two tiles. The Vesper staff’s **Sleep** prevents an enemy within two tiles from moving, acting or countering. Conditions last through the afflicted unit’s next friendly phase. The Mending staff’s **Restore** clears them on an ally within two tiles, including at full HP.
