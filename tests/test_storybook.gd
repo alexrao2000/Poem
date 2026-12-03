@@ -83,9 +83,54 @@ func run():
  check_index_ending(compiled,resumed)
  check_chained_ink_roads()
  check_crossing_response(compiled)
+ check_gilded_ink_road()
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
  quit()
+
+func check_gilded_ink_road():
+ var draft=Draft.new();draft.load_last_margin_template()
+ assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
+ var level=draft.data.chapters[0].level
+ var nib=level.site_scenes.filter(func(site):return site.id=="knife_nib")[0]
+ var transferred=Draft.new()
+ assert(transferred.decode(draft.encode()).is_empty())
+ nib.floodgate.light_radius=Rules.Fog.SIGNAL_MAX+1
+ assert(not Draft.new().decode(draft.encode()).is_empty())
+ nib.floodgate.light_radius=4
+ level.fog_enabled=false
+ level.site_scenes=level.site_scenes.filter(func(site):return not site.get("signal_light",false))
+ assert(draft.battle_problem(level)=="Far-bank light needs a storybook battlefield with fog support.")
+ var compiled=transferred.compile()
+ var game=Rules.new(compiled.content)
+ Draft.prepare_playtest(game,compiled.settings,0,1715,0)
+ game.trials.flags.tactical_rewind=true
+ game.start_battle()
+ assert(game.board_size()==Vector2i(34,24))
+ var painter=game.living("player").filter(func(unit):return unit.id=="oren")[0]
+ painter.x=24;painter.y=17
+ var keeper=game.at(Vector2i(31,17))
+ var road=Vector2i(27,17)
+ assert(keeper.name=="Slit keeper" and not game.Fog.known(game,game.pos(keeper)) and game.terrain(road)=="~")
+ var site=game.Winch.control(game,painter)
+ var before=game.Fog.sight(game)
+ var bank=game.Winch.far_bank(site)
+ assert(bank==Vector2i(28,17))
+ var new_tiles=game.Fog.newly_lit(bank,game.board_size(),before,4)
+ assert(game.pos(keeper) in new_tiles and bank in new_tiles)
+ assert(game.Winch.lower(game,painter).id=="knife_nib" and painter.acted)
+ assert(game.terrain(road)=="=" and game.reachable(keeper,game.occupied_tiles(),5).has(road))
+ var after=game.Fog.sight(game)
+ assert(after.size()==before.size()+new_tiles.size() and game.pos(keeper) in game.Fog.discoveries(game,before).enemies)
+ assert(not after.has(Vector2i(33,17)) and game.Fog.known(game,Vector2i(28,21)))
+ var renderer=preload("res://scripts/scenery.gd").new();renderer.batching_enabled=false
+ var world=Node3D.new();root.add_child(world);renderer.landscape(world,game)
+ assert(world.has_node(Book.ink_name(road)+"/Stroke/GoldThread"))
+ world.free()
+ var reopened=Rules.new(compiled.content)
+ assert(reopened.import_code(game.export_code("battle"))=="battle" and reopened.Fog.sight(reopened)==after)
+ assert(reopened.rewind.use(reopened) and reopened.terrain(road)=="~" and not reopened.Fog.known(reopened,game.pos(keeper)))
+ print("PASS: painting the gilded road spends an action, opens a shared crossing and reveals the far bank. Draft transfer, battle saves and phase recall preserve its light.")
 
 func check_crossing_response(compiled: Dictionary):
  var game=Rules.new(compiled.content)

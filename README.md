@@ -142,7 +142,7 @@ Fog and scouting starts enabled. Rangers see five tiles and most allies see thre
 
 While playing **The Unwritten Road**, enable **Debug mode** in Options. In Debug tools, choose **Choose an experiment setup → The hidden ink well**. Sera can reveal the crossing from her starting square, and Oren can move onto the well and paint it. Turn Debug mode off to restore your original campaign.
 
-**The Last Margin** is a second manuscript battle. Choose **Begin the chronicle → The Last Margin · 1 chapter**. Paint a crossing on each of two ink rivers and evacuate through the Outer margin or the Knife slit. Bring wounded allies along and watch for riders behind you. The final exit determines the closing scene. The chapter has its own continue slot and an editable copy in the campaign library.
+**The Last Margin** is a 34 × 24 manuscript battle. Choose **Begin the chronicle → The Last Margin · 1 chapter**. Paint a crossing on each of two ink rivers and evacuate through the Outer margin or the Knife slit. The southern crossing on the second river keeps the far bank in sight once painted. Inspect its nib to preview the area it will reveal. Bring wounded allies along and watch for riders behind you. The final exit determines the closing scene. The chapter has its own continue slot and an editable copy in the campaign library.
 
 ## Campaign editor
 

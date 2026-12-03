@@ -1637,6 +1637,14 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    var length=spin(gate.length,Draft.Rules.Winch.MIN_SPAN,Draft.Rules.Winch.MAX_SPAN,func(value):gate.length=int(value);refresh_floodgate_drawing();changed())
    length.name="EditorFloodgateLength"
    field_label(panel,"Water tiles to span",length)
+   if ink:
+    var light=spin(gate.get("light_radius",0),0,Draft.Rules.Fog.SIGNAL_MAX,func(value):
+     if value==0:gate.erase("light_radius")
+     else:gate.light_radius=int(value)
+     changed())
+    light.name="EditorInkRoadLight"
+    light.tooltip_text="Tiles around the far bank that stay scouted after the road is painted. Zero leaves the road unlit."
+    field_label(panel,"Far-bank light radius",light)
  var reserves=[""]
  for foe in layout.enemies+layout.hard_enemies:
   if Draft.Rules.delayed_enemy(foe) and not foe.get("name","").is_empty():reserves.append(foe.name)

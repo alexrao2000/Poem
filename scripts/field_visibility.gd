@@ -157,8 +157,13 @@ static func sight(game) -> Dictionary:
   if unit.get("lantern_raised",false):radius+=HAND_BONUS
   light_radius(result,game.pos(unit),radius,bounds,Callable() if unit.get("airborne",false) else wall_at)
  for site in game.info().get("site_scenes",[]):
-  if site.get("signal_light",false) and game.site_scene_token(site) in game.story_seen:
+  var ink_radius=int(site.get("floodgate",{}).get("light_radius",0))
+  if not site.get("signal_light",false) and ink_radius==0:continue
+  if game.site_scene_token(site) not in game.story_seen:continue
+  if site.get("signal_light",false):
    light_radius(result,Vector2i(site.position[0],site.position[1]),signal_radius(site),bounds)
+  elif ink_radius>0:
+   light_radius(result,game.Winch.far_bank(site),ink_radius,bounds)
  for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
 

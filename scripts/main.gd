@@ -1049,6 +1049,7 @@ func title_chronicles() -> Dictionary:
 		var draft=CampaignDraftModel.new()
 		draft.load_last_margin_template()
 		last_margin_template=draft.compile()
+		last_margin_template.content.prior_charter_signatures=["e4b7d2258122fc4b85117296cf81345ccafd95dcd1a73df382bd866b56967e60"]
 		last_margin_template.title_slot=".last-margin"
 	return {"The Roads Between":roads_between_campaign(),"The Unwritten Road":storybook_campaign(),"The Last Margin":last_margin_template.duplicate(true)}
 
@@ -2028,6 +2029,9 @@ func update_side():
 				var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 				var lever=button_in(side,"Draw an ink road" if ink else "Lower the floodgate deck",lower_floodgate,busy)
 				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%floodgate.floodgate.length
+				var ink_radius=int(floodgate.floodgate.get("light_radius",0))
+				if ink_radius>0 and game.Fog.active(game):
+					lever.tooltip_text+="\nKeeps the far bank in sight · Range %d"%ink_radius
 				var warning=game.site_reserve_warning(floodgate)
 				if not warning.is_empty():lever.tooltip_text+="\n"+warning+". The reserve acts on the following turn."
 			var siege=game.Bells.station(game,selected)
@@ -2765,6 +2769,10 @@ func sync_field_rain():
 func lower_floodgate():
 	if busy or selected==null or not action_save_ready():return
 	var control_tile=game.pos(selected)
+	var control=game.Winch.control(game,selected)
+	if control.is_empty():return
+	var light=int(control.floodgate.get("light_radius",0))>0 and game.Fog.active(game)
+	var before_sight=game.Fog.sight(game) if light else null
 	var site=game.Winch.lower(game,selected)
 	if site.is_empty():return
 	var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
@@ -2791,10 +2799,12 @@ func lower_floodgate():
 	show_battle()
 	highlight()
 	var warning=game.site_reserve_warning(site)
-	if warning.is_empty():show_notice("The ink has dried. Both armies can cross." if ink else "Deck lowered. Both armies can cross.")
-	else:show_notice(warning,3.2)
+	if not light:
+		if warning.is_empty():show_notice("The ink has dried. Both armies can cross." if ink else "Deck lowered. Both armies can cross.")
+		else:show_notice(warning,3.2)
 	busy=false
-	await finish_action()
+	var report=("The ink road lights the far bank. "+warning).strip_edges() if light else ""
+	await finish_action(before_sight,report)
 
 func show_siege_bell(site: Dictionary):
 	if busy or selected==null or game.Bells.station(game,selected)!=site:return
@@ -3074,11 +3084,11 @@ func select_pending_rider() -> bool:
 			highlight();update_side();map_navigation.keep_visible(map_position(cursor_tile),action_occlusion());return true
 	return false
 
-func finish_action(before_sight=null):
+func finish_action(before_sight=null,scouting_message=""):
 	staff_recipient={};drop_mode=false
 	scout_targets.clear()
 	selected=null;target=null;origin=null;refresh_pieces();highlight();update_side()
-	if before_sight!=null:show_scouting_feedback(before_sight)
+	if before_sight!=null:show_scouting_feedback(before_sight,scouting_message)
 	if not await present_site_scenes():return
 	if await check_result():return
 	persist_campaign("battle")

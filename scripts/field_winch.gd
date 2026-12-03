@@ -18,6 +18,10 @@ static func water_span(site: Dictionary) -> Array[Vector2i]:
  for distance in range(1,int(site.floodgate.length)+1):result.append(start+step*distance)
  return result
 
+static func far_bank(site: Dictionary) -> Vector2i:
+ var step:Vector2i=FLOOD_DIRECTIONS[site.floodgate.direction]
+ return point(site.position)+step*(int(site.floodgate.length)+1)
+
 static func spans_tile(site: Dictionary,tile: Vector2i) -> bool:
  var offset=tile-point(site.position)
  var step:Vector2i=FLOOD_DIRECTIONS[site.floodgate.direction]

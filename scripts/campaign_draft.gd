@@ -759,6 +759,7 @@ func site_scenes_valid(scenes) -> bool:
   if scene.has("floodgate"):
    var gate=scene.floodgate
    if not gate is Dictionary or gate.get("direction") not in Rules.Winch.FLOOD_DIRECTIONS or not integer(gate.get("length"),Rules.Winch.MIN_SPAN,Rules.Winch.MAX_SPAN):return false
+   if gate.has("light_radius") and not integer(gate.light_radius,1,Rules.Fog.SIGNAL_MAX):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
   if scene.has("route_key") and (not valid_text(scene.route_key,64) or not scene.route_key.is_valid_identifier()):return false
   identities[scene.id]=true
@@ -1029,6 +1030,8 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if site.has("floodgate"):
    if level.presentation=="valley_table" or site.has("route_key") or site.has("opens_tile") or site.has("barrier") or site.has("siege") or site.has("escort") or site.has("chest") or site.has("reading") or site.has("recruit") or site.has("shared_order") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the floodgate its own site on a battlefield map."
    var control=Rules.Winch.point(site.position)
+   if site.floodgate.has("light_radius") and (not folio or not Rules.Fog.supports_fog(level)):
+    return "Far-bank light needs a storybook battlefield with fog support."
    if flood_controls.has(control):return "Give each floodgate its own control tile."
    flood_controls[control]=true
    if not walkable(level,site.position):return "Place the ink well on its bank." if folio else "Connect the floodgate control to a deployment tile."
@@ -1259,7 +1262,7 @@ func route_from_deployment(level: Dictionary,goal: Vector2i) -> bool:
 
 func floodgate_crossing(level: Dictionary,site: Dictionary) -> Dictionary:
  var span=Rules.Winch.water_span(site)
- var bank=span[-1]+Rules.Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
+ var bank=Rules.Winch.far_bank(site)
  if not walkable(level,[bank.x,bank.y]):return {"problem":"End the floodgate span at a passable bank."}
  var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
  for tile in span:

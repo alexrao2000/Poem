@@ -13,7 +13,7 @@
     "route_note": "A sliver of real daylight shows through two cuts on the outer edge of the folio.",
     "intro": "The Binder tears the company’s road out of the page. Two cuts in the outer margin open back into the room.",
     "outro": "The company is out. Behind them, the Binder’s riders reach the blank edge and stand still.",
-    "tactical_brief": "Paint one road across each ink river. The north exit is watched by a bow and the Binder. The south exit is farther from the lamp, and riders arrive behind you. Bring every ally out, carrying anyone who cannot walk.",
+    "tactical_brief": "Paint one road across each ink river. The north exit is watched by a bow and the Binder. The southern nib can light the far bank. Riders arrive behind you. Bring every ally out, carrying anyone who cannot walk.",
     "map": [
       ".............~~~.........~~~......",
       ".............~~~.........~~~......",
@@ -220,12 +220,13 @@
         ],
         "floodgate": {
           "direction": "east",
-          "length": 3
+          "length": 3,
+          "light_radius": 4
         },
         "lines": [
           {
             "speaker": "narrator",
-            "text": "The page curls under the brush. When the company lays it flat, they can see a slit along the edge."
+            "text": "The brush catches daylight from the knife slit. It pulls a gold thread across the river. In its light, the company can see who has been keeping the way shut."
           }
         ]
       },

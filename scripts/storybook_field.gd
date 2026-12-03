@@ -11,6 +11,7 @@ const Overlay=preload("res://scripts/map_overlay.gd")
 const INK=Color("292e49")
 const GOLD=Color("c89c5b")
 const ROAD=Color("ad5245")
+const GOLD_INK=Color("ffdc8e")
 const LAMP_PAPER=Color("9b7b73")
 const LAMP_GOLD=Color("ffdc8e")
 const SHUTTER_ANGLE=1.05
@@ -81,7 +82,8 @@ static func build(scenery,parent: Node3D,game):
    fixture=inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55)
    if game.site_scene_token(site) in game.story_seen:
     var across=site.floodgate.direction in ["east","west"]
-    for point in Winch.water_span(site):ink_path(scenery,parent,point,across,site.floodgate.direction in ["west","north"])
+    var gilded=int(site.floodgate.get("light_radius",0))>0
+    for point in Winch.water_span(site):ink_path(scenery,parent,point,across,site.floodgate.direction in ["west","north"],gilded)
   elif site.get("signal_light",false):
    fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.site_scene_token(site) in game.story_seen)
   if fixture!=null:fixture.set_meta("scouting_tile",tile)
@@ -251,7 +253,7 @@ static func open_signal_lamp(lamp: Node3D) -> Tween:
  motion.tween_property(box.get_node("LanternGlow"),"light_energy",.56,.34).set_delay(.08)
  return motion
 
-static func ink_path(scenery,parent: Node3D,tile: Vector2i,horizontal: bool,reverse: bool):
+static func ink_path(scenery,parent: Node3D,tile: Vector2i,horizontal: bool,reverse: bool,gilded=false):
  var holder=Node3D.new();holder.name=ink_name(tile);parent.add_child(holder)
  holder.position=Vector3(tile.x,0,tile.y)
  holder.rotation.y=(0.0 if horizontal else -PI*.5)+(PI if reverse else 0.0)
@@ -260,7 +262,12 @@ static func ink_path(scenery,parent: Node3D,tile: Vector2i,horizontal: bool,reve
   var shade=ROAD.lightened(float((tile.x+tile.y+index)%5)*.045)
   scenery.block(stroke,Vector3(.125+.25*index,Surface.BRIDGE_HEIGHT-.018,.018*(index-1)),Vector3(.26,.038,.72+(index%2)*.09),shade)
  for side in [-1,1]:
-  scenery.block(stroke,Vector3(.50,Surface.BRIDGE_HEIGHT+.006,side*.31),Vector3(1.0,.011,.031),GOLD)
+  var edging=scenery.block(stroke,Vector3(.50,Surface.BRIDGE_HEIGHT+.006,side*.31),Vector3(1.0,.011,.048 if gilded else .031),GOLD_INK if gilded else GOLD)
+  if gilded:edging.name="GoldThread"
+ if gilded:
+  for x in [.25,.75]:
+   var knot=scenery.block(stroke,Vector3(x,Surface.BRIDGE_HEIGHT+.008,0),Vector3(.15,.014,.15),GOLD_INK)
+   knot.rotation.y=PI/4.0
 
 static func ink_name(tile: Vector2i) -> String:
  return "InkRoad_%d_%d"%[tile.x,tile.y]
