@@ -4629,10 +4629,8 @@ func open_save_code_file():
 	var reports_allowed=debug_session.active
 	var limit=MAX_DEBUG_REPORT_FILE_BYTES if reports_allowed else Rules.MAX_SAVE_CODE_LENGTH
 	if OS.has_feature("web"):
+		JavaScriptBridge.eval(FileAccess.get_file_as_string("res://scripts/web_campaign_files.js"),true)
 		var bridge=JavaScriptBridge.get_interface("poemCampaignFiles")
-		if bridge==null:
-			JavaScriptBridge.eval(FileAccess.get_file_as_string("res://scripts/web_campaign_files.js"),true)
-			bridge=JavaScriptBridge.get_interface("poemCampaignFiles")
 		if bridge==null:show_notice("The browser file picker is unavailable.");return
 		if not field.has_meta("browser_file_picker"):
 			field.set_meta("browser_file_picker",true)

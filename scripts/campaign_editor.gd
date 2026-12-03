@@ -2338,7 +2338,7 @@ func open_saved_draft(record: Dictionary,make_copy: bool,dialog: AcceptDialog,fe
   draft_key="";dirty=true
  else:
   draft_key=record.key;dirty=false
- select_chapter(chapter_index)
+ select_chapter.call_deferred(chapter_index)
 
 func restore_editor_state(record: Dictionary) -> int:
  var saved=library.editor_state(record)
@@ -2367,7 +2367,7 @@ func open_template(load_draft: Callable,trial=false):
   playtest_setup.fixed_seed=true
   playtest_setup.seed=472019
   start=draft.data.chapters.size()-2
- select_chapter(start)
+ select_chapter.call_deferred(start)
 
 func show_transfer():
  var dialog=AcceptDialog.new();dialog.name="EditorTransferDialog";dialog.title="Campaign JSON";add_child(dialog)
@@ -2420,7 +2420,7 @@ func import_campaign_text(raw: String,feedback: Label):
  if not issue.is_empty():feedback.text=issue;return
  if dirty and not save_draft():feedback.text=status.text;return
  draft.data=incoming.data;draft_key="";dirty=true
- select_chapter(restore_editor_state({"editor":incoming.transferred_editor_state}))
+ select_chapter.call_deferred(restore_editor_state({"editor":incoming.transferred_editor_state}))
 
 func open_campaign_file(parent: Window,feedback: Label):
  if OS.has_feature("web"):
@@ -2438,10 +2438,8 @@ func open_campaign_file(parent: Window,feedback: Label):
  picker.popup_centered_ratio(.72)
 
 func open_browser_file(parent: Node,feedback: Label,limit: int,accept: String,binary: bool,receive: Callable):
+ JavaScriptBridge.eval(FileAccess.get_file_as_string("res://scripts/web_campaign_files.js"),true)
  var bridge=JavaScriptBridge.get_interface("poemCampaignFiles")
- if bridge==null:
-  JavaScriptBridge.eval(FileAccess.get_file_as_string("res://scripts/web_campaign_files.js"),true)
-  bridge=JavaScriptBridge.get_interface("poemCampaignFiles")
  if bridge==null:feedback.text="The browser file picker is unavailable.";return
  if not parent.has_meta("browser_file_picker"):
   parent.set_meta("browser_file_picker",true)

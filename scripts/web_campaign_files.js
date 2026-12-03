@@ -1,5 +1,6 @@
 /* Read the file selected by the campaign author on this device. */
 (() => {
+  if (window.poemCampaignFiles) return;
   let request = 0;
   window.poemCampaignFiles = {
     cancel() {

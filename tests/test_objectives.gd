@@ -97,7 +97,7 @@ func verify_defense(app,viewport: SubViewport):
  assert(not river.info().landmarks.is_empty(),"The scenario keeps Cinderford’s shared props")
  assert("aid post" in river.recruit_templates.ivo.ending,"The template has its own epilogue")
  assert(river.enemy_waves.size()==1 and river.enemy_waves[0].turn==2 and river.enemy_waves[0].phase=="enemy")
- draft.load_poem_template(false)
+ draft.data=draft.new_document(false)
  draft.data.opening_company=["lyra"]
  draft.data.settings.action_saves=true
  var level=draft.data.chapters[0].level

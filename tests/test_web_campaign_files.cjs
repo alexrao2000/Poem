@@ -39,6 +39,8 @@ function choose(file) {
 
 async function run() {
   const valid = choose({ size: 12, text: async () => '{"title":"Trial"}' });
+  vm.runInNewContext(script, browser);
+  assert.equal(browser.window.poemCampaignFiles, files);
   await valid.listeners.get('change')();
   assert.deepEqual(results, [{ error: '', text: '{"title":"Trial"}' }]);
   assert.ok(!elements.has(pickerId));
