@@ -8,6 +8,7 @@ const ENTRANCE_SECONDS=.36
 const PAIR_SAFE_WIDTH=.92
 const SHORT_MELEE=["sword","axe"]
 const POLEARMS=["lance","javelin"]
+const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 
 static func archery_spacing(tiles: int) -> float:
  return ARCHERY_SPACING+.82*clampf(tiles-2,0,2)
@@ -115,16 +116,17 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   return studied_frame(attacker,defender,phase)
  if company_models and mixed_melee_pair and not ranged and not mounted and phase!="finish":
   return studied_frame(attacker,defender,phase,true)
+ if ranged and weapon=="lance" and phase in ["windup","release","impact"]:
+  var thrower=company_fighter_at(attacker,"recruit_sable","lance")
+  if thrower!=null and thrower.get("poses").get("throw",{}).get("clip","")==SableMotion.THROW:
+   return shield_throw_frame(attacker,defender,phase,mounted)
  var frame=frame_pair(attacker,defender,phase,ranged,mounted,weapon,close_melee_pair);var padding=1.0
  for subject in subjects:
   if is_instance_valid(subject) and subject.has_method("camera_padding_for"):padding=maxf(padding,subject.camera_padding_for(phase))
  frame.anchor=frame.focus+(frame.anchor-frame.focus)*padding
  var sighted_archer=false
  if weapon=="bow" or (ranged and phase=="wide"):
-  sighted_archer=subjects.any(func(archer):
-   if not is_instance_valid(archer) or not archer.visible or not archer.position.is_equal_approx(attacker):return false
-   var model=archer.get("model")
-   return archer.get("kind")=="bow" and model is Node3D and model.get_meta("company_art","")=="recruit_tem")
+  sighted_archer=company_fighter_at(attacker,"recruit_tem","bow")!=null
  if (weapon=="bow" and phase in ["windup","release","impact"]) or (sighted_archer and phase=="wide"):
   var archer_on_left=defender.x>=attacker.x
   var along=1.0 if archer_on_left else -1.0
@@ -153,6 +155,21 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   frame.anchor=frame.focus+(frame.anchor-frame.focus)*distance_scale+shift
   frame.focus+=shift
  return frame
+
+func company_fighter_at(point: Vector3,id: String,kind: String) -> Node3D:
+ for subject in subjects:
+  if not is_instance_valid(subject) or not subject.visible or not subject.position.is_equal_approx(point):continue
+  var model=subject.get("model")
+  if model is Node3D and model.get_meta("company_art","")==id and subject.get("kind")==kind:return subject
+ return null
+
+static func shield_throw_frame(attacker: Vector3,defender: Vector3,phase: String,mounted: bool) -> Dictionary:
+ var direction=1.0 if defender.x>=attacker.x else -1.0
+ var center=.34 if phase=="windup" else .52 if phase=="release" else .59
+ var angle=-.58 if phase=="windup" else -.18 if phase=="release" else .13
+ var radius=(5.25 if mounted else 4.95) if phase=="windup" else (5.85 if mounted else 5.45)
+ var aim=attacker.lerp(defender,center)+Vector3.UP*(1.13 if mounted else .98)
+ return {"anchor":aim+Vector3(direction*sin(angle)*radius,.54,cos(angle)*radius),"focus":aim,"lens":43.0}
 
 static func staff_frame(caster: Vector3,recipient: Vector3,phase: String,mounted: bool) -> Dictionary:
  var middle=(caster+recipient)*.5

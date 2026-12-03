@@ -11,6 +11,7 @@ class StaffFigure extends Node3D:
 class WeaponFigure extends Node3D:
  var kind=""
  var model: Node3D
+ var poses={}
 func _initialize():call_deferred("run")
 func run():
  var camera=Camera3D.new();root.add_child(camera);camera.position=Vector3(35,10,10)
@@ -104,6 +105,7 @@ func run():
  verify_mixed_weapon_pair()
  await verify_roster_framing()
  verify_bow_orbits()
+ verify_shield_throw()
  verify_staff_shots()
  verify_charter_treatment()
  await verify_live_portrait()
@@ -172,6 +174,43 @@ func verify_mixed_weapon_pair():
       samples+=1
  viewport.free()
  print("PASS: %s mixed blade and polearm shots at two viewport sizes, both attack orders and unchanged ranged and mounted frames"%samples)
+
+func verify_shield_throw():
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var world=Node3D.new();viewport.add_child(world)
+ var camera=Camera3D.new();world.add_child(camera);camera.current=true
+ var director=Director.new();world.add_child(director)
+ var sable=WeaponFigure.new();world.add_child(sable);sable.model=sable;sable.kind="lance"
+ sable.set_meta("company_art","recruit_sable")
+ sable.poses={"throw":{"clip":"SableShieldThrow"}}
+ var target=WeaponFigure.new();world.add_child(target);target.model=target;target.kind="lance"
+ director.configure(camera,[sable,target])
+ for dimensions in [Vector2i(1440,900),Vector2i(720,960)]:
+  viewport.size=dimensions
+  var safe=Rect2(Vector2(dimensions)*Vector2(.025,.025),Vector2(dimensions)*Vector2(.95,.84))
+  for side in [-1,1]:
+   sable.position=Vector3(35-2*side,0,0);target.position=Vector3(35+2*side,0,0)
+   for mounted in [false,true]:
+    var draw=director.frame_for(sable.position,target.position,"windup",true,mounted,"lance")
+    var launch=director.frame_for(sable.position,target.position,"release",true,mounted,"lance")
+    var reply=director.frame_for(target.position,sable.position,"windup",true,mounted,"lance")
+    assert(draw.focus.x*side<launch.focus.x*side and draw.anchor.x*side<sable.position.x*side)
+    var original_pose=sable.poses.throw.clip
+    sable.poses.throw.clip="LanceThrow"
+    var transferred=director.frame_for(sable.position,target.position,"windup",true,mounted,"lance")
+    sable.poses.throw.clip=original_pose
+    assert(transferred!=draw)
+    sable.hide()
+    assert(reply==director.frame_for(target.position,sable.position,"windup",true,mounted,"lance"))
+    sable.show()
+    for shot in [draw,launch]:
+     assert(shot.anchor.z>0)
+     camera.position=Director.anchor_for_view(shot.anchor,shot.focus,Vector2(dimensions))
+     camera.look_at(shot.focus);camera.fov=shot.lens
+     for point in [sable.position,sable.position+Vector3.UP*2.18,target.position,target.position+Vector3.UP*(2.9 if mounted else 2.18)]:
+      assert(safe.has_point(camera.unproject_position(point)),"Sable’s throw must leave room for the spear and the target’s feet")
+ viewport.free()
+ print("PASS: Sable’s preparation shows the shield from the thrower’s side, then moves along the flight lane in both attack directions and viewport shapes")
 
 func verify_focused_reveal(host: Control,veil: Control):
  var target=[Vector2.ZERO]

@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-03
 
+- **Sable’s javelin throw** starts with a low brace behind her shield. She keeps her feet planted as she draws back, shifts forward and opens her throwing hand. The camera starts close to her guard and follows the spear toward the target. Knight, Bastion and Sentinel use the motion. Import the [Mill Gate battle](build/review/sable-shield-throw/mill-gate-javelin.txt), then select Sable and attack the Grain cart rider two tiles east. The [muted browser replay](build/review/sable-shield-throw/mill-gate-duel.mp4) shows the throw, counter and return to the map. The [close-up](build/review/sable-shield-throw/behind-the-shield.jpg) shows her at full draw.
+
 - **Beneath the Flood Line** adds fog, two metal shutter lamps, and a service bridge into the lower aisle. Try **Light below the flood line** in Debug or import the [prepared Archive battle](build/review/archive-shutters/light-below-the-flood-line.txt). Move Arden east to the gallery lamp or Linnet south to the vault lamp and choose **Open shutter lamp**. The [vault comparison](build/review/archive-shutters/vault-shutters.jpg) shows the examiner and plate vault coming into sight. The earlier Charter Steps gangway still reaches the vault sooner. Earlier Archive battle saves keep their original layout.
 
 - Meret and Linnet’s ordinary treatments now move in on their hand gestures and cut to the patient as the recovery seal opens. The health number appears beside the patient. Use the [prepared Scribe’s Close battle](build/review/wardens-camera/two-wardens.txt) and heal Lyra with Meret, then Oren with Linnet. The [browser replay](build/review/wardens-camera/gesture-and-recovery.mp4) includes both casts.

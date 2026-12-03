@@ -1,18 +1,23 @@
 extends RefCounted
-## Sable lowers her weight between both feet and leads with the shield. The
-## existing right-arm solver still sets the spear tip at the chosen contact.
+## Sable keeps both feet planted as she shifts behind her shield. The fitted
+## right-arm solver aims the thrust or guides the javelin at launch.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Rotation=preload("res://scripts/skeletal_contact.gd")
+const Hand=preload("res://scripts/authored_hand_pose.gd")
 const ROT=Animation.TYPE_ROTATION_3D
 const POS=Animation.TYPE_POSITION_3D
 const SCL=Animation.TYPE_SCALE_3D
 const THRUST="SableShieldThrust"
 const GUARD="SableShieldBrace"
+const THROW="SableShieldThrow"
 const SET=.30
 const CONTACT=.46
 const RESET=.78
 const BRACE=.23
+const THROW_SET=.36
+const THROW_RELEASE=.51
+const THROW_RESET=.88
 const READY_CENTER=Vector3(.06,-.32,.10)
 
 # Time, pelvis drop and forward shift, chest rotation, shield center relative
@@ -30,14 +35,29 @@ const GUARD_KEYS=[
  [.13,Vector2(-.055,.009),Vector3(.09,-.096,.025),Vector3(-.038,-.20,.30),Vector3(.04,.08,.05),.64],
  [BRACE,Vector2(-.094,.014),Vector3(.17,-.15,.06),Vector3(-.078,-.12,.407),Vector3(.065,.025,.045),1.0]
 ]
+const THROW_KEYS=[
+ [0.0,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+ [.14,Vector2(-.053,-.039),Vector3(.029,-.107,.048),Vector3(.005,-.23,.24),Vector3(.045,.15,.06),.60],
+ [THROW_SET,Vector2(-.096,-.097),Vector3(-.030,-.25,.095),Vector3(-.060,-.183,.35),Vector3(.07,.11,.04),1.0],
+ [THROW_RELEASE,Vector2(-.069,.13),Vector3(.255,.22,-.102),Vector3(-.02,-.23,.28),Vector3(.04,.34,.11),.82],
+ [.66,Vector2(-.048,.074),Vector3(.195,.13,-.050),Vector3(.003,-.235,.27),Vector3(.06,.20,.095),.67],
+ [THROW_RESET,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
+]
 
-static func poses() -> Dictionary:
+static func poses(javelin: bool) -> Dictionary:
  var windup={"clip":THRUST,"from":0.0,"to":SET}
  var strike={"clip":THRUST,"from":SET,"to":CONTACT}
- return {"windup":windup,"strike":strike,"critical_windup":windup.duplicate(),"critical_strike":strike.duplicate(),
+ var result={"windup":windup,"strike":strike,"critical_windup":windup.duplicate(),"critical_strike":strike.duplicate(),
   "recover":{"clip":THRUST,"from":CONTACT,"to":RESET},"guard":{"clip":GUARD,"from":0.0,"to":BRACE}}
+ if javelin:
+  result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.35}
+  result.critical_throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.46}
+  result.throw={"clip":THROW,"from":THROW_SET,"to":THROW_RELEASE}
+  result.critical_throw=result.throw.duplicate()
+  result.throw_recover={"clip":THROW,"from":THROW_RELEASE,"to":THROW_RESET,"duration":.30}
+ return result
 
-static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
+static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> String:
  var ready=player.get_animation("LanceIdle")
  var shield=rig.get_node_or_null("KnightShield/Plate") as Node3D
  if ready==null or shield==null:return "Sable’s brace needs a shield and the fitted lancer stance."
@@ -51,21 +71,26 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  var library=player.get_animation_library("")
  var brace=bake(ready,rig,shield.transform,body,legs,GUARD_KEYS)
  var thrust=bake(ready,rig,shield.transform,body,legs,STRIKE_KEYS)
+ var thrown: Animation
+ if javelin:
+  thrown=bake(ready,rig,shield.transform,body,legs,THROW_KEYS,true)
+  key_grip(thrown,"throw_raise",[[0.0,0.0],[.14,.36],[THROW_SET,1.0],[THROW_RELEASE,1.0],[.66,.73],[THROW_RESET,0.0]])
+  key_grip(thrown,"throw_push",[[0.0,0.0],[THROW_SET,0.0],[THROW_RELEASE,1.0],[.66,.82],[THROW_RESET,0.0]])
  for sequence in [brace,thrust]:
-  for channel in ["lift","thrust"]:
-   var track=sequence.add_track(Animation.TYPE_VALUE)
-   sequence.track_set_path(track,NodePath("Armature/Skeleton3D/WeaponHand/Grip:"+channel))
-   sequence.track_insert_key(track,0.0,0.0)
-   if sequence==thrust:
-    sequence.track_insert_key(track,SET,1.0 if channel=="lift" else 0.0)
-    sequence.track_insert_key(track,CONTACT,1.0)
-   sequence.track_insert_key(track,sequence.length,0.0)
+  key_grip(sequence,"lift",[[0.0,0.0],[SET,1.0],[CONTACT,1.0],[RESET,0.0]] if sequence==thrust else [[0.0,0.0],[BRACE,0.0]])
+  key_grip(sequence,"thrust",[[0.0,0.0],[SET,0.0],[CONTACT,1.0],[RESET,0.0]] if sequence==thrust else [[0.0,0.0],[BRACE,0.0]])
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
  if library.add_animation(GUARD,brace)!=OK or library.add_animation(THRUST,thrust)!=OK:return "Could not install Sable’s brace and thrust."
+ if thrown!=null and library.add_animation(THROW,thrown)!=OK:return "Could not install Sable’s shielded throw."
  return ""
 
-static func bake(source: Animation,rig: Skeleton3D,mount: Transform3D,body: Array,legs: Array,keys: Array) -> Animation:
+static func key_grip(clip: Animation,channel: String,keys: Array):
+ var track=clip.add_track(Animation.TYPE_VALUE)
+ clip.track_set_path(track,NodePath("Armature/Skeleton3D/WeaponHand/Grip:"+channel))
+ for key in keys:clip.track_insert_key(track,key[0],key[1])
+
+static func bake(source: Animation,rig: Skeleton3D,mount: Transform3D,body: Array,legs: Array,keys: Array,throwing=false) -> Animation:
  var authored=Animation.new();authored.length=keys.back()[0]
  var tracks=[]
  for index in source.get_track_count():
@@ -85,6 +110,7 @@ static func bake(source: Animation,rig: Skeleton3D,mount: Transform3D,body: Arra
   var direction=hip.direction_to(foot.origin)
   planted.append([foot,rig.get_bone_pose_rotation(leg[3]),(knee-hip).slide(direction).normalized()])
  var times=keys.map(func(key):return key[0])
+ var fingers=Hand.names().map(func(joint):return rig.find_bone(joint)) if throwing else []
  for frame in range(1,ceili(authored.length*60.0)):times.append(frame/60.0)
  times.sort()
  var last=-1.0
@@ -103,6 +129,11 @@ static func bake(source: Animation,rig: Skeleton3D,mount: Transform3D,body: Arra
    Pose.turn(rig,body[1],Basis.from_euler(weight[1]))
    Pose.turn(rig,body[2],Basis.from_euler(weight[1]*-.42))
    aim_shield(rig,body[3],body[4],mount,weight)
+  var release=smoothstep(THROW_RELEASE-.042,THROW_RELEASE,time)*(1.0-smoothstep(.66,THROW_RESET,time))
+  if throwing and release>0.0:
+   for finger in fingers:
+    var loose=rig.get_bone_rest(finger).basis.get_rotation_quaternion()
+    rig.set_bone_pose_rotation(finger,rig.get_bone_pose_rotation(finger).slerp(loose,release))
   for entry in tracks:
    var track=entry[1];var bone=entry[2]
    match entry[3]:

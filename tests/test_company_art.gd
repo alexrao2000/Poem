@@ -81,7 +81,9 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id=="recruit_sable" and unit.get("promotion","").is_empty():
   var visible_gear=layer.identity.armor.anchors.filter(func(anchor):return anchor.visible)
   assert(visible_gear.size()==1 and visible_gear[0].name=="KnightShield","Sable’s own plates carry the outfit and the existing shield follows the forearm")
- if id=="recruit_sable":check_sable_brace(actor,rig)
+ if id=="recruit_sable":
+  check_sable_brace(actor,rig)
+  check_sable_throw(actor,rig)
  if id=="recruit_tem":check_tem_draw(actor,rig)
  if id=="recruit_jory":await check_jory_strike(actor,rig)
  if id=="recruit_arden":await check_arden_cut(actor,rig)
@@ -223,7 +225,6 @@ func check_sable_brace(actor,rig: Skeleton3D):
  var pelvis=rig.find_bone("pelvis")
  assert(actor.poses.guard.clip==SableMotion.GUARD and actor.poses.strike.clip==SableMotion.THRUST)
  assert(actor.poses.windup.to==actor.poses.strike.from and actor.poses.strike.to==actor.poses.recover.from)
- assert(actor.poses.throw.clip=="LanceThrow")
  assert(actor.poses.critical_strike.clip==SableMotion.THRUST)
  for name_value in [SableMotion.GUARD,SableMotion.THRUST]:
   actor.player.stop();actor.player.play(name_value)
@@ -256,6 +257,37 @@ func check_sable_brace(actor,rig: Skeleton3D):
   actor.player.seek(strike_time,true,true);actor.refresh_skeleton()
   assert(actor.socket_position("trail_tip").distance_to(target)<.008)
  actor.clear_aim()
+
+func check_sable_throw(actor,rig: Skeleton3D):
+ var clip=actor.player.get_animation(SableMotion.THROW)
+ var windup=actor.poses.throw_windup
+ var release=actor.poses.throw
+ var recovery=actor.poses.throw_recover
+ assert(windup.clip==SableMotion.THROW and release.clip==windup.clip and recovery.clip==release.clip)
+ assert(windup.to==release.from and release.to==recovery.from)
+ assert(actor.poses.critical_throw_windup.duration>windup.duration)
+ var pelvis=rig.find_bone("pelvis")
+ var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+ var fingers=NodePath("Armature/Skeleton3D:index_02_r")
+ var finger=clip.find_track(fingers,Animation.TYPE_ROTATION_3D)
+ var closed=clip.rotation_track_interpolate(finger,0.0)
+ actor.player.stop();actor.player.play(SableMotion.THROW)
+ actor.player.seek(0,true,true);actor.player.pause();actor.refresh_skeleton()
+ var stance=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+ var ready=rig.get_bone_global_pose(pelvis).origin
+ for frame in 31:
+  actor.player.seek(clip.length*frame/30.0,true,true);actor.refresh_skeleton()
+  for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(stance[foot])<.003)
+ actor.player.seek(windup.to,true,true);actor.refresh_skeleton()
+ var braced=rig.get_bone_global_pose(pelvis).origin
+ assert(braced.y<ready.y-.08 and braced.z<ready.z-.08)
+ var plate=actor.socket_node("guard").get_parent()
+ assert(rig.to_local(plate.global_position).z>.25)
+ actor.player.seek(release.to,true,true);actor.refresh_skeleton()
+ assert(rig.get_bone_global_pose(pelvis).origin.z>ready.z+.11)
+ assert(clip.rotation_track_interpolate(finger,release.to).angle_to(closed)>.1)
+ actor.player.seek(recovery.to,true,true);actor.refresh_skeleton()
+ assert(rig.get_bone_global_pose(pelvis).origin.distance_to(ready)<.001)
 
 func check_tem_draw(actor,rig: Skeleton3D):
  var bow=rig.get_node("WeaponHand/Bow")

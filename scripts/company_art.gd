@@ -180,7 +180,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
  if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP]
- if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.THRUST]
+ if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.THRUST,SableMotion.THROW]
  if tem_motion:motion.authored_clips=[TemMotion.CLIP]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST]
  if arden_motion:motion.authored_clips=[ArdenMotion.CLIP]
@@ -194,7 +194,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  var floor_error=FallFit.apply(player,fall_key)
  if not floor_error.is_empty():return floor_error
  if not staff_motion_id.is_empty():return StaffMotion.configure(player,rig,staff_motion_id)
- if sable_motion:return SableMotion.configure(player,rig)
+ if sable_motion:return SableMotion.configure(player,rig,uses_javelin())
  if tem_motion:return TemMotion.configure(player,rig)
  if jory_motion:return JoryMotion.configure(player)
  if arden_motion:return ArdenMotion.configure(player,rig)
@@ -206,9 +206,12 @@ static func fall_curve_key(id: String,promotion: String,dismounted=false) -> Str
 func begin_motion(key: String,section: Dictionary,reversing: bool):
  motion.enter(key,section,reversing)
 
+func uses_javelin() -> bool:
+ return rig.get_node("WeaponHand/Grip").equipped=="javelin"
+
 func pose_overrides() -> Dictionary:
  if not staff_motion_id.is_empty():return StaffMotion.poses()
- if sable_motion:return SableMotion.poses()
+ if sable_motion:return SableMotion.poses(uses_javelin())
  if tem_motion:return TemMotion.poses()
  if jory_motion:return JoryMotion.poses()
  if arden_motion:return ArdenMotion.poses()
