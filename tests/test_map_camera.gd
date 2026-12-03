@@ -263,7 +263,7 @@ func verify_unit_focus(app,viewport: SubViewport):
  await process_frame;await process_frame
  var chart=app.field_map
  assert(chart!=null and chart.visible and chart.dimensions==Vector2i(32,22))
- assert(chart.allies.size()==4 and chart.enemies.is_empty())
+ assert(chart.allies.size()==4 and chart.enemies.is_empty() and chart.sites.is_empty())
  var point=Vector2i(22,12)
  var aim=chart.get_global_rect().position+chart.chart_point(Vector2(point),chart.chart_rect())
  for pressing in [true,false]:
@@ -279,9 +279,21 @@ func verify_unit_focus(app,viewport: SubViewport):
  keeper.x=7;keeper.y=10
  app.refresh_pieces();app.highlight()
  assert(chart.enemies==[Vector2i(7,10)])
+ var guide=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ var well=Vector2i(13,8);var lamp=Vector2i(18,8)
+ guide.x=9;guide.y=8
+ app.highlight()
+ assert(chart.sites.get(well)=="crossing" and not chart.sites.has(lamp))
+ guide.x=5;guide.y=10;ally.x=lamp.x;ally.y=lamp.y
+ app.highlight()
+ assert(chart.sites.get(lamp)=="signal" and not chart.sites.has(well))
+ var signal_scene=game.site_events_at(lamp)[0]
+ assert(game.wait_unit(ally) and game.complete_site_scene(signal_scene).lit)
+ app.highlight()
+ assert(chart.sites.get(lamp)=="lit_signal" and chart.sites.get(well)=="crossing")
  app._input(key)
  assert(app.field_map==null and not app.field_map_enabled)
- print("PASS: the fog-aware field map shows only scouted enemies and clicking the chart pans without changing the battle")
+ print("PASS: the field map checks fog for enemies and sites, shows both states of a signal, and lets the player pan without changing the battle")
  print("PASS: Focus unit enlarges and centers the company leader at three widths, and Overview restores the exact map")
 
 func resized_combat_return():

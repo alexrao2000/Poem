@@ -8,12 +8,15 @@ const GROUND={".":Color("a29576"),"p":Color("c9af82"),"f":Color("6b8067"),
 const DARK=Color("293947")
 const ALLY=Color("c1e4df")
 const ENEMY=Color("efad91")
+const SITE_COLORS={"visit":Color("cbd2ab"),"crossing":Color("88d8d1"),
+ "signal":Color("e8bb66"),"lit_signal":Color("fff1ad")}
 
 var navigation
 var dimensions=Vector2i.ZERO
 var terrain: ImageTexture
 var allies: Array[Vector2i]=[]
 var enemies: Array[Vector2i]=[]
+var sites: Dictionary={}
 var view: Dictionary={}
 
 func arrange(navigator):
@@ -22,7 +25,7 @@ func arrange(navigator):
  custom_minimum_size=Vector2(190,132)
  mouse_filter=Control.MOUSE_FILTER_STOP
  texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
- tooltip_text="Allies are circles. Visible enemies are diamonds. Click a tile to center the battlefield there."
+ tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Teal marks crossings and gold marks signal lamps. Click to center the map."
  resized.connect(queue_redraw)
 
 func refresh(game):
@@ -42,6 +45,17 @@ func refresh(game):
  for unit in game.living("enemy"):
   var tile: Vector2i=game.pos(unit)
   if not limited or seen.has(tile):enemies.append(tile)
+ sites.clear()
+ for event in game.info().get("site_scenes",[]):
+  var tile=Vector2i(event.position[0],event.position[1])
+  if limited and not seen.has(tile):continue
+  var signal_event=limited and event.get("signal_light",false)
+  if signal_event and game.site_scene_token(event) in game.story_seen:
+   sites[tile]="lit_signal"
+  elif game.unread_site_scene(event):
+   if signal_event:sites[tile]="signal"
+   elif event.has("floodgate"):sites[tile]="crossing"
+   elif not sites.has(tile):sites[tile]="visit"
  queue_redraw()
 
 func chart_rect() -> Rect2:
@@ -76,6 +90,13 @@ func _draw():
  draw_rect(area.grow(1),Color("ac9365"),false,1)
  draw_texture_rect(terrain,area,false)
  draw_camera(area)
+ var radius=clampf(area.size.x/float(dimensions.x)*.53,2.8,3.6)
+ for point in sites:
+  var center=chart_point(Vector2(point),area)
+  var extent=4.2 if point in allies or point in enemies else radius
+  var square=Rect2(center-Vector2.ONE*extent,Vector2.ONE*extent*2)
+  draw_rect(square,DARK)
+  draw_rect(square.grow(-.65),SITE_COLORS[sites[point]])
  for point in allies:
   var center=chart_point(Vector2(point),area)
   draw_circle(center,3.3,DARK)
