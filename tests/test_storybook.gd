@@ -128,6 +128,15 @@ func check_chained_ink_roads():
   game.next_player_turn()
  assert(game.terrain(Vector2i(15,8))=="=" and game.terrain(Vector2i(24,12))=="=")
  print("PASS: the editor accepts an ink well on the far side of an openable crossing, rejects an isolated well, and a Ranger can paint both roads in order")
+ assert(not draft.route_from_deployment(level,Vector2i(29,8)))
+ level.objective_position=[29,8]
+ for objective in ["seize","defend"]:
+  level.objective=objective
+  assert(draft.battle_readiness(0).title=="Ready")
+  draft.data.settings.engineering=false
+  assert(draft.battle_readiness(0).title=="Check the route")
+  draft.data.settings.engineering=true
+ print("PASS: a seize or defense objective beyond both crossings is reachable only with field engineering enabled")
 
 func check_title_entry(compiled: Dictionary):
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-storybook-test-%d.json"%Time.get_ticks_usec()

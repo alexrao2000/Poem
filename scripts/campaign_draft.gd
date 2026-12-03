@@ -1016,7 +1016,10 @@ func battle_problem(level: Dictionary) -> String:
   if not site.get("stop_reserve","").is_empty():
    var reserves=(level.enemies+level.hard_enemies).filter(func(enemy):return Rules.delayed_enemy(enemy) and enemy.get("name","")==site.stop_reserve)
    if reserves.size()!=1:return "A reserve interception needs a unique named reinforcement."
- if not ink_roads.is_empty() and not ink_controls_connected(level,ink_roads):return "Give every ink well a path from deployment through dry ground or reachable ink roads."
+ if not ink_roads.is_empty():
+  var reachable=ink_route_tiles(level,ink_roads)
+  if not ink_roads.keys().all(func(point):return reachable.has(point)):
+   return "Give every ink well a path from deployment through dry ground or reachable ink roads."
  if Rules.delayed_enemy(level.enemies[0]):return "The commander must start on the board."
  if level.objective=="defend":
   if not walkable(level,level.objective_position):return "Put the defense position on passable terrain."
@@ -1186,15 +1189,20 @@ func battle_readiness(index: int) -> Dictionary:
  var level=battle_level(index)
  var issue=battle_problem(level)
  if not issue.is_empty():return {"title":"Needs edits","description":issue}
- if level.objective=="seize" and not seize_route_exists(level):
-  var message="The seize tile is cut off from every deployment tile." if level.get("extra_standards",[]).is_empty() else "A required standard is cut off from every deployment tile."
-  return {"title":"Check the route","description":message}
- if level.objective=="defend" and not route_from_deployment(level,Rules.marked_objective_tiles(level)[0]):
-  return {"title":"Check the route","description":"The defense position is cut off from every deployment tile."}
- return {"title":"Ready","description":""}
-
-func seize_route_exists(level: Dictionary) -> bool:
- return Rules.standard_tiles(level).all(func(goal):return route_from_deployment(level,goal))
+ var goals=Rules.marked_objective_tiles(level)
+ var connected=goals.all(func(goal):return route_from_deployment(level,goal))
+ if not connected and level.get("field_setting","")=="storybook" and data.settings.get("engineering",false):
+  var ink_roads={}
+  for site in level.get("site_scenes",[]):
+   if site.has("floodgate"):ink_roads[Rules.Winch.point(site.position)]=Rules.Winch.water_span(site)
+  if not ink_roads.is_empty():
+   var reachable=ink_route_tiles(level,ink_roads)
+   connected=goals.all(func(goal):return reachable.has(goal))
+ if connected:return {"title":"Ready","description":""}
+ var message="The defense position is cut off from every deployment tile."
+ if level.objective=="seize":
+  message="The seize tile is cut off from every deployment tile." if goals.size()==1 else "A required standard is cut off from every deployment tile."
+ return {"title":"Check the route","description":message}
 
 func wall_tile(level: Dictionary,tile: Vector2i) -> bool:
  return tile.y>=0 and tile.y<level.map.size() and tile.x>=0 and tile.x<level.map[tile.y].length() and level.map[tile.y][tile.x]=="#"
@@ -1203,7 +1211,7 @@ func route_from_deployment(level: Dictionary,goal: Vector2i) -> bool:
  var deployments=level.deployment_positions.map(func(point):return Vector2i(point[0],point[1]))
  return route_between(level,goal,deployments)
 
-func ink_controls_connected(level: Dictionary,ink_roads: Dictionary) -> bool:
+func ink_route_tiles(level: Dictionary,ink_roads: Dictionary) -> Dictionary:
  var frontier=level.deployment_positions.map(Rules.Winch.point)
  var visited={}
  for tile in frontier:visited[tile]=true
@@ -1214,12 +1222,11 @@ func ink_controls_connected(level: Dictionary,ink_roads: Dictionary) -> bool:
    for deck in pending[point]:
     visited[deck]=true;frontier.append(deck)
    pending.erase(point)
-   if pending.is_empty():return true
   for direction in Tactics.DIRECTIONS:
    var next=point+direction
    if not visited.has(next) and walkable(level,[next.x,next.y]):
     visited[next]=true;frontier.append(next)
- return false
+ return visited
 
 func route_between(level: Dictionary,goal: Vector2i,origins: Array) -> bool:
  var frontier=[goal]
