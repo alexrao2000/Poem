@@ -742,6 +742,7 @@ func site_scenes_valid(scenes) -> bool:
     if id not in stock or id in seen:return false
     seen.append(id)
   if not scene.get("signal_light",false) is bool:return false
+  if scene.has("signal_range") and (not scene.get("signal_light",false) or not integer(scene.signal_range,Rules.Fog.SIGNAL_MIN,Rules.Fog.SIGNAL_MAX)):return false
   if scene.has("opens_tile") and not point_valid(scene.opens_tile):return false
   if scene.has("floodgate"):
    var gate=scene.floodgate

@@ -34,6 +34,8 @@ In Battle, choose **Schedule rain** to set the first wet turn and the number of 
 
 In Battle, enable **Support fog of war** for a chapter that should use the campaign’s **Fog and scouting** rule. **Base sight** sets the chapter’s ordinary scouting radius from two to six tiles. The default is three, and Rangers always see two farther. **Starting sight** shows coverage from the opening deployment with fog active. Moving a deployment or changing **Base sight** immediately updates the preview.
 
+In **Story → Tile events**, set a signal to light when a standing ally finishes an action on that tile. **Signal radius** sets how many tiles it reveals for the rest of the battle, from two to nine. Ordinary signals reveal five.
+
 Choose **Storybook folio** under **Map scenery** to paint on the leaves of an open book. An ink well uses the same tile event fields as a floodgate. Put the control on walkable ground adjacent to water, then set the direction and crossing length. With field engineering enabled, an ally can spend their action on **Draw an ink road**. Either army can use it. Copy **The Unwritten Road** from **Open drafts** for three working crossings, a lantern, and a boss fight in the manuscript.
 
 Choose **House of Measures** under **Map scenery** for a paved court with a weighing office and a counterseal desk. A blocked square near a secondary standard can hold the balance. A blocked square near the primary standard can hold the counterseal desk. Preview arena favors the office closest to the selected tile.

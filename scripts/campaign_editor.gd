@@ -1404,11 +1404,23 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     changed())
    field_label(panel,"Lectern landmark",landmark)
    field_label(panel,"Reading place",line_edit(scene.reading,"Name on the map",40,func(value):scene.reading=value;changed()))
- var signal_control=CheckButton.new();signal_control.name="EditorSignalLight";signal_control.text="Light five tiles around this signal in night fog"
+ var signal_control=CheckButton.new();signal_control.name="EditorSignalLight";signal_control.text="Light a signal after an action on this tile"
  signal_control.button_pressed=scene.get("signal_light",false);panel.add_child(signal_control)
+ var sight=Draft.Rules.Fog
+ var signal_row=row(panel)
+ var range_field=spin(sight.signal_radius(scene),sight.SIGNAL_MIN,sight.SIGNAL_MAX,func(value):
+  if value==sight.SIGNAL_DEFAULT:scene.erase("signal_range")
+  else:scene.signal_range=int(value)
+  changed())
+ range_field.name="EditorSignalRange";range_field.suffix="tiles"
+ field_label(signal_row,"Signal radius",range_field)
+ signal_row.visible=signal_control.button_pressed
  signal_control.toggled.connect(func(enabled):
   if enabled:scene.signal_light=true
-  else:scene.erase("signal_light")
+  else:
+   scene.erase("signal_light");scene.erase("signal_range")
+   range_field.set_value_no_signal(sight.SIGNAL_DEFAULT)
+  signal_row.visible=enabled
   changed())
  var refill=CheckButton.new();refill.name="EditorTileSceneTonics";refill.text="Refill the visiting ally’s field tonics"
  refill.button_pressed=scene.get("refill_tonics",false);panel.add_child(refill)

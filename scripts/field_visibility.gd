@@ -10,6 +10,9 @@ const DEFAULT_SIGHT=3
 const MIN_SIGHT=2
 const MAX_SIGHT=6
 const RANGER_BONUS=2
+const SIGNAL_DEFAULT=5
+const SIGNAL_MIN=2
+const SIGNAL_MAX=9
 const STAFF_LIGHT=Color("ffe3a3")
 static var folio_wash: ShaderMaterial
 static var ridge_fog: ShaderMaterial
@@ -23,6 +26,9 @@ static func can_probe(game,unit: Dictionary) -> bool:
 static func supports_fog(level: Dictionary) -> bool:
  if level.get("presentation","")=="valley_table":return false
  return level.get("fog_enabled",false) or level.get("field_setting","")=="night_beacon" or level.get("site_scenes",[]).any(func(site):return site.get("signal_light",false))
+
+static func signal_radius(site: Dictionary) -> int:
+ return int(site.get("signal_range",SIGNAL_DEFAULT))
 
 static func light_radius(result: Dictionary,center: Vector2i,radius: int,bounds: Vector2i):
  for y in range(maxi(0,center.y-radius),mini(bounds.y,center.y+radius+1)):
@@ -44,7 +50,7 @@ static func sight(game) -> Dictionary:
   light_radius(result,game.pos(unit),radius,bounds)
  for site in game.info().get("site_scenes",[]):
   if site.get("signal_light",false) and game.site_scene_token(site) in game.story_seen:
-   light_radius(result,Vector2i(site.position[0],site.position[1]),5,bounds)
+   light_radius(result,Vector2i(site.position[0],site.position[1]),signal_radius(site),bounds)
  for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
 

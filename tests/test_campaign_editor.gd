@@ -1813,10 +1813,38 @@ func verify_starting_sight(app):
  assert(not editor.grid.starting_sight.is_empty() and editor.grid.starting_sight!=previous_sight)
  preview.button_pressed=false
  assert(editor.grid.starting_sight.is_empty() and app.game.save_data("battle")==play_state)
+ verify_authored_signal_radius(editor,tome)
  app.campaign_draft=original_draft
  app.close_campaign_editor()
  await process_frame
  print("PASS: authored scouting radius round-trips into real opening sight, and preview changes leave play state untouched")
+
+func verify_authored_signal_radius(editor,tome):
+ var signal_index=editor.level().site_scenes.find_custom(func(site):return site.id=="margin_lantern")
+ var signal_site=editor.level().site_scenes[signal_index]
+ var site_picker=editor.find_child("EditorTileScene",true,false)
+ site_picker.select(signal_index);site_picker.item_selected.emit(signal_index)
+ var radius=editor.find_child("EditorSignalRange",true,false)
+ assert(radius.get_parent().visible and radius.value==5)
+ radius.value=8
+ assert(signal_site.signal_range==8)
+ var restored=Draft.new()
+ assert(restored.decode(tome.encode()).is_empty())
+ var edition=restored.compile()
+ var game=Draft.Rules.new(edition.content)
+ Draft.prepare_playtest(game,edition.settings,0,0,0)
+ game.start_battle()
+ var person=game.living("player")[0]
+ person.x=18;person.y=8
+ var far=Vector2i(26,8)
+ assert(not game.Fog.known(game,far))
+ assert(game.wait_unit(person) and game.complete_site_scene(game.info().site_scenes[signal_index]).lit)
+ assert(game.Fog.known(game,far) and not game.Fog.known(game,Vector2i(27,8)))
+ var resumed_signal=Draft.Rules.new(edition.content)
+ assert(resumed_signal.import_code(game.export_code("battle"))=="battle" and resumed_signal.Fog.known(resumed_signal,far))
+ radius.value=5
+ assert(not signal_site.has("signal_range"))
+ print("PASS: a custom signal reveals eight tiles after a JSON round trip and a suspended battle")
 
 func run():
  check_document()
