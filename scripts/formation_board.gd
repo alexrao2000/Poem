@@ -20,6 +20,7 @@ var contacts: Array
 var enemy_markers=[]
 var foes: Array[Button]=[]
 var inspected_id=""
+var inspected_exit=Vector2i(-1,-1)
 var danger={}
 var show_all_reach=false
 var all_danger={}
@@ -81,6 +82,10 @@ func set_all_reach(enabled: bool):
 func set_focus_starts(enabled: bool):
  focus_starts=enabled
  arrange()
+
+func inspect_exit(tile: Vector2i):
+ inspected_exit=tile
+ queue_redraw()
 
 func deployment_area(dimensions: Vector2i) -> Rect2i:
  if not focus_starts:return Rect2i(Vector2i.ZERO,dimensions)
@@ -198,8 +203,12 @@ func _draw():
   if not map_area.has_point(tile):continue
   var point=map_position(tile)+Vector2.ONE*cell_size*.5
   draw_circle(point,cell_size*.15,Color("8c3c3e"));draw_arc(point,cell_size*.15,0,TAU,16,Color("f2c9a4"),1,true)
+ var objective_color=Color("63cca9") if preview_rules.Evac.active(preview_rules) else Color("f0d180")
  for objective in preview_rules.mission_tiles():
   if not map_area.has_point(objective):continue
   var center=map_position(objective)+Vector2.ONE*cell_size*.5
   var radius=cell_size*.30
-  draw_colored_polygon(PackedVector2Array([center+Vector2(0,-radius),center+Vector2(radius,0),center+Vector2(0,radius),center+Vector2(-radius,0)]),Color("f0d180"))
+  draw_colored_polygon(PackedVector2Array([center+Vector2(0,-radius),center+Vector2(radius,0),center+Vector2(0,radius),center+Vector2(-radius,0)]),objective_color)
+  if objective==inspected_exit:
+   draw_arc(center,cell_size*.66,0,TAU,24,Color("1b3438"),4,true)
+   draw_arc(center,cell_size*.66,0,TAU,24,Color("fff2bf"),2,true)

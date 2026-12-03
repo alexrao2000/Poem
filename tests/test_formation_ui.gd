@@ -8,6 +8,40 @@ const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
 
+func check_exit_planning(app,viewport):
+ var draft=Draft.new();draft.load_last_margin_template()
+ var compiled=draft.compile()
+ var original=app.game
+ var game=Rules.new(compiled.content);app.game=game
+ Draft.prepare_playtest(game,compiled.settings,0,291183,0)
+ var before=canonical(game.save_data("camp"))
+ var disk=FileAccess.get_file_as_string(app.save_path)
+ app.show_formation();await process_frame
+ var board=app.ui.find_child("FormationBoard",true,false)
+ var picker=app.ui.find_child("FormationExitChoice",true,false)
+ var focus=app.ui.find_child("FormationFocusStarts",true,false)
+ var exits=game.Evac.points(game)
+ assert(picker.item_count==3 and picker.get_item_text(1)=="Outer margin" and picker.get_item_text(2)=="Knife slit")
+ assert(board.fog_active and not board.opening_sight.has(exits[0]))
+ var contacts=board.enemy_markers.duplicate(true)
+ for dimensions in [Vector2i(720,640),Vector2i(1440,900)]:
+  viewport.size=dimensions;await process_frame;await process_frame
+  assert(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(picker.get_global_rect()))
+  focus.button_pressed=true
+  assert(not board.map_area.has_point(exits[1]))
+  picker.select(2);picker.item_selected.emit(2);await process_frame
+  assert(not focus.button_pressed and board.map_area.has_point(exits[1]) and board.inspected_exit==exits[1])
+  picker.select(1);picker.item_selected.emit(1)
+  assert(board.inspected_exit==exits[0] and board.enemy_markers==contacts)
+  picker.select(0);picker.item_selected.emit(0)
+  assert(board.inspected_exit==Vector2i(-1,-1))
+ assert(board.draft==game.deployment_slots() and canonical(game.save_data("camp"))==before and FileAccess.get_file_as_string(app.save_path)==disk)
+ game.trials.flags.evacuation=false
+ app.show_formation();await process_frame
+ assert(app.ui.find_child("FormationExitChoice",true,false)==null)
+ app.game=original
+ print("PASS: named evacuation exits can be found from focused starts at two sizes without revealing foes, changing formation, or saving the battle")
+
 func check_opening_fog(app,viewport):
  var tome=Draft.new();tome.load_storybook_template()
  # Place the keeper just inside Sera's sight from the front slot.
@@ -245,6 +279,7 @@ func run():
  var battle=canonical(app.game.save_data("battle"));assert(saved.load_game(app.save_path)=="battle" and canonical(saved.save_data("battle"))==battle)
  await check_large_formation(app,viewport)
  await check_opening_fog(app,viewport)
+ await check_exit_planning(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d actual formation layouts, %d enemy inspections across eight classes, staff exclusions, exact individual/combined threat overlays, %d threatened-slot badges and held-R protection; camp buttons; occupied/empty swaps, Hard/pressure preview, default reset, Escape cancellation, untouched draft saves/RNG, keyboard/pointer swap, explicit Apply round trip and real deployment"%[layouts,inspections,warnings])
  quit()

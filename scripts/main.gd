@@ -1291,10 +1291,23 @@ func show_formation():
 	var enemy_choice=OptionButton.new();enemy_choice.name="FormationEnemyChoice"
 	enemy_choice.clip_text=true;enemy_choice.fit_to_longest_item=false;details.add_child(enemy_choice)
 	interface_audio.watch(enemy_choice);enemy_choice.item_selected.connect(func(index):board.inspect_enemy(enemy_choice.get_item_metadata(index)))
+	var focus_starts: CheckButton
 	if game.board_size().x>=34 or game.board_size().y>=24:
-		var focus_starts=CheckButton.new();focus_starts.name="FormationFocusStarts";focus_starts.text="Focus starting tiles"
+		focus_starts=CheckButton.new();focus_starts.name="FormationFocusStarts";focus_starts.text="Focus starting tiles"
 		details.add_child(focus_starts);interface_audio.watch(focus_starts)
 		focus_starts.toggled.connect(board.set_focus_starts)
+	var evacuation=game.Evac.active(game)
+	if evacuation:
+		var exit_choice=OptionButton.new();exit_choice.name="FormationExitChoice"
+		exit_choice.clip_text=true;exit_choice.fit_to_longest_item=false
+		exit_choice.add_item("Locate an exit…");exit_choice.set_item_metadata(0,Vector2i(-1,-1))
+		for gate in game.info().exits:
+			exit_choice.add_item(gate.name);exit_choice.set_item_metadata(exit_choice.item_count-1,Vector2i(gate.position[0],gate.position[1]))
+		details.add_child(exit_choice);interface_audio.watch(exit_choice)
+		exit_choice.item_selected.connect(func(index):
+			var tile: Vector2i=exit_choice.get_item_metadata(index)
+			if index>0 and focus_starts!=null and not board.map_area.has_point(tile):focus_starts.button_pressed=false
+			board.inspect_exit(tile))
 	var list=scrolling_column(details);var choices=[]
 	var scroll=list.get_parent();scroll.follow_focus=true
 	var inspector=preload("res://scripts/formation_inspector.gd").new();list.add_child(inspector);inspector.configure(portraits)
@@ -1305,7 +1318,8 @@ func show_formation():
 	hint.autowrap_mode=TextServer.AUTOWRAP_OFF;hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	button_in(details,"Restore default positions",board.restore_defaults).name="DefaultFormation"
 	var legend_row=HBoxContainer.new();legend_row.add_theme_constant_override("separation",12);frame.add_child(legend_row)
-	var legend_text="Dark tiles: unscouted · !: threatened start · Gold: objective" if board.fog_active else "!: threatened start · Gold: objective · Red: inspected / pale red: all foes"
+	var objective_key="Teal: exits" if evacuation else "Gold: objective"
+	var legend_text="Dark tiles: unscouted · !: threatened start · "+objective_key if board.fog_active else "!: threatened start · "+objective_key+" · Red: inspected / pale red: all foes"
 	var legend=label_in(legend_row,legend_text,15,Color("766e5e"));legend.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var all_reach=CheckButton.new();all_reach.name="FormationAllReach"
 	all_reach.text="Scouted reach [R]" if board.fog_active else "All enemy reach [R]"
