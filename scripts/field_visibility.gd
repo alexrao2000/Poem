@@ -14,6 +14,8 @@ const SIGNAL_DEFAULT=5
 const SIGNAL_MIN=2
 const SIGNAL_MAX=9
 const STAFF_LIGHT=Color("ffe3a3")
+const MAP_LAYERS=[&"UnscoutedGround",&"StaffLights"]
+const MAP_STATE=&"field_visibility_state"
 static var folio_wash: ShaderMaterial
 static var ridge_fog: ShaderMaterial
 
@@ -162,9 +164,22 @@ static func draw_light_preview(parent: Node3D,tiles: Array,marker_name: String,h
  paint.render_priority=1
  light.material_override=paint
 
-static func draw(parent,game,height_at: Callable):
- if not active(game):return
- var visible=sight(game);var bounds=game.board_size()
+static func draw(parent: Node3D,game,height_at: Callable):
+ var limited=active(game)
+ var visible=sight(game) if limited else {}
+ var state=[]
+ if limited:
+  # Story tokens change the elevation of opened bridges as well as illuminating signals.
+  state=[game.get_instance_id(),game.chapter,game.trials.flags.high_ground,height_at,
+   visible,game.story_seen.duplicate(),game.staff_lights.duplicate()]
+ if parent.get_meta(MAP_STATE,[])==state:return
+ parent.set_meta(MAP_STATE,state)
+ for layer in MAP_LAYERS:
+  var node=parent.get_node_or_null(NodePath(layer))
+  if node==null:continue
+  parent.remove_child(node);node.queue_free()
+ if not limited:return
+ var bounds=game.board_size()
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  var shaded=false
  for y in bounds.y:

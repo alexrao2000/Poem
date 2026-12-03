@@ -2328,6 +2328,7 @@ func highlight():
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING:scenery.Storybook.refresh_sites(world,game)
 	route_preview=null;last_hover=Vector2i(-1,-1)
 	for n in markers.get_children():
+		if n.name in game.Fog.MAP_LAYERS:continue
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height)
 	if game.Flood.active(game):
@@ -4993,7 +4994,7 @@ func present_friendly_movement(unit,path: Array):
 		# The destination is already saved. Keep its sight hidden until the sprite arrives.
 		commands.hide()
 		for marker in markers.get_children():
-			if marker.name not in ["UnscoutedGround","StaffLights"]:marker.hide()
+			if marker.name not in game.Fog.MAP_LAYERS:marker.hide()
 	else:
 		highlight();update_side()
 	await animate_map_move(unit,path)
