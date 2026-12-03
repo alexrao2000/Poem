@@ -1866,14 +1866,26 @@ func verify_tile_event_brush(editor,tome):
  assert(story.name=="Story" and story.scroll_vertical>0)
  var picker=editor.find_child("EditorTileScene",true,false)
  assert(picker.has_focus() and picker.text=="Signal lamp 18, 8" and tome.encode()==before)
- editor.book.current_tab=0
+ var locate=editor.find_child("EditorLocateTileScene",true,false)
+ assert(not locate.disabled)
+ locate.pressed.emit()
+ await process_frame;await process_frame
+ assert(editor.book.current_tab==0 and editor.grid.has_focus())
+ assert(editor.grid.cursor==existing,"Locate focused %s instead of %s"%[editor.grid.cursor,existing])
+ assert(tome.encode()==before,"Locating the lamp changed the draft")
  var count=editor.level().site_scenes.size()
  editor.grid.tile_edited.emit(Vector2i(10,10),false)
  await process_frame;await process_frame
  picker=editor.find_child("EditorTileScene",true,false)
  assert(editor.level().site_scenes.size()==count+1 and picker.text=="Tile 10, 10")
+ locate=editor.find_child("EditorLocateTileScene",true,false)
+ var x_field=editor.find_child("EditorTileScene0",true,false)
+ x_field.value=47
+ assert(locate.disabled)
+ x_field.value=10
+ assert(not locate.disabled)
  assert(editor.level().site_scenes.pop_back().position==[10,10] and tome.encode()==before)
- print("PASS: the tile-event map tool opens and focuses an existing event without editing, and adds a new one at the chosen tile")
+ print("PASS: the tile-event map tool opens an existing event, jumps back to its square, and adds a new event at the chosen tile")
 
 func verify_authored_signal_radius(editor,tome):
  var signal_index=editor.level().site_scenes.find_custom(func(site):return site.id=="margin_lantern")
@@ -3037,6 +3049,12 @@ func run():
  assert(pin_picker.get_selected_metadata()==source_key)
  assert(not app.campaign_editor.find_child("EditorTileScene1",true,false).editable)
  assert(app.campaign_editor.find_child("EditorGrid",true,false).site_tiles.has([6,10]))
+ app.campaign_editor.find_child("EditorLocateTileScene",true,false).pressed.emit()
+ await process_frame;await process_frame
+ assert(editor_tabs.current_tab==0 and app.campaign_editor.grid.cursor==Vector2i(6,10))
+ assert(app.campaign_editor.find_child("EditorAtlasTile",true,false).text.begins_with("6, 10 · "))
+ editor_tabs.current_tab=editor_tabs.get_tab_idx_from_control(app.campaign_editor.find_child("Story",true,false))
+ await process_frame
  var crossing_line=landmark_dialogue[0].lines[0].text
  var open_river=Backdrop.texture_for(1,"closing")
  await verify_dialogue_preview(app,"EditorTileSceneLines","Story","Narrator",crossing_line,"opening",false,open_river)

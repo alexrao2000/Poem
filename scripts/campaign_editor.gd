@@ -1390,6 +1390,12 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  selected_site_scene=clampi(selected_site_scene,0,scenes.size()-1)
  var index=selected_site_scene
  var scene=scenes[index]
+ var position=draft.site_position(selected,scene)
+ var map_bounds=Rect2i(Vector2i.ZERO,grid.board_size())
+ var locate=action(actions,"Show on map",func():
+  focus_battle_tile(Draft.Rules.Winch.point(draft.site_position(selected,scene))))
+ locate.name="EditorLocateTileScene"
+ locate.disabled=not map_bounds.has_point(Draft.Rules.Winch.point(position))
  var ink=layout.get("field_setting","")=="storybook"
  var command="Use Draw an ink road while standing on this tile." if ink else "Use the floodgate command while standing on this tile."
  heading(panel,command if scene.has("floodgate") else "Triggers when a standing ally finishes an action on the tile.",15)
@@ -1401,12 +1407,13 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  picker.select(index);picker.item_selected.connect(func(value):selected_site_scene=value;build_tile_dialogue(panel,layout));panel.add_child(picker)
  if layout.presentation=="valley_table":add_site_route_picker(panel,layout,scene)
  var trigger=row(panel)
- var position=draft.site_position(selected,scene)
  for axis in 2:
   var title="X tile" if axis==0 else "Y tile"
   var bounds=Draft.MAX_BOARD.x if axis==0 else Draft.MAX_BOARD.y
   var coordinate=spin(int(position[axis]),0,bounds-1,func(value):
-   scene.position[axis]=int(value);picker.set_item_text(index,tile_scene_label(scene));refresh_tile_scene_markers();changed())
+   scene.position[axis]=int(value);picker.set_item_text(index,tile_scene_label(scene))
+   locate.disabled=not map_bounds.has_point(Draft.Rules.Winch.point(scene.position))
+   refresh_tile_scene_markers();changed())
   coordinate.editable=not scene.has("route_key")
   coordinate.name="EditorTileScene"+str(axis)
   field_label(trigger,title,coordinate)
@@ -2495,10 +2502,17 @@ func show_readiness_tile(index: int,tile: Vector2i,show_ink_wells: bool):
  active_tab=0
  if show_ink_wells:ink_access_enabled=true
  select_chapter(index)
+ focus_battle_tile(tile)
+
+func focus_battle_tile(tile: Vector2i):
+ if not Rect2i(Vector2i.ZERO,grid.board_size()).has_point(tile):return
+ book.current_tab=0
  var target=grid
  target.cursor=tile
  await get_tree().process_frame
  if not is_instance_valid(target) or not target.is_visible_in_tree():return
+ target.keep_cursor_visible()
+ target.tile_inspected.emit(tile)
  target.grab_focus()
  var page_scroll=book.get_current_tab_control() as ScrollContainer
  page_scroll.ensure_control_visible(target)
