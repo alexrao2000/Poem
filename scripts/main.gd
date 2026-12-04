@@ -2568,11 +2568,16 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.follow_focus=true
 		commands.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(commands)
 		var shell=battle_menu
+		var frame_ref=weakref(frame);var commands_ref=weakref(commands)
 		var fit=func():
-			if not is_instance_valid(frame) or not is_instance_valid(shell) or shell.is_queued_for_deletion():return
-			var needed=commands.get_combined_minimum_size().y+frame.get_theme_stylebox("panel").get_minimum_size().y+2
-			var height=minf(maxf(500,needed),maxf(120,shell.size.y-32))
-			frame.offset_top=-height*.5;frame.offset_bottom=height*.5
+			var panel=frame_ref.get_ref() as PanelContainer
+			var actions=commands_ref.get_ref() as VBoxContainer
+			if panel==null or actions==null:return
+			var menu=panel.get_parent() as Control
+			if menu==null or menu.is_queued_for_deletion():return
+			var needed=actions.get_combined_minimum_size().y+panel.get_theme_stylebox("panel").get_minimum_size().y+2
+			var height=minf(maxf(500,needed),maxf(120,menu.size.y-32))
+			panel.offset_top=-height*.5;panel.offset_bottom=height*.5
 		shell.resized.connect(fit);commands.minimum_size_changed.connect(fit)
 		fit.call_deferred()
 	else:frame.add_child(commands)
@@ -4466,6 +4471,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			finish.queue_free()
 			break
 		else:
+			if not event.hit and has_planted_dodge(whom):
+				var stand_time=float(whom.poses.evade_recover.duration)
+				if not await combat_wait(whom.pose("evade_recover",stand_time)):break
 			await combat_wait(whom.pose("idle",.16))
 		if skip_combat:break
 		if recover_duration>.16 and not await combat_wait(recover):break
@@ -4703,7 +4711,16 @@ func combat_pause(duration: float) -> bool:
 	var motion=create_tween();motion.tween_interval(duration)
 	return await combat_wait(motion)
 
+func has_planted_dodge(defender: Node3D) -> bool:
+	return defender is ImportedFighter and defender.poses.has("evade_recover")
+
 func combat_dodge(defender: Node3D,ranged: bool,flight_time=PROJECTILE_FLIGHT_TIME) -> Tween:
+	if has_planted_dodge(defender):
+		if not ranged:return defender.pose("evade",DODGE_STEP_TIME)
+		var reaction=create_tween()
+		reaction.tween_interval(maxf(0.0,flight_time-DODGE_STEP_TIME-.03))
+		reaction.tween_callback(defender.pose.bind("evade",DODGE_STEP_TIME))
+		return reaction
 	var motion=create_tween()
 	if ranged:
 		motion.tween_interval(flight_time-DODGE_STEP_TIME-.03)

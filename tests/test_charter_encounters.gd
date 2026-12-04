@@ -51,6 +51,7 @@ func run():
 			assert(app.game.distance(app.selected,patient)==app.game.item_for(app.selected).max_range)
 			assert(app.game.can_heal(app.selected,patient) if app.selected.weapon=="staff" else app.game.can_attack(app.selected,patient))
 			assert(app.game.content.title==compiled.content.title and app.game.valid_save(app.game.save_data("battle")))
+			if id=="recruit_tem":await check_planted_dodge(app,app.selected,patient,training)
 			if unit.weapon=="staff" and training.is_empty():await check_staff_exchange(app,patient)
 			if id=="recruit_tem" and training in ["","sharpshooter"]:await check_bow_exchange(app,patient)
 			if id=="recruit_jory":await check_rider_exchange(app,patient,training=="iron_lancer")
@@ -153,6 +154,43 @@ func check_bow_exchange(app,foe: Dictionary):
 		saw_flight=true
 	assert(archer.acted and saw_draw and saw_flight and saw_recovery and app.world.visible)
 	print("PASS: Tem’s ",range_tiles,"-tile ", "critical" if critical else "ordinary", " shot keeps both actors in frame and releases from the fitted bow across a ",lane," m lane")
+
+func check_planted_dodge(app,tem: Dictionary,foe: Dictionary,training: String):
+	var archer=foe.duplicate()
+	archer.job="Ranger";archer.weapon="bow";archer.item="longbow"
+	var missed={"actor":archer.id,"target":tem.id,"damage":0,"remaining":tem.hp,"hit":false,"crit":false}
+	var reply={"actor":tem.id,"target":archer.id,"damage":0,"remaining":archer.hp,"hit":false,"crit":false}
+	var before=app.game.save_data("battle").duplicate(true)
+	var sample={"head":0.0,"feet":[],"duck":false,"stand":false,"reply":false,"flight":false}
+	var skip=training=="pathfinder"
+	var observe=func():
+		if not app.stage.visible:return
+		var actors=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")=="recruit_tem")
+		if actors.is_empty():return
+		var actor=actors[0]
+		var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+		var feet=["foot_l","foot_r"].map(func(bone):return rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+		var head=actor.socket_position("gaze").y
+		var flight=app.stage.get_node_or_null("CombatProjectile")
+		assert(is_zero_approx(actor.position.z),"Tem’s feet stay on the original arena line.")
+		if actor.pose_name=="idle" and flight!=null and not sample.flight:
+			sample.head=head;sample.feet=feet;sample.flight=true
+		if actor.pose_name in ["evade","evade_recover"]:
+			assert(actor.player.assigned_animation==TemMotion.EVADE and sample.flight)
+			for index in feet.size():assert(feet[index].distance_to(sample.feet[index])<.035)
+			if sample.head-head>.29:
+				sample.duck=true
+				if skip:app.skip_combat=true
+			if actor.pose_name=="evade_recover":sample.stand=true
+		if actor.pose_name=="windup":
+			assert(sample.stand and absf(sample.head-head)<.12)
+			sample.reply=true
+	process_frame.connect(observe)
+	await app.cinematic(archer,tem,[missed,reply],{tem.id:tem.hp,archer.id:archer.hp})
+	process_frame.disconnect(observe)
+	assert(sample.flight and sample.duck and sample.stand!=skip and sample.reply!=skip)
+	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
+	print("PASS: ",training if not training.is_empty() else "Ranger"," Tem ducks under the flight with planted feet", " and skips cleanly" if skip else ", then stands to return fire")
 
 func check_rider_exchange(app,foe: Dictionary,critical: bool):
 	var rider=app.selected

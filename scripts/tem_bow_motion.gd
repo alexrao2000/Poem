@@ -1,14 +1,18 @@
 extends RefCounted
 ## Tem gathers the bow low, settles before releasing, and holds the sightline
-## while the arrow crosses the field. The fitted bow solver owns both hands.
+## while the arrow crosses the field. A planted duck keeps his bow low under
+## a missed strike. The fitted bow solver owns both hands.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const CLIP="TemSightedBow"
 const CRITICAL="TemLowDraw"
+const EVADE="TemUnderTheShot"
 const DRAWN=.67
 const AIM=.82
 const RELEASE=.99
 const LOWER=1.48
+const LOW=.19
+const UPRIGHT=.44
 const CONTROLS=["lift","draw","hand_draw","follow_through","cant"]
 const TRACK_TYPES=[Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]
 const KEYS=[
@@ -38,6 +42,15 @@ const CRITICAL_KEYS=[
  [1.35,Vector3(-.012,-.038,.011),Vector3(.047,-.052,-.017),Vector3(0,.19,.15),.015],
  [LOWER,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
+const EVADE_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.047,Vector3(-.018,-.042,-.012),Vector3(.06,-.005,.037),Vector3.ZERO,0.0],
+ [.123,Vector3(-.110,-.234,-.037),Vector3(.32,-.10,.187),Vector3.ZERO,0.0],
+ [LOW,Vector3(-.135,-.305,-.039),Vector3(.47,-.15,.23),Vector3.ZERO,0.0],
+ [.26,Vector3(-.128,-.289,-.027),Vector3(.407,-.125,.21),Vector3.ZERO,0.0],
+ [.36,Vector3(-.045,-.110,-.011),Vector3(.13,-.053,.09),Vector3.ZERO,0.0],
+ [UPRIGHT,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
 
 static func poses() -> Dictionary:
  var strike={"clip":CLIP,"from":AIM,"to":RELEASE}
@@ -45,7 +58,9 @@ static func poses() -> Dictionary:
   "critical_windup":{"clip":CRITICAL,"from":0.0,"to":AIM,"duration":.62},
   "strike":strike,"critical_strike":{"clip":CRITICAL,"from":AIM,"to":RELEASE},
   "recover":{"clip":CLIP,"from":RELEASE,"to":LOWER,"duration":.26},
-  "critical_recover":{"clip":CRITICAL,"from":RELEASE,"to":LOWER,"duration":.32}}
+  "critical_recover":{"clip":CRITICAL,"from":RELEASE,"to":LOWER,"duration":.32},
+  "evade":{"clip":EVADE,"from":0.0,"to":LOW},
+  "evade_recover":{"clip":EVADE,"from":LOW,"to":UPRIGHT,"duration":.21}}
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  var source=player.get_animation("BowDraw")
@@ -60,12 +75,13 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  for form in [[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS]]:
   var raise_time=DRAWN if form[0]==CLIP else .55
   if library.add_animation(form[0],bake(source,rig,pelvis,chest,legs,form[1],raise_time))!=OK:return "Could not install Tem's bow clip."
+ if library.add_animation(EVADE,bake(source,rig,pelvis,chest,legs,EVADE_KEYS,0.0))!=OK:return "Could not install Tem’s planted dodge."
  return ""
 
 static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,keys: Array,raise_time: float) -> Animation:
  var original=[]
  for bone in rig.get_bone_count():original.append(rig.get_bone_pose(bone))
- var clip=Animation.new();clip.length=LOWER
+ var clip=Animation.new();clip.length=keys.back()[0]
  var tracks=[]
  var fingers=[]
  for index in source.get_track_count():
@@ -93,7 +109,7 @@ static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: 
   clip.track_set_path(track,NodePath("Armature/Skeleton3D/WeaponHand/Bow:"+channel))
   controls.append(track)
  var times=keys.map(func(key):return key[0])
- for frame in range(1,ceili(LOWER*60)):times.append(frame/60.0)
+ for frame in range(1,ceili(clip.length*60)):times.append(frame/60.0)
  times.sort()
  var last=-1.0
  for time in times:
@@ -109,7 +125,7 @@ static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: 
     Pose.place_foot(rig,legs[index],foot[0],foot[1],foot[2])
    Pose.turn(rig,chest,Basis.from_euler(stance[1]))
   var form:Vector3=stance[2]
-  var lift=smoothstep(0.0,raise_time,time)*(1.0-smoothstep(RELEASE,LOWER,time))
+  var lift=smoothstep(0.0,raise_time,time)*(1.0-smoothstep(RELEASE,LOWER,time)) if raise_time>0.0 else 0.0
   Pose.sample(source,fingers,rig,form.y*(1.0-form.z))
   for entry in tracks:
    var track=entry[1];var bone=entry[2]
