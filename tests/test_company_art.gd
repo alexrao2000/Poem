@@ -84,6 +84,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(visible_gear.size()==1 and visible_gear[0].name=="KnightShield","Sable’s own plates carry the outfit and the existing shield follows the forearm")
  if id=="recruit_sable":
   check_sable_brace(actor,rig)
+  check_sable_recoil(actor,rig)
   check_sable_throw(actor,rig)
  if id=="recruit_tem":check_tem_draw(actor,rig)
  if id=="recruit_jory":
@@ -184,7 +185,9 @@ func check_motion(actor,layer,id: String):
   assert(motion.phase==key and motion.end>motion.start,id+" samples "+key+" from the active clip interval")
   var offset=motion.offsets(.52)
   assert(offset[0].is_finite() and offset[1].is_finite(),id+" has finite motion for "+key)
-  assert(offset[0].length()+offset[1].length()>.001,id+" has a distinct motion adjustment for "+key)
+  if motion.authored:
+   assert(actor.player.assigned_animation in motion.authored_clips)
+  else:assert(offset[0].length()+offset[1].length()>.001,id+" has a distinct motion adjustment for "+key)
   if key in RELEASES:
    assert(motion.offsets(1.0)==[Vector3.ZERO,Vector3.ZERO],id+" keeps the source weapon release")
   adjusted+=1
@@ -288,6 +291,31 @@ func check_sable_brace(actor,rig: Skeleton3D):
    actor.player.seek(attack.to,true,true);actor.refresh_skeleton()
    assert(actor.socket_position("trail_tip").distance_to(target)<.008)
  actor.clear_aim()
+
+func check_sable_recoil(actor,rig: Skeleton3D):
+ var guard=actor.socket_node("guard")
+ var pelvis=rig.find_bone("pelvis")
+ var stance=["foot_l","foot_r"].map(func(joint):return rig.find_bone(joint))
+ actor.player.stop();actor.player.play(SableMotion.GUARD)
+ actor.player.seek(SableMotion.BRACE,true,true);actor.player.pause();actor.refresh_skeleton()
+ var contact=rig.to_local(guard.global_position)
+ var belt=rig.get_bone_global_pose(pelvis).origin
+ var feet=stance.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+ var recoil=actor.poses.shield_hit
+ var reset=actor.poses.shield_recover
+ assert(recoil.clip==SableMotion.RECOIL and recoil.to==reset.from and recoil.clip==reset.clip)
+ actor.player.stop();actor.player.play(recoil.clip)
+ actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+ assert(rig.to_local(guard.global_position).distance_to(contact)<.002)
+ for frame in 34:
+  var time=reset.to*frame/33.0
+  actor.player.seek(time,true,true);actor.refresh_skeleton()
+  for index in feet.size():assert(rig.get_bone_global_pose(stance[index]).origin.distance_to(feet[index])<.002)
+ actor.player.seek(recoil.to,true,true);actor.refresh_skeleton()
+ assert(rig.to_local(guard.global_position).z<contact.z-.11)
+ assert(rig.get_bone_global_pose(pelvis).origin.z<belt.z-.135)
+ actor.player.seek(reset.to,true,true);actor.refresh_skeleton()
+ assert(rig.get_bone_global_pose(pelvis).origin.z>belt.z-.025)
 
 func check_sable_throw(actor,rig: Skeleton3D):
  var clip=actor.player.get_animation(SableMotion.THROW)

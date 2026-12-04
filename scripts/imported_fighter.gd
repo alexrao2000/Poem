@@ -203,7 +203,8 @@ func pose(key: String,duration=.18) -> Tween:
  pose_name=key
  if key=="advance":travel_previous=global_position;stride_phase=0.0
  var source_pose="down" if key=="revive" else key
- for listener in pose_listeners:listener.combat_pose(source_pose)
+ var reaction="hit" if key=="shield_hit" else "guard" if key=="shield_recover" else source_pose
+ for listener in pose_listeners:listener.combat_pose(reaction)
  if contact!=null and key!="recover":contact.influence=0.0
  var fallback="windup" if key in ["throw_windup","cast_windup","critical_windup","critical_throw_windup"] else "strike" if key in ["throw","cast"] else "idle"
  if key=="critical_hit":fallback="hit"

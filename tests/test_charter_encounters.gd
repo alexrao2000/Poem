@@ -48,6 +48,7 @@ func run():
 			assert(not start.disabled);start.pressed.emit()
 			assert(app.screen=="battle" and app.selected.id==id and app.selected.get("promotion","")==training)
 			var patient=app.game.at(app.cursor_tile)
+			var subject: Dictionary=app.selected
 			assert(app.game.distance(app.selected,patient)==app.game.item_for(app.selected).max_range)
 			assert(app.game.can_heal(app.selected,patient) if app.selected.weapon=="staff" else app.game.can_attack(app.selected,patient))
 			assert(app.game.content.title==compiled.content.title and app.game.valid_save(app.game.save_data("battle")))
@@ -58,6 +59,7 @@ func run():
 			if id=="recruit_arden" and training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
 			if id=="recruit_sable" and training.is_empty():await check_sable_exchange(app,patient)
 			if id=="recruit_sable" and training=="bastion":await check_sable_critical(app,patient)
+			if id=="recruit_sable":await check_shield_recoil(app,subject,patient,training)
 			app.show_battle_menu()
 			var link=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0]
 			link.pressed.emit();assert(app.screen=="debug_encounters")
@@ -371,3 +373,45 @@ func check_sable_critical(app,foe: Dictionary):
 			back_in_cover=back_in_cover or actor.player.current_animation_position>=SableMotion.CRITICAL_COVER
 	assert(sable.acted and foe.hp<before_hp and set_in_frame and tip_contact and back_in_cover and app.world.visible)
 	print("PASS: Sable’s critical close-up keeps shield and spear in frame, finds actual contact, and finishes the cover recovery")
+
+func check_shield_recoil(app,sable: Dictionary,foe: Dictionary,training: String):
+	var assailant=foe.duplicate()
+	var arrow=training=="bastion"
+	assailant.job="Ranger" if arrow else "Knight"
+	assailant.weapon="bow" if arrow else "lance"
+	assailant.item="longbow" if arrow else "iron_lance"
+	assailant.x=sable.x+(-2 if arrow else 1);assailant.y=sable.y
+	var landed={"actor":assailant.id,"target":sable.id,"damage":2,"remaining":sable.hp-2,"hit":true,"crit":false}
+	var reply={"actor":sable.id,"target":assailant.id,"damage":0,"remaining":assailant.hp,"hit":false,"crit":false}
+	var before=app.game.save_data("battle").duplicate(true)
+	var seen={"brace":false,"recoil":false,"stand":false,"reply":false,"contact":Vector3.ZERO,"flight":false}
+	var skip=training=="sentinel"
+	var observe=func():
+		if not app.stage.visible:return
+		var actors=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")=="recruit_sable")
+		if actors.is_empty():return
+		var actor=actors[0]
+		if actor.pose_name=="guard" and actor.player.current_animation_position>=SableMotion.BRACE-.002:
+			seen.brace=true
+			seen.contact=actor.socket_position("guard")
+		if actor.pose_name=="guard" and app.stage.get_node_or_null("CombatProjectile")!=null:
+			assert(app.stage.get_node("CombatProjectile").destination.distance_to(actor.socket_position("guard"))<.012)
+			seen.flight=true
+		if actor.pose_name=="shield_hit":
+			assert(seen.brace and actor.player.assigned_animation==SableMotion.RECOIL)
+			var impact=app.stage.get_node_or_null("CombatImpact")
+			assert(impact!=null and impact.global_position.distance_to(seen.contact)<.012 and impact.amount.text=="2")
+			var frame=app.camera.get_viewport().get_visible_rect().grow(-10)
+			assert(frame.has_point(app.camera.unproject_position(impact.global_position)))
+			seen.recoil=true
+			if skip:app.skip_combat=true
+		if actor.pose_name=="shield_recover":seen.stand=true
+		if actor.pose_name in ["windup","throw_windup"]:
+			assert(seen.stand)
+			seen.reply=true
+	process_frame.connect(observe)
+	await app.cinematic(assailant,sable,[landed,reply],{sable.id:sable.hp,assailant.id:assailant.hp})
+	process_frame.disconnect(observe)
+	assert(seen.recoil and seen.flight==arrow and seen.stand!=skip and seen.reply!=skip)
+	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
+	print("PASS: Sable catches the ", "arrow" if arrow else "lance", " on her actual shield", " and skip clears the scene" if skip else ", recovers, then counters")

@@ -4300,7 +4300,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif event.has("encircle"):caption.show_line("ENCIRCLE","finish")
 		elif event.get("first_draw",false):caption.show_line("FIRST DRAW · "+unit.name,"revival")
 		var blocked=event.hit and event.damage<=0
-		var contact_socket="guard" if blocked else "impact"
+		var shield_recoil=event.hit and event.damage>0 and event.remaining>0 and not event.crit and unit.weapon in ["sword","lance","axe","bow"] and whom is ImportedFighter and whom.poses.has("shield_hit") and whom.socket_node("guard")!=null
+		var contact_socket="guard" if blocked or shield_recoil else "impact"
 		var range_tiles=int(event.get("support_range",game.distance(a,b)))
 		var is_ranged=attack_uses_projectile(unit.weapon,range_tiles)
 		var throwing=is_ranged and unit.weapon in ["lance","axe"]
@@ -4332,7 +4333,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				caption.show_line(event.guard_name+" covers "+(b.name if attacking_side else a.name),"revival")
 				if not await combat_wait(entry):break
 				if not await combat_wait(interception.pose("guard",.17)):break
-		elif blocked:whom.pose("guard",.18)
+		elif blocked or shield_recoil:whom.pose("guard",.18)
 		var receiver=interception if is_instance_valid(interception) else whom
 		var base=who.position
 		var direction=signf(whom.position.x-base.x)
@@ -4391,8 +4392,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			blade_trail=CombatTrail.new();stage.add_child(blade_trail)
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
 		var strike_duration=.16 if passing_cut or descending_cut or shield_drive or couched_lance else .12
-		if passing_cut or descending_cut:director.shot(who.position,whom.position,"release",false,false,strike_duration)
-		if shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
+		var shield_shot=shield_recoil and not is_ranged and not shot_mounted
+		if shield_shot:director.shot(who.position,whom.position,"shield_contact",false,false,strike_duration,unit.weapon)
+		elif passing_cut or descending_cut:director.shot(who.position,whom.position,"release",false,false,strike_duration)
+		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
 		if not await combat_wait(who.pose("throw" if throwing else "strike",strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()
@@ -4412,10 +4415,14 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if director.company_models or unit.weapon=="bow":director.shot(who.position,whom.position,"release",true,shot_mounted,flight_time,unit.weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
 			if not await projectile(release,contact_point,unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
-		director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,unit.weapon)
+		if not shield_shot:director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,unit.weapon)
 		if event.hit:
-			play_combat_contact(unit,event)
-			if not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
+			if shield_recoil:
+				play_sfx("guard")
+				whom.pose("shield_hit",whom.poses.shield_hit.duration)
+			else:
+				play_combat_contact(unit,event)
+				if not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
 		displayed_hp[event.target]=maxi(0,displayed_hp[event.target]-event.damage)
 		banner.set_health(event.target,int(displayed_hp[event.target]))
 		if event.has("sol") and not assisting:
@@ -4477,7 +4484,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			finish.queue_free()
 			break
 		else:
-			if not event.hit and has_planted_dodge(whom):
+			if shield_recoil:
+				if not await combat_wait(whom.pose("shield_recover",whom.poses.shield_recover.duration)):break
+			elif not event.hit and has_planted_dodge(whom):
 				var stand_time=float(whom.poses.evade_recover.duration)
 				if not await combat_wait(whom.pose("evade_recover",stand_time)):break
 			await combat_wait(whom.pose("idle",.16))

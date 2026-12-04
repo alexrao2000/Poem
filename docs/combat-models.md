@@ -22,6 +22,8 @@ Hostile staff casts use a separate motion on each Warden and both advanced outfi
 
 Sable plants both feet and brings her shield forward before lowering her spear into the thrust. She keeps the shield up through the recovery and uses the same planted brace when she intercepts a hit for a partner. Her Knight outfit and both promotions use the motion. Javelins retain their long-range throw.
 
+When Sable survives an ordinary physical hit, she raises her shield into the attack. The strike and damage cue meet the shield face. Her weight shifts onto her rear foot with both feet planted, then she regains her stance before countering. Melee contact gets a lower three-quarter shot, and projectiles keep the firing lane in view. The Knight, Bastion and Sentinel outfits share the recoil.
+
 Tem gathers the bow low over a planted stance and settles at full draw before release. His fingers open and the drawing hand follows through while the arrow crosses the arena. For a critical shot he sinks deeper at the knees, tilts the bow as it rises, and straightens it before the shot. The camera moves in from the front as he draws and cuts back to both fighters before release. Ranger, Sharpshooter and Pathfinder use both motions. The two-tile Scout bow leaves 7.30 metres between fighters. The Watchtower bow’s three-tile shot opens that to 8.94 metres.
 
 Jory leans into the mounted approach. As he lowers the lance, his horse drops its forequarters over four planted hooves. The saddle moves with the horse, and Jory settles upright as he lifts the lance to carry. His Rider outfit and both promotions use the approach, thrust, and recovery. At two tiles, the javelin uses its mounted throw.
