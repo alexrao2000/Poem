@@ -4,6 +4,11 @@ extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Models=preload("res://scripts/combat_models.gd")
 const Fighters=preload("res://scripts/fighters.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
+const Cast=preload("res://scripts/charter_art.gd")
+const SourceModels=preload("res://scripts/debug_source_models.gd")
+const Recovery=preload("res://scripts/warden_recovery.gd")
+const Vertices=preload("helpers/authored_vertices.gd")
 func _initialize():call_deferred("run")
 func pose_snapshot(rig):
  var result=[]
@@ -51,6 +56,66 @@ func run():
   assert(actor.bones.Head.global_position.y>low_head+.05 and actor.socket_position("recovery").is_finite(),"The current-model recipient rises to its ready height")
   actor.queue_free();await process_frame
  assert(rules.save_data("camp")==saved)
+ await check_warden_recoveries(world)
  world.queue_free();await process_frame
  print("PASS: %d revised recruit/base/promotion outfits, %d reverse fall samples with exact source bones/support and forward idle restoration, plus all 24 current-model continuous recovery starts; campaign unchanged"%[outfits,samples])
  quit()
+
+func check_warden_recoveries(world: Node3D):
+ var draft=Draft.new();draft.load_roads_between_template()
+ var rules=Rules.new(draft.compile().content)
+ var models=SourceModels.new(["warden","warden_female"])
+ var samples=0
+ for id in Recovery.DURATIONS:
+  for promotion in ["","luminary","wayfarer"]:
+   var unit=rules.recruit_templates[id].duplicate(true);rules.initialize_recruit(unit)
+   unit.id=Cast.rig_for(id);unit.company_identity=id;unit.team="player";unit.promotion=promotion
+   unit.item="beacon_staff" if promotion=="wayfarer" else "mend_staff" if promotion=="luminary" else "field_staff"
+   var actor=models.build(world,unit,Vector3(26,.65,0),true)
+   assert(actor!=null and actor.poses.revive.clip==Recovery.CLIP)
+   await process_frame
+   actor.set_process(false)
+   var rig: Skeleton3D=actor.skeletons[0]
+   var cache=Vertices.prepare(actor).filter(func(entry):
+    var material=entry[0].get_active_material(0)
+    return not (material is ShaderMaterial and material.get_shader_parameter("cloth_floor_enabled")))
+   var down=actor.pose("down",.1);down.custom_step(.11)
+   var wounded=pose_snapshot(rig)
+   var staff=actor.socket_position("projectile")
+   var rise=actor.pose("revive",actor.poses.revive.duration);rise.pause()
+   assert(actor.player.get_playing_speed()>0 and actor.pose_name=="revive")
+   assert(actor.portrait_art.motion.authored and actor.socket_position("projectile").is_equal_approx(staff))
+   var first=pose_snapshot(rig)
+   for bone in wounded.size():assert(wounded[bone].is_equal_approx(first[bone]))
+   var left: int=rig.find_bone("foot_l")
+   var right: int=rig.find_bone("foot_r")
+   var hand: int=rig.find_bone("hand_l")
+   var knee: int=rig.find_bone("calf_l")
+   var chest: int=rig.find_bone("spine_02")
+   var left_start=rig.get_bone_global_pose(left).origin
+   var right_support=Vector3.ZERO
+   var duration: float=actor.poses.revive.duration
+   for step in range(21):
+    var time=step/20.0
+    actor.player.seek(time*duration,true,true);actor.refresh_skeleton()
+    var floor_y=Vertices.minimum(actor,cache)-actor.global_position.y
+    assert(floor_y>=-.002,"Rigid costume and held staff must clear the arena floor: %s %s %s %s"%[id,promotion,time,floor_y])
+    if step==6:
+     assert(rig.get_bone_global_pose(left).origin.distance_to(left_start)<.012)
+     assert(rig.get_bone_global_pose(hand).origin.y<.16,"Free palm braces while the first heel tucks")
+    if step==9:right_support=rig.get_bone_global_pose(right).origin
+    if step>9:assert(rig.get_bone_global_pose(right).origin.distance_to(right_support)<.014,"The supporting foot stays planted during the rise")
+    if step==13:
+     var palm=rig.get_bone_global_pose(hand).origin
+     var thigh_gap=palm.distance_to(rig.get_bone_global_pose(knee).origin)
+     var chest_gap=palm.distance_to(rig.get_bone_global_pose(chest).origin)
+     assert(thigh_gap+.15<chest_gap if id=="recruit_meret" else chest_gap+.06<thigh_gap)
+    samples+=1
+   rise.custom_step(duration+.01)
+   var standing=pose_snapshot(rig)
+   var ready=actor.pose("idle",.03);ready.pause()
+   actor.player.advance(.02);actor.player.seek(actor.poses.idle.from,true,true);actor.refresh_skeleton()
+   var idle=pose_snapshot(rig)
+   for bone in idle.size():assert(standing[bone].is_equal_approx(idle[bone]))
+   actor.queue_free();await process_frame
+ print("PASS: ",samples," authored Warden recovery samples across six outfits keep fitted endpoints, moving heels, planted support, two free-hand gestures, and rigid outfit clearance")

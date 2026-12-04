@@ -4579,7 +4579,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var invocation=event.get("staff_art","")
 			var binding=invocation==CombatHeal.RESISTED or invocation in game.Conditions.BASE_ACCURACY
 			var revived=event.get("revived",false)
-			var rise_time=.45
+			var authored_rise=revived and whom is ImportedFighter and whom.poses.has("revive")
+			var rise_time=whom.poses.revive.get("duration",.45) if authored_rise else .45
 			var gesture=who is ImportedFighter and who.select_staff_motion(binding,revived)
 			var treatment=int(event.healing)>0 and invocation.is_empty()
 			var detail=gesture and not mounted and (treatment or binding or revived)
@@ -4592,9 +4593,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var recovery_point=whom.socket_position("recovery" if revived else "impact")
 			var crystal=fighters.EquipmentVisuals.staff_core(unit.get("item",""))
 			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal,invocation)
-			if detail:
+			if detail or authored_rise:
 				recovery.arrived.connect(func():
-					director.cut_to_staff_seal(who.position,whom.position,rise_time if revived else 0.0)
+					director.cut_to_staff_seal(who.position,whom.position,rise_time if revived else 0.0,authored_rise)
 					if treatment:
 						var outward=signf(whom.position.x-who.position.x)
 						recovery.place_number_beside(camera.global_basis.x*outward*.86)
@@ -4608,8 +4609,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]))
 			if event.has("staff_art"):caption.show_line(event.staff_art+" · "+recipient.name,"revival")
+			var rise: Tween
 			if revived:
-				whom.pose("revive",rise_time);caption.show_line("REVIVED · ACTION SPENT","revival")
+				rise=whom.pose("revive",rise_time);caption.show_line("REVIVED · ACTION SPENT","revival")
 			var follow_through: Tween
 			if who is ImportedFighter and who.poses.has("cast_recover"):
 				follow_through=who.pose("cast_recover",who.poses.cast_recover.get("duration",.54))
@@ -4623,6 +4625,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				if is_instance_valid(recovery):recovery.queue_free()
 				break
 			if show_follow_through and follow_through!=null and not await combat_wait(follow_through):break
+			if rise!=null and not await combat_wait(rise):break
 			if revived:whom.pose("idle",.18)
 			if not await combat_wait(who.pose("idle",.18)):break
 			continue

@@ -11,6 +11,7 @@ const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const CapeFloor=preload("res://assets/models/lyra/cape_floor.gd")
 const Motion=preload("res://scripts/company_motion.gd")
 const StaffMotion=preload("res://scripts/charter_staff_motion.gd")
+const WardenRecovery=preload("res://scripts/warden_recovery.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
@@ -184,7 +185,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rig.add_child(motion)
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
- if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE]
+ if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE,WardenRecovery.CLIP]
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL,SableMotion.FINISH]
  if tem_motion:motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.FINISH]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.FINISH]
@@ -208,6 +209,9 @@ func configure_animations(player: AnimationPlayer) -> String:
  if jory_motion:return JoryMotion.configure(player,rig,uses_javelin())
  if arden_motion:return ArdenMotion.configure(player,rig,arden_uses_estoc,arden_uses_lamplight)
  return Cut.configure(player,rig) if passing_cut else ""
+
+func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
+ return WardenRecovery.install(player,rig,staff_motion_id,poses) if not staff_motion_id.is_empty() else ""
 
 static func fall_curve_key(id: String,promotion: String,dismounted=false) -> String:
  return "company:"+("foot:" if dismounted else "")+id+(":"+promotion if not promotion.is_empty() else "")

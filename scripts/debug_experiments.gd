@@ -14,6 +14,7 @@ const ARCHIVE_FRONTS={"lyra":Vector2i(12,4),"recruit_arden":Vector2i(13,4),"recr
 const ARCHIVE_CROSSING={"lyra":Vector2i(6,18),"mara":Vector2i(7,17),"recruit_linnet":Vector2i(7,16),"recruit_tem":Vector2i(8,17)}
 const ARCHIVE_WITHDRAWAL={"lyra":Vector2i(6,18),"mara":Vector2i(7,16),"recruit_sable":Vector2i(7,17),"recruit_arden":Vector2i(8,17),"recruit_tem":Vector2i(9,17)}
 const CHARTER_TRIAGE={"lyra":Vector2i(15,10),"sera":Vector2i(19,12),"oren":Vector2i(19,16),"recruit_meret":Vector2i(18,12),"recruit_linnet":Vector2i(21,16)}
+const CHARTER_RECOVERY={"lyra":Vector2i(15,10),"ivo":Vector2i(18,12),"esme":Vector2i(21,16),"recruit_meret":Vector2i(19,12),"recruit_linnet":Vector2i(19,16)}
 const FOLIO_COMPANY={"lyra":Vector2i(8,10),"oren":Vector2i(9,8),"sera":Vector2i(6,8),"ivo":Vector2i(5,10)}
 const GREYWOOD_RAIN={"id":"greywood_rain_sight","title":"When the creek disappears","chapter":2,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","forecast_rain","scouting_reports","tactical_rewind"],
@@ -227,6 +228,7 @@ const SETUPS=[
  {"id":"charter_binding","title":"Two signs in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability","tactical_rewind"],"rules":"Meret carries Vigil beside the gallery bridge. Linnet is across the bridge with Discord.","steps":"Use Meret’s Freeze on the upper gallery reader or heal Lyra with the same staff. Across the bridge, use Linnet’s Discord on the gallery bow."},
  {"id":"last_ward","title":"One breath in the gallery","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["last_ward","tactical_rewind"],"rules":"Meret has 4 HP. The Gallery bow can take one shot at her across the intake. Linnet is one tile away, just outside the bow’s reach.","steps":"End the player phase and watch Meret’s Last ward catch a lethal arrow. Heal her with Linnet on the next turn and move her out of range. Restart the setup with the same seed and switch Last ward off to compare."},
  {"id":"charter_triage","title":"Two patients at Scribe’s Close","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","tactical_rewind"],"rules":"Sera fell by the bridge and Oren is down in the lane south of it. Meret and Linnet can reach them from where they stand.","steps":"Have Meret revive Sera one square east, then have Linnet revive Oren two squares west. Enable 3D battles and revised models to see their revival gestures."},
+ {"id":"charter_recovery","title":"Back on their feet","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","tactical_rewind"],"rules":"Meret is down beside Ivo. Linnet is in the lane two tiles west of Esme, who holds a Beacon staff.","steps":"Have Ivo revive Meret one tile east and Esme revive Linnet two tiles west. Use 3D battles and revised models to see how each Warden gets back up."},
  {"id":"commons_staff","title":"The mill yard infirmary","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has two uses left on the Commons staff. Lyra and Oren are wounded by the cartway. Sera is wounded near the south crossing.","steps":"Select Ivo and preview Gather light. Spend both uses at the cartway, heal a single ally instead, or move south until all three are within three tiles of Ivo."},
  {"id":"latch_staff","title":"The petitioners’ gate","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","engineering","durability"],"rules":"Ivo begins two tiles from the petitioners’ gate, with one use left on the Latch staff. Lyra stands near the southern wall.","steps":"Select Ivo and use Release latch. Try reaching the upper flight through the new gap with Lyra. Restart and send Lyra to work the winch so Ivo can use the staff to heal her."},
  {"id":"rivet_staff","title":"One rivet in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","convoy"],"rules":"Ivo has one use left on the Rivet staff. Lyra’s sword is worn, Sera’s longbow has broken, and Lyra is wounded.","steps":"Select Ivo and choose Mend gear. Compare using his charge to repair Lyra’s equipped sword, restoring Sera’s longbow in her field pack, or treating Lyra instead."},
@@ -870,13 +872,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ["recruit_meret","recruit_linnet"].all(func(recruit):
    var template=game.recruit_templates.get(recruit,{})
    return template.get("job","")=="Warden" and template.get("join",99)<=setup.chapter):return false
- if id=="charter_triage":
+ if id in ["charter_triage","charter_recovery"]:
+  var company=CHARTER_TRIAGE if id=="charter_triage" else CHARTER_RECOVERY
   var level=game.content.chapters[setup.chapter]
-  if level.title!="Three Witnesses" or level.deployment<CHARTER_TRIAGE.size():return false
+  if level.title!="Three Witnesses" or level.deployment<company.size():return false
   var board=Rect2i(0,0,level.map[0].length(),level.map.size())
-  if not CHARTER_TRIAGE.values().all(func(tile):return board.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
-  if not CHARTER_TRIAGE.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
-  if level.enemies.any(func(foe):return game.Winch.point(foe.position) in CHARTER_TRIAGE.values()):return false
+  if not company.values().all(func(tile):return board.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+  if not company.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  if level.enemies.any(func(foe):return game.Winch.point(foe.position) in company.values()):return false
  if id=="gate_notebook" and (game.recruit_templates.get("rook",{}).get("family_elder")!="oren" or game.content.chapters.size()<=setup.chapter):return false
  if id=="training_seals" and (game.content.chapters.size()<=setup.chapter or game.training_seals_issued(setup.chapter)!=2):return false
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
@@ -1011,6 +1014,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    if staves.has(member.id) and not game.equip(member,staves[member.id]):return false
  if id=="last_ward":game.deployed=["lyra","recruit_arden","recruit_meret","recruit_linnet"]
  if id=="charter_triage":game.deployed.assign(CHARTER_TRIAGE.keys())
+ if id=="charter_recovery":
+  game.deployed.assign(CHARTER_RECOVERY.keys())
+  for member in game.roster:
+   if member.id=="esme" and not game.equip(member,"beacon_staff"):return false
  if id=="tether_staff":
   game.deployed=["lyra","oren","ivo","recruit_tem"]
   for member in game.roster:
@@ -1367,10 +1374,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="enemy":unit.ai="guard"
    if unit.name=="Gallery bow":unit.speed=meret.speed+3
   game.rewind.begin_phase(game)
- elif id=="charter_triage":
+ elif id in ["charter_triage","charter_recovery"]:
+  var company=CHARTER_TRIAGE if id=="charter_triage" else CHARTER_RECOVERY
+  var patients=["sera","oren"] if id=="charter_triage" else ["recruit_meret","recruit_linnet"]
   for unit in game.living("player"):
-   var point=CHARTER_TRIAGE[unit.id];unit.x=point.x;unit.y=point.y
-   if unit.id in ["sera","oren"]:
+   var point=company[unit.id];unit.x=point.x;unit.y=point.y
+   if unit.id in patients:
     unit.hp=0;game.DeathDoor.fall(game,unit)
   game.rewind.begin_phase(game)
  elif id=="tether_staff":

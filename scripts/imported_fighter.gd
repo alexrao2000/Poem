@@ -80,6 +80,9 @@ func configure(scene: Node3D,spec: Dictionary) -> String:
   var start=mapping.get("from",0.0);var end=mapping.get("to",animation.length)
   if not number(start) or not number(end) or start<0 or end<=start or end>animation.length+.0001:return "Invalid clip interval: "+str(key)
   mapping["from"]=float(start);mapping["to"]=float(end)
+ if portrait_art!=null:
+  var error=portrait_art.configure_recovery(player,poses)
+  if not error.is_empty():return error
  for key in spec.get("sockets",{}):
   var socket=model.get_node_or_null(NodePath(spec.sockets[key])) as Node3D
   if socket==null:return "Missing socket: "+str(key)
@@ -202,8 +205,9 @@ func pose(key: String,duration=.18) -> Tween:
  if pose_tween and pose_tween.is_valid():pose_tween.kill()
  pose_name=key
  if key=="advance":travel_previous=global_position;stride_phase=0.0
- var source_pose="down" if key=="revive" else key
- var reaction="hit" if key in ["shield_hit","braced_hit"] else "guard" if key in ["shield_recover","hit_recover"] else source_pose
+ var reversing=key=="revive" and not poses.has(key)
+ var source_pose="down" if reversing else key
+ var reaction="hit" if key in ["shield_hit","braced_hit"] else "guard" if key in ["shield_recover","hit_recover"] else "down" if key=="revive" else source_pose
  var grip_pose=source_pose if kind=="bow" or (kind=="lance" and key in ["braced_hit","hit_recover"]) else reaction
  grip_pose=poses.get(source_pose,{}).get("grip_pose",grip_pose)
  for listener in pose_listeners:listener.combat_pose(grip_pose if listener==equipment else reaction)
@@ -222,9 +226,8 @@ func pose(key: String,duration=.18) -> Tween:
  animation.loop_mode=Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
  var seconds=maxf(float(duration),.001)
  var speed=1.0 if looping else (mapping.to-mapping.from)/seconds
- var reversing=key=="revive"
  if portrait_art!=null:portrait_art.begin_motion(key,mapping,reversing)
- player.play_section(mapping.clip,mapping.from,mapping.to,0.0 if reversing else minf(.06,seconds*.25),-speed if reversing else speed,reversing)
+ player.play_section(mapping.clip,mapping.from,mapping.to,0.0 if key=="revive" else minf(.06,seconds*.25),-speed if reversing else speed,reversing)
  player.seek(mapping.to if reversing else mapping.from,true,true)
  if key=="advance" and stride_length>0:player.pause()
  else:refresh_skeleton()

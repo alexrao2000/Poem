@@ -1,0 +1,168 @@
+extends RefCounted
+## Keep the fitted wounded and ready endpoints. Between them, the heels move
+## separately, the free palm braces against the ground, and each Warden
+## regains their balance in a different way.
+
+const Pose=preload("res://scripts/skeletal_pose.gd")
+const Gesture=preload("res://scripts/charter_staff_motion.gd")
+const CLIP="CharterWardenRise"
+const DURATIONS={"recruit_meret":.98,"recruit_linnet":1.04}
+const MERET_WEIGHT=[
+ [0.0,Vector3.ZERO],[.22,Vector3(.035,.022,-.005)],
+ [.43,Vector3(.078,.025,.035)],[.65,Vector3(.052,-.055,.071)],
+ [.77,Vector3(.045,-.035,.049)],[1.0,Vector3.ZERO],
+]
+const LINNET_WEIGHT=[
+ [0.0,Vector3.ZERO],[.25,Vector3(.061,.028,-.020)],
+ [.43,Vector3(.018,.048,.045)],[.63,Vector3(-.043,-.057,.095)],
+ [.79,Vector3(-.037,-.025,.055)],[1.0,Vector3.ZERO],
+]
+const LEFT=["thigh_l","calf_l","foot_l","ball_l"]
+const RIGHT=["thigh_r","calf_r","foot_r","ball_r"]
+const FREE_ARM=["upperarm_l","lowerarm_l","hand_l"]
+
+static func install(player: AnimationPlayer,rig: Skeleton3D,id: String,poses: Dictionary) -> String:
+ var down=poses.down
+ var idle=poses.idle
+ var fall=player.get_animation(down.clip)
+ var ready=player.get_animation(idle.clip)
+ var left=LEFT.map(rig.find_bone);var right=RIGHT.map(rig.find_bone)
+ var arm=FREE_ARM.map(rig.find_bone)
+ var hips=rig.find_bone("pelvis")
+ var chest=rig.find_bone("spine_02")
+ var neck=rig.find_bone("neck_01")
+ if (left+right+arm+[hips,chest,neck]).has(-1):return "The Charter recovery needs a complete Warden armature."
+ var meret=id=="recruit_meret"
+ var duration: float=DURATIONS[id]
+ var clip=Animation.new();clip.length=duration
+ var tracks=make_tracks(rig,clip,fall,ready)
+ var original=local_poses(rig)
+ var floor_pose=sample(rig,original,fall,tracks,0,down.to)
+ var floor_feet=[foot_pose(rig,left),foot_pose(rig,right)]
+ var seated=sample(rig,original,fall,tracks,0,lerpf(down.from,down.to,.401))
+ var crouched=sample(rig,original,fall,tracks,0,lerpf(down.from,down.to,.297))
+ var stance=sample(rig,original,ready,tracks,1,idle.from)
+ var ready_feet=[foot_pose(rig,left),foot_pose(rig,right)]
+ var fingers={}
+ var opened=player.get_animation("Spell_Simple_Shoot")
+ for entry in tracks:
+  var bone=entry.bone
+  var bone_name=rig.get_bone_name(bone)
+  if entry.type==Pose.ROT and bone_name.ends_with("_l") and bone_name.get_slice("_",0) in Gesture.DIGITS:
+   var index=opened.find_track(clip.track_get_path(entry.key),Pose.ROT)
+   if index>=0:fingers[bone]=opened.rotation_track_interpolate(index,.20)
+ var frames=ceili(duration*75)
+ for frame in range(frames+1):
+  var progress=float(frame)/frames
+  if frame==0:apply(rig,floor_pose)
+  elif frame==frames:apply(rig,stance)
+  else:
+   var seated_at=.37 if meret else .43
+   var crouch_at=.66 if meret else .64
+   if progress<seated_at:blend(rig,floor_pose,seated,smoothstep(.025,seated_at,progress))
+   elif progress<crouch_at:blend(rig,seated,crouched,smoothstep(seated_at,crouch_at,progress))
+   else:blend(rig,crouched,stance,smoothstep(.76 if meret else .71,1.0,progress))
+   var shift=curve(MERET_WEIGHT if meret else LINNET_WEIGHT,progress)
+   var parent=Pose.global_pose(rig,rig.get_bone_parent(hips)).basis
+   rig.set_bone_pose_position(hips,rig.get_bone_pose_position(hips)+parent.inverse()*shift)
+   place_heel(rig,right,floor_feet[1],ready_feet[1],progress,.073,.358 if meret else .397,.128)
+   place_heel(rig,left,floor_feet[0],ready_feet[0],progress,.392 if meret else .418,.60,.066)
+   var lean=sin(PI*smoothstep(.12,1.0,progress))
+   Pose.turn(rig,chest,Basis.from_euler(Vector3(.20 if meret else .075,-.11 if meret else .32,-.15 if meret else .17)*lean))
+   Pose.turn(rig,neck,Basis.from_euler(Vector3(-.11,.02 if meret else .12,.06)*lean))
+   reach_with_free_hand(rig,arm,left,chest,fingers,progress,meret)
+  for entry in tracks:
+   var bone=entry.bone
+   match entry.type:
+    Pose.POS:clip.position_track_insert_key(entry.key,progress*duration,rig.get_bone_pose_position(bone))
+    Pose.ROT:clip.rotation_track_insert_key(entry.key,progress*duration,rig.get_bone_pose_rotation(bone))
+    Pose.SCL:clip.scale_track_insert_key(entry.key,progress*duration,rig.get_bone_pose_scale(bone))
+ apply(rig,original)
+ rig.force_update_all_bone_transforms()
+ if player.get_animation_library("").add_animation(CLIP,clip)!=OK:return "Could not add the Charter Warden recovery."
+ poses.revive={"clip":CLIP,"from":0.0,"to":duration,"duration":duration}
+ return ""
+
+static func make_tracks(rig: Skeleton3D,clip: Animation,fall: Animation,ready: Animation) -> Array:
+ var tracks=[]
+ for source in [fall,ready]:
+  for index in source.get_track_count():
+   var type=source.track_get_type(index)
+   if type not in [Pose.POS,Pose.ROT,Pose.SCL]:continue
+   var path=source.track_get_path(index)
+   if clip.find_track(path,type)>=0:continue
+   var bone=rig.find_bone(path.get_concatenated_subnames())
+   if bone<0:continue
+   var key=clip.add_track(type);clip.track_set_path(key,path)
+   tracks.append({"key":key,"bone":bone,"type":type,"source":[fall.find_track(path,type),ready.find_track(path,type)]})
+ return tracks
+
+static func sample(rig: Skeleton3D,original: Array[Transform3D],clip: Animation,tracks: Array,source: int,time: float) -> Array[Transform3D]:
+ apply(rig,original)
+ var sampling=[]
+ for entry in tracks:
+  var index=entry.source[source]
+  if index>=0:sampling.append([index,entry.key,entry.bone,entry.type])
+ Pose.sample(clip,sampling,rig,time)
+ return local_poses(rig)
+
+static func local_poses(rig: Skeleton3D) -> Array[Transform3D]:
+ var result: Array[Transform3D]=[]
+ for bone in rig.get_bone_count():result.append(rig.get_bone_pose(bone))
+ return result
+
+static func apply(rig: Skeleton3D,poses: Array[Transform3D]):
+ for bone in poses.size():rig.set_bone_pose(bone,poses[bone])
+
+static func blend(rig: Skeleton3D,first: Array[Transform3D],last: Array[Transform3D],weight: float):
+ for bone in first.size():rig.set_bone_pose(bone,first[bone].interpolate_with(last[bone],weight))
+
+static func foot_pose(rig: Skeleton3D,leg: Array) -> Dictionary:
+ var ankle=Pose.global_pose(rig,leg[2])
+ var hip=Pose.global_pose(rig,leg[0]).origin
+ var knee=Pose.global_pose(rig,leg[1]).origin
+ return {"ankle":ankle,"toe":rig.get_bone_pose_rotation(leg[3]),
+  "pole":(knee-hip).slide(hip.direction_to(ankle.origin)).normalized()}
+
+static func place_heel(rig: Skeleton3D,leg: Array,down: Dictionary,ready: Dictionary,progress: float,start: float,finish: float,lift: float):
+ var travel=smoothstep(start,finish,progress)
+ var bend=smoothstep(start,finish+.05,progress)
+ var ankle: Transform3D=down.ankle.interpolate_with(ready.ankle,travel)
+ ankle.origin.y+=sin(PI*travel)*lift
+ var pole: Vector3=down.pole.lerp(ready.pole,bend)
+ var tucked=smoothstep(start,finish,progress)*(1.0-smoothstep(.40,.64,progress))
+ var folded=Vector3(signf(ready.ankle.origin.x)*.12,.86,.48)
+ pole=pole.lerp(folded,tucked)
+ Pose.place_foot(rig,leg,ankle,down.toe.slerp(ready.toe,travel),pole)
+
+static func curve(keys: Array,progress: float) -> Vector3:
+ for index in range(1,keys.size()):
+  var finish=keys[index]
+  if progress>finish[0]:continue
+  var start=keys[index-1]
+  return start[1].lerp(finish[1],smoothstep(start[0],finish[0],progress))
+ return Vector3.ZERO
+
+static func reach_with_free_hand(rig: Skeleton3D,arm: Array,leg: Array,chest: int,fingers: Dictionary,progress: float,meret: bool):
+ var plant=smoothstep(.045,.28,progress)*(1.0-smoothstep(.34,.53,progress))
+ var gather=smoothstep(.39,.64,progress)*(1.0-smoothstep(.73,.98,progress))
+ var weight=maxf(plant,gather)
+ if weight<=0.0:return
+ var hand=Pose.global_pose(rig,arm[2])
+ var shoulder=Pose.global_pose(rig,arm[0]).origin
+ var elbow=Pose.global_pose(rig,arm[1]).origin
+ var knee=Pose.global_pose(rig,leg[1]).origin
+ var thigh=Pose.global_pose(rig,leg[0]).origin
+ var rib=Pose.global_pose(rig,chest).origin
+ var floor_hand=Vector3(.37 if meret else .43,.102,-.76 if meret else -.73)
+ var steady_hand=knee.lerp(thigh,.28)+Vector3(.086,.113,.110) if meret else rib+Vector3(.036,.018,.234)
+ var floor_palm=Gesture.palm_basis(Vector3(.2,0,.98),Vector3.DOWN)
+ var steady_palm=Gesture.palm_basis(Vector3(-.14,-.48,.85),Vector3.DOWN) if meret else Gesture.palm_basis(Vector3(-.80,.56,.19),Vector3.BACK)
+ var change=smoothstep(.40,.57,progress)
+ var target=hand.origin.lerp(floor_hand.lerp(steady_hand,change),weight)
+ var pole=shoulder.direction_to(elbow).lerp(Vector3(.78,-.48,-.27).normalized(),weight)
+ Pose.place_chain(rig,arm,target,pole)
+ Pose.align(rig,arm[2],hand.basis.orthonormalized().slerp(floor_palm.slerp(steady_palm,change),weight))
+ for bone in fingers:
+  var current=rig.get_bone_pose_rotation(bone)
+  rig.set_bone_pose_rotation(bone,current.slerp(fingers[bone],weight))

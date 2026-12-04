@@ -296,7 +296,7 @@ static func staff_detail(caster: Vector3,recipient: Vector3,receiving: bool) -> 
  var radius=3.44 if receiving else 3.38
  return {"anchor":aim+Vector3(sin(angle)*radius,.42,cos(angle)*radius),"focus":aim,"lens":42.0}
 
-func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0):
+func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0,authored_rise=false):
  if movement and movement.is_valid():movement.kill()
  var frame=staff_detail(caster,recipient,true)
  subject_coverage=Vector2(0,1)
@@ -304,6 +304,10 @@ func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0):
  if rise_time>0.0:
   var low=Vector3.UP*.43
   anchor-=low;focus-=low
+  if authored_rise:
+   var toward_caster=-1.0 if recipient.x>=caster.x else 1.0
+   frame.anchor=frame.focus+Vector3(toward_caster*sin(.82)*3.48,.49,cos(.82)*3.48)
+   lens=44.0
   movement=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
   movement.tween_property(self,"anchor",frame.anchor,rise_time)
   movement.tween_property(self,"focus",frame.focus,rise_time)

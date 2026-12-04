@@ -39,7 +39,9 @@ func play(key: String):
   pending=[["idle",.16],["critical_stagger",actor.poses.critical_stagger.duration],["critical_hit_recover",actor.poses.critical_hit_recover.duration],["idle",.18]]
  elif key=="victory_flourish" and actor is Imported and actor.poses.get(key,{}).has("duration"):
   pending=[["idle",.16],[key,actor.poses[key].duration],["victory",.28]]
- elif key=="revive":pending=[["idle",.16],["down",.28],["hold",.30],["revive",.45],["idle",.18]]
+ elif key=="revive":
+  var rise=actor.poses.get("revive",{}).get("duration",.45) if actor is Imported else .45
+  pending=[["idle",.16],["down",.28],["hold",.30],["revive",rise],["idle",.18]]
  else:pending=[["idle",.16],[key,.28]]
  playing=true;next_pose()
 

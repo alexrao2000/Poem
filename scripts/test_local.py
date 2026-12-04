@@ -38,10 +38,11 @@ for name in SUITES:
     # The enemy support suite plays recovery with every staff and several Rider exchanges at normal speed.
     # Campaign settings opens a fresh deployment for each switch with permadeath on and off.
     # The Charter suite plays full exchanges for multiple reactions per promotion.
+    # Revival adds dense outfit samples and plays thirteen recovery flows plus both Charter recipients.
     # The exported-package suite also plays combat at normal speed.
     timeout = {"campaign_settings": 300, "model_preferences": 180,
-               "enemy_combat_support": 180, "staff_arts": 180, "charter_encounters": 210,
-               "export": 150}.get(name, 90)
+               "enemy_combat_support": 180, "staff_arts": 180, "charter_encounters": 300,
+               "revival_poses": 150, "revival_feedback": 120, "export": 150}.get(name, 90)
     try:
         result = run_engine(command, cwd=ROOT, timeout=timeout)
     except subprocess.TimeoutExpired as error:

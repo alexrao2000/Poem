@@ -5,6 +5,8 @@ const Heal=preload("res://scripts/combat_heal.gd")
 const Director=preload("res://scripts/combat_camera.gd")
 const Caption=preload("res://scripts/combat_caption.gd")
 const SpritePlayer=preload("res://visuals/sprite_player.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
+const Recovery=preload("res://scripts/warden_recovery.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
@@ -159,6 +161,7 @@ func run():
   assert(saved.load_game(app.save_path)=="battle" and canonical(saved.save_data("battle"))==resolved)
  assert(rise_sides.size()==2,"Actual revivals place the patient on both sides of the healer")
  assert(cast_modes.all.size()==4 and cast_modes.map.size()==4,"Actual staff actions use all four crystal colors on the map and in close-up")
+ await exercise_charter_rise(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: thirteen real healing flows including a portrait carried revival with the carrier framed on the map, actual patient in the close-up, wounded-to-rising poses, followed light, caption bounds, committed recovery and exact RNG/checkpoints")
  quit()
@@ -169,3 +172,39 @@ func record_cast(effect,crystal: Color,seen: Dictionary,item: String):
   "The actual staff invocation uses the equipped crystal hue")
  assert(effect.source_spark.global_position.is_equal_approx(effect.origin),"The crown flash stays anchored")
  seen[item]=true
+
+func exercise_charter_rise(app,viewport: SubViewport):
+ var edition=app.roads_between_campaign()
+ var game=Rules.new(edition.content)
+ app.enter_campaign_preview(game,edition.story,app.save_path+".charter","title")
+ app.preferences.values.combat="all";app.preferences.values.character_models="revised"
+ assert(Debug.start(game,"charter_recovery",180652))
+ for id in ["recruit_meret","recruit_linnet"]:
+  viewport.size=Vector2i(1440,900) if id=="recruit_meret" else Vector2i(1024,640)
+  app.make_map();app.show_battle();await process_frame
+  var patient=unit(game,id)
+  var healer=unit(game,"ivo" if id=="recruit_meret" else "esme")
+  app.click_tile(game.pos(healer));app.click_tile(game.pos(patient))
+  assert(patient.hp>0 and patient.acted and healer.acted and app.busy)
+  var committed=canonical(game.save_data("battle"))
+  var checkpoint=Rules.new(edition.content)
+  assert(checkpoint.load_game(app.campaign_save_path())=="battle" and canonical(checkpoint.save_data("battle"))==committed)
+  var peak=0.0
+  var skipped=false
+  var deadline=Time.get_ticks_msec()+12000
+  while app.busy and Time.get_ticks_msec()<deadline:
+   await process_frame
+   var directors=app.stage.get_children().filter(func(node):return node is Director)
+   if skipped or directors.is_empty():continue
+   var director=directors[0]
+   var actor=director.subjects[1]
+   if actor.pose_name!="revive":continue
+   assert(actor.poses.revive.clip==Recovery.CLIP and director.subject_coverage==Vector2(0,1))
+   peak=maxf(peak,actor.player.current_animation_position/actor.poses.revive.duration)
+   var point=app.camera.unproject_position(actor.socket_position("gaze"))
+   assert(Rect2(Vector2.ZERO,Vector2(viewport.size)).has_point(point),"The rising patient stays in frame")
+   if id=="recruit_linnet" and peak>.46 and not skipped:
+    app.ui.get_node("CombatPlayback").request_skip();skipped=true
+  assert(not app.busy and canonical(game.save_data("battle"))==committed)
+  assert(skipped if id=="recruit_linnet" else peak>.95)
+ print("PASS: Scribe’s Close uses both Wardens’ authored rises after a normal staff action, keeps the patient in close-up, and returns a committed revival on Skip")
