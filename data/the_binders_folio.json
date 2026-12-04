@@ -8,7 +8,16 @@
   },
   "first_level": {
     "outro": "The clasp comes loose. The Binder tears out the last leaf and takes the company with it.",
-    "tactical_brief": "Paint a crossing and find the Binder. The north well wakes the Rubric guard, who can erase that road from the far bank. Scout below the paper wall to find a well that bends toward the sheltered middle bank. The Copyist can summon a rider on enemy phase six. Defeat him to stop the summons. Reach the index well to restore the names."
+    "tactical_brief": "Draw a door through the paper wall to reach the crooked well, or take the longer way around. The north road wakes the Rubric guard, who can erase it from the far bank. The Copyist can summon a rider on enemy phase six. Defeat him to stop the summons. Reach the index well to restore the names."
+  },
+  "paper_door": {
+    "id": "paper_door",
+    "position": [10, 13],
+    "opens_tile": [11, 13],
+    "lines": [
+      {"speaker": "narrator", "text": "A door would never fit there, the Binder has written. The company sets the brush across the word never. The corner of the wall curls down toward their boots."},
+      {"speaker": "oren", "text": "Now we can see the well. Leave somebody at the door. Anything that comes through it can follow us.", "when_absent": [{"speaker": "lyra", "text": "There's the well. Keep an eye on the opening while we move up."}]}
+    ]
   },
   "crooked_well": {
     "id": "crooked_well",

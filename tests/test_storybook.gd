@@ -98,10 +98,47 @@ func run():
  check_margin_engraver()
  check_fading_ink()
  await check_crooked_road()
+ await check_paper_door()
  check_copyist_summons()
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
  quit()
+
+func check_paper_door():
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var copied=Draft.new();assert(copied.decode(draft.encode()).is_empty() and copied.playtest_problem().is_empty())
+ var game=Rules.new(copied.compile().content)
+ assert(Debug.FOLIO_DOOR in Debug.choices(game) and Debug.start(game,Debug.FOLIO_DOOR.id,61937))
+ var painter=game.at(Vector2i(10,13));var wall=Vector2i(11,13);var far=Vector2i(12,13)
+ var cutter=game.at(far);var door=game.Winch.paper_control(game,painter)
+ assert(painter.id=="oren" and door.id=="paper_door" and cutter.name=="Page cutter")
+ var before=game.Fog.sight(game)
+ var preview=game.Fog.paper_door_preview(game,door,before)
+ assert(not before.has(far) and far in preview and game.terrain(wall)=="#")
+ assert(not game.reachable(painter,{},4).has(far) and game.reachable(painter,{},4,true).get(far)==4)
+ assert(not game.reachable(cutter,{},3).has(wall))
+ game.trials.flags.engineering=false
+ assert(game.Winch.draw_door(game,painter).is_empty() and not painter.acted)
+ game.trials.flags.engineering=true
+ assert(game.wait_unit(painter) and door not in game.pending_site_scenes() and game.terrain(wall)=="#")
+ assert(game.rewind.use(game))
+ painter=game.at(Vector2i(10,13));cutter=game.at(far)
+ assert(game.Winch.draw_door(game,painter)==door and painter.acted and game.Winch.draw_door(game,painter).is_empty())
+ assert(game.terrain(wall)=="p" and game.reachable(painter,{},4)[far]==2 and game.reachable(cutter,{},1).has(wall))
+ assert(game.Fog.sight(game).keys().filter(func(tile):return not before.has(tile))==preview)
+ var renderer=preload("res://scripts/scenery.gd").new();renderer.batching_enabled=false
+ var field=Node3D.new();root.add_child(field);renderer.landscape(field,game)
+ var fold=field.get_node("PaperDoor_paper_door/PaperFold")
+ assert(is_equal_approx(fold.rotation.x,-PI*.5))
+ var sounds=[]
+ await Book.draw_door(renderer,field,door,func():sounds.append(true),func():return false)
+ assert(sounds.size()==1 and is_equal_approx(fold.rotation.x,-PI*.5) and not fold.get_parent().has_node("DrawingBrush"))
+ await Book.draw_door(renderer,field,door,func():pass,func():return true)
+ assert(is_equal_approx(fold.rotation.x,-PI*.5) and fold.get_node("DoorOutline").visible)
+ field.free()
+ assert(game.import_code(game.export_code("battle"))=="battle" and game.terrain(wall)=="p" and game.Fog.known(game,far))
+ assert(game.rewind.use(game) and game.terrain(wall)=="#" and not game.Fog.known(game,far))
+ print("PASS: drawing the paper door opens a shared shortcut, reveals the precise fog preview and survives battle transfer and phase recall")
 
 func check_crooked_road():
  var draft=Draft.new();draft.load_binders_folio_template()

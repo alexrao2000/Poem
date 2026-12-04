@@ -274,6 +274,7 @@ func site_events_at(tile: Vector2i) -> Array:
 
 func site_visitor(scene: Dictionary):
 	if scene.has(Anchors.FIELD):return null
+	if Winch.paper_door(info(),scene):return null
 	if scene.has("chest") or scene.has("barrier") or scene.has("siege") or scene.has("floodgate") or scene.has("armory"):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null

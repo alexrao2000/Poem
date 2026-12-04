@@ -1013,6 +1013,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front("8813d9765aa6edc73bce1ab5e0043c6be1f32c33d11ce2e9a67606ee7447c49c")
+		roads_between_template.content.prior_charter_signatures.push_front("c5bcb500cd3953c8a14593998f7e4313881211f90ae6bb61382d4e567a79d84e")
 		roads_between_template.content.prior_charter_signatures.push_front(before_engine_anchors)
 		roads_between_template.content.prior_charter_signatures.push_front("eca2b64da0bab35e97f23880e1c6dde0b823417bc329b0f31699f840ae13d504")
 		roads_between_template.content.prior_charter_signatures.push_front("00629423cdd6ddaefbe9ed6b72222705257a16952546d664199a20c5136ba007")
@@ -1145,10 +1146,11 @@ func title_chronicles() -> Dictionary:
 		var folio=CampaignDraftModel.new()
 		folio.load_binders_folio_template()
 		binders_folio_template=folio.compile()
-		binders_folio_template.content.prior_charter_signatures=["8f860e1d837a054b26df7f041908dc0d769047676f37bf473fe10d728a75bdbf","f35fc9e0dd8ccf3b3b89d8b7d0e332d7ff5b7a8ef6f82d938e510e7a52b3fdf1","3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f","2a50f378b6d3734e51f4792959cbccd8c06277c281c2759130914b777b478faa"]
+		binders_folio_template.content.prior_charter_signatures=["805170c7c0590b9bab152a7858479329407b7723940517a348b3db70283c8b86","8f860e1d837a054b26df7f041908dc0d769047676f37bf473fe10d728a75bdbf","f35fc9e0dd8ccf3b3b89d8b7d0e332d7ff5b7a8ef6f82d938e510e7a52b3fdf1","3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f","2a50f378b6d3734e51f4792959cbccd8c06277c281c2759130914b777b478faa"]
 		binders_folio_template.title_slot=".binders-folio"
-		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Scout the darkened page and paint roads across rivers of ink."
+		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Draw doors through folded walls and paint roads across rivers of ink."
 		binders_folio_template.featured_rules=tome_field_rules()
+		binders_folio_template.featured_rules.engineering.text="At an ink well, spend an action to draw a road or a door. Both armies can use the new passage."
 	var roads=roads_between_campaign()
 	roads.settings.fog=true
 	roads.title_briefing="Scout through fog at Greywood, Glass Harbor, West Beacon and the Drowned Archive. Raise a lantern when you need to see farther."
@@ -1669,7 +1671,7 @@ func mission_brief(chapter: Dictionary) -> String:
 		brief+=" Marked foes carry spare equipment. Defeat them before victory to bring it back to the convoy."
 	if game.trials.flags.fog and game.trials.flags.contested_signals and not game.Fog.relay_sites(chapter).is_empty():
 		brief+=" Guard the lit relay lamps. Enemy pursuers can snuff them."
-	if game.trials.flags.field_ferries and not game.Ferries.sites(chapter).is_empty():
+	if not game.Ferries.available_sites(game,chapter).is_empty():
 		brief+=" Use a marked berth to cross or call the ferry. The trip costs one action."
 	if game.trials.flags.engine_anchors and not game.Anchors.sites(chapter).is_empty():
 		brief+=" A unit can spend its action at an amber collar to release an engine anchor."
@@ -2197,6 +2199,15 @@ func update_side():
 					var conversation=button_in(side,"Talk to "+listener.name,ally_talk.bind(talk.scene.id),busy)
 					conversation.name="AllyTalk_"+talk.scene.id
 					conversation.tooltip_text="Spends the selected ally’s action."
+			var paper_door=game.Winch.paper_control(game,selected)
+			if not paper_door.is_empty():
+				var draw=InterfaceSkin.primary(button_in(side,"Draw a door",draw_paper_door,busy))
+				draw.name="DrawPaperDoor"
+				draw.tooltip_text="Spends one action. The shortcut opens for both armies."
+				var uncovered=game.Fog.paper_door_preview(game,paper_door,game.Fog.sight(game))
+				if not uncovered.is_empty():
+					draw.tooltip_text=""
+					bind_action_light_preview(draw,uncovered,"PaperDoorLightPreview")
 			var floodgate=game.Winch.control(game,selected)
 			var ferry=game.Ferries.order(game,selected)
 			if not ferry.is_empty():
@@ -2677,6 +2688,10 @@ func highlight(presentation_sight=null):
 			var exit=Vector2i(site.chest.raid.exit[0],site.chest.raid.exit[1])
 			if game.Fog.known(game,exit):MapOverlay.tiles(markers,[exit],Color(.80,.34,.18,.45),.035,"RaidExit",map_height)
 	if selected!=null and not busy:
+		if game.info().get("presentation","")=="valley_table":
+			var trip=game.Ferries.order(game,selected)
+			if not trip.is_empty() and trip.reason.is_empty():
+				MapOverlay.ferry_route(markers,trip.from if trip.crossing else trip.to,trip.to if trip.crossing else trip.from)
 		var floodgate=game.Winch.control(game,selected)
 		if not floodgate.is_empty():
 			var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
@@ -3011,6 +3026,34 @@ func sync_field_rain():
 	rebuild_terrain_map(true)
 	var after=world.get_node_or_null("AmbientDrift")
 	if after!=null and after.kind==kind:after.seek_elapsed(elapsed)
+
+func draw_paper_door():
+	if busy or selected==null or not action_save_ready():return
+	var sight=game.Fog.sight(game) if game.Fog.active(game) else null
+	var painter=selected
+	var site=game.Winch.draw_door(game,painter)
+	if site.is_empty():return
+	rebuild_terrain_map(true,sight)
+	if not checkpoint_action("draw_paper_door"):return
+	busy=true;skip_combat=false
+	show_battle(sight)
+	battle_hint.text="Tab · Skip brush animation";arrange_battle_hint()
+	var actor=unit_nodes.get(painter.id)
+	if is_instance_valid(actor):
+		actor.act_toward(game.Winch.point(site.opens_tile),game.pos(painter))
+		map_facings[painter.id]=actor.player.facing
+	await scenery.Storybook.draw_door(scenery,world,site,play_sfx.bind("folio-fold"),func():return skip_combat)
+	skip_combat=false
+	if is_instance_valid(actor):actor.rest_pose()
+	refresh_pieces();scenery.Storybook.refresh_sites(world,game)
+	game.Fog.draw(markers,game,map_height,world)
+	if not site.lines.is_empty():
+		var done=[false]
+		show_dialogue(site.lines,func():done[0]=true,"opening",game.chapter,true)
+		while not done[0]:await get_tree().process_frame
+	show_battle();busy=false
+	if sight==null:show_notice("Door drawn. Both armies can pass.")
+	await finish_action(sight,"Door drawn. Both armies can pass.")
 
 func lower_floodgate():
 	if busy or selected==null or not action_save_ready():return

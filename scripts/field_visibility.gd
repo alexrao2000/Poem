@@ -133,11 +133,11 @@ static func signal_radius(site: Dictionary) -> int:
 static func walls_block_sight(game) -> bool:
  return game.trials.flags.fog_walls and active(game)
 
-static func ground_sight_filter(game) -> Callable:
+static func ground_sight_filter(game,opening=null) -> Callable:
  if not walls_block_sight(game):return Callable()
  var walls={}
  return func(tile: Vector2i):
-  if not walls.has(tile):walls[tile]=game.terrain(tile)=="#"
+  if not walls.has(tile):walls[tile]=tile!=opening and game.terrain(tile)=="#"
   return walls[tile]
 
 static func clear_sight(origin: Vector2i,target: Vector2i,wall_at: Callable) -> bool:
@@ -182,11 +182,11 @@ static func ink_road_preview(game,site: Dictionary,bounds: Vector2i,seen: Dictio
  light_ink_road(area,game,site,bounds)
  return area.keys().filter(func(tile):return not seen.has(tile))
 
-static func sight(game) -> Dictionary:
+static func sight(game,opening=null) -> Dictionary:
  var result={}
  if not active(game):return result
  var bounds=game.board_size()
- var wall_at=ground_sight_filter(game)
+ var wall_at=ground_sight_filter(game,opening)
  for unit in game.units:
   if unit.team!="player" or not unit.get("carried_by","").is_empty():continue
   if unit.hp<=0:
@@ -203,6 +203,11 @@ static func sight(game) -> Dictionary:
    light_ink_road(result,game,site,bounds)
  for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
+
+static func paper_door_preview(game,site: Dictionary,seen: Dictionary) -> Array:
+ if not walls_block_sight(game):return []
+ var opened=sight(game,game.Winch.point(site.opens_tile))
+ return opened.keys().filter(func(tile):return not seen.has(tile))
 
 static func standing_sight(game,unit: Dictionary) -> int:
  var radius=int(game.info().get("fog_range",DEFAULT_SIGHT))

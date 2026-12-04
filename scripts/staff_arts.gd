@@ -118,7 +118,7 @@ static func latch_targets(game,caster: Dictionary) -> Array:
  if caster.team!="player" or caster not in game.units or not game.can_act(caster) or name_for(game,caster)!=LATCH_ART or not game.Wear.usable(game,caster):return []
  var origin=game.pos(caster)
  return game.available_site_scenes().filter(func(scene):
-  if not scene.has("opens_tile"):return false
+  if not scene.has("opens_tile") or game.Winch.paper_door(game.info(),scene):return false
   var gate=game.Winch.point(scene.opens_tile)
   var distance=absi(origin.x-gate.x)+absi(origin.y-gate.y)
   return distance>=1 and distance<=LATCH_RANGE and game.terrain(gate)=="#" and game.at(gate)==null and game.Fog.known(game,gate))

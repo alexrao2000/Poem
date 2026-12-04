@@ -16,6 +16,7 @@ const LAMP_PAPER=Color("9b7b73")
 const LAMP_GOLD=Color("ffdc8e")
 const SHUTTER_ANGLE=1.05
 const COURT_OFFSET=.9
+const DOOR_LEAN=-.38
 const WASH={"p":Color("cfb383"),"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
 const BANKS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
 
@@ -42,10 +43,14 @@ static func build(scenery,parent: Node3D,game):
  var river=SurfaceTool.new();river.begin(Mesh.PRIMITIVE_TRIANGLES)
  var map=game.info().map
  var bounds=Rect2i(Vector2i.ZERO,game.board_size())
+ var doors={}
+ for site in game.info().get("site_scenes",[]):
+  if Winch.paper_door(game.info(),site):doors[Winch.point(site.opens_tile)]=site
  for y in int(size.y):
   for x in int(size.x):
    var symbol=map[y][x]
    var tile=Vector2i(x,y)
+   if doors.has(tile):symbol=game.terrain(tile)
    var ground=Vector3(x,0,y)
    if WASH.has(symbol):
     var hue: Color=WASH[symbol]
@@ -61,7 +66,7 @@ static func build(scenery,parent: Node3D,game):
     pine(relief,ground+Vector3(.24,.012,.30),.62+(x%3)*.08,Color("536959"))
    if symbol=="h" and (x-y)%3==0:
     triangle(relief,ground+Vector3(-.37,0,.33),ground+Vector3(0,.51,.33),ground+Vector3(.38,0,.33),Color("997c71"))
-   if symbol=="#":
+   if symbol=="#" and not doors.has(tile):
     paper_wall(relief,ground,Color("6b5264"))
    if symbol=="+":
     quad(terrain,ground+Vector3.UP*(Surface.SANCTUARY_HEIGHT-.005),Vector2(.38,.38),Color("c4a065"))
@@ -75,6 +80,8 @@ static func build(scenery,parent: Node3D,game):
  keep(scenery,parent,Vector3(goal.x-.24,0,goal.y-.32),.54)
  if game.Evac.active(game):
   for gate in game.info().exits:margin_exit(scenery,parent,gate,game.board_size())
+ for tile in doors:
+  paper_door(scenery,parent,doors[tile],game.terrain(tile)!="#",game.trials.flags.engineering)
  for site in game.info().get("site_scenes",[]):
   var tile=Winch.point(site.position)
   var fixture: Node3D
@@ -203,6 +210,74 @@ static func paper_wall(mesh: SurfaceTool,at: Vector3,tint: Color):
  var a=at+Vector3(-.45,0,.28);var b=at+Vector3(.45,0,.28)
  var up=Vector3(0,.41,-.16)
  triangle(mesh,a,a+up,b+up,tint);triangle(mesh,a,b+up,b,tint)
+
+static func paper_door(scenery,parent: Node3D,site: Dictionary,opened: bool,can_draw: bool):
+ var tile=Winch.point(site.opens_tile)
+ var step=tile-Winch.point(site.position)
+ var door=Node3D.new();door.name="PaperDoor_"+site.id;parent.add_child(door)
+ door.position=Vector3(tile.x,.019,tile.y)
+ door.rotation.y=atan2(step.x,step.y)-.30
+ door.set_meta("scouting_tile",tile)
+ var paper=Node3D.new();paper.name="PaperFold";door.add_child(paper);paper.rotation.x=DOOR_LEAN
+ var panel=scenery.block(paper,Vector3(0,.34,0),Vector3(.87,.68,.035),Color("a9868e"))
+ panel.name="PaperLeaf"
+ for side in [-1.0,1.0]:
+  scenery.block(paper,Vector3(side*.427,.34,0),Vector3(.024,.68,.051),Color("b49797"))
+ if can_draw or opened:
+  var stencil=Node3D.new();stencil.name="DoorOutline";paper.add_child(stencil)
+  var ink=scenery.material(GOLD_INK.darkened(.12))
+  for x in [-.27,.27]:
+   scenery.block(stencil,Vector3(x,.175,0),Vector3(.026,.35,.059),ink.albedo_color)
+  var cap=scenery.arch_span(stencil,Vector3(0,.35,0),.27,.024,.058)
+  cap.material_override=ink
+  if opened:
+   paper.rotation.x=-PI*.5
+   scenery.block(door,Vector3(0,.014,-.31),Vector3(.88,.023,.35),Color("b78367"))
+ if can_draw and not opened:
+  var near=Winch.point(site.position)
+  var well=inkwell(scenery,parent,Vector3(near.x-.27,.024,near.y-.21),.55)
+  well.set_meta("scouting_tile",near)
+
+static func draw_door(scenery,parent: Node3D,site: Dictionary,sound: Callable,skip_requested: Callable):
+ var door=parent.get_node_or_null("PaperDoor_"+site.id)
+ if door==null:return
+ var paper=door.get_node("PaperFold")
+ var stencil=paper.get_node("DoorOutline")
+ var brush=drawing_brush(scenery,door)
+ var well=Winch.point(site.position)
+ brush.position=door.to_local(parent.to_global(Vector3(well.x,.17,well.y)))
+ var trace=Node3D.new();paper.add_child(trace)
+ var points=[Vector3(-.27,.012,-.032)]
+ for segment in 13:
+  var angle=PI*(1.0-float(segment)/12)
+  points.append(Vector3(cos(angle)*.27,.35+sin(angle)*.27,-.032))
+ points.append(Vector3(.27,.012,-.032))
+ stencil.visible=false;paper.rotation.x=DOOR_LEAN
+ var animation=door.create_tween()
+ animation.tween_property(brush,"position",paper.transform*points[0],.20)
+ for index in range(1,points.size()):
+  var from: Vector3=points[index-1];var tip: Vector3=points[index]
+  var line=Node3D.new();trace.add_child(line);line.position=from
+  line.quaternion=Quaternion(Vector3.UP,(tip-from).normalized())
+  var length=from.distance_to(tip)
+  scenery.block(line,Vector3.UP*length*.5,Vector3(.026,length+.008,.012),GOLD_INK)
+  line.scale.y=.001
+  var duration=length*.63
+  animation.tween_property(line,"scale:y",1.0,duration)
+  animation.parallel().tween_property(brush,"position",paper.transform*tip,duration)
+ animation.tween_callback(stencil.show)
+ animation.tween_callback(trace.hide)
+ animation.tween_callback(sound)
+ animation.tween_property(brush,"position:y",.85,.22)
+ animation.parallel().tween_property(paper,"rotation:x",-PI*.5,.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+ while animation.is_running():
+  if skip_requested.call():
+   animation.kill()
+   break
+  await parent.get_tree().process_frame
+ paper.rotation.x=-PI*.5;stencil.visible=true
+ paper.remove_child(trace);trace.queue_free()
+ door.remove_child(brush);brush.queue_free()
 
 static func keep(scenery,parent: Node3D,at: Vector3,extent: float):
  var root=Node3D.new();root.name="FoldedKeep";parent.add_child(root)

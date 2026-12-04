@@ -15,6 +15,27 @@ const RAISED_ANGLE=1.39
 static func point(coords: Array) -> Vector2i:
  return Vector2i(coords[0],coords[1])
 
+static func paper_door(level: Dictionary,site: Dictionary) -> bool:
+ if level.get("field_setting","")!="storybook" or not site.has("opens_tile"):return false
+ var origin=point(site.position)
+ var wall=point(site.opens_tile)
+ var step=wall-origin
+ var far=wall+step
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ return absi(step.x)+absi(step.y)==1 and bounds.has_point(wall) and bounds.has_point(far) and level.map[wall.y][wall.x]=="#" and level.map[far.y][far.x] not in ["#","~"]
+
+static func paper_control(game,unit: Dictionary) -> Dictionary:
+ if unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return {}
+ for site in game.site_events_at(game.pos(unit)):
+  if paper_door(game.info(),site):return site
+ return {}
+
+static func draw_door(game,unit: Dictionary) -> Dictionary:
+ var site=paper_control(game,unit)
+ if site.is_empty() or not game.wait_unit(unit):return {}
+ game.record_site_scene(site,unit)
+ return site
+
 static func water_span(site: Dictionary) -> Array[Vector2i]:
  var result:Array[Vector2i]=[]
  var tile=point(site.position)

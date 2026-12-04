@@ -155,9 +155,16 @@ func inspect(game,point: Vector2i,selected=null):
   if game.Barriers.is_bridge(site):dialogue.text+="\nBlocked for both armies if broken"
  var controls=events.filter(func(scene):return scene.has("opens_tile"))
  if not controls.is_empty():
-  var gate=controls[0].opens_tile
+  var control=controls[0]
+  var gate=control.opens_tile
   var operation="Lower footbridge" if game.info().map[int(gate[1])][int(gate[0])]=="~" else "Open gate"
   dialogue.text=operation+" at (%d, %d)"%gate
+  if game.Winch.paper_door(game.info(),control):
+   dialogue.text="Draw a door · Costs one action\nBoth armies can pass"
+   if limited and game.Fog.walls_block_sight(game):
+    signal_preview=game.Fog.paper_door_preview(game,control,seen)
+    var count=signal_preview.size()
+    dialogue.text+="\n%d newly scouted %s"%[count,"tile" if count==1 else "tiles"]
  var gates=events.filter(func(scene):return scene.has("floodgate"))
  if not gates.is_empty():
   var crossing=gates[0]

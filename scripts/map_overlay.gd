@@ -54,6 +54,23 @@ static func flood_marks(parent: Node3D,points: Array,imminent: bool,elevation: C
     start=end
  return finish(parent,surface,"FloodMarks")
 
+static func ferry_route(parent: Node3D,origin: Vector2i,destination: Vector2i):
+ var course=Vector2(destination-origin).normalized()
+ var distance=origin.distance_to(destination)
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var color=Color("9ce8ca");var edge=Color("315a60")
+ var start=Vector3(origin.x,.066,origin.y)
+ var along=Vector3(course.x,0,course.y)
+ for dash in range(1,ceili(distance*3.0)-1):
+  var a=start+along*(dash/3.0)
+  var b=a+along*.18
+  ribbon(surface,a,b,.055,0,edge)
+  ribbon(surface,a,b,.028,.002,color)
+ var landing=Vector2(destination)-course*.28
+ arrow(surface,landing,course,.20,.067,edge)
+ arrow(surface,landing,course,.15,.069,color)
+ return finish(parent,surface,"FerryRoutePreview")
+
 static func surge_crests(parent: Node3D,points: Array,elevation: Callable) -> Array:
  var crests=[]
  for point in points:

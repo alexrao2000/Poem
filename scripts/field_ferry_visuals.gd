@@ -14,17 +14,19 @@ static func boat(parent: Node3D,site: Dictionary) -> Node3D:
 
 static func refresh(scenery,parent: Node3D,game):
  var fixtures=parent.get_node_or_null("FieldFerries")
- var sites=game.Ferries.sites(game.info())
- if sites.is_empty() or not game.trials.flags.field_ferries:
+ var sites=game.Ferries.available_sites(game,game.info())
+ if sites.is_empty():
   if fixtures!=null:fixtures.hide()
   return
  if fixtures==null:
   fixtures=Node3D.new();fixtures.name="FieldFerries";parent.add_child(fixtures)
-  for site in sites:build(scenery,fixtures,game,site)
  fixtures.show()
  var visible=game.Ferries.marks(game)
+ for route in fixtures.get_children():route.hide()
  for site in sites:
+  if not fixtures.has_node(NodePath(site.id)):build(scenery,fixtures,game,site)
   var route=fixtures.get_node(NodePath(site.id))
+  route.show()
   var ends=game.Ferries.berths(site)
   var berth=game.Ferries.dock(game,site)
   var far=ends[1-ends.find(berth)]
@@ -37,6 +39,12 @@ static func build(scenery,parent: Node3D,game,site: Dictionary):
  var route=Node3D.new();route.name=site.id;parent.add_child(route)
  var hull=Node3D.new();hull.name="FerryHull";route.add_child(hull)
  Boats.rescue_skiff(scenery,hull,Vector3.ZERO,.67,0)
+ if game.info().get("presentation","")=="valley_table":
+  var mast=scenery.cylinder(hull,Vector3(.08,.23,.14),.47,.014,Color("aa8552"))
+  mast.name="PilotsMast"
+  var flag=preload("res://scripts/wind_cloth.gd").new();mast.add_child(flag)
+  flag.position=Vector3(0,.19,0)
+  flag.configure(Vector2(.25,.14),Color("43897c"),true,1.9)
  var ends=game.Ferries.berths(site)
  var Surface=preload("res://scripts/map_surface.gd")
  for index in ends.size():

@@ -2,6 +2,7 @@ extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"recruit_sable":Vector2i(19,7),
  "recruit_tem":Vector2i(35,8),"recruit_arden":Vector2i(39,13),"recruit_linnet":Vector2i(25,21)}
+const COUNCIL_FERRY_COMPANY={"lyra":Vector2i(27,21),"recruit_jory":Vector2i(29,21),"recruit_sable":Vector2i(28,21),"recruit_linnet":Vector2i(30,16)}
 const COUNTERMARCH_COMPANY={"lyra":Vector2i(37,4),"recruit_jory":Vector2i(36,7),"recruit_sable":Vector2i(19,7),"recruit_linnet":Vector2i(39,5)}
 const VALLEY_COMPANY={"lyra":Vector2i(17,12),"bram":Vector2i(14,6),"sera":Vector2i(17,9),"oren":Vector2i(24,15)}
 const STAIR_COMPANY={"lyra":Vector2i(9,4),"recruit_arden":Vector2i(9,2),"recruit_sable":Vector2i(10,3),"recruit_linnet":Vector2i(10,4)}
@@ -33,6 +34,11 @@ const FOLIO_CROOKED={"id":"folio_crooked_road","title":"The crooked line","chapt
  "rules":"The Binder’s Folio · Oren stands at the middle well. The wall shelters a patrol on the far bank.",
  "steps":"Select Oren and preview Draw an ink road. Paint the bend to reveal the hidden watch, then cross with Sera. Units on either bank can blot out an empty road."}
 const CROOKED_PLACEMENT={"oren":Vector2i(13,12),"sera":Vector2i(13,13),"lyra":Vector2i(13,11),"ivo":Vector2i(12,14),"Upper margin watch":Vector2i(19,13)}
+const FOLIO_DOOR={"id":"folio_paper_door","title":"A door between the lines","chapter":0,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","tactical_rewind"],
+ "rules":"The Binder’s Folio · A paper wall hides the Page cutter. Oren stands at a small inkwell near the wall.",
+ "steps":"Select Oren and preview Draw a door. Unfold the shortcut to reveal the guard. Send an ally past the door to paint a second path from the crooked well."}
+const DOOR_PLACEMENT={"lyra":Vector2i(9,12),"oren":Vector2i(10,13),"sera":Vector2i(8,12),"ivo":Vector2i(8,13),"Page cutter":Vector2i(12,13)}
 const FOLIO_ERASER={"id":"folio_eraser","title":"Keep the road in ink","chapter":0,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","enemy_ink_erasers","tactical_rewind"],
  "rules":"The Unwritten Road · The northern crossing is open. The Rubric guard has assembled beyond the landing.",
@@ -48,6 +54,7 @@ const FOLIO_FADE={"id":"folio_fading_ink","title":"Two turns of ink","chapter":1
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
  {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Use the single wagon warrant at either site, and have Arden read the bell order to recall the Terrace levy. Tem can duel the Terrace watch from three tiles away. The copper proof has opened the crossing ahead of Linnet."},
+ {"id":"council_pilots_ferry","title":"The names on the boat","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","tactical_rewind"],"rules":"The Lantern Quay pilots brought their boat to the south berth after the company delivered the manifest. Jory is waiting at the ropes.","steps":"Select Jory to see the route and cross on the pilots’ ferry. The boat stays at the north berth. Sable can move onto the south berth and call it back, or use Phase recall to restore the crossing."},
  {"id":"aqueduct_sluice","title":"Turn the old sluice","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"High water is due after this enemy phase. Lyra and Petra are on the marked lower walk. Bram is two tiles from the sluice.","steps":"Have Bram finish an action on the upper sluice at (7, 1). Watch the warning markers clear. Restart the setup and end the phase without reaching the control to see the surge."},
  {"id":"aqueduct_cistern","title":"The cistern above the water","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Petra stands on the low southern bridge. The surge arrives after this enemy phase. Sera is on the dry gallery.","steps":"Have Bram turn the upper sluice to protect Petra, or end the phase and compare Petra’s and Sera’s HP. Have Sera finish an action at the cistern tally to recover the old gatekeeper’s list."},
  {"id":"aqueduct_tailrace","title":"Hours marked on the gauge","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The guides left boards across the tailrace. Petra is on the lower paving when the water starts to rise. Bram is beside the upper sluice.","steps":"Send Lyra across the guide bridge. Move Sera to the inspection stage and challenge the keeper or secure the gauge. Compare the surge with Bram at the sluice and with the gate left closed."},
@@ -165,6 +172,7 @@ static func choices(game) -> Array:
   var setups=FOLIO_SETUPS.duplicate()
   if has_ink_eraser(game):setups.append(FOLIO_ERASER)
   if has_crooked_well(game):setups.append(FOLIO_CROOKED)
+  if has_paper_door(game):setups.append(FOLIO_DOOR)
   if has_margin_engraver(game):setups.append(FOLIO_ESCORT)
   if has_fading_ink(game):setups.append(FOLIO_FADE)
   return setups
@@ -208,11 +216,21 @@ static func has_crooked_well(game) -> bool:
  var site=well[0]
  return site.get("floodgate",{}).get("jog",0)==1 and game.Winch.point(site.position)==CROOKED_PLACEMENT.oren and game.Winch.far_bank(site)==Vector2i(17,13)
 
+static func has_paper_door(game) -> bool:
+ if not has_crooked_well(game):return false
+ var level=game.content.chapters[0]
+ if not level.enemies.any(func(foe):return foe.name=="Page cutter"):return false
+ var bounds=Rect2i(Vector2i.ZERO,Vector2i(level.map[0].length(),level.map.size()))
+ if not DOOR_PLACEMENT.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ return level.get("site_scenes",[]).any(func(site):
+  return game.Winch.paper_door(level,site) and game.Winch.point(site.position)==DOOR_PLACEMENT.oren and game.Winch.point(site.opens_tile)==Vector2i(11,13))
+
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_CROOKED,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_CROOKED,FOLIO_DOOR,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
  if id==FOLIO_CROOKED.id and not has_crooked_well(game):return false
+ if id==FOLIO_DOOR.id and not has_paper_door(game):return false
  if id in [FOLIO_ESCORT.id,FOLIO_FADE.id]:
   if not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
   if id==FOLIO_ESCORT.id and not has_margin_engraver(game):return false
@@ -240,6 +258,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not COUNCIL_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.enemies.any(func(enemy):return enemy.name=="Terrace watch"):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="terrace_bell"):return false
+ if id=="council_pilots_ferry":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Council War Table" or level.deployment<COUNCIL_FERRY_COMPANY.size():return false
+  if not COUNCIL_FERRY_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  if not game.Ferries.sites(level).any(func(site):
+   return site.id=="pilots_ferry" and game.Ferries.berths(site)==[Vector2i(29,21),Vector2i(29,16)] and site.ferry.get("launch",{}).get("seen",false)):return false
  if id=="council_countermarch":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Council War Table" or level.deployment<COUNTERMARCH_COMPANY.size():return false
@@ -645,7 +669,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
- if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_CROOKED.id]:game.deployed.assign(FOLIO_COMPANY.keys())
+ if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_CROOKED.id,FOLIO_DOOR.id]:game.deployed.assign(FOLIO_COMPANY.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -706,6 +730,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"counterproof_box"))
   for member in game.roster:
    if member.id in game.deployed and member.level<21:game.award_xp(member,100*(21-int(member.level))-int(member.xp))
+ if id=="council_pilots_ferry":
+  game.deployed.assign(COUNCIL_FERRY_COMPANY.keys())
+  var ferry=game.Ferries.sites(game.info()).filter(func(site):return site.id=="pilots_ferry")[0]
+  game.story_seen.append(ferry.ferry.launch.token)
  if id=="council_countermarch":
   game.deployed=COUNTERMARCH_COMPANY.keys()
   for member in game.roster:
@@ -864,9 +892,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.units:
    var tile=positions.get(unit.id,positions.get(unit.name,game.pos(unit)))
    unit.x=tile.x;unit.y=tile.y
- elif id==FOLIO_CROOKED.id:
+ elif id in [FOLIO_CROOKED.id,FOLIO_DOOR.id]:
+  var positions=CROOKED_PLACEMENT if id==FOLIO_CROOKED.id else DOOR_PLACEMENT
   for unit in game.units:
-   var tile=CROOKED_PLACEMENT.get(unit.id,CROOKED_PLACEMENT.get(unit.name,game.pos(unit)))
+   var tile=positions.get(unit.id,positions.get(unit.name,game.pos(unit)))
    unit.x=tile.x;unit.y=tile.y
   game.rewind.begin_phase(game)
  elif id==FOLIO_ESCORT.id:
@@ -1240,6 +1269,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.turn=3
   for unit in game.living("player"):
    var tile=COUNCIL_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="council_pilots_ferry":
+  for unit in game.living("player"):
+   var tile=COUNCIL_FERRY_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.rewind.begin_phase(game)
  elif id=="archive_counterproof":
   var placements={"lyra":Vector2i(10,4),"mara":Vector2i(25,15),"nell":Vector2i(25,16),"recruit_tem":Vector2i(31,14)}
   game.turn=5

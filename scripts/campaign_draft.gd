@@ -321,6 +321,7 @@ func load_binders_folio_template():
  for site in first.level.site_scenes:
   if folio.erasers.has(site.id):site.floodgate.eraser=folio.erasers[site.id]
  first.level.site_scenes.append(folio.crooked_well)
+ first.level.site_scenes.append(folio.paper_door)
  for reserve in first.level.enemies+first.level.hard_enemies:
   if folio.summoners.has(reserve.name):reserve.summon_caster=folio.summoners[reserve.name]
  var second=data.chapters[insert_chapter(0,false)]
@@ -574,6 +575,7 @@ func structural_problem(document) -> String:
   if not outcomes is Array or outcomes.size()>Outcomes.BRANCH_LIMIT:return "A chapter can have at most %d story consequences."%Outcomes.BRANCH_LIMIT
   for beat in outcomes:
    if beat is Dictionary and beat.has("bridge") and not point_valid(beat.bridge):return "Choose a water tile for the promised bridge."
+   if beat is Dictionary and beat.has("ferry") and not valid_text(beat.ferry,32):return "Choose a ferry to launch at deployment."
    if beat is Dictionary and beat.has("guard"):
     var guard=beat.guard
     if not guard is Dictionary or not valid_text(guard.get("standard"),64) or not valid_text(guard.get("company"),55):return "Choose a standard and name its local company."
@@ -762,7 +764,7 @@ func site_scenes_valid(scenes) -> bool:
    if not valid_text(anchor.get("name"),40) or anchor.name.strip_edges().is_empty():return false
   if scene.has(Rules.Ferries.FIELD):
    var ferry=scene.ferry
-   if not ferry is Dictionary or not point_valid(ferry.get("other_berth")):return false
+   if not ferry is Dictionary or ferry.has("launch") or not point_valid(ferry.get("other_berth")):return false
    if not valid_text(ferry.get("name"),40) or ferry.name.strip_edges().is_empty():return false
   if scene.has("shared_order") and (not valid_text(scene.shared_order,40) or scene.shared_order.strip_edges().is_empty()):return false
   if scene.has("reading_prop") and (not scene.has("reading") or scene.reading_prop not in preload("res://scripts/reading_desks.gd").PLACES):return false
@@ -1020,7 +1022,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
  var ferry_berths={}
  for site in Rules.Ferries.sites(level):
-  if level.presentation!="battlefield" or not walkable(level,site.position) or not walkable(level,site.ferry.other_berth):
+  if not walkable(level,site.position) or not walkable(level,site.ferry.other_berth):
    return "Put both ferry berths on passable battlefield tiles."
   var berths=Rules.Ferries.berths(site)
   var offset: Vector2i=berths[1]-berths[0]
@@ -1344,6 +1346,8 @@ func route_link_problem(index: int) -> String:
   if (not chapter.level.enemies.is_empty() and chapter.level.enemies[0]==enemy) or talk.recruit in candidates:return "A field talk needs a unique recruit on a non-commander enemy."
   candidates.append(talk.recruit)
   if not talk.speaker.is_empty() and not data.recruits.any(func(person):return person.id==talk.speaker and not person.chapter.is_empty() and index_for(person.chapter)<=index):return "Choose a speaker available by this chapter."
+ var launches={}
+ var ferries=Rules.Ferries.sites(chapter.level).map(func(site):return site.id)
  for beat in data.chapters[index].get("outcomes",[]):
   var source=index_for(beat.chapter)
   if source<0 or source>index or (source==index and beat.at=="opening"):return "Choose a battlefield event that happens before this conversation."
@@ -1351,6 +1355,10 @@ func route_link_problem(index: int) -> String:
    return "Choose water between two passable banks for the opening bridge."
   if beat.has("guard") and (beat.at!="opening" or not local_guard_posts(index).has(beat.guard.standard) or beat.guard.company.strip_edges().is_empty()):
    return "Assign a named local company to an existing secondary standard during the opening."
+  if beat.has("ferry"):
+   if beat.at!="opening" or beat.ferry not in ferries:return "Choose an existing ferry for the opening consequence."
+   if launches.has(beat.ferry):return "Give each ferry one launch condition."
+   launches[beat.ferry]=true
   if source==index and beat.event in Rules.Forks.EVENTS:return "A march choice can affect story scenes after leaving its council."
   if beat.event not in Outcomes.events(data.chapters[source].level,data.chapters[source].get("exchanges",[])):return "Choose an existing battlefield event for the story consequence."
  var level=data.chapters[index].level
@@ -1549,6 +1557,9 @@ func compile(include_save_signature=true) -> Dictionary:
     if beat.has("guard"):
      if not level.has("local_companies"):level.local_companies=[]
      level.local_companies.append({"token":outcome_token,"seen":beat.seen,"position":local_guard_posts(index)[beat.guard.standard].tile.duplicate(),"company":beat.guard.company})
+    if beat.has("ferry"):
+     for site in Rules.Ferries.sites(level):
+      if site.id==beat.ferry:site.ferry.launch={"token":outcome_token,"seen":beat.seen}
     cinematic.outcomes.append({"at":beat.at,"token":outcome_token,"seen":beat.seen,"lines":beat.lines.duplicate(true)})
   scenes.append(cinematic)
  var roster_by_id={}

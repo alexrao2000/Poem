@@ -8,6 +8,12 @@ const MAX_SPAN=12
 static func sites(level: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(site):return site.has(FIELD))
 
+static func available_sites(game,level: Dictionary) -> Array:
+ if not game.trials.flags.field_ferries:return []
+ return sites(level).filter(func(site):
+  var launch=site.ferry.get("launch",{})
+  return launch.is_empty() or (launch.token in game.story_seen)==launch.seen)
+
 static func berths(site: Dictionary) -> Array[Vector2i]:
  return [point(site.position),point(site.ferry.other_berth)]
 
@@ -30,16 +36,16 @@ static func marks(game) -> Dictionary:
  if not game.trials.flags.field_ferries:return result
  var limited=game.Fog.active(game)
  var seen=game.Fog.sight(game) if limited else {}
- for site in sites(game.info()):
+ for site in available_sites(game,game.info()):
   var here=dock(game,site)
   for tile in berths(site):
    if not limited or seen.has(tile):result[tile]={"site":site,"moored":tile==here}
  return result
 
 static func order(game,unit: Dictionary) -> Dictionary:
- if not game.trials.flags.field_ferries or unit.team!="player" or unit not in game.units or not game.can_act(unit):return {}
+ if unit.team!="player" or unit not in game.units or not game.can_act(unit):return {}
  var origin=game.pos(unit)
- for site in sites(game.info()):
+ for site in available_sites(game,game.info()):
   var ends=berths(site)
   if origin not in ends:continue
   var other: Vector2i=ends[1-ends.find(origin)]

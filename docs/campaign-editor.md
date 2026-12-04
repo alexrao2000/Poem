@@ -50,6 +50,8 @@ Choose **Storybook folio** under **Map scenery** to paint on the leaves of an op
 
 Choose **Bend left** or **Bend right** under **Road shape** to add one sideways tile midway through the stroke. Left and right follow the direction of painting. All four tiles of the middle well’s bent crossing in **The Binder’s Folio** start as water, and the shifted landing must be walkable. The Battle grid shows the new span as you edit.
 
+To create a paper door, add a tile event on walkable ground next to a wall. Enable **Open a paper passage or footbridge**, then target the wall. Leave the square straight across from the event walkable. With field engineering enabled, a grounded ally at the event can choose **Draw a door**. The wall folds flat and both armies can pass. With **Walls block scouting** enabled, the action preview shows which new squares the opening exposes.
+
 In **Encounters**, use **Arrive when opened** on a reserve to link it to a bridge, gate or ink well in the same chapter. The reserve assembles in the next enemy phase after the control is used. It first acts the following turn. Its approach is marked when the landing is scouted. A dormant reserve does not prevent victory on a rout map. The Rubric guard in **The Unwritten Road** shows the north-road setup.
 
 An ink well can sit on an island reached by another ink road. The editor follows available crossings from the deployment area and flags wells that are still cut off. You can put the tile events in any order. With **Gates and drawbridges** enabled, **Check campaign** also includes ink roads when checking access to seize and defense objectives.
@@ -63,6 +65,8 @@ Use **Summoning caster** on a reserve to bind its arrival to an Arcanist or Ward
 Enable **Engine anchors** under **Rules**. In **Story → Tile events**, place an engine anchor on passable ground and give it a network ID. In **Encounters**, give an Arcanist commander the same ID. Each intact anchor on that network adds three attack, including anchors from earlier chapters. An ally can spend their action at a collar to release it. The furnace feed at Reddeep and the two collars in the Sun Engine share `sun_engine`.
 
 Enable **Field ferries** under **Rules**. In **Story → Tile events**, place a ferry on a passable berth and set the other berth two to twelve tiles away in a straight line over open water. The ferry begins at the tile event. Its dialogue plays on the first crossing. That crossing can be used as a battlefield consequence in a later chapter. The Lantern Quay has a working route.
+
+A ferry can also appear on an atlas battlefield. In an opening story consequence, choose a ferry under **Ferry ready at deployment** to tie its availability to a previous battlefield outcome. The Council War Table’s ferry checks whether the Lantern Quay manifest was delivered.
 
 Set **Far-bank light radius** on a storybook ink road to reveal the landing and its surroundings after the crossing is painted. Set it to zero for an ordinary road. Enable fog support on the battlefield and **Fog and scouting** in Rules to play with the light. The southern nib on the second river in **The Last Margin** gives you a working example.
 

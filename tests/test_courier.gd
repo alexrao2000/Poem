@@ -79,7 +79,40 @@ func check_quay_manifest(draft,built: Dictionary):
  var bridge=Vector2i(9,10)
  assert(Rules.field_terrain(pale,bridge,draft.index_for("pale_weir"),game.story_seen)=="=")
  assert(Rules.field_terrain(pale,bridge,draft.index_for("pale_weir"),[])=="~")
+ check_council_ferry(draft,built,game.story_seen.duplicate(),token)
  assert(game.restore_save(before)=="battle" and game.dispatch.is_empty())
  game.turn=game.info().turn_limit+1
  assert(game.result()=="victory" and token not in game.story_seen,"The defense can finish with the manifest undelivered")
  print("PASS: the optional quay dispatch rides the ferry, survives resume, leaves the lamp objective active and secures a distinct later bridge")
+
+func check_council_ferry(draft,built: Dictionary,delivery: Array,token: String):
+ var game=Rules.new(built.content)
+ var final=game.content.chapters[-1]
+ var route=game.Ferries.sites(final)[0]
+ assert(route.ferry.launch.token==token and route.ferry.launch.seen)
+ game.trials.flags.field_ferries=true
+ assert(game.Ferries.available_sites(game,final).is_empty())
+ game.story_seen.assign(delivery)
+ assert(game.Ferries.available_sites(game,final)==[route])
+ game.trials.flags.field_ferries=false
+ assert(game.Ferries.available_sites(game,final).is_empty())
+ assert(Debug.start(game,"council_pilots_ferry",69517))
+ var south=Vector2i(29,21);var north=Vector2i(29,16)
+ var jory=game.at(south)
+ assert(jory.id=="recruit_jory" and game.reachable(jory,{},20).get(north)==16)
+ assert(game.Ferries.dock(game,route)==south and game.Ferries.marks(game).has(north))
+ var blocker=game.at(Vector2i(30,16));blocker.x=north.x
+ assert(game.Ferries.order(game,jory).reason.contains("blocked") and game.Ferries.travel(game,jory).is_empty() and not jory.acted)
+ blocker.x=30
+ var trip=game.Ferries.travel(game,jory)
+ assert(trip.first and trip.crossing and jory.acted and game.pos(jory)==north and game.Ferries.dock(game,route)==north)
+ assert(game.import_code(game.export_code("battle"))=="battle" and game.Ferries.dock(game,route)==north)
+ var sable=game.at(Vector2i(28,21))
+ assert(game.move_unit(sable,south) and not game.Ferries.order(game,sable).crossing)
+ assert(not game.Ferries.travel(game,sable).is_empty() and sable.acted and game.Ferries.dock(game,route)==south)
+ assert(game.rewind.use(game) and game.at(south).id==jory.id and token in game.story_seen)
+ var opening=draft.data.chapters[-1].outcomes.filter(func(beat):return beat.has("ferry"))[0]
+ var id=opening.ferry;opening.ferry="no_such_ferry"
+ assert(draft.route_link_problem(draft.data.chapters.size()-1).contains("existing ferry"))
+ opening.ferry=id
+ print("PASS: the delivered manifest launches the finale ferry, which preserves its berth through transfer, blocked crossings, calls and rewind")

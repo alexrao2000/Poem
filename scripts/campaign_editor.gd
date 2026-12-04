@@ -1208,6 +1208,19 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
       else:beat.bridge=[sites[value-1].x,sites[value-1].y]
       changed())
      field_label(panel,"Bridge ready at deployment",bridge)
+    var ferries=Draft.Rules.Ferries.sites(record.level)
+    if not ferries.is_empty() or beat.has("ferry"):
+     var names={"":"None"}
+     for site in ferries:names[site.id]=site.ferry.name.capitalize()
+     var current_ferry=beat.get("ferry","")
+     if not names.has(current_ferry):names[current_ferry]="Missing ferry"
+     var launch=choice(names.keys(),current_ferry,func(value):
+      if value.is_empty():beat.erase("ferry")
+      else:beat.ferry=value
+      changed())
+     launch.name="OutcomeFerry"+str(index)
+     for number in launch.item_count:launch.set_item_text(number,names[launch.get_item_metadata(number)])
+     field_label(panel,"Ferry ready at deployment",launch)
     var posts=draft.local_guard_posts(selected)
     if not posts.is_empty() or beat.has("guard"):
      var guard=beat.get("guard",{})
@@ -1682,20 +1695,20 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   if scene.has("engine_anchor"):
    field_label(panel,"Anchor name",line_edit(scene.engine_anchor.name,"Name on the field",40,func(value):scene.engine_anchor.name=value;changed()))
    field_label(panel,"Anchor network",line_edit(scene.engine_anchor.network,"Network ID",32,func(value):scene.engine_anchor.network=value;changed()))
-  var ferry=CheckButton.new();ferry.name="EditorFieldFerry";ferry.text="Place a ferry route"
-  ferry.button_pressed=scene.has("ferry");panel.add_child(ferry)
-  ferry.toggled.connect(func(enabled):
-   if enabled:scene.ferry={"name":"ferry","other_berth":scene.position.duplicate()}
-   else:scene.erase("ferry")
-   build_tile_dialogue(panel,layout);changed())
-  if scene.has("ferry"):
-   field_label(panel,"Ferry name",line_edit(scene.ferry.name,"Name at the berth",40,func(value):scene.ferry.name=value;changed()))
-   var coordinates=row(panel)
-   for axis in 2:
-    var bound=layout.map[0].length() if axis==0 else layout.map.size()
-    var coord=spin(scene.ferry.other_berth[axis],0,bound-1,func(value):scene.ferry.other_berth[axis]=int(value);changed())
-    coord.name="EditorFerryBerth"+str(axis)
-    field_label(coordinates,"Far berth X" if axis==0 else "Far berth Y",coord)
+ var ferry=CheckButton.new();ferry.name="EditorFieldFerry";ferry.text="Place a ferry route"
+ ferry.button_pressed=scene.has("ferry");panel.add_child(ferry)
+ ferry.toggled.connect(func(enabled):
+  if enabled:scene.ferry={"name":"ferry","other_berth":scene.position.duplicate()}
+  else:scene.erase("ferry")
+  build_tile_dialogue(panel,layout);changed())
+ if scene.has("ferry"):
+  field_label(panel,"Ferry name",line_edit(scene.ferry.name,"Name at the berth",40,func(value):scene.ferry.name=value;changed()))
+  var coordinates=row(panel)
+  for axis in 2:
+   var bound=layout.map[0].length() if axis==0 else layout.map.size()
+   var coord=spin(scene.ferry.other_berth[axis],0,bound-1,func(value):scene.ferry.other_berth[axis]=int(value);changed())
+   coord.name="EditorFerryBerth"+str(axis)
+   field_label(coordinates,"Far berth X" if axis==0 else "Far berth Y",coord)
  var raiders=Draft.Rules.SupplyPosts.candidates(layout)
  if layout.presentation!="valley_table" and (not raiders.is_empty() or scene.has("supply_post")):
   var supply=CheckButton.new();supply.name="EditorSupplyPost";supply.text="Place a supply post under threat"
@@ -1747,6 +1760,9 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    field_label(panel,"Name",line_edit(scene.barrier.name,"Name on the map",40,func(value):scene.barrier.name=value;changed()))
    field_label(panel,"Strength",spin(scene.barrier.strength,1,9,func(value):scene.barrier.strength=int(value);changed()))
   var winch=CheckButton.new();winch.name="EditorSiteWinch";winch.text="Open a gate or lower a footbridge"
+  if ink:
+   winch.text="Open a paper passage or footbridge"
+   winch.tooltip_text="Target an adjacent wall with open ground directly beyond it to create a Draw a door command."
   winch.button_pressed=scene.has("opens_tile");panel.add_child(winch)
   winch.toggled.connect(func(enabled):
    if enabled:scene.opens_tile=scene.position.duplicate()
