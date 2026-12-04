@@ -67,6 +67,22 @@ static func far_bank(site: Dictionary) -> Vector2i:
  var sideways=Vector2i(-step.y,step.x)*int(site.floodgate.get("jog",0))
  return point(site.position)+step*(int(site.floodgate.length)+1)+sideways
 
+static func has_return_well(site: Dictionary) -> bool:
+ return site.get("floodgate",{}).get("return_well",false)
+
+static func return_wells_at(game,tile: Vector2i) -> Array:
+ return ready_return_wells(game).filter(func(site):return far_bank(site)==tile)
+
+static func ready_return_wells(game) -> Array:
+ if game.info().get("field_setting","")!="storybook" or not game.trials.flags.engineering:return []
+ return game.info().get("site_scenes",[]).filter(func(site):
+  return has_return_well(site) and game.unread_site_scene(site))
+
+static func crossings_at(game,tile: Vector2i) -> Array:
+ var local=game.site_events_at(tile).filter(func(site):return site.has("floodgate"))
+ local.append_array(return_wells_at(game,tile))
+ return local
+
 static func spans_tile(site: Dictionary,tile: Vector2i) -> bool:
  if site.floodgate.has("jog"):return tile in water_span(site)
  var offset=tile-point(site.position)
@@ -277,7 +293,7 @@ static func control(game,unit: Dictionary,route_id="") -> Dictionary:
 
 static func controls(game,unit: Dictionary) -> Array:
  if unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return []
- return game.site_events_at(game.pos(unit)).filter(func(site):return site.has("floodgate"))
+ return crossings_at(game,game.pos(unit))
 
 static func lower(game,unit: Dictionary,route_id="") -> Dictionary:
  var site=control(game,unit,route_id)

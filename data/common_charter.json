@@ -1129,6 +1129,7 @@
         },
         "dispatch": {"name": "scales ledger", "destination": [0, 8]},
         "place": "House of Measures",
+        "commander_withdrawal": {"exit": [18, 0], "turn": 4, "name": "Records stair"},
         "environment": "castle",
         "field_setting": "measures_court",
         "score_theme": "common_measure",
@@ -1243,6 +1244,10 @@
         ]
       },
       "outcomes": [
+        {"at": "closing", "chapter": "measures", "event": "@commander_escaped", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The books are safe, but a clean circle shows where the seal lay. Pell has taken it down the records stair."},
+          {"speaker": "lyra", "text": "Stamp a copy with the drivers’ own marks. If he sends an order ahead of us, the lock keeper should know whose sacks went onto the scale."}
+        ]},
         {"at": "opening", "chapter": "quay", "event": "inner_chain_order", "seen": true, "approach": {"name": "Bonded yard", "positions": [[23, 9], [22, 8]]}, "lines": [
           {"speaker": "narrator", "text": "A grain skipper brings her chain fee to the weigh room in a little purse. The chain pilot follows her in. He has written the date the south berth was shut on the back of her receipt."},
           {"speaker": "narrator", "text": "The clerk recognizes his stamp. Until the Ward closes the bonded yard, she says, his next cart can bring in two hands. Her wicket is up by the storerooms."},
@@ -1480,6 +1485,10 @@
         ]
       },
       "outcomes": [
+        {"at": "opening", "chapter": "measures", "event": "@commander_escaped", "seen": true,
+          "reserve_route": {"name": "Canal foreman", "position": [0, 1], "turn": 2},
+          "lines": [{"speaker": "narrator", "text": "Pell’s seal is already on the foreman’s order. The crew has left the canal mouth a watch early."}]
+        },
         {"at": "opening", "chapter": "quay", "event": "@dispatch", "seen": true, "bridge": [9, 10], "lines": [
           {"speaker": "narrator", "text": "The lock hand brings the pilots’ manifest to the south towpath. The two men reading it are late for their watch. Neither has been listed as a passenger before."},
           {"speaker": "narrator", "text": "They lift a spare gate beam from its rack and run it across the feeder channel. Use it before the water takes the lower road, she says. We’ll pull it up after the last person is across."}
@@ -1720,6 +1729,10 @@
         "route_terrain": "h"
       },
       "outcomes": [
+        {"at": "opening", "chapter": "measures", "event": "@commander_escaped", "seen": true,
+          "reserve_route": {"name": "Granite signal corps", "position": [10, 9], "turn": 5},
+          "lines": [{"speaker": "narrator", "text": "A stamped slip makes it to the lower rail before the company. The Ward’s signal corps is already drawing water for the march."}]
+        },
         {"at": "opening", "chapter": "pale_weir", "event": "tail_brake", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the beacon a lamplighter sets out two dry coats. The lock keeper sent word that the tailrace was low. “We were looking for you at the south ladder,” she says."}
         ]},

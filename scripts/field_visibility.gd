@@ -190,7 +190,9 @@ static func light_radius(result: Dictionary,center: Vector2i,radius: int,bounds:
 static func light_ink_road(result: Dictionary,game,site: Dictionary,bounds: Vector2i):
  var bank=game.Winch.far_bank(site)
  for tile in game.Winch.water_span(site):result[tile]=true
- light_radius(result,bank,int(site.floodgate.get("light_radius",0)),bounds)
+ var radius=int(site.floodgate.get("light_radius",0))
+ light_radius(result,bank,radius,bounds)
+ if game.Winch.has_return_well(site):light_radius(result,game.Winch.point(site.position),radius,bounds)
 
 static func ink_road_preview(game,site: Dictionary,bounds: Vector2i,seen: Dictionary) -> Array:
  var area={}
@@ -293,6 +295,14 @@ static func visible_sites(game) -> Array:
  var visible=sight(game)
  return sites.filter(func(site):return visible.has(Vector2i(site.position[0],site.position[1])))
 
+static func visible_return_wells(game) -> Array:
+ var wells=game.Winch.ready_return_wells(game)
+ if wells.is_empty():return []
+ var banks=wells.map(game.Winch.far_bank)
+ if not active(game):return banks
+ var seen=sight(game)
+ return banks.filter(func(tile):return seen.has(tile))
+
 static func discoveries(game,previous: Dictionary) -> Dictionary:
  var found={"enemies":{},"sites":{}}
  if not active(game):return found
@@ -303,6 +313,9 @@ static func discoveries(game,previous: Dictionary) -> Dictionary:
  for site in game.available_site_scenes():
   var tile=Vector2i(site.position[0],site.position[1])
   if visible.has(tile) and not previous.has(tile):found.sites[tile]=true
+ for site in game.Winch.ready_return_wells(game):
+  var bank=game.Winch.far_bank(site)
+  if visible.has(bank) and not previous.has(bank):found.sites[bank]=true
  return found
 
 static func mark_discoveries(parent: Node3D,found: Dictionary,height_at: Callable):

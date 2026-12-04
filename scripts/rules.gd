@@ -30,6 +30,7 @@ const Encircle=preload("res://scripts/encircle.gd")
 const Lunge=preload("res://scripts/lunge_attack.gd")
 const Summons=preload("res://scripts/summoned_reserves.gd")
 const AllyReserves=preload("res://scripts/ally_reserves.gd")
+const Withdrawal=preload("res://scripts/commander_withdrawal.gd")
 const Watch=preload("res://scripts/local_watch.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
@@ -161,6 +162,7 @@ func _init(campaign: Dictionary={}):
 		if level.has("march_fork"):story_limit+=1
 		if GearDrops.has_carriers(level):story_limit+=1
 		if level.get("track_commander_fate",false):story_limit+=1
+		if level.has("commander_withdrawal"):story_limit+=1
 		if level.has("exits"):story_limit+=1
 		var relays=Fog.relay_sites(level).size()
 		if relays>0:story_limit+=1+relays
@@ -500,6 +502,7 @@ func battle_copy(recruit: Dictionary,tile: Vector2i) -> Dictionary:
 
 func start_battle():
 	last_ally_arrivals.clear()
+	story_seen.erase(Withdrawal.token(chapter))
 	Ferries.reset(self)
 	story_seen.erase(GearDrops.token(chapter))
 	rewind.reset()
@@ -1245,6 +1248,7 @@ func result() -> String:
 	if leader_fall_is_defeat() and units.any(func(u):return u.id=="lyra" and u.team=="player" and u.hp<=0 and not DeathDoor.downed(u)):return "defeat"
 	if Evac.completed(self):return "victory"
 	if standing_company().is_empty(): return "defeat"
+	if Withdrawal.lost(self):return "defeat"
 	if Evac.active(self):return ""
 	if dispatch_is_objective():return "victory" if dispatch.get("delivered",false) else ""
 	if defense_lost():return "defeat"
@@ -1657,6 +1661,7 @@ func valid_current_save(data) -> bool:
 	if not ReserveOrders.valid_history(content.chapters,data.get("story_seen",[])):return false
 	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Outcomes.valid_commander_history(content.chapters,data.get("story_seen",[])):return false
+	if not Withdrawal.valid_history(self,data):return false
 	if not Fog.valid_relay_history(self,data.get("story_seen",[])):return false
 	if not Readings.valid_orders(content.chapters,data.get("story_seen",[])):return false
 	if not Civilians.valid_refuges(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
@@ -1753,6 +1758,7 @@ func valid_commander_formation(data: Dictionary,level: Dictionary) -> bool:
 	var expected={}
 	for index in level.enemies.size():
 		if index==0 or level.enemies[index].get("co_commander",false):expected["enemy_%d"%index]=level.enemies[index]
+	if Withdrawal.token(int(data.chapter)) in data.get("story_seen",[]):expected.erase(Withdrawal.ID)
 	for unit in data.units:
 		var entry=expected.get(unit.id,{})
 		var commander=not entry.is_empty()

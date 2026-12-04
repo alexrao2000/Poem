@@ -84,6 +84,10 @@ Set **Far-bank light radius** on a storybook ink road to reveal the landing and 
 
 Set **Turns before ink fades** to make a painted crossing temporary. Zero keeps the ink in place. The span and its light disappear at the start of the specified player turn if the road is clear. Units, downed allies, civilians, and an undelivered dispatch can hold the span open until the next turn. Any ally can redraw it at the well. The north nib in chapter two of **The Binder’s Folio** gives the company two turns of light.
 
+Enable **Paint from either bank** on a storybook ink road to put a matching well on its landing. Leave that tile free of other tile events. Both wells open the same span and share its ink supply and expiry. The crossing’s light radius applies around both banks. The editor marks the return well with a **W**.
+
+In **Encounters**, enable **Commander can withdraw** for the primary enemy. Set a reachable edge square and the first enemy phase when they can leave. The commander tries to clear an opposing unit from the exit before using it. Enable **Defeat if the commander escapes** for a required interception. Use **Commander withdrew through the marked exit** in a story outcome to branch dialogue or change a later reserve’s orders.
+
 Give two or more wells the same **Shared ink supply** name to make their routes alternatives. Connect the near banks to each other by land and do the same for the far banks. The first road commits the ink to its well for the battle, even after the road fades or is blotted out. Chapter one of **The Binder’s Folio** uses blue roads to show the choice between a short-lived scouting route and a lasting crossing.
 
 To add an ink tide, select **Schedule a field hazard → Ink tide** on a storybook battlefield, then paint the affected land tiles with **Floodplain**. Set the first enemy phase, interval, and HP loss. With **Flood surges** enabled, the battle marks scouted hazard tiles and applies nonlethal damage after the scheduled phases. Set **Stop hazard after** to a reachable tile scene if an ally can divert it. The Last Margin uses the blotting fold to protect the northern landings.

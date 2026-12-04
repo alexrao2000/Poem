@@ -105,7 +105,7 @@
     ]
   },
   "second_route_position": [0.72, 0.42],
-  "second_brief": "Paint a road across each river. The forked well has ink for one stroke. Paint north into cover, or spend short-lived gold ink to light the Outer margin and its archer. The gilded road gives Elsi a direct route to shelter. The endpaper well leads to the Binder’s first inscription. Reach the blotting fold by the first north well to stop the tide.",
+  "second_brief": "Paint a road across each river. The north nib lights both banks for two turns, and either bank can redraw it. The forked well has ink for one stroke. Paint north into cover, or spend short-lived gold ink to light the Outer margin and its archer. The gilded road gives Elsi a direct route to shelter. The endpaper well leads to the Binder’s first inscription. Reach the blotting fold by the first north well to stop the tide.",
   "ink_tide": {
     "first": 5, "interval": 3, "damage": 7, "stop_scene": "blotting_fold",
     "tiles": [[12, 7], [11, 7], [12, 8], [16, 7], [16, 8], [17, 8], [23, 9], [24, 9], [24, 10], [28, 9], [28, 10], [29, 9], [29, 10]]
@@ -197,10 +197,10 @@
   ],
   "fading_road": {
     "id": "seam_nib",
-    "floodgate": {"direction": "east", "length": 3, "light_radius": 3, "ink_turns": 2},
+    "floodgate": {"direction": "east", "length": 3, "light_radius": 3, "ink_turns": 2, "return_well": true},
     "lines": [
       {"speaker": "narrator", "text": "The ink burns bright enough to show the archer on the far bank. At the seam, the Binder tips an empty pen against the page. A drop of your road climbs into it."},
-      {"speaker": "lyra", "text": "Two turns, maybe. Cover the far bank while the rest of us cross.", "when_absent": [{"speaker": "narrator", "text": "The brush leaves enough ink for two turns. The road holds while someone stands on it."}]}
+      {"speaker": "lyra", "text": "Two turns, maybe. There’s another brush on the far bank. Leave someone there who can paint us a way back.", "when_absent": [{"speaker": "narrator", "text": "The brush leaves enough ink for two turns. The nib on the other bank can draw the road again."}]}
     ]
   },
   "second_escort": {

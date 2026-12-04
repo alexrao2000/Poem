@@ -822,6 +822,7 @@ func build_encounters():
     changed())
    network.name="EditorCommanderAnchorNetwork"
    field_label(fields,"Anchor network",network)
+ if primary:build_commander_withdrawal(layout,enemy)
  if not is_commander:build_field_talk(encounter_panel,enemy)
  var group=layout.hard_enemies if hard_only else layout.enemies
  var other=layout.enemies if hard_only else layout.hard_enemies
@@ -912,6 +913,35 @@ func build_encounters():
   layout.enemies.remove_at(enemy_index);layout.enemies.push_front(enemy)
   selected_enemy=0;grid.queue_redraw();changed();build_encounters(),primary or hard_only).name="EditorMakeCommander"
  sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector)
+
+func build_commander_withdrawal(layout: Dictionary,commander: Dictionary):
+ var order=layout.get("commander_withdrawal",{})
+ var enabled=CheckButton.new();enabled.name="EditorCommanderWithdrawal";enabled.text="Commander can withdraw"
+ enabled.button_pressed=not order.is_empty();encounter_panel.add_child(enabled)
+ enabled.toggled.connect(func(value):
+  if value:
+   var origin=Draft.Rules.Winch.point(commander.position)
+   var landing=[origin.x,0]
+   var best=INF
+   for y in layout.map.size():
+    for x in layout.map[0].length():
+     if x not in [0,layout.map[0].length()-1] and y not in [0,layout.map.size()-1]:continue
+     var distance=origin.distance_squared_to(Vector2i(x,y))
+     if distance<best and Draft.walkable(layout,[x,y]):best=distance;landing=[x,y]
+   layout.commander_withdrawal={"name":"Retreat road","exit":landing,"turn":4,"failure":false}
+   draft.data.settings.commander_withdrawal=true
+  else:layout.erase("commander_withdrawal")
+  changed();grid.queue_redraw();build_encounters())
+ if order.is_empty():return
+ field_label(row(encounter_panel),"Exit name",line_edit(order.name,"Retreat road",40,func(value):order.name=value;changed()))
+ var arrival=spin(int(order.turn),1,99,func(value):order.turn=int(value);changed())
+ arrival.name="EditorWithdrawalTurn";field_label(row(encounter_panel),"First enemy phase",arrival)
+ var coordinates=row(encounter_panel)
+ field_label(coordinates,"Exit X",spin(int(order.exit[0]),0,layout.map[0].length()-1,func(value):order.exit[0]=int(value);grid.queue_redraw();changed()))
+ field_label(coordinates,"Y",spin(int(order.exit[1]),0,layout.map.size()-1,func(value):order.exit[1]=int(value);grid.queue_redraw();changed()))
+ var loss=CheckButton.new();loss.name="EditorWithdrawalDefeat";loss.text="Defeat if the commander escapes"
+ loss.button_pressed=order.get("failure",false);encounter_panel.add_child(loss)
+ loss.toggled.connect(func(value):order.failure=value;changed())
 
 func build_allied_reserves(layout: Dictionary):
  var reserves=layout.get("ally_reserves",[])
@@ -1979,6 +2009,14 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     ink_turns.name="EditorInkRoadTurns"
     ink_turns.tooltip_text="Player turns until the ink fades. Zero keeps the road open. An occupied road stays open until a later turn."
     field_label(panel,"Turns before ink fades",ink_turns)
+    var returns=CheckButton.new();returns.name="EditorReturnInkWell"
+    returns.text="Paint from either bank";returns.button_pressed=Draft.Rules.Winch.has_return_well(scene)
+    returns.tooltip_text="A second inkwell appears at the landing. The two wells share one road, its ink and its expiry. Light reaches both banks."
+    panel.add_child(returns)
+    returns.toggled.connect(func(value):
+     if value:gate.return_well=true
+     else:gate.erase("return_well")
+     refresh_floodgate_drawing();changed())
     var supply=line_edit(gate.get("ink_supply",""),"Independent ink well",40,func(value):
      var name=value.strip_edges()
      if name.is_empty():gate.erase("ink_supply")

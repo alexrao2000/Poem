@@ -127,6 +127,8 @@ func inspect(game,point: Vector2i,selected=null):
  if game.Evac.active(game):
   for gate in game.info().exits:
    if point==Vector2i(gate.position[0],gate.position[1]):place.text="Exit · "+gate.name
+ if known and game.Withdrawal.pending(game) and point==game.Withdrawal.exit_tile(game):
+  place.text="%s · Commander exit"%game.Withdrawal.order(game).name
  place.visible=not place.text.is_empty()
  var defense=game.is_defense_tile(point)
  standard.visible=defense or game.primary_requires_leader(point) or (show_survey and point in game.capture_tiles())
@@ -190,7 +192,7 @@ func inspect(game,point: Vector2i,selected=null):
     signal_preview=game.Fog.paper_door_preview(game,control,seen)
     var count=signal_preview.size()
     dialogue.text+="\n%d newly scouted %s"%[count,"tile" if count==1 else "tiles"]
- var gates=events.filter(func(scene):return scene.has("floodgate"))
+ var gates=game.Winch.crossings_at(game,point) if known else []
  if gates.size()>1 and folio:
   var ready=gates.filter(func(site):return not game.Winch.ink_spent_elsewhere(game,site))
   dialogue.text="Forked inkwell · One stroke\nChoose which bank to reach"
@@ -204,20 +206,22 @@ func inspect(game,point: Vector2i,selected=null):
   var shape="with a bend" if gate.has("jog") else gate.direction
   var ink_spent=folio and game.Winch.ink_spent_elsewhere(game,crossing)
   dialogue.text="%s · %d tiles %s\nCosts one action · both armies can cross"%["Ink road" if folio else "Floodgate deck",game.Winch.water_span(crossing).size(),shape]
+  if game.Winch.has_return_well(crossing):
+   dialogue.text="Paired inkwells · %d-tile road\nPaint from either bank · Costs one action"%game.Winch.water_span(crossing).size()
   if gate.has("raises"):
    var obstruction=game.Winch.raising_problem(game,crossing)
    dialogue.text+="\n"+("Lifts the copper-marked deck" if obstruction.is_empty() else obstruction)
   var ink_radius=int(gate.get("light_radius",0))
   if limited and folio and not ink_spent:
    signal_preview=game.Fog.ink_road_preview(game,crossing,bounds,seen)
-   var reach="Lights far bank" if ink_radius>0 else "Lights road and landing"
+   var reach="Lights both banks" if game.Winch.has_return_well(crossing) else "Lights far bank" if ink_radius>0 else "Lights road and landing"
    var count=signal_preview.size()
    dialogue.text+="\n%s · %d new %s"%[reach,count,"tile" if count==1 else "tiles"]
   if folio and gate.has("ink_turns"):dialogue.text+="\nInk fades on turn %d if clear"%(game.turn+int(gate.ink_turns))
   if gate.has("ink_supply"):
    if ink_spent:dialogue.text=game.Winch.opening_problem(game,crossing)
    elif game.site_scene_token(crossing) not in game.story_seen:dialogue.text+="\n"+gate.ink_supply+" · One road from these wells"
- dialogue.visible=not events.is_empty()
+ dialogue.visible=not events.is_empty() or not gates.is_empty()
  if known:
   var ink_deadline=game.Winch.ink_deadline_at(game,point)
   if ink_deadline>0:detail.text+="\nInk fades on turn %d if clear"%ink_deadline

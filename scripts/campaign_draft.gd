@@ -34,7 +34,7 @@ const STRATEGIES=Rules.ENEMY_STRATEGIES
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","ally_talks","anchor_network","ally_reserves"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
 
@@ -859,6 +859,7 @@ func site_scenes_valid(scenes) -> bool:
    if gate.has("light_radius") and not integer(gate.light_radius,1,Rules.Fog.SIGNAL_MAX):return false
    if gate.has("jog") and (not integer(gate.jog,-1,1) or gate.jog==0):return false
    if gate.has("ink_turns") and not integer(gate.ink_turns,1,Rules.Winch.MAX_INK_TURNS):return false
+   if not gate.get("return_well",false) is bool:return false
    if gate.has("ink_supply") and (not valid_text(gate.ink_supply,40) or gate.ink_supply.strip_edges().is_empty()):return false
    if gate.has("eraser") and (not valid_text(gate.eraser,80) or gate.eraser.strip_edges().is_empty()):return false
    if gate.has("raises") and not point_valid(gate.raises):return false
@@ -949,6 +950,14 @@ func map_structure_problem(level: Dictionary) -> String:
   return "A battle grid must be %d–%d tiles tall."%[MIN_BOARD.y,MAX_BOARD.y]
  var width=level.map[0].length()
  if width<MIN_BOARD.x or width>MAX_BOARD.x:return "A battle grid must be %d–%d tiles wide."%[MIN_BOARD.x,MAX_BOARD.x]
+ if level.has("commander_withdrawal"):
+  var retreat=level.commander_withdrawal
+  if not retreat is Dictionary or not valid_text(retreat.get("name"),40) or retreat.name.strip_edges().is_empty():
+   return "Name the commander’s exit."
+  var point=retreat.get("exit")
+  if not point_valid(point) or point[0]>=width or point[1]>=level.map.size() or not integer(retreat.get("turn"),1,99):
+   return "Place the commander’s exit inside the map and choose an enemy phase from 1 to 99."
+  if not retreat.get("failure",false) is bool:return "Choose whether escape ends the attempt."
  var reserves=level.get("ally_reserves",[])
  if not reserves is Array or reserves.size()>Rules.AllyReserves.LIMIT:return "A chapter can have up to four allied reserves."
  var reserve_ids={}
@@ -1088,6 +1097,16 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not route_from_deployment(level,point):return "Connect the flood stop to the deployment area."
  if level.deployment_positions.is_empty():return "Place at least one deployment tile."
  if level.enemies.is_empty():return "Place at least one enemy. The first enemy is the commander."
+ if level.has("commander_withdrawal"):
+  var retreat=level.commander_withdrawal
+  var goal=Rules.Winch.point(retreat.exit)
+  if goal.x not in [0,level.map[0].length()-1] and goal.y not in [0,level.map.size()-1]:
+   return "Put the commander’s exit on the edge of the battlefield."
+  if not walkable(level,retreat.exit) or not route_between(level,goal,[Rules.Winch.point(level.enemies[0].position)]):
+   return "Connect the commander to the exit over passable ground."
+  if level.has("press_facing"):return "A commander stationed inside a command press cannot withdraw."
+  if level.objective in ["survive","defend"] and int(retreat.turn)>int(level.turn_limit):
+   return "Start the commander’s withdrawal before the battle ends."
  var ferry_berths={}
  for site in Rules.Ferries.sites(level):
   if not walkable(level,site.position) or not walkable(level,site.ferry.other_berth):
@@ -1141,6 +1160,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  if level.has("dispatch"):fixed_tiles.append_array([level.dispatch.get("pickup",level.objective_position),level.dispatch.destination])
  var permanent_tiles=fixed_tiles.map(Rules.Winch.point)
  var ink_roads={}
+ var return_wells={}
  var paper_doors: Array[Vector2i]=[]
  var ink_escorts=[]
  var ink_supplies={}
@@ -1233,6 +1253,13 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    if not folio and not route_from_deployment(level,control):return "Connect the floodgate control to a deployment tile."
    var crossing=floodgate_crossing(level,site)
    if not crossing.problem.is_empty():return crossing.problem
+   if Rules.Winch.has_return_well(site):
+    if not folio:return "Only storybook ink roads can have a return well."
+    var bank=Rules.Winch.far_bank(site)
+    if return_wells.has(bank) or level.site_scenes.any(func(other):return Rules.Winch.point(other.position)==bank):
+     return "Give the return well its own tile on the opposite bank."
+    return_wells[bank]=true
+    ink_roads[bank]=crossing.span
    for tile in crossing.span:
     if opened.has(tile):return "Give each floodgate its own crossing."
     opened[tile]=true
@@ -1557,7 +1584,9 @@ func battle_readiness(index: int) -> Dictionary:
   for site in level.get("site_scenes",[]):
    if site.has("floodgate"):
     var well=Rules.Winch.point(site.position)
-    ink_roads[well]=ink_roads.get(well,[])+Rules.Winch.water_span(site)
+    var span=Rules.Winch.water_span(site)
+    ink_roads[well]=ink_roads.get(well,[])+span
+    if Rules.Winch.has_return_well(site):ink_roads[Rules.Winch.far_bank(site)]=span
   var reachable=ink_route_tiles(level,ink_roads,true)
   isolated=isolated.filter(func(goal):return not reachable.has(goal))
  if isolated.is_empty():return {"title":"Ready","description":""}
@@ -1585,7 +1614,7 @@ func floodgate_crossing(level: Dictionary,site: Dictionary) -> Dictionary:
  return {"problem":"","span":span}
 
 func ink_well_access(level: Dictionary) -> Dictionary:
- var access={};var roads={};var claimed={};var invalid={};var controls={}
+ var access={};var roads={};var claimed={};var invalid={};var controls={};var returns={}
  for site in level.get("site_scenes",[]):
   if not site.has("floodgate"):continue
   var well=Rules.Winch.point(site.position)
@@ -1602,7 +1631,13 @@ func ink_well_access(level: Dictionary) -> Dictionary:
    if claimed.has(tile):invalid[well]=true;invalid[claimed[tile]]=true
    claimed[tile]=well
   roads[well]=roads.get(well,[])+crossing.span
+  if Rules.Winch.has_return_well(site):returns[Rules.Winch.far_bank(site)]=site
  for well in invalid:roads.erase(well)
+ for bank in returns:
+  var site=returns[bank]
+  if roads.has(Rules.Winch.point(site.position)):
+   roads[bank]=Rules.Winch.water_span(site)
+   access[bank]="blocked"
  var initial=ink_route_tiles(level,{})
  var reachable=ink_route_tiles(level,roads,true)
  for well in roads:

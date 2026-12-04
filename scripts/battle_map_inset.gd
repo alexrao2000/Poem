@@ -94,6 +94,16 @@ func refresh(game):
     ink_paths[tile]=[[tile,wall,wall+(wall-tile)]]
    elif event.has("floodgate"):sites[tile]="crossing"
    elif not sites.has(tile):sites[tile]="visit"
+ if folio:
+  for event in level.get("site_scenes",[]):
+   if not game.Winch.has_return_well(event) or not game.unread_site_scene(event):continue
+   var bank=game.Winch.far_bank(event)
+   if limited and not seen.has(bank):continue
+   sites[bank]="dry_well" if game.Winch.ink_spent_elsewhere(game,event) else "ink_well"
+   if sites[bank]=="dry_well":continue
+   var span=game.Winch.water_span(event)
+   span.reverse()
+   ink_paths[bank]=[[bank]+span+[game.Winch.point(event.position)]]
  if not ink_paths.is_empty():tooltip_text+="\nPoint at a violet well or gold paper door to trace its path."
  queue_redraw()
 

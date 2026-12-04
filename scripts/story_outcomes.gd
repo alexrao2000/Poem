@@ -11,6 +11,7 @@ const Readings=preload("res://scripts/public_readings.gd")
 const GearDrops=preload("res://scripts/recovered_gear.gd")
 const Civilians=preload("res://scripts/civilian_escort.gd")
 const Surrender=preload("res://scripts/field_surrender.gd")
+const Withdrawal=preload("res://scripts/commander_withdrawal.gd")
 const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
 const BRANCH_LIMIT=24
 const ENCOUNTER_LIMIT=8
@@ -54,6 +55,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  if not level.get("enemies",[]).is_empty() and level.get("objective") in ["seize","defend","survive"]:
   ids.append_array(COMMANDER_EVENTS)
  if Surrender.supports_truce(level):ids.append(COMMANDER_TRUCE)
+ if level.has("commander_withdrawal"):ids.append(Withdrawal.EVENT)
  return ids
 
 static func token(index: int,event: String) -> String:
@@ -68,6 +70,7 @@ static func token(index: int,event: String) -> String:
  var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
  if road>=0:return preload("res://scripts/campaign_forks.gd").token(index,road)
  if event==COMMANDER_TRUCE:return Surrender.story_token(index,Surrender.TRUCE)
+ if event==Withdrawal.EVENT:return Withdrawal.token(index)
  if event in ["@safe_conduct","@impound_arms"]:return Surrender.story_token(index,Surrender.PASS if event=="@safe_conduct" else Surrender.ARMS)
  if event in COMMANDER_EVENTS:return "victory_%d_%s"%[index,event.trim_prefix("@")]
  if event.begins_with("@detained_"):return "civilian_taken_%d_%s"%[index,event.trim_prefix("@detained_")]
@@ -128,6 +131,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if event==COMMANDER_SURVIVES:title="Commander survived the victory"
    if event==COMMANDER_FALLS:title="Commander fell before victory"
    if event==COMMANDER_TRUCE:title="Accepted a commander’s ceasefire"
+   if event==Withdrawal.EVENT:title="Commander withdrew through the marked exit"
    result.append({"chapter":chapter.key,"event":event,"label":"%02d · %s · %s"%[source+1,chapter.level.place,title]})
  return result
 

@@ -153,6 +153,9 @@ func _draw():
  for site in level.get("site_scenes",[]):
   if not site.has("floodgate"):continue
   var control=Rules.Winch.point(site.position)
+  if Rules.Winch.has_return_well(site):
+   var bank=Rules.Winch.far_bank(site)
+   if bounds.has_point(bank):draw_token([bank.x,bank.y],"W",Color("6b4b83"))
   var ink=INK_ACCESS.get(ink_access.get(control,""))
   if ink!=null and bounds.has_point(control):
    var well=Rect2(rect.position+Vector2(control)*cell,Vector2.ONE*cell).grow(-1)
@@ -175,6 +178,7 @@ func _draw():
   draw_token(level.enemies[index].position,symbol,Color("803c40"))
  for enemy in level.hard_enemies:draw_token(enemy.position,"H",Color("745076"))
  for order in level.get("ally_reserves",[]):draw_token(order.position,"+",Color("2c6768"))
+ if level.has("commander_withdrawal"):draw_token(level.commander_withdrawal.exit,"↗",Color("8f5942"))
  for position in site_tiles:
   var tile=Vector2i(position[0],position[1])
   if not Rect2i(Vector2i.ZERO,board_size()).has_point(tile):continue

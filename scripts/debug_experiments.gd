@@ -69,6 +69,11 @@ const FOLIO_FADE={"id":"folio_fading_ink","title":"Two turns of ink","chapter":1
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","evacuation","tactical_rewind"],
  "rules":"The Last Margin · Oren is at the north nib. His road will light the far bank for two turns.",
  "steps":"Have Oren draw the road to reveal the Margin bow. Inspect the road to see when it fades. End two phases with the span empty, then draw it again when the fog returns."}
+const FOLIO_RETURN={"id":"folio_return_well","title":"The brush on the far bank","chapter":1,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","evacuation","tactical_rewind"],
+ "rules":"The Last Margin · The north road has dried with Lyra on the far bank. Fog hides the scribe on the company’s side of the river.",
+ "steps":"Select Lyra at the return well and inspect Redraw ink road. Paint back toward the company to reveal the scribe and reopen the crossing."}
+const RETURN_WELL_COMPANY={"lyra":Vector2i(28,10),"oren":Vector2i(24,14),"sera":Vector2i(22,16),"ivo":Vector2i(23,15)}
 const FOLIO_FOLD_PASSAGE={"id":"folio_fold_passage","title":"The road in two strokes","chapter":1,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","evacuation","tactical_rewind"],
  "rules":"The Last Margin · Oren is at the central well. A fold in the river hides a second nib.",
@@ -157,6 +162,7 @@ const SETUPS=[
  {"id":"pale_tailrace_brake","title":"Half a tooth before the white scratch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The receipt paid for a service plank over the north run. Downstream, the low causeway floods this phase. Bram and Sera are on the crossing, and Meret has reached the bank.","steps":"Move Meret one tile south and have her wait at the brake before enemy phase. Sera is under a longbow. Compare the turn with the brake untouched."},
  {"id":"measures_south_court","title":"The erased names","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Lyra holds the west scales. Meret has reached the east gallery, and Jory is close to the bailiff in the southern court.","steps":"Move Meret to the clerk’s table and wait to collect a copy of the watch list. Send Jory across the south court to challenge the bailiff."},
  {"id":"measures_delivery_yard","title":"A receipt for the weight","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["local_companies","convoy","field_armories","hard_campaign"],"rules":"The Outer Pilots hold the west scales. Meret is at the delivery-yard equipment shelf. Sable is one square from the counterseal standard.","steps":"Take Meret to the armory and buy the Solace or Latch staff. Move Sable to the primary standard and hold both through enemy phase. The bonded riders arrive this phase."},
+ {"id":"measures_records_stair","title":"The seal at the stair","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["commander_withdrawal","tactical_rewind"],"rules":"The House of Measures · Pell is close to the records stair with the seal. Sable can reach the exit in one step.","steps":"End the phase to see Pell withdraw. Restart this setup and move Sable one tile west onto the stair to make him fight for the exit."},
  {"id":"lantern_outer_berths","title":"The pilot’s tide slate","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells"],"rules":"Lyra holds the lamp while Sera approaches the outer storm bell. That bell has one charge. The inner sounder still has two.","steps":"Move Sera off the crosswalk and onto the outer platform. Ring the bell at the Breakwater runner, then read the slate the pilot left there."},
  {"id":"quay_pilots_seal","title":"One order for two berths","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","engineering","local_companies","tactical_rewind"],"rules":"Lyra holds the landing. Sera and Oren are each one tile from a pilot. They can use the same seal once.","steps":"Have Sera wait at the outer post to stop the cutters on phase five, or have Oren wait at the chain desk to stop the south boarder on phase six. At Weights and Measures, the outer pilots hold the west scales or the chain pilot offers Bonded yard under Positions."},
  {"id":"quay_ferry","title":"The knot at the outer berth","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","tactical_rewind"],"rules":"Jory is at the near berth. The ferry is ready to cross the water to the outer moorings. Sable is on the far pier.","steps":"Have Jory cross on the quay ferry. The ferry stays on the outer pier. Move Oren onto the near berth and call it back, or use Phase recall to restore the departure."},
@@ -244,6 +250,7 @@ static func choices(game) -> Array:
   if has_shared_ink(game):setups.append(FOLIO_BLUE_INK)
   if has_margin_engraver(game):setups.append(FOLIO_ESCORT)
   if has_fading_ink(game):setups.append(FOLIO_FADE)
+  if has_return_well(game):setups.append(FOLIO_RETURN)
   if has_fold_passage(game):setups.append(FOLIO_FOLD_PASSAGE)
   if has_forked_ink(game):setups.append(FOLIO_FORK)
   if has_ink_tide(game):setups.append(FOLIO_TIDE)
@@ -278,6 +285,15 @@ static func has_fading_ink(game) -> bool:
  if level.get("field_setting","")!="storybook" or level.deployment!=4:return false
  return level.get("site_scenes",[]).any(func(site):
   return site.id=="seam_nib" and site.get("floodgate",{}).get("ink_turns",0)==2 and game.Winch.point(site.position)==Vector2i(24,10))
+
+static func has_return_well(game) -> bool:
+ if not has_fading_ink(game):return false
+ var level=game.content.chapters[1]
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ var points=RETURN_WELL_COMPANY.values()+[Vector2i(22,9)]
+ if not points.all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ return level.site_scenes.any(func(site):
+  return site.id=="seam_nib" and game.Winch.has_return_well(site) and game.Winch.far_bank(site)==RETURN_WELL_COMPANY.lyra)
 
 static func has_crooked_well(game) -> bool:
  var level: Dictionary=game.authored_chapters[0]
@@ -373,7 +389,7 @@ static func has_runner_well(game) -> bool:
  return level.get("site_scenes",[]).any(func(site):return site.id=="blotted_line" and game.Winch.point(site.position)==Vector2i(7,10))
 
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
  if id==FOLIO_CROOKED.id and not has_crooked_well(game):return false
@@ -384,10 +400,11 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_TIDE.id and not has_ink_tide(game):return false
  if id==FOLIO_ENDPAPER.id and not has_endpaper(game):return false
  if id==FOLIO_RUNNER.id and not has_runner_well(game):return false
- if id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id]:
+ if id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id]:
   if not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
   if id==FOLIO_ESCORT.id and not has_margin_engraver(game):return false
   if id==FOLIO_FADE.id and not has_fading_ink(game):return false
+  if id==FOLIO_RETURN.id and not has_return_well(game):return false
   if id==FOLIO_FOLD_PASSAGE.id and not has_fold_passage(game):return false
  if setup in FOLIO_SETUPS or id==FOLIO_ERASER.id:
   var level=game.content.chapters[0]
@@ -676,7 +693,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="pale_tailrace_brake":
    if level.map.size()!=24 or level.map[0].length()!=36:return false
    if game.Flood.stop_scene(level)!="tail_brake":return false
- if id in ["measures_south_court","measures_delivery_yard"]:
+ if id in ["measures_south_court","measures_delivery_yard","measures_records_stair"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="House of Measures" or level.deployment<4:return false
   var sites=level.get("site_scenes",[])
@@ -686,6 +703,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="measures_delivery_yard":
    if level.map.size()!=23 or level.map[0].length()!=36:return false
    if not sites.any(func(site):return site.id=="yard_armory" and site.has("armory")):return false
+  if id=="measures_records_stair":
+   var withdrawal=level.get("commander_withdrawal",{})
+   if withdrawal.is_empty() or game.Winch.point(withdrawal.exit)!=Vector2i(18,0):return false
  if id in ["lantern_outer_berths","quay_pilots_seal"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Lantern Quay" or level.deployment<4:return false
@@ -947,7 +967,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
- if setup in FOLIO_SETUPS or id in [FOLIO_RUNNER.id,FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
+ if setup in FOLIO_SETUPS or id in [FOLIO_RUNNER.id,FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
  if id=="needle_catwalk_fog":game.deployed.assign(NEEDLE_SCOUTS.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
@@ -1090,6 +1110,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","bram","sera","recruit_meret"]
   game.story_seen.append(game.Outcomes.token(18,"yard_armory"))
  if id=="measures_south_court":game.deployed=["lyra","recruit_jory","sera","recruit_meret"]
+ if id=="measures_records_stair":game.deployed=["lyra","recruit_sable","recruit_jory","sera"]
  if id=="measures_delivery_yard":
   game.deployed=["lyra","recruit_sable","recruit_jory","recruit_meret"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"outer_berth_order"))
@@ -1241,6 +1262,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=positions[unit.id];unit.x=tile.x;unit.y=tile.y
   game.story_seen.append(game.site_scene_token({"id":"upper_well"}))
+  game.rewind.begin_phase(game)
+ elif id==FOLIO_RETURN.id:
+  for unit in game.units:
+   var tile=RETURN_WELL_COMPANY.get(unit.id,Vector2i(22,9) if unit.name=="Seam scribe" else game.pos(unit))
+   unit.x=tile.x;unit.y=tile.y
+  var road=game.info().site_scenes.filter(func(site):return site.id=="seam_nib")[0]
+  game.story_seen.append(game.site_scene_token(road))
+  game.Winch.close_ink_road(game,road)
+  game.turn=3
   game.rewind.begin_phase(game)
  elif id==FOLIO_FOLD_PASSAGE.id:
   for unit in game.living("player"):
@@ -1920,6 +1950,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+ elif id=="measures_records_stair":
+  var placements={"lyra":Vector2i(12,4),"recruit_sable":Vector2i(19,0),"recruit_jory":Vector2i(19,2),"sera":Vector2i(17,4),"enemy_0":Vector2i(18,2)}
+  game.turn=int(game.Withdrawal.order(game).turn)
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  for unit in game.units:
+   if unit.team=="enemy":unit.ai="guard"
+   if not placements.has(unit.id):continue
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.rewind.begin_phase(game)
  elif id=="lantern_outer_berths":
   var placements={"lyra":Vector2i(6,4),"oren":Vector2i(13,8),"sera":Vector2i(15,8),"recruit_meret":Vector2i(11,8)}
   for unit in game.living("player"):

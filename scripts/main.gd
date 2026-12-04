@@ -1024,6 +1024,7 @@ func roads_between_campaign() -> Dictionary:
 		for signature in ["ef56d2026f405b95be24f61a14a52199610a028efe4f2b9beadc748cea585a9d","b792b708dd652f9c4a202135c982aa262d7759ab5e848b98dd59fe90244fb712"]:
 			roads_between_template.content.battle_revisions[signature]=valley_legacy
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
+		roads_between_template.content.prior_charter_signatures.push_front("3ce032097e7caf8d9fe4771579d063b0622a35e1fcf3261baeeb9e7de70f7e91")
 		roads_between_template.content.prior_charter_signatures.push_front("0849374725fba01ddd50dcaef73b9f4111efa3c2ecfdc629edbd58d182d57414")
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front("c11dd407435ee77d1bc35b723c43d6315ecd40f26aaf26d99bb9da5b43f1cb7a")
@@ -1196,6 +1197,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("f5a5603b2b83de9a1644aa85966ec15080bb5a53f5c5d2a1eb3faae2cf0291e5")
 		binders_folio_template.content.prior_charter_signatures.push_front("b85e6affcaab742355dd77d6c6d97fc6d616a35563e5c057cd2d5c81052a4fd1")
 		binders_folio_template.content.prior_charter_signatures.push_front("e1d23c3ff314cf9eb30bab39264b8ff5aa75cf41d768352b9c442bccf02e6ecc")
+		binders_folio_template.content.prior_charter_signatures.push_front("2140c16651293cbb648713ab7274167bea3dec41400124fc0088e9fa02380950")
 		var first_page: Dictionary=binders_folio_template.content.chapters[0]
 		var unblotted: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unwritten_road.json")).level
 		var old_sites: Array=first_page.site_scenes.filter(func(site):return site.id!="blotted_line")
@@ -1813,6 +1815,8 @@ func objective_text(chapter: Dictionary={}) -> String:
 		_:return "Defeat "+chapter.boss
 
 func battle_objective_text(presentation_sight=null) -> String:
+	if game.Withdrawal.pending(game) and game.Withdrawal.order(game).get("failure",false):
+		return "Intercept %s · %s"%[game.Withdrawal.commander(game).name,game.Withdrawal.order(game).name]
 	if game.Evac.active(game):return "Withdraw the company · %d off the road"%game.evacuated.size()
 	if game.dispatch_is_objective():
 		if game.dispatch.has("carrier"):
@@ -2138,6 +2142,9 @@ func update_side(presentation_sight=null):
 			var intent=("Heals nearby allies" if selected.get("ai","")=="guard" else "Moves to heal wounded allies") if selected.weapon=="staff" else behavior.get(selected.get("ai","pursue"),"Advances")
 			if selected.get("ai","")=="retake":
 				intent="Marches on the primary standard" if game.primary_standard_claimed() else "Holds until the primary standard is claimed"
+			if game.Withdrawal.pending(game) and selected==game.Withdrawal.commander(game):
+				var retreat=game.Withdrawal.order(game)
+				intent="Withdrawing to "+retreat.name if game.Withdrawal.ready(game,selected) else "Withdraws on enemy phase %d"%int(retreat.turn)
 			if selected.has("press_role"):
 				var left=game.Press.remaining(game.units)
 				label_in(side,"Command press · %d/3 sections · +%d DEF/RES to captain"%[left,left*game.Press.ARMOR],17,GOLD)
@@ -2514,6 +2521,12 @@ func update_side(presentation_sight=null):
 			button_in(side,"Find commander [G]",focus_next_standard,busy or game.phase!="player").name="NextCommander"
 		elif not game.Fog.relay_points(game).is_empty():
 			button_in(side,"Next relay signal [G]",focus_next_standard,busy or game.phase!="player").name="NextRelaySignal"
+		if game.Withdrawal.pending(game):
+			var exit=game.Withdrawal.exit_tile(game)
+			var retreat=game.Withdrawal.order(game)
+			var locate=button_in(side,"Locate "+retreat.name,focus_map_point.bind(exit),busy or not game.Fog.known(game,exit))
+			locate.name="LocateCommanderExit"
+			locate.tooltip_text="The commander tries to leave on enemy phase %d. Hold the exit to block the withdrawal."%int(retreat.turn)
 		if game.Courier.active(game) and not game.dispatch_is_objective():
 			if game.Courier.pending(game):
 				var dispatch_button=button_in(side,"Locate "+game.info().dispatch.name,focus_dispatch,busy or game.phase!="player")
@@ -2530,7 +2543,7 @@ func update_side(presentation_sight=null):
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
 		if not game.Parley.ally_talks(game).is_empty():
 			button_in(side,"Find conversation [H]",focus_next_conversation,busy).name="FindAllyTalk"
-		if not game.Fog.visible_sites(game).is_empty() or not game.Ferries.marks(game).is_empty() or not game.ReserveOrders.diverted_approaches(game).is_empty():
+		if not game.Fog.visible_sites(game).is_empty() or not game.Fog.visible_return_wells(game).is_empty() or not game.Ferries.marks(game).is_empty() or not game.ReserveOrders.diverted_approaches(game).is_empty():
 			button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player").name="NextSite"
 		if not patients.is_empty():
 			var rescue=button_in(side,"Next downed ally [K]",focus_next_downed,busy or game.phase!="player")
@@ -2814,6 +2827,10 @@ func highlight(presentation_sight=null):
 		elif not game.site_recruit(scene).is_empty():events[tile]="recruit"
 		elif events.get(tile)!="recruit" and scene.get("refill_tonics",false):events[tile]="tonic"
 		elif not events.has(tile):events[tile]="dialogue"
+	for bank in game.Fog.visible_return_wells(game):events[bank]="floodgate"
+	if game.Withdrawal.pending(game):
+		var exit=game.Withdrawal.exit_tile(game)
+		if game.Fog.known(game,exit):MapOverlay.tiles(markers,[exit],Color(.77,.32,.22,.58),.046,"CommanderWithdrawalExit",map_height)
 	var berths=game.Ferries.marks(game)
 	for tile in berths:events[tile]="ferry_docked" if berths[tile].moored else "ferry"
 	MapOverlay.site_badges(markers,events,map_height)
@@ -3248,14 +3265,16 @@ func lower_floodgate(route_id=""):
 		skip_combat=false
 		show_battle(before_sight)
 		battle_hint.text="Tab · Skip brush animation";arrange_battle_hint()
-		var landing=game.Winch.far_bank(site)
+		var from_far=game.Winch.has_return_well(site) and control_tile==game.Winch.far_bank(site)
+		var span=game.Winch.water_span(site)
+		var landing=game.Winch.point(site.position) if from_far else game.Winch.far_bank(site)
 		pan_to_folio_path(control_tile,landing)
 		var brush_user=unit_nodes.get(selected.id)
 		if brush_user!=null:
-			var lead: Vector2i=game.Winch.water_span(site)[0]
+			var lead: Vector2i=span[-1] if from_far else span[0]
 			brush_user.act_toward(lead,control_tile)
 			map_facings[selected.id]=brush_user.player.facing
-		await scenery.Storybook.draw_crossing(scenery,world,site,play_sfx.bind("folio-stroke"),func():return skip_combat)
+		await scenery.Storybook.draw_crossing(scenery,world,site,play_sfx.bind("folio-stroke"),func():return skip_combat,from_far)
 		if is_instance_valid(brush_user):brush_user.rest_pose()
 		await reveal_folio_path(before_sight,landing)
 		skip_combat=false
@@ -3276,7 +3295,7 @@ func lower_floodgate(route_id=""):
 	busy=false
 	var report=""
 	if before_sight!=null:
-		report="The ink lights the far bank." if int(site.floodgate.get("light_radius",0))>0 else "Road painted. Both armies can cross."
+		report="The ink lights both banks." if game.Winch.has_return_well(site) else "The ink lights the far bank." if int(site.floodgate.get("light_radius",0))>0 else "Road painted. Both armies can cross."
 		if not ink_risk.is_empty():report+=" "+ink_risk
 		elif not warning.is_empty():report+=" "+warning+"."
 	if deadline>0:
@@ -3609,8 +3628,9 @@ func add_crossing_command(floodgate: Dictionary):
 	if floodgate.floodgate.has("ink_turns"):
 		lever.tooltip_text+="\nInk fades on turn %d if the span is clear."%(game.turn+int(floodgate.floodgate.ink_turns))
 	if ink and game.Fog.active(game):
-		lever.tooltip_text+="\nKeeps the crossing and landing in sight."
-		if ink_radius>0:lever.tooltip_text+=" Far-bank light radius: %d."%ink_radius
+		var both_banks=game.Winch.has_return_well(floodgate)
+		lever.tooltip_text+="\nKeeps the crossing and both banks in sight." if both_banks else "\nKeeps the crossing and landing in sight."
+		if ink_radius>0:lever.tooltip_text+=(" Bank light radius: %d." if both_banks else " Far-bank light radius: %d.")%ink_radius
 		if not lever.disabled:
 			uncovered=game.Fog.ink_road_preview(game,floodgate,game.board_size(),game.Fog.sight(game))
 	var warning="" if repaint else game.site_reserve_warning(floodgate)
@@ -3974,10 +3994,14 @@ func end_turn(resuming=false):
 				continue
 			if friendly_exchange and (not seen.has(game.pos(e)) or not seen.has(game.pos(chosen))):
 				refresh_pieces();continue
-			if choice.action!="breach" and not choice.has("hit_decoy") and not choice.get("ink_erased",false) and not seen.has(attack_tile) and (chosen==null or chosen.team=="enemy" or events.is_empty()):
+			if choice.action!="breach" and not choice.has("hit_decoy") and not choice.get("ink_erased",false) and not choice.get("escaped_commander",false) and not seen.has(attack_tile) and (chosen==null or chosen.team=="enemy" or events.is_empty()):
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path,false,passed)
+		if choice.get("escaped_commander",false):
+			refresh_pieces();highlight();update_side()
+			show_notice(e.name+" escaped through "+game.Withdrawal.order(game).name+".",3.0).name="CommanderWithdrawn"
+			continue
 		if choice.has("hit_decoy"):
 			await present_decoy_break(e,choice.hit_decoy)
 			refresh_pieces();highlight()
@@ -5182,7 +5206,8 @@ func show_battle_result(outcome: String):
 			show_dialogue(chapter_dialogue(game.chapter,"closing"),onward,"closing"))
 	else:
 		label_in(v,"THE STANDARD FALLS",38,GOLD)
-		if game.defense_lost():label_in(v,"The enemy captured the defense position.",24).name="DefeatDefensePosition"
+		if game.Withdrawal.lost(game):label_in(v,"The commander escaped through "+game.Withdrawal.order(game).name+".",24).name="DefeatCommanderEscaped"
+		elif game.defense_lost():label_in(v,"The enemy captured the defense position.",24).name="DefeatDefensePosition"
 		else:label_in(v,"%s has fallen. This chapter is lost."%game.leader_name() if game.leader_fall_is_defeat() and game.units.any(func(u):return u.id=="lyra" and u.hp<=0) else "Your company is scattered.",24)
 		var committed=game.lost_ids()
 		var losses=game.units.filter(func(unit):return unit.team=="player" and unit.id in committed).map(func(unit):return unit.name)
@@ -6386,13 +6411,12 @@ func preview_route(destination: Vector2i):
 		if ink_command:
 			route_preview.get_node("SignalLightPreview").hide()
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING and game.Fog.known(game,destination):
-		var crossings=[]
+		var crossings=game.Winch.crossings_at(game,destination).filter(func(site):return not game.Winch.ink_spent_elsewhere(game,site))
 		for site in game.site_events_at(destination):
 			if game.Winch.paper_door(game.info(),site):
 				if not markers.has_node("PaperPassagePreview"):
 					if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 					scenery.Storybook.preview_door(route_preview,site,map_height)
-			elif site.has("floodgate") and not game.Winch.ink_spent_elsewhere(game,site):crossings.append(site)
 		if not crossings.is_empty() and not markers.has_node("InkRoadPreview") and not markers.has_node("InkBranchPreview"):
 			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 			scenery.Storybook.preview_crossings(route_preview,crossings,map_height)
@@ -8201,6 +8225,8 @@ func focus_next_site():
 	var sites: Array[Vector2i]=[]
 	for scene in game.Fog.visible_sites(game):
 		var point=Vector2i(scene.position[0],scene.position[1])
+		if point not in sites:sites.append(point)
+	for point in game.Fog.visible_return_wells(game):
 		if point not in sites:sites.append(point)
 	for point in game.Ferries.marks(game):
 		if point not in sites:sites.append(point)

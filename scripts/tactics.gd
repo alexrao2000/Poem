@@ -5,6 +5,7 @@ const ActionRange=preload("res://scripts/action_range.gd")
 
 func anchored(game,unit: Dictionary) -> bool:
  var strategy=unit.get("ai","")
+ if game.Withdrawal.ready(game,unit):return false
  return not game.Conditions.has(game,unit,"disoriented") and (strategy=="guard" or (strategy=="retake" and not game.primary_standard_claimed()))
 
 func _attack_offsets(game,unit: Dictionary) -> Array[Vector2i]:
@@ -194,6 +195,8 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
   if p==here or not occupants.has(p):free.append(p)
  if unit.team==game.Watch.TEAM:return game.Watch.plan(game,unit,self,free,options)
  if disoriented:return plan_discord(game,unit,free,options,occupants)
+ if not preparing_raid and game.Withdrawal.ready(game,unit):
+  return plan_withdrawal(game,unit,free,options,occupants,idle)
  var raid=plan_raid(game,unit,free,options,occupants,preparing_raid)
  if not raid.is_empty():return raid
  var retaking=unit.team=="enemy" and unit.get("ai","")=="retake" and not stationary
@@ -300,6 +303,23 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  if unit.get("ai","")=="sentry" and not unit.get("alerted",false) and pursuit.cost>3:return idle
  if pursuit.cost==INF:return idle
  return {"position":pursuit.position,"action":"wait","target":"","alert":true}
+
+func plan_withdrawal(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary,idle: Dictionary) -> Dictionary:
+ var exit=game.Withdrawal.exit_tile(game)
+ var blocker=occupants.get(exit)
+ if blocker!=null and not game.friendly(unit,blocker):
+  var probe=unit.duplicate()
+  var attack={}
+  var cost=INF
+  for tile in free:
+   if moves[tile]>=cost:continue
+   probe.x=tile.x;probe.y=tile.y
+   if game.can_attack(probe,blocker):
+    cost=moves[tile]
+    attack={"position":tile,"action":"attack","target":blocker.id,"alert":true}
+  if not attack.is_empty():return attack
+ var path=advance_raid(game,unit,exit,"commander_withdrawal",free,moves,occupants)
+ return idle if path.is_empty() else path
 
 func plan_raid(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary,preparing=false) -> Dictionary:
  var chest=game.Raids.holder_order(game,unit)
@@ -456,6 +476,8 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
  var candidates=game.units.filter(func(other):return other.id==choice.target)
  var target=candidates[0] if not candidates.is_empty() else null
  match choice.action:
+  "commander_withdrawal":
+   if game.Withdrawal.depart(game,unit):choice.escaped_commander=true;return []
   "chest_raid":
    choice.raid_notice=game.Raids.execute(game,unit)
    if not choice.raid_notice.is_empty():return []
