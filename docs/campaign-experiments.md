@@ -454,7 +454,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, covering withdrawal, capture with surrender terms | — |
-| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, Measured guard, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
 | Map pressure | Timed defenses, divided standards, staggered enemy reserves, interceptable reinforcements, signal-linked allied arrivals, independent local patrols, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
@@ -474,6 +474,12 @@ Enable **Pair up** and **Partner guard** to give a paired lead the **Brace toget
 Watch for the two separating arcs at contact and **Guard broken · No counter** on the opponent’s battle plate. Quick map battles use the same impact cue. Try **A spear at the chain** in Debug to send Sable against the Contract swords at Lantern Quay.
 
 **First draw** lets a sword Duelist at half HP or below take their first legal counter before the attack. Enable it for both armies, or prepare it on an individual Duelist with **Assign combat skills**. The forecast moves the counter to the start of the order. If it takes the attacker down, the exchange ends there. Break can still stop a later counter. Try **The blade at the bend** in Debug to compare Lyra’s attack with Sera’s bow shot from two tiles away.
+
+## Measured guard
+
+Enable **Measured guard** in Campaign rules, or teach it to an individual Knight with **Assign combat skills**. A defending Knight who holds position suppresses follow-up strikes from both fighters, including the extra counter from **Stand fast**. Opening consecutive strikes, ordinary counters and support strikes keep their place in the order. Sleep prevents the guard.
+
+Try **Hold the mill road** in Debug at Mill Gate. Tem’s Ash recurve can fire its two opening arrows at the Mill watch. The watch can counter, and his guard stops Tem’s second volley. Farther south, leave Sable in place to hold the Grain cart rider to one throw on enemy phase. Campaign authors can enable the rule for a custom chronicle.
 
 ## Command range
 

@@ -196,6 +196,11 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
     note_text="Stand fast";note_color=Color("375f4b")
    var explanation="Stand fast gives this Knight a second counter if both fighters survive."
    card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
+  if attack.get("measured_guard","")==unit.id:
+   if note_text in [rules.class_name_for(unit),"No counter"]:
+    note_text="Measured guard";note_color=Color("375f4b")
+   var explanation="Both fighters lose their follow-up strikes. Opening consecutive strikes still apply."
+   card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   var incoming=counter if index==0 else attack
   if incoming.get("last_ward",false) and (index==1 or attack.counter):
    var explanation="Last ward keeps this Warden at 1 HP after one lethal weapon hit if they had at least 2 HP. Later hits can take them down."

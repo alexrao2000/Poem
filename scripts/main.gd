@@ -2274,6 +2274,8 @@ func update_side(presentation_sight=null):
 			elif response_cost>0 and target.hp<=response_cost:
 				counter_note="Foe is too weak to cast a counter."
 			label_in(side,counter_note,14,GOLD)
+			if f.has("measured_guard"):
+				label_in(side,"Measured guard · No follow-ups",15,GOLD).name="MeasuredGuardForecast"
 			if f.has("long_sight"):
 				label_in(side,"Long sight · %d tiles · −%d Hit"%[f.long_sight,game.Skills.LONG_SIGHT_HIT_PENALTY],15,GOLD).name="LongSightForecast"
 			if f.get("second_wind",false):
@@ -8269,6 +8271,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if not attackers.is_empty():attackers[0]=at_exchange_start(attackers[0],origins)
 		var actor=unit_nodes.get(event.actor);var victim=unit_nodes.get(event.target)
 		var cue_text="GUARD" if event.has("guard_id") else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
+		if event.get("exchange_forecast",{}).get(unit.id,{}).get("measured_guard","")==unit.id:cue_text="Measured guard · "+cue_text
 		if event.get("weapon_break",false):cue_text="GUARD BROKEN · "+cue_text
 		if event.has("emplacement"):cue_text="%s · %s"%[event.emplacement,cue_text]
 		if event.has("combat_art"):cue_text="%s · %s"%[event.combat_art,cue_text]

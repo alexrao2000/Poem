@@ -1079,8 +1079,10 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	var opening=group if available<0 else mini(group,available)
 	var faster=attack_speed(a)-attack_speed(b)>=4
 	var stand_fast=not faster and a.team!=phase and a.job=="Knight" and not a.get("moved",false) and a.hp*2>a.max_hp and Skills.known(self,a,"stand_fast") and can_attack(a,b)
+	var defender=b if a.team==phase else a
+	var measured_guard=a.team!=b.team and (a.team==phase or b.team==phase) and Skills.measured_guard_ready(self,defender)
 	var followup=mini(group,maxi(0,available-opening)) if available>=0 else group
-	if (not faster and not stand_fast) or not art.is_empty():followup=0
+	if (not faster and not stand_fast) or not art.is_empty() or measured_guard:followup=0
 	var wrath=20 if Skills.known(self,a,"wrath") and (a.hp-cost-cast_cost)*2<=a.max_hp else 0
 	var skill_hit=8 if Skills.known(self,a,"steady_hand") else 0
 	var commanded=not Command.source_for(self,a).is_empty()
@@ -1100,6 +1102,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if triangle_reversed:form.triangle_reversed=true
 	if Skills.last_ward_ready(self,b):form.last_ward=true
 	if stand_fast and followup>0:form.stand_fast=true
+	if measured_guard:form.measured_guard=defender.id
 	if a.team==phase and a.team!=b.team and form.counter and b.hp*2<=b.max_hp and Skills.eligible(b,"first_draw") and Skills.known(self,b,"first_draw"):
 		form.first_draw=true
 	if Conditions.applies_venom(self,item,b):form.venom=true
@@ -1197,7 +1200,7 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 				if b.hp<=0 or not can_attack(a,b,discord):break
 				result.append(strike(a,b))
 		var defensive_followup=exchange_forecast[b.id].get("stand_fast",false) or (not f.double and attack_speed(b)-attack_speed(a)>=4)
-		if not broken and defensive_followup and can_attack(b,a,discord):result.append(strike(b,a))
+		if not broken and not f.has("measured_guard") and defensive_followup and can_attack(b,a,discord):result.append(strike(b,a))
 	if f.get("exposes_guard",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.damage>0):
 		b.exposed=true
 		result[-1].exposed_name=b.name

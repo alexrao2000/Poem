@@ -124,7 +124,10 @@ func configure(parent: Control,entries: Array):
   var heading=make_label(plate,unit.name,27,Color("fff1d5"));heading.add_theme_font_override("font",InterfaceSkin.display())
   var job=make_label(plate,entry.class_name,14,Color("c1c2bb"))
   var stats=StatStrip.new();stats.name="ExchangeStats";plate.add_child(stats)
-  var forecast=entry.get("forecast",{});stats.visible=not forecast.is_empty();job.visible=forecast.is_empty()
+  var forecast=entry.get("forecast",{})
+  var measured=forecast.get("measured_guard","")==unit.id
+  stats.visible=not forecast.is_empty() and not measured;job.visible=not stats.visible
+  if measured:job.text="Measured guard · No follow-ups"
   if stats.visible:stats.configure(forecast)
   var weapon=make_label(plate,entry.weapon,17,Color("e6d7b5"))
   weapon.tooltip_text=entry.weapon
