@@ -4,6 +4,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():call_deferred("run")
 
@@ -50,7 +51,9 @@ func run():
  assert(game.Barriers.closed(game).is_empty() and game.terrain(breach)=="#")
  field.queue_free();cleared.queue_free();await process_frame
  verify_gallery(game,edition)
- print("PASS: expanded Hallow Abbey, granary breach, gallery wicket, two scheduled watches, attendance roll, linked Kingsroad opening and persistent field state")
+ verify_grate(game,edition)
+ await verify_legacy()
+ print("PASS: Hallow Abbey’s screen and wicket, Greywood’s earned deployment, the Tithe guard’s two schedules, the attendance roll and Kingsroad lamp, phase recall and earlier saves")
  quit()
 
 func verify_gallery(game,edition):
@@ -63,10 +66,17 @@ func verify_gallery(game,edition):
  var sites=game.available_site_scenes()
  var wicket=sites.filter(func(scene):return scene.id=="gallery_wicket")[0]
  var roll=sites.filter(func(scene):return scene.id=="attendance_roll")[0]
+ var initial=game.save_data("battle").duplicate(true)
+ assert(game.turn==2 and game.site_reserve_warning(wicket).contains("Tithe guard"))
+ game.trials.flags.engineering=false
+ assert(game.site_reserve_warning(wicket).is_empty() and wicket not in game.available_site_scenes())
+ game.trials.flags.engineering=true
  assert(game.terrain(gate)=="#" and not game.reachable(sera).has(gallery))
  assert(game.wait_unit(rook) and wicket in game.pending_site_scenes())
- var open=game.complete_site_scene(wicket).opened
+ var opening=game.complete_site_scene(wicket)
+ var open=opening.opened
  assert(Vector2i(open[0],open[1])==gate and game.terrain(gate)=="p")
+ assert(opening.reserve_warning.contains("Tithe guard"))
  assert(gate in game.movement_path(sera,gallery) and game.move_unit(sera,gallery))
  assert(game.move_unit(esme,Vector2i(23,16)) and game.wait_unit(esme) and roll in game.pending_site_scenes())
  game.complete_site_scene(roll)
@@ -75,8 +85,60 @@ func verify_gallery(game,edition):
  var restored=Rules.new(edition.content)
  assert(restored.import_code(game.export_code("battle"))=="battle")
  assert(restored.terrain(gate)=="p" and restored.story_seen==game.story_seen)
+ assert(restored.rewind.use(restored) and restored.terrain(gate)=="#" and restored.turn==2)
+ assert(restored.pos(unit(restored,"rook"))==Vector2i(22,13) and not unit(restored,"rook").acted)
  game.begin_enemy_phase()
  assert(unit(game,"enemy_8").name=="Tithe guard" and game.pos(unit(game,"enemy_8"))==Vector2i(24,11))
+ assert(game.reserve_waiting(unit(game,"enemy_8")))
+ assert(game.restore_save(initial)=="battle")
+ game.begin_enemy_phase()
+ assert(game.living("enemy").all(func(enemy):return enemy.name!="Tithe guard"))
+ game.next_player_turn()
+ game.begin_enemy_phase()
+ assert(unit(game,"enemy_8").name=="Tithe guard" and not game.reserve_waiting(unit(game,"enemy_8")))
  assert(game.enemy_waves.size()==1 and game.enemy_waves[0].unit.name=="Bell stair sentry")
  game.next_player_turn()
  assert(game.enemy_waves.is_empty() and unit(game,"enemy_7").name=="Bell stair sentry")
+
+func verify_grate(game,edition: Dictionary):
+ assert(Debug.start(game,"greywood_kiln_lamp",Rules.DEFAULT_COMBAT_SEED))
+ var abbey=edition.content.chapters[3]
+ assert(game.forward_approach(abbey,game.story_seen).is_empty())
+ var lamp=game.available_site_scenes().filter(func(site):return site.id=="kiln_lamp")[0]
+ var ivo=unit(game,"ivo")
+ assert(game.move_unit(ivo,Vector2i(22,8)) and game.wait_unit(ivo))
+ assert(game.complete_site_scene(lamp).intercepted=="Kiln relief")
+ assert(game.forward_approach(abbey,game.story_seen).name=="Sickroom grate")
+ assert(game.Outcomes.lines(edition.story,3,"opening",game.story_seen)[-1].text.contains("count room"))
+ assert(game.finish_chapter() and game.chapter==3)
+ game.deployed=["lyra","oren","sera","ivo","esme","rook"]
+ assert(game.set_formation_order(game.deployed))
+ assert(game.deployment_tiles()==abbey.deployment_positions)
+ game.forward_deployment=true
+ game.trials.flags.engineering=true
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(game.export_code("camp"))=="camp")
+ resumed.start_battle()
+ assert(resumed.pos(unit(resumed,"lyra"))==Vector2i(1,3))
+ assert(resumed.pos(unit(resumed,"esme"))==Vector2i(18,12) and resumed.pos(unit(resumed,"rook"))==Vector2i(19,12))
+ assert(resumed.reachable(unit(resumed,"rook")).has(Vector2i(22,13)))
+ assert(game.import_code(resumed.export_code("battle"))=="battle")
+ assert(game.forward_deployment and game.pos(unit(game,"esme"))==Vector2i(18,12))
+
+func verify_legacy():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ var edition=app.roads_between_campaign()
+ for game in [Rules.new(),Rules.new(edition.content)]:
+  var prior=game.content.duplicate(true)
+  if prior.has("authoring_signature"):prior.authoring_signature="45f78d93425cda4691563e8a68dce544f21d7d79a47e0dcce443923b6d451e15"
+  prior.chapters[3].merge(Rules.hallow_before_sickroom_grate(prior.chapters[3]),true)
+  var earlier=Rules.new(prior)
+  assert(Debug.start(earlier,"hallow_attendance_roll",Rules.DEFAULT_COMBAT_SEED))
+  assert(game.import_code(earlier.export_code("battle"))=="battle")
+  var wicket=game.available_site_scenes().filter(func(site):return site.id=="gallery_wicket")[0]
+  assert(game.layout_signature()==earlier.layout_signature() and game.site_reserve_warning(wicket).is_empty())
+  assert(game.terrain(Vector2i(20,13))=="." and game.turn==3)
+ await Shutdown.dispose(app)
+ await process_frame

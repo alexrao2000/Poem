@@ -402,9 +402,12 @@
         }
       ],
       "outcomes": [
-        {"at": "opening", "chapter": "chapter_03", "event": "kiln_lamp", "seen": true, "lines": [
+        {"at": "opening", "chapter": "chapter_03", "event": "kiln_lamp", "seen": true,
+          "approach": {"name": "Sickroom grate", "positions": [[18, 12], [19, 12]]},
+          "lines": [
           {"speaker": "lyra", "text": "I found your message under the kiln orders. There’s a ring on the wax where someone set down a bowl."},
-          {"speaker": "esme", "expression": "concerned", "text": "I was feeding a child when I wrote it. Her mother is in the last wagon. Tell the drivers we’re still waiting at the sickroom grate.", "when_absent": [{"speaker": "narrator", "text": "The sisters recognize the wick mark on their note. They carry a lamp down to the sickroom grate for the last wagon."}]}
+          {"speaker": "esme", "expression": "concerned", "text": "I was feeding a child when I wrote it. Her mother is in the last wagon. Tell the drivers we’re still waiting at the sickroom grate.", "when_absent": [{"speaker": "narrator", "text": "The sisters recognize the wick mark on their note. They carry a lamp down to the sickroom grate for the last wagon."}]},
+          {"speaker": "lyra", "text": "Two of us can walk in with the last wagon and reach the count room. The rest take the chapel road. I want those names in our hands before Ash clears his desk."}
         ]},
         {"at": "closing", "event": "attendance_roll", "seen": true, "lines": [
           {"speaker": "esme", "expression": "somber", "text": "Copy the names with places beside them. Leave room beneath the others. I want their families to fill those in.", "when_absent": [{"speaker": "lyra", "text": "Leave room beneath every name. A relative may yet have something to add."}]}

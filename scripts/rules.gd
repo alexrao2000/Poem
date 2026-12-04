@@ -146,6 +146,10 @@ func _init(campaign: Dictionary={}):
 			"chapter":1,"fields":reed_before_toll_lamp(content.chapters[1])}
 		content.battle_revisions["8558eb677c16218679f292408da367233b710464dd31ad8729c2f7c246e9d37f"]={
 			"chapter":2,"fields":greywood_before_plank_lamp(content.chapters[2])}
+		var abbey_layout="5bee2da715c89afc2276b26343c13a14cfe6d224dbc1f7abd412f31b06a7115e"
+		var abbey_legacy={"chapter":3,"fields":hallow_before_sickroom_grate(content.chapters[3])}
+		for signature in [abbey_layout]+PRIOR_BATTLE_LAYOUTS.get(abbey_layout,[]):
+			content.battle_revisions[signature]=abbey_legacy
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
@@ -664,6 +668,7 @@ func reserve_crossing_opened(wave: Dictionary) -> bool:
 	return wave.has("arrival_site") and site_scene_token({"id":wave.arrival_site}) in story_seen
 
 func site_reserve_warning(scene: Dictionary) -> String:
+	if not trials.flags.engineering:return ""
 	var waiting=enemy_waves.filter(func(wave):return wave.get("arrival_site","")==scene.id and (not wave.get("arrival_on_schedule",false) or wave.turn>turn))
 	if waiting.is_empty():return ""
 	var who=waiting[0].unit.name if waiting.size()==1 else "%d reserves"%waiting.size()
@@ -1645,6 +1650,17 @@ static func greywood_before_plank_lamp(level: Dictionary) -> Dictionary:
 	var sites=level.site_scenes.filter(func(site):return site.id!="greywood_plank_lamp")
 	var brief: String=level.tactical_brief.replace(" If the Cinderford medicine reached the ferryman, his family opens and lights a third crossing.","")
 	return {"map":map,"site_scenes":sites,"promised_bridges":[],"opening_signals":{},"tactical_brief":brief}
+
+static func hallow_before_sickroom_grate(level: Dictionary) -> Dictionary:
+	var map=level.map.duplicate()
+	map[13]="ff..ppppp.f..p...fff.pp##p"
+	var reserves=level.hard_enemies.duplicate(true)
+	for reserve in reserves:
+		if reserve.get("arrival_site","")!="gallery_wicket":continue
+		reserve.erase("arrival_site")
+		reserve.erase("arrival_on_schedule")
+	var brief: String=level.tactical_brief.replace(" Esme’s message from Greywood lets two fighters start at the Sickroom grate.","")
+	return {"map":map,"hard_enemies":reserves,"forward_approach":{},"hard_brief":"","tactical_brief":brief}
 
 func from_previous_chronicle(data,previous: Dictionary) -> bool:
 	if previous.is_empty() or not has_save_header(data):return false
