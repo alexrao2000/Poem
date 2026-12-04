@@ -211,11 +211,12 @@ static func counter_surface() -> StandardMaterial3D:
 
 static func counter_mesh(side: String) -> ArrayMesh:
  if counter_meshes.has(side):return counter_meshes[side]
- var allied=side=="player"
+ var allied=side!="enemy"
  var corners=8 if allied else 6
  var rings=[Vector2(.33,-.027),Vector2(.36,-.009),Vector2(.36,.024),Vector2(.30,.048),Vector2(.29,.056)]
  var paints=[Color("302331"),Color("56363a"),Color("c09a61"),
   Color("769da1") if allied else Color("b27369"),Color("36586b") if allied else Color("793e48")]
+ if side=="local":paints[3]=Color("82b890");paints[4]=Color("356446")
  var outline=[]
  for corner in corners:
   var angle=TAU*(corner+.5)/corners
@@ -241,10 +242,10 @@ static func counter_mesh(side: String) -> ArrayMesh:
 func refresh_health():
  var width=roundi(22*clampf(hp_ratio,0,1))
  var tier=2 if hp_ratio>.5 else 1 if hp_ratio>.25 else 0
- var key=Vector3i(0 if team=="player" else 1,width,tier)
+ var key=Vector3i(2 if team=="local" else 0 if team=="player" else 1,width,tier)
  if not health_textures.has(key):
   var image=Image.create(24,4,false,Image.FORMAT_RGBA8)
-  image.fill(Color("6fb6d3") if team=="player" else Color("d77870"))
+  image.fill(Color("8ee1a4") if team=="local" else Color("6fb6d3") if team=="player" else Color("d77870"))
   image.fill_rect(Rect2i(1,1,22,2),Color("172b30"))
   image.fill_rect(Rect2i(1,1,width,2),HEALTH_COLORS[tier])
   health_textures[key]=ImageTexture.create_from_image(image)
@@ -266,6 +267,7 @@ func set_cutaway_dim(value: float):
 func refresh_tint(alpha: float):
  var tint=(Color(.92,.92,.94) if on_night_ridge else Color(.78,.78,.78)) if spent else Color.WHITE
  if team=="enemy" and not spent and not visual_id.begins_with("enemy."):tint=Color(1,.72,.68)
+ if team=="local":tint*=Color("a2e8b3")
  if downed:tint=Color("d8a178")
  if cutaway_dim>0:tint*=Color.WHITE.lerp(CUTAWAY_TINT,cutaway_dim)
  tint.a=alpha;sprite.modulate=tint

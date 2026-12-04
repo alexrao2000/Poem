@@ -624,6 +624,7 @@ func structural_problem(document) -> String:
    if beat is Dictionary and beat.has("guard"):
     var guard=beat.guard
     if not guard is Dictionary or not valid_text(guard.get("standard"),64) or not valid_text(guard.get("company"),55):return "Choose a standard and name its local company."
+    if guard.get("job",Rules.Watch.JOBS[0]) not in Rules.Watch.JOBS:return "Choose a class for the local guard."
    if not beat is Dictionary or beat.get("at") not in ["opening","closing"] or not valid_text(beat.get("chapter"),64) or not valid_text(beat.get("event"),100) or not beat.get("seen") is bool or not dialogue_valid(beat.get("lines")):
     return "A story consequence needs a scene, a battlefield event, a condition and dialogue."
   var exchanges=chapter.get("exchanges",[])
@@ -1741,7 +1742,7 @@ func compile(include_save_signature=true) -> Dictionary:
     if beat.has("bridge"):Outcomes.add_promised_bridge(level,beat,outcome_token)
     if beat.has("guard"):
      if not level.has("local_companies"):level.local_companies=[]
-     level.local_companies.append({"token":outcome_token,"seen":beat.seen,"position":local_guard_posts(index)[beat.guard.standard].tile.duplicate(),"company":beat.guard.company})
+     level.local_companies.append({"token":outcome_token,"seen":beat.seen,"position":local_guard_posts(index)[beat.guard.standard].tile.duplicate(),"company":beat.guard.company,"job":beat.guard.get("job",Rules.Watch.JOBS[0])})
     if beat.has("ferry"):
      for site in Rules.Ferries.sites(level):
       if site.id==beat.ferry:site.ferry.launch={"token":outcome_token,"seen":beat.seen}

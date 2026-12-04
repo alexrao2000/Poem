@@ -203,7 +203,7 @@ static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[
  var bounds=game.board_size()
  var wall_at=ground_sight_filter(game,opening)
  for unit in game.units:
-  if unit.team!="player" or not unit.get("carried_by","").is_empty():continue
+  if unit.team=="enemy" or not unit.get("carried_by","").is_empty():continue
   if unit.hp<=0:
    if game.DeathDoor.downed(unit):result[game.pos(unit)]=true
    continue

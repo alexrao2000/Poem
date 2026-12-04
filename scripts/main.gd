@@ -603,7 +603,7 @@ func refresh_pieces(presentation_sight=null):
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
 		var old_visual=previous.get(u.id)
 		if is_instance_valid(old_visual):visual.retain_idle_phase(old_visual)
-		visual.visible=not limited or u.team=="player" or seen.has(tile)
+		visual.visible=not limited or u.team!="enemy" or seen.has(tile)
 		visual.selected=selected!=null and selected.id==u.id
 		unit_nodes[u.id]=visual;sprites.append(visual.sprite)
 
@@ -2044,7 +2044,7 @@ func show_battle(presentation_sight=null):
 		panel.hide();terrain_card.hide()
 
 func update_battle_phase_plate():
-	var phase_text="TURN %d  /  %s"%[game.turn,game.phase.to_upper()]
+	var phase_text="TURN %d  /  %s"%[game.turn,"LOCAL ALLIES" if game.phase==game.Watch.TEAM else game.phase.to_upper()]
 	var rain=game.Rain.headline(game)
 	if not rain.is_empty():phase_text+="\n"+rain.to_upper()
 	var notices=[]
@@ -2065,22 +2065,25 @@ func update_side(presentation_sight=null):
 	var patients=downed_allies()
 	if selected!=null:
 		var paper=game.Paper.is_runner(selected)
+		var local_company=selected.team==game.Watch.TEAM
 		var identity=HBoxContainer.new();identity.add_theme_constant_override("separation",8);side.add_child(identity)
 		var portrait=TextureRect.new();portrait.name="UnitPortrait";portrait.texture=portraits.get_unit_portrait(selected);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.flip_h=selected.team=="enemy"
 		if paper and unit_nodes.has(selected.id):portrait.texture=unit_nodes[selected.id].sprite.texture
 		elif portrait.texture==null:portrait.texture=map_catalog.preview_sprite(selected)
 		portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.custom_minimum_size=Vector2(90,100);identity.add_child(portrait)
 		var details=VBoxContainer.new();details.size_flags_horizontal=Control.SIZE_EXPAND_FILL;identity.add_child(details)
-		var unit_name=label_in(details,selected.name,27,GOLD)
+		var unit_name=label_in(details,selected.name,24 if local_company else 27,GOLD)
 		var name_font=InterfaceSkin.display()
 		unit_name.name="SelectedUnitName";unit_name.add_theme_font_override("font",name_font)
-		unit_name.autowrap_mode=TextServer.AUTOWRAP_OFF;unit_name.text_overrun_behavior=TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
-		unit_name.resized.connect(func():
-			var font_size=27
-			while font_size>20 and name_font.get_string_size(unit_name.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>unit_name.size.x:font_size-=1
-			if font_size!=unit_name.get_theme_font_size("font_size"):unit_name.add_theme_font_size_override("font_size",font_size))
+		if not local_company:
+			unit_name.autowrap_mode=TextServer.AUTOWRAP_OFF;unit_name.text_overrun_behavior=TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+			unit_name.resized.connect(func():
+				var font_size=27
+				while font_size>20 and name_font.get_string_size(unit_name.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>unit_name.size.x:font_size-=1
+				if font_size!=unit_name.get_theme_font_size("font_size"):unit_name.add_theme_font_size_override("font_size",font_size))
 		unit_name.tooltip_text=selected.name;unit_name.mouse_filter=Control.MOUSE_FILTER_PASS
 		label_in(details,("Folded scout" if paper else game.class_name_for(selected))+(" · Commander" if selected.get("boss",false) and selected.team=="enemy" else ""),16)
+		if local_company:label_in(side,"Local company · Defends its post",16,Color("35655b")).name="LocalWatchIdentity"
 		if game.trials.flags.skill_assignment:
 			var prepared=skill_names(selected)
 			if not prepared.is_empty():label_in(side,"Skills · "+", ".join(prepared),16,GOLD)
@@ -2492,7 +2495,7 @@ func update_side(presentation_sight=null):
 			button_in(side,"Rescue & triage",show_triage,busy)
 	else:
 		label_in(side,"The Company",22,GOLD).add_theme_font_override("font",InterfaceSkin.display())
-		var allies=game.living("player").size();var enemies=game.Fog.enemies(game).size()
+		var allies=game.living("player").size()+game.living(game.Watch.TEAM).size();var enemies=game.Fog.enemies(game).size()
 		label_in(side,"%d %s  ·  %d %s%s"%[allies,"ally" if allies==1 else "allies",enemies,"enemy" if enemies==1 else "enemies"," in sight" if game.Fog.active(game) else ""],18)
 		if not tracked_threats.units.is_empty():
 			label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"],17,Color("6f6c5e"))
@@ -2571,6 +2574,7 @@ func update_side(presentation_sight=null):
 		if selected!=null:
 			battle_hint.text="Blue: move · Orange: reach · Enter: act · Esc: undo"
 			if selected.team=="enemy":battle_hint.text="Red: foe reach · Purple: tracked · T: track · R: all"
+			elif selected.team==game.Watch.TEAM:battle_hint.text="Acts during the local ally phase · Esc: deselect"
 			elif game.Paper.is_runner(selected):battle_hint.text="Blue: move · Use an inkwell to draw · Esc: deselect"
 			elif selected.weapon=="staff":
 				battle_hint.text="Blue: move · Green: heal · Enter: act · Esc: undo"
@@ -3133,9 +3137,9 @@ func click_tile(p: Vector2i,unit_id=""):
 				if game.pos(u)!=old_position:refresh_pieces()
 				busy=true;update_side();await staff_healing(selected,u,u.hp-old_hp,before,"",exchange);await show_progress(before,bonds_before,participant);busy=false;finish_action();return
 		if game.DeathDoor.can_rescue(game,selected,u):show_triage(u);return
-	if u!=null and u.team=="player":
+	if u!=null and u.team!="enemy":
 		cancel_selection();selected=u;play_sfx("select");highlight();update_side();return
-	if u!=null and u.team=="enemy" and (selected==null or selected.team=="enemy"):
+	if u!=null and u.team=="enemy" and (selected==null or selected.team!="player"):
 		selected=u;target=null;play_sfx("select");highlight();update_side();return
 	if u==null and selection_can_move():
 		origin=game.pos(selected)
@@ -3908,38 +3912,29 @@ func end_turn(resuming=false):
 	if busy or screen!="battle" or (game.phase!="player" and not resuming) or not action_save_ready():return
 	if not resuming and select_pending_rider():return
 	cancel_selection();busy=true
+	var pending_opening=game.enemy_waves.duplicate()
 	if not resuming:
 		var bleeding=game.units.filter(func(unit):return game.DeathDoor.downed(unit)).map(func(unit):return unit.id)
 		var had_downed=game.units.any(func(unit):return game.DeathDoor.downed(unit))
 		var had_expiring_conditions=game.units.any(func(unit):
 			return unit.team=="player" and (game.Conditions.has(game,unit,"asleep") or game.Conditions.exposure(game,unit)>0))
-		var pending=game.enemy_waves.duplicate()
-		var waiting_defense: Array[String]=[]
-		if game.info().get("presentation","")=="valley_table":
-			for wave in game.enemy_waves:
-				if wave.get("arrive_on_defense",false):waiting_defense.append(wave.unit.id)
 		var consequences=game.begin_enemy_phase()
-		var reserves=arrived_reserves(pending)
-		var reinforced=not reserves.is_empty()
-		if not checkpoint_action("enemy_phase"):return
+		if not checkpoint_action("local_phase" if game.phase==game.Watch.TEAM else "enemy_phase"):return
 		var losses=[]
 		for unit in game.units:
 			if unit.id in bleeding and not game.DeathDoor.downed(unit):
 				losses.append({"target":unit.id,"remaining":0,"hit":true,"casualty_effects":consequences.get(unit.id,{})})
 		skip_combat=false;await map_bleedout_feedback(losses)
-		if had_downed or had_expiring_conditions or reinforced or not game.last_venom.is_empty():refresh_pieces();highlight()
+		if had_downed or had_expiring_conditions or not game.last_venom.is_empty():refresh_pieces();highlight()
 		await present_casualties(losses)
 		if await check_result():busy=false;return
-		var arriving: Array[Node3D]=[]
-		if reinforced:
-			for id in waiting_defense:
-				if not unit_nodes.has(id):continue
-				var actor=unit_nodes[id]
-				actor.hide();arriving.append(actor)
-		update_side();await announce_phase("enemy")
-		if not arriving.is_empty():await present_table_reserves(arriving)
-		if reinforced:await present_reserve_arrivals(reserves)
-		show_venom_losses()
+	var after_watch=game.phase==game.Watch.TEAM
+	if after_watch:
+		if not await play_local_watch():return
+		if await check_result():busy=false;return
+		game.begin_hostile_phase()
+		if not checkpoint_action("enemy_phase"):return
+	if not resuming or after_watch:await present_enemy_opening(pending_opening,after_watch)
 	if not await present_phase_scenes():return
 	for e in game.Winch.enemy_order(game):
 		if not game.can_act(e):continue
@@ -3979,7 +3974,7 @@ func end_turn(resuming=false):
 				continue
 			if friendly_exchange and (not seen.has(game.pos(e)) or not seen.has(game.pos(chosen))):
 				refresh_pieces();continue
-			if choice.action!="breach" and not choice.has("hit_decoy") and not choice.get("ink_erased",false) and not seen.has(attack_tile) and (chosen==null or chosen.team!="player" or events.is_empty()):
+			if choice.action!="breach" and not choice.has("hit_decoy") and not choice.get("ink_erased",false) and not seen.has(attack_tile) and (chosen==null or chosen.team=="enemy" or events.is_empty()):
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path,false,passed)
@@ -4062,6 +4057,41 @@ func end_turn(resuming=false):
 		show_notice("The ink road faded. Draw it again at the well." if game.faded_ink_roads.size()==1 else "The ink roads faded. Draw them again at the wells.",3.2)
 	busy=false;update_side()
 	persist_campaign("battle")
+
+func present_enemy_opening(pending: Array,after_watch=false):
+	var reserves=arrived_reserves(pending)
+	var arriving: Array[Node3D]=[]
+	if after_watch or not reserves.is_empty():refresh_pieces();highlight()
+	if not reserves.is_empty():
+		if game.info().get("presentation","")=="valley_table":
+			for wave in reserves:
+				if not wave.get("arrive_on_defense",false) or not unit_nodes.has(wave.unit.id):continue
+				var actor=unit_nodes[wave.unit.id]
+				actor.hide();arriving.append(actor)
+	update_side();await announce_phase("enemy")
+	if not arriving.is_empty():await present_table_reserves(arriving)
+	if not reserves.is_empty():await present_reserve_arrivals(reserves)
+	show_venom_losses()
+
+func play_local_watch() -> bool:
+	update_side()
+	await announce_phase(game.Watch.TEAM)
+	for guard in game.living(game.Watch.TEAM):
+		if game.result()!="":break
+		if not game.can_act(guard):continue
+		var order=tactics.plan(game,guard)
+		var path=game.movement_path(guard,order.position)
+		var events=tactics.apply_plan(game,guard,order)
+		if not checkpoint_action("local_"+order.action):return false
+		if not phase_skip:
+			skip_combat=false
+			await animate_map_move(guard,path,true)
+			if not events.is_empty() and not skip_combat:
+				music_mix(true)
+				await map_combat_feedback(events)
+				music_mix(false)
+		refresh_pieces();highlight()
+	return true
 
 func add_allied_reserve_orders():
 	for entry in game.AllyReserves.pending(game):
@@ -4295,7 +4325,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	a=at_exchange_start(a,origins);b=at_exchange_start(b,origins)
 	skip_combat=false
 	map_navigation.stop()
-	if game.Paper.is_runner(a) or game.Paper.is_runner(b) or game.Press.part(a) or game.Press.part(b) or not preferences.show_cinematic(a.team):
+	if a.team==game.Watch.TEAM or b.team==game.Watch.TEAM or game.Paper.is_runner(a) or game.Paper.is_runner(b) or game.Press.part(a) or game.Press.part(b) or not preferences.show_cinematic(a.team):
 		music_mix(true)
 		if not challenge.is_empty():await present_commander_challenge(challenge,true)
 		await map_combat_feedback(events,prior_sight)
@@ -6822,7 +6852,7 @@ func resume_saved_battle():
 	make_map();show_battle()
 	if not await present_site_scenes():return
 	if await check_result(false):return
-	if game.phase=="enemy":await end_turn(true)
+	if game.phase!="player":await end_turn(true)
 	elif not game.pending_phase_scenes().is_empty():
 		busy=true;await present_phase_scenes();busy=false;update_side()
 

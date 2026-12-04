@@ -20,7 +20,7 @@ func animate(banner,done):
  await banner.play(func():return false);done[0]=true
 
 class QuietTactics extends "res://scripts/tactics.gd":
- func plan(game,unit):return {"position":game.pos(unit),"target":"","action":"wait"}
+ func plan(game,unit: Dictionary,_preparing_raid=false) -> Dictionary:return {"position":game.pos(unit),"target":"","action":"wait"}
 
 func verify_terrain_recovery():
  root.size=Vector2i(1440,900)

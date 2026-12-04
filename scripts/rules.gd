@@ -30,6 +30,7 @@ const Encircle=preload("res://scripts/encircle.gd")
 const Lunge=preload("res://scripts/lunge_attack.gd")
 const Summons=preload("res://scripts/summoned_reserves.gd")
 const AllyReserves=preload("res://scripts/ally_reserves.gd")
+const Watch=preload("res://scripts/local_watch.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
 const RIDGE_TERRAIN=[".","p","h"]
@@ -394,8 +395,10 @@ static func standard_hold_required(level: Dictionary) -> bool:
 func local_companies() -> Dictionary:
 	var result={}
 	if not trials.flags.local_companies:return result
-	for aid in info().get("local_companies",[]):
-		if (aid.token in story_seen)==aid.seen:result[Vector2i(aid.position[0],aid.position[1])]=aid.company
+	var posts=info().get("local_companies",[])
+	for index in posts.size():
+		var aid=posts[index]
+		if (aid.token in story_seen)==aid.seen and not Watch.represented(self,index):result[Winch.point(aid.position)]=aid.company
 	return result
 
 func standard_claim(tile: Vector2i) -> String:
@@ -564,6 +567,7 @@ func start_battle():
 			wave.unit=enemy
 			enemy_waves.append(wave)
 	Press.deploy(self)
+	Watch.deploy(self)
 	trials.prepare_battle(self)
 	Fog.record_reports(self)
 	rewind.begin_phase(self)
@@ -741,6 +745,12 @@ func occupants(p: Vector2i) -> Array:
 func living(team: String) -> Array:
 	return units.filter(func(u): return u.team==team and u.hp>0 and u.get("carried_by","").is_empty())
 
+func friendly(first: Dictionary,second: Dictionary) -> bool:
+	return first.team==second.team or (first.team!="enemy" and second.team!="enemy")
+
+func opponents(unit: Dictionary) -> Array:
+	return living("player")+living(Watch.TEAM) if unit.team=="enemy" else living("enemy")
+
 func standing_company() -> Array:
 	return living("player").filter(func(unit):return not Paper.is_runner(unit))
 
@@ -791,7 +801,7 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false,include_
 				var known=not limited or visible.has(q)
 				if movement>0 and (known or open_fog):
 					var other = occupied.get(q)
-					if other==null or other.team==u.team or not known:
+					if other==null or friendly(other,u) or not known:
 						step_cost = movement
 					elif slipping and Skills.passable_guard(u,other):
 						step_cost = movement
@@ -811,7 +821,7 @@ func movement_path(unit: Dictionary,destination: Vector2i,probe=false) -> Array:
 	if not costs.has(destination):return []
 	var occupant=at(destination)
 	if destination!=start and occupant!=null:
-		if not probe or occupant.team==unit.team or Fog.known(self,destination):return []
+		if not probe or friendly(occupant,unit) or Fog.known(self,destination):return []
 	var path=[destination];var point=destination
 	while point!=start:
 		var cost=travel_cost(unit,terrain(point))
@@ -841,7 +851,7 @@ func field_move(unit: Dictionary,destination: Vector2i) -> Dictionary:
 		var occupied=occupied_tiles()
 		for index in range(1,path.size()):
 			var contact=occupied.get(path[index])
-			if contact==null or contact.team==unit.team or path[index] in passed:continue
+			if contact==null or friendly(contact,unit) or path[index] in passed:continue
 			path=path.slice(0,index)
 			while path.size()>1 and occupied.has(path.back()):path.pop_back()
 			passed=passed.filter(func(tile):return tile in path)
@@ -944,7 +954,7 @@ func range_text(u: Dictionary) -> String:
 
 func can_heal(a: Dictionary,b: Dictionary) -> bool:
 	var reach=1 if b.get("carried_by","")==a.id or (DeathDoor.downed(b) and pos(a)==pos(b)) else distance(a,b)
-	return not Press.part(b) and can_act(a) and a.weapon=="staff" and a.team==b.team and a.id!=b.id and (b.hp>0 or DeathDoor.downed(b)) and b.hp<b.max_hp and in_weapon_range(a,reach) and DeathDoor.can_recover(self,b)
+	return not Press.part(b) and can_act(a) and a.weapon=="staff" and friendly(a,b) and a.id!=b.id and (b.hp>0 or DeathDoor.downed(b)) and b.hp<b.max_hp and in_weapon_range(a,reach) and DeathDoor.can_recover(self,b)
 
 func heal(a: Dictionary,b: Dictionary) -> bool:
 	if not can_heal(a,b):return false
@@ -971,21 +981,31 @@ func begin_enemy_phase() -> Dictionary:
 	var consequences=commit_casualties()
 	if standard_hold_required(info()):
 		standard_hold_turn=turn if not dispatch_is_objective() and capture_tiles().all(ally_holds_standard) else 0
-	phase="enemy"
 	for rider in units:rider.erase("canto_steps")
+	var guards=living(Watch.TEAM)
+	if guards.is_empty():begin_hostile_phase()
+	else:
+		phase=Watch.TEAM
+		for guard in guards:guard.acted=false;guard.moved=false;guard.erase("move_origin")
+	return consequences
+
+func begin_hostile_phase():
+	if phase==Watch.TEAM:
+		last_venom.merge(Conditions.tick_venom(self,Watch.TEAM),true)
+		for guard in living(Watch.TEAM):Conditions.clear(guard)
+	phase="enemy"
 	bring_in_enemy_waves()
 	for u in living("enemy"):
 		Wear.draw_spare(self,u)
 		u.erase("assisted_strike");u.acted=Press.part(u) or reserve_waiting(u);u.moved=false;u.erase("move_origin")
-	return consequences
 
 func can_attack(a: Dictionary,b: Dictionary,discord=false) -> bool:
 	if Press.part(a):return false
 	if a.get("press_role","")==Press.CORE and a.team!=phase and Press.remaining(units)==0:return false
-	if phase=="player" and a.team=="player" and not Fog.known(self,pos(b)):return false
+	if (phase=="player" and a.team=="player" or phase==Watch.TEAM and a.team==Watch.TEAM) and not Fog.known(self,pos(b)):return false
 	var d = distance(a,b)
 	var infighting=discord and phase=="enemy" and a.team=="enemy" and b.team=="enemy" and a.id!=b.id and (Conditions.has(self,a,"disoriented") or Conditions.has(self,b,"disoriented"))
-	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and (a.team!=b.team or infighting) and in_weapon_range(a,d,true) and a.weapon!="staff"
+	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and (not friendly(a,b) or infighting) and in_weapon_range(a,d,true) and a.weapon!="staff"
 
 func combat_defense(unit: Dictionary,magical: bool) -> int:
 	if not magical:
@@ -1277,7 +1297,8 @@ func finish_chapter(road: int=-1) -> bool:
 	return true
 
 func advance_chapter():
-	units=units.filter(func(unit):return not Paper.is_runner(unit))
+	units=units.filter(func(unit):return unit.team!=Watch.TEAM and not Paper.is_runner(unit))
+	if phase==Watch.TEAM:phase="player"
 	civilian_tiles.clear();dispatch={}
 	staff_lights.clear()
 	field_decoy=Decoy.EMPTY
@@ -1544,7 +1565,8 @@ func has_save_header(data) -> bool:
 		if not (data[key] is float or data[key] is int) or not is_finite(float(data[key])) or data[key]!=int(data[key]):return false
 	if int(data.version) not in [1,2,3,4,5,SAVE_VERSION]:return false
 	if int(data.chapter)<0 or int(data.turn)<1:return false
-	if data.phase not in ["player","enemy"] or data.stage not in ["camp","battle","ending"]:return false
+	if data.phase not in ["player","enemy",Watch.TEAM] or data.stage not in ["camp","battle","ending"]:return false
+	if data.phase==Watch.TEAM and data.stage!="battle":return false
 	if not data.completed is bool or not data.rng is String or not data.rng.is_valid_int():return false
 	return data.roster is Array and data.units is Array and data.deployed is Array
 
@@ -1699,6 +1721,8 @@ func valid_current_save(data) -> bool:
 		combat_ids[unit.id]=true
 		if Paper.is_runner(unit):
 			if ids.has(unit.id) or not Paper.valid(data,deployment_level,unit):return false
+		elif unit.team==Watch.TEAM:
+			if not Watch.valid(self,data,deployment_level,unit):return false
 		elif unit.team=="player":
 			if not ids.has(unit.id):return false
 			if data.stage=="battle" and unit.get("used_training_seal",false)!=ids[unit.id].get("used_training_seal",false):return false
@@ -1710,6 +1734,7 @@ func valid_current_save(data) -> bool:
 		if unit.x<0 or unit.y<0:return false
 		if not old_authored_camp and (unit.x>=bounds[0].length() or unit.y>=bounds.size()):return false
 	if not valid_commander_formation(data,content.chapters[int(data.chapter)]):return false
+	if data.phase==Watch.TEAM and not data.units.any(func(unit):return unit.team==Watch.TEAM):return false
 	if not Courier.valid(self,data) or not valid_enemy_waves(data,combat_ids) or not Surrender.valid(self,data,combat_ids):return false
 	if not Raids.valid(self,data) or not SupplyPosts.valid(self,data) or not Evac.valid_history(self,data):return false
 	for unit in data.units:
@@ -1822,7 +1847,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	if not (loss_chapter is int or loss_chapter is float) or not is_finite(float(loss_chapter)) or loss_chapter!=int(loss_chapter) or loss_chapter< -1 or loss_chapter>=content.chapters.size():return false
 	if unit.get("fallen",false)!=(loss_chapter>=0):return false
 	if in_battle:
-		if unit.get("team") not in ["player","enemy"] or not unit.get("acted") is bool:return false
+		if unit.get("team") not in ["player","enemy",Watch.TEAM] or not unit.get("acted") is bool:return false
 		for key in ["x","y"]:
 			if not (unit.get(key) is float or unit.get(key) is int) or not is_finite(float(unit[key])) or unit[key]!=int(unit[key]):return false
 		for key in ["moved","alerted","boss","raider","recovering"]:

@@ -453,7 +453,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
-| Map pressure | Timed defenses, divided standards, staggered enemy reserves, interceptable reinforcements, signal-linked allied arrivals, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
+| Map pressure | Timed defenses, divided standards, staggered enemy reserves, interceptable reinforcements, signal-linked allied arrivals, independent local patrols, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
 | Army systems | Large-scale atlas battles with deployments and standards, command range, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques, family notebooks with skill and practice inheritance | — |
 
@@ -666,6 +666,12 @@ With **Local companies hold standards** enabled, reading the north watch’s oil
 At the Charter Steps, enable **Field engineering** and finish an action at the petitioners’ gate to shorten the southern route to the upper standard. The shortcut enters the Ward seal bearer’s range. On Hard, taking both standards summons the East watch relief with a Hookguard sword. The gate attendant carries her tally to the clerk after the gate swings open. If the gate stays locked, the clerk leaves room in the minutes for the witnesses he could not hear.
 
 In the story editor, an opening battlefield consequence can assign a named local company to any secondary standard. A post linked to a route pin follows the town when the author moves it. The same saved deeds drive both the opening conversation and the battle objective.
+
+### Local watch patrols
+
+Enable **Local watch patrols** before deployment to put the local companies earned by earlier deeds on the board as green units. They take their own phase after your orders and before the enemy moves. They can step up to two tiles from their posts to attack, return to a clear post when they have no shot, and take healing from the company. A banner loses its local defender when the patrol moves away or falls. In **The Lamplighters’ watch** at Charter Steps, cover the western banner while the Lamplighters move to shoot.
+
+The **Watch class** on an opening consequence sets whether the company fields a Ranger, Knight, or Vanguard. A suspended battle keeps the watch units deployed on that attempt and resumes any unfinished local ally phase.
 
 ## Weapon proficiency and camp forging
 

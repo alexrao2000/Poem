@@ -192,6 +192,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  var free=[]
  for p in options:
   if p==here or not occupants.has(p):free.append(p)
+ if unit.team==game.Watch.TEAM:return game.Watch.plan(game,unit,self,free,options)
  if disoriented:return plan_discord(game,unit,free,options,occupants)
  var raid=plan_raid(game,unit,free,options,occupants,preparing_raid)
  if not raid.is_empty():return raid
@@ -214,7 +215,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  var ink_road=game.Winch.enemy_ink_road(game,unit,options,free)
  if not ink_road.is_empty():
   return {"position":game.Winch.far_bank(ink_road),"action":"erase_ink","target":"","alert":true,"ink_site":ink_road}
- var foes=game.living("enemy" if unit.team=="player" else "player")
+ var foes=game.opponents(unit)
  if unit.team=="player":
   var goals=game.capture_tiles()
   if game.commander_standard_active():

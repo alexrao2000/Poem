@@ -7,7 +7,7 @@ const Shutdown=preload("helpers/game_shutdown.gd")
 class PlannedTactics extends "res://scripts/tactics.gd":
  var choice={}
  var applications=0
- func plan(_game,_unit):return choice
+ func plan(_game,_unit: Dictionary,_preparing_raid=false) -> Dictionary:return choice
  func apply_plan(game,unit,action):
   applications+=1
   return super.apply_plan(game,unit,action)

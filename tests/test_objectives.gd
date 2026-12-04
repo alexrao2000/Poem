@@ -7,7 +7,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 class WaitingTactics extends "res://scripts/tactics.gd":
- func plan(game,unit):return {"position":game.pos(unit),"target":"","action":"wait"}
+ func plan(game,unit: Dictionary,_preparing_raid=false) -> Dictionary:return {"position":game.pos(unit),"target":"","action":"wait"}
 func _initialize():call_deferred("run")
 func canonical(data):return JSON.parse_string(JSON.stringify(data))
 

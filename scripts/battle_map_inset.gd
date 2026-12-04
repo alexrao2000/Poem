@@ -19,6 +19,7 @@ var navigation
 var dimensions=Vector2i.ZERO
 var terrain: ImageTexture
 var allies: Array[Vector2i]=[]
+var watch: Array[Vector2i]=[]
 var enemies: Array[Vector2i]=[]
 var reports: Dictionary={}
 var objectives: Array[Vector2i]=[]
@@ -58,6 +59,7 @@ func refresh(game):
  objectives.append_array(game.Fog.relay_points(game))
  objectives.append_array(game.commander_tiles())
  allies.assign(game.living("player").map(game.pos))
+ watch.assign(game.living(game.Watch.TEAM).map(game.pos))
  enemies.clear()
  for unit in game.living("enemy"):
   var tile: Vector2i=game.pos(unit)
@@ -65,6 +67,7 @@ func refresh(game):
  reports=game.Fog.unconfirmed_reports(game,seen)
  reserve_approaches=game.ReserveOrders.diverted_approaches(game).keys()
  tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Gold pennants mark objectives. Click to center the map."
+ if not watch.is_empty():tooltip_text+=" Green circles show local companies."
  if game.Fog.reports_active(game):
   tooltip_text+=" Hollow amber diamonds show last sightings."
  if not reserve_approaches.is_empty():tooltip_text+=" Amber triangles mark approaching reserves."
@@ -152,7 +155,7 @@ func _draw():
  var radius=clampf(area.size.x/float(dimensions.x)*.53,2.8,3.6)
  for point in sites:
   var center=chart_point(Vector2(point),area)
-  var extent=4.2 if point in allies or point in enemies else radius
+  var extent=4.2 if point in allies or point in watch or point in enemies else radius
   var square=Rect2(center-Vector2.ONE*extent,Vector2.ONE*extent*2)
   draw_rect(square,DARK)
   draw_rect(square.grow(-.65),SITE_COLORS[sites[point]])
@@ -160,6 +163,10 @@ func _draw():
   var center=chart_point(Vector2(point),area)
   draw_circle(center,3.3,DARK)
   draw_circle(center,2.25,ALLY)
+ for point in watch:
+  var center=chart_point(Vector2(point),area)
+  draw_circle(center,3.3,DARK)
+  draw_circle(center,2.25,Color("90db9f"))
  for point in enemies:
   var center=chart_point(Vector2(point),area)
   for layer in [3.8,2.6]:

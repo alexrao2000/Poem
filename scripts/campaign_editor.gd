@@ -1312,12 +1312,21 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
      var guard=beat.get("guard",{})
      var assigned=choice([""]+posts.keys(),guard.get("standard",""),func(key):
       if key.is_empty():beat.erase("guard")
-      else:beat.guard={"standard":key,"company":guard.get("company","Local watch")}
+      else:beat.guard=guard.merged({"standard":key,"company":guard.get("company","Local watch")},true)
       build_outcomes(panel,record);changed())
      assigned.set_item_text(0,"No local company")
      for n in posts.size():assigned.set_item_text(n+1,posts[posts.keys()[n]].label)
      field_label(panel,"Local company holds",assigned)
-     if not guard.is_empty():field_label(panel,"Company name",line_edit(guard.company,"Name on the standard",55,func(value):guard.company=value;changed()))
+     if not guard.is_empty():
+      field_label(panel,"Company name",line_edit(guard.company,"Name on the standard",55,func(value):guard.company=value;changed()))
+      var base:String=Draft.Rules.Watch.JOBS[0]
+      var watch_job=choice(Draft.Rules.Watch.JOBS,guard.get("job",base),func(value):
+       if value==base:guard.erase("job")
+       else:guard.job=value
+       changed())
+      watch_job.name="EditorLocalWatchClass"
+      watch_job.tooltip_text="Used when Local watch patrols is on."
+      field_label(panel,"Watch class",watch_job)
    dialogue_editor(panel,"OutcomeDialogue"+str(index),76,func():return beat.lines,func(lines):beat.lines=lines;changed(),kind)
   action(panel,"Add "+kind+" consequence",func():
    var source=sources[-1]

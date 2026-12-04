@@ -132,6 +132,7 @@ const SETUPS=[
  {"id":"archive_lamp_refuge","title":"One door for Kes","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"Sable is with Kes and the baby. The lamp room is one step south of Kes. The bindery is across the west aisle, where he can dry the forwarding letters.","steps":"Select Sable and choose Guide Kes to the lamp room. End the phase to see him shelter. Use Phase recall to let him continue to the bindery and preserve the north-saddle lead."},
  {"id":"council_countermarch","title":"The flag above the rail","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"Vey is still guarding the paved road. Lyra is one step from the council standard and Sable has yet to take the abbey flag.","steps":"Move Lyra one square north onto the council standard, then end the phase. Vey heads for the steps, leaving the road that Jory needs. Replay and leave the flag empty to see her hold position."},
  {"id":"council_ceasefire","title":"The roll at the rail","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["surrender","tactical_rewind","hard_campaign"],"rules":"The muster roll reached the council. Lyra and Sable hold the standards. Jory stands beside Vey on the paved road.","steps":"Select Jory and offer Vey a ceasefire. She leaves the field alive. End the phase to hold both flags while the capital relief arrives, or recall the phase to compare Vey's counterattack."},
+ {"id":"steps_local_watch","title":"The Lamplighters’ watch","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["local_watch","local_companies","tactical_rewind"],"rules":"The oil book brought the West Ridge Lamplighters to the western banner. The Upper stair guard is just beyond their bow range.","steps":"Inspect the green unit. End the player phase to see it step up and shoot. When it leaves the banner, send a company recruit to cover the post."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
  {"id":"steps_lease_receipts","title":"Two turns on the lower stair","chapter":23,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"The signed leases from Mill Gate delay the Watch relief until enemy phase five. The Granite reserve marches on its usual orders.","steps":"Read the arrival time at the war council, then deploy. Inspect the amber approach on the lower street. The relief still comes from that square, two phases later."},
  {"id":"steps_encircle","title":"Three sides of the stair","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["encircle","tactical_rewind","durability"],"rules":"Arden has the top of the stair. Sable holds the east landing. Lyra faces the wounded guard from below, with a seal bearer behind her.","steps":"Have Lyra target the Upper stair guard. Compare the ordinary forecast with Encircle, then confirm. If Arden or Sable spends their action first, the formation closes. Phase recall lets you try either approach again."},
@@ -588,6 +589,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ARCHIVE_FRONTS.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if level.enemies.size()<6 or not level.enemies[5].get("co_commander",false):return false
   if game.Winch.point(level.enemies[0].position)!=Vector2i(14,4) or game.Winch.point(level.enemies[5].position)!=Vector2i(12,17):return false
+ if id=="steps_local_watch":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Charter Steps" or level.deployment<4:return false
+  if not level.get("local_companies",[]).any(func(aid):return aid.company=="West Ridge Lamplighters"):return false
  if id in ["steps_registry_lane","steps_procession_gate"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Charter Steps" or level.deployment<4:return false
@@ -1044,6 +1049,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=ARCHIVE_WITHDRAWAL.keys()
   for member in game.roster:
    if member.id=="mara" and not game.equip(member,"casting_axe"):return false
+ if id=="steps_local_watch":
+  game.deployed=["lyra","oren","sera","ivo"]
+  var company=game.info().local_companies.filter(func(aid):return aid.company=="West Ridge Lamplighters")[0]
+  game.story_seen.append(company.token)
  if id=="steps_registry_lane":game.deployed=["lyra","oren","sera","recruit_arden"]
  if id=="steps_encircle":
   game.deployed=STAIR_COMPANY.keys()
@@ -1758,6 +1767,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.enemy_waves=game.enemy_waves.filter(func(wave):return int(wave.turn)>=game.turn or wave.get("arrive_on_defense",false))
   for member in game.living("player"):
    var tile=COUNCIL_TOWPATH_COMPANY[member.id];member.x=tile.x;member.y=tile.y
+  game.rewind.begin_phase(game)
+ elif id=="steps_local_watch":
+  var placements={"lyra":Vector2i(4,3),"oren":Vector2i(5,3),"sera":Vector2i(5,4),"ivo":Vector2i(4,4)}
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for foe in game.living("enemy"):
+   foe.ai="guard"
+   if foe.name=="Upper stair guard":foe.x=8;foe.y=2
   game.rewind.begin_phase(game)
  elif id=="steps_registry_lane":
   var placements={"lyra":Vector2i(6,3),"oren":Vector2i(13,2),"sera":Vector2i(17,13),"recruit_arden":Vector2i(18,13)}

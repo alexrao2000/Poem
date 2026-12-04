@@ -4,6 +4,7 @@ extends Control
 const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 static var edge_mask: GradientTexture2D
 var enemy=false
+var local=false
 var paper=false
 var motion: Tween
 var heading: Label
@@ -13,10 +14,10 @@ var slide_offset=0.0:
  set(value):slide_offset=value;place()
 
 func configure(parent: Control,side: String,turn: int,manuscript=false):
- name="PhaseBanner";mouse_filter=Control.MOUSE_FILTER_IGNORE;z_index=25;enemy=side=="enemy"
+ name="PhaseBanner";mouse_filter=Control.MOUSE_FILTER_IGNORE;z_index=25;enemy=side=="enemy";local=side=="local"
  paper=manuscript
  parent.add_child(self)
- heading=Label.new();heading.text="ENEMY PHASE" if enemy else "PLAYER PHASE"
+ heading=Label.new();heading.text="LOCAL ALLY PHASE" if local else "ENEMY PHASE" if enemy else "PLAYER PHASE"
  heading.add_theme_font_override("font",InterfaceSkin.display());heading.add_theme_font_size_override("font_size",50)
  var title_ink=Color("fff2d4")
  if paper:title_ink=Color("593040") if enemy else Color("28454c")
@@ -52,7 +53,8 @@ func _draw():
   draw_manuscript(w,h)
   return
  var uv=PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN])
- draw_colored_polygon(PackedVector2Array([Vector2(0,10),Vector2(w,0),Vector2(w,h-10),Vector2(0,h)]),Color(.28,.12,.17,.95) if enemy else Color(.07,.20,.30,.95),uv,ribbon_mask())
+ var ink=Color(.10,.27,.21,.95) if local else Color(.28,.12,.17,.95) if enemy else Color(.07,.20,.30,.95)
+ draw_colored_polygon(PackedVector2Array([Vector2(0,10),Vector2(w,0),Vector2(w,h-10),Vector2(0,h)]),ink,uv,ribbon_mask())
  draw_colored_polygon(PackedVector2Array([Vector2(0,10),Vector2(w,0),Vector2(w,2),Vector2(0,12)]),Color("bea473"),uv,ribbon_mask())
  draw_colored_polygon(PackedVector2Array([Vector2(0,h-2),Vector2(w,h-12),Vector2(w,h-10),Vector2(0,h)]),Color("bea473"),uv,ribbon_mask())
  for side in [-1,1]:
