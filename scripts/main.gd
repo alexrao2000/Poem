@@ -315,7 +315,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else FieldAudio.location_track(level)
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","reading_orders","triage","field_assists","withdrawal","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","reading_orders","triage","field_assists","withdrawal","emergency_evacuation","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -1014,6 +1014,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front("6eb42a938055f60f41da306362138d91ede22d3ec8726297adafd65e2040a431")
 		roads_between_template.content.prior_charter_signatures.push_front("2fff24639ad9650d09428b5d31fb2788c0203d9d0b03d2c0085af280fe88a3dd")
+		roads_between_template.content.prior_charter_signatures.push_front("6e575a3f44e4b03cad59c1cfa8c3ea62db3aeb7fc639b81fd445f65b32377d1f")
 		roads_between_template.content.prior_charter_signatures.push_front("8813d9765aa6edc73bce1ab5e0043c6be1f32c33d11ce2e9a67606ee7447c49c")
 		roads_between_template.content.prior_charter_signatures.push_front("c5bcb500cd3953c8a14593998f7e4313881211f90ae6bb61382d4e567a79d84e")
 		roads_between_template.content.prior_charter_signatures.push_front("fbf9739268298c99c2284d522a5cdc1b37e18f28ad9ca936b7d9d4a3cdffff86")
@@ -2201,8 +2202,12 @@ func update_side(presentation_sight=null):
 					button_in(side,caption,func():open_field_chest(site),busy or not allowed).name="OpenChest_"+site.id
 			var gate=game.Evac.gate_at(game,selected)
 			if not gate.is_empty():
-				var stranded=game.Evac.last_patient(game,selected)
-				var withdraw=button_in(side,"Rescue the remaining wounded" if stranded else "Escape via "+gate.name,withdraw_unit,busy or stranded);withdraw.name="EscapeRoad"
+				var stranded_patients=game.Evac.stranded_patients(game,selected)
+				if game.Evac.can_leave_wounded(game,selected,stranded_patients):
+					button_in(side,"Review emergency withdrawal",show_emergency_evacuation,busy).name="EmergencyEvacuation"
+				else:
+					var stranded=not stranded_patients.is_empty()
+					button_in(side,"Rescue the remaining wounded" if stranded else "Escape via "+gate.name,withdraw_unit,busy or stranded).name="EscapeRoad"
 			var courier_action=game.Courier.action(game,selected)
 			if not courier_action.is_empty():
 				var verb="Deliver " if courier_action=="deliver" else "Collect "
@@ -2536,7 +2541,20 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 	var shade=ColorRect.new();shade.color=Color(0.04,.06,.08,.55);battle_menu.add_child(shade);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var frame=PanelContainer.new();frame.name="MenuFrame";battle_menu.add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER);frame.offset_left=-280;frame.offset_right=280;frame.offset_top=-250;frame.offset_bottom=250
-	var commands=VBoxContainer.new();commands.add_theme_constant_override("separation",8);frame.add_child(commands)
+	var commands=VBoxContainer.new();commands.add_theme_constant_override("separation",8)
+	if not recall_order and not landmark_index:
+		var scroll=ScrollContainer.new();scroll.name="BattleMenuScroll";frame.add_child(scroll)
+		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.follow_focus=true
+		commands.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(commands)
+		var shell=battle_menu
+		var fit=func():
+			if not is_instance_valid(frame) or not is_instance_valid(shell) or shell.is_queued_for_deletion():return
+			var needed=commands.get_combined_minimum_size().y+frame.get_theme_stylebox("panel").get_minimum_size().y+2
+			var height=minf(maxf(500,needed),maxf(120,shell.size.y-32))
+			frame.offset_top=-height*.5;frame.offset_bottom=height*.5
+		shell.resized.connect(fit);commands.minimum_size_changed.connect(fit)
+		fit.call_deferred()
+	else:frame.add_child(commands)
 	if recall_order:
 		label_in(commands,"Recall turn %d"%game.turn,38,GOLD)
 		label_in(commands,"Return every fighter, item and order to the start of this player phase. You have %d of %d recalls left for this battle."%[game.rewind.LIMIT-game.rewind.spent,game.rewind.LIMIT],20)
@@ -2872,7 +2890,7 @@ func _unhandled_input(event):
 		show_debug_report();get_viewport().set_input_as_handled();return
 	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","emergency_evacuation","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_battle();get_viewport().set_input_as_handled();return
 	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		close_phase_losses();get_viewport().set_input_as_handled();return
@@ -3361,17 +3379,61 @@ func open_field_chest(site: Dictionary):
 	show_battle();busy=false;finish_action()
 	show_notice("%d smithing ingot%s recovered."%[site.chest.ingots,"" if site.chest.ingots==1 else "s"])
 
-func withdraw_unit():
+func show_emergency_evacuation():
+	if busy or selected==null:return
+	var patients=game.Evac.stranded_patients(game,selected)
+	if not game.Evac.can_leave_wounded(game,selected,patients):return
+	var gate=game.Evac.gate_at(game,selected)
+	var passenger=game.DeathDoor.passenger(game,selected)
+	screen="emergency_evacuation";reset_ui()
+	var height=minf(512,286+28*patients.size()+(28 if passenger!=null else 0))
+	var frame=menu_panel(460,false,height,true);frame.name="EmergencyWithdrawalReview"
+	var detail=scrolling_column(frame)
+	label_in(detail,"Emergency withdrawal",30,GOLD)
+	label_in(detail,selected.name+" can leave via "+gate.name+" and finish the chapter now.",20)
+	if passenger!=null:label_in(detail,passenger.name+" goes with "+selected.name+".",18)
+	label_in(detail,"Left on the field",20,GOLD)
+	for patient in patients:
+		var fate="Permanently lost" if game.permadeath else "Returns at the next council"
+		if not game.permadeath and game.trials.flags.sacrifice_cost and game.trials.has_recovery_cost():
+			fate="Next deployment · %d HP and %s"%[game.trials.recovery_health(patient),game.trials.recovery_supplies()]
+		label_in(detail,"%s · %s"%[patient.name,fate],18).name="Stranded_"+patient.id
+	var return_button=InterfaceSkin.primary(button_in(frame,"Return for the wounded",show_battle));return_button.name="ReturnForWounded"
+	button_in(frame,"Withdraw and leave the wounded",withdraw_unit.bind(true)).name="ConfirmEmergencyWithdrawal"
+	return_button.grab_focus()
+	var visible=game.Fog.sight(game)
+	highlight(visible)
+	MapOverlay.tiles(markers,patients.map(game.pos),Color(.78,.25,.17,.42),.054,"StrandedWithdrawalPatients",map_height)
+	MapOverlay.tiles(markers,[game.pos(selected)],Color(.24,.88,.70,.46),.049,"EmergencyWithdrawalExit",map_height)
+
+func withdraw_unit(leave_wounded=false):
 	if busy or selected==null or not action_save_ready():return
 	var rider=selected
 	var gate=game.Evac.gate_at(game,rider)
-	if not game.Evac.depart(game,rider) or not checkpoint_action("withdraw"):return
+	if not game.Evac.depart(game,rider,leave_wounded):return
+	if leave_wounded:
+		busy=true;skip_combat=false;show_battle(game.Fog.sight(game))
+	if not checkpoint_action("emergency_withdrawal" if leave_wounded else "withdraw"):return
 	var cut=world.get_node_or_null("MarginExit_"+gate.id)
 	var actor=unit_nodes.get(rider.id)
 	if is_instance_valid(cut) and is_instance_valid(actor):await present_margin_departure(cut,actor)
+	elif leave_wounded and is_instance_valid(actor):await present_emergency_departure(actor,game.pos(rider))
 	else:play_sfx("select")
+	if leave_wounded:busy=false;skip_combat=false
 	finish_action()
 	if game.result().is_empty():show_notice(rider.name+" is clear of the field.")
+
+func present_emergency_departure(actor: MapUnit,tile: Vector2i):
+	var board=game.board_size()
+	var step=Vector2i.LEFT if tile.x==0 else Vector2i.RIGHT if tile.x==board.x-1 else Vector2i.UP if tile.y==0 else Vector2i.DOWN
+	var outward=Vector3(step.x,0,step.y)
+	battle_hint.text="Tab · Skip withdrawal";arrange_battle_hint()
+	actor.set_tactical_details_visible(false);actor.face_step(step);actor.begin_rescue_transfer(1.0)
+	var motion=create_tween().set_parallel(true)
+	motion.tween_property(actor,"position",actor.position+outward*.78,.47)
+	motion.tween_method(actor.set_rescue_opacity,1.0,0.0,.23).set_delay(.25)
+	await combat_wait(motion)
+	actor.hide()
 
 func present_margin_departure(cut: Node3D,actor: MapUnit):
 	busy=true;skip_combat=false
@@ -4668,6 +4730,7 @@ func show_battle_result(outcome: String):
 				if condition.recovering:
 					var recovery="Next deployment · %d HP, %d tonic"%[condition.hp,condition.tonics]
 					status=status+"\n"+recovery if downed or unit.has("escaped_via") else recovery
+			if unit.has("left_behind"):status="Left behind\n"+status
 			label_in(row,"%s · Lv %d\n%s"%[unit.name,unit.level,status],16).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var single_battle=campaign_preview.get("return","")=="chapter"
 		button_in(frame,"Return to editor" if single_battle else "Continue the chronicle",func():

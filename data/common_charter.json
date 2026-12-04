@@ -761,6 +761,10 @@
         {"at": "closing", "chapter": "kiln", "event": "impounded_warrants", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The potter puts the warrants on a cooling rack and reads the scraped names out to the first bread queue. When she gets to her mother’s, somebody at the end answers for her."}
         ]},
+        {"at": "opening", "chapter": "bent_mile", "event": "@left_wounded", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At the kiln the drover asks why the last cart came in empty. She wipes the route onto a slate and marks the place where they had to leave the wounded."},
+          {"speaker": "lyra", "text": "Write their names before we take down the route. Let every cart coming in know who we’re waiting for."}
+        ]},
         {
           "at": "opening", "chapter": "bent_mile", "event": "west_flour_shed", "seen": true,
           "lines": [

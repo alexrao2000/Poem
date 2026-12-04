@@ -143,6 +143,7 @@ func _init(campaign: Dictionary={}):
 		if level.has("march_fork"):story_limit+=1
 		if GearDrops.has_carriers(level):story_limit+=1
 		if level.get("track_commander_fate",false):story_limit+=1
+		if level.has("exits"):story_limit+=1
 		var relays=Fog.relay_sites(level).size()
 		if relays>0:story_limit+=1+relays
 		if level.get("field_setting","")=="storybook":
@@ -480,6 +481,7 @@ func start_battle():
 		for event in Outcomes.COMMANDER_EVENTS:story_seen.erase(Outcomes.token(chapter,event))
 	civilian_tiles.clear();evacuated.clear()
 	for gate in info().get("exits",[]):story_seen.erase(Evac.token(chapter,gate.id))
+	story_seen.erase(Evac.left_wounded_token(chapter))
 	dispatch={}
 	story_seen.erase(Readings.token(chapter))
 	for hold in [true,false]:story_seen.erase(Readings.order_token(chapter,hold))
@@ -1595,7 +1597,7 @@ func valid_current_save(data) -> bool:
 		if not old_authored_camp and (unit.x>=bounds[0].length() or unit.y>=bounds.size()):return false
 	if not valid_commander_formation(data,content.chapters[int(data.chapter)]):return false
 	if not Courier.valid(self,data) or not valid_enemy_waves(data,combat_ids) or not Surrender.valid(self,data,combat_ids):return false
-	if not Raids.valid(self,data) or not SupplyPosts.valid(self,data):return false
+	if not Raids.valid(self,data) or not SupplyPosts.valid(self,data) or not Evac.valid_history(self,data):return false
 	for unit in data.units:
 		if not unit.get("carried_by","").is_empty():
 			if not combat_ids.has(unit.carried_by):return false

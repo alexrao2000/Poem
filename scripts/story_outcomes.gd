@@ -28,6 +28,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  for enemy in level.get("enemies",[])+level.get("hard_enemies",[]):
   if enemy.has("parley"):ids.append("@talk_"+enemy.parley.recruit)
  for gate in level.get("exits",[]):ids.append("@escape_"+gate.id)
+ if not level.get("exits",[]).is_empty():ids.append(preload("res://scripts/field_evacuation.gd").LEFT_WOUNDED_EVENT)
  if not Readings.stations(level).is_empty():
   ids.append(Readings.EVENT)
   if level.get("site_scenes",[]).any(func(site):return site.has("escort")):ids.append(Readings.MARCH)
@@ -58,6 +59,7 @@ static func token(index: int,event: String) -> String:
  if event.begins_with("@raid_"):return preload("res://scripts/chest_raids.gd").token(index,event.trim_prefix("@raid_"),"escaped")
  if event.begins_with("@post_raided_"):return preload("res://scripts/supply_posts.gd").token(index,event.trim_prefix("@post_raided_"))
  if event.begins_with("@escape_"):return preload("res://scripts/field_evacuation.gd").token(index,event.trim_prefix("@escape_"))
+ if event==preload("res://scripts/field_evacuation.gd").LEFT_WOUNDED_EVENT:return preload("res://scripts/field_evacuation.gd").left_wounded_token(index)
  if event.begins_with("@talk_"):return "parley_%d_%s"%[index,event.trim_prefix("@talk_")]
  if event.begins_with("@ally_talk_"):return preload("res://scripts/field_parley.gd").ally_talk_token(index,event.trim_prefix("@ally_talk_"))
  return "dispatch_delivered_%d"%index if event==DISPATCH else "site_scene_%d_%s"%[index,event]
@@ -76,6 +78,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    var title="Delivered "+chapter.level.dispatch.name if event==DISPATCH else str(event).replace("_"," ").capitalize()
    if str(event).begins_with(RAISED_DECK):title="Switched the decks · "+event.trim_prefix(RAISED_DECK).replace("_"," ").capitalize()
    if str(event).begins_with("@escape_"):title="Last unit escaped via "+str(event).trim_prefix("@escape_").replace("_"," ").capitalize()
+   if event==preload("res://scripts/field_evacuation.gd").LEFT_WOUNDED_EVENT:title="Withdrew with wounded left behind"
    if str(event).begins_with("@detained_"):title="Detained · "+str(event).trim_prefix("@detained_").replace("_"," ").capitalize()
    elif chapter.level.get("site_scenes",[]).any(func(site):return site.has("escort") and site.id==event):title="Sheltered · "+title
    if str(event).begins_with("@raid_"):title="Enemy escaped with · "+str(event).trim_prefix("@raid_").replace("_"," ").capitalize()

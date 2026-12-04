@@ -580,7 +580,9 @@ Switch on **Consecutive weapon strikes** to try brave-style exchanges with the *
 
 ## Evacuation roads
 
-Enable **Evacuation objectives** for chapter 16, *The Bent Mile*. The short chalk road leaves the map north through the toll wall. The longer wagon road runs east close to the reeve. Move a recruit onto a marked edge and choose **Escape**. A carrier takes their paired ally or rescued patient with them. Departed units leave the map and retain their equipment, training and wounds for chapter resolution. The last standing unit must collect any stranded survivor before leaving. Fallen units remain subject to the campaign’s usual loss rules. After the first unit leaves, this battle stays a withdrawal even if the option changes.
+Enable **Evacuation objectives** for chapter 16, *The Bent Mile*. The short chalk road leaves the map north through the toll wall. The longer wagon road runs east close to the reeve. Move a recruit onto a marked edge and choose **Escape**. A carrier takes their paired ally or rescued patient with them. Departed units leave the map and retain their equipment, training and wounds for chapter resolution. By default, the last standing unit must collect any stranded survivor before leaving. Fallen units remain subject to the campaign’s usual loss rules. After the first unit leaves, this battle stays a withdrawal even if the option changes.
+
+With **Emergency withdrawal** on, the last standing ally can review a departure that leaves wounded allies on the field. The preview marks their tiles and names each person and their fate. The action completes the chapter immediately. Permadeath makes the losses permanent, and **Death events & legacy supplies** can award legacy credit. With permadeath off, the wounded return at the next council and **Sacrifice costs & openings** applies its configured recovery penalties. Lyra must be carried out if she is down. Try **One more trip to the fold** in Debug.
 
 The road taken by the last unit determines what the company sees at Kiln Court. Authors can add up to four named edge exits to a rout map in the campaign editor. Each exit becomes a selectable event in the story editor.
 

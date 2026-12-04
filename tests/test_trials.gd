@@ -9,6 +9,7 @@ func fall(game,id: String):
  unit.hp=0;unit.erase("downed");unit.erase("bleed_turns");game.commit_casualties()
 func victory(game):
  for enemy in game.living("enemy"):enemy.hp=0
+ game.enemy_waves.clear()
  if game.info().objective=="survive":game.turn=int(game.info().turn_limit)+1
  if game.info().objective=="seize":game.units[0].x=game.objective_position().x;game.units[0].y=game.objective_position().y
  assert(game.result()=="victory");game.finish_chapter()

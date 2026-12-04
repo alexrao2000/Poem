@@ -49,9 +49,79 @@ func run():
  assert(labels.any(func(label):return "4 evacuated" in label.text))
  assert(labels.any(func(label):return "Ivo" in label.text and "Carried to safety" in label.text))
  await preload("helpers/game_shutdown.gd").dispose(app)
+ await check_emergency_withdrawal(built)
  var bad=draft.data.chapters[15].level.exits[0];bad.position=[3,3];assert(not draft.battle_problem(draft.data.chapters[15].level).is_empty())
  print("PASS: three escape routes, last survivor rescue, allegiance and experience after leaving, locked objectives, no repeated departures, saved withdrawals and different next-chapter scenes")
  quit()
+
+func check_emergency_withdrawal(built: Dictionary):
+ var game=Rules.new(built.content)
+ assert(Debug.start(game,"bent_emergency_evacuation",60417))
+ var exit=Vector2i(6,19);var patient_tile=Vector2i(5,18)
+ var sable=game.at(exit);var ivo=game.at(patient_tile)
+ var report=game.Evac.left_wounded_token(game.chapter)
+ var initial=game.export_code("battle")
+ game.trials.flags.emergency_evacuation=false
+ assert(not game.Evac.depart(game,sable,true) and game.DeathDoor.downed(ivo))
+ game.trials.flags.emergency_evacuation=true
+ assert(not game.Evac.depart(game,sable) and report not in game.story_seen)
+ var forged=game.save_data("battle",false).duplicate(true)
+ forged.story_seen.append(report)
+ assert(not game.valid_save(forged))
+ assert(game.move_unit(sable,Vector2i(6,18)) and game.DeathDoor.rescue(game,sable,ivo))
+ game.begin_enemy_phase();game.next_player_turn()
+ assert(game.move_unit(sable,exit) and game.Evac.depart(game,sable) and game.result()=="victory")
+ assert(report not in game.story_seen and game.evacuated.size()==4)
+
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-emergency-withdrawal-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var final=""
+ for skip in [false,true]:
+  assert(game.import_code(initial)=="battle")
+  app.game=game;app.make_map(false);app.show_battle()
+  app.click_tile(exit,"recruit_sable")
+  var before=game.save_data("battle").duplicate(true)
+  app.side.get_node("EmergencyEvacuation").pressed.emit()
+  var safe=app.ui.find_child("ReturnForWounded",true,false)
+  assert(app.screen=="emergency_evacuation" and safe.has_focus())
+  assert(app.ui.find_child("Stranded_ivo",true,false).text=="Ivo · Permanently lost")
+  assert(app.markers.has_node("StrandedWithdrawalPatients"))
+  assert(game.save_data("battle")==before)
+  safe.pressed.emit()
+  assert(app.screen=="battle" and game.save_data("battle")==before)
+  app.side.get_node("EmergencyEvacuation").pressed.emit()
+  app.ui.find_child("ConfirmEmergencyWithdrawal",true,false).pressed.emit()
+  assert(app.busy and game.result()=="victory" and game.trials.pressure==0)
+  var saved=Rules.new(built.content)
+  assert(saved.load_game(app.save_path)=="battle" and saved.result()=="victory")
+  assert(saved.at(patient_tile)==null and saved.units.any(func(unit):return unit.id=="ivo" and unit.get("left_behind",false)))
+  assert(saved.trials.credits==1 and saved.trials.losses.has("ivo") and saved.evacuated.size()==3)
+  assert(not saved.rewind.use(saved))
+  if skip:
+   var tab=InputEventKey.new();tab.keycode=KEY_TAB;tab.pressed=true;app._input(tab)
+  while app.busy or app.screen!="result":await process_frame
+  var labels=app.ui.find_children("*","Label",true,false)
+  assert(labels.any(func(label):return "Ivo" in label.text and "Left behind" in label.text and "permanently lost" in label.text))
+  if skip:assert(game.export_code("battle")==final)
+  else:final=game.export_code("battle")
+  assert(saved.finish_chapter() and saved.chapter==16 and saved.valid_save(saved.save_data("camp")))
+  assert(Draft.Outcomes.lines(built.story,16,"opening",saved.story_seen).any(func(line):return line.text.contains("last cart came in empty")))
+
+ assert(game.import_code(initial)=="battle")
+ game.permadeath=false;game.trials.flags.sacrifice_cost=true
+ sable=game.at(exit);ivo=game.at(patient_tile)
+ var patient=game.evacuated.filter(func(unit):return unit.id=="oren")[0]
+ game.evacuated.erase(patient);game.units.append(patient);patient.erase("escaped_via")
+ patient.hp=0;game.DeathDoor.fall(game,patient);patient.carried_by=sable.id;game.DeathDoor.synchronize(game,sable)
+ assert(game.Evac.depart(game,sable,true) and game.valid_save(game.save_data("battle",false)))
+ assert(ivo.left_behind and not game.DeathDoor.downed(ivo) and game.trials.credits==0)
+ assert(patient in game.evacuated and game.DeathDoor.downed(patient))
+ assert(game.finish_chapter())
+ var survivor=game.roster.filter(func(unit):return unit.id=="ivo")[0]
+ assert(not survivor.fallen and game.trials.deployment_condition(game,survivor,game.chapter).recovering)
+ await preload("helpers/game_shutdown.gd").dispose(app)
+ print("PASS: the last ally can review or cancel an emergency withdrawal, sacrifice only stranded patients, preserve a passenger, and transfer the loss or recovery before playback")
 
 func check_folio_evacuation():
  var draft=Draft.new();draft.load_last_margin_template()
