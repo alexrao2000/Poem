@@ -285,7 +285,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("armory"):return Armory.pending(self,scene)
 	if scene.has("siege"):return trials.flags.siege_bells
 	if scene.has(Fog.REFLECTOR) and not Fog.active(self):return false
-	if Fog.active(self) and scene.get("signal_relay",false) and Fog.signal_snuffed(self,scene):return true
+	if Fog.active(self) and scene.get("signal_light",false) and Fog.signal_snuffed(self,scene):return true
 	if scene.has("floodgate") and Winch.blot_token(chapter,scene) in story_seen:return trials.flags.engineering
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
 	if scene.has(Anchors.FIELD):return trials.flags.engine_anchors
@@ -332,7 +332,7 @@ func release_latch(caster: Dictionary,scene: Dictionary) -> Dictionary:
 	return record_site_scene(scene,caster)
 
 func record_site_scene(scene: Dictionary,visitor: Dictionary) -> Dictionary:
-	if scene.get("signal_relay",false) and Fog.signal_snuffed(self,scene):
+	if scene.get("signal_light",false) and Fog.signal_snuffed(self,scene):
 		story_seen.erase(Fog.snuff_token(chapter,scene))
 		return {"lit":true,"relit":true}
 	var diverted=scene.id==Flood.stop_scene(info()) and Flood.active(self)
@@ -533,7 +533,7 @@ func start_battle():
 	story_seen.erase(Readings.token(chapter))
 	for hold in [true,false]:story_seen.erase(Readings.order_token(chapter,hold))
 	story_seen.erase(Fog.relay_token(chapter))
-	for site in Fog.relay_sites(info()):story_seen.erase(Fog.snuff_token(chapter,site))
+	for site in Fog.contestable_sites(info()):story_seen.erase(Fog.snuff_token(chapter,site))
 	story_seen.erase("dispatch_delivered_%d"%chapter)
 	var flood_stop=Flood.stop_scene(info())
 	if not flood_stop.is_empty():story_seen.erase(site_scene_token({"id":flood_stop}))

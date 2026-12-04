@@ -898,6 +898,8 @@ func site_scenes_valid(scenes) -> bool:
     seen.append(id)
   if not scene.get("signal_light",false) is bool:return false
   if not scene.get("signal_relay",false) is bool or (scene.get("signal_relay",false) and not scene.get("signal_light",false)):return false
+  var contestable=scene.get(Rules.Fog.CONTESTABLE,false)
+  if not contestable is bool or (contestable and not scene.get("signal_light",false)):return false
   if scene.has(Rules.Fog.REFLECTOR):
    var beams=scene[Rules.Fog.REFLECTOR]
    if not scene.get("signal_light",false) or scene.get("signal_relay",false) or not beams is Dictionary:return false
@@ -1229,6 +1231,8 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var ink_supplies={}
  var holding_tiles={}
  for site in level.get("site_scenes",[]):
+  if site.get(Rules.Fog.CONTESTABLE,false) and not site in Rules.Fog.opening_signal_sites(level):
+   return "Give a contestable lamp its own signal site."
   if site.has(Rules.Fog.REFLECTOR):
    var beams=site[Rules.Fog.REFLECTOR]
    if level.presentation=="valley_table" or not walkable(level,beams.rest) or not walkable(level,beams.turned):

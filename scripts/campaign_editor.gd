@@ -1905,6 +1905,17 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   changed())
  range_field.name="EditorSignalRange";range_field.suffix="tiles"
  field_label(signal_row,"Signal radius",range_field)
+ var contest=CheckButton.new();contest.name="EditorSignalContestable"
+ contest.text="Enemy pursuers can darken this lamp"
+ contest.tooltip_text="With Contested signal lamps on, an enemy that reaches this tile can spend an action to put the light out."
+ contest.button_pressed=scene.get(sight.CONTESTABLE,false)
+ contest.visible=signal_control.button_pressed and not scene.get("signal_relay",false)
+ panel.add_child(contest)
+ contest.toggled.connect(func(enabled):
+  if enabled:scene[sight.CONTESTABLE]=true
+  else:scene.erase(sight.CONTESTABLE)
+  picker.set_item_text(index,tile_scene_label(scene))
+  changed())
  var relay_control=CheckButton.new();relay_control.name="EditorSignalRelay";relay_control.text="Count toward a signal relay victory"
  relay_control.button_pressed=scene.get("signal_relay",false);panel.add_child(relay_control)
  relay_control.visible=(layout.objective=="survive" and signal_control.button_pressed) or relay_control.button_pressed
@@ -1912,6 +1923,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   if enabled:scene.signal_relay=true
   else:scene.erase("signal_relay")
   relay_control.visible=(layout.objective=="survive" and signal_control.button_pressed) or enabled
+  contest.visible=signal_control.button_pressed and not enabled
   picker.set_item_text(index,tile_scene_label(scene))
   changed())
  var signal_dialogue_hint=heading(panel,"Write {visitor} in the dialogue to name the ally who lights this signal.",15)
@@ -1937,6 +1949,8 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   if enabled:scene.signal_light=true
   else:
    scene.erase("signal_light");scene.erase("signal_range");scene.erase("signal_relay")
+   scene.erase(sight.CONTESTABLE)
+   contest.set_pressed_no_signal(false)
    var had_reflector=scene.erase(sight.REFLECTOR)
    relay_control.set_pressed_no_signal(false)
    range_field.set_value_no_signal(sight.SIGNAL_DEFAULT)
@@ -1944,6 +1958,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   signal_row.visible=enabled;signal_dialogue_hint.visible=enabled
   reflector.visible=enabled and not relay_control.button_pressed
   relay_control.visible=enabled and layout.objective=="survive"
+  contest.visible=enabled and not relay_control.button_pressed
   picker.set_item_text(index,tile_scene_label(scene))
   changed())
  var refill=CheckButton.new();refill.name="EditorTileSceneTonics";refill.text="Refill the visiting ally’s field tonics"
@@ -2227,6 +2242,7 @@ func tile_scene_label(scene: Dictionary) -> String:
  if scene.has("ferry"):kind="Ferry berth"
  elif scene.has("engine_anchor"):kind="Engine anchor"
  elif scene.get("signal_relay",false):kind="Relay signal"
+ elif scene.get(Draft.Rules.Fog.CONTESTABLE,false):kind="Contestable lamp"
  elif scene.get("signal_light",false):kind="Signal lamp"
  elif scene.has("floodgate") and level().get("field_setting","")=="storybook":
   kind="Ink road"

@@ -147,6 +147,7 @@ const SETUPS=[
  {"id":"archive_counterproof","title":"The river under the copper","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","treasure","chest_raids","hard_campaign"],"rules":"The original type is safe. The Copper courier can reach the proof case this phase. Mara has a throwing axe, and Nell is beside the partition.","steps":"Breach the stack partition with Mara. Move Nell through the opening and pick the case. Replay and give the courier time to take it and run for the east doors."},
  {"id":"archive_readers_stair","title":"The stair the readers kept","chapter":24,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","barriers","treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"Anwen reached shelter at Charter Steps. Her stair brings two allies behind the stack partition while the company crosses the main intake.","steps":"Open Positions, choose Readers’ stair, and apply the formation. Nell and Tem are in slots five and six. Move Nell beside the copper case and pick it before the courier takes it on enemy phase five."},
  {"id":"archive_shutters","title":"Light below the flood line","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"The gallery and the plate vault are dark. Arden has reached the upper shutter. Linnet is across the first intake near the low lamp, and Sable is on the opposite bank.","steps":"Move Arden east and have him wait at the gallery lamp to uncover the bowman. Move Linnet south and wait to reveal the vault examiner. Sable can cross the service bridge to join Linnet."},
+ {"id":"archive_shutter_watch","title":"Keep a hand on the shutter","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","contested_signals","tactical_rewind"],"rules":"Sable is holding the open vault shutter. The Low stair sweep is beside it. The lamp lights the examiner’s approach and the dry steps to the plates.","steps":"End the phase with Sable in place to hold the light. To see the fog return, take her back across the service bridge and end the phase. Clear the shutter and finish an allied action there to reopen it."},
  {"id":"archive_two_fronts","title":"Two fronts at the Archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"Arden has reached Brann in the gallery, and Tem faces the examiner from the vault bridge. Both commanders are wounded.","steps":"Press G to move between the commanders in sight. Have Arden strike Brann and Tem shoot the examiner. Try either order and see when the Archive falls."},
  {"id":"archive_cut_bridge","title":"Boards in the intake","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","tactical_rewind"],"rules":"Mara is at the west end of the service bridge. Tem is still on the boards, and the Plate vault examiner is on the east bank.","steps":"Move Tem west and finish his action. Have Mara strike the service bridge. The examiner must go around by the south crossing. Use phase recall to try holding the service bridge instead."},
  {"id":"archive_covered_retreat","title":"Last off the service bridge","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","covered_retreat","tactical_rewind"],"rules":"Arden is carrying Tem and has already spent his action. Sable holds the west end of the service bridge. Mara is ready to cut it when the company is clear.","steps":"Select Sable, open Assist an ally, and choose Covering withdrawal for Arden. After both step back, strike the service bridge with Mara’s throwing axe."},
@@ -625,12 +626,15 @@ static func start(game,id: String,seed_value: int) -> bool:
    var sites=level.get("site_scenes",[])
    if not sites.any(func(site):return site.id=="stack_partition" and site.has("barrier")):return false
    if not sites.any(func(site):return site.id=="counterproof_box" and site.has("chest")):return false
- if id=="archive_shutters":
+ if id in ["archive_shutters","archive_shutter_watch"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or level.deployment<SHUTTER_COMPANY.size():return false
   if not SHUTTER_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   var shutters=level.get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
   if not ["gallery_shutter","vault_shutter"].all(func(key):return shutters.any(func(site):return site.id==key)):return false
+  if id=="archive_shutter_watch":
+   if not shutters.any(func(site):return site.id=="vault_shutter" and site.get(game.Fog.CONTESTABLE,false)):return false
+   if not level.enemies.any(func(foe):return foe.get("name","")=="Low stair sweep" and foe.get("arrival_turn",0)==3):return false
  if id=="archive_readers_stair":
   var level=game.content.chapters[setup.chapter]
   var token=game.Outcomes.token(setup.chapter-1,"procession_reader")
@@ -1125,7 +1129,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.site_scene_token({"id":"type_case"}))
   for member in game.roster:
    if member.id=="mara" and not game.equip(member,"casting_axe"):return false
- if id=="archive_shutters":game.deployed=SHUTTER_COMPANY.keys()
+ if id in ["archive_shutters","archive_shutter_watch"]:game.deployed=SHUTTER_COMPANY.keys()
  if id=="archive_two_fronts":game.deployed=ARCHIVE_FRONTS.keys()
  if id=="archive_cut_bridge":game.deployed=ARCHIVE_CROSSING.keys()
  if id=="archive_lamp_refuge":game.deployed.assign(["lyra","recruit_sable","recruit_meret","recruit_linnet","recruit_arden","recruit_tem"])
@@ -1844,9 +1848,22 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):
    if enemy.name!="Copper courier":enemy.ai="guard"
- elif id=="archive_shutters":
+ elif id in ["archive_shutters","archive_shutter_watch"]:
+  var placements=SHUTTER_COMPANY.duplicate()
+  if id=="archive_shutter_watch":
+   placements.recruit_sable=Vector2i(9,16)
+   placements.recruit_linnet=Vector2i(7,16)
+   placements.recruit_arden=Vector2i(7,18)
+   game.turn=3;game.phase="enemy";game.bring_in_enemy_waves()
+   game.turn=4;game.phase="player"
+   for foe in game.living("enemy"):
+    if foe.name=="Low stair sweep":
+     foe.x=10;foe.y=16;foe.hp=6
+    else:foe.ai="guard"
+   game.story_seen.append(game.site_scene_token({"id":"vault_shutter"}))
   for member in game.living("player"):
-   var tile=SHUTTER_COMPANY[member.id];member.x=tile.x;member.y=tile.y
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+  game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
  elif id=="archive_two_fronts":
   for member in game.living("player"):

@@ -603,7 +603,9 @@ In the tome, **Blot out ink roads** lets a unit close a crossing from either ban
 
 **Advance into fog** lets a selected ally attempt the teal movement tiles beyond shared sight. An unseen enemy leaves that route in the preview. On contact the ally stops at the last open tile and spends their action. Use a scout or a lantern when you need to know the route before committing. Ordinary attacks and mounted retreats still use scouted ground.
 
-Enable **Contested relay signals** to give enemy pursuers a new order at West Beacon. A raider who can reach an unoccupied lit relay lamp can spend an action to put it out. Its sight and relay progress drop until an ally finishes an action on the lamp. Keep a guard on the lamp to prevent the raid. Ordinary scouting lamps remain permanent. Try **Keep the charcoal lamp lit** in Debug. In the campaign editor, the rule applies to tile events that count toward a signal relay victory.
+Enable **Contested signal lamps** to let an enemy pursuer spend an action darkening a lit lamp it can reach. Station an ally on the lamp to protect it. At West Beacon, losing a relay lamp also sets back the signal objective. Try **Keep the charcoal lamp lit** in Debug.
+
+At the Drowned Archive, the low vault shutter can be closed by the Low stair sweep. Keep Sable on it to see the examiner and the dry steps. Clear the lamp’s square and finish an allied action there to reopen it. Try **Keep a hand on the shutter** in Debug to compare holding the light with withdrawing over the service bridge.
 
 Escort Marta to shelter at Pale Weir to start West Beacon with the charcoal relay lit. With **Fog and scouting** enabled, it reveals the watcher on the east bend and counts as one of the three signals. If the Torchrush crew puts it out, finish an action on the lamp to relight it.
 

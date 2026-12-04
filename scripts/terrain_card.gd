@@ -175,7 +175,8 @@ func inspect(game,point: Vector2i,selected=null):
   var count=signal_preview.size()
   var coverage="All tiles already in sight" if count==0 else "%d %s outside current sight"%[count,"tile" if count==1 else "tiles"]
   var action="Relight signal" if signals.any(func(site):return game.Fog.signal_snuffed(game,site)) else "Light signal"
-  if game.info().get("field_setting","")=="print_room":action="Open shutter lamp"
+  if game.info().get("field_setting","")=="print_room":
+   action="Reopen shutter lamp" if signals.any(func(site):return game.Fog.signal_snuffed(game,site)) else "Open shutter lamp"
   var signal_note="%s · Range %d\n%s"%[action,radius,coverage]
   dialogue.text=signal_note if deadline.is_empty() else dialogue.text+"\n"+signal_note
  var reflector=game.Fog.reflector_at(game,point) if known else {}
@@ -303,6 +304,16 @@ func inspect(game,point: Vector2i,selected=null):
    dialogue.text=stop.capitalize()+(" · Pressure released" if game.Flood.is_steam(game.info()) else " · Ink diverted" if ink_tide else " · Water diverted");dialogue.show()
   elif game.Flood.active(game):
    dialogue.text=stop.capitalize()+(" · Stop steam here" if game.Flood.is_steam(game.info()) else " · Finish an action to stop the tide" if ink_tide else " · Stop surges here");dialogue.show()
+ if limited and known and game.trials.flags.contested_signals:
+  for lamp in game.Fog.contestable_sites(game.info()):
+   if game.Winch.point(lamp.position)!=point:continue
+   if game.Fog.signal_lit(game,lamp) and not dialogue.visible:
+    dialogue.text="Signal lit"
+   var guard=game.at(point)
+   var warning="Held by an ally" if guard!=null and guard.team=="player" else "Enemy pursuers can darken it"
+   dialogue.text+=("\n" if not dialogue.text.is_empty() else "")+warning
+   dialogue.show()
+   break
  if show_survey and deadline.is_empty():
   var order=Valley.Orders.tile_caption(game,point)
   if not order.is_empty():dialogue.text=order;dialogue.show()

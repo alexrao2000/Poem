@@ -206,6 +206,7 @@ func verify_legacy_archive(draft):
  escort.unit.x+=1
  assert(not resumed.valid_save(earlier_hard))
  await verify_shutters(app,current,index)
+ await verify_contested_shutter(app,current)
  await preload("helpers/game_shutdown.gd").dispose(app)
  print("PASS: a suspended raid keeps the old archive and its exit while a fresh battle uses the east stack hall")
 
@@ -249,6 +250,55 @@ func verify_shutters(app,content: Dictionary,index: int):
  assert(resumed.import_code(old.export_code("battle"))=="battle" and not resumed.Fog.active(resumed))
  assert(resumed.terrain(Vector2i(8,17))=="~" and resumed.board_size()==Vector2i(38,26))
  print("PASS: two Archive shutters reveal exactly their previewed ambushers, light the nearby arena, save and recall their state, and preserve the earlier Archive battle on import")
+
+func verify_contested_shutter(app,content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"archive_shutter_watch",2197))
+ var shutter=Vector2i(9,16)
+ var examiner=Vector2i(12,17)
+ var scene=game.Fog.contestable_sites(game.info())[0]
+ assert(scene.id=="vault_shutter" and game.Fog.signal_lit(game,scene) and game.Fog.known(game,examiner))
+ var starting=game.export_code("battle")
+ var planner=Tactics.new()
+ game.begin_enemy_phase()
+ assert(planner.plan(game,game.at(Vector2i(10,16))).action!="snuff_signal")
+ assert(game.Fog.signal_lit(game,scene))
+
+ assert(game.import_code(starting)=="battle")
+ var sable=game.at(shutter)
+ assert(game.move_unit(sable,Vector2i(7,17)) and game.wait_unit(sable))
+ game.begin_enemy_phase()
+ var raider=game.at(Vector2i(10,16))
+ var order=planner.plan(game,raider)
+ assert(order.action=="snuff_signal" and order.position==shutter)
+ planner.apply_plan(game,raider,order)
+ assert(order.signal_snuffed and raider.acted and game.Fog.signal_snuffed(game,scene))
+ assert(not game.Fog.known(game,examiner) and game.scouted_ground.has(examiner))
+ var dark=game.save_data("battle").duplicate(true)
+ var loaded=Rules.new(content)
+ assert(loaded.restore_save(dark)=="battle" and not loaded.Fog.signal_lit(loaded,scene))
+ dark.story_seen.erase(game.site_scene_token(scene))
+ assert(not loaded.valid_save(dark))
+
+ raider.hp=0
+ game.next_player_turn()
+ app.game=game;app.make_map();app.show_battle()
+ var lamps=app.world.get_meta("archive_lamps")
+ assert(is_zero_approx(lamps[shutter].get_node("Hood/LampLight").light_energy))
+ assert(game.move_unit(sable,shutter))
+ app.refresh_pieces();app.highlight();app.click_tile(shutter)
+ var reopen=app.side.get_node("OpenArchiveLamp")
+ assert(reopen.text=="Reopen shutter lamp")
+ reopen.pressed.emit()
+ assert(app.screen=="battle","Reopening skips the first-light dialogue.")
+ while app.busy:await process_frame
+ assert(game.Fog.signal_lit(game,scene) and game.Fog.known(game,examiner))
+ assert(app.unit_nodes[game.at(examiner).id].visible)
+ assert(game.story_seen.count(game.site_scene_token(scene))==1)
+ assert(game.rewind.use(game) and game.Fog.signal_snuffed(game,scene))
+ game.start_battle()
+ assert(not game.Fog.signal_snuffed(game,scene) and not game.Fog.signal_lit(game,scene))
+ print("PASS: the vault shutter can be guarded, darkened, saved, reopened without repeated dialogue, recalled and reset")
 
 func scenery_for_lamp(game) -> Dictionary:
  var scenery=Scenery.new();scenery.batching_enabled=false

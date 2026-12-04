@@ -22,6 +22,7 @@ const MAP_STATE=&"field_visibility_state"
 const UNKNOWN_GROUND="?"
 const WASH_REVEAL=&"RecedingInkWash"
 const REFLECTOR="signal_reflector"
+const CONTESTABLE="signal_contestable"
 const TURNED_PREFIX="signal_turned_"
 static var folio_wash: ShaderMaterial
 static var ridge_fog: ShaderMaterial
@@ -32,6 +33,10 @@ static func active(game) -> bool:
 static func relay_sites(level: Dictionary) -> Array:
  if level.get("objective")!="survive":return []
  return level.get("site_scenes",[]).filter(func(site):return site.get("signal_relay",false))
+
+static func contestable_sites(level: Dictionary) -> Array:
+ var relays=relay_sites(level)
+ return level.get("site_scenes",[]).filter(func(site):return site in relays or site.get(CONTESTABLE,false))
 
 static func opening_signal_sites(level: Dictionary) -> Array:
  if not supports_fog(level):return []
@@ -109,7 +114,7 @@ static func contested(game,unit: Dictionary) -> Array:
  if not game.trials.flags.contested_signals or not active(game) or game.phase!="enemy":return []
  if unit.team!="enemy" or unit.weapon=="staff" or unit.get("boss",false) or unit.get("ai","")!="pursue":return []
  if not game.can_act(unit):return []
- return relay_sites(game.info()).filter(func(site):return signal_lit(game,site))
+ return contestable_sites(game.info()).filter(func(site):return signal_lit(game,site))
 
 static func snuff(game,unit: Dictionary) -> bool:
  var tile: Vector2i=game.pos(unit)
@@ -135,9 +140,9 @@ static func valid_signal_history(game,seen: Array) -> bool:
   var sites=relay_sites(game.content.chapters[index])
   var complete=relay_token(index) in seen
   if complete and (sites.is_empty() or sites.any(func(site):return game.site_scene_token(site,index) not in seen)):return false
-  if not complete:
-   for site in sites:
-    if game.site_scene_token(site,index) in seen:snuffed[snuff_token(index,site)]=true
+  for site in contestable_sites(game.content.chapters[index]):
+   if complete and site in sites:continue
+   if game.site_scene_token(site,index) in seen:snuffed[snuff_token(index,site)]=true
   for site in reflectors(game.content.chapters[index]):
    if game.site_scene_token(site,index) in seen:redirects[turned_token(index,site)]=true
  for entry in seen:

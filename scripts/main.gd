@@ -1077,6 +1077,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("c14926619e3555df5a6ff8d76e26ae2e8007e0d2bcadab24b0a5a52568ad2aad")
 		roads_between_template.content.prior_charter_signatures.push_front("48299741725218b0b0e332239ba50f1d0f66fd20709ae0585069ca2820fefe76")
 		roads_between_template.content.prior_charter_signatures.push_front("d7f69bcce199bd6b38e3f29cbd2acdafd40cd4767cd566e1f5126745694b1530")
+		roads_between_template.content.prior_charter_signatures.push_front("3cb0ffd295b5d3cecc1b9058a18ab219218fffdf9a37e41df3c07ce51ebfe162")
 		roads_between_template.content.prior_charter_signatures.push_front("0849374725fba01ddd50dcaef73b9f4111efa3c2ecfdc629edbd58d182d57414")
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front("c11dd407435ee77d1bc35b723c43d6315ecd40f26aaf26d99bb9da5b43f1cb7a")
@@ -1798,8 +1799,8 @@ func mission_brief(chapter: Dictionary) -> String:
 		brief+=" Optional dispatch. "+orders
 	if game.GearDrops.enabled(game) and game.GearDrops.has_carriers(chapter):
 		brief+=" Marked foes carry spare equipment. Defeat them before victory to bring it back to the convoy."
-	if game.trials.flags.fog and game.trials.flags.contested_signals and not game.Fog.relay_sites(chapter).is_empty():
-		brief+=" Guard the lit relay lamps. Enemy pursuers can snuff them."
+	if game.trials.flags.fog and game.trials.flags.contested_signals and not game.Fog.contestable_sites(chapter).is_empty():
+		brief+=" Guard contestable lamps. Enemy pursuers can darken them."
 	if not game.Ferries.available_sites(game,chapter).is_empty():
 		brief+=" Use a marked berth to cross or call the ferry. The trip costs one action."
 	if game.trials.flags.engine_anchors and not game.Anchors.sites(chapter).is_empty():
@@ -1985,7 +1986,7 @@ func present_site_scenes() -> bool:
 	return true
 
 func present_battle_scene(scene: Dictionary,token: String,reason: String,site=false) -> bool:
-	var relighting=site and scene.get("signal_relay",false) and game.Fog.signal_snuffed(game,scene)
+	var relighting=site and scene.get("signal_light",false) and game.Fog.signal_snuffed(game,scene)
 	if not relighting and not scene.lines.is_empty():
 		var finished=[false]
 		var revisit=int(scene.get("revisit_chapter",-1)) if site else -1
@@ -2038,7 +2039,8 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		notices.append(("Footbridge lowered" if game.info().map[int(point[1])][int(point[0])]=="~" else "Gate open")+" at (%d, %d)."%point)
 	if effects.has("lit"):
 		var archive=game.info().get("field_setting","")=="print_room"
-		notices.append("Shutter lamp opened." if archive else "Signal relit." if effects.has("relit") else "Signal lit.")
+		if archive:notices.append("Shutter lamp reopened." if effects.has("relit") else "Shutter lamp opened.")
+		else:notices.append("Signal relit." if effects.has("relit") else "Signal lit.")
 	if effects.has("diverted"):
 		if game.Flood.is_ink(game.info()):notices.append("The blotting fold catches the ink. The landings stay dry.")
 		else:notices.append("Pressure released. The vent tiles are safe." if game.Flood.is_steam(game.info()) else "Water diverted. The marked tiles will stay dry.")
@@ -2453,10 +2455,15 @@ func update_side(presentation_sight=null):
 			if not listeners.is_empty():
 				button_in(side,"Sing Millwheel Round · %d"%listeners.size(),show_rally_song,busy)
 			var at_primary=selected.id=="lyra" and game.primary_requires_leader(game.pos(selected))
-			var at_archive_lamp=game.info().get("field_setting","")=="print_room" and game.Fog.active(game) and game.site_events_at(game.pos(selected)).any(func(site):return site.get("signal_light",false))
-			var wait_label="Claim primary standard" if at_primary else "Open shutter lamp" if at_archive_lamp else "Wait / secure position"
+			var archive_lamps=[]
+			if game.info().get("field_setting","")=="print_room" and game.Fog.active(game):
+				archive_lamps=game.site_events_at(game.pos(selected)).filter(func(site):return site.get("signal_light",false))
+			var wait_label="Wait / secure position"
+			if not archive_lamps.is_empty():
+				wait_label="Reopen shutter lamp" if game.Fog.signal_snuffed(game,archive_lamps[0]) else "Open shutter lamp"
+			if at_primary:wait_label="Claim primary standard"
 			var wait_button=button_in(side,wait_label,wait_action,busy)
-			if at_archive_lamp and not at_primary:
+			if not archive_lamps.is_empty() and not at_primary:
 				wait_button.name="OpenArchiveLamp";wait_button.tooltip_text="Spend this action to keep the surrounding tiles in sight."
 			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy).name="FieldAssists"
@@ -4110,7 +4117,7 @@ func end_turn(resuming=false):
 				figure.position=map_position(attack_tile);figure.visible=seen.has(attack_tile)
 			if choice.get("signal_snuffed",false):
 				rebuild_terrain_map(true);refresh_pieces();highlight();update_side()
-				play_sfx("guard");show_notice("The relay lamp at %s went out. Relight it to restore sight."%str(game.pos(e)))
+				play_sfx("guard");show_notice("The lamp at %s went dark. Restore it to regain sight."%str(game.pos(e)))
 				await get_tree().create_timer(.45).timeout
 				continue
 			if friendly_exchange and (not seen.has(game.pos(e)) or not seen.has(game.pos(chosen))):

@@ -187,11 +187,22 @@ func verify_relay(draft):
  await process_frame
  var editor=app.campaign_editor
  editor.select_chapter(beacon)
+ var tabs=editor.find_child("CampaignEditorTabs",true,false)
+ tabs.current_tab=tabs.get_tab_idx_from_control(editor.find_child("Story",true,false))
+ await process_frame
  var control=editor.find_child("EditorSignalRelay",true,false)
  var picker=editor.find_child("EditorTileScene",true,false)
  assert(control!=null and control.button_pressed and picker.get_item_text(0)=="Relay signal 29, 13")
  control.button_pressed=false
  assert(picker.get_item_text(0)=="Signal lamp 29, 13" and not editor.level().site_scenes[0].has("signal_relay"))
+ var contest=editor.find_child("EditorSignalContestable",true,false)
+ assert(contest.is_visible_in_tree() and not contest.button_pressed)
+ contest.button_pressed=true
+ assert(picker.get_item_text(0)=="Contestable lamp 29, 13")
+ var transfer=Draft.new()
+ assert(transfer.decode(reopened.encode()).is_empty())
+ assert(Rules.Fog.contestable_sites(transfer.compile().content.chapters[beacon]).any(func(site):return site.id=="ladder_lamp" and not site.get("signal_relay",false)))
+ contest.button_pressed=false
  control.button_pressed=true
  assert(picker.get_item_text(0)=="Relay signal 29, 13" and reopened.playtest_problem().is_empty())
  await verify_contested_signal(app,edition)

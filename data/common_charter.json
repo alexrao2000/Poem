@@ -2600,6 +2600,7 @@
             "id": "vault_shutter",
             "position": [9, 16],
             "signal_light": true,
+            "signal_contestable": true,
             "signal_range": 5,
             "lines": [
               {"speaker": "narrator", "text": "{visitor} opens the low lamp beside the service bridge. Its light picks out the dry steps to the plates and the examiner waiting at the foot of them."}
