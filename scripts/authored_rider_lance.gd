@@ -4,8 +4,6 @@ var slump=0.0
 var couch=0.0
 var recoil=0.0
 var rider_finish=0.0
-var hold_spent_javelin=false
-var javelin_spent=false
 var rider_pose="idle"
 func arm_driver() -> Script:return preload("res://scripts/rider_hold.gd")
 func configure_animations(player: AnimationPlayer) -> String:
@@ -50,9 +48,3 @@ func combat_pose(key: String):
  if key not in ["strike","recover"]:couch=0.0
  if key not in ["braced_hit","hit_recover"]:recoil=0.0
  if key!="victory_flourish":rider_finish=0.0
- if key in ["windup","critical_windup","throw_windup","critical_throw_windup"]:javelin_spent=false
- if javelin_spent:get_node("Weapon").hide()
-
-func release_projectile():
- javelin_spent=hold_spent_javelin
- super()

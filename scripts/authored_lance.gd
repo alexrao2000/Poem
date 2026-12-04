@@ -10,6 +10,8 @@ var throw_raise=0.0
 var throw_push=0.0
 var critical_throw_prepared=false
 var finish=0.0
+var hold_spent_javelin=false
+var javelin_spent=false
 func equipment_kind() -> String:return "lance"
 func arm_driver() -> Script:return preload("res://scripts/lance_hold.gd")
 func fit_handle():
@@ -89,10 +91,14 @@ func combat_pose(key: String):
  if key in ["throw_windup","critical_throw_windup"]:throw_raise=0;throw_push=0;get_node("Weapon").show()
  holding=key not in ["down","hit","critical_hit","evade"]
  if key not in ["windup","critical_windup","strike","recover"]:lift=0;thrust=0
+ if key in ["windup","critical_windup","throw_windup","critical_throw_windup"]:javelin_spent=false
  if key in ["idle","advance","windup","critical_windup","victory_flourish","victory"]:get_node("Weapon").show()
+ if javelin_spent:get_node("Weapon").hide()
 func aim_at(point: Vector3):
  if arms!=null and point.is_finite():arms.aim_point=point;arms.has_aim=true
-func release_projectile():get_node("Weapon").hide()
+func release_projectile():
+ javelin_spent=hold_spent_javelin
+ get_node("Weapon").hide()
 
 func clear_aim():
  if arms!=null:arms.has_aim=false

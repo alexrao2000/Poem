@@ -60,8 +60,6 @@ const AXE_FLIGHT_TIME=.32
 const BOW_FLIGHT_TIME=.39
 const DODGE_STEP_TIME=.12
 const CombatCamera=preload("res://scripts/combat_camera.gd")
-const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
-const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 const CombatHUD=preload("res://scripts/combat_hud.gd")
 const CombatCaption=preload("res://scripts/combat_caption.gd")
 const CombatDefeat=preload("res://scripts/combat_defeat.gd")
@@ -4565,8 +4563,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))
 			if skip_combat:break
-			var flourish_clip=who.poses.get("victory_flourish",{}).get("clip","") if who is ImportedFighter else ""
-			if (descending_cut or shield_drive or couched_lance or flourish_clip==TemMotion.FINISH) and not await combat_wait(recover):break
+			var finish_camera=who.poses.get("victory_flourish",{}).get("camera","") if who is ImportedFighter else ""
+			if (descending_cut or shield_drive or couched_lance or not finish_camera.is_empty()) and not await combat_wait(recover):break
 			finished_exchange=true
 			var fallen=b if attacking_side else a
 			var rescuable=game.DeathDoor.downed(fallen)
@@ -4585,9 +4583,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				director.shot(whom.position,who.position,"finish",false,false,.24)
 			else:
 				var show_pair=rescuable or not map_defeat.is_empty()
-				if not rescuable and flourish_clip in [JoryMotion.FINISH,TemMotion.FINISH]:
-					var detail="seated_finish" if flourish_clip==JoryMotion.FINISH else "bow_finish"
-					director.shot(who.position,whom.position,detail,false,shot_mounted,.20,unit.weapon)
+				if not rescuable and not finish_camera.is_empty():
+					director.shot(who.position,whom.position,finish_camera,false,shot_mounted,.20,unit.weapon)
 					if show_pair:settle_camera=director.shot.bind(who.position,whom.position,"wide",is_ranged,shot_mounted,.32,unit.weapon)
 				else:
 					director.shot(who.position,whom.position,"wide" if show_pair else "finish",is_ranged,shot_mounted if show_pair else game.Riding.mounted(unit),.28,unit.weapon)

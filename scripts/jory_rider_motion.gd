@@ -94,7 +94,7 @@ static func poses(javelin: bool) -> Dictionary:
   "evade_recover":{"clip":EVADE,"from":LOW,"to":UPRIGHT,"duration":.29},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":BRACE,"duration":.16},
   "hit_recover":{"clip":RECOIL,"from":BRACE,"to":REGUARD,"duration":.27},
-  "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_KEYS.back()[0],"duration":.46}}
+  "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_KEYS.back()[0],"duration":.46,"camera":"seated_finish"}}
  if javelin:
   result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.43}
   result.critical_throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.52}

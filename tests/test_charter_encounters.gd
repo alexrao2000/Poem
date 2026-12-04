@@ -72,11 +72,11 @@ func run():
 				await check_escort_evasion(app,subject,patient,training)
 				await check_arden_recoil(app,subject,patient,training)
 				if training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
-			if id=="recruit_sable" and training.is_empty():await check_sable_exchange(app,patient)
-			if id=="recruit_sable" and training=="bastion":await check_sable_critical(app,patient)
 			if id=="recruit_sable":
 				await check_shield_recoil(app,subject,patient,training)
 				await check_shield_slip(app,subject,patient,training)
+				if training=="bastion":await check_sable_critical(app,patient)
+				else:await check_sable_exchange(app,patient,training=="sentinel")
 			app.show_battle_menu()
 			var link=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0]
 			link.pressed.emit();assert(app.screen=="debug_encounters")
@@ -619,15 +619,25 @@ func check_arden_exchange(app,foe: Dictionary,critical: bool):
 	if critical:assert(overhead_in_frame)
 	print("PASS: Arden ", "loads the descending cut in frame" if critical else "sets a high guard", ", contacts the real opponent and regains guard before returning to the map")
 
-func check_sable_exchange(app,foe: Dictionary):
+func check_sable_exchange(app,foe: Dictionary,skip_finish: bool):
 	var sable=app.selected
 	assert(sable.item=="javelin" and app.game.distance(sable,foe)==2)
+	var forecast=app.game.forecast(sable,foe)
+	var seeded=false
+	for seed_value in range(1,512):
+		app.game.rng.seed=seed_value
+		var state=app.game.rng.state
+		if app.game.roll_weapon_hit(forecast.hit) and app.game.rng.randi_range(0,99)>=forecast.crit:
+			app.game.rng.state=state;seeded=true;break
+	assert(seeded and forecast.damage>0)
+	foe.hp=1
 	app.click_tile(app.game.pos(foe))
 	assert(app.target.id==foe.id)
 	var braced=false
 	var close_view=false
 	var launched=false
 	var recovered=false
+	var finish={"feet":[],"shield":Quaternion.IDENTITY,"close":false,"settled":false}
 	app.player_attack()
 	while app.busy:
 		await process_frame
@@ -647,8 +657,12 @@ func check_sable_exchange(app,foe: Dictionary):
 		if actor.pose_name=="recover":
 			assert(actor.player.assigned_animation==SableMotion.THROW and not source.visible)
 			recovered=true
-	assert(sable.acted and braced and close_view and launched and recovered and app.world.visible)
-	print("PASS: Sable braces behind the shield, releases the held javelin at two tiles, and recovers before the tactical map returns")
+		if actor.pose_name in ["victory_flourish","victory"]:
+			assert(recovered and actor.equipment.javelin_spent)
+			sample_shield_finish(app,actor,finish,true)
+			if skip_finish and finish.close:app.skip_combat=true
+	assert(sable.acted and foe.hp==0 and braced and close_view and launched and recovered and finish.close and finish.settled!=skip_finish and app.world.visible)
+	print("PASS: Sable’s decisive javelin throw keeps the hand empty through the shield finish", " and Skip" if skip_finish else " and map return")
 
 func check_sable_critical(app,foe: Dictionary):
 	var sable=app.selected
@@ -660,12 +674,14 @@ func check_sable_critical(app,foe: Dictionary):
 		if app.game.roll_weapon_hit(forecast.hit) and app.game.rng.randi_range(0,99)<forecast.crit:
 			app.game.rng.state=state;seeded=true;break
 	assert(seeded)
+	assert(forecast.damage>0)
+	foe.hp=1
 	app.click_tile(app.game.pos(foe))
 	assert(app.target==foe)
 	var set_in_frame=false
 	var tip_contact=false
 	var back_in_cover=false
-	var before_hp=foe.hp
+	var finish={"feet":[],"shield":Quaternion.IDENTITY,"close":false,"settled":false}
 	app.player_attack()
 	while app.busy:
 		await process_frame
@@ -686,8 +702,34 @@ func check_sable_critical(app,foe: Dictionary):
 		if actor.pose_name=="recover" and tip_contact:
 			assert(actor.player.assigned_animation==SableMotion.CRITICAL)
 			back_in_cover=back_in_cover or actor.player.current_animation_position>=SableMotion.CRITICAL_COVER
-	assert(sable.acted and foe.hp<before_hp and set_in_frame and tip_contact and back_in_cover and app.world.visible)
-	print("PASS: Sable’s critical close-up keeps shield and spear in frame, finds actual contact, and finishes the cover recovery")
+		if actor.pose_name in ["victory_flourish","victory"]:sample_shield_finish(app,actor,finish,false)
+	assert(sable.acted and foe.hp==0 and set_in_frame and tip_contact and back_in_cover and finish.close and finish.settled and app.world.visible)
+	print("PASS: Sable’s critical thrust finds real contact, recovers the shield, and frames the planted finish with spear held")
+
+func sample_shield_finish(app,actor,seen: Dictionary,thrown: bool):
+	var weapon=actor.equipment.get_node("Weapon")
+	assert(weapon.visible!=thrown)
+	if actor.pose_name=="victory":
+		assert(is_zero_approx(actor.equipment.finish))
+		seen.settled=true
+		return
+	assert(actor.player.assigned_animation==SableMotion.FINISH)
+	var rig=actor.equipment.arms.rig
+	var shield=rig.get_node("KnightShield/Plate")
+	var feet=["foot_l","foot_r"].map(func(foot):return rig.to_global(rig.get_bone_global_pose(rig.find_bone(foot)).origin))
+	if seen.feet.is_empty():
+		seen.feet=feet
+		seen.shield=shield.global_basis.orthonormalized().get_rotation_quaternion()
+	for index in feet.size():assert(feet[index].distance_to(seen.feet[index])<.006)
+	if actor.equipment.finish<.83 or absf(app.camera.fov-44.0)>.09:return
+	assert(seen.shield.angle_to(shield.global_basis.orthonormalized().get_rotation_quaternion())>.18)
+	assert(-actor.global_basis.z.normalized().dot(actor.global_position.direction_to(app.camera.global_position))>.24)
+	var frame=app.camera.get_viewport().get_visible_rect().grow(-8)
+	var points=feet+[actor.socket_position("gaze"),actor.socket_position("guard")]
+	if not thrown:points.append(actor.socket_position("trail_tip"))
+	var pixels=points.map(func(point):return app.camera.unproject_position(point))
+	assert(pixels.all(func(pixel):return frame.has_point(pixel)),str([frame,pixels]))
+	seen.close=true
 
 func check_shield_recoil(app,sable: Dictionary,foe: Dictionary,training: String):
 	var assailant=foe.duplicate()

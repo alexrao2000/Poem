@@ -87,7 +87,7 @@ static func poses() -> Dictionary:
   "evade_recover":{"clip":EVADE,"from":LOW,"to":UPRIGHT,"duration":.21},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":BRACE,"duration":.15},
   "hit_recover":{"clip":RECOIL,"from":BRACE,"to":REGUARD,"duration":.22},
-  "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_DURATION,"duration":FINISH_DURATION}}
+  "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_DURATION,"duration":FINISH_DURATION,"camera":"bow_finish"}}
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  var source=player.get_animation("BowDraw")

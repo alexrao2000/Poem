@@ -5,6 +5,8 @@ extends RefCounted
 ## A surviving hit begins from the raised guard and pushes the shield back
 ## over her planted rear foot before she settles into her ready stance.
 ## On a miss she slips out of the strike line and angles the shield away.
+## After a decisive strike she lowers the shield enough to look ahead, then
+## squares it again. A thrown javelin stays out of the follow-through.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Rotation=preload("res://scripts/skeletal_contact.gd")
@@ -18,6 +20,7 @@ const GUARD="SableShieldBrace"
 const RECOIL="SableShieldRecoil"
 const EVADE="SableShieldSlip"
 const THROW="SableShieldThrow"
+const FINISH="SableKeepsWatch"
 const SET=.30
 const CONTACT=.46
 const RESET=.78
@@ -33,6 +36,7 @@ const EVADE_RESET=.54
 const THROW_SET=.36
 const THROW_RELEASE=.51
 const THROW_RESET=.88
+const FINISH_DURATION=.64
 const READY_CENTER=Vector3(.06,-.32,.10)
 
 # Time, pelvis offset, chest rotation, shield center relative
@@ -86,6 +90,14 @@ const THROW_KEYS=[
  [.66,Vector3(0,-.048,.074),Vector3(.195,.13,-.050),Vector3(.003,-.235,.27),Vector3(.06,.20,.095),.67],
  [THROW_RESET,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
 ]
+const FINISH_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+ [.12,Vector3(.015,-.034,-.038),Vector3(.019,-.09,-.035),Vector3(.125,-.27,.23),Vector3(.04,.49,-.08),.68],
+ [.30,Vector3(.016,-.064,-.086),Vector3(-.058,-.245,-.066),Vector3(.184,-.313,.222),Vector3(.08,.67,-.17),1.0],
+ [.42,Vector3(-.004,-.046,-.054),Vector3(-.048,-.13,-.027),Vector3(.09,-.247,.258),Vector3(.045,.30,-.06),.84],
+ [.53,Vector3(-.012,-.024,-.018),Vector3(-.021,-.04,.016),Vector3(.041,-.22,.259),Vector3(.03,.16,.014),.52],
+ [FINISH_DURATION,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
+]
 
 static func poses(javelin: bool) -> Dictionary:
  var windup={"clip":THRUST,"from":0.0,"to":SET}
@@ -98,7 +110,8 @@ static func poses(javelin: bool) -> Dictionary:
   "evade":{"clip":EVADE,"from":0.0,"to":EVADE_LOW,"grip_pose":"guard"},
   "evade_recover":{"clip":EVADE,"from":EVADE_LOW,"to":EVADE_RESET,"duration":.26,"grip_pose":"guard"},
   "shield_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
-  "shield_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_RESET,"duration":.31}}
+  "shield_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_RESET,"duration":.31},
+  "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_DURATION,"duration":FINISH_DURATION,"camera":"shield_finish"}}
  if javelin:
   result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.35}
   result.critical_throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.46}
@@ -124,8 +137,11 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  var evade=bake(ready,rig,shield.transform,body,legs,EVADE_KEYS)
  var thrust=bake(ready,rig,shield.transform,body,legs,STRIKE_KEYS)
  var drive=bake(ready,rig,shield.transform,body,legs,CRITICAL_KEYS)
+ var finish=bake(ready,rig,shield.transform,body,legs,FINISH_KEYS)
+ key_grip(finish,"finish",[[0.0,0.0],[.12,.36],[.30,1.0],[.42,.92],[.53,.50],[FINISH_DURATION,0.0]])
  var thrown: Animation
  if javelin:
+  rig.get_node("WeaponHand/Grip").hold_spent_javelin=true
   thrown=bake(ready,rig,shield.transform,body,legs,THROW_KEYS,true)
   key_grip(thrown,"throw_raise",[[0.0,0.0],[.14,.36],[THROW_SET,1.0],[THROW_RELEASE,1.0],[.66,.73],[THROW_RESET,0.0]])
   key_grip(thrown,"throw_push",[[0.0,0.0],[THROW_SET,0.0],[THROW_RELEASE,1.0],[.66,.82],[THROW_RESET,0.0]])
@@ -142,6 +158,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  if library.add_animation(RECOIL,recoil)!=OK:return "Could not install Sable’s shield recoil."
  if library.add_animation(EVADE,evade)!=OK:return "Could not install Sable’s shield slip."
  if library.add_animation(CRITICAL,drive)!=OK:return "Could not install Sable’s critical thrust."
+ if library.add_animation(FINISH,finish)!=OK:return "Could not install Sable’s shield finish."
  if thrown!=null and library.add_animation(THROW,thrown)!=OK:return "Could not install Sable’s shielded throw."
  return ""
 
