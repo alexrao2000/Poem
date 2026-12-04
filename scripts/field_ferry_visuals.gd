@@ -38,7 +38,7 @@ static func refresh(scenery,parent: Node3D,game):
 static func build(scenery,parent: Node3D,game,site: Dictionary):
  var route=Node3D.new();route.name=site.id;parent.add_child(route)
  var hull=Node3D.new();hull.name="FerryHull";route.add_child(hull)
- Boats.rescue_skiff(scenery,hull,Vector3.ZERO,.67,0)
+ Boats.rescue_skiff(scenery,hull,Vector3.ZERO,.81 if site.ferry.get("escort",false) else .67,0)
  if game.info().get("presentation","")=="valley_table":
   var mast=scenery.cylinder(hull,Vector3(.08,.23,.14),.47,.014,Color("aa8552"))
   mast.name="PilotsMast"
@@ -57,12 +57,13 @@ static func build(scenery,parent: Node3D,game,site: Dictionary):
   scenery.block(stand,Vector3(0,.30,0),Vector3(.22,.10,.18),paint).rotation.y=PI*.25
   scenery.block(stand,Vector3(0,.34,0),Vector3(.12,.035,.12),Color("e9dfbd")).rotation.y=PI*.25
 
-static func sail(skiff: Node3D,passenger: Node3D,docks: Array,ends: Array,skip: Callable):
+static func sail(skiff: Node3D,passenger: Node3D,docks: Array,ends: Array,skip: Callable,civilian: Node3D=null,civilian_from=Vector3.ZERO):
  var step: Vector2i=docks[1]-docks[0]
  var lower=position(docks[0],docks[1])
  var upper=position(docks[1],docks[0])
  var yaw=atan2(step.x,step.y)
  var deck=Vector3.UP*.19
+ var stern=-Vector3(step.x,0,step.y).normalized()*.29
  var length=.78+float(step.abs().x+step.abs().y)*.08
  var motion=skiff.create_tween()
  motion.tween_method(func(t: float):
@@ -72,8 +73,14 @@ static func sail(skiff: Node3D,passenger: Node3D,docks: Array,ends: Array,skip: 
   if is_instance_valid(passenger):
    var boarding: Vector3=ends[0].lerp(lower+deck,smoothstep(0.0,.15,t))
    var landing: Vector3=upper.lerp(ends[1]-deck,smoothstep(.85,1.0,t))+deck
-   passenger.position=boarding if t<.15 else landing if t>.85 else skiff.position+deck,0.0,1.0,length)
+   passenger.position=boarding if t<.15 else landing if t>.85 else skiff.position+deck
+  if is_instance_valid(civilian):
+   var boarding: Vector3=civilian_from.lerp(lower+deck+stern,smoothstep(0.0,.15,t))
+   var landing: Vector3=(upper+deck+stern).lerp(ends[1],smoothstep(.85,1.0,t))
+   civilian.position=boarding if t<.15 else landing if t>.85 else skiff.position+deck+stern
+ ,0.0,1.0,length)
  while motion.is_running() and not skip.call():await skiff.get_tree().process_frame
  if motion.is_running():motion.kill()
  skiff.position=upper
  if is_instance_valid(passenger):passenger.position=ends[1]
+ if is_instance_valid(civilian):civilian.position=ends[1]

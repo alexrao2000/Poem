@@ -9,6 +9,9 @@ const GUIDED_PREFIX="civilian_guided_"
 const REFUGE_PREFIX="civilian_refuge_"
 const HELD_PREFIX="civilian_held_"
 const FREED_PREFIX="civilian_freed_"
+const FERRY_EVENT="@ferried_"
+const FERRY_PASSAGE_PREFIX="civilian_boat_"
+const FERRY_SHELTER_PREFIX="civilian_landed_"
 
 static func point(pair: Array) -> Vector2i:
  return Vector2i(int(pair[0]),int(pair[1]))
@@ -27,6 +30,18 @@ static func held(chapter: int,id: String) -> String:
 
 static func freed(chapter: int,id: String) -> String:
  return "%s%d_%s"%[FREED_PREFIX,chapter,id]
+
+static func ferry_passage(chapter: int,id: String) -> String:
+ return "%s%d_%s"%[FERRY_PASSAGE_PREFIX,chapter,id]
+
+static func ferry_shelter(chapter: int,id: String) -> String:
+ return "%s%d_%s"%[FERRY_SHELTER_PREFIX,chapter,id]
+
+static func ferry_to(game,site: Dictionary,landing: Vector2i):
+ var passage=ferry_passage(game.chapter,site.id)
+ if passage not in game.story_seen:game.story_seen.append(passage)
+ game.civilian_tiles[site.id]=[landing.x,landing.y]
+ game.trials.log_event("%s crossed on the skiff."%site.escort.name)
 
 static func holding_sites(level: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(site):return site.get("escort",{}).has("holding"))
@@ -87,6 +102,8 @@ static func release(game,unit: Dictionary,site: Dictionary) -> bool:
 
 static func settle(game):
  for site in holding_sites(game.info()):game.story_seen.erase(held(game.chapter,site.id))
+ for site in game.info().get("site_scenes",[]):
+  if site.has("escort"):game.story_seen.erase(ferry_passage(game.chapter,site.id))
 
 static func near(game,team: String,tile: Vector2i) -> bool:
  for unit in game.living(team):
@@ -117,12 +134,17 @@ static func advance(game) -> Array:
   var alternate=guided(game.chapter,site.id) in game.story_seen
   var status="moving"
   if near(game,"enemy",here) and not near(game,"player",here):
+   game.story_seen.erase(ferry_passage(game.chapter,site.id))
    game.story_seen.append(taken(game.chapter,site.id))
    if site.escort.has("holding"):
     game.story_seen.append(held(game.chapter,site.id));status="held"
    else:status="taken"
   elif next==destination(game,site):
    game.story_seen.append(sheltered_elsewhere(game.chapter,site.id) if alternate else game.site_scene_token(site));status="safe"
+   var passage=ferry_passage(game.chapter,site.id)
+   if passage in game.story_seen:
+    game.story_seen.erase(passage)
+    game.story_seen.append(ferry_shelter(game.chapter,site.id))
    if game.Readings.holding(game):game.story_seen.append(game.Readings.covered_token(game.chapter,site.id))
   elif next==here:status="waiting"
   if status in ["safe","taken","held"]:game.civilian_tiles.erase(site.id)
@@ -132,6 +154,24 @@ static func advance(game) -> Array:
   if not text.is_empty():game.trials.log_event(text)
   updates.append({"id":site.id,"lines":site.lines if status=="safe" and not alternate else [],"name":site.escort.name,"status":status,"from":here,"to":here if status in ["taken","held"] else next,"notice":text})
  return updates
+
+static func valid_ferry_history(chapters: Array,chapter: int,stage: String,seen: Array,tiles: Dictionary) -> bool:
+ var marks=seen.filter(func(mark):return mark.begins_with(FERRY_PASSAGE_PREFIX) or mark.begins_with(FERRY_SHELTER_PREFIX))
+ if marks.is_empty():return true
+ var allowed={}
+ for index in range(chapter+1):
+  var sites=chapters[index].get("site_scenes",[])
+  if not sites.any(func(site):return site.get("ferry",{}).get("escort",false)):continue
+  for site in sites:
+   if not site.has("escort"):continue
+   var safe="site_scene_%d_%s"%[index,site.id] in seen or sheltered_elsewhere(index,site.id) in seen
+   var detained=taken(index,site.id) in seen
+   if safe and not detained:allowed[ferry_shelter(index,site.id)]=true
+   if index==chapter and stage=="battle" and tiles.has(site.id) and not safe and not detained:
+    allowed[ferry_passage(index,site.id)]=true
+ for mark in marks:
+  if not allowed.erase(mark):return false
+ return true
 
 static func valid_detentions(chapters: Array,chapter: int,stage: String,seen: Array) -> bool:
  var allowed={}

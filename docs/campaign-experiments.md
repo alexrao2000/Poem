@@ -299,6 +299,8 @@ Enable **Field ferries** at **The Lantern Quay**. The turquoise-marked berth on 
 
 From the outer berth, the company can reach the pilots’ seal post before the cutters arrive. The first crossing changes the next chapter’s opening. Try **The knot at the outer berth** in Debug. Jory begins beside the boat, and Oren can call it back. A battle save and Phase recall preserve the position of the boat.
 
+At **Scribe’s Close**, enable **Escort civilians** and **Field ferries**. An ally at the moored annex skiff can spend an action on **Ferry with Nessa** when she is on or next to the berth. Both passengers land on the far bank. Cover her walk to the annex before the battle ends. When she reaches shelter after taking the skiff, the Outlying levy patrol arrives on enemy phase five at Mill Gate instead of phase three. **The skiff before the bell** in Debug starts with three phases left.
+
 ## Supply convoy and trading
 
 Enable **Supply convoy and trading** and open a recruit’s **Equipment → Supply convoy**. There is one additional copy of each specialty weapon or staff as its chapter or legacy unlock arrives. Existing equipped, worn and forged gear stays with its owner. Each recruit can carry up to three different specialty items, including equipment for another class. Class basics are always available.

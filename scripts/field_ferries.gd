@@ -8,6 +8,9 @@ const MAX_SPAN=12
 static func sites(level: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(site):return site.has(FIELD))
 
+static func escort_sites(level: Dictionary) -> Array:
+ return sites(level).filter(func(site):return site.ferry.get("escort",false))
+
 static func available_sites(game,level: Dictionary) -> Array:
  if not game.trials.flags.field_ferries:return []
  return sites(level).filter(func(site):
@@ -56,9 +59,25 @@ static func order(game,unit: Dictionary) -> Dictionary:
   return {"site":site,"from":origin,"to":other,"crossing":crossing,"reason":reason}
  return {}
 
-static func travel(game,unit: Dictionary) -> Dictionary:
+static func boarders(game,trip: Dictionary) -> Array:
+ if trip.is_empty() or not trip.crossing or not trip.site.ferry.get("escort",false):return []
+ return game.Civilians.active(game).filter(func(site):
+  var tile=game.Civilians.position(game,site)
+  var offset: Vector2i=tile-trip.from
+  return offset.abs().x+offset.abs().y<=1 and game.Fog.known(game,tile))
+
+static func travel(game,unit: Dictionary,escort_id="") -> Dictionary:
  var trip=order(game,unit)
- if trip.is_empty() or not trip.reason.is_empty() or not game.wait_unit(unit):return {}
+ if trip.is_empty() or not trip.reason.is_empty():return {}
+ if not escort_id.is_empty():
+  if game.Paper.is_runner(unit):return {}
+  var candidates=boarders(game,trip)
+  var index=candidates.find_custom(func(site):return site.id==escort_id)
+  if index<0:return {}
+  var passenger: Dictionary=candidates[index]
+  trip.civilian=passenger
+  trip.civilian_from=game.Civilians.position(game,passenger)
+ if not game.wait_unit(unit):return {}
  var key=token(game.chapter,trip.site)
  var ends=berths(trip.site)
  var landing: Vector2i=trip.to if trip.crossing else trip.from
@@ -69,6 +88,7 @@ static func travel(game,unit: Dictionary) -> Dictionary:
   unit.x=landing.x;unit.y=landing.y;unit.moved=true
   unit.erase("move_origin");unit.erase("ride_cost")
   game.DeathDoor.synchronize(game,unit)
+  if trip.has("civilian"):game.Civilians.ferry_to(game,trip.civilian,landing)
   var crossed=game.site_scene_token(trip.site)
   if not crossed in game.story_seen:
    game.story_seen.append(crossed)

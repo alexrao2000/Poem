@@ -1947,6 +1947,13 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   build_tile_dialogue(panel,layout);changed())
  if scene.has("ferry"):
   field_label(panel,"Ferry name",line_edit(scene.ferry.name,"Name at the berth",40,func(value):scene.ferry.name=value;changed()))
+  var passengers=CheckButton.new();passengers.name="EditorFerryEscort";passengers.text="Carry nearby civilians"
+  passengers.button_pressed=scene.ferry.get("escort",false);panel.add_child(passengers)
+  passengers.tooltip_text="An ally at the moored boat can take one nearby civilian along."
+  passengers.toggled.connect(func(enabled):
+   if enabled:scene.ferry.escort=true
+   else:scene.ferry.erase("escort")
+   changed())
   var coordinates=row(panel)
   for axis in 2:
    var bound=layout.map[0].length() if axis==0 else layout.map.size()

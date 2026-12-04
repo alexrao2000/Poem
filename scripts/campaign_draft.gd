@@ -856,6 +856,7 @@ func site_scenes_valid(scenes) -> bool:
    var ferry=scene.ferry
    if not ferry is Dictionary or ferry.has("launch") or not point_valid(ferry.get("other_berth")):return false
    if not valid_text(ferry.get("name"),40) or ferry.name.strip_edges().is_empty():return false
+   if not ferry.get("escort",false) is bool:return false
   if scene.has("shared_order") and (not valid_text(scene.shared_order,40) or scene.shared_order.strip_edges().is_empty()):return false
   if scene.has("reading_prop") and (not scene.has("reading") or scene.reading_prop not in preload("res://scripts/reading_desks.gd").PLACES):return false
   if scene.has("reading") and (not valid_text(scene.reading,40) or scene.reading.strip_edges().is_empty()):return false

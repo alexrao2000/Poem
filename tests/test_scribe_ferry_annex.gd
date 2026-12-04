@@ -55,7 +55,57 @@ func run():
  map.free();arena.free()
  print("PASS: expanded Scribe’s Close, an independent seven-step ferry escort, guarded and detained outcomes on the next phase, saved testimony, and a matching annex on the map and in the arena")
  verify_compositor(draft,edition)
+ verify_skiff(draft,edition)
  quit()
+
+func verify_skiff(draft,edition: Dictionary):
+ var copy=Draft.new()
+ assert(copy.decode(draft.encode()).is_empty() and copy.playtest_problem().is_empty())
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"scribe_annex_skiff",40504))
+ var old_position=Vector2i(16,12)
+ var bank=Vector2i(16,11)
+ var far=Vector2i(18,11)
+ var bram=game.at(bank)
+ var nessa=game.Civilians.active(game)[0]
+ var order=game.Ferries.order(game,bram)
+ assert(game.Ferries.boarders(game,order)==[nessa])
+ assert(game.Ferries.travel(game,bram,"missing_passenger").is_empty() and not bram.acted)
+ var meret=game.at(Vector2i(19,10))
+ meret.x=far.x;meret.y=far.y
+ assert(game.Ferries.travel(game,bram,nessa.id).is_empty() and not bram.acted)
+ meret.x=19;meret.y=10
+ var ferry=order.site
+ var start=game.export_code("battle")
+ var trip=game.Ferries.travel(game,bram,nessa.id)
+ assert(trip.civilian_from==old_position and trip.to==far and bram.acted)
+ assert(game.Civilians.position(game,nessa)==far and game.Ferries.dock(game,ferry)==far)
+ var remembered=game.Civilians.ferry_passage(game.chapter,nessa.id)
+ var sheltered=game.Civilians.ferry_shelter(game.chapter,nessa.id)
+ assert(remembered in game.story_seen and sheltered not in game.story_seen)
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ assert(resumed.at(far).id=="bram" and resumed.Civilians.position(resumed,nessa)==far)
+ var invalid=resumed.save_data("battle").duplicate(true)
+ invalid.story_seen.append(sheltered)
+ assert(not resumed.valid_save(invalid))
+ assert(resumed.rewind.use(resumed) and resumed.Civilians.position(resumed,nessa)==old_position)
+ assert(resumed.Ferries.dock(resumed,ferry)==bank and remembered not in resumed.story_seen)
+ var walk=Rules.new(edition.content)
+ assert(walk.import_code(start)=="battle")
+ assert(not walk.Ferries.travel(walk,walk.at(bank)).has("civilian") and walk.Civilians.position(walk,nessa)==old_position)
+ for attempt in [game,walk]:
+  for phase in 3:
+   attempt.begin_enemy_phase();attempt.next_player_turn()
+  assert(attempt.result()=="victory" and attempt.finish_chapter() and attempt.chapter==draft.index_for("mill"))
+  assert(attempt.valid_save(attempt.save_data("camp")) and remembered not in attempt.story_seen)
+  var took_boat=attempt==game
+  assert((sheltered in attempt.story_seen)==took_boat)
+  var evening=attempt.enemy_formation().filter(func(enemy):return enemy.name=="Outlying levy patrol")[0]
+  assert(evening.arrival_turn==(5 if took_boat else 3))
+  var lines=attempt.Outcomes.lines(edition.story,attempt.chapter,"opening",attempt.story_seen)
+  assert(lines.any(func(line):return line.text.contains("count boats that left yesterday"))==took_boat)
+ print("PASS: one action carries a civilian and escort across, blocked berths hold, transfer and recall preserve both passengers, and shelter delays the levy at Mill Gate")
 
 func verify_compositor(draft,edition: Dictionary):
  var saved=Rules.new(edition.content)

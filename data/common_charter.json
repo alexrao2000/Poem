@@ -1826,7 +1826,7 @@
             {"speaker": "recruit_linnet", "expression": "resolute", "text": "The wheelwright has a beam drying under the shed. I’ll send her the width of the litter. She can tell us where to set our feet."}
           ]}
         ],
-        "tactical_brief": "Hold the writing room for eight enemy phases, or give all three readings and hold through an enemy phase. With Escort civilians on, you can stay to cover Nessa at the ferry annex after the record is secure. Two bridges and the north road reach the compositor’s yard. With Raids on supply posts on, secure the spare type before enemy phase five.",
+        "tactical_brief": "Hold the writing room for eight enemy phases, or give all three readings and hold through an enemy phase. With Field ferries and Escort civilians on, an ally at the annex skiff can take Nessa around the guarded footbridge. Cover her last steps to the annex. Two bridges and the north road reach the compositor’s yard. With Raids on supply posts on, secure the spare type before enemy phase five.",
         "outro": "The witnesses agree that food and ferry traffic cannot be pledged by any single ruler. Somebody still has to carry that promise to each town.",
         "map": [
           "....#...#.......ff...#..............",
@@ -1884,6 +1884,12 @@
               {"speaker": "narrator", "text": "Nessa comes up the annex steps with a plank under one arm. Its edge is scored with a line for each boat since the second bell."},
               {"speaker": "lyra", "text": "Keep that for the evening clerk. If the new charter promises a late boat, she ought to be the one who can say it came."}
             ]
+          },
+          {
+            "id": "annex_skiff",
+            "position": [16, 11],
+            "ferry": {"name": "the annex skiff", "other_berth": [18, 11], "escort": true},
+            "lines": []
           },
           {
             "id": "spare_type",
@@ -2219,6 +2225,14 @@
         {
           "at": "opening", "chapter": "witness", "event": "late_ferry_clerk", "seen": true,
           "lines": [{"speaker": "narrator", "text": "The late ferry clerk sets her tally board on the mill stair. She has chalked the first unscheduled trip above the old marks. Four millers made it home just after the second bell."}]
+        },
+        {
+          "at": "opening", "chapter": "witness", "event": "@ferried_late_ferry_clerk", "seen": true,
+          "reserve_route": {"name": "Outlying levy patrol", "position": [13, 9], "turn": 5},
+          "lines": [
+            {"speaker": "narrator", "text": "Nessa had time to read the levy warrant while the skiff crossed. At the annex she sent a correction in the ferryman’s hand. The patrol has gone upriver to count boats that left yesterday."},
+            {"speaker": "lyra", "text": "We have until the fifth bell. Get the mill hands clear of the levy road."}
+          ]
         },
         {
           "at": "opening", "chapter": "witness", "event": "@covered_after_record_late_ferry_clerk", "seen": true,

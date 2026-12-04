@@ -78,6 +78,8 @@ Enable **Engine anchors** under **Rules**. In **Story → Tile events**, place a
 
 Enable **Field ferries** under **Rules**. In **Story → Tile events**, place a ferry on a passable berth and set the other berth two to twelve tiles away in a straight line over open water. The ferry begins at the tile event. Its dialogue plays on the first crossing. That crossing can be used as a battlefield consequence in a later chapter. The Lantern Quay has a working route.
 
+Enable **Carry nearby civilians** on the ferry to let an ally take one active escort passenger along. The civilian must stand on or next to the moored berth, and the far berth must be clear. Give the civilian a reachable shelter as usual. In **Story**, **Ferried to safety** is available when the chapter has both a passenger ferry and a civilian. It triggers when the passenger reaches shelter after crossing.
+
 A ferry can also appear on an atlas battlefield. In an opening story consequence, choose a ferry under **Ferry ready at deployment** to tie its availability to a previous battlefield outcome. The Council War Table’s ferry checks whether the Lantern Quay manifest was delivered.
 
 Enable **Offer a forward approach** on an opening battlefield consequence to give the player an alternate formation. Name the approach and set one or two clear tiles. When the condition applies, the player can choose the named approach in **Positions**. It moves the last numbered slots while keeping the same deployment limit. Neri reaching shelter at Needle Weir unlocks **Carters’ yard** at the Bent Mile. Anwen reaching shelter at Charter Steps unlocks **Readers’ stair** in the Drowned Archive, and Kes reaching the bindery there unlocks **North saddle** at the Council War Table.

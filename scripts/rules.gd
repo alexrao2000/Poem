@@ -173,6 +173,8 @@ func _init(campaign: Dictionary={}):
 		story_limit+=level.get("ally_talks",[]).size()
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("escort",{}).has("refuge")).size()
 		story_limit+=2*Civilians.holding_sites(level).size()
+		if not Ferries.escort_sites(level).is_empty():
+			story_limit+=level.get("site_scenes",[]).filter(func(site):return site.has("escort")).size()
 		story_limit+=2+level.get("exchanges",[]).size()+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
 	for template in content.roster:recruit_templates[template.id]=template
@@ -541,6 +543,7 @@ func start_battle():
 			story_seen.erase(Civilians.taken(chapter,site.id));story_seen.erase(site_scene_token(site))
 			story_seen.erase(Civilians.guided(chapter,site.id));story_seen.erase(Civilians.sheltered_elsewhere(chapter,site.id))
 			story_seen.erase(Civilians.held(chapter,site.id));story_seen.erase(Civilians.freed(chapter,site.id))
+			story_seen.erase(Civilians.ferry_passage(chapter,site.id));story_seen.erase(Civilians.ferry_shelter(chapter,site.id))
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
 		if site.has("supply_post"):
 			story_seen.erase(SupplyPosts.token(chapter,site.id));story_seen.erase(site_scene_token(site))
@@ -1509,6 +1512,8 @@ func layout_data() -> Array:
 		result.append({"reflectors":reflectors.map(func(site):return [site.id,site.position,Fog.signal_radius(site),site[Fog.REFLECTOR]])})
 	if Flood.current(info())!=Vector2i.ZERO:
 		result.append({"current_surge":info().flood})
+	var escort_ferries=Ferries.escort_sites(info())
+	if not escort_ferries.is_empty():result.append({"escort_ferries":escort_ferries})
 	return result
 
 func layout_signature() -> String:
@@ -1701,6 +1706,7 @@ func valid_current_save(data) -> bool:
 	if not Winch.valid_ink_deadlines(data,content.chapters[int(data.chapter)]):return false
 	if not Treasure.valid_deliveries(self,data):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
+	if not Civilians.valid_ferry_history(content.chapters,int(data.chapter),data.stage,data.get("story_seen",[]),data.get("civilian_tiles",{})):return false
 	var ids={}
 	var company_captains={}
 	var spent_seals=0

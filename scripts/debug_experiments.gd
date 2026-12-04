@@ -159,6 +159,7 @@ const SETUPS=[
  {"id":"mill_second_wind","title":"Ride for the leases","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","second_wind","canto","durability","tactical_rewind"],"rules":"Outrider Jory can clear the wounded Mill watch and ride again. The east deck is down and the tally detail arrives this enemy phase.","steps":"Move Jory five tiles east to the winch and attack the Mill watch one tile north. After Second wind, ride across to the leases and wait to stop the tally detail. Use Phase recall and turn the rule off to compare his shorter mounted retreat."},
  {"id":"mill_lamplight","title":"The edge of the lamplight","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","weapon_break","pavise","tactical_rewind"],"rules":"Arden carries the Lamplight blade. At two tiles its edge tests the Mill watch’s resistance. Up close it has the usual sword matchup and must get past his shield.","steps":"Select Arden and target the Mill watch two tiles east. Recall the phase and move Arden one tile closer to compare the ordinary cut. The watch can answer from either square."},
  {"id":"scribe_ferry_annex","title":"One more boat","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The late ferry clerk is one step from the annex. Bram is close enough to guard her, and the warrant runner is waiting on the other side.","steps":"End the phase with Bram beside Nessa to see her reach shelter. In a fresh copy, move Bram away before ending the phase and see what the warrant runner does."},
+ {"id":"scribe_annex_skiff","title":"The skiff before the bell","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","field_ferries","tactical_rewind"],"rules":"Three enemy phases remain. Bram is at the annex skiff. Nessa is one square south, and the warrant runner is on the far bank.","steps":"Select Bram and choose Ferry with Nessa. Guard her last three steps to the annex. If she gets there, the Outlying levy patrol arrives two phases later at Mill Gate."},
  {"id":"scribe_escort_hold","title":"Stay for the last ferry","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"Tem has reached the kitchen stile. The other readings are filed, Lyra holds the writing room, and Nessa is two steps from shelter with Bram beside her.","steps":"Have Tem wait at the stile and end the phase. Choose Hold for the escort, then keep Bram by Nessa for another enemy phase. Compare with Finish the defense. March to Mill Gate to see whether Nessa opened the southern plank."},
  {"id":"scribe_press_yard","title":"The letters in his apron","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","hard_campaign"],"rules":"Lyra holds the writing room. Linnet has reached the compositor’s yard, where the Ledger foragers are close enough to take the spare type this phase.","steps":"Move Linnet one tile east and wait to secure the type and refill her tonic. Tem can cover the yard at longbow range. Replay and end the phase with the type unclaimed."},
  {"id":"scribe_stretcher_plank","title":"The width of the litter","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_talks","tactical_rewind"],"rules":"Meret and Linnet stand together at Scribe’s Close. Only the ally who starts the conversation spends their action.","steps":"Select Meret and choose Talk to Linnet. Previewing or locating the pair spends nothing. Advance the chronicle to see the plank at Mill Gate, or recall the phase to compare leaving the conversation unheard."},
@@ -680,13 +681,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="mill_second_wind" and not level.enemies.any(func(unit):return unit.name=="Mill watch"):return false
   if id=="mill_lamplight" and not level.enemies.any(func(unit):
    return unit.name=="Mill watch" and game.Winch.point(unit.position)==Vector2i(9,7) and unit.item=="javelin"):return false
- if id in ["scribe_ferry_annex","scribe_escort_hold","scribe_press_yard","scribe_stretcher_plank"]:
+ if id in ["scribe_ferry_annex","scribe_escort_hold","scribe_annex_skiff","scribe_press_yard","scribe_stretcher_plank"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Scribe’s Close" or level.deployment<4:return false
-  var staged=["lyra","bram","recruit_tem","recruit_meret"] if id in ["scribe_ferry_annex","scribe_escort_hold"] else ["lyra","recruit_tem","recruit_linnet","recruit_sable"]
+  var staged=["lyra","bram","recruit_tem","recruit_meret"] if id in ["scribe_ferry_annex","scribe_escort_hold","scribe_annex_skiff"] else ["lyra","recruit_tem","recruit_linnet","recruit_sable"]
   if id=="scribe_stretcher_plank":staged=["lyra","recruit_meret","recruit_linnet","oren"]
   if not staged.all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
-  if id in ["scribe_ferry_annex","scribe_escort_hold"] and not level.get("site_scenes",[]).any(func(site):return site.id=="late_ferry_clerk" and site.has("escort")):return false
+  if id in ["scribe_ferry_annex","scribe_escort_hold","scribe_annex_skiff"] and not level.get("site_scenes",[]).any(func(site):return site.id=="late_ferry_clerk" and site.has("escort")):return false
+  if id=="scribe_annex_skiff" and not game.Ferries.escort_sites(level).any(func(site):
+   return site.id=="annex_skiff" and game.Ferries.berths(site)==[Vector2i(16,11),Vector2i(18,11)]):return false
   if id=="scribe_escort_hold":
    if level.map.size()!=24 or level.map[0].length()!=36:return false
    if not game.Readings.stations(level).any(func(site):return site.id=="south_stile" and game.Winch.point(site.position)==Vector2i(6,9)):return false
@@ -1134,7 +1137,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   var jory=game.roster.filter(func(unit):return unit.id=="recruit_jory")[0]
   if jory.level<20:game.award_xp(jory,(20-int(jory.level))*100-int(jory.xp))
   if not game.promote(jory,"outrider") or not game.equip(jory,"light_lance"):return false
- if id in ["scribe_ferry_annex","scribe_escort_hold"]:game.deployed=["lyra","bram","recruit_tem","recruit_meret"]
+ if id in ["scribe_ferry_annex","scribe_escort_hold","scribe_annex_skiff"]:game.deployed=["lyra","bram","recruit_tem","recruit_meret"]
  if id=="scribe_press_yard":game.deployed=["lyra","recruit_tem","recruit_linnet","recruit_sable"]
  if id=="scribe_stretcher_plank":game.deployed=["lyra","recruit_meret","recruit_linnet","oren"]
  if id in ["beacon_charcoal_road","beacon_east_ladder","beacon_signal_relay","beacon_contested_signal"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
@@ -1917,6 +1920,18 @@ static func start(game,id: String,seed_value: int) -> bool:
    if id=="mill_second_wind" and enemy.name=="Mill watch":
     enemy.x=22;enemy.y=10;enemy.hp=1
   if id=="mill_second_wind":game.rewind.begin_phase(game)
+ elif id=="scribe_annex_skiff":
+  var placements={"lyra":Vector2i(6,3),"bram":Vector2i(16,11),"recruit_tem":Vector2i(15,12),"recruit_meret":Vector2i(19,10)}
+  game.turn=3;game.phase="enemy";game.bring_in_enemy_waves()
+  game.turn=6;game.phase="player"
+  game.civilian_tiles["late_ferry_clerk"]=[16,12]
+  for unit in game.units:
+   if unit.team=="enemy":
+    unit.ai="guard"
+    if unit.name=="Ferry warrant runner":unit.x=19;unit.y=12
+   else:
+    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.rewind.begin_phase(game)
  elif id in ["scribe_ferry_annex","scribe_escort_hold"]:
   var hold_setup=id=="scribe_escort_hold"
   var placements={"lyra":Vector2i(6,3),"bram":Vector2i(19,11),"recruit_tem":Vector2i(6,9) if hold_setup else Vector2i(18,12),"recruit_meret":Vector2i(17,12)}
