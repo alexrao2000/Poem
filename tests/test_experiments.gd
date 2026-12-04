@@ -74,10 +74,10 @@ func verify_authored_retry():
   assert(maximum.max_hp==10*tuning.max_hp and maximum.pow==10*tuning.pow)
   assert(maximum.held_tonics==maxi(0,2-10*tuning.tonics) and maximum.raider_moves==10*tuning.raider_moves)
   var restored=Rules.new(compiled.content)
-  assert(restored.import_code(game.export_code("battle"))=="battle" and restored.trials.retry_tuning==tuning)
+  assert(restored.import_code(game.export_code("battle"))=="battle" and restored.trials.retry_tuning==restored.trials.resolved_retry_tuning(tuning))
   assert(JSON.parse_string(JSON.stringify(restored.save_data("battle")))==JSON.parse_string(JSON.stringify(game.save_data("battle"))))
   restored.trials.flags.reset_pressure=false
-  assert(restored.trials.enemy_modifiers(0)=={"max_hp":0,"pow":0,"speed":0,"defense":0,"held_tonics":0,"raiders_advance":false,"raider_moves":0})
+  assert(restored.trials.enemy_modifiers(0)=={"max_hp":0,"pow":0,"speed":0,"defense":0,"held_tonics":0,"raiders_advance":false,"raider_moves":0,"raid_phases":0})
  var malformed=draft.data.duplicate(true)
  for invalid in [{"max_hp":3},{"max_hp":6,"pow":2,"tonics":0,"raider_moves":0},{"max_hp":0,"pow":0,"tonics":2,"raider_moves":1.5}]:
   malformed.retry_tuning=invalid

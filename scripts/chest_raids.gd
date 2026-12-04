@@ -25,9 +25,12 @@ static func destination(game,site: Dictionary) -> Vector2i:
  var coords=site.chest.raid.exit if state(game,site)=="carried" else site.position
  return Vector2i(int(coords[0]),int(coords[1]))
 
+static func raid_turn(game,site: Dictionary,from_camp=false) -> int:
+ return game.raid_order_turn(int(site.chest.raid.turn),from_camp)
+
 static func execute(game,foe: Dictionary) -> String:
  var site=holder_order(game,foe)
- if site.is_empty() or not game.can_act(foe) or game.turn<int(site.chest.raid.turn) or game.pos(foe)!=destination(game,site):return ""
+ if site.is_empty() or not game.can_act(foe) or game.turn<raid_turn(game,site) or game.pos(foe)!=destination(game,site):return ""
  if state(game,site)=="carried":
   mark_escape(game,site)
   game.units.erase(foe)

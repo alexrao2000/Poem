@@ -230,7 +230,7 @@ The atlas remembers its layers while you move between it and the same battlefiel
 
 When a defeat sends the company back to an earlier chapter, **Preview rally company** lists the starting deployment, available reserves, and permanent losses before regrouping. The same preview is available in **Review losses** if ending the phase would cause that retreat.
 
-With reset pressure enabled, **Compare enemy preparations** shows how the next pressure level changes each enemy’s starting position, combat stats, and held tonics at the rally.
+With reset pressure enabled, **Compare enemy preparations** shows changes to starting positions, combat stats, held tonics, and raid dates. In **Rules**, set **Raid phases advanced** to choose how many phases each pressure point removes from a chest or supply raid order. Set it to zero to keep authored dates. Orders start no earlier than the first enemy phase in which the raider can act.
 
 Use Reuse this environment on later war tables in Route to give the tile that chapter’s close-up surroundings and ambience. For chapters with a named Map scenery setting, nearby land encounters can also use that scenery. Built-in locations including Glass Harbor and Starfall offer their original arenas by default. The war-table overlay names the chosen arena. Use Preview arena below the overlay to open the actual close-up scenery at that pin. When several eligible pins share a tile, the latest preceding chapter supplies it.
 

@@ -47,6 +47,7 @@ var chapter: int = 0
 var turn: int = 1
 var phase: String = "player"
 var standard_hold_turn: int = 0
+var raid_head_start: int=0
 var roster: Array = []
 var recruit_templates: Dictionary = {}
 var units: Array = []
@@ -180,6 +181,7 @@ func new_campaign(permadeath_enabled=false):
 	turn = 1
 	phase = "player"
 	standard_hold_turn = 0
+	raid_head_start=0
 	dispatch={}
 	civilian_tiles.clear();evacuated.clear();units.clear()
 	enemy_waves.clear()
@@ -512,6 +514,7 @@ func start_battle():
 	turn = 1
 	phase = "player"
 	standard_hold_turn = 0
+	raid_head_start=int(trials.enemy_modifiers(chapter).raid_phases)
 	var spots=deployment_tiles()
 	var placement=deployment_slots()
 	for u in deployment_units():
@@ -542,6 +545,10 @@ func start_battle():
 	trials.prepare_battle(self)
 	Fog.record_reports(self)
 	rewind.begin_phase(self)
+
+func raid_order_turn(authored: int,from_camp=false) -> int:
+	var advance=int(trials.enemy_modifiers(chapter).raid_phases) if from_camp else raid_head_start
+	return maxi(1,authored-advance)
 
 func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	var enemy=content.classes[entry.job].duplicate(true)
@@ -1205,6 +1212,7 @@ func advance_chapter():
 			if trials.injuries[id]==chapter+1:trials.injuries[id]=next
 	chapter=next
 	forward_deployment=false
+	raid_head_start=0
 	standard_hold_turn=0
 	enemy_waves.clear()
 	if chapter>=content.chapters.size():
@@ -1409,6 +1417,7 @@ func save_data(stage: String,include_rewind=true) -> Dictionary:
 	if stage=="battle" and not scouting_reports.is_empty():saved.scouting_reports=scouting_reports.duplicate(true)
 	if stage=="battle" and not ink_deadlines.is_empty():saved.ink_deadlines=ink_deadlines.duplicate()
 	if stage=="battle" and standard_hold_turn>0:saved.standard_hold_turn=standard_hold_turn
+	if stage=="battle" and raid_head_start>0:saved.raid_head_start=raid_head_start
 	if stage=="battle" and include_rewind:
 		rewind.protect(self)
 		var record=rewind.to_data()
@@ -1520,6 +1529,7 @@ func valid_current_save(data) -> bool:
 	if not trials.valid(self,data.get("trials",{})) or not Supply.valid_stock(self,data.get("convoy",{})):return false
 	if not trials.integer(data.get("save_sequence",0),0,9007199254740990):return false
 	if int(data.chapter)>=content.chapters.size():return false
+	if data.has("raid_head_start") and (data.stage!="battle" or not trials.integer(data.raid_head_start,1,10*trials.RETRY_PARAMETERS.raid_phases.maximum)):return false
 	if data.has("standard_hold_turn"):
 		var hold_turn=int(data.turn)-(1 if data.phase=="player" else 0)
 		if data.stage!="battle" or not standard_hold_required(content.chapters[int(data.chapter)]) or hold_turn<1:
@@ -1783,6 +1793,7 @@ func restore_save(data) -> String:
 		var report=reports[id]
 		scouting_reports[id]=[int(report[0]),int(report[1]),int(report[2])]
 	standard_hold_turn=int(data.get("standard_hold_turn",0))
+	raid_head_start=int(data.get("raid_head_start",0))
 	# Older authored camps let the player select six allies on smaller maps.
 	if deployed.size()>int(info().deployment):
 		deployed=deployment_slots(false).filter(func(id):return not id.is_empty())

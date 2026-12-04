@@ -2060,7 +2060,7 @@ func update_side(presentation_sight=null):
 			var order=game.Raids.holder_order(game,selected)
 			if not order.is_empty():
 				var carrying=game.Raids.state(game,order)=="carried"
-				label_in(side,"Carrying the %s to the escape tile."%order.chest.name if carrying else "Seeks the %s from enemy phase %d."%[order.chest.name,order.chest.raid.turn],16,GOLD)
+				label_in(side,"Carrying the %s to the escape tile."%order.chest.name if carrying else "Seeks the %s from enemy phase %d."%[order.chest.name,game.Raids.raid_turn(game,order)],16,GOLD)
 			if selected.has("parley_id"):
 				var speaker_id=game.Parley.entry_for(game,selected).get("speaker","")
 				var members=game.roster.filter(func(member):return member.id==speaker_id)
@@ -4891,11 +4891,13 @@ func show_battle_result(outcome: String):
 				label_in(v,"Next deployment recovery · "+", ".join(recovering),18,GOLD).name="DefeatRecovery"
 		label_in(v,"Retry from the beginning of this section. Deaths, legacy supplies and reset pressure remain." if game.trials.flags.section_restarts and game.permadeath else "Retry from preparation. Committed deaths remain lost." if (game.action_saves or game.trials.flags.death_legacies) and game.permadeath else "Retry from chapter preparation. Losses and gains from this failed attempt are discarded; earlier permanent losses remain." if game.permadeath else "Regroup at the war council and choose a new approach.",20)
 		var retreat=label_in(v,restart_summary(),18,GOLD);retreat.name="RestartPreview"
-		if game.trials.restart_preview(game).chapter<game.chapter:
+		var section_return=game.trials.restart_preview(game).chapter<game.chapter
+		if section_return or game.trials.flags.reset_pressure:
 			var previews=HBoxContainer.new();previews.add_theme_constant_override("separation",8);frame.add_child(previews)
-			var atlas=button_in(previews,"View rally on atlas",show_campaign_route.bind("retreat_route"))
-			atlas.name="ViewRallyOnAtlas";atlas.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			var company=button_in(previews,"Preview rally company",show_rally_company)
+			if section_return:
+				var atlas=button_in(previews,"View rally on atlas",show_campaign_route.bind("retreat_route"))
+				atlas.name="ViewRallyOnAtlas";atlas.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			var company=button_in(previews,"Preview rally company" if section_return else "Preview next attempt",show_rally_company)
 			company.name="PreviewRallyCompany";company.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		button_in(frame,"Regroup and retry",func():
 			if not action_save_ready():return
@@ -6127,7 +6129,7 @@ func show_options(return_to: String):
 			description="Downed allies have "+phases+" for rescue or staff healing. Carrying pauses the countdown and normally costs 2 movement."
 		if setting.key=="reset_pressure" and game.content.has("retry_tuning"):
 			var tuning=game.trials.retry_tuning
-			description="Each pressure point adds %d HP and %d attack per enemy, spends up to %d of their tonics and gives each raider up to %d moves. Lyra must deploy."%[tuning.max_hp,tuning.pow,tuning.tonics,tuning.raider_moves]
+			description="Each pressure point adds %d HP and %d attack per enemy, spends up to %d of their tonics, gives raiders up to %d moves and advances raid orders by up to %d enemy phases. Lyra must deploy."%[tuning.max_hp,tuning.pow,tuning.tonics,tuning.raider_moves,tuning.raid_phases]
 		if not description.is_empty():label_in(panel,description,16)
 	var presentation_heading=label_in(panel,"Battle presentation",21,GOLD)
 	var mode=OptionButton.new();mode.name="CombatMode";mode.custom_minimum_size.y=42
@@ -6462,10 +6464,15 @@ func show_retry_deployment(view: String,retry: Dictionary,current: Dictionary={}
 		baseline.add_item("Current · Pressure %d"%current.reference_pressure)
 	var caption="Both columns use the rally’s starting company. Tile coordinates start at 0." if view=="rally_enemies" else "Both columns use the retry chapter’s fresh deployment. Tile coordinates start at 0."
 	label_in(panel,caption,16)
+	var list=scrolling_column(panel)
+	var raid_orders=VBoxContainer.new();list.add_child(raid_orders)
+	label_in(raid_orders,"Raid orders",21,GOLD)
+	var order_lines=label_in(raid_orders,"",17)
+	order_lines.name="RetryRaidOrders"
 	var columns=[["position","Tile"],["hp","HP"],["attack","Attack"],["speed","Speed"],["defense","Defense"],["held_tonics","Tonics"]]
 	var table=GridContainer.new();table.name="DebugRetryEnemies";table.columns=columns.size()+1
 	table.add_theme_constant_override("h_separation",16);table.add_theme_constant_override("v_separation",10)
-	scrolling_column(panel).add_child(table)
+	list.add_child(table)
 	label_in(table,"Enemy",16,GOLD).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	for column in columns:label_in(table,column[1],16,GOLD).autowrap_mode=TextServer.AUTOWRAP_OFF
 	var rows=[]
@@ -6479,6 +6486,11 @@ func show_retry_deployment(view: String,retry: Dictionary,current: Dictionary={}
 		rows.append(cells)
 	var display=func(comparison):
 		summary.text="Chapter %02d · Pressure %d → %d"%[comparison.chapter,comparison.reference_pressure,comparison.pressure]
+		var orders=comparison.get("raid_orders",[])
+		raid_orders.visible=not orders.is_empty()
+		order_lines.text="\n".join(orders.map(func(order):
+			var phases="%d → %d"%[order.before,order.after] if order.before!=order.after else str(order.after)
+			return "%s · %s · Enemy phase %s"%[order.raider,order.target,phases]))
 		for index in comparison.enemies.size():
 			var enemy=comparison.enemies[index]
 			for column in columns.size():
@@ -6525,6 +6537,9 @@ func restart_summary() -> String:
 	if game.trials.flags.reset_pressure:
 		text+="\nHeld tonics: %d"%modifiers.held_tonics
 		if modifiers.raiders_advance:text+=" · "+CampaignSettings.raider_preparations(modifiers.raider_moves)
+		var level=game.content.chapters[preview.chapter]
+		var has_raids=(game.trials.flags.supply_raids and not game.SupplyPosts.sites(level).is_empty()) or (game.trials.flags.treasure and game.trials.flags.chest_raids and not game.Raids.sites(level).is_empty())
+		if has_raids and modifiers.raid_phases>0:text+="\nRaid orders start up to %d enemy %s earlier."%[modifiers.raid_phases,"phase" if modifiers.raid_phases==1 else "phases"]
 	return text
 
 func restart_campaign_attempt():

@@ -281,7 +281,7 @@ func inspect(game,point: Vector2i,selected=null):
     "raided":dialogue.text=supply.name+" · supplies taken"
     _:
      dialogue.text=supply.name+" · finish an action here"
-     if game.SupplyPosts.threat_available(game,site):dialogue.text+="\n%s approaches from enemy phase %d"%[supply.raider,supply.turn]
+     if game.SupplyPosts.threat_available(game,site):dialogue.text+="\n%s approaches from enemy phase %d"%[supply.raider,game.SupplyPosts.raid_turn(game,site)]
  if game.trials.flags.treasure and known:
   for raid in game.Raids.sites(game.info()):
    var state=game.Raids.state(game,raid)
@@ -290,6 +290,8 @@ func inspect(game,point: Vector2i,selected=null):
     dialogue.text="Raid escape · "+raid.chest.name;dialogue.show()
    if point==Vector2i(raid.position[0],raid.position[1]) and not state.is_empty():
     dialogue.text=raid.chest.name.capitalize()+(" · contents stolen" if state=="carried" else " · taken off the field");dialogue.show()
+   elif game.trials.flags.chest_raids and point==Vector2i(raid.position[0],raid.position[1]) and game.Raids.pending(game,raid):
+    dialogue.text="%s · raid from enemy phase %d"%[raid.chest.name.capitalize(),game.Raids.raid_turn(game,raid)];dialogue.show()
  if game.Courier.pending(game):
   if point==game.Courier.destination(game):
    standard.text="Receiving station · "+game.info().dispatch.name;standard.show()

@@ -6,6 +6,7 @@ const Tactics=preload("res://scripts/tactics.gd")
 const Outcomes=preload("res://scripts/story_outcomes.gd")
 const Settings=preload("res://scripts/campaign_settings.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const DebugSession=preload("res://scripts/debug_session.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():
@@ -99,8 +100,69 @@ func run():
  bad.raid.exit=[14,8]
  assert(reopened.playtest_problem(archive).contains("edge"))
  print("PASS: the enemy plans and executes a timed chest raid, contents are recovered once after save/resume, and the next chapter opens differently after an escape")
+ await check_retry_orders(draft,compiled)
  await check_kiln_recovery(draft)
  quit()
+
+func check_retry_orders(draft,compiled: Dictionary):
+ var bent=draft.index_for("bent_mile")
+ for permanent in [false,true]:
+  var game=Rules.new(compiled.content);game.new_campaign(permanent);game.chapter=bent
+  for key in ["treasure","chest_raids","supply_raids","reset_pressure","tactical_rewind"]:game.trials.flags[key]=true
+  game.start_battle()
+  var chest=game.Raids.sites(game.info())[0]
+  var shed=game.SupplyPosts.sites(game.info())[0]
+  assert(game.Raids.raid_turn(game,chest)==4 and game.SupplyPosts.raid_turn(game,shed)==3)
+  named(game,"Lyra").hp=0
+  assert(game.result()=="defeat")
+  var before=game.save_data("battle").duplicate(true)
+  var preview=DebugSession.new().retry_deployment(before,false,compiled.content)
+  assert(preview.raid_orders[0].before==4 and preview.raid_orders[0].after==3)
+  assert(preview.raid_orders[1].before==3 and preview.raid_orders[1].after==3)
+  assert(game.save_data("battle")==before and game.retry_battle())
+  assert(game.trials.pressure==1 and game.raid_head_start==0)
+  assert(Settings.preparation_lines(game).any(func(line):return line.contains("porter") and line.contains("phase 3")))
+  game.start_battle()
+  var porter=named(game,"Toll chest porter")
+  var pickup=game.Raids.destination(game,chest)
+  assert(game.pos(porter)==pickup and game.Raids.state(game,chest).is_empty())
+  assert(game.Raids.raid_turn(game,chest)==3 and game.SupplyPosts.raid_turn(game,shed)==3)
+  assert(porter.held_tonics==1 and not porter.acted)
+  game.begin_enemy_phase();assert(game.Raids.execute(game,porter).is_empty())
+  game.next_player_turn();game.begin_enemy_phase();assert(game.Raids.execute(game,porter).is_empty())
+  game.next_player_turn()
+  var saved=game.save_data("battle").duplicate(true)
+  assert(saved.raid_head_start==1)
+  var copy=Rules.new(compiled.content)
+  assert(copy.import_code(game.export_code("battle"))=="battle")
+  copy.trials.flags.reset_pressure=false
+  assert(copy.Raids.raid_turn(copy,chest)==3)
+  var old=saved.duplicate(true);old.erase("raid_head_start")
+  assert(copy.restore_save(old)=="battle" and copy.Raids.raid_turn(copy,chest)==4)
+  assert(copy.restore_save(saved)=="battle")
+  var ally=copy.living("player")[0]
+  assert(copy.wait_unit(ally) and copy.rewind.use(copy) and copy.turn==3)
+  assert(copy.Raids.raid_turn(copy,chest)==3 and copy.Raids.state(copy,chest).is_empty())
+  copy.begin_enemy_phase()
+  var raider=named(copy,"Toll chest porter")
+  var planner=Tactics.new()
+  var taking=planner.plan(copy,raider)
+  assert(taking.action=="chest_raid")
+  planner.apply_plan(copy,raider,taking)
+  assert(copy.Raids.state(copy,chest)=="carried")
+  if not permanent:
+   var app=load("res://main.tscn").instantiate()
+   app.settings_path="";app.save_path=""
+   root.add_child(app);await process_frame
+   app.game=Rules.new(compiled.content)
+   assert(app.game.restore_save(before)=="battle")
+   app.show_battle_result("defeat")
+   app.ui.find_child("PreviewRallyCompany",true,false).pressed.emit()
+   app.ui.find_child("PreviewRallyEnemies",true,false).pressed.emit()
+   var orders=app.ui.find_child("RetryRaidOrders",true,false)
+   assert(orders.text.contains("Enemy phase 4 → 3") and orders.text.contains("West flour shed"))
+   await Shutdown.dispose(app)
+ print("PASS: Lyra’s defeat in both modes advances the porter’s orders, previews the unchanged reserve arrival, and preserves the new deadline through saves and recall")
 
 func check_kiln_recovery(draft):
  var kiln=draft.index_for("kiln");var bent=draft.index_for("bent_mile")

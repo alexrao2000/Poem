@@ -17,6 +17,7 @@ const RETRY_PARAMETERS={
  "pow":{"label":"Enemy attack added","default":1,"maximum":3},
  "tonics":{"label":"Enemy tonics spent","default":1,"maximum":2},
  "raider_moves":{"label":"Raider moves added","default":1,"maximum":2},
+ "raid_phases":{"label":"Raid phases advanced","default":1,"maximum":2},
 }
 const ENEMY_TONICS=2
 const HARD_BONUS_STATS={"max_hp":"Maximum HP","pow":"Attack","speed":"Speed","defense":"Defense"}
@@ -212,7 +213,7 @@ func enemy_modifiers(chapter: int,pressure_override: int=-1) -> Dictionary:
  var moves=extra*int(retry_tuning.raider_moves)
  var stock=maxi(0,ENEMY_TONICS-extra*int(retry_tuning.tonics)) if flags.reset_pressure else 0
  var modifiers={"max_hp":extra*int(retry_tuning.max_hp),"pow":extra*int(retry_tuning.pow),"speed":0,"defense":0,
-  "held_tonics":stock,"raiders_advance":moves>0,"raider_moves":moves}
+  "held_tonics":stock,"raiders_advance":moves>0,"raider_moves":moves,"raid_phases":extra*int(retry_tuning.raid_phases)}
  if flags.hard_campaign:
   var bonuses=chapter_hard_bonuses.get(chapter,default_hard_bonuses(chapter))
   for stat in HARD_BONUS_STATS:modifiers[stat]+=int(bonuses[stat])
@@ -247,7 +248,9 @@ func prepare_enemy(game,unit: Dictionary,modifiers: Dictionary):
  if not flags.reset_pressure:return
  unit.held_tonics=modifiers.held_tonics
  if modifiers.held_tonics<ENEMY_TONICS:unit.reset_supplies_spent=ENEMY_TONICS-int(modifiers.held_tonics)
- if not unit.boss and not unit.has("raider") and unit.job in ["Corsair","Ranger"]:unit.raider=true
+ if unit.boss or unit.has("raider"):return
+ if unit.job in ["Corsair","Ranger"] or not game.Raids.holder_order(game,unit).is_empty() or not game.SupplyPosts.holder_order(game,unit).is_empty():
+  unit.raider=true
 
 func advance_raiders(game,moves: int):
  var raiders=game.units.filter(func(unit):return unit.get("raider",false))
@@ -256,7 +259,7 @@ func advance_raiders(game,moves: int):
  for step in range(moves):
   var moved=false
   for raider in raiders:
-   var choice=planner.plan(game,raider)
+   var choice=planner.plan(game,raider,true)
    if choice.position!=game.pos(raider) and not game.is_defense_tile(choice.position) and game.move_unit(raider,choice.position):
     moved=true
     raider.moved=false;raider.erase("move_origin")
@@ -295,6 +298,7 @@ func restart(game) -> bool:
  else:
   if game.permadeath:game.supports.state=game.battle_supports.duplicate(true)
  game.Raids.reset_transit(game)
+ game.raid_head_start=0
  game.units.clear();game.enemy_waves.clear();game.turn=1;game.phase="player"
  return true
 

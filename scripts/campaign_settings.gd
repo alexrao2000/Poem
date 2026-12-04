@@ -101,7 +101,7 @@ const SWITCHES=[
  {
   "key": "reset_pressure",
   "name": "Enemies prepare after resets",
-  "text": "Enemies start with two tonics. Retries add stats, spend tonics and give raiders another move before deployment. Lyra must deploy. Her fall ends the attempt."
+  "text": "Enemies start with two tonics. Retries add stats, spend tonics and give raiders another move before deployment. Chest and supply raids can start an enemy phase earlier. Lyra must deploy. Her fall ends the attempt."
  },
  {
   "key": "hard_campaign",
@@ -150,10 +150,8 @@ static func preparation_lines(game) -> Array[String]:
   var stock=int(enemies.held_tonics)
   lines.append("Enemy pressure %d / 10 · %d held tonic%s per enemy"%[game.trials.pressure,stock,"" if stock==1 else "s"])
   if enemies.raiders_advance:lines.append(raider_preparations(enemies.raider_moves))
- if game.trials.flags.treasure and game.trials.flags.chest_raids:
-  for site in game.Raids.sites(game.info()):
-   if game.Raids.pending(game,site) and game.Raids.state(game,site).is_empty():
-    lines.append("%s seeks the %s from enemy phase %d."%[site.chest.keeper,site.chest.name,site.chest.raid.turn])
+ for order in raid_orders(game,true):
+  lines.append("%s seeks %s from enemy phase %d."%[order.raider,order.target,order.turn])
  for site in game.Treasure.unopened(game):
   if site.chest.has("delivery"):
    lines.append("%s at (%d, %d) · Key held by %s"%[site.chest.name.capitalize(),site.position[0],site.position[1],site.chest.keeper])
@@ -163,11 +161,18 @@ static func preparation_lines(game) -> Array[String]:
    if not tile.is_empty():
     var arrival=game.ReserveOrders.arrival_text(game.reinforcement_schedule(reserve,game.info()))
     lines.append("%s · %s at (%d, %d)"%[reserve.name,arrival,tile[0],tile[1]])
+ return lines
+
+static func raid_orders(game,from_camp=false) -> Array[Dictionary]:
+ var orders: Array[Dictionary]=[]
+ if game.trials.flags.treasure and game.trials.flags.chest_raids:
+  for site in game.Raids.sites(game.info()):
+   if game.Raids.pending(game,site) and game.Raids.state(game,site).is_empty():
+    orders.append({"id":site.id,"raider":site.chest.keeper,"target":"the "+site.chest.name,"turn":game.Raids.raid_turn(game,site,from_camp)})
  for site in game.SupplyPosts.sites(game.info()):
   if game.SupplyPosts.pending(game,site):
-   var post=site.supply_post
-   lines.append("%s seeks %s from enemy phase %d."%[post.raider,post.name,post.turn])
- return lines
+   orders.append({"id":site.id,"raider":site.supply_post.raider,"target":site.supply_post.name,"turn":game.SupplyPosts.raid_turn(game,site,from_camp)})
+ return orders
 
 static func raider_preparations(moves: int) -> String:
  return "Raiders get up to %d %s before deployment."%[moves,"move" if moves==1 else "moves"]

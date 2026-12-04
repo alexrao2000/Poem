@@ -23,15 +23,26 @@ static func candidates(level: Dictionary) -> Array:
  return level.enemies.slice(1).filter(func(foe):
   return not foe.get("name","").is_empty() and not foe.has("parley") and foe.get("ai","pursue")!="guard" and foe.job!="Warden" and not foe.get("arrive_on_defense",false))
 
-static func raid_due(game,unit: Dictionary) -> Dictionary:
+static func raid_turn(game,site: Dictionary,from_camp=false) -> int:
+ var post=site.supply_post
+ var level=game.info()
+ var source=level.enemies.find_custom(func(foe):return foe.get("name","")==post.raider)
+ var arrival=1
+ if source>=0:
+  var wave=game.reinforcement_schedule(level.enemies[source],level)
+  arrival=int(wave.get("turn",1))
+  if game.trials.flags.reserve_pause and wave.get("phase","")=="enemy":arrival+=1
+ return maxi(arrival,game.raid_order_turn(int(post.turn),from_camp))
+
+static func holder_order(game,unit: Dictionary) -> Dictionary:
  if unit.team!="enemy" or not game.trials.flags.supply_raids:return {}
  for site in sites(game.info()):
-  if site.supply_post.raider==unit.name and game.turn>=int(site.supply_post.turn) and pending(game,site):return site
+  if site.supply_post.raider==unit.name and pending(game,site):return site
  return {}
 
 static func execute(game,unit: Dictionary) -> String:
- var site=raid_due(game,unit)
- if site.is_empty() or not game.can_act(unit) or game.pos(unit)!=point(site):return ""
+ var site=holder_order(game,unit)
+ if site.is_empty() or game.turn<raid_turn(game,site) or not game.can_act(unit) or game.pos(unit)!=point(site):return ""
  game.story_seen.append(token(game.chapter,site.id));unit.acted=true
  var report="%s raided %s."%[unit.name,site.supply_post.name]
  game.trials.log_event(report)

@@ -683,9 +683,10 @@ func structural_problem(document) -> String:
    if not integer(tuning.get(key),0,Trials.SACRIFICE_PARAMETERS[key].maximum):return "Set sacrifice values within their limits."
  if document.has("retry_tuning"):
   var tuning=document.retry_tuning
-  if not tuning is Dictionary or tuning.size()!=Trials.RETRY_PARAMETERS.size():return "Set all four retry values."
+  if not tuning is Dictionary or not tuning.keys().all(func(key):return key in Trials.RETRY_PARAMETERS):return "Choose valid retry values."
   for key in Trials.RETRY_PARAMETERS:
-   if not integer(tuning.get(key),0,Trials.RETRY_PARAMETERS[key].maximum):return "Set retry values within their limits."
+   var fallback=Trials.RETRY_PARAMETERS[key].default if key=="raid_phases" else null
+   if not integer(tuning.get(key,fallback),0,Trials.RETRY_PARAMETERS[key].maximum):return "Set retry values within their limits."
  if not known.all(func(id):return people.has(id)):return "The company roster is incomplete."
  for chapter in document.chapters:
   for encounter in chapter.get("exchanges",[]):

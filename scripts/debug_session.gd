@@ -2,6 +2,7 @@ extends RefCounted
 # Debug experiments use a separate save slot. Leaving restores the exact live
 # campaign snapshot, including unsaved progress, rule toggles and RNG state.
 const Rules=preload("res://scripts/rules.gd")
+const Settings=preload("res://scripts/campaign_settings.gd")
 const MODEL_FLAGS=["revised_vanguard","revised_duelists","revised_caster","revised_warden","revised_corsair","revised_ranger","revised_knight","revised_rider","revised_enemies"]
 
 var combat_seed=Rules.DEFAULT_COMBAT_SEED
@@ -207,6 +208,13 @@ static func compare_deployments(reference,prepared) -> Dictionary:
   enemies.append({"id":enemy.id,"name":enemy.name,"raider":enemy.get("raider",false),
    "before":baseline[enemy.id],"after":enemy_deployment(prepared,enemy)})
  var result={"chapter":prepared.chapter+1,"pressure":prepared.trials.pressure,"reference_pressure":reference.trials.pressure,"enemies":enemies}
+ var orders=[]
+ var before_orders={}
+ for order in Settings.raid_orders(reference):before_orders[order.id]=order.turn
+ for order in Settings.raid_orders(prepared):
+  if before_orders.has(order.id):
+   orders.append({"raider":order.raider,"target":order.target,"before":before_orders[order.id],"after":order.turn})
+ if not orders.is_empty():result.raid_orders=orders
  if prepared.enemy_waves.is_empty():return result
  var waiting={}
  for wave in reference.enemy_waves:waiting[wave.unit.id]=enemy_deployment(reference,wave.unit)

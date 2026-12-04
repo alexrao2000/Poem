@@ -85,6 +85,7 @@ const SETUPS=[
  {"id":"bent_drovers_cut","title":"The last ones through the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation"],"rules":"Lyra and Oren left by the original roads. Ivo is wounded beside the drovers’ cut. Sable is the last ally on her feet.","steps":"Have Sable rescue Ivo. End the phase, move Sable onto the southern exit and withdraw with him. Read the arrival at the kiln."},
  {"id":"bent_emergency_evacuation","title":"One more trip to the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation","emergency_evacuation","death_legacies","reset_pressure","hard_campaign","tactical_rewind"],"rules":"Sable is at the drovers’ cut. The others have left, and Ivo is down between her and the Southfold guard.","steps":"Select Sable and review the withdrawal. Leave now and accept Ivo’s loss, or return north one tile to carry him back. Keeping the gate open gives the guard another enemy phase."},
  {"id":"bent_east_warrants","title":"Names scraped from the wax","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","forecast_rain","hard_campaign"],"rules":"Needle Weir’s receipts got the plank lowered. Nell is at the west end. The porter has orders to carry away the chest on phase four.","steps":"Cross the plank with Nell and pick the chest. Sera can fight the bridge bow from three tiles away. Replay and leave the warrants to see the porter make for the wagon exit."},
+ {"id":"bent_retry_raids","title":"The porter left early","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","supply_raids","reset_pressure","tactical_rewind"],"rules":"On the second attempt, the porter is already beside the warrants. His raid starts on enemy phase three. The Foraging gang still needs to arrive before taking the flour.","steps":"Use Nell to pick the chest this turn, or end the phase and watch the porter take it. Recall the phase to compare. Names scraped from the wax stages the original phase-four chest order."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
  {"id":"archive_counterproof","title":"The river under the copper","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","treasure","chest_raids","hard_campaign"],"rules":"The original type is safe. The Copper courier can reach the proof case this phase. Mara has a throwing axe, and Nell is beside the partition.","steps":"Breach the stack partition with Mara. Move Nell through the opening and pick the case. Replay and give the courier time to take it and run for the east doors."},
  {"id":"archive_readers_stair","title":"The stair the readers kept","chapter":24,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","barriers","treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"Anwen reached shelter at Charter Steps. Her stair brings two allies behind the stack partition while the company crosses the main intake.","steps":"Open Positions, choose Readers’ stair, and apply the formation. Nell and Tem are in slots five and six. Move Nell beside the copper case and pick it before the courier takes it on enemy phase five."},
@@ -386,7 +387,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   for gate_id in ["drovers_cut","chalk_road","wagon_road"]:
    if not gates.any(func(gate):return gate.id==gate_id):return false
   if not ["lyra","oren","ivo","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
- if id=="bent_east_warrants":
+ if id in ["bent_east_warrants","bent_retry_raids"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
   if not game.Raids.sites(level).any(func(site):return site.id=="east_toll_chest"):return false
@@ -817,9 +818,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.roster:
    if member.id in game.deployed and member.level<21:game.award_xp(member,100*(21-int(member.level))-int(member.xp))
  if id in ["bent_drovers_cut","bent_emergency_evacuation"]:game.deployed=["lyra","oren","ivo","recruit_sable"]
- if id=="bent_east_warrants":
+ if id in ["bent_east_warrants","bent_retry_raids"]:
   game.deployed=["lyra","nell","sera","bram"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"assessment_receipts"))
+  if id=="bent_retry_raids":game.trials.pressure=1
   for member in game.roster:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
  if id=="archive_plate_vault":
@@ -1361,7 +1363,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if ally.id in ["lyra","oren"] and not game.Evac.depart(game,ally):return false
    if ally.id=="ivo":ally.hp=0;game.DeathDoor.fall(game,ally)
   if emergency:game.rewind.begin_phase(game)
- elif id=="bent_east_warrants":
+ elif id in ["bent_east_warrants","bent_retry_raids"]:
   var placements={"lyra":Vector2i(3,5),"nell":Vector2i(21,8),"sera":Vector2i(21,5),"bram":Vector2i(20,7)}
   game.turn=3
   game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
@@ -1369,6 +1371,8 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):
    if enemy.name!="Toll chest porter":enemy.ai="guard"
+   elif id=="bent_retry_raids":enemy.x=25;enemy.y=9
+  game.rewind.begin_phase(game)
  elif id=="archive_plate_vault":
   var placements={"lyra":Vector2i(6,14),"ivo":Vector2i(6,15),"recruit_arden":Vector2i(7,15),"recruit_tem":Vector2i(7,14)}
   for unit in game.living("player"):

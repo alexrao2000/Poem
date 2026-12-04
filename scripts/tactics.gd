@@ -178,7 +178,7 @@ func exchange_value(game,attacker: Dictionary,defender: Dictionary,forecast: Dic
  if risk>=attacker.hp-cost:value-=50
  return value
 
-func plan(game,unit: Dictionary) -> Dictionary:
+func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  var here=game.pos(unit)
  var idle={"position":here,"action":"wait","target":"","alert":false}
  if not game.can_act(unit):return idle
@@ -191,7 +191,7 @@ func plan(game,unit: Dictionary) -> Dictionary:
  for p in options:
   if p==here or not occupants.has(p):free.append(p)
  if disoriented:return plan_discord(game,unit,free,options,occupants)
- var raid=plan_raid(game,unit,free,options,occupants)
+ var raid=plan_raid(game,unit,free,options,occupants,preparing_raid)
  if not raid.is_empty():return raid
  var retaking=unit.team=="enemy" and unit.get("ai","")=="retake" and not stationary
  var can_pursue_objective=retaking or (unit.team=="enemy" and unit.weapon!="staff" and unit.get("ai","pursue")=="pursue" and game.info().objective=="defend")
@@ -298,12 +298,12 @@ func plan(game,unit: Dictionary) -> Dictionary:
  if pursuit.cost==INF:return idle
  return {"position":pursuit.position,"action":"wait","target":"","alert":true}
 
-func plan_raid(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:
+func plan_raid(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary,preparing=false) -> Dictionary:
  var chest=game.Raids.holder_order(game,unit)
- if not chest.is_empty() and game.turn>=int(chest.chest.raid.turn):
+ if not chest.is_empty() and (preparing or game.turn>=game.Raids.raid_turn(game,chest)):
   return advance_raid(game,unit,game.Raids.destination(game,chest),"chest_raid",free,moves,occupants)
- var post=game.SupplyPosts.raid_due(game,unit)
- if post.is_empty():return {}
+ var post=game.SupplyPosts.holder_order(game,unit)
+ if post.is_empty() or (not preparing and game.turn<game.SupplyPosts.raid_turn(game,post)):return {}
  return advance_raid(game,unit,game.SupplyPosts.point(post),"supply_raid",free,moves,occupants)
 
 func plan_discord(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary) -> Dictionary:

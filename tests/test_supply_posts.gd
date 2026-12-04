@@ -84,6 +84,23 @@ func run():
  turn.value=4
  assert(editor.draft.playtest_problem(index).is_empty() and copy.decode(editor.draft.encode()).is_empty())
  assert(copy.compile().content.chapters[index].site_scenes[1].supply_post.turn==4)
+ verify_retry_orders(canon.content,draft.index_for("witness"))
  panel.free();await Shutdown.dispose(app)
  print("PASS: supply post raids honor the experiment, plan and commit a real enemy move, persist the first outcome, branch the next opening, and round trip editor changes")
  quit()
+
+func verify_retry_orders(content: Dictionary,index: int):
+ var game=Rules.new(content);game.chapter=index
+ for flag in ["reset_pressure","supply_raids"]:game.trials.flags[flag]=true
+ game.trials.pressure=1;game.start_battle()
+ var site=game.SupplyPosts.sites(game.info())[0]
+ var raider=game.living("enemy").filter(func(unit):return unit.name==site.supply_post.raider)[0]
+ assert(raider.raider and game.pos(raider)==game.SupplyPosts.point(site))
+ assert(game.SupplyPosts.raid_turn(game,site)==4)
+ game.turn=3;game.begin_enemy_phase()
+ assert(game.SupplyPosts.execute(game,raider).is_empty())
+ game.next_player_turn();game.begin_enemy_phase()
+ assert(game.SupplyPosts.execute(game,raider).contains("raided"))
+ game.trials.retry_tuning.raid_phases=0
+ game.start_battle()
+ assert(game.SupplyPosts.raid_turn(game,site)==5)
