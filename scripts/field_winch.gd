@@ -13,6 +13,7 @@ const BLOT_PREFIX="ink_blotted_"
 const RAISED_PREFIX="deck_raised_"
 const RAISED_ANGLE=1.39
 const TWO_SIDED_DOOR="two_sided_door"
+const REWRITE="rewrite_ink"
 
 static func point(coords: Array) -> Vector2i:
  return Vector2i(coords[0],coords[1])
@@ -171,11 +172,13 @@ static func raising_problem(game,site: Dictionary) -> String:
 
 static func ink_spent_elsewhere(game,site: Dictionary) -> bool:
  var supply=site.floodgate.get("ink_supply","")
- if supply.is_empty():return false
+ if supply.is_empty() or rewritable(game.info(),site):return false
  return game.info().get("site_scenes",[]).any(func(other):
   return other.id!=site.id and other.get("floodgate",{}).get("ink_supply","")==supply and game.site_scene_token(other) in game.story_seen)
 
 static func opening_problem(game,site: Dictionary) -> String:
+ var source=rewrite_source(game,site)
+ if not source.is_empty():return crossing_clearance(game,water_span(source),true)
  if ink_spent_elsewhere(game,site):
   if branches_at(game.info(),site).any(func(branch):return game.site_scene_token(branch) in game.story_seen):
    return "This well’s ink has already been used on the other road."
@@ -188,6 +191,17 @@ static func branches_at(level: Dictionary,site: Dictionary) -> Array:
  var origin=point(site.position)
  return level.get("site_scenes",[]).filter(func(other):
   return other.id!=site.id and other.get("floodgate",{}).get("ink_supply","")==supply and point(other.position)==origin)
+
+static func rewritable(level: Dictionary,site: Dictionary) -> bool:
+ if level.get("field_setting","")!="storybook":return false
+ var branches=branches_at(level,site)
+ return not branches.is_empty() and (site.floodgate.get(REWRITE,false) or branches.any(func(branch):return branch.floodgate.get(REWRITE,false)))
+
+static func rewrite_source(game,site: Dictionary) -> Dictionary:
+ if rewritable(game.info(),site):
+  for branch in branches_at(game.info(),site):
+   if deck_open(game.chapter,branch,game.story_seen):return branch
+ return {}
 
 static func ink_can_fade(game,site: Dictionary) -> bool:
  # The next player turn has already committed departures from the span.
@@ -275,7 +289,7 @@ static func valid_history(chapters: Array,seen: Array) -> bool:
   for site in level.get("site_scenes",[]):
    if not site.has("floodgate") or "site_scene_%d_%s"%[index,site.id] not in seen:continue
    var supply=site.floodgate.get("ink_supply","")
-   if not supply.is_empty():
+   if not supply.is_empty() and (not rewritable(level,site) or deck_open(index,site,seen)):
     if spent.has(supply):return false
     spent[supply]=true
    if level.get("field_setting","")=="storybook":allowed[blot_token(index,site)]=true
@@ -319,6 +333,11 @@ static func controls(game,unit: Dictionary) -> Array:
 static func lower(game,unit: Dictionary,route_id="") -> Dictionary:
  var site=control(game,unit,route_id)
  if site.is_empty() or not opening_problem(game,site).is_empty():return {}
+ var source=rewrite_source(game,site)
+ if not source.is_empty():
+  close_ink_road(game,source)
+  if game.Fog.active(game):
+   for tile in water_span(source):game.scouted_ground[tile]=game.terrain(tile)
  var blotted=blot_token(game.chapter,site)
  if blotted in game.story_seen:game.story_seen.erase(blotted)
  else:

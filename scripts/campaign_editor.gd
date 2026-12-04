@@ -2141,6 +2141,18 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     supply.name="EditorInkSupply"
     supply.tooltip_text="Roads with the same supply compete for one stroke. Put roads on the same tile with different directions to make a forked well."
     field_label(panel,"Shared ink supply",supply)
+    var branches=Draft.Rules.Winch.branches_at(layout,scene)
+    if not branches.is_empty() or gate.get(Draft.Rules.Winch.REWRITE,false):
+     var rewrite=CheckButton.new();rewrite.name="EditorRewriteInk"
+     rewrite.text="Let this well redirect its ink"
+     rewrite.button_pressed=Draft.Rules.Winch.rewritable(layout,scene) or gate.get(Draft.Rules.Winch.REWRITE,false)
+     rewrite.tooltip_text="A unit at the well can redraw toward another bank in one action if the existing crossing is clear."
+     rewrite.toggled.connect(func(enabled):
+      for branch in Draft.Rules.Winch.branches_at(layout,scene)+[scene]:
+       branch.floodgate.erase(Draft.Rules.Winch.REWRITE)
+      if enabled:gate[Draft.Rules.Winch.REWRITE]=true
+      changed())
+     panel.add_child(rewrite)
     var pigment=choice(["Default"]+Draft.Rules.Winch.INK_PIGMENTS.keys(),gate.get("ink_pigment","Default"),func(value):
      if value=="Default":gate.erase("ink_pigment")
      else:gate.ink_pigment=value

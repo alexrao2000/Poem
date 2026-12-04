@@ -1236,6 +1236,7 @@ func storybook_campaign() -> Dictionary:
 			"d0c6a47d435dd2f670d8d45f36d6245e90368fab5f6366089f6628e739eaca61",
 		]
 		storybook_template.content.battle_revisions=draft.folio_opening_revisions(storybook_template.content.chapters[0],false)
+		storybook_template.content.prior_charter_signatures.push_front("72dc702db6562417f7532ce7d010d4568a74d451cb3f788c1e00fe928f8a6675")
 		storybook_template.title_slot=".unwritten-road"
 		storybook_template.title_briefing="The Binder has folded the company into his manuscript. Paint the road back into the page and find him at the book’s clasp."
 		storybook_template.featured_rules=tome_field_rules()
@@ -1281,6 +1282,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("788465ebbdade6ed8818eee5c701e69cc6142fe5e3590047aba2510b1079430b")
 		binders_folio_template.content.battle_revisions=folio.folio_opening_revisions(binders_folio_template.content.chapters[0],true)
 		binders_folio_template.content.prior_charter_signatures.push_front("bf01cbf1564c769a49a5ada940536b4c135702a7f152c25663770bac18c007b0")
+		binders_folio_template.content.prior_charter_signatures.push_front("8bb52604a8560179193be6f44f956c5e7b7fd80429af7133d68904aa5ecc7d7b")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -3367,13 +3369,18 @@ func lower_floodgate(route_id=""):
 	if control.is_empty():return
 	var repaint=game.site_scene_token(control) in game.story_seen
 	var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
+	var rewrite=game.Winch.rewrite_source(game,control)
 	var before_sight=game.Fog.sight(game) if ink and game.Fog.active(game) else null
 	var site=game.Winch.lower(game,selected,control.id)
 	if site.is_empty():return
 	var linked=site.floodgate.has("raises")
-	rebuild_terrain_map(false,before_sight)
+	if rewrite.is_empty():rebuild_terrain_map(false,before_sight)
 	cursor_tile=control_tile;cursor_visible=true
-	if not checkpoint_action("draw_ink_road" if ink else "switch_decks" if linked else "lower_floodgate"):return
+	var reason="draw_ink_road" if ink else "switch_decks" if linked else "lower_floodgate"
+	if not rewrite.is_empty():reason="redirect_ink_road"
+	if not checkpoint_action(reason):
+		if not rewrite.is_empty():rebuild_terrain_map(true)
+		return
 	busy=true
 	if linked:await present_linked_decks(site)
 	if ink:
@@ -3383,6 +3390,12 @@ func lower_floodgate(route_id=""):
 		var from_far=game.Winch.has_return_well(site) and control_tile==game.Winch.far_bank(site)
 		var span=game.Winch.water_span(site)
 		var landing=game.Winch.point(site.position) if from_far else game.Winch.far_bank(site)
+		if not rewrite.is_empty():
+			pan_to_folio_path(control_tile,game.Winch.far_bank(rewrite))
+			await scenery.Storybook.blot_crossing(scenery,world,rewrite,true,play_sfx.bind("folio-stroke"),func():return skip_combat)
+			rebuild_terrain_map(true,before_sight)
+			show_battle(before_sight)
+			battle_hint.text="Tab · Skip brush animation";arrange_battle_hint()
 		pan_to_folio_path(control_tile,landing)
 		var brush_user=unit_nodes.get(selected.id)
 		if brush_user!=null:
@@ -3418,6 +3431,10 @@ func lower_floodgate(route_id=""):
 	if deadline>0:
 		report=("Road painted. " if report.is_empty() else report+" ")+"Ink fades on turn %d if clear."%deadline
 		if before_sight==null:show_notice(report)
+	if not rewrite.is_empty():
+		var message="Ink redirected. The old road closes."
+		if before_sight==null:show_notice(message)
+		else:report=message+" "+report
 	await finish_action(before_sight,report)
 
 func present_linked_decks(site: Dictionary):
@@ -3728,20 +3745,23 @@ func add_crossing_command(floodgate: Dictionary):
 	var linked=floodgate.floodgate.has("raises")
 	var problem=game.Winch.opening_problem(game,floodgate)
 	var branching=ink and not game.Winch.branches_at(game.info(),floodgate).is_empty()
+	var rewrite=game.Winch.rewrite_source(game,floodgate)
 	var label=("Redraw ink road" if repaint else "Draw an ink road") if ink else "Switch the decks" if linked else "Lower the floodgate deck"
 	if branching:label=("Redraw " if repaint else "Paint ") + floodgate.floodgate.direction
+	if not rewrite.is_empty():label="Redirect ink "+floodgate.floodgate.direction
 	var lever=button_in(side,label,lower_floodgate.bind(floodgate.id),busy or not problem.is_empty())
 	lever.name="PaintInk_"+floodgate.id if branching else "LowerFloodgate"
 	lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%game.Winch.water_span(floodgate).size()
 	if linked:lever.tooltip_text+="\nLifts the copper-marked crossing." if problem.is_empty() else "\n"+problem
 	if floodgate.floodgate.has("ink_supply"):
 		var supply: String=floodgate.floodgate.ink_supply
-		lever.tooltip_text+=("\n"+supply+(" · One stroke from this well." if branching else " can only feed one road.")) if problem.is_empty() and not repaint else ""
+		lever.tooltip_text+=("\n"+supply+" · One road at a time.") if problem.is_empty() and not repaint else ""
 		if not problem.is_empty():
 			if not branching:lever.text="Well dry"
 			lever.tooltip_text=problem
 	var ink_radius=int(floodgate.floodgate.get("light_radius",0))
 	var uncovered: Array=[]
+	var shadow: Array=[]
 	if floodgate.floodgate.has("ink_turns"):
 		lever.tooltip_text+="\nInk fades on turn %d if the span is clear."%(game.turn+int(floodgate.floodgate.ink_turns))
 	if ink and game.Fog.active(game):
@@ -3751,13 +3771,19 @@ func add_crossing_command(floodgate: Dictionary):
 		if floodgate.floodgate.has("light_turns"):
 			lever.tooltip_text+="\nExtra light fades on turn %d. The road stays open."%(game.turn+int(floodgate.floodgate.light_turns))
 		if not lever.disabled:
-			uncovered=game.Fog.ink_road_preview(game,floodgate,game.board_size(),game.Fog.sight(game))
+			if rewrite.is_empty():uncovered=game.Fog.ink_road_preview(game,floodgate,game.board_size(),game.Fog.sight(game))
+			else:
+				var change=game.Fog.ink_rewrite_preview(game,floodgate,rewrite)
+				uncovered=change.lit;shadow=change.shadow
+	if not rewrite.is_empty() and not lever.disabled:
+		lever.tooltip_text+="\nCloses the %s road."%rewrite.floodgate.direction
+		if not shadow.is_empty():lever.tooltip_text+=" %d tiles return to fog."%shadow.size()
 	var warning="" if repaint else game.site_reserve_warning(floodgate)
 	if not warning.is_empty():lever.tooltip_text+="\n"+warning+". The reserve acts on the following turn."
 	var road_risk=game.Winch.eraser_warning(game,floodgate)
 	if not road_risk.is_empty():lever.tooltip_text+="\n"+road_risk
 	if branching and not lever.disabled:
-		bind_map_command_preview(lever,show_ink_branch_preview.bind(floodgate,uncovered))
+		bind_map_command_preview(lever,show_ink_branch_preview.bind(floodgate,uncovered,shadow))
 	elif not uncovered.is_empty():
 		if not floodgate.floodgate.has("ink_supply") and not floodgate.floodgate.has("light_turns"):lever.tooltip_text=""
 		bind_action_light_preview(lever,uncovered,"InkRoadLightPreview")
@@ -3765,12 +3791,15 @@ func add_crossing_command(floodgate: Dictionary):
 		var shelter=game.SHELTERED_INK
 		lever.tooltip_text+="\nGrounded units gain Cover %d and Avoid +%d."%[shelter.cover,shelter.avoid]
 
-func show_ink_branch_preview(visible: bool,site: Dictionary,uncovered: Array):
+func show_ink_branch_preview(visible: bool,site: Dictionary,uncovered: Array,shadow: Array):
 	if not is_instance_valid(markers):return
 	var paths=markers.get_node_or_null("InkRoadPreview")
 	var choice=markers.get_node_or_null("InkBranchPreview")
 	if choice!=null:
 		if not visible and choice.get_meta("site_id")!=site.id:return
+		if choice.has_meta("prior_hint") and is_instance_valid(battle_hint):
+			battle_hint.text=choice.get_meta("prior_hint")
+			arrange_battle_hint()
 		markers.remove_child(choice);choice.queue_free()
 	if paths!=null:paths.visible=not visible
 	if visible:
@@ -3778,6 +3807,11 @@ func show_ink_branch_preview(visible: bool,site: Dictionary,uncovered: Array):
 		markers.add_child(choice)
 		scenery.Storybook.preview_crossing(choice,site,map_height)
 		game.Fog.draw_light_preview(choice,uncovered,"InkBranchLight",map_height)
+		game.Fog.draw_light_preview(choice,shadow,"InkBranchShadow",map_height,Color(.39,.25,.50,.46))
+		if not shadow.is_empty() and is_instance_valid(battle_hint):
+			choice.set_meta("prior_hint",battle_hint.text)
+			battle_hint.text="Gold · New sight     Violet · Fog returns"
+			arrange_battle_hint()
 	if is_instance_valid(route_preview):
 		var inspected=route_preview.get_node_or_null("SignalLightPreview")
 		if inspected!=null:inspected.visible=not visible

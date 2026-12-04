@@ -600,7 +600,7 @@ func check_enemy_ink_eraser():
 
 func check_opening_crossing():
  for linked in [false,true]:verify_opening_crossing(linked)
- print("PASS: both opening editions preserve the fog split, movement and paper cover through saves and recall")
+ print("PASS: both opening editions preserve paper cover, redirect an empty span with its light, and restore either road through saves and recall")
 
 func verify_opening_crossing(linked: bool):
  var draft=Draft.new()
@@ -644,7 +644,8 @@ func verify_opening_crossing(linked: bool):
  var restored=Rules.new(compiled.content)
  assert(restored.import_code(game.export_code("battle"))=="battle")
  assert(restored.terrain(span[0])=="=" and restored.Fog.known(restored,keeper))
- assert(restored.Winch.ink_spent_elsewhere(restored,grove))
+ assert(restored.Winch.rewrite_source(restored,grove)==crossing)
+ assert(restored.Winch.opening_problem(restored,grove).is_empty())
  assert(restored.rewind.use(restored) and restored.terrain(span[0])=="~")
  assert(not restored.Fog.known(restored,keeper))
  painter=restored.at(Vector2i(6,10))
@@ -652,7 +653,7 @@ func verify_opening_crossing(linked: bool):
  assert(restored.Winch.lower(restored,painter,grove.id).id==grove.id)
  var sheltered=restored.Winch.water_span(grove)
  assert(sheltered.all(func(tile):return restored.terrain(tile)=="=" and restored.terrain_profile(tile)==Rules.SHELTERED_INK))
- assert(restored.terrain(span[0])=="~" and restored.Winch.ink_spent_elsewhere(restored,crossing))
+ assert(restored.terrain(span[0])=="~" and restored.Winch.rewrite_source(restored,crossing)==grove)
  assert(not restored.Fog.known(restored,keeper))
  assert(restored.reachable(restored.at(Vector2i(6,11)),{},6)[sheltered[0]]==3)
  assert(restored.import_code(restored.export_code("battle"))=="battle")
@@ -681,6 +682,50 @@ func verify_opening_crossing(linked: bool):
  var exposed=restored.forecast(enemy,defender,false,false)
  assert(protected.damage==maxi(1,exposed.damage-2) and protected.hit<exposed.hit)
  assert(restored.rewind.use(restored) and restored.terrain(sheltered[0])=="~")
+ verify_ink_rewrite(game,compiled)
+
+func verify_ink_rewrite(game,compiled: Dictionary):
+ assert(Debug.FOLIO_REWRITE in Debug.choices(game) and Debug.start(game,Debug.FOLIO_REWRITE.id,40504))
+ var well=Vector2i(7,10)
+ var east=game.info().site_scenes.filter(func(site):return site.id=="blotted_line")[0]
+ var north=game.info().site_scenes.filter(func(site):return site.id=="grove_line")[0]
+ var painter=game.at(well)
+ var watcher=game.living("enemy").filter(func(unit):return unit.name=="Red ink keeper")[0]
+ var target=game.pos(watcher)
+ var former_span=game.Winch.water_span(east)
+ var next_span=game.Winch.water_span(north)
+ var before=game.Fog.sight(game)
+ assert(painter.id=="oren" and watcher in game.Fog.enemies(game))
+ var change=game.Fog.ink_rewrite_preview(game,north,east)
+ assert(target in change.shadow and not change.lit.is_empty())
+ assert(game.Fog.sight(game)==before and not painter.acted)
+ var blocker=game.living("player").filter(func(unit):return unit.id=="ivo")[0]
+ var original=game.pos(blocker)
+ blocker.x=former_span[0].x;blocker.y=former_span[0].y
+ assert(game.Winch.lower(game,painter,north.id).is_empty() and not painter.acted)
+ assert(former_span.all(func(tile):return game.terrain(tile)=="="))
+ blocker.x=original.x;blocker.y=original.y
+ var opened_before=game.story_seen.duplicate()
+ assert(game.Winch.lower(game,painter,north.id)==north and painter.acted)
+ assert(former_span.all(func(tile):return game.terrain(tile)=="~"))
+ assert(next_span.all(func(tile):return game.terrain_profile(tile)==Rules.SHELTERED_INK))
+ var after=game.Fog.sight(game)
+ assert(change.lit.all(func(tile):return after.has(tile)) and change.shadow.all(func(tile):return not after.has(tile)))
+ assert(watcher not in game.Fog.enemies(game))
+ game.Fog.record_scouting(game)
+ assert(game.Fog.unconfirmed_reports(game,after).has(target))
+ assert(former_span.all(func(tile):return game.scouted_ground[tile]=="~"))
+ var both_open=opened_before+[game.site_scene_token(north)]
+ assert(not game.Winch.valid_history(game.content.chapters,both_open))
+ var resumed=Rules.new(compiled.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ assert(resumed.terrain(former_span[0])=="~" and resumed.terrain(next_span[0])=="=")
+ assert(resumed.rewind.use(resumed) and resumed.terrain(former_span[0])=="=" and resumed.terrain(next_span[0])=="~")
+ assert(resumed.Fog.known(resumed,target))
+ game.begin_enemy_phase();game.next_player_turn()
+ assert(game.Winch.lower(game,game.at(well),east.id)==east)
+ assert(game.terrain(former_span[0])=="=" and game.terrain(next_span[0])=="~" and game.Fog.known(game,target))
+ assert(game.Winch.valid_history(game.content.chapters,game.story_seen))
 
 func check_linked_folio():
  var draft=Draft.new();draft.load_binders_folio_template()

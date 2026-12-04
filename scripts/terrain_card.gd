@@ -220,7 +220,7 @@ func inspect(game,point: Vector2i,selected=null):
  var gates=game.Winch.crossings_at(game,point) if known else []
  if gates.size()>1 and folio:
   var ready=gates.filter(func(site):return not game.Winch.ink_spent_elsewhere(game,site))
-  dialogue.text="Forked inkwell · One stroke\nChoose which bank to reach"
+  dialogue.text="Forked inkwell · One road at a time\nRedirect the ink when the crossing is clear" if game.Winch.rewritable(game.info(),gates[0]) else "Forked inkwell · One stroke\nChoose which bank to reach"
   for site in ready:
    var label=site.floodgate.direction.capitalize()
    var traits=PackedStringArray()
@@ -240,6 +240,9 @@ func inspect(game,point: Vector2i,selected=null):
   if gate.has("raises"):
    var obstruction=game.Winch.raising_problem(game,crossing)
    dialogue.text+="\n"+("Lifts the copper-marked deck" if obstruction.is_empty() else obstruction)
+  if folio and not game.Winch.rewrite_source(game,crossing).is_empty():
+   var obstruction=game.Winch.opening_problem(game,crossing)
+   dialogue.text="Redirect ink "+gate.direction+" · Costs one action\n"+("Closes the current road" if obstruction.is_empty() else obstruction)
   var ink_radius=int(gate.get("light_radius",0))
   if limited and folio and not ink_spent:
    signal_preview=game.Fog.ink_road_preview(game,crossing,bounds,seen)

@@ -64,7 +64,7 @@
       {"speaker": "the_binder", "text": "I drew it whole. I can keep every one of you alive, if you’ll stay where I put you."},
       {"speaker": "narrator", "text": "The page turns. It takes the floor with it. Lyra lands on her knees beside a river that smells of lampblack."},
       {"speaker": "lyra", "text": "Sound off. Can anyone see the edge of the page?"},
-      {"speaker": "sera", "text": "He blotted out the road. There’s a brush in that well. One stroke left, by the look of it.", "when_absent": [{"speaker": "narrator", "text": "A little brush leans out of the well where the road disappears. Barely a stroke of ink coats the bottom."}]},
+      {"speaker": "sera", "text": "He blotted out the road. See that brush? The ink’s wet enough to move once we’re clear of it.", "when_absent": [{"speaker": "narrator", "text": "A brush leans out of the well where the road disappears. The ink still runs across the page."}]},
       {"speaker": "lyra", "text": "East would put the bend in sight. North takes us into those trees. Pick where we want to meet his watch."}
     ],
     "closing": [

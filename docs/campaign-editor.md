@@ -74,6 +74,8 @@ An ink well can sit on an island reached by another ink road. The editor follows
 
 To make a forked inkwell, give two ink-road events the same tile and **Shared ink supply**, then assign a different direction to each. Connect their far banks by land so either route can serve the same approach. The player chooses one stroke from the well. **Copy The Binder’s Folio** includes a permanent crossing into cover and a temporary crossing that lights the Outer margin.
 
+On either branch of the fork, enable **Let this well redirect its ink**. A ready unit can close the current road and paint another with one action. The existing span must be clear and scouted. Keep every route for that supply on the same tile, with no return brushes. The opening well in **The Unwritten Road** uses this option.
+
 Ink roads can also lead to evacuation exits on the edge of the field. **Copy The Last Margin** in **Open drafts** gives you a 34 × 24 example with two rivers, four wells and two exits. With field engineering enabled, the editor follows the connected roads when checking each exit. Open Story to edit the ending attached to the last ally’s exit.
 
 **Copy The Binder’s Folio** gives you all three manuscript battles in a single editable chronicle. In the second chapter’s **Story** tab, the opening scene tied to the first chapter’s index well has a bridge reward. When the earlier event occurred, the bridge is passable from deployment and appears as a gilded ink road on a folio map. In **The Unbound Cover**, the north and south wells have the same **Shared ink supply** and use **Ink pigment → Copper**. The pigment colors the inkwell, brush and finished road. You can give any storybook crossing a pigment under **Story → Tile events**.

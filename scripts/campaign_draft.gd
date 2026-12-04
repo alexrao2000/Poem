@@ -332,6 +332,7 @@ func add_folio_opening_crossing(level: Dictionary,crossing: Dictionary,fork=true
  if not fork:return
  var grove: Dictionary=crossing.grove.duplicate(true)
  well.floodgate.merge({"ink_supply":"Kindling ink","ink_pigment":"Crimson"},true)
+ well.floodgate[Rules.Winch.REWRITE]=true
  grove.floodgate.ink_supply=well.floodgate.ink_supply
  for coords in crossing.grove_wash:paint(level,Rules.Winch.point(coords),"~")
  for tile in Rules.Winch.water_span(grove):paint(level,tile,"~")
@@ -918,6 +919,7 @@ func site_scenes_valid(scenes) -> bool:
    if gate.has("ink_turns") and not integer(gate.ink_turns,1,Rules.Winch.MAX_INK_TURNS):return false
    if not gate.get("return_well",false) is bool:return false
    if not gate.get("sheltered",false) is bool:return false
+   if not gate.get(Rules.Winch.REWRITE,false) is bool:return false
    if gate.has("ink_supply") and (not valid_text(gate.ink_supply,40) or gate.ink_supply.strip_edges().is_empty()):return false
    if gate.has("ink_pigment") and gate.ink_pigment not in Rules.Winch.INK_PIGMENTS:return false
    if gate.has("eraser") and (not valid_text(gate.eraser,80) or gate.eraser.strip_edges().is_empty()):return false
@@ -1323,6 +1325,8 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    if site.floodgate.has("jog") and not folio:return "Only storybook ink roads can bend."
    if site.floodgate.has("ink_pigment") and not folio:return "Only storybook ink roads use a pigment."
    if site.floodgate.get("sheltered",false) and not folio:return "Only storybook ink roads can provide cover."
+   if site.floodgate.get(Rules.Winch.REWRITE,false) and not Rules.Winch.rewritable(level,site):
+    return "Redirecting ink needs two routes at the same storybook well with a shared ink supply."
    if site.floodgate.has("ink_supply"):
     if not folio:return "Only storybook wells can share an ink supply."
     var supply=site.floodgate.ink_supply
@@ -1389,6 +1393,9 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if wells.size()<2:return "Give each shared ink supply at least two wells."
   var near=Rules.Winch.point(wells[0].position)
   var far=Rules.Winch.far_bank(wells[0])
+  if wells.any(func(well):return well.floodgate.get(Rules.Winch.REWRITE,false)):
+   if wells.any(func(well):return Rules.Winch.point(well.position)!=near or Rules.Winch.has_return_well(well)):
+    return "Keep all routes for a rewritable supply at one well without return brushes."
   for well in wells.slice(1):
    if not route_between(level,Rules.Winch.point(well.position),[near]) or not route_between(level,Rules.Winch.far_bank(well),[far]):
     return "Connect both banks of the alternatives that share an ink supply."

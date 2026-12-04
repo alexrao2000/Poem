@@ -290,6 +290,14 @@ static func ink_road_preview(game,site: Dictionary,bounds: Vector2i,seen: Dictio
  light_ink_road(area,game,site,bounds)
  return area.keys().filter(func(tile):return not seen.has(tile))
 
+static func ink_rewrite_preview(game,site: Dictionary,source: Dictionary) -> Dictionary:
+ if not active(game):return {"lit":[],"shadow":[]}
+ var before=sight(game)
+ var after=sight(game,null,true,[source])
+ light_ink_road(after,game,site,game.board_size())
+ return {"lit":after.keys().filter(func(tile):return not before.has(tile)),
+  "shadow":before.keys().filter(func(tile):return not after.has(tile))}
+
 static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[],swinging: Dictionary={}) -> Dictionary:
  var result={}
  if not active(game):return result

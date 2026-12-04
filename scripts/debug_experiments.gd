@@ -38,6 +38,10 @@ const FOLIO_OPENING_FORK={"id":"folio_opening_fork","title":"One stroke at the b
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","tactical_rewind"],
  "rules":"The Unwritten Road · The Binder has dropped the company beside a dry road and a well with ink for one stroke.",
  "steps":"Move Lyra one tile east to the well. Paint east to expose the Red ink keeper or paint north under the trees. Use Phase recall to try both routes."}
+const FOLIO_REWRITE={"id":"folio_rewrite","title":"A second stroke","chapter":0,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","tactical_rewind"],
+ "rules":"The Unwritten Road · The east road is open and the well still holds its ink. Oren is on the well and the road is clear.",
+ "steps":"Select Oren and inspect Redirect ink north. Gold marks new sight. Violet marks where fog will return. Draw the north road, then press I to find the Red ink keeper’s last sighting. Phase recall restores the east road."}
 const FOLIO_RUNNER={"id":"folio_paper_runner","title":"A runner in the margin","chapter":0,
  "permadeath":true,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","paper_runners","tactical_rewind","death_legacies","sacrifice_cost"],
  "rules":"The Unwritten Road · The Binder left a blank corner below the first inkwell. Ivo can fold it into a scout.",
@@ -284,6 +288,7 @@ static func choices(game) -> Array:
   if has_endpaper(game):setups.append(FOLIO_ENDPAPER)
   if has_cover(game):setups.push_front(FOLIO_COVER)
   if has_paired_door(game):setups.push_front(FOLIO_PAIRED_DOOR)
+  if has_rewrite_well(game):setups.push_front(FOLIO_REWRITE)
   return setups
  return SETUPS+[GREYWOOD_RAIN] if has_greywood_rain(game) else SETUPS
 
@@ -442,9 +447,16 @@ static func has_paired_door(game) -> bool:
  return level.get("site_scenes",[]).any(func(site):
   return site.id=="compositor_door" and site.get(game.Winch.TWO_SIDED_DOOR,false) and game.Winch.paper_door(level,site) and game.Winch.door_end(site)==PAIRED_DOOR_COMPANY.oren)
 
+static func has_rewrite_well(game) -> bool:
+ if not has_opening_ink_fork(game) or "oren" not in game.content.get("opening_company",[]):return false
+ var level=game.authored_chapters[0]
+ if level.deployment_positions.any(func(tile):return game.Winch.point(tile)==Vector2i(7,10)):return false
+ return level.site_scenes.any(func(site):return site.id=="blotted_line" and game.Winch.rewritable(level,site))
+
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_PAIRED_DOOR,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_PAIRED_DOOR,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if id==FOLIO_OPENING_FORK.id and not has_opening_ink_fork(game):return false
+ if id==FOLIO_REWRITE.id and not has_rewrite_well(game):return false
  if matches.is_empty():return false
  var setup=matches[0]
  if id==FOLIO_CROOKED.id and not has_crooked_well(game):return false
@@ -1303,6 +1315,12 @@ static func start(game,id: String,seed_value: int) -> bool:
  elif id==FOLIO_RUNNER.id:
   for unit in game.standing_company():
    if unit.id=="ivo":unit.x=6;unit.y=12
+  game.rewind.begin_phase(game)
+ elif id==FOLIO_REWRITE.id:
+  var oren=game.standing_company().filter(func(unit):return unit.id=="oren")[0]
+  oren.x=7;oren.y=10
+  game.story_seen.append(game.site_scene_token({"id":"blotted_line"}))
+  game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
  elif id=="folio_upper_ink":
   for unit in game.units:
