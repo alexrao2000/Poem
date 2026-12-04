@@ -38,7 +38,7 @@ Jory leans into the mounted approach. As he lowers the lance, his horse drops it
 
 After a decisive hit, Jory sits back as the horse settles on all four hooves. He raises a held lance before lowering it to carry, or brings his empty hand toward the reins after throwing a javelin. The left hand stays on the reins. The camera closes on the mounted finish and returns to the wider shot for the transition to the map. Rider, Outrider and Iron Lancer use the new motion. **Finishing flourish** in the model viewer previews the mounted lance finish.
 
-Arden sets his sword in a high guard with both feet planted. His weight shifts forward as he cuts, then he lifts the edge back to guard before settling. Vanguard, Standard Bearer and Dawnblade use the same guard, cut and recovery in ordinary and critical exchanges. His estoc uses its fitted thrust.
+Arden sets his sword in a high guard with both feet planted. His weight shifts forward as he cuts, then he lifts the edge back to guard before settling. Vanguard, Standard Bearer and Dawnblade use the same guard, cut and recovery in ordinary and critical exchanges. With an estoc, Arden sets the point, steps forward with his rear foot planted, and retracts the blade before returning to guard. On a critical hit he lowers his stance and steps farther into the thrust. The camera moves in on the point while keeping the planted foot in view.
 
 After a decisive hit, Arden lowers the blade away from the road and calls the company forward with his free hand. A front three-quarter shot keeps the blade, gesture and both boots in view before the return to the map. Select **Finishing flourish** in the model viewer to play it with his sword or estoc.
 

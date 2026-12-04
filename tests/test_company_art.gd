@@ -44,9 +44,11 @@ func run():
   unit.team="player"
   if unit.id=="recruit_jory":unit.item="javelin"
   await inspect(app,unit,unit.id,true)
+  if unit.id=="recruit_arden":await check_arden_estoc(app,unit)
   for promotion in app.game.promotions.filter(func(p):return p.base==unit.job):
    unit.promotion=promotion.id
    await inspect(app,unit,"lyra_promotion" if unit.id=="lyra" else unit.id,false)
+   if unit.id=="recruit_arden":await check_arden_estoc(app,unit)
    gifts+=1
  var samples={}
  for job in app.revised_enemies.weapons:
@@ -275,6 +277,54 @@ func check_staff_recoil(actor,rig: Skeleton3D,id: String):
   assert(shift.y<-.09 and reach.x<-.10 and reach.y<-.20)
  else:
   assert(shift.z<-.11 and reach.y>-.05 and reach.x>.10)
+
+func check_arden_estoc(app,unit: Dictionary):
+ var arden=app.make_fighter(unit.merged({"item":"estoc"},true),Vector3(35,0,0))
+ var rig=arden.model.get_node("Rig/Armature/Skeleton3D")
+ var grip=rig.get_node("WeaponHand/Grip")
+ assert(arden.contact==null and grip.thrust_arm!=null)
+ var rear=rig.find_bone("foot_l")
+ var front=rig.find_bone("foot_r")
+ var hip=rig.find_bone("pelvis")
+ var tip=arden.socket_node("trail_tip")
+ var inner=arden.socket_node("trail_inner")
+ var grip_at_rest=grip.transform
+ var ordinary_crouch=0.0
+ for side in [-1,1]:
+  arden.rotation.y=-side*PI/2
+  for critical in [false,true]:
+   var clip=ArdenMotion.ESTOC_CRITICAL if critical else ArdenMotion.ESTOC
+   var kind="critical_" if critical else ""
+   for height in [1.1,1.65]:
+    var target=arden.global_position+Vector3(side*1.4,height,.12)
+    arden.aim_at(target)
+    await arden.pose(kind+"windup",.012).finished
+    assert(arden.player.assigned_animation==clip)
+    var planted=rig.get_bone_global_pose(rear).origin
+    var stride=rig.get_bone_global_pose(front).origin
+    var chamber=tip.global_position.distance_to(target)
+    var low=rig.get_bone_global_pose(hip).origin.y
+    assert(chamber>.24)
+    if critical:assert(low<ordinary_crouch-.035)
+    else:ordinary_crouch=low
+    var swing=arden.pose("strike",.012)
+    for step in range(1,33):
+     arden.player.seek(lerpf(ArdenMotion.ESTOC_SET,ArdenMotion.ESTOC_CONTACT,step/32.0),true,true)
+     arden.refresh_skeleton()
+     assert(rig.get_bone_global_pose(rear).origin.distance_to(planted)<.006)
+     assert(grip.transform==grip_at_rest and tip.global_position.y>.03 and inner.global_position.y>.03)
+    await swing.finished
+    assert(arden.player.assigned_animation==clip)
+    var extension=rig.get_bone_global_pose(front).origin-stride
+    assert(extension.z>(.32 if critical else .22) and absf(extension.y)<.009,
+     "Estoc front foot extension %s for %s critical=%s"%[extension,unit.get("promotion",""),critical])
+    var gap=tip.global_position.distance_to(target)
+    assert(gap<.007,"Estoc contact gap %.4f m on %s at height %.2f"%[gap,unit.get("promotion",""),height])
+    assert(inner.global_position.direction_to(tip.global_position).dot(grip.global_position.direction_to(target))>.985)
+    await arden.pose("recover",.012).finished
+    assert(arden.player.assigned_animation==clip and rig.get_bone_global_pose(front).origin.distance_to(stride)<.006)
+ arden.queue_free()
+ print("PASS: Arden’s ",unit.get("promotion","base")," estoc plants the rear foot and reaches both chests in both directions with both thrusts")
 
 func check_sable_brace(actor,rig: Skeleton3D):
  var guard=actor.socket_node("guard")

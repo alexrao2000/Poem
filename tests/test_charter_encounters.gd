@@ -81,6 +81,16 @@ func run():
 			app.show_battle_menu()
 			var link=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0]
 			link.pressed.emit();assert(app.screen=="debug_encounters")
+	for critical in [false,true]:
+		choose(app.ui.find_child("EncounterRecruit",true,false),"recruit_arden")
+		choose(app.ui.find_child("EncounterTraining",true,false),"dawnblade" if critical else "")
+		choose(app.ui.find_child("EncounterEquipment",true,false),"estoc")
+		choose(app.ui.find_child("EncounterBattlefield",true,false),22)
+		app.ui.find_child("StageRecruitEncounter",true,false).pressed.emit()
+		await check_arden_estoc_exchange(app,app.game.at(app.cursor_tile),critical,critical)
+		if not critical:
+			app.show_battle_menu()
+			app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0].pressed.emit()
 	app.show_options("battle");app.ui.find_child("DebugMode",true,false).button_pressed=false
 	assert(app.game.save_data("camp")==before and FileAccess.get_file_as_string(app.campaign_save_path())==saved)
 	var short_campaign=compiled.content.duplicate(true)
@@ -655,6 +665,49 @@ func check_arden_exchange(app,foe: Dictionary,critical: bool,skip_finish: bool):
 		%[critical,saw_set,saw_contact,saw_guard,signaled,finished])
 	if critical:assert(overhead_in_frame)
 	print("PASS: Arden makes real ", "critical" if critical else "ordinary", " sword contact, recovers his guard and signals with his feet planted", " before Skip" if skip_finish else " before the map return")
+
+func check_arden_estoc_exchange(app,foe: Dictionary,critical: bool,skip_recovery: bool):
+	var arden=app.selected
+	var forecast=app.game.forecast(arden,foe)
+	var ready=false
+	for seed in range(1,512):
+		app.game.rng.seed=seed
+		var roll=app.game.rng.state
+		if app.game.roll_weapon_hit(forecast.hit) and (app.game.rng.randi_range(0,99)<forecast.crit)==critical:
+			app.game.rng.state=roll;ready=true;break
+	assert(ready and arden.item=="estoc")
+	foe.hp=1
+	app.click_tile(app.game.pos(foe))
+	app.player_attack()
+	var clip=ArdenMotion.ESTOC_CRITICAL if critical else ArdenMotion.ESTOC
+	var seen={"chamber":false,"contact":false,"recovery":false,"finish":false}
+	while app.busy:
+		await process_frame
+		if not app.stage.visible:continue
+		var fighters=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")=="recruit_arden")
+		if fighters.is_empty():continue
+		var actor=fighters[0]
+		var arm=actor.equipment.thrust_arm
+		if actor.pose_name in ["windup","critical_windup"] and arm.lift>.85 and absf(app.camera.fov-42.5)<.09:
+			assert(actor.player.assigned_animation==clip)
+			seen.chamber=true
+		if actor.pose_name=="strike" and arm.thrust>.998 and app.stage.has_node("CombatImpact"):
+			assert(actor.player.assigned_animation==clip)
+			var point=actor.socket_position("trail_tip")
+			assert(point.distance_to(arm.aim_point)<.012)
+			var view=app.camera.get_viewport().get_visible_rect().grow(-10)
+			var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+			var feet=["foot_l","foot_r"].map(func(foot):return rig.to_global(rig.get_bone_global_pose(rig.find_bone(foot)).origin))
+			feet.append_array([point,actor.socket_position("gaze"),arm.aim_point])
+			assert(feet.all(func(value):return view.has_point(app.camera.unproject_position(value))))
+			seen.contact=true
+		if actor.pose_name=="recover":
+			assert(actor.player.assigned_animation==clip and seen.contact)
+			seen.recovery=true
+			if skip_recovery:app.skip_combat=true
+		if actor.pose_name=="victory_flourish":seen.finish=true
+	assert(seen.chamber and seen.contact and seen.recovery and seen.finish!=skip_recovery and arden.acted and foe.hp==0 and app.world.visible,str(seen))
+	print("PASS: Arden’s ", "critical" if critical else "ordinary", " estoc hits point first and returns to the map", " on Skip" if skip_recovery else " after his finish")
 
 func check_sable_exchange(app,foe: Dictionary,skip_finish: bool):
 	var sable=app.selected

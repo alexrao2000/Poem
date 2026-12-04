@@ -45,7 +45,11 @@ func next_pose():
  if pending.is_empty():playing=false;finished.emit();return
  var step=pending.pop_front()
  if step[0]=="hold":current=create_tween();current.tween_interval(step[1]);return
- current=actor.pose(step[0],step[1])
+ var duration: float=step[1]
+ if actor is Imported and step[0] in ["windup","critical_windup","strike","recover"]:
+  var mapping="critical_strike" if step[0]=="strike" and selected_action=="critical_strike" else step[0]
+  duration=actor.poses.get(mapping,{}).get("duration",duration)
+ current=actor.pose(step[0],duration)
  if step[0]=="throw" and actor is Actor:current.finished.connect(actor.release_projectile)
 
 func _process(dt):

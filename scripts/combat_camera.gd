@@ -139,6 +139,11 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var aim=attacker.lerp(defender,.66)+Vector3.UP*1.02
   var distance=maxf(3.95,attacker.distance_to(defender)*1.64)
   return {"anchor":aim+Vector3(-direction*.32*distance,.51,.95*distance),"focus":aim,"lens":44.0}
+ if not ranged and not mounted and phase in ["windup","release","impact"] and arden_thrust_at(attacker):
+  var direction=1.0 if defender.x>=attacker.x else -1.0
+  var aim=attacker.lerp(defender,.32 if phase=="windup" else .56)+Vector3.UP*.97
+  var offset=1.35 if phase=="windup" else .78
+  return {"anchor":aim+Vector3(direction*offset,.40,4.35),"focus":aim,"lens":42.5}
  if critical and phase=="windup" and not ranged and not mounted and arden_critical_at(attacker):
   var aim=attacker.lerp(defender,.30)+Vector3.UP*1.18
   var direction=1.0 if defender.x>=attacker.x else -1.0
@@ -211,6 +216,10 @@ func company_fighter_at(point: Vector3,id: String,kind: String) -> Node3D:
 func arden_critical_at(point: Vector3) -> bool:
  var fighter=company_fighter_at(point,"recruit_arden","sword")
  return fighter!=null and fighter.get("poses").get("critical_windup",{}).get("clip","")==ArdenMotion.CRITICAL
+
+func arden_thrust_at(point: Vector3) -> bool:
+ var fighter=company_fighter_at(point,"recruit_arden","sword")
+ return fighter!=null and fighter.get("poses").get("strike",{}).get("clip","")==ArdenMotion.ESTOC
 
 func sable_critical_at(point: Vector3) -> bool:
  var fighter=company_fighter_at(point,"recruit_sable","lance")

@@ -4499,6 +4499,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if who.has_method("aim_at"):who.aim_at(receiver.socket_position(contact_socket))
 		var close_critical_draw=event.crit and unit.weapon=="bow" and director.company_fighter_at(who.position,"recruit_tem","bow")!=null
 		var descending_cut=event.crit and not shot_mounted and unit.weapon=="sword" and director.arden_critical_at(who.position)
+		var estoc_thrust=not is_ranged and not shot_mounted and unit.weapon=="sword" and director.arden_thrust_at(who.position)
 		var shield_drive=event.crit and not is_ranged and unit.weapon=="lance" and director.sable_critical_at(who.position)
 		var couched_lance=event.crit and not is_ranged and unit.weapon=="lance" and director.jory_critical_at(who.position)
 		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,unit.weapon,close_critical_draw or descending_cut or shield_drive or couched_lance)
@@ -4529,10 +4530,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			blade_trail=CombatTrail.new();stage.add_child(blade_trail)
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
 		var strike_duration=.16 if passing_cut or descending_cut or shield_drive or couched_lance else .12
+		if estoc_thrust:strike_duration=who.poses["critical_strike" if event.crit else "strike"].duration
 		var close_dodge=not event.hit and has_authored_dodge(whom) and whom.kind in ["sword","staff","lance"]
 		var defender_detail=not is_ranged and not shot_mounted and (shield_recoil or close_dodge)
 		if defender_detail:director.shot(who.position,whom.position,"defender_detail",false,false,strike_duration,unit.weapon)
-		elif passing_cut or descending_cut:director.shot(who.position,whom.position,"release",false,false,strike_duration)
+		elif passing_cut or descending_cut or estoc_thrust:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
 		if not await combat_wait(who.pose("throw" if throwing else "strike",strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()

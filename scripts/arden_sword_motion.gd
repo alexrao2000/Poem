@@ -6,6 +6,8 @@ extends RefCounted
 ## On a miss, he steps out on his right foot, keeping the sword ready high.
 ## After a decisive hit he puts the blade out of the lane and calls the company
 ## forward with his free hand.
+## The estoc has its own forward step. The fitted point controls the weapon
+## hand while the stance and free hand recover behind it.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Rotation=preload("res://scripts/skeletal_contact.gd")
@@ -14,6 +16,8 @@ const CRITICAL="ArdenDescendingCut"
 const RECOIL="ArdenBracedRecoil"
 const EVADE="ArdenOutsideStep"
 const FINISH="ArdenClearTheRoad"
+const ESTOC="ArdenMeasuredThrust"
+const ESTOC_CRITICAL="ArdenDeepThrust"
 const SET=.34
 const CONTACT=.50
 const REGUARD=1.02
@@ -23,6 +27,9 @@ const RECOIL_RESET=.68
 const EVADE_CLEAR=.23
 const EVADE_RESET=.74
 const FINISH_DURATION=.71
+const ESTOC_SET=.44
+const ESTOC_CONTACT=.62
+const ESTOC_RETURN=1.18
 const TRACK_TYPES=[Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]
 const KEYS=[
  [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
@@ -81,10 +88,41 @@ const FINISH_KEYS=[
  [.60,Vector3(-.014,-.020,-.008),Vector3(.018,-.095,.023),Vector3(-.347,1.02,.14),Vector3(-.47,.62,.51),.30],
  [FINISH_DURATION,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0]
 ]
+const ESTOC_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,0.0,Vector2.ZERO],
+ [.14,Vector3(.012,-.029,-.028),Vector3(-.035,-.055,.027),.26,Vector2(.16,0)],
+ [.30,Vector3(.024,-.060,-.065),Vector3(-.03,-.15,.042),.69,Vector2(.82,0)],
+ [ESTOC_SET,Vector3(.023,-.065,-.056),Vector3(-.02,-.21,.034),.79,Vector2(1,-.11)],
+ [.52,Vector3(.010,-.078,.049),Vector3(.066,-.08,.010),.84,Vector2(1,.46)],
+ [ESTOC_CONTACT,Vector3(-.013,-.105,.138),Vector3(.11,.10,-.035),.85,Vector2.ONE],
+ [.71,Vector3(-.011,-.102,.128),Vector3(.10,.11,-.025),.84,Vector2(1,.88)],
+ [.83,Vector3(.003,-.076,.054),Vector3(.051,.032,.013),.69,Vector2(.89,.32)],
+ [1.04,Vector3(.008,-.021,-.004),Vector3(.01,-.023,.013),.22,Vector2(.19,0)],
+ [ESTOC_RETURN,Vector3.ZERO,Vector3.ZERO,0.0,Vector2.ZERO],
+]
+const ESTOC_CRITICAL_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,0.0,Vector2.ZERO],
+ [.12,Vector3(.021,-.050,-.044),Vector3(-.06,-.10,.058),.37,Vector2(.10,0)],
+ [.29,Vector3(.046,-.107,-.106),Vector3(-.11,-.22,.082),.82,Vector2(.72,-.12)],
+ [ESTOC_SET,Vector3(.050,-.122,-.104),Vector3(-.10,-.31,.099),.90,Vector2(1,-.28)],
+ [.52,Vector3(.021,-.125,.039),Vector3(.051,-.08,.036),.94,Vector2(1,.38)],
+ [ESTOC_CONTACT,Vector3(-.028,-.135,.194),Vector3(.18,.17,-.055),.94,Vector2.ONE],
+ [.71,Vector3(-.030,-.130,.185),Vector3(.15,.19,-.053),.89,Vector2(1,.91)],
+ [.85,Vector3(.009,-.104,.084),Vector3(.072,.052,.015),.75,Vector2(.92,.36)],
+ [1.04,Vector3(.015,-.031,-.011),Vector3(.015,-.032,.026),.28,Vector2(.23,0)],
+ [ESTOC_RETURN,Vector3.ZERO,Vector3.ZERO,0.0,Vector2.ZERO],
+]
 
 static func poses(estoc=false) -> Dictionary:
  var finish={"clip":FINISH,"from":0.0,"to":FINISH_DURATION,"duration":FINISH_DURATION,"camera":"sword_signal"}
- if estoc:return {"victory_flourish":finish}
+ if estoc:
+  return {"windup":{"clip":ESTOC,"from":0.0,"to":ESTOC_SET,"duration":.39},
+   "critical_windup":{"clip":ESTOC_CRITICAL,"from":0.0,"to":ESTOC_SET,"duration":.56},
+   "strike":{"clip":ESTOC,"from":ESTOC_SET,"to":ESTOC_CONTACT,"duration":.155},
+   "critical_strike":{"clip":ESTOC_CRITICAL,"from":ESTOC_SET,"to":ESTOC_CONTACT,"duration":.185},
+   "recover":{"clip":ESTOC,"from":ESTOC_CONTACT,"to":ESTOC_RETURN,"duration":.37},
+   "critical_recover":{"clip":ESTOC_CRITICAL,"from":ESTOC_CONTACT,"to":ESTOC_RETURN,"duration":.46},
+   "victory_flourish":finish}
  var strike={"clip":CLIP,"from":SET,"to":CONTACT}
  var recover={"clip":CLIP,"from":CONTACT,"to":RESET,"duration":.42}
  return {"windup":{"clip":CLIP,"from":0.0,"to":SET,"duration":.40},
@@ -114,7 +152,8 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,estoc=false) -> St
  var axis=(grip.transform*blade.transform).basis*(blade.get_node("TrailTip").position-blade.get_node("TrailInner").position)
  var library=player.get_animation_library("")
  var variants=[[FINISH,FINISH_KEYS]]
- if not estoc:variants.append_array([[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS],[RECOIL,RECOIL_KEYS],[EVADE,EVADE_KEYS]])
+ if estoc:variants.append_array([[ESTOC,ESTOC_KEYS],[ESTOC_CRITICAL,ESTOC_CRITICAL_KEYS]])
+ else:variants.append_array([[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS],[RECOIL,RECOIL_KEYS],[EVADE,EVADE_KEYS]])
  for variant in variants:
   if library.add_animation(variant[0],bake(idle,rig,pelvis,chest,legs,arms,axis,variant[1],variant[0]))!=OK:
    return "Could not install Arden’s sword animation: "+variant[0]
@@ -125,6 +164,13 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
  for bone in rig.get_bone_count():original.append(rig.get_bone_pose(bone))
  var duration: float=keys.back()[0]
  var clip=Animation.new();clip.length=duration
+ var estoc=animation in [ESTOC,ESTOC_CRITICAL]
+ var arm_tracks: Array[int]=[]
+ if estoc:
+  for control in ["lift","thrust"]:
+   var track=clip.add_track(Animation.TYPE_VALUE)
+   clip.track_set_path(track,NodePath("Armature/Skeleton3D/EstocArm:"+control))
+   arm_tracks.append(track)
  var tracks=[]
  for index in idle.get_track_count():
   var type=idle.track_get_type(index)
@@ -144,7 +190,7 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
   feet.append([foot,rig.get_bone_pose_rotation(leg[3]),(knee-hip).slide(hip.direction_to(foot.origin)).normalized()])
  var left=Pose.global_pose(rig,arms[0][2])
  var left_rest=left.origin-Pose.global_pose(rig,arms[0][0]).origin
- var free_hand_target=Vector3(.18,-.13,.35) if animation==FINISH else Vector3(.11,-.30,.19)
+ var free_hand_target=Vector3(.18,-.13,.35) if animation==FINISH else Vector3(.18,-.22,.22) if estoc else Vector3(.11,-.30,.19)
  var right=Pose.global_pose(rig,arms[1][2])
  var elbow_at_rest=[]
  for arm in arms:
@@ -160,7 +206,7 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
  for time in times:
   if is_equal_approx(time,last):continue
   last=time
-  var stance=sample(keys,time,right.origin,blade_at_rest)
+  var stance=sample(keys,time,right.origin,blade_at_rest,estoc)
   Pose.sample(idle,tracks,rig,0.0)
   if time>0.0 and time<duration:
    var parent=Pose.global_pose(rig,rig.get_bone_parent(pelvis)).basis.inverse()
@@ -169,6 +215,7 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
     var foot=feet[index]
     var target: Transform3D=foot[0]
     if animation==EVADE and index==1:target.origin+=outside_step(time)
+    if estoc and index==1:target.origin+=estoc_step(time,animation==ESTOC_CRITICAL)
     Pose.place_foot(rig,legs[index],target,foot[1],foot[2])
    Pose.turn(rig,chest,Basis.from_euler(stance[1]))
    var arm_weight=smoothstep(0,.17,time)*(1.0-smoothstep(duration-.18,duration,time))
@@ -179,8 +226,12 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
    Pose.place_chain(rig,arms[0],free_hand,left_elbow)
    var gesture=Vector3(-.48,.25,-.37)*stance[4] if animation==FINISH else Vector3.ZERO
    Pose.align(rig,arms[0][2],Basis.from_euler(gesture)*left.basis)
-   Pose.place_chain(rig,arms[1],stance[2],right_elbow)
-   Pose.align(rig,arms[1][2],Basis(Rotation.rotation_between(blade_at_rest,stance[3]))*right.basis)
+   if not estoc:
+    Pose.place_chain(rig,arms[1],stance[2],right_elbow)
+    Pose.align(rig,arms[1][2],Basis(Rotation.rotation_between(blade_at_rest,stance[3]))*right.basis)
+  if estoc:
+   clip.track_insert_key(arm_tracks[0],time,stance[5].x)
+   clip.track_insert_key(arm_tracks[1],time,stance[5].y)
   for entry in tracks:
    var track=entry[1];var bone=entry[2]
    match entry[3]:
@@ -197,16 +248,23 @@ static func outside_step(time: float) -> Vector3:
  var lift=sin(PI*outward)+sin(PI*inward)
  return Vector3(-.24,0,-.107)*(outward-inward)+Vector3.UP*.096*lift
 
-static func sample(keys: Array,time: float,ready: Vector3,blade: Vector3) -> Array:
+static func estoc_step(time: float,critical: bool) -> Vector3:
+ var advance=smoothstep(ESTOC_SET,.585,time)
+ var return_step=smoothstep(.78,1.10,time)
+ var lift=(sin(PI*advance)+sin(PI*return_step))*(.103 if critical else .077)
+ return Vector3(-.025,0,.36 if critical else .26)*(advance-return_step)+Vector3.UP*lift
+
+static func sample(keys: Array,time: float,ready: Vector3,blade: Vector3,estoc: bool) -> Array:
  for index in range(1,keys.size()):
   var a=keys[index-1];var b=keys[index]
   if time>b[0]:continue
   var weight=smoothstep(a[0],b[0],time)
+  if estoc:return [a[1].lerp(b[1],weight),a[2].lerp(b[2],weight),ready,blade,lerpf(a[3],b[3],weight),a[4].lerp(b[4],weight)]
   var ready_a=a[4]==Vector3.ZERO
   var ready_b=b[4]==Vector3.ZERO
   var hand_a=ready if ready_a else a[3]
   var hand_b=ready if ready_b else b[3]
   var blade_a=blade if ready_a else a[4].normalized()
   var blade_b=blade if ready_b else b[4].normalized()
-  return [a[1].lerp(b[1],weight),a[2].lerp(b[2],weight),hand_a.lerp(hand_b,weight),blade_a.slerp(blade_b,weight),lerpf(a[5],b[5],weight)]
- return [Vector3.ZERO,Vector3.ZERO,ready,blade,0.0]
+  return [a[1].lerp(b[1],weight),a[2].lerp(b[2],weight),hand_a.lerp(hand_b,weight),blade_a.slerp(blade_b,weight),lerpf(a[5],b[5],weight),Vector2.ZERO]
+ return [Vector3.ZERO,Vector3.ZERO,ready,blade,0.0,Vector2.ZERO]

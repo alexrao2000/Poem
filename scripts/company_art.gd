@@ -188,7 +188,8 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.FINISH]
  if arden_motion:
   motion.authored_clips=[ArdenMotion.FINISH]
-  if not arden_uses_estoc:motion.authored_clips.append_array([ArdenMotion.CLIP,ArdenMotion.CRITICAL,ArdenMotion.RECOIL,ArdenMotion.EVADE])
+  if arden_uses_estoc:motion.authored_clips.append_array([ArdenMotion.ESTOC,ArdenMotion.ESTOC_CRITICAL])
+  else:motion.authored_clips.append_array([ArdenMotion.CLIP,ArdenMotion.CRITICAL,ArdenMotion.RECOIL,ArdenMotion.EVADE])
  fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))
  aim_focus=AIM_FOCUS.get(unit.job,.47)
  process_priority=1
@@ -238,7 +239,7 @@ func combat_pose(key: String):
   _ :expression_target=0.0
 
 func animation_pose(key: String) -> String:
- if ((arden_motion and not arden_uses_estoc) or jory_motion) and critical and key=="strike":return "critical_strike"
+ if (arden_motion or jory_motion) and critical and key=="strike":return "critical_strike"
  return "critical_recover" if critical and key=="recover" else key
 
 func materials_remapped(copies: Dictionary):
