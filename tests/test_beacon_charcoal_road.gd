@@ -47,6 +47,7 @@ func run():
  var context=scenery.combat_context(game,tem,watcher)
  assert(context.night_signal.lit and context.night_signal.get("charcoal",false))
  var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3.ZERO,context)
+ verify_close_up_terrain(scenery,game,arena,tem,watcher,context.beacon_neighborhood)
  assert(arena.get_node("NightSignalShelter/SignalLantern").has_node("SignalGlow"))
  assert(arena.has_node("NightSignalShelter/FuelBaskets/Basket/CoalBed"))
  field.free();arena.free()
@@ -54,6 +55,41 @@ func run():
  verify_ladder(draft,edition)
  await verify_relay(draft)
  quit()
+
+func verify_close_up_terrain(scenery,game,arena: Node3D,tem: Dictionary,watcher: Dictionary,control: Image):
+ var reverse: Image=scenery.combat_context(game,tem,watcher,-1.0).beacon_neighborhood
+ var radius=Scenery.MapGround.NEIGHBORHOOD_RADIUS
+ var size=control.get_size()
+ var strips=[Vector2i(-4,0),Vector2i(4,0),Vector2i(-9,-3),Vector2i(5,5)]
+ for offset in strips:
+  assert(control.get_pixelv(radius+offset)==reverse.get_pixelv(radius-offset))
+ var midpoint=(Vector2(game.pos(tem))+Vector2(game.pos(watcher)))*.5
+ var axis=Vector2(game.pos(watcher)-game.pos(tem)).normalized()
+ for unit in [tem,watcher]:
+  var local=roundi((Vector2(game.pos(unit))-midpoint).dot(axis)*2.6)
+  var symbol=game.terrain(game.pos(unit))
+  var weight=Scenery.MapGround.WEIGHTS[Scenery.MapGround.surface_for(symbol,"mountain")]
+  assert(control.get_pixelv(radius+Vector2i(local,0))==weight)
+ assert(control.get_pixel(size.x-1,0)==Scenery.MapGround.WEIGHTS[0])
+ var paint=arena.get_node("ArenaGround").material_override
+ assert(paint.get_shader_parameter("control_size")==Vector2(size) and paint.get_shader_parameter("night_field"))
+ var plants=arena.find_children("GroundCover*","MeshInstance3D",false,false)
+ assert(not plants.is_empty())
+ for plant in plants:
+  assert(control.get_pixelv(Vector2i(roundi(plant.position.x),roundi(plant.position.z))+radius).g<=.55)
+  assert(plant.material_override.get_shader_parameter("scene_tint").y<1.0)
+ var ridge=arena.get_node("PassEscarpment")
+ var basalt=Scenery.NightSignal.basalt_paint()
+ assert(ridge.get_meta("basalt_shelves") and ridge.material_override==basalt and arena.get_node("PassTalus").material_override==basalt)
+ var vertices=ridge.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+ assert(vertices.size()>Scenery.PassEscarpment.mesh().surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()*4)
+ for index in range(0,vertices.size(),23):
+  var point=ridge.transform*vertices[index]
+  assert(absf(Scenery.PassEscarpment.height_at(ridge,point)-point.y)<.001)
+ for name_value in Scenery.PASS_BEACON_SITES:
+  var footing=arena.get_node(NodePath(name_value)).position
+  assert(absf(Scenery.PassEscarpment.height_at(ridge,footing)-footing.y)<.001)
+ print("PASS: West Beacon projects local road and grass into both combat directions, and the layered basalt mesh and beacon footings share the same height")
 
 func verify_ladder(draft,edition: Dictionary):
  var game=Rules.new(edition.content)

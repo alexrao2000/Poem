@@ -3756,7 +3756,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if defender.has_method("face_opponent"):defender.face_opponent(actor)
 	if events[0].get("revived",false):defender.pose("down",.01)
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender],staff_exchange)
-	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor,defender])
+	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor,defender],arena_context.field_setting)
 	var mounted=game.Riding.mounted(a) or game.Riding.mounted(b)
 	# The next frame owns the time spent building the arena. Keep the cut
 	# covered through that frame so it cannot advance either entrance tween.

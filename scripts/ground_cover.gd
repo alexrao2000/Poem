@@ -1,12 +1,14 @@
 extends RefCounted
 ## Sparse edge planting leaves movement cells and the fighting lane readable.
 const CinderfordStream=preload("res://scripts/cinderford_stream.gd")
+const MapGround=preload("res://scripts/map_ground.gd")
 const THEMES=["village","river","forest","road","mountain"]
 const NATURAL=["river","forest","road","mountain"]
 const HEIGHTS=[.18,.15,.33,.17]
 var catalog=JSON.parse_string(FileAccess.get_file_as_string("res://assets/art/ground-cover.json"))
 var shapes={}
 var paint: ShaderMaterial
+var moonlit_paint: ShaderMaterial
 
 func material() -> ShaderMaterial:
  if paint==null:
@@ -29,8 +31,8 @@ func shape(kind: int) -> ArrayMesh:
    surface.add_vertex(basis*point)
  shapes[kind]=surface.commit();return shapes[kind]
 
-func plant(parent: Node3D,entry: Dictionary) -> MeshInstance3D:
- var node=MeshInstance3D.new();node.name="GroundCover";node.mesh=shape(entry.kind);node.material_override=material()
+func plant(parent: Node3D,entry: Dictionary,override: ShaderMaterial=null) -> MeshInstance3D:
+ var node=MeshInstance3D.new();node.name="GroundCover";node.mesh=shape(entry.kind);node.material_override=override if override!=null else material()
  node.position=entry.position;node.rotation.y=entry.yaw;node.scale=Vector3.ONE*entry.height
  node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;node.extra_cull_margin=.02
  node.set_meta("plant_kind",entry.kind);node.set_meta("plant_height",entry.height)
@@ -70,6 +72,13 @@ func add_arena(parent: Node3D,center: Vector3,context: Dictionary):
  var rng=RandomNumberGenerator.new();rng.seed=38611+int(context.get("chapter",0))*113
  var far_edge=CinderfordStream.ARENA_FAR_BANK-.50 if theme=="village" and int(context.get("village_stream_direction",0))!=0 else -4.2
  if context.get("mill",{}).get("race",false):far_edge=preload("res://scripts/unlocked_mill.gd").RACE_FAR-.35
+ var neighborhood: Image=context.get("beacon_neighborhood")
+ var shade: ShaderMaterial
+ if context.get("field_setting","")=="night_beacon":
+  if moonlit_paint==null:
+   moonlit_paint=material().duplicate() as ShaderMaterial
+   moonlit_paint.set_shader_parameter("scene_tint",Vector3(.56,.73,.79))
+  shade=moonlit_paint
  var count=0
  for i in range(48 if theme=="forest" else 30):
   var side=i%2*2-1;var x=side*rng.randf_range(6.2,11.3)
@@ -77,5 +86,8 @@ func add_arena(parent: Node3D,center: Vector3,context: Dictionary):
   if theme!="river" and i%3==0:
    x=rng.randf_range(-11,11);z=rng.randf_range(-10,far_edge)
   var kind=1 if theme=="forest" else 3 if i%9==0 else 0
-  plant(parent,{"position":center+Vector3(x,0,z),"kind":kind,"height":HEIGHTS[kind]*rng.randf_range(1.5,2.2),"yaw":rng.randf()*TAU});count+=1
+  var height=HEIGHTS[kind]*rng.randf_range(1.5,2.2)
+  var yaw=rng.randf()*TAU
+  if neighborhood!=null and neighborhood.get_pixelv(Vector2i(roundi(x),roundi(z))+MapGround.NEIGHBORHOOD_RADIUS).g>.55:continue
+  plant(parent,{"position":center+Vector3(x,0,z),"kind":kind,"height":height,"yaw":yaw},shade);count+=1
  parent.set_meta("ground_cover_count",count)

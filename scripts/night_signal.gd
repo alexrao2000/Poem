@@ -10,6 +10,7 @@ const ROCK_PAINT=&"ridge_rock_paint"
 const ROCKS=[Vector3(-13,.83,-6.3),Vector3(-10.8,.57,-7.1),Vector3(-8.2,.97,-4.2),Vector3(-1.9,.52,-7.6),Vector3(1.6,.82,-6.25),Vector3(2.8,.44,-5.9),Vector3(9.4,.69,-4.6),Vector3(11.8,1.03,-6.8)]
 static var lit_glass: StandardMaterial3D
 static var unlit_glass: StandardMaterial3D
+static var basalt: ShaderMaterial
 
 static func night_paving(source: ShaderMaterial) -> ShaderMaterial:
  var paint=source.duplicate() as ShaderMaterial
@@ -19,6 +20,11 @@ static func night_paving(source: ShaderMaterial) -> ShaderMaterial:
 static func ridge_paint(slope: MeshInstance3D) -> void:
  var dusk=slope.material_override.duplicate() as StandardMaterial3D
  dusk.albedo_color=Color("748895");slope.material_override=dusk
+
+static func basalt_paint() -> ShaderMaterial:
+ if basalt==null:
+  basalt=ShaderMaterial.new();basalt.shader=preload("res://assets/shaders/beacon-basalt.gdshader")
+ return basalt
 
 static func make_rock_paint(source: ShaderMaterial,field: Node3D,game) -> ShaderMaterial:
  var paint=source.duplicate() as ShaderMaterial

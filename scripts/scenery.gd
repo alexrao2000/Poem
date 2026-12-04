@@ -949,6 +949,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   if game.Fog.active(game):context.archive_signal=NightSignal.combat_station(game,game.info(),midpoint,axis,false)
  if field_setting=="night_beacon":
   context.night_signal=NightSignal.combat_station(game,earlier_site if tabletop else game.info(),midpoint,axis,tabletop)
+  if not tabletop:context.beacon_neighborhood=MapGround.arena_neighborhood(game,midpoint,axis)
  var signals=default_signal_sites(game)
  if not signals.is_empty():
   context.field_signal=NightSignal.combat_station(game,{"site_scenes":signals},midpoint,axis,false)
@@ -1407,17 +1408,17 @@ func separate_village_houses(backdrop: Array) -> Array:
  farther.z=nearer.z-depth
  return [nearer,farther]
 
-func light_combatants(parent: Node3D,theme: String,actors: Array):
+func light_combatants(parent: Node3D,theme: String,actors: Array,setting=""):
  # A soft cross-light keeps dark silhouettes distinct from night scenery.
  # Other arena geometry stays under the chapter lighting.
- if theme not in ["observatory","furnace"]:return
+ if theme not in ["observatory","furnace"] and setting!="night_beacon":return
  var figure_layer=1<<19
  for actor in actors:
   for part in actor.find_children("*","GeometryInstance3D",true,false):part.layers|=figure_layer
  var fill=DirectionalLight3D.new()
  fill.name="ArenaFigureFill"
  fill.light_cull_mask=figure_layer
- fill.light_color=Color("c0d9ff" if theme=="observatory" else "ffce9c")
+ fill.light_color=Color("ffce9c" if theme=="furnace" else "c0d9ff")
  fill.light_energy=.25
  fill.rotation_degrees=Vector3(-26,28,0)
  parent.add_child(fill)
@@ -1481,7 +1482,9 @@ func battle_landscape(parent,center,context={}):
   CinderfordStream.arena(self,parent,center-Vector3.UP*.06,ground_material(0,true),1,"forest")
  elif road_canal or continuous_floor:
   var paint=MapGround.arena_material(surface,center,atlas) if surface!=0 else null
-  if setting=="night_beacon":paint=NightSignal.night_paving(paint if paint!=null else ground_material(0))
+  if setting=="night_beacon":
+   if context.has("beacon_neighborhood"):paint=MapGround.neighborhood_material(context.beacon_neighborhood,center,atlas)
+   paint=NightSignal.night_paving(paint if paint!=null else ground_material(0))
   if rain_soaked:
    if paint==null:paint=ground_material(0,true)
    else:paint.set_shader_parameter("rain_soaked",true)
@@ -1670,8 +1673,12 @@ func battle_landscape(parent,center,context={}):
   ArenaRidges.build(parent,center+Vector3.UP*.06 if continuous_floor else center,theme)
   if theme=="mountain":
    var slope_origin=center+Vector3(0,0 if continuous_floor else -.06,-10.8)
-   var slope=PassEscarpment.build(parent,slope_origin,Vector3(1,1.24,1))
-   if setting=="night_beacon":NightSignal.ridge_paint(slope)
+   var basalt_shelves=setting=="night_beacon"
+   var slope=PassEscarpment.build(parent,slope_origin,Vector3(1,1.24,1),basalt_shelves)
+   if basalt_shelves:
+    var basalt=NightSignal.basalt_paint()
+    slope.material_override=basalt
+    PassEscarpment.add_talus(parent,slope_origin+Vector3(.82,0,-.78),basalt)
    pass_beacons(parent,slope,true)
    var station=context.get("night_signal",{})
    var shelter=Vector3.INF

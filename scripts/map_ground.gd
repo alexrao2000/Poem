@@ -6,6 +6,7 @@ const NATURAL=["river","forest","mountain","road"]
 const STONE=["abbey","aqueduct","observatory","furnace","castle","engine"]
 const CONTINUOUS_ARENAS=["village","forest","mountain","road","harbor"]
 const ARENA_CONTROL_RADIUS=Vector2i(16,6)
+const NEIGHBORHOOD_RADIUS=Vector2i(20,12)
 const Starfall=preload("res://scripts/starfall_terrain.gd")
 const WEIGHTS=[Color(1,0,0,0),Color(0,1,0,0),Color(0,0,1,0),Color(0,0,0,1)]
 static var arena_controls: Dictionary={}
@@ -60,6 +61,27 @@ static func arena_material(surface: int,center: Vector3,atlas: Texture2D) -> Sha
 		arena_controls[surface]=ImageTexture.create_from_image(arena_control_image(surface))
 	var result=blended_material(atlas,arena_controls[surface],0.0)
 	result.set_shader_parameter("control_origin",Vector2(center.x,center.z)-Vector2(ARENA_CONTROL_RADIUS))
+	return result
+
+static func arena_neighborhood(game,midpoint: Vector2,axis: Vector2) -> Image:
+	var size=NEIGHBORHOOD_RADIUS*2+Vector2i.ONE
+	var control=Image.create(size.x,size.y,false,Image.FORMAT_RGBA8)
+	var depth=Vector2(-axis.y,axis.x)
+	var bounds=Rect2i(Vector2i.ZERO,game.board_size())
+	var surfaces={}
+	for row in size.y:
+		for column in size.x:
+			var offset=Vector2(Vector2i(column,row)-NEIGHBORHOOD_RADIUS)
+			var tile=Vector2i((midpoint+(axis*offset.x+depth*offset.y)/2.6).round())
+			if not surfaces.has(tile):
+				surfaces[tile]=maxi(0,surface_for(game.terrain(tile),"mountain")) if bounds.has_point(tile) else 0
+			var edge=(1.0-smoothstep(16.0,20.0,absf(offset.x)))*(1.0-smoothstep(9.0,12.0,absf(offset.y)))
+			control.set_pixel(column,row,WEIGHTS[0].lerp(WEIGHTS[surfaces[tile]],edge))
+	return control
+
+static func neighborhood_material(control: Image,center: Vector3,atlas: Texture2D) -> ShaderMaterial:
+	var result=blended_material(atlas,ImageTexture.create_from_image(control),0.0)
+	result.set_shader_parameter("control_origin",Vector2(center.x,center.z)-Vector2(NEIGHBORHOOD_RADIUS))
 	return result
 
 static func blended_material(atlas: Texture2D,control: Texture2D,padding: float) -> ShaderMaterial:
