@@ -54,7 +54,9 @@ func run():
 			assert(app.game.distance(app.selected,patient)==app.game.item_for(app.selected).max_range)
 			assert(app.game.can_heal(app.selected,patient) if app.selected.weapon=="staff" else app.game.can_attack(app.selected,patient))
 			assert(app.game.content.title==compiled.content.title and app.game.valid_save(app.game.save_data("battle")))
-			if id=="recruit_tem":await check_planted_dodge(app,app.selected,patient,training)
+			if id=="recruit_tem":
+				await check_planted_dodge(app,subject,patient,training)
+				await check_tem_recoil(app,subject,patient,training)
 			if unit.weapon=="staff":
 				if training.is_empty():
 					await check_staff_recoil(app,subject,patient)
@@ -235,6 +237,37 @@ func check_planted_dodge(app,tem: Dictionary,foe: Dictionary,training: String):
 	assert(sample.flight and sample.duck and sample.stand!=skip and sample.reply!=skip)
 	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
 	print("PASS: ",training if not training.is_empty() else "Ranger"," Tem ducks under the flight with planted feet", " and skips cleanly" if skip else ", then stands to return fire")
+
+func check_tem_recoil(app,tem: Dictionary,foe: Dictionary,training: String):
+	var archer=foe.merged({"job":"Ranger","weapon":"bow","item":"longbow"},true)
+	var landed={"actor":archer.id,"target":tem.id,"damage":8,"remaining":tem.hp-8,"hit":true,"crit":false}
+	var reply={"actor":tem.id,"target":archer.id,"damage":5,"remaining":archer.hp-5,"hit":true,"crit":false}
+	var state=app.game.save_data("battle").duplicate(true)
+	var samples={"hit":false,"recovery":false,"reply":false,"flight":false}
+	var skip=training=="pathfinder"
+	var observe=func():
+		if not app.stage.visible:return
+		var actors=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")=="recruit_tem")
+		if actors.is_empty():return
+		var actor=actors[0]
+		if app.stage.get_node_or_null("CombatProjectile")!=null:samples.flight=true
+		if actor.pose_name in ["braced_hit","hit_recover"]:
+			assert(actor.player.assigned_animation==TemMotion.RECOIL and samples.flight)
+			var bow=actor.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Bow")
+			assert(bow.holding and not bow.get_node("Weapon/NockedArrow").visible)
+			if actor.pose_name=="braced_hit":
+				samples.hit=true
+				if skip:app.skip_combat=true
+			else:samples.recovery=true
+		if actor.pose_name=="windup":
+			assert(samples.recovery and actor.player.assigned_animation==TemMotion.CLIP)
+			samples.reply=true
+	process_frame.connect(observe)
+	await app.cinematic(archer,tem,[landed,reply],{tem.id:tem.hp,archer.id:archer.hp})
+	process_frame.disconnect(observe)
+	assert(samples.flight and samples.hit and samples.recovery!=skip and samples.reply!=skip)
+	assert(app.game.save_data("battle")==state and app.world.visible and not app.stage.visible)
+	print("PASS: ",training if not training.is_empty() else "Ranger"," Tem keeps his bow after a landed arrow and ", "skips back to the map" if skip else "recovers before his next draw")
 
 func check_rider_dodge(app,jory: Dictionary,foe: Dictionary,training: String):
 	var arrow=training=="outrider"

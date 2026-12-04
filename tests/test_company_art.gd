@@ -86,7 +86,9 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   check_sable_brace(actor,rig)
   check_sable_recoil(actor,rig)
   check_sable_throw(actor,rig)
- if id=="recruit_tem":check_tem_draw(actor,rig)
+ if id=="recruit_tem":
+  check_tem_draw(actor,rig)
+  await check_tem_recoil(actor,rig)
  if id=="recruit_jory":
   await check_jory_strike(actor,rig)
   await check_jory_strike(actor,rig,true)
@@ -432,6 +434,43 @@ func check_tem_draw(actor,rig: Skeleton3D):
   actor.clear_aim()
  actor.rotation.y=0
  bow.combat_pose("idle")
+
+func check_tem_recoil(actor,rig: Skeleton3D):
+ var hit=actor.poses.braced_hit
+ var recovery=actor.poses.hit_recover
+ assert(hit.clip==TemMotion.RECOIL and recovery.clip==hit.clip and hit.to==recovery.from)
+ var hand=rig.get_node("WeaponHand")
+ var bow=hand.get_node("Bow");var arrow=bow.get_node("Weapon/NockedArrow")
+ var fixed_grip=bow.transform
+ var hips=rig.find_bone("pelvis");var feet=["foot_l","foot_r"].map(func(bone):return rig.find_bone(bone))
+ for side in [-1,1]:
+  actor.rotation.y=-side*PI*.5;actor.force_update_transform()
+  await actor.pose("braced_hit",.012).finished
+  assert(bow.holding and bow.projectile_spent and not arrow.visible)
+  assert(bow.cant<-.48 and is_zero_approx(bow.draw))
+  actor.player.stop();actor.player.play(hit.clip,0)
+  actor.player.seek(hit.from,true,true);actor.player.pause();actor.refresh_skeleton()
+  var ready=rig.get_bone_global_pose(hips).origin
+  var planted=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+  var previous=[]
+  for step in range(41):
+   actor.player.seek(step*.01,true,true);actor.refresh_skeleton()
+   for index in feet.size():assert(rig.get_bone_global_pose(feet[index]).origin.distance_to(planted[index])<.003)
+   assert(bow.arms.minimum_height(hand.global_transform)>actor.position.y+.20 and bow.transform==fixed_grip)
+   var original=bow.arms.solve()
+   var solved=bow.arms.chain.map(func(bone):return rig.get_bone_pose_rotation(bone))
+   if not previous.is_empty():
+    for index in solved.size():assert(solved[index].angle_to(previous[index])<.33)
+   previous=solved
+   for index in original.size():rig.set_bone_pose_rotation(bow.arms.chain[index],original[index])
+  actor.player.seek(hit.to,true,true);actor.refresh_skeleton()
+  var brace=rig.get_bone_global_pose(hips).origin-ready
+  assert(brace.y<-.094 and brace.z<-.104)
+  await actor.pose("hit_recover",.012).finished
+  assert(is_zero_approx(bow.cant) and not arrow.visible and rig.get_bone_global_pose(hips).origin.distance_to(ready)<.002)
+  await actor.pose("idle",.012).finished
+  assert(arrow.visible and not bow.projectile_spent)
+ actor.rotation.y=0
 
 func check_jory_strike(actor,rig: Skeleton3D,critical=false):
  var mount=actor.mount

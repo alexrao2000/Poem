@@ -6,6 +6,7 @@ var pose_name="idle"
 var kind="sword"
 var player: AnimationPlayer
 var model: Node3D
+var equipment: Node
 var poses: Dictionary={}
 var sockets: Dictionary={}
 var pose_tween: Tween
@@ -45,7 +46,7 @@ func configure(scene: Node3D,spec: Dictionary) -> String:
   var library=player.get_animation_library(library_name).duplicate(true)
   player.remove_animation_library(library_name);player.add_animation_library(library_name,library)
  if spec.has("equipment"):
-  var equipment=model.get_node(NodePath(spec.equipment))
+  equipment=model.get_node(NodePath(spec.equipment))
   if equipment.has_method("point_trail_width"):point_trail_width=equipment.point_trail_width()
   if equipment.has_method("configure_animations"):
    var error=equipment.configure_animations(player)
@@ -64,9 +65,7 @@ func configure(scene: Node3D,spec: Dictionary) -> String:
   if constraint.has_method("refresh_attachments"):constraint.refresh_attachments()
  player.stop();player.autoplay="";player.speed_scale=1.0
  poses=spec.get("poses",{}).duplicate(true)
- if spec.has("equipment"):
-  var equipment=model.get_node(NodePath(spec.equipment))
-  if equipment.has_method("additional_poses"):poses.merge(equipment.additional_poses(),false)
+ if equipment!=null and equipment.has_method("additional_poses"):poses.merge(equipment.additional_poses(),false)
  if spec.has("appearance"):
   var appearance=model.get_node(NodePath(spec.appearance))
   if appearance.has_method("pose_overrides"):poses.merge(appearance.pose_overrides(),true)
@@ -204,7 +203,7 @@ func pose(key: String,duration=.18) -> Tween:
  if key=="advance":travel_previous=global_position;stride_phase=0.0
  var source_pose="down" if key=="revive" else key
  var reaction="hit" if key in ["shield_hit","braced_hit"] else "guard" if key in ["shield_recover","hit_recover"] else source_pose
- for listener in pose_listeners:listener.combat_pose(reaction)
+ for listener in pose_listeners:listener.combat_pose(source_pose if kind=="bow" and listener==equipment else reaction)
  if contact!=null and key!="recover":contact.influence=0.0
  var fallback="windup" if key in ["throw_windup","cast_windup","critical_windup","critical_throw_windup"] else "strike" if key in ["throw","cast"] else "idle"
  if key=="critical_hit":fallback="hit"

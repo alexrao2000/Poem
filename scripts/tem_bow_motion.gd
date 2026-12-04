@@ -1,18 +1,22 @@
 extends RefCounted
 ## Tem gathers the bow low, settles before releasing, and holds the sightline
 ## while the arrow crosses the field. A planted duck keeps his bow low under
-## a missed strike. The fitted bow solver owns both hands.
+## a missed strike. On contact, he drops onto his rear leg and rolls the low bow
+## out of his body's way. The fitted bow solver owns both hands.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const CLIP="TemSightedBow"
 const CRITICAL="TemLowDraw"
 const EVADE="TemUnderTheShot"
+const RECOIL="TemBowRecoil"
 const DRAWN=.67
 const AIM=.82
 const RELEASE=.99
 const LOWER=1.48
 const LOW=.19
 const UPRIGHT=.44
+const BRACE=.13
+const REGUARD=.40
 const CONTROLS=["lift","draw","hand_draw","follow_through","cant"]
 const TRACK_TYPES=[Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]
 const KEYS=[
@@ -51,6 +55,15 @@ const EVADE_KEYS=[
  [.36,Vector3(-.045,-.110,-.011),Vector3(.13,-.053,.09),Vector3.ZERO,0.0],
  [UPRIGHT,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
+const RECOIL_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.04,Vector3(.011,-.025,-.042),Vector3(-.12,-.10,.048),Vector3.ZERO,-.15],
+ [.095,Vector3(.029,-.087,-.104),Vector3(-.246,-.26,.125),Vector3.ZERO,-.46],
+ [BRACE,Vector3(.039,-.108,-.118),Vector3(-.235,-.30,.174),Vector3.ZERO,-.52],
+ [.21,Vector3(.026,-.088,-.088),Vector3(-.11,-.21,.16),Vector3.ZERO,-.39],
+ [.30,Vector3(.011,-.038,-.033),Vector3(.045,-.067,.065),Vector3.ZERO,-.14],
+ [REGUARD,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
 
 static func poses() -> Dictionary:
  var strike={"clip":CLIP,"from":AIM,"to":RELEASE}
@@ -60,7 +73,9 @@ static func poses() -> Dictionary:
   "recover":{"clip":CLIP,"from":RELEASE,"to":LOWER,"duration":.26},
   "critical_recover":{"clip":CRITICAL,"from":RELEASE,"to":LOWER,"duration":.32},
   "evade":{"clip":EVADE,"from":0.0,"to":LOW},
-  "evade_recover":{"clip":EVADE,"from":LOW,"to":UPRIGHT,"duration":.21}}
+  "evade_recover":{"clip":EVADE,"from":LOW,"to":UPRIGHT,"duration":.21},
+  "braced_hit":{"clip":RECOIL,"from":0.0,"to":BRACE,"duration":.15},
+  "hit_recover":{"clip":RECOIL,"from":BRACE,"to":REGUARD,"duration":.22}}
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  var source=player.get_animation("BowDraw")
@@ -72,10 +87,8 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  if source==null or pelvis<0 or chest<0 or legs.any(func(leg):return leg.has(-1)):
   return "Tem’s sighted draw needs the fitted Ranger armature."
  var library=player.get_animation_library("")
- for form in [[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS]]:
-  var raise_time=DRAWN if form[0]==CLIP else .55
-  if library.add_animation(form[0],bake(source,rig,pelvis,chest,legs,form[1],raise_time))!=OK:return "Could not install Tem's bow clip."
- if library.add_animation(EVADE,bake(source,rig,pelvis,chest,legs,EVADE_KEYS,0.0))!=OK:return "Could not install Tem’s planted dodge."
+ for form in [[CLIP,KEYS,DRAWN],[CRITICAL,CRITICAL_KEYS,.55],[EVADE,EVADE_KEYS,0.0],[RECOIL,RECOIL_KEYS,0.0]]:
+  if library.add_animation(form[0],bake(source,rig,pelvis,chest,legs,form[1],form[2]))!=OK:return "Could not install Tem’s bow clip: "+form[0]
  return ""
 
 static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,keys: Array,raise_time: float) -> Animation:

@@ -95,8 +95,8 @@ func combat_pose(key: String):
  if key=="critical_windup":critical_prepared=true
  elif key not in ["strike","recover"]:critical_prepared=false
  if key!="victory_flourish":finish=0
- # A resolved finish keeps the released arrow hidden until the next ready pose.
- if key in ["victory_flourish","victory"]:projectile_spent=true
+ # During recoil and victory, keep the bow in hand and the arrow out of sight.
+ if key in ["victory_flourish","victory","braced_hit","hit_recover"]:projectile_spent=true
  holding=key not in ["down","hit","critical_hit","evade","evade_recover"]
  if key not in ["windup","critical_windup","strike","recover"]:draw=0;lift=0;hand_draw=0;follow_through=0;cant=0
  if key in ["idle","advance","windup","critical_windup"]:projectile_spent=false
