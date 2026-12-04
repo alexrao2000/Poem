@@ -40,6 +40,7 @@ func run():
  a.weapon="staff";assert(not game.CombatArts.ready(game,a))
  check_commander()
  await check_encircle()
+ await check_lunge()
  print("PASS: five weapon arts, HP and action costs, refusal of lethal payments, post-cost Wrath, ordinary counters, single use and honest forecasts across saved battles")
  quit()
 
@@ -133,3 +134,93 @@ func check_encircle():
  assert(not app.busy and app.screen=="battle" and not app.markers.has_node("EncircleFlanks"))
  await Shutdown.dispose(app)
  print("PASS: Encircle needs three ready melee allies, forecasts one guaranteed strike, spends all three actions before playback, leaves ordinary counters, and restores the formation on phase recall")
+
+func check_lunge():
+ var draft=Draft.new();draft.load_roads_between_template()
+ var edition=draft.compile()
+ var game=Rules.new(edition.content)
+ assert(Experiments.start(game,"steps_lunge",69517))
+ var approach=Vector2i(10,3);var stair=Vector2i(9,3)
+ var sable=game.at(approach);var guard=game.at(stair)
+ assert(game.Lunge.available(game,sable,guard) and not game.high_ground(approach) and game.high_ground(stair))
+ var opening=game.rng.state
+ game.trials.flags.lunge=false
+ assert(game.combat(sable,guard,false,false,true).is_empty() and game.rng.state==opening and not sable.acted)
+ game.trials.flags.lunge=true
+ guard.pinned=true
+ assert(not game.Lunge.available(game,sable,guard))
+ guard.erase("pinned");guard.boss=true
+ assert(not game.Lunge.available(game,sable,guard))
+ guard.boss=false
+ var start=game.save_data("battle").duplicate(true)
+ var branch=Rules.new(edition.content)
+ var winning_seed=0
+ for seed_value in range(1,128):
+  assert(branch.restore_save(start)=="battle")
+  branch.rng.seed=seed_value
+  var attack=branch.combat(branch.at(approach),branch.at(stair),false,false,true)
+  if not attack.is_empty() and attack[0].has("lunge_origins"):
+   winning_seed=seed_value
+   break
+ assert(winning_seed>0,"Need a damaging exchange with two survivors.")
+ assert(branch.at(stair).id==sable.id and branch.at(approach).id==guard.id)
+ var after=branch.rng.state
+ var charge=branch.Wear.remaining(branch,branch.at(stair),branch.item_for(branch.at(stair)))
+ assert(branch.restore_save(start)=="battle")
+ branch.rng.seed=winning_seed
+ branch.combat(branch.at(approach),branch.at(stair))
+ assert(branch.rng.state==after and branch.at(approach).id==sable.id)
+ assert(branch.Wear.remaining(branch,branch.at(approach),branch.item_for(branch.at(approach)))==charge)
+ assert(branch.restore_save(start)=="battle")
+ var fallen=branch.at(stair);fallen.hp=1;branch.rng.seed=winning_seed
+ var killed=branch.combat(branch.at(approach),fallen,false,false,true)
+ assert(fallen.hp<=0 and not killed[0].has("lunge_origins") and branch.at(approach).id==sable.id)
+ assert(branch.restore_save(start)=="battle")
+ var rider=branch.at(approach)
+ rider.job="Rider"
+ branch.trials.flags.canto=true;branch.rng.seed=winning_seed
+ assert(branch.combat(rider,branch.at(stair),false,false,true)[0].has("lunge_origins"))
+ assert(not branch.Canto.eligible(branch,rider))
+ assert(branch.restore_save(start)=="battle")
+ var foe=branch.at(stair);var victim=branch.at(approach)
+ foe.x=approach.x;victim.x=stair.x;foe.ai="pursue"
+ branch.begin_enemy_phase()
+ assert(branch.Lunge.enemy_wants(branch,foe,victim))
+ var ai=preload("res://scripts/tactics.gd").new()
+ var used=false
+ for seed_value in range(1,128):
+  foe.hp=foe.max_hp;victim.hp=victim.max_hp
+  foe.acted=false;branch.rng.seed=seed_value
+  var counter=ai.apply_plan(branch,foe,{"position":approach,"target":victim.id,"action":"attack"})
+  if not counter.is_empty() and counter[0].has("lunge_origins"):
+   used=true
+   break
+ assert(used and branch.at(stair)==foe and branch.at(approach)==victim)
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-lunge-test-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ app.preferences.values.combat="map"
+ game.rng.seed=winning_seed
+ app.game=game;app.make_map();app.show_battle()
+ app.click_tile(approach);app.click_tile(stair)
+ app.side.get_node("ChooseLunge").pressed.emit()
+ assert(app.side.has_node("LungeForecast") and app.markers.has_node("LungeLanding") and app.markers.has_node("LungeWithdrawal"))
+ app.player_attack()
+ assert(app.busy and game.at(stair).id==sable.id and game.at(approach).id==guard.id)
+ var saved=Rules.new(edition.content)
+ assert(saved.load_game(app.campaign_save_path())=="battle" and saved.at(stair).id==sable.id)
+ assert(saved.rewind.use(saved) and saved.at(approach).id==sable.id)
+ var saw_slide=false
+ var deadline=Time.get_ticks_msec()+8000
+ while app.busy and Time.get_ticks_msec()<deadline:
+  var actor=app.unit_nodes[sable.id]
+  if app.battle_hint.text.contains("Skip lunge"):
+   var start_point=app.map_position(approach)
+   var finish_point=app.map_position(stair)
+   saw_slide=saw_slide or (actor.position.distance_to(start_point)>.045 and actor.position.distance_to(finish_point)>.045)
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  await process_frame
+ assert(not app.busy and saw_slide and app.unit_nodes[sable.id].position.is_equal_approx(app.map_position(stair)))
+ assert(game.can_attack(game.at(Vector2i(11,3)),guard))
+ await Shutdown.dispose(app)
+ print("PASS: Lunge trades the stair squares after a damaging exchange, preserves rolls and wear, supports enemy cover-seeking, saves before movement and rewinds the positions")

@@ -118,10 +118,11 @@ var objective_label: Label
 var selected = null
 var attack_with_art=false
 var attack_with_encircle=false
+var attack_with_lunge=false
 var target = null:
 	set(value):
 		if target!=value:
-			attack_with_art=false;attack_with_encircle=false
+			attack_with_art=false;attack_with_encircle=false;attack_with_lunge=false
 		target=value
 var origin = null
 var busy = false
@@ -1980,6 +1981,8 @@ func update_side():
 				if game.Press.part(selected):intent="Inert armor · "+game.Press.PARTS[selected.press_role].weak.capitalize()+" gains +6 damage"
 				elif left==0:intent="Exposed · can attack on enemy phase, cannot counter"
 			label_in(side,intent,17,GOLD)
+			if game.Lunge.enemy_may_lunge(game,selected):
+				label_in(side,"Can lunge for cover or a defended tile.",15,GOLD).name="EnemyLungeIntent"
 			if selected.has("held_tonics"):label_in(side,"Held tonics: %d%s"%[selected.held_tonics," · Raider" if selected.get("raider",false) else ""],16,GOLD)
 			if not game.Press.part(selected):label_in(side,("Can crew a siege bell. Red tiles include its reach." if not game.Bells.active(game).is_empty() else "Staff support: cannot attack. Red and purple overlays show attack reach.") if selected.weapon=="staff" else "Red: possible attacks after moving. Other units can block the route.",16)
 			var ranges=HBoxContainer.new();ranges.add_theme_constant_override("separation",6);side.add_child(ranges)
@@ -1993,6 +1996,8 @@ func update_side():
 			if not game.CombatArts.ready(game,selected):attack_with_art=false
 			var flankers=game.Encircle.flankers(game,selected,target)
 			if flankers.is_empty():attack_with_encircle=false
+			var can_lunge=game.Lunge.available(game,selected,target)
+			if not can_lunge:attack_with_lunge=false
 			var f=game.forecast(selected,target,attack_with_art,true,false,attack_with_encircle)
 			if game.Press.part(target):
 				label_in(side,"Break this section to remove 4 DEF and RES from the captain.",16,GOLD)
@@ -2057,11 +2062,16 @@ func update_side():
 				var formation=button_in(side,"Use ordinary attack" if attack_with_encircle else "Encircle · +%d damage"%game.Encircle.DAMAGE,toggle_attack_encircle,busy)
 				formation.name="ChooseEncircle"
 				formation.tooltip_text="One guaranteed strike. %s spend their actions. A surviving foe can counter."%helpers
+			if can_lunge:
+				var lunge=button_in(side,"Use ordinary attack" if attack_with_lunge else "Lunge · switch squares",toggle_attack_lunge,busy)
+				lunge.name="ChooseLunge"
+				lunge.tooltip_text="Trade squares after a damaging hit if both fighters survive. Teal marks your landing. Lunge spends mounted retreat."
+				if attack_with_lunge:label_in(side,"Trade squares if both survive a damaging exchange.",14,GOLD).name="LungeForecast"
 			var attack_controls: Control=side
 			if game.Supply.forecast_weapons(game,selected,target).size()>1:
 				var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);side.add_child(row)
 				attack_controls=row
-			var command="Confirm Encircle" if attack_with_encircle else "Confirm "+form.name if attack_with_art else "Confirm attack"
+			var command="Confirm Lunge" if attack_with_lunge else "Confirm Encircle" if attack_with_encircle else "Confirm "+form.name if attack_with_art else "Confirm attack"
 			var confirm=InterfaceSkin.primary(button_in(attack_controls,command,player_attack,busy))
 			if attack_controls!=side:
 				confirm.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -2513,6 +2523,9 @@ func highlight(presentation_sight=null):
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height,world,presentation_sight)
 	if presentation_sight!=null:return
+	if attack_with_lunge and selected!=null and target!=null and game.Lunge.available(game,selected,target):
+		MapOverlay.tiles(markers,[game.pos(target)],Color(.35,.86,.76,.75),.049,"LungeLanding",map_height)
+		MapOverlay.tiles(markers,[game.pos(selected)],Color(.91,.61,.32,.73),.049,"LungeWithdrawal",map_height)
 	if game.Flood.active(game):
 		var exposed=game.Flood.points(game.info().flood)
 		if game.Flood.is_steam(game.info()):MapOverlay.steam_marks(markers,exposed,game.Flood.imminent(game),map_height)
@@ -3228,11 +3241,16 @@ func tonic():
 
 func toggle_attack_art():
 	if busy or selected==null or target==null or not game.CombatArts.ready(game,selected):return
-	attack_with_encircle=false;attack_with_art=not attack_with_art;update_side()
+	attack_with_encircle=false;attack_with_lunge=false;attack_with_art=not attack_with_art;highlight();update_side()
 
 func toggle_attack_encircle():
 	if busy or selected==null or target==null or game.Encircle.flankers(game,selected,target).is_empty():return
-	attack_with_art=false;attack_with_encircle=not attack_with_encircle;update_side()
+	attack_with_art=false;attack_with_lunge=false;attack_with_encircle=not attack_with_encircle;highlight();update_side()
+
+func toggle_attack_lunge():
+	if busy or selected==null or target==null or not game.Lunge.available(game,selected,target):return
+	attack_with_art=false;attack_with_encircle=false;attack_with_lunge=not attack_with_lunge
+	highlight();update_side()
 
 func cycle_attack_weapon(direction: int) -> bool:
 	if busy or screen!="battle" or selected==null or target==null:return false
@@ -3241,28 +3259,30 @@ func cycle_attack_weapon(direction: int) -> bool:
 	var current=choices.find(selected.item)
 	var index=posmod(current+direction,choices.size())
 	if action_save_ready() and game.Supply.equip_field(game,selected,choices[index]) and checkpoint_action("equip"):
-		update_side()
+		update_side();highlight()
 	return true
 
 func player_attack():
 	if busy or selected==null or target==null or not action_save_ready():return
 	var a=selected;var b=target;var use_art=attack_with_art;var use_encircle=attack_with_encircle
+	var use_lunge=attack_with_lunge
+	var old_sight=game.Fog.sight(game) if use_lunge and game.Fog.active(game) else null
 	busy=true
 	target=null;attack_with_art=false
 	update_side()
 	var initial_hp={a.id:a.hp,b.id:b.hp}
 	var before=game.progress_snapshot()
 	var bonds_before=game.supports.state.duplicate(true)
-	var events=game.combat(a,b,use_art,use_encircle)
+	var events=game.combat(a,b,use_art,use_encircle,use_lunge)
 	if events.is_empty():
-		target=b;attack_with_art=use_art;attack_with_encircle=use_encircle;busy=false;update_side();return
+		target=b;attack_with_art=use_art;attack_with_encircle=use_encircle;attack_with_lunge=use_lunge;busy=false;update_side();return
 	var challenge=commander_challenge(a,b,events)
-	if not checkpoint_action("encircle" if use_encircle else "attack"):return
+	if not checkpoint_action("lunge" if use_lunge else "encircle" if use_encircle else "attack"):return
 	if use_encircle:await present_encircle(b,events[0].encircle)
-	await cinematic(a,b,events,initial_hp,challenge)
+	await cinematic(a,b,events,initial_hp,challenge,true,old_sight)
 	update_side()
 	await show_progress(before,bonds_before,a.id)
-	busy=false;finish_action()
+	busy=false;finish_action(old_sight if events[0].has("lunge_origins") else null)
 	if game.Press.part(b) and b.hp==0:
 		var left=game.Press.remaining(game.units)
 		show_notice(b.name+" broken · "+("%d sections left"%left if left>0 else "Commander exposed"))
@@ -3369,6 +3389,8 @@ func end_turn(resuming=false):
 		var night=game.Fog.active(game)
 		var seen=game.Fog.sight(game) if night else {}
 		var events=tactics.apply_plan(game,e,choice)
+		var lunge_origins=events[0].get("lunge_origins",{}) if not events.is_empty() else {}
+		var attack_tile=lunge_origins.get(e.id,game.pos(e))
 		if choice.action=="chest_raid":game.Treasure.refresh_lids(world,game)
 		var friendly_exchange=chosen!=null and chosen.team==e.team and not events.is_empty()
 		var challenge={} if friendly_exchange else commander_challenge(e,chosen,events)
@@ -3382,7 +3404,7 @@ func end_turn(resuming=false):
 				for stretch in game.Fog.seen_segments(path,seen):
 					figure.position=map_position(stretch[0]);figure.visible=true
 					await animate_map_move(e,stretch)
-				figure.position=map_position(game.pos(e));figure.visible=seen.has(game.pos(e))
+				figure.position=map_position(attack_tile);figure.visible=seen.has(attack_tile)
 			if choice.get("signal_snuffed",false):
 				rebuild_terrain_map(true);refresh_pieces();highlight();update_side()
 				play_sfx("guard");show_notice("The relay lamp at %s went out. Relight it to restore sight."%str(game.pos(e)))
@@ -3390,7 +3412,7 @@ func end_turn(resuming=false):
 				continue
 			if friendly_exchange and (not seen.has(game.pos(e)) or not seen.has(game.pos(chosen))):
 				refresh_pieces();continue
-			if choice.action!="breach" and not seen.has(game.pos(e)) and (chosen==null or chosen.team!="player" or events.is_empty()):
+			if choice.action!="breach" and not seen.has(attack_tile) and (chosen==null or chosen.team!="player" or events.is_empty()):
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path)
@@ -3401,7 +3423,7 @@ func end_turn(resuming=false):
 			await present_breach(site)
 		if choice.action=="tonic" and e.hp>initial_hp[e.id]:
 			play_sfx("heal");await map_heal_feedback(e,e,int(e.hp-initial_hp[e.id]))
-		highlight();await get_tree().create_timer(.12).timeout
+		highlight(seen if night and not lunge_origins.is_empty() else null);await get_tree().create_timer(.12).timeout
 		if chosen!=null and choice.action=="heal" and chosen.hp>initial_hp[chosen.id] and (not night or seen.has(game.pos(chosen))):
 			await staff_healing(e,chosen,int(chosen.hp-initial_hp[chosen.id]),before)
 		elif chosen!=null and choice.has("invocation") and (not night or seen.has(game.pos(chosen))):
@@ -3410,7 +3432,7 @@ func end_turn(resuming=false):
 		elif choice.action=="siege" and chosen!=null and not events.is_empty():
 			await present_siege_bell(events)
 		elif chosen!=null and not events.is_empty():
-			await cinematic(e,chosen,events,initial_hp,challenge)
+			await cinematic(e,chosen,events,initial_hp,challenge,true,seen if night else null)
 			await show_progress(before,bonds_before,chosen.id)
 		refresh_pieces()
 		if game.result()!="":break
@@ -3659,14 +3681,16 @@ func present_commander_challenge(challenge: Dictionary,on_map: bool):
 		await combat_pause(clampf(.55+entry.line.length()*.018,1.45,2.75) if challenge.has("lines") else 1.45)
 		if is_instance_valid(caption):caption.free()
 
-func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties=true):
+func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties=true,prior_sight=null):
 	if events.is_empty():return
+	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
+	a=before_lunge(a,lunge_origins);b=before_lunge(b,lunge_origins)
 	skip_combat=false
 	map_navigation.stop()
 	if game.Press.part(a) or game.Press.part(b) or not preferences.show_cinematic(a.team):
 		music_mix(true)
 		if not challenge.is_empty():await present_commander_challenge(challenge,true)
-		await map_combat_feedback(events)
+		await map_combat_feedback(events,prior_sight)
 		music_mix(false)
 		if show_casualties:await present_casualties(events)
 		announce_broken_gear(events)
@@ -4026,7 +4050,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	stage.process_mode=Node.PROCESS_MODE_DISABLED
 	restore_lighting(old_lighting)
 	veil.set_horizon(old_lighting.horizon)
-	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units)
+	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,lunge_origins,prior_sight)
 	if show_casualties:await present_casualties(events)
 	announce_broken_gear(events)
 
@@ -4036,10 +4060,16 @@ func announce_broken_gear(events: Array):
 		if event.has("broken"):names.append(event.broken)
 	if not names.is_empty():show_notice("Equipment spent · "+", ".join(names)+". Basic spares are ready next friendly phase.")
 
-func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array):
+func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,lunge_origins: Dictionary={},prior_sight=null):
 	music_mix(false)
 	field_audio.select(tactical_field_ambience())
-	refresh_pieces()
+	var show_lunge=not lunge_origins.is_empty() and not skip_combat
+	refresh_pieces(prior_sight if show_lunge else null)
+	if show_lunge:
+		for id in lunge_origins:
+			var figure=unit_nodes.get(id)
+			if is_instance_valid(figure):
+				figure.position=map_position(lunge_origins[id]);figure.show()
 	var bystanders=prepare_tactical_cut(focal_units,1.0)
 	world.show();pieces.show()
 	var return_viewport=get_viewport().get_visible_rect().size
@@ -4064,6 +4094,33 @@ func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_vi
 	markers.show()
 	for control in tactical_controls:
 		if is_instance_valid(control):control.visible=tactical_controls[control]
+	if show_lunge:await present_lunge(lunge_origins)
+
+func before_lunge(unit: Dictionary,origins: Dictionary) -> Dictionary:
+	if not origins.has(unit.id):return unit
+	var tile: Vector2i=origins[unit.id]
+	return unit.merged({"x":tile.x,"y":tile.y},true)
+
+func present_lunge(origins: Dictionary):
+	if not skip_combat:
+		var motion=create_tween().set_parallel(true)
+		battle_hint.text="Tab · Skip lunge";arrange_battle_hint()
+		for unit in game.units:
+			if not origins.has(unit.id):continue
+			var figure=unit_nodes.get(unit.id)
+			if not is_instance_valid(figure):continue
+			var from: Vector2i=origins[unit.id];var to=game.pos(unit)
+			var start=map_position(from);var destination=map_position(to)
+			var side=Vector3.UP.cross(Vector3(to.x-from.x,0,to.y-from.y))*.26
+			figure.position=start;figure.show();figure.face_step(to-from)
+			map_facings[unit.id]=figure.player.facing
+			var slide=func(progress: float):
+				figure.position=start.lerp(destination,progress)+side*sin(PI*progress)
+			motion.tween_method(slide,0.0,1.0,.33).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		play_sfx("guard")
+		await combat_wait(motion)
+	refresh_pieces();highlight();update_side()
+	show_notice("Lunge · Fighters exchanged squares.")
 
 func prepare_tactical_cut(focal_units: Array,dim: float) -> Array:
 	var bystanders=[]
@@ -6844,12 +6901,14 @@ func wait_for_map_contact(actor):
 		actor.player.index=contact;actor.player.elapsed_ms=0;actor.player.complete=false
 		actor.update_frame()
 
-func map_combat_feedback(events: Array):
+func map_combat_feedback(events: Array,prior_sight=null):
+	var origins: Dictionary=events[0].get("lunge_origins",{}) if not events.is_empty() else {}
 	for event in events:
 		var targets=game.units.filter(func(unit):return unit.id==event.target)
 		if targets.is_empty():continue
-		var unit=targets[0]
+		var unit=before_lunge(targets[0],origins)
 		var attackers=game.units.filter(func(other):return other.id==event.actor)
+		if not attackers.is_empty():attackers[0]=before_lunge(attackers[0],origins)
 		var actor=unit_nodes.get(event.actor);var victim=unit_nodes.get(event.target)
 		var cue_text="GUARD" if event.has("guard_id") else "BREAK · "+str(int(event.damage)) if event.get("weapon_break",false) else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
 		if event.has("emplacement"):cue_text="%s · %s"%[event.emplacement,cue_text]
@@ -6903,7 +6962,10 @@ func map_combat_feedback(events: Array):
 		text_label.queue_free()
 		if actor!=null:actor.finish_move()
 		if victim!=null and (event.remaining>0 or wounded):victim.finish_move()
-	refresh_pieces()
+	if origins.is_empty():refresh_pieces()
+	else:
+		if prior_sight!=null:highlight(prior_sight)
+		await present_lunge(origins)
 	if not events.is_empty() and events[-1].has("exposed_name"):
 		show_notice("%s · DEF −%d"%[events[-1].exposed_name,game.Conditions.EXPOSURE_DEFENSE])
 

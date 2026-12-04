@@ -419,7 +419,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, capture with surrender terms | — |
-| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts and enemy commanders choosing arts | — |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, and Lunge attacks | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
@@ -435,6 +435,12 @@ From Chapter 6 the arsenal offers the Hookguard sword, Forkhead lance, and Beard
 Enable **Pair up** and **Partner guard** to give a paired lead the **Brace together** command. The supporting recruit physically steps in during 3D combat. The next hit deals zero damage, including a critical. A miss preserves the guard. The brace expires at the start of the next player phase. The guard also appears in forecasts and quick map battles.
 
 **Weapon triangle break** works for both armies. When the initiating fighter lands a damaging strike at triangle advantage, the opponent loses their counter and follow-up for that exchange. A missed or intercepted opener leaves the opponent able to retaliate. The forecast names this condition before you commit.
+
+## Lunge attacks
+
+Enable **Lunge attacks** to add an option to adjacent melee forecasts. Choose **Lunge** to mark your landing in teal and the foe’s in copper. Press **F** to frame both squares. The exchange uses both fighters’ starting terrain, and they trade squares afterward if the attacker deals damage and both survive. Each fighter must be able to enter the other square. Commanders, pinned fighters, and fighters unable to move hold their ground. Carried allies move with the carrier. The order spends the attacker’s mounted retreat.
+
+Mobile enemies can lunge to take cover, gain high ground, or occupy a defense objective. Inspect one to see the warning. In **The borrowed stair** in Debug, Sable can take the Upper stair guard’s square at Charter Steps and leave Arden beside him. Use phase recall to compare with an ordinary attack. The exchange and the new positions are saved together.
 
 ## One-roll weapon accuracy
 

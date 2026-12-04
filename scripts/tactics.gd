@@ -428,7 +428,9 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
   "breach":
    if not game.Barriers.strike(game,unit,choice.barrier).is_empty():return []
   "attack":
-   if target!=null:return game.combat(unit,target,choice.get("use_art",false))
+   if target!=null:
+    var art=choice.get("use_art",false)
+    return game.combat(unit,target,art,false,not art and game.Lunge.enemy_wants(game,unit,target))
   "invoke":
    if target!=null:
     var invocation=game.StaffArts.resolve(game,unit,target,game.pos(target))

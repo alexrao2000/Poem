@@ -27,6 +27,7 @@ const Anchors=preload("res://scripts/engine_anchors.gd")
 const Ferries=preload("res://scripts/field_ferries.gd")
 const GearDrops=preload("res://scripts/recovered_gear.gd")
 const Encircle=preload("res://scripts/encircle.gd")
+const Lunge=preload("res://scripts/lunge_attack.gd")
 const Summons=preload("res://scripts/summoned_reserves.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
@@ -974,10 +975,11 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	if not Wear.usable(self,a):event.broken=item_for(a).name
 	return event
 
-func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false) -> Array:
+func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lunge=false) -> Array:
 	var discord=a.team=="enemy" and a.team==b.team and Conditions.has(self,a,"disoriented")
 	if a.team!=phase or a.acted or not can_attack(a,b,discord): return []
 	if use_art and not CombatArts.ready(self,a):return []
+	if use_lunge and (use_art or use_encircle or not Lunge.available(self,a,b)):return []
 	var f=forecast(a,b,use_art,not discord,discord,use_encircle)
 	if use_encircle and not f.has("encircle"):return []
 	if use_encircle:
@@ -1011,7 +1013,10 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false) -> Arr
 		b.exposed=true
 		result[-1].exposed_name=b.name
 	a.acted = true
-	Canto.budget_after_attack(self,a)
+	if use_lunge:
+		var origins=Lunge.exchange(self,a,b,result)
+		if not origins.is_empty():result[0].lunge_origins=origins
+	else:Canto.budget_after_attack(self,a)
 	var consequences=commit_casualties()
 	for event in result:
 		if event.remaining<=0 and consequences.has(event.target):
