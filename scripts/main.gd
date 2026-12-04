@@ -1174,6 +1174,13 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("279f0b8bcc9d0eb713207b0637ed3b71b4538ecbc1f5326f698eede1eff67504")
 		binders_folio_template.content.prior_charter_signatures.push_front("f5a5603b2b83de9a1644aa85966ec15080bb5a53f5c5d2a1eb3faae2cf0291e5")
 		binders_folio_template.content.prior_charter_signatures.push_front("b85e6affcaab742355dd77d6c6d97fc6d616a35563e5c057cd2d5c81052a4fd1")
+		binders_folio_template.content.prior_charter_signatures.push_front("e1d23c3ff314cf9eb30bab39264b8ff5aa75cf41d768352b9c442bccf02e6ecc")
+		var first_page: Dictionary=binders_folio_template.content.chapters[0]
+		var unblotted: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unwritten_road.json")).level
+		var old_sites: Array=first_page.site_scenes.filter(func(site):return site.id!="blotted_line")
+		binders_folio_template.content.battle_revisions={
+			"a522b5dd5fcec348069f99f27458922b3f2876f9116cd8462a5e7bb1f1416b1b":{
+				"chapter":0,"fields":{"map":unblotted.map,"site_scenes":old_sites}}}
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Draw doors through folded walls and paint roads across rivers of ink."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -3174,6 +3181,7 @@ func reveal_folio_path(before,landing: Vector2i):
 func lower_floodgate(route_id=""):
 	if busy or selected==null or not action_save_ready():return
 	var control_tile=game.pos(selected)
+	var painter_name: String=selected.name
 	var control=game.Winch.control(game,selected,route_id)
 	if control.is_empty():return
 	var repaint=game.site_scene_token(control) in game.story_seen
@@ -3204,7 +3212,7 @@ func lower_floodgate(route_id=""):
 		skip_combat=false
 	if not repaint and not site.lines.is_empty():
 		var finished=[false]
-		show_dialogue(site.lines,func():finished[0]=true,"opening",game.chapter,true)
+		show_dialogue(StorySurvivors.with_visitor(site.lines,painter_name),func():finished[0]=true,"opening",game.chapter,true)
 		while not finished[0]:await get_tree().process_frame
 	show_battle()
 	highlight()

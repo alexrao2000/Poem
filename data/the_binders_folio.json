@@ -8,7 +8,19 @@
   },
   "first_level": {
     "outro": "The clasp comes loose. The Binder tears out the last leaf and takes the company with it.",
-    "tactical_brief": "The well above the north road paints a shortcut that lights the upper bank for two turns. Look for the longbow before crossing. Draw a door through the lower paper wall to reach the crooked well. The Rubric guard can erase the straight north road. Beyond the fold, two wells share one supply of blue ink. The index holds its own ink and restores the names."
+    "tactical_brief": "The near well draws a road across the blot and lights the far side. You can also go around it. Farther north, the engraver’s well lights the upper bank for two turns. Look for the longbow before crossing. Draw a door through the lower wall to reach the crooked well. The Rubric guard can erase the straight north road. Beyond the fold, two wells share blue ink. The index has its own supply."
+  },
+  "opening_crossing": {
+    "blot": [[8, 8], [9, 8], [8, 9], [9, 9], [8, 10], [9, 10]],
+    "well": {
+      "id": "blotted_line",
+      "position": [7, 10],
+      "floodgate": {"direction": "east", "length": 2, "light_radius": 3},
+      "lines": [
+        {"speaker": "narrator", "text": "{visitor} puts the brush where the road ends. As the stroke takes hold, light spreads up to the bend."},
+        {"speaker": "lyra", "text": "Cover the crossing. Anyone on the far bank can follow the line back to us."}
+      ]
+    }
   },
   "engravers_well": {
     "id": "engravers_well",
@@ -64,8 +76,8 @@
       {"speaker": "the_binder", "text": "I drew it whole. I can keep every one of you alive, if you’ll stay where I put you."},
       {"speaker": "narrator", "text": "The page turns. It takes the floor with it. Lyra lands on her knees beside a river that smells of lampblack."},
       {"speaker": "lyra", "text": "Sound off. Can anyone see the edge of the page?"},
-      {"speaker": "sera", "text": "Just the river. There’s a well north under the trees. Something scratched through the ink up there.", "when_absent": [{"speaker": "narrator", "text": "Above the river, a brush leans out of a well under the trees."}]},
-      {"speaker": "lyra", "text": "Scout it first. If someone put a way through his map, we can finish it."}
+      {"speaker": "sera", "text": "He blotted out the road. There’s a well right at the edge. I can see the brush.", "when_absent": [{"speaker": "narrator", "text": "Where the road disappears into a blot, a little brush leans out of a well."}]},
+      {"speaker": "lyra", "text": "Scout the bend. We can put the road back or go around, but I want to know who’s waiting on the other side."}
     ],
     "closing": [
       {

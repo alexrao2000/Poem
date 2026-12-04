@@ -324,6 +324,11 @@ func load_binders_folio_template():
  first.level.site_scenes.append(folio.paper_door)
  first.level.site_scenes.append(folio.engravers_well)
  first.level.site_scenes.append_array(folio.shared_wells)
+ for coords in folio.opening_crossing.blot:
+  var tile=Rules.Winch.point(coords)
+  var road_row: String=first.level.map[tile.y]
+  first.level.map[tile.y]=road_row.substr(0,tile.x)+"~"+road_row.substr(tile.x+1)
+ first.level.site_scenes.append(folio.opening_crossing.well)
  for reserve in first.level.enemies+first.level.hard_enemies:
   if folio.summoners.has(reserve.name):reserve.summon_caster=folio.summoners[reserve.name]
  var second=data.chapters[insert_chapter(0,false)]
