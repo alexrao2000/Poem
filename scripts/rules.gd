@@ -913,9 +913,14 @@ func casting_cost(item: Dictionary) -> int:
 func weapon_ready(u: Dictionary,item: Dictionary) -> bool:
 	return u.hp>casting_cost(item) and not Conditions.muted(self,u) and not Conditions.has(self,u,"asleep") and Wear.usable(self,u)
 
-func in_weapon_range(u: Dictionary,tiles: int) -> bool:
+func long_sight_range(u: Dictionary) -> int:
+	if not Skills.long_sight_ready(self,u):return 0
 	var item=item_for(u)
-	return weapon_ready(u,item) and tiles>=int(item.min_range) and tiles<=int(item.max_range)
+	return int(item.max_range)+1 if weapon_ready(u,item) else 0
+
+func in_weapon_range(u: Dictionary,tiles: int,allow_long_sight=false) -> bool:
+	var item=item_for(u)
+	return weapon_ready(u,item) and tiles>=int(item.min_range) and (tiles<=int(item.max_range) or (allow_long_sight and tiles==long_sight_range(u)))
 
 func range_text(u: Dictionary) -> String:
 	var item=item_for(u)
@@ -964,7 +969,7 @@ func can_attack(a: Dictionary,b: Dictionary,discord=false) -> bool:
 	if phase=="player" and a.team=="player" and not Fog.known(self,pos(b)):return false
 	var d = distance(a,b)
 	var infighting=discord and phase=="enemy" and a.team=="enemy" and b.team=="enemy" and a.id!=b.id and (Conditions.has(self,a,"disoriented") or Conditions.has(self,b,"disoriented"))
-	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and (a.team!=b.team or infighting) and in_weapon_range(a,d) and a.weapon!="staff"
+	return a.hp>0 and b.hp>0 and a.get("carried_by","").is_empty() and b.get("carried_by","").is_empty() and (a.team!=b.team or infighting) and in_weapon_range(a,d,true) and a.weapon!="staff"
 
 func combat_defense(unit: Dictionary,magical: bool) -> int:
 	if not magical:
@@ -1015,6 +1020,10 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
 	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a,discord)}
 	if cast_cost>0:form.cast_cost=cast_cost
+	var distance_to_target=distance(a,b)
+	if distance_to_target>int(item.max_range) and distance_to_target==long_sight_range(a):
+		form.long_sight=distance_to_target
+		form.hit-=Skills.LONG_SIGHT_HIT_PENALTY
 	if triangle_reversed:form.triangle_reversed=true
 	if Skills.last_ward_ready(self,b):form.last_ward=true
 	if stand_fast and followup>0:form.stand_fast=true
@@ -1066,6 +1075,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
 	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
+	if f.has("long_sight"):event.long_sight=f.long_sight
 	if ward:event.last_ward=true
 	if poisoned:event.venom=true
 	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name

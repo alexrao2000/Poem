@@ -123,6 +123,7 @@ const SETUPS=[
  {"id":"scribe_stretcher_plank","title":"The width of the litter","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_talks","tactical_rewind"],"rules":"Meret and Linnet stand together at Scribe’s Close. Only the ally who starts the conversation spends their action.","steps":"Select Meret and choose Talk to Linnet. Previewing or locating the pair spends nothing. Advance the chronicle to see the plank at Mill Gate, or recall the phase to compare leaving the conversation unheard."},
  {"id":"beacon_charcoal_road","title":"The pale side of the stones","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Ivo has reached the charcoal lamp. Tem can see the path as far as the last bend, but someone is waiting beyond it.","steps":"Have Ivo wait at the lamp to light it. Then move Tem along the charcoal road and aim his longbow at the newly visible watcher."},
  {"id":"beacon_east_ladder","title":"Three notes from the ladder","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The eastern ladder lamp is still closed. Ivo has reached the lamplighter, and Tem is below the saddle. The Ladder levy arrives this enemy phase.","steps":"Have Ivo wait at the lamp. Send Tem to the bend two tiles east and one south to challenge the lookout with his longbow. Decide whether to stay when the levy comes up the southern road."},
+ {"id":"beacon_long_sight","title":"A shot from the bend","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","long_sight","durability","tactical_rewind"],"rules":"Tem is a Sharpshooter. The Ladder lookout stands four tiles east, in sight and beyond Tem’s usual longbow range.","steps":"Hold position and select the lookout for a Long sight shot at −20 Hit. Move Tem one tile east to compare a more accurate shot that the lookout can answer."},
  {"id":"beacon_signal_relay","title":"The abbey answers","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The north rail and charcoal signals are lit. Ivo has reached the eastern ladder.","steps":"Press G to locate the relay signals. Have Ivo wait at the eastern ladder to send the third signal. Continue to Scribe’s Close to see where the abbey laid the plank."},
  {"id":"beacon_contested_signal","title":"Keep the charcoal lamp lit","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","contested_signals","tactical_rewind"],"rules":"Marta reached shelter at Pale Weir. Her runner lit the charcoal signal. A wounded Torchrush raider can reach it this phase, and Sable is one tile south.","steps":"End the phase to see the raider put out the light. Defeat him and finish an action on the lamp to relight it. To keep the lamp lit, move Sable onto its tile before the raider acts."},
  {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. Switching decks saves six tiles to the east bank and lifts the old towpath crossing.","steps":"Have Lyra switch the decks. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
@@ -556,6 +557,11 @@ static func start(game,id: String,seed_value: int) -> bool:
    var lighting=level.get("opening_signals",{}).get(lamp_id,{})
    if lighting!= {"token":game.Outcomes.token(setup.chapter-1,"feeder_gauge_house"),"seen":true}:return false
   if not ["lyra","ivo","recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+ if id=="beacon_long_sight":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="West Beacon" or level.deployment<4 or level.map.size()!=25 or level.map[0].length()!=37:return false
+  if not ["lyra","ivo","recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.enemies.any(func(foe):return foe.name=="Ladder lookout" and foe.item=="longbow" and game.Winch.point(foe.position)==Vector2i(34,13)):return false
  if id in ["pale_settling_basin","pale_counterdeck","pale_tailrace_brake","pale_gauge_keeper"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Pale Weir" or level.deployment<4:return false
@@ -939,6 +945,11 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="scribe_press_yard":game.deployed=["lyra","recruit_tem","recruit_linnet","recruit_sable"]
  if id=="scribe_stretcher_plank":game.deployed=["lyra","recruit_meret","recruit_linnet","oren"]
  if id in ["beacon_charcoal_road","beacon_east_ladder","beacon_signal_relay","beacon_contested_signal"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
+ if id=="beacon_long_sight":
+  game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
+  var ranger=game.roster.filter(func(unit):return unit.id=="recruit_tem")[0]
+  if ranger.level<12:game.award_xp(ranger,(12-int(ranger.level))*100-int(ranger.xp))
+  if not game.promote(ranger,"sharpshooter") or not game.equip(ranger,"longbow"):return false
  if id=="beacon_contested_signal":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"feeder_gauge_house"))
  if id in ["pale_settling_basin","pale_counterdeck"]:game.deployed=["lyra","bram","sera","recruit_sable"]
  if id=="pale_gauge_keeper":
@@ -1635,6 +1646,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(13,14),"ivo":Vector2i(16,14),"recruit_tem":Vector2i(14,14),"recruit_sable":Vector2i(13,15)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="beacon_long_sight":
+  var placements={"lyra":Vector2i(24,12),"ivo":Vector2i(28,12),"recruit_sable":Vector2i(29,12),"recruit_tem":Vector2i(30,13)}
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.rewind.begin_phase(game)
  elif id=="beacon_contested_signal":
   var placements={"lyra":Vector2i(12,14),"ivo":Vector2i(13,14),"recruit_tem":Vector2i(14,14),"recruit_sable":Vector2i(16,15)}
   for unit in game.living("player"):

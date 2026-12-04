@@ -10,10 +10,11 @@ static func partner_shot(game,lead: Dictionary,foe: Dictionary) -> Dictionary:
   if not game.in_weapon_range(helper,distance):distance=game.distance(lead,foe)
   if not game.in_weapon_range(helper,distance):continue
   var form=game.forecast(helper,foe,false,false)
-  var damage=maxi(1,int(form.damage)/2);var score=damage*int(form.hit)
+  var hit=int(form.hit)+(game.Skills.LONG_SIGHT_HIT_PENALTY if form.has("long_sight") else 0)
+  var damage=maxi(1,int(form.damage)/2);var score=damage*hit
   if score<=best_score:continue
   best_score=score
-  best={"id":helper.id,"name":helper.name,"team":helper.team,"range":distance,"damage":damage,"hit":form.hit,"crit":0}
+  best={"id":helper.id,"name":helper.name,"team":helper.team,"range":distance,"damage":damage,"hit":hit,"crit":0}
   if form.get("cast_cost",0)>0:best.cast_cost=form.cast_cost
   if form.get("venom",false):best.venom=true
  return best

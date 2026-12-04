@@ -2055,6 +2055,9 @@ func update_side(presentation_sight=null):
 			var reach=game.range_text(selected)
 			var item=game.item_for(selected)
 			weapon_label(side,selected.weapon,item.name+" · "+reach+(" tile" if reach=="1" else " tiles")+(" · "+game.Wear.description(game,selected,item) if game.trials.flags.durability else ""),15,item.id)
+			var long_sight=game.long_sight_range(selected)
+			if long_sight>0 and target==null:
+				label_in(side,"Long sight · %d tiles while stationary"%long_sight,15,GOLD).name="LongSightReady"
 			var cast_cost=game.casting_cost(item)
 			if cast_cost>0:
 				label_in(side,"Spell cost · %d HP per cast"%cast_cost if selected.hp>cast_cost else "Too weak to cast · needs %d HP"%[cast_cost+1],15,GOLD).name="SpellExertion"
@@ -2143,6 +2146,8 @@ func update_side(presentation_sight=null):
 			elif response_cost>0 and target.hp<=response_cost:
 				counter_note="Foe is too weak to cast a counter."
 			label_in(side,counter_note,14,GOLD)
+			if f.has("long_sight"):
+				label_in(side,"Long sight · %d tiles · −%d Hit"%[f.long_sight,game.Skills.LONG_SIGHT_HIT_PENALTY],15,GOLD).name="LongSightForecast"
 			if f.get("second_wind",false):
 				label_in(side,"Second wind · Act again on defeat",15,GOLD).name="SecondWindForecast"
 			elif selected.has("second_wind_from"):
@@ -4365,6 +4370,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			caption.show_line("%s  ·  −%d HP"%[event.combat_art,event.art_cost],"finish")
 		elif event.has("encircle"):caption.show_line("ENCIRCLE","finish")
 		elif event.get("first_draw",false):caption.show_line("FIRST DRAW · "+unit.name,"revival")
+		elif event.has("long_sight"):caption.show_line("LONG SIGHT","finish")
 		var blocked=event.hit and event.damage<=0
 		var survivable_blow=event.hit and event.damage>0 and event.remaining>0 and not event.crit and unit.weapon in ["sword","lance","axe","bow"]
 		var shield_recoil=survivable_blow and whom is ImportedFighter and whom.poses.has("shield_hit") and whom.socket_node("guard")!=null
@@ -4511,7 +4517,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("last_ward",false) or event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false):caption.hide()
+		if event.get("last_ward",false) or event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.has("long_sight"):caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -7720,6 +7726,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("venom",false):cue_text="VENOM · "+cue_text
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
 		if event.get("first_draw",false):cue_text="First draw · "+cue_text
+		if event.has("long_sight"):cue_text="Long sight · "+cue_text
 		if event.get("last_ward",false):cue_text="Last ward · "+cue_text
 		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)
 		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))

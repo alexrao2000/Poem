@@ -467,6 +467,12 @@ Enable **Slip through** for Duelists in both armies, or teach it to one Duelist 
 
 Open **Past the Toll Guard** in Debug. Move Nell past the guard on the high bridge to the road directly north of the east toll chest. Then pick the lock before the porter acts. Recall the phase to try the same position with the rule off.
 
+## Long sight
+
+Enable **Long sight** for player Sharpshooters or prepare it on one Sharpshooter with **Assign combat skills**. A Sharpshooter who holds position can start an attack one tile beyond their bow's usual range. Only the extra tile costs 20 Hit. Move first and the normal range applies. Counters and support shots use the equipped bow's normal range.
+
+Open **A shot from the bend** in Debug to try Tem's four-tile longbow shot at West Beacon. The Ladder lookout cannot counter from that distance. Move one tile east and the normal three-tile forecast recovers the accuracy and shows the lookout's counter. Phase recall lets you try the other choice.
+
 ## Last ward
 
 Enable **Last ward** for Wardens on both sides, or teach it to an individual Warden with **Assign combat skills**. Once per battle, a weapon hit that would take a Warden from 2 or more HP to zero leaves them at 1 HP. Follow-ups can still take them down. Healing preserves the spent charge, and a new battle restores it. Terrain damage and status effects bypass the ward.

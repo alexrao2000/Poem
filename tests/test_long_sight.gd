@@ -1,0 +1,102 @@
+extends SceneTree
+
+const Rules=preload("res://scripts/rules.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
+const Reach=preload("res://scripts/action_range.gd")
+const Camera=preload("res://scripts/combat_camera.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
+const BEND=Vector2i(30,13)
+const LOOKOUT=Vector2i(34,13)
+
+func _initialize():call_deferred("run")
+
+func run():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-long-sight-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var content=app.roads_between_campaign().content
+ var game=Rules.new(content)
+ assert(Debug.start(game,"beacon_long_sight",14017))
+ var tem=game.at(BEND);var lookout=game.at(LOOKOUT)
+ var state=game.save_data("battle").duplicate(true)
+ var rng=game.rng.state
+ assert(tem.promotion=="sharpshooter" and lookout.name=="Ladder lookout")
+ assert(game.Fog.known(game,LOOKOUT) and game.distance(tem,lookout)==4 and game.valid_save(state))
+ assert(game.long_sight_range(tem)==4 and game.can_attack(tem,lookout))
+ var from_here=Reach.tiles(game,tem,{BEND:0})
+ assert(from_here.has(LOOKOUT) and not from_here.has(BEND+Vector2i.RIGHT))
+ var after_move=Reach.tiles(game,tem,{BEND+Vector2i.RIGHT:1})
+ assert(after_move.has(LOOKOUT) and not after_move.has(LOOKOUT+Vector2i.RIGHT))
+ var forecast=game.forecast(tem,lookout)
+ assert(forecast.long_sight==4 and not forecast.counter and forecast.hit>=5)
+ assert(game.save_data("battle")==state and game.rng.state==rng)
+ var copy=Rules.new(content)
+ assert(copy.import_code(game.export_code("battle"))=="battle")
+ var archer=copy.at(BEND);var target=copy.at(LOOKOUT)
+ copy.trials.flags.long_sight=false
+ var ordinary=copy.forecast(archer,target)
+ assert(not copy.can_attack(archer,target) and copy.combat(archer,target).is_empty())
+ assert(forecast.hit==ordinary.hit-copy.Skills.LONG_SIGHT_HIT_PENALTY and forecast.damage==ordinary.damage)
+ copy.trials.flags.skill_assignment=true
+ var student=copy.roster.filter(func(unit):return unit.id==archer.id)[0]
+ assert(copy.Skills.toggle(copy,student,"long_sight"))
+ archer.assigned_skills=student.assigned_skills.duplicate()
+ assert(copy.can_attack(archer,target))
+ assert(copy.move_unit(archer,BEND+Vector2i.RIGHT))
+ var closer=copy.forecast(archer,target)
+ assert(copy.can_attack(archer,target) and closer.counter and not closer.has("long_sight"))
+ assert(copy.long_sight_range(archer)==0 and not Reach.tiles(copy,archer,{copy.pos(archer):0}).has(LOOKOUT+Vector2i.RIGHT))
+ var moved=Rules.new(content)
+ assert(moved.import_code(copy.export_code("battle"))=="battle" and moved.long_sight_range(moved.at(BEND+Vector2i.RIGHT))==0)
+ assert(game.begin_enemy_phase().is_empty() and game.long_sight_range(tem)==0)
+ assert(game.restore_save(state)=="battle")
+ assert(game.move_unit(game.at(BEND),BEND) and game.can_attack(game.at(BEND),game.at(LOOKOUT)))
+ var earlier=state.duplicate(true)
+ earlier.trials.flags.erase("long_sight")
+ earlier.rewind.opening.trials.flags.erase("long_sight")
+ assert(game.restore_save(earlier)=="battle" and not game.trials.flags.long_sight)
+ assert(not game.can_attack(game.at(BEND),game.at(LOOKOUT)))
+ assert(game.restore_save(state)=="battle")
+ verify_support(game)
+ assert(game.restore_save(state)=="battle")
+ tem=game.at(BEND);lookout=game.at(LOOKOUT)
+ var uses=game.Wear.remaining(game,tem,game.item_for(tem))
+ var health=tem.hp
+ app.game=game;app.preferences.values.auto_end=false;app.preferences.values.combat="all"
+ app.make_map();app.show_battle()
+ app.click_tile(BEND)
+ assert(app.side.get_node("LongSightReady").text.contains("4 tiles"))
+ app.click_tile(LOOKOUT)
+ var cue=app.side.get_node("LongSightForecast")
+ assert(cue.text.contains("4 tiles") and cue.text.contains("−20 Hit"))
+ var samples={"flight":false,"lane":false}
+ var watch=func():
+  if not app.stage.visible:return
+  var flight=app.stage.get_node_or_null("CombatProjectile")
+  if flight==null:return
+  assert(flight.kind=="bow")
+  assert(flight.origin.distance_to(flight.destination)>8.5)
+  var actor=app.stage.get_children().filter(func(node):return node.has_method("socket_position") and node.kind=="bow")
+  if actor.size()==2:
+   assert(is_equal_approx(actor[0].global_position.distance_to(actor[1].global_position),2*Camera.archery_spacing(4)))
+   samples.lane=true
+  samples.flight=true
+ process_frame.connect(watch)
+ await app.player_attack()
+ process_frame.disconnect(watch)
+ assert(samples.flight and samples.lane and app.world.visible and not app.stage.visible)
+ assert(tem.acted and tem.hp==health and game.Wear.remaining(game,tem,game.item_for(tem))==uses-forecast.hit_count)
+ assert(game.rewind.use(game) and game.long_sight_range(game.at(BEND))==4)
+ await Shutdown.dispose(app)
+ print("PASS: Long sight projects only from a held position, survives transfer, charges normal wear, preserves ordinary assists and flies four tiles in a full exchange")
+ quit()
+
+func verify_support(game):
+ var tem=game.at(BEND);var lookout=game.at(LOOKOUT)
+ var lead=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ lead.job="Ranger";lead.weapon="bow";lead.item="longbow";lead.x=31;lead.y=13
+ game.trials.flags.support_strikes=true
+ var shot=game.forecast(lead,lookout).support
+ assert(shot.id==tem.id and shot.range==3 and not shot.has("long_sight"))
+ game.trials.flags.long_sight=false
+ assert(game.forecast(lead,lookout).support==shot)

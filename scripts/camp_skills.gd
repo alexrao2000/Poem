@@ -1,6 +1,7 @@
 extends RefCounted
 ## Optional teaching slots on the company record. Whole-army trials still grant
 ## their original skills, and a second source never doubles an effect.
+const LONG_SIGHT_HIT_PENALTY=20
 const BOOK={
  "wrath":{"name":"Wrath","text":"Gain 20 critical points at half HP or below."},
  "sol":{"name":"Sol","text":"Critical weapon hits restore half the HP actually taken from the foe."},
@@ -8,6 +9,7 @@ const BOOK={
  "stand_fast":{"name":"Stand fast","text":"A Knight who stays put and begins a defense above half HP can counter twice.","job":"Knight"},
  "first_draw":{"name":"First draw","text":"At half HP or below, a sword Duelist takes their first legal counter before the attack.","job":"Duelist","weapon":"sword"},
  "second_wind":{"name":"Second wind","text":"Once per player phase, defeat a foe on a solo attack to move and act again.","promotions":["sword_dancer","outrider","pathfinder"]},
+ "long_sight":{"name":"Long sight","text":"Hold position on your turn to shoot one tile farther with a bow. The extended shot has 20 less accuracy.","promotions":["sharpshooter"]},
  "slip_through":{"name":"Slip through","text":"Move through visible ordinary foes while traveling alone. Finish on an open tile.","job":"Duelist"},
  "last_ward":{"name":"Last ward","text":"Once per battle, survive a lethal weapon hit at 1 HP. Requires at least 2 HP before the hit.","job":"Warden","weapon":"staff"},
  "steady_hand":{"name":"Steady hand","text":"Gain eight points of weapon accuracy."},
@@ -36,6 +38,11 @@ static func second_wind_ready(game,unit: Dictionary) -> bool:
  return game.phase=="player" and unit.get("team")=="player" and not unit.has("second_wind_from") \
   and eligible(unit,"second_wind") and known(game,unit,"second_wind") \
   and game.can_act(unit) and game.Pair.partner(game,unit)==null
+
+static func long_sight_ready(game,unit: Dictionary) -> bool:
+ var held_position=not unit.get("moved",false) or game.Winch.point(unit.get("move_origin",[-1,-1]))==game.pos(unit)
+ return game.phase=="player" and unit.team=="player" and unit.weapon=="bow" and held_position \
+  and eligible(unit,"long_sight") and known(game,unit,"long_sight") and game.can_act(unit)
 
 static func can_slip_through(game,unit: Dictionary) -> bool:
  return eligible(unit,"slip_through") and known(game,unit,"slip_through") and unit.get("carried_by","").is_empty() \
