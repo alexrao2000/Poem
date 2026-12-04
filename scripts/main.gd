@@ -4277,38 +4277,56 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif event.has("encircle"):caption.show_line("ENCIRCLE","finish")
 		var blocked=event.hit and event.damage<=0
 		var contact_socket="guard" if blocked else "impact"
-		var interception: Node3D
-		var contact_lane=whom.position.x
-		if event.has("guard_id"):
-			var guards=game.units.filter(func(member):return member.id==event.guard_id)
-			if not guards.is_empty():
-				var front=signf(who.position.x-whom.position.x)
-				var destination=whom.position+Vector3(front*.85,0,.17)
-				contact_lane=destination.x
-				interception=make_fighter(guards[0],whom.position+Vector3(-front*.22,0,-.48))
-				var step=interception.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-				step.tween_property(interception,"position",destination,.22)
-				interception.rotation.y=whom.rotation.y
-				interception.pose("guard",.16)
-				caption.show_line(event.guard_name+" covers "+(b.name if attacking_side else a.name),"revival")
-		elif blocked:whom.pose("guard",.18)
-		var base=who.position
-		var direction=signf(whom.position.x-base.x)
 		var range_tiles=int(event.get("support_range",game.distance(a,b)))
 		var is_ranged=attack_uses_projectile(unit.weapon,range_tiles)
 		var throwing=is_ranged and unit.weapon in ["lance","axe"]
-		var studied_duel=director.follows_studied_duel(is_ranged,shot_mounted)
+		var interception: Node3D
+		var guard_entry=Vector3.ZERO
+		if event.has("guard_id"):
+			var guard_index=game.units.find_custom(func(member):return member.id==event.guard_id)
+			if guard_index>=0:
+				var guard: Dictionary=game.units[guard_index]
+				shot_mounted=shot_mounted or game.Riding.mounted(guard)
+				var front=signf(who.position.x-whom.position.x)
+				guard_entry=whom.position+Vector3(-front*.76,0,1.68 if shot_mounted else 1.38)
+				var landing=whom.position+Vector3(front*(1.30 if shot_mounted else 1.07),0,.52)
+				interception=make_fighter(guard,guard_entry)
+				interception.name="PartnerGuard"
+				interception.rotation.y=whom.rotation.y
+				interception.face_opponent(who)
+				bind_combat_steps(interception,guard,contact_terrain,arena_context.environment)
+				director.subjects.append(interception)
+				director.guard_active=true
+				var entry=create_tween().set_parallel(true)
+				var clear=who.position
+				var separation=who.approach_spacing(unit.get("item",""))+.06
+				if not is_ranged and absf(clear.x-landing.x)<separation:
+					clear.x=landing.x+front*separation
+					CombatSupportMotion.step(entry,who,clear,.32,0.0,true)
+				CombatSupportMotion.step(entry,interception,landing,.39,0.0,false)
+				director.shot(clear,whom.position,"approach",is_ranged,shot_mounted,.31,unit.weapon)
+				caption.show_line(event.guard_name+" covers "+(b.name if attacking_side else a.name),"revival")
+				if not await combat_wait(entry):break
+				if not await combat_wait(interception.pose("guard",.17)):break
+		elif blocked:whom.pose("guard",.18)
+		var receiver=interception if is_instance_valid(interception) else whom
+		var base=who.position
+		var direction=signf(whom.position.x-base.x)
+		var studied_duel=not director.guard_active and director.follows_studied_duel(is_ranged,shot_mounted)
 		var passing_cut=studied_duel and who==director.studied_sword and not event.crit
 		if not is_ranged:
-			var distance_to_close=absf(contact_lane-who.position.x)-who.approach_spacing(unit.get("item",""))
+			var distance_to_close=absf(receiver.position.x-who.position.x)-who.approach_spacing(unit.get("item",""))
 			if absf(distance_to_close)>.08:
 				who.pose("advance",.2)
 				var travel_duration=Fighters.Actor.approach_duration(distance_to_close)
+				var strike_spot=base+Vector3(direction*distance_to_close,0,0)
 				if studied_duel:
 					if passing_cut:travel_duration*=.87
-					director.shot(base+Vector3(direction*distance_to_close,0,0),whom.position,"approach",false,false,travel_duration)
+					director.shot(strike_spot,whom.position,"approach",false,false,travel_duration)
+				elif director.guard_active:
+					director.shot(strike_spot,whom.position,"approach",false,shot_mounted,travel_duration)
 				var approach=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
-				approach.tween_property(who,"position:x",base.x+direction*distance_to_close,travel_duration)
+				approach.tween_property(who,"position:x",strike_spot.x,travel_duration)
 				if who.has_method("update_locomotion"):
 					approach.tween_method(func(_progress):who.update_locomotion(),0.0,1.0,travel_duration)
 				while approach.is_running():
@@ -4316,7 +4334,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 					await get_tree().process_frame
 				if skip_combat:break
 				if who.has_method("update_locomotion"):who.update_locomotion()
-		if who.has_method("aim_at"):who.aim_at((interception if is_instance_valid(interception) else whom).socket_position(contact_socket))
+		if who.has_method("aim_at"):who.aim_at(receiver.socket_position(contact_socket))
 		var close_critical_draw=event.crit and unit.weapon=="bow" and director.company_fighter_at(who.position,"recruit_tem","bow")!=null
 		var descending_cut=event.crit and not shot_mounted and unit.weapon=="sword" and director.arden_critical_at(who.position)
 		var shield_drive=event.crit and not is_ranged and unit.weapon=="lance" and director.sable_critical_at(who.position)
@@ -4341,7 +4359,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				break
 			if close_critical_draw:director.cut_to_archery_lane(who.position,whom.position,shot_mounted)
 		if not is_ranged:play_sfx(combat_release_sound(unit))
-		var contact_point=interception.socket_position("guard") if is_instance_valid(interception) else whom.socket_position(contact_socket)
+		var contact_point=receiver.socket_position(contact_socket)
 		if who.has_method("aim_at"):who.aim_at(contact_point)
 		if not event.hit and not is_ranged:dodge=combat_dodge(whom,false)
 		var blade_trail: Node3D
@@ -4378,21 +4396,20 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		banner.set_health(event.target,int(displayed_hp[event.target]))
 		if event.has("sol") and not assisting:
 			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
-		show_impact(contact_point,event,spell,whom.global_position)
+		show_impact(contact_point,event,spell,receiver.global_position)
 		if event.get("weapon_break",false):caption.show_line("BREAK · "+(b.name if attacking_side else a.name),"finish")
 		elif event.get("venom",false):caption.show_line("VENOM · "+(b.name if attacking_side else a.name),"finish")
-		if event.hit and event.damage>0:director.impact(event.crit,whom.position.x-who.position.x)
+		if event.hit and (event.damage>0 or director.guard_active):director.impact(event.crit,receiver.position.x-who.position.x)
 		var hold=CombatHitStop.duration_for(event)
 		if hold>0:
 			# Let the recoil register before holding the contact silhouette.
 			if not await combat_pause(.035):break
 			var hit_stop=CombatHitStop.new();stage.add_child(hit_stop)
-			if not await combat_wait(hit_stop.play([who,whom],hold)):
+			if not await combat_wait(hit_stop.play([who,receiver],hold)):
 				hit_stop.restore();hit_stop.queue_free();break
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if is_instance_valid(interception):interception.queue_free();caption.hide()
 		if event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle"):caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
@@ -4401,6 +4418,14 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if event.crit and not throwing:
 				recover_duration=float(who.poses.get("critical_recover",{}).get("duration",recover_duration))
 		var recover=who.pose("recover",recover_duration)
+		if is_instance_valid(interception):
+			caption.hide()
+			var withdraw=create_tween().set_parallel(true)
+			CombatSupportMotion.step(withdraw,interception,guard_entry,.35,0.0,true)
+			if not await combat_wait(withdraw):break
+			director.subjects.erase(interception)
+			director.guard_active=false
+			interception.queue_free()
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))
 			if skip_combat:break

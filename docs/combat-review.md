@@ -22,6 +22,8 @@ A decisive hit returns to the fallen unit’s map square. The finishing shot hol
 
 Adjacent support strikes keep the lead, supporter and defender in the same shot. The lead backs out of the line while the supporter enters on their own feet or mount. After the assist, the supporter clears the lane and the lead returns before the counter. A finishing support strike stays with the supporter for the victory pose.
 
+A partner guard has its own camera angle. The partner steps across the attack lane and braces before the enemy releases. The camera keeps the attacker, the guard and the protected ally in view. At Mill Gate, the Mill watch’s spear touches Sable’s raised shield, then she steps clear for Lyra’s follow-up.
+
 From the project root, run the capture script in graphical Godot. Optional names after the output directory select a subset of the starters.
 
 ```sh

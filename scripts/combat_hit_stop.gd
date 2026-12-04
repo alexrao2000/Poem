@@ -1,11 +1,13 @@
 extends Node
-## Freeze only the two actors; camera, particles, input and music keep running.
+## Freeze the contact actors while camera, particles, input and music keep running.
 ## Bound pose tweens and inherited AnimationPlayers obey their actor's mode.
 var held: Array=[]
 var motion: Tween
 
 static func duration_for(event: Dictionary) -> float:
-	if not event.hit or event.damage<=0:return 0.0
+	if not event.hit:return 0.0
+	if event.has("guard_id"):return .055
+	if event.damage<=0:return 0.0
 	return .10 if event.crit else .055
 
 func play(actors: Array,duration: float) -> Tween:

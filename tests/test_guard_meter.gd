@@ -4,6 +4,8 @@ const Rules=preload("res://scripts/rules.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const FieldAssists=preload("res://scripts/field_assists.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
+const Director=preload("res://scripts/combat_camera.gd")
+const Projectile=preload("res://scripts/combat_projectile.gd")
 
 func _initialize():call_deferred("run")
 
@@ -55,6 +57,7 @@ func run():
   assert(not partner.has("guard_marks"),"A %s clears the old formation’s marks"%command)
  await verify_controls()
  print("PASS: guard marks charge once per exchange, survive saves and phases, block the next landed hit with no immediate refill, and clear on formation changes; manual brace and old saves still work")
+ await verify_interception()
  quit()
 
 func verify_controls():
@@ -71,3 +74,76 @@ func verify_controls():
  app.game.trials.flags.guard_meter=false;app.update_side()
  assert(app.side.find_child("PartnerGuardMarks",true,false)==null and app.side.find_child("BraceTogether",true,false)!=null)
  await Shutdown.dispose(app)
+
+func verify_interception():
+ var viewport=SubViewport.new();viewport.size=Vector2i(1440,900);root.add_child(viewport)
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=""
+ viewport.add_child(app);await process_frame
+ app.preferences.values.combat="all";app.preferences.values.character_models="revised"
+ var compiled=app.roads_between_campaign()
+ var chapter=compiled.content.chapters.find_custom(func(level):return level.place=="Mill Gate")
+ assert(chapter>=0)
+ for variation in ["counter","arrow","skip"]:
+  viewport.size=Vector2i(1024,640) if variation=="arrow" else Vector2i(1440,900)
+  var game=Rules.new(compiled.content)
+  app.CampaignDraftModel.prepare_playtest(game,compiled.settings,chapter,927,0)
+  game.deployed.assign(["lyra","recruit_sable"])
+  game.trials.flags.pair_up=true;game.trials.flags.partner_guard=true;game.trials.flags.guard_meter=true
+  game.start_battle()
+  var lead=by_id(game,"lyra");var sable=by_id(game,"recruit_sable")
+  var foe=game.living("enemy").filter(func(unit):return unit.name=="Mill watch")[0]
+  lead.x=10;lead.y=7;sable.x=10;sable.y=8
+  foe.x=8 if variation=="arrow" else 9;foe.y=7
+  foe.hp=80;foe.max_hp=80;foe.speed=lead.speed
+  assert(game.Pair.join(game,sable,lead));sable.guard_marks=3
+  if variation=="arrow":
+   foe.weapon="bow";foe.item="scout_bow";foe.reach=2
+   game.begin_enemy_phase()
+  var hp={lead.id:lead.hp,foe.id:foe.hp}
+  var attacker=foe if variation=="arrow" else lead
+  var defender=lead if variation=="arrow" else foe
+  var events=game.combat(attacker,defender)
+  assert(events.any(func(event):return event.get("guard_id","")==sable.id and event.target==lead.id and event.damage==0))
+  assert(lead.hp==hp[lead.id] and not sable.has("guard_marks"))
+  app.game=game;app.make_map();app.show_battle();app.busy=true
+  var saved=game.save_data("battle").duplicate(true)
+  var previous_camera=app.camera.transform
+  var reached={"start":Vector3.INF,"land":Vector3.INF,"contact":false,"exit":false,"skip":false,"flight":false}
+  var inspect=func():
+   var guard=app.stage.get_node_or_null("PartnerGuard")
+   if guard==null or not app.stage.visible:return
+   var director=app.stage.get_children().filter(func(node):return node is Director)[0]
+   assert(director.guard_active and guard in director.subjects)
+   if reached.start==Vector3.INF:reached.start=guard.position
+   if variation=="skip" and guard.pose_name=="advance" and reached.start.distance_to(guard.position)>.22 and not reached.skip:
+    app.ui.get_node("CombatPlayback").request_skip();reached.skip=true
+   if guard.pose_name=="guard":
+    reached.land=guard.position
+    var contact=app.stage.get_children().filter(func(node):return node.name.begins_with("CombatImpact") and node.guard!=null and node.amount.text=="GUARD")
+    if not contact.is_empty():
+     var shield=guard.socket_node("guard")
+     assert(shield!=null and str(shield.get_path()).ends_with("/KnightShield/Plate/Guard") and shield.is_visible_in_tree())
+     assert(shield.global_position.distance_to(contact[0].global_position)<.008)
+     assert(guard.socket_position("impact").distance_to(shield.global_position)>.12)
+     if variation=="counter" and not reached.contact:
+      assert(director.subjects[1].socket_position("trail_tip").distance_to(shield.global_position)<.008)
+     var safe=Rect2(Vector2(15,55),Vector2(viewport.size)-Vector2(30,205))
+     for subject in director.subjects:assert(safe.has_point(app.camera.unproject_position(subject.socket_position("gaze"))))
+     reached.contact=true
+    for node in app.stage.get_children():
+     if node is Projectile:
+      assert(node.destination.distance_to(guard.socket_position("guard"))<.008)
+      reached.flight=true
+   elif reached.contact and guard.pose_name=="advance" and reached.land.distance_to(guard.position)>.20:reached.exit=true
+  process_frame.connect(inspect)
+  await app.cinematic(attacker,defender,events,hp)
+  process_frame.disconnect(inspect)
+  if variation=="skip":assert(reached.skip and not reached.contact)
+  else:
+   assert(reached.start.distance_to(reached.land)>1.6 and reached.contact and reached.exit)
+   assert(reached.flight==(variation=="arrow"))
+  assert(app.stage.get_node_or_null("PartnerGuard")==null and app.world.visible and not app.stage.visible)
+  assert(app.camera.transform.is_equal_approx(previous_camera) and game.save_data("battle")==saved)
+  app.busy=false
+ await Shutdown.dispose(app);viewport.queue_free();await process_frame
+ print("PASS: Sable steps into melee and ranged guard shots, takes contact at the shield, steps back out, and skips without changing the battle")

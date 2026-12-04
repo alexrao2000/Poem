@@ -35,6 +35,7 @@ var keep_archery_pair=false
 var mounted_pair=false
 var staff_exchange=false
 var support_active=false
+var guard_active=false
 var subject_coverage=Vector2.ONE
 
 func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false):
@@ -112,6 +113,7 @@ static func studied_frame(attacker: Vector3,defender: Vector3,phase: String,pole
  return {"anchor":anchor,"focus":aim,"lens":fov}
 
 func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,weapon="",critical=false) -> Dictionary:
+ if guard_active:return guard_frame(attacker,defender,phase,mounted)
  if support_active:return support_frame(attacker,defender,phase,mounted)
  if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
@@ -218,6 +220,13 @@ static func support_frame(attacker: Vector3,defender: Vector3,phase: String,moun
  var aim=attacker.lerp(defender,.54 if phase=="impact" else .47)+Vector3.UP*(1.25 if mounted else 1.0)
  var radius=maxf(7.2 if mounted else 5.7,attacker.distance_to(defender)*1.10)
  return {"anchor":aim+Vector3(direction*radius*.29,.72,radius),"focus":aim,"lens":45.0}
+
+static func guard_frame(attacker: Vector3,defender: Vector3,phase: String,mounted: bool) -> Dictionary:
+ var direction=1.0 if defender.x>=attacker.x else -1.0
+ var center=.58 if phase=="windup" or phase=="impact" else .50
+ var aim=attacker.lerp(defender,center)+Vector3(0,1.28 if mounted else 1.02,.26)
+ var radius=maxf(7.25 if mounted else 5.55,attacker.distance_to(defender)*1.05)
+ return {"anchor":aim+Vector3(-direction*radius*.44,.64,radius),"focus":aim,"lens":45.0}
 
 static func staff_frame(caster: Vector3,recipient: Vector3,phase: String,mounted: bool) -> Dictionary:
  var middle=(caster+recipient)*.5
@@ -330,7 +339,8 @@ static func anchor_for_view(shot_anchor: Vector3, shot_focus: Vector3, viewport_
  return shot_focus+(shot_anchor-shot_focus)*(viewport_size.y*MIN_SHOT_ASPECT/viewport_size.x)
 
 func fit_combat_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
- if not (keep_archery_pair or staff_exchange or support_active) or viewport_size.x<=0 or viewport_size.y<=0:return shot_anchor
+ var keep_group=support_active or guard_active
+ if not (keep_archery_pair or staff_exchange or keep_group) or viewport_size.x<=0 or viewport_size.y<=0:return shot_anchor
  var axes=Basis.looking_at(focus-shot_anchor,Vector3.UP)
  var horizontal=tan(deg_to_rad(lens*.5))*viewport_size.aspect()*PAIR_SAFE_WIDTH
  var left=axes.z-axes.x/horizontal;var right=axes.z+axes.x/horizontal
@@ -340,7 +350,7 @@ func fit_combat_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
  for index in subjects.size():
   var subject=subjects[index]
   if not is_instance_valid(subject) or not subject.visible:continue
-  var weight=1.0 if support_active else subject_coverage[mini(index,1)]
+  var weight=1.0 if keep_group else subject_coverage[mini(index,1)]
   if is_zero_approx(weight):continue
   var center=subject.global_position+Vector3.UP*extent.y-shot_anchor
   # The farthest corner of a world-space box is the sum of its half-extents
