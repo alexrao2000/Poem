@@ -341,6 +341,11 @@ func load_binders_folio_template():
  second.level.site_scenes.append(folio.second_escort)
  second.level.site_scenes.append(folio.fold_lamp)
  second.level.site_scenes.append(folio.margin_door)
+ for coords in folio.fold_passage.landings:
+  var tile=Rules.Winch.point(coords)
+  row=second.level.map[tile.y]
+  second.level.map[tile.y]=row.substr(0,tile.x)+"p"+row.substr(tile.x+1)
+ second.level.site_scenes.append_array(folio.fold_passage.wells)
  for recruit in data.recruits:
   if folio.epilogues.has(recruit.id):recruit.ending=folio.epilogues[recruit.id]
 

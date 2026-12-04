@@ -1165,6 +1165,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("a633b191a847cfaf7a79edb1015b428da6008e7e2536aa012233fec337c7aa76")
 		binders_folio_template.content.prior_charter_signatures.push_front("ad0129c184c33c4d3c820b34b244af82b6e5976b462fcc75628625e757d648eb")
 		binders_folio_template.content.prior_charter_signatures.push_front("9dce13e92ac404f66e599c4f364baef16caca7b7c0930138145915dbca8d741a")
+		binders_folio_template.content.prior_charter_signatures.push_front("279f0b8bcc9d0eb713207b0637ed3b71b4538ecbc1f5326f698eede1eff67504")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Draw doors through folded walls and paint roads across rivers of ink."
 		binders_folio_template.featured_rules=tome_field_rules()

@@ -105,7 +105,30 @@
     ]
   },
   "second_route_position": [0.72, 0.42],
-  "second_brief": "Paint a road across each river. The north nib lights the exit approach, but its ink fades after two turns once the span is clear. The southern road stays open for Elsi. A well beyond the north landing can open a door in the wall between the two exits.",
+  "second_brief": "Paint a road across each river. The north nib lights the exit approach for two turns. The central well reaches a dry fold. Send someone across to finish the road. The southern road stays open for Elsi. Beyond the north landing, another well opens a door between the exits.",
+  "fold_passage": {
+    "landings": [[27, 12], [27, 15]],
+    "wells": [
+      {
+        "id": "fold_bank_ink",
+        "position": [24, 12],
+        "floodgate": {"direction": "east", "length": 2, "light_radius": 2},
+        "lines": [
+          {"speaker": "narrator", "text": "The brush stops at a little tongue of dry paper. Under the fold, a second nib points downriver."},
+          {"speaker": "lyra", "text": "I'll keep watch here. Someone take the other brush and see where the fold leads."}
+        ]
+      },
+      {
+        "id": "fold_ledge_ink",
+        "position": [27, 12],
+        "floodgate": {"direction": "south", "length": 2, "light_radius": 6},
+        "lines": [
+          {"speaker": "narrator", "text": "The ink runs down the crease. Where it reaches the bank, a figure lowers his lance toward the southern road."},
+          {"speaker": "sera", "text": "That's the keeper. He's looking south for Elsi. We can come at him from here.", "when_absent": [{"speaker": "lyra", "text": "The keeper's watching the southern road. We can reach him from here."}]}
+        ]
+      }
+    ]
+  },
   "margin_door": {
     "id": "margin_door",
     "position": [30, 11],
