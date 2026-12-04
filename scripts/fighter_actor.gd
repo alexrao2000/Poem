@@ -457,6 +457,7 @@ func pose(key: String,duration=.18) -> Tween:
  return pose_tween
 
 func socket_position(key: String) -> Vector3:
+ if key=="trail_tip" and trail_edge.size()==2 and bones.has("Weapon"):return bones.Weapon.to_global(trail_edge[1])
  if key=="recovery" and bones.has("Body"):return bones.Body.to_global(Vector3(0,.25,0))
  if key=="guard" and bones.has("Shield"):return bones.Shield.to_global(Vector3(0,0,-.05))
  if key=="gaze" and bones.has("Head"):return bones.Head.global_position

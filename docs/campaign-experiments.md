@@ -446,7 +446,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, covering withdrawal, capture with surrender terms | — |
-| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, and Lunge attacks | — |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
@@ -464,6 +464,12 @@ Enable **Pair up** and **Partner guard** to give a paired lead the **Brace toget
 **Weapon triangle break** works for both armies. When the initiating fighter lands a damaging strike at triangle advantage, the opponent loses their counter and follow-up for that exchange. A missed or intercepted opener leaves the opponent able to retaliate. The forecast names this condition before you commit.
 
 **First draw** lets a sword Duelist at half HP or below take their first legal counter before the attack. Enable it for both armies, or prepare it on an individual Duelist with **Assign combat skills**. The forecast moves the counter to the start of the order. If it takes the attacker down, the exchange ends there. Break can still stop a later counter. Try **The blade at the bend** in Debug to compare Lyra’s attack with Sera’s bow shot from two tiles away.
+
+## Lamplight blade
+
+From Chapter 8, equip the **Lamplight blade** at the war council. Sword users can cut normally in close combat. At two tiles the blade sends a magical edge that tests resistance and takes no weapon advantage or disadvantage. Its ranged strike loses 2 might and 12 Hit. Pavise can reduce the close cut. Both attacks spend one use when durability is enabled.
+
+Try **The edge of the lamplight** in Debug at Mill Gate. Have Arden attack the Mill watch two tiles east. Recall the phase, move Arden one tile east and forecast the close cut. The watch can answer either attack with his javelin. When using the campaign editor, select the blade for a sword recruit or enemy under **Encounters**.
 
 ## Slip through
 

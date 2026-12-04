@@ -210,6 +210,10 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
     note_text="Downhill" if elevation>0 else "Uphill"
     note_color=Color("375f4b") if elevation>0 else Color("8d4942")
    card.tooltip_text=incline if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+incline
+  if available and result.has("edge_spell"):
+   if note_text==rules.class_name_for(unit):note_text="Magic edge · tests RES";note_color=Color("375f4b")
+   var explanation="At two tiles the edge tests resistance, loses 2 might and 12 hit, and ignores the weapon triangle."
+   card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   var note=label(card,note_text,14,note_color)
   var stats=[]
   var values=["0 → %d"%int(result.damage) if result.get("first_guard",false) and result.get("hit_count",2 if result.double else 1)>1 else "0" if result.get("first_guard",false) else str(result.damage),str(result.hit)+"%",str(result.crit)+"%"] if available else ["—","—","—"]

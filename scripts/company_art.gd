@@ -37,6 +37,7 @@ var tem_motion=false
 var jory_motion=false
 var arden_motion=false
 var arden_uses_estoc=false
+var arden_uses_lamplight=false
 var critical=false
 var rig: Skeleton3D
 var motion: SkeletonModifier3D
@@ -171,6 +172,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  var cut=sword and unit.get("item","")!="estoc"
  arden_motion=sword and id=="recruit_arden" and unit.get("job","")=="Vanguard"
  arden_uses_estoc=arden_motion and not cut
+ arden_uses_lamplight=arden_motion and unit.get("item","")=="lamplight_blade"
  passing_cut=cut and not arden_motion
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):staff_motion_id=id
  sable_motion=id=="recruit_sable" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
@@ -190,6 +192,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   motion.authored_clips=[ArdenMotion.FINISH]
   if arden_uses_estoc:motion.authored_clips.append_array([ArdenMotion.ESTOC,ArdenMotion.ESTOC_CRITICAL])
   else:motion.authored_clips.append_array([ArdenMotion.CLIP,ArdenMotion.CRITICAL,ArdenMotion.RECOIL,ArdenMotion.EVADE])
+  if arden_uses_lamplight:motion.authored_clips.append(ArdenMotion.LAMPLIGHT)
  fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))
  aim_focus=AIM_FOCUS.get(unit.job,.47)
  process_priority=1
@@ -203,7 +206,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  if sable_motion:return SableMotion.configure(player,rig,uses_javelin())
  if tem_motion:return TemMotion.configure(player,rig)
  if jory_motion:return JoryMotion.configure(player,rig,uses_javelin())
- if arden_motion:return ArdenMotion.configure(player,rig,arden_uses_estoc)
+ if arden_motion:return ArdenMotion.configure(player,rig,arden_uses_estoc,arden_uses_lamplight)
  return Cut.configure(player,rig) if passing_cut else ""
 
 static func fall_curve_key(id: String,promotion: String,dismounted=false) -> String:
@@ -220,7 +223,10 @@ func pose_overrides() -> Dictionary:
  if sable_motion:return SableMotion.poses(uses_javelin())
  if tem_motion:return TemMotion.poses()
  if jory_motion:return JoryMotion.poses(uses_javelin())
- if arden_motion:return ArdenMotion.poses(arden_uses_estoc)
+ if arden_motion:
+  var sword_poses=ArdenMotion.poses(arden_uses_estoc)
+  if arden_uses_lamplight:sword_poses.merge(ArdenMotion.lamplight_poses())
+  return sword_poses
  if not passing_cut:return {}
  var poses=Cut.poses()
  poses.critical_recover={"clip":"Sword_Attack","from":.433,"to":1.5333333}

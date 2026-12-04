@@ -18,6 +18,7 @@ const ELEMENTAL_WAKES={
  "gale":{"span":.35,"width":.16,"opacity":.38},
  "thunder":{"span":.18,"width":.072,"opacity":.58},
  Spell.INK_THUNDER:{"span":.21,"width":.092,"opacity":.57},
+ Spell.LAMPLIGHT:{"span":.26,"width":.23,"opacity":.55},
 }
 static var shaft_meshes: Array[CylinderMesh]=[null,null]
 static var arrow_tip: ArrayMesh
@@ -75,7 +76,11 @@ func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",ap
   origin=from+from.direction_to(to)*minf(reach*visual_scale,from.distance_to(to)*.5)
  else:
   var colors=Spell.palette(spell)
-  if spell=="gale":
+  if spell==Spell.LAMPLIGHT:
+   var edge=piece(body,Spell.lamplight_edge(),colors.core,true);edge.name="LamplightEdge"
+   var echo=piece(body,Spell.lamplight_edge(),colors.accent,true);echo.name="LamplightEcho"
+   echo.position.z=.07;echo.scale=Vector3(1.30,1.12,1.16)
+  elif spell=="gale":
    var shape=Spell.crescent()
    for i in range(3):
     var ring=piece(body,shape,colors.accent,true);ring.name="WindCrescent"+str(i)
@@ -177,6 +182,7 @@ func _process(_dt):
   body.position=-(body.basis*axe_tip)*smoothstep(.55,1.0,progress)
  if kind=="magic" and spell=="gale":body.rotate_object_local(Vector3.FORWARD,progress*TAU*2)
  if kind=="magic" and spell==Spell.INK_THUNDER:body.rotate_object_local(Vector3.FORWARD,progress*TAU*.75)
+ if kind=="magic" and spell==Spell.LAMPLIGHT:body.rotate_object_local(Vector3.FORWARD,lerpf(-.40,.38,progress))
  if wake!=null:
   update_wake(direction.normalized())
   if travel_end>1.0:

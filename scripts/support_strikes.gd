@@ -9,7 +9,7 @@ static func partner_shot(game,lead: Dictionary,foe: Dictionary) -> Dictionary:
   var distance=game.distance(helper,foe)
   if not game.in_weapon_range(helper,distance):distance=game.distance(lead,foe)
   if not game.in_weapon_range(helper,distance):continue
-  var form=game.forecast(helper,foe,false,false)
+  var form=game.forecast(helper,foe,false,false,false,false,distance)
   var hit=int(form.hit)+(game.Skills.LONG_SIGHT_HIT_PENALTY if form.has("long_sight") else 0)
   var damage=maxi(1,int(form.damage)/2);var score=damage*hit
   if score<=best_score:continue
@@ -17,6 +17,7 @@ static func partner_shot(game,lead: Dictionary,foe: Dictionary) -> Dictionary:
   best={"id":helper.id,"name":helper.name,"team":helper.team,"range":distance,"damage":damage,"hit":hit,"crit":0}
   if form.get("cast_cost",0)>0:best.cast_cost=form.cast_cost
   if form.get("venom",false):best.venom=true
+  if form.has("edge_spell"):best.edge_spell=form.edge_spell
  return best
 
 static func resolve(game,shot: Dictionary,defender: Dictionary) -> Dictionary:

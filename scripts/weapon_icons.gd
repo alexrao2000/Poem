@@ -31,6 +31,7 @@ const ITEM_TEXTURES={
  "mend_staff":preload("res://assets/ui/items/mend_staff.svg"),
  "beacon_staff":preload("res://assets/ui/items/beacon_staff.svg"),
  "estoc":preload("res://assets/ui/items/estoc.svg"),
+ "lamplight_blade":preload("res://assets/ui/items/lamplight_blade.svg"),
  "riders_bane":preload("res://assets/ui/items/riders_bane.svg"),
  "war_hammer":preload("res://assets/ui/items/war_hammer.svg"),
  "rally_lance":preload("res://assets/ui/items/rally_lance.svg"),

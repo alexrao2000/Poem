@@ -260,7 +260,8 @@ func combat_release_sound(unit: Dictionary) -> String:
 	var effect="release_"+family
 	return effect if sfx_streams.has(effect) else "magic" if unit.weapon=="magic" else "swing"
 
-func combat_spell_visual(unit: Dictionary) -> String:
+func combat_spell_visual(unit: Dictionary,event: Dictionary={}) -> String:
+	if event.has("edge_spell"):return event.edge_spell
 	if unit.weapon!="magic":return ""
 	var folio=game.item_for(unit).id
 	if folio=="thunder" and game.info().get("field_setting","")==scenery.Storybook.SETTING and Commanders.profile(unit).get("id","")=="the_binder":
@@ -273,7 +274,7 @@ func attack_uses_projectile(weapon: String, distance: int) -> bool:
 func combat_contact_sounds(unit: Dictionary,event: Dictionary) -> Array:
 	if not event.hit:return []
 	if event.damage<=0:return ["guard"]
-	var family=game.item_for(unit).id if unit.get("weapon","")=="magic" else unit.get("weapon","")
+	var family="gale" if event.has("edge_spell") else game.item_for(unit).id if unit.get("weapon","")=="magic" else unit.get("weapon","")
 	var effect="impact_"+family
 	if sfx_streams.has(effect):return [effect,"critical"] if event.crit else [effect]
 	return ["critical" if event.crit else "hit"]
@@ -2090,7 +2091,10 @@ func update_side(presentation_sight=null):
 		if not game.Press.part(selected):
 			var reach=game.range_text(selected)
 			var item=game.item_for(selected)
-			weapon_label(side,selected.weapon,item.name+" · "+reach+(" tile" if reach=="1" else " tiles")+(" · "+game.Wear.description(game,selected,item) if game.trials.flags.durability else ""),15,item.id)
+			var equipped=weapon_label(side,selected.weapon,item.name+" · "+reach+(" tile" if reach=="1" else " tiles")+(" · "+game.Wear.description(game,selected,item) if game.trials.flags.durability else ""),15,item.id)
+			equipped.name="SelectedWeapon"
+			equipped.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			equipped.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
 			var long_sight=game.long_sight_range(selected)
 			if long_sight>0 and target==null:
 				label_in(side,"Long sight · %d tiles while stationary"%long_sight,15,GOLD).name="LongSightReady"
@@ -4319,6 +4323,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var staff_exchange=events[0].has("healing")
 	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
 	var spacing=2.0 if ranged else 1.6
+	if events.any(func(event):return event.has("edge_spell") and not event.get("support_strike",false)):spacing=2.5
 	if not staff_exchange and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
 		spacing=CombatCamera.archery_spacing(game.distance(a,b))
 	var actor=make_fighter(a,Vector3(35-opening_direction*spacing,0,0))
@@ -4445,7 +4450,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not await combat_wait(who.pose("idle",.18)):break
 			continue
 		var shot_mounted=mounted or (assisting and game.Riding.mounted(unit))
-		var spell=combat_spell_visual(unit)
+		var spell=combat_spell_visual(unit,event)
+		var magic_edge=event.has("edge_spell")
+		var camera_weapon=spell if magic_edge else unit.weapon
 		banner.mark_actor(unit.id)
 		if event.has("cast_cost"):
 			if not assisting:
@@ -4459,15 +4466,16 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif event.has("encircle"):caption.show_line("ENCIRCLE","finish")
 		elif event.get("first_draw",false):caption.show_line("FIRST DRAW · "+unit.name,"revival")
 		elif event.has("long_sight"):caption.show_line("LONG SIGHT","finish")
+		elif magic_edge:caption.show_line("LAMPLIGHT EDGE","finish")
 		var blocked=event.hit and event.damage<=0
-		var physical_blow=event.hit and event.damage>0 and event.remaining>0 and unit.weapon in ["sword","lance","axe","bow"]
+		var physical_blow=not magic_edge and event.hit and event.damage>0 and event.remaining>0 and unit.weapon in ["sword","lance","axe","bow"]
 		var survivable_blow=physical_blow and not event.crit
 		var shield_recoil=survivable_blow and whom is ImportedFighter and whom.poses.has("shield_hit") and whom.socket_node("guard")!=null
 		var braced_recoil=survivable_blow and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("braced_hit")
 		var warden_stagger=physical_blow and event.crit and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("critical_hit_recover")
 		var contact_socket="guard" if blocked or shield_recoil else "impact"
 		var range_tiles=int(event.get("support_range",game.distance(a,b)))
-		var is_ranged=attack_uses_projectile(unit.weapon,range_tiles)
+		var is_ranged=magic_edge or attack_uses_projectile(unit.weapon,range_tiles)
 		var throwing=is_ranged and unit.weapon in ["lance","axe"]
 		var interception: Node3D
 		var guard_entry=Vector3.ZERO
@@ -4523,21 +4531,22 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 					await get_tree().process_frame
 				if skip_combat:break
 				if who.has_method("update_locomotion"):who.update_locomotion()
-		if who.has_method("aim_at"):who.aim_at(receiver.socket_position(contact_socket))
+		if not magic_edge and who.has_method("aim_at"):who.aim_at(receiver.socket_position(contact_socket))
 		var close_critical_draw=event.crit and unit.weapon=="bow" and director.company_fighter_at(who.position,"recruit_tem","bow")!=null
-		var descending_cut=event.crit and not shot_mounted and unit.weapon=="sword" and director.arden_critical_at(who.position)
+		var descending_cut=event.crit and not is_ranged and not shot_mounted and unit.weapon=="sword" and director.arden_critical_at(who.position)
 		var estoc_thrust=not is_ranged and not shot_mounted and unit.weapon=="sword" and director.arden_thrust_at(who.position)
 		var shield_drive=event.crit and not is_ranged and unit.weapon=="lance" and director.sable_critical_at(who.position)
 		var couched_lance=event.crit and not is_ranged and unit.weapon=="lance" and director.jory_critical_at(who.position)
-		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,unit.weapon,close_critical_draw or descending_cut or shield_drive or couched_lance)
-		var preparation="throw_windup" if throwing else "windup"
+		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance)
+		var edge_pose=magic_edge and who is ImportedFighter and who.poses.has("edge_release")
+		var preparation="edge_windup" if edge_pose else "throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
-		var gathering: Node3D
-		if unit.weapon=="magic":
-			gathering=preload("res://scripts/combat_charge.gd").new();stage.add_child(gathering)
-			gathering.begin(who,spell,.4 if event.crit else .28)
 		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
 		if who is ImportedFighter:windup_duration=float(who.poses.get(preparation,{}).get("duration",windup_duration))
+		var gathering: Node3D
+		if unit.weapon=="magic" or magic_edge:
+			gathering=preload("res://scripts/combat_charge.gd").new();stage.add_child(gathering)
+			gathering.begin(who,spell,windup_duration if magic_edge else .4 if event.crit else .28,"trail_tip" if magic_edge else "projectile")
 		await combat_wait(who.pose(preparation,windup_duration))
 		if skip_combat:
 			if is_instance_valid(gathering):gathering.queue_free()
@@ -4550,7 +4559,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if close_critical_draw:director.cut_to_archery_lane(who.position,whom.position,shot_mounted)
 		if not is_ranged:play_sfx(combat_release_sound(unit))
 		var contact_point=receiver.socket_position(contact_socket)
-		if who.has_method("aim_at"):who.aim_at(contact_point)
+		if not magic_edge and who.has_method("aim_at"):who.aim_at(contact_point)
 		if not event.hit and not is_ranged:dodge=combat_dodge(whom,false)
 		var blade_trail: Node3D
 		if not is_ranged:
@@ -4558,12 +4567,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
 		var strike_duration=.16 if passing_cut or descending_cut or shield_drive or couched_lance else .12
 		if estoc_thrust:strike_duration=who.poses["critical_strike" if event.crit else "strike"].duration
+		if edge_pose:strike_duration=who.poses.edge_release.duration
 		var close_dodge=not event.hit and has_authored_dodge(whom) and whom.kind in ["sword","staff","lance"]
 		var defender_detail=not is_ranged and not shot_mounted and (shield_recoil or close_dodge)
 		if defender_detail:director.shot(who.position,whom.position,"defender_detail",false,false,strike_duration,unit.weapon)
 		elif passing_cut or descending_cut or estoc_thrust:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
-		if not await combat_wait(who.pose("throw" if throwing else "strike",strike_duration)):
+		if not await combat_wait(who.pose("edge_release" if edge_pose else "throw" if throwing else "strike",strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()
 			break
@@ -4573,17 +4583,17 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				var trail=CombatTrail.new();stage.add_child(trail)
 				trail.start(contact_point+Vector3(-direction*.28,0,.18),unit.weapon,direction,event.crit)
 		if is_ranged:
-			var release=who.socket_position("projectile")
+			var release=who.socket_position("trail_tip" if magic_edge else "projectile")
 			var source=who.projectile_source() if who.has_method("projectile_source") else null
 			if who.has_method("release_projectile"):who.release_projectile()
 			if is_instance_valid(gathering):gathering.release()
-			play_sfx(combat_release_sound(unit))
-			var flight_time=CombatCamera.archery_flight_time(range_tiles,BOW_FLIGHT_TIME) if unit.weapon=="bow" else AXE_FLIGHT_TIME if unit.weapon=="axe" else PROJECTILE_FLIGHT_TIME
-			if director.company_models or unit.weapon=="bow":director.shot(who.position,whom.position,"release",true,shot_mounted,flight_time,unit.weapon)
+			play_sfx("release_gale" if magic_edge else combat_release_sound(unit))
+			var flight_time=.38 if magic_edge else CombatCamera.archery_flight_time(range_tiles,BOW_FLIGHT_TIME) if unit.weapon=="bow" else AXE_FLIGHT_TIME if unit.weapon=="axe" else PROJECTILE_FLIGHT_TIME
+			if director.company_models or unit.weapon=="bow" or magic_edge:director.shot(who.position,whom.position,"release",true,shot_mounted,flight_time,camera_weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
-			if not await projectile(release,contact_point,unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
+			if not await projectile(release,contact_point,"magic" if magic_edge else unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
 		if warden_stagger:director.shot(who.position,whom.position,"warden_recoil",is_ranged,shot_mounted,.23,unit.weapon)
-		elif not defender_detail:director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,unit.weapon)
+		elif not defender_detail:director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,camera_weapon)
 		if event.hit:
 			if shield_recoil:
 				play_sfx("guard")
@@ -4612,14 +4622,15 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("last_ward",false) or event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.has("long_sight"):caption.hide()
+		if event.get("last_ward",false) or event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.has("long_sight") or magic_edge:caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
 			recover_duration=float(who.poses.get(recovery,{}).get("duration",recover_duration))
 			if event.crit and not throwing:
 				recover_duration=float(who.poses.get("critical_recover",{}).get("duration",recover_duration))
-		var recover=who.pose("recover",recover_duration)
+		if edge_pose:recover_duration=who.poses.edge_recover.duration
+		var recover=who.pose("edge_recover" if edge_pose else "recover",recover_duration)
 		if is_instance_valid(interception):
 			caption.hide()
 			var withdraw=create_tween().set_parallel(true)
@@ -7900,6 +7911,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
 		if event.get("first_draw",false):cue_text="First draw · "+cue_text
 		if event.has("long_sight"):cue_text="Long sight · "+cue_text
+		if event.has("edge_spell"):cue_text="Magic edge · "+cue_text
 		if event.get("last_ward",false):cue_text="Last ward · "+cue_text
 		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)
 		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))
@@ -7917,14 +7929,14 @@ func map_combat_feedback(events: Array,prior_sight=null):
 			if event.has("emplacement"):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
 				flight=shot.fly(map_contact_point(actor),map_contact_point(victim),"magic","gale")
-			elif attack_uses_projectile(attacker.weapon,game.distance(attacker,unit)):
+			elif event.has("edge_spell") or attack_uses_projectile(attacker.weapon,game.distance(attacker,unit)):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
-				flight=shot.fly(map_release_point(actor),map_contact_point(victim),attacker.weapon,combat_spell_visual(attacker),fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
+				flight=shot.fly(map_release_point(actor),map_contact_point(victim),"magic" if event.has("edge_spell") else attacker.weapon,combat_spell_visual(attacker,event),fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
 		if flight!=null:await flight.finished
 		var wounded=event.hit and event.damage>0 and event.remaining<=0 and game.DeathDoor.downed(unit)
 		if victim!=null and event.hit:
 			var contact=preload("res://scripts/map_impact.gd").new();pieces.add_child(contact)
-			var spell=combat_spell_visual(attackers[0]) if not attackers.is_empty() else ""
+			var spell=combat_spell_visual(attackers[0],event) if not attackers.is_empty() else ""
 			contact.contact(map_contact_point(victim),camera,event,"gale" if event.has("emplacement") else spell)
 		if victim!=null:
 			if wounded:victim.fall_wounded(unit.bleed_turns)

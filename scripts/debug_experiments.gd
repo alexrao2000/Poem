@@ -135,6 +135,7 @@ const SETUPS=[
  {"id":"mill_south_race","title":"The price of iron","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","field_armories"],"rules":"The company came through the lower race. Jory is standing one tile from the wheel shed, with a levy rider on the far end of the road.","steps":"Move Jory to the armory and trade an ingot for the Rider-stop pike. On his next action, compare it with the Willow lance in the forecast against the levy rider."},
  {"id":"mill_east_lease","title":"A door opened from this side","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"Arden is at the east winch. Jory can reach the posted leases in one move if the deck is down. The East tally detail and the faster lease-road riders are due this phase.","steps":"Have Arden lower the floodgate. Ride across with Jory and wait at the leases to recall the tally detail. The lease-road riders will still arrive."},
  {"id":"mill_second_wind","title":"Ride for the leases","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","second_wind","canto","durability","tactical_rewind"],"rules":"Outrider Jory can clear the wounded Mill watch and ride again. The east deck is down and the tally detail arrives this enemy phase.","steps":"Move Jory five tiles east to the winch and attack the Mill watch one tile north. After Second wind, ride across to the leases and wait to stop the tally detail. Use Phase recall and turn the rule off to compare his shorter mounted retreat."},
+ {"id":"mill_lamplight","title":"The edge of the lamplight","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","weapon_break","pavise","tactical_rewind"],"rules":"Arden carries the Lamplight blade. At two tiles its edge tests the Mill watch’s resistance. Up close it has the usual sword matchup and must get past his shield.","steps":"Select Arden and target the Mill watch two tiles east. Recall the phase and move Arden one tile closer to compare the ordinary cut. The watch can answer from either square."},
  {"id":"scribe_ferry_annex","title":"One more boat","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The late ferry clerk is one step from the annex. Bram is close enough to guard her, and the warrant runner is waiting on the other side.","steps":"End the phase with Bram beside Nessa to see her reach shelter. In a fresh copy, move Bram away before ending the phase and see what the warrant runner does."},
  {"id":"scribe_escort_hold","title":"Stay for the last ferry","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"Tem has reached the kitchen stile. The other readings are filed, Lyra holds the writing room, and Nessa is two steps from shelter with Bram beside her.","steps":"Have Tem wait at the stile and end the phase. Choose Hold for the escort, then keep Bram by Nessa for another enemy phase. Compare with Finish the defense. March to Mill Gate to see whether Nessa opened the southern plank."},
  {"id":"scribe_press_yard","title":"The letters in his apron","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","hard_campaign"],"rules":"Lyra holds the writing room. Linnet has reached the compositor’s yard, where the Ledger foragers are close enough to take the spare type this phase.","steps":"Move Linnet one tile east and wait to secure the type and refill her tonic. Tem can cover the yard at longbow range. Replay and end the phase with the type unclaimed."},
@@ -588,7 +589,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Charter Steps" or level.deployment<STAIR_COMPANY.size():return false
   if not STAIR_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.enemies.any(func(unit):return unit.name=="Upper stair guard"):return false
- if id in ["mill_south_race","mill_east_lease","mill_second_wind"]:
+ if id in ["mill_south_race","mill_east_lease","mill_second_wind","mill_lamplight"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Mill Gate" or level.deployment<4:return false
   var veteran="recruit_sable" if id=="mill_south_race" else "recruit_arden"
@@ -600,6 +601,8 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not sites.any(func(site):return site.id=="east_mill_winch" and site.has("floodgate")):return false
    if not sites.any(func(site):return site.id=="east_lease_roll" and site.get("stop_reserve")=="East tally detail"):return false
   if id=="mill_second_wind" and not level.enemies.any(func(unit):return unit.name=="Mill watch"):return false
+  if id=="mill_lamplight" and not level.enemies.any(func(unit):
+   return unit.name=="Mill watch" and game.Winch.point(unit.position)==Vector2i(9,7) and unit.item=="javelin"):return false
  if id in ["scribe_ferry_annex","scribe_escort_hold","scribe_press_yard","scribe_stretcher_plank"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Scribe’s Close" or level.deployment<4:return false
@@ -1027,6 +1030,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    if member.id=="recruit_linnet" and game.equip(member,game.StaffArts.LATCH_ITEM):member.weapon_uses={game.StaffArts.LATCH_ITEM:1}
  if id=="mill_south_race":game.deployed=["lyra","recruit_jory","recruit_meret","recruit_sable"]
  if id in ["mill_east_lease","mill_second_wind"]:game.deployed=["lyra","recruit_jory","recruit_meret","recruit_arden"]
+ if id=="mill_lamplight":
+  game.deployed=["lyra","recruit_jory","recruit_meret","recruit_arden"]
+  var arden=game.roster.filter(func(unit):return unit.id=="recruit_arden")[0]
+  if not game.equip(arden,"lamplight_blade"):return false
  if id=="mill_second_wind":
   var jory=game.roster.filter(func(unit):return unit.id=="recruit_jory")[0]
   if jory.level<20:game.award_xp(jory,(20-int(jory.level))*100-int(jory.xp))
@@ -1743,6 +1750,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="enemy":unit.ai="guard"
    else:
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="mill_lamplight":
+  var placements={"lyra":Vector2i(5,6),"recruit_jory":Vector2i(6,6),"recruit_meret":Vector2i(7,6),"recruit_arden":Vector2i(7,7)}
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
+  game.rewind.begin_phase(game)
  elif id in ["mill_east_lease","mill_second_wind"]:
   var placements={"lyra":Vector2i(14,6),"recruit_jory":Vector2i(21,11),"recruit_meret":Vector2i(22,12),"recruit_arden":Vector2i(22,11)}
   if id=="mill_second_wind":

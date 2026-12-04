@@ -118,6 +118,13 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
   return staff_frame(attacker,defender,phase,mounted)
+ if weapon=="lamplight_blade" and phase in ["windup","release","impact"]:
+  var direction=signf(defender.x-attacker.x)
+  var aim=attacker.lerp(defender,.27 if phase=="windup" else .47 if phase=="release" else .63)
+  aim.y+=1.14 if mounted else .99
+  var radius=maxf(6.7 if mounted else 5.35,attacker.distance_to(defender)*1.28)
+  var angle=.48 if phase=="windup" else .25 if phase=="release" else .18
+  return {"anchor":aim+Vector3(direction*sin(angle)*radius,.61,cos(angle)*radius),"focus":aim,"lens":46.0}
  if phase=="seated_finish":
   var direction=signf(defender.x-attacker.x)
   var aim=attacker+Vector3(direction*.12,1.53,0)

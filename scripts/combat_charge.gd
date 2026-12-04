@@ -18,9 +18,11 @@ var floor_position=Vector3.ZERO
 var floor_basis=Basis.IDENTITY
 var motion: Tween
 var socket_driver: RemoteTransform3D
+var socket_key="projectile"
 
-func begin(actor: Node3D,folio: String,duration: float):
+func begin(actor: Node3D,folio: String,duration: float,socket="projectile"):
  name="CombatCharge";caster=actor;spell=folio
+ socket_key=socket
  var colors=Spell.palette(spell)
  ring=MeshInstance3D.new();ring.name="GatheringRing"
  if ring_mesh==null:
@@ -29,6 +31,7 @@ func begin(actor: Node3D,folio: String,duration: float):
  for i in range(3):
   var mote=MeshInstance3D.new();mote.name="Element"+str(i)
   if spell==Spell.INK_THUNDER:mote.mesh=Spell.folded_leaf()
+  elif spell==Spell.LAMPLIGHT:mote.mesh=Spell.lamplight_edge()
   elif spell=="gale":mote.mesh=Spell.crescent()
   elif Spell.is_thunder(spell):mote.mesh=Spell.bolt()
   else:
@@ -38,6 +41,7 @@ func begin(actor: Node3D,folio: String,duration: float):
   mote.material_override=material(colors.core if i==0 else colors.wake);add_child(mote);motes.append(mote)
  seal=MeshInstance3D.new();seal.name="CastingSeal";seal.mesh=Seal.shape(spell)
  seal.material_override=material(Color.WHITE);seal.top_level=true;add_child(seal)
+ seal.visible=spell!=Spell.LAMPLIGHT
  for node in [ring,seal]+motes:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  bind_socket()
  _process(0)
@@ -48,7 +52,7 @@ static func material(color: Color) -> StandardMaterial3D:
 
 func bind_socket():
  if not caster.has_method("socket_node"):return
- var socket=caster.socket_node("projectile") as Node3D
+ var socket=caster.socket_node(socket_key) as Node3D
  if socket==null:return
  # Follow the attachment after deferred skeleton modifier passes.
  socket_driver=RemoteTransform3D.new()
@@ -76,7 +80,7 @@ func _process(dt):
  if ring==null:return
  if not released:
   if not is_instance_valid(caster):queue_free();return
-  if socket_driver==null:global_position=caster.socket_position("projectile")
+  if socket_driver==null:global_position=caster.socket_position(socket_key)
   global_basis=caster.global_basis.orthonormalized()
   floor_position=caster.global_position+Vector3.UP*.025
   var forward=-caster.global_basis.z;forward.y=0
@@ -97,6 +101,7 @@ func _process(dt):
   var size_value=.5+strength*.5
   match spell:
    "gale":size_value*=.35
+   Spell.LAMPLIGHT:size_value*=.19
    "thunder":size_value*=.16
    Spell.INK_THUNDER:size_value*=.65
   mote.scale=Vector3.ONE*size_value

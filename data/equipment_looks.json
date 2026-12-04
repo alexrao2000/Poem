@@ -32,6 +32,14 @@
     "accent": "b8a58a",
     "motion": "thrust"
   },
+  "lamplight_blade": {
+    "kind": "sword",
+    "width": 1.11,
+    "guard": "ring",
+    "steel": "a7d3d1",
+    "grip": "354953",
+    "accent": "d6b472"
+  },
   "iron_lance": {
     "kind": "lance",
     "width": 0.075,
