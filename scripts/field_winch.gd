@@ -8,6 +8,8 @@ const FLOOD_DIRECTIONS={"east":Vector2i.RIGHT,"south":Vector2i.DOWN,"west":Vecto
 const MIN_SPAN=2
 const MAX_SPAN=6
 const BLOT_PREFIX="ink_blotted_"
+const RAISED_PREFIX="deck_raised_"
+const RAISED_ANGLE=1.39
 
 static func point(coords: Array) -> Vector2i:
  return Vector2i(coords[0],coords[1])
@@ -18,6 +20,18 @@ static func water_span(site: Dictionary) -> Array[Vector2i]:
  var step:Vector2i=FLOOD_DIRECTIONS[site.floodgate.direction]
  for distance in range(1,int(site.floodgate.length)+1):result.append(start+step*distance)
  return result
+
+static func lifted_span(site: Dictionary) -> Array[Vector2i]:
+ var result: Array[Vector2i]=[]
+ var gate=site.get("floodgate",{})
+ if not gate.has("raises"):return result
+ var first=point(gate.raises)
+ var step: Vector2i=FLOOD_DIRECTIONS[gate.direction]
+ for offset in int(gate.length):result.append(first+step*offset)
+ return result
+
+static func raised_token(index: int,site_id: String) -> String:
+ return "%s%d_%s"%[RAISED_PREFIX,index,site_id]
 
 static func far_bank(site: Dictionary) -> Vector2i:
  var step:Vector2i=FLOOD_DIRECTIONS[site.floodgate.direction]
@@ -45,7 +59,13 @@ static func blot_controls(game,unit: Dictionary) -> Array:
  return ink_banks(game,game.pos(unit))
 
 static func blot_problem(game,site: Dictionary,require_sight=true) -> String:
- var span=water_span(site)
+ return crossing_clearance(game,water_span(site),require_sight)
+
+static func raising_problem(game,site: Dictionary) -> String:
+ var span=lifted_span(site)
+ return "" if span.is_empty() else crossing_clearance(game,span,true)
+
+static func crossing_clearance(game,span: Array[Vector2i],require_sight: bool) -> String:
  if require_sight and game.Fog.active(game):
   var seen=game.Fog.sight(game)
   if span.any(func(tile):return not seen.has(tile)):return "Scout the entire crossing first."
@@ -53,6 +73,8 @@ static func blot_problem(game,site: Dictionary,require_sight=true) -> String:
  if span.any(func(tile):return occupants.has(tile)):return "Someone is still on the crossing."
  for coords in game.civilian_tiles.values():
   if point(coords) in span:return "A civilian is still on the crossing."
+ if game.info().has("dispatch") and not game.dispatch.get("delivered",false) and game.Courier.position(game) in span:
+  return "Collect the dispatch on the crossing first."
  if not game.action_saves and game.units.any(func(unit):
   return game.can_act(unit) and unit.has("move_origin") and point(unit.move_origin) in span):
   return "Finish moving off the crossing first."
@@ -112,14 +134,20 @@ static func enemy_blot(game,unit: Dictionary,site: Dictionary) -> bool:
  game.story_seen.append(blot_token(game.chapter,site))
  return true
 
-static func valid_blots(chapters: Array,seen: Array) -> bool:
+static func valid_history(chapters: Array,seen: Array) -> bool:
  var allowed={}
  for index in chapters.size():
   var level=chapters[index]
-  if level.get("field_setting","")!="storybook":continue
   for site in level.get("site_scenes",[]):
-   if site.has("floodgate") and "site_scene_%d_%s"%[index,site.id] in seen:allowed[blot_token(index,site)]=true
- return not seen.any(func(token):return token.begins_with(BLOT_PREFIX) and not allowed.has(token))
+   if not site.has("floodgate") or "site_scene_%d_%s"%[index,site.id] not in seen:continue
+   if level.get("field_setting","")=="storybook":allowed[blot_token(index,site)]=true
+   if site.floodgate.has("raises"):allowed[raised_token(index,site.id)]=true
+ return not seen.any(func(token):return (token.begins_with(BLOT_PREFIX) or token.begins_with(RAISED_PREFIX)) and not allowed.has(token))
+
+static func deck_lifted(level: Dictionary,tile: Vector2i,index: int,seen: Array) -> bool:
+ for site in level.get("site_scenes",[]):
+  if site.get("floodgate",{}).has("raises") and raised_token(index,site.id) in seen and tile in lifted_span(site):return true
+ return false
 
 static func lowered_decks(game) -> Dictionary:
  var tiles={}
@@ -149,17 +177,19 @@ static func control(game,unit: Dictionary) -> Dictionary:
 
 static func lower(game,unit: Dictionary) -> Dictionary:
  var site=control(game,unit)
- if site.is_empty():return {}
+ if site.is_empty() or not raising_problem(game,site).is_empty():return {}
  var blotted=blot_token(game.chapter,site)
  if blotted in game.story_seen:game.story_seen.erase(blotted)
  else:
   game.story_seen.append(game.site_scene_token(site))
+  if site.floodgate.has("raises"):game.story_seen.append(raised_token(game.chapter,site.id))
   game.supports.earn(game,unit)
  unit.acted=true
  return site
 
 static func fixtures(scenery,parent,game) -> Dictionary:
  var gates={}
+ var linked_tiles={}
  for scene in game.info().get("site_scenes",[]):
   var floodgate=scene.has("floodgate")
   if not scene.has("opens_tile") and not floodgate:continue
@@ -177,7 +207,28 @@ static func fixtures(scenery,parent,game) -> Dictionary:
   scenery.cylinder(winch,Vector3(0,.36,0),.48,.125,BRASS).rotation.z=PI/2
   scenery.block(winch,Vector3(.29,.47,0),Vector3(.047,.26,.055),IRON)
   scenery.block(winch,Vector3(.35,.59,0),Vector3(.16,.05,.06),BRASS)
- return gates
+  if floodgate and scene.floodgate.has("raises") and raised_token(game.chapter,scene.id) in game.story_seen:
+   hinged_deck(scenery,parent,scene,true)
+   hinged_deck(scenery,parent,scene,false)
+   for square in water_span(scene):linked_tiles[square]=true
+ return {"gates":gates,"linked_tiles":linked_tiles}
+
+static func hinged_deck(scenery,parent,site: Dictionary,raised: bool):
+ var origin=point(site.floodgate.raises) if raised else water_span(site)[0]
+ var step: Vector2i=FLOOD_DIRECTIONS[site.floodgate.direction]
+ var rack=Node3D.new();rack.name=("RaisedDeck_" if raised else "LoweredDeck_")+site.id
+ rack.set_meta("dynamic",true);parent.add_child(rack)
+ rack.position=Vector3(origin.x-step.x*.52,MapSurface.BRIDGE_HEIGHT,origin.y-step.y*.52)
+ rack.rotation.y=-atan2(step.y,step.x)
+ var leaf=Node3D.new();leaf.name="DeckLeaf";rack.add_child(leaf)
+ leaf.rotation.z=RAISED_ANGLE if raised else 0.0
+ var length: int=site.floodgate.length
+ for i in length*5:
+  scenery.block(leaf,Vector3((i+.5)*.2,0,0),Vector3(.185,.085,.83),WOOD)
+ for edge in [-.35,.35]:
+  scenery.block(leaf,Vector3(length*.5,.041,edge),Vector3(length,.05,.07),IRON)
+  scenery.block(rack,Vector3(-.04,.20,edge),Vector3(.12,.54,.12),WOOD)
+  scenery.cylinder(rack,Vector3(.012,.014,edge),.12,.076,BRASS).rotation.x=PI*.5
 
 static func gate(scenery,parent,point: Vector3,bridge: bool) -> Node3D:
  var root=Node3D.new();root.name="RaisedDrawbridge" if bridge else "KilnGate";parent.add_child(root)

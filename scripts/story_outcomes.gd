@@ -5,6 +5,7 @@ const DISPATCH="@dispatch"
 const COMMANDER_SURVIVES="@commander_survives"
 const COMMANDER_FALLS="@commander_falls"
 const SIGNAL_RELAY="@signal_relay"
+const RAISED_DECK="@deck_raised_"
 const GearDrops=preload("res://scripts/recovered_gear.gd")
 const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
 const BRANCH_LIMIT=16
@@ -17,6 +18,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  for talk in level.get("ally_talks",[]):
   if not talk.lines.is_empty():ids.append("@ally_talk_"+talk.id)
  for site in level.get("site_scenes",[]):
+  if site.get("floodgate",{}).has("raises"):ids.append(RAISED_DECK+site.id)
   if site.has("escort"):ids.append("@detained_"+site.id)
   if site.get("chest",{}).has("raid"):ids.append("@raid_"+site.id)
   if site.has("supply_post"):ids.append("@post_raided_"+site.id)
@@ -35,6 +37,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  return ids
 
 static func token(index: int,event: String) -> String:
+ if event.begins_with(RAISED_DECK):return preload("res://scripts/field_winch.gd").raised_token(index,event.trim_prefix(RAISED_DECK))
  if event.begins_with("@exchange_"):return "exchange_%d_%s"%[index,event.trim_prefix("@exchange_")]
  if event=="@public_record":return preload("res://scripts/public_readings.gd").token(index)
  if event==SIGNAL_RELAY:return preload("res://scripts/field_visibility.gd").relay_token(index)
@@ -64,6 +67,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
   for event in events(chapter.level,chapter.get("exchanges",[])):
    if source==index and event in preload("res://scripts/campaign_forks.gd").EVENTS:continue
    var title="Delivered "+chapter.level.dispatch.name if event==DISPATCH else str(event).replace("_"," ").capitalize()
+   if str(event).begins_with(RAISED_DECK):title="Switched the decks · "+event.trim_prefix(RAISED_DECK).replace("_"," ").capitalize()
    if str(event).begins_with("@escape_"):title="Last unit escaped via "+str(event).trim_prefix("@escape_").replace("_"," ").capitalize()
    if str(event).begins_with("@detained_"):title="Detained · "+str(event).trim_prefix("@detained_").replace("_"," ").capitalize()
    elif chapter.level.get("site_scenes",[]).any(func(site):return site.has("escort") and site.id==event):title="Sheltered · "+title

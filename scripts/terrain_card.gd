@@ -160,6 +160,9 @@ func inspect(game,point: Vector2i,selected=null):
  if not gates.is_empty():
   var gate=gates[0].floodgate
   dialogue.text="%s · %d tiles %s\nCosts one action · both armies can cross"%["Ink road" if folio else "Floodgate deck",gate.length,gate.direction]
+  if gate.has("raises"):
+   var obstruction=game.Winch.raising_problem(game,gates[0])
+   dialogue.text+="\n"+("Lifts the copper-marked deck" if obstruction.is_empty() else obstruction)
   var ink_radius=int(gate.get("light_radius",0))
   if limited and folio:
    signal_preview=game.Fog.ink_road_preview(game,gates[0],bounds,seen)

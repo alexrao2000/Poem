@@ -68,7 +68,8 @@ const SETUPS=[
  {"id":"beacon_east_ladder","title":"Three notes from the ladder","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The eastern ladder lamp is still closed. Ivo has reached the lamplighter, and Tem is below the saddle. The Ladder levy arrives this enemy phase.","steps":"Have Ivo wait at the lamp. Send Tem to the bend two tiles east and one south to challenge the lookout with his longbow. Decide whether to stay when the levy comes up the southern road."},
  {"id":"beacon_signal_relay","title":"The abbey answers","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The north rail and charcoal signals are lit. Ivo has reached the eastern ladder.","steps":"Press G to locate the relay signals. Have Ivo wait at the eastern ladder to send the third signal. Continue to Scribe’s Close to see where the abbey laid the plank."},
  {"id":"beacon_contested_signal","title":"Keep the charcoal lamp lit","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","contested_signals","tactical_rewind"],"rules":"The charcoal lamp is lit. A wounded member of the Torchrush crew can reach it this phase. Sable is one tile south.","steps":"End the phase to see the raider put out the light. Defeat him and finish an action on the lamp to relight it. Use Phase recall before ending the phase if you want to undo a move. To guard the lamp, move Sable onto its tile before the raider acts."},
- {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. The outer deck is open, but this floodgate saves six tiles on the way to the east bank.","steps":"Have Lyra lower the floodgate deck. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
+ {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. Switching decks saves six tiles to the east bank and lifts the old towpath crossing.","steps":"Have Lyra switch the decks. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
+ {"id":"pale_counterdeck","title":"Two decks, one chain","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","tactical_rewind"],"rules":"Pale Weir · Sable is on the towpath deck. The settling winch is linked to both crossings.","steps":"Select Lyra at the winch to see the two spans. Move Sable one square west and wait. Switch the decks with Lyra, then send Bram across the new route. Recall the phase to restore the towpath."},
  {"id":"pale_gauge_keeper","title":"The mark at the feeder channel","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign","tactical_rewind"],"rules":"The pilots’ manifest earned the feeder beam. Marta can cross it to take her reading at the gauge house. The Stone road escort arrives above her approach on enemy phase three.","steps":"Move Tem or Sable to cover Marta on the far bank. Hold a unit on or beside her path until she reaches the gauge house. The surveyor is still the primary objective."},
  {"id":"pale_tailrace_brake","title":"Half a tooth before the white scratch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The receipt paid for a service plank over the north run. Downstream, the low causeway floods this phase. Bram and Sera are on the crossing, and Meret has reached the bank.","steps":"Move Meret one tile south and have her wait at the brake before enemy phase. Sera is under a longbow. Compare the turn with the brake untouched."},
  {"id":"measures_south_court","title":"The erased names","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Lyra holds the west scales. Meret has reached the east gallery, and Jory is close to the bailiff in the southern court.","steps":"Move Meret to the clerk’s table and wait to collect a copy of the watch list. Send Jory across the south court to challenge the bailiff."},
@@ -343,12 +344,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not level.get("site_scenes",[]).any(func(site):return site.id==lamp_id and site.get("signal_light",false)):return false
   if id=="beacon_contested_signal" and not game.Fog.relay_sites(level).any(func(site):return site.id==lamp_id):return false
   if not ["lyra","ivo","recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
- if id in ["pale_settling_basin","pale_tailrace_brake","pale_gauge_keeper"]:
+ if id in ["pale_settling_basin","pale_counterdeck","pale_tailrace_brake","pale_gauge_keeper"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Pale Weir" or level.deployment<4:return false
-  var support="recruit_sable" if id=="pale_settling_basin" else "recruit_meret"
+  var support="recruit_sable" if id in ["pale_settling_basin","pale_counterdeck"] else "recruit_meret"
   if not ["lyra","bram","sera",support].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="pale_settling_basin" and not level.get("site_scenes",[]).any(func(site):return site.id=="settling_gate" and site.has("floodgate")):return false
+  if id=="pale_counterdeck" and not level.get("site_scenes",[]).any(func(site):
+   return site.id=="settling_gate" and site.get("floodgate",{}).has("raises") and game.Winch.point(site.floodgate.raises)==Vector2i(9,15)):return false
   if id=="pale_gauge_keeper":
    if not ["recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="feeder_gauge_house" and site.has("escort")):return false
@@ -661,7 +664,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="scribe_press_yard":game.deployed=["lyra","recruit_tem","recruit_linnet","recruit_sable"]
  if id=="scribe_stretcher_plank":game.deployed=["lyra","recruit_meret","recruit_linnet","oren"]
  if id in ["beacon_charcoal_road","beacon_east_ladder","beacon_signal_relay","beacon_contested_signal"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
- if id=="pale_settling_basin":game.deployed=["lyra","bram","sera","recruit_sable"]
+ if id in ["pale_settling_basin","pale_counterdeck"]:game.deployed=["lyra","bram","sera","recruit_sable"]
  if id=="pale_gauge_keeper":
   game.deployed=["lyra","recruit_meret","recruit_tem","recruit_sable"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-2,game.Outcomes.DISPATCH))
@@ -1241,10 +1244,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="beacon_signal_relay":
    for site in game.Fog.relay_sites(game.info()):
     if site.id in ["charcoal_lamp","widows_wick"]:game.story_seen.append(game.site_scene_token(site))
- elif id=="pale_settling_basin":
-  var placements={"lyra":Vector2i(8,12),"bram":Vector2i(7,12),"sera":Vector2i(7,13),"recruit_sable":Vector2i(6,13)}
+ elif id in ["pale_settling_basin","pale_counterdeck"]:
+  var placements={"lyra":Vector2i(8,12),"bram":Vector2i(7,12),"sera":Vector2i(7,13),"recruit_sable":Vector2i(9,15) if id=="pale_counterdeck" else Vector2i(6,13)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  if id=="pale_counterdeck":game.rewind.begin_phase(game)
  elif id=="pale_gauge_keeper":
   var placements={"lyra":Vector2i(7,7),"recruit_meret":Vector2i(8,11),"recruit_tem":Vector2i(11,8),"recruit_sable":Vector2i(11,11)}
   game.turn=2

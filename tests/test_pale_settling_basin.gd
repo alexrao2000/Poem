@@ -26,7 +26,9 @@ func run():
  var end=Vector2i(12,12)
  var gate=game.Winch.control(game,lyra)
  var planks=game.Winch.water_span(gate)
+ var towpath=game.Winch.lifted_span(gate)
  assert(gate.id=="settling_gate" and planks==[Vector2i(9,12),Vector2i(10,12)])
+ assert(towpath==[Vector2i(9,15),Vector2i(10,15)] and towpath.all(func(tile):return game.terrain(tile)=="="))
  assert(game.movement_path(bram,landing).is_empty())
  var roundabout=game.reachable(bram,null,99)[end]
  assert(game.terrain(Vector2i(9,2))=="~" and planks.all(func(tile):return game.terrain(tile)=="~"))
@@ -35,6 +37,7 @@ func run():
  game.trials.flags.engineering=true
  assert(game.Winch.lower(game,lyra)==gate and lyra.acted)
  assert(planks.all(func(tile):return game.terrain(tile)=="="))
+ assert(towpath.all(func(tile):return game.terrain(tile)=="~"))
  assert(game.reachable(bram,null,99)[end]==roundabout-6)
  assert(game.move_unit(bram,landing) and game.can_attack(bram,surveyor))
  var copy=Rules.new(edition.content)
@@ -45,16 +48,53 @@ func run():
 
  var scenery=Scenery.new();scenery.batching_enabled=false
  var map=Node3D.new();root.add_child(map);scenery.landscape(map,copy)
- assert(map.has_node("FloodgateDeck_9_12") and map.has_node("FloodgateDeck_10_12") and map.has_node("SettlingSluice/WaterGauge"))
+ assert(map.has_node("SettlingSluice/WaterGauge"))
+ var raised=map.get_node("RaisedDeck_settling_gate/DeckLeaf")
+ var lowered=map.get_node("LoweredDeck_settling_gate/DeckLeaf")
+ assert(is_equal_approx(raised.rotation.z,game.Winch.RAISED_ANGLE) and is_zero_approx(lowered.rotation.z))
  var context=scenery.combat_context(game,bram,surveyor)
  var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3.ZERO,context)
  assert(context.pale_settling_basin and arena.has_node("SettlingSluice/WaterGauge"))
  assert(arena.get_node("BasinTowpath").mesh.size==Vector2(70,33))
  map.free();arena.free()
  print("PASS: Pale Weir’s outer deck and six-tile shortcut, paid winch action, saved planks, ledger’s independent northern bridge, and settling-basin scenery")
+ verify_linked_decks(draft,edition)
  verify_tailrace(draft,edition)
  verify_gauge_escort(draft,edition)
  quit()
+
+func verify_linked_decks(draft,edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"pale_counterdeck",705))
+ var operator=game.at(Vector2i(8,12));var sable=game.at(Vector2i(9,15))
+ var gate=game.Winch.control(game,operator);var tag=game.Winch.raised_token(game.chapter,gate.id)
+ var new_span=game.Winch.water_span(gate);var old_span=game.Winch.lifted_span(gate)
+ assert(game.Winch.raising_problem(game,gate)=="Someone is still on the crossing.")
+ assert(game.Winch.lower(game,operator).is_empty() and game.can_act(operator) and tag not in game.story_seen)
+ assert(game.move_unit(sable,Vector2i(8,15)))
+ game.action_saves=false
+ assert(game.Winch.raising_problem(game,gate)=="Finish moving off the crossing first.")
+ assert(game.wait_unit(sable))
+ game.civilian_tiles.feeder_gauge_house=[10,15]
+ assert(game.Winch.raising_problem(game,gate)=="A civilian is still on the crossing.")
+ game.civilian_tiles.clear()
+ assert(game.Winch.lower(game,operator)==gate and tag in game.story_seen)
+ assert(new_span.all(func(tile):return game.terrain(tile)=="=") and old_span.all(func(tile):return game.terrain(tile)=="~"))
+ var recovered=Rules.new(edition.content)
+ assert(recovered.import_code(game.export_code("battle"))=="battle")
+ var notice=Draft.Outcomes.lines(edition.story,draft.index_for("beacon"),"opening",recovered.story_seen)
+ assert(notice.any(func(line):return line.text.contains("notice from the old towpath")))
+ assert(recovered.rewind.use(recovered))
+ assert(new_span.all(func(tile):return recovered.terrain(tile)=="~") and old_span.all(func(tile):return recovered.terrain(tile)=="="))
+ assert(tag not in recovered.story_seen and recovered.at(Vector2i(9,15)).id==sable.id)
+ var forged=recovered.save_data("battle").duplicate(true);forged.story_seen.append(tag)
+ assert(recovered.restore_save(forged).is_empty())
+ var authored=draft.data.chapters[game.chapter].level.site_scenes.filter(func(site):return site.id==gate.id)[0]
+ authored.floodgate.raises=[9,16]
+ assert(draft.playtest_problem().contains("continuous bridge"))
+ authored.floodgate.raises=[9,15]
+ assert(draft.playtest_problem().is_empty())
+ print("PASS: an occupied bridge keeps the winch ready, clearing it switches both spans, and linked geometry, story and recall survive saving")
 
 func verify_tailrace(draft,edition: Dictionary):
  var wet=Rules.new(edition.content)

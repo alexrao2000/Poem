@@ -1033,6 +1033,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("f7722787eec5ad40605e2c5e63247b029376fbee343560d54dad6396f617d4d8")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 		roads_between_template.content.prior_charter_signatures.push_front("560eabf29a791d9d1d725131337b7a4d2aa28a0e68d0c3ddbc7cc3a7ed1ad097")
+		roads_between_template.content.prior_charter_signatures.push_front("3d1636e18fc0754214ca97ab9ee7960ea6b3b16d2075da1ffaadd806756bb904")
 		roads_between_template.content.prior_charter_signatures.push_front("b105ddda5400a865f88d54e8f4c913e742ae7e9e3891e83894758c30b5f63d29")
 		roads_between_template.content.prior_charter_signatures.push_front("62a86ee9df4cef4871a6b0ceb36cbe0ebddb7b3a45427173b551e82eaadb013e")
 		roads_between_template.content.prior_charter_signatures.push_front("04095befb19df5351266517757e21f14eb3b07dfaa6dd1630604814ddbe3a273")
@@ -2142,9 +2143,12 @@ func update_side():
 			if not floodgate.is_empty():
 				var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 				var repaint=game.site_scene_token(floodgate) in game.story_seen
-				var label=("Redraw ink road" if repaint else "Draw an ink road") if ink else "Lower the floodgate deck"
-				var lever=button_in(side,label,lower_floodgate,busy)
+				var linked=floodgate.floodgate.has("raises")
+				var problem=game.Winch.raising_problem(game,floodgate)
+				var label=("Redraw ink road" if repaint else "Draw an ink road") if ink else "Switch the decks" if linked else "Lower the floodgate deck"
+				var lever=button_in(side,label,lower_floodgate,busy or not problem.is_empty())
 				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%floodgate.floodgate.length
+				if linked:lever.tooltip_text+="\nLifts the copper-marked crossing." if problem.is_empty() else "\n"+problem
 				var ink_radius=int(floodgate.floodgate.get("light_radius",0))
 				if ink and game.Fog.active(game):
 					lever.tooltip_text+="\nKeeps the crossing and landing in sight."
@@ -2587,7 +2591,10 @@ func highlight(presentation_sight=null):
 		if not floodgate.is_empty():
 			var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 			if ink:scenery.Storybook.preview_crossing(markers,floodgate,map_height)
-			else:MapOverlay.tiles(markers,game.Winch.water_span(floodgate),Color(.32,.74,.76,.4),.035,"FloodgateSpan",map_height)
+			else:
+				MapOverlay.tiles(markers,game.Winch.water_span(floodgate),Color(.32,.74,.76,.4),.035,"FloodgateSpan",map_height)
+				var lifts=game.Winch.lifted_span(floodgate).filter(func(tile):return game.Fog.known(game,tile))
+				MapOverlay.tiles(markers,lifts,Color(.87,.42,.25,.60),.05,"LiftDeckSpan",map_height)
 	var danger={}
 	if show_danger:
 		for enemy in game.Fog.enemies(game):danger.merge(tactics.threatened_tiles(game,enemy))
@@ -2920,10 +2927,12 @@ func lower_floodgate():
 	var before_sight=game.Fog.sight(game) if ink and game.Fog.active(game) else null
 	var site=game.Winch.lower(game,selected)
 	if site.is_empty():return
+	var linked=site.floodgate.has("raises")
 	rebuild_terrain_map(false,before_sight)
 	cursor_tile=control_tile;cursor_visible=true
-	if not checkpoint_action("draw_ink_road" if ink else "lower_floodgate"):return
+	if not checkpoint_action("draw_ink_road" if ink else "switch_decks" if linked else "lower_floodgate"):return
 	busy=true
+	if linked:await present_linked_decks(site)
 	if ink:
 		skip_combat=false
 		show_battle(before_sight)
@@ -2950,7 +2959,8 @@ func lower_floodgate():
 	var ink_risk=game.Winch.eraser_warning(game,site)
 	if before_sight==null:
 		if not ink_risk.is_empty():show_notice(ink_risk,3.2)
-		elif warning.is_empty():show_notice("The ink has dried. Both armies can cross." if ink else "Deck lowered. Both armies can cross.")
+		elif warning.is_empty():
+			show_notice("The ink has dried. Both armies can cross." if ink else "Decks switched. The old span is raised." if linked else "Deck lowered. Both armies can cross.")
 		else:show_notice(warning,3.2)
 	busy=false
 	var report=""
@@ -2959,6 +2969,25 @@ func lower_floodgate():
 		if not ink_risk.is_empty():report+=" "+ink_risk
 		elif not warning.is_empty():report+=" "+warning+"."
 	await finish_action(before_sight,report)
+
+func present_linked_decks(site: Dictionary):
+	var rising=world.get_node_or_null("RaisedDeck_%s/DeckLeaf"%site.id)
+	var lowering=world.get_node_or_null("LoweredDeck_%s/DeckLeaf"%site.id)
+	if rising==null or lowering==null:return
+	var angle=game.Winch.RAISED_ANGLE
+	rising.rotation.z=0;lowering.rotation.z=angle
+	skip_combat=false;show_battle()
+	battle_hint.text="Tab · Skip winch";arrange_battle_hint()
+	var spans=game.Winch.water_span(site)+game.Winch.lifted_span(site)
+	await frame_map_action(spans.map(func(tile):return {"x":tile.x,"y":tile.y}))
+	if not skip_combat:
+		play_sfx("guard")
+		var swing=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		swing.tween_property(rising,"rotation:z",angle,.62)
+		swing.tween_property(lowering,"rotation:z",0.0,.62)
+		await combat_wait(swing)
+	rising.rotation.z=angle;lowering.rotation.z=0
+	skip_combat=false
 
 func blot_ink_road(site: Dictionary):
 	if busy or selected==null or not action_save_ready():return

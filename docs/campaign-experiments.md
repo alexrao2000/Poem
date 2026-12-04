@@ -278,6 +278,8 @@ At **Lowwater** in the expanded chronicle, a grounded ally at the floodgate can 
 
 With **Gates and drawbridges** enabled, finish a unit’s action at Needle Weir’s west-bank winch in Chapter 15 to lower the keeper’s plank. It gives the company a third crossing and gives the Ward surveyor a route back across the water. In Chapter 17 the chain south of the kiln opens the delivery shutter into the inner yard. Each passage stays open for both armies, resumes with the battle save and closes on redeployment.
 
+At Pale Weir, **Switch the decks** lowers the direct settling crossing and lifts the old towpath deck. Teal marks the route that opens and copper marks the one that closes. Clear anyone off the towpath first, including escorted civilians. The shorter route reaches the Lower lock surveyor’s range sooner. The switch and its West Beacon story beat persist in the battle save. **Two decks, one chain** sets up the choice in Debug. The campaign editor’s **Lift a linked deck** uses the same direction and length as the new deck.
+
 For an authored map, choose **Story → Tile dialogue → Open a gate or lower a footbridge**. Set the visiting square to the winch and the target to water for a bridge or a wall for a gate. The editor checks that the winch can be reached from deployment.
 
 ## Field ferries

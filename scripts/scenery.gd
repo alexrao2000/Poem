@@ -446,7 +446,8 @@ func landscape(parent,game):
  if field_setting=="grain_yard":
   for cell in KilnYard.delivery_points(game):
    KilnYard.delivery_desk(self,parent,Vector3(cell.x+.26,MapSurface.height_at(game,cell),cell.y+.33),.72)
- var engineered_gates=game.Winch.fixtures(self,parent,game)
+ var engineering=game.Winch.fixtures(self,parent,game)
+ var engineered_gates=engineering.gates
  var decks=game.Winch.lowered_decks(game)
  var steam_tiles=game.Flood.points(game.info().flood) if game.Flood.is_steam(game.info()) else []
  var ground_paint=KilnYard.ground(game) if field_setting=="grain_yard" else Workrooms.floor_material() if field_setting=="print_room" else MapGround.material(game,atlas)
@@ -526,7 +527,8 @@ func landscape(parent,game):
     var north_south=game.terrain(point+Vector2i.UP) not in ["#","~"] and game.terrain(point+Vector2i.DOWN) not in ["#","~"]
     var side_wall=game.terrain(point+Vector2i.LEFT)=="#" or game.terrain(point+Vector2i.RIGHT)=="#"
     if t=="#" and north_south and side_wall:gate.rotation.y=PI*.5
-   elif decks.has(Vector2i(x,y)):game.Winch.deck(self,parent,p,decks[Vector2i(x,y)])
+   elif decks.has(point):
+    if not engineering.linked_tiles.has(point):game.Winch.deck(self,parent,p,decks[point])
    elif t=="=" and point==mill.get("stretcher"):UnlockedMill.map_stretcher(self,parent,game,point,p)
    elif t=="=" and field_setting=="print_room":Workrooms.archive_span(self,parent,game,point,p)
    elif t=="=" and theme=="harbor":harbor_pier(parent,p,game,point)

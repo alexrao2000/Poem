@@ -1315,7 +1315,7 @@
         "route_position": [0.6875, 0.34375],
         "route_note": "A deep settling pool divides the tailrace from the surveyed part of the canal.",
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
-        "tactical_brief": "The middle crossing leads into the sluice mage’s range. With Escort civilians on, cover Marta on her way to the gauge house. The pilots’ manifest earns a beam across the feeder channel and shortens her walk. On Hard, the Stone road escort arrives above her approach on enemy phase three. The scales ledger opens the northern causeway. Lower the settling gate to shorten the route to the east bank. With Flood surges on, the low tailrace crossing floods on enemy phases four and six. Turn the spillway brake to keep it dry.",
+        "tactical_brief": "The middle crossing leads into the sluice mage’s range. With Escort civilians on, cover Marta on her way to the gauge house. The pilots’ manifest earns her a shorter crossing. On Hard, the Stone road escort arrives on enemy phase three. The scales ledger opens the northern causeway. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, the east tailrace floods on enemy phases four and six. Set the spillway brake to keep it dry.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
         "map": [
           ".....~..hh........fff#..~~..........",
@@ -1400,10 +1400,10 @@
           {
             "id": "settling_gate",
             "position": [8, 12],
-            "floodgate": {"direction": "east", "length": 2},
+            "floodgate": {"direction": "east", "length": 2, "raises": [9, 15]},
             "lines": [
-              {"speaker": "narrator", "text": "The keeper slides a wedge out of the winch. The deck has no toll socket. The two lock crews used to meet here at the turn of the watch."},
-              {"speaker": "lyra", "text": "Put the wedge in your pocket. I want the next crew to find the deck down."}
+              {"speaker": "narrator", "text": "The chain runs through both winches. As the settling deck comes down, the old towpath rises out of the water. A porter on the far bank puts down his crate and looks for the shorter crossing."},
+              {"speaker": "lyra", "text": "Walk the bank and bring him over. Leave someone there to show the next crew where the bridge went."}
             ]
           }
         ]
@@ -1650,6 +1650,10 @@
       "outcomes": [
         {"at": "opening", "chapter": "pale_weir", "event": "tail_brake", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the beacon a lamplighter sets out two dry coats. The lock keeper sent word that the tailrace was low. “We were looking for you at the south ladder,” she says."}
+        ]},
+        {"at": "opening", "chapter": "pale_weir", "event": "@deck_raised_settling_gate", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "A runner brings the notice from the old towpath, its ink rubbed away where the rain got under the nail. He asks for a lantern on the new road. Someone came all the way down the bank in the dark looking for the bridge."},
+          {"speaker": "recruit_sable", "text": "Give me the lantern. We can put the notice where the paths split.", "when_absent": [{"speaker": "lyra", "text": "Put the lantern where the paths split. They’ll see the notice from either bank."}]}
         ]},
         {"at": "opening", "chapter": "pale_weir", "event": "feeder_gauge_house", "seen": true, "lines": [
           {"speaker": "narrator", "text": "Marta’s reading has reached the beacon before the company. The lamplighter has set two cups beside it. One is for the boy who ran it up the ladder. The other waits for the runner from the opposite bank."},

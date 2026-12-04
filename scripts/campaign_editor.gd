@@ -1758,6 +1758,22 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     eraser.set_item_text(0,"None")
     eraser.tooltip_text="With Enemy ink erasers on, this enemy can close the empty road from the far bank."
     field_label(panel,"Enemy ink eraser",eraser)
+   else:
+    var also_lift=CheckButton.new();also_lift.name="EditorLiftDeck";also_lift.text="Lift a linked deck";panel.add_child(also_lift)
+    also_lift.button_pressed=gate.has("raises")
+    also_lift.toggled.connect(func(enabled):
+     if enabled:gate.raises=scene.position.duplicate()
+     else:gate.erase("raises")
+     build_tile_dialogue(panel,layout);refresh_floodgate_drawing();changed())
+    if gate.has("raises"):
+     var origin=row(panel)
+     for axis in 2:
+      var limit=layout.map[0].length() if axis==0 else layout.map.size()
+      var coordinate=spin(gate.raises[axis],0,limit-1,func(value):
+       gate.raises[axis]=int(value);refresh_floodgate_drawing();changed())
+      coordinate.name="EditorLiftDeck"+str(axis)
+      coordinate.tooltip_text="First bridge tile to lift. It uses the same direction and length as the new deck."
+      field_label(origin,"Lift from X" if axis==0 else "Lift from Y",coordinate)
  var reserves=[""]
  for foe in layout.enemies+layout.hard_enemies:
   if Draft.Rules.delayed_enemy(foe) and not foe.get("name","").is_empty():reserves.append(foe.name)

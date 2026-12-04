@@ -163,6 +163,11 @@ func _draw():
    var square=Rect2(rect.position+Vector2(point)*cell,Vector2.ONE*cell).grow(-2)
    var color=Color("d2af77") if terrain_at(point)=="~" else Color("ca7473")
    draw_rect(square,color if ink==null else ink,false,2)
+  for point in Rules.Winch.lifted_span(site):
+   if not bounds.has_point(point):continue
+   var square=Rect2(rect.position+Vector2(point)*cell,Vector2.ONE*cell).grow(-3)
+   draw_rect(square,Color("c26f51"),false,2)
+   draw_line(square.position,square.end,Color("c26f51"),2,true)
  for index in level.deployment_positions.size():
   draw_token(level.deployment_positions[index],str(index+1),Color("294f70"))
  for index in level.enemies.size():

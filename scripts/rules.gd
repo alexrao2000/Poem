@@ -142,6 +142,7 @@ func _init(campaign: Dictionary={}):
 		if relays>0:story_limit+=1+relays
 		if level.get("field_setting","")=="storybook":
 			story_limit+=level.get("site_scenes",[]).filter(func(site):return site.has("floodgate")).size()
+		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).has("raises")).size()
 		story_limit+=level.get("ally_talks",[]).size()
 		story_limit+=2+level.get("exchanges",[]).size()+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
@@ -461,7 +462,9 @@ func start_battle():
 	var flood_stop=Flood.stop_scene(info())
 	if not flood_stop.is_empty():story_seen.erase(site_scene_token({"id":flood_stop}))
 	for site in info().get("site_scenes",[]):
-		if site.has("floodgate"):story_seen.erase(Winch.blot_token(chapter,site))
+		if site.has("floodgate"):
+			story_seen.erase(Winch.blot_token(chapter,site))
+			story_seen.erase(Winch.raised_token(chapter,site.id))
 		if site.has("escort"):
 			story_seen.erase(Civilians.taken(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
@@ -607,6 +610,7 @@ func terrain(p: Vector2i) -> String:
 
 static func field_terrain(level: Dictionary,tile: Vector2i,index: int,seen: Array) -> String:
 	var base=level.map[tile.y][tile.x]
+	if base=="=" and Winch.deck_lifted(level,tile,index,seen):return "~"
 	if base=="~":
 		for site in level.get("site_scenes",[]):
 			if site.has("floodgate") and Winch.deck_open(index,site,seen) and Winch.spans_tile(site,tile):return "="
@@ -1458,7 +1462,7 @@ func valid_current_save(data) -> bool:
 	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Outcomes.valid_commander_history(content.chapters,data.get("story_seen",[])):return false
 	if not Fog.valid_relay_history(self,data.get("story_seen",[])):return false
-	if not Winch.valid_blots(content.chapters,data.get("story_seen",[])):return false
+	if not Winch.valid_history(content.chapters,data.get("story_seen",[])):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	var ids={}
 	var company_captains={}

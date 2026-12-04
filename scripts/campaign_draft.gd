@@ -800,6 +800,7 @@ func site_scenes_valid(scenes) -> bool:
    if not gate is Dictionary or gate.get("direction") not in Rules.Winch.FLOOD_DIRECTIONS or not integer(gate.get("length"),Rules.Winch.MIN_SPAN,Rules.Winch.MAX_SPAN):return false
    if gate.has("light_radius") and not integer(gate.light_radius,1,Rules.Fog.SIGNAL_MAX):return false
    if gate.has("eraser") and (not valid_text(gate.eraser,80) or gate.eraser.strip_edges().is_empty()):return false
+   if gate.has("raises") and not point_valid(gate.raises):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
   if scene.has("route_key") and (not valid_text(scene.route_key,64) or not scene.route_key.is_valid_identifier()):return false
   identities[scene.id]=true
@@ -1044,6 +1045,16 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    return "Connect the dispatch to the deployment area and its receiving station."
  if not Rules.ReserveOrders.valid_orders(level):return "A shared order needs at least two sites on different tiles, each stopping a different reserve."
  var opened={};var emplacements={};var reading_tiles={};var relay_tiles={};var flood_controls={}
+ var lifted={}
+ var fixed_tiles=level.deployment_positions+[level.objective_position]+level.get("extra_standards",[])
+ fixed_tiles.append_array(level.get("site_scenes",[]).map(func(site):return site.position))
+ fixed_tiles.append_array(level.get("exits",[]).map(func(exit):return exit.position))
+ fixed_tiles.append_array((level.enemies+level.hard_enemies).filter(Rules.delayed_enemy).map(func(enemy):return enemy.position))
+ for scene in level.get("site_scenes",[]):
+  if scene.has("ferry"):fixed_tiles.append(scene.ferry.other_berth)
+  if scene.has("escort"):fixed_tiles.append(scene.escort.shelter)
+ if level.has("dispatch"):fixed_tiles.append_array([level.dispatch.get("pickup",level.objective_position),level.dispatch.destination])
+ var permanent_tiles=fixed_tiles.map(Rules.Winch.point)
  var ink_roads={}
  var ink_escorts=[]
  for site in level.get("site_scenes",[]):
@@ -1119,6 +1130,19 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    for tile in crossing.span:
     if opened.has(tile):return "Give each floodgate its own crossing."
     opened[tile]=true
+   if site.floodgate.has("raises"):
+    if folio:return "Use a linked deck on a land battlefield."
+    var old_span=Rules.Winch.lifted_span(site)
+    var step: Vector2i=Rules.Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
+    var old_banks=[old_span[0]-step,old_span[-1]+step]
+    if not old_banks.all(func(tile):return walkable(level,[tile.x,tile.y])):
+     return "Put both ends of the lifted deck next to passable banks."
+    for tile in old_span:
+     if not walkable(level,[tile.x,tile.y]) or level.map[tile.y][tile.x]!="=":
+      return "Paint a continuous bridge for the linked winch to lift."
+     if tile in permanent_tiles:return "Move the fixed battlefield marker off the lifted deck."
+     if lifted.has(tile):return "Link each lifted bridge to only one winch."
+     lifted[tile]=true
    if folio:ink_roads[control]=crossing.span
   if site.has("opens_tile"):
    var latch=Vector2i(site.position[0],site.position[1])
