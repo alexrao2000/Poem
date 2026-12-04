@@ -104,6 +104,8 @@ static func build(scenery,parent: Node3D,game):
      blotter.set_meta("scouting_tile",bank)
   elif site.get("signal_light",false):
    fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.Fog.signal_lit(game,site))
+  elif game.Flood.is_ink(game.info()) and site.id==game.Flood.stop_scene(game.info()):
+   fixture=blotting_fold(scenery,parent,tile,Surface.height_at(game,tile))
   elif site.has("escort") and game.trials.flags.civilians:
    var shelter=Winch.point(site.escort.shelter)
    fixture=folded_shelter(scenery,parent,shelter,site.id,Surface.height_at(game,shelter))
@@ -116,6 +118,7 @@ static func build(scenery,parent: Node3D,game):
   var horizontal=tile.x>0 and tile.x+1<bounds.size.x and map[tile.y][tile.x-1] not in ["#","~"] and map[tile.y][tile.x+1] not in ["#","~"]
   var along=Vector2.RIGHT if horizontal else Vector2.DOWN
   ink_path(scenery,parent,tile,[-along*.5,along*.5],true)
+ refresh_tide_control(parent,game)
  refresh_sites(parent,game)
 
 static func margin_exit(scenery,parent: Node3D,gate: Dictionary,bounds: Vector2i):
@@ -143,6 +146,24 @@ static func refresh_sites(parent: Node3D,game,presentation_sight=null):
  for fixture in parent.get_children():
   if fixture.has_meta("scouting_tile"):
    fixture.visible=not limited or seen.has(fixture.get_meta("scouting_tile"))
+
+static func blotting_fold(scenery,parent: Node3D,tile: Vector2i,height: float) -> Node3D:
+ var mount=Node3D.new();mount.name="BlottingFold";parent.add_child(mount)
+ mount.position=Vector3(tile.x+.27,height+.038,tile.y-.22)
+ mount.rotation.y=.32
+ scenery.block(mount,Vector3.ZERO,Vector3(.60,.065,.42),Color("8b5964"))
+ var leaf=Node3D.new();leaf.name="PaperHinge";mount.add_child(leaf)
+ scenery.block(leaf,Vector3(.23,.04,0),Vector3(.52,.062,.37),Color("f1d7a4"))
+ scenery.block(leaf,Vector3(.26,.076,0),Vector3(.39,.016,.28),Color("be8e78"))
+ scenery.block(leaf,Vector3(.35,.09,0),Vector3(.27,.013,.27),INK).name="InkStain"
+ return mount
+
+static func refresh_tide_control(parent: Node3D,game):
+ var fixture=parent.get_node_or_null("BlottingFold/PaperHinge")
+ if fixture==null:return
+ var closed=game.site_scene_token({"id":game.Flood.stop_scene(game.info())}) in game.story_seen
+ fixture.rotation.z=.07 if closed else 1.14
+ fixture.get_node("InkStain").visible=closed
 
 static func folded_shelter(scenery,parent: Node3D,tile: Vector2i,site_id: String,height: float) -> Node3D:
  var shelter=Node3D.new();shelter.name="FoldedShelter_"+site_id;parent.add_child(shelter)

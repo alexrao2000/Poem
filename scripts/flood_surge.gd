@@ -5,10 +5,14 @@ extends RefCounted
 static func is_steam(level: Dictionary) -> bool:
  return level.get("flood",{}).get("kind","water")=="steam"
 
+static func is_ink(level: Dictionary) -> bool:
+ return level.has("flood") and level.get("field_setting","")=="storybook" and not is_steam(level)
+
 static func enabled(game,level: Dictionary) -> bool:
  return level.has("flood") and game.trials.flags.get("steam_vents" if is_steam(level) else "flood_surges",false)
 
 static func warning_name(level: Dictionary) -> String:
+ if is_ink(level):return "Ink tide"
  return "Steam discharge" if is_steam(level) else "High water"
 
 static func active(game) -> bool:
@@ -29,6 +33,13 @@ static func stop_position(level: Dictionary) -> Vector2i:
 static func points(flood: Dictionary) -> Array[Vector2i]:
  var tiles: Array[Vector2i]=[]
  for pair in flood.tiles:tiles.append(Vector2i(pair[0],pair[1]))
+ return tiles
+
+static func known_points(game) -> Array[Vector2i]:
+ var tiles=points(game.info().flood)
+ if is_ink(game.info()) and game.Fog.active(game):
+  var sight=game.Fog.sight(game)
+  tiles.assign(tiles.filter(func(tile):return sight.has(tile)))
  return tiles
 
 static func next_surge(flood: Dictionary,turn: int) -> int:

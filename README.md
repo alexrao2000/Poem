@@ -149,6 +149,8 @@ On the first page, scout below the paper wall to find the middle inkwell. Inspec
 
 Before ending a phase, hover over or focus **Ink dries next turn** to see the crossings due to close and the ground that would fall back into fog. Keeping someone on a drying span holds it open.
 
+In the linked Folio, an ink tide reaches the northern landings on enemy phase five and every three phases after that. It costs exposed fighters up to 7 HP, and the southern route for Elsi stays dry. Finish an action at the blotting fold beside the first northern well to stop the tide. **Before the ink rises** in Debug starts with Sera at the fold.
+
 ### Standalone chapters
 
 Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. Inspect a scouted inkwell with the pointer or map cursor to see the planned crossing. Stand on the well and choose **Draw an ink road**. The action paints a crossing three tiles long, and either army can use it. The outer margins also connect the banks.

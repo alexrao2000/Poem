@@ -337,7 +337,7 @@ func build_flood_controls(panel: VBoxContainer,layout: Dictionary):
  var form=GridContainer.new();form.columns=2;panel.add_child(form)
  var flood=layout.flood
  var kind=OptionButton.new();kind.name="EditorHazardKind";kind.custom_minimum_size.y=42
- kind.add_item("Flood surge");kind.add_item("Steam vent")
+ kind.add_item("Ink tide" if layout.get("field_setting","")=="storybook" else "Flood surge");kind.add_item("Steam vent")
  kind.select(1 if flood.get("kind","water")=="steam" else 0)
  kind.item_selected.connect(func(index):
   if index==1:flood.kind="steam"

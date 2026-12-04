@@ -1,6 +1,6 @@
 {
   "title": "The Binder’s Folio",
-  "rules": ["fog_walls", "scouting_reports", "evacuation", "death_door", "action_saves", "summoned_reserves", "civilians", "enemy_ink_erasers"],
+  "rules": ["fog_walls", "scouting_reports", "evacuation", "death_door", "action_saves", "summoned_reserves", "civilians", "enemy_ink_erasers", "flood_surges"],
   "erasers": {"upper_ink": "Rubric guard"},
   "summoners": {
     "Closing rider": "Copyist",
@@ -105,7 +105,18 @@
     ]
   },
   "second_route_position": [0.72, 0.42],
-  "second_brief": "Paint a road across each river. The north nib lights the exit approach for two turns. The central well reaches a dry fold. Send someone across to finish the road. The southern road stays open for Elsi. Beyond the north landing, another well opens a door between the exits.",
+  "second_brief": "Paint a road across each river. The north nib lights the exit approach for two turns. The central well reaches a dry fold. Send someone across to finish the road. The southern road stays open for Elsi and lies above the ink tide. Reach the blotting fold beside the first north well to stop the tide. Beyond the north landing, another well opens a door between the exits.",
+  "ink_tide": {
+    "first": 5, "interval": 3, "damage": 7, "stop_scene": "blotting_fold",
+    "tiles": [[12, 7], [11, 7], [12, 8], [16, 7], [16, 8], [17, 8], [23, 9], [24, 9], [24, 10], [28, 9], [28, 10], [29, 9], [29, 10]]
+  },
+  "blotting_fold": {
+    "id": "blotting_fold", "position": [12, 6],
+    "lines": [
+      {"speaker": "narrator", "text": "The corner is lined with dry felt. {visitor} folds it into the river. A black vein runs along the felt and stops a finger's width from the edge."},
+      {"speaker": "lyra", "text": "It's taking the ink. Tell the others the north bank is safe to stand on."}
+    ]
+  },
   "fold_passage": {
     "landings": [[27, 12], [27, 15]],
     "wells": [
@@ -211,6 +222,15 @@
           "speaker": "narrator",
           "text": "By morning, a woman steps from the open folio and gives her name. When Lyra recognizes it, the woman asks for a chair. She wants to wait for the others."
         }
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_02",
+      "event": "blotting_fold",
+      "seen": true,
+      "lines": [
+        {"speaker": "narrator", "text": "The fold has soaked through to the back of the book. Lyra lifts it by the dry corner. Under the stain, the names on the facing page can still be read."}
       ]
     },
     {

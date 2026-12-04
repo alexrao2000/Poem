@@ -70,6 +70,11 @@ const FOLIO_FOLD_PASSAGE={"id":"folio_fold_passage","title":"The road in two str
  "rules":"The Last Margin · Oren is at the central well. A fold in the river hides a second nib.",
  "steps":"Have Oren draw the first road. Move Sera onto the fold and draw the second road to reveal the Slit keeper. Look for both crossings on the field map."}
 const FOLD_PASSAGE_COMPANY={"lyra":Vector2i(24,11),"oren":Vector2i(24,12),"sera":Vector2i(24,13),"ivo":Vector2i(24,14)}
+const FOLIO_TIDE={"id":"folio_ink_tide","title":"Before the ink rises","chapter":1,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","evacuation","flood_surges","tactical_rewind"],
+ "rules":"The Last Margin · Ink will spill over the marked northern landings at the end of this enemy phase.",
+ "steps":"Select Sera at the blotting fold and finish her action to stop the tide. Recall the phase and leave it open to see the ink hit the exposed company."}
+const TIDE_COMPANY={"lyra":Vector2i(12,7),"oren":Vector2i(16,7),"sera":Vector2i(12,6),"ivo":Vector2i(17,8)}
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
  {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Use the single wagon warrant at either site, and have Arden read the bell order to recall the Terrace levy. Tem can duel the Terrace watch from three tiles away. The copper proof has opened the crossing ahead of Linnet."},
@@ -214,6 +219,7 @@ static func choices(game) -> Array:
   if has_margin_engraver(game):setups.append(FOLIO_ESCORT)
   if has_fading_ink(game):setups.append(FOLIO_FADE)
   if has_fold_passage(game):setups.append(FOLIO_FOLD_PASSAGE)
+  if has_ink_tide(game):setups.append(FOLIO_TIDE)
   return setups
  return SETUPS+[GREYWOOD_RAIN] if has_greywood_rain(game) else SETUPS
 
@@ -299,14 +305,26 @@ static func has_fold_passage(game) -> bool:
  var ledge: Dictionary=wells.fold_ledge_ink
  return game.Winch.point(bank.position)==FOLD_PASSAGE_COMPANY.oren and game.Winch.far_bank(bank)==game.Winch.point(ledge.position)
 
+static func has_ink_tide(game) -> bool:
+ var index: int=FOLIO_TIDE.chapter
+ if game.authored_chapters.size()<=index:return false
+ var level: Dictionary=game.authored_chapters[index]
+ if not game.Flood.is_ink(level) or level.deployment!=4:return false
+ if not TIDE_COMPANY.keys().all(func(id):return game.recruit_templates.get(id,{}).get("join",99)<=index):return false
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ if not TIDE_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ if not level.site_scenes.any(func(site):return site.id=="upper_well" and site.has("floodgate")):return false
+ return game.Flood.stop_position(level)==TIDE_COMPANY.sera and TIDE_COMPANY.oren in game.Flood.points(level.flood)
+
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_FOLD_PASSAGE,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_FOLD_PASSAGE,FOLIO_TIDE,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
  if id==FOLIO_CROOKED.id and not has_crooked_well(game):return false
  if id==FOLIO_DOOR.id and not has_paper_door(game):return false
  if id==FOLIO_ENGRAVER.id and not has_engravers_well(game):return false
  if id==FOLIO_BLUE_INK.id and not has_shared_ink(game):return false
+ if id==FOLIO_TIDE.id and not has_ink_tide(game):return false
  if id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id]:
   if not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
   if id==FOLIO_ESCORT.id and not has_margin_engraver(game):return false
@@ -827,7 +845,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
- if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
+ if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id,FOLIO_TIDE.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -1109,6 +1127,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=FOLD_PASSAGE_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
   game.story_seen.append(game.site_scene_token({"id":"upper_well"}))
+  game.rewind.begin_phase(game)
+ elif id==FOLIO_TIDE.id:
+  for unit in game.living("player"):
+   var tile=TIDE_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.story_seen.append(game.site_scene_token({"id":"upper_well"}))
+  game.turn=int(game.info().flood.first)
   game.rewind.begin_phase(game)
  elif id=="beacon_scouting_ridge":
   var placements={"lyra":Vector2i(5,4),"oren":Vector2i(4,4),"ivo":Vector2i(6,4),"recruit_tem":Vector2i(7,3)}

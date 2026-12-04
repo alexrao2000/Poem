@@ -336,10 +336,12 @@ func load_binders_folio_template():
  second.level.map[folio.narrow_river.row]=row.substr(0,column)+folio.narrow_river.terrain+row.substr(column+folio.narrow_river.terrain.length())
  second.level.route_position=folio.second_route_position
  second.level.tactical_brief=folio.second_brief
+ second.level.flood=folio.ink_tide
  for site in second.level.site_scenes:
   if site.id==folio.fading_road.id:site.merge(folio.fading_road,true)
  second.level.site_scenes.append(folio.second_escort)
  second.level.site_scenes.append(folio.fold_lamp)
+ second.level.site_scenes.append(folio.blotting_fold)
  second.level.site_scenes.append(folio.margin_door)
  for coords in folio.fold_passage.landings:
   var tile=Rules.Winch.point(coords)

@@ -1167,6 +1167,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("ad0129c184c33c4d3c820b34b244af82b6e5976b462fcc75628625e757d648eb")
 		binders_folio_template.content.prior_charter_signatures.push_front("9dce13e92ac404f66e599c4f364baef16caca7b7c0930138145915dbca8d741a")
 		binders_folio_template.content.prior_charter_signatures.push_front("279f0b8bcc9d0eb713207b0637ed3b71b4538ecbc1f5326f698eede1eff67504")
+		binders_folio_template.content.prior_charter_signatures.push_front("f5a5603b2b83de9a1644aa85966ec15080bb5a53f5c5d2a1eb3faae2cf0291e5")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Draw doors through folded walls and paint roads across rivers of ink."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -1919,6 +1920,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		if scene.has("reading"):scenery.ReadingDesks.refresh(world,game,scene)
 		if scene.id==game.Flood.stop_scene(game.info()):
 			if game.Flood.is_steam(game.info()):scenery.refresh_bleeder(world,game)
+			elif game.Flood.is_ink(game.info()):scenery.Storybook.refresh_tide_control(world,game)
 			elif scene.id=="tail_brake":scenery.CharterLandscape.refresh_brake(world,game)
 			else:scenery.AqueductReservoir.refresh_sluice(world,game)
 		if game.info().get("field_setting","")=="print_room":scenery.Workrooms.refresh_proof(world,game,scene)
@@ -1947,7 +1949,8 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		var archive=game.info().get("field_setting","")=="print_room"
 		notices.append("Shutter lamp opened." if archive else "Signal relit." if effects.has("relit") else "Signal lit.")
 	if effects.has("diverted"):
-		notices.append("Pressure released. The vent tiles are safe." if game.Flood.is_steam(game.info()) else "Water diverted. The marked tiles will stay dry.")
+		if game.Flood.is_ink(game.info()):notices.append("The blotting fold catches the ink. The landings stay dry.")
+		else:notices.append("Pressure released. The vent tiles are safe." if game.Flood.is_steam(game.info()) else "Water diverted. The marked tiles will stay dry.")
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
@@ -2518,7 +2521,8 @@ func update_side(presentation_sight=null):
 	if game.Flood.active(game):
 		var due=game.Flood.next_surge(game.info().flood,game.turn)
 		var label=game.Flood.warning_name(game.info())
-		var warning=button_in(side,"%s · phase %d"%[label,due],func():focus_next_map_point(game.Flood.points(game.info().flood)),busy)
+		var known=game.Flood.known_points(game)
+		var warning=button_in(side,"%s · phase %d"%[label,due],func():focus_next_map_point(known),busy or known.is_empty())
 		warning.name="FloodForecast"
 		var hazard=game.info().flood
 		warning.tooltip_text=game.Flood.forecast(game)+". Locate the marked tiles. Exposed fighters lose up to %d HP."%hazard.damage
@@ -2730,9 +2734,9 @@ func highlight(presentation_sight=null):
 		MapOverlay.tiles(markers,[game.pos(target)],Color(.35,.86,.76,.75),.049,"LungeLanding",map_height)
 		MapOverlay.tiles(markers,[game.pos(selected)],Color(.91,.61,.32,.73),.049,"LungeWithdrawal",map_height)
 	if game.Flood.active(game):
-		var exposed=game.Flood.points(game.info().flood)
+		var exposed=game.Flood.known_points(game)
 		if game.Flood.is_steam(game.info()):MapOverlay.steam_marks(markers,exposed,game.Flood.imminent(game),map_height)
-		else:MapOverlay.flood_marks(markers,exposed,game.Flood.imminent(game),map_height)
+		else:MapOverlay.flood_marks(markers,exposed,game.Flood.imminent(game),map_height,game.Flood.is_ink(game.info()))
 	if selected!=null and selected.team=="player":
 		var siege=game.Bells.station(game,selected)
 		if not siege.is_empty():
@@ -3933,6 +3937,7 @@ func end_turn(resuming=false):
 				report.append("%s −%d HP"%[unit.name,game.last_surge.losses[unit.id]])
 		var warning=game.Flood.warning_name(game.info())
 		var event="Steam rises through the grates." if game.Flood.is_steam(game.info()) else "Water sweeps over the crossing."
+		if game.Flood.is_ink(game.info()):event="Ink spills over the northern landings."
 		show_notice(warning+" · "+(", ".join(report) if not report.is_empty() else event),3.0)
 	if await check_result():busy=false;return
 	var allies=game.living("player")
@@ -3968,7 +3973,10 @@ func show_venom_losses():
 func present_surge(surge: Dictionary):
 	if phase_skip:return
 	var steam=game.Flood.is_steam(game.info())
-	var crests=MapOverlay.steam_plumes(markers,surge.tiles,map_height) if steam else MapOverlay.surge_crests(markers,surge.tiles,map_height)
+	var ink=game.Flood.is_ink(game.info())
+	var tiles=game.Flood.known_points(game) if ink else surge.tiles
+	if tiles.is_empty():return
+	var crests=MapOverlay.steam_plumes(markers,tiles,map_height) if steam else MapOverlay.surge_crests(markers,tiles,map_height,ink)
 	var wash=create_tween().set_parallel(true)
 	for crest in crests:
 		var axis="position:y" if steam else "position:z"

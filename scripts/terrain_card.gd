@@ -97,8 +97,9 @@ func inspect(game,point: Vector2i,selected=null):
   detail.text="Blocks ground sight" if known else "Unscouted · blocks ground sight"
  if limited and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
  if known and point==game.field_decoy:detail.text+="\nDecoy · Draws one pursuer’s attack"
- if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
-  var region="Steam vent" if game.Flood.is_steam(game.info()) else "Floodplain"
+ var ink_tide=game.Flood.is_ink(game.info())
+ if (known or not ink_tide) and (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
+  var region="Steam vent" if game.Flood.is_steam(game.info()) else "Ink-stained ground" if ink_tide else "Floodplain"
   detail.text="%s · up to %d HP"%[region,game.info().flood.damage]+"\n"+game.Flood.forecast(game)
  if not known:
   var last_seen=game.Fog.unconfirmed_reports(game,seen).get(point,0)
@@ -254,9 +255,9 @@ func inspect(game,point: Vector2i,selected=null):
  if point==game.Flood.stop_position(game.info()) and known:
   var stop=game.Flood.stop_scene(game.info())
   if game.site_scene_token({"id":stop}) in game.story_seen:
-   dialogue.text=stop.capitalize()+(" · Pressure released" if game.Flood.is_steam(game.info()) else " · Water diverted");dialogue.show()
+   dialogue.text=stop.capitalize()+(" · Pressure released" if game.Flood.is_steam(game.info()) else " · Ink diverted" if ink_tide else " · Water diverted");dialogue.show()
   elif game.Flood.active(game):
-   dialogue.text=stop.capitalize()+(" · Stop steam here" if game.Flood.is_steam(game.info()) else " · Stop surges here");dialogue.show()
+   dialogue.text=stop.capitalize()+(" · Stop steam here" if game.Flood.is_steam(game.info()) else " · Finish an action to stop the tide" if ink_tide else " · Stop surges here");dialogue.show()
  if show_survey and deadline.is_empty():
   var order=Valley.Orders.tile_caption(game,point)
   if not order.is_empty():dialogue.text=order;dialogue.show()
