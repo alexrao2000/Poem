@@ -36,6 +36,7 @@ var sable_motion=false
 var tem_motion=false
 var jory_motion=false
 var arden_motion=false
+var arden_uses_estoc=false
 var critical=false
 var rig: Skeleton3D
 var motion: SkeletonModifier3D
@@ -166,8 +167,10 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
    add_child(cape)
    cape.configure(model,mesh)
  model.set_meta("company_art",id)
- var cut=unit.get("team","")=="player" and unit.get("weapon","")=="sword" and unit.get("item","")!="estoc"
- arden_motion=cut and id=="recruit_arden" and unit.get("job","")=="Vanguard"
+ var sword=unit.get("team","")=="player" and unit.get("weapon","")=="sword"
+ var cut=sword and unit.get("item","")!="estoc"
+ arden_motion=sword and id=="recruit_arden" and unit.get("job","")=="Vanguard"
+ arden_uses_estoc=arden_motion and not cut
  passing_cut=cut and not arden_motion
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):staff_motion_id=id
  sable_motion=id=="recruit_sable" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
@@ -183,7 +186,9 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL,SableMotion.FINISH]
  if tem_motion:motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.FINISH]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.FINISH]
- if arden_motion:motion.authored_clips=[ArdenMotion.CLIP,ArdenMotion.CRITICAL,ArdenMotion.RECOIL,ArdenMotion.EVADE]
+ if arden_motion:
+  motion.authored_clips=[ArdenMotion.FINISH]
+  if not arden_uses_estoc:motion.authored_clips.append_array([ArdenMotion.CLIP,ArdenMotion.CRITICAL,ArdenMotion.RECOIL,ArdenMotion.EVADE])
  fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))
  aim_focus=AIM_FOCUS.get(unit.job,.47)
  process_priority=1
@@ -197,7 +202,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  if sable_motion:return SableMotion.configure(player,rig,uses_javelin())
  if tem_motion:return TemMotion.configure(player,rig)
  if jory_motion:return JoryMotion.configure(player,rig,uses_javelin())
- if arden_motion:return ArdenMotion.configure(player,rig)
+ if arden_motion:return ArdenMotion.configure(player,rig,arden_uses_estoc)
  return Cut.configure(player,rig) if passing_cut else ""
 
 static func fall_curve_key(id: String,promotion: String,dismounted=false) -> String:
@@ -214,7 +219,7 @@ func pose_overrides() -> Dictionary:
  if sable_motion:return SableMotion.poses(uses_javelin())
  if tem_motion:return TemMotion.poses()
  if jory_motion:return JoryMotion.poses(uses_javelin())
- if arden_motion:return ArdenMotion.poses()
+ if arden_motion:return ArdenMotion.poses(arden_uses_estoc)
  if not passing_cut:return {}
  var poses=Cut.poses()
  poses.critical_recover={"clip":"Sword_Attack","from":.433,"to":1.5333333}
@@ -233,7 +238,7 @@ func combat_pose(key: String):
   _ :expression_target=0.0
 
 func animation_pose(key: String) -> String:
- if (arden_motion or jory_motion) and critical and key=="strike":return "critical_strike"
+ if ((arden_motion and not arden_uses_estoc) or jory_motion) and critical and key=="strike":return "critical_strike"
  return "critical_recover" if critical and key=="recover" else key
 
 func materials_remapped(copies: Dictionary):

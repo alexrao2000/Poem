@@ -71,7 +71,7 @@ func run():
 			if id=="recruit_arden":
 				await check_escort_evasion(app,subject,patient,training)
 				await check_arden_recoil(app,subject,patient,training)
-				if training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
+				await check_arden_exchange(app,patient,training=="dawnblade",training=="standard_bearer")
 			if id=="recruit_sable":
 				await check_shield_recoil(app,subject,patient,training)
 				await check_shield_slip(app,subject,patient,training)
@@ -572,19 +572,17 @@ func check_arden_recoil(app,arden: Dictionary,foe: Dictionary,training: String):
 	assert(app.game.save_data("battle")==state and app.world.visible and not app.stage.visible)
 	print("PASS: Arden braces through a landed ", "arrow" if arrow else "spear", " and resolves the same battle", " on Skip" if skip else " after recovering")
 
-func check_arden_exchange(app,foe: Dictionary,critical: bool):
+func check_arden_exchange(app,foe: Dictionary,critical: bool,skip_finish: bool):
 	var escort=app.selected
-	if critical:
-		var forecast=app.game.forecast(escort,foe)
-		var seeded=false
-		for seed_value in range(1,512):
-			app.game.rng.seed=seed_value
-			var state=app.game.rng.state
-			if app.game.roll_weapon_hit(forecast.hit) and app.game.rng.randi_range(0,99)<forecast.crit:
-				app.game.rng.state=state
-				seeded=true
-				break
-		assert(seeded)
+	var forecast=app.game.forecast(escort,foe)
+	var seeded=false
+	for seed_value in range(1,512):
+		app.game.rng.seed=seed_value
+		var state=app.game.rng.state
+		if app.game.roll_weapon_hit(forecast.hit) and (app.game.rng.randi_range(0,99)<forecast.crit)==critical:
+			app.game.rng.state=state;seeded=true;break
+	assert(seeded and forecast.damage>0)
+	foe.hp=1
 	app.click_tile(app.game.pos(foe))
 	assert(app.target.id==foe.id)
 	var clip=ArdenMotion.CRITICAL if critical else ArdenMotion.CLIP
@@ -592,6 +590,10 @@ func check_arden_exchange(app,foe: Dictionary,critical: bool):
 	var saw_contact=false
 	var saw_guard=false
 	var overhead_in_frame=false
+	var signaled=false
+	var finished=false
+	var planted=[]
+	var resting_hand=Vector3.ZERO
 	app.player_attack()
 	while app.busy:
 		await process_frame
@@ -613,11 +615,31 @@ func check_arden_exchange(app,foe: Dictionary,critical: bool):
 			saw_contact=true
 		if actor.pose_name=="recover":
 			saw_guard=saw_guard or not critical or (actor.player.assigned_animation==clip and edge[0].direction_to(edge[1]).y>.83)
-	assert(escort.acted and saw_set and saw_contact and saw_guard and app.world.visible,
-		"Arden’s exchange must finish all stages. Critical %s, act %s, prepare %s, contact %s, recover %s, map %s."
-		%[critical,escort.acted,saw_set,saw_contact,saw_guard,app.world.visible])
+		if actor.pose_name=="victory_flourish":
+			assert(saw_guard and actor.player.assigned_animation==ArdenMotion.FINISH)
+			var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+			var feet=["foot_l","foot_r"].map(func(foot):return rig.to_global(rig.get_bone_global_pose(rig.find_bone(foot)).origin))
+			var hand=rig.to_global(rig.get_bone_global_pose(rig.find_bone("hand_l")).origin)
+			if planted.is_empty():
+				planted=feet;resting_hand=hand
+			for index in feet.size():assert(feet[index].distance_to(planted[index])<.006)
+			if absf(app.camera.fov-43.0)<.09 and actor.player.current_animation_position>.32 and actor.player.current_animation_position<.48:
+				assert(hand.distance_to(resting_hand)>.10 and absf(edge[0].direction_to(edge[1]).y)<.36)
+				var frame=app.camera.get_viewport().get_visible_rect().grow(-10)
+				var points=feet.duplicate()
+				for point in edge:points.append(point)
+				points.append(actor.socket_position("gaze"))
+				points.append(hand)
+				var pixels=points.map(func(point):return app.camera.unproject_position(point))
+				assert(pixels.all(func(pixel):return frame.has_point(pixel)),str([frame,pixels]))
+				signaled=true
+				if skip_finish:app.skip_combat=true
+		if actor.pose_name=="victory":finished=true
+	assert(escort.acted and foe.hp==0 and saw_set and saw_contact and saw_guard and signaled and finished!=skip_finish and app.world.visible,
+		"Arden’s finish must preserve contact and the map return. Critical %s, prepare %s, contact %s, guard %s, signal %s, finished %s."
+		%[critical,saw_set,saw_contact,saw_guard,signaled,finished])
 	if critical:assert(overhead_in_frame)
-	print("PASS: Arden ", "loads the descending cut in frame" if critical else "sets a high guard", ", contacts the real opponent and regains guard before returning to the map")
+	print("PASS: Arden makes real ", "critical" if critical else "ordinary", " sword contact, recovers his guard and signals with his feet planted", " before Skip" if skip_finish else " before the map return")
 
 func check_sable_exchange(app,foe: Dictionary,skip_finish: bool):
 	var sable=app.selected

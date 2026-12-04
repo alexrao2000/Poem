@@ -4,6 +4,8 @@ extends RefCounted
 ## After a surviving blow, he drops into his rear leg and brings the sword
 ## across his chest before rebuilding his guard.
 ## On a miss, he steps out on his right foot, keeping the sword ready high.
+## After a decisive hit he puts the blade out of the lane and calls the company
+## forward with his free hand.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Rotation=preload("res://scripts/skeletal_contact.gd")
@@ -11,6 +13,7 @@ const CLIP="ArdenEscortCut"
 const CRITICAL="ArdenDescendingCut"
 const RECOIL="ArdenBracedRecoil"
 const EVADE="ArdenOutsideStep"
+const FINISH="ArdenClearTheRoad"
 const SET=.34
 const CONTACT=.50
 const REGUARD=1.02
@@ -19,6 +22,7 @@ const RECOIL_PEAK=.19
 const RECOIL_RESET=.68
 const EVADE_CLEAR=.23
 const EVADE_RESET=.74
+const FINISH_DURATION=.71
 const TRACK_TYPES=[Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]
 const KEYS=[
  [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
@@ -68,8 +72,19 @@ const EVADE_KEYS=[
  [.62,Vector3(-.020,-.028,-.017),Vector3(.029,-.070,.035),Vector3(-.35,1.22,.106),Vector3(-.04,.965,.28),.41],
  [EVADE_RESET,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
+const FINISH_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.12,Vector3(-.023,-.028,-.011),Vector3(.038,-.071,.026),Vector3(-.33,1.10,.112),Vector3(-.23,.75,.39),.13],
+ [.26,Vector3(-.055,-.052,-.026),Vector3(.075,-.22,.078),Vector3(-.365,.94,.15),Vector3(-.73,.12,.53),.62],
+ [.42,Vector3(-.048,-.049,-.020),Vector3(.067,-.26,.069),Vector3(-.37,.91,.17),Vector3(-.95,.025,.30),1.0],
+ [.51,Vector3(-.031,-.036,-.011),Vector3(.042,-.197,.051),Vector3(-.36,.96,.16),Vector3(-.83,.15,.44),.66],
+ [.60,Vector3(-.014,-.020,-.008),Vector3(.018,-.095,.023),Vector3(-.347,1.02,.14),Vector3(-.47,.62,.51),.30],
+ [FINISH_DURATION,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0]
+]
 
-static func poses() -> Dictionary:
+static func poses(estoc=false) -> Dictionary:
+ var finish={"clip":FINISH,"from":0.0,"to":FINISH_DURATION,"duration":FINISH_DURATION,"camera":"sword_signal"}
+ if estoc:return {"victory_flourish":finish}
  var strike={"clip":CLIP,"from":SET,"to":CONTACT}
  var recover={"clip":CLIP,"from":CONTACT,"to":RESET,"duration":.42}
  return {"windup":{"clip":CLIP,"from":0.0,"to":SET,"duration":.40},
@@ -80,9 +95,10 @@ static func poses() -> Dictionary:
   "evade":{"clip":EVADE,"from":0.0,"to":EVADE_CLEAR},
   "evade_recover":{"clip":EVADE,"from":EVADE_CLEAR,"to":EVADE_RESET,"duration":.32},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
-  "hit_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_RESET,"duration":.24}}
+  "hit_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_RESET,"duration":.24},
+  "victory_flourish":finish}
 
-static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
+static func configure(player: AnimationPlayer,rig: Skeleton3D,estoc=false) -> String:
  var idle=player.get_animation("Sword_Idle")
  var grip=rig.get_node_or_null("WeaponHand/Grip")
  var blade=grip.get_node_or_null("Weapon") if grip!=null else null
@@ -97,12 +113,14 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
   return "Arden’s sword cut needs the fitted Vanguard armature."
  var axis=(grip.transform*blade.transform).basis*(blade.get_node("TrailTip").position-blade.get_node("TrailInner").position)
  var library=player.get_animation_library("")
- for variant in [[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS],[RECOIL,RECOIL_KEYS],[EVADE,EVADE_KEYS]]:
-  if library.add_animation(variant[0],bake(idle,rig,pelvis,chest,legs,arms,axis,variant[1],variant[0]==EVADE))!=OK:
+ var variants=[[FINISH,FINISH_KEYS]]
+ if not estoc:variants.append_array([[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS],[RECOIL,RECOIL_KEYS],[EVADE,EVADE_KEYS]])
+ for variant in variants:
+  if library.add_animation(variant[0],bake(idle,rig,pelvis,chest,legs,arms,axis,variant[1],variant[0]))!=OK:
    return "Could not install Arden’s sword animation: "+variant[0]
  return ""
 
-static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,arms: Array,axis: Vector3,keys: Array,sidestep=false) -> Animation:
+static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,arms: Array,axis: Vector3,keys: Array,animation: String) -> Animation:
  var original=[]
  for bone in rig.get_bone_count():original.append(rig.get_bone_pose(bone))
  var duration: float=keys.back()[0]
@@ -126,6 +144,7 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
   feet.append([foot,rig.get_bone_pose_rotation(leg[3]),(knee-hip).slide(hip.direction_to(foot.origin)).normalized()])
  var left=Pose.global_pose(rig,arms[0][2])
  var left_rest=left.origin-Pose.global_pose(rig,arms[0][0]).origin
+ var free_hand_target=Vector3(.18,-.13,.35) if animation==FINISH else Vector3(.11,-.30,.19)
  var right=Pose.global_pose(rig,arms[1][2])
  var elbow_at_rest=[]
  for arm in arms:
@@ -149,16 +168,17 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
    for index in legs.size():
     var foot=feet[index]
     var target: Transform3D=foot[0]
-    if sidestep and index==1:target.origin+=outside_step(time)
+    if animation==EVADE and index==1:target.origin+=outside_step(time)
     Pose.place_foot(rig,legs[index],target,foot[1],foot[2])
    Pose.turn(rig,chest,Basis.from_euler(stance[1]))
    var arm_weight=smoothstep(0,.17,time)*(1.0-smoothstep(duration-.18,duration,time))
    var left_elbow=elbow_at_rest[0].slerp(Vector3(.82,-.63,-.21).normalized(),arm_weight)
    var right_elbow=elbow_at_rest[1].slerp(Vector3(-.64,-.74,-.24).normalized(),arm_weight)
    var shoulder=Pose.global_pose(rig,arms[0][0]).origin
-   var free_hand=shoulder+left_rest.lerp(Vector3(.11,-.30,.19),stance[4])
+   var free_hand=shoulder+left_rest.lerp(free_hand_target,stance[4])
    Pose.place_chain(rig,arms[0],free_hand,left_elbow)
-   Pose.align(rig,arms[0][2],left.basis)
+   var gesture=Vector3(-.48,.25,-.37)*stance[4] if animation==FINISH else Vector3.ZERO
+   Pose.align(rig,arms[0][2],Basis.from_euler(gesture)*left.basis)
    Pose.place_chain(rig,arms[1],stance[2],right_elbow)
    Pose.align(rig,arms[1][2],Basis(Rotation.rotation_between(blade_at_rest,stance[3]))*right.basis)
   for entry in tracks:

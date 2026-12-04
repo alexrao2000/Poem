@@ -40,6 +40,8 @@ After a decisive hit, Jory sits back as the horse settles on all four hooves. He
 
 Arden sets his sword in a high guard with both feet planted. His weight shifts forward as he cuts, then he lifts the edge back to guard before settling. Vanguard, Standard Bearer and Dawnblade use the same guard, cut and recovery in ordinary and critical exchanges. His estoc uses its fitted thrust.
 
+After a decisive hit, Arden lowers the blade away from the road and calls the company forward with his free hand. A front three-quarter shot keeps the blade, gesture and both boots in view before the return to the map. Select **Finishing flourish** in the model viewer to play it with his sword or estoc.
+
 For a miss with Arden’s fitted sword, his left foot holds while his right foot lifts and steps outside the strike. He brings his right foot back under him and returns to high guard before a possible follow-up. The closer melee shot keeps Arden and the passing weapon in frame. Vanguard, Standard Bearer and Dawnblade use the sidestep and can preview it under **Evasion**.
 
 The fitted roster uses the original garment colors with woven cloth, worked leather, and brushed steel. The detail follows each garment’s UVs and fades at screen sizes that can no longer resolve the grain. Lyra’s mantle and trim use the same detail with their existing floor contact. Defeated fighters use the standard fade, including their finished surfaces.

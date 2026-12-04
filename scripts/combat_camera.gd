@@ -130,6 +130,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var direction=signf(defender.x-attacker.x)
   var aim=attacker+Vector3(direction*.12,1.28,0)
   return {"anchor":aim+Vector3(direction*1.85,.43,4.12),"focus":aim,"lens":44.0}
+ if phase=="sword_signal":
+  var direction=signf(defender.x-attacker.x)
+  var aim=attacker+Vector3(direction*.05,1.06,0)
+  return {"anchor":aim+Vector3(direction*1.79,.45,3.97),"focus":aim,"lens":43.0}
  if phase=="defender_detail":
   var direction=signf(defender.x-attacker.x)
   var aim=attacker.lerp(defender,.66)+Vector3.UP*1.02
