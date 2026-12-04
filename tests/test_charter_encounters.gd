@@ -75,6 +75,7 @@ func run():
 			if id=="recruit_arden":
 				await check_escort_evasion(app,subject,patient,training)
 				await check_arden_recoil(app,subject,patient,training)
+				await check_arden_recoil(app,subject,patient,training,true)
 				await check_arden_exchange(app,patient,training=="dawnblade",training=="standard_bearer")
 			if id=="recruit_sable":
 				await check_shield_recoil(app,subject,patient,training)
@@ -91,6 +92,7 @@ func run():
 		choose(app.ui.find_child("EncounterEquipment",true,false),"estoc")
 		choose(app.ui.find_child("EncounterBattlefield",true,false),22)
 		app.ui.find_child("StageRecruitEncounter",true,false).pressed.emit()
+		if not critical:await check_arden_recoil(app,app.selected,app.game.at(app.cursor_tile),"",true)
 		await check_arden_estoc_exchange(app,app.game.at(app.cursor_tile),critical,critical)
 		if not critical:
 			app.show_battle_menu()
@@ -605,7 +607,7 @@ func check_escort_evasion(app,unit: Dictionary,foe: Dictionary,training: String)
 	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
 	print("PASS: ",unit.name," ",training," uses a fitted evasion and returns to the same battle")
 
-func check_arden_recoil(app,arden: Dictionary,foe: Dictionary,training: String):
+func check_arden_recoil(app,arden: Dictionary,foe: Dictionary,training: String,critical=false):
 	var assailant=foe.duplicate()
 	var arrow=training=="standard_bearer"
 	var skip=training=="dawnblade"
@@ -613,7 +615,11 @@ func check_arden_recoil(app,arden: Dictionary,foe: Dictionary,training: String):
 	assailant.weapon="bow" if arrow else "lance"
 	assailant.item="longbow" if arrow else "iron_lance"
 	assailant.x=arden.x+(-2 if arrow else 1);assailant.y=arden.y
-	var landed={"actor":assailant.id,"target":arden.id,"damage":3,"remaining":arden.hp-3,"hit":true,"crit":false}
+	var damage=9 if critical else 3
+	var strike_pose="critical_stagger" if critical else "braced_hit"
+	var recover_pose="critical_hit_recover" if critical else "hit_recover"
+	var clip=ArdenMotion.STAGGER if critical else ArdenMotion.RECOIL
+	var landed={"actor":assailant.id,"target":arden.id,"damage":damage,"remaining":arden.hp-damage,"hit":true,"crit":critical}
 	var reply={"actor":arden.id,"target":assailant.id,"damage":0,"remaining":assailant.hp,"hit":false,"crit":false}
 	var state=app.game.save_data("battle").duplicate(true)
 	var seen={"recoil":false,"recovery":false,"reply":false,"flight":false}
@@ -623,14 +629,14 @@ func check_arden_recoil(app,arden: Dictionary,foe: Dictionary,training: String):
 		if actors.is_empty():return
 		var actor=actors[0]
 		if app.stage.get_node_or_null("CombatProjectile")!=null:seen.flight=true
-		if actor.pose_name=="braced_hit":
-			assert(actor.player.assigned_animation==ArdenMotion.RECOIL)
+		if actor.pose_name==strike_pose:
+			assert(actor.player.assigned_animation==clip)
 			var impact=app.stage.get_node_or_null("CombatImpact")
-			assert(impact!=null and impact.amount.text=="3")
+			assert(impact!=null and impact.amount.text==str(damage))
 			seen.recoil=true
 			if skip:app.skip_combat=true
-		if actor.pose_name=="hit_recover":
-			assert(seen.recoil and actor.player.assigned_animation==ArdenMotion.RECOIL)
+		if actor.pose_name==recover_pose:
+			assert(seen.recoil and actor.player.assigned_animation==clip)
 			seen.recovery=true
 		if actor.pose_name=="windup":
 			assert(seen.recovery)
@@ -640,7 +646,7 @@ func check_arden_recoil(app,arden: Dictionary,foe: Dictionary,training: String):
 	process_frame.disconnect(observe)
 	assert(seen.recoil and seen.recovery!=skip and seen.reply==(not arrow and not skip) and seen.flight==arrow)
 	assert(app.game.save_data("battle")==state and app.world.visible and not app.stage.visible)
-	print("PASS: Arden braces through a landed ", "arrow" if arrow else "spear", " and resolves the same battle", " on Skip" if skip else " after recovering")
+	print("PASS: Arden ", "steps back from a critical " if critical else "braces through a landed ", "arrow" if arrow else "spear", " and resolves the same battle", " on Skip" if skip else " after recovering")
 
 func check_arden_exchange(app,foe: Dictionary,critical: bool,skip_finish: bool):
 	var escort=app.selected

@@ -2,6 +2,7 @@ extends "res://scripts/weapon_floor.gd"
 # A point-first sword thrust over private copies of the source idle motion.
 # The wrist follows the actual blade tip, preserving grip and arm lengths.
 # The existing attack intervals remain compatible with playback and previews.
+const CARRY_POLE=Vector3(-1,-.4,0)
 
 var equipment: Node3D
 var lift=0.0
@@ -47,18 +48,20 @@ func aim_at(point: Vector3):
 
 func clear_aim():has_aim=false
 
+static func carry_at(shoulder: Vector3) -> Transform3D:
+ var up=Vector3(0,.32,.95).normalized()
+ return Transform3D(Basis(Vector3.RIGHT,up.cross(Vector3.RIGHT),up),shoulder+Vector3(-.03,-.25,.23))
+
 func target_pose() -> Transform3D:
  if not holding:return super()
  var shoulder=rig.get_bone_global_pose(chain[2]).origin
- var carry=shoulder+Vector3(-.03,-.25,.23)
  var destination=rig.to_local(aim_point) if has_aim else Vector3(0,1.1,1.4)
  var forward=(destination-shoulder).normalized()
  if absf(forward.dot(Vector3.UP))>.995:forward=Vector3.BACK
  var x=Vector3.UP.cross(forward).normalized();var basis=Basis(x,forward.cross(x),forward)
  var tip=equipment.transform*equipment.get_node("Weapon").transform*equipment.get_node("Weapon/TrailTip").position
  var goal=destination-basis*tip-forward*.28*(1-thrust)
- var up=Vector3(0,.32,.95).normalized();var carry_basis=Basis(Vector3.RIGHT,up.cross(Vector3.RIGHT),up)
- return clear_floor(Transform3D(carry_basis,carry).interpolate_with(Transform3D(basis,goal),smoothstep(0,1,lift)))
+ return clear_floor(carry_at(shoulder).interpolate_with(Transform3D(basis,goal),smoothstep(0,1,lift)))
 
 func bend_pole(desired: Transform3D,upper: Transform3D,elbow: Transform3D) -> Vector3:
- return Vector3(-1,-.4,0) if holding else super(desired,upper,elbow)
+ return CARRY_POLE if holding else super(desired,upper,elbow)

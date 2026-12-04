@@ -190,7 +190,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if tem_motion:motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.STAGGER,TemMotion.FINISH]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.STAGGER,JoryMotion.FINISH]
  if arden_motion:
-  motion.authored_clips=[ArdenMotion.FINISH]
+  motion.authored_clips=[ArdenMotion.FINISH,ArdenMotion.STAGGER]
   if arden_uses_estoc:motion.authored_clips.append_array([ArdenMotion.ESTOC,ArdenMotion.ESTOC_CRITICAL])
   else:motion.authored_clips.append_array([ArdenMotion.CLIP,ArdenMotion.CRITICAL,ArdenMotion.RECOIL,ArdenMotion.EVADE])
   if arden_uses_lamplight:motion.authored_clips.append(ArdenMotion.LAMPLIGHT)

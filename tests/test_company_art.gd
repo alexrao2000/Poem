@@ -373,6 +373,9 @@ func check_arden_estoc(app,unit: Dictionary):
     assert(inner.global_position.direction_to(tip.global_position).dot(grip.global_position.direction_to(target))>.985)
     await arden.pose("recover",.012).finished
     assert(arden.player.assigned_animation==clip and rig.get_bone_global_pose(front).origin.distance_to(stride)<.006)
+ arden.clear_aim()
+ arden.rotation.y=0
+ await check_arden_stagger(arden,rig)
  arden.queue_free()
  print("PASS: Arden’s ",unit.get("promotion","base")," estoc plants the rear foot and reaches both chests in both directions with both thrusts")
 
@@ -856,6 +859,37 @@ func check_arden_cut(actor,rig: Skeleton3D):
    assert(actor.player.assigned_animation==expected)
   actor.clear_aim()
  actor.rotation.y=0
+ await check_arden_stagger(actor,rig)
+
+func check_arden_stagger(actor,rig: Skeleton3D):
+ var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+ var pelvis=rig.find_bone("pelvis")
+ await actor.pose("idle",.008).finished
+ actor.player.seek(actor.poses.idle.from,true,true);actor.refresh_skeleton()
+ var ready=actor.weapon_trail_points()
+ var hit=actor.poses.critical_stagger
+ var recovery=actor.poses.critical_hit_recover
+ assert(hit.clip==ArdenMotion.STAGGER and recovery.clip==hit.clip and hit.to==recovery.from)
+ await actor.pose("critical_stagger",.008).finished
+ actor.player.play(hit.clip,0.0)
+ actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+ var planted=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+ var hips=rig.get_bone_global_pose(pelvis).origin
+ for step in range(ceili(recovery.to*100)+1):
+  var time=minf(step*.01,recovery.to)
+  actor.player.seek(time,true,true);actor.refresh_skeleton()
+  assert(rig.get_bone_global_pose(feet[0]).origin.distance_to(planted[0])<.006)
+  var moving=rig.get_bone_global_pose(feet[1]).origin-planted[1]
+  assert(moving.distance_to(ArdenMotion.recovery_step(time))<.013)
+  for point in actor.weapon_trail_points():assert(point.y>actor.global_position.y+.24)
+ actor.player.seek(hit.to,true,true);actor.refresh_skeleton()
+ assert(rig.get_bone_global_pose(pelvis).origin.y<hips.y-.18)
+ actor.player.seek(recovery.to,true,true);actor.refresh_skeleton()
+ assert(rig.get_bone_global_pose(pelvis).origin.distance_to(hips)<.003)
+ var settled=actor.weapon_trail_points()
+ for index in ready.size():
+  assert(settled[index].distance_to(ready[index])<.025,"Arden's grip moved %.3f m between idle and recovery."%settled[index].distance_to(ready[index]))
+ actor.player.stop()
 
 func check_fall(actor,id: String):
  for listener in actor.pose_listeners:listener.combat_pose("down")
