@@ -524,7 +524,9 @@ func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	var growth=level-1
 	enemy.job=entry.job;enemy.color="#ce7771";enemy.level=level;enemy.xp=0
 	enemy.hp+=growth*2;enemy.pow+=growth;enemy.defense+=growth/2;enemy.resistance+=growth/2;enemy.max_hp=enemy.hp
-	enemy.team="enemy";enemy.acted=false;enemy.moved=false;enemy.boss=index==0
+	enemy.team="enemy";enemy.acted=false;enemy.moved=false
+	if index>0 and entry.get("co_commander",false):enemy.co_commander=true
+	enemy.boss=index==0 or enemy.get("co_commander",false)
 	enemy.ai=entry.get("ai","pursue");enemy.alerted=false
 	if trials.flags.reset_pressure and not enemy.boss and entry.has("raider"):enemy.raider=entry.raider
 	enemy.x=int(entry.position[0]);enemy.y=int(entry.position[1])
@@ -536,6 +538,24 @@ func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 
 static func delayed_enemy(entry: Dictionary) -> bool:
 	return Summons.delayed(entry)
+
+static func eligible_co_commander(entry: Dictionary) -> bool:
+	return not entry.get("name","").strip_edges().is_empty() and not delayed_enemy(entry) and not entry.has("parley") and not entry.has("summon_caster")
+
+static func commander_count(level: Dictionary) -> int:
+	return 1+level.get("enemies",[]).slice(1).filter(func(entry):return entry.get("co_commander",false)).size()
+
+func multi_commander_objective() -> bool:
+	return info().objective=="boss" and not Evac.active(self) and not dispatch_is_objective() and commander_count(info())>1
+
+func standing_commanders() -> Array:
+	return living("enemy").filter(func(unit):return unit.get("boss",false))
+
+func commander_tiles() -> Array[Vector2i]:
+	var tiles: Array[Vector2i]=[]
+	if multi_commander_objective():
+		tiles.assign(Fog.enemies(self).filter(func(unit):return unit.get("boss",false)).map(pos))
+	return tiles
 
 static func reinforcement_schedule(entry: Dictionary,level: Dictionary) -> Dictionary:
 	if entry.has("arrival_site"):
@@ -1534,6 +1554,7 @@ func valid_current_save(data) -> bool:
 			if ids[unit.id].get("fallen",false) and unit.hp>0:return false
 		if unit.x<0 or unit.y<0:return false
 		if not old_authored_camp and (unit.x>=bounds[0].length() or unit.y>=bounds.size()):return false
+	if not valid_commander_formation(data,content.chapters[int(data.chapter)]):return false
 	if not Courier.valid(self,data) or not valid_enemy_waves(data,combat_ids) or not Surrender.valid(self,data,combat_ids):return false
 	if not Raids.valid(self,data) or not SupplyPosts.valid(self,data):return false
 	for unit in data.units:
@@ -1545,6 +1566,23 @@ func valid_current_save(data) -> bool:
 			if carrier.x!=unit.x or carrier.y!=unit.y or carrier.get("escaped_via","")!=unit.get("escaped_via",""):return false
 			if data.units.filter(func(other):return other.get("carried_by","")==carrier.id).size()!=1:return false
 	return Press.valid(self,data) and rewind.valid(self,data)
+
+func valid_commander_formation(data: Dictionary,level: Dictionary) -> bool:
+	if data.stage!="battle":return true
+	if commander_count(level)==1:return not data.units.any(func(unit):return unit.has("co_commander"))
+	var expected={}
+	for index in level.enemies.size():
+		if index==0 or level.enemies[index].get("co_commander",false):expected["enemy_%d"%index]=level.enemies[index]
+	for unit in data.units:
+		var entry=expected.get(unit.id,{})
+		var commander=not entry.is_empty()
+		if unit.get("boss",false)!=commander:return false
+		if not commander:continue
+		var primary=unit.id=="enemy_0"
+		if unit.team!="enemy" or unit.get("co_commander",false)!=not primary:return false
+		if unit.job!=entry.job or unit.name!=(level.boss if primary else entry.name):return false
+		expected.erase(unit.id)
+	return expected.is_empty()
 
 func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 	var waves=data.get("enemy_waves",[])
@@ -1586,6 +1624,8 @@ func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
+	if unit.has("co_commander"):
+		if not in_battle or unit.get("team")!="enemy" or not unit.co_commander is bool or not unit.co_commander or not unit.get("boss",false):return false
 	if not Rallies.valid(unit,in_battle):return false
 	if not Riding.valid(unit,in_battle):return false
 	if unit.has("arrival_pause") and (not in_battle or unit.get("team")!="enemy" or not unit.arrival_pause is bool or not unit.arrival_pause or not unit.get("acted",false) or unit.get("boss",false)):return false

@@ -20,7 +20,7 @@ func run():
     count+=1
    actor.queue_free();await process_frame
   assert(rules.save_data("battle")==saved and rules.rng.state==rng)
- assert(bosses==12 and count==77 and all_classes.size()==7)
+ assert(bosses==12 and count==100 and all_classes.size()==8)
  app.game.start_battle();app.make_map();app.show_battle();app.busy=true
  app.stage.child_entered_tree.connect(func(node):
   if node is Imported:seen.append(node.model.get_meta("enemy_appearance",node.model.get_meta("character_identity",""))))

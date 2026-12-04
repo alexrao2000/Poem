@@ -2375,8 +2375,8 @@
         "presentation": "battlefield",
         "route_position": [0.729167, 0.59375],
         "route_note": "The old intake runs past the drawn survey and the drowned shelves of the east stack hall.",
-        "intro": "The original valley survey is in the archive. Break the guard around its door before the Ward takes the plates.",
-        "tactical_brief": "With fog enabled, finish an action at a shutter lamp to uncover the gallery or the plate vault. The upper bridge is quick and exposed to the gallery bow. The lower service bridge reaches the vault, and a signed east watch roll opens an earlier gangway. Read the muster roll before enemy phase three to recall the low-stair sweep. Reach the return latch if the command press is deployed. Breach the east partition before the copper courier moves on phase five with Chest raids on.",
+        "intro": "Brann holds the gallery while the plate vault examiner gathers the original survey for the Ward. Defeat both commanders before the survey leaves the Archive.",
+        "tactical_brief": "Take the upper bridge to Brann or the lower service bridge to the examiner. A signed east watch roll opens a shorter gangway. With fog on, open a shutter lamp to scout its route. Read the muster roll before enemy phase three to recall the low-stair sweep. Reach the return latch if the command press is deployed. With Chest raids on, breach the east partition before the courier moves on phase five.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
         "site_scenes": [
           {
@@ -2529,7 +2529,7 @@
           {"position": [10, 3], "job": "Ranger", "ai": "sentry", "name": "Gallery bow", "item": "longbow"},
           {"position": [12, 6], "job": "Warden", "ai": "sentry", "name": "Archive medic", "item": "vigil_staff"},
           {"position": [3, 8], "job": "Corsair", "ai": "pursue", "name": "Low stair sweep", "item": "war_hammer", "arrival_turn": 3, "arrival_phase": "enemy"},
-          {"position": [12, 17], "job": "Vanguard", "ai": "sentry", "name": "Plate vault examiner", "item": "hookguard_sword"},
+          {"position": [12, 17], "job": "Vanguard", "ai": "sentry", "name": "Plate vault examiner", "item": "hookguard_sword", "co_commander": true},
           {"position": [34, 16], "job": "Duelist", "ai": "sentry", "name": "Copper courier", "item": "dueling_sword"}
         ],
         "hard_enemies": [

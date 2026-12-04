@@ -55,7 +55,11 @@ func run():
 	assert(Draft.Outcomes.lines(edition.story,25,"opening",resumed.story_seen).any(func(line):return "upside-down e" in line.text))
 	assert(game.restore_save(before)=="battle")
 	unit(game,"enemy_0").hp=0;game.commit_casualties()
-	assert(game.Press.remaining(game.units)==0 and game.result()=="victory" and game.Press.token(24) not in game.story_seen)
+	assert(game.Press.remaining(game.units)==0 and game.result().is_empty() and game.Press.token(24) not in game.story_seen)
+	var examiner=unit(game,"enemy_5")
+	assert(examiner.co_commander and examiner.hp>0)
+	examiner.hp=0;game.commit_casualties()
+	assert(game.result()=="victory")
 	var overlap=copy.data.chapters[24].level.duplicate(true);overlap.deployment_positions[0]=[13,4]
 	assert("press" in copy.battle_problem(overlap))
 	var app=load("res://main.tscn").instantiate();app.settings_path="";root.add_child(app);await process_frame

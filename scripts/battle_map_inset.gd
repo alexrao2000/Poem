@@ -45,6 +45,7 @@ func refresh(game):
  terrain=ImageTexture.create_from_image(image)
  objectives.assign(game.mission_tiles())
  objectives.append_array(game.Fog.relay_points(game))
+ objectives.append_array(game.commander_tiles())
  allies.assign(game.living("player").map(game.pos))
  enemies.clear()
  for unit in game.living("enemy"):

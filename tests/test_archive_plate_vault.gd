@@ -64,6 +64,7 @@ func run():
  map.free();arena.free()
  print("PASS: the Archive keeps its old aisles, deep crossing, Charter Steps gangway, physical vault, and the copper proof carried into the closing scene")
  verify_counterproof(draft,edition)
+ verify_commanders(draft,edition)
  await verify_legacy_archive(draft)
  quit()
 
@@ -125,6 +126,38 @@ func verify_counterproof(draft,edition: Dictionary):
  field.free();arena.free()
  print("PASS: Mara breaches the wall, Nell saves two ingots, the courier can escape on a saved route, and the copper proof opens an alternate crossing on the final chart")
 
+func verify_commanders(draft,edition: Dictionary):
+ var index=draft.index_for("archive")
+ var draft_level=draft.data.chapters[index].level
+ draft_level.enemies[5].arrival_turn=3
+ assert(draft.playtest_problem(index).contains("co-commander"))
+ draft_level.enemies[5].erase("arrival_turn")
+ var transferred=Draft.new()
+ assert(transferred.decode(draft.encode()).is_empty())
+ assert(transferred.compile().content.chapters[index].enemies[5].co_commander)
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"archive_shutters",69517) and game.commander_tiles().is_empty())
+ assert(game.multi_commander_objective() and game.standing_commanders().size()==2)
+ var opening=game.export_code("battle")
+ for order in [[Vector2i(14,4),Vector2i(12,17)],[Vector2i(12,17),Vector2i(14,4)]]:
+  assert(game.import_code(opening)=="battle")
+  var first=game.at(order[0])
+  first.hp=0
+  assert(game.result().is_empty() and game.standing_commanders().size()==1)
+  var saved=game.save_data("battle").duplicate(true)
+  saved.units.erase(saved.units.filter(func(unit):return unit.id==first.id)[0])
+  assert(not game.valid_save(saved),"A commander cannot disappear from a battle save.")
+  var partial=game.export_code("battle")
+  assert(game.import_code(partial)=="battle")
+  assert(game.rewind.use(game) and game.standing_commanders().size()==2)
+  assert(game.import_code(partial)=="battle")
+  game.at(order[1]).hp=0
+  assert(game.result()=="victory" and not game.living("enemy").is_empty())
+ assert(Debug.start(game,"archive_two_fronts",69517))
+ assert(game.commander_tiles()==[Vector2i(14,4),Vector2i(12,17)])
+ assert(game.valid_save(game.save_data("battle")))
+ print("PASS: both Archive commanders must fall, in either order, with fog-safe markers, validated saves and phase recall")
+
 func verify_legacy_archive(draft):
  var app=load("res://main.tscn").instantiate()
  app.settings_path=""
@@ -147,7 +180,17 @@ func verify_legacy_archive(draft):
  assert(resumed.import_code(before.export_code("battle"))=="battle" and resumed.board_size()==Vector2i(16,22))
  assert(resumed.Raids.state(resumed,site)=="carried" and resumed.Raids.destination(resumed,site)==Vector2i(15,10))
  resumed.new_campaign();resumed.chapter=index;resumed.start_battle()
- assert(resumed.board_size()==Vector2i(38,26))
+ assert(resumed.board_size()==Vector2i(38,26) and resumed.standing_commanders().size()==2)
+ var solo=current.duplicate(true)
+ var solo_layout="f22d317f7b5eebee8b62e2c7925d12f63b8784e0a2534fa311e7013f861567d8"
+ solo.chapters[index]=solo.chapters[index].merged(solo.battle_revisions[solo_layout].fields,true)
+ solo.authoring_signature="03b5d2592d5e20aeb5b85c1306e5e6be841cb038c46e4802b495330ca49b65ca"
+ var solo_game=Rules.new(solo)
+ solo_game.chapter=index;solo_game.trials.flags.fog=true;solo_game.start_battle()
+ assert(solo_game.layout_signature()==solo_layout and resumed.import_code(solo_game.export_code("battle"))=="battle")
+ assert(resumed.Fog.active(resumed) and resumed.standing_commanders().size()==1)
+ resumed.standing_commanders()[0].hp=0
+ assert(resumed.result()=="victory" and resumed.at(Vector2i(12,17)).name=="Plate vault examiner")
  await verify_shutters(app,current,index)
  await preload("helpers/game_shutdown.gd").dispose(app)
  print("PASS: a suspended raid keeps the old archive and its exit while a fresh battle uses the east stack hall")
@@ -158,7 +201,9 @@ func verify_shutters(app,content: Dictionary,index: int):
  assert(game.Fog.active(game) and game.terrain(Vector2i(8,17))=="=" and game.terrain(Vector2i(8,14))=="~")
  var bow=game.at(Vector2i(10,3));var examiner=game.at(Vector2i(12,17))
  assert(bow.name=="Gallery bow" and examiner.name=="Plate vault examiner")
+ assert(examiner.co_commander and app.revised_enemies.accepts(examiner))
  app.game=game;app.save_path="/private/tmp/poem-archive-shutters-%d.json"%Time.get_ticks_usec()
+ app.field_map_enabled=true
  app.make_map();app.show_battle()
  assert(not app.unit_nodes[bow.id].visible and not app.unit_nodes[examiner.id].visible)
  for pair in [[Vector2i(5,2),Vector2i(6,2),bow],[Vector2i(9,15),Vector2i(9,16),examiner]]:
@@ -176,6 +221,9 @@ func verify_shutters(app,content: Dictionary,index: int):
   assert(app.unit_nodes[foe.id].visible and is_equal_approx(app.world.get_meta("archive_lamps")[target].get_node("Hood/LampLight").light_energy,1.45))
  var resumed=Rules.new(content)
  assert(resumed.load_game(app.campaign_save_path())=="battle" and resumed.Fog.known(resumed,resumed.pos(bow)) and resumed.Fog.known(resumed,resumed.pos(examiner)))
+ assert(app.field_map.objectives==[game.pos(examiner)] and app.side.has_node("NextCommander"))
+ app.focus_next_standard()
+ assert(app.cursor_tile==game.pos(examiner))
  var scene=scenery_for_lamp(resumed)
  assert(not scene.is_empty() and scene.lit)
  assert(resumed.rewind.use(resumed) and not resumed.Fog.known(resumed,resumed.pos(bow)))

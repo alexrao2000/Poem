@@ -33,7 +33,7 @@ func _init():
 func accepts(unit: Dictionary) -> bool:
  if unit.get("team","")!="enemy" or not str(unit.get("promotion","")).is_empty():return false
  var commander=Commanders.profile(unit)
- if unit.get("boss",false) and commander.is_empty():return false
+ if unit.get("boss",false) and not unit.get("co_commander",false) and commander.is_empty():return false
  var job=unit.get("job","")
  return weapons.has(job) and weapons[job]==unit.get("weapon","")
 

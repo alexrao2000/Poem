@@ -978,10 +978,18 @@ func roads_between_campaign() -> Dictionary:
 			roads_between_template.content.battle_revisions[signature]=drowned_archive_legacy
 		var archive_index=draft.index_for("archive")
 		var archive=roads_between_template.content.chapters[archive_index]
+		var archive_solo_enemies=archive.enemies.duplicate(true)
+		for entry in archive_solo_enemies:entry.erase("co_commander")
+		var archive_solo_intro="The original valley survey is in the archive. Break the guard around its door before the Ward takes the plates."
+		roads_between_template.content.battle_revisions["f22d317f7b5eebee8b62e2c7925d12f63b8784e0a2534fa311e7013f861567d8"]={
+			"chapter":archive_index,"fields":{"enemies":archive_solo_enemies,"intro":archive_solo_intro,
+			"tactical_brief":"With fog enabled, finish an action at a shutter lamp to uncover the gallery or the plate vault. The upper bridge is quick and exposed to the gallery bow. The lower service bridge reaches the vault, and a signed east watch roll opens an earlier gangway. Read the muster roll before enemy phase three to recall the low-stair sweep. Reach the return latch if the command press is deployed. Breach the east partition before the copper courier moves on phase five with Chest raids on."}}
+		drowned_archive_legacy.fields.intro=archive_solo_intro
 		var archive_before_lamps=archive.map.duplicate()
 		archive_before_lamps[17]="~pppp..p~pppp..=ppppppp==p#p.ppppppp.."
 		roads_between_template.content.battle_revisions["52797c1c14f3e5738f92e64b32ed31729776fb1e9c75b9cf5a5dc5f1568d5c8b"]={
 			"chapter":archive_index,"fields":{"map":archive_before_lamps,"fog_enabled":false,
+			"enemies":archive_solo_enemies,"intro":archive_solo_intro,
 			"site_scenes":archive.site_scenes.filter(func(site):return not site.get("signal_light",false)),
 			"tactical_brief":"The upper gallery can fire over the first bridge. Use the lower aisle to reach the return latch when the command press is deployed. The plate vault gives a lower route, and the east watch can lower a shorter gangway. Read the muster roll before enemy phase three to recall the low-stair sweep. In the east stack hall, breach the plaster partition to reach the copper proof before its courier moves on phase five with Chest raids on."}}
 		var greywood_legacy={
@@ -1007,6 +1015,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("98b13040c798ffa32cecbb0c48dd504e11d857bdbad098204b7e63a5cbdb2c1b")
 		roads_between_template.content.prior_charter_signatures.push_front("5932d6bdd65bbf1b2a176acb6be40c05ff68323e792299c9a10d613b29eb1da6")
 		roads_between_template.content.prior_charter_signatures.push_front("5dbecfb93a23c881b9d3e6a38ad13ad549f168958724b6070333441fe9c6cddf")
+		roads_between_template.content.prior_charter_signatures.push_front("03b5d2592d5e20aeb5b85c1306e5e6be841cb038c46e4802b495330ca49b65ca")
 		roads_between_template.content.prior_charter_signatures.push_front("60a3a1872ca09b01d61c63747a7411a8756f22d413a8ebd6a563e4d1cf87fdf6")
 		roads_between_template.content.prior_charter_signatures.push_front("4d3883ca60056060c8c791d17ee54abbed17876f17fa2ef0e41310763ca27389")
 		roads_between_template.content.prior_charter_signatures.push_front("db1c8734daa4cc6704504b356540c5a1aa0521d68b00cb40f861d7b1b20ca1cd")
@@ -1705,6 +1714,11 @@ func objective_text(chapter: Dictionary={}) -> String:
 			if not Rules.Readings.stations(chapter).is_empty():
 				return "Defend for %d phases, defeat every enemy, or visit each lectern and end an enemy phase with an ally holding the defense tile."%chapter.turn_limit
 			return "Keep enemies off the marked position for %d enemy phase%s or defeat every enemy"%[chapter.turn_limit,"" if chapter.turn_limit==1 else "s"]
+		"boss":
+			var commanders=Rules.commander_count(chapter)
+			if commanders==2:return "Defeat both commanders"
+			if commanders>2:return "Defeat all %d commanders"%commanders
+			return "Defeat "+chapter.boss
 		_:return "Defeat "+chapter.boss
 
 func battle_objective_text() -> String:
@@ -1744,6 +1758,9 @@ func battle_objective_text() -> String:
 				var status="Defending" if game.phase=="enemy" and game.standard_hold_turn==game.turn and held==points.size() else "Hold through enemy phase"
 				return "%d/%d held%s · %s"%[held,points.size(),aid,status]
 			if points.size()>1:return "%d/%d standards held%s"%[held,points.size(),aid]
+			return objective_text()
+		"boss":
+			if game.multi_commander_objective():return objective_text()+" · %d remaining"%game.standing_commanders().size()
 			return objective_text()
 		_:return objective_text()
 
@@ -2342,6 +2359,8 @@ func update_side():
 			button_in(side,"Inspect defense [G]",focus_next_standard,busy or game.phase!="player").name="InspectDefense"
 		elif game.capture_tiles().size()>1:
 			button_in(side,"Next standard [G]",focus_next_standard,busy or game.phase!="player").name="NextStandard"
+		elif not game.commander_tiles().is_empty():
+			button_in(side,"Find commander [G]",focus_next_standard,busy or game.phase!="player").name="NextCommander"
 		elif not game.Fog.relay_points(game).is_empty():
 			button_in(side,"Next relay signal [G]",focus_next_standard,busy or game.phase!="player").name="NextRelaySignal"
 		if game.Courier.active(game) and not game.dispatch_is_objective():
@@ -2735,7 +2754,7 @@ func _input(event):
 			toggle_tracked_threat();get_viewport().set_input_as_handled();return
 		if event.keycode in [KEY_X,KEY_Y] and not event.echo and cycle_attack_weapon(1 if event.keycode==KEY_X else -1):
 			get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_G and not event.echo and (game.Evac.active(game) or game.dispatch_is_objective() or game.info().objective=="defend" or game.capture_tiles().size()>1 or not game.Fog.relay_points(game).is_empty()):
+		if event.keycode==KEY_G and not event.echo and (game.Evac.active(game) or game.dispatch_is_objective() or game.info().objective=="defend" or game.capture_tiles().size()>1 or not game.commander_tiles().is_empty() or not game.Fog.relay_points(game).is_empty()):
 			focus_next_standard();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_J and not event.echo and (not game.Fog.visible_sites(game).is_empty() or (game.Courier.pending(game) and not game.dispatch_is_objective())):
 			focus_next_site();get_viewport().set_input_as_handled();return
@@ -7197,6 +7216,8 @@ func cycle_ready_ally(direction: int):
 func focus_next_standard():
 	if game.Evac.active(game):focus_next_map_point(game.Evac.points(game));return
 	if game.dispatch_is_objective():focus_dispatch();return
+	var commanders=game.commander_tiles()
+	if not commanders.is_empty():focus_next_map_point(commanders);return
 	var relay=game.Fog.relay_points(game)
 	if not relay.is_empty():focus_next_map_point(relay);return
 	var goals=game.mission_tiles()

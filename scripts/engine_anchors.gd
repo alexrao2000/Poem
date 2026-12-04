@@ -20,7 +20,7 @@ static func state(game) -> Dictionary:
  return feeds
 
 static func bonus(game,unit: Dictionary) -> int:
- if unit.get("team","")!="enemy" or not unit.get("boss",false) or unit.weapon!="magic":return 0
+ if unit.get("team","")!="enemy" or not unit.get("boss",false) or unit.get("co_commander",false) or unit.weapon!="magic":return 0
  return state(game).live*MIGHT
 
 static func feed_ratio(game) -> float:

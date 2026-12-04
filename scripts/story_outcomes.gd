@@ -104,7 +104,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
 static func commander_victory_token(game) -> String:
  if not game.info().get("track_commander_fate",false) or game.completed or game.result()!="victory":return ""
  for unit in game.units:
-  if unit.team=="enemy" and unit.get("boss",false):
+  if unit.team=="enemy" and unit.get("boss",false) and not unit.get("co_commander",false):
    return token(game.chapter,COMMANDER_SURVIVES if unit.hp>0 else COMMANDER_FALLS)
  return ""
 

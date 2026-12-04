@@ -130,7 +130,7 @@ static func eraser_names(level: Dictionary) -> Array:
  for foe in roster:unique[foe.get("name","")]=unique.get(foe.get("name",""),0)+1
  return roster.slice(1).filter(func(foe):
   var name=foe.get("name","")
-  return not name.is_empty() and unique[name]==1 and foe.get("ai","pursue") in ["pursue","sentry"]
+  return not name.is_empty() and unique[name]==1 and not foe.get("co_commander",false) and foe.get("ai","pursue") in ["pursue","sentry"]
  ).map(func(foe):return foe.name)
 
 static func enemy_erasers_active(game) -> bool:

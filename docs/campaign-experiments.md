@@ -324,6 +324,10 @@ With **Leader claims the primary standard** enabled, the leader always deploys o
 
 Switching it on during a battle without the leader applies at the next deployment. The rule applies to seize objectives, including a war table with multiple standards. Try **The tollhouse standard** in Debug. The Nintendo DS manual describes how Marth claims seize points in *Shadow Dragon*. [Nintendo’s Shadow Dragon manual](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_ds_21/Manual_NintendoDS_FireEmblemShadowDragon_EN.pdf#page=10)
 
+## Two commanders in the Drowned Archive
+
+In **Beneath the Flood Line**, Brann holds the gallery and the examiner guards the plate vault. Both must fall to recover the original survey. The upper bridge brings the company under the gallery bow. The lower service bridge reaches the vault lamp. If the east watch signed its roll at Charter Steps, their gangway gives the company a shorter southern approach. Use **G** or the field map to find a commander once they come into sight. Try **Two fronts at the Archive** in Debug for a turn with both fights in reach.
+
 ## High ground
 
 Enable **High ground** to raise the marked ridges at West Beacon and the terraces at Charter Steps. A grounded fighter attacking downhill gets +15 hit and +2 damage before defenses. Attacking uphill costs 15 hit. Same-height exchanges and exchanges involving an airborne fighter use the ordinary forecast. Both armies use the same rule. The terraces keep the movement cost of the ground underneath.

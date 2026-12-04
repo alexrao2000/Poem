@@ -543,6 +543,7 @@ func copy_placement(index: int,from: Vector2i,to: Vector2i) -> String:
  else:
   var copied=group[source.index].duplicate(true)
   copied.position=position
+  copied.erase("co_commander")
   group.append(copied)
  return ""
 
@@ -962,7 +963,8 @@ func map_structure_problem(level: Dictionary) -> String:
   return "A battle supports up to %d deployment tiles."%MAX_DEPLOYMENTS
  for key in ["enemies","hard_enemies"]:
   if not level.get(key) is Array or level[key].size()>MAX_ENEMY_PLACEMENTS:return "A battle supports up to 24 placements in each enemy group."
-  for enemy in level[key]:
+  for index in level[key].size():
+   var enemy=level[key][index]
    if not enemy is Dictionary or not templates.classes.has(enemy.get("job")) or not point_valid(enemy.get("position")):
     return "An enemy needs a class and a tile."
    if enemy.get("ai","pursue") not in STRATEGIES or not valid_text(enemy.get("name",""),80):return "An enemy has an invalid strategy or name."
@@ -980,6 +982,9 @@ func map_structure_problem(level: Dictionary) -> String:
     return "Choose a valid crossing for the reinforcement."
    if enemy.has("summon_caster") and (not valid_text(enemy.summon_caster,80) or enemy.summon_caster.is_empty()):
     return "Choose a named caster for the summon."
+   if not enemy.get("co_commander",false) is bool:return "Choose whether the enemy is a co-commander."
+   if enemy.get("co_commander",false) and (key!="enemies" or index==0 or not Rules.eligible_co_commander(enemy)):
+    return "Give the co-commander role to a named enemy other than the first. Deploy them in both difficulties and clear their reserve and recruitment orders."
    if enemy.has("wing_mount") and (enemy.job!="Rider" or not enemy.wing_mount is bool or not enemy.wing_mount):return "Give a reedwing mount to a Rider."
    if enemy.has("item") and not gear_for(enemy.job).any(func(item):return item.id==enemy.item):
     return "An enemy has equipment their class cannot use."
@@ -1104,6 +1109,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
     var at_edge=int(exit[0]) in [0,level.map[0].length()-1] or int(exit[1]) in [0,level.map.size()-1]
     if level.presentation=="valley_table" or not at_edge or not walkable(level,exit) or exit==site.position:return "Give a raided chest a separate walkable exit at the edge of a battlefield."
     var raider=keeper[0]
+    if raider.get("co_commander",false):return "Assign the chest raid to an enemy who can leave the battlefield."
     if raider.get("ai","pursue")=="guard" or raider.job=="Warden" or Rules.delayed_enemy(raider):return "A chest raider must be a mobile weapon user on the field at deployment."
     var assigned=Rules.Raids.sites(level).filter(func(other):return other.chest.keeper==site.chest.keeper)
     if assigned.size()>1:return "Give each raider only one chest order."

@@ -670,6 +670,7 @@ func edit_tile(point: Vector2i,erase: bool):
   layout.deployment_positions=layout.deployment_positions.filter(func(site):return not same_tile(site,point))
   for group in ["enemies","hard_enemies"]:
    layout[group]=layout[group].filter(func(enemy):return not same_tile(enemy.position,point))
+  if not layout.enemies.is_empty():layout.enemies[0].erase("co_commander")
  elif brush==1:
   if layout.deployment_positions.any(func(site):return same_tile(site,point)):return
   if layout.deployment_positions.size()>=Draft.MAX_DEPLOYMENTS:
@@ -751,7 +752,7 @@ func build_encounters():
      if site.get("floodgate",{}).get("eraser","")==old_name:site.floodgate.eraser=value
    last_name[0]=value
   enemy.name=value
-  selector.set_item_text(enemy_index,encounter_name(enemy,enemy_index,layout.enemies.size()))
+  sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector)
   changed())
  field_label(row(encounter_panel),"Display name",display)
  var fields=GridContainer.new();fields.columns=2
@@ -796,8 +797,18 @@ func build_encounters():
   changed())
  strength.name="EditorEncounterLevel";field_label(fields,"Level override",strength)
  heading(encounter_panel,"Use 0 to inherit the chapter’s default level.",15)
- var is_commander=enemy_index==0 and not layout.enemies.is_empty()
- if is_commander and layout.presentation!="valley_table":
+ var primary=enemy_index==0 and not layout.enemies.is_empty()
+ var hard_only=enemy_index>=layout.enemies.size()
+ var is_commander=primary or enemy.get("co_commander",false)
+ if not primary and not hard_only:
+  var commander=CheckButton.new();commander.name="EditorCoCommander";commander.text="Co-commander"
+  commander.button_pressed=enemy.get("co_commander",false)
+  field_label(fields,"Battle role",commander)
+  commander.toggled.connect(func(enabled):
+   if enabled:enemy.co_commander=true
+   else:enemy.erase("co_commander")
+   grid.queue_redraw();changed();build_encounters())
+ if primary and layout.presentation!="valley_table":
   var press=choice(["None"]+Draft.Rules.Press.FACINGS.keys(),layout.get("press_facing","None"),func(value):
    if value=="None":layout.erase("press_facing")
    else:layout.press_facing=value
@@ -811,7 +822,6 @@ func build_encounters():
    network.name="EditorCommanderAnchorNetwork"
    field_label(fields,"Anchor network",network)
  if not is_commander:build_field_talk(encounter_panel,enemy)
- var hard_only=enemy_index>=layout.enemies.size()
  var group=layout.hard_enemies if hard_only else layout.enemies
  var other=layout.enemies if hard_only else layout.hard_enemies
  var membership=CheckButton.new();membership.name="EditorEnemyHardOnly";membership.text="Hard only"
@@ -893,8 +903,13 @@ func build_encounters():
  role.set_item_text(0,"Class default");role.set_item_text(1,"Advance as a raider");role.set_item_text(2,"Hold position")
  field_label(fields,"Retry deployment",role)
  action(encounter_panel,"Make commander",func():
+  if enemy.get("co_commander",false):
+   enemy.erase("co_commander")
+   var previous=layout.enemies[0]
+   previous.co_commander=true
+   if previous.get("name","").strip_edges().is_empty():previous.name="Garrison commander"
   layout.enemies.remove_at(enemy_index);layout.enemies.push_front(enemy)
-  selected_enemy=0;grid.queue_redraw();changed();build_encounters(),is_commander or enemy_index>=layout.enemies.size()).name="EditorMakeCommander"
+  selected_enemy=0;grid.queue_redraw();changed();build_encounters(),primary or hard_only).name="EditorMakeCommander"
  sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector)
 
 func build_hard_bonuses(layout: Dictionary):
@@ -993,13 +1008,18 @@ func sync_encounter_arrival(enemy: Dictionary,index: int,standard_count: int,sel
  selector.set_item_text(index,encounter_name(enemy,index,standard_count))
  var commander=encounter_panel.get_node_or_null("EditorMakeCommander")
  if commander!=null:commander.disabled=index==0 or index>=standard_count or Draft.Rules.delayed_enemy(enemy)
+ var co_commander=encounter_panel.find_child("EditorCoCommander",true,false)
+ if co_commander!=null:
+  co_commander.disabled=not co_commander.button_pressed and not Draft.Rules.eligible_co_commander(enemy)
+  co_commander.tooltip_text="Give the enemy a name and clear reserve and recruitment orders." if co_commander.disabled else "In a commander battle, the company must defeat this enemy too."
  var role=encounter_panel.find_child("EditorEnemyRetryRole",true,false)
- if role!=null:role.disabled=index==0 or not Draft.Rules.reinforcement_schedule(enemy,level()).is_empty()
+ if role!=null:role.disabled=index==0 or enemy.get("co_commander",false) or not Draft.Rules.reinforcement_schedule(enemy,level()).is_empty()
 
 func encounter_name(enemy: Dictionary,index: int,standard_count: int) -> String:
  var name=enemy.get("name","").strip_edges()
  if name.is_empty():name=enemy.job
  var role=" · Commander" if index==0 and standard_count>0 else " · Hard only" if index>=standard_count else ""
+ if enemy.get("co_commander",false):role=" · Co-commander"
  var schedule=Draft.Rules.reinforcement_schedule(enemy,level())
  if schedule.has("arrival_site"):role+=" · Crossing response"
  elif schedule.get("arrive_on_defense",false):role+=" · Counterattack"

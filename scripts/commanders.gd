@@ -27,7 +27,7 @@ static func profile(unit: Dictionary) -> Dictionary:
 static func take_challenge(attacker: Dictionary,defender: Dictionary,chapter_boss: String,seen: Array) -> Dictionary:
  var commander=attacker if attacker.get("team","")=="enemy" else defender
  var opponent=defender if commander==attacker else attacker
- if commander.get("name","")!=chapter_boss or opponent.get("team","")!="player":return {}
+ if commander.get("name","")!=chapter_boss or commander.get("co_commander",false) or opponent.get("team","")!="player":return {}
  var entry=portrait_profile(commander)
  if not entry.has("challenge"):return {}
  var key="challenge_"+entry.id
@@ -43,7 +43,7 @@ static func take_exchange(game,kind: String,first: Dictionary,second: Dictionary
  var recruit=second if first.team=="enemy" else first
  var counterpart=first if first.team=="enemy" else second
  if recruit.team!="player":return {}
- if kind=="commander" and (counterpart.team!="enemy" or not counterpart.get("boss",false) or counterpart.name!=game.info().boss):
+ if kind=="commander" and (counterpart.team!="enemy" or not counterpart.get("boss",false) or counterpart.get("co_commander",false) or counterpart.name!=game.info().boss):
   return {}
  if kind=="heal" and (first.team!="player" or second.team!="player" or first.id==second.id):
   return {}
