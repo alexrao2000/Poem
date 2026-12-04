@@ -3,6 +3,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Assists=preload("res://scripts/field_assists.gd")
 func _initialize():call_deferred("run")
 
 func run():
@@ -46,8 +47,51 @@ func run():
  check_service_bridge(edition)
  await check_scene(edition.content)
  await check_bridge_scene(edition.content)
+ await check_covered_withdrawal(edition.content)
  print("PASS: authoring roundtrip, range, deterministic wall strikes, wear, partial save, permanent opening for the battle, story response, map fixtures and enemy route choice")
  quit()
+
+func check_covered_withdrawal(content: Dictionary):
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-covered-retreat-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var rear=Vector2i(6,17);var bank=Vector2i(7,17);var span=Vector2i(8,17)
+ for skip in [false,true]:
+  var game=Rules.new(content);assert(Debug.start(game,"archive_covered_retreat",81417))
+  var sable=game.at(bank);var arden=game.at(span);var tem=game.DeathDoor.passenger(game,arden)
+  var mara=game.at(Vector2i(7,16));var lyra=game.at(Vector2i(6,18))
+  var bridge=game.Barriers.targets(game,mara)[0]
+  assert(tem.id=="recruit_tem" and arden.acted and game.Barriers.strike(game,mara,bridge.id).is_empty())
+  game.trials.flags.covered_retreat=false
+  assert("withdraw" not in Assists.choices(game,sable,arden))
+  game.trials.flags.covered_retreat=true;lyra.y=rear.y
+  assert(Assists.withdrawal(game,sable,arden).is_empty())
+  lyra.y=18;game.trials.flags.status_staves=true;arden.frozen=true
+  assert(Assists.withdrawal(game,sable,arden).is_empty())
+  arden.erase("frozen")
+  var plan=Assists.withdrawal(game,sable,arden)
+  assert(plan=={"leader_from":bank,"leader_to":rear,"ally_from":span,"ally_to":bank})
+  var previous=game.save_data("battle").duplicate(true)
+  app.game=game;app.make_map();app.selected=sable;app.show_battle()
+  app.show_field_assists();app.ui.find_child("PlanWithdrawal_recruit_arden",true,false).pressed.emit()
+  assert(app.screen=="withdrawal" and app.markers.has_node("WithdrawalPreview/LeaderLanding"))
+  app.close_withdrawal_forecast()
+  assert(app.screen=="field_assists" and not app.markers.has_node("WithdrawalPreview") and game.save_data("battle")==previous)
+  app.ui.find_child("PlanWithdrawal_recruit_arden",true,false).pressed.emit()
+  app.ui.find_child("ConfirmWithdrawal",true,false).pressed.emit()
+  assert(app.busy and sable.acted and arden.acted and game.at(span)==null and not app.markers.has_node("WithdrawalPreview"))
+  var loaded=Rules.new(content)
+  assert(loaded.load_game(app.save_path)=="battle" and loaded.at(rear).id==sable.id and loaded.at(bank).id==arden.id)
+  assert(game.pos(tem)==bank and tem.carried_by==arden.id and tem.bleed_turns==game.rescue_window)
+  assert(loaded.pos(loaded.DeathDoor.passenger(loaded,loaded.at(bank)))==bank)
+  if skip:
+   var tab=InputEventKey.new();tab.keycode=KEY_TAB;tab.pressed=true;app._input(tab)
+  while app.busy:await process_frame
+  assert(app.unit_nodes[sable.id].position.is_equal_approx(app.map_position(rear)))
+  assert(app.unit_nodes[arden.id].position.is_equal_approx(app.map_position(bank)) and app.screen=="battle")
+  assert(game.Barriers.strike(game,mara,bridge.id).left==0 and game.terrain(span)=="~")
+  assert(game.rewind.use(game) and game.at(span).id==arden.id and game.terrain(span)=="=")
+ await preload("helpers/game_shutdown.gd").dispose(app)
+ print("PASS: covering withdrawal previews both landings, saves before the animation, keeps the patient with the carrier, and clears the bridge for Mara. Tab and phase recall preserve the same result.")
 
 func check_service_bridge(edition: Dictionary):
  var game=Rules.new(edition.content)

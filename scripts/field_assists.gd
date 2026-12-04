@@ -1,6 +1,6 @@
 extends RefCounted
 ## Adjacent ally actions. Displacing a carrier also displaces their passenger.
-const LABELS={"teach_lesson":"Teach","give_passenger":"Hand over","take_passenger":"Take over","pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","refresh":"Dance","supply":"Give tonic"}
+const LABELS={"teach_lesson":"Teach","give_passenger":"Hand over","take_passenger":"Take over","pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","withdraw":"Covering withdrawal","refresh":"Dance","supply":"Give tonic"}
 
 static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
  var commands: Array[String]=[]
@@ -17,9 +17,20 @@ static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
   var beyond=game.pos(ally)*2-game.pos(actor)
   if game.travel_cost(ally,game.terrain(beyond))>0 and game.at(beyond)==null:commands.append("shove")
   if game.travel_cost(ally,game.terrain(game.pos(actor)))>0 and game.travel_cost(actor,game.terrain(game.pos(ally)))>0:commands.append("swap")
+ if not withdrawal(game,actor,ally).is_empty():commands.append("withdraw")
  if game.trials.flags.dance and actor.job=="Duelist" and ally.job!="Duelist" and ally.acted:commands.append("refresh")
  if game.trials.flags.trade_tonics and actor.potions>0 and ally.potions<2:commands.append("supply")
  return commands
+
+static func withdrawal(game,actor: Dictionary,ally: Dictionary) -> Dictionary:
+ if not game.trials.flags.covered_retreat or actor.team!="player" or ally.team!="player":return {}
+ if not game.can_act(actor) or ally.hp<=0 or not ally.get("carried_by","").is_empty() or game.distance(actor,ally)!=1:return {}
+ var origin=game.pos(actor);var front=game.pos(ally);var rear=origin*2-front
+ if game.at(origin)!=actor or game.at(front)!=ally or game.at(rear)!=null or not game.Fog.known(game,rear):return {}
+ for member in [actor,ally]:
+  if member.get("airborne",false) or game.movement_allowance(member)<=0:return {}
+ if game.travel_cost(actor,game.terrain(rear))<=0 or game.travel_cost(ally,game.terrain(origin))<=0:return {}
+ return {"leader_from":origin,"leader_to":rear,"ally_from":front,"ally_to":origin}
 
 static func place(game,unit: Dictionary,tile: Vector2i):
  unit.x=tile.x;unit.y=tile.y
@@ -51,6 +62,10 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
   "swap":
    place(game,actor,end)
    place(game,ally,start)
+  "withdraw":
+   place(game,actor,start*2-end)
+   place(game,ally,start)
+   actor.moved=true
   "refresh":
    refresh(ally)
   "supply":

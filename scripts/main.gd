@@ -315,7 +315,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else FieldAudio.location_track(level)
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","reading_orders","triage","field_assists","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","reading_orders","triage","field_assists","withdrawal","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -2874,6 +2874,8 @@ func _unhandled_input(event):
 		close_phase_losses();get_viewport().set_input_as_handled();return
 	if screen=="debug_tools" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_options(options_return);get_viewport().set_input_as_handled();return
+	if screen=="withdrawal" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+		close_withdrawal_forecast();get_viewport().set_input_as_handled();return
 	if screen in ["credits","campaign_rules"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		interface_audio.cue("back");show_title();get_viewport().set_input_as_handled();return
 	if screen in ["model","arena_preview"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
@@ -6961,6 +6963,9 @@ func show_field_assists():
 		if commands.is_empty():continue
 		label_in(panel,ally.name+" · "+game.class_name_for(ally),22,GOLD)
 		for command in commands:
+			if command=="withdraw":
+				button_in(panel,FieldAssists.LABELS[command],show_withdrawal_forecast.bind(ally)).name="PlanWithdrawal_"+ally.id
+				continue
 			var description=""
 			match command:
 				"give_passenger","take_passenger":
@@ -6988,6 +6993,65 @@ func perform_field_assist(ally: Dictionary,command: String):
 	play_sfx("heal" if command=="refresh" else "select")
 	show_battle()
 	finish_action()
+
+func show_withdrawal_forecast(ally: Dictionary):
+	if busy or selected==null:return
+	var plan=FieldAssists.withdrawal(game,selected,ally)
+	if plan.is_empty():return
+	screen="withdrawal";reset_ui()
+	var frame=menu_panel(375,false,294,true)
+	frame.get_parent().name="WithdrawalForecast"
+	label_in(frame,"Covering withdrawal",28,GOLD)
+	label_in(frame,"%s steps back and %s follows."%[selected.name,ally.name],20)
+	var passenger=game.DeathDoor.passenger(game,ally)
+	if passenger!=null:
+		label_in(frame,passenger.name+(" moves with the pair." if passenger.get("paired",false) else " stays with "+ally.name+"."),18)
+	label_in(frame,selected.name+" spends an action.",17)
+	var confirm=InterfaceSkin.primary(button_in(frame,"Withdraw together",perform_withdrawal.bind(ally)))
+	confirm.name="ConfirmWithdrawal"
+	button_in(frame,"Return to assists",close_withdrawal_forecast).grab_focus()
+	highlight(game.Fog.sight(game))
+	var preview=Node3D.new();preview.name="WithdrawalPreview";markers.add_child(preview)
+	MapOverlay.tiles(preview,[plan.leader_to],Color(.27,.74,.68,.54),.039,"LeaderLanding",map_height)
+	MapOverlay.tiles(preview,[plan.ally_to],Color(.97,.70,.29,.49),.041,"AllyLanding",map_height)
+	MapOverlay.route(preview,[plan.leader_from,plan.leader_to],map_height)
+	MapOverlay.route(preview,[plan.ally_from,plan.ally_to],map_height)
+	var points=[map_position(plan.leader_to),map_position(plan.ally_from)+Vector3.UP*1.1]
+	map_navigation.frame_action(points,frame.get_parent().get_global_rect())
+
+func close_withdrawal_forecast():
+	show_field_assists()
+	highlight()
+
+func perform_withdrawal(ally: Dictionary):
+	if busy or selected==null or not action_save_ready():return
+	var leader=selected
+	var plan=FieldAssists.withdrawal(game,leader,ally)
+	if plan.is_empty():close_withdrawal_forecast();return
+	var before=game.Fog.sight(game) if game.Fog.active(game) else null
+	if not FieldAssists.apply(game,leader,ally,"withdraw"):return
+	busy=true;skip_combat=false
+	show_battle(before)
+	if not checkpoint_action("withdrawal"):show_battle();return
+	battle_hint.text="Tab · Skip withdrawal";arrange_battle_hint()
+	play_sfx("guard")
+	var motion=create_tween().set_parallel(true)
+	for order in [[leader,plan.leader_from,plan.leader_to],[ally,plan.ally_from,plan.ally_to]]:
+		var unit=order[0];var figure=unit_nodes.get(unit.id)
+		if not is_instance_valid(figure):continue
+		var from: Vector2i=order[1];var to: Vector2i=order[2]
+		var start=map_position(from);var finish=map_position(to);var crossing=MapSurface.crossing(start,finish)
+		figure.position=start;figure.face_step(from-to)
+		map_facings[unit.id]=figure.player.facing
+		var delay=.0 if unit==leader else .065
+		motion.tween_method(func(progress: float):
+			figure.position=start.lerp(crossing,progress*2.0) if progress<.5 else crossing.lerp(finish,(progress-.5)*2.0)
+			,0.0,1.0,.38).set_delay(delay)
+	await combat_wait(motion)
+	skip_combat=false;busy=false
+	show_battle()
+	if before==null:show_notice("Withdrew together.")
+	await finish_action(before,"Withdrew together.")
 
 func show_triage(focus_patient: Dictionary={}):
 	if selected==null or not game.can_act(selected):return

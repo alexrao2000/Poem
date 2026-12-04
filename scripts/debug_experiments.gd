@@ -10,6 +10,7 @@ const LUNGE_COMPANY={"lyra":Vector2i(7,2),"recruit_arden":Vector2i(11,3),"recrui
 const SHUTTER_COMPANY={"lyra":Vector2i(3,2),"recruit_arden":Vector2i(5,2),"recruit_sable":Vector2i(7,15),"recruit_linnet":Vector2i(9,15)}
 const ARCHIVE_FRONTS={"lyra":Vector2i(12,4),"recruit_arden":Vector2i(13,4),"recruit_linnet":Vector2i(9,16),"recruit_tem":Vector2i(9,17)}
 const ARCHIVE_CROSSING={"lyra":Vector2i(6,18),"mara":Vector2i(7,17),"recruit_linnet":Vector2i(7,16),"recruit_tem":Vector2i(8,17)}
+const ARCHIVE_WITHDRAWAL={"lyra":Vector2i(6,18),"mara":Vector2i(7,16),"recruit_sable":Vector2i(7,17),"recruit_arden":Vector2i(8,17),"recruit_tem":Vector2i(9,17)}
 const CHARTER_TRIAGE={"lyra":Vector2i(15,10),"sera":Vector2i(19,12),"oren":Vector2i(19,16),"recruit_meret":Vector2i(18,12),"recruit_linnet":Vector2i(21,16)}
 const FOLIO_COMPANY={"lyra":Vector2i(8,10),"oren":Vector2i(9,8),"sera":Vector2i(6,8),"ivo":Vector2i(5,10)}
 const GREYWOOD_RAIN={"id":"greywood_rain_sight","title":"When the creek disappears","chapter":2,
@@ -81,6 +82,7 @@ const SETUPS=[
  {"id":"archive_shutters","title":"Light below the flood line","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"The gallery and the plate vault are dark. Arden has reached the upper shutter. Linnet is across the first intake near the low lamp, and Sable is on the opposite bank.","steps":"Move Arden east and have him wait at the gallery lamp to uncover the bowman. Move Linnet south and wait to reveal the vault examiner. Sable can cross the service bridge to join Linnet."},
  {"id":"archive_two_fronts","title":"Two fronts at the Archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"Arden has reached Brann in the gallery, and Tem faces the examiner from the vault bridge. Both commanders are wounded.","steps":"Press G to move between the commanders in sight. Have Arden strike Brann and Tem shoot the examiner. Try either order and see when the Archive falls."},
  {"id":"archive_cut_bridge","title":"Boards in the intake","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","tactical_rewind"],"rules":"Mara is at the west end of the service bridge. Tem is still on the boards, and the Plate vault examiner is on the east bank.","steps":"Move Tem west and finish his action. Have Mara strike the service bridge. The examiner must go around by the south crossing. Use phase recall to try holding the service bridge instead."},
+ {"id":"archive_covered_retreat","title":"Last off the service bridge","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","covered_retreat","tactical_rewind"],"rules":"Arden is carrying Tem and has already spent his action. Sable holds the west end of the service bridge. Mara is ready to cut it when the company is clear.","steps":"Select Sable, open Assist an ally, and choose Covering withdrawal for Arden. After both step back, strike the service bridge with Mara’s throwing axe."},
  {"id":"council_countermarch","title":"The flag above the rail","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"Vey is still guarding the paved road. Lyra is one step from the council standard and Sable has yet to take the abbey flag.","steps":"Move Lyra one square north onto the council standard, then end the phase. Vey heads for the steps, leaving the road that Jory needs. Replay and leave the flag empty to see her hold position."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
  {"id":"steps_encircle","title":"Three sides of the stair","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["encircle","tactical_rewind","durability"],"rules":"Arden has the top of the stair. Sable holds the east landing. Lyra faces the wounded guard from below, with a seal bearer behind her.","steps":"Have Lyra target the Upper stair guard. Compare the ordinary forecast with Encircle, then confirm. If Arden or Sable spends their action first, the formation closes. Phase recall lets you try either approach again."},
@@ -380,11 +382,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not SHUTTER_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   var shutters=level.get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
   if not ["gallery_shutter","vault_shutter"].all(func(key):return shutters.any(func(site):return site.id==key)):return false
- if id=="archive_cut_bridge":
+ if id in ["archive_cut_bridge","archive_covered_retreat"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Drowned Archive" or level.deployment<ARCHIVE_CROSSING.size():return false
-  if not ARCHIVE_CROSSING.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  var company=ARCHIVE_CROSSING if id=="archive_cut_bridge" else ARCHIVE_WITHDRAWAL
+  if level.place!="Drowned Archive" or level.deployment<company.size():return false
+  if not company.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="service_bridge" and game.Barriers.is_bridge(site) and game.Barriers.point(site)==ARCHIVE_CROSSING.recruit_tem):return false
+  if id=="archive_covered_retreat":
+   var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+   if not (company.values()+[Vector2i(6,17)]).all(func(tile):
+    return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"] and not level.enemies.any(func(enemy):return game.Winch.point(enemy.position)==tile)):return false
  if id=="archive_two_fronts":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or level.objective!="boss" or level.deployment<ARCHIVE_FRONTS.size():return false
@@ -772,6 +779,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="archive_shutters":game.deployed=SHUTTER_COMPANY.keys()
  if id=="archive_two_fronts":game.deployed=ARCHIVE_FRONTS.keys()
  if id=="archive_cut_bridge":game.deployed=ARCHIVE_CROSSING.keys()
+ if id=="archive_covered_retreat":
+  game.deployed=ARCHIVE_WITHDRAWAL.keys()
+  for member in game.roster:
+   if member.id=="mara" and not game.equip(member,"casting_axe"):return false
  if id=="steps_registry_lane":game.deployed=["lyra","oren","sera","recruit_arden"]
  if id=="steps_encircle":
   game.deployed=STAIR_COMPANY.keys()
@@ -1320,6 +1331,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=ARCHIVE_CROSSING[member.id];member.x=tile.x;member.y=tile.y
   var examiner=game.living("enemy").filter(func(unit):return unit.name=="Plate vault examiner")
   if not examiner.is_empty():examiner[0].ai="pursue"
+  game.rewind.begin_phase(game)
+ elif id=="archive_covered_retreat":
+  for member in game.living("player"):
+   var tile=ARCHIVE_WITHDRAWAL[member.id];member.x=tile.x;member.y=tile.y
+  var tem=game.at(ARCHIVE_WITHDRAWAL.recruit_tem)
+  tem.hp=0;game.DeathDoor.fall(game,tem)
+  if not game.DeathDoor.rescue(game,game.at(ARCHIVE_WITHDRAWAL.recruit_arden),tem):return false
   game.rewind.begin_phase(game)
  elif id=="council_countermarch":
   for member in game.living("player"):

@@ -49,6 +49,8 @@ The campaign editor, new-campaign screen and Options offer these combat and move
 
 Enable **Shove and swap**, **Dance**, or **Pass field tonics** to add **Assist an ally** to the tactical command panel. Choose an adjacent ally to see the available actions. Shove displays the destination and checks terrain and occupancy. Swap exchanges both positions, including carried patients. Dance lets a Duelist refresh a spent ally of another class. Passing a tonic transfers a single dose, up to two per ally. Each command spends the helper’s action.
 
+With **Covering withdrawal** on, a ready ally can choose **Assist an ally** and bring an adjacent ally one square back. The helper takes the next square in the same direction and spends their action. The ally keeps whatever movement and action they had left. Both need passable landings, and the rear square must be empty and scouted. Passengers stay with their carriers. Try **Last off the service bridge** in Debug to withdraw Arden and the wounded Tem before Mara cuts the span.
+
 Enable **Millwheel Round** to give Wardens the mill workers’ two-part call. Once per deployment, a Warden can sing it to refresh every adjacent spent ally except other Wardens and Duelists. Select **Sing Millwheel Round** to see exactly who will act again. The singer spends their action. Silence prevents singing. The opportunity returns at the next deployment.
 
 In the Common Charter, a fighter can spend their action at the raiders’ ferry in Chapter 14, the beacon shutter in Chapter 21, the mill’s shift bell in Chapter 23, or the muster roll in Chapter 25. Reaching the site before its named reinforcement arrives cancels that arrival. Campaign authors can assign this effect to their own tile events.
@@ -428,7 +430,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
-| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, capture with surrender terms | — |
+| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, covering withdrawal, capture with surrender terms | — |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, and Lunge attacks | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories | — |
