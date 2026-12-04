@@ -49,6 +49,7 @@ static func advance(game) -> Array:
    game.story_seen.append(taken(game.chapter,site.id));status="taken"
   elif next==point(site.escort.shelter):
    game.story_seen.append(game.site_scene_token(site));status="safe"
+   if game.Readings.holding(game):game.story_seen.append(game.Readings.covered_token(game.chapter,site.id))
   elif next==here:status="waiting"
   if status in ["safe","taken"]:game.civilian_tiles.erase(site.id)
   else:game.civilian_tiles[site.id]=[next.x,next.y]

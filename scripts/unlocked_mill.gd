@@ -13,7 +13,7 @@ const NO_TILE=Vector2i(-1,-1)
 const STRETCHER_SUFFIX="_stretcher_plank"
 
 static func places(game) -> Dictionary:
-	var result={"wheel":NO_TILE,"store":NO_TILE,"south_shed":NO_TILE,"bell":{},"lease":{},"stretcher":stretcher_tile(game)}
+	var result={"wheel":NO_TILE,"store":NO_TILE,"south_shed":NO_TILE,"bell":{},"lease":{},"stretcher":stretcher_tile(game),"ferry_plank":linked_bridge(game,"covered_after_record_","_late_ferry_clerk")}
 	for site in game.info().get("site_scenes",[]):
 		if result.bell.is_empty() and not site.get("stop_reserve","").is_empty():result.bell=site
 		if site.id=="east_lease_roll":result.lease=site
@@ -36,8 +36,11 @@ static func places(game) -> Dictionary:
 	return result
 
 static func stretcher_tile(game) -> Vector2i:
+	return linked_bridge(game,"ally_talk_",STRETCHER_SUFFIX)
+
+static func linked_bridge(game,prefix: String,suffix: String) -> Vector2i:
 	for promise in game.info().get("promised_bridges",[]):
-		if not promise.token.begins_with("ally_talk_") or not promise.token.ends_with(STRETCHER_SUFFIX):continue
+		if not promise.token.begins_with(prefix) or not promise.token.ends_with(suffix):continue
 		if (promise.token in game.story_seen)!=promise.seen:continue
 		var tile=Vector2i(promise.position[0],promise.position[1])
 		if game.terrain(tile)=="=":return tile
@@ -64,6 +67,12 @@ static func map(scenery,parent: Node3D,game,plan: Dictionary,water_level: float)
 		var site=plan.lease;var tile=Vector2i(site.position[0],site.position[1])
 		var base=position(tile,Surface.height_at(game,tile))+Vector3(.29,0,-.33)
 		lease_board(scenery,parent,base,.62,game.site_scene_token(site) in game.story_seen)
+	if plan.ferry_plank.x>=0:
+		var base=position(plan.ferry_plank,Surface.BRIDGE_HEIGHT)+Vector3(.42,0,.36)
+		scenery.block(parent,base+Vector3.UP*.22,Vector3(.075,.44,.075),Color("513e33")).name="NessaTallyPost"
+		scenery.block(parent,base+Vector3.UP*.37,Vector3(.081,.066,.081),Color("be7456"))
+		for score in [.26,.30]:
+			scenery.block(parent,base+Vector3(0,score,.043),Vector3(.047,.013,.011),Color("e6cb92"))
 	for edge in [0,game.board_size().y-1]:
 		for channel in RiverBank.edge_channels(game,edge):
 			var origin=Vector3(channel.x+(channel.y-1)*.5,water_level,edge)

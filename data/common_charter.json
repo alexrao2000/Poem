@@ -1721,7 +1721,7 @@
             {"speaker": "recruit_linnet", "expression": "resolute", "text": "The wheelwright has a beam drying under the shed. I’ll send her the width of the litter. She can tell us where to set our feet."}
           ]}
         ],
-        "tactical_brief": "Hold the writing room for eight phases, or read at the scales, ferry steps and kitchen stile and hold through the next enemy phase. The southeast plank reaches the ferry annex. Cover its clerk with Escort civilians on. Two bridges and the north road reach the compositor’s yard. With Raids on supply posts on, secure the spare type before the ledger foragers take it on enemy phase five.",
+        "tactical_brief": "Hold the writing room for eight enemy phases, or give all three readings and hold through an enemy phase. With Escort civilians on, you can stay to cover Nessa at the ferry annex after the record is secure. Two bridges and the north road reach the compositor’s yard. With Raids on supply posts on, secure the spare type before enemy phase five.",
         "outro": "The witnesses agree that food and ferry traffic cannot be pledged by any single ruler. Somebody still has to carry that promise to each town.",
         "map": [
           "....#...#.......ff...#..............",
@@ -1896,6 +1896,13 @@
           ]
         },
         {
+          "at": "closing", "chapter": "witness", "event": "@march_with_record", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The porch keeper is still showing a light to Nessa when the company leaves. The clerk puts a clean tally sheet inside her copy of the charter."},
+            {"speaker": "lyra", "text": "Leave her line open. We haven’t seen her boat land."}
+          ]
+        },
+        {
           "at": "opening", "chapter": "measures", "event": "erased_roster", "seen": true,
           "lines": [{"speaker": "narrator", "text": "Three drivers wait at the abbey door. When the clerk reads their names, two step forward. The third says the man named on the page died last winter. He has come for the man’s partner, who is still at work."}]
         },
@@ -1974,7 +1981,7 @@
             {"speaker": "recruit_tem", "text": "Then take it to the clerk under your own name. I can walk up the stairs with you."}
           ]}
         ],
-        "tactical_brief": "The cartway reaches the mill watch. The north footbridges reach the shift bell, which can turn back the dock crew before enemy phase five. The south road reaches the wheel shed armory. Beyond the mill there are two fixed crossings. With Gates and drawbridges on, lower the east winch for a shorter route to the lease office. The posted leases turn back the East tally detail before enemy phase five.",
+        "tactical_brief": "The cartway reaches the mill watch. The north footbridges reach the shift bell before the dock crew arrives on enemy phase five. The south road reaches the wheel shed armory. Nessa opens a southern plank if the company stays to get her to shelter at Scribe’s Close. With Gates and drawbridges on, lower the east winch for a shorter route to the lease office. Read the leases before enemy phase five to turn back the East tally detail.",
         "outro": "The millstones begin to turn. The millers post the charter beside the flour tally and send a copy upriver.",
         "map": [
           "...~~~~...........ff....~............",
@@ -2107,6 +2114,14 @@
         {
           "at": "opening", "chapter": "witness", "event": "late_ferry_clerk", "seen": true,
           "lines": [{"speaker": "narrator", "text": "The late ferry clerk sets her tally board on the mill stair. She has chalked the first unscheduled trip above the old marks. Four millers made it home just after the second bell."}]
+        },
+        {
+          "at": "opening", "chapter": "witness", "event": "@covered_after_record_late_ferry_clerk", "seen": true,
+          "bridge": [24, 19],
+          "lines": [
+            {"speaker": "narrator", "text": "Nessa stayed at the southern landing after the late boat. By dawn she and two mill hands had laid a plank across the narrow race. She scored the end post with the second bell’s tally."},
+            {"speaker": "lyra", "text": "Put one of ours on the far bank. When the millers come off shift, let them cross first."}
+          ]
         },
         {
           "at": "opening", "chapter": "witness", "event": "@detained_late_ferry_clerk", "seen": true,

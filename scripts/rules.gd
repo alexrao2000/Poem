@@ -464,12 +464,14 @@ func start_battle():
 	for gate in info().get("exits",[]):story_seen.erase(Evac.token(chapter,gate.id))
 	dispatch={}
 	story_seen.erase(Readings.token(chapter))
+	for hold in [true,false]:story_seen.erase(Readings.order_token(chapter,hold))
 	story_seen.erase(Fog.relay_token(chapter))
 	for site in Fog.relay_sites(info()):story_seen.erase(Fog.snuff_token(chapter,site))
 	story_seen.erase("dispatch_delivered_%d"%chapter)
 	var flood_stop=Flood.stop_scene(info())
 	if not flood_stop.is_empty():story_seen.erase(site_scene_token({"id":flood_stop}))
 	for site in info().get("site_scenes",[]):
+		if site.has("escort"):story_seen.erase(Readings.covered_token(chapter,site.id))
 		if site.has("floodgate"):
 			story_seen.erase(Winch.blot_token(chapter,site))
 			story_seen.erase(Winch.raised_token(chapter,site.id))
@@ -1120,14 +1122,17 @@ func result() -> String:
 		"boss":
 			if not boss_alive: return "victory"
 		"survive","defend":
-			if Readings.token(chapter) in story_seen:return "victory"
+			if Readings.victory_secured(self):return "victory"
 			if Fog.relay_ready(self):return "victory"
-			if turn>info().turn_limit or (living("enemy").is_empty() and not enemy_waves.any(reserve_alerted)):return "victory"
+			if defense_clock_complete():return "victory"
 		"seize":
 			var defended=phase=="player" and turn>1 and standard_hold_turn==turn-1
 			if (defended or not standard_hold_required(info())) and capture_tiles().all(ally_holds_standard):
 				return "victory"
 	return ""
+
+func defense_clock_complete() -> bool:
+	return turn>info().turn_limit or (living("enemy").is_empty() and not enemy_waves.any(reserve_alerted))
 
 func finish_chapter(road: int=-1) -> bool:
 	if completed or ((permadeath or road>=0) and result()!="victory"):return false
@@ -1498,6 +1503,7 @@ func valid_current_save(data) -> bool:
 	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Outcomes.valid_commander_history(content.chapters,data.get("story_seen",[])):return false
 	if not Fog.valid_relay_history(self,data.get("story_seen",[])):return false
+	if not Readings.valid_orders(content.chapters,data.get("story_seen",[])):return false
 	if not Winch.valid_history(content.chapters,data.get("story_seen",[])):return false
 	if not Winch.valid_ink_deadlines(data,content.chapters[int(data.chapter)]):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false

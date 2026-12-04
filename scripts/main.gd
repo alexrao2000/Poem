@@ -1,4 +1,6 @@
 extends Node3D
+signal reading_order_chosen(hold: bool)
+
 const FieldAssists=preload("res://scripts/field_assists.gd")
 const CharterArt=preload("res://scripts/charter_art.gd")
 const Rules = preload("res://scripts/rules.gd")
@@ -313,7 +315,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else FieldAudio.location_track(level)
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","triage","field_assists","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","reading_orders","triage","field_assists","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -1097,6 +1099,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("d29a71d77be2a48082d8bf7ef32573497505e0e161280286ce47c3a7f34e9000")
 		roads_between_template.content.prior_charter_signatures.push_front("f936e6401b905feb5a6b0fd29c2c751aa8629cc50e2f78dec32b5bd10974c317")
 		roads_between_template.content.prior_charter_signatures.push_front("51ef2d11961545a57bbabed4bd67088ffc13980708d1c9385095ea71d50fb82c")
+		roads_between_template.content.prior_charter_signatures.push_front("ef46fa843f87ca683804fd49b7936cdc2f870ddb13293140ed2d49ddbc7f6873")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1745,6 +1748,8 @@ func battle_objective_text() -> String:
 			return status+" · or defeat every enemy"
 		"defend":
 			var status="Defend the position · %d/%d phases"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
+			if game.Readings.holding(game) and not game.Civilians.active(game).is_empty():
+				return "Cover the escort · %d/%d phases"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
 			var sites=Rules.Readings.stations(game.info())
 			if sites.is_empty():return status
 			var heard=Rules.Readings.heard(game,sites)
@@ -4402,11 +4407,46 @@ func check_result(present_victory=true) -> bool:
 	if outcome=="":return false
 	persist_campaign("battle")
 	if outcome=="victory":
+		if game.Readings.choice_available(game) and await choose_reading_order():return false
 		if game.info().get("presentation","")=="valley_table":
 			if present_victory and screen=="battle":await close_valley_battle()
 		else:await play_crossing_chain_release()
 	show_battle_result(outcome)
 	return true
+
+func choose_reading_order() -> bool:
+	screen="reading_orders";reset_ui()
+	var frame=menu_panel(500,true,365)
+	frame.name="ReadingOrders"
+	var panel=scrolling_column(frame)
+	label_in(panel,"The public record is secure",34,GOLD)
+	var escorts=game.Civilians.active(game)
+	var situation="%s is still outside shelter."%escorts[0].escort.name if escorts.size()==1 else "%d escorts are still outside shelter."%escorts.size()
+	var position_name="the writing room" if game.info().get("field_setting","")=="scribe_close" else "the defense position"
+	label_in(panel,situation+" Staying gives the enemy another chance to take "+position_name+".",20)
+	var confirm=func(hold: bool):
+		var order=game.Readings.order_token(game.chapter,hold)
+		game.story_seen.append(order)
+		if not persist_campaign("battle",true,"hold_for_escort" if hold else "march_with_record") and game.action_saves:
+			game.story_seen.erase(order)
+			return
+		reading_order_chosen.emit(hold)
+	var hold=InterfaceSkin.primary(button_in(panel,"Hold for the escort" if escorts.size()==1 else "Hold for the escorts",confirm.bind(true)))
+	hold.name="HoldForEscort"
+	label_in(panel,"Keep defending for the escort, up to enemy phase %d."%game.info().turn_limit,17)
+	var march=button_in(panel,"Finish the defense",confirm.bind(false))
+	march.name="FinishWithRecord"
+	label_in(panel,"March with the public record while the escort is still outside.",17)
+	hold.grab_focus()
+	var points=[]
+	for escort in escorts:
+		var tile=game.Civilians.position(game,escort)
+		if game.Fog.known(game,tile):points.append(map_position(tile)+Vector3.UP*.6)
+	if not points.is_empty():map_navigation.frame_action(points,frame.get_parent().get_global_rect())
+	var remaining: bool=await reading_order_chosen
+	map_navigation.stop()
+	show_battle()
+	return remaining
 
 func finish_march(road: int=-1):
 	if not game.finish_chapter(road):return

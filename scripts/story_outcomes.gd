@@ -6,6 +6,7 @@ const COMMANDER_SURVIVES="@commander_survives"
 const COMMANDER_FALLS="@commander_falls"
 const SIGNAL_RELAY="@signal_relay"
 const RAISED_DECK="@deck_raised_"
+const Readings=preload("res://scripts/public_readings.gd")
 const GearDrops=preload("res://scripts/recovered_gear.gd")
 const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
 const BRANCH_LIMIT=16
@@ -19,13 +20,17 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
   if not talk.lines.is_empty():ids.append("@ally_talk_"+talk.id)
  for site in level.get("site_scenes",[]):
   if site.get("floodgate",{}).has("raises"):ids.append(RAISED_DECK+site.id)
-  if site.has("escort"):ids.append("@detained_"+site.id)
+  if site.has("escort"):
+   ids.append("@detained_"+site.id)
+   if not Readings.stations(level).is_empty():ids.append(Readings.LATE_ESCORT+site.id)
   if site.get("chest",{}).has("raid"):ids.append("@raid_"+site.id)
   if site.has("supply_post"):ids.append("@post_raided_"+site.id)
  for enemy in level.get("enemies",[])+level.get("hard_enemies",[]):
   if enemy.has("parley"):ids.append("@talk_"+enemy.parley.recruit)
  for gate in level.get("exits",[]):ids.append("@escape_"+gate.id)
- if not preload("res://scripts/public_readings.gd").stations(level).is_empty():ids.append("@public_record")
+ if not Readings.stations(level).is_empty():
+  ids.append(Readings.EVENT)
+  if level.get("site_scenes",[]).any(func(site):return site.has("escort")):ids.append(Readings.MARCH)
  if not preload("res://scripts/field_visibility.gd").relay_sites(level).is_empty():ids.append(SIGNAL_RELAY)
  if GearDrops.has_carriers(level):ids.append(GearDrops.EVENT)
  if level.has("press_facing"):ids.append("@press_broken")
@@ -39,7 +44,9 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
 static func token(index: int,event: String) -> String:
  if event.begins_with(RAISED_DECK):return preload("res://scripts/field_winch.gd").raised_token(index,event.trim_prefix(RAISED_DECK))
  if event.begins_with("@exchange_"):return "exchange_%d_%s"%[index,event.trim_prefix("@exchange_")]
- if event=="@public_record":return preload("res://scripts/public_readings.gd").token(index)
+ if event==Readings.EVENT:return Readings.token(index)
+ if event==Readings.MARCH:return Readings.order_token(index,false)
+ if event.begins_with(Readings.LATE_ESCORT):return Readings.covered_token(index,event.trim_prefix(Readings.LATE_ESCORT))
  if event==SIGNAL_RELAY:return preload("res://scripts/field_visibility.gd").relay_token(index)
  if event==GearDrops.EVENT:return GearDrops.token(index)
  if event=="@press_broken":return preload("res://scripts/armored_press.gd").token(index)
@@ -90,7 +97,9 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
     title=who+(" faced the commander" if exchange[0]=="commander" else " treated an ally")
    var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
    if road>=0:title="Led the march · "+chapter.level.march_fork.roads[road].mission
-   if event=="@public_record":title="Secured every public reading"
+   if event==Readings.EVENT:title="Secured every public reading"
+   if event==Readings.MARCH:title="Marched before the escort reached shelter"
+   if event.begins_with(Readings.LATE_ESCORT):title="Sheltered after securing the record · "+event.trim_prefix(Readings.LATE_ESCORT).replace("_"," ").capitalize()
    if event==SIGNAL_RELAY:title="Completed the signal relay"
    if event==GearDrops.EVENT:title="Recovered enemy gear"
    if event=="@press_broken":title="Broke all three press sections"

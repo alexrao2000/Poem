@@ -44,6 +44,8 @@ On a survival battlefield, enable **Count toward a signal relay victory** on eac
 
 With **Fog and scouting** on in the draft rules, **Preview arena** shows nearby signal fixtures with their shutters closed. In the **Tile events** list, signals and storybook ink crossings are labeled with their type and coordinates.
 
+A defense with public readings and a civilian escort offers **Hold for the escort** if the readings secure an early victory while the escort still needs help. Enable **Escort civilians** in Rules to use it. In Story, **Sheltered after securing the record** can link a later opening scene or bridge to the escort reaching shelter during that extra defense. Scribe’s Close and Mill Gate provide the linked example.
+
 Choose **Storybook folio** under **Map scenery** to paint on the leaves of an open book. An ink well uses the same tile event fields as a floodgate. Put the control on walkable ground adjacent to water, then set the direction and crossing length. With field engineering enabled, an ally can spend their action on **Draw an ink road**. Either army can use it. Copy **The Unwritten Road** from **Open drafts** for three working crossings, a lantern, and a boss fight in the manuscript.
 
 In **Encounters**, use **Arrive when opened** on a reserve to link it to a bridge, gate or ink well in the same chapter. The reserve assembles in the next enemy phase after the control is used. It first acts the following turn. Its approach is marked when the landing is scouted. A dormant reserve does not prevent victory on a rout map. The Rubric guard in **The Unwritten Road** shows the north-road setup.

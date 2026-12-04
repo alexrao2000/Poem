@@ -5,6 +5,8 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const OLD_LAYOUT="030d29961f9fe211940b381ec63ecf30abafe70b5476e0ea220e42cdba2e00e4"
 const OLD_EDITION="f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235"
 const ARMORY_EDITION="f6fe7ca6bc6ee55da153d7b1d75c981a2d281e900ac3aa1ee9cc3275122ba25c"
+const PREVIOUS_EDITION="ef46fa843f87ca683804fd49b7936cdc2f870ddb13293140ed2d49ddbc7f6873"
+const Debug=preload("res://scripts/debug_experiments.gd")
 
 func _initialize():call_deferred("run")
 
@@ -12,7 +14,9 @@ func run():
 	var draft=Draft.new();draft.load_roads_between_template()
 	assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
 	var compiled=draft.compile()
-	var app=load("res://main.tscn").instantiate();app.settings_path="";root.add_child(app);await process_frame
+	var app=load("res://main.tscn").instantiate();app.settings_path=""
+	app.save_path="/private/tmp/poem-reading-orders-%d.json"%Time.get_ticks_usec()
+	root.add_child(app);await process_frame
 	var game=Rules.new(app.roads_between_campaign().content)
 	game.chapter=21;game.start_battle();app.game=game
 	var sites=game.Readings.stations(game.info())
@@ -60,6 +64,7 @@ func run():
 	for landmark in ["PortersScales","FerryCallBell","KitchenHearth"]:assert(app.find_child(landmark,true,false)!=null)
 	assert(app.world.has_node("ScribeCourtTable"))
 	verify_close_ups(app,game,sites)
+	await verify_hold_choice(app,compiled)
 	app.show_campaign_editor("title");var editor=app.campaign_editor
 	editor.draft=draft;editor.selected=21;editor.rebuild()
 	var toggle=editor.find_child("EditorReading",true,false)
@@ -68,6 +73,80 @@ func run():
 	await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
 	print("PASS: three reading stations, action entry, defended and undefended endings, later dialogue, battle retry, old saves, terrain changes, lectern models and editor control")
 	quit()
+
+func verify_hold_choice(app,compiled: Dictionary):
+	var edition=app.roads_between_campaign()
+	var game=Rules.new(edition.content)
+	assert(Debug.start(game,"scribe_escort_hold",73))
+	var chapter=game.chapter
+	var legacy=game.save_data("battle").duplicate(true);legacy.campaign_id=PREVIOUS_EDITION
+	assert(game.restore_save(legacy)=="battle")
+	var sites=game.Readings.stations(game.info())
+	var escort=game.Civilians.active(game)[0]
+	var last=sites.filter(func(site):return site.id=="south_stile")[0]
+	var reader=game.at(game.Winch.point(last.position))
+	assert(reader.id=="recruit_tem" and game.wait_unit(reader))
+	assert(game.site_visitor(last)==reader)
+	game.complete_site_scene(last)
+	assert(game.Readings.heard(game,sites)==3 and not game.Readings.choice_available(game))
+	game.begin_enemy_phase();game.next_player_turn()
+	assert(game.result()=="victory" and game.Readings.choice_available(game))
+	assert(game.Civilians.position(game,escort)==Vector2i(19,10))
+	var pending=game.save_data("battle").duplicate(true)
+	app.game=game;app.story=edition.story
+	app.make_map();app.show_battle();app.check_result()
+	assert(app.screen=="reading_orders")
+	app.ui.find_child("FinishWithRecord",true,false).pressed.emit()
+	await process_frame
+	assert(app.screen=="result")
+	var march=Rules.new(edition.content)
+	assert(march.load_game(app.save_path)=="battle" and not march.Readings.choice_available(march) and march.result()=="victory")
+	assert(Draft.Outcomes.lines(compiled.story,chapter,"closing",march.story_seen).any(func(line):return "her line open" in line.text))
+	assert(march.finish_chapter() and march.chapter==chapter+1)
+	var crossing=Vector2i(24,19)
+	assert(march.terrain(crossing)=="~")
+	assert(game.restore_save(pending.duplicate(true))=="battle")
+	app.resume_saved_battle()
+	assert(app.screen=="reading_orders" and app.ui.find_child("HoldForEscort",true,false).has_focus())
+	app.ui.find_child("HoldForEscort",true,false).pressed.emit()
+	await process_frame
+	assert(app.screen=="battle" and "Cover the escort" in app.battle_objective_text())
+	var resume=Rules.new(edition.content)
+	assert(resume.load_game(app.save_path)=="battle" and resume.Readings.holding(resume) and resume.result().is_empty())
+	var decision=resume.save_data("battle").duplicate(true)
+	var invalid=decision.duplicate(true);invalid.story_seen.append(game.Readings.order_token(chapter,false))
+	assert(not resume.valid_save(invalid))
+	var breach=Rules.new(edition.content)
+	assert(breach.restore_save(decision.duplicate(true))=="battle")
+	var room=breach.objective_position()
+	breach.at(room).y+=1
+	var enemy=breach.living("enemy")[0];enemy.x=room.x;enemy.y=room.y
+	assert(breach.result()=="defeat")
+	var missed=Rules.new(edition.content)
+	assert(missed.restore_save(decision.duplicate(true))=="battle")
+	missed.turn=int(missed.info().turn_limit)
+	missed.civilian_tiles[escort.id]=escort.position.duplicate()
+	missed.begin_enemy_phase();missed.next_player_turn()
+	var earlier=game.Readings.covered_token(chapter,escort.id)
+	assert(missed.result()=="victory" and earlier not in missed.story_seen)
+	var detained=Rules.new(edition.content)
+	assert(detained.restore_save(decision.duplicate(true))=="battle")
+	var bram=detained.living("player").filter(func(unit):return unit.id=="bram")[0]
+	bram.x=18;bram.y=12
+	detained.begin_enemy_phase()
+	assert(detained.next_player_turn()[0].status=="taken" and detained.result()=="victory" and earlier not in detained.story_seen)
+	resume.begin_enemy_phase()
+	assert(resume.next_player_turn()[0].status=="safe" and resume.result()=="victory")
+	assert(earlier in resume.story_seen and resume.finish_chapter())
+	assert(resume.chapter==chapter+1 and resume.terrain(crossing)=="=")
+	var events=Draft.Outcomes.lines(compiled.story,resume.chapter,"opening",resume.story_seen)
+	assert(events.any(func(line):return "scored the end post" in line.text))
+	var batching=app.scenery.batching_enabled
+	app.scenery.batching_enabled=false
+	resume.start_battle();app.game=resume;app.make_map();app.show_battle()
+	assert(resume.terrain(crossing)=="=" and app.find_child("NessaTallyPost",true,false)!=null)
+	app.scenery.batching_enabled=batching
+	print("PASS: both public record orders survive reload, a continued defense can still be lost or time out, and shelter during the hold opens Nessa’s crossing")
 
 func verify_close_ups(app,game,sites):
 	assert(app.DialogueBackdrop.location_texture(game.info(),21,"opening").resource_path.ends_with("scribes-close.webp"))
