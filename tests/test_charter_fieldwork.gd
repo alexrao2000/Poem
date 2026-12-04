@@ -3,6 +3,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Assists=preload("res://scripts/field_assists.gd")
 const Settings=preload("res://scripts/campaign_settings.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 
 func _initialize():call_deferred("run")
 
@@ -51,6 +52,7 @@ func run():
   restored.turn=int(reserve_wave.turn);restored.begin_enemy_phase()
   assert(site not in restored.available_site_scenes())
  print("PASS: all four reserve interceptions require a spent ally, survive a saved turn, expire after arrival, and return on redeployment")
+ verify_lease_relief(draft)
  game=Rules.new();game.chapter=3;game.start_battle()
  var allies=game.living("player")
  var actor=allies[0];var ally=allies[1]
@@ -96,3 +98,61 @@ func run():
  for flag in Settings.OPTIONAL:assert(not resumed.trials.flags[flag])
  print("PASS: a pre-expansion-of-rules Charter save resumes with its missing switches off")
  quit()
+
+func verify_lease_relief(draft):
+ var edition=draft.compile()
+ var game=Rules.new(edition.content)
+ var steps=draft.index_for("steps")
+ assert(Debug.start(game,"mill_east_lease",71213))
+ var lease=game.info().site_scenes.filter(func(site):return site.id=="east_lease_roll")[0]
+ var point=game.Winch.point(lease.position)
+ var arden=game.at(Vector2i(22,11))
+ var jory=game.at(Vector2i(21,11))
+ assert(game.Winch.lower(game,arden).id=="east_mill_winch")
+ assert(game.move_unit(jory,point) and game.wait_unit(jory))
+ assert(game.complete_site_scene(lease).intercepted=="East tally detail")
+ var token=game.site_scene_token(lease)
+ for enemy in game.living("enemy"):enemy.hp=0
+ game.enemy_waves.clear()
+ assert(game.result()=="victory" and game.finish_chapter() and game.chapter==steps)
+ assert(token in game.story_seen)
+ assert(Draft.Outcomes.lines(edition.story,steps,"opening",game.story_seen).any(func(line):return "two turns" in line.text))
+ var preparation="Watch relief · Enemy phase 5 at (2, 7)"
+ assert(preparation in Settings.preparation_lines(game))
+ var council=game.export_code("camp")
+ for earned in [false,true]:
+  assert(game.import_code(council)=="camp")
+  if not earned:game.story_seen.erase(token)
+  game.trials.flags.tactical_rewind=true
+  game.start_battle()
+  var name_value="Watch relief"
+  var anchor=Vector2i(2,7)
+  var relief=game.enemy_waves.filter(func(wave):return wave.unit.name==name_value)[0]
+  assert(relief.turn==(5 if earned else 3) and game.pos(relief.unit)==anchor)
+  assert(game.ReserveOrders.diverted_approaches(game).has(anchor)==earned)
+  var portable=game.export_code("battle")
+  var invalid=game.save_data("battle",false).duplicate(true)
+  var wave=invalid.enemy_waves.filter(func(order):return order.unit.name==name_value)[0]
+  wave.turn=4 if earned else 5
+  assert(not game.valid_save(invalid))
+  for phase in range(1,6):
+   var arriving=phase==(5 if earned else 3)
+   game.begin_enemy_phase()
+   if arriving:assert(game.at(anchor).name==name_value and not game.ReserveOrders.diverted_approaches(game).has(anchor))
+   if phase==3 and earned:
+    assert(game.at(anchor)==null and game.ReserveOrders.diverted_approaches(game)[anchor].turn==5)
+   game.next_player_turn()
+  assert(game.at(Vector2i(14,7)).name=="Granite reserve")
+  assert(game.import_code(portable)=="battle" and game.ReserveOrders.diverted_approaches(game).has(anchor)==earned)
+  assert(game.wait_unit(game.living("player")[0]) and game.rewind.use(game))
+  assert(game.enemy_waves.any(func(wave):return wave.unit.name==name_value and wave.turn==(5 if earned else 3)))
+ var beat=draft.data.chapters[steps].outcomes.filter(func(outcome):return outcome.get("reserve_route",{}).get("name","")=="Watch relief")[0]
+ var copy=Draft.new()
+ assert(copy.decode(draft.encode()).is_empty() and copy.playtest_problem(steps).is_empty())
+ var route=beat.reserve_route
+ route.turn=0
+ assert(draft.playtest_problem(steps).contains("from 1 to 99"))
+ route.turn=3
+ assert(draft.playtest_problem(steps).contains("Change the reserve’s arrival turn or tile."))
+ route.turn=5
+ print("PASS: completing the east lease roll and advancing changes the actual Charter Steps arrival from phase three to five, leaves the Granite reserve on its schedule, transfers the draft and validates saves")

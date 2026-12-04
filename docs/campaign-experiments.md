@@ -500,6 +500,8 @@ Deliver the scales ledger in **Weights and Measures** and the carpenter meets th
 
 At Mill Gate in Chapter 23, the north and south footbridges each cross both channels. Reach the shift bell at the north crossing before the dock crew arrives on enemy phase five. The crew will lay down their axes and bring the bell clapper to the council. If they march, a child brings the night shift’s thumbprints instead.
 
+Read the east lease roll at Mill Gate before the tally detail arrives. At Charter Steps, the receipts make the Watch relief wait in the lower street until enemy phase five. The war council and the amber arrival marker show the new time. The Granite reserve also arrives on phase five, so use the extra time before both waves reach the field. Try **Two turns on the lower stair** in Debug.
+
 Escort Anwen to shelter at Charter Steps to unlock **Readers’ stair** in the Drowned Archive. In **Positions**, the approach moves slots five and six behind the stack partition while the rest of the company starts by the west intake. Send a Duelist to pick the copper proof case before the courier moves on enemy phase five. The split leaves fewer allies to reach the Archive’s two commanders. Try **The stair the readers kept** in Debug.
 
 If the copper courier escapes the Drowned Archive with the counterproof, the East terrace outriders follow the stolen towpath in the Council War Table battle on Hard. They reach the mill stream’s south bank on enemy phase six. Inspect the outlined approach on the battlefield or its amber triangle on the field map to see their timing. When **Reinforcements wait on arrival** is enabled, you have the next player phase to respond. Try **The riders below the mill** in Debug.

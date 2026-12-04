@@ -2283,8 +2283,10 @@
         ]
       },
       "outcomes": [
-        {"at": "opening", "chapter": "mill", "event": "east_lease_roll", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "A woman takes her rent receipt out of her shoe on the council steps. She had thought she was paying for a different stone from the miller beside her. They ask the door clerk if two names can go on one complaint."}
+        {"at": "opening", "chapter": "mill", "event": "east_lease_roll", "seen": true, "reserve_route": {"name": "Watch relief", "position": [2, 7], "turn": 5}, "lines": [
+          {"speaker": "narrator", "text": "A woman takes her rent receipt out of her shoe on the council steps. She had thought she was paying for a different stone from the miller beside her. They ask the door clerk if two names can go on one complaint."},
+          {"speaker": "narrator", "text": "The clerk carries both receipts down to the Watch relief. Their captain has orders to guard the mill’s levy. He sends a runner back to ask whose levy it is, then tells the relief to wait in the lower street."},
+          {"speaker": "recruit_arden", "text": "That buys us two turns. Clear the lower stair before he gets his answer.", "when_absent": [{"speaker": "lyra", "text": "We have two more turns before they come up the lower street. Use them to clear the stair."}]}
         ]},
         {"at": "opening", "chapter": "mill", "event": "@ally_talk_watch_signature", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The clerk sets the old watch order where the queue can see it. Beside the guard’s signature he rules a second line for the name of the person left waiting outside."},

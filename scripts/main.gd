@@ -1113,6 +1113,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("ef46fa843f87ca683804fd49b7936cdc2f870ddb13293140ed2d49ddbc7f6873")
 		roads_between_template.content.prior_charter_signatures.push_front("67178f25a67406dfb4df8d93cd3ecf9770eb13941039d7d91470d78d0fd8606f")
 		roads_between_template.content.prior_charter_signatures.push_front("a888c32440fd0b11d95744bfe2e13bb6e160e095ff9ebf3dde9e5458cbff180e")
+		roads_between_template.content.prior_charter_signatures.push_front("d45ea3d5d4b0b5203e0a6ae208da8496c823a2ebafa27c26e020bb3ae6bb3301")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1306,12 +1307,12 @@ func show_camp():
 		label_in(briefing,"%s approach available in Positions."%approach.name,17,GOLD).name="AlternateApproachBrief"
 	var trials=game.trials
 	var trial_history=trials.credits>0 or not trials.purchases.is_empty() or not trials.events.is_empty() or not trials.read_scenes.is_empty()
+	var preparation=CampaignSettings.preparation_lines(game)
+	if not preparation.is_empty():
+		var conditions=VBoxContainer.new();conditions.name="CampaignPreparation"
+		conditions.add_theme_constant_override("separation",4);briefing.add_child(conditions)
+		for line in preparation:label_in(conditions,line,16,GOLD)
 	if trials.flags.values().has(true) or trial_history:
-		var preparation=CampaignSettings.preparation_lines(game)
-		if not preparation.is_empty():
-			var conditions=VBoxContainer.new();conditions.name="CampaignPreparation"
-			conditions.add_theme_constant_override("separation",4);briefing.add_child(conditions)
-			for line in preparation:label_in(conditions,line,16,GOLD)
 		button_in(briefing,"Campaign experiments & legacy supplies",show_campaign_trials)
 	label_in(briefing,mission_brief(game.info()),18,Color("6f6c5e"))
 	var rain=game.Rain.briefing(game)

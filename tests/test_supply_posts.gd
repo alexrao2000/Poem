@@ -85,6 +85,7 @@ func run():
  assert(editor.draft.playtest_problem(index).is_empty() and copy.decode(editor.draft.encode()).is_empty())
  assert(copy.compile().content.chapters[index].site_scenes[1].supply_post.turn==4)
  verify_retry_orders(canon.content,draft.index_for("witness"))
+ verify_retimed_raider(draft,index)
  panel.free();await Shutdown.dispose(app)
  print("PASS: supply post raids honor the experiment, plan and commit a real enemy move, persist the first outcome, branch the next opening, and round trip editor changes")
  quit()
@@ -104,3 +105,23 @@ func verify_retry_orders(content: Dictionary,index: int):
  game.trials.retry_tuning.raid_phases=0
  game.start_battle()
  assert(game.SupplyPosts.raid_turn(game,site)==5)
+
+func verify_retimed_raider(draft,index: int):
+ var chapter=draft.data.chapters[index]
+ chapter.outcomes.append({"at":"opening","chapter":"needle","event":"assessment_receipts","seen":true,
+  "reserve_route":{"name":"Foraging gang","position":[1,9],"turn":5},"lines":[]})
+ assert(draft.playtest_problem(index).is_empty())
+ var game=Rules.new(draft.compile().content);game.chapter=index
+ game.story_seen.append(game.Outcomes.token(index-1,"assessment_receipts"))
+ game.trials.flags.supply_raids=true
+ game.trials.flags.reserve_pause=true
+ var site=game.SupplyPosts.sites(game.info())[0]
+ assert(game.SupplyPosts.raid_turn(game,site,true)==6)
+ game.start_battle()
+ assert(game.SupplyPosts.raid_turn(game,site)==6)
+ game.turn=5;game.begin_enemy_phase()
+ var raider=game.living("enemy").filter(func(foe):return foe.name=="Foraging gang")[0]
+ assert(game.reserve_waiting(raider) and game.SupplyPosts.raid_turn(game,site)==6)
+ game.next_player_turn();game.begin_enemy_phase()
+ assert(Tactics.new().plan(game,raider).action=="supply_raid")
+ print("PASS: supply raids respect an authored alternate reserve turn and wait on arrival in the council and real battle")

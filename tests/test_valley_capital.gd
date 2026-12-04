@@ -180,5 +180,20 @@ func verify_diverted_outriders(app,edition: Dictionary):
  coordinate.value=32
  assert(route.position[0]==32 and copy.playtest_problem(chapter).is_empty())
  var redesigned=copy.compile().content.chapters[chapter]
- assert(Rules.ReserveOrders.alternate_position(redesigned,route.name,[raid])==[32,21])
+ assert(Rules.ReserveOrders.alternate_arrival(redesigned,route.name,[raid]).position==[32,21])
+ var turn=editor.find_child("OutcomeReserveTurn%d"%index,true,false)
+ assert(turn.is_visible_in_tree() and turn.value==0)
+ turn.value=7
+ assert(route.turn==7 and copy.playtest_problem(chapter).is_empty())
+ var retimed=Rules.new(copy.compile().content)
+ retimed.chapter=chapter
+ retimed.story_seen.append(raid)
+ retimed.trials.flags.hard_campaign=true
+ retimed.start_battle()
+ assert(retimed.ReserveOrders.diverted_approaches(retimed)[Vector2i(32,21)].turn==7)
+ var mixed=retimed.save_data("battle",false).duplicate(true)
+ mixed.enemy_waves.filter(func(wave):return wave.unit.name==route.name)[0].turn=6
+ assert(not retimed.valid_save(mixed))
+ turn.value=0
+ assert(not route.has("turn"))
  print("PASS: the stolen plate sends the phase-six outriders to the ferry approach, visible on the chart and editable, with rewind and existing deployments preserved")

@@ -1281,8 +1281,15 @@ func build_reserve_route(panel: VBoxContainer,record: Dictionary,beat: Dictionar
  reserve.name="OutcomeReserveRoute%d"%index
  reserve.set_item_text(0,"None")
  if not name.is_empty() and not choices.has(name):reserve.set_item_disabled(options.find(name),true)
- field_label(panel,"Reroute reserve",reserve)
+ field_label(panel,"Change reserve arrival",reserve)
  if route.is_empty():return
+ var turn=spin(route.get("turn",0),0,99,func(value):
+  if value==0:route.erase("turn")
+  else:route.turn=int(value)
+  changed())
+ turn.name="OutcomeReserveTurn%d"%index
+ turn.tooltip_text="0 uses the reserve’s original turn. The arrival phase stays the same."
+ field_label(panel,"Arrival turn (0 keeps original)",turn)
  var coordinates=row(panel)
  var dimensions=Vector2i(record.level.map[0].length(),record.level.map.size())
  for axis in 2:

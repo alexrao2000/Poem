@@ -31,6 +31,12 @@ static func raid_turn(game,site: Dictionary,from_camp=false) -> int:
  if source>=0:
   var wave=game.reinforcement_schedule(level.enemies[source],level)
   arrival=int(wave.get("turn",1))
+  var alternate=game.ReserveOrders.alternate_arrival(level,post.raider,game.story_seen)
+  if alternate.has("turn"):
+   arrival=int(alternate.turn)
+   if not from_camp:
+    var pending=game.enemy_waves.find_custom(func(order):return order.unit.name==post.raider)
+    if pending>=0:arrival=int(game.enemy_waves[pending].turn)
   if game.trials.flags.reserve_pause and wave.get("phase","")=="enemy":arrival+=1
  return maxi(arrival,game.raid_order_turn(int(post.turn),from_camp))
 

@@ -463,8 +463,10 @@ func enemy_formation() -> Array:
 	if trials.flags.hard_campaign:formation.append_array(info().get("hard_enemies",[]).duplicate(true))
 	if info().has("reserve_routes"):
 		for entry in formation:
-			var alternate=ReserveOrders.alternate_position(info(),entry.get("name",""),story_seen)
-			if not alternate.is_empty():entry.position=alternate.duplicate()
+			var alternate=ReserveOrders.alternate_arrival(info(),entry.get("name",""),story_seen)
+			if alternate.is_empty():continue
+			entry.position=alternate.position.duplicate()
+			if alternate.has("turn"):entry.arrival_turn=alternate.turn
 	return formation
 
 func start_battle():
@@ -1673,14 +1675,14 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 		if not stopped.is_empty() and authored.get("name","")==stopped:return false
 		var schedule=reinforcement_schedule(authored,level)
 		if schedule.is_empty() or unit.job!=authored.job or unit.get("boss",false):return false
-		if wave.get("turn")!=schedule.turn or wave.get("phase")!=schedule.phase:return false
+		if wave.get("phase")!=schedule.phase:return false
 		if wave.get("arrival_site","")!=schedule.get("arrival_site",""):return false
 		var reactive=wave.get("arrive_on_defense",false)
 		if not reactive is bool or reactive!=schedule.get("arrive_on_defense",false):return false
 		var anchor=pos(unit)
-		if anchor!=Winch.point(authored.position):
-			var alternate=ReserveOrders.alternate_position(level,authored.get("name",""),data.get("story_seen",[]))
-			if alternate.is_empty() or anchor!=Winch.point(alternate):return false
+		if anchor!=Winch.point(authored.position) or wave.get("turn")!=schedule.turn:
+			var alternate=ReserveOrders.alternate_arrival(level,authored.get("name",""),data.get("story_seen",[]))
+			if alternate.is_empty() or anchor!=Winch.point(alternate.position) or wave.get("turn")!=alternate.get("turn",schedule.turn):return false
 		seen[unit.id]=true
 	return true
 

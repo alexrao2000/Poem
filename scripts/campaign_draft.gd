@@ -583,6 +583,7 @@ func structural_problem(document) -> String:
     var route=beat.reserve_route
     if not route is Dictionary or not valid_text(route.get("name"),80) or not point_valid(route.get("position")):
      return "Choose a reserve and its alternate arrival tile."
+    if route.has("turn") and not integer(route.turn,1,99):return "Set the alternate arrival turn from 1 to 99."
    if beat is Dictionary and beat.has("approach"):
     var approach=beat.approach
     if not approach is Dictionary or not valid_text(approach.get("name"),40) or approach.name.strip_edges().is_empty():return "Name the forward approach."
@@ -1420,15 +1421,22 @@ func route_link_problem(index: int) -> String:
    deliveries[beat.cache]=true
   if beat.has("reserve_route"):
    var route=beat.reserve_route
-   if beat.at!="opening" or not timed_reserves(chapter.level).any(func(entry):return entry.name==route.name):
+   var eligible=timed_reserves(chapter.level).filter(func(entry):return entry.name==route.name)
+   if beat.at!="opening" or eligible.is_empty():
     return "Choose a named reserve with a timed arrival for the opening consequence."
    if diversions.has(route.name):return "Give each reserve one alternate arrival condition."
    var level=battle_level(index)
    var tile=Rules.Winch.point(route.position)
    var occupied=level.deployment_positions.map(Rules.Winch.point)+Rules.marked_objective_tiles(level)
-   occupied.append_array((level.enemies+level.hard_enemies).map(func(entry):return Rules.Winch.point(entry.position)))
+   for entry in level.enemies+level.hard_enemies:
+    if entry.get("name","")!=route.name:occupied.append(Rules.Winch.point(entry.position))
    if not walkable(level,route.position) or tile in occupied or tile in diversions.values():
     return "Choose a clear, passable alternate arrival tile for the reserve."
+   var schedule=Rules.reinforcement_schedule(eligible[0],level)
+   var turn=int(route.get("turn",schedule.turn))
+   if turn==1 and schedule.phase=="player":return "Choose turn 2 or later for a player-phase reserve."
+   if tile==Rules.Winch.point(eligible[0].position) and turn==int(schedule.turn):
+    return "Change the reserve’s arrival turn or tile."
    diversions[route.name]=tile
   if beat.has("approach"):
    if beat.at!="opening" or has_approach:return "Assign one forward approach to an opening consequence."
@@ -1652,7 +1660,9 @@ func compile(include_save_signature=true) -> Dictionary:
       if site.id==beat.cache:site.chest.delivery={"token":outcome_token,"seen":beat.seen}
     if beat.has("reserve_route"):
      if not level.has("reserve_routes"):level.reserve_routes={}
-     level.reserve_routes[beat.reserve_route.name]={"token":outcome_token,"seen":beat.seen,"position":beat.reserve_route.position.duplicate()}
+     var route={"token":outcome_token,"seen":beat.seen,"position":beat.reserve_route.position.duplicate()}
+     if beat.reserve_route.has("turn"):route.turn=int(beat.reserve_route.turn)
+     level.reserve_routes[beat.reserve_route.name]=route
     if beat.has("approach"):
      level.forward_approach=beat.approach.merged({"token":outcome_token,"seen":beat.seen}).duplicate(true)
     cinematic.outcomes.append({"at":beat.at,"token":outcome_token,"seen":beat.seen,"lines":beat.lines.duplicate(true)})

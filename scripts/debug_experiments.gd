@@ -97,6 +97,7 @@ const SETUPS=[
  {"id":"archive_lamp_refuge","title":"One door for Kes","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"Sable is with Kes and the baby. The lamp room is one step south of Kes. The bindery is across the west aisle, where he can dry the forwarding letters.","steps":"Select Sable and choose Guide Kes to the lamp room. End the phase to see him shelter. Use Phase recall to let him continue to the bindery and preserve the north-saddle lead."},
  {"id":"council_countermarch","title":"The flag above the rail","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"Vey is still guarding the paved road. Lyra is one step from the council standard and Sable has yet to take the abbey flag.","steps":"Move Lyra one square north onto the council standard, then end the phase. Vey heads for the steps, leaving the road that Jory needs. Replay and leave the flag empty to see her hold position."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
+ {"id":"steps_lease_receipts","title":"Two turns on the lower stair","chapter":23,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"The signed leases from Mill Gate delay the Watch relief until enemy phase five. The Granite reserve marches on its usual orders.","steps":"Read the arrival time at the war council, then deploy. Inspect the amber approach on the lower street. The relief still comes from that square, two phases later."},
  {"id":"steps_encircle","title":"Three sides of the stair","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["encircle","tactical_rewind","durability"],"rules":"Arden has the top of the stair. Sable holds the east landing. Lyra faces the wounded guard from below, with a seal bearer behind her.","steps":"Have Lyra target the Upper stair guard. Compare the ordinary forecast with Encircle, then confirm. If Arden or Sable spends their action first, the formation closes. Phase recall lets you try either approach again."},
  {"id":"steps_lunge","title":"The borrowed stair","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["lunge","high_ground","tactical_rewind","durability"],"rules":"The Upper stair guard holds the rise. Sable and Arden are on the east landing. Arden can reach the square that Sable is about to give up.","steps":"Select Sable, target the Upper stair guard one tile west, and choose Lunge. If her strike lands and both survive, she takes the rise and the guard lands beside Arden. Use Phase recall to compare with an ordinary attack."},
  {"id":"steps_procession_gate","title":"Both names for the lane","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","staff_arts","durability"],"rules":"Anwen is at the closed gate. Sable is close enough to prevent her detention, and Linnet has one use left on the Latch staff.","steps":"Open the passage from three tiles away with Linnet. Keep Sable by Anwen through the first enemy phase and let the reader reach shelter before taking the standards. At the Archive, look for Readers’ stair under Positions. Replay and move Sable away to see what the bailiff does."},
@@ -301,8 +302,8 @@ static func start(game,id: String,seed_value: int) -> bool:
    return site.id=="pilots_ferry" and game.Ferries.berths(site)==[Vector2i(29,21),Vector2i(29,16)] and site.ferry.get("launch",{}).get("seen",false)):return false
   if id=="council_stolen_towpath":
    var raid=game.Outcomes.token(setup.chapter-1,"@raid_counterproof_box")
-   var approach=game.ReserveOrders.alternate_position(level,"East terrace outriders",[raid])
-   if approach.is_empty() or game.Winch.point(approach)!=Vector2i(31,21):return false
+   var approach=game.ReserveOrders.alternate_arrival(level,"East terrace outriders",[raid])
+   if approach.is_empty() or game.Winch.point(approach.position)!=Vector2i(31,21):return false
  if id=="council_countermarch":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Council War Table" or level.deployment<COUNTERMARCH_COMPANY.size():return false
@@ -453,6 +454,11 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=24 or level.map[0].length()!=38:return false
    if not sites.any(func(site):return site.id=="procession_reader" and site.has("escort")):return false
    if not sites.any(func(site):return site.id=="procession_gate" and site.has("opens_tile")):return false
+ if id=="steps_lease_receipts":
+  var level=game.content.chapters[setup.chapter]
+  var outcome=game.Outcomes.token(setup.chapter-1,"east_lease_roll")
+  var order=game.ReserveOrders.alternate_arrival(level,"Watch relief",[outcome])
+  if level.place!="Charter Steps" or order.get("turn",0)!=5 or game.Winch.point(order.position)!=Vector2i(2,7):return false
  if id in ["steps_encircle","steps_lunge"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Charter Steps" or level.deployment<STAIR_COMPANY.size():return false
@@ -706,6 +712,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","recruit_sable","recruit_arden","recruit_linnet","nell","recruit_tem"]
   game.story_seen.append(game.Outcomes.token(game.chapter-1,"procession_reader"))
   return game.set_formation_order(game.deployed)
+ if id=="steps_lease_receipts":
+  game.story_seen.append(game.Outcomes.token(game.chapter-1,"east_lease_roll"))
+  return true
  if id=="first_lesson":
   var bond=game.supports.progress("lyra_oren").duplicate()
   bond.points=1;bond.rank=1;game.supports.state["lyra_oren"]=bond

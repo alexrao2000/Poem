@@ -35,10 +35,10 @@ static func valid_history(chapters: Array,history: Array) -> bool:
 			committed[site.shared_order]=true
 	return true
 
-static func alternate_position(level: Dictionary,name: String,history: Array) -> Array:
+static func alternate_arrival(level: Dictionary,name: String,history: Array) -> Dictionary:
 	var route=level.get("reserve_routes",{}).get(name,{})
-	if route.is_empty() or (route.token in history)!=route.seen:return []
-	return route.position
+	if route.is_empty() or (route.token in history)!=route.seen:return {}
+	return route
 
 static func diverted_approaches(game) -> Dictionary:
 	var landings={}
@@ -47,9 +47,9 @@ static func diverted_approaches(game) -> Dictionary:
 	var limited=game.Fog.active(game)
 	var visible=game.Fog.sight(game) if limited else {}
 	for wave in game.enemy_waves:
-		var alternate=alternate_position(level,wave.unit.name,game.story_seen)
+		var alternate=alternate_arrival(level,wave.unit.name,game.story_seen)
 		var tile=game.pos(wave.unit)
-		if not alternate.is_empty() and tile==Vector2i(alternate[0],alternate[1]) and (not limited or visible.has(tile)):
+		if not alternate.is_empty() and tile==game.Winch.point(alternate.position) and wave.turn==alternate.get("turn",wave.turn) and (not limited or visible.has(tile)):
 			landings[tile]=wave
 	return landings
 
