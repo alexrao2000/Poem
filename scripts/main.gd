@@ -11,6 +11,7 @@ const EquipmentComparison=preload("res://scripts/equipment_comparison.gd")
 const Portraits = preload("res://scripts/portraits.gd")
 const WeaponIcons=preload("res://scripts/weapon_icons.gd")
 const MapUnit=preload("res://scripts/campaign_map_unit.gd")
+const MapStaffTransfer=preload("res://scripts/map_staff_transfer.gd")
 const PreviewMapSprite=preload("res://scripts/preview_map_sprite.gd")
 const ActionRange=preload("res://scripts/action_range.gd")
 const MapOverlay=preload("res://scripts/map_overlay.gd")
@@ -6331,25 +6332,54 @@ func cast_staff_art(recipient: Dictionary,tile: Vector2i,gear_id=""):
 	if busy or selected==null or not action_save_ready():return
 	var caster=selected;var previous=recipient.duplicate(true);var art=game.StaffArts.name_for(game,caster)
 	var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
+	var relocates=game.StaffArts.relocates(art)
+	var sight=game.Fog.sight(game) if relocates and game.Fog.active(game) else null
+	var previous_objective=battle_objective_text() if sight!=null else ""
 	var invocation=game.StaffArts.resolve(game,caster,recipient,tile,gear_id)
 	if invocation.is_empty():return
 	staff_recipient={};drop_mode=false
-	busy=true;show_battle()
+	busy=true;skip_combat=false
+	show_battle(sight if invocation.landed else null)
+	if sight!=null and invocation.landed:objective_label.text=previous_objective
 	if not checkpoint_action("staff_"+art.to_lower().replace(" ","_")):return
-	await staff_healing(caster,previous,0,before,art if invocation.landed else CombatHeal.RESISTED)
+	if relocates:
+		if invocation.landed:await present_staff_transfer(caster,previous,recipient,art)
+		else:
+			play_sfx("guard");await map_heal_feedback(caster,previous,0,false,CombatHeal.RESISTED)
+	else:await staff_healing(caster,previous,0,before,art if invocation.landed else CombatHeal.RESISTED)
 	refresh_pieces()
-	if invocation.landed and game.StaffArts.relocates(art):
-		var arrival=unit_nodes.get(recipient.id)
-		if is_instance_valid(arrival):
-			arrival.begin_rescue_transfer(0.0)
-			var fade=arrival.create_tween()
-			fade.tween_method(arrival.set_rescue_opacity,0.0,1.0,.26)
-			await fade.finished
+	if relocates:
+		skip_combat=false;show_battle()
+		if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
 	await show_progress(before,bonds,caster.id)
-	busy=false;finish_action()
+	busy=false;finish_action(sight if invocation.landed else null)
 	if invocation.has("repair"):
 		var repair=invocation.repair
 		show_notice("%s restored %d uses to %s."%[caster.name,repair.after-repair.before,repair.item.name])
+
+func present_staff_transfer(caster: Dictionary,previous: Dictionary,recipient: Dictionary,art: String):
+	var actor=unit_nodes.get(caster.id)
+	var traveler=unit_nodes.get(recipient.id)
+	var start=map_position(game.pos(previous))
+	var finish=map_position(game.pos(recipient))
+	await frame_map_action([caster,previous,recipient],map_cue_padding(art))
+	if skip_combat:return
+	if is_instance_valid(actor):
+		var toward=game.pos(recipient) if art=="Warp" else game.pos(previous)
+		actor.act_toward(toward,game.pos(caster));map_facings[caster.id]=actor.player.facing
+		await wait_for_map_contact(actor)
+	if skip_combat:return
+	var tip=map_release_point(actor) if is_instance_valid(actor) else map_position(game.pos(caster))+camera.global_basis.y*.55
+	var hue=fighters.EquipmentVisuals.staff_core(game.item_for(caster).id)
+	var transfer=MapStaffTransfer.new();pieces.add_child(transfer)
+	var motion=transfer.play(art,tip,start,finish,traveler,hue)
+	var cue=map_recovery_label(recipient,art,26)
+	cue.name="MapStaffTransferCue";cue.add_theme_color_override("font_color",hue.lightened(.38))
+	motion.parallel().tween_property(cue,"modulate:a",0.0,.26).set_delay(.68)
+	play_sfx("magic")
+	await combat_wait(motion)
+	cue.queue_free();transfer.queue_free()
+	if is_instance_valid(actor):actor.finish_move()
 
 func show_rally_order():
 	if busy or selected==null:return

@@ -4,6 +4,7 @@ const Drills=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Imported=preload("res://scripts/imported_fighter.gd")
 const StaffSeals=preload("res://scripts/staff_seals.gd")
+const Transfer=preload("res://scripts/map_staff_transfer.gd")
 func _initialize():call_deferred("run")
 func member(game,id):
  return game.units.filter(func(unit):return unit.id==id)[0]
@@ -42,6 +43,7 @@ func run():
  await verify_rivet_staff()
  await verify_lantern_staff()
  await verify_tether_staff()
+ await verify_ally_transfers()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
  quit()
 
@@ -128,12 +130,18 @@ func verify_tether_staff():
  assert(recovered.pos(member(recovered,guard.id))==north and member(recovered,guard.id).hp==hp)
  assert(member(recovered,"ivo").acted and member(recovered,"ivo").weapon_uses[art.TETHER_ITEM]==1)
  assert(game.rng.state==rng and game.pos(guard)==north and not game.can_attack(guard,ferry_reader))
- var saw_hook=false;var timeout=Time.get_ticks_msec()+5500
+ var saw_hook=false;var saw_pull=false;var saw_arrival=false;var timeout=Time.get_ticks_msec()+5500
  while app.busy and Time.get_ticks_msec()<timeout:
   await process_frame
-  saw_hook=saw_hook or observed_seal(app,art.TETHER_ART,first)
+  var transfer=app.pieces.get_node_or_null("MapStaffTransfer")
+  if transfer is Transfer:
+   var visual=app.unit_nodes[guard.id]
+   var contact=visual.global_position
+   saw_hook=saw_hook or (transfer.departure.mesh==StaffSeals.for_invocation(art.TETHER_ART) and transfer.departure.visible and transfer.thread[0].visible)
+   saw_pull=saw_pull or (contact.x<first.x-.10 and contact.x>north.x+.10 and visual.sprite.modulate.a>.99)
+   saw_arrival=saw_arrival or (contact.is_equal_approx(app.map_position(north)) and transfer.landing.visible)
   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
- assert(saw_hook and not app.busy and not app.drop_mode)
+ assert(saw_hook and saw_pull and saw_arrival and not app.busy and not app.drop_mode)
  assert(app.unit_nodes[guard.id].global_position.is_equal_approx(app.map_position(north)))
  var site=game.Readings.stations(game.info()).filter(func(entry):return entry.id=="east_steps")[0]
  assert(game.move_unit(tem,steps) and game.wait_unit(tem) and game.site_visitor(site)==tem)
@@ -156,6 +164,64 @@ func verify_tether_staff():
  assert(caster.acted and caster.weapon_uses[art.TETHER_ITEM]==1 and game.rng.state==oracle.state)
  await Shutdown.dispose(app)
  print("PASS: Draw in sets three legal arrival squares, saves a charged displacement before presentation, clears javelin reach at the ferry steps, and consumes one roll on resistance")
+
+func verify_ally_transfers():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-staff-transfer-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ app.preferences.values.combat="all";app.preferences.values.auto_end=false
+ for index in 3:
+  var form="Recall" if index==0 else "Warp"
+  var skip=index==2
+  var game=Rules.new();app.game=game
+  assert(Drills.start(game,"three_staves",73))
+  var caster=member(game,"ivo" if form=="Recall" else "galen")
+  var ally=member(game,"sera" if form=="Recall" else "oren")
+  if form=="Warp":
+   game.info().fog_enabled=true;game.info().fog_range=3;game.trials.flags.fog=true
+  var before=game.pos(ally)
+  var sight=game.Fog.sight(game)
+  var legal=game.StaffArts.destinations(game,caster,ally)
+  assert(not legal.is_empty())
+  var tile=legal.back()
+  if form=="Warp":
+   for candidate in legal:
+    ally.x=candidate.x;ally.y=candidate.y
+    var landed_sight=game.Fog.sight(game)
+    ally.x=before.x;ally.y=before.y
+    if landed_sight.keys().any(func(point):return not sight.has(point)):
+     tile=candidate;break
+  app.make_map();app.show_battle()
+  app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
+  var command=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text==form+" "+ally.name)[0]
+  command.pressed.emit();assert(app.drop_mode)
+  var map_state=app.markers.get_meta(game.Fog.MAP_STATE,[]).duplicate(true)
+  app.click_tile(tile)
+  var restored=Rules.new();assert(restored.load_game(app.save_path)=="battle")
+  assert(restored.pos(member(restored,ally.id))==tile and member(restored,caster.id).acted)
+  var paired=false;var vanished=false;var arrived=false;var skipped=false
+  var limit=Time.get_ticks_msec()+6500
+  while app.busy and Time.get_ticks_msec()<limit:
+   await process_frame
+   var transfer=app.pieces.get_node_or_null("MapStaffTransfer")
+   if transfer is Transfer:
+    assert(app.world.visible and transfer.thread.is_empty())
+    assert(transfer.departure.global_position.is_equal_approx(app.map_position(before)+Vector3.UP*.08))
+    assert(transfer.landing.global_position.is_equal_approx(app.map_position(tile)+Vector3.UP*.08))
+    if form=="Warp":assert(app.markers.get_meta(game.Fog.MAP_STATE)==map_state)
+    var traveler=app.unit_nodes[ally.id]
+    paired=paired or (transfer.departure.visible and transfer.landing.visible)
+    vanished=vanished or (traveler.global_position.is_equal_approx(app.map_position(before)) and traveler.sprite.modulate.a<.1)
+    arrived=arrived or (traveler.global_position.is_equal_approx(app.map_position(tile)) and traveler.sprite.modulate.a>.90)
+    if skip:
+     app.skip_combat=true;skipped=true
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  assert(not app.busy and not app.pieces.has_node("MapStaffTransfer"))
+  assert(app.unit_nodes[ally.id].global_position.is_equal_approx(app.map_position(tile)))
+  assert(app.unit_nodes[ally.id].sprite.modulate.a>.99 and not game.at(tile).acted)
+  assert(skipped if skip else paired and vanished and arrived)
+ await Shutdown.dispose(app)
+ print("PASS: Recall and Warp show both tiles, vanish and reappear without a duplicate, keep fog on the old sight until arrival, and settle the saved destination when skipped")
 
 func verify_group_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""
