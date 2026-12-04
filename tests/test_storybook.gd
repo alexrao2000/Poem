@@ -616,6 +616,7 @@ func check_title_entry(compiled: Dictionary):
  await check_prior_tome_saves(app)
  await check_combat_cut(app,compiled)
  await check_brush_skip(app,compiled)
+ await check_receding_wash(app)
  await check_ink_blotting(app,compiled)
  await check_folio_experiment(app,compiled)
  await check_binder(app)
@@ -751,6 +752,51 @@ func check_brush_skip(app,compiled: Dictionary):
  assert(app.unit_nodes[sentry.id].visible and app.terrain_card.visible)
  assert(app.ui.get_node("ScoutingReport").get_child(0).text.contains("1 enemy came into view"))
  print("PASS: Hover and focus preview the ink road's sight without exposing enemies or changing the save. Tab settles the committed brush stroke.")
+
+func check_receding_wash(app):
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var game=Rules.new(draft.compile().content)
+ assert(Debug.start(game,Debug.FOLIO_FADE.id,31929))
+ game.trials.flags.evacuation=false
+ var initial=game.export_code("battle")
+ var archer=game.at(Vector2i(29,8));var well=Vector2i(24,10)
+ app.field_map_enabled=true
+ for skip in [false,true]:
+  assert(game.import_code(initial)=="battle")
+  app.game=game;app.make_map(false);app.show_battle()
+  app.click_tile(well)
+  var painter=game.at(well)
+  var road=game.Winch.control(game,painter)
+  var landing=game.Winch.far_bank(road)
+  var archer_id=archer.id
+  var before=game.Fog.sight(game)
+  var tiles=game.Fog.ink_road_preview(game,road,game.board_size(),before)
+  var objective=app.objective_label.text
+  var layer=NodePath(game.Fog.WASH_REVEAL)
+  app.side.get_node("LowerFloodgate").pressed.emit()
+  while app.screen=="battle" and app.busy and not app.markers.has_node(layer):await process_frame
+  assert(app.markers.has_node(layer) and not app.world.has_node("DrawingBrush"))
+  var wash=app.markers.get_node(layer)
+  assert(wash.mesh.surface_get_array_len(0)==tiles.size()*6)
+  assert(wash.material_override.get_shader_parameter("wash_origin")==Vector2(landing))
+  assert(not app.unit_nodes[archer_id].visible and app.objective_label.text==objective)
+  assert(not app.field_map.get_parent().visible)
+  if skip:
+   var key=InputEventKey.new();key.keycode=KEY_TAB;key.pressed=true;app._input(key)
+  else:
+   for frame in 12:await process_frame
+   assert(wash.material_override.get_shader_parameter("wash_radius")>0)
+   assert(not app.unit_nodes[archer_id].visible and app.objective_label.text==objective)
+   while app.markers.has_node(layer):await process_frame
+   assert(app.screen=="battle" and app.unit_nodes[archer_id].visible and app.objective_label.text!=objective)
+  while app.screen=="battle" and app.busy:await process_frame
+  assert(app.screen=="dialogue" and not app.markers.has_node(layer) and not app.skip_combat)
+  assert(app.unit_nodes[archer_id].visible)
+  app.finish_dialogue()
+  while app.busy:await process_frame
+  assert(app.unit_nodes[archer_id].visible and app.objective_label.text!=objective and game.ink_deadlines.get(road.id)==3)
+ app.field_map_enabled=false
+ print("PASS: the ink wash clears only the forecast tiles, holds the archer and enemy count until it lifts, and settles on Tab")
 
 func check_ink_blotting(app,compiled: Dictionary):
  var game=Rules.new(compiled.content)

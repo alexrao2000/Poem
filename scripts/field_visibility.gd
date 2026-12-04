@@ -19,6 +19,7 @@ const SIGNAL_MAX=9
 const STAFF_LIGHT=Color("ffe3a3")
 const MAP_LAYERS=[&"UnscoutedGround",&"StaffLights"]
 const MAP_STATE=&"field_visibility_state"
+const WASH_REVEAL=&"RecedingInkWash"
 static var folio_wash: ShaderMaterial
 static var ridge_fog: ShaderMaterial
 
@@ -246,10 +247,10 @@ static func valid_staff_lights(data: Dictionary,level: Dictionary) -> bool:
 static func known(game,tile: Vector2i) -> bool:
  return not active(game) or sight(game).has(tile)
 
-static func enemies(game) -> Array:
+static func enemies(game,presentation_sight=null) -> Array:
  var foes=game.living("enemy")
  if not active(game):return foes
- var visible=sight(game)
+ var visible=presentation_sight if presentation_sight!=null else sight(game)
  return foes.filter(func(unit):return visible.has(game.pos(unit)))
 
 static func visible_sites(game) -> Array:
@@ -319,6 +320,31 @@ static func draw_light_preview(parent: Node3D,tiles: Array,marker_name: String,h
  paint.render_priority=1
  light.material_override=paint
 
+static func shade_tile(surface: SurfaceTool,tile: Vector2i,visible: Dictionary,height_at: Callable):
+ var edge=false
+ for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+  if visible.has(tile+direction):
+   edge=true
+   break
+ var ink=Color("101c34");ink.a=.51 if edge else .70
+ Overlay.rectangle(surface,Vector2(tile),Vector2(.501,.501),height_at.call(tile)+.021,ink)
+
+static func receding_ink(parent: Node3D,before: Dictionary,after: Dictionary,origin: Vector2i,height_at: Callable) -> Tween:
+ var newly_seen=after.keys().filter(func(tile):return not before.has(tile))
+ if newly_seen.is_empty():return null
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var radius=0.0
+ for tile in newly_seen:
+  shade_tile(surface,tile,before,height_at)
+  radius=maxf(radius,origin.distance_to(tile))
+ var wash=Overlay.finish(parent,surface,WASH_REVEAL)
+ var material=ShaderMaterial.new();material.shader=FOLIO_WASH
+ material.set_shader_parameter("wash_origin",Vector2(origin))
+ wash.material_override=material
+ var motion=wash.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+ motion.tween_method(func(value: float):material.set_shader_parameter("wash_radius",value),-1.0,radius+1.1,.46)
+ return motion
+
 static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,presentation_sight=null):
  var limited=active(game)
  var visible=presentation_sight if presentation_sight!=null else sight(game) if limited else {}
@@ -347,12 +373,7 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
    var tile=Vector2i(x,y)
    if visible.has(tile):continue
    shaded=true
-   var h=height_at.call(tile)+.021
-   var neighbors=0
-   for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
-    if visible.has(tile+direction):neighbors+=1
-   var ink=Color("101c34");ink.a=.51 if neighbors>0 else .70
-   Overlay.rectangle(surface,Vector2(tile),Vector2(.501,.501),h,ink)
+   shade_tile(surface,tile,visible,height_at)
  if shaded:
   var fog=Overlay.finish(parent,surface,"UnscoutedGround")
   var setting=game.info().get("field_setting","")

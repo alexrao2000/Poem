@@ -1749,7 +1749,7 @@ func objective_text(chapter: Dictionary={}) -> String:
 			return "Defeat "+chapter.boss
 		_:return "Defeat "+chapter.boss
 
-func battle_objective_text() -> String:
+func battle_objective_text(presentation_sight=null) -> String:
 	if game.Evac.active(game):return "Withdraw the company · %d off the road"%game.evacuated.size()
 	if game.dispatch_is_objective():
 		if game.dispatch.has("carrier"):
@@ -1760,7 +1760,7 @@ func battle_objective_text() -> String:
 		return "Collect "+game.info().dispatch.name
 	match game.info().objective:
 		"rout":
-			if game.Fog.active(game):return "Defeat every enemy · %d in sight"%game.Fog.enemies(game).size()
+			if game.Fog.active(game):return "Defeat every enemy · %d in sight"%game.Fog.enemies(game,presentation_sight).size()
 			var standing=game.living("enemy").size()
 			if standing==0 and game.enemy_waves.any(game.reserve_alerted):return "Defeat every enemy · Reinforcements expected"
 			return "Defeat every enemy · %d remaining"%standing
@@ -1954,7 +1954,7 @@ func show_battle(presentation_sight=null):
 	screen="battle";reset_ui()
 	refit_home_after_resize()
 	battle_header=BattleHeader.new()
-	battle_header.configure(ui,"%02d  ·  %s"%[game.chapter+1,game.info().title],battle_objective_text(),objective_text())
+	battle_header.configure(ui,"%02d  ·  %s"%[game.chapter+1,game.info().title],battle_objective_text(presentation_sight),objective_text())
 	objective_label=battle_header.objective;status=battle_header.status
 	var panel=PanelContainer.new();panel.name="TacticalCommandPlate";panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT);panel.offset_left=-325;panel.offset_right=-22;panel.offset_top=118;panel.offset_bottom=118;panel.custom_minimum_size.x=303;ui.add_child(panel)
 	side=VBoxContainer.new();side.add_theme_constant_override("separation",5);panel.add_child(side)
@@ -1973,7 +1973,7 @@ func show_battle(presentation_sight=null):
 	terrain_card.inspect(game,cursor_tile if cursor_visible else inspected,selected)
 	if field_map_enabled:add_field_map()
 	ui.resized.connect(arrange_battle_side)
-	update_side();highlight(presentation_sight)
+	update_side(presentation_sight);highlight(presentation_sight)
 	if presentation_sight!=null:
 		panel.hide();terrain_card.hide()
 
@@ -1987,9 +1987,9 @@ func update_battle_phase_plate():
 	if not notices.is_empty():phase_text+="\n"+" · ".join(notices)
 	battle_header.set_phase(phase_text,game.phase=="enemy",save_failed)
 
-func update_side():
+func update_side(presentation_sight=null):
 	if screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,terrain_card.tile,selected)
-	if is_instance_valid(objective_label):objective_label.text=battle_objective_text()
+	if is_instance_valid(objective_label):objective_label.text=battle_objective_text(presentation_sight)
 	tracked_threats.prune(game)
 	var had_forecast=is_instance_valid(forecast_panel)
 	if had_forecast:ui.remove_child(forecast_panel);forecast_panel.queue_free()
@@ -3059,15 +3059,17 @@ func draw_paper_door():
 	busy=true;skip_combat=false
 	show_battle(sight)
 	battle_hint.text="Tab · Skip brush animation";arrange_battle_hint()
+	var wall=game.Winch.point(site.opens_tile)
+	var landing=wall*2-game.pos(painter)
+	pan_to_folio_path(game.pos(painter),landing)
 	var actor=unit_nodes.get(painter.id)
 	if is_instance_valid(actor):
-		actor.act_toward(game.Winch.point(site.opens_tile),game.pos(painter))
+		actor.act_toward(wall,game.pos(painter))
 		map_facings[painter.id]=actor.player.facing
 	await scenery.Storybook.draw_door(scenery,world,site,play_sfx.bind("folio-fold"),func():return skip_combat)
-	skip_combat=false
 	if is_instance_valid(actor):actor.rest_pose()
-	refresh_pieces();scenery.Storybook.refresh_sites(world,game)
-	game.Fog.draw(markers,game,map_height,world)
+	await reveal_folio_path(sight,landing)
+	skip_combat=false
 	if not site.lines.is_empty():
 		var done=[false]
 		show_dialogue(site.lines,func():done[0]=true,"opening",game.chapter,true)
@@ -3075,6 +3077,27 @@ func draw_paper_door():
 	show_battle();busy=false
 	if sight==null:show_notice("Door drawn. Both armies can pass.")
 	await finish_action(sight,"Door drawn. Both armies can pass.")
+
+func pan_to_folio_path(start: Vector2i,landing: Vector2i):
+	var first=map_position(start);var last=map_position(landing)
+	map_navigation.frame_action([first,last,first+Vector3.UP*1.4,last+Vector3.UP*.9],action_occlusion(),.18,Vector2(42,34))
+
+func reveal_folio_path(before,landing: Vector2i):
+	if before==null:return
+	var after=game.Fog.sight(game)
+	game.Fog.draw(markers,game,map_height,world,after)
+	var had_wash=false
+	if not skip_combat:
+		var wash=game.Fog.receding_ink(markers,before,after,landing,map_height)
+		if wash!=null:
+			had_wash=true
+			await combat_wait(wash)
+			var fading=markers.get_node(NodePath(game.Fog.WASH_REVEAL))
+			markers.remove_child(fading);fading.queue_free()
+	refresh_pieces(after)
+	scenery.Storybook.refresh_sites(world,game,after)
+	objective_label.text=battle_objective_text(after)
+	if had_wash and not skip_combat:await combat_pause(.36)
 
 func lower_floodgate():
 	if busy or selected==null or not action_save_ready():return
@@ -3096,18 +3119,17 @@ func lower_floodgate():
 		skip_combat=false
 		show_battle(before_sight)
 		battle_hint.text="Tab · Skip brush animation";arrange_battle_hint()
+		var landing=game.Winch.far_bank(site)
+		pan_to_folio_path(control_tile,landing)
 		var brush_user=unit_nodes.get(selected.id)
 		if brush_user!=null:
 			var lead: Vector2i=game.Winch.water_span(site)[0]
 			brush_user.act_toward(lead,control_tile)
 			map_facings[selected.id]=brush_user.player.facing
 		await scenery.Storybook.draw_crossing(scenery,world,site,play_sfx.bind("folio-stroke"),func():return skip_combat)
-		skip_combat=false
 		if is_instance_valid(brush_user):brush_user.rest_pose()
-		if before_sight!=null:
-			refresh_pieces()
-			scenery.Storybook.refresh_sites(world,game)
-			game.Fog.draw(markers,game,map_height,world)
+		await reveal_folio_path(before_sight,landing)
+		skip_combat=false
 	if not repaint and not site.lines.is_empty():
 		var finished=[false]
 		show_dialogue(site.lines,func():finished[0]=true,"opening",game.chapter,true)
