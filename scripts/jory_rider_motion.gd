@@ -11,6 +11,7 @@ const CRITICAL="JoryCouchedLance"
 const THROW="JoryMountedThrow"
 const EVADE="JorySaddleDuck"
 const RECOIL="JorySaddleRecoil"
+const FINISH="JorySettleTheReins"
 const SET=.36
 const CONTACT=.52
 const BALANCE=.89
@@ -72,6 +73,13 @@ const RECOIL_KEYS=[
  [.348,Vector3(-.033,-.032,.022),Vector3(-.069,-.087,-.045),Vector3(.28,0,0)],
  [REGUARD,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
 ]
+const FINISH_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
+ [.08,Vector3(.018,-.030,.021),Vector3(-.053,-.042,-.017),Vector3(.22,0,0)],
+ [.23,Vector3(.063,-.047,.044),Vector3(-.151,-.141,-.078),Vector3(1,0,0)],
+ [.33,Vector3(.036,-.028,.028),Vector3(-.11,-.114,-.049),Vector3(.81,0,0)],
+ [.56,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
+]
 
 static func poses(javelin: bool) -> Dictionary:
  var hit={"clip":THRUST,"from":SET,"to":CONTACT}
@@ -85,7 +93,8 @@ static func poses(javelin: bool) -> Dictionary:
   "evade":{"clip":EVADE,"from":0.0,"to":LOW},
   "evade_recover":{"clip":EVADE,"from":LOW,"to":UPRIGHT,"duration":.29},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":BRACE,"duration":.16},
-  "hit_recover":{"clip":RECOIL,"from":BRACE,"to":REGUARD,"duration":.27}}
+  "hit_recover":{"clip":RECOIL,"from":BRACE,"to":REGUARD,"duration":.27},
+  "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_KEYS.back()[0],"duration":.46}}
  if javelin:
   result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.43}
   result.critical_throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.52}
@@ -113,6 +122,8 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  if library.add_animation(EVADE,duck)!=OK:return "Could not install Jory’s saddle duck."
  var recoil=seated_clip(source,original,RECOIL_KEYS,["recoil","lift","thrust"])
  if library.add_animation(RECOIL,recoil)!=OK:return "Could not install Jory’s seated recoil."
+ var finish=seated_clip(source,original,FINISH_KEYS,["rider_finish"])
+ if library.add_animation(FINISH,finish)!=OK:return "Could not install Jory’s seated finish."
  if javelin:
   var thrown=seated_clip(source,original,THROW_KEYS,["throw_raise","throw_push"])
   open_hand(thrown,rig)

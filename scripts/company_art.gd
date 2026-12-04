@@ -182,7 +182,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.RECOIL,StaffMotion.EVADE]
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL]
  if tem_motion:motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL]
- if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL]
+ if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.FINISH]
  if arden_motion:motion.authored_clips=[ArdenMotion.CLIP,ArdenMotion.CRITICAL,ArdenMotion.RECOIL,ArdenMotion.EVADE]
  fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))
  aim_focus=AIM_FOCUS.get(unit.job,.47)

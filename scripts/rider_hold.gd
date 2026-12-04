@@ -50,6 +50,16 @@ func fit_limb(limb: Array[int],desired: Transform3D,pole: Vector3):
 func target_pose() -> Transform3D:
  if lance.rider_pose!="down" and lance.holding:
   var grip=super()
+  var finish=smoothstep(0,1,lance.rider_finish)
+  if finish>0:
+   if lance.javelin_spent:
+    var near_reins=rig.to_local(mount.rein_hand_target())+Vector3(-.23,-.035,.075)
+    grip.origin=grip.origin.lerp(near_reins,finish)
+    grip.basis=grip.basis.slerp(Basis(Vector3.RIGHT,Vector3.BACK,Vector3.DOWN),finish)
+   else:
+    grip.origin+=Vector3(-.093,.17,-.072)*finish
+    grip.basis=Basis.from_euler(Vector3(-.38,-.13,.11)*finish)*grip.basis
+   return clear_floor(grip)
   if lance.recoil>0:
    grip.origin+=Vector3(-.112,.032,-.079)*lance.recoil
    grip.basis=Basis.from_euler(Vector3(-.11,-.24,-.18)*lance.recoil)*grip.basis

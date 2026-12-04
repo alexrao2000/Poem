@@ -3,6 +3,7 @@ var rein_pad=Vector3.ZERO
 var slump=0.0
 var couch=0.0
 var recoil=0.0
+var rider_finish=0.0
 var hold_spent_javelin=false
 var javelin_spent=false
 var rider_pose="idle"
@@ -48,7 +49,8 @@ func combat_pose(key: String):
  super("evade" if key=="evade_recover" else key);slump=0.0;rider_pose=key
  if key not in ["strike","recover"]:couch=0.0
  if key not in ["braced_hit","hit_recover"]:recoil=0.0
- if key in ["windup","critical_windup","throw_windup","critical_throw_windup","victory_flourish","victory"]:javelin_spent=false
+ if key!="victory_flourish":rider_finish=0.0
+ if key in ["windup","critical_windup","throw_windup","critical_throw_windup"]:javelin_spent=false
  if javelin_spent:get_node("Weapon").hide()
 
 func release_projectile():

@@ -362,6 +362,7 @@ func check_rider_exchange(app,foe: Dictionary,critical: bool):
 	var rider=app.selected
 	var range_tiles=app.game.distance(rider,foe)
 	var forecast=app.game.forecast(rider,foe)
+	foe.hp=mini(foe.hp,forecast.damage)
 	var seeded=false
 	for seed_value in range(1,512):
 		app.game.rng.seed=seed_value
@@ -376,9 +377,16 @@ func check_rider_exchange(app,foe: Dictionary,critical: bool):
 	var released=false
 	var recovered=false
 	var close_view=false
+	var close_finish=false
+	var finishing=false
+	var finished=false
+	var hoof=Mount.LEVEL_HOOF_CENTER-Vector3.UP*Mount.HOOF_RADII.y
+	var rests=[]
+	var carry_pitch=0.0
 	app.player_attack()
 	while app.busy:
 		await process_frame
+		if not app.stage.visible:continue
 		var riders=app.stage.get_children().filter(func(node):return node is Rider and node.model.get_meta("company_art","")=="recruit_jory")
 		if riders.is_empty():continue
 		var actor=riders[0]
@@ -415,11 +423,38 @@ func check_rider_exchange(app,foe: Dictionary,critical: bool):
 			if actor.pose_name=="recover" and mount.brace.length()<.025:
 				assert(not actor.projectile_source().visible)
 				recovered=true
-	assert(rider.acted and loaded and released and recovered and app.world.visible)
+		if actor.pose_name in ["victory_flourish","victory"]:
+			var held=actor.equipment.get_node("Weapon")
+			var shaft=(held.get_node("TrailTip").global_position-held.global_position).normalized()
+			assert(held.visible==(range_tiles==1))
+			var planted=range(4).map(func(index):return mount.bones["HorseFoot"+str(index)].to_global(hoof))
+			if rests.is_empty():
+				rests=planted
+				carry_pitch=shaft.y
+			for index in planted.size():assert(planted[index].distance_to(rests[index])<.004)
+			var frame=app.camera.get_viewport().get_visible_rect().grow(-10)
+			assert(frame.has_point(app.camera.unproject_position(actor.socket_position("gaze"))))
+			if actor.pose_name=="victory_flourish":
+				assert(actor.player.assigned_animation==JoryMotion.FINISH)
+				if actor.equipment.rider_finish>.85 and mount.brace.y<-.026:
+					assert(mount.reins.paths.size()==2)
+					var safe_height=app.ui.get_node("CombatPlayback/FastForward").get_global_rect().position.y-8.0
+					assert(planted.all(func(point):
+						var pixel=app.camera.unproject_position(point)
+						return frame.has_point(pixel) and pixel.y<safe_height))
+					if range_tiles>1:
+						var hand=actor.equipment.get_parent().global_position
+						assert(actor.equipment.javelin_spent and hand.distance_to(mount.rein_hand_target())<.34, str(hand.distance_to(mount.rein_hand_target())))
+					else:
+						assert(shaft.y>carry_pitch+.10, str([carry_pitch,shaft.y]))
+					finishing=true
+					close_finish=close_finish or absf(app.camera.fov-47.0)<.14
+			else:finished=finishing and mount.brace.length()<.01
+	assert(rider.acted and foe.hp==0 and loaded and released and recovered and finishing and close_finish and finished and app.world.visible)
 	assert(approached if range_tiles==1 else close_view)
 	if critical:assert(close_view)
 	var motion="couched lance critical" if critical else "approach, brace, thrust and recovery" if range_tiles==1 else "two-tile javelin throw"
-	print("PASS: Jory completes the mounted ",motion," through battle")
+	print("PASS: Jory completes the mounted ",motion,", settles the reins, and returns to the battlefield")
 
 func check_escort_evasion(app,unit: Dictionary,foe: Dictionary,training: String):
 	var swordsman=unit.id=="recruit_arden"

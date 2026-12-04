@@ -32,6 +32,8 @@ Tem gathers the bow low over a planted stance and settles at full draw before re
 
 Jory leans into the mounted approach. As he lowers the lance, his horse drops its forequarters over four planted hooves. The saddle moves with the horse, and Jory settles upright as he lifts the lance to carry. His Rider outfit and both promotions use the approach, thrust, and recovery. At two tiles, the javelin uses its mounted throw.
 
+After a decisive hit, Jory sits back as the horse settles on all four hooves. He raises a held lance before lowering it to carry, or brings his empty hand toward the reins after throwing a javelin. The left hand stays on the reins. The camera closes on the mounted finish and returns to the wider shot for the transition to the map. Rider, Outrider and Iron Lancer use the new motion. **Finishing flourish** in the model viewer previews the mounted lance finish.
+
 Arden sets his sword in a high guard with both feet planted. His weight shifts forward as he cuts, then he lifts the edge back to guard before settling. Vanguard, Standard Bearer and Dawnblade use the same guard, cut and recovery in ordinary and critical exchanges. His estoc uses its fitted thrust.
 
 For a miss with Arden’s fitted sword, his left foot holds while his right foot lifts and steps outside the strike. He brings his right foot back under him and returns to high guard before a possible follow-up. The closer melee shot keeps Arden and the passing weapon in frame. Vanguard, Standard Bearer and Dawnblade use the sidestep and can preview it under **Evasion**.

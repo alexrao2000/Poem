@@ -118,6 +118,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
   return staff_frame(attacker,defender,phase,mounted)
+ if phase=="seated_finish":
+  var direction=signf(defender.x-attacker.x)
+  var aim=attacker+Vector3(direction*.12,1.53,0)
+  return {"anchor":aim+Vector3(direction*1.75,.56,5.28),"focus":aim,"lens":47.0}
  if phase=="defender_detail":
   var direction=signf(defender.x-attacker.x)
   var aim=attacker.lerp(defender,.66)+Vector3.UP*1.02

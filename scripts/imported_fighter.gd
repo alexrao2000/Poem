@@ -189,7 +189,8 @@ func number(value) -> bool:
  return (value is float or value is int) and is_finite(float(value))
 
 func finish_flourish(duration=.22) -> Tween:
- return pose("victory_flourish",duration) if poses.has("victory_flourish") else null
+ if not poses.has("victory_flourish"):return null
+ return pose("victory_flourish",float(poses.victory_flourish.get("duration",duration)))
 
 func select_staff_motion(binding: bool,reviving=false) -> bool:
  var clip=CharterStaff.REVIVAL if reviving else CharterStaff.BINDING if binding else CharterStaff.CLIP
