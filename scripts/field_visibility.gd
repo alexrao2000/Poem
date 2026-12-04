@@ -193,9 +193,7 @@ static func sight(game,opening=null) -> Dictionary:
   if unit.hp<=0:
    if game.DeathDoor.downed(unit):result[game.pos(unit)]=true
    continue
-  var radius=standing_sight(game,unit)
-  if unit.get("lantern_raised",false):radius+=HAND_BONUS
-  light_radius(result,game.pos(unit),radius,bounds,Callable() if unit.get("airborne",false) else wall_at)
+  light_scout(result,game,unit,game.pos(unit),bounds,wall_at)
  var folio=game.info().get("field_setting","")=="storybook"
  for site in game.info().get("site_scenes",[]):
   if site.get("signal_light",false) and signal_lit(game,site):
@@ -210,12 +208,23 @@ static func paper_door_preview(game,site: Dictionary,seen: Dictionary) -> Array:
  var opened=sight(game,game.Winch.point(site.opens_tile))
  return opened.keys().filter(func(tile):return not seen.has(tile))
 
-static func standing_sight(game,unit: Dictionary) -> int:
+static func standing_sight(game,unit: Dictionary,tile: Vector2i=Vector2i(-1,-1)) -> int:
+ if tile.x<0:tile=game.pos(unit)
  var radius=int(game.info().get("fog_range",DEFAULT_SIGHT))
  if unit.job=="Ranger":radius+=RANGER_BONUS
- if not unit.get("airborne",false) and game.high_ground(game.pos(unit)):radius+=1
+ if not unit.get("airborne",false) and game.high_ground(tile):radius+=1
  if game.Rain.shrouds_sight(game):radius-=1
  return radius
+
+static func light_scout(result: Dictionary,game,unit: Dictionary,tile: Vector2i,bounds: Vector2i,wall_at: Callable):
+ var radius=standing_sight(game,unit,tile)
+ if unit.get("lantern_raised",false):radius+=HAND_BONUS
+ light_radius(result,tile,radius,bounds,Callable() if unit.get("airborne",false) else wall_at)
+
+static func movement_sight_preview(game,unit: Dictionary,destination: Vector2i,seen: Dictionary) -> Array:
+ var area={}
+ light_scout(area,game,unit,destination,game.board_size(),ground_sight_filter(game))
+ return area.keys().filter(func(tile):return not seen.has(tile))
 
 static func newly_lit(center: Vector2i,bounds: Vector2i,current: Dictionary,radius=STAFF_RADIUS,wall_at=Callable()) -> Array:
  var area={}
@@ -313,8 +322,8 @@ static func draw_staff_aim(parent,targets: Dictionary,aim: Vector2i,height_at: C
  if targets.has(aim):
   Overlay.tiles(parent,targets[aim],Color(.98,.71,.24,.33),.044,"LanternPreviewArea",height_at)
 
-static func draw_light_preview(parent: Node3D,tiles: Array,marker_name: String,height_at: Callable):
- var light=Overlay.tiles(parent,tiles,Color(.98,.71,.24,.44),.073,marker_name,height_at)
+static func draw_light_preview(parent: Node3D,tiles: Array,marker_name: String,height_at: Callable,color=Color(.98,.71,.24,.44)):
+ var light=Overlay.tiles(parent,tiles,color,.073,marker_name,height_at)
  if light==null:return
  var paint=light.material_override.duplicate() as StandardMaterial3D
  paint.render_priority=1

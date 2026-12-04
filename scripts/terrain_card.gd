@@ -13,6 +13,7 @@ var place: Label
 var standard: Label
 var dialogue: Label
 var survey: Label
+var scouting: Label
 var show_survey=false
 var places: Dictionary={}
 var tile=Vector2i(-1,-1)
@@ -44,7 +45,18 @@ func configure(parent: Control):
  dialogue=Label.new();dialogue.name="TerrainDialogue";dialogue.hide()
  dialogue.add_theme_font_size_override("font_size",13);dialogue.add_theme_color_override("font_color",Color("35655b"))
  column.add_child(dialogue)
- for label in [heading,values,detail,place,standard,dialogue,survey]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ scouting=Label.new();scouting.name="TerrainScoutingPreview";scouting.hide()
+ scouting.add_theme_font_size_override("font_size",13);scouting.add_theme_color_override("font_color",Color("335f81"))
+ column.add_child(scouting)
+ for label in [heading,values,detail,place,standard,dialogue,survey,scouting]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+
+func set_scouting_preview(count: int,uncertain=false):
+ if count>0:
+  var opening="If reached" if uncertain else "After moving"
+  scouting.text="%s · %d new %s in sight"%[opening,count,"tile" if count==1 else "tiles"]
+ var changed=scouting.visible!=(count>0)
+ scouting.visible=count>0
+ if changed:reset_size()
 
 static func standard_text(game,point: Vector2i,defense=false) -> String:
  var claim=game.standard_claim(point)
@@ -55,6 +67,7 @@ static func standard_text(game,point: Vector2i,defense=false) -> String:
 
 func inspect(game,point: Vector2i,selected=null):
  tile=point
+ set_scouting_preview(0)
  signal_preview.clear()
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
  if not visible:return

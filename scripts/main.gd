@@ -2676,6 +2676,7 @@ func highlight(presentation_sight=null):
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING:
 		scenery.Storybook.refresh_sites(world,game,presentation_sight)
 	route_preview=null;last_hover=Vector2i(-1,-1)
+	if is_instance_valid(terrain_card):terrain_card.set_scouting_preview(0)
 	for n in markers.get_children():
 		if n.name in game.Fog.MAP_LAYERS:continue
 		markers.remove_child(n);n.queue_free()
@@ -5960,9 +5961,10 @@ func animate_map_move(unit,path: Array):
 
 func preview_route(destination: Vector2i):
 	var ink_command=markers.has_node("InkRoadLightPreview")
-	if screen=="battle" and not ink_command and is_instance_valid(terrain_card) and (destination!=last_hover or terrain_card.tile!=destination):
+	var card_ready=is_instance_valid(terrain_card)
+	if destination==last_hover and (ink_command or not card_ready or terrain_card.tile==destination):return
+	if screen=="battle" and not ink_command and card_ready:
 		terrain_card.inspect(game,destination,selected)
-	if destination==last_hover:return
 	last_hover=destination
 	if is_instance_valid(route_preview):
 		for child in route_preview.get_children():route_preview.remove_child(child);child.queue_free()
@@ -5995,6 +5997,13 @@ func preview_route(destination: Vector2i):
 	if path.size()<2:return
 	if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 	MapOverlay.route(route_preview,path,map_height)
+	if game.Fog.active(game) and not ink_command:
+		var seen=game.Fog.sight(game)
+		var scouting=game.Fog.movement_sight_preview(game,selected,destination,seen)
+		game.Fog.draw_light_preview(route_preview,scouting,"MovementSightPreview",map_height,Color(.52,.79,1.0,.22))
+		if card_ready:
+			var uncertain=probe and path.any(func(tile):return not seen.has(tile))
+			terrain_card.set_scouting_preview(scouting.size(),uncertain)
 
 func apply_audio_preferences():
 	interface_audio.player.volume_db=preferences.volume_db("effects")
