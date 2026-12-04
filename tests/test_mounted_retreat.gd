@@ -2,6 +2,8 @@ extends SceneTree
 
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
+const Tactics=preload("res://scripts/tactics.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 
 func _initialize():call_deferred("run")
 
@@ -42,16 +44,68 @@ func run():
  assert(game.Canto.eligible(game,jory) and game.Canto.finish(game,jory,game.pos(jory)))
  tem.acted=true;game.Canto.budget_after_attack(game,tem);assert(not tem.has("canto_steps"))
  var practice=Rules.new()
- assert(preload("res://scripts/debug_experiments.gd").start(practice,"pier_canto",17))
+ assert(Debug.start(practice,"pier_canto",17))
  var bram=practice.living("player").filter(func(u):return u.id=="bram")[0]
  var raider=practice.living("enemy").filter(func(u):return u.id=="enemy_1")[0]
  assert(practice.move_unit(bram,Vector2i(4,5)) and practice.can_attack(bram,raider))
  assert(raider.item=="casting_axe" and practice.can_attack(raider,bram))
  var throws=practice.combat(bram,raider)
  assert(throws.any(func(strike):return strike.actor==raider.id) and practice.Canto.destinations(practice,bram).has(Vector2i(4,3)))
+ verify_enemy_retreat(draft)
  await verify_dismount()
  print("PASS: Jory retains actual movement spent after attacking, can hold or retreat once, respects terrain and blockers, resumes across saves and never gains a second combat action")
  quit()
+
+func verify_enemy_retreat(draft):
+ var content=draft.compile().content
+ var tactics=Tactics.new()
+ var game=Rules.new(content)
+ assert(Debug.start(game,"bent_skirmisher",71213))
+ var prepared=game.export_code("battle")
+ var outcomes=[]
+ for enabled in [false,true]:
+  assert(game.import_code(prepared)=="battle")
+  game.trials.flags.enemy_canto=enabled
+  var rider=game.at(Vector2i(11,6))
+  var lyra=game.at(Vector2i(8,5))
+  game.begin_enemy_phase()
+  var order=tactics.plan(game,rider)
+  assert(order.position==Vector2i(9,6) and order.target==lyra.id)
+  assert(game.Canto.enemy_budget(game,rider,order.position)==(5 if enabled else 0))
+  assert(game.Canto.enemy_budget(game,rider,Vector2i(18,6))==0)
+  var counter=tactics.threatened_tiles(game,lyra)
+  assert(counter.has(order.position) and not counter.has(Vector2i(14,6)))
+  var strikes=tactics.apply_plan(game,rider,order)
+  assert(rider.acted and not game.can_act(rider) and strikes[0].has("mounted_retreat")==enabled)
+  assert(not game.trials.flags.canto and not rider.has("canto_steps") and not rider.has("ride_cost"))
+  if enabled:
+   assert(strikes[0].mounted_retreat.path==[Vector2i(9,6),Vector2i(10,6),Vector2i(11,6),Vector2i(12,6),Vector2i(13,6),Vector2i(14,6)])
+  assert(game.pos(rider)==(Vector2i(14,6) if enabled else order.position))
+  outcomes.append([lyra.hp,rider.hp,game.rng.state])
+  var saved=Rules.new(content)
+  assert(saved.import_code(game.export_code("battle"))=="battle" and saved.phase=="enemy")
+  assert(saved.at(game.pos(rider)).acted and saved.trials.flags.enemy_canto==enabled)
+  saved.next_player_turn()
+  assert(saved.trials.flags.enemy_canto==enabled and saved.at(game.pos(rider)).id==rider.id)
+ assert(outcomes[0]==outcomes[1])
+ assert(game.import_code(prepared)=="battle")
+ var rider=game.at(Vector2i(11,6))
+ var meret=game.at(Vector2i(7,7))
+ assert(game.move_unit(meret,Vector2i(10,7)))
+ assert(game.StaffArts.resolve(game,meret,rider,game.pos(rider)).landed)
+ game.begin_enemy_phase()
+ var order=tactics.plan(game,rider)
+ assert(order.action=="attack" and order.position==game.pos(rider))
+ assert(not tactics.apply_plan(game,rider,order)[0].has("mounted_retreat"))
+ assert(game.pos(rider)==Vector2i(11,6))
+ assert(game.import_code(prepared)=="battle")
+ var previous=game.save_data("battle")
+ previous.trials.flags.erase("enemy_canto")
+ assert(game.restore_save(previous)=="battle" and not game.trials.flags.enemy_canto)
+ draft.data.settings.enemy_canto=true
+ var copy=Draft.new()
+ assert(copy.decode(draft.encode()).is_empty() and copy.compile().settings.enemy_canto and not copy.compile().settings.canto)
+ print("PASS: an enemy attack spends two movement points before withdrawing five, Freeze prevents the ride, both runs keep identical combat and RNG, and save and campaign-draft transfer preserve the rule")
 
 func verify_dismount():
  var app=load("res://main.tscn").instantiate()
@@ -115,5 +169,33 @@ func verify_dismount():
  assert(contacts.size()==2 and contacts[1].begins_with("hoof_"))
  game.start_battle()
  assert(game.living("player").all(func(unit):return not unit.has("dismounted")))
+ await verify_retreat_presentation(app,compiled)
  await preload("helpers/game_shutdown.gd").dispose(app)
  print("PASS: Rider stance action, brush travel and anti-cavalry, fitted models on foot, active map sprite, suspended save, remount after disabling and fresh deployment")
+
+func verify_retreat_presentation(app,compiled: Dictionary):
+ var result=[]
+ for mode in ["map","all"]:
+  var game=Rules.new(compiled.content)
+  assert(Debug.start(game,"bent_skirmisher",71213))
+  var rider=game.at(Vector2i(11,6))
+  app.game=game;app.selected=rider;app.target=null;app.make_map(false);app.show_battle()
+  app.preferences.values.combat=mode
+  var noticed=false
+  app.end_turn()
+  while app.busy:
+   if not noticed and app.battle_hint.text=="Tab · Skip retreat":
+    noticed=true
+    assert(not app.stage.visible and app.world.visible and game.pos(rider)==Vector2i(14,6))
+    assert(not app.unit_nodes[rider.id].position.is_equal_approx(app.map_position(game.pos(rider))))
+    var resumed=Rules.new(game.content)
+    assert(resumed.load_game(app.campaign_save_path())=="battle" and resumed.phase=="enemy")
+    assert(resumed.at(Vector2i(14,6)).id==rider.id and resumed.at(Vector2i(14,6)).acted)
+    if mode=="all":
+     var skip=InputEventKey.new();skip.keycode=KEY_TAB;skip.pressed=true;app._input(skip)
+   await process_frame
+  assert(not app.busy and noticed and game.turn==2 and game.phase=="player")
+  assert(app.unit_nodes[rider.id].position.is_equal_approx(app.map_position(Vector2i(14,6))))
+  result.append(game.save_data("battle").duplicate(true))
+ assert(result[0]==result[1])
+ print("PASS: both combat views return to the throwing square, the enemy action already saves the retreat, and Tab settles on the same next player phase")

@@ -2360,6 +2360,9 @@ func update_side(presentation_sight=null):
 			var company=game.Battalions.COMPANIES[selected.battalion]
 			label_in(side,company.name+(" · Order spent" if selected.get("gambit_spent",false) else " · Order ready"),16,GOLD)
 		if selected.team=="enemy":
+			if game.Canto.enemy_can_retreat(game,selected):
+				conditions.append("Mounted retreat")
+				condition_help.append("May spend unused movement to leave threatened ground after initiating an attack.")
 			var form=game.CombatArts.for_unit(game,selected)
 			if not form.is_empty() and not game.Press.part(selected):
 				var price=int(form.cost)+game.casting_cost(game.item_for(selected))
@@ -3768,8 +3771,8 @@ func end_turn(resuming=false):
 		var night=game.Fog.active(game)
 		var seen=game.Fog.sight(game) if night else {}
 		var events=tactics.apply_plan(game,e,choice)
-		var lunge_origins=events[0].get("lunge_origins",{}) if not events.is_empty() else {}
-		var attack_tile=lunge_origins.get(e.id,game.pos(e))
+		var combat_origins=exchange_origins(events)
+		var attack_tile=combat_origins.get(e.id,game.pos(e))
 		if choice.action=="chest_raid":game.Treasure.refresh_lids(world,game)
 		var friendly_exchange=chosen!=null and chosen.team==e.team and not events.is_empty()
 		var challenge={} if friendly_exchange else commander_challenge(e,chosen,events)
@@ -3812,7 +3815,7 @@ func end_turn(resuming=false):
 			await present_breach(site)
 		if choice.action=="tonic" and e.hp>initial_hp[e.id]:
 			play_sfx("heal");await map_heal_feedback(e,e,int(e.hp-initial_hp[e.id]))
-		highlight(seen if night and not lunge_origins.is_empty() else null);await get_tree().create_timer(.12).timeout
+		highlight(seen if night and not combat_origins.is_empty() else null);await get_tree().create_timer(.12).timeout
 		if chosen!=null and choice.action=="heal" and chosen.hp>initial_hp[chosen.id] and (not night or seen.has(game.pos(chosen))):
 			await staff_healing(e,chosen,int(chosen.hp-initial_hp[chosen.id]),before)
 		elif chosen!=null and choice.has("invocation") and (not night or seen.has(game.pos(chosen))):
@@ -4086,7 +4089,9 @@ func present_commander_challenge(challenge: Dictionary,on_map: bool):
 func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties=true,prior_sight=null):
 	if events.is_empty():return
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
-	a=before_lunge(a,lunge_origins);b=before_lunge(b,lunge_origins)
+	var retreat: Dictionary=events[0].get("mounted_retreat",{})
+	var origins=exchange_origins(events)
+	a=at_exchange_start(a,origins);b=at_exchange_start(b,origins)
 	skip_combat=false
 	map_navigation.stop()
 	if game.Press.part(a) or game.Press.part(b) or not preferences.show_cinematic(a.team):
@@ -4510,7 +4515,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	stage.process_mode=Node.PROCESS_MODE_DISABLED
 	restore_lighting(old_lighting)
 	veil.set_horizon(old_lighting.horizon)
-	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,lunge_origins,prior_sight,map_defeat)
+	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,origins,prior_sight,map_defeat)
+	if not lunge_origins.is_empty():await present_lunge(lunge_origins)
+	if not retreat.is_empty():await present_enemy_retreat(retreat,prior_sight)
 	if show_casualties:await present_casualties(events)
 	announce_broken_gear(events)
 
@@ -4547,16 +4554,16 @@ func build_map_defeat(unit: Dictionary,view_basis: Basis,center: Vector3) -> Nod
 	figure.settle_defeat(view_basis,side)
 	return figure
 
-func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,lunge_origins: Dictionary={},prior_sight=null,map_defeat: Dictionary={}):
+func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,origins: Dictionary={},prior_sight=null,map_defeat: Dictionary={}):
 	music_mix(false)
 	field_audio.select(tactical_field_ambience())
-	var show_lunge=not lunge_origins.is_empty() and not skip_combat
-	refresh_pieces(prior_sight if show_lunge else null)
-	if show_lunge:
-		for id in lunge_origins:
+	var show_relocation=not origins.is_empty() and not skip_combat
+	refresh_pieces(prior_sight if show_relocation else null)
+	if show_relocation:
+		for id in origins:
 			var figure=unit_nodes.get(id)
 			if is_instance_valid(figure):
-				figure.position=map_position(lunge_origins[id]);figure.show()
+				figure.position=map_position(origins[id]);figure.show()
 	var bystanders=prepare_tactical_cut(focal_units,1.0)
 	world.show();pieces.show()
 	var return_viewport=get_viewport().get_visible_rect().size
@@ -4594,12 +4601,32 @@ func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_vi
 	markers.show()
 	for control in tactical_controls:
 		if is_instance_valid(control):control.visible=tactical_controls[control]
-	if show_lunge:await present_lunge(lunge_origins)
 
-func before_lunge(unit: Dictionary,origins: Dictionary) -> Dictionary:
+func exchange_origins(events: Array) -> Dictionary:
+	if events.is_empty():return {}
+	var retreat=events[0].get("mounted_retreat",{})
+	if not retreat.is_empty():return {retreat.id:retreat.path[0]}
+	return events[0].get("lunge_origins",{})
+
+func at_exchange_start(unit: Dictionary,origins: Dictionary) -> Dictionary:
 	if not origins.has(unit.id):return unit
 	var tile: Vector2i=origins[unit.id]
 	return unit.merged({"x":tile.x,"y":tile.y},true)
+
+func present_enemy_retreat(retreat: Dictionary,prior_sight):
+	var rider=game.units.filter(func(unit):return unit.id==retreat.id)[0]
+	var figure=unit_nodes.get(rider.id)
+	if is_instance_valid(figure) and not skip_combat:
+		var stretches=[retreat.path] if prior_sight==null else game.Fog.seen_segments(retreat.path,prior_sight)
+		if not stretches.is_empty():
+			show_notice(rider.name+" · Mounted retreat")
+			battle_hint.text="Tab · Skip retreat";arrange_battle_hint()
+		for strip in stretches:
+			if skip_combat:break
+			figure.position=map_position(strip[0]);figure.show()
+			await animate_map_move(rider,strip,true)
+			figure.hide()
+	refresh_pieces();highlight();update_side()
 
 func present_lunge(origins: Dictionary):
 	if not skip_combat:
@@ -4620,7 +4647,7 @@ func present_lunge(origins: Dictionary):
 		play_sfx("guard")
 		await combat_wait(motion)
 	refresh_pieces();highlight();update_side()
-	show_notice("Lunge · Fighters exchanged squares.")
+	if not skip_combat:show_notice("Lunge · Fighters exchanged squares.")
 
 func prepare_tactical_cut(focal_units: Array,dim: float) -> Array:
 	var bystanders=[]
@@ -6020,13 +6047,18 @@ func present_friendly_movement(unit,path: Array):
 	if hold_sight:commands.show()
 	busy=false
 
-func animate_map_move(unit,path: Array):
+func animate_map_move(unit,path: Array,skippable=false):
 	if path.size()<2 or not unit_nodes.has(unit.id):return
 	var visual=unit_nodes[unit.id]
 	moving_id=unit.id
 	visual.position=map_position(path[0])
 	var pan=map_navigation.frame_action([visual.position,visual.position+Vector3.UP*1.1],action_occlusion())
-	if pan!=null:await pan.finished
+	if pan!=null:
+		if skippable:await combat_wait(pan)
+		else:await pan.finished
+	if skippable and skip_combat:
+		moving_id=""
+		return
 	var motion=create_tween()
 	for i in range(1,path.size()):
 		var point=path[i];var step=point-path[i-1]
@@ -6040,7 +6072,8 @@ func animate_map_move(unit,path: Array):
 		if i%2==1 or i==path.size()-1:
 			var stride=i/2+1
 			motion.tween_callback(func():map_step_feedback(unit,point,step,stride))
-	await motion.finished
+	if skippable:await combat_wait(motion)
+	else:await motion.finished
 	visual.finish_move()
 	moving_id=""
 
@@ -7587,13 +7620,13 @@ func wait_for_map_contact(actor):
 		actor.update_frame()
 
 func map_combat_feedback(events: Array,prior_sight=null):
-	var origins: Dictionary=events[0].get("lunge_origins",{}) if not events.is_empty() else {}
+	var origins=exchange_origins(events)
 	for event in events:
 		var targets=game.units.filter(func(unit):return unit.id==event.target)
 		if targets.is_empty():continue
-		var unit=before_lunge(targets[0],origins)
+		var unit=at_exchange_start(targets[0],origins)
 		var attackers=game.units.filter(func(other):return other.id==event.actor)
-		if not attackers.is_empty():attackers[0]=before_lunge(attackers[0],origins)
+		if not attackers.is_empty():attackers[0]=at_exchange_start(attackers[0],origins)
 		var actor=unit_nodes.get(event.actor);var victim=unit_nodes.get(event.target)
 		var cue_text="GUARD" if event.has("guard_id") else "BREAK · "+str(int(event.damage)) if event.get("weapon_break",false) else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
 		if event.has("emplacement"):cue_text="%s · %s"%[event.emplacement,cue_text]
@@ -7651,7 +7684,8 @@ func map_combat_feedback(events: Array,prior_sight=null):
 	if origins.is_empty():refresh_pieces()
 	else:
 		if prior_sight!=null:highlight(prior_sight)
-		await present_lunge(origins)
+		if events[0].has("mounted_retreat"):await present_enemy_retreat(events[0].mounted_retreat,prior_sight)
+		else:await present_lunge(origins)
 	if not events.is_empty() and events[-1].has("exposed_name"):
 		show_notice("%s · DEF −%d"%[events[-1].exposed_name,game.Conditions.EXPOSURE_DEFENSE])
 

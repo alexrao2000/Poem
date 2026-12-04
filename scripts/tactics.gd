@@ -13,10 +13,10 @@ func _attack_offsets(game,unit: Dictionary) -> Array[Vector2i]:
  # Existing battle saves can have reach bounds that differ from the item range.
  return ActionRange.offsets(int(item.min_range),int(item.max_range),int(unit.reach))
 
-func threatened_tiles(game,unit: Dictionary) -> Dictionary:
+func threatened_tiles(game,unit: Dictionary,occupants_override=null) -> Dictionary:
  var result={}
  if game.Press.part(unit) or unit.hp<=0 or game.reserve_waiting(unit) or game.Conditions.has(game,unit,"asleep") or (unit.weapon=="staff" and not game.trials.flags.siege_bells):return result
- var occupants=game.occupied_tiles()
+ var occupants=game.occupied_tiles() if occupants_override==null else occupants_override
  if game.Fog.active(game) and unit.team=="enemy":
   var seen=game.Fog.sight(game)
   if not seen.has(game.pos(unit)):return {}
@@ -422,7 +422,32 @@ func plan_healer(game,unit: Dictionary,free: Array,foes: Array) -> Dictionary:
   if value>best_score:best_score=value;best.position=p
  return best
 
+func retreat_after_attack(game,rider: Dictionary,budget: int,events: Array):
+ if budget<=0 or rider.hp<=0 or events.is_empty() or events[0].has("lunge_origins") or game.result()!="":return
+ if not events.any(func(strike):return strike.actor==rider.id):return
+ var origin: Vector2i=game.pos(rider)
+ var destinations=game.Canto.free_destinations(game,rider,budget)
+ if destinations.size()<=1:return
+ var threats={}
+ var occupants=game.occupied_tiles()
+ occupants.erase(origin)
+ for ally in game.living("player"):
+  for tile in threatened_tiles(game,ally,occupants):threats[tile]=int(threats.get(tile,0))+1
+ var flood=game.Flood.risk(game,rider)
+ var best=origin
+ var best_risk=Vector2(threats.get(origin,0),flood.get(origin,0.0))
+ for tile in destinations:
+  var risk=Vector2(threats.get(tile,0),flood.get(tile,0.0))
+  if risk.x<best_risk.x or (risk.x==best_risk.x and risk.y<best_risk.y) or (risk==best_risk and destinations[tile]<destinations[best]):
+   best=tile;best_risk=risk
+ if best==origin:return
+ var path=game.movement_path(rider,best)
+ if path.size()<2:return
+ game.Canto.ride_to(game,rider,best)
+ events[0].mounted_retreat={"id":rider.id,"path":path}
+
 func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
+ var retreat=game.Canto.enemy_budget(game,unit,choice.position) if choice.action=="attack" else 0
  if choice.position!=game.pos(unit) and not game.move_unit(unit,choice.position):return []
  unit.alerted=choice.get("alert",false) or unit.get("alerted",false)
  var candidates=game.units.filter(func(other):return other.id==choice.target)
@@ -448,7 +473,9 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
   "attack":
    if target!=null:
     var art=choice.get("use_art",false)
-    return game.combat(unit,target,art,false,not art and game.Lunge.enemy_wants(game,unit,target))
+    var events=game.combat(unit,target,art,false,not art and game.Lunge.enemy_wants(game,unit,target))
+    retreat_after_attack(game,unit,retreat,events)
+    return events
   "invoke":
    if target!=null:
     var invocation=game.StaffArts.resolve(game,unit,target,game.pos(target))

@@ -524,6 +524,8 @@ The quay and mill bridge remember those conversations. In the campaign editor, c
 
 In **Debug → Choose an experiment setup → The narrow pier**, Bram can ride onto a bridge, throw his javelin and retreat onto the quay. Turn on **Mounted retreat (Canto)** to use the same rule with Jory or any allied Rider in the campaign. After an initiated fight the surviving rider may spend the movement they have left or choose **Hold position**. Rough terrain, other units and carried patients affect the remaining range. The rider gets one attack. Action saves record both the exchange and the chosen stopping point.
 
+**Enemy mounted retreat** is a separate rule. After attacking, a surviving enemy Rider on a mobile order may spend the rest of its move to leave the company’s attack ranges or get out of a flood. Commanders and riders guarding a position hold their ground. Try **A javelin on the wagon road** in Debug. End the phase to see the Wagon outrider throw at Lyra and ride east. Turn the rule off to leave him within Lyra’s reach, or move Meret to (10, 7) and cast **Freeze** before ending the phase.
+
 Enable **Dismount Riders** to trade a Rider’s action for a change of stance. On foot they lose two movement and Canto, use infantry terrain costs, and take ordinary damage from anti-cavalry weapons. Remount also spends an action. A Rider with a passenger or an airborne reedwing stays in the saddle. The stance survives a battle save and resets when the company deploys again.
 
 ## Night fog and signal lamps

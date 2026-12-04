@@ -1,6 +1,6 @@
 extends RefCounted
-## A mounted attacker can spend unused movement once after a player-initiated
-## exchange. Movement already spent includes terrain costs and traveling allies.
+## A mounted attacker can spend unused movement once after initiating an
+## exchange. Terrain costs count on both legs.
 const Riding=preload("res://scripts/field_dismount.gd")
 
 static func budget_after_attack(game,rider: Dictionary):
@@ -17,13 +17,27 @@ static func eligible(game,rider: Dictionary) -> bool:
 
 static func destinations(game,rider: Dictionary) -> Dictionary:
  if not eligible(game,rider):return {}
- var costs=game.reachable(rider,null,mini(rider.canto_steps,game.movement_allowance(rider)))
+ return free_destinations(game,rider,rider.canto_steps)
+
+static func free_destinations(game,rider: Dictionary,budget: int) -> Dictionary:
+ var costs=game.reachable(rider,null,mini(budget,game.movement_allowance(rider)))
  for point in costs.keys():
   if point!=game.pos(rider) and game.at(point)!=null:costs.erase(point)
  return costs
 
 static func finish(game,rider: Dictionary,tile: Vector2i) -> bool:
  if not destinations(game,rider).has(tile):return false
+ ride_to(game,rider,tile)
+ return true
+
+static func ride_to(game,rider: Dictionary,tile: Vector2i):
  rider.x=tile.x;rider.y=tile.y;rider.moved=true;rider.erase("move_origin");rider.erase("canto_steps")
  game.DeathDoor.synchronize(game,rider)
- return true
+
+static func enemy_budget(game,rider: Dictionary,attack_from: Vector2i) -> int:
+ if game.phase!="enemy" or not enemy_can_retreat(game,rider) or rider.get("moved",false) or game.Conditions.has(game,rider,"disoriented"):return 0
+ var allowance=game.movement_allowance(rider)
+ return allowance if attack_from==game.pos(rider) else allowance-int(game.reachable(rider).get(attack_from,allowance))
+
+static func enemy_can_retreat(game,rider: Dictionary) -> bool:
+ return game.trials.flags.enemy_canto and rider.team=="enemy" and Riding.mounted(rider) and not rider.get("boss",false) and rider.get("ai","") in ["pursue","sentry"]

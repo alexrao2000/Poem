@@ -86,6 +86,7 @@ const SETUPS=[
  {"id":"bent_emergency_evacuation","title":"One more trip to the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation","emergency_evacuation","death_legacies","reset_pressure","hard_campaign","tactical_rewind"],"rules":"Sable is at the drovers’ cut. The others have left, and Ivo is down between her and the Southfold guard.","steps":"Select Sable and review the withdrawal. Leave now and accept Ivo’s loss, or return north one tile to carry him back. Keeping the gate open gives the guard another enemy phase."},
  {"id":"bent_east_warrants","title":"Names scraped from the wax","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","forecast_rain","hard_campaign"],"rules":"Needle Weir’s receipts got the plank lowered. Nell is at the west end. The porter has orders to carry away the chest on phase four.","steps":"Cross the plank with Nell and pick the chest. Sera can fight the bridge bow from three tiles away. Replay and leave the warrants to see the porter make for the wagon exit."},
  {"id":"bent_retry_raids","title":"The porter left early","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","supply_raids","reset_pressure","tactical_rewind"],"rules":"On the second attempt, the porter is already beside the warrants. His raid starts on enemy phase three. The Foraging gang still needs to arrive before taking the flour.","steps":"Use Nell to pick the chest this turn, or end the phase and watch the porter take it. Recall the phase to compare. Names scraped from the wax stages the original phase-four chest order."},
+ {"id":"bent_skirmisher","title":"A javelin on the wagon road","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["enemy_canto","class_terrain","status_staves","tactical_rewind"],"rules":"The Wagon outrider can throw and spend the rest of his move to get beyond the company’s weapons. Meret carries a Vigil staff.","steps":"End the player phase to see the outrider attack and ride away. Try again with Enemy mounted retreat off. You can also advance Meret and use Freeze to keep the outrider on his square."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
  {"id":"archive_counterproof","title":"The river under the copper","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","treasure","chest_raids","hard_campaign"],"rules":"The original type is safe. The Copper courier can reach the proof case this phase. Mara has a throwing axe, and Nell is beside the partition.","steps":"Breach the stack partition with Mara. Move Nell through the opening and pick the case. Replay and give the courier time to take it and run for the east doors."},
  {"id":"archive_readers_stair","title":"The stair the readers kept","chapter":24,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","barriers","treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"Anwen reached shelter at Charter Steps. Her stair brings two allies behind the stack partition while the company crosses the main intake.","steps":"Open Positions, choose Readers’ stair, and apply the formation. Nell and Tem are in slots five and six. Move Nell beside the copper case and pick it before the courier takes it on enemy phase five."},
@@ -392,6 +393,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
   if not game.Raids.sites(level).any(func(site):return site.id=="east_toll_chest"):return false
   if not ["lyra","nell","sera","bram"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+ if id=="bent_skirmisher":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
+  if not ["lyra","bram","recruit_sable","recruit_meret"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.enemies.any(func(enemy):return enemy.name=="Wagon outrider" and enemy.job=="Rider"):return false
  if id in ["archive_plate_vault","archive_counterproof"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or level.deployment<4:return false
@@ -824,6 +830,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="bent_retry_raids":game.trials.pressure=1
   for member in game.roster:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
+ if id=="bent_skirmisher":
+  game.deployed=["lyra","bram","recruit_sable","recruit_meret"]
+  for member in game.roster:
+   if member.id=="recruit_meret" and not game.equip(member,"vigil_staff"):return false
  if id=="archive_plate_vault":
   game.deployed=["lyra","ivo","recruit_arden","recruit_tem"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"east_watch_roll"))
@@ -1372,6 +1382,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   for enemy in game.living("enemy"):
    if enemy.name!="Toll chest porter":enemy.ai="guard"
    elif id=="bent_retry_raids":enemy.x=25;enemy.y=9
+  game.rewind.begin_phase(game)
+ elif id=="bent_skirmisher":
+  var placements={"lyra":Vector2i(8,5),"bram":Vector2i(5,6),"recruit_sable":Vector2i(6,4),"recruit_meret":Vector2i(7,7)}
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):
+   if enemy.name!="Wagon outrider":enemy.ai="guard"
   game.rewind.begin_phase(game)
  elif id=="archive_plate_vault":
   var placements={"lyra":Vector2i(6,14),"ivo":Vector2i(6,15),"recruit_arden":Vector2i(7,15),"recruit_tem":Vector2i(7,14)}
