@@ -340,6 +340,7 @@ func load_binders_folio_template():
   if site.id==folio.fading_road.id:site.merge(folio.fading_road,true)
  second.level.site_scenes.append(folio.second_escort)
  second.level.site_scenes.append(folio.fold_lamp)
+ second.level.site_scenes.append(folio.margin_door)
  for recruit in data.recruits:
   if folio.epilogues.has(recruit.id):recruit.ending=folio.epilogues[recruit.id]
 
@@ -1093,6 +1094,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  if level.has("dispatch"):fixed_tiles.append_array([level.dispatch.get("pickup",level.objective_position),level.dispatch.destination])
  var permanent_tiles=fixed_tiles.map(Rules.Winch.point)
  var ink_roads={}
+ var paper_doors: Array[Vector2i]=[]
  var ink_escorts=[]
  var ink_supplies={}
  for site in level.get("site_scenes",[]):
@@ -1203,7 +1205,10 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    if level.presentation=="valley_table":return "Place winches on a battlefield chapter."
    if gate.y>=level.map.size() or gate.x>=level.map[gate.y].length() or level.map[gate.y][gate.x] not in ["~","#"]:return "Point the winch at a wall or water tile."
    if opened.has(gate):return "Give each winch its own crossing."
-   if not walkable(level,site.position) or not route_from_deployment(level,latch):return "Connect the winch to a deployment tile."
+   if Rules.Winch.paper_door(level,site):
+    if not walkable(level,site.position):return "Put the paper door’s well on a passable tile."
+    paper_doors.append(latch)
+   elif not walkable(level,site.position) or not route_from_deployment(level,latch):return "Connect the winch to a deployment tile."
    opened[gate]=true
   if not site.get("stop_reserve","").is_empty():
    var reserves=(level.enemies+level.hard_enemies).filter(func(enemy):return Rules.delayed_enemy(enemy) and enemy.get("name","")==site.stop_reserve)
@@ -1215,12 +1220,16 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   for well in wells.slice(1):
    if not route_between(level,Rules.Winch.point(well.position),[near]) or not route_between(level,Rules.Winch.far_bank(well),[far]):
     return "Connect both banks of the alternatives that share an ink supply."
- if not ink_roads.is_empty() or not ink_exits.is_empty() or not ink_escorts.is_empty():
-  var reachable=ink_route_tiles(level,ink_roads)
+ if not ink_roads.is_empty() or not paper_doors.is_empty() or not ink_exits.is_empty() or not ink_escorts.is_empty():
+  var reachable=ink_route_tiles(level,ink_roads,true)
   var isolated=ink_roads.keys().filter(func(well):return not reachable.has(well))
   if not isolated.is_empty():
    for well in isolated:targets.append({"tile":well,"kind":"ink_well"})
    return "Ink well at %d, %d needs a path from deployment or a reachable ink road."%[isolated[0].x,isolated[0].y]
+  for well in paper_doors:
+   if not reachable.has(well):
+    targets.append({"tile":well,"kind":"ink_well"})
+    return "Connect the paper door’s well to deployment or another ink passage."
   var engineering=data.settings.get("engineering",false)
   var disconnected=ink_exits.filter(func(exit):return not engineering or not reachable.has(exit))
   if not disconnected.is_empty():
@@ -1477,9 +1486,8 @@ func battle_readiness(index: int) -> Dictionary:
   var ink_roads={}
   for site in level.get("site_scenes",[]):
    if site.has("floodgate"):ink_roads[Rules.Winch.point(site.position)]=Rules.Winch.water_span(site)
-  if not ink_roads.is_empty():
-   var reachable=ink_route_tiles(level,ink_roads)
-   isolated=isolated.filter(func(goal):return not reachable.has(goal))
+  var reachable=ink_route_tiles(level,ink_roads,true)
+  isolated=isolated.filter(func(goal):return not reachable.has(goal))
  if isolated.is_empty():return {"title":"Ready","description":""}
  var message="The defense position is cut off from every deployment tile."
  if level.objective=="seize":
@@ -1519,17 +1527,22 @@ func ink_well_access(level: Dictionary) -> Dictionary:
   roads[well]=crossing.span
  for well in invalid:roads.erase(well)
  var initial=ink_route_tiles(level,{})
- var reachable=ink_route_tiles(level,roads)
+ var reachable=ink_route_tiles(level,roads,true)
  for well in roads:
   if initial.has(well):access[well]="opening"
   elif reachable.has(well):access[well]="linked"
  return access
 
-func ink_route_tiles(level: Dictionary,ink_roads: Dictionary) -> Dictionary:
+func ink_route_tiles(level: Dictionary,ink_roads: Dictionary,include_paper_doors=false) -> Dictionary:
  var frontier=level.deployment_positions.map(Rules.Winch.point)
  var visited={}
  for tile in frontier:visited[tile]=true
  var pending=ink_roads.duplicate()
+ if include_paper_doors:
+  for site in level.get("site_scenes",[]):
+   if not Rules.Winch.paper_door(level,site) or not walkable(level,site.position):continue
+   var well=Rules.Winch.point(site.position)
+   pending[well]=pending.get(well,[])+[Rules.Winch.point(site.opens_tile)]
  while not frontier.is_empty():
   var point=frontier.pop_back()
   if pending.has(point):

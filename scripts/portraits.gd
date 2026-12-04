@@ -84,7 +84,7 @@ func commander_portrait(commander: Dictionary) -> Texture2D:
 func get_portrait(id: String) -> Texture2D:
  if textures.has(id):return textures[id]
  var commander_name=Commanders.speaker_name(id)
- if not commander_name.is_empty():return commander_portrait(Commanders.charter_portraits[commander_name])
+ if not commander_name.is_empty():return commander_portrait(Commanders.speaker_profiles[commander_name])
  if CharterArt.cast.has(id):
   textures[id]=load("res://assets/portraits/charter-"+id.trim_prefix("recruit_")+".png")
   return textures[id]

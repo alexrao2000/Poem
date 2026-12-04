@@ -4,6 +4,7 @@ extends RefCounted
 static var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/commanders.json"))
 static var charter_portraits=JSON.parse_string(FileAccess.get_file_as_string("res://data/charter_commanders.json"))
 static var storybook_profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/storybook_commanders.json"))
+static var speaker_profiles=charter_portraits.merged(storybook_profiles)
 
 static func portrait_profile(unit: Dictionary) -> Dictionary:
  if unit.get("team","")!="enemy" or not unit.get("boss",false):return {}
@@ -12,8 +13,8 @@ static func portrait_profile(unit: Dictionary) -> Dictionary:
  return profile(unit)
 
 static func speaker_name(id: String) -> String:
- for name in charter_portraits:
-  if charter_portraits[name].id==id:return name
+ for name in speaker_profiles:
+  if speaker_profiles[name].id==id:return name
  return ""
 
 

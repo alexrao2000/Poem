@@ -59,8 +59,11 @@
   ],
   "first": {
     "opening": [
+      {"speaker": "narrator", "text": "The company finds its route drawn in a book on the inn table. A small red figure at the crossroads wears Lyra’s coat."},
+      {"speaker": "lyra", "text": "That bridge washed out three days ago. Who drew this?"},
+      {"speaker": "the_binder", "text": "I drew it whole. I can keep every one of you alive, if you’ll stay where I put you."},
       {"speaker": "narrator", "text": "The page turns. It takes the floor with it. Lyra lands on her knees beside a river that smells of lampblack."},
-      {"speaker": "lyra", "text": "He waited until we leaned over the map. Can anyone see the edge of the page?"},
+      {"speaker": "lyra", "text": "Sound off. Can anyone see the edge of the page?"},
       {"speaker": "sera", "text": "Just the river. There’s a well north under the trees. Something scratched through the ink up there.", "when_absent": [{"speaker": "narrator", "text": "Above the river, a brush leans out of a well under the trees."}]},
       {"speaker": "lyra", "text": "Scout it first. If someone put a way through his map, we can finish it."}
     ],
@@ -102,7 +105,16 @@
     ]
   },
   "second_route_position": [0.72, 0.42],
-  "second_brief": "Paint a road across each river. The north nib lights the exit approach, but its ink fades after two turns once the span is clear. The southern road stays open. With Escort civilians on, use it to get Elsi across.",
+  "second_brief": "Paint a road across each river. The north nib lights the exit approach, but its ink fades after two turns once the span is clear. The southern road stays open for Elsi. A well beyond the north landing can open a door in the wall between the two exits.",
+  "margin_door": {
+    "id": "margin_door",
+    "position": [30, 11],
+    "opens_tile": [30, 12],
+    "lines": [
+      {"speaker": "narrator", "text": "There is a little brass latch in the illustration. {visitor} traces it in ink. The wall falls flat along the hinge, and the light from the knife slit shows through."},
+      {"speaker": "lyra", "text": "We can reach the slit from here. Leave the brush at the well. The others may need to find the door in the dark.", "when_absent": [{"speaker": "narrator", "text": "A little ink left in the well marks the way to the new door."}]}
+    ]
+  },
   "fading_road": {
     "id": "seam_nib",
     "floodgate": {"direction": "east", "length": 3, "light_radius": 3, "ink_turns": 2},
