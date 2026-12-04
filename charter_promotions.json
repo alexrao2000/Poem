@@ -313,13 +313,13 @@
         },
         {
           "pivot_px": [
-            22,
+            21,
             71
           ],
           "rect": [
-            762,
+            763,
             77,
-            40,
+            39,
             73
           ]
         },
@@ -331,7 +331,7 @@
           "rect": [
             992,
             79,
-            37,
+            36,
             72
           ]
         },
@@ -343,7 +343,7 @@
           "rect": [
             1215,
             86,
-            35,
+            34,
             65
           ],
           "release_px": [
@@ -366,13 +366,13 @@
         {
           "pivot_px": [
             88,
-            29
+            30
           ],
           "rect": [
             1592,
-            119,
+            118,
             106,
-            30
+            31
           ]
         },
         {
@@ -395,7 +395,7 @@
           "rect": [
             285,
             280,
-            76,
+            75,
             95
           ]
         },
@@ -431,7 +431,7 @@
           "rect": [
             953,
             305,
-            81,
+            82,
             70
           ]
         },
@@ -578,13 +578,13 @@
         {
           "pivot_px": [
             17,
-            108
+            109
           ],
           "rect": [
             95,
-            712,
+            711,
             34,
-            112
+            113
           ]
         },
         {
@@ -619,7 +619,7 @@
           "rect": [
             766,
             713,
-            38,
+            40,
             108
           ]
         },
@@ -631,7 +631,7 @@
           "rect": [
             986,
             742,
-            38,
+            39,
             82
           ]
         },
@@ -1007,7 +1007,7 @@
           "rect": [
             992,
             79,
-            37,
+            36,
             72
           ]
         },
@@ -1019,7 +1019,7 @@
           "rect": [
             1215,
             86,
-            35,
+            34,
             65
           ],
           "release_px": [
@@ -1042,13 +1042,13 @@
         {
           "pivot_px": [
             88,
-            28
+            30
           ],
           "rect": [
             1592,
-            120,
+            118,
             106,
-            29
+            31
           ]
         },
         {
@@ -1071,7 +1071,7 @@
           "rect": [
             285,
             281,
-            76,
+            75,
             94
           ]
         },
@@ -1159,7 +1159,7 @@
           "rect": [
             88,
             508,
-            71,
+            72,
             91
           ]
         },
@@ -1295,7 +1295,7 @@
           "rect": [
             766,
             713,
-            40,
+            38,
             108
           ]
         },
@@ -1307,7 +1307,7 @@
           "rect": [
             986,
             742,
-            38,
+            39,
             82
           ]
         },
@@ -1329,13 +1329,13 @@
         },
         {
           "pivot_px": [
-            16,
+            17,
             97
           ],
           "rect": [
-            1440,
+            1439,
             723,
-            31,
+            32,
             101
           ]
         },
@@ -8307,8 +8307,8 @@
     }
   ],
   "sources": {
-    "assets/sprites/charter-promotions/recruit_sable_bastion.png": "122e7b08417723820de91b9897378ef42863e957fd2ba73e6ed4b6bebf8cdd98",
-    "assets/sprites/charter-promotions/recruit_sable_sentinel.png": "ca9256fbfc5174d8d04fb1a029026762d7708e7ad11777491fe4726f80507485",
+    "assets/sprites/charter-promotions/recruit_sable_bastion.png": "8f17a35b21baac24cee5fa7439413fe21bc17ea2ba9f55496ca401abc7f7bc8f",
+    "assets/sprites/charter-promotions/recruit_sable_sentinel.png": "b04239b5e809e13eb0f22d1e616d9d7ce953f425506d1d02b2538f68ce9a859e",
     "assets/sprites/charter-promotions/recruit_meret_luminary.png": "c7bd27879ee7038d3b3f5c6cb73c2770790401c9bffb49004dae797cac42436f",
     "assets/sprites/charter-promotions/recruit_meret_wayfarer.png": "d1579d8db2c5d81dbf8586734f549cc913a21326603c6f52f72d5eca5d3af208",
     "assets/sprites/charter-promotions/recruit_jory_outrider.png": "4729e8674a6087aec0739f78d064c9141d64446bfdde8abc2ce26c4d01f3c494",

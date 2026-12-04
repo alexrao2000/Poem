@@ -2,14 +2,13 @@
 
 extends Control
 signal closed
-const Rules=preload("res://scripts/rules.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Catalog=preload("res://visuals/catalog.gd")
 const Map2D=preload("res://visuals/map_2d.gd")
 const Map3D=preload("res://visuals/map_3d.gd")
 const FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
 const LOGICAL_SIZE=Vector2i(512,344)
-var game=Rules.new()
+var game=load("res://scripts/rules.gd").new()
 var tactics=Tactics.new()
 var catalog=Catalog.new()
 var renderer
@@ -58,15 +57,18 @@ func new_demo():
 	for id in ["lyra","oren","sera","tarin","ivo","bram"]:
 		var unit=game.content.roster.filter(func(u):return u.id==id)[0].duplicate(true)
 		unit.join=0;roster.append(unit)
-	game.content=game.content.duplicate(true)
-	game.content.roster=roster
-	game.content.chapters=[{
+	var demo=game.content.duplicate(true)
+	demo.erase("battle_revisions")
+	demo.roster=roster
+	demo.opening_company=roster.map(func(unit):return unit.id)
+	demo.section_starts=[0]
+	demo.chapters=[{
 		"id":0,"title":"The river crossing","place":"Willowmere","objective":"rout","boss":"Bridge captain","deployment":6,"environment":"village","objective_position":[10,6],
 		"map":["ffffffffffff","f....~~....f","f....~~..##f","fpppp==pp##f","f....~~....f","f....~~....f","fpppp==pppof","f.#..~~....f","f..h.~~.h..f","ffffffffffff"],
 		"deployment_positions":[[2,3],[3,3],[2,4],[3,5],[2,5],[2,6]],
 		"enemies":[{"position":[9,6],"job":"Vanguard","ai":"guard"},{"position":[8,3],"job":"Corsair","ai":"sentry"},{"position":[9,4],"job":"Ranger","ai":"sentry"},{"position":[8,7],"job":"Duelist","ai":"pursue"}]
 	}]
-	game.chapter=0;game.new_campaign();game.deployed=roster.map(func(u):return u.id);game.start_battle()
+	game=load("res://scripts/rules.gd").new(demo);game.start_battle()
 	game.units[0].hp-=7
 	selected_id="lyra";target_id="";busy=false;cursor=Vector2i(2,3);route.clear()
 

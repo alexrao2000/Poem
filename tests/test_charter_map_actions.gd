@@ -44,10 +44,13 @@ func run():
 		assert(asset.get("id")=="recruit."+unit.id)
 		var atlas=app.map_catalog.textures[asset.id].get_image()
 		if atlas.is_compressed():assert(atlas.decompress()==OK)
+		var cell_size=atlas.get_width()/8
+		assert(atlas.get_size()==Vector2i(8,4)*cell_size)
 		for i in asset.frames.size():
 			var frame=asset.frames[i];var r=frame.rect
-			var cell=Vector2i(i%8,i/8)*128
-			var bounds=atlas.get_region(Rect2i(cell,Vector2i.ONE*128)).get_used_rect()
+			var cell=Vector2i(i%8,i/8)*cell_size
+			var bounds=atlas.get_region(Rect2i(cell,Vector2i.ONE*cell_size)).get_used_rect()
+			if unit.id=="recruit_sable":assert(Rect2i(1,1,cell_size-2,cell_size-2).encloses(bounds),"Every lance tip fits in its own cell")
 			var crop=Rect2i(r[0],r[1],r[2],r[3])
 			assert(crop.encloses(Rect2i(bounds.position+cell,bounds.size)) and crop.get_area()<128*128)
 			assert(frame.has("hoof_span_px")==(unit.id=="recruit_jory"))

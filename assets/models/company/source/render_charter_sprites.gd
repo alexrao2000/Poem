@@ -18,6 +18,7 @@ const STRIDE_TIMING={
  "recruit_tem":[112,124],"recruit_linnet":[155,165],"recruit_arden":[125,120]
 }
 const BASE_CELL=128
+const KNIGHT_LANCE_CELL=192
 var app
 var studio: SubViewport
 var lens: Camera3D
@@ -31,8 +32,9 @@ func _ready():
 func run():
  var args=OS.get_cmdline_user_args()
  var index_only="--index-only" in args
- var advanced=OS.has_feature("web") or "--promotions" in args
+ var advanced="--promotions" in args
  if OS.has_feature("web"):
+  advanced=JavaScriptBridge.eval("new URL(window.location.href).searchParams.get('wardrobe') !== 'base'")
   JavaScriptBridge.eval("window.poemSpriteOutput = {sheets:[], errors:[], finished:false, current:'loading'}")
   web_output=JavaScriptBridge.get_interface("poemSpriteOutput")
   var requested=JavaScriptBridge.eval("new URL(window.location.href).searchParams.get('officers')")
@@ -40,7 +42,6 @@ func run():
  elif DisplayServer.get_name()=="headless" and not index_only:
   push_error("The sprite studio needs a renderer. Use an offscreen web export or pass --index-only.")
   get_tree().quit(1);return
- cell=224 if advanced else BASE_CELL
  var error=await render_company(index_only,advanced)
  if web_output!=null:
   if not error.is_empty():web_output.errors.push(error)
@@ -106,6 +107,9 @@ func render_company(index_only: bool,advanced: bool) -> String:
  for unit in outfits:
   var key_name=unit.id+("_"+unit.promotion if advanced else "")
   if not selected_sheets.is_empty() and key_name not in selected_sheets:continue
+  var long_lance=unit.id=="recruit_sable"
+  cell=224 if advanced else KNIGHT_LANCE_CELL if long_lance else BASE_CELL
+  studio.size=Vector2i.ONE*cell
   if web_output!=null:web_output.current=key_name
   var actor=app.make_fighter(unit,Vector3.ZERO)
   if actor.get("model")==null or actor.model.get_meta("company_art","")!=unit.id:return "Missing combat outfit for "+key_name
@@ -149,8 +153,8 @@ func render_company(index_only: bool,advanced: bool) -> String:
      sheet.blit_rect(frame,Rect2i(0,0,cell,cell),origin)
     var bounds=frame.get_used_rect()
     if bounds.get_area()<64:return "Empty sprite for %s / %d / %s"%[key_name,row,pose]
-    if advanced and not Rect2i(1,1,cell-2,cell-2).encloses(bounds):
-     return "Cropped promotion sprite for %s / %d / %s"%[key_name,row,pose]
+    if (advanced or long_lance) and not Rect2i(1,1,cell-2,cell-2).encloses(bounds):
+     return "Cropped map sprite for %s / %d / %s"%[key_name,row,pose]
     var ground=Vector2i(lens.unproject_position(Vector3.ZERO).round())
     var metadata=index_pose(frame,origin,ground,mounted)
     if col==5 and (unit.weapon in ["bow","staff"] or unit.item=="javelin"):

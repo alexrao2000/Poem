@@ -1302,36 +1302,104 @@ def sable_lamellar(art, neck, chest, depth, waist, spine):
                 a = angle + offset
                 top = Vector(((width + .014) * math.sin(a), .023 - (front + .013) * math.cos(a), base + rise * .78))
                 lock(art, [top, top+Vector((.0006,-.0032,-.012))], .00215, .00175, "Thread", spine, .93, density=1)
-    def fold(t, a):
-        front = max(0.0, math.cos(a))
-        r = .0062 * math.cos(a * 5 + t * 22)
-        return Vector(((lerp(.059, chest * 1.22, t) + r) * math.sin(a),
-                       neck.y - (lerp(.058, depth * 1.44, t) + r) * math.cos(a),
-                       neck.z + .033 - t * (.073 + .084 * front) - .043 * math.sin(a) * t))
-    mantle = []
-    for i in range(13):
-        t=i/12
-        row=[]
-        for j in range(56):
-            a=TAU*j/56
-            point=fold(t,a)
-            row.append((point,spine(point),(j/56,t),.86+.16*math.cos(t*24+a*5)))
-        mantle.append(row)
-    art.rings(mantle,"Trim",reverse=True)
-    anchor=fold(.86,-.73)+Vector((0,-.012,.005))
-    tail=[]
-    for i in range(14):
-        t=i/13
-        row=[]
-        for j in range(10):
-            u=j/9
-            point=anchor+Vector((-.025*t+(u-.5)*lerp(.049,.086,t),-.010-.063*math.sin(t*2.24)+.009*math.sin(u*TAU+t*7),
-                                 -.216*t-.02*u*t**5))
-            row.append((point,spine(point),(u,t),.85+.19*math.sin(u*8+t*5)))
-        tail.append(row)
-    art.rings(tail,lambda i,j:"Thread" if i==12 else "Trim",False,True)
-    lock(art,[anchor+Vector((-.022,-.010,-.014)),anchor+Vector((-.014,-.020,.022)),
-              anchor+Vector((.015,-.018,.033)),anchor+Vector((.025,-.016,-.012))],.0051,.0045,"Thread",spine)
+    sable_watch_scarf(art, neck, chest, depth, spine)
+
+
+def sable_watch_scarf(art, neck, chest, depth, spine):
+    collar = []
+    for level in range(5):
+        t = level / 4
+        row = []
+        for column in range(33):
+            u = column / 32
+            angle = lerp(.47, TAU - .47, u)
+            opening = max(0, math.cos(angle)) ** 5
+            p = neck + Vector((math.sin(angle) * lerp(.090, .069, t),
+                               -math.cos(angle) * lerp(.085, .065, t),
+                               lerp(-.036, .052 - opening * .062, t)))
+            row.append((p, spine(p), (u, t), .95 + .09 * math.sin(angle * 3 - t * 4)))
+        collar.append(row)
+    art.rings(collar, lambda i, j: "Linen" if i == 3 or j in (0, 31) else "Cloth", False)
+
+    def pleat(t, angle):
+        front = max(0, math.cos(angle))
+        ridge = math.sin(t * TAU * 2.35 + angle * .58)
+        x = (lerp(.068, chest * 1.01, t) + ridge * .007) * math.sin(angle)
+        y = -(lerp(.061, depth * 1.48, t) + ridge * .010) * math.cos(angle) - .024 * t * front
+        z = .016 - t * (.052 + front * .074) + .045 * math.sin(angle) * t
+        p = neck + Vector((x, y, z))
+        # Follow the curved plate rather than letting the lower fold cut through a course.
+        across = min(1, abs(p.x) / (chest * 1.10 + .019))
+        armor_front = .024 - (depth * 1.30 + .018) * math.sqrt(1 - across ** 2)
+        drape = smooth(.19, .54, t) * smooth(.10, .52, front)
+        p.y = min(p.y, lerp(p.y, armor_front - .024 - ridge * .004, drape))
+        return p, ridge
+
+    folds = []
+    for level in range(19):
+        t = level / 18
+        row = []
+        for column in range(64):
+            u = column / 64
+            p, ridge = pleat(t, TAU * u)
+            row.append((p, spine(p), (u, t), .97 + .19 * ridge))
+        folds.append(row)
+    art.rings(folds, "Trim", reverse=True)
+
+    anchor, _ = pleat(.84, -.67)
+    anchor += Vector((.023, -.028, .014))
+
+    def hanging_end(u, t, overlap):
+        width = lerp(.026, .080 if overlap else .114, smooth(0, .84, t))
+        crease = math.sin(u * TAU * 1.4 + t * 2.6)
+        x = (u - .5) * width + (.038 if overlap else -.022) * t
+        y = (.008 if overlap else -.013) - .027 * math.sin(t * math.pi * .9) + crease * .009 * t
+        length = .275 if overlap else .214
+        z = -length * t + (.020 - u * .048) * t ** 4
+        return anchor + Vector((x, y, z)), crease
+
+    for overlap in (True, False):
+        end = []
+        for level in range(19):
+            t = level / 18
+            row = []
+            for column in range(13):
+                u = column / 12
+                p, crease = hanging_end(u, t, overlap)
+                row.append((p, spine(p), (u, t), (.86 if overlap else 1.03) + .13 * crease))
+            end.append(row)
+        art.rings(end, "Trim", False, True)
+        for index in range(15):
+            u = (index + .5) / 15
+            start, _ = hanging_end(u, .985, overlap)
+            finish = start + Vector(((u - .5) * .012, -.006, -.012 - .004 * (index % 3)))
+            lock(art, [start, finish], .0018, .0015, "Thread", spine, .94, density=2)
+
+    def sew(u, t):
+        p, _ = hanging_end(u, t, False)
+        return p + Vector((0, -.0024, 0))
+
+    for base, lean, height in ((.46, -.22, .51), (.57, .21, .60), (.69, .17, .39)):
+        def stalk(part):
+            return base + lean * part ** 1.6, .92 - height * part
+        lock(art, [sew(*stalk(t)) for t in (0, .25, .50, .75, 1)], .0025, .0018, "SurveySeam", spine)
+        for at, side in ((.33, -1), (.50, 1), (.71, -1)):
+            u, t = stalk(at)
+            lock(art, [sew(u, t), sew(u + side * .084, t - .051),
+                       sew(u + side * .138, t - .146)], .0027, .0018, "SurveySeam", spine)
+
+    def clasp(x, z, raise_by=0):
+        return anchor + Vector((x * 1.21, -.017 - raise_by, z * 1.21))
+
+    lock(art, [clasp(.015, .025), clasp(.004, .036, .002), clasp(-.005, .029, .004),
+               clasp(.007, .014, .005), clasp(-.004, -.004, .003), clasp(-.029, -.042)], .012, .007,
+         "Thread", spine)
+    lock(art, [clasp(.003, .034), clasp(-.007, .035, .001), clasp(-.020, .032), clasp(-.040, .027)],
+         .006, .0038, "Jewel", spine)
+    for index in range(3):
+        inset = .0045 * index
+        lock(art, [clasp(.009 - inset, .005 - inset, .008), clasp(-.007 - inset, -.005 - inset, .010),
+                   clasp(-.030 - inset, -.027 - inset, .006)], .004, .0033, "Jewel", spine)
 
 
 def sable_shoulder(art, a, b, shoulder_radius, sleeve, side):
@@ -1684,6 +1752,7 @@ def make_outfit(bone,entry,gender):
         def sleeve_material(i,j):
             if identity=="recruit_arden":return "Leather" if i>=8 else "Quilt"
             if identity in {"recruit_tem","recruit_linnet"}:return "Linen"
+            if identity=="recruit_sable" and i in (5, 6, 7):return "Linen"
             if i==4:return "Cloth" if identity=="recruit_jory" else "Trim"
             if i>5 and exposed:return "Skin"
             return "Quilt" if i<4 and "quilt" in entry else "Cloth"
@@ -2267,7 +2336,7 @@ def generate(entry):
              "Steel":entry.get("steel","7c8d9c"),"Jewel":entry.get("circlet","9b79a9"),
              "VisorSlit":"24252f","Faceplate":"52515a","Plume":"7f2c36"}
     if identity=="voss":palette["Hair"]="40312c"
-    if identity=="recruit_sable":palette.update({"Steel":"467184","Cloth":"365963","Trim":"bd974a"})
+    if identity=="recruit_sable":palette.update({"Steel":"467184","Cloth":"365963","Trim":"d8bd79", "Linen":"d5cbad", "SurveySeam":"7e6846", "Jewel":"dab681"})
     if identity=="recruit_meret":palette.update({"Cloth":"734453","Trim":"777a51","Jewel":"886339","Linen":"e1d3b9","Hair":"6f4035"})
     if identity=="recruit_tem":palette.update({"Trim":"697454","Cloth":"4c5946","Hair":"3f5651","HairTie":"935038","Linen":"d1c0a1","SurveySeam":"90a398"})
     if identity=="recruit_linnet":palette.update({"Trim":"686181","Cloth":"53516b","Hair":"c1b7a4","Linen":"d9cfbb","ScarfStripe":"985858"})
