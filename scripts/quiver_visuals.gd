@@ -42,10 +42,11 @@ static func mesh(part: String) -> ArrayMesh:
     quad(surface,tail,tail-Vector3.UP*.085,tail-Vector3.UP*.065+direction*.026,tail-Vector3.UP*.008+direction*.022)
  cached[part]=surface.commit();return cached[part]
 
-static func build(painter,parent,leather,gold):
+static func build(painter,parent,leather,gold,stocked=true) -> Node3D:
  var quiver=painter.joint(parent,"Quiver",Vector3(.16,.14,.19));quiver.rotation.z=-.22
- for part in ["body","rim","shafts","feathers"]:
+ for part in ["body","rim","shafts","feathers"] if stocked else ["body","rim"]:
   var color={"body":leather,"rim":gold,"shafts":Color("9c8769"),"feathers":Color("d3d7c9")}[part]
   var material=painter.geo.material(color)
   if part=="feathers":material=material.duplicate();material.cull_mode=BaseMaterial3D.CULL_DISABLED;material.set_meta("outline_width",.001)
   var piece=painter.geo.mesh(quiver,mesh(part),Vector3.ZERO,Vector3.ONE,material);piece.name="Quiver"+part.capitalize()
+ return quiver

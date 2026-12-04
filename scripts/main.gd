@@ -4909,6 +4909,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				if skip_combat:break
 				if who.has_method("update_locomotion"):who.update_locomotion()
 		if not magic_edge and who.has_method("aim_at"):who.aim_at(receiver.socket_position(contact_socket))
+		if who is ImportedFighter and who.poses.has("nock") and who.equipment.can_nock():
+			var reload_time=float(who.poses.nock.duration)
+			director.shot(who.position,whom.position,"bow_nock",true,shot_mounted,.23,camera_weapon)
+			if not await combat_wait(who.pose("nock",reload_time)):break
 		var close_critical_draw=event.crit and unit.weapon=="bow" and director.company_fighter_at(who.position,"recruit_tem","bow")!=null
 		var descending_cut=event.crit and not is_ranged and not shot_mounted and unit.weapon=="sword" and director.arden_critical_at(who.position)
 		var estoc_thrust=not is_ranged and not shot_mounted and unit.weapon=="sword" and director.arden_thrust_at(who.position)
@@ -6236,6 +6240,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if unit.weapon=="magic":actions=[["Ready","idle"],["Casting preparation","windup"],["Critical preparation","critical_windup"],["Cast","strike"],["Recovery","recover"]]
 	if unit.weapon=="staff":actions=[["Ready","idle"],["Healing preparation","cast_windup"],["Heal","cast"]]
 	if unit.weapon in ["sword","axe","lance","bow","magic"] and (not preview_actor is ImportedFighter or preview_actor.poses.has("critical_strike")):actions.insert(4,["Critical cast" if unit.weapon=="magic" else "Critical shot" if unit.weapon=="bow" else "Critical attack","critical_strike"])
+	if preview_actor is ImportedFighter and preview_actor.poses.has("nock"):actions.insert(5,["Nock and shoot","nock"])
 	if unit.weapon in ["lance","axe"] and int(game.item_for(unit).max_range)>1:actions.append_array([["Throw preparation","throw_windup"],["Critical throw preparation","critical_throw_windup"],["Throw","throw"],["Critical throw","critical_throw"],["Throw recovery","throw_recover"]])
 	actions.insert(1,["Run / trot","advance"])
 	actions.append_array([["Guard","guard"],["Hit reaction","hit"],["Critical reaction","critical_hit"],["Defeated","down"],["Revival","revive"],["Finishing flourish","victory_flourish"],["Finish","victory"]])

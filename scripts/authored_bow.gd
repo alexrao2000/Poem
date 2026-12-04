@@ -2,6 +2,13 @@ extends Node3D
 # Original bow geometry and private source-hand poses. Source breathing/gait
 # remain; private clips drive fitted draw, release, recovery and victory.
 @export var handle_radius=.014
+const Projectile=preload("res://scripts/combat_projectile.gd")
+const Quiver=preload("res://scripts/quiver_visuals.gd")
+const ARROW_TAIL=Vector3(0,0,Projectile.ARROW_LENGTH*.5)
+const PICK_UP=.26
+const CLEAR_QUIVER=.51
+const SEAT_ARROW=.82
+
 var equipped=""
 var finger_pad=Vector3(.015,.075,0)
 var hand_draw=0.0
@@ -16,6 +23,13 @@ var holding=true
 var projectile_spent=false
 var arms: SkeletonModifier3D
 var grip_rotations={}
+var nock_progress=-1.0
+var quiver: Node3D
+var quiver_bone=-1
+var stock: Array[Node3D]=[]
+var next_arrow=0
+var carried_arrow: Node3D
+
 func _init():configure_equipment("bow","scout_bow")
 func configure_equipment(kind: String,item: String) -> String:
  if kind!="bow":return "The Ranger study requires a bow"
@@ -34,6 +48,54 @@ func configure_equipment(kind: String,item: String) -> String:
  update_string()
  return ""
 func draw_length() -> float:return .36 if critical_prepared else .30
+
+func fit_quiver(rig: Skeleton3D):
+ quiver_bone=rig.find_bone("pelvis")
+ var anchor=BoneAttachment3D.new();anchor.name="ArrowBelt";anchor.bone_idx=quiver_bone;rig.add_child(anchor)
+ var painter=preload("res://scripts/fighters.gd").new()
+ quiver=Quiver.build(painter,anchor,Color("594036"),Color("b7894d"),false)
+ quiver.transform=Transform3D(Basis.from_euler(Vector3(-.26,0,-.22)),Vector3(.255,-.12,-.16))
+ var binding=quiver.get_node("QuiverRim").duplicate()
+ binding.name="LowerBinding";binding.position.y=-.31;binding.scale=Vector3(.88,.88,.88)
+ quiver.add_child(binding)
+ for pair in [[Vector3(.138,.035,-.014),Vector3(-.050,.13,.046)],
+  [Vector3(.114,.046,-.153),Vector3(-.038,.091,-.050)]]:
+  var attached: Vector3=quiver.transform*pair[1]
+  var belt: Vector3=pair[0]
+  var sling=painter.geo.block(anchor,(belt+attached)*.5,Vector3(.055,belt.distance_to(attached)+.037,.017),Color("735439"))
+  sling.name="QuiverSling";sling.quaternion=Quaternion(Vector3.UP,belt.direction_to(attached))
+  painter.geo.block(anchor,attached+Vector3(.004,.001,.002),Vector3(.023,.023,.020),Color("b7894d"))
+ for offset in [Vector2(-.023,-.025),Vector2(.022,.003),Vector2(-.020,.027),Vector2(.029,-.025)]:
+  var spare=Node3D.new();spare.name="SpareArrow";quiver.add_child(spare,true)
+  spare.transform=Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(offset.x,.203,offset.y))
+  Projectile.physical_geometry(spare,"bow")
+  stock.append(spare)
+ carried_arrow=Node3D.new();carried_arrow.name="CarriedArrow";rig.add_child(carried_arrow)
+ Projectile.physical_geometry(carried_arrow,"bow")
+ carried_arrow.hide()
+
+func refill_quiver():
+ for spare in stock:spare.show()
+ next_arrow=0
+ nock_progress=-1.0
+ carried_arrow.hide()
+
+func can_nock() -> bool:return projectile_spent and next_arrow<stock.size()
+
+func loading_arrow(rig: Skeleton3D,weapon_pose: Transform3D) -> Transform3D:
+ var stored=rig.get_bone_global_pose(quiver_bone)*quiver.transform*stock[next_arrow].transform
+ var seated=weapon_pose*get_node("Weapon/NockedArrow").transform
+ var t=nock_progress
+ if t<=CLEAR_QUIVER:
+  var lifted=smoothstep(PICK_UP,CLEAR_QUIVER,t)
+  stored.origin+=stored.basis.z*.48*lifted
+  return stored
+ var slide=smoothstep(CLEAR_QUIVER,SEAT_ARROW,t)
+ var held=stored.basis.get_rotation_quaternion().slerp(seated.basis.get_rotation_quaternion(),slide)
+ var from_tail=stored*ARROW_TAIL+stored.basis.z*.48
+ var tail=from_tail.lerp(seated*ARROW_TAIL,slide)
+ tail+=Vector3(.14,.07,.08)*sin(PI*slide)
+ return Transform3D(Basis(held),tail-Basis(held)*ARROW_TAIL)
 
 func update_string():
  if not has_node("Weapon/NockedArrow"):return
@@ -92,6 +154,14 @@ func additional_poses() -> Dictionary:
 func animation_pose(key: String) -> String:return "critical_strike" if key=="strike" and critical_prepared else key
 
 func combat_pose(key: String):
+ if key=="nock" and next_arrow<stock.size():
+  nock_progress=0.0
+  get_node("Weapon/NockedArrow").hide()
+  return
+ if nock_progress>=0.0:
+  stock[next_arrow].show()
+  carried_arrow.hide()
+  nock_progress=-1.0
  if key=="critical_windup":critical_prepared=true
  elif key not in ["strike","recover"]:critical_prepared=false
  if key!="victory_flourish":finish=0
@@ -99,7 +169,7 @@ func combat_pose(key: String):
  if key in ["victory_flourish","victory","braced_hit","hit_recover","critical_stagger","critical_hit_recover"]:projectile_spent=true
  holding=key not in ["down","hit","critical_hit","evade","evade_recover"]
  if key not in ["windup","critical_windup","strike","recover"]:draw=0;lift=0;hand_draw=0;follow_through=0;cant=0
- if key in ["idle","advance","windup","critical_windup"]:projectile_spent=false
+ if key in ["windup","critical_windup"] or (quiver==null and key in ["idle","advance"]):projectile_spent=false
  get_node("Weapon/NockedArrow").visible=holding and not projectile_spent
 
 func aim_at(point: Vector3):
@@ -113,3 +183,8 @@ func release_projectile():
 
 func pose_finished(key: String):
  if key=="strike":release_projectile()
+ if key=="nock" and nock_progress>=0.0:
+  stock[next_arrow].hide();next_arrow+=1
+  carried_arrow.hide();nock_progress=-1.0
+  projectile_spent=false
+  get_node("Weapon/NockedArrow").show()

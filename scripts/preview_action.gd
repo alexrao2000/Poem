@@ -25,6 +25,10 @@ func play(key: String):
  elif key=="idle":pending=[["idle",.18]]
  elif key=="strike":pending=[["windup",.26],["strike",.16]]
  elif key=="critical_strike":pending=[["critical_windup",.4],["strike",.16]]
+ elif key=="nock" and actor is Imported and actor.poses.has("nock"):
+  actor.equipment.refill_quiver()
+  actor.release_projectile()
+  pending=[["idle",.16],["nock",actor.poses.nock.duration],["windup",.26],["strike",.16],["recover",.28]]
  elif key=="cast":
   pending=[["cast_windup",.28],["cast",.18]]
   if actor is Imported and actor.poses.has("cast_recover"):

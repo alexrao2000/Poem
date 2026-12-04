@@ -13,6 +13,7 @@ const EVADE="TemUnderTheShot"
 const RECOIL="TemBowRecoil"
 const STAGGER="TemCatchesHisStep"
 const FINISH="TemWatchTheLane"
+const NOCK="TemNock"
 const DRAWN=.67
 const AIM=.82
 const RELEASE=.99
@@ -24,6 +25,7 @@ const REGUARD=.40
 const STAGGER_CATCH=.26
 const STAGGER_END=.76
 const FINISH_DURATION=.60
+const NOCK_DURATION=.68
 const CONTROLS=["lift","draw","hand_draw","follow_through","cant"]
 const TRACK_TYPES=[Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]
 const KEYS=[
@@ -89,6 +91,14 @@ const FINISH_KEYS=[
  [.52,Vector3(-.028,-.027,-.019),Vector3(.02,-.132,.055),Vector3.ZERO,.29],
  [FINISH_DURATION,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
+const NOCK_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.18,Vector3(.016,-.017,-.024),Vector3(-.07,-.12,.06),Vector3.ZERO,.12],
+ [.35,Vector3(.030,-.027,-.034),Vector3(-.08,-.23,.093),Vector3.ZERO,.22],
+ [.51,Vector3(.021,-.024,-.020),Vector3(-.027,-.15,.057),Vector3.ZERO,.13],
+ [.60,Vector3(.006,-.012,.004),Vector3(.046,-.042,.027),Vector3.ZERO,.05],
+ [NOCK_DURATION,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
 
 static func poses() -> Dictionary:
  var strike={"clip":CLIP,"from":AIM,"to":RELEASE}
@@ -97,6 +107,7 @@ static func poses() -> Dictionary:
   "strike":strike,"critical_strike":{"clip":CRITICAL,"from":AIM,"to":RELEASE},
   "recover":{"clip":CLIP,"from":RELEASE,"to":LOWER,"duration":.26},
   "critical_recover":{"clip":CRITICAL,"from":RELEASE,"to":LOWER,"duration":.32},
+  "nock":{"clip":NOCK,"from":0.0,"to":NOCK_DURATION,"duration":NOCK_DURATION},
   "evade":{"clip":EVADE,"from":0.0,"to":LOW},
   "evade_recover":{"clip":EVADE,"from":LOW,"to":UPRIGHT,"duration":.21},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":BRACE,"duration":.15},
@@ -115,11 +126,14 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  if source==null or pelvis<0 or chest<0 or legs.any(func(leg):return leg.has(-1)):
   return "Tem’s sighted draw needs the fitted Ranger armature."
  var library=player.get_animation_library("")
- for form in [[CLIP,KEYS,DRAWN],[CRITICAL,CRITICAL_KEYS,.55],[EVADE,EVADE_KEYS,0.0],[RECOIL,RECOIL_KEYS,0.0],[STAGGER,STAGGER_KEYS,0.0],[FINISH,FINISH_KEYS,0.0]]:
-  if library.add_animation(form[0],bake(source,rig,pelvis,chest,legs,form[1],form[2],form[0]==STAGGER))!=OK:return "Could not install Tem’s bow clip: "+form[0]
+ for form in [[CLIP,KEYS,DRAWN],[CRITICAL,CRITICAL_KEYS,.55],[EVADE,EVADE_KEYS,0.0],[RECOIL,RECOIL_KEYS,0.0],[STAGGER,STAGGER_KEYS,0.0],[FINISH,FINISH_KEYS,0.0],[NOCK,NOCK_KEYS,0.0]]:
+  var clip=bake(source,rig,pelvis,chest,legs,form[1],form[2],form[0])
+  if library.add_animation(form[0],clip)!=OK:return "Could not install Tem’s bow clip: "+form[0]
  return ""
 
-static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,keys: Array,raise_time: float,step_back: bool) -> Animation:
+static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,keys: Array,raise_time: float,clip_name: String) -> Animation:
+ var step_back=clip_name==STAGGER
+ var nock=clip_name==NOCK
  var original=[]
  for bone in rig.get_bone_count():original.append(rig.get_bone_pose(bone))
  var clip=Animation.new();clip.length=keys.back()[0]
@@ -152,6 +166,10 @@ static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: 
   var track=clip.add_track(Animation.TYPE_VALUE)
   clip.track_set_path(track,NodePath("Armature/Skeleton3D/WeaponHand/Bow:"+channel))
   controls.append(track)
+ if nock:
+  var track=clip.add_track(Animation.TYPE_VALUE)
+  clip.track_set_path(track,NodePath("Armature/Skeleton3D/WeaponHand/Bow:nock_progress"))
+  clip.track_insert_key(track,0,0.0);clip.track_insert_key(track,clip.length,1.0)
  var times=keys.map(func(key):return key[0])
  for frame in range(1,ceili(clip.length*60)):times.append(frame/60.0)
  times.sort()
@@ -175,7 +193,8 @@ static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: 
     Pose.turn(rig,free_arm,Basis.from_euler(Vector3(-.24,.28,.25)*balance))
   var form:Vector3=stance[2]
   var lift=smoothstep(0.0,raise_time,time)*(1.0-smoothstep(RELEASE,LOWER,time)) if raise_time>0.0 else 0.0
-  Pose.sample(source,fingers,rig,form.y*(1.0-form.z))
+  var pinch=smoothstep(.10,.18,time)*(1.0-smoothstep(.56,.66,time))
+  Pose.sample(source,fingers,rig,pinch if nock else form.y*(1.0-form.z))
   for entry in tracks:
    var track=entry[1];var bone=entry[2]
    match entry[3]:

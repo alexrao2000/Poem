@@ -187,7 +187,9 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
  if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE,WardenRecovery.CLIP]
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.CRITICAL_RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL_THROW,SableMotion.CRITICAL,SableMotion.FINISH]
- if tem_motion:motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.STAGGER,TemMotion.FINISH]
+ if tem_motion:
+  rig.get_node("WeaponHand/Bow").fit_quiver(rig)
+  motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.STAGGER,TemMotion.FINISH,TemMotion.NOCK]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW,JoryMotion.CRITICAL_THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.STAGGER,JoryMotion.FINISH]
  if arden_motion:
   motion.authored_clips=[ArdenMotion.FINISH,ArdenMotion.STAGGER]

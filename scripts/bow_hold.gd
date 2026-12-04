@@ -9,6 +9,7 @@ var torso=-1
 var head=-1
 var aim_point=Vector3.ZERO
 var has_aim=false
+var loaded_arrow_pose: Transform3D
 
 func setup(skeleton: Skeleton3D,equipment: Node3D):
  torso=skeleton.find_bone("spine_03");head=skeleton.find_bone("Head")
@@ -43,6 +44,12 @@ func target_pose() -> Transform3D:
  if not bow.holding:return clear_floor(rig.get_bone_global_pose(right_chain[0])) if not solving_left else rig.get_bone_global_pose(left_chain[0])
  if solving_left:
   var transform=rig.get_bone_global_pose(right_chain[0])*bow.transform*bow.get_node("Weapon").transform
+  if bow.nock_progress>=0.0:
+   loaded_arrow_pose=bow.loading_arrow(rig,transform)
+   var carry_basis=Basis(-loaded_arrow_pose.basis.y,loaded_arrow_pose.basis.z,-loaded_arrow_pose.basis.x)
+   var reach=smoothstep(0.0,bow.PICK_UP,bow.nock_progress)*(1.0-smoothstep(bow.SEAT_ARROW,1.0,bow.nock_progress))
+   var hand=loaded_arrow_pose*bow.ARROW_TAIL-carry_basis*bow.finger_pad
+   return rig.get_bone_global_pose(left_chain[0]).interpolate_with(Transform3D(carry_basis,hand),reach)
   var anchor=Vector3(0,0,.22+bow.draw_length()*bow.hand_draw)
   anchor+=Vector3(.042,.024,.073)*bow.follow_through
   var nock=transform*anchor
@@ -65,6 +72,7 @@ func target_pose() -> Transform3D:
  return clear_floor(Transform3D(basis,goal))
 
 func bend_pole(desired: Transform3D,upper: Transform3D,elbow: Transform3D) -> Vector3:
+ if solving_left and bow.nock_progress>=0.0:return Vector3(.94,-.05,-.34)
  if bow.holding and solving_left:
   # Ease out of the source elbow plane with the rising draw. Switching to
   # the drawing pole at any positive lift snaps the nearly idle left arm.
@@ -84,6 +92,12 @@ func solve() -> Array[Quaternion]:
   aim(head,head_basis)
  chain=right_chain;solving_left=false;super()
  chain=left_chain;solving_left=true
- if bow.holding and bow.lift>0:super()
+ if bow.holding and (bow.lift>0 or bow.nock_progress>=0.0):super()
+ if bow.nock_progress>=0.0:
+  var carried=bow.nock_progress>=bow.PICK_UP and bow.nock_progress<bow.SEAT_ARROW
+  bow.stock[bow.next_arrow].visible=bow.nock_progress<bow.PICK_UP
+  bow.carried_arrow.visible=carried
+  if carried:bow.carried_arrow.transform=loaded_arrow_pose
+  bow.get_node("Weapon/NockedArrow").visible=bow.nock_progress>=bow.SEAT_ARROW
  chain=combined;solving_left=false
  return originals
