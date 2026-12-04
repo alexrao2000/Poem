@@ -81,6 +81,7 @@ func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goa
   if game.travel_cost(unit,game.terrain(p))>0:
    costs[p]=goal_costs.get(p,0);queue.append(p)
  var next=0
+ var slipping=game.Skills.can_slip_through(game,unit)
  while next<queue.size():
   var p=queue[next];next+=1
   var value=costs[p]+game.travel_cost(unit,"p" if p==opening else game.terrain(p))*cost_scale
@@ -88,7 +89,7 @@ func _reverse_field(game,unit: Dictionary,goals: Array,occupants: Dictionary,goa
    var q=p+direction
    if q!=opening and game.travel_cost(unit,game.terrain(q))==0:continue
    var occupant=occupants.get(q)
-   if occupant!=null and occupant.team!=unit.team:continue
+   if occupant!=null and occupant.team!=unit.team and not (slipping and game.Skills.passable_guard(unit,occupant)):continue
    if not costs.has(q) or value<costs[q]:costs[q]=value;queue.append(q)
  return costs
 

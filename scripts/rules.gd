@@ -745,7 +745,7 @@ func travel_cost(unit: Dictionary,tile: String) -> int:
 		if Riding.mounted(unit) and tile in ["f","h"]:return 3
 	return TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
 
-func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false) -> Dictionary:
+func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false,include_transit=false) -> Dictionary:
 	if occupied==null:occupied=occupied_tiles()
 	var limited=u.team=="player" and Fog.active(self)
 	var open_fog=limited and probe
@@ -754,6 +754,8 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false) -> Dict
 	var costs = {start:0}
 	if u.has("press_role") or u.get("pinned",false) or Conditions.immobile(self,u):return costs
 	var step_costs = {}
+	var slipping=Skills.can_slip_through(self,u)
+	var transit={}
 	var allowance = movement_allowance(u) if budget<0 else budget
 	var queue = [start]
 	var next = 0
@@ -772,16 +774,21 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false) -> Dict
 					var other = occupied.get(q)
 					if other==null or other.team==u.team or not known:
 						step_cost = movement
+					elif slipping and Skills.passable_guard(u,other):
+						step_cost = movement
+						transit[q]=true
 				step_costs[q] = step_cost
 			if step_cost == 0: continue
 			var cost = costs[p]+step_cost
 			if cost<=allowance and (not costs.has(q) or cost<costs[q]):
 				costs[q]=cost
 				queue.append(q)
+	if not include_transit:
+		for tile in transit:costs.erase(tile)
 	return costs
 
 func movement_path(unit: Dictionary,destination: Vector2i,probe=false) -> Array:
-	var costs=reachable(unit,null,-1,probe);var start=pos(unit)
+	var costs=reachable(unit,null,-1,probe,true);var start=pos(unit)
 	if not costs.has(destination):return []
 	var occupant=at(destination)
 	if destination!=start and occupant!=null:
@@ -797,26 +804,37 @@ func movement_path(unit: Dictionary,destination: Vector2i,probe=false) -> Array:
 		path.push_front(previous);point=previous
 	return path
 
+func slip_crossings(unit: Dictionary,path: Array) -> Array:
+	if path.size()<3 or not Skills.can_slip_through(self,unit):return []
+	var limited=Fog.active(self)
+	var visible=Fog.sight(self) if limited else {}
+	return path.slice(1,-1).filter(func(tile):
+		return (not limited or visible.has(tile)) and Skills.passable_guard(unit,at(tile)))
+
 func field_move(unit: Dictionary,destination: Vector2i) -> Dictionary:
 	if not can_act(unit) or unit.get("moved",false):return {}
 	var probe=Fog.can_probe(self,unit)
 	var path=movement_path(unit,destination,probe)
 	if path.is_empty():return {}
 	var stopped=false
+	var passed=slip_crossings(unit,path)
 	if probe:
 		var occupied=occupied_tiles()
 		for index in range(1,path.size()):
 			var contact=occupied.get(path[index])
-			if contact==null or contact.team==unit.team:continue
+			if contact==null or contact.team==unit.team or path[index] in passed:continue
 			path=path.slice(0,index)
 			while path.size()>1 and occupied.has(path.back()):path.pop_back()
+			passed=passed.filter(func(tile):return tile in path)
 			stopped=true
 			break
 	var cost=0
 	for point in path.slice(1):cost+=travel_cost(unit,terrain(point))
 	commit_movement(unit,path.back(),cost)
 	if stopped:unit.acted=true
-	return {"path":path,"stopped":stopped}
+	var march={"path":path,"stopped":stopped}
+	if not passed.is_empty():march.passed=passed
+	return march
 
 func movement_allowance(u: Dictionary) -> int:
 	if u.has("press_role") or u.get("pinned",false) or Conditions.immobile(self,u):return 0

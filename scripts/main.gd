@@ -2357,6 +2357,9 @@ func update_side(presentation_sight=null):
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff" and not game.Conditions.muted(game,selected):label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
 		var conditions=[];var condition_help=[]
+		if game.Skills.can_slip_through(game,selected):
+			conditions.append("Slip through")
+			condition_help.append("Can pass ordinary foes in sight. Ends movement on open ground.")
 		var rally=game.Rallies.active_order(game,selected)
 		if not rally.is_empty():
 			conditions.append("%s · %s +%d"%[rally.name,rally.stat,rally.amount])
@@ -3088,7 +3091,7 @@ func click_tile(p: Vector2i,unit_id=""):
 		if march.is_empty():origin=null;return
 		if not checkpoint_action("scouting contact" if march.stopped else "move"):return
 		target=null
-		await present_friendly_movement(selected,march.path)
+		await present_friendly_movement(selected,march.path,march.get("passed",[]))
 		if march.stopped:
 			show_notice("%s encountered a patrol. Action spent."%selected.name)
 			await finish_action()
@@ -3822,6 +3825,7 @@ func end_turn(resuming=false):
 		var before=game.progress_snapshot()
 		var bonds_before=game.supports.state.duplicate(true)
 		var path=game.movement_path(e,choice.position)
+		var passed=game.slip_crossings(e,path)
 		var night=game.Fog.active(game)
 		var seen=game.Fog.sight(game) if night else {}
 		var events=tactics.apply_plan(game,e,choice)
@@ -3839,7 +3843,7 @@ func end_turn(resuming=false):
 			if is_instance_valid(figure):
 				for stretch in game.Fog.seen_segments(path,seen):
 					figure.position=map_position(stretch[0]);figure.visible=true
-					await animate_map_move(e,stretch)
+					await animate_map_move(e,stretch,false,passed)
 				figure.position=map_position(attack_tile);figure.visible=seen.has(attack_tile)
 			if choice.get("signal_snuffed",false):
 				rebuild_terrain_map(true);refresh_pieces();highlight();update_side()
@@ -3851,7 +3855,7 @@ func end_turn(resuming=false):
 			if choice.action!="breach" and not choice.has("hit_decoy") and not choice.get("ink_erased",false) and not seen.has(attack_tile) and (chosen==null or chosen.team!="player" or events.is_empty()):
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
-		else:await animate_map_move(e,path)
+		else:await animate_map_move(e,path,false,passed)
 		if choice.has("hit_decoy"):
 			await present_decoy_break(e,choice.hit_decoy)
 			refresh_pieces();highlight()
@@ -6100,7 +6104,7 @@ func map_step_feedback(unit,point: Vector2i,direction: Vector2i,index: int):
 	var dust=preload("res://scripts/combat_dust.gd").spawn(pieces,map_position(point),Vector3(direction.x,0,direction.y),on_horse,travel_audio.surface_for(terrain,theme),index)
 	if dust!=null:dust.name="MapFootstep";dust.scale=Vector3.ONE*.55
 
-func present_friendly_movement(unit,path: Array):
+func present_friendly_movement(unit,path: Array,passed: Array=[]):
 	busy=true
 	var hold_sight=path.size()>1 and game.Fog.active(game)
 	var commands=side.get_parent()
@@ -6111,11 +6115,11 @@ func present_friendly_movement(unit,path: Array):
 			if marker.name not in game.Fog.MAP_LAYERS:marker.hide()
 	else:
 		highlight();update_side()
-	await animate_map_move(unit,path)
+	await animate_map_move(unit,path,false,passed)
 	if hold_sight:commands.show()
 	busy=false
 
-func animate_map_move(unit,path: Array,skippable=false):
+func animate_map_move(unit,path: Array,skippable=false,passed: Array=[]):
 	if path.size()<2 or not unit_nodes.has(unit.id):return
 	var visual=unit_nodes[unit.id]
 	moving_id=unit.id
@@ -6133,6 +6137,7 @@ func animate_map_move(unit,path: Array,skippable=false):
 		motion.tween_callback(func():visual.face_step(step);map_facings[unit.id]=visual.player.facing)
 		var destination=map_position(point)
 		var crossing=MapSurface.crossing(map_position(path[i-1]),destination)
+		if i<path.size()-1 and point in passed:destination+=Vector3(-step.y,0,step.x)*.32
 		motion.tween_property(visual,"position",crossing,.0525).set_trans(Tween.TRANS_LINEAR)
 		motion.parallel().tween_method(func(_progress):track_map_actor(visual),0.0,1.0,.0525)
 		motion.tween_property(visual,"position",destination,.0525).set_trans(Tween.TRANS_LINEAR)
@@ -6183,6 +6188,9 @@ func preview_route(destination: Vector2i):
 	if path.size()<2:return
 	if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 	MapOverlay.route(route_preview,path,map_height)
+	var passed=game.slip_crossings(selected,path)
+	if not passed.is_empty():
+		MapOverlay.tiles(route_preview,passed,Color(.91,.68,.27,.66),.045,"SlipThroughPath",map_height)
 	if game.Fog.active(game) and not ink_command:
 		var seen=game.Fog.sight(game)
 		var scouting=game.Fog.movement_sight_preview(game,selected,destination,seen)

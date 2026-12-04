@@ -102,7 +102,64 @@ func run():
  print("PASS: the enemy plans and executes a timed chest raid, contents are recovered once after save/resume, and the next chapter opens differently after an escape")
  await check_retry_orders(draft,compiled)
  await check_kiln_recovery(draft)
+ check_slip_through(compiled)
  quit()
+
+func check_slip_through(compiled: Dictionary):
+ var game=Rules.new(compiled.content)
+ assert(Debug.start(game,"bent_slip_through",957))
+ var nell=named(game,"Nell")
+ var guard=named(game,"Southfold guard")
+ var bridge=Vector2i(22,5);var landing=Vector2i(24,8)
+ var chest=game.Raids.sites(game.info()).filter(func(site):return site.id=="east_toll_chest")[0]
+ var saved=game.export_code("battle")
+ var rng_before=game.rng.state;var guard_hp=guard.hp
+ game.trials.flags.slip_through=false
+ assert(game.movement_path(nell,landing).is_empty())
+ game.trials.flags.slip_through=true
+ assert(game.reachable(nell).get(landing)==6 and bridge not in game.reachable(nell))
+ assert(game.movement_path(nell,bridge).is_empty())
+ var path=game.movement_path(nell,landing)
+ assert(game.slip_crossings(nell,path)==[bridge])
+ guard.boss=true
+ assert(game.movement_path(nell,landing).is_empty())
+ guard.erase("boss")
+ var sera=named(game,"Sera")
+ sera.carried_by=nell.id
+ assert(game.movement_path(nell,landing).is_empty())
+ sera.erase("carried_by")
+ var march=game.field_move(nell,landing)
+ assert(march.passed==[bridge] and not march.stopped and game.pos(nell)==landing and not nell.acted)
+ assert(game.rng.state==rng_before and guard.hp==guard_hp and game.pos(guard)==bridge)
+ assert(game.Treasure.open_chest(game,nell,chest))
+ assert(game.site_scene_token(chest) in game.story_seen)
+ var copy=Rules.new(compiled.content)
+ assert(copy.import_code(game.export_code("battle"))=="battle" and copy.trials.flags.slip_through)
+ assert(copy.rewind.use(copy) and copy.pos(named(copy,"Nell"))==Vector2i(21,5))
+ assert(copy.at(bridge).name=="Southfold guard" and chest in copy.Treasure.unopened(copy))
+ copy.begin_enemy_phase()
+ var porter=named(copy,"Toll chest porter")
+ assert(Tactics.new().plan(copy,porter).action=="chest_raid")
+
+ assert(game.import_code(saved)=="battle")
+ nell=named(game,"Nell");guard=named(game,"Southfold guard")
+ nell.x=22;guard.x=23
+ assert(Tactics.new().distance_field(game,guard,[Vector2i(21,5)]).get(Vector2i(23,5))==2)
+ game.trials.flags.slip_through=false
+ assert(Tactics.new().distance_field(game,guard,[Vector2i(21,5)]).get(Vector2i(23,5),INF)>2)
+
+ assert(game.import_code(saved)=="battle")
+ nell=named(game,"Nell")
+ game.info().fog_enabled=true;game.info().fog_range=2
+ game.trials.flags.fog=true;game.trials.flags.fog_probe=true
+ named(game,"Sera").x=19
+ var bow=named(game,"East bridge bow")
+ bow.x=24;bow.y=5
+ var sight=game.Fog.sight(game)
+ assert(sight.has(bridge) and not sight.has(game.pos(bow)))
+ march=game.field_move(nell,Vector2i(25,5))
+ assert(march.stopped and march.passed==[bridge] and nell.acted and game.pos(nell)==Vector2i(23,5))
+ print("PASS: Nell can pass the toll guard to pick the warrants. Commanders and carrying block the route. Enemy plans, phase recall and fog contact honor the same rule.")
 
 func check_retry_orders(draft,compiled: Dictionary):
  var bent=draft.index_for("bent_mile")
