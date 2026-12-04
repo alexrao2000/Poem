@@ -232,6 +232,8 @@ func plan(game,unit: Dictionary) -> Dictionary:
    var cannon=game.Bells.best_order(game,unit,free,options,-INF)
    if not cannon.is_empty():return cannon
   return aid
+ var decoy=game.Decoy.response(game,unit,free,options)
+ if not decoy.is_empty():return decoy
  var flood_risk=game.Flood.risk(game,unit)
  if retaking:
   if free.any(func(tile):return game.in_weapon_range(unit,absi(tile.x-objective.x)+absi(tile.y-objective.y))):
@@ -428,6 +430,9 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
    if game.Fog.snuff(game,unit):choice.signal_snuffed=true;return []
   "erase_ink":
    if game.Winch.enemy_blot(game,unit,choice.ink_site):choice.ink_erased=true;return []
+  "strike_decoy":
+   var tile: Vector2i=game.Decoy.strike(game,unit)
+   if tile!=game.Decoy.EMPTY:choice.hit_decoy=tile;return []
   "siege":
    if target!=null:return game.Bells.fire(game,unit,target)
   "breach":

@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-03
 
+- **A false sentry at West Beacon** gives Wardens a Mirror staff. With **Staff invocations** on, **Raise decoy** places an apparition on a scouted tile within three squares. It draws one reachable pursuer’s attack or fades at the next player phase. Ivo can still heal an adjacent ally. Try the Debug setup or import [Ivo at West Beacon](build/review/mirror-staff/west-beacon.txt). The [browser clip](build/review/mirror-staff/mirror-staff.mp4) shows the cast and the Torchrush crew breaking the decoy. Phase recall can change the cast before ending the turn.
+
 - **Preview the ink road** by hovering over **Draw an ink road** or focusing it with the keyboard. The dashed span shows where both armies can cross. Gold marks the newly lit squares, and the terrain card gives the reveal count and any expiry. Enemies stay hidden until the action resolves. Import [Oren at the north nib](build/review/fading-ink/two-turns-of-ink.txt) to try it in **The Last Margin**. Compare the [browser preview](build/review/ink-light-preview/ink-forecast-final.png) with [the far bank after the stroke](build/review/ink-light-preview/far-bank-revealed.png).
 
 - **Arden’s grip after Brann’s counter** stays aligned when he steps back into range. Distance still sets the stride, and the weapon follows the pose that draws the body. In the Archive replay, the maximum wrist mismatch while stepping fell from 41 cm to below one micrometre across the sampled WebGL frames. The [muted replay](build/review/arden-counter-grip/arden-counter-grip.mp4) shows the missed opener, Brann’s counter and Arden’s next cut. Import [the Archive battle](build/review/archive-two-commanders/two-fronts-at-the-archive.txt) to repeat it.

@@ -29,8 +29,8 @@ for name in SUITES:
     elif name == "mount_stride":
         # Sample several fully blended steps during the short mounted approach.
         command.extend(["--fixed-fps", "120"])
-    elif name == "campaign_settings":
-        # Advance menus and skipped deployments without waiting for display time.
+    elif name in {"campaign_settings", "staff_arts"}:
+        # Advance menus and map effects without waiting for display time.
         command.extend(["--fixed-fps", "60"])
     if name == "export":
         command.extend(["--main-pack", str(ROOT / "build/web/index.pck")])
@@ -39,7 +39,7 @@ for name in SUITES:
     # Campaign settings opens a fresh deployment for each switch with permadeath on and off.
     # The exported package plays multiple cutscenes before releasing its loaded assets.
     timeout = {"campaign_settings": 300, "model_preferences": 180,
-               "enemy_combat_support": 180, "export": 150}.get(name, 90)
+               "enemy_combat_support": 180, "staff_arts": 180, "export": 150}.get(name, 90)
     try:
         result = run_engine(command, cwd=ROOT, timeout=timeout)
     except subprocess.TimeoutExpired as error:

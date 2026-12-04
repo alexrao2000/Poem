@@ -12,6 +12,8 @@ const RIVET_ART="Mend gear"
 const LANTERN_ITEM="lantern_staff"
 const LANTERN_ART="Kindle light"
 const LANTERN_RANGE=5
+const MIRROR_ITEM="mirror_staff"
+const MIRROR_ART="Raise decoy"
 const TETHER_ITEM="tether_staff"
 const TETHER_ART="Draw in"
 const REPAIR_AMOUNT=4
@@ -30,6 +32,7 @@ static func item_art(game,id: String) -> String:
  if game.trials.flags.staff_arts and game.trials.flags.engineering and id==LATCH_ITEM:return LATCH_ART
  if game.trials.flags.staff_arts and game.trials.flags.durability and id==RIVET_ITEM:return RIVET_ART
  if game.trials.flags.staff_arts and id==LANTERN_ITEM and game.Fog.active(game):return LANTERN_ART
+ if game.trials.flags.staff_arts and id==MIRROR_ITEM:return MIRROR_ART
  if game.trials.flags.staff_arts and id==TETHER_ITEM:return TETHER_ART
  return NAMES.get(id,"") if game.trials.flags.staff_arts else ""
 

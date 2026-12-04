@@ -1,5 +1,5 @@
 extends RefCounted
-# Original vector silhouettes share one lookup across combat and equipment UI.
+# Original silhouettes share one lookup across combat and equipment UI.
 const TEXTURES={
  "sword":preload("res://assets/ui/weapons/sword.svg"),
  "lance":preload("res://assets/ui/weapons/lance.svg"),
@@ -43,6 +43,7 @@ const ITEM_TEXTURES={
  "latch_staff":preload("res://assets/ui/items/latch_staff.svg"),
  "rivet_staff":preload("res://assets/ui/items/rivet_staff.svg"),
  "lantern_staff":preload("res://assets/ui/items/lantern_staff.svg"),
+ "mirror_staff":preload("res://assets/ui/items/mirror_staff.png"),
  "discord_staff":preload("res://assets/ui/items/discord_staff.svg"),
  "tether_staff":preload("res://assets/ui/items/tether_staff.svg"),
  "hookguard_sword":preload("res://assets/ui/items/hookguard_sword.svg"),

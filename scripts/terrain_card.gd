@@ -83,6 +83,7 @@ func inspect(game,point: Vector2i,selected=null):
   if folio:heading.text="PAPER WALL"
   detail.text="Blocks ground sight" if known else "Unscouted · blocks ground sight"
  if limited and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
+ if known and point==game.field_decoy:detail.text+="\nDecoy · Draws one pursuer’s attack"
  if (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   var region="Steam vent" if game.Flood.is_steam(game.info()) else "Floodplain"
   detail.text="%s · up to %d HP"%[region,game.info().flood.damage]+"\n"+game.Flood.forecast(game)

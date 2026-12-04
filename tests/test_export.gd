@@ -211,7 +211,7 @@ func run():
  assert(app.fighters.EquipmentVisuals.profiles.size()==app.game.equipment.size() and app.fighters.EquipmentVisuals.profiles.war_hammer.shape=="hammer","Release includes every equipped item appearance")
  for item in app.game.equipment:
   var item_icon=app.WeaponIcons.get_item_icon(item.id,item.kind)
-  assert(item_icon!=null and item_icon.get_size()==Vector2(48,48) and item_icon.resource_path=="res://assets/ui/items/"+item.id+".svg","Packed resource catalog retains every individual inventory icon")
+  assert(item_icon!=null and item_icon.get_size()==Vector2(48,48) and item_icon.resource_path.get_basename()=="res://assets/ui/items/"+item.id,"Packed resource catalog retains every individual inventory icon")
  for tile in [0,2]:
   var terrain=app.scenery.ground_material(tile)
   assert(terrain.get_shader_parameter("wang_enabled")==true and terrain.get_shader_parameter("natural_surface")== (0 if tile==0 else 1),"Packaged combat uses the same varied grass and dirt as the tactical map")

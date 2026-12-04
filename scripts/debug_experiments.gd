@@ -129,6 +129,7 @@ const SETUPS=[
  {"id":"three_staves","title":"Three staves at the gate","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["staff_arts","durability"],"rules":"Ivo carries Waymark, Esme carries Solace, and Galen carries Horizon. Each staff also retains its usual healing spell.","steps":"Use Ivo’s Recall on Sera and pick an arrival square beside him. Esme can Ward Lyra against magic. Galen can Warp Oren onto a free tile up to four spaces from himself. Each caster spends one staff use."},
  {"id":"vesper","title":"Sleep at Crown Approach","chapter":10,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Vesper staff. A hatchet fighter is two squares away, with Lyra next to him.","steps":"With Lyra, inspect the fighter’s counter. Cancel the attack. Have Ivo use Sleep, then inspect the same forecast. Leave the foe asleep through enemy phase to see when he wakes."},
  {"id":"lantern_staff","title":"A light over the ridge","chapter":20,"permadeath":false,"action_saves":true,"death_door":false,"flags":["fog","staff_arts","durability"],"rules":"Ivo carries a Lantern staff. Lyra is wounded beside him, and the raiders are still out of sight.","steps":"Select Ivo and choose Kindle light. Aim at (8, 4) to see how many squares it would reveal. Confirm to expose the crew beyond the ridge, or heal Lyra instead. The light lasts through enemy phase."},
+ {"id":"mirror_staff","title":"A false sentry at West Beacon","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","staff_arts","durability","tactical_rewind"],"rules":"Ivo holds the Mirror staff beside a wounded Lyra. The Torchrush crew is coming down the ridge.","steps":"Select Ivo and raise a decoy on (9, 4), then end the phase. The crew spends an attack breaking it. Use Phase recall before ending the phase to change the cast, or restart the setup to compare the full enemy turn with and without a decoy."},
  {"id":"beacon_scouting_ridge","title":"One step up the ridge","chapter":20,"permadeath":false,"action_saves":false,"death_door":true,"flags":["fog","high_ground"],"rules":"Tem has reached the foot of the ridge. Picket Chief Linn is six tiles from the crest.","steps":"Move Tem one square east onto the ridge to reveal the chief. Undo to move back down, or raise Tem’s lantern to look farther beyond the crest."},
  {"id":"discord_staff","title":"False colors in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Discord staff. The upper gallery reader has a bowman beside him.", "steps":"Cast Discord on the upper gallery reader. End the player phase and watch whom he attacks. Keep your own company back so the gallery bow stays the closest target."},
  {"id":"charter_binding","title":"Two signs in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability","tactical_rewind"],"rules":"Meret carries Vigil beside the gallery bridge. Linnet is across the bridge with Discord.","steps":"Use Meret’s Freeze on the upper gallery reader or heal Lyra with the same staff. Across the bridge, use Linnet’s Discord on the gallery bow."},
@@ -507,6 +508,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="latch_staff" and (game.content.chapters[setup.chapter].title!="Room for Every Banner" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rivet_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="lantern_staff" and (game.content.chapters[setup.chapter].title!="Three Fires in the Dark" or game.content.chapters[setup.chapter].get("field_setting")!="night_beacon" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="mirror_staff":
+  var level=game.content.chapters[setup.chapter]
+  if level.title!="Three Fires in the Dark" or level.deployment<4 or level.map.size()<6 or level.map[3].length()<16:return false
+  if game.recruit_templates.get("ivo",{}).get("job","")!="Warden" or not level.enemies.any(func(unit):return unit.name=="Torchrush crew"):return false
  if id=="beacon_scouting_ridge":
   var level=game.content.chapters[setup.chapter]
   if level.get("field_setting","")!="night_beacon" or level.deployment<4:return false
@@ -617,6 +622,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
    if member.id=="ivo" and not game.equip(member,game.StaffArts.LANTERN_ITEM):return false
+ if id=="mirror_staff":
+  game.deployed=["lyra","oren","sera","ivo"]
+  for member in game.roster:
+   if member.id=="ivo" and not game.equip(member,game.StaffArts.MIRROR_ITEM):return false
  if id=="discord_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -848,6 +857,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var point=placements[member.id];member.x=point.x;member.y=point.y
    if member.id=="lyra":member.hp=member.max_hp-7
+ elif id=="mirror_staff":
+  var positions={"lyra":Vector2i(7,5),"ivo":Vector2i(7,4),"sera":Vector2i(6,4),"oren":Vector2i(6,5),
+   "Beacon guard":Vector2i(15,3),"Torchrush crew":Vector2i(10,5)}
+  for unit in game.units:
+   var point=positions.get(unit.id,positions.get(unit.name,game.pos(unit)))
+   unit.x=point.x;unit.y=point.y
+   if unit.id=="lyra":unit.hp=unit.max_hp-7
+  game.rewind.begin_phase(game)
  elif id=="discord_staff":
   var placements={"lyra":Vector2i(5,3),"ivo":Vector2i(6,4),"sera":Vector2i(6,3),"oren":Vector2i(5,4),
    "Upper gallery reader":Vector2i(8,4),"Gallery bow":Vector2i(9,4)}

@@ -605,6 +605,8 @@ func refresh_pieces(presentation_sight=null):
 		var civilian=preload("res://scripts/civilian_marker.gd").new()
 		civilian.build(site,game.info().get("field_setting",""),first_occupants.has(point))
 		pieces.add_child(civilian);civilian.position=map_position(point)
+	if game.field_decoy!=game.Decoy.EMPTY and (not limited or seen.has(game.field_decoy)):
+		game.Decoy.figure(pieces,map_position(game.field_decoy),map_catalog)
 
 func show_title():
 	if not campaign_preview.is_empty():close_campaign_preview();return
@@ -2132,10 +2134,16 @@ func update_side():
 				var change=button_in(attack_controls,"Weapon [X]",cycle_attack_weapon.bind(1),busy)
 				change.name="CycleAttackWeapon";change.tooltip_text="Next carried weapon [X] · Previous [Y]"
 		if not scout_targets.is_empty():
-			var cells: Array=scout_targets.get(cursor_tile,[])
-			var detail="Choose a gold tile to scout." if cells.is_empty() else "Reveal %d %s until the next player phase."%[cells.size(),"tile" if cells.size()==1 else "tiles"]
-			label_in(side,detail,17,GOLD).name="LanternPreview"
-			InterfaceSkin.primary(button_in(side,"Confirm light",cast_lantern_staff,busy or cells.is_empty())).name="ConfirmLanternStaff"
+			var mirror=game.StaffArts.name_for(game,selected)==game.StaffArts.MIRROR_ART
+			var valid=scout_targets.has(cursor_tile)
+			if mirror:
+				label_in(side,"Choose a gold tile. The decoy draws one attack or fades next turn.",17,GOLD)
+				InterfaceSkin.primary(button_in(side,"Confirm decoy",cast_aimed_staff,busy or not valid)).name="ConfirmMirrorStaff"
+			else:
+				var count=scout_targets.get(cursor_tile,[]).size()
+				var detail="Reveal %d %s until the next player phase."%[count,"tile" if count==1 else "tiles"] if valid else "Choose a gold tile to scout."
+				label_in(side,detail,17,GOLD).name="LanternPreview"
+				InterfaceSkin.primary(button_in(side,"Confirm light",cast_aimed_staff,busy or not valid)).name="ConfirmLanternStaff"
 			button_in(side,"Cancel invocation",cancel_scout_staff,busy)
 		elif drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
@@ -2239,7 +2247,13 @@ func update_side():
 			elif invocation==game.StaffArts.LATCH_ART:
 				button_in(side,invocation,show_latch_staff,busy or game.StaffArts.latch_targets(game,selected).is_empty()).name="OpenLatchStaff"
 			elif invocation==game.StaffArts.LANTERN_ART:
-				button_in(side,invocation,aim_lantern_staff,busy or game.StaffArts.lantern_targets(game,selected).is_empty()).name="OpenLanternStaff"
+				var tiles=game.StaffArts.lantern_targets(game,selected)
+				button_in(side,invocation,aim_field_staff.bind(tiles),busy or tiles.is_empty()).name="OpenLanternStaff"
+			elif invocation==game.StaffArts.MIRROR_ART:
+				var tiles=game.Decoy.targets(game,selected)
+				var spell=button_in(side,invocation,aim_field_staff.bind(tiles),busy or tiles.is_empty())
+				spell.name="OpenMirrorStaff"
+				spell.tooltip_text="Place a decoy within three tiles. It draws one pursuer’s attack." if game.field_decoy==game.Decoy.EMPTY else "A decoy is already on the field."
 			elif not invocation.is_empty():
 				button_in(side,invocation+" · staff invocation",show_staff_arts,busy or not game.StaffArts.candidates(game,selected).any(func(ally):return not game.StaffArts.destinations(game,selected,ally).is_empty())).name="OpenStaffInvocation"
 			if game.trials.flags.convoy:button_in(side,"Field pack · equip or trade",show_field_pack,busy)
@@ -2437,7 +2451,7 @@ func update_side():
 			if game.Canto.eligible(game,selected):battle_hint.text="Canto · Enter a blue tile to ride on, or hold position."
 			if target==null and selection_can_move() and game.Fog.can_probe(game,selected):battle_hint.text="Teal: unscouted move · Enter: act · Esc: undo"
 			if game.action_saves:battle_hint.text=battle_hint.text.replace("Esc: undo","Esc: deselect")
-		if not scout_targets.is_empty():battle_hint.text="Gold: light target · Enter: cast · Esc: cancel"
+		if not scout_targets.is_empty():battle_hint.text="Gold: cast target · Enter: confirm · Esc: cancel"
 		elif drop_mode and not staff_recipient.is_empty():battle_hint.text="Gold: arrival tiles · Enter: cast · Esc: cancel"
 		elif drop_mode:battle_hint.text="Gold: drop ally · Arrows / Enter: choose · Esc / right-click: cancel drop"
 	arrange_battle_side()
@@ -3532,10 +3546,14 @@ func end_turn(resuming=false):
 				continue
 			if friendly_exchange and (not seen.has(game.pos(e)) or not seen.has(game.pos(chosen))):
 				refresh_pieces();continue
-			if choice.action!="breach" and not choice.get("ink_erased",false) and not seen.has(attack_tile) and (chosen==null or chosen.team!="player" or events.is_empty()):
+			if choice.action!="breach" and not choice.has("hit_decoy") and not choice.get("ink_erased",false) and not seen.has(attack_tile) and (chosen==null or chosen.team!="player" or events.is_empty()):
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path)
+		if choice.has("hit_decoy"):
+			await present_decoy_break(e,choice.hit_decoy)
+			refresh_pieces();highlight()
+			continue
 		if choice.get("ink_erased",false):
 			await present_ink_erasure(choice.ink_site,true)
 			highlight();update_side()
@@ -6460,9 +6478,8 @@ func cast_group_staff():
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
 
-func aim_lantern_staff():
+func aim_field_staff(targets: Dictionary):
 	if busy or selected==null:return
-	var targets=game.StaffArts.lantern_targets(game,selected)
 	if targets.is_empty():return
 	scout_targets=targets;target=null;cursor_visible=true;cursor_tile=game.pos(selected)
 	var focused=get_viewport().gui_get_focus_owner()
@@ -6472,14 +6489,17 @@ func aim_lantern_staff():
 func cancel_scout_staff():
 	scout_targets.clear();show_battle()
 
-func cast_lantern_staff():
+func cast_aimed_staff():
 	if busy or selected==null or not scout_targets.has(cursor_tile) or not action_save_ready():return
 	var caster=selected;var tile=cursor_tile
+	var art=game.StaffArts.name_for(game,caster)
+	var mirror=art==game.StaffArts.MIRROR_ART
 	var before_sight=game.Fog.sight(game)
 	var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
-	if not game.StaffArts.kindle(game,caster,tile):return
+	var changed=game.Decoy.raise(game,caster,tile) if mirror else game.StaffArts.kindle(game,caster,tile)
+	if not changed:return
 	busy=true;skip_combat=false;scout_targets.clear();cursor_visible=false
-	if not checkpoint_action("staff_kindle_light"):return
+	if not checkpoint_action("staff_raise_decoy" if mirror else "staff_kindle_light"):return
 	for overlay_name in ["LanternTargets","LanternPreviewArea","MapCursor"]:
 		var overlay=markers.get_node_or_null(overlay_name)
 		if overlay!=null:overlay.hide()
@@ -6493,12 +6513,28 @@ func cast_lantern_staff():
 			var light=preload("res://scripts/map_heal.gd").new();pieces.add_child(light)
 			var point=map_position(tile)
 			play_sfx("heal")
-			await light.cast(map_release_point(actor),point+Vector3.UP*.44,point,true,game.Fog.STAFF_LIGHT,game.StaffArts.LANTERN_ART).finished
+			var tint=game.Decoy.TINT if mirror else game.Fog.STAFF_LIGHT
+			await light.cast(map_release_point(actor),point+Vector3.UP*.44,point,true,tint,art).finished
 	cursor_visible=true;cursor_tile=tile
 	refresh_pieces();show_battle()
 	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action(before_sight)
+
+func present_decoy_break(enemy: Dictionary,tile: Vector2i):
+	var reflection=pieces.get_node_or_null("MirrorDecoy") as Node3D
+	if reflection==null:return
+	var actor=unit_nodes.get(enemy.id)
+	if is_instance_valid(actor) and actor.visible and not skip_combat:
+		await frame_map_action([enemy,{"x":tile.x,"y":tile.y}])
+		actor.act_toward(tile,game.pos(enemy));map_facings[enemy.id]=actor.player.facing
+		await wait_for_map_contact(actor)
+		play_sfx("guard")
+	show_notice("The decoy shattered.")
+	var shatter=create_tween()
+	shatter.tween_property(reflection,"scale",Vector3(1.35,.04,1.35),.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	shatter.parallel().tween_property(reflection.get_node("Reflection"),"modulate:a",0.0,.19)
+	await combat_wait(shatter)
 
 func show_latch_staff():
 	if busy or selected==null:return
@@ -7304,7 +7340,7 @@ func focus_map_point(point: Vector2i):
 func activate_map_cursor():
 	if screen!="battle" or busy or game.phase!="player":return
 	initialize_map_cursor()
-	if not scout_targets.is_empty():cast_lantern_staff();return
+	if not scout_targets.is_empty():cast_aimed_staff();return
 	if target!=null and game.pos(target)==cursor_tile and selected!=null and game.can_attack(selected,target):player_attack()
 	else:click_tile(cursor_tile)
 	if not busy:highlight()

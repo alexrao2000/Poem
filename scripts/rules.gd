@@ -53,6 +53,8 @@ var units: Array = []
 var evacuated: Array=[]
 var enemy_waves: Array = []
 var staff_lights: Array[Vector2i]=[]
+const Decoy=preload("res://scripts/field_decoy.gd")
+var field_decoy=Decoy.EMPTY
 var scouting_reports: Dictionary={}
 var ink_deadlines: Dictionary={}
 var faded_ink_roads: Array=[]
@@ -179,6 +181,7 @@ func new_campaign(permadeath_enabled=false):
 	civilian_tiles.clear();evacuated.clear();units.clear()
 	enemy_waves.clear()
 	staff_lights.clear()
+	field_decoy=Decoy.EMPTY
 	scouting_reports.clear()
 	ink_deadlines.clear();faded_ink_roads.clear()
 	completed = false
@@ -447,6 +450,7 @@ func start_battle():
 	story_seen.erase(GearDrops.token(chapter))
 	rewind.reset()
 	staff_lights.clear()
+	field_decoy=Decoy.EMPTY
 	scouting_reports.clear()
 	ink_deadlines.clear();faded_ink_roads.clear()
 	last_surge.clear()
@@ -1157,6 +1161,7 @@ func finish_chapter(road: int=-1) -> bool:
 func advance_chapter():
 	civilian_tiles.clear();dispatch={}
 	staff_lights.clear()
+	field_decoy=Decoy.EMPTY
 	scouting_reports.clear()
 	ink_deadlines.clear();faded_ink_roads.clear()
 	var next=Forks.next_chapter(self)
@@ -1192,6 +1197,7 @@ func next_player_turn() -> Array:
 	turn+=1
 	phase="player"
 	staff_lights.clear()
+	field_decoy=Decoy.EMPTY
 	for u in units:
 		if u.team=="enemy":Conditions.clear(u);u.erase("pinned");u.erase("arrival_pause")
 		if u.team=="player":
@@ -1362,6 +1368,7 @@ func save_data(stage: String,include_rewind=true) -> Dictionary:
 	if stage=="battle" and not dispatch.is_empty():saved.dispatch=dispatch.duplicate(true)
 	if stage=="battle" and not enemy_waves.is_empty():saved.enemy_waves=enemy_waves
 	if stage=="battle" and not staff_lights.is_empty():saved.staff_lights=staff_lights.map(func(tile):return [tile.x,tile.y])
+	if stage=="battle" and field_decoy!=Decoy.EMPTY:saved.field_decoy=[field_decoy.x,field_decoy.y]
 	if stage=="battle" and not scouting_reports.is_empty():saved.scouting_reports=scouting_reports.duplicate(true)
 	if stage=="battle" and not ink_deadlines.is_empty():saved.ink_deadlines=ink_deadlines.duplicate()
 	if stage=="battle" and standard_hold_turn>0:saved.standard_hold_turn=standard_hold_turn
@@ -1539,6 +1546,7 @@ func valid_current_save(data) -> bool:
 	var combat_ids={}
 	var bounds=content.chapters[int(data.chapter)].map
 	if not Fog.valid_staff_lights(data,content.chapters[int(data.chapter)]):return false
+	if not Decoy.valid(self,data,bounds):return false
 	if not Fog.valid_reports(self,data,content.chapters[int(data.chapter)]):return false
 	var old_authored_camp=data.stage=="camp" and content.has("authoring_signature")
 	for unit in data.units:
@@ -1720,6 +1728,7 @@ func restore_save(data) -> String:
 	dispatch=data.get("dispatch",{})
 	enemy_waves=data.get("enemy_waves",[])
 	staff_lights.assign(data.get("staff_lights",[]).map(func(tile):return Vector2i(int(tile[0]),int(tile[1]))))
+	field_decoy=Winch.point(data.field_decoy) if data.has("field_decoy") else Decoy.EMPTY
 	scouting_reports.clear()
 	var reports: Dictionary=data.get("scouting_reports",{})
 	for id in reports:
@@ -1750,7 +1759,7 @@ func restore_save(data) -> String:
 		return "camp"
 	# Old layouts cannot safely resume units on redesigned walls or water.
 	if data.stage=="battle" and not matches_layout_signature(data.get("layout_signature","")):
-		units.clear();evacuated.clear();enemy_waves.clear();staff_lights.clear();scouting_reports.clear();dispatch={};standard_hold_turn=0;phase="player";return "camp"
+		units.clear();evacuated.clear();enemy_waves.clear();staff_lights.clear();field_decoy=Decoy.EMPTY;scouting_reports.clear();dispatch={};standard_hold_turn=0;phase="player";return "camp"
 	if data.stage=="battle" and not rewind.opening.is_empty():rewind.opening.layout_signature=layout_signature()
 	return data.stage
 

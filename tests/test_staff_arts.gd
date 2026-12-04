@@ -5,6 +5,7 @@ const Shutdown=preload("helpers/game_shutdown.gd")
 const Imported=preload("res://scripts/imported_fighter.gd")
 const StaffSeals=preload("res://scripts/staff_seals.gd")
 const Transfer=preload("res://scripts/map_staff_transfer.gd")
+const Tactics=preload("res://scripts/tactics.gd")
 func _initialize():call_deferred("run")
 func member(game,id):
  return game.units.filter(func(unit):return unit.id==id)[0]
@@ -42,6 +43,7 @@ func run():
  await verify_latch_staff()
  await verify_rivet_staff()
  await verify_lantern_staff()
+ await verify_mirror_staff()
  await verify_tether_staff()
  await verify_ally_transfers()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
@@ -449,3 +451,70 @@ func verify_lantern_staff():
  game.start_battle();assert(game.staff_lights.is_empty())
  await Shutdown.dispose(app)
  print("PASS: Kindle light previews unknown ground without revealing units, spends and saves one staff use before its stationary cast, and clears the light at the next player phase")
+
+func verify_mirror_staff():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-mirror-staff-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var charter=app.roads_between_campaign()
+ var game=Rules.new(charter.content);app.game=game;app.story=charter.story
+ assert(Drills.start(game,"mirror_staff",73))
+ var ivo=member(game,"ivo");var lyra=member(game,"lyra")
+ var decoy=game.Decoy;var item=game.item_for(ivo)
+ var aim=Vector2i(9,4)
+ assert(item.id==game.StaffArts.MIRROR_ITEM and game.can_heal(ivo,lyra))
+ assert(decoy.targets(game,ivo).has(aim) and not decoy.targets(game,ivo).has(game.pos(lyra)))
+ assert(decoy.targets(game,ivo).keys().all(func(point):return game.Fog.known(game,point)))
+ assert(not decoy.raise(game,ivo,Vector2i(99,99)) and not ivo.acted)
+ game.trials.flags.staff_arts=false
+ assert(decoy.targets(game,ivo).is_empty() and game.can_heal(ivo,lyra))
+ game.trials.flags.staff_arts=true
+ var sight=game.Fog.sight(game);var opening=game.save_data("battle").duplicate(true)
+ app.preferences.values.auto_end=false
+ app.make_map();app.show_battle();app.click_tile(game.pos(ivo))
+ app.side.get_node("OpenMirrorStaff").pressed.emit()
+ assert(app.side.get_node("ConfirmMirrorStaff").disabled)
+ app.click_tile(aim);app.side.get_node("ConfirmMirrorStaff").pressed.emit()
+ assert(app.busy and game.field_decoy==aim and ivo.acted)
+ var resume=Rules.new(charter.content)
+ assert(resume.load_game(app.save_path)=="battle" and resume.field_decoy==aim)
+ assert(resume.Wear.remaining(resume,member(resume,"ivo"),item)==2 and resume.Fog.sight(resume)==sight)
+ assert(not resume.occupied_tiles().has(aim) and resume.units.size()==opening.units.size())
+ assert(decoy.targets(game,ivo).is_empty())
+ while app.busy:
+  await process_frame
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+ assert(app.pieces.has_node("MirrorDecoy") and not app.stage.visible)
+ assert(app.pieces.get_node("MirrorDecoy/Reflection").texture!=null)
+ app.terrain_card.inspect(game,aim,ivo)
+ assert(app.terrain_card.detail.text.contains("Decoy"))
+ var data=resume.save_data("battle").duplicate(true)
+ for point in [[99,4],[9.5,4],[9,"4"],null]:
+  var malformed=data.duplicate(true);malformed.field_decoy=point
+  assert(not resume.valid_save(malformed))
+ var recalled=Rules.new(charter.content)
+ assert(recalled.restore_save(data.duplicate(true))=="battle" and recalled.rewind.use(recalled))
+ assert(recalled.field_decoy==decoy.EMPTY and not member(recalled,"ivo").acted and recalled.Wear.remaining(recalled,member(recalled,"ivo"),item)==3)
+ var idle=Rules.new(charter.content)
+ assert(idle.restore_save(data.duplicate(true))=="battle")
+ idle.begin_enemy_phase();idle.next_player_turn()
+ assert(idle.field_decoy==decoy.EMPTY and not idle.save_data("battle").has("field_decoy"))
+ var control=Rules.new(charter.content)
+ assert(control.restore_save(opening)=="battle")
+ control.begin_enemy_phase()
+ var tactics=Tactics.new()
+ var plain_foe=control.living("enemy").filter(func(enemy):return enemy.name=="Torchrush crew")[0]
+ assert(tactics.plan(control,plain_foe).action=="attack")
+ resume.begin_enemy_phase()
+ var enemy=resume.living("enemy").filter(func(foe):return foe.name=="Torchrush crew")[0]
+ var commander=resume.living("enemy").filter(func(foe):return foe.get("boss",false))[0]
+ assert(tactics.plan(resume,commander).action!="strike_decoy")
+ var choice=tactics.plan(resume,enemy)
+ var captain=member(resume,"lyra");var before_hp=captain.hp
+ var enemy_wear=resume.Wear.remaining(resume,enemy,resume.item_for(enemy))
+ assert(choice.action=="strike_decoy" and choice.position!=resume.pos(enemy))
+ assert(tactics.apply_plan(resume,enemy,choice).is_empty() and choice.hit_decoy==aim)
+ assert(resume.field_decoy==decoy.EMPTY and enemy.acted and captain.hp==before_hp)
+ assert(resume.Wear.remaining(resume,enemy,resume.item_for(enemy))==enemy_wear-1)
+ await Shutdown.dispose(app)
+ print("PASS: Raise decoy aims at scouted ground, preserves ordinary healing, saves its use and illusion before playback, diverts one legal strike, and expires or recalls cleanly")

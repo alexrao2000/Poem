@@ -1,7 +1,7 @@
 extends RefCounted
 ## Invocation marks share world-space geometry across both battle views.
 const Overlay=preload("res://scripts/map_overlay.gd")
-const FORMS=["Silence","Freeze","Sleep","Discord","Restore","Ward","Recall","Warp","Mend gear","Release latch","Kindle light","Gather light","Draw in"]
+const FORMS=["Silence","Freeze","Sleep","Discord","Restore","Ward","Recall","Warp","Mend gear","Release latch","Kindle light","Gather light","Draw in","Raise decoy"]
 static var seals: Dictionary={}
 
 static func for_invocation(form: String) -> ArrayMesh:
@@ -74,6 +74,11 @@ static func for_invocation(form: String) -> ArrayMesh:
    for index in 8:
     var axis=Vector2.from_angle(index*TAU/8)
     path(surface,[axis*.32,axis*(.52 if index%2==0 else .435)],.025)
+  "Raise decoy":
+   radial_border(surface,8,.47)
+   diamond(surface,Vector2(-.13,0),.24)
+   diamond(surface,Vector2(.13,0),.24)
+   path(surface,[Vector2(0,-.36),Vector2(0,.36)],.012)
   "Gather light":
    for petal in 3:
     var center=Vector2.from_angle(petal*TAU/3)*.23

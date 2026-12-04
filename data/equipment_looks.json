@@ -261,6 +261,15 @@
     "grip": "42635f",
     "accent": "ca995d"
   },
+  "mirror_staff": {
+    "kind": "staff",
+    "core": "8fe2dc",
+    "rings": 2,
+    "crown": "fork",
+    "steel": "b7d9d8",
+    "grip": "384c62",
+    "accent": "c79866"
+  },
   "rivet_staff": {
     "kind": "staff",
     "core": "ed9b71",
