@@ -54,6 +54,10 @@ func run():
  var renderer=preload("res://scripts/scenery.gd").new();renderer.batching_enabled=false
  var world=Node3D.new();root.add_child(world);renderer.landscape(world,resumed)
  assert(world.has_node("OpenFolio") and world.has_node("FoldedLandmarks") and world.has_node("MarginalLantern"))
+ var pages=world.get_node("GatheredPages") as MeshInstance3D
+ var page_bounds=pages.mesh.get_aabb()
+ assert(page_bounds.end.y<0 and page_bounds.size.x>game.board_size().x)
+ assert(page_bounds.size.y>.48 and world.has_node("LeatherCover") and world.has_node("FolioGutter"))
  var river=world.get_node("RiverWash")
  assert(river.material_override.shader==Book.River)
  var colors=river.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]

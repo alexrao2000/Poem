@@ -3,6 +3,8 @@ extends RefCounted
 ## give the rules their deck tiles and the renderer its brush strokes.
 const SETTING="storybook"
 const Page=preload("res://assets/shaders/storybook-page.gdshader")
+const Gutter=preload("res://assets/shaders/storybook-gutter.gdshader")
+const Desk=preload("res://assets/shaders/storybook-desk.gdshader")
 const Lane=preload("res://assets/shaders/storybook-lane.gdshader")
 const River=preload("res://assets/shaders/storybook-river.gdshader")
 const Surface=preload("res://scripts/map_surface.gd")
@@ -30,13 +32,7 @@ static func page_material(dimensions: Vector2,ruled: bool) -> ShaderMaterial:
 static func build(scenery,parent: Node3D,game):
  var size=Vector2(game.board_size())
  var center=Vector3((size.x-1)*.5,0,(size.y-1)*.5)
- scenery.block(parent,center+Vector3.DOWN*.55,Vector3(100,.38,100),Color("2b2130")).name="ReadingDesk"
- scenery.block(parent,center+Vector3(0,-.255,0),Vector3(size.x+2.4,.26,size.y+2.0),Color("654139")).name="LeatherCover"
- for index in 4:
-  var edges=scenery.block(parent,center+Vector3(0,-.157+index*.036,0),Vector3(size.x+1.44-index*.055,.034,size.y+1.44-index*.054),Color("c6a676").lightened(index*.055))
-  edges.name="PageEdge%d"%index
- var margins=scenery.plane_shape(size+Vector2(1.34,1.34))
- scenery.mesh(parent,margins,center-Vector3.UP*.013,Vector3.ONE,page_material(size,false)).name="PageMargins"
+ open_binding(scenery,parent,size,center)
  scenery.mesh(parent,scenery.plane_shape(size),center,Vector3.ONE,page_material(size,true)).name="OpenFolio"
  binding_and_trim(scenery,parent,size,center)
  var terrain=SurfaceTool.new();terrain.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -133,6 +129,63 @@ static func build(scenery,parent: Node3D,game):
  refresh_tide_control(parent,game)
  refresh_sites(parent,game)
 
+static func open_binding(scenery,parent: Node3D,size: Vector2,center: Vector3):
+ var desk=ShaderMaterial.new();desk.shader=Desk
+ desk.set_shader_parameter("book_size",size+Vector2(2.5,2.4))
+ var desk_size=Vector2(128,128)
+ scenery.mesh(parent,scenery.plane_shape(desk_size),center+Vector3.DOWN*.88,Vector3.ONE,desk).name="ReadingDesk"
+ var half=size*.5
+ var cover=SurfaceTool.new();cover.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var edges=SurfaceTool.new();edges.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for side in [-1.0,1.0]:
+  var leather=page_outline(half+Vector2(1.52,1.19),side)
+  bind_leaf(cover,leather,center,-.78,-.65,Color("391f28"),true,0.0)
+  bind_leaf(cover,leather,center,-.65,-.58,Color("683943"),true,0.0)
+  var gilt=page_outline(half+Vector2(1.35,1.02),side)
+  bind_leaf(cover,gilt,center,-.58,-.563,Color("b28652"),true,0.0)
+  var calf=page_outline(half+Vector2(1.30,.98),side)
+  bind_leaf(cover,calf,center,-.563,-.545,Color("58303a"),true,0.0)
+  var edge=page_outline(half+Vector2(.90,.76),side)
+  for layer in 6:
+   var bottom=lerpf(-.58,-.092,layer/6.0)
+   var top=lerpf(-.58,-.092,(layer+1)/6.0)
+   var paper=Color("b68f66").lerp(Color("efd0a4"),layer/5.0)
+   bind_leaf(edges,edge,center,bottom,top,paper.lightened(.045*(layer%2)),layer==5,.11)
+ ink_mesh(scenery,parent,cover,"LeatherCover")
+ ink_mesh(scenery,parent,edges,"GatheredPages")
+ var margins=scenery.plane_shape(size+Vector2(1.32,1.20))
+ scenery.mesh(parent,margins,center-Vector3.UP*.014,Vector3.ONE,page_material(size,false)).name="PageMargins"
+ var seam=ShaderMaterial.new();seam.shader=Gutter;seam.render_priority=-4
+ scenery.mesh(parent,scenery.plane_shape(Vector2(3.6,size.y+1.12)),center+Vector3.UP*.013,Vector3.ONE,seam).name="FolioGutter"
+
+static func page_outline(extent: Vector2,side: float) -> PackedVector2Array:
+ var w=extent.x;var h=extent.y
+ var outline=PackedVector2Array([
+  Vector2(.012,-h+.22),Vector2(.72,-h+.03),Vector2(w-.68,-h),
+  Vector2(w-.24,-h+.08),Vector2(w,-h+.39),Vector2(w+.08,0.0),
+  Vector2(w,h-.39),Vector2(w-.24,h-.08),Vector2(w-.68,h),
+  Vector2(.72,h-.03),Vector2(.012,h-.22)
+ ])
+ for i in outline.size():outline[i]*=Vector2(side,1)
+ return outline
+
+static func bind_leaf(mesh: SurfaceTool,outline: PackedVector2Array,center: Vector3,bottom: float,top: float,color: Color,cap: bool,curve: float):
+ var ring=PackedVector3Array()
+ var width=absf(outline[5].x)
+ for point in outline:
+  var outward=absf(point.x)/width
+  var curl=curve*(.32*pow(outward,8.0)-.85*exp(-absf(point.x)*1.9))
+  ring.append(center+Vector3(point.x,top+curl,point.y))
+ var depth=Vector3.DOWN*(top-bottom)
+ var middle=(ring[0]+ring[5]+ring[-1])/3.0
+ middle.y=top
+ for i in ring.size():
+  var a=ring[i];var b=ring[(i+1)%ring.size()]
+  var edge=color.darkened(.20 if i in [4,5] else .09)
+  triangle(mesh,a+depth,b+depth,b,edge)
+  triangle(mesh,a+depth,b,a,edge)
+  if cap:triangle(mesh,middle,a,b,color)
+
 static func margin_exit(scenery,parent: Node3D,gate: Dictionary,bounds: Vector2i):
  var tile=Winch.point(gate.position)
  var edge=Vector2i.DOWN
@@ -211,10 +264,12 @@ static func binding_and_trim(scenery,parent: Node3D,size: Vector2,center: Vector
  var upper=-.80;var lower=size.y-.20
  for z in [upper,lower]:
   scenery.block(parent,Vector3(center.x,.016,z),Vector3(size.x,.016,.033),GOLD)
-  scenery.block(parent,Vector3(center.x,.005,z),Vector3(.33,.092,.42),Color("9a6849")).name="ExposedBinding"
-  for index in 3:
-   var thread=scenery.block(parent,Vector3(center.x,.062,z+(index-1)*.11),Vector3(.39,.021,.030),Color("e2c491"))
-   thread.rotation.y=(index-1)*.18
+  var headband=Node3D.new();headband.name="ExposedBinding";parent.add_child(headband,true)
+  headband.position=Vector3(center.x,-.042,z+signf(z-center.z)*.31)
+  scenery.block(headband,Vector3.DOWN*.079,Vector3(1.13,.26,.32),Color("663246"))
+  for index in 8:
+   var thread=scenery.block(headband,Vector3((index-3.5)*.126,.054,0),Vector3(.057,.045,.337),Color("ddb780" if index%2==0 else "a66050"))
+   thread.rotation.y=.24
  for x in [-.81,size.x-.19]:
   scenery.block(parent,Vector3(x,.01,center.z),Vector3(.032,.018,size.y),GOLD)
   for z in [upper,lower]:
@@ -222,7 +277,18 @@ static func binding_and_trim(scenery,parent: Node3D,size: Vector2,center: Vector
    var leaf=scenery.block(corner,Vector3.ZERO,Vector3(.27,.016,.27),ROAD)
    leaf.rotation.y=PI*.25
    scenery.cylinder(corner,Vector3.ZERO,.029,.090,GOLD)
- scenery.block(parent,Vector3(center.x,-.17,lower+.26),Vector3(.23,.03,.98),Color("a64f4b")).name="RibbonMarker"
+ var ribbon=SurfaceTool.new();ribbon.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var start=Vector3(center.x-.34,-.08,lower-.11)
+ var bend=Vector3(center.x-.52,-.48,lower+.84)
+ var end=Vector3(center.x-.28,-.76,lower+1.99)
+ var lip=Vector3.RIGHT*.18
+ var ribbon_red=Color("9b3a4a")
+ triangle(ribbon,start-lip,start+lip,bend-lip,ribbon_red)
+ triangle(ribbon,start+lip,bend+lip,bend-lip,ribbon_red)
+ triangle(ribbon,bend-lip,bend+lip,end+lip,ribbon_red.darkened(.12))
+ triangle(ribbon,bend-lip,end+lip,end-lip,ribbon_red.darkened(.12))
+ triangle(ribbon,end-lip,end+lip,end+Vector3(0,-.007,.31),ribbon_red.darkened(.17))
+ ink_mesh(scenery,parent,ribbon,"RibbonMarker")
  inkwell(scenery,parent,Vector3(.78,-.35,lower+1.36),1.33)
 
 static func quad(mesh: SurfaceTool,center: Vector3,extent: Vector2,tint: Color):
