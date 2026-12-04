@@ -48,7 +48,15 @@ func run():
  var pigment=arrays[Mesh.ARRAY_COLOR]
  for index in range(0,indices.size(),3):triangles.append([points[indices[index]],points[indices[index+1]],points[indices[index+2]]])
  assert(skull.get_aabb().position.x>=-.16 and skull.get_aabb().end.x<=.16,"Tapered silhouette retains the bridle/eye attachment envelope")
- assert(pigment.size()==points.size() and pigment.has(Color("a58164")),"The closed head carries color per vertex")
+ assert(pigment.size()==points.size() and pigment[0]!=pigment[120],"The closed head carries sculpted coat shading per vertex")
+ var base=Color("a58164");var muzzle=Color("4c3932");var marking=Color("dac4a5")
+ var forehead=Head.surface_point(.02,PI*.5)
+ assert(Head.paint(forehead,base,muzzle,marking).get_luminance()>Head.paint(forehead,base,muzzle,Color.TRANSPARENT).get_luminance()+.12)
+ var cheek=Head.surface_point(-.08,0)
+ assert(Head.paint(cheek,base,muzzle,marking)==Head.paint(cheek,base,muzzle,Color.TRANSPARENT))
+ var marked=Head.mesh(base,muzzle,marking)
+ assert(marked!=skull and marked.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]==points,"The marked coat follows the same skull surface")
+ verify_closed(Head.ear(base,muzzle))
  for lower in [false,true]:
   var fore=Body.limb(lower,Color.WHITE,Color.GRAY)
   var hind=Body.limb(lower,Color.WHITE,Color.GRAY,true)
@@ -75,7 +83,8 @@ func run():
   samples+=1
  for side in [-1,1]:
   var eye=intersect(Vector3(side*.25,.045,-.11),Vector3(-side,0,0))
-  assert(eye!=null and absf(eye.x)<.148 and absf(eye.x)>.12,"The retained eye overlaps the skull while its visible surface stays outside")
+  assert(eye!=null and absf(eye.x)<.15 and absf(eye.x)>.12,"The painted eye follows the cheek")
+  assert(Head.paint(eye,base,muzzle,Color.TRANSPARENT).get_luminance()<base.get_luminance()*.67)
  var stage=Node3D.new();root.add_child(stage);stage.rotation.y=.7
  var painter=Fighters.new();painter.batching_enabled=false;var rules=Rules.new()
  var units=rules.roster.filter(func(unit):return unit.job=="Rider").duplicate(true)
@@ -102,6 +111,13 @@ func run():
   var head=actor.bones.HorseHead
   assert(head.has_node("HorseSkull") and head.has_node("FittedBridle"),"All rider identities use the fitted head assembly")
   assert(head.get_node("HorseSkull").material_override.vertex_color_use_as_albedo)
+  for side in [-1,1]:
+   var suffix="Left" if side<0 else "Right"
+   assert(head.get_node("HorseEar"+suffix).mesh is ArrayMesh)
+   assert(head.get_node("HorseEye"+suffix).mesh==Head.eye(side))
+   var ring=head.get_node("BitRing"+suffix)
+   assert(is_equal_approx(ring.position.distance_to(preload("res://scripts/mounted_reins.gd").BIT*Vector3(side,1,1)),.024))
+   assert(head.get_node("BitKeeper"+suffix).position.distance_to(ring.position)<.036)
   for key in ["idle","advance","windup","strike","critical_hit","down","victory"]:
    actor.pose(key,1).custom_step(1)
    for step in range(8):

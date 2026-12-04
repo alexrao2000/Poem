@@ -13,6 +13,9 @@ func make_actor(mounted=false):
  var actor=Actor.new();root.add_child(actor);actor.mounted=mounted;actor.set_process(false)
  for key in ["Body","Head","Arm","Elbow","LeftArm","LeftElbow","LeftLeg","RightLeg","LeftKnee","RightKnee","HorseLeg0","HorseLeg1","HorseLeg2","HorseLeg3"]:
   var joint=Node3D.new();actor.add_child(joint);actor.register_bone(key,joint)
+ if mounted:
+  for key in ["HorseHead","HorseTail"]:
+   var joint=Node3D.new();actor.add_child(joint);actor.register_bone(key,joint)
  return actor
 
 func verify_blades():

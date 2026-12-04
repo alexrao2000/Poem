@@ -5,6 +5,7 @@ extends RefCounted
 const Body=preload("res://scripts/mount_body.gd")
 const Head=preload("res://scripts/mount_head.gd")
 const Tack=preload("res://scripts/saddlecloth.gd")
+const Reins=preload("res://scripts/mounted_reins.gd")
 const HEAD_PITCH=-.4
 const BODY_HEIGHT=1.035
 const RIDER_SPREAD=.5
@@ -17,7 +18,7 @@ const LOWER_HOOF_CENTER=HOOF_CENTER-KNEE_CENTER
 const FOOT_CENTER=Vector3(0,-.45,0)
 const LEVEL_HOOF_CENTER=Vector3(0,0,-.015)
 const PALETTES={
- "recruit_jory":{"coat":"584039","mane":"2f2827","muzzle":"443639"},
+ "recruit_jory":{"coat":"584039","mane":"2f2827","muzzle":"443639","marking":"dac4a5"},
  "bram":{"coat":"8b5d43","mane":"392e29","muzzle":"665044"},
  "una":{"coat":"e5decf","mane":"b9aa93","muzzle":"82796f"},
  "elian":{"coat":"9fa8ad","mane":"e6e3d9","muzzle":"606a72"},
@@ -51,21 +52,28 @@ static func build(painter,actor,id,cloth_color,gold,leather):
   body_coats[coat]=groomed
  var body=geo.mesh(horse,Body.mesh(),Vector3.ZERO,Vector3.ONE,body_coats[coat]);body.name="HorseBody"
  var head=painter.joint(horse,"HorseHead",Vector3(0,.63,-.66));head.rotation.x=HEAD_PITCH;actor.register_bone("HorseHead",head)
- var skull=painter.geo.mesh(head,Head.mesh(coat,muzzle),Vector3.ZERO,Vector3.ONE,painted_coat);skull.name="HorseSkull"
+ var skull=geo.mesh(head,Head.mesh(coat,muzzle,Color(colors.get("marking","00000000"))),Vector3.ZERO,Vector3.ONE,painted_coat);skull.name="HorseSkull"
+ var bridle_leather=geo.material(leather)
  for side in [-1,1]:
-  var ear=painter.ellipsoid(head,Vector3(side*.10,.205,.03),Vector3(.040,.105,.055),coat);ear.rotation.z=side*-.16
-  painter.ellipsoid(head,Vector3(side*.10,.21,-.018),Vector3(.020,.065,.012),muzzle)
-  painter.ellipsoid(head,Vector3(side*.148,.045,-.11),Vector3(.018,.025,.036),Color("252831"))
-  painter.ellipsoid(head,Vector3(side*.162,.055,-.12),Vector3(.006,.008,.01),Color("f1e9d4"))
-  painter.ellipsoid(head,Vector3(side*.08,-.055,-.335),Vector3(.02,.016,.008),Color("302d2d"))
-  painter.ellipsoid(head,Vector3(side*.15,-.025,-.22),Vector3(.022,.03,.028),gold)
- var bridle=geo.mesh(head,Head.bridle(),Vector3.ZERO,Vector3.ONE,geo.material(leather));bridle.name="FittedBridle"
- for i in range(9):
-  var y=.72-i*.061;var z=Body.neck_back(y)
-  var drift=sin(float(i)*.70)*.014
-  painter.hair_lock(horse,[Vector3(0,y,z),Vector3(.042,y-.045,z+.045),Vector3(.092+drift,y-.158,z+.083)],.040,mane.lightened(.04*(i%2)))
+  var suffix="Left" if side<0 else "Right"
+  var ear=geo.mesh(head,Head.ear(coat,muzzle),Vector3(side*.088,.139,.052),Vector3.ONE,painted_coat)
+  ear.name="HorseEar"+suffix;ear.rotation.z=side*-.19
+  geo.mesh(head,Head.eye(side),Vector3.ZERO,Vector3.ONE,painted_coat).name="HorseEye"+suffix
+  var bit=Reins.BIT*Vector3(side,1,1)
+  var ring=geo.mesh(head,Head.bit_ring(),bit-Vector3(0,0,.024),Vector3.ONE,geo.material(gold.darkened(.11)))
+  ring.rotation.z=PI*.5;ring.name="BitRing"+suffix
+  var angle=.105 if side>0 else PI-.105
+  var cheek=Head.surface_point(-.22,angle)
+  var keeper=geo.block(head,cheek.lerp(bit,.5),Vector3(.014,cheek.distance_to(bit)+.008,.012),bridle_leather)
+  keeper.quaternion=Quaternion(Vector3.UP,(bit-cheek).normalized());keeper.name="BitKeeper"+suffix
+ var bridle=geo.mesh(head,Head.bridle(),Vector3.ZERO,Vector3.ONE,bridle_leather);bridle.name="FittedBridle"
+ for i in range(11):
+  var y=.742-i*.049;var z=Body.neck_back(y)
+  var drift=sin(float(i)*.76)*.019
+  painter.hair_lock(horse,[Vector3(-.024,y,z-.010),Vector3(.018,y-.036,z+.038),Vector3(.099+drift,y-.150,z+.075)],.039,mane.lightened(.035*(i%3)))
+  painter.hair_lock(horse,[Vector3(.003,y-.012,z+.004),Vector3(-.043,y-.061,z+.040),Vector3(-.072+drift,y-.113,z+.055)],.025,mane.darkened(.075))
  for side in [-1,1]:
-  painter.hair_lock(head,[Vector3(side*.014,.196,.039),Vector3(side*.025,.157,-.119),Vector3(side*.044,.084,-.219)],.032,mane)
+  painter.hair_lock(head,[Vector3(side*.012,.182,.067),Vector3(side*.019,.194,-.044),Vector3(side*.033,.164,-.155)],.029,mane)
  var blanket=geo.material(cloth_color).duplicate();blanket.cull_mode=BaseMaterial3D.CULL_DISABLED
  var thread=geo.material(gold).duplicate();thread.cull_mode=BaseMaterial3D.CULL_DISABLED
  thread.set_meta("no_character_outline",true)
@@ -97,5 +105,5 @@ static func build(painter,actor,id,cloth_color,gold,leather):
    var foot=painter.joint(knee,"HorseFoot",FOOT_CENTER);actor.register_bone("HorseFoot"+str(index),foot)
    var hoof=geo.mesh(foot,Body.hoof(),LEVEL_HOOF_CENTER,HOOF_RADII,geo.material(Color("3b3638")));hoof.name="Hoof";index+=1
 
- actor.reins=preload("res://scripts/mounted_reins.gd").new();actor.add_child(actor.reins)
+ actor.reins=Reins.new();actor.add_child(actor.reins)
  actor.reins.configure(actor,painter.painted(Color("b1a797"),3))
