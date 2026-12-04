@@ -730,7 +730,7 @@
             "stop_reserve": "Night watch",
             "lines": [
               {"speaker": "narrator", "text": "The night watch’s orders are tucked under the delivery book. Every guard has signed twice, once for a shift and once for a sack to take home."},
-              {"speaker": "lyra", "text": "Send them to the wagons. We can give them the grain they’re owed without making them come through the yard for it."}
+              {"speaker": "lyra", "text": "Send them to the wagons for their grain. Ask the night captain to take our copy to Lantern Quay. The skippers should know what they’re being paid to carry."}
             ]
           },
           {
@@ -914,7 +914,7 @@
             {"speaker": "recruit_jory", "expression": "somber", "text": "Give me the back of the sheet. I’ll ask who’s coming home before I ask what they’re carrying."}
           ]}
         ],
-        "tactical_brief": "Hold the lamp while the east piers come under attack. The pilots will honor one sealed order. Use it at the chain desk to turn back the South quay boarder, or carry it to the outer post to recall the Outer cutter crew. The old storm bell and quay sounder still cover the inner routes.",
+        "tactical_brief": "Hold the lamp while the east piers come under attack. The pilots honor one sealed order. Spend it at the chain desk to turn back the South quay boarder, or at the outer post to recall the Outer cutter crew. The kiln’s delivery book delays the Contract swords from enemy phase three to five and sends them around to the east gangway.",
         "outro": "Four captains cut their pennants loose. They agree to carry witnesses up the coast.",
         "map": [
           "~~~~~~......~~~~ppp~~~~~~~~~~~~~~~~~",
@@ -1054,9 +1054,11 @@
         },
         {
           "at": "opening", "chapter": "kiln", "event": "kiln_deliveries", "seen": true,
+          "reserve_route": {"name": "Contract swords", "position": [21, 5], "turn": 5},
           "lines": [
-            {"speaker": "narrator", "text": "The night watch captain boards with the kiln’s delivery book under his coat. The other guards have put their sacks on the quay so the crew can weigh them."},
-            {"speaker": "recruit_meret", "text": "Make a copy for every boat. If one loses a sack, the family can ask the next captain for it.", "when_absent": [{"speaker": "narrator", "text": "A deckhand opens the book against a barrel. The crew make a copy for each boat, so the families can claim their grain from whichever captain puts in."}]}
+            {"speaker": "narrator", "text": "The night captain opens the kiln’s delivery book on a cask. Someone has put the hired swords down as loaders. The skippers look at the list, then at the scabbards waiting by the gangplank."},
+            {"speaker": "recruit_meret", "text": "Those sacks have names on them. Make a copy for every boat. If a sack goes missing, the family can ask the next captain for it.", "when_absent": [{"speaker": "narrator", "text": "The deckhands make a copy for every boat. If a sack goes missing, the family can ask the next captain for it."}]},
+            {"speaker": "narrator", "text": "The grain barge casts off with the sacks. The hired swords pay a ferryman to take them round to the east gangway. He holds up five fingers. His punt won’t be back before the fifth bell."}
           ]
         },
         {

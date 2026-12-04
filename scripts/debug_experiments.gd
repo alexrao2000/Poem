@@ -182,6 +182,7 @@ const SETUPS=[
  {"id":"measures_records_stair","title":"The seal at the stair","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["commander_withdrawal","tactical_rewind"],"rules":"The House of Measures · Pell is close to the records stair with the seal. Sable can reach the exit in one step.","steps":"End the phase to see Pell withdraw. Restart this setup and move Sable one tile west onto the stair to make him fight for the exit."},
  {"id":"lantern_outer_berths","title":"The pilot’s tide slate","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["siege_bells"],"rules":"Lyra holds the lamp while Sera approaches the outer storm bell. That bell has one charge. The inner sounder still has two.","steps":"Move Sera off the crosswalk and onto the outer platform. Ring the bell at the Breakwater runner, then read the slate the pilot left there."},
  {"id":"quay_pilots_seal","title":"One order for two berths","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","engineering","local_companies","tactical_rewind"],"rules":"Lyra holds the landing. Sera and Oren are each one tile from a pilot. They can use the same seal once.","steps":"Have Sera wait at the outer post to stop the cutters on phase five, or have Oren wait at the chain desk to stop the south boarder on phase six. At Weights and Measures, the outer pilots hold the west scales or the chain pilot offers Bonded yard under Positions."},
+ {"id":"quay_grain_barge","title":"A place on the grain barge","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","reserve_pause","local_companies","tactical_rewind"],"rules":"The kiln’s delivery book sent the Contract swords to the east gangway. They arrive this phase, along with the cutters if their order goes through. Meret is on the gangway.","steps":"Open the field map to find the swords’ landing. Spend the seal with Sera at the outer post or Oren at the chain desk, then end the phase. The seal only recalls the reserve named at its post."},
  {"id":"quay_ferry","title":"The knot at the outer berth","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","tactical_rewind"],"rules":"Jory is at the near berth. The ferry is ready to cross the water to the outer moorings. Sable is on the far pier.","steps":"Have Jory cross on the quay ferry. The ferry stays on the outer pier. Move Oren onto the near berth and call it back, or use Phase recall to restore the departure."},
  {"id":"quay_manifest","title":"Names on the pilots’ manifest","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","field_ferries","tactical_rewind"],"rules":"Jory stands at the pilots’ manifest. Lyra has the quay lamp. Holding the lamp is still the objective.","steps":"Collect the manifest, then bring it to the green receiving station at the outer mooring. The ferry shortcuts the water. Sable can cover the landing or take the manifest from Jory. Finish the defense to hear the witnesses at the weighhouse."},
  {"id":"kiln_ash_yard","title":"A shot across the loading yard","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["high_ground"],"rules":"Sera and the Ash-bank watch both have bows that reach three tiles. The watch has the high ground.","steps":"Inspect the three-tile exchange. Then move Sera onto the ash bank and compare the forecast when the two archers share the same height."},
@@ -759,15 +760,18 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="measures_records_stair":
    var withdrawal=level.get("commander_withdrawal",{})
    if withdrawal.is_empty() or game.Winch.point(withdrawal.exit)!=Vector2i(18,0):return false
- if id in ["lantern_outer_berths","quay_pilots_seal"]:
+ if id in ["lantern_outer_berths","quay_pilots_seal","quay_grain_barge"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Lantern Quay" or level.deployment<4:return false
   var sites=level.get("site_scenes",[])
   if not ["lyra","oren","sera","recruit_meret"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="lantern_outer_berths" and not sites.any(func(site):return site.id=="outer_storm_bell" and site.has("siege")):return false
-  if id=="quay_pilots_seal":
+  if id in ["quay_pilots_seal","quay_grain_barge"]:
    if level.map.size()!=23 or level.map[0].length()!=36:return false
    if not ["inner_chain_order","outer_berth_order"].all(func(id_value):return sites.any(func(site):return site.id==id_value and site.has("shared_order"))):return false
+  if id=="quay_grain_barge":
+   var route=level.get("reserve_routes",{}).get("Contract swords",{})
+   if route.is_empty() or game.Winch.point(route.position)!=Vector2i(21,5) or route.get("turn")!=5:return false
  if id in ["quay_ferry","quay_manifest"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Lantern Quay" or level.deployment<4:return false
@@ -1174,8 +1178,9 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="measures_delivery_yard":
   game.deployed=["lyra","recruit_sable","recruit_jory","recruit_meret"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"outer_berth_order"))
- if id in ["lantern_outer_berths","quay_pilots_seal"]:game.deployed=["lyra","oren","sera","recruit_meret"]
+ if id in ["lantern_outer_berths","quay_pilots_seal","quay_grain_barge"]:game.deployed=["lyra","oren","sera","recruit_meret"]
  if id=="quay_pilots_seal":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"wash_valve"))
+ if id=="quay_grain_barge":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"kiln_deliveries"))
  if id in ["quay_ferry","quay_manifest"]:game.deployed=["lyra","oren","recruit_jory","recruit_sable"]
  if id=="kiln_ash_yard":
   game.deployed=["lyra","mara","sera","ivo"]
@@ -2060,10 +2065,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,4),"oren":Vector2i(13,8),"sera":Vector2i(15,8),"recruit_meret":Vector2i(11,8)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
- elif id=="quay_pilots_seal":
+ elif id in ["quay_pilots_seal","quay_grain_barge"]:
   var placements={"lyra":Vector2i(6,4),"oren":Vector2i(9,7),"sera":Vector2i(27,14),"recruit_meret":Vector2i(20,17)}
   game.turn=5
   var staged=["Outer cutter crew","South quay boarder","East mast relief"]
+  if id=="quay_grain_barge":
+   placements.recruit_meret=Vector2i(25,5)
+   staged.append("Contract swords")
   game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.unit.name in staged)
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y

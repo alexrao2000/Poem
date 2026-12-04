@@ -3,6 +3,7 @@ extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Settings=preload("res://scripts/campaign_settings.gd")
 
 func _initialize():call_deferred("run")
 
@@ -40,7 +41,53 @@ func run():
  assert(Draft.Outcomes.lines(edition.story,18,"opening",resumed.story_seen).any(func(line):return "tide slate" in line.text))
  print("PASS: larger Lantern Quay with four independent approaches to the outer berths, separate bell charges, and the tide slate carried into the next chapter")
  verify_pilots_seal(edition,draft)
+ verify_grain_barge(edition,draft)
  quit()
+
+func verify_grain_barge(edition: Dictionary,draft):
+ var harbor=draft.index_for("quay")
+ var default_landing=Vector2i(8,8)
+ var east_gangway=Vector2i(21,5)
+ var book=Rules.Outcomes.token(draft.index_for("kiln"),"kiln_deliveries")
+ for read_book in [false,true]:
+  var game=Rules.new(edition.content)
+  assert(Debug.start(game,"kiln_tally_pen",2197))
+  var order=game.info().site_scenes.filter(func(site):return site.id=="kiln_deliveries")[0]
+  if read_book:
+   assert(game.wait_unit(game.at(Vector2i(9,7))))
+   assert(game.complete_site_scene(order).intercepted=="Night watch")
+  for commander in game.standing_commanders():commander.hp=0
+  assert(game.result()=="victory" and game.finish_chapter() and game.chapter==harbor)
+  assert((book in game.story_seen)==read_book)
+  var notice="Contract swords · Enemy phase 5 at (21, 5)"
+  assert((notice in Settings.preparation_lines(game))==read_book)
+  var lines=Rules.Outcomes.lines(edition.story,harbor,"opening",game.story_seen)
+  assert(lines.any(func(line):return "fifth bell" in line.text)==read_book)
+  game.start_battle()
+  var landing=east_gangway if read_book else default_landing
+  var due=5 if read_book else 3
+  var reserve=game.enemy_waves.filter(func(wave):return wave.unit.name=="Contract swords")[0]
+  assert(reserve.turn==due and game.pos(reserve.unit)==landing)
+  assert(game.ReserveOrders.diverted_approaches(game).has(east_gangway)==read_book)
+  var resume=Rules.new(edition.content)
+  assert(resume.import_code(game.export_code("battle"))=="battle")
+  resume.turn=due-1;resume.begin_enemy_phase()
+  assert(resume.at(landing)==null)
+  resume.next_player_turn();resume.begin_enemy_phase()
+  assert(resume.at(landing).name=="Contract swords")
+ for send_outer_order in [false,true]:
+  var game=Rules.new(edition.content)
+  assert(Debug.start(game,"quay_grain_barge",2197))
+  var runner=game.at(Vector2i(27,14) if send_outer_order else Vector2i(9,7))
+  var post=Vector2i(27,13) if send_outer_order else Vector2i(10,7)
+  assert(game.move_unit(runner,post) and game.wait_unit(runner))
+  var order=game.site_events_at(post)[0]
+  assert(game.complete_site_scene(order).intercepted==order.stop_reserve)
+  game.begin_enemy_phase()
+  var swords=game.at(east_gangway)
+  assert(swords.name=="Contract swords" and game.reserve_waiting(swords))
+  assert((game.at(Vector2i(27,9))==null)==send_outer_order)
+ print("PASS: reading the kiln book changes the next chapter’s arrival through a save; both seal choices still leave the Contract swords at the east gangway")
 
 func verify_pilots_seal(edition: Dictionary,draft):
  var game=Rules.new(edition.content)
