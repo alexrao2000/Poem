@@ -29,6 +29,7 @@ func contact(point: Vector3,view: Camera3D,event: Dictionary,spell="") -> Tween:
   burst.mesh=Impact.burst_mesh(event.crit,spell);burst.material_override=overlay();burst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   motion.tween_property(burst,"scale",Vector3.ONE*1.1,.20).from(Vector3.ONE*.45)
   motion.tween_property(burst.material_override,"albedo_color:a",0.0,.20)
+  if event.get("weapon_break",false):Impact.add_break_arcs(self,motion,overlay())
  motion.finished.connect(queue_free)
  return motion
 

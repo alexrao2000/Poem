@@ -53,6 +53,7 @@ func run():
   if landed and countered:break
  assert(landed and countered)
  await verify_reversal_weapons()
+ await verify_break_playback()
  print("PASS: partner guard saves and expires, misses preserve it, a hit consumes it, triangle break prevents retaliation and a missed opener still allows it")
  quit()
 
@@ -113,3 +114,59 @@ func verify_reversal_weapons():
    actor.queue_free()
  await preload("helpers/game_shutdown.gd").dispose(app)
  print("PASS: three reversal weapons, both attack directions, cancelling reversals, neutral matchups, weapon break, chapter unlock, resumed equipment, forecast and six revised rigs")
+
+func verify_break_playback():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="";root.add_child(app);await process_frame
+ var edition=app.roads_between_campaign()
+ var game=Rules.new(edition.content)
+ assert(Drills.start(game,"quay_guard_break",3004))
+ assert(game.valid_save(game.save_data("battle")))
+ var source=game.save_data("battle").duplicate(true)
+ var guard=game.at(Vector2i(8,8))
+ var sable=member(game,"recruit_sable")
+ assert(game.forecast(sable,guard).break_on_hit and game.can_attack(guard,sable))
+ var seed_value=-1
+ for candidate in 200:
+  game.rng.seed=candidate
+  var events=game.combat(sable,guard)
+  if events[0].get("weapon_break",false) and not events[0].crit:
+   seed_value=candidate;break
+  assert(game.restore_save(source)=="battle")
+  guard=game.at(Vector2i(8,8));sable=member(game,"recruit_sable")
+ assert(seed_value>=0)
+ app.game=game
+ for mode in ["3D","map","skip"]:
+  assert(game.restore_save(source)=="battle")
+  sable=member(game,"recruit_sable");guard=game.at(Vector2i(8,8))
+  app.preferences.values.combat="map" if mode=="map" else "all"
+  app.make_map();app.show_battle()
+  var hp={sable.id:sable.hp,guard.id:guard.hp}
+  game.rng.seed=seed_value
+  var events=game.combat(sable,guard)
+  assert(events[0].get("weapon_break",false) and events.all(func(hit):return hit.actor==sable.id))
+  var committed=game.save_data("battle").duplicate(true)
+  var seen={"arcs":false,"impact":false,"hud":false}
+  var observe=func():
+   var arcs=app.find_child("BrokenGuard",true,false)
+   if arcs!=null:
+    assert(arcs.has_node("LeftArc") and arcs.has_node("RightArc"))
+    seen.arcs=true
+   var impact=app.stage.get_node_or_null("CombatImpact")
+   if impact!=null and impact.find_child("BrokenGuard",true,false)!=null:
+    seen.impact=true
+    assert(impact.amount.text==str(events[0].damage))
+   var hud=app.ui.get_node_or_null("CombatHUD")
+   if hud!=null and hud.records[guard.id].job.visible:
+    var defender=hud.records[guard.id]
+    assert(defender.job.text=="Guard broken · No counter" and not defender.stats.visible and hud.records[sable.id].stats.visible)
+    seen.hud=true
+    if mode=="skip":app.skip_combat=true
+  process_frame.connect(observe)
+  await app.cinematic(sable,guard,events,hp)
+  process_frame.disconnect(observe)
+  assert(seen.arcs and seen.hud==(mode!="map") and seen.impact==(mode!="map"),str(seen))
+  assert(app.stage.get_node_or_null("CombatImpact")==null and app.ui.get_node_or_null("CombatHUD")==null)
+  assert(app.world.visible and not app.stage.visible and game.save_data("battle")==committed)
+ await preload("helpers/game_shutdown.gd").dispose(app)
+ print("PASS: Sable breaks a real counter at the inner quay. Both renderers, the persistent HUD cue and Skip reflect the same committed exchange.")

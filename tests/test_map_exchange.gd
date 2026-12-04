@@ -185,9 +185,12 @@ func watch_return():
  for id in expected_facings:
   if app.unit_nodes.has(id):assert(app.unit_nodes[id].player.facing==expected_facings[id],"Surviving map figures retain their facing through the combat return")
  await process_frame
+ var fallen=app.pieces.get_node_or_null("CombatReturnDefeat")
+ assert((fallen!=null)==(not lost_id.is_empty() and not skip_arena),"Only a shown defeat changes the reveal to the fallen figure")
+ var return_focus=fallen.position+Vector3.UP*.22 if fallen!=null else expected_focus
  var shaded=false
  while is_instance_valid(veil) and veil.progress>0:
-  verify_reveal_focus(veil,app.camera.unproject_position(expected_focus))
+  verify_reveal_focus(veil,app.camera.unproject_position(return_focus))
   if not shaded and veil.shade_alpha()>.15:
    map_reveals+=1;shaded=true
   await process_frame

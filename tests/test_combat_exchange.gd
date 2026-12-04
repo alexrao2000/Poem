@@ -79,8 +79,11 @@ func watch_guard_flight(node):
  guard_flights+=1
 
 func watch_hold(node):
- if not node is HitStop:return
- await process_frame
+ if node is HitStop:inspect_hold.call_deferred(weakref(node))
+
+func inspect_hold(reference: WeakRef):
+ var node=reference.get_ref()
+ if node==null:return
  holds+=1
  assert(node.held.size()==2 and node.held.all(func(entry):return not entry.actor.can_process()),"Confirmed contact holds both live fighters")
  if skip_on_hold:node.get_parent().get_parent().skip_combat=true

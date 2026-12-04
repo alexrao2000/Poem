@@ -277,8 +277,11 @@ func combat_contact_sounds(unit: Dictionary,event: Dictionary) -> Array:
 	if event.damage<=0:return ["guard"]
 	var family="gale" if event.has("edge_spell") else game.item_for(unit).id if unit.get("weapon","")=="magic" else unit.get("weapon","")
 	var effect="impact_"+family
-	if sfx_streams.has(effect):return [effect,"critical"] if event.crit else [effect]
-	return ["critical" if event.crit else "hit"]
+	var sounds=[effect] if sfx_streams.has(effect) else []
+	if event.crit:sounds.append("critical")
+	elif sounds.is_empty():sounds.append("hit")
+	if event.get("weapon_break",false):sounds.append("guard")
+	return sounds
 
 func play_combat_contact(unit: Dictionary,event: Dictionary):
 	for effect in combat_contact_sounds(unit,event):play_sfx(effect)
@@ -4722,6 +4725,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif event.has("long_sight"):caption.show_line("LONG SIGHT","finish")
 		elif magic_edge:caption.show_line("LAMPLIGHT EDGE","finish")
 		var blocked=event.hit and event.damage<=0
+		var guard_break=event.get("weapon_break",false)
 		var physical_blow=not magic_edge and event.hit and event.damage>0 and event.remaining>0 and unit.weapon in ["sword","lance","axe","bow"]
 		var survivable_blow=physical_blow and not event.crit
 		var shield_recoil=survivable_blow and whom is ImportedFighter and whom.poses.has("shield_hit") and whom.socket_node("guard")!=null
@@ -4761,7 +4765,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				caption.show_line(event.guard_name+" covers "+(b.name if attacking_side else a.name),"revival")
 				if not await combat_wait(entry):break
 				if not await combat_wait(interception.pose("guard",.17)):break
-		elif blocked or shield_contact:whom.pose("guard",.18)
+		elif blocked or shield_contact or guard_break:whom.pose("guard",.18)
 		var receiver=interception if is_instance_valid(interception) else whom
 		var base=who.position
 		var direction=signf(whom.position.x-base.x)
@@ -4866,8 +4870,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 		show_impact(contact_point,event,spell,receiver.global_position)
 		if event.get("last_ward",false):caption.show_line("LAST WARD · "+(b.name if attacking_side else a.name),"revival")
-		elif event.get("weapon_break",false):caption.show_line("BREAK · "+(b.name if attacking_side else a.name),"finish")
+		elif guard_break:caption.show_line("GUARD BROKEN · "+(b.name if attacking_side else a.name),"finish")
 		elif event.get("venom",false):caption.show_line("VENOM · "+(b.name if attacking_side else a.name),"finish")
+		if guard_break:banner.mark_break(event.target)
 		if event.hit and (event.damage>0 or director.guard_active):director.impact(event.crit,receiver.position.x-who.position.x)
 		var hold=CombatHitStop.duration_for(event)
 		if hold>0:
@@ -4879,7 +4884,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("last_ward",false) or event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.has("long_sight") or magic_edge:caption.hide()
+		if event.get("last_ward",false) or guard_break or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.has("long_sight") or magic_edge:caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -8193,7 +8198,8 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		var attackers=game.units.filter(func(other):return other.id==event.actor)
 		if not attackers.is_empty():attackers[0]=at_exchange_start(attackers[0],origins)
 		var actor=unit_nodes.get(event.actor);var victim=unit_nodes.get(event.target)
-		var cue_text="GUARD" if event.has("guard_id") else "BREAK · "+str(int(event.damage)) if event.get("weapon_break",false) else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
+		var cue_text="GUARD" if event.has("guard_id") else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
+		if event.get("weapon_break",false):cue_text="GUARD BROKEN · "+cue_text
 		if event.has("emplacement"):cue_text="%s · %s"%[event.emplacement,cue_text]
 		if event.has("combat_art"):cue_text="%s · %s"%[event.combat_art,cue_text]
 		if event.has("encircle"):cue_text="Encircle · "+cue_text

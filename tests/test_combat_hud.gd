@@ -66,6 +66,13 @@ func run():
     var font=r.hp.get_theme_font("font");var font_size=r.hp.get_theme_font_size("font_size")
     assert(font.get_string_size(r.hp.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x<=r.hp.size.x,"Full health numbers fit at the save cap")
    hud.mark_actor("foe");assert(hud.records.foe.plate.active and not hud.records[unit.id].plate.active)
+   hud.mark_break("foe")
+   var status=hud.records.foe.job
+   assert(status.visible and not hud.records.foe.stats.visible and hud.records[unit.id].stats.visible)
+   assert(status.text=="Guard broken · No counter")
+   assert(status.get_theme_font("font").get_string_size(status.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x<=status.size.x)
+   hud.mark_actor(unit.id)
+   assert(status.visible and status.position==hud.records.foe.stats.position)
    hud.queue_free();await process_frame
  var hero=game.roster[0].duplicate(true);hero.team="player"
  var reversed=HUD.new();reversed.configure(host,[{"unit":foe,"hp":999,"portrait":portraits.get_unit_portrait(foe),"class_name":"Knight","weapon":"Steel spear"},{"unit":hero,"hp":hero.hp,"portrait":portraits.get_portrait(hero.id),"class_name":"Vanguard","weapon":"Iron sword"}])

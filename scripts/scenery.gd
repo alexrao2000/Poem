@@ -864,10 +864,11 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
     terrace_bell={"x":side*3.4,"side":side,"cleared":game.site_scene_token(bell) in game.story_seen}
     theme="castle"
  var road_bridge=tabletop and tile=="=" and earlier_site.get("environment","")=="road"
- var near_water=theme in ["road","harbor"] and nearby_channel(game,midpoint)
- var harbor_quayside=theme=="harbor" and tile!="=" and near_water
  var field_setting=(earlier_site if tabletop else game.info()).get("field_setting","standard")
  if not terrace_bell.is_empty():field_setting=CharterSteps.SETTING
+ var water_radius=3.5 if theme=="harbor" and field_setting=="lantern_quay" else 2.0
+ var near_water=theme in ["road","harbor"] and nearby_channel(game,midpoint,water_radius)
+ var harbor_quayside=theme=="harbor" and tile!="=" and near_water
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
  var village_streamside=theme=="village" and not lowwater and field_setting!=UnlockedMill.SETTING and CinderfordStream.borders_exchange(game,a,b)
  var backdrop_edge=-9.25 if village_streamside else -7.0
@@ -1091,11 +1092,12 @@ func boat_sails(parent: Node3D) -> Dictionary:
    sails[node.get_meta("boat_site")]=node
  return sails
 
-func nearby_channel(game,midpoint: Vector2) -> bool:
+func nearby_channel(game,midpoint: Vector2,radius=2.0) -> bool:
  var nearest=Vector2i(midpoint.round())
- for y in range(nearest.y-2,nearest.y+3):
-  for x in range(nearest.x-2,nearest.x+3):
-   if midpoint.distance_squared_to(Vector2(x,y))<=4 and game.terrain(Vector2i(x,y))=="~":
+ var reach=ceili(radius)
+ for y in range(nearest.y-reach,nearest.y+reach+1):
+  for x in range(nearest.x-reach,nearest.x+reach+1):
+   if midpoint.distance_squared_to(Vector2(x,y))<=radius*radius and game.terrain(Vector2i(x,y))=="~":
     return true
  return false
 

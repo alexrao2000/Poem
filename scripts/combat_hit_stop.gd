@@ -8,7 +8,7 @@ static func duration_for(event: Dictionary) -> float:
 	if not event.hit:return 0.0
 	if event.has("guard_id"):return .055
 	if event.damage<=0:return 0.0
-	return .10 if event.crit else .055
+	return .10 if event.crit else .08 if event.get("weapon_break",false) else .055
 
 func play(actors: Array,duration: float) -> Tween:
 	name="CombatHitStop"

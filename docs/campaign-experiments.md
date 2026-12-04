@@ -471,6 +471,8 @@ Enable **Pair up** and **Partner guard** to give a paired lead the **Brace toget
 
 **Weapon triangle break** works for both armies. When the initiating fighter lands a damaging strike at triangle advantage, the opponent loses their counter and follow-up for that exchange. A missed or intercepted opener leaves the opponent able to retaliate. The forecast names this condition before you commit.
 
+Watch for the two separating arcs at contact and **Guard broken · No counter** on the opponent’s battle plate. Quick map battles use the same impact cue. Try **A spear at the chain** in Debug to send Sable against the Contract swords at Lantern Quay.
+
 **First draw** lets a sword Duelist at half HP or below take their first legal counter before the attack. Enable it for both armies, or prepare it on an individual Duelist with **Assign combat skills**. The forecast moves the counter to the start of the order. If it takes the attacker down, the exchange ends there. Break can still stop a later counter. Try **The blade at the bend** in Debug to compare Lyra’s attack with Sera’s bow shot from two tiles away.
 
 ## Command range

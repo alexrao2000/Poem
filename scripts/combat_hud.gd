@@ -4,7 +4,7 @@ extends Control
 const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 const MatchupMarker=preload("res://scripts/weapon_matchup.gd")
 const Icons=preload("res://scripts/weapon_icons.gd")
-const COMPACT_PLATE_WIDTH=424.0
+const COMPACT_PLATE_WIDTH=448.0
 var records: Dictionary={}
 var order: Array=[]
 var entrance=1.0:
@@ -218,6 +218,14 @@ func dismiss(duration=.12) -> Tween:
 func mark_actor(id: String):
  for key in records:
   records[key].plate.active=key==id;records[key].plate.queue_redraw()
+
+func mark_break(id: String):
+ if not records.has(id):return
+ var record=records[id]
+ record.stats.hide()
+ record.job.text="Guard broken · No counter"
+ record.job.add_theme_color_override("font_color",Color("f5d9a7"))
+ record.job.show()
 
 func set_health(id: String,amount: int,instant=false):
  if not records.has(id):return

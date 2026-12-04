@@ -1,6 +1,7 @@
 extends Node3D
 # Original local impact accents: additive glow, tapered sparks and angular
-# critical forks. Split guard rings identify zero damage without damage sparks.
+# critical forks. Guard rings identify zero damage, and two flying arcs mark
+# a guard broken by triangle advantage.
 # Fixed geometry keeps presentation independent of game RNG.
 const Spell=preload("res://scripts/combat_spell.gd")
 const SpellBurst=preload("res://scripts/combat_spell_burst.gd")
@@ -16,6 +17,7 @@ var amount: FloatingText
 var motion: Tween
 static var glow_texture: GradientTexture2D
 static var guard_geometry: ArrayMesh
+static var break_geometry: ArrayMesh
 static var burst_geometry={}
 
 func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=null):
@@ -48,6 +50,7 @@ func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=n
    burst.mesh=burst_mesh(event.crit,spell);burst.material_override=accent_material();burst.position.z=.01
    motion.tween_property(burst,"scale",Vector3.ONE*1.18,.23).from(Vector3.ONE*.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
    motion.tween_property(burst.material_override,"albedo_color:a",0.0,.2).set_delay(.08)
+   if event.get("weapon_break",false):add_break_arcs(plane,motion,accent_material())
   if not blocked and (spell in ["ember","gale"] or Spell.is_thunder(spell)):
    var floor_point=point-Vector3.UP*1.1 if ground==null else ground
    elemental=SpellBurst.new();add_child(elemental)
@@ -110,6 +113,34 @@ static func guard_mesh() -> ArrayMesh:
      surface.set_color(Color("d9edf2") if ring[2]==12 else Color("91bdcc"));surface.add_vertex(Vector3(point.x,point.y,0))
  guard_geometry=surface.commit()
  return guard_geometry
+
+static func add_break_arcs(parent: Node3D,motion: Tween,material: StandardMaterial3D):
+ var guard_break=Node3D.new();guard_break.name="BrokenGuard";parent.add_child(guard_break)
+ for side in [-1.0,1.0]:
+  var arc=MeshInstance3D.new();arc.name="LeftArc" if side<0 else "RightArc";guard_break.add_child(arc)
+  arc.mesh=break_arc_mesh();arc.material_override=material
+  arc.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  arc.position=Vector3(side*.025,0,.065);arc.scale.x=side
+  var drift=Vector3(side*.39,-.19,.09)
+  motion.tween_property(arc,"position",arc.position+drift,.31).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+  motion.tween_property(arc,"rotation:z",side*-.40,.31).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+ motion.tween_property(material,"albedo_color:a",0.0,.21).set_delay(.105)
+
+static func break_arc_mesh() -> ArrayMesh:
+ if break_geometry!=null:return break_geometry
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var points=[Vector2(.11,.54),Vector2(.30,.44),Vector2(.43,.26),Vector2(.48,.04),Vector2(.44,-.15),Vector2(.33,-.34),Vector2(.16,-.45)]
+ for index in points.size()-1:
+  var a=points[index];var b=points[index+1]
+  var inner_a=a-a.normalized()*.054
+  var inner_b=b-b.normalized()*.054
+  for point in [a,b,inner_b,a,inner_b,inner_a]:
+   surface.set_color(Color("ffe1a3") if point in [a,b] else Color("db8f50"))
+   surface.add_vertex(Vector3(point.x,point.y,0))
+ ribbon(surface,points[0],Vector2(.032,.42),.030,Color("fff4d5"))
+ ribbon(surface,points[-1],Vector2(.069,-.365),.024,Color("fff4d5"))
+ break_geometry=surface.commit()
+ return break_geometry
 
 static func burst_mesh(critical: bool,spell="") -> ArrayMesh:
  var colors={"core":Color("ffe1a0"),"accent":Color("ffab3f")} if spell.is_empty() else Spell.palette(spell)

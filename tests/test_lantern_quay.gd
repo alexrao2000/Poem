@@ -62,6 +62,8 @@ func run():
  assert(near.near_quay_beacon and not near.harbor_quay)
  var shore=scenery.combat_context(game,{"x":6,"y":7},{"x":7,"y":7})
  assert(shore.field_setting=="lantern_quay")
+ var berth=scenery.combat_context(game,{"x":7,"y":8},{"x":8,"y":8})
+ assert(berth.harbor_quay and not berth.near_quay_beacon)
  var arena=Node3D.new();root.add_child(arena)
  scenery.battle_landscape(arena,Vector3(35,0,0),near)
  var distant_flame=arena.get_node("HarborSignal/QuayBeaconFlame")
