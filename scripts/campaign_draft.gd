@@ -282,13 +282,19 @@ func load_roads_between_template():
  data.chapters[index_for("chapter_03")].level.rain={"first":2,"length":3,"shrouds_sight":true}
  var crown=data.chapters[index_for("chapter_11")]
  var reflector=JSON.parse_string(FileAccess.get_file_as_string("res://data/crown_reflector.json"))
+ var scullery_lamp=JSON.parse_string(FileAccess.get_file_as_string("res://data/crown_scullery_lamp.json"))
  crown.level.fog_enabled=true
- crown.level.site_scenes.append(reflector)
- crown.level.tactical_brief+=" In fog, light the garden reflector beside the moat. Turn it to scout the palace gate as the service court goes dark."
+ crown.level.site_scenes.append_array([reflector,scullery_lamp])
+ crown.level.tactical_brief+=" In fog, the scullery lamp lights the larder approach. The garden reflector can scout the moat or the palace gate."
+ crown.level.hard_brief="The Outer palace relief uses the east stair on enemy phase six. If the vent crew escaped Reddeep, the cooks send it to the west road instead."
  for beat in crown.outcomes:
   if beat.event=="quench_workers":
    beat.signal=reflector.id
    beat.lines.append({"speaker":"narrator","text":"The porter leaves the garden lantern trained on the new crossing. One pull on the handle turns the light back on the palace gate."})
+  if beat.event=="vent_crew":
+   beat.signal=scullery_lamp.id
+   beat.reserve_route={"name":"Outer palace relief","position":[4,8],"turn":6}
+   beat.lines.append({"speaker":"narrator","text":"The cooks hang a lamp above the scullery door. Under its light they chalk a second message. The relief captain is to look for the missing shift on the west road."})
  var survey=JSON.parse_string(FileAccess.get_file_as_string("res://data/valley_table.json"))
  var valley_index=index_for("chapter_13")
  var valley=data.chapters[valley_index]

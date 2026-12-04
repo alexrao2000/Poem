@@ -45,7 +45,7 @@ func run():
  var copy=Rules.new(edition.content)
  assert(copy.import_code(game.export_code("battle"))=="battle")
  assert(game.site_scene_token(site) in copy.story_seen)
- assert("lay the service planks" in game.Outcomes.lines(edition.story,10,"opening",copy.story_seen)[-2].text)
+ assert(game.Outcomes.lines(edition.story,10,"opening",copy.story_seen).any(func(line):return "lay the service planks" in line.text))
  copy.chapter=10;copy.start_battle()
  assert(copy.terrain(Vector2i(8,12))=="=")
 
@@ -92,6 +92,9 @@ func verify_vent_crew(edition):
   progress=copy.next_player_turn().filter(func(result):return result.id=="vent_crew")[0]
  assert(progress.status=="safe" and progress.to==Vector2i(22,16))
  assert(copy.Outcomes.lines(edition.story,10,"opening",copy.story_seen).any(func(line):return "night cooks have cleared" in line.text))
+ copy.chapter=10;copy.trials.flags.fog=true;copy.start_battle()
+ assert(copy.Fog.known(copy,Vector2i(26,9)))
+ assert(copy.enemy_waves.any(func(wave):return wave.unit.name=="Outer palace relief" and copy.pos(wave.unit)==Vector2i(4,8)))
  assert(game.restore_save(start)=="battle")
  game.story_seen.erase(mirror_log)
  for step in range(7):
@@ -99,3 +102,7 @@ func verify_vent_crew(edition):
   progress=game.next_player_turn().filter(func(result):return result.id=="vent_crew")[0]
   if progress.status!="moving":break
  assert(progress.status=="taken" and game.Civilians.taken(9,crew.id) in game.story_seen)
+ assert(game.Outcomes.lines(edition.story,10,"opening",game.story_seen).any(func(line):return "vent crew’s chalk tally" in line.text))
+ game.chapter=10;game.trials.flags.fog=true;game.start_battle()
+ assert(not game.Fog.known(game,Vector2i(26,9)))
+ assert(game.enemy_waves.any(func(wave):return wave.unit.name=="Outer palace relief" and game.pos(wave.unit)==Vector2i(30,7)))

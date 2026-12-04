@@ -958,11 +958,11 @@
       "closing": [
         {
           "speaker": "hale",
-          "text": "Nobody left below. I checked the old shafts myself.",
+          "text": "Hold the wagons until we’ve read the rolls. Some of the people down there were never put on a list.",
           "when_absent": [
             {
               "speaker": "lyra",
-              "text": "The old shafts are clear. Call the search parties back to the treatment stations."
+              "text": "Read the rolls at both treatment stations. Send the search parties any names they haven’t called yet."
             }
           ],
           "expression": "relieved"
@@ -1077,6 +1077,9 @@
       "outcomes": [
         {"at": "opening", "chapter": "chapter_10", "event": "vent_crew", "seen": true, "lines": [
           {"speaker": "rhea", "expression": "resolute", "text": "The vent crew has brought someone from the palace kitchen. She says the night cooks have cleared one of the rooms for the wounded. I’ll mark the door myself.", "when_absent": [{"speaker": "lyra", "text": "The night cooks cleared a room for the wounded. Follow the chalk marks from the kitchen door."}]}
+        ]},
+        {"at": "opening", "chapter": "chapter_10", "event": "@detained_vent_crew", "seen": true, "lines": [
+          {"speaker": "rhea", "expression": "concerned", "text": "A porter brought us the vent crew’s chalk tally. He says the soldiers took every name on it. Keep the scullery shutters down until we have someone inside.", "when_absent": [{"speaker": "lyra", "text": "The soldiers took the crew. The cooks are keeping their shutters down. We can raise the scullery lamp once we reach their court."}]}
         ]},
         {"at": "opening", "chapter": "chapter_10", "event": "quench_workers", "seen": true, "bridge": [8, 12], "lines": [
           {"speaker": "narrator", "text": "The quench workers show their old bell clapper to a kitchen porter. He calls down two helpers, and they lay the service planks across the moat."},

@@ -50,8 +50,9 @@ func run():
  assert(game.pos(guard)==Vector2i(11,12))
  field.queue_free();await process_frame
  verify_larder(edition)
+ verify_larder_signal(edition)
  verify_reflector(draft)
- print("PASS: expanded Crown Approach with the conditional moat bridge, scullery shortcut, larder restock, Sun Engine opening and Hard relief")
+ print("PASS: expanded Crown Approach with the conditional moat bridge, scullery shortcut, larder restock, Sun Engine opening, lit larder and west-road relief")
  quit()
 
 func verify_larder(edition):
@@ -63,6 +64,7 @@ func verify_larder(edition):
  var switch=Vector2i(24,13)
  var larder=Vector2i(25,9)
  var opener=game.site_events_at(switch)[0]
+ assert(game.Fog.known(game,larder) and Vector2i(4,8) in game.ReserveOrders.diverted_approaches(game))
  assert(game.terrain(shutter)=="#" and game.movement_path(lyra,larder).is_empty())
  var scenery=Scenery.new();scenery.batching_enabled=false
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
@@ -84,7 +86,36 @@ func verify_larder(edition):
  assert(engine>=0 and copy.Outcomes.lines(edition.story,engine,"opening",copy.story_seen).any(func(line):return "the third" in line.text.to_lower()))
  copy.begin_enemy_phase()
  var relief=copy.living("enemy").filter(func(unit):return unit.name=="Outer palace relief")
- assert(relief.size()==1 and copy.pos(relief[0])==Vector2i(30,7))
+ assert(relief.size()==1 and copy.pos(relief[0])==Vector2i(4,8) and relief[0].arrival_pause)
+
+func verify_larder_signal(edition):
+ var game=Rules.new(edition.content);game.chapter=10
+ game.trials.flags.fog=true;game.trials.flags.hard_campaign=true
+ game.start_battle()
+ var lamp_site=game.info().site_scenes.filter(func(site):return site.id=="scullery_lamp")[0]
+ var lamp=game.Winch.point(lamp_site.position)
+ var guard=game.living("enemy").filter(func(unit):return unit.name=="Larder guard")[0]
+ var guard_tile=game.pos(guard)
+ assert(not game.Fog.signal_lit(game,lamp_site) and not game.Fog.known(game,guard_tile))
+ var normal=game.enemy_waves.filter(func(wave):return wave.unit.name=="Outer palace relief")[0]
+ assert(game.pos(normal.unit)==Vector2i(30,7) and normal.turn==6)
+ var scout=game.living("player")[0]
+ scout.x=lamp.x;scout.y=lamp.y
+ var seen=game.Fog.sight(game)
+ assert(not seen.has(guard_tile) and game.wait_unit(scout))
+ assert(game.complete_site_scene(lamp_site).lit and game.Fog.known(game,guard_tile))
+ assert(game.enemy_waves.filter(func(wave):return wave.unit.name=="Outer palace relief")[0]==normal)
+ game.story_seen.append(game.Outcomes.token(9,"vent_crew"))
+ game.start_battle()
+ assert(game.Fog.signal_lit(game,lamp_site) and game.Fog.known(game,guard_tile))
+ var redirected=game.enemy_waves.filter(func(wave):return wave.unit.name=="Outer palace relief")[0]
+ assert(game.pos(redirected.unit)==Vector2i(4,8) and redirected.turn==6)
+ var restored=Rules.new(edition.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ assert(restored.Fog.signal_lit(restored,lamp_site) and restored.Fog.known(restored,guard_tile))
+ game.trials.flags.hard_campaign=false
+ game.start_battle()
+ assert(game.Fog.signal_lit(game,lamp_site) and game.enemy_waves.all(func(wave):return wave.unit.name!="Outer palace relief"))
 
 func verify_reflector(draft):
  var imported=Draft.new()

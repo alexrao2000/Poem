@@ -1,0 +1,9 @@
+{
+  "id": "scullery_lamp",
+  "position": [24, 12],
+  "signal_light": true,
+  "signal_range": 5,
+  "lines": [
+    {"speaker": "narrator", "text": "{visitor} lifts the tin shutter. Light crosses the scullery wall and catches the guard at the larder."}
+  ]
+}

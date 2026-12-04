@@ -2347,7 +2347,7 @@
       "objective": "rout",
       "boss": "Warden Flint",
       "intro": "Yuna knows the palace entrances. Hale knows the tunnels beneath them. First, free the workers chained to the furnace.",
-      "outro": "The furnace is empty. Workers and soldiers carry the wounded out together.",
+      "outro": "The furnace falls quiet. At the treatment stations, the workers count who came back.",
       "map": [
         "pppppppppppppppppppp##########",
         "ppppp~~p+p~pppppppppp###ppp###",
