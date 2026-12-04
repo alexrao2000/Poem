@@ -2,7 +2,9 @@
   "opening_crossing": {
     "blot": [[8, 8], [9, 8], [8, 9], [9, 9], [8, 10], [9, 10]],
     "brief": "The Binder blotted out the road. Move Lyra one tile east to the near well and paint it back to see who is waiting at the bend. Both armies can use the crossing. Go around the blot to keep the company’s approach hidden. The northern well draws a direct way across the first river. The southern well is quieter.",
-    "hint": "The Binder wiped out the bend. There’s a brush in that well right beside us.",
+    "hint": "One brush, one stroke. Paint east to see the bend, or north to reach the trees.",
+    "fork_brief": "Move Lyra one tile east to the first well. Paint east to light the bend and reveal its guard, or paint north into the trees. The well only holds one stroke. Both armies can cross whatever you draw. You can also go around the blot without using ink.",
+    "grove_wash": [[3, 8], [4, 8], [5, 8], [7, 8], [3, 9], [4, 9], [5, 9]],
     "well": {
       "id": "blotted_line",
       "position": [7, 10],
@@ -10,6 +12,15 @@
       "lines": [
         {"speaker": "narrator", "text": "{visitor} puts the brush where the road ends. As the stroke takes hold, light spreads up to the bend."},
         {"speaker": "lyra", "text": "Cover the crossing. Anyone on the far bank can follow the line back to us."}
+      ]
+    },
+    "grove": {
+      "id": "grove_line",
+      "position": [7, 10],
+      "floodgate": {"direction": "north", "length": 2, "jog": -1, "ink_pigment": "Blue"},
+      "lines": [
+        {"speaker": "narrator", "text": "{visitor} follows the grain of the page with the brush. The stroke catches on the corner and turns toward the grove. The watch at the bend still faces the empty road."},
+        {"speaker": "lyra", "text": "Through the trees. Keep your lamps down until we reach the river."}
       ]
     }
   },

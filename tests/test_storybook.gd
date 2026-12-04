@@ -119,7 +119,7 @@ func check_shared_ink():
  var draft=Draft.new();draft.load_binders_folio_template()
  var copied=Draft.new()
  assert(copied.decode(draft.encode()).is_empty() and copied.playtest_problem().is_empty())
- var wells=copied.data.chapters[0].level.site_scenes.filter(func(site):return site.get("floodgate",{}).has("ink_supply"))
+ var wells=copied.data.chapters[0].level.site_scenes.filter(func(site):return site.get("floodgate",{}).get("ink_supply","")=="Blue ink")
  assert(wells.size()==2)
  var original=wells[1].floodgate.ink_supply
  wells[1].floodgate.erase("ink_supply")
@@ -586,7 +586,7 @@ func check_enemy_ink_eraser():
 
 func check_opening_crossing():
  for linked in [false,true]:verify_opening_crossing(linked)
- print("PASS: the standalone and linked first-turn ink roads reveal a patrol, open movement for both armies, survive transfer and close on phase recall")
+ print("PASS: both opening editions offer one ink charge for two routes, reveal the guard only on the east road, and preserve the choice through transfer and recall")
 
 func verify_opening_crossing(linked: bool):
  var draft=Draft.new()
@@ -608,7 +608,10 @@ func verify_opening_crossing(linked: bool):
  assert(game.Fog.active(game) and game.Fog.known(game,well))
  assert(guard not in game.Fog.enemies(game))
  assert(game.move_unit(painter,well))
- var crossing=game.Winch.control(game,painter)
+ assert(game.Winch.control(game,painter).is_empty() and game.can_act(painter))
+ var crossing=game.Winch.control(game,painter,"blotted_line")
+ var grove=game.Winch.control(game,painter,"grove_line")
+ assert(grove.id=="grove_line" and game.Winch.far_bank(grove)==Vector2i(6,7))
  assert(crossing.id=="blotted_line" and game.Winch.far_bank(crossing)==landing)
  var span=game.Winch.water_span(crossing)
  assert(span.all(func(tile):return game.terrain(tile)=="~"))
@@ -618,14 +621,22 @@ func verify_opening_crossing(linked: bool):
  var before=game.Fog.sight(game)
  assert(keeper in game.Fog.ink_road_preview(game,crossing,game.board_size(),before))
  assert(guard not in game.Fog.enemies(game))
- assert(game.Winch.lower(game,painter).id==crossing.id and painter.acted)
+ assert(keeper not in game.Fog.ink_road_preview(game,grove,game.board_size(),before))
+ assert(game.Winch.lower(game,painter,crossing.id).id==crossing.id and painter.acted)
  assert(span.all(func(tile):return game.terrain(tile)=="="))
  assert(guard in game.Fog.enemies(game))
  assert(game.reachable(ally,{},5)[landing]==5 and game.reachable(guard,{},5)[well]==5)
  var restored=Rules.new(compiled.content)
  assert(restored.import_code(game.export_code("battle"))=="battle")
  assert(restored.terrain(span[0])=="=" and restored.Fog.known(restored,keeper))
+ assert(restored.Winch.ink_spent_elsewhere(restored,grove))
  assert(restored.rewind.use(restored) and restored.terrain(span[0])=="~")
+ assert(not restored.Fog.known(restored,keeper))
+ painter=restored.at(Vector2i(6,10))
+ assert(restored.move_unit(painter,well))
+ assert(restored.Winch.lower(restored,painter,grove.id).id==grove.id)
+ assert(restored.Winch.water_span(grove).all(func(tile):return restored.terrain(tile)=="="))
+ assert(restored.terrain(span[0])=="~" and restored.Winch.ink_spent_elsewhere(restored,crossing))
  assert(not restored.Fog.known(restored,keeper))
 
 func check_linked_folio():

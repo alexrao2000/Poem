@@ -39,7 +39,7 @@ static func tiles(parent: Node3D,points: Array,color: Color,height: float,label:
    rectangle(surface,Vector2(point)+Vector2(step)*.445,half,level+.001,edge)
  return finish(parent,surface,label)
 
-static func flood_marks(parent: Node3D,points: Array,imminent: bool,elevation: Callable,folio=false):
+static func flood_marks(parent: Node3D,points: Array,imminent: bool,elevation: Callable,folio=false,flow=Vector2i.ZERO):
  if points.is_empty():return
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  var color=Color("e9ffef") if imminent else Color("a2d9d2")
@@ -49,6 +49,15 @@ static func flood_marks(parent: Node3D,points: Array,imminent: bool,elevation: C
   outline=Color("5d3459")
  for point in points:
   var height=float(elevation.call(point))+.080
+  if flow!=Vector2i.ZERO:
+   var direction=Vector2(flow)
+   var head=Vector2(point)+direction*.23
+   var tail=Vector2(point)-direction*.35
+   ribbon(surface,Vector3(tail.x,height,tail.y),Vector3(head.x,height,head.y),.066,0,outline)
+   ribbon(surface,Vector3(tail.x,height,tail.y),Vector3(head.x,height,head.y),.035,.002,color)
+   arrow(surface,head,direction,.20,height,outline)
+   arrow(surface,head,direction,.15,height+.002,color)
+   continue
   for offset in [-.13,.02]:
    var start=Vector3(point.x-.36,height,point.y+.23+offset)
    for index in 4:
@@ -75,7 +84,7 @@ static func ferry_route(parent: Node3D,origin: Vector2i,destination: Vector2i):
  arrow(surface,landing,course,.15,.069,color)
  return finish(parent,surface,"FerryRoutePreview")
 
-static func surge_crests(parent: Node3D,points: Array,elevation: Callable,folio=false) -> Array:
+static func surge_crests(parent: Node3D,points: Array,elevation: Callable,folio=false,flow=Vector2i.DOWN) -> Array:
  var crests=[]
  var wash=Color(.18,.62,.68,.65) if not folio else Color(.19,.09,.26,.84)
  var edge=Color("d4f2e8") if not folio else Color("c890ad")
@@ -87,7 +96,8 @@ static func surge_crests(parent: Node3D,points: Array,elevation: Callable,folio=
    quad(surface,[a,b,b+Vector3.BACK*.19,a+Vector3.BACK*.19],wash)
    ribbon(surface,a,b,.022,.002,edge)
   var crest=finish(parent,surface,"SurgeCrest")
-  crest.position=Vector3(point.x,float(elevation.call(point))+.095,point.y-.42)
+  crest.position=Vector3(point.x,float(elevation.call(point))+.095,point.y)-Vector3(flow.x,0,flow.y)*.42
+  crest.rotation.y=atan2(flow.x,flow.y)
   crests.append(crest)
  return crests
 

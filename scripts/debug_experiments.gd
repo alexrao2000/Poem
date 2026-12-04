@@ -34,6 +34,10 @@ const FOLIO_BLOT={"id":"folio_blot_road","title":"The ink behind us","chapter":0
  "rules":"The upper crossing is drawn. Ivo is still on it, and Oren has reached the far bank.",
  "steps":"Select Oren to see why the crossing cannot close yet. Move Ivo to the square just south of Oren and wait. Then blot out the road with Oren. Sera can redraw it at the inkwell."}
 const FOLIO_SETUPS=[FOLIO_SCOUT,FOLIO_WALL,FOLIO_BLOT]
+const FOLIO_OPENING_FORK={"id":"folio_opening_fork","title":"One stroke at the bend","chapter":0,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","tactical_rewind"],
+ "rules":"The Unwritten Road · The Binder has dropped the company beside a dry road and a well with ink for one stroke.",
+ "steps":"Move Lyra one tile east to the well. Paint east to expose the Red ink keeper or paint north under the trees. Use Phase recall to try both routes."}
 const FOLIO_RUNNER={"id":"folio_paper_runner","title":"A runner in the margin","chapter":0,
  "permadeath":true,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","paper_runners","tactical_rewind","death_legacies","sacrifice_cost"],
  "rules":"The Unwritten Road · The Binder left a blank corner below the first inkwell. Ivo can fold it into a scout.",
@@ -166,7 +170,7 @@ const SETUPS=[
  {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. Switching decks saves six tiles to the east bank and lifts the old towpath crossing.","steps":"Have Lyra switch the decks. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
  {"id":"pale_counterdeck","title":"Two decks, one chain","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","tactical_rewind"],"rules":"Pale Weir · Sable is on the towpath deck. The settling winch is linked to both crossings.","steps":"Select Lyra at the winch to see the two spans. Move Sable one square west and wait. Switch the decks with Lyra, then send Bram across the new route. Recall the phase to restore the towpath."},
  {"id":"pale_gauge_keeper","title":"The mark at the feeder channel","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign","tactical_rewind"],"rules":"The pilots’ manifest earned the feeder beam. Marta can cross it to take her reading at the gauge house. The Stone road escort arrives above her approach on enemy phase three.","steps":"Move Tem or Sable to cover Marta on the far bank. Hold a unit on or beside her path until she reaches the gauge house. The surveyor is still the primary objective."},
- {"id":"pale_tailrace_brake","title":"Half a tooth before the white scratch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The receipt paid for a service plank over the north run. Downstream, the low causeway floods this phase. Bram and Sera are on the crossing, and Meret has reached the bank.","steps":"Move Meret one tile south and have her wait at the brake before enemy phase. Sera is under a longbow. Compare the turn with the brake untouched."},
+ {"id":"pale_tailrace_brake","title":"Half a tooth before the white scratch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign","tactical_rewind"],"rules":"Bram and Sera are on the low causeway. The incoming current flows east. Meret has reached the spillway brake.","steps":"Move Meret one tile south and have her wait to set the brake. End the phase to keep the crossing dry. Restart this setup and leave the brake untouched to see who the water carries."},
  {"id":"measures_south_court","title":"The erased names","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Lyra holds the west scales. Meret has reached the east gallery, and Jory is close to the bailiff in the southern court.","steps":"Move Meret to the clerk’s table and wait to collect a copy of the watch list. Send Jory across the south court to challenge the bailiff."},
  {"id":"measures_delivery_yard","title":"A receipt for the weight","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["local_companies","convoy","field_armories","hard_campaign"],"rules":"The Outer Pilots hold the west scales. Meret is at the delivery-yard equipment shelf. Sable is one square from the counterseal standard.","steps":"Take Meret to the armory and buy the Solace or Latch staff. Move Sable to the primary standard and hold both through enemy phase. The bonded riders arrive this phase."},
  {"id":"measures_records_stair","title":"The seal at the stair","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["commander_withdrawal","tactical_rewind"],"rules":"The House of Measures · Pell is close to the records stair with the seal. Sable can reach the exit in one step.","steps":"End the phase to see Pell withdraw. Restart this setup and move Sable one tile west onto the stair to make him fight for the exit."},
@@ -251,6 +255,7 @@ const SETUPS=[
 static func choices(game) -> Array:
  if game.content.chapters[0].get("field_setting","")=="storybook":
   var setups=FOLIO_SETUPS.duplicate()
+  if has_opening_ink_fork(game):setups.push_front(FOLIO_OPENING_FORK)
   if has_runner_well(game):setups.push_front(FOLIO_RUNNER)
   if has_ink_eraser(game):setups.append(FOLIO_ERASER)
   if has_crooked_well(game):setups.append(FOLIO_CROOKED)
@@ -390,6 +395,13 @@ static func has_endpaper(game) -> bool:
  if not ENDPAPER_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
  return level.site_scenes.any(func(site):return site.id=="endpaper_well" and site.has("floodgate") and game.Winch.point(site.position)==ENDPAPER_COMPANY.oren)
 
+static func has_opening_ink_fork(game) -> bool:
+ var level=game.authored_chapters[0]
+ var wells=level.get("site_scenes",[]).filter(func(site):
+  return site.id in ["blotted_line","grove_line"] and game.Winch.point(site.position)==Vector2i(7,10))
+ return level.get("field_setting","")=="storybook" and wells.size()==2 and level.get("deployment_positions",[]).any(func(tile):
+  return game.Winch.point(tile)==Vector2i(6,10))
+
 static func has_runner_well(game) -> bool:
  var level=game.content.chapters[0]
  if level.get("field_setting","")!="storybook" or level.deployment!=4:return false
@@ -409,7 +421,8 @@ static func has_cover(game) -> bool:
  return wells.any(func(site):return game.Winch.point(site.position)==COVER_COMPANY.oren) and wells.any(func(site):return game.Winch.point(site.position)==COVER_COMPANY.lyra)
 
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ if id==FOLIO_OPENING_FORK.id and not has_opening_ink_fork(game):return false
  if matches.is_empty():return false
  var setup=matches[0]
  if id==FOLIO_CROOKED.id and not has_crooked_well(game):return false
@@ -1982,6 +1995,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+  game.rewind.begin_phase(game)
  elif id=="measures_south_court":
   var placements={"lyra":Vector2i(6,3),"recruit_jory":Vector2i(14,11),"sera":Vector2i(18,10),"recruit_meret":Vector2i(18,8)}
   for unit in game.living("player"):

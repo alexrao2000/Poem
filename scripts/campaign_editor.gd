@@ -184,7 +184,9 @@ func build_battle(panel: VBoxContainer):
  var setting=choice(Draft.FIELD_SETTINGS,layout.get("field_setting","standard"),func(value):
   if value=="standard":layout.erase("field_setting")
   else:layout.field_setting=value
-  changed())
+  if value=="storybook" and layout.has("flood"):layout.flood.erase("current")
+  changed()
+  if layout.has("flood"):rebuild())
  var scenery_names={"charter_steps":"Charter Steps","measures_court":"House of Measures","mill_gate":"The Unlocked Mill","scribe_close":"Scribe’s Close","storybook":"Storybook folio"}
  for index in setting.item_count:
   var field: String=setting.get_item_metadata(index)
@@ -340,13 +342,24 @@ func build_flood_controls(panel: VBoxContainer,layout: Dictionary):
  kind.add_item("Ink tide" if layout.get("field_setting","")=="storybook" else "Flood surge");kind.add_item("Steam vent")
  kind.select(1 if flood.get("kind","water")=="steam" else 0)
  kind.item_selected.connect(func(index):
-  if index==1:flood.kind="steam"
+  if index==1:
+   flood.kind="steam";flood.erase("current")
   else:flood.erase("kind")
-  grid.queue_redraw();changed())
+  changed();rebuild())
  field_label(form,"Hazard",kind)
  field_label(form,"First enemy phase",spin(flood.first,1,99,func(value):flood.first=int(value);changed()))
  field_label(form,"Phases between bursts",spin(flood.interval,1,9,func(value):flood.interval=int(value);changed()))
  field_label(form,"HP lost per burst",spin(flood.damage,1,20,func(value):flood.damage=int(value);changed()))
+ if not Draft.Rules.Flood.is_steam(layout) and not Draft.Rules.Flood.is_ink(layout):
+  var flow=choice([""]+Draft.Rules.Flood.CURRENTS.keys(),flood.get("current",""),func(value):
+   if value.is_empty():flood.erase("current")
+   else:flood.current=value
+   grid.queue_redraw();changed())
+  flow.name="EditorFloodCurrent"
+  flow.set_item_text(0,"Still water")
+  for index in range(1,flow.item_count):flow.set_item_text(index,flow.get_item_text(index).capitalize())
+  flow.tooltip_text="An open landing lets the water carry a grounded fighter one tile at the end of the enemy phase."
+  field_label(form,"Current direction",flow)
  var stop=OptionButton.new();stop.name="EditorFloodStop";stop.custom_minimum_size.y=42
  stop.add_item("No tile scene");stop.set_item_metadata(0,"")
  for scene in layout.get("site_scenes",[]):

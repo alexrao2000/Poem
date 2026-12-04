@@ -993,6 +993,16 @@ func roads_between_campaign() -> Dictionary:
 		reed_legacy.fields.enemies[0].name=draft.data.chapters[reed_legacy.chapter].level.enemies[0].name
 		for signature in ["1fdf50d7bd74c350d82dd3e1824c44f8c6387f03757cbbd60969d5ccb94b655c","4d9e862b31a31daf953eaf7f359518b32c8950893e57b5ef2d47df3430d0aa8e","44f601ccf01ca7f232473ad33aca52b8b0e53a7b0c419d5a42909b3889d04c91"]:
 			roads_between_template.content.battle_revisions[signature]=reed_legacy
+		var pale_index=draft.index_for("pale_weir")
+		var pale_level=roads_between_template.content.chapters[pale_index]
+		var still_flood=pale_level.flood.duplicate(true)
+		still_flood.erase("current")
+		var still_brief=pale_level.tactical_brief.replace(
+			"With Flood surges on, the tailrace carries fighters one tile east after enemy phase four and every two phases after. Set the spillway brake to hold the crossing in place.",
+			"With Flood surges on, set the spillway brake before the east tailrace floods on enemy phases four and six.")
+		var before_current="fb0b6663285cfc14f3b23cdee2831a0f68cf10720e78cfabf60617ccc7170de7"
+		for signature in [before_current]+Rules.PRIOR_BATTLE_LAYOUTS.get(before_current,[]):
+			roads_between_template.content.battle_revisions[signature]={"chapter":pale_index,"fields":{"flood":still_flood,"tactical_brief":still_brief}}
 		var reed_index: int=reed_legacy.chapter
 		var crown_index=draft.index_for("chapter_11")
 		var old_crown=Rules.new().content.chapters[crown_index]
@@ -1041,6 +1051,7 @@ func roads_between_campaign() -> Dictionary:
 			roads_between_template.content.battle_revisions[signature]=valley_legacy
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 		roads_between_template.content.prior_charter_signatures.push_front("3ce032097e7caf8d9fe4771579d063b0622a35e1fcf3261baeeb9e7de70f7e91")
+		roads_between_template.content.prior_charter_signatures.push_front("fad3b8f704b449fdbf18dd7239c6d119b06f0c45c59c227515b0a5aa1afd0c7b")
 		roads_between_template.content.prior_charter_signatures.push_front("b27c387a8cc76c9147862a016baeadf28dcfd05e9e9030cd9c02908d43422ae0")
 		roads_between_template.content.prior_charter_signatures.push_front("c14926619e3555df5a6ff8d76e26ae2e8007e0d2bcadab24b0a5a52568ad2aad")
 		roads_between_template.content.prior_charter_signatures.push_front("0849374725fba01ddd50dcaef73b9f4111efa3c2ecfdc629edbd58d182d57414")
@@ -1166,18 +1177,14 @@ func storybook_campaign() -> Dictionary:
 		draft.load_storybook_template()
 		storybook_template=draft.compile()
 		storybook_template.content.prior_charter_signatures=[
+			"3bb2a4b1bc595486dfcd1669d38afd05f210765b9a9159e96d2f3248b8675b4b",
 			"651d98cb5110621440897ff0179144efd8aac3ded07dfa899e988825bbe78d05",
 			"d2e7e9d49cb8c2022d8774d5af1bdc34f43d8969c06c9ee80156846997bef933",
 			"1c30ff0a40bf1f82b4b16e5c7c7324230e67eb249c35cab0e846cb468afa09c2",
 			"8daf1b35f434454570a209f4ec88d4142bad91945c95198df4a5b2ccc9698595",
 			"d0c6a47d435dd2f670d8d45f36d6245e90368fab5f6366089f6628e739eaca61",
 		]
-		var unblotted: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unwritten_road.json")).level
-		var old_opening={"chapter":0,"fields":{
-			"map":unblotted.map,"site_scenes":unblotted.site_scenes,"tactical_brief":unblotted.tactical_brief}}
-		storybook_template.content.battle_revisions={}
-		for signature in ["a522b5dd5fcec348069f99f27458922b3f2876f9116cd8462a5e7bb1f1416b1b","dd39e9eec3c38c8882634e3cd5624e98ef2ddea1053ee9114067a413292acffe"]:
-			storybook_template.content.battle_revisions[signature]=old_opening
+		storybook_template.content.battle_revisions=draft.folio_opening_revisions(storybook_template.content.chapters[0],false)
 		storybook_template.title_slot=".unwritten-road"
 		storybook_template.title_briefing="The Binder has folded the company into his manuscript. Paint the road back into the page and find him at the book’s clasp."
 		storybook_template.featured_rules=tome_field_rules()
@@ -1217,13 +1224,9 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("e1d23c3ff314cf9eb30bab39264b8ff5aa75cf41d768352b9c442bccf02e6ecc")
 		binders_folio_template.content.prior_charter_signatures.push_front("2140c16651293cbb648713ab7274167bea3dec41400124fc0088e9fa02380950")
 		binders_folio_template.content.previous_chronicle=CampaignDraftModel.BINDERS_FOLIO_PRIOR_RELEASE.merged({
-			"revisions":binders_folio_template.content.prior_charter_signatures})
-		var first_page: Dictionary=binders_folio_template.content.chapters[0]
-		var unblotted: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unwritten_road.json")).level
-		var old_sites: Array=first_page.site_scenes.filter(func(site):return site.id!="blotted_line")
-		binders_folio_template.content.battle_revisions={
-			"a522b5dd5fcec348069f99f27458922b3f2876f9116cd8462a5e7bb1f1416b1b":{
-				"chapter":0,"fields":{"map":unblotted.map,"site_scenes":old_sites}}}
+			"revisions":binders_folio_template.content.prior_charter_signatures.duplicate()})
+		binders_folio_template.content.prior_charter_signatures.push_front("2aa016a5351965c247541df3f4bc46c835f3134b385c8d113b3f44eec0a3be69")
+		binders_folio_template.content.battle_revisions=folio.folio_opening_revisions(binders_folio_template.content.chapters[0],true)
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -2596,12 +2599,16 @@ func update_side(presentation_sight=null):
 		warning.name="FloodForecast"
 		var hazard=game.info().flood
 		warning.tooltip_text=game.Flood.forecast(game)+". Locate the marked tiles. Exposed fighters lose up to %d HP."%hazard.damage
+		var current=hazard.get("current","")
+		if not current.is_empty():
+			warning.tooltip_text+=" A clear landing lets the water carry a grounded fighter one tile %s."%current
 		var stop=game.Flood.stop_position(game.info())
 		if selected==null and stop.x>=0 and game.Fog.known(game,stop):
 			button_in(side,"Locate "+game.Flood.stop_scene(game.info()).capitalize(),focus_map_point.bind(stop),busy).name="LocateFloodControl"
 		if game.Flood.imminent(game):
 			var tiles=game.Flood.points(hazard)
-			var exposed=game.living("player").filter(func(unit):return game.pos(unit) in tiles and game.Flood.damage(unit,hazard)>0)
+			var exposed=game.living("player").filter(func(unit):
+				return game.pos(unit) in tiles and (game.Flood.damage(unit,hazard)>0 or (not current.is_empty() and game.Flood.can_drift(game,unit))))
 			if not exposed.is_empty():
 				label_in(side,"Exposed · "+", ".join(exposed.map(func(unit):return unit.name)),16).name="FloodExposure"
 	if not busy and game.phase=="player" and target==null and scout_targets.is_empty() and not drop_mode:
@@ -2815,7 +2822,7 @@ func highlight(presentation_sight=null):
 	if game.Flood.active(game):
 		var exposed=game.Flood.known_points(game)
 		if game.Flood.is_steam(game.info()):MapOverlay.steam_marks(markers,exposed,game.Flood.imminent(game),map_height)
-		else:MapOverlay.flood_marks(markers,exposed,game.Flood.imminent(game),map_height,game.Flood.is_ink(game.info()))
+		else:MapOverlay.flood_marks(markers,exposed,game.Flood.imminent(game),map_height,game.Flood.is_ink(game.info()),game.Flood.current(game.info()))
 	if selected!=null and selected.team=="player":
 		var siege=game.Bells.station(game,selected)
 		if not siege.is_empty():
@@ -4113,6 +4120,7 @@ func end_turn(resuming=false):
 	for unit in game.units:
 		if unit.hp>0 and unit.hp<unit.max_hp:recovery_before[unit.id]=unit.hp
 	var pending=game.enemy_waves.duplicate()
+	var surge_sight=game.Fog.sight(game) if game.Flood.imminent(game) and game.Flood.current(game.info())!=Vector2i.ZERO and game.Fog.active(game) else null
 	var travels=game.next_player_turn()
 	if not checkpoint_action("player_phase"):
 		sync_field_rain();highlight()
@@ -4121,6 +4129,8 @@ func end_turn(resuming=false):
 		var figure=pieces.get_node_or_null("Civilian_"+travel.id)
 		if is_instance_valid(figure) and travel.from!=travel.to:
 			await figure.walk(map_position(travel.to)).finished
+	var shifted=not game.last_surge.get("shifts",[]).is_empty()
+	if shifted:await present_surge(game.last_surge,surge_sight)
 	if not game.faded_ink_roads.is_empty():await present_fading_ink()
 	sync_field_rain()
 	update_side();refresh_pieces();highlight()
@@ -4132,11 +4142,17 @@ func end_turn(resuming=false):
 			show_battle()
 		if not travel.notice.is_empty():show_notice(travel.notice)
 	if not game.last_surge.is_empty():
-		await present_surge(game.last_surge)
+		if not shifted:await present_surge(game.last_surge,surge_sight)
 		var report=PackedStringArray()
+		var shifts=game.last_surge.get("shifts",[])
 		for unit in game.units:
-			if game.last_surge.losses.has(unit.id) and (unit.team=="player" or game.Fog.known(game,game.pos(unit))):
-				report.append("%s −%d HP"%[unit.name,game.last_surge.losses[unit.id]])
+			if unit.team!="player" and not game.Fog.known(game,game.pos(unit)):continue
+			var loss=game.last_surge.losses.get(unit.id,0)
+			var swept=shifts.any(func(shift):return shift.id==unit.id)
+			if loss>0 or swept:
+				var detail=" −%d HP"%loss if loss>0 else ""
+				if swept:detail+=(" and carried " if loss>0 else " carried ")+game.info().flood.current
+				report.append(unit.name+detail)
 		var warning=game.Flood.warning_name(game.info())
 		var event="Steam rises through the grates." if game.Flood.is_steam(game.info()) else "Water sweeps over the crossing."
 		if game.Flood.is_ink(game.info()):event="Ink spills over the northern landings."
@@ -4219,18 +4235,26 @@ func show_venom_losses():
 			report.append("%s −%d HP"%[unit.name,loss])
 	if not report.is_empty():show_notice("Venom · "+", ".join(report),2.8)
 
-func present_surge(surge: Dictionary):
+func present_surge(surge: Dictionary,prior_sight=null):
 	if phase_skip:return
 	var steam=game.Flood.is_steam(game.info())
 	var ink=game.Flood.is_ink(game.info())
 	var tiles=game.Flood.known_points(game) if ink else surge.tiles
-	if tiles.is_empty():return
-	var crests=MapOverlay.steam_plumes(markers,tiles,map_height) if steam else MapOverlay.surge_crests(markers,tiles,map_height,ink)
+	if prior_sight!=null:tiles=tiles.filter(func(tile):return prior_sight.has(tile))
+	var flow=game.Flood.current(game.info())
+	if flow==Vector2i.ZERO:flow=Vector2i.DOWN
+	var crests=MapOverlay.steam_plumes(markers,tiles,map_height) if steam else MapOverlay.surge_crests(markers,tiles,map_height,ink,flow)
+	var slides=surge.get("shifts",[]).filter(func(shift):
+		var unit=game.at(shift.to)
+		return unit_nodes.has(shift.id) and (prior_sight==null or (unit!=null and unit.team=="player") or (prior_sight.has(shift.from) and prior_sight.has(shift.to))))
+	if crests.is_empty() and slides.is_empty():return
 	var wash=create_tween().set_parallel(true)
+	var travel=Vector3.UP if steam else Vector3(flow.x,0,flow.y)
 	for crest in crests:
-		var axis="position:y" if steam else "position:z"
-		var end=(crest.position.y if steam else crest.position.z)+.72
-		wash.tween_property(crest,axis,end,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		wash.tween_property(crest,"position",crest.position+travel*.72,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for shift in slides:
+		var figure=unit_nodes[shift.id]
+		wash.tween_property(figure,"position",map_position(shift.to),.37).set_delay(.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await wash.finished
 	for crest in crests:
 		if is_instance_valid(crest):crest.queue_free()

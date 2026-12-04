@@ -8,7 +8,7 @@
   },
   "first_level": {
     "outro": "The clasp comes loose. The Binder tears out the last leaf and takes the company with it.",
-    "tactical_brief": "The near well draws a road across the blot and lights the far side. You can also go around it. Farther north, the engraver’s well lights the upper bank for two turns. Look for the longbow before crossing. Draw a door through the lower wall to reach the crooked well. The Rubric guard can erase the straight north road. Beyond the fold, two wells share blue ink. The index has its own supply."
+    "tactical_brief": "Farther north, the engraver’s well lights the upper bank for two turns. Look for the longbow before crossing. Draw a door through the lower wall to reach the crooked well. The Rubric guard can erase the straight north road. Beyond the fold, two wells share blue ink. The index has its own supply."
   },
   "engravers_well": {
     "id": "engravers_well",
@@ -64,8 +64,8 @@
       {"speaker": "the_binder", "text": "I drew it whole. I can keep every one of you alive, if you’ll stay where I put you."},
       {"speaker": "narrator", "text": "The page turns. It takes the floor with it. Lyra lands on her knees beside a river that smells of lampblack."},
       {"speaker": "lyra", "text": "Sound off. Can anyone see the edge of the page?"},
-      {"speaker": "sera", "text": "He blotted out the road. There’s a well right at the edge. I can see the brush.", "when_absent": [{"speaker": "narrator", "text": "Where the road disappears into a blot, a little brush leans out of a well."}]},
-      {"speaker": "lyra", "text": "Scout the bend. We can put the road back or go around, but I want to know who’s waiting on the other side."}
+      {"speaker": "sera", "text": "He blotted out the road. There’s a brush in that well. One stroke left, by the look of it.", "when_absent": [{"speaker": "narrator", "text": "A little brush leans out of the well where the road disappears. Barely a stroke of ink coats the bottom."}]},
+      {"speaker": "lyra", "text": "East would put the bend in sight. North takes us into those trees. Pick where we want to meet his watch."}
     ],
     "closing": [
       {

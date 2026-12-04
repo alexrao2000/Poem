@@ -187,7 +187,7 @@ func verify_folio_sites():
  var north=game.info().site_scenes[0]
  var point=Vector2i(north.position[0],north.position[1])
  var guide=game.living("player").filter(func(unit):return unit.id=="sera")[0]
- guide.x=6;guide.y=8
+ guide.x=6;guide.y=7
  var host=Control.new();root.add_child(host)
  var card=TerrainCard.new();card.configure(host);card.inspect(game,point)
  assert(north in game.site_events_at(point) and north not in game.Fog.visible_sites(game))
@@ -289,12 +289,12 @@ func verify_scouting_reports(app):
  var scout=game.living("player").filter(func(unit):return unit.id=="sera")[0]
  for ally in game.living("player"):
   if ally!=scout:ally.x=ally.x-4;ally.y=1
- scout.x=6;scout.y=8
+ scout.x=6;scout.y=10
  var patrol=game.living("enemy").filter(func(unit):return unit.name=="Red ink keeper")[0]
  var original=game.pos(patrol)
  assert(not game.Fog.known(game,original))
  app.game=game;app.make_map();app.show_battle()
- assert(game.move_unit(scout,Vector2i(7,8)) and game.Fog.known(game,original))
+ assert(game.move_unit(scout,Vector2i(7,10)) and game.Fog.known(game,original))
  assert(app.checkpoint_action("move") and not game.scouting_reports.has(patrol.id))
  assert(game.undo_move(scout) and not game.Fog.known(game,original))
  app.click_tile(game.pos(scout));app.raise_field_lantern()

@@ -318,19 +318,41 @@ func load_storybook_template(include_opening_crossing=true):
  if include_opening_crossing:
   var first=data.chapters[0]
   add_folio_opening_crossing(first.level,crossing)
-  first.level.tactical_brief=crossing.brief
+  first.level.tactical_brief=crossing.fork_brief
   first.opening[1].text=crossing.hint
   first.opening[1].when_absent[0].text=crossing.hint
  for recruit in data.recruits:
   if endings.has(recruit.id):recruit.ending=endings[recruit.id]
  return crossing
 
-func add_folio_opening_crossing(level: Dictionary,crossing: Dictionary):
- for coords in crossing.blot:
-  var tile=Rules.Winch.point(coords)
-  var row: String=level.map[tile.y]
-  level.map[tile.y]=row.substr(0,tile.x)+"~"+row.substr(tile.x+1)
- level.site_scenes.append(crossing.well)
+func add_folio_opening_crossing(level: Dictionary,crossing: Dictionary,fork=true):
+ for coords in crossing.blot:paint(level,Rules.Winch.point(coords),"~")
+ var well: Dictionary=crossing.well.duplicate(true)
+ level.site_scenes.append(well)
+ if not fork:return
+ var grove: Dictionary=crossing.grove.duplicate(true)
+ well.floodgate.merge({"ink_supply":"Kindling ink","ink_pigment":"Crimson"},true)
+ grove.floodgate.ink_supply=well.floodgate.ink_supply
+ for coords in crossing.grove_wash:paint(level,Rules.Winch.point(coords),"~")
+ for tile in Rules.Winch.water_span(grove):paint(level,tile,"~")
+ paint(level,Rules.Winch.far_bank(grove),"f")
+ level.site_scenes.append(grove)
+
+func folio_opening_revisions(level: Dictionary,linked: bool) -> Dictionary:
+ var tome=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unwritten_road.json"))
+ var crossing: Dictionary=tome.opening_crossing
+ var earlier={"map":tome.level.map,"site_scenes":level.site_scenes.filter(func(site):return site.id not in [crossing.well.id,crossing.grove.id])}
+ var single=earlier.duplicate(true)
+ add_folio_opening_crossing(single,crossing,false)
+ earlier.tactical_brief=tome.level.tactical_brief
+ single.tactical_brief=crossing.brief
+ var without_crossing={"chapter":0,"fields":earlier}
+ var revisions={
+  "a522b5dd5fcec348069f99f27458922b3f2876f9116cd8462a5e7bb1f1416b1b":without_crossing,
+  "0ae767543e87280550b544ba7bdb19bd702be5229c93b6ba98d73b75b92d5b03":{"chapter":0,"fields":single},
+ }
+ if not linked:revisions["dd39e9eec3c38c8882634e3cd5624e98ef2ddea1053ee9114067a413292acffe"]=without_crossing
+ return revisions
 
 func load_last_margin_template():
  data=new_document(false)
@@ -354,6 +376,7 @@ func load_binders_folio_template():
  first.level.site_scenes.append(folio.engravers_well)
  first.level.site_scenes.append_array(folio.shared_wells)
  add_folio_opening_crossing(first.level,opening_crossing)
+ first.level.tactical_brief=opening_crossing.fork_brief+" "+first.level.tactical_brief
  for reserve in first.level.enemies+first.level.hard_enemies:
   if folio.summoners.has(reserve.name):reserve.summon_caster=folio.summoners[reserve.name]
  var second=data.chapters[insert_chapter(0,false)]
@@ -1027,6 +1050,9 @@ func map_structure_problem(level: Dictionary) -> String:
   var flood=level.flood
   if level.presentation=="valley_table" or not flood is Dictionary or not integer(flood.get("first"),1,99) or not integer(flood.get("interval"),1,9) or not integer(flood.get("damage"),1,20):return "Set the hazard’s first phase, interval and HP loss on a battlefield map."
   if flood.get("kind","water") not in ["water","steam"]:return "Choose a flood surge or a steam vent."
+  if flood.has("current"):
+   if not flood.current is String or not Rules.Flood.CURRENTS.has(flood.current):return "Choose a cardinal direction for the current."
+   if Rules.Flood.is_steam(level) or Rules.Flood.is_ink(level):return "Currents need an open-water floodplain."
   if flood.has("stop_scene") and (not valid_text(flood.stop_scene,32) or not flood.stop_scene.is_valid_identifier()):return "Choose a tile scene to stop the surges."
   if not flood.get("tiles") is Array or flood.tiles.size()>width*level.map.size():return "Choose hazard tiles inside the battlefield."
   var marked={}

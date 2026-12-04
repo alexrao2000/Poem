@@ -2,6 +2,12 @@ extends RefCounted
 ## Authored water and steam hazards deal predictable, nonlethal damage.
 ## The schedule follows battle turns, so resuming a committed phase needs no separate clock.
 
+const CURRENTS={"north":Vector2i.UP,"east":Vector2i.RIGHT,"south":Vector2i.DOWN,"west":Vector2i.LEFT}
+
+static func current(level: Dictionary) -> Vector2i:
+ if is_steam(level) or is_ink(level):return Vector2i.ZERO
+ return CURRENTS.get(level.get("flood",{}).get("current",""),Vector2i.ZERO)
+
 static func is_steam(level: Dictionary) -> bool:
  return level.get("flood",{}).get("kind","water")=="steam"
 
@@ -58,12 +64,51 @@ static func imminent(game) -> bool:
 static func damage(unit: Dictionary,flood: Dictionary) -> int:
  return mini(int(flood.damage),maxi(0,int(unit.hp)-1)) if unit.get("carried_by","").is_empty() and not unit.get("airborne",false) else 0
 
+static func can_drift(game,unit: Dictionary) -> bool:
+ return unit.hp>0 and not unit.get("airborne",false) and unit.get("carried_by","").is_empty() and not game.Press.part(unit)
+
 static func risk(game,unit: Dictionary) -> Dictionary:
  var costs={}
  if imminent(game):
   var cost=.4*damage(unit,game.info().flood)
-  for tile in points(game.info().flood):costs[tile]=cost
+  var step=current(game.info())
+  var can_move=step!=Vector2i.ZERO and can_drift(game,unit)
+  for tile in points(game.info().flood):
+   var drift=can_move and game.travel_cost(unit,game.terrain(tile+step))>0
+   costs[tile]=cost+(1.4 if drift else 0.0)
  return costs
+
+static func drift(game,tiles: Array[Vector2i],step: Vector2i) -> Array:
+ if step==Vector2i.ZERO:return []
+ var counts={}
+ var candidates=[]
+ var wet={}
+ for tile in tiles:wet[tile]=true
+ for unit in game.units:
+  if not unit.get("carried_by","").is_empty() or (unit.hp<=0 and not game.DeathDoor.downed(unit)):continue
+  var spot: Vector2i=game.pos(unit)
+  counts[spot]=counts.get(spot,0)+1
+  if wet.has(spot) and can_drift(game,unit):candidates.append(unit)
+ for escort in game.Civilians.outside_shelter(game):
+  var spot=game.Civilians.position(game,escort)
+  counts[spot]=counts.get(spot,0)+1
+ # A clear landing opens space for the upstream fighter. Each move is
+ # based on the initial occupants, so no fighter drifts twice.
+ candidates.sort_custom(func(a,b):
+  var first: Vector2i=game.pos(a)
+  var second: Vector2i=game.pos(b)
+  return (first.x-second.x)*step.x+(first.y-second.y)*step.y>0)
+ var shifts=[]
+ for fighter in candidates:
+  var origin: Vector2i=game.pos(fighter)
+  var landing=origin+step
+  if counts.get(landing,0)>0 or game.travel_cost(fighter,game.terrain(landing))<=0:continue
+  counts[origin]-=1
+  counts[landing]=1
+  fighter.x=landing.x;fighter.y=landing.y
+  game.DeathDoor.synchronize(game,fighter)
+  shifts.append({"id":fighter.id,"from":origin,"to":landing})
+ return shifts
 
 static func apply(game) -> Dictionary:
  if game.phase!="enemy" or not imminent(game):return {}
@@ -74,4 +119,5 @@ static func apply(game) -> Dictionary:
   var harm=damage(unit,flood)
   if harm>0:
    unit.hp-=harm;losses[unit.id]=harm
- return {"tiles":tiles,"losses":losses}
+ var shifts=drift(game,tiles,current(game.info()))
+ return {"tiles":tiles,"losses":losses,"shifts":shifts}

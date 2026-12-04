@@ -166,13 +166,20 @@ func verify_tailrace(draft,edition: Dictionary):
  var bram_hp=resumed.at(Vector2i(24,15)).hp
  for game in [wet,resumed]:
   game.begin_enemy_phase();game.next_player_turn()
- assert(wet.last_surge.losses=={"bram":8,"sera":8} and wet.at(Vector2i(24,15)).hp==bram_hp-8)
+ assert(wet.last_surge.losses=={"bram":8,"sera":8} and wet.at(Vector2i(25,15)).hp==bram_hp-8)
+ assert(wet.last_surge.shifts==[
+  {"id":"sera","from":Vector2i(27,15),"to":Vector2i(28,15)},
+  {"id":"bram","from":Vector2i(24,15),"to":Vector2i(25,15)},
+ ])
+ var swept=Rules.new(edition.content)
+ assert(swept.import_code(wet.export_code("battle"))=="battle" and swept.at(Vector2i(28,15)).id=="sera")
+ assert(swept.at(Vector2i(25,15)).id=="bram" and swept.last_surge.is_empty())
  assert(resumed.last_surge.is_empty() and resumed.at(Vector2i(24,15)).hp==bram_hp)
  resumed.begin_enemy_phase()
  assert(resumed.at(Vector2i(32,19)).name=="Tailrace relief")
  var testimony=resumed.Outcomes.lines(edition.story,draft.index_for("beacon"),"opening",resumed.story_seen)
  assert(testimony.any(func(line):return line.text.contains("two dry coats")))
- print("PASS: both tailrace crossings, the receipt bridge, the visible brake in map and duel views, eight damage prevented after reloading, and the note carried to West Beacon")
+ print("PASS: both tailrace crossings, the receipt bridge, eastward drift and eight damage prevented by the visible brake, save transfer, and the note carried to West Beacon")
 
 func escort_route(game,site: Dictionary) -> Array[Vector2i]:
  var path: Array[Vector2i]=[]

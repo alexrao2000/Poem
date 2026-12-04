@@ -38,7 +38,7 @@ func verify_rules(content: Dictionary):
  assert(not game.weapon_ready(runner,game.item_for(runner)) and not game.Fog.raise_lantern(game,runner))
  assert(game.standing_company().size()==4 and game.living("player").size()==5)
  assert(game.move_unit(runner,WELL))
- assert(game.Winch.lower(game,runner).id=="blotted_line" and runner.acted)
+ assert(game.Winch.lower(game,runner,"blotted_line").id=="blotted_line" and runner.acted)
  assert(game.Fog.sight(game).has(KEEPER) and game.terrain(Vector2i(8,10))=="=")
  var restored=Rules.new(content)
  game.trials.flags.paper_runners=false
@@ -82,9 +82,9 @@ func verify_evacuating(content: Dictionary,settings: Dictionary):
   member.x=exit.x;member.y=exit.y;member.acted=false
   assert(game.Evac.depart(game,member))
  assert(runner.hp==1 and game.result()=="victory")
- assert(game.finish_chapter() and game.completed)
+ assert(game.finish_chapter() and game.chapter==2)
  assert(game.units.all(func(unit):return not game.Paper.is_runner(unit)))
- print("PASS: the company can clear the Folio with a paper runner still on the page.")
+ print("PASS: the company can leave The Last Margin with a paper runner still on the page.")
 
 func verify_ui(app,content: Dictionary):
  var game=prepare(content)
@@ -110,7 +110,8 @@ func verify_ui(app,content: Dictionary):
  assert(not app.side.has_node("SelectedWeapon"))
  app.click_tile(WELL)
  while app.busy:await process_frame
- assert(app.side.get_node("LowerFloodgate").text=="Draw an ink road")
+ assert(app.side.get_node("PaintInk_blotted_line").text=="Paint east")
+ assert(app.side.get_node("PaintInk_grove_line").text=="Paint north")
  print("PASS: the action aims, cancels, checkpoints before unfolding and exposes the normal road command to the scout.")
 
 func run():

@@ -369,6 +369,8 @@ Wave marks identify exposed squares. Select the forecast above **End player phas
 
 At **Old Aqueduct** in Chapter 8, the lower walk surges after enemy phases three and six. Finish an action at the upper sluice on (7, 1) to open the old millrace and clear the warnings. The closing scene follows the water down to the village. **Turn the old sluice** in Debug starts just before the first surge.
 
+At **Pale Weir**, the tailrace can carry exposed grounded fighters one clear tile east after enemy phase four and again every two phases. Arrowheads mark the direction. Flying and carried units take no damage. A paired unit travels with its carrier, and an occupied or impassable landing stops the move. Finish an action at the spillway brake to stop both the current and the HP loss. Try **Half a tooth before the white scratch** in Debug.
+
 In the campaign editor, enable **Mark a floodplain**, set the first phase, interval and HP loss, and paint passable tiles with the **Floodplain** brush. Right-click or Backspace erases a square. Assign a tile scene under **Stop surges after** to let its completion divert the water for the current attempt. The same hazard applies to both armies.
 
 ## Siege bells
@@ -620,6 +622,8 @@ In **The Unwritten Road**, drawing the north ink road alerts the Rubric guard. I
 In **The Last Margin**, the southern nib on the second river draws a gold-edged road. The landing keeps a four-tile radius in sight while the company prepares to reach the Knife slit. Inspect the nib to preview the area. The light persists with the road when you save and reload.
 
 **The Binder’s Folio** puts all three battles in one chronicle. Choose **Enter the Binder’s Folio** from the title. **Fog and scouting** and **Draw ink roads** start on and appear together under **Battlefield rules**. Move a unit onto an ink well. Hover over **Draw an ink road** or focus the command with the keyboard to mark the newly lit tiles in gold. The dashed outline marks the span both armies can cross. When the brush reaches the far bank, the ink wash recedes from the landing and enemies come into view. **Tab** skips the brush and reveal. An open road keeps its span and landing visible even once the painter leaves. Gilded ink lights a wider area. Painting at the index well in the first chapter opens a narrow middle crossing in the first river of the second chapter. This shorter route runs close to the Black nib guard.
+
+On **The Unwritten Road**, move Lyra one square east to the first well. **Paint east** draws a straight road and lights the bend where the Red ink keeper waits. **Paint north** draws a blue road that bends into the grove. The keeper stays hidden, and the trees screen the approach to the upper river. Both routes use the same charge. Go around the blot if you want to save the ink. **One stroke at the bend** in Debug starts on the opening turn with Phase recall enabled.
 
 In **The Unbound Cover**, two wells share one charge of copper ink. The northern route reveals a watch and bow above the middle strip. The southern route lands near trees and leads to a second nib that reveals the loose leaf. The other west well dries when you commit a stroke. Use **One road through the cover** in Debug to compare the routes with phase recall.
 

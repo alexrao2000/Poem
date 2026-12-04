@@ -1392,7 +1392,7 @@
         "route_position": [0.6875, 0.34375],
         "route_note": "A deep settling pool divides the tailrace from the surveyed part of the canal.",
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
-        "tactical_brief": "In fog, light the Middle lock lamp to scout the sluice mage before crossing. The scales ledger opens the northern causeway and lights its lamp. With Escort civilians on, cover Marta on her way to the gauge house. The pilots’ manifest earns her a shorter crossing. On Hard, the Stone road escort arrives on enemy phase three. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, set the spillway brake before the east tailrace floods on enemy phases four and six.",
+        "tactical_brief": "In fog, light the Middle lock lamp to scout the sluice mage before crossing. The scales ledger opens the northern causeway and lights its lamp. With Escort civilians on, cover Marta on her way to the gauge house. The pilots’ manifest earns her a shorter crossing. On Hard, the Stone road escort arrives on enemy phase three. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, the tailrace carries fighters one tile east after enemy phase four and every two phases after. Set the spillway brake to hold the crossing in place.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
         "map": [
           ".....~..hh........fff#..~~..........",
@@ -1424,7 +1424,7 @@
         "objective_position": [12, 3],
         "turn_limit": 8,
         "enemy_level": 16,
-        "flood": {"first": 4, "interval": 2, "damage": 8, "tiles": [[21,15],[22,15],[23,15],[24,15],[25,15],[26,15],[27,15]], "stop_scene": "tail_brake"},
+        "flood": {"first": 4, "interval": 2, "damage": 8, "tiles": [[21,15],[22,15],[23,15],[24,15],[25,15],[26,15],[27,15]], "stop_scene": "tail_brake", "current": "east"},
         "hard_bonuses": {"max_hp": 19, "pow": 7, "speed": 3, "defense": 3},
         "deployment_positions": [
           [2, 2],

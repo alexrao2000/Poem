@@ -133,9 +133,21 @@ func _draw():
     var marker=square.position+Vector2(cell*.78,cell*.22)
     draw_circle(marker,maxf(1.5,cell*.13),Color("4a332c"))
     draw_circle(marker,maxf(1.0,cell*.085),Color("ffe8a5"))
+ var flow=Vector2(Rules.Flood.current(level))
  for pair in level.get("flood",{}).get("tiles",[]):
   var corner=rect.position+Vector2(pair[0],pair[1])*cell
   var steam=level.flood.get("kind","water")=="steam"
+  if flow!=Vector2.ZERO:
+   var center=corner+Vector2.ONE*cell*.5
+   var tip=center+flow*cell*.31
+   var wing=center+flow*cell*.03
+   var cross=flow.orthogonal()*cell*.18
+   var mark=PackedVector2Array([wing+cross,tip,wing-cross])
+   draw_line(center-flow*cell*.32,tip,Color("254d5e"),3,true)
+   draw_polyline(mark,Color("254d5e"),3,true)
+   draw_line(center-flow*cell*.32,tip,Color("e9ffef"),1,true)
+   draw_polyline(mark,Color("e9ffef"),1,true)
+   continue
   for y in [.63,.78]:
    var wave=PackedVector2Array()
    for i in 5:wave.append(corner+Vector2(.12+.19*i,y+.065*(i%2))*cell)

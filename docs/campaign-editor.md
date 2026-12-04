@@ -50,7 +50,7 @@ With **Fog and scouting** on in the draft rules, **Preview arena** shows nearby 
 
 A defense with public readings and a civilian escort offers **Hold for the escort** if the readings secure an early victory while the escort still needs help. Enable **Escort civilians** in Rules to use it. In Story, **Sheltered after securing the record** can link a later opening scene or bridge to the escort reaching shelter during that extra defense. Scribe’s Close and Mill Gate provide the linked example.
 
-Choose **Storybook folio** under **Map scenery** to paint on the leaves of an open book. An ink well uses the same tile event fields as a floodgate. Put the control on walkable ground adjacent to water, then set the direction and crossing length. With field engineering enabled, an ally can spend their action on **Draw an ink road**. Either army can use it. Copy **The Unwritten Road** from **Open drafts** for an opening crossing that reveals a guard, three more inkwells, a lantern, and a boss fight in the manuscript.
+Choose **Storybook folio** under **Map scenery** to paint on the leaves of an open book. An inkwell uses the same tile event fields as a floodgate. Put the control on walkable ground adjacent to water, then set the direction and crossing length. With field engineering enabled, an ally can spend their action on **Draw an ink road**. Either army can cross. Give two routes the same control tile and ink supply with different directions to offer a choice. Copy **The Unwritten Road** from **Open drafts** for a one-stroke well with an exposed approach east and a sheltered path north.
 
 Choose **Bend left** or **Bend right** under **Road shape** to add one sideways tile midway through the stroke. Left and right follow the direction of painting. All four tiles of the middle well’s bent crossing in **The Binder’s Folio** start as water, and the shifted landing must be walkable. The Battle grid shows the new span as you edit.
 
@@ -162,7 +162,7 @@ The story workspace edits the chapter name, location, briefing, opening, and clo
 
 Use the **High ground** brush on plain, path or hill tiles to paint raised terrain. Marks appear in the editor, and the **High ground** rules switch raises those tiles and applies uphill and downhill combat effects in battle. The brush is available on battlefield maps.
 
-Use **Schedule a field hazard** to place a flood surge or steam vent. Set the first enemy phase, the interval and the HP loss, then mark passable squares with **Hazard tiles**. A tile scene can stop the bursts. **Flood surges** and **Steam vents** are independent campaign switches.
+Use **Schedule a field hazard** to place a flood surge or steam vent. Set the first enemy phase, the interval and the HP loss, then mark passable squares with **Hazard tiles**. For a flood surge, **Current direction** can carry a grounded fighter one tile to a clear, passable landing. A tile scene can stop the bursts. **Flood surges** and **Steam vents** are independent campaign switches.
 
 In a battlefield’s tile scenes, place a floodgate control on a reachable bank. Set the direction and the number of water tiles the deck spans. Its far end needs a passable bank. Enable **Gates and drawbridges** to make the command available during battle. The tile scene can also supply the dialogue read when the deck is lowered.
 

@@ -1343,9 +1343,9 @@ func retry_battle() -> bool:
 func next_player_turn() -> Array:
 	var civilian_updates=Civilians.advance(self) if phase=="enemy" else []
 	last_venom=Conditions.tick_venom(self,"enemy") if phase=="enemy" else {}
+	last_surge=Flood.apply(self)
 	if standard_hold_turn>0 and not capture_tiles().all(ally_holds_standard):
 		standard_hold_turn=0
-	last_surge=Flood.apply(self)
 	Readings.secure(self)
 	turn+=1
 	phase="player"
@@ -1507,6 +1507,8 @@ func layout_data() -> Array:
 	var reflectors=Fog.reflectors(info())
 	if not reflectors.is_empty():
 		result.append({"reflectors":reflectors.map(func(site):return [site.id,site.position,Fog.signal_radius(site),site[Fog.REFLECTOR]])})
+	if Flood.current(info())!=Vector2i.ZERO:
+		result.append({"current_surge":info().flood})
 	return result
 
 func layout_signature() -> String:
