@@ -927,6 +927,12 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if field_setting=="canal" and not tabletop:
   var settlement=CharterLandscape.settling_gate(game.info())
   context.pale_settling_basin=settlement.x>=0 and midpoint.distance_to(Vector2(settlement))<=4.6
+  var gauge=CharterLandscape.gauge_shelter(game.info())
+  if gauge.x>=0 and midpoint.distance_to(Vector2(gauge))<=4.1:
+   var side=(Vector2(gauge)-midpoint).dot(axis)
+   context.pale_gauge_x=clampf(side*.75,-1.3,1.3)+(2.9 if side>=0 else -2.9)
+  if CharterLandscape.feeder_beam_open(game) and (game.pos(a)==CharterLandscape.FEEDER_BEAM or game.pos(b)==CharterLandscape.FEEDER_BEAM):
+   context.pale_feeder_beam=true
   var brake=CharterLandscape.brake_site(game)
   if brake.x>=0 and midpoint.distance_to(Vector2(brake))<=5.1:
    var side=(Vector2(brake)-midpoint).dot(axis)
@@ -1517,6 +1523,12 @@ func battle_landscape(parent,center,context={}):
   var water_surface=mesh(parent,plane,center+Vector3(0,water_level,water_depth),Vector3.ONE,water);water_surface.name="ArenaWater"
   if not wooden_floor and theme=="aqueduct":aqueduct_parapet(parent,center)
  if wooden_floor:arena_deck(parent,center)
+ if context.get("pale_feeder_beam",false):
+  for x in [-1.4,0.0,1.4]:CharterLandscape.feeder_beam(self,parent,center+Vector3(x,.018,-2.31),1.58)
+ if context.has("pale_gauge_x"):
+  var shelter=center+Vector3(context.pale_gauge_x,.18,-5.15)
+  block(parent,shelter+Vector3(0,-.21,0),Vector3(2.78,.39,1.95),detail_material(3)).name="GaugeHouseLanding"
+  CharterLandscape.gauge_house(self,parent,shelter,1.51)
  if context.has("pale_spillway_x"):
   var brake=Vector3(context.pale_spillway_x,0,-2.60 if wooden_floor else RiverBank.ARENA_NEAR_START+.86)
   CharterLandscape.spillway_brake(self,parent,center+brake,1.61,-.24,context.pale_spillway_braked)

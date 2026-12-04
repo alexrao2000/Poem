@@ -69,6 +69,8 @@ On the pickup square, choose **Collect scales ledger**. A carrier can spend an a
 
 At Lantern Quay, **Courier objectives** adds the pilots’ manifest alongside the seven-phase defense. Collect it at the outer sounder’s pier and carry it to the receiving station at the east mooring. The quay ferry shortens the trip with **Field ferries** on. Delivery brings witnesses to the House of Measures and gives the company a separate footbridge over Pale Weir’s feeder channel. Try **Names on the pilots’ manifest** in Debug.
 
+With **Escort civilians** on at Pale Weir, Marta uses that footbridge to reach the gauge house four enemy phases sooner. The north towpath still reaches the house. On Hard, cover her final approach against the Stone road escort. The West Beacon opening reacts to the reading she sends or to news of her detention. Try **The mark at the feeder channel** in Debug.
+
 To author a mission, choose **Add a dispatch** on the editor’s Battle tab. Name it and set the receiving station. Use the chapter’s objective tile or turn on **Separate pickup tile**. **Optional delivery** keeps the primary victory condition and makes delivery available as a battlefield consequence. Enable **Courier objectives** on the Rules tab to use the dispatch. The editor checks that a route connects the deployment area, pickup and receiving station.
 
 ## Starting positions

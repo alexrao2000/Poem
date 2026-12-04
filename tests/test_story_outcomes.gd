@@ -51,7 +51,7 @@ func verify_promised_bridge(game,draft):
  assert(game.terrain(Vector2i(9,4))=="=" and game.terrain(Vector2i(9,8))=="=")
  var index=draft.index_for("pale_weir")
  var outcomes=draft.data.chapters[index].outcomes
- var beat=outcomes.filter(func(entry):return entry.get("event","")==game.Outcomes.DISPATCH and entry.has("bridge"))[0]
+ var beat=outcomes.filter(func(entry):return entry.chapter=="measures" and entry.get("event","")==game.Outcomes.DISPATCH and entry.has("bridge"))[0]
  var editor=preload("res://scripts/campaign_editor.gd").new()
  editor.draft=draft;editor.selected=index
  var panel=VBoxContainer.new();root.add_child(panel)

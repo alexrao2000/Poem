@@ -59,6 +59,7 @@ const SETUPS=[
  {"id":"beacon_signal_relay","title":"The abbey answers","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The north rail and charcoal signals are lit. Ivo has reached the eastern ladder.","steps":"Press G to locate the relay signals. Have Ivo wait at the eastern ladder to send the third signal. Continue to Scribe’s Close to see where the abbey laid the plank."},
  {"id":"beacon_contested_signal","title":"Keep the charcoal lamp lit","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","contested_signals","tactical_rewind"],"rules":"The charcoal lamp is lit. A wounded member of the Torchrush crew can reach it this phase. Sable is one tile south.","steps":"End the phase to see the raider put out the light. Defeat him and finish an action on the lamp to relight it. Use Phase recall before ending the phase if you want to undo a move. To guard the lamp, move Sable onto its tile before the raider acts."},
  {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. The outer deck is open, but this floodgate saves six tiles on the way to the east bank.","steps":"Have Lyra lower the floodgate deck. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
+ {"id":"pale_gauge_keeper","title":"The mark at the feeder channel","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign","tactical_rewind"],"rules":"The pilots’ manifest earned the feeder beam. Marta can cross it to take her reading at the gauge house. The Stone road escort arrives above her approach on enemy phase three.","steps":"Move Tem or Sable to cover Marta on the far bank. Hold a unit on or beside her path until she reaches the gauge house. The surveyor is still the primary objective."},
  {"id":"pale_tailrace_brake","title":"Half a tooth before the white scratch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The receipt paid for a service plank over the north run. Downstream, the low causeway floods this phase. Bram and Sera are on the crossing, and Meret has reached the bank.","steps":"Move Meret one tile south and have her wait at the brake before enemy phase. Sera is under a longbow. Compare the turn with the brake untouched."},
  {"id":"measures_south_court","title":"The erased names","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Lyra holds the west scales. Meret has reached the east gallery, and Jory is close to the bailiff in the southern court.","steps":"Move Meret to the clerk’s table and wait to collect a copy of the watch list. Send Jory across the south court to challenge the bailiff."},
  {"id":"measures_delivery_yard","title":"A receipt for the weight","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["local_companies","convoy","field_armories","hard_campaign"],"rules":"The Outer Pilots hold the west scales. Meret is at the delivery-yard equipment shelf. Sable is one square from the counterseal standard.","steps":"Take Meret to the armory and buy the Solace or Latch staff. Move Sable to the primary standard and hold both through enemy phase. The bonded riders arrive this phase."},
@@ -315,12 +316,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not level.get("site_scenes",[]).any(func(site):return site.id==lamp_id and site.get("signal_light",false)):return false
   if id=="beacon_contested_signal" and not game.Fog.relay_sites(level).any(func(site):return site.id==lamp_id):return false
   if not ["lyra","ivo","recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
- if id in ["pale_settling_basin","pale_tailrace_brake"]:
+ if id in ["pale_settling_basin","pale_tailrace_brake","pale_gauge_keeper"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Pale Weir" or level.deployment<4:return false
   var support="recruit_sable" if id=="pale_settling_basin" else "recruit_meret"
   if not ["lyra","bram","sera",support].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="pale_settling_basin" and not level.get("site_scenes",[]).any(func(site):return site.id=="settling_gate" and site.has("floodgate")):return false
+  if id=="pale_gauge_keeper":
+   if not ["recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="feeder_gauge_house" and site.has("escort")):return false
+   if not level.get("promised_bridges",[]).any(func(bridge):return game.Winch.point(bridge.position)==Vector2i(9,10) and bridge.token==game.Outcomes.token(setup.chapter-2,game.Outcomes.DISPATCH)):return false
   if id=="pale_tailrace_brake":
    if level.map.size()!=24 or level.map[0].length()!=36:return false
    if game.Flood.stop_scene(level)!="tail_brake":return false
@@ -617,6 +622,9 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="scribe_stretcher_plank":game.deployed=["lyra","recruit_meret","recruit_linnet","oren"]
  if id in ["beacon_charcoal_road","beacon_east_ladder","beacon_signal_relay","beacon_contested_signal"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
  if id=="pale_settling_basin":game.deployed=["lyra","bram","sera","recruit_sable"]
+ if id=="pale_gauge_keeper":
+  game.deployed=["lyra","recruit_meret","recruit_tem","recruit_sable"]
+  game.story_seen.append(game.Outcomes.token(setup.chapter-2,game.Outcomes.DISPATCH))
  if id=="pale_tailrace_brake":
   game.deployed=["lyra","bram","sera","recruit_meret"]
   game.story_seen.append(game.Outcomes.token(18,"yard_armory"))
@@ -1168,6 +1176,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(8,12),"bram":Vector2i(7,12),"sera":Vector2i(7,13),"recruit_sable":Vector2i(6,13)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="pale_gauge_keeper":
+  var placements={"lyra":Vector2i(7,7),"recruit_meret":Vector2i(8,11),"recruit_tem":Vector2i(11,8),"recruit_sable":Vector2i(11,11)}
+  game.turn=2
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.rewind.begin_phase(game)
  elif id=="pale_tailrace_brake":
   var placements={"lyra":Vector2i(21,13),"bram":Vector2i(24,15),"sera":Vector2i(27,15),"recruit_meret":Vector2i(27,16)}
   game.turn=4

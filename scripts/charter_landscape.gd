@@ -7,6 +7,7 @@ const OAK=Color("71523c")
 const IRON=Color("495962")
 const BRICK=Color("a06246")
 const ASH=Color("403d35")
+const FEEDER_BEAM=Vector2i(9,10)
 
 static func build(scenery,parent,game):
  var board=game.board_size()
@@ -40,6 +41,12 @@ static func canal(scenery,parent,game,board: Vector2i):
   var yard=shelter+Vector2i(1,-1)
   if game.terrain(yard)==".":
    lockhouse(scenery,parent,Vector3(yard.x+.12,MapSurface.height_at(game,yard),yard.y-.16),.60)
+ var gauge=gauge_shelter(game.info())
+ if gauge.x>=0:
+  gauge_house(scenery,parent,Vector3(gauge.x+.30,MapSurface.height_at(game,gauge),gauge.y-.33),.58)
+ if feeder_beam_open(game):
+  var deck=Vector3(FEEDER_BEAM.x,MapSurface.height_at(game,FEEDER_BEAM),FEEDER_BEAM.y)
+  feeder_beam(scenery,parent,deck,1.0)
  for x in range(2,board.x-1,4):
   var obstructs_channel=false
   for offset in [-1,0,1]:
@@ -58,6 +65,45 @@ static func brake_site(game) -> Vector2i:
 
 static func brake_set(game) -> bool:
  return game.site_scene_token({"id":"tail_brake"}) in game.story_seen
+
+static func gauge_shelter(level: Dictionary) -> Vector2i:
+ for site in level.get("site_scenes",[]):
+  if site.id=="feeder_gauge_house" and site.has("escort"):
+   return Vector2i(site.escort.shelter[0],site.escort.shelter[1])
+ return Vector2i(-1,-1)
+
+static func feeder_beam_open(game) -> bool:
+ return gauge_shelter(game.info()).x>=0 and game.terrain(FEEDER_BEAM)=="="
+
+static func feeder_beam(scenery,parent: Node3D,at: Vector3,scale_value: float):
+ var rail=Node3D.new();rail.name="FeederBeamLashings";parent.add_child(rail)
+ rail.position=at;rail.scale=Vector3.ONE*scale_value
+ var hemp=scenery.material(Color("c6a571"))
+ for x in [-.45,.45]:
+  scenery.block(rail,Vector3(x,.22,-.36),Vector3(.075,.44,.075),OAK)
+  for y in [.28,.34]:scenery.cylinder(rail,Vector3(x,y,-.36),.025,.060,Color("c6a571"))
+ scenery.timber_span(rail,Vector3(-.45,.32,-.36),Vector3(0,.24,-.36),Vector2(.021,.021),hemp)
+ scenery.timber_span(rail,Vector3(0,.24,-.36),Vector3(.45,.32,-.36),Vector2(.021,.021),hemp)
+
+static func gauge_house(scenery,parent: Node3D,at: Vector3,scale_value: float):
+ var house=Node3D.new();house.name="FeederGaugeHouse";parent.add_child(house)
+ house.position=at;house.scale=Vector3.ONE*scale_value
+ var stone=scenery.detail_material(3)
+ var wood=scenery.building_material(scenery.BuildingFinish.OAK)
+ var slate=scenery.material(Color("465862"))
+ scenery.block(house,Vector3(0,.062,0),Vector3(1.18,.124,.82),stone)
+ for x in [-.44,.44]:
+  scenery.block(house,Vector3(x,.48,-.23),Vector3(.105,.83,.12),wood)
+  scenery.block(house,Vector3(x,.42,.24),Vector3(.105,.73,.12),wood)
+ var roof=scenery.block(house,Vector3(0,.91,-.025),Vector3(1.28,.085,.84),slate)
+ roof.rotation.x=.16
+ scenery.block(house,Vector3(0,.51,-.246),Vector3(.82,.52,.072),wood)
+ var gauge=scenery.block(house,Vector3(-.22,.52,-.18),Vector3(.105,.51,.035),Color("ddcd9e"));gauge.name="GaugeBoard"
+ for index in 6:
+  var length=.053 if index%2==0 else .034
+  scenery.block(house,Vector3(-.22,.31+index*.077,-.157),Vector3(length,.019,.012),ASH)
+ scenery.block(house,Vector3(.23,.42,.14),Vector3(.38,.053,.31),wood)
+ scenery.block(house,Vector3(.223,.46,.142),Vector3(.166,.024,.20),Color("dbcb9d"))
 
 static func spillway_brake(scenery,parent: Node3D,at: Vector3,size: float,yaw: float,held: bool):
  var stand=Node3D.new();stand.name="SpillwayBrake";stand.set_meta("dynamic",true)

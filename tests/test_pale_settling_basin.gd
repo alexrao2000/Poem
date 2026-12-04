@@ -53,6 +53,7 @@ func run():
  map.free();arena.free()
  print("PASS: Pale Weir’s outer deck and six-tile shortcut, paid winch action, saved planks, ledger’s independent northern bridge, and settling-basin scenery")
  verify_tailrace(draft,edition)
+ verify_gauge_escort(draft,edition)
  quit()
 
 func verify_tailrace(draft,edition: Dictionary):
@@ -105,3 +106,65 @@ func verify_tailrace(draft,edition: Dictionary):
  var testimony=resumed.Outcomes.lines(edition.story,draft.index_for("beacon"),"opening",resumed.story_seen)
  assert(testimony.any(func(line):return line.text.contains("two dry coats")))
  print("PASS: both tailrace crossings, the receipt bridge, the visible brake in map and duel views, eight damage prevented after reloading, and the note carried to West Beacon")
+
+func escort_route(game,site: Dictionary) -> Array[Vector2i]:
+ var path: Array[Vector2i]=[]
+ var shelter=game.Civilians.point(site.escort.shelter)
+ for step in 16:
+  var next=game.Civilians.next_tile(game,site)
+  path.append(next)
+  if next==shelter:break
+  game.civilian_tiles[site.id]=[next.x,next.y]
+ game.civilian_tiles.erase(site.id)
+ assert(path.back()==shelter)
+ return path
+
+func verify_gauge_escort(draft,edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"pale_gauge_keeper",Rules.DEFAULT_COMBAT_SEED))
+ var site=game.Civilians.active(game)[0]
+ var bridge=Vector2i(9,10)
+ var goal=Vector2i(14,10)
+ var final_approach=Vector2i(13,10)
+ var rider_tile=Vector2i(13,9)
+ assert(site.id=="feeder_gauge_house" and game.Civilians.point(site.escort.shelter)==goal)
+ var manifest=game.Outcomes.token(draft.index_for("quay"),game.Outcomes.DISPATCH)
+ var short=escort_route(game,site)
+ var detour=Rules.new(edition.content)
+ assert(detour.import_code(game.export_code("battle"))=="battle")
+ detour.story_seen.erase(manifest)
+ var long=escort_route(detour,site)
+ assert(short[0]==bridge and Vector2i(9,8) in long and long.size()==short.size()+4)
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var map=Node3D.new();root.add_child(map);scenery.landscape(map,game)
+ var outside=Node3D.new();root.add_child(outside);scenery.landscape(outside,detour)
+ assert(map.has_node("FeederGaugeHouse/GaugeBoard") and map.has_node("FeederBeamLashings"))
+ assert(outside.has_node("FeederGaugeHouse") and not outside.has_node("FeederBeamLashings"))
+ var crossing=game.at(Vector2i(11,11)).duplicate();crossing.x=bridge.x;crossing.y=bridge.y
+ var lookout=game.living("enemy").filter(func(unit):return unit.name=="Lower lock surveyor")[0].duplicate()
+ lookout.x=12;lookout.y=11
+ var context=scenery.combat_context(game,crossing,lookout)
+ var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3.ZERO,context)
+ assert(context.pale_feeder_beam and arena.has_node("FeederBeamLashings") and arena.has_node("FeederGaugeHouse/GaugeBoard"))
+ map.free();outside.free();arena.free()
+
+ for step in range(short.size()-1):
+  game.begin_enemy_phase();game.next_player_turn()
+ assert(game.Civilians.position(game,site)==final_approach and game.at(rider_tile).name=="Stone road escort")
+ var exposed=Rules.new(edition.content)
+ assert(exposed.import_code(game.export_code("battle"))=="battle")
+ var sable=game.at(Vector2i(11,11))
+ assert(game.move_unit(sable,Vector2i(12,10)) and game.rewind.use(game))
+ assert(game.Civilians.position(game,site)==final_approach)
+ sable=game.at(Vector2i(11,11))
+ assert(game.move_unit(sable,Vector2i(12,10)))
+ game.begin_enemy_phase();var escorted=game.next_player_turn()
+ exposed.begin_enemy_phase();var unattended=exposed.next_player_turn()
+ assert(escorted[0].status=="safe" and unattended[0].status=="taken")
+ assert(game.info().objective=="boss" and game.result()=="" and game.valid_save(game.save_data("battle")))
+ var beacon=draft.index_for("beacon")
+ var received=game.Outcomes.lines(edition.story,beacon,"opening",game.story_seen)
+ var missed=exposed.Outcomes.lines(edition.story,beacon,"opening",exposed.story_seen)
+ assert(received.any(func(line):return "Marta’s reading has reached" in line.text))
+ assert(missed.any(func(line):return "Write Marta there" in line.text))
+ print("PASS: the manifest beam saves four escort phases, protecting Marta through the Hard reserve changes the Beacon opening, and both crossing and gauge house appear in combat")

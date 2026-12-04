@@ -1315,7 +1315,7 @@
         "route_position": [0.6875, 0.34375],
         "route_note": "A deep settling pool divides the tailrace from the surveyed part of the canal.",
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
-        "tactical_brief": "The middle crossing leads into the sluice mage’s range, and the far towpath goes around him. If the carpenter received the scales ledger, the northern causeway links straight to the surveyor’s bank. Lower the settling gate as a shortcut to the old east bank with Gates and drawbridges on. Beyond it, the tailrace has a high boardwalk and a shorter causeway that floods on enemy phases four and six with Flood surges enabled. Turn the spillway brake to keep the low crossing dry. The delivery-yard receipt also opens a narrow bridge at the north pin.",
+        "tactical_brief": "The middle crossing leads into the sluice mage’s range. With Escort civilians on, cover Marta on her way to the gauge house. The pilots’ manifest earns a beam across the feeder channel and shortens her walk. On Hard, the Stone road escort arrives above her approach on enemy phase three. The scales ledger opens the northern causeway. Lower the settling gate to shorten the route to the east bank. With Flood surges on, the low tailrace crossing floods on enemy phases four and six. Turn the spillway brake to keep it dry.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
         "map": [
           ".....~..hh........fff#..~~..........",
@@ -1372,6 +1372,15 @@
         ],
         "route_terrain": "=",
         "site_scenes": [
+          {
+            "id": "feeder_gauge_house",
+            "position": [8, 10],
+            "escort": {"name": "Marta, the gauge keeper", "shelter": [14, 10]},
+            "lines": [
+              {"speaker": "narrator", "text": "Marta leaves the door open while she copies the white marks on the gauge. At the lowest mark she adds the time. She means to send the same scrap to both banks."},
+              {"speaker": "recruit_tem", "text": "Fold the numbers inside. At the beacon they can check the water against your own hand.", "when_absent": [{"speaker": "lyra", "text": "Fold the numbers inside. If the messenger falls in, I still want the beacon to get your reading."}]}
+            ]
+          },
           {
             "id": "tail_brake",
             "position": [27, 17],
@@ -1641,6 +1650,14 @@
       "outcomes": [
         {"at": "opening", "chapter": "pale_weir", "event": "tail_brake", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the beacon a lamplighter sets out two dry coats. The lock keeper sent word that the tailrace was low. “We were looking for you at the south ladder,” she says."}
+        ]},
+        {"at": "opening", "chapter": "pale_weir", "event": "feeder_gauge_house", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "Marta’s reading has reached the beacon before the company. The lamplighter has set two cups beside it. One is for the boy who ran it up the ladder. The other waits for the runner from the opposite bank."},
+          {"speaker": "recruit_tem", "text": "Put her reading under both cups. Each runner should know what the other bank was told.", "when_absent": [{"speaker": "lyra", "text": "Leave the reading where both runners can copy it."}]}
+        ]},
+        {"at": "opening", "chapter": "pale_weir", "event": "@detained_feeder_gauge_house", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The lamplighter has the Ward’s river reading on a clean sheet. It gives the depth and an official’s seal. Where the keeper’s name usually goes, there is room for a whole line."},
+          {"speaker": "lyra", "text": "Write Marta there. Leave her room to correct the number when she comes back."}
         ]},
         {"at": "closing", "chapter": "beacon", "event": "@signal_relay", "seen": true, "lines": [
           {"speaker": "narrator", "text": "From the ladder, all three points of light are visible at once. A fourth appears on the abbey roof. Someone there lifts the lantern twice, then sets it down by the water."},
