@@ -63,6 +63,7 @@ const CombatCamera=preload("res://scripts/combat_camera.gd")
 const CombatHUD=preload("res://scripts/combat_hud.gd")
 const CombatCaption=preload("res://scripts/combat_caption.gd")
 const CombatDefeat=preload("res://scripts/combat_defeat.gd")
+const CombatSupportMotion=preload("res://scripts/combat_support_motion.gd")
 const Commanders=preload("res://scripts/commanders.gd")
 const CombatTransition=preload("res://scripts/combat_transition.gd")
 const ProgressReward=preload("res://scripts/progress_reward.gd")
@@ -4155,13 +4156,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	actor.rotation.y=-opening_direction*PI/2;defender.rotation.y=opening_direction*PI/2
 	var contact_terrain=arena_context.terrain
 	for pair in [[actor,a],[defender,b]]:
-		var combatant=pair[0];var on_horse=game.Riding.mounted(pair[1])
-		if combatant.has_signal("travel_contact"):
-			combatant.travel_contact.connect(func(index):
-				if not stage.visible or skip_combat:return
-				travel_audio.step(contact_terrain,"Rider" if on_horse else "",index,arena_context.environment)
-				if combatant.has_method("ground_contact_position"):
-					preload("res://scripts/combat_dust.gd").spawn(stage,combatant.ground_contact_position(),combatant.travel_direction,on_horse,travel_audio.surface_for(contact_terrain,arena_context.environment),index))
+		bind_combat_steps(pair[0],pair[1],contact_terrain,arena_context.environment)
 	if actor.has_method("face_opponent"):actor.face_opponent(defender)
 	if defender.has_method("face_opponent"):defender.face_opponent(actor)
 	if events[0].get("revived",false):defender.pose("down",.01)
@@ -4204,16 +4199,25 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var who=actor if attacking_side else defender
 		var whom=defender if attacking_side else actor
 		var unit=a if attacking_side else b
+		var lead_spot=actor.position
 		if assisting:
 			unit=game.units.filter(func(member):return member.id==event.actor)[0]
 			var lane=2.0*CombatCamera.archery_spacing(event.support_range) if unit.weapon=="bow" else maxf(3.8,absf(actor.position.x-defender.position.x))
-			var entry=defender.position+Vector3(-opening_direction*lane,0,.10)
+			var ready=defender.position+Vector3(-opening_direction*lane,0,0)
+			var entry=ready+Vector3(-opening_direction*1.16,0,.58)
 			who=make_fighter(unit,entry)
 			who.name="SupportStriker";who.rotation.y=actor.rotation.y
 			if who.has_method("face_opponent"):who.face_opponent(whom)
+			bind_combat_steps(who,unit,contact_terrain,arena_context.environment)
 			director.subjects.append(who)
-			actor.hide()
-			caption.show_line(unit.name+" · supporting strike","revival")
+			director.support_active=true
+			var mounted_support=mounted or game.Riding.mounted(unit)
+			var lead_clear=lead_spot+Vector3(-opening_direction*.62,0,-1.82 if mounted_support else -1.25)
+			director.shot(ready,whom.position,"approach",true,mounted_support,.27,unit.weapon)
+			caption.show_line(unit.name+(" · Covering shot" if unit.weapon=="bow" else " · Support strike"),"revival")
+			banner.mark_actor(unit.id)
+			if not await combat_wait(CombatSupportMotion.exchange(stage,actor,who,lead_clear,ready,true)):break
+			actor.pose("idle",.13)
 		if event.has("healing"):
 			caption.hide()
 			banner.mark_actor(unit.id)
@@ -4258,9 +4262,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if revived:whom.pose("idle",.18)
 			if not await combat_wait(who.pose("idle",.18)):break
 			continue
-		var shot_mounted=(game.Riding.mounted(unit) or game.Riding.mounted(b)) if assisting else mounted
+		var shot_mounted=mounted or (assisting and game.Riding.mounted(unit))
 		var spell=combat_spell_visual(unit)
-		banner.mark_actor(a.id if assisting else unit.id)
+		banner.mark_actor(unit.id)
 		if event.has("cast_cost"):
 			if not assisting:
 				displayed_hp[event.actor]=event.cast_hp;banner.set_health(event.actor,event.cast_hp)
@@ -4428,8 +4432,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if recover_duration>.16 and not await combat_wait(recover):break
 		await combat_wait(who.pose("idle",.12))
 		if assisting:
+			if skip_combat:break
+			var clear=who.position+Vector3(-opening_direction*1.24,0,1.18)
+			director.shot(lead_spot,whom.position,"wide",is_ranged,shot_mounted,.36,unit.weapon)
+			if not await combat_wait(CombatSupportMotion.exchange(stage,actor,who,lead_spot,clear,false)):break
+			actor.pose("idle",.12);who.pose("idle",.12)
 			director.subjects.erase(who)
-			who.hide();who.queue_free();actor.show();caption.hide()
+			director.support_active=false;caption.hide()
 	if not finished_exchange:
 		director.shot(actor.position,defender.position,"wide",ranged,mounted,.2)
 		if not skip_combat:
@@ -4456,6 +4465,15 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,lunge_origins,prior_sight,map_defeat)
 	if show_casualties:await present_casualties(events)
 	announce_broken_gear(events)
+
+func bind_combat_steps(combatant,unit: Dictionary,terrain: String,setting: String):
+	if not combatant.has_signal("travel_contact"):return
+	var mounted=game.Riding.mounted(unit)
+	combatant.travel_contact.connect(func(index):
+		if not stage.visible or skip_combat:return
+		travel_audio.step(terrain,"Rider" if mounted else "",index,setting)
+		if combatant.has_method("ground_contact_position"):
+			preload("res://scripts/combat_dust.gd").spawn(stage,combatant.ground_contact_position(),combatant.travel_direction,mounted,travel_audio.surface_for(terrain,setting),index))
 
 func announce_broken_gear(events: Array):
 	var names=PackedStringArray()

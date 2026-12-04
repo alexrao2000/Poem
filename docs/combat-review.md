@@ -20,6 +20,8 @@ Bow shots stage the archer and target farther apart in the arena. The camera sta
 
 A decisive hit returns to the fallen unit’s map square. The finishing shot holds both fighters as the fallen one begins to fade. The map opens on the same square and holds briefly as the settled sprite disappears, then returns to the player’s previous view. Rescuable allies keep their wounded sprite and countdown. The Binder keeps his ink escape.
 
+Adjacent support strikes keep the lead, supporter and defender in the same shot. The lead backs out of the line while the supporter enters on their own feet or mount. After the assist, the supporter clears the lane and the lead returns before the counter. A finishing support strike stays with the supporter for the victory pose.
+
 From the project root, run the capture script in graphical Godot. Optional names after the output directory select a subset of the starters.
 
 ```sh

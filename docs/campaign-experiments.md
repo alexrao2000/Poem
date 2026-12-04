@@ -640,6 +640,8 @@ Enable **Partner and patient handoffs**, then choose **Assist an ally** beside a
 
 With **Adjacent support strikes** enabled, an unpaired ally standing beside the attacker can strike between the opening attack and the defender’s first counter. They need a usable weapon that can reach the target from their own tile or the lead’s tile. The forecast names the supporter and shows their damage, hit chance and position in the exchange. When several neighbors qualify, the one with the highest expected damage lends a hand.
 
+In full 3D battles, the lead steps aside for the supporter and returns before the defender can counter. The supporter’s name appears while their weapon is in play.
+
 The helper gets one attempt per friendly phase, even if their own action has already been spent. A support blow uses one weapon charge, can miss, grants training and deals half their usual damage with a minimum of one on a landed hit. A braced guard can block it. It cannot critical, double or break a weapon triangle. Enemy formations can assist each other too. Paired formations, patient carriers and HP-cost combat arts use their own combat rules.
 
 ## Encircle formations
