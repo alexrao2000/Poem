@@ -177,6 +177,8 @@ Paused `AnimationPlayer.seek` does not advance an active crossfade in Godot 4.5.
 
 ## Trying the revised duelists in battles
 
+The attack forecast prepares the two fighters for the 3D close-up while the forecast is open. Changing the matchup discards the prepared fighters. Confirming quickly still works and builds any remaining fighter during the transition. Quick Map skips this preparation.
+
 In **Options → Debug mode → Open debug tools**, enable **Revised duelist models**. Nell and Silas then use the styled skeletal models in normal battles and outfit previews with iron, dueling or tempered swords, before promotion. Estoc thrusts, promotion costumes, other recruits and enemies keep their current models. The toggle starts off each debug session and clears when Debug mode ends. It does not change equipment, stats, RNG, the normal model catalog or either campaign save; experiment reports include the presentation choice separately from the restore code.
 
 `debug_models` exercises the actual toggle, six rig/item bindings, ordinary outfit preview, critical-hit, missed, victory and defeat exchanges and fallback boundaries. It verifies exact live-campaign restoration and an untouched normal disk save. A battle-menu regression found during this check is also fixed: returning from Debug tools, or rebuilding Options after restoring preferences, no longer tries to update a freed tactical panel. Existing debug controls still pass at three viewport sizes.

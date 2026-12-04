@@ -106,6 +106,10 @@ var world: Node3D
 var markers: Node3D
 var pieces: Node3D
 var stage: Node3D
+var forecast_stage: Node3D
+var forecast_match: Array=[]
+var forecast_fighters: Dictionary={}
+var forecast_preparation=0
 var canvas: CanvasLayer
 var ui: Control
 var side: VBoxContainer
@@ -126,6 +130,7 @@ var target = null:
 	set(value):
 		if target!=value:
 			attack_with_art=false;attack_with_encircle=false;attack_with_lunge=false
+			clear_forecast_fighters()
 		target=value
 var origin = null
 var busy = false
@@ -322,6 +327,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else FieldAudio.location_track(level)
 
 func reset_ui():
+	clear_forecast_fighters()
 	field_audio.select(tactical_field_ambience() if screen in ["battle","reading_orders","triage","field_assists","withdrawal","smite","emergency_evacuation","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
@@ -427,12 +433,16 @@ func scrolling_column(parent,min_width=0.0) -> VBoxContainer:
 	return column
 
 func clear_world():
-	for n in [world,markers,pieces,stage]:
+	clear_forecast_fighters()
+	for n in [world,markers,pieces,stage,forecast_stage]:
 		if is_instance_valid(n):remove_child(n);n.queue_free()
 	world=Node3D.new();add_child(world)
 	markers=Node3D.new();add_child(markers)
 	pieces=Node3D.new();add_child(pieces)
 	stage=Node3D.new();add_child(stage);stage.hide()
+	forecast_stage=Node3D.new();forecast_stage.name="ForecastFighters"
+	forecast_stage.hide();forecast_stage.process_mode=Node.PROCESS_MODE_DISABLED
+	add_child(forecast_stage)
 	sprites.clear();unit_nodes.clear();map_facings.clear()
 
 func mat(color: Color) -> StandardMaterial3D:
@@ -2240,6 +2250,7 @@ func update_side(presentation_sight=null):
 			for unit in [selected,target]:
 				var face=portraits.get_forecast_portrait(unit);faces.append(face if face!=null else map_catalog.preview_sprite(unit))
 			forecast_panel=BattleForecast.new();forecast_panel.configure(ui,game,selected,target,faces,attack_with_art,attack_with_encircle)
+			prepare_forecast_fighters(selected,target)
 			forecast_panel.resized.connect(resize_map_home)
 			var target_id=target.id
 			forecast_panel.track_target(func():
@@ -3967,6 +3978,10 @@ func player_attack():
 	var enemy_issued_orders=game.Command.leads(game,b)
 	var use_lunge=attack_with_lunge
 	var old_sight=game.Fog.sight(game) if use_lunge and game.Fog.active(game) else null
+	var prepared={}
+	if forecast_match==[a,b]:
+		prepared=forecast_fighters
+		forecast_fighters={}
 	busy=true
 	target=null;attack_with_art=false
 	update_side()
@@ -3975,11 +3990,13 @@ func player_attack():
 	var bonds_before=game.supports.state.duplicate(true)
 	var events=game.combat(a,b,use_art,use_encircle,use_lunge)
 	if events.is_empty():
+		release_prepared_fighters(prepared)
 		target=b;attack_with_art=use_art;attack_with_encircle=use_encircle;attack_with_lunge=use_lunge;busy=false;update_side();return
 	var challenge=commander_challenge(a,b,events)
-	if not checkpoint_action("lunge" if use_lunge else "encircle" if use_encircle else "attack"):return
+	if not checkpoint_action("lunge" if use_lunge else "encircle" if use_encircle else "attack"):
+		release_prepared_fighters(prepared);return
 	if events[0].has("encircle"):await present_encircle(b,events[0].encircle)
-	await cinematic(a,b,events,initial_hp,challenge,true,old_sight)
+	await cinematic(a,b,events,initial_hp,challenge,true,old_sight,prepared)
 	update_side()
 	await show_progress(before,bonds_before,a.id)
 	busy=false
@@ -4410,12 +4427,48 @@ func model_identity(unit: Dictionary) -> Dictionary:
 	if unit.has("parley_id"):visual.team="player"
 	return visual
 
-func make_fighter(u,position) -> Node3D:
+func prepare_forecast_fighters(attacker: Dictionary,defender: Dictionary):
+	if busy or not can_show_exchange(attacker,defender):return
+	if forecast_match==[attacker,defender]:return
+	clear_forecast_fighters()
+	forecast_match=[attacker.duplicate(true),defender.duplicate(true)]
+	var preparation=forecast_preparation
+	# Let the forecast draw first. A short delay filters out quick target changes.
+	await get_tree().create_timer(.16).timeout
+	for unit in forecast_match:
+		if preparation!=forecast_preparation:return
+		if screen!="battle" or busy or is_instance_valid(battle_menu):
+			clear_forecast_fighters();return
+		forecast_fighters[unit.id]=make_fighter(unit,Vector3.ZERO,forecast_stage)
+		await get_tree().process_frame
+
+func clear_forecast_fighters():
+	forecast_preparation+=1
+	forecast_match=[]
+	release_prepared_fighters(forecast_fighters)
+
+func release_prepared_fighters(prepared: Dictionary):
+	for fighter in prepared.values():
+		if is_instance_valid(fighter):fighter.queue_free()
+	prepared.clear()
+
+func place_combat_fighter(unit: Dictionary,position: Vector3,prepared: Dictionary) -> Node3D:
+	var fighter=prepared.get(unit.id)
+	prepared.erase(unit.id)
+	if not is_instance_valid(fighter):return make_fighter(unit,position)
+	fighter.reparent(stage,false);fighter.position=position
+	return fighter
+
+func can_show_exchange(a: Dictionary,b: Dictionary) -> bool:
+	return preferences.show_cinematic(a.team) and a.team!=game.Watch.TEAM and b.team!=game.Watch.TEAM and not game.Paper.is_runner(a) and not game.Paper.is_runner(b) and not game.Press.part(a) and not game.Press.part(b)
+
+func make_fighter(u,position,parent: Node3D=null) -> Node3D:
+	var destination=stage if parent==null else parent
 	var visual=model_identity(u)
 	for builder in selected_model_builders():
-		var actor=builder.build(stage,visual,position,true)
+		var actor=builder.build(destination,visual,position,true)
 		if actor!=null:return actor
-	return fighters.build(stage,visual,position)
+	return fighters.build(destination,visual,position)
 
 func staff_healing(healer,recipient,amount: int,before: Dictionary={},art="",exchange: Dictionary={}):
 	var revived=amount>0 and recipient.hp==amount
@@ -4494,15 +4547,16 @@ func present_commander_challenge(challenge: Dictionary,on_map: bool):
 		await combat_pause(clampf(.55+entry.line.length()*.018,1.45,2.75) if challenge.has("lines") else 1.45)
 		if is_instance_valid(caption):caption.free()
 
-func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties=true,prior_sight=null):
-	if events.is_empty():return
+func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties=true,prior_sight=null,prepared: Dictionary={}):
+	if events.is_empty():release_prepared_fighters(prepared);return
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
 	var retreat: Dictionary=events[0].get("mounted_retreat",{})
 	var origins=exchange_origins(events)
 	a=at_exchange_start(a,origins);b=at_exchange_start(b,origins)
 	skip_combat=false
 	map_navigation.stop()
-	if a.team==game.Watch.TEAM or b.team==game.Watch.TEAM or game.Paper.is_runner(a) or game.Paper.is_runner(b) or game.Press.part(a) or game.Press.part(b) or not preferences.show_cinematic(a.team):
+	if not can_show_exchange(a,b):
+		release_prepared_fighters(prepared)
 		music_mix(true)
 		if not challenge.is_empty():await present_commander_challenge(challenge,true)
 		await map_combat_feedback(events,prior_sight)
@@ -4559,6 +4613,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	map_viewport.size_changed.disconnect(refit_approach)
 	var close_map_view=map_navigation.capture_view()
 	if skip_combat:
+		release_prepared_fighters(prepared)
 		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units)
 		return
 	var map_x_a=camera.unproject_position(map_position(game.pos(a))).x
@@ -4580,8 +4635,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if events.any(func(event):return event.has("edge_spell") and not event.get("support_strike",false)):spacing=2.5
 	if not staff_exchange and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
 		spacing=CombatCamera.archery_spacing(game.distance(a,b))
-	var actor=make_fighter(a,Vector3(35-opening_direction*spacing,0,0))
-	var defender=make_fighter(b,Vector3(35+opening_direction*spacing,0,0))
+	var actor=place_combat_fighter(a,Vector3(35-opening_direction*spacing,0,0),prepared)
+	var defender=place_combat_fighter(b,Vector3(35+opening_direction*spacing,0,0),prepared)
+	release_prepared_fighters(prepared)
 	actor.rotation.y=-opening_direction*PI/2;defender.rotation.y=opening_direction*PI/2
 	var contact_terrain=arena_context.terrain
 	for pair in [[actor,a],[defender,b]]:

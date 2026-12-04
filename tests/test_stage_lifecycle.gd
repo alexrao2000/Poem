@@ -67,5 +67,49 @@ func run():
  a=app.game.units.filter(func(unit):return unit.id==a.id)[0];b=app.game.units.filter(func(unit):return unit.id==b.id)[0]
  await app.cinematic(a,b,[{"actor":a.id,"target":b.id,"damage":1,"remaining":19,"hit":true,"crit":false}],{a.id:20,b.id:20})
  await verify_suspended(app)
+ await verify_forecast_preparation(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: four real encounters suspend hidden animation/skeleton work, resume after skip/victory, free replaced actors and reopen an animated outfit preview without changing campaign/RNG/speed");quit()
+
+func verify_forecast_preparation(app):
+ for mode in ["cancel","ready","skip","map"]:
+  app.busy=false;app.selected=null;app.target=null;app.origin=null
+  app.game.new_campaign();app.game.start_battle()
+  app.preferences.values.combat="map" if mode=="map" else "all"
+  app.preferences.values.auto_end=false
+  var ally=app.game.living("player")[0];var foe=app.game.living("enemy")[0]
+  ally.x=8;ally.y=4;foe.x=9;foe.y=4
+  app.game.units=[ally,foe];app.make_map();app.show_battle()
+  var saved=app.game.save_data("battle").duplicate(true);var rng=app.game.rng.state
+  app.click_tile(app.game.pos(ally));app.click_tile(app.game.pos(foe))
+  assert(app.target==foe,"The %s scenario opens an attack forecast"%mode)
+  for frame in 60:
+   if app.forecast_fighters.size()==2:break
+   await process_frame
+  assert(app.game.save_data("battle")==saved and app.game.rng.state==rng,"The displayed forecast only prepares visual actors")
+  if mode=="map":
+   assert(app.forecast_stage.get_child_count()==0)
+   continue
+  assert(app.forecast_stage.get_child_count()==2 and app.forecast_fighters.size()==2)
+  var before=app.forecast_fighters.values().map(func(actor):return weakref(actor))
+  for reference in before:
+   var actor=reference.get_ref()
+   assert(actor is Imported and not actor.can_process() and not actor.is_visible_in_tree())
+  if mode=="cancel":app.cancel_selection()
+  else:
+   var entered=[]
+   var observe=func(node):
+    if node is Imported:entered.append(node.get_instance_id())
+   var early_skip=func(node):
+    if mode=="skip" and node.name=="CombatPlayback":app.skip_combat=true
+   var expected=before.map(func(reference):return reference.get_ref().get_instance_id())
+   app.stage.child_entered_tree.connect(observe)
+   app.ui.child_entered_tree.connect(early_skip)
+   await app.player_attack()
+   if app.ui.child_entered_tree.is_connected(early_skip):app.ui.child_entered_tree.disconnect(early_skip)
+   app.stage.child_entered_tree.disconnect(observe)
+   assert(entered==expected if mode=="ready" else entered.is_empty(),"Confirm uses both prepared rigs, while Skip avoids opening the arena")
+  await process_frame
+  assert(app.forecast_stage.get_child_count()==0 and app.forecast_fighters.is_empty())
+  if mode!="ready":assert(before.all(func(reference):return reference.get_ref()==null))
+ print("PASS: attack previews prepare two suspended fighters, reuse them on Confirm, and release them on cancel or early Skip. Quick Map does no rig preparation.")
