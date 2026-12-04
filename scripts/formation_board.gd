@@ -10,6 +10,8 @@ const COLORS={".":"aeb58f","p":"cab58d","=":"ad9371","f":"758d70","h":"a19a79","
 var chapter={}
 var draft=[]
 var defaults=[]
+var start_tiles=[]
+var forward_deployment=false
 var units={}
 var map_sprites: RefCounted
 var preview_rules
@@ -35,6 +37,7 @@ var cell_size=0.0
 func configure(game,catalog: RefCounted):
  name="FormationBoard";chapter=game.info().duplicate(true);map_sprites=catalog
  draft=game.deployment_slots();defaults=game.deployment_slots(false)
+ forward_deployment=game.forward_deployment
  preview_rules=game.get_script().new(game.content)
  if preview_rules.restore_save(game.save_data("camp"))!="camp":
   push_error("Formation preview could not restore the preparation state");return
@@ -64,7 +67,11 @@ func choose(index: int):
  refresh();changed.emit()
 
 func restore_defaults():
- draft=defaults.duplicate();selected=-1;inspected_id="";danger.clear();refresh();changed.emit()
+ draft=defaults.duplicate();forward_deployment=false;selected=-1;inspected_id="";danger.clear();refresh();changed.emit()
+
+func set_forward_deployment(enabled: bool):
+ if enabled and preview_rules.forward_approach(preview_rules.info(),preview_rules.story_seen).is_empty():return
+ forward_deployment=enabled;selected=-1;refresh();changed.emit()
 
 func inspected_unit() -> Dictionary:
  for unit in contacts:
@@ -91,7 +98,7 @@ func deployment_area(dimensions: Vector2i) -> Rect2i:
  if not focus_starts:return Rect2i(Vector2i.ZERO,dimensions)
  var first=dimensions-Vector2i.ONE
  var last=Vector2i.ZERO
- for point in chapter.deployment_positions:
+ for point in start_tiles:
   var tile=Vector2i(point[0],point[1]);first=first.min(tile);last=last.max(tile)
  var extent=(last-first+Vector2i(9,9)).max(Vector2i(12,9)).min(dimensions)
  var origin=(first+last-extent+Vector2i.ONE)/2
@@ -118,9 +125,11 @@ func refresh_contacts():
   contact_button_added.emit(button)
 
 func refresh():
- var positions_changed=draft!=preview_order
+ var positions_changed=draft!=preview_order or preview_rules.forward_deployment!=forward_deployment
  if positions_changed:
   if not preview_rules.set_formation_order(draft):return
+  preview_rules.forward_deployment=forward_deployment
+  start_tiles=preview_rules.deployment_tiles()
   preview_rules.start_battle();preview_order=draft.duplicate()
   refresh_contacts()
  for index in range(foes.size()):
@@ -135,7 +144,7 @@ func refresh():
  for index in range(slots.size()):
   var unit=units.get(draft[index],{})
   slots[index].set_pressed_no_signal(index==selected)
-  var tile=chapter.deployment_positions[index];var threatened=danger.has(Vector2i(tile[0],tile[1])) or all_danger.has(Vector2i(tile[0],tile[1]))
+  var tile=start_tiles[index];var threatened=danger.has(Vector2i(tile[0],tile[1])) or all_danger.has(Vector2i(tile[0],tile[1]))
   slots[index].get_node("ThreatBadge").visible=threatened
   slots[index].tooltip_text="Slot %d · %s"%[index+1,unit.get("name","Empty")]+("\nInside possible enemy attack reach" if threatened else "")
   slots[index].get_node("AllySprite").texture=map_sprites.preview_sprite(unit) if not unit.is_empty() else null
@@ -151,7 +160,7 @@ func arrange():
  var gutter=minf(.5 if compact else 1.0,maxf(0.0,(cell_size-10.0)*.5))
  map_rect=Rect2((size-dimensions*cell_size)*.5,dimensions*cell_size)
  for index in range(slots.size()):
-  var point=chapter.deployment_positions[index]
+  var point=start_tiles[index]
   var button=slots[index]
   button.position=map_position(Vector2i(point[0],point[1]))+Vector2.ONE*gutter
   button.size=Vector2.ONE*(cell_size-2*gutter)

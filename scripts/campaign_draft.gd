@@ -576,6 +576,11 @@ func structural_problem(document) -> String:
   for beat in outcomes:
    if beat is Dictionary and beat.has("bridge") and not point_valid(beat.bridge):return "Choose a water tile for the promised bridge."
    if beat is Dictionary and beat.has("ferry") and not valid_text(beat.ferry,32):return "Choose a ferry to launch at deployment."
+   if beat is Dictionary and beat.has("approach"):
+    var approach=beat.approach
+    if not approach is Dictionary or not valid_text(approach.get("name"),40) or approach.name.strip_edges().is_empty():return "Name the forward approach."
+    var positions=approach.get("positions",null)
+    if not positions is Array or positions.is_empty() or positions.size()>2 or not positions.all(point_valid):return "Set one or two forward starting tiles."
    if beat is Dictionary and beat.has("guard"):
     var guard=beat.guard
     if not guard is Dictionary or not valid_text(guard.get("standard"),64) or not valid_text(guard.get("company"),55):return "Choose a standard and name its local company."
@@ -1347,6 +1352,7 @@ func route_link_problem(index: int) -> String:
   candidates.append(talk.recruit)
   if not talk.speaker.is_empty() and not data.recruits.any(func(person):return person.id==talk.speaker and not person.chapter.is_empty() and index_for(person.chapter)<=index):return "Choose a speaker available by this chapter."
  var launches={}
+ var has_approach=false
  var ferries=Rules.Ferries.sites(chapter.level).map(func(site):return site.id)
  for beat in data.chapters[index].get("outcomes",[]):
   var source=index_for(beat.chapter)
@@ -1359,6 +1365,19 @@ func route_link_problem(index: int) -> String:
    if beat.at!="opening" or beat.ferry not in ferries:return "Choose an existing ferry for the opening consequence."
    if launches.has(beat.ferry):return "Give each ferry one launch condition."
    launches[beat.ferry]=true
+  if beat.has("approach"):
+   if beat.at!="opening" or has_approach:return "Assign one forward approach to an opening consequence."
+   var level=battle_level(index)
+   if beat.approach.positions.size()>=level.deployment_positions.size():return "Leave at least one starting tile on the main approach."
+   var fixed_tiles=level.deployment_positions.map(Rules.Winch.point)
+   fixed_tiles.append_array(Rules.marked_objective_tiles(level))
+   fixed_tiles.append_array((level.enemies+level.hard_enemies).map(func(foe):return Rules.Winch.point(foe.position)))
+   fixed_tiles.append_array(level.get("exits",[]).map(func(gate):return Rules.Winch.point(gate.position)))
+   for position in beat.approach.positions:
+    var tile=Rules.Winch.point(position)
+    if not walkable(level,position) or tile in fixed_tiles:return "Give the forward approach its own clear starting tiles."
+    fixed_tiles.append(tile)
+   has_approach=true
   if source==index and beat.event in Rules.Forks.EVENTS:return "A march choice can affect story scenes after leaving its council."
   if beat.event not in Outcomes.events(data.chapters[source].level,data.chapters[source].get("exchanges",[])):return "Choose an existing battlefield event for the story consequence."
  var level=data.chapters[index].level
@@ -1560,6 +1579,8 @@ func compile(include_save_signature=true) -> Dictionary:
     if beat.has("ferry"):
      for site in Rules.Ferries.sites(level):
       if site.id==beat.ferry:site.ferry.launch={"token":outcome_token,"seen":beat.seen}
+    if beat.has("approach"):
+     level.forward_approach=beat.approach.merged({"token":outcome_token,"seen":beat.seen}).duplicate(true)
     cinematic.outcomes.append({"at":beat.at,"token":outcome_token,"seen":beat.seen,"lines":beat.lines.duplicate(true)})
   scenes.append(cinematic)
  var roster_by_id={}

@@ -1014,6 +1014,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front("8813d9765aa6edc73bce1ab5e0043c6be1f32c33d11ce2e9a67606ee7447c49c")
 		roads_between_template.content.prior_charter_signatures.push_front("c5bcb500cd3953c8a14593998f7e4313881211f90ae6bb61382d4e567a79d84e")
+		roads_between_template.content.prior_charter_signatures.push_front("fbf9739268298c99c2284d522a5cdc1b37e18f28ad9ca936b7d9d4a3cdffff86")
 		roads_between_template.content.prior_charter_signatures.push_front(before_engine_anchors)
 		roads_between_template.content.prior_charter_signatures.push_front("eca2b64da0bab35e97f23880e1c6dde0b823417bc329b0f31699f840ae13d504")
 		roads_between_template.content.prior_charter_signatures.push_front("00629423cdd6ddaefbe9ed6b72222705257a16952546d664199a20c5136ba007")
@@ -1291,6 +1292,9 @@ func show_camp():
 	left.add_child(InterfaceSkin.Divider.new())
 	var briefing=scrolling_column(left)
 	label_in(briefing,game.info().intro,21)
+	var approach=game.forward_approach(game.info(),game.story_seen)
+	if not approach.is_empty():
+		label_in(briefing,"%s approach available in Positions."%approach.name,17,GOLD).name="AlternateApproachBrief"
 	var trials=game.trials
 	var trial_history=trials.credits>0 or not trials.purchases.is_empty() or not trials.events.is_empty() or not trials.read_scenes.is_empty()
 	if trials.flags.values().has(true) or trial_history:
@@ -1312,7 +1316,10 @@ func show_camp():
 		"Permadeath ON" if game.permadeath else "Permadeath OFF",game.available().filter(func(member):return not game.Fatigue.resting(game,member)).size(),game.deployed.size(),deployment_limit],18).name="DeploymentCount"
 	var deployment_row=HBoxContainer.new();deployment_row.add_theme_constant_override("separation",8);left.add_child(deployment_row)
 	InterfaceSkin.primary(button_in(deployment_row,"Deploy company  >",deploy_company,game.deployed.is_empty())).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	button_in(deployment_row,"Positions",show_formation,game.deployed.is_empty()).name="OpenFormation"
+	var positions=button_in(deployment_row,"Positions",show_formation,game.deployed.is_empty())
+	positions.name="OpenFormation"
+	if not approach.is_empty():
+		positions.tooltip_text="Choose who starts on the %s approach."%approach.name
 	var tools_row=HBoxContainer.new();tools_row.add_theme_constant_override("separation",8);left.add_child(tools_row)
 	button_in(tools_row,"Save campaign",func():save_with_feedback("camp")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(tools_row,"Options",func():show_options("camp")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1399,6 +1406,15 @@ func show_formation():
 	for slot in board.slots:interface_audio.watch(slot)
 	var details=VBoxContainer.new();details.custom_minimum_size.x=240;row.add_child(details)
 	label_in(details,"%02d / %s"%[game.chapter+1,game.info().title],23,GOLD)
+	var approach=game.forward_approach(game.info(),game.story_seen)
+	var forward: CheckButton
+	if not approach.is_empty():
+		forward=CheckButton.new();forward.name="FormationForwardApproach";forward.text=approach.name
+		forward.button_pressed=board.forward_deployment
+		var capacity=board.draft.size()
+		forward.tooltip_text="Move slot %d to the forward approach."%capacity if approach.positions.size()==1 else "Move slots %d and %d to the forward approach."%[capacity-1,capacity]
+		details.add_child(forward);interface_audio.watch(forward)
+		forward.toggled.connect(board.set_forward_deployment)
 	var enemy_choice=OptionButton.new();enemy_choice.name="FormationEnemyChoice"
 	enemy_choice.clip_text=true;enemy_choice.fit_to_longest_item=false;details.add_child(enemy_choice)
 	interface_audio.watch(enemy_choice);enemy_choice.item_selected.connect(func(index):board.inspect_enemy(enemy_choice.get_item_metadata(index)))
@@ -1436,6 +1452,7 @@ func show_formation():
 	all_reach.text="Scouted reach [R]" if board.fog_active else "All enemy reach [R]"
 	legend_row.add_child(all_reach);all_reach.toggled.connect(board.set_all_reach);interface_audio.watch(all_reach)
 	var refresh=func():
+		if forward!=null:forward.set_pressed_no_signal(board.forward_deployment)
 		var enemy=board.inspected_unit();var inspecting=not enemy.is_empty()
 		var previous_view=inspector.visible
 		inspector.visible=inspecting;slot_list.visible=not inspecting
@@ -1464,7 +1481,9 @@ func show_formation():
 	board.changed.connect(refresh);refresh.call()
 	var actions=HBoxContainer.new();actions.add_theme_constant_override("separation",12);frame.add_child(actions)
 	button_in(actions,"Apply formation",func():
-		if game.set_formation_order(board.draft):show_camp();persist_campaign("camp",true,"formation")).name="ApplyFormation"
+		if game.set_formation_order(board.draft):
+			game.forward_deployment=board.forward_deployment
+			show_camp();persist_campaign("camp",true,"formation")).name="ApplyFormation"
 	button_in(actions,"Cancel",show_camp).name="CancelFormation"
 
 func show_campaign_route(view: String="campaign_route"):

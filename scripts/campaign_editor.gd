@@ -1221,6 +1221,7 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
      launch.name="OutcomeFerry"+str(index)
      for number in launch.item_count:launch.set_item_text(number,names[launch.get_item_metadata(number)])
      field_label(panel,"Ferry ready at deployment",launch)
+    build_forward_approach(panel,record,beat,index)
     var posts=draft.local_guard_posts(selected)
     if not posts.is_empty() or beat.has("guard"):
      var guard=beat.get("guard",{})
@@ -1237,6 +1238,30 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
    var source=sources[-1]
    list.append({"at":kind,"chapter":source.chapter,"event":source.event,"seen":true,"lines":[]})
    record.outcomes=list;build_outcomes(panel,record);changed(),sources.is_empty() or list.size()>=Draft.Outcomes.BRANCH_LIMIT)
+
+func build_forward_approach(panel: VBoxContainer,record: Dictionary,beat: Dictionary,index: int):
+ var authored=beat.get("approach",{})
+ var enabled=CheckButton.new();enabled.name="OutcomeForwardApproach"+str(index)
+ enabled.text="Offer a forward approach";enabled.button_pressed=not authored.is_empty();panel.add_child(enabled)
+ enabled.toggled.connect(func(value):
+  if value:beat.approach={"name":"Forward approach","positions":[[0,0]]}
+  else:beat.erase("approach")
+  build_outcomes(panel,record);changed())
+ if authored.is_empty():return
+ field_label(panel,"Approach name",line_edit(authored.name,"Name on Positions",40,func(value):authored.name=value;changed()))
+ var dimensions=Vector2i(record.level.map[0].length(),record.level.map.size())
+ for i in authored.positions.size():
+  var center=authored.positions[i]
+  var coordinates=row(panel)
+  for axis in 2:
+   var field=spin(center[axis],0,dimensions[axis]-1,func(value):center[axis]=int(value);changed())
+   field.name="OutcomeForwardTile_%d_%d_%d"%[index,i,axis]
+   field_label(coordinates,"Tile %d %s"%[i+1,"X" if axis==0 else "Y"],field)
+  if i==1:action(coordinates,"Remove",func():
+   authored.positions.pop_back();build_outcomes(panel,record);changed())
+ if authored.positions.size()==1:
+  action(panel,"Add second forward tile",func():
+   authored.positions.append([0,0]);build_outcomes(panel,record);changed())
 
 func build_section_relief(panel: VBoxContainer,record: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()

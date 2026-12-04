@@ -779,6 +779,10 @@ Enable **Camp experience** to bank 75 XP after a chapter victory, up to a compan
 
 Try **Debug → Choose an experiment setup → Lessons at Kingsroad** with 150 XP and two recruits close to a level. In the editor, set a custom award of 0–300 XP in the chapter’s **Story** workspace.
 
+### The north saddle
+
+If Kes reaches the bindery in the Drowned Archive, his letters lead to a sheltered route onto the abbey road in Chapter 26. In **Positions**, turn on **North saddle** and choose who goes in slots five and six. The other slots stay on the south road. Apply the formation to commit the choice. The north pair can reach the abbey earlier, with the rest of the company still working its way across the valley. Try **The road Kes brought back** in Debug to plan and deploy the split.
+
 ### The wagon warrant
 
 Chapter 26 gives the millers one train of wagons and two places to send it. Spend a recruit’s action at the Warm Granary before enemy phase four to deliver winter grain to the quarry. The Ash road riders take the sacks home and the signed receipt comes back at the charter meeting. Or reach the mill before enemy phase seven to turn the wagons across the bridge and cut off the Southern levy company. The other reserve still arrives. Keeping the wagons out of the fight leaves both reserves in play.

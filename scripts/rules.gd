@@ -60,6 +60,7 @@ var ink_deadlines: Dictionary={}
 var faded_ink_roads: Array=[]
 var deployed: Array = []
 var formation_order: Array = []
+var forward_deployment=false
 var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var camp_experience=0
@@ -192,6 +193,7 @@ func new_campaign(permadeath_enabled=false):
 	for u in roster:initialize_recruit(u)
 	deployed = content.get("opening_company",["lyra", "oren", "sera", "ivo"]).duplicate()
 	formation_order.clear()
+	forward_deployment=false
 
 func initialize_recruit(unit: Dictionary):
 	unit.erase("growth_rates")
@@ -420,6 +422,17 @@ func deployment_slots(use_formation=true) -> Array:
 		if id not in slots:slots[slots.find("")]=id
 	return slots
 
+static func forward_approach(level: Dictionary,seen: Array) -> Dictionary:
+	var approach=level.get("forward_approach",{})
+	return approach if not approach.is_empty() and (approach.token in seen)==approach.seen else {}
+
+func deployment_tiles() -> Array:
+	var tiles=info().get("deployment_positions",[[1,3],[1,4],[1,5],[2,3],[2,4],[2,5]])
+	var approach=forward_approach(info(),story_seen) if forward_deployment else {}
+	if approach.is_empty():return tiles
+	var forward=approach.positions
+	return tiles.slice(0,tiles.size()-forward.size())+forward
+
 func deployment_units() -> Array:
 	var ready=available();var result=[]
 	for id in deployment_slots():
@@ -490,7 +503,7 @@ func start_battle():
 	turn = 1
 	phase = "player"
 	standard_hold_turn = 0
-	var spots = info().get("deployment_positions",[[1,3],[1,4],[1,5],[2,3],[2,4],[2,5]])
+	var spots=deployment_tiles()
 	var placement=deployment_slots()
 	for u in deployment_units():
 		var index=placement.find(u.id)
@@ -1175,6 +1188,7 @@ func advance_chapter():
 		for id in trials.injuries:
 			if trials.injuries[id]==chapter+1:trials.injuries[id]=next
 	chapter=next
+	forward_deployment=false
 	standard_hold_turn=0
 	enemy_waves.clear()
 	if chapter>=content.chapters.size():
@@ -1362,6 +1376,7 @@ func matches_layout_signature(signature: String) -> bool:
 
 func save_data(stage: String,include_rewind=true) -> Dictionary:
 	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units if evacuated.is_empty() else units+evacuated,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}
+	if forward_deployment:saved.forward_deployment=true
 	if stage=="battle" and not bell_uses.is_empty():saved.bell_uses=bell_uses.duplicate()
 	if stage=="battle" and not wall_damage.is_empty():saved.wall_damage=wall_damage.duplicate()
 	if stage=="battle" and not surrenders.is_empty():saved.surrenders=surrenders.duplicate(true)
@@ -1536,7 +1551,11 @@ func valid_current_save(data) -> bool:
 		if not id is String or not ids.has(id) or deployment_ids.has(id):return false
 		if ids[id].get("fallen",false):return false
 		deployment_ids[id]=true
-	var capacity=int(content.chapters[int(data.chapter)].deployment)
+	var deployment_level=content.chapters[int(data.chapter)]
+	var forward=data.get("forward_deployment",false)
+	if not forward is bool:return false
+	if forward and forward_approach(deployment_level,data.get("story_seen",[])).is_empty():return false
+	var capacity=int(deployment_level.deployment)
 	# Earlier authored saves could select up to six allies on smaller maps.
 	if content.has("authoring_signature"):capacity=maxi(capacity,LEGACY_DEPLOYMENTS)
 	if data.deployed.size()>capacity:return false
@@ -1731,6 +1750,7 @@ func restore_save(data) -> String:
 	battle_supports=data.get("battle_supports",{}).duplicate(true)
 	chapter=int(data.chapter);turn=int(data.turn);phase=data.phase;roster=data.roster;units=data.units;deployed=data.deployed;completed=data.completed;rng.state=int(data.rng)
 	formation_order=data.get("formation_order",[])
+	forward_deployment=data.get("forward_deployment",false)
 	civilian_tiles=data.get("civilian_tiles",{})
 	dispatch=data.get("dispatch",{})
 	enemy_waves=data.get("enemy_waves",[])

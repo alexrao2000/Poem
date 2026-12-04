@@ -2932,10 +2932,15 @@
           "chapter": "archive",
           "event": "kes",
           "seen": true,
+          "approach": {"name": "North saddle", "positions": [[12, 7], [13, 7]]},
           "lines": [
             {
               "speaker": "narrator",
               "text": "Six letters come back to the bindery. Five hold addresses. The sixth holds a train of little paper boats, folded from the old levy notice. Kes hangs them over the stove where he dried the originals."
+            },
+            {
+              "speaker": "narrator",
+              "text": "One letter gives directions to a shepherd’s fold above the abbey road. Kes walks it twice before he puts the shortcut on Lyra’s map. Two scouts could wait there out of sight."
             }
           ]
         },

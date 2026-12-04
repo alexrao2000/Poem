@@ -1,6 +1,7 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 const Valley=preload("res://scripts/world_map_battle.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 
@@ -39,9 +40,74 @@ func run():
 	level.site_scenes=level.site_scenes.filter(func(site):return site.id!="mill_blockade")
 	assert(not Rules.ReserveOrders.valid_orders(level))
 	verify_east_stair(compiled,index)
+	await verify_forward_approach(draft,compiled,index)
 	await verify_cart(compiled,index)
 	print("PASS: both linked routes on the final table, deadlines, exclusive interceptions, chapter retry, suspended saves, divergent closing, campaign authoring and visible order pieces")
 	quit()
+
+func verify_forward_approach(draft,compiled: Dictionary,index: int):
+	var game=Rules.new(compiled.content);game.chapter=index-1
+	game.trials.flags.civilians=true;game.start_battle()
+	var escort=game.Civilians.active(game).filter(func(site):return site.id=="kes")[0]
+	for enemy in game.living("enemy"):enemy.hp=0
+	for step in 15:
+		game.Civilians.advance(game)
+		if game.Civilians.active(game).is_empty():break
+	var token=game.site_scene_token(escort)
+	assert(token in game.story_seen and game.finish_chapter() and game.chapter==index)
+	var approach=game.forward_approach(game.info(),game.story_seen)
+	assert(approach.token==token and approach.positions.map(Rules.Winch.point)==[Vector2i(12,7),Vector2i(13,7)])
+	assert(game.forward_approach(game.info(),[game.Civilians.taken(index-1,"kes")]).is_empty())
+	assert(game.deployment_tiles()==game.info().deployment_positions)
+	assert(Draft.Outcomes.lines(compiled.story,index,"opening",game.story_seen).any(func(line):return "shepherd’s fold" in line.text))
+	var loaded_draft=Draft.new()
+	assert(loaded_draft.decode(draft.encode()).is_empty() and loaded_draft.playtest_problem().is_empty())
+	var branch=loaded_draft.data.chapters[index].outcomes.filter(func(beat):return beat.has("approach"))[0]
+	branch.approach.positions[1]=branch.approach.positions[0].duplicate()
+	assert(loaded_draft.route_link_problem(index).contains("clear starting tiles"))
+	branch.approach.positions[1]=loaded_draft.data.chapters[index].level.enemies[0].position
+	assert(loaded_draft.route_link_problem(index).contains("clear starting tiles"))
+	branch.approach.positions[1]=[20,7]
+	assert(loaded_draft.route_link_problem(index).contains("clear starting tiles"))
+	assert(Debug.start(game,"council_north_saddle",74201))
+	var app=load("res://main.tscn").instantiate()
+	app.settings_path="";app.save_path="/private/tmp/poem-north-saddle-%d.json"%Time.get_ticks_usec()
+	root.add_child(app);await process_frame
+	app.game=game;app.story=compiled.story
+	var camp=game.save_data("camp").duplicate(true)
+	app.show_formation();await process_frame
+	var forward=app.ui.find_child("FormationForwardApproach",true,false)
+	var board=app.ui.find_child("FormationBoard",true,false)
+	assert(not forward.button_pressed and Rules.Winch.point(board.start_tiles[4])==Vector2i(4,22))
+	var default_scout=board.preview_rules.at(Vector2i(4,22))
+	var abbey=Vector2i(20,7)
+	var long_way=board.preview_rules.reachable(default_scout,{},60)[abbey]
+	forward.button_pressed=true
+	assert(board.start_tiles.slice(4).map(Rules.Winch.point)==[Vector2i(12,7),Vector2i(13,7)] and game.save_data("camp")==camp)
+	assert(board.preview_rules.reachable(board.preview_rules.at(Vector2i(12,7)),{},60)[abbey]==8 and long_way>=24)
+	board.choose(board.draft.find("recruit_tem"));board.choose(4)
+	app.ui.find_child("CancelFormation",true,false).pressed.emit()
+	assert(game.save_data("camp")==camp)
+	app.show_formation();await process_frame
+	app.ui.find_child("FormationForwardApproach",true,false).button_pressed=true
+	board=app.ui.find_child("FormationBoard",true,false)
+	var tem_slot=board.draft.find("recruit_tem")
+	if tem_slot!=4:board.choose(tem_slot);board.choose(4)
+	app.ui.find_child("ApplyFormation",true,false).pressed.emit()
+	var loaded=Rules.new(compiled.content)
+	assert(loaded.load_game(app.save_path)=="camp" and loaded.forward_deployment)
+	assert(loaded.deployment_slots()[4]=="recruit_tem")
+	var forged=loaded.save_data("camp").duplicate(true);forged.story_seen.erase(token)
+	assert(not loaded.valid_save(forged))
+	loaded.start_battle()
+	var starting=Vector2i(12,7)
+	var scout=loaded.at(starting)
+	assert(scout.id=="recruit_tem" and loaded.at(Vector2i(4,20)).team=="player")
+	assert(loaded.move_unit(scout,Vector2i(12,8)) and loaded.wait_unit(scout))
+	assert(loaded.import_code(loaded.export_code("battle"))=="battle" and loaded.forward_deployment and loaded.at(Vector2i(12,8)).id=="recruit_tem")
+	assert(loaded.rewind.use(loaded) and loaded.at(starting).id=="recruit_tem")
+	await Shutdown.dispose(app)
+	print("PASS: escorting Kes unlocks a read-only formation preview, commits two selected forward slots, and preserves them across camp, battle transfer and phase recall")
 
 func verify_east_stair(compiled: Dictionary,index: int):
 	for recovered in [false,true]:
