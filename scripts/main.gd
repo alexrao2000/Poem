@@ -499,7 +499,8 @@ func add_field_map():
 	field_map.tile_pressed.connect(func(tile: Vector2i):
 		if screen!="battle" or busy or target!=null:return
 		map_navigation.center_ground_point(map_position(tile))
-		if field_map.reports.has(tile) or tile in game.Fog.relay_points(game) or tile in field_map.reserve_approaches:terrain_card.inspect(game,tile,selected))
+		if field_map.ink_paths.has(tile) or field_map.sites.get(tile)=="dry_well":preview_route(tile)
+		elif field_map.reports.has(tile) or tile in game.Fog.relay_points(game) or tile in field_map.reserve_approaches:terrain_card.inspect(game,tile,selected))
 	field_map.refresh(game)
 
 func toggle_field_map():
@@ -6070,7 +6071,7 @@ func preview_route(destination: Vector2i):
 			route_preview.get_node("SignalLightPreview").hide()
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING and not markers.has_node("InkRoadPreview"):
 		for site in game.site_events_at(destination):
-			if not site.has("floodgate") or not game.Fog.known(game,destination):continue
+			if not site.has("floodgate") or not game.Fog.known(game,destination) or game.Winch.ink_spent_elsewhere(game,site):continue
 			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 			scenery.Storybook.preview_crossing(route_preview,site,map_height)
 			break

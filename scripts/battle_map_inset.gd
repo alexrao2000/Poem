@@ -10,8 +10,10 @@ const ALLY=Color("c1e4df")
 const ENEMY=Color("efad91")
 const REPORT=Color("d7ad78")
 const OBJECTIVE=Color("ffd278")
+const INK_STROKE=Color("ffe6a4")
 const SITE_COLORS={"visit":Color("cbd2ab"),"crossing":Color("88d8d1"),
- "signal":Color("e8bb66"),"lit_signal":Color("fff1ad")}
+ "signal":Color("e8bb66"),"lit_signal":Color("fff1ad"),
+ "ink_well":Color("d6beec"),"dry_well":Color("9f95a3"),"paper_door":Color("f5cf9b")}
 
 var navigation
 var dimensions=Vector2i.ZERO
@@ -21,6 +23,8 @@ var enemies: Array[Vector2i]=[]
 var reports: Dictionary={}
 var objectives: Array[Vector2i]=[]
 var sites: Dictionary={}
+var ink_paths: Dictionary={}
+var hover_tile=Vector2i(-1,-1)
 var reserve_approaches: Array=[]
 var view: Dictionary={}
 
@@ -31,16 +35,22 @@ func arrange(navigator):
  mouse_filter=Control.MOUSE_FILTER_STOP
  texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
  resized.connect(queue_redraw)
+ mouse_exited.connect(clear_hover)
 
 func refresh(game):
  dimensions=game.board_size()
  var image=Image.create_empty(dimensions.x,dimensions.y,false,Image.FORMAT_RGB8)
  var limited=game.Fog.active(game)
  var seen=game.Fog.sight(game) if limited else {}
+ var level: Dictionary=game.info()
+ var folio=level.get("field_setting","")=="storybook"
  for y in dimensions.y:
   for x in dimensions.x:
    var tile=Vector2i(x,y)
-   var color: Color=GROUND.get(game.terrain(tile),GROUND["."])
+   var symbol: String=game.terrain(tile)
+   var color: Color=GROUND.get(symbol,GROUND["."])
+   if folio and symbol=="~":color=Color("514665")
+   if folio and symbol=="=":color=Color("e3ac74")
    if limited and not seen.has(tile):color=color.lerp(DARK,.64)
    image.set_pixel(x,y,color)
  terrain=ImageTexture.create_from_image(image)
@@ -59,7 +69,8 @@ func refresh(game):
   tooltip_text+=" Hollow amber diamonds show last sightings."
  if not reserve_approaches.is_empty():tooltip_text+=" Amber triangles mark approaching reserves."
  sites.clear()
- for event in game.info().get("site_scenes",[]):
+ ink_paths.clear()
+ for event in level.get("site_scenes",[]):
   var tile=Vector2i(event.position[0],event.position[1])
   if limited and not seen.has(tile):continue
   var signal_event=limited and event.get("signal_light",false)
@@ -67,8 +78,17 @@ func refresh(game):
    sites[tile]="lit_signal"
   elif game.unread_site_scene(event):
    if signal_event:sites[tile]="signal"
+   elif folio and event.has("floodgate"):
+    var dry=game.Winch.ink_spent_elsewhere(game,event)
+    sites[tile]="dry_well" if dry else "ink_well"
+    if not dry:ink_paths[tile]=[tile]+game.Winch.water_span(event)+[game.Winch.far_bank(event)]
+   elif folio and game.Winch.paper_door(level,event):
+    var wall: Vector2i=game.Winch.point(event.opens_tile)
+    sites[tile]="paper_door"
+    ink_paths[tile]=[tile,wall,wall+(wall-tile)]
    elif event.has("floodgate"):sites[tile]="crossing"
    elif not sites.has(tile):sites[tile]="visit"
+ if not ink_paths.is_empty():tooltip_text+="\nPoint at a violet well or gold paper door to trace its path."
  queue_redraw()
 
 func chart_rect() -> Rect2:
@@ -90,12 +110,26 @@ func _process(_delta):
  queue_redraw()
 
 func _gui_input(event):
+ if event is InputEventMouseMotion:
+  var tile=tile_at(event.position)
+  if tile!=hover_tile:
+   hover_tile=tile
+   queue_redraw()
+  return
  if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_LEFT or not event.pressed:return
- var area=chart_rect()
- if not area.has_point(event.position):return
- var cell=(event.position-area.position)*Vector2(dimensions)/area.size
- tile_pressed.emit(Vector2i(cell.floor()))
+ var tile=tile_at(event.position)
+ if tile.x<0:return
+ tile_pressed.emit(tile)
  accept_event()
+
+func tile_at(point: Vector2) -> Vector2i:
+ var area=chart_rect()
+ if not area.has_point(point):return Vector2i(-1,-1)
+ return Vector2i(((point-area.position)*Vector2(dimensions)/area.size).floor())
+
+func clear_hover():
+ hover_tile=Vector2i(-1,-1)
+ queue_redraw()
 
 func _draw():
  if terrain==null:return
@@ -103,6 +137,16 @@ func _draw():
  draw_rect(area.grow(1),Color("ac9365"),false,1)
  draw_texture_rect(terrain,area,false)
  draw_camera(area)
+ var path: Array=ink_paths.get(hover_tile,[])
+ if not path.is_empty():
+  for index in range(1,path.size()):
+   var first=chart_point(Vector2(path[index-1]),area)
+   var last=chart_point(Vector2(path[index]),area)
+   draw_line(first,last,DARK,3.25,true)
+   draw_line(first,last,INK_STROKE,1.5,true)
+  var landing=chart_point(Vector2(path[-1]),area)
+  draw_arc(landing,3.1,0,TAU,16,DARK,2.7,true)
+  draw_arc(landing,3.1,0,TAU,16,INK_STROKE,1.25,true)
  var radius=clampf(area.size.x/float(dimensions.x)*.53,2.8,3.6)
  for point in sites:
   var center=chart_point(Vector2(point),area)

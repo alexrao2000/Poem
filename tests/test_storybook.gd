@@ -3,6 +3,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Book=preload("res://scripts/storybook_field.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const FieldChart=preload("res://scripts/battle_map_inset.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
 
@@ -123,7 +124,12 @@ func check_shared_ink():
  var before=game.Fog.sight(game)
  var preview=game.Fog.ink_road_preview(game,upper,game.board_size(),before)
  assert(not before.has(foe_tile) and foe_tile in preview and game.terrain(Vector2i(24,9))=="~")
+ var chart=FieldChart.new();chart.refresh(game)
+ assert(chart.ink_paths.has(north) and chart.ink_paths.has(south))
  assert(game.Winch.lower(game,game.at(north))==upper and game.terrain(Vector2i(24,9))=="=")
+ chart.refresh(game)
+ assert(chart.sites[south]=="dry_well" and not chart.ink_paths.has(south) and not chart.ink_paths.has(north))
+ chart.free()
  assert(game.Fog.known(game,foe_tile) and game.ink_deadlines=={"clasp_ink":6})
  assert(game.Winch.ink_spent_elsewhere(game,lower) and game.Winch.lower(game,game.at(south)).is_empty())
  assert(not game.at(south).acted and game.terrain(Vector2i(24,17))=="~")
@@ -152,6 +158,10 @@ func check_paper_door():
  var before=game.Fog.sight(game)
  var preview=game.Fog.paper_door_preview(game,door,before)
  assert(not before.has(far) and far in preview and game.terrain(wall)=="#")
+ var chart=FieldChart.new();chart.refresh(game)
+ assert(chart.sites[Vector2i(10,13)]=="paper_door" and chart.ink_paths[Vector2i(10,13)]==[Vector2i(10,13),wall,far])
+ assert(far not in chart.enemies and not chart.ink_paths.has(Vector2i(13,12)))
+ chart.free()
  assert(not game.reachable(painter,{},4).has(far) and game.reachable(painter,{},4,true).get(far)==4)
  assert(not game.reachable(cutter,{},3).has(wall))
  game.trials.flags.engineering=false
@@ -195,6 +205,10 @@ func check_crooked_road():
  var before=game.Fog.sight(game)
  var preview=game.Fog.ink_road_preview(game,well,game.board_size(),before)
  assert(enemy not in game.Fog.enemies(game) and game.pos(enemy) in preview)
+ var chart=FieldChart.new();chart.refresh(game)
+ assert(chart.ink_paths[game.pos(painter)]==[game.pos(painter)]+span+[landing])
+ assert(game.pos(enemy) not in chart.enemies)
+ chart.free()
  assert(span.all(func(tile):return game.terrain(tile)=="~"))
  assert(game.Winch.lower(game,painter)==well and painter.acted and enemy in game.Fog.enemies(game))
  assert(game.Fog.sight(game).keys().filter(func(tile):return not before.has(tile))==preview)
@@ -801,6 +815,20 @@ func check_receding_wash(app):
  for skip in [false,true]:
   assert(game.import_code(initial)=="battle")
   app.game=game;app.make_map(false);app.show_battle()
+  await process_frame
+  var chart=app.field_map
+  var snapshot=game.save_data("battle")
+  var hover=InputEventMouseMotion.new()
+  hover.position=chart.chart_point(Vector2(well),chart.chart_rect())
+  chart._gui_input(hover)
+  assert(chart.hover_tile==well and chart.ink_paths.has(well) and game.pos(archer) not in chart.enemies)
+  var press=InputEventMouseButton.new()
+  press.position=hover.position;press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true
+  chart._gui_input(press)
+  assert(app.terrain_card.tile==well and app.terrain_card.dialogue.text.begins_with("Ink road"))
+  assert(game.save_data("battle")==snapshot)
+  chart.clear_hover()
+  assert(chart.hover_tile.x<0)
   app.click_tile(well)
   var painter=game.at(well)
   var road=game.Winch.control(game,painter)
@@ -832,6 +860,7 @@ func check_receding_wash(app):
   app.finish_dialogue()
   while app.busy:await process_frame
   assert(app.unit_nodes[archer_id].visible and app.objective_label.text!=objective and game.ink_deadlines.get(road.id)==3)
+  assert(not app.field_map.ink_paths.has(well) and game.pos(archer) in app.field_map.enemies)
  app.field_map_enabled=false
  print("PASS: the ink wash clears only the forecast tiles, holds the archer and enemy count until it lifts, and settles on Tab")
 

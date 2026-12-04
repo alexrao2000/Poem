@@ -568,6 +568,8 @@ Point at a scouted signal or use **Next site [J]** to see the squares it would l
 
 Press **I** to open the north-up field map. Gold pennants mark public objectives. Teal squares mark scouted crossing controls, gold squares mark signal lamps, and coral diamonds mark visible enemies. A lamp takes on a brighter gold after it is lit. Click a square on the chart to center the battlefield there while keeping your zoom.
 
+In the Folio, point at a scouted violet well or gold paper door on the field map to trace the crossing to its landing. Click its square to inspect the crossing on the battlefield. A dry well stays marked after its ink goes to another crossing. A painted road appears as solid ground on the chart. The preview leaves enemies concealed until the company sees them.
+
 Switch on **Scouting reports** to keep a patrol’s last observed square on the chart after it disappears into fog. A hollow amber diamond marks the old square. Click it to inspect the turn when the patrol was seen. Committed orders and the start of a player phase update the reports. Scouting the old square empty clears the mark. Seeing the patrol elsewhere updates its location. The reports travel with a battle save and return to their earlier state when you rewind the phase.
 
 At West Beacon, light the north rail, charcoal pass and eastern ladder signals to win before the seven-phase deadline. Press **G** to cycle the three stations, or open the field map with **I** and find their gold pennants. Finish an action on a station’s square to light it. The red shutter still turns back the signal corps. A completed relay brings the abbey’s answer and opens a plank across the ferry ditch at Scribe’s Close. In Debug, choose **The abbey answers** to begin with two signals lit.
