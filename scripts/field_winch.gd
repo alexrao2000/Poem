@@ -17,9 +17,16 @@ static func point(coords: Array) -> Vector2i:
 
 static func water_span(site: Dictionary) -> Array[Vector2i]:
  var result:Array[Vector2i]=[]
- var start=point(site.position)
+ var tile=point(site.position)
  var step:Vector2i=FLOOD_DIRECTIONS[site.floodgate.direction]
- for distance in range(1,int(site.floodgate.length)+1):result.append(start+step*distance)
+ var length=int(site.floodgate.length)
+ var jog=int(site.floodgate.get("jog",0))
+ for distance in range(1,length+1):
+  tile+=step
+  result.append(tile)
+  if jog!=0 and distance==ceili(length*.5):
+   tile+=Vector2i(-step.y,step.x)*jog
+   result.append(tile)
  return result
 
 static func lifted_span(site: Dictionary) -> Array[Vector2i]:
@@ -36,9 +43,11 @@ static func raised_token(index: int,site_id: String) -> String:
 
 static func far_bank(site: Dictionary) -> Vector2i:
  var step:Vector2i=FLOOD_DIRECTIONS[site.floodgate.direction]
- return point(site.position)+step*(int(site.floodgate.length)+1)
+ var sideways=Vector2i(-step.y,step.x)*int(site.floodgate.get("jog",0))
+ return point(site.position)+step*(int(site.floodgate.length)+1)+sideways
 
 static func spans_tile(site: Dictionary,tile: Vector2i) -> bool:
+ if site.floodgate.has("jog"):return tile in water_span(site)
  var offset=tile-point(site.position)
  var step:Vector2i=FLOOD_DIRECTIONS[site.floodgate.direction]
  var distance=offset.x*step.x+offset.y*step.y

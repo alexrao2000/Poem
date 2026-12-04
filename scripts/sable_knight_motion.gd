@@ -1,6 +1,7 @@
 extends RefCounted
 ## Sable keeps both feet planted as she shifts behind her shield. The fitted
-## right-arm solver aims the thrust or guides the javelin at launch.
+## right-arm solver aims the thrust or guides the javelin at launch. Her
+## critical loads behind a higher shield, opens at contact, then covers again.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Rotation=preload("res://scripts/skeletal_contact.gd")
@@ -9,11 +10,16 @@ const ROT=Animation.TYPE_ROTATION_3D
 const POS=Animation.TYPE_POSITION_3D
 const SCL=Animation.TYPE_SCALE_3D
 const THRUST="SableShieldThrust"
+const CRITICAL="SableShieldDrive"
 const GUARD="SableShieldBrace"
 const THROW="SableShieldThrow"
 const SET=.30
 const CONTACT=.46
 const RESET=.78
+const CRITICAL_SET=.42
+const CRITICAL_CONTACT=.60
+const CRITICAL_COVER=.97
+const CRITICAL_RESET=1.20
 const BRACE=.23
 const THROW_SET=.36
 const THROW_RELEASE=.51
@@ -29,6 +35,18 @@ const STRIKE_KEYS=[
  [CONTACT,Vector2(-.101,.073),Vector3(.162,.105,-.046),Vector3(-.026,-.208,.365),Vector3(.05,.21,.08),.85],
  [.60,Vector2(-.060,.023),Vector3(.09,.068,-.023),Vector3(-.012,-.23,.29),Vector3(.07,.22,.098),.64],
  [RESET,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
+]
+const CRITICAL_KEYS=[
+ [0.0,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+ [.15,Vector2(-.071,-.063),Vector3(.03,-.19,.063),Vector3(-.042,-.182,.30),Vector3(.11,.20,.11),.59],
+ [.30,Vector2(-.151,-.126),Vector3(.107,-.28,.10),Vector3(-.102,-.095,.405),Vector3(.06,.04,.105),1.0],
+ [CRITICAL_SET,Vector2(-.154,-.137),Vector3(.123,-.31,.105),Vector3(-.115,-.088,.42),Vector3(.06,.03,.09),1.0],
+ [.51,Vector2(-.139,-.037),Vector3(.202,-.03,.01),Vector3(-.082,-.19,.38),Vector3(.06,.22,.11),.93],
+ [CRITICAL_CONTACT,Vector2(-.103,.137),Vector3(.258,.22,-.084),Vector3(.004,-.26,.304),Vector3(.09,.37,.14),.78],
+ [.71,Vector2(-.112,.126),Vector3(.241,.24,-.071),Vector3(.015,-.247,.286),Vector3(.095,.34,.13),.74],
+ [.84,Vector2(-.116,.036),Vector3(.15,.017,-.026),Vector3(-.023,-.23,.345),Vector3(.08,.23,.07),.88],
+ [CRITICAL_COVER,Vector2(-.102,-.018),Vector3(.13,-.09,.049),Vector3(-.062,-.139,.390),Vector3(.06,.10,.055),1.0],
+ [CRITICAL_RESET,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
 ]
 const GUARD_KEYS=[
  [0.0,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
@@ -47,7 +65,10 @@ const THROW_KEYS=[
 static func poses(javelin: bool) -> Dictionary:
  var windup={"clip":THRUST,"from":0.0,"to":SET}
  var strike={"clip":THRUST,"from":SET,"to":CONTACT}
- var result={"windup":windup,"strike":strike,"critical_windup":windup.duplicate(),"critical_strike":strike.duplicate(),
+ var result={"windup":windup,"strike":strike,
+  "critical_windup":{"clip":CRITICAL,"from":0.0,"to":CRITICAL_SET,"duration":.58},
+  "critical_strike":{"clip":CRITICAL,"from":CRITICAL_SET,"to":CRITICAL_CONTACT},
+  "critical_recover":{"clip":CRITICAL,"from":CRITICAL_CONTACT,"to":CRITICAL_RESET,"duration":.47},
   "recover":{"clip":THRUST,"from":CONTACT,"to":RESET},"guard":{"clip":GUARD,"from":0.0,"to":BRACE}}
  if javelin:
   result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.35}
@@ -71,6 +92,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  var library=player.get_animation_library("")
  var brace=bake(ready,rig,shield.transform,body,legs,GUARD_KEYS)
  var thrust=bake(ready,rig,shield.transform,body,legs,STRIKE_KEYS)
+ var drive=bake(ready,rig,shield.transform,body,legs,CRITICAL_KEYS)
  var thrown: Animation
  if javelin:
   thrown=bake(ready,rig,shield.transform,body,legs,THROW_KEYS,true)
@@ -79,9 +101,12 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  for sequence in [brace,thrust]:
   key_grip(sequence,"lift",[[0.0,0.0],[SET,1.0],[CONTACT,1.0],[RESET,0.0]] if sequence==thrust else [[0.0,0.0],[BRACE,0.0]])
   key_grip(sequence,"thrust",[[0.0,0.0],[SET,0.0],[CONTACT,1.0],[RESET,0.0]] if sequence==thrust else [[0.0,0.0],[BRACE,0.0]])
+ key_grip(drive,"lift",[[0.0,0.0],[.15,.28],[CRITICAL_SET,1.0],[CRITICAL_CONTACT,1.0],[.71,.94],[CRITICAL_COVER,.14],[CRITICAL_RESET,0.0]])
+ key_grip(drive,"thrust",[[0.0,0.0],[CRITICAL_SET,0.0],[CRITICAL_CONTACT,1.0],[.71,.89],[CRITICAL_COVER,0.0],[CRITICAL_RESET,0.0]])
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
  if library.add_animation(GUARD,brace)!=OK or library.add_animation(THRUST,thrust)!=OK:return "Could not install Sable’s brace and thrust."
+ if library.add_animation(CRITICAL,drive)!=OK:return "Could not install Sable’s critical thrust."
  if thrown!=null and library.add_animation(THROW,thrown)!=OK:return "Could not install Sable’s shielded throw."
  return ""
 

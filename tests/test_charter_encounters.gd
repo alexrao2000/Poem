@@ -41,6 +41,9 @@ func run():
 				choose(app.ui.find_child("EncounterEquipment",true,false),"longbow" if training.is_empty() else "scout_bow")
 			if id=="recruit_jory" and training in ["","outrider"]:
 				choose(app.ui.find_child("EncounterEquipment",true,false),"light_lance" if training.is_empty() else "javelin")
+			if id=="recruit_sable" and training=="bastion":
+				choose(app.ui.find_child("EncounterEquipment",true,false),"iron_lance")
+				choose(app.ui.find_child("EncounterBattlefield",true,false),22)
 			var start=app.ui.find_child("StageRecruitEncounter",true,false)
 			assert(not start.disabled);start.pressed.emit()
 			assert(app.screen=="battle" and app.selected.id==id and app.selected.get("promotion","")==training)
@@ -53,6 +56,7 @@ func run():
 			if id=="recruit_jory" and training in ["","outrider"]:await check_rider_exchange(app,patient)
 			if id=="recruit_arden" and training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
 			if id=="recruit_sable" and training.is_empty():await check_sable_exchange(app,patient)
+			if id=="recruit_sable" and training=="bastion":await check_sable_critical(app,patient)
 			app.show_battle_menu()
 			var link=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0]
 			link.pressed.emit();assert(app.screen=="debug_encounters")
@@ -275,3 +279,42 @@ func check_sable_exchange(app,foe: Dictionary):
 			recovered=true
 	assert(sable.acted and braced and close_view and launched and recovered and app.world.visible)
 	print("PASS: Sable braces behind the shield, releases the held javelin at two tiles, and recovers before the tactical map returns")
+
+func check_sable_critical(app,foe: Dictionary):
+	var sable=app.selected
+	var forecast=app.game.forecast(sable,foe)
+	var seeded=false
+	for seed_value in range(1,512):
+		app.game.rng.seed=seed_value
+		var state=app.game.rng.state
+		if app.game.roll_weapon_hit(forecast.hit) and app.game.rng.randi_range(0,99)<forecast.crit:
+			app.game.rng.state=state;seeded=true;break
+	assert(seeded)
+	app.click_tile(app.game.pos(foe))
+	assert(app.target==foe)
+	var set_in_frame=false
+	var tip_contact=false
+	var back_in_cover=false
+	var before_hp=foe.hp
+	app.player_attack()
+	while app.busy:
+		await process_frame
+		var actors=app.stage.get_children().filter(func(node):return node is Imported)
+		var fighters=actors.filter(func(node):return node.model.get_meta("company_art","")=="recruit_sable")
+		if fighters.is_empty():continue
+		var actor=fighters[0]
+		if actor.pose_name=="critical_windup":
+			assert(actor.player.assigned_animation==SableMotion.CRITICAL)
+			var opening=app.camera.get_viewport().get_visible_rect().grow(-12)
+			if absf(app.camera.fov-43.0)<.07:
+				set_in_frame=opening.has_point(app.camera.unproject_position(actor.socket_position("guard"))) and opening.has_point(app.camera.unproject_position(actor.socket_position("gaze"))) and opening.has_point(app.camera.unproject_position(actor.socket_position("trail_tip")))
+		var impact=app.stage.get_node_or_null("CombatImpact")
+		if actor.pose_name=="strike" and impact!=null and not tip_contact:
+			assert(actor.player.assigned_animation==SableMotion.CRITICAL)
+			assert(actor.socket_position("trail_tip").distance_to(impact.global_position)<.014)
+			tip_contact=true
+		if actor.pose_name=="recover" and tip_contact:
+			assert(actor.player.assigned_animation==SableMotion.CRITICAL)
+			back_in_cover=back_in_cover or actor.player.current_animation_position>=SableMotion.CRITICAL_COVER
+	assert(sable.acted and foe.hp<before_hp and set_in_frame and tip_contact and back_in_cover and app.world.visible)
+	print("PASS: Sable’s critical close-up keeps shield and spear in frame, finds actual contact, and finishes the cover recovery")

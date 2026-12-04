@@ -81,9 +81,9 @@ static func build(scenery,parent: Node3D,game):
   if site.has("floodgate"):
    fixture=inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55)
    if Winch.deck_open(game.chapter,site,game.story_seen):
-    var across=site.floodgate.direction in ["east","west"]
     var gilded=int(site.floodgate.get("light_radius",0))>0
-    for point in Winch.water_span(site):ink_path(scenery,parent,point,across,site.floodgate.direction in ["west","north"],gilded)
+    var span=Winch.water_span(site)
+    for index in span.size():ink_path(scenery,parent,span[index],road_marks(site,span,index),gilded)
     if game.trials.flags.ink_blotting:
      var bank=Winch.far_bank(site)
      var blotter=Node3D.new();blotter.name="InkBlotter_"+site.id;parent.add_child(blotter)
@@ -104,7 +104,8 @@ static func build(scenery,parent: Node3D,game):
   var tile=Winch.point(crossing.position)
   if parent.has_node(ink_name(tile)):continue
   var horizontal=tile.x>0 and tile.x+1<bounds.size.x and map[tile.y][tile.x-1] not in ["#","~"] and map[tile.y][tile.x+1] not in ["#","~"]
-  ink_path(scenery,parent,tile,horizontal,false,true)
+  var along=Vector2.RIGHT if horizontal else Vector2.DOWN
+  ink_path(scenery,parent,tile,[-along*.5,along*.5],true)
  refresh_sites(parent,game)
 
 static func margin_exit(scenery,parent: Node3D,gate: Dictionary,bounds: Vector2i):
@@ -287,41 +288,62 @@ static func open_signal_lamp(lamp: Node3D) -> Tween:
  motion.tween_property(box.get_node("LanternGlow"),"light_energy",.56,.34).set_delay(.08)
  return motion
 
-static func ink_path(scenery,parent: Node3D,tile: Vector2i,horizontal: bool,reverse: bool,gilded=false):
+static func road_marks(site: Dictionary,span: Array[Vector2i],index: int) -> Array[Vector2]:
+ var tile=span[index]
+ var previous=Winch.point(site.position) if index==0 else span[index-1]
+ var next=Winch.far_bank(site) if index==span.size()-1 else span[index+1]
+ var start=Vector2(previous-tile)*.5
+ var finish=Vector2(next-tile)*.5
+ if start==-finish:return [start,finish]
+ return [start,Vector2.ZERO,finish]
+
+static func ink_path(scenery,parent: Node3D,tile: Vector2i,marks: Array[Vector2],gilded: bool):
  var holder=Node3D.new();holder.name=ink_name(tile);parent.add_child(holder)
  holder.position=Vector3(tile.x,0,tile.y)
- holder.rotation.y=(0.0 if horizontal else -PI*.5)+(PI if reverse else 0.0)
- var stroke=Node3D.new();stroke.name="Stroke";holder.add_child(stroke);stroke.position.x=-.5
+ for index in marks.size()-1:
+  var start=marks[index];var step=marks[index+1]-start
+  var stroke=Node3D.new();stroke.name="Stroke" if index==0 else "TurnStroke";holder.add_child(stroke)
+  stroke.position=Vector3(start.x,index*.001,start.y)
+  stroke.rotation.y=-step.angle()
+  stroke.set_meta("length",step.length())
+  paint_strip(scenery,stroke,tile,step.length(),gilded)
+
+static func paint_strip(scenery,stroke: Node3D,tile: Vector2i,length: float,gilded: bool):
  for index in 4:
   var shade=ROAD.lightened(float((tile.x+tile.y+index)%5)*.045)
-  scenery.block(stroke,Vector3(.125+.25*index,Surface.BRIDGE_HEIGHT-.018,.018*(index-1)),Vector3(.26,.038,.72+(index%2)*.09),shade)
+  scenery.block(stroke,Vector3((.125+.25*index)*length,Surface.BRIDGE_HEIGHT-.018,.018*(index-1)),Vector3(.26*length,.038,.72+(index%2)*.09),shade)
  for side in [-1,1]:
-  var edging=scenery.block(stroke,Vector3(.50,Surface.BRIDGE_HEIGHT+.006,side*.31),Vector3(1.0,.011,.048 if gilded else .031),GOLD_INK if gilded else GOLD)
+  var edging=scenery.block(stroke,Vector3(length*.5,Surface.BRIDGE_HEIGHT+.006,side*.31),Vector3(length,.011,.048 if gilded else .031),GOLD_INK if gilded else GOLD)
   if gilded:edging.name="GoldThread"
  if gilded:
   for x in [.25,.75]:
-   var knot=scenery.block(stroke,Vector3(x,Surface.BRIDGE_HEIGHT+.008,0),Vector3(.15,.014,.15),GOLD_INK)
+   var knot=scenery.block(stroke,Vector3(x*length,Surface.BRIDGE_HEIGHT+.008,0),Vector3(.15,.014,.15),GOLD_INK)
    knot.rotation.y=PI/4.0
 
 static func ink_name(tile: Vector2i) -> String:
  return "InkRoad_%d_%d"%[tile.x,tile.y]
 
 static func preview_crossing(parent: Node3D,site: Dictionary,elevation: Callable):
- var step: Vector2i=Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
- var along=Vector3(step.x,0,step.y)
- var across=Vector3(-step.y,0,step.x)
  var stroke=SurfaceTool.new();stroke.begin(Mesh.PRIMITIVE_TRIANGLES)
- for tile in Winch.water_span(site):
+ var span=Winch.water_span(site)
+ for index in span.size():
+  var tile=span[index]
   var point=Vector3(tile.x,float(elevation.call(tile))+.048,tile.y)
-  for edge in [-.31,.31]:
-   var rail=point+across*edge
-   for dash in [-.38,.12]:
-    var start=rail+along*dash
-    var end=start+along*.27
-    Overlay.ribbon(stroke,start,end,.039,0,Color("684152"))
-    Overlay.ribbon(stroke,start,end,.026,.003,Color("f3b785"))
-  var crease=point-along*.05
-  Overlay.ribbon(stroke,crease-across*.22,crease+across*.22,.016,.003,Color(.93,.66,.48,.56))
+  var marks=road_marks(site,span,index)
+  for segment in marks.size()-1:
+   var origin=marks[segment];var step=marks[segment+1]-origin
+   var along=Vector3(step.x,0,step.y)
+   var across=Vector3(-step.y,0,step.x).normalized()
+   var first=point+Vector3(origin.x,0,origin.y)
+   for edge in [-.31,.31]:
+    var rail=first+across*edge
+    for dash in [.12,.62]:
+     var start=rail+along*dash
+     var end=start+along*.27
+     Overlay.ribbon(stroke,start,end,.039,0,Color("684152"))
+     Overlay.ribbon(stroke,start,end,.026,.003,Color("f3b785"))
+   var crease=first+along*.45
+   Overlay.ribbon(stroke,crease-across*.22,crease+across*.22,.016,.003,Color(.93,.66,.48,.56))
  var note=Overlay.finish(parent,stroke,"InkRoadPreview")
  var paint=note.material_override.duplicate() as StandardMaterial3D
  paint.render_priority=1
@@ -346,31 +368,38 @@ static func drawing_brush(scenery,parent: Node3D) -> Node3D:
  ink_mesh(scenery,brush,bristles,"InkBristles")
  return brush
 
+static func ink_strokes(parent: Node3D,site: Dictionary) -> Array[Node3D]:
+ var strokes:Array[Node3D]=[]
+ for tile in Winch.water_span(site):
+  var holder=parent.get_node_or_null(ink_name(tile))
+  if holder!=null:strokes.append_array(holder.get_children())
+ return strokes
+
+static func stroke_edge(stroke: Node3D,far: bool) -> Vector3:
+ var start=stroke.get_parent().position+stroke.position
+ return start+stroke.basis.x.normalized()*float(stroke.get_meta("length")) if far else start
+
 static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callable=Callable(),skip_requested: Callable=Callable()):
- var spans=Winch.water_span(site)
- var strokes=[]
- for tile in spans:
-  var stroke=parent.get_node_or_null(ink_name(tile)+"/Stroke") as Node3D
-  if stroke!=null:strokes.append(stroke)
+ var strokes=ink_strokes(parent,site)
  if strokes.is_empty():return
  var brush=drawing_brush(scenery,parent)
- var step: Vector2i=Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
- var direction=Vector3(step.x,0,step.y)
  var bank=Winch.point(site.position)
  var height=Vector3.UP*(Surface.BRIDGE_HEIGHT+.026)
  brush.position=Vector3(bank.x-.22,.51,bank.y-.20)
- brush.rotation.y=-atan2(direction.z,direction.x)
+ brush.rotation.y=strokes[0].rotation.y
  brush.scale=Vector3.ONE*.41
  var motion=parent.create_tween()
- var start=strokes[0].get_parent().position+height-direction*.50
+ var start=stroke_edge(strokes[0],false)+height
  motion.tween_property(brush,"position",start,.19).set_trans(Tween.TRANS_SINE)
  motion.parallel().tween_property(brush,"scale",Vector3.ONE,.19)
  for stroke in strokes:
+  var painted_edge=stroke_edge(stroke,true)+height
+  var duration=float(stroke.get_meta("length"))*.21
   stroke.scale.x=.001
-  var painted_edge=stroke.get_parent().position+height+direction*.50
-  if sound.is_valid():motion.tween_callback(sound)
-  motion.tween_property(stroke,"scale:x",1.0,.21)
-  motion.parallel().tween_property(brush,"position",painted_edge,.21)
+  motion.tween_callback(brush.set_rotation.bind(stroke.rotation))
+  if sound.is_valid() and stroke.name=="Stroke":motion.tween_callback(sound)
+  motion.tween_property(stroke,"scale:x",1.0,duration)
+  motion.parallel().tween_property(brush,"position",painted_edge,duration)
  motion.tween_property(brush,"position",Vector3.UP*.57,.18).as_relative()
  motion.parallel().tween_property(brush,"scale",Vector3.ONE*.001,.18)
  while motion.is_running():
@@ -382,26 +411,27 @@ static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callabl
  parent.remove_child(brush);brush.queue_free()
 
 static func blot_crossing(scenery,parent: Node3D,site: Dictionary,from_far: bool,sound: Callable,skip_requested: Callable):
- var span=Winch.water_span(site)
- if from_far:span.reverse()
- var step: Vector2i=Winch.FLOOD_DIRECTIONS[site.floodgate.direction]
- if from_far:step=-step
- var direction=Vector3(step.x,0,step.y)
+ var strokes=ink_strokes(parent,site)
+ if strokes.is_empty():return
+ if from_far:strokes.reverse()
  var height=Vector3.UP*(Surface.BRIDGE_HEIGHT+.055)
  var pad=Node3D.new();pad.name="BlottingPaper";parent.add_child(pad)
- pad.position=Vector3(span[0].x,0,span[0].y)+height-direction*.5
- pad.rotation.y=-atan2(direction.z,direction.x)
+ pad.position=stroke_edge(strokes[0],from_far)+height
  scenery.block(pad,Vector3(0,.033,0),Vector3(.28,.066,.72),Color("f4d8a8"))
  scenery.block(pad,Vector3(-.11,.069,0),Vector3(.045,.012,.63),ROAD.darkened(.18))
  var motion=parent.create_tween()
- for tile in span:
-  var stroke=parent.get_node_or_null(ink_name(tile)+"/Stroke") as Node3D
-  if stroke==null:continue
-  motion.tween_callback(sound)
-  motion.tween_method(func(length: float):
-   stroke.scale.x=length
-   if not from_far:stroke.position.x=.5-length,1.0,.001,.19)
-  motion.parallel().tween_property(pad,"position",Vector3(tile.x,0,tile.y)+height+direction*.5,.19)
+ for stroke in strokes:
+  var start=stroke.position
+  var length=float(stroke.get_meta("length"))
+  var travel=stroke.basis.x.normalized()*length
+  var duration=length*.19
+  var angle=stroke.rotation.y+(PI if from_far else 0.0)
+  motion.tween_callback(pad.set_rotation.bind(Vector3(0,angle,0)))
+  if stroke.name=="Stroke":motion.tween_callback(sound)
+  motion.tween_method(func(remaining: float):
+   stroke.scale.x=remaining
+   if not from_far:stroke.position=start+travel*(1.0-remaining),1.0,.001,duration)
+  motion.parallel().tween_property(pad,"position",stroke_edge(stroke,not from_far)+height,duration)
  motion.tween_property(pad,"scale",Vector3.ONE*.001,.13)
  while motion.is_running() and not skip_requested.call():await parent.get_tree().process_frame
  if motion.is_running():motion.kill()

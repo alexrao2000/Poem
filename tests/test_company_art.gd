@@ -234,8 +234,10 @@ func check_sable_brace(actor,rig: Skeleton3D):
  var pelvis=rig.find_bone("pelvis")
  assert(actor.poses.guard.clip==SableMotion.GUARD and actor.poses.strike.clip==SableMotion.THRUST)
  assert(actor.poses.windup.to==actor.poses.strike.from and actor.poses.strike.to==actor.poses.recover.from)
- assert(actor.poses.critical_strike.clip==SableMotion.THRUST)
- for name_value in [SableMotion.GUARD,SableMotion.THRUST]:
+ assert(actor.poses.critical_strike.clip==SableMotion.CRITICAL and actor.poses.critical_recover.clip==SableMotion.CRITICAL)
+ assert(actor.poses.critical_windup.to==actor.poses.critical_strike.from and actor.poses.critical_strike.to==actor.poses.critical_recover.from)
+ var ordinary_cover=0.0
+ for name_value in [SableMotion.GUARD,SableMotion.THRUST,SableMotion.CRITICAL]:
   actor.player.stop();actor.player.play(name_value)
   actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
   var lower=rig.get_bone_global_pose(pelvis).origin
@@ -253,18 +255,29 @@ func check_sable_brace(actor,rig: Skeleton3D):
   for index in 15:
    actor.player.seek(clip.length*index/14.0,true,true);actor.refresh_skeleton()
    for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(stance[foot])<.002)
-  var keyed=SableMotion.BRACE if name_value==SableMotion.GUARD else SableMotion.SET
+  var keyed={SableMotion.GUARD:SableMotion.BRACE,SableMotion.THRUST:SableMotion.SET,SableMotion.CRITICAL:SableMotion.CRITICAL_SET}[name_value]
   actor.player.seek(keyed,true,true);actor.refresh_skeleton()
   var shield_pose=rig.global_transform.affine_inverse()*shield.global_transform
-  assert(rig.get_bone_global_pose(pelvis).origin.y<lower.y-.075)
-  assert(shield_pose.origin.z>.30 and shield_pose.origin.y>1.11 and shield_pose.basis.z.normalized().z<-.96)
- var strike_time=actor.poses.strike.to
- for direction in [-1,1]:
-  actor.rotation.y=PI*.5*direction;actor.force_update_transform()
-  var target=rig.to_global(Vector3(.06,1.12,2.05))
-  actor.aim_at(target)
-  actor.player.seek(strike_time,true,true);actor.refresh_skeleton()
-  assert(actor.socket_position("trail_tip").distance_to(target)<.008)
+  var hip=rig.get_bone_global_pose(pelvis).origin
+  var cover=shield_pose.origin.y-hip.y
+  assert(shield_pose.basis.z.normalized().z<-.96)
+  if name_value==SableMotion.CRITICAL:
+   var shoulder=rig.get_bone_global_pose(rig.find_bone("upperarm_l")).origin
+   assert(shield_pose.origin.z-shoulder.z>.32)
+   assert(hip.y<lower.y-.13 and hip.z<lower.z-.12 and cover>ordinary_cover+.025)
+   actor.player.seek(SableMotion.CRITICAL_COVER,true,true);actor.refresh_skeleton()
+   assert(rig.to_local(shield.global_position).z>.30)
+  else:
+   assert(hip.y<lower.y-.075 and shield_pose.origin.y>1.11 and shield_pose.origin.z>.30)
+   if name_value==SableMotion.THRUST:ordinary_cover=cover
+ for attack in [actor.poses.strike,actor.poses.critical_strike]:
+  actor.player.stop();actor.player.play(attack.clip);actor.player.pause()
+  for direction in [-1,1]:
+   actor.rotation.y=PI*.5*direction;actor.force_update_transform()
+   var target=rig.to_global(Vector3(.06,1.12,2.05))
+   actor.aim_at(target)
+   actor.player.seek(attack.to,true,true);actor.refresh_skeleton()
+   assert(actor.socket_position("trail_tip").distance_to(target)<.008)
  actor.clear_aim()
 
 func check_sable_throw(actor,rig: Skeleton3D):

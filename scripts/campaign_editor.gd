@@ -1765,8 +1765,16 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    field_label(panel,"Direction from the control",direction)
    var length=spin(gate.length,Draft.Rules.Winch.MIN_SPAN,Draft.Rules.Winch.MAX_SPAN,func(value):gate.length=int(value);refresh_floodgate_drawing();changed())
    length.name="EditorFloodgateLength"
-   field_label(panel,"Water tiles to span",length)
+   field_label(panel,"Forward tiles" if ink else "Water tiles to span",length)
    if ink:
+    var shapes={"Straight":0,"Bend left":-1,"Bend right":1}
+    var bend=choice(shapes.keys(),shapes.find_key(int(gate.get("jog",0))),func(value):
+     if shapes[value]==0:gate.erase("jog")
+     else:gate.jog=shapes[value]
+     refresh_floodgate_drawing();changed())
+    bend.name="EditorInkRoadBend"
+    bend.tooltip_text="Adds one sideways tile halfway across the river, measured from the direction of the stroke."
+    field_label(panel,"Road shape",bend)
     var light=spin(gate.get("light_radius",0),0,Draft.Rules.Fog.SIGNAL_MAX,func(value):
      if value==0:gate.erase("light_radius")
      else:gate.light_radius=int(value)

@@ -159,14 +159,16 @@ func inspect(game,point: Vector2i,selected=null):
   dialogue.text=operation+" at (%d, %d)"%gate
  var gates=events.filter(func(scene):return scene.has("floodgate"))
  if not gates.is_empty():
-  var gate=gates[0].floodgate
-  dialogue.text="%s · %d tiles %s\nCosts one action · both armies can cross"%["Ink road" if folio else "Floodgate deck",gate.length,gate.direction]
+  var crossing=gates[0]
+  var gate=crossing.floodgate
+  var shape="with a bend" if gate.has("jog") else gate.direction
+  dialogue.text="%s · %d tiles %s\nCosts one action · both armies can cross"%["Ink road" if folio else "Floodgate deck",game.Winch.water_span(crossing).size(),shape]
   if gate.has("raises"):
-   var obstruction=game.Winch.raising_problem(game,gates[0])
+   var obstruction=game.Winch.raising_problem(game,crossing)
    dialogue.text+="\n"+("Lifts the copper-marked deck" if obstruction.is_empty() else obstruction)
   var ink_radius=int(gate.get("light_radius",0))
   if limited and folio:
-   signal_preview=game.Fog.ink_road_preview(game,gates[0],bounds,seen)
+   signal_preview=game.Fog.ink_road_preview(game,crossing,bounds,seen)
    var reach="Lights far bank" if ink_radius>0 else "Lights road and landing"
    var count=signal_preview.size()
    dialogue.text+="\n%s · %d new %s"%[reach,count,"tile" if count==1 else "tiles"]

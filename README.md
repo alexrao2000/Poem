@@ -141,6 +141,8 @@ The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the c
 
 Choose **Enter the Binder’s Folio** on the title screen to play the two manuscript battles as one story. The Binder traps Lyra’s company in an illustrated tome. Use Sera or a hand lantern to scout ahead, then move a unit onto an inkwell. Hover over **Draw an ink road** or focus it with the keyboard to see the tiles it will uncover. The command spends the unit’s action to paint a crossing either army can use. The span and its landing stay visible while the road is open. Your company and its experience carry over to the next page. Restoring the names at the index well opens a narrow crossing in **The Last Margin** and changes who makes it out of the book. Fog, walls that block sight, field engineering and evacuation start enabled. The two-chapter chronicle has its own continue slot.
 
+On the first page, scout below the paper wall to find the middle inkwell. It paints a four-tile bend and lights the sheltered far bank. Enable Debug mode and choose **The crooked line** to try it with Oren already at the well.
+
 ### Standalone chapters
 
 Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. Inspect a scouted inkwell with the pointer or map cursor to see the planned crossing. Stand on the well and choose **Draw an ink road**. The action paints a crossing three tiles long, and either army can use it. The outer margins also connect the banks.

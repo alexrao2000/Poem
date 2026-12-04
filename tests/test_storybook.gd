@@ -97,10 +97,57 @@ func run():
  check_enemy_ink_eraser()
  check_margin_engraver()
  check_fading_ink()
+ await check_crooked_road()
  check_copyist_summons()
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
  quit()
+
+func check_crooked_road():
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var copy=Draft.new()
+ assert(copy.decode(draft.encode()).is_empty() and copy.playtest_problem().is_empty())
+ var level=copy.data.chapters[0].level
+ var authored=level.site_scenes.filter(func(site):return site.id=="crooked_well")[0]
+ authored.floodgate.jog=2
+ assert(not copy.playtest_problem().is_empty())
+ authored.floodgate.jog=1
+ var game=Rules.new(copy.compile().content)
+ assert(Debug.FOLIO_CROOKED in Debug.choices(game) and Debug.start(game,Debug.FOLIO_CROOKED.id,71929))
+ var painter=game.at(Vector2i(13,12));var scout=game.at(Vector2i(13,13))
+ var enemy=game.at(Vector2i(19,13));var well=game.Winch.control(game,painter)
+ var span=game.Winch.water_span(well);var landing=game.Winch.far_bank(well)
+ assert(span==[Vector2i(14,12),Vector2i(15,12),Vector2i(15,13),Vector2i(16,13)] and landing==Vector2i(17,13))
+ var before=game.Fog.sight(game)
+ var preview=game.Fog.ink_road_preview(game,well,game.board_size(),before)
+ assert(enemy not in game.Fog.enemies(game) and game.pos(enemy) in preview)
+ assert(span.all(func(tile):return game.terrain(tile)=="~"))
+ assert(game.Winch.lower(game,painter)==well and painter.acted and enemy in game.Fog.enemies(game))
+ assert(game.Fog.sight(game).keys().filter(func(tile):return not before.has(tile))==preview)
+ assert(game.terrain(Vector2i(16,12))=="~" and game.terrain(Vector2i(14,13))=="~")
+ assert(game.reachable(enemy,null,10).has(span[0]))
+ assert(game.movement_path(scout,span[-1]).slice(-4)==span)
+ var renderer=preload("res://scripts/scenery.gd").new();renderer.batching_enabled=false
+ var field=Node3D.new();root.add_child(field);renderer.landscape(field,game)
+ var strokes=Book.ink_strokes(field,well)
+ assert(strokes.size()==6 and strokes[2].name=="TurnStroke" and strokes[4].name=="TurnStroke")
+ for next in range(1,strokes.size()):
+  assert(Book.stroke_edge(strokes[next-1],true).distance_to(Book.stroke_edge(strokes[next],false))<.002)
+ var sound=[]
+ var note=func():sound.append(field.get_node("DrawingBrush").position)
+ await Book.draw_crossing(renderer,field,well,note)
+ assert(sound.size()==span.size() and sound[2].z>sound[1].z)
+ assert(strokes.all(func(stroke):return is_equal_approx(stroke.scale.x,1.0)))
+ await Book.blot_crossing(renderer,field,well,true,func():pass,func():return false)
+ assert(strokes.all(func(stroke):return stroke.scale.x<.005))
+ field.free()
+ assert(game.move_unit(scout,span[-1]) and game.wait_unit(scout))
+ assert(game.Winch.blot_problem(game,well).contains("still on the crossing"))
+ assert(game.import_code(game.export_code("battle"))=="battle")
+ assert(game.at(span[-1]).id=="sera" and game.terrain(span[1])=="=")
+ assert(game.rewind.use(game) and span.all(func(tile):return game.terrain(tile)=="~"))
+ assert(not game.Fog.known(game,Vector2i(19,13)))
+ print("PASS: the crooked road joins four orthogonal tiles, lights its landing, admits both sides and preserves the bend through brush playback, battle transfer and recall")
 
 func check_fading_ink():
  var draft=Draft.new();draft.load_binders_folio_template()
