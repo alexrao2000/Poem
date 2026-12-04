@@ -147,13 +147,16 @@ func verify_greywood(app,canon: Dictionary):
  app.sync_field_rain()
  assert(app.world.get_node("AmbientDrift").states.size()==36)
 
- var previous=canon.content.duplicate(true)
- previous.authoring_signature="51ef2d11961545a57bbabed4bd67088ffc13980708d1c9385095ea71d50fb82c"
- previous.chapters[2].erase("rain")
- var older=Rules.new(previous);older.chapter=2
- older.trials.flags.forecast_rain=true;older.trials.flags.fog=true
- older.start_battle();older.begin_enemy_phase();older.next_player_turn()
- assert(resumed.import_code(older.export_code("battle"))=="battle")
- assert(resumed.info().rain.is_empty() and not resumed.Rain.active(resumed))
- assert(resumed.layout_signature()==older.layout_signature())
- print("PASS: Greywood’s rain hides the far watch, lanterns and the paved bridge restore sight, the lamp holds the landing, the rain clears, and earlier active battles keep their original weather")
+ for with_rain in [true,false]:
+  var previous=canon.content.duplicate(true)
+  previous.authoring_signature="0109722e507cad9cd5e39e43a9e5ed893e6bb82cabd5761f0a44144b3a923b76" if with_rain else "51ef2d11961545a57bbabed4bd67088ffc13980708d1c9385095ea71d50fb82c"
+  previous.chapters[2].merge(Rules.greywood_before_plank_lamp(previous.chapters[2]),true)
+  if not with_rain:previous.chapters[2].erase("rain")
+  var older=Rules.new(previous);older.chapter=2
+  older.trials.flags.forecast_rain=true;older.trials.flags.fog=true
+  older.story_seen.append(Rules.Outcomes.token(0,"orchard_baskets"))
+  older.start_battle();older.begin_enemy_phase();older.next_player_turn()
+  assert(resumed.import_code(older.export_code("battle"))=="battle")
+  assert(resumed.Rain.active(resumed)==with_rain and resumed.layout_signature()==older.layout_signature())
+  assert(resumed.terrain(Vector2i(25,12))=="~" and not resumed.Fog.known(resumed,Vector2i(27,8)))
+ print("PASS: Greywood’s rain hides the far watch, lanterns and the paved bridge restore sight, the lamp holds the landing, the rain clears, and active older battles preserve terrain and weather")

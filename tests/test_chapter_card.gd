@@ -39,6 +39,12 @@ func run():
  card.gui_input.emit(click);assert(card.skip_requested,"Pointer activation requests an isolated skip")
  await card.play(func():return false);assert(not card.visible and not card.motion.is_running())
  card.queue_free();await process_frame
+ var leaf=Card.new()
+ leaf.configure(host,0,"The Unwritten Road","The Binder’s Folio",Color.WHITE,load("res://assets/art/the-unwritten-road.webp"))
+ var turns=[]
+ await leaf.play(func():return false,func():turns.append(leaf.cover.progress))
+ assert(turns==[1.0] and is_zero_approx(leaf.cover.progress))
+ leaf.queue_free();await process_frame
  card=Card.new();card.configure(host,11,"Dawn Without Kings","The Sun Engine")
  await card.play(func():return false)
  assert(not card.visible and is_zero_approx(card.modulate.a),"Unskipped chapter card fades away automatically")

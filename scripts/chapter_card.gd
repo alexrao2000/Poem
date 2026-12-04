@@ -70,12 +70,13 @@ func _draw():
   draw_line(Vector2(x,center-67),Vector2(x+side*100,center-67),Color("8f8c78"),1,true)
   draw_polyline(PackedVector2Array([Vector2(x-side*12,center-67),Vector2(x-side*22,center-74),Vector2(x-side*32,center-67),Vector2(x-side*22,center-60),Vector2(x-side*12,center-67)]),trim_color,1.5,true)
 
-func play(cancelled: Callable):
+func play(cancelled: Callable,turn_page=Callable()):
  motion=create_tween()
  if cover!=null:
   motion.tween_interval(.74)
+  if turn_page.is_valid():motion.tween_callback(turn_page)
   motion.tween_property(cover,"progress",0.0,.78).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-  motion.parallel().tween_method(fade_folio_title,1.0,0.0,.32).set_delay(.16)
+  motion.parallel().tween_method(fade_folio_title,1.0,0.0,.22)
  else:
   modulate.a=0
   motion.tween_property(self,"modulate:a",1.0,.20)

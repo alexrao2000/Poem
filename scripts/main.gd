@@ -1073,16 +1073,23 @@ func roads_between_campaign() -> Dictionary:
 			"chapter":draft.index_for("chapter_03"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/greywood_legacy.json"))}
 		greywood_legacy.fields.rain={}
+		greywood_legacy.fields.promised_bridges=[]
+		greywood_legacy.fields.opening_signals={}
 		for signature in ["b08d7f1ae8fedb5862b438bcc105f35c8a722996d92eecef10f169042f909158","7c5f5d96a821a0bdd18b5a0fe30767e0907bfcbad9141f515c37281e7f36cd99"]:
 			roads_between_template.content.battle_revisions[signature]=greywood_legacy
+		var greywood_index: int=greywood_legacy.chapter
+		var before_plank=Rules.greywood_before_plank_lamp(roads_between_template.content.chapters[greywood_index])
+		for signature in ["3c1459390d452e7541e585d91e170c73abb17be89a5556c25bbdf3893f301185","136e635e97802280b9e116b725ad27ea51646ee7fd3c08e75253d4361dacf317"]:
+			roads_between_template.content.battle_revisions[signature]={"chapter":greywood_index,"fields":before_plank}
 		roads_between_template.content.battle_revisions["125c0b0cba84798f76f639548687cac7216c012b3ba6ee9818740da8317561f9"]={
-			"chapter":greywood_legacy.chapter,"fields":{"rain":{}}}
+			"chapter":greywood_index,"fields":before_plank.merged({"rain":{}})}
 		var valley_legacy={
 			"chapter":draft.index_for("chapter_13"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/valley_table_legacy.json"))}
 		for signature in ["ef56d2026f405b95be24f61a14a52199610a028efe4f2b9beadc748cea585a9d","b792b708dd652f9c4a202135c982aa262d7759ab5e848b98dd59fe90244fb712"]:
 			roads_between_template.content.battle_revisions[signature]=valley_legacy
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
+		roads_between_template.content.prior_charter_signatures.push_front("0109722e507cad9cd5e39e43a9e5ed893e6bb82cabd5761f0a44144b3a923b76")
 		roads_between_template.content.prior_charter_signatures.push_front("3ce032097e7caf8d9fe4771579d063b0622a35e1fcf3261baeeb9e7de70f7e91")
 		roads_between_template.content.prior_charter_signatures.push_front("b6536013343fa2bf72024783ee3b9b46abe33b927c770cc40c99607b2d514ba7")
 		roads_between_template.content.prior_charter_signatures.push_front("fad3b8f704b449fdbf18dd7239c6d119b06f0c45c59c227515b0a5aa1afd0c7b")
@@ -1976,7 +1983,7 @@ func announce_chapter():
 	var info=game.info()
 	var cover=DialogueBackdrop.location_texture(info,game.chapter,"opening") if info.get("field_setting","")==scenery.Storybook.SETTING else null
 	card.configure(ui,game.chapter,info.title,info.place,horizon,cover)
-	await card.play(func():return chapter_card_skip)
+	await card.play(func():return chapter_card_skip,play_sfx.bind("folio-fold"))
 	ui.remove_child(card);card.queue_free();chapter_card_active=false
 
 func announce_phase(side: String):

@@ -207,6 +207,7 @@ const SETUPS=[
  {"id":"dock_casting_axe","title":"A cast across the cooperage","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability"],"rules":"Dax has a Casting axe. The Cooperage watch can answer a two-tile throw with its bow.","steps":"Select Dax and target the Cooperage watch without moving. Compare that exchange with stepping one tile north and using the axe at close range."},
  {"id":"greywood_wheel","title":"The last wheel through Greywood","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"Eda is one square from the charcoal shelter. A patrol bow is beside her. Oren can reach the shelter to keep her free.","steps":"Move Oren next to Eda and end the phase. Try leaving her without a guard to see what the patrol does."},
  {"id":"greywood_kiln_lamp","title":"The lamp under the eaves","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","hard_campaign"],"rules":"Ivo is near the high lamp at the east creek. The Kiln relief follows it on this enemy phase. A watcher with a Longbow stands beyond the upper crossing.","steps":"Have Ivo read the order in the lamp shelter. Watch for the Creek watch when the lower window lights. Sera can move onto the bridge and take a three-tile shot. Try leaving the lamp high to see the relief cross."},
+ {"id":"greywood_plank_lamp","title":"A lamp for the ferryman’s boy","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"The ferry family laid two boards and lit the east bank after receiving medicine at Cinderford. The Creek watch above the landing is visible from across the water.","steps":"Send Oren east across the new crossing. Keep him clear of the Creek watch’s longbow range, or bring a second fighter across to challenge the bow."},
  {"id":"reed_south_approach","title":"Below the toll chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra reaches the winch below the toll chain. The old deck is upright. Tarin is one square behind her.","steps":"Have Lyra lower the floodgate deck. Move Tarin across the two new bridge tiles and challenge the Towpath guard on the far bank."},
  {"id":"reed_flour_wagons","title":"The mill stair landing","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The ferry slate opened the landing. A watch stands beside the wagons, and Lyra is next to them.","steps":"End the player phase with Lyra beside the wagons. End the next phase to see them reach shelter. Start again, move Lyra west along the path and end the phase to see the detention."},
  {"id":"reed_millrace_orders","title":"An order for the charcoal road","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","tactical_rewind"],"rules":"Lyra is at the millrace winch. Sera is one tile north and can reach the copyhouse as soon as the deck comes down. The Lock-road collector arrives this enemy phase.","steps":"Lower the deck with Lyra. Send Sera to the copyhouse and finish her action to recall the collector. The false order sends the Greywood Lantern patrol to the charcoal road two phases late. Recall the phase to try missing the deadline."},
@@ -862,7 +863,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ["nell","dax","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(setup.chapter-1,"freight_orders")):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="bonded_freight" and site.get("refill_tonics",false)):return false
- if id in ["greywood_wheel","greywood_kiln_lamp"]:
+ if id in ["greywood_wheel","greywood_kiln_lamp","greywood_plank_lamp"]:
   var level=game.authored_chapters[setup.chapter]
   if level.place!="Greywood" or level.deployment<4:return false
   var size=Vector2i(level.map[0].length(),level.map.size())
@@ -870,6 +871,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if size not in [Vector2i(20,16),Vector2i(30,22)]:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="eda_wheel" and site.has("escort")):return false
   elif size!=Vector2i(30,22) or not level.get("site_scenes",[]).any(func(site):return site.id=="kiln_lamp" and site.get("signal_light",false)):return false
+  if id=="greywood_plank_lamp" and not level.get("opening_signals",{}).has(id):return false
  if id==GREYWOOD_RAIN.id and not has_greywood_rain(game):return false
  if id in ["reed_south_approach","reed_flour_wagons","reed_millrace_orders","reed_toll_lamp","reed_command_range"]:
   var level=game.authored_chapters[setup.chapter]
@@ -1229,7 +1231,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="dock_casting_axe":
    for member in game.roster:
     if member.id=="dax" and not game.equip(member,"casting_axe"):return false
- if id in ["greywood_wheel","greywood_kiln_lamp",GREYWOOD_RAIN.id]:game.deployed=["lyra","oren","sera","ivo"]
+ if id in ["greywood_wheel","greywood_kiln_lamp","greywood_plank_lamp",GREYWOOD_RAIN.id]:game.deployed=["lyra","oren","sera","ivo"]
+ if id=="greywood_plank_lamp":
+  game.story_seen.append(game.authored_chapters[setup.chapter].opening_signals[id].token)
  if id in ["greywood_kiln_lamp",GREYWOOD_RAIN.id]:
   for member in game.roster:
    if member.id=="sera":
@@ -1623,6 +1627,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="player":
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
    elif unit.name not in ["Creek watch","Kilnbank rider"]:unit.ai="guard"
+ elif id=="greywood_plank_lamp":
+  var placements={"lyra":Vector2i(21,12),"oren":Vector2i(24,12),"sera":Vector2i(21,13),"ivo":Vector2i(20,11)}
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
  elif id==GREYWOOD_RAIN.id:
   for unit in game.living("player"):
    var tile=GREYWOOD_RAIN_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y

@@ -70,6 +70,7 @@ func run():
  assert(copy.import_code(game.export_code("battle"))=="battle")
  assert(copy.SupplyPosts.state(copy,site)=="secured" and unit(copy,"ivo").potions==2)
  assert(game.Outcomes.lines(edition.story,0,"closing",game.story_seen)[-1].speaker=="ivo")
+ verify_greywood(copy,edition,true)
 
  assert(game.restore_save(initial)=="battle")
  game.begin_enemy_phase()
@@ -82,10 +83,37 @@ func run():
  assert(game.Outcomes.lines(edition.story,0,"closing",game.story_seen)[-1].speaker=="lyra")
  assert(copy.import_code(game.export_code("battle"))=="battle")
  assert(copy.SupplyPosts.state(copy,site)=="raided")
+ verify_greywood(copy,edition,false)
  world.queue_free();await process_frame
  print("PASS: Cinderford's four crossings, ferry visit, linked Reed opening, scheduled Hard rider, orchard raid plan, saved supplies and both orchard outcomes")
  check_ropewalk(edition)
  quit()
+
+func verify_greywood(game,edition: Dictionary,medicine_delivered: bool):
+ for chapter in [1,2]:
+  for enemy in game.living("enemy"):enemy.hp=0
+  assert(game.finish_chapter() and game.chapter==chapter)
+  game.start_battle()
+ game.trials.flags.fog=true
+ var lamp=game.info().site_scenes.filter(func(site):return site.id=="greywood_plank_lamp")[0]
+ var watch=Vector2i(27,8)
+ var crossing=Vector2i(25,12)
+ assert(game.Fog.signal_lit(game,lamp)==medicine_delivered)
+ assert(game.Fog.known(game,watch)==medicine_delivered)
+ for tile in [crossing,crossing+Vector2i.RIGHT]:
+  assert(game.terrain(tile)==("=" if medicine_delivered else "~"))
+ var oren=unit(game,"oren");oren.x=24;oren.y=12
+ var bank=Vector2i(27,12)
+ assert(game.reachable(oren,game.occupied_tiles(),3).has(bank)==medicine_delivered)
+ var opening=game.Outcomes.lines(edition.story,2,"opening",game.story_seen)
+ assert(opening.any(func(line):return line.text.contains("Cinderford medicine baskets"))==medicine_delivered)
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ assert(resumed.Fog.known(resumed,watch)==medicine_delivered)
+ if not medicine_delivered:
+  oren.x=bank.x;oren.y=bank.y
+  assert(game.wait_unit(oren) and game.complete_site_scene(lamp).lit)
+  assert(game.Fog.known(game,watch) and game.terrain(crossing)=="~")
 
 func check_ropewalk(edition: Dictionary):
  var game=Rules.new(edition.content)

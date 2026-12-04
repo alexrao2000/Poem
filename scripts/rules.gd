@@ -144,6 +144,8 @@ func _init(campaign: Dictionary={}):
 			content.battle_revisions[signature]=reed_legacy
 		content.battle_revisions["92dee1d663c5cd9c54d7f10dc7e06db7e379f1a812eb10e2361402c858283776"]={
 			"chapter":1,"fields":reed_before_toll_lamp(content.chapters[1])}
+		content.battle_revisions["8558eb677c16218679f292408da367233b710464dd31ad8729c2f7c246e9d37f"]={
+			"chapter":2,"fields":greywood_before_plank_lamp(content.chapters[2])}
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
@@ -1636,6 +1638,13 @@ static func reed_before_toll_lamp(level: Dictionary) -> Dictionary:
 	var sites=level.site_scenes.filter(func(site):return site.id!="reed_toll_lamp")
 	var brief: String=level.tactical_brief.replace(" In fog, light the toll lamp just beyond the bridge to see Renn's position.","")
 	return {"map":map,"site_scenes":sites,"fog_enabled":false,"tactical_brief":brief}
+
+static func greywood_before_plank_lamp(level: Dictionary) -> Dictionary:
+	var map=level.map.duplicate()
+	map[12]="ffpppppppppppppppppppppfh~~pff"
+	var sites=level.site_scenes.filter(func(site):return site.id!="greywood_plank_lamp")
+	var brief: String=level.tactical_brief.replace(" If the Cinderford medicine reached the ferryman, his family opens and lights a third crossing.","")
+	return {"map":map,"site_scenes":sites,"promised_bridges":[],"opening_signals":{},"tactical_brief":brief}
 
 func from_previous_chronicle(data,previous: Dictionary) -> bool:
 	if previous.is_empty() or not has_save_header(data):return false
