@@ -158,7 +158,7 @@ In **Story → Battlefield conversations**, pick two company members and write t
 
 Seize, Defend, and Survive chapters can branch on **Commander survived the victory** or **Commander fell before victory**. Choose the condition under **Battlefield consequences** for a closing scene or a later chapter. The Roads Between uses survival scenes at Lowwater and Needle Weir and both outcomes at the final council. The northern ridge goes around Vey’s javelin range, and holding both flags with her alive changes who takes the first bridge watch.
 
-An opening consequence can also place a bridge at deployment. Under **Battlefield consequences**, choose the earlier battle event and set **Bridge ready at deployment**. The list offers water between two walkable banks. A tile already served by a field winch has its own controls. The bridge carries both armies whenever the chosen condition holds.
+An opening consequence can also place a bridge at deployment. Under **Battlefield consequences**, choose the earlier battle event and set **Bridge ready at deployment**. The list offers straight spans of one to six water tiles between walkable banks. Gates and winches keep their own crossing controls. The bridge carries both armies whenever the chosen condition holds.
 
 To make a locked chest depend on an earlier battle, add it as a tile event and choose it under **Stock chest at deployment** in an opening consequence. A chapter can give each chest one delivery condition. The chest, key and contents are available only when that condition holds and **Locks, keys and theft** is enabled. Kiln Court uses **Enemy escaped with · East toll chest** from the Bent Mile to stock the impounded chest on the drying floor.
 

@@ -2493,7 +2493,7 @@
             "position": [12, 18],
             "lines": [
               {"speaker": "narrator", "text": "The floor plan has a cart axle drawn across a river. The axle is the width of the footbridge at Reed. An engraver put a nick in the copper for every place the cart could turn."},
-              {"speaker": "lyra", "text": "Bring the proof to the table upstairs. I want the road under the new ink to show through."}
+              {"speaker": "lyra", "text": "There are sockets for the beams. Bring the proof to the carters at Reed. They’ll know where to look."}
             ]
           },
           {
@@ -2861,6 +2861,10 @@
         ]},
         {"at": "opening", "chapter": "archive", "event": "counterproof_box", "seen": true, "bridge": [25, 18], "lines": [
           {"speaker": "narrator", "text": "The survey still has bare copper where the mill stream should cross. A wheelwright taps the bottom with a pole from her boat. The old stones hold. Before the company arrives, she wedges two planks between them."}
+        ]},
+        {"at": "opening", "chapter": "archive", "event": "plate_proof", "seen": true, "bridge": [[12, 18], [12, 19]], "lines": [
+          {"speaker": "narrator", "text": "At Reed, a carter lays the copper proof on the bank and feels for the beam sockets with his thumb. By dawn the cart bridge is back over the west channel."},
+          {"speaker": "lyra", "text": "Cross there for the north bank. Leave the old bridge free for the wagons."}
         ]},
         {"at": "opening", "chapter": "archive", "event": "@raid_counterproof_box", "seen": true, "reserve_route": {"name": "East terrace outriders", "position": [31, 21]}, "lines": [
           {"speaker": "narrator", "text": "The wheelwright waits in her boat beside the blank on the survey. She cannot see the stepping stones through the next tide. The charter companies have to carry their weight over the old bridges."},

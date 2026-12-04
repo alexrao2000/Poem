@@ -74,6 +74,7 @@ func verify_epilogues(draft,earlier):
  var app=load("res://main.tscn").instantiate()
  app.settings_path="";app.save_path="/private/tmp/poem-epilogue-%d.json"%Time.get_ticks_usec()
  root.add_child(app);await process_frame
+ verify_reed_cart_bridge(app,draft)
  verify_commander_fate(app,draft)
  verify_council_layouts(app.roads_between_campaign().content)
  verify_outer_terrace(app.roads_between_campaign().content)
@@ -293,6 +294,62 @@ func verify_outer_terrace(content: Dictionary):
  var plain=painter.combat_context(game,{"x":1,"y":25},{"x":2,"y":25})
  assert(plain.field_setting=="standard" and game.save_data("battle")==untouched)
  print("PASS: the outer terrace follows Charter Steps for three-tile shots in both facings, preserves the exact landmark arena and leaves campaign state unchanged")
+
+func verify_reed_cart_bridge(app,draft):
+ var compiled=app.roads_between_campaign()
+ var archive=draft.index_for("archive");var finale=draft.index_for("council_roads")
+ var deck=[Vector2i(12,18),Vector2i(12,19)]
+ var source=Vector2i(12,20);var north_bank=Vector2i(12,17)
+ var game=Rules.new(compiled.content)
+ Draft.prepare_playtest(game,compiled.settings,archive,17329,0)
+ game.start_battle()
+ var proof=game.info().site_scenes.filter(func(site):return site.id=="plate_proof")[0]
+ var reader=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ reader.x=12;reader.y=18
+ assert(game.wait_unit(reader) and game.pending_site_scenes().has(proof))
+ var token=game.site_scene_token(proof)
+ game.complete_site_scene(proof)
+ assert(token in game.story_seen)
+ for foe in game.living("enemy"):
+  if foe.get("boss",false) or foe.get("co_commander",false):foe.hp=0
+ assert(game.result()=="victory" and game.finish_chapter() and game.chapter==finale)
+ game.start_battle()
+ var scout=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ scout.x=source.x;scout.y=source.y
+ var riders=game.living("enemy")[0]
+ riders.x=north_bank.x;riders.y=north_bank.y
+ assert(game.reachable(scout,{},25)[north_bank]==3 and game.reachable(riders,{},25)[source]==3)
+ assert(deck.all(func(tile):return game.terrain(tile)=="="))
+ assert(Draft.Outcomes.lines(compiled.story,finale,"opening",game.story_seen).any(func(line):return "beam sockets" in line.text))
+ var earlier=game.save_data("battle").duplicate(true)
+ earlier.campaign_id="0da16bc7c7f05c8ba00bc5dd6386252328556344932f03557705e24e914389af"
+ var restored=Rules.new(compiled.content)
+ assert(restored.restore_save(earlier)=="battle" and restored.at(source).id==scout.id)
+ assert(deck.all(func(tile):return restored.terrain(tile)=="="))
+ scout.y=19
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.at(deck[1]).id==scout.id)
+ assert(deck.all(func(tile):return restored.terrain(tile)=="="))
+ game.story_seen.erase(token);scout.y=source.y
+ assert(deck.all(func(tile):return game.terrain(tile)=="~"))
+ assert(game.reachable(scout,{},25)[north_bank]==15)
+ assert(not Draft.Outcomes.lines(compiled.story,finale,"opening",game.story_seen).any(func(line):return "beam sockets" in line.text))
+ var chapter=draft.data.chapters[finale]
+ var index=chapter.outcomes.find_custom(func(beat):return beat.event=="plate_proof")
+ var crossing=chapter.outcomes[index]
+ var editor=preload("res://scripts/campaign_editor.gd").new()
+ editor.draft=draft;editor.selected=finale
+ var panel=VBoxContainer.new();root.add_child(panel)
+ editor.build_outcomes(panel,chapter)
+ var picker=panel.find_child("OutcomeBridge"+str(index),true,false)
+ var selected=picker.selected
+ assert(selected>0 and picker.get_item_text(selected)=="Bridge from (12, 18) to (12, 19)")
+ picker.item_selected.emit(0);assert(not crossing.has("bridge"))
+ picker.item_selected.emit(selected);assert(draft.route_link_problem(finale).is_empty())
+ crossing.bridge=[[12,18],[13,19]]
+ assert(draft.route_link_problem(finale).contains("continuous bridge"))
+ crossing.bridge=[[12,18],[12,19]]
+ editor.free();panel.free()
+ print("PASS: reading the copper proof opens both Reed bridge tiles, cuts the approach from 15 to 3 movement, and works after editor transfer and an earlier save")
 
 func verify_commander_fate(app,draft):
  var compiled=app.roads_between_campaign()

@@ -135,9 +135,7 @@ func _init(campaign: Dictionary={}):
 		if index<stock_story.size():
 			for beat in stock_story[index].get("outcomes",[]):
 				var token=Outcomes.token(Outcomes.stock_source(beat,index),beat.event)
-				if beat.has("bridge"):
-					if not level.has("promised_bridges"):level.promised_bridges=[]
-					level.promised_bridges.append({"token":token,"seen":beat.seen,"position":beat.bridge})
+				if beat.has("bridge"):Outcomes.add_promised_bridge(level,beat,token)
 				if beat.has("approach"):
 					level.forward_approach=beat.approach.merged({"token":token,"seen":beat.seen}).duplicate(true)
 				if beat.has("signal"):

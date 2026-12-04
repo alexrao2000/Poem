@@ -1172,6 +1172,7 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()
  heading(panel,"Battlefield consequences",21)
  var list=record.get("outcomes",[])
+ var spans=draft.bridge_spans(selected) if list.any(func(beat):return beat.at=="opening") else []
  for kind in ["opening","closing"]:
   var sources=Draft.Outcomes.branches(draft.data,selected,kind)
   for index in list.size():
@@ -1194,18 +1195,22 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
     if list.is_empty():record.erase("outcomes")
     build_outcomes(panel,record);changed())
    if kind=="opening":
-    var sites=draft.bridge_sites(selected)
-    if not sites.is_empty() or beat.has("bridge"):
+    if not spans.is_empty() or beat.has("bridge"):
      var bridge=OptionButton.new();bridge.name="OutcomeBridge"+str(index)
      bridge.add_item("None")
-     for tile in sites:
-      bridge.add_item("Bridge at (%d, %d)"%[tile.x,tile.y])
-      if beat.has("bridge") and same_tile(beat.bridge,tile):bridge.select(bridge.item_count-1)
+     var chosen=Draft.Outcomes.bridge_tiles(beat.bridge).map(Draft.Rules.Winch.point) if beat.has("bridge") else []
+     for span in spans:
+      var first: Vector2i=span.front();var last: Vector2i=span.back()
+      var caption="Bridge at (%d, %d)"%[first.x,first.y] if span.size()==1 else "Bridge from (%d, %d) to (%d, %d)"%[first.x,first.y,last.x,last.y]
+      bridge.add_item(caption)
+      if span==chosen:bridge.select(bridge.item_count-1)
      if beat.has("bridge") and bridge.selected==0:
       bridge.add_item("Missing crossing");bridge.select(bridge.item_count-1);bridge.set_item_disabled(bridge.selected,true)
      bridge.item_selected.connect(func(value):
       if value==0:beat.erase("bridge")
-      else:beat.bridge=[sites[value-1].x,sites[value-1].y]
+      else:
+       var tiles=spans[value-1].map(func(tile):return [tile.x,tile.y])
+       beat.bridge=tiles[0] if tiles.size()==1 else tiles
       changed())
      field_label(panel,"Bridge ready at deployment",bridge)
     var ferries=Draft.Rules.Ferries.sites(record.level)

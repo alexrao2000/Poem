@@ -583,7 +583,9 @@ func structural_problem(document) -> String:
   var outcomes=chapter.get("outcomes",[])
   if not outcomes is Array or outcomes.size()>Outcomes.BRANCH_LIMIT:return "A chapter can have at most %d story consequences."%Outcomes.BRANCH_LIMIT
   for beat in outcomes:
-   if beat is Dictionary and beat.has("bridge") and not point_valid(beat.bridge):return "Choose a water tile for the promised bridge."
+   if beat is Dictionary and beat.has("bridge"):
+    var span=Outcomes.bridge_tiles(beat.bridge)
+    if span.size()>Rules.Winch.MAX_SPAN or not span.all(point_valid):return "Choose one to six water tiles for the promised bridge."
    if beat is Dictionary and beat.has("ferry") and not valid_text(beat.ferry,32):return "Choose a ferry to launch at deployment."
    if beat is Dictionary and beat.has("signal") and not valid_text(beat.signal,32):return "Choose a signal to light at deployment."
    if beat is Dictionary and beat.has("cache") and not valid_text(beat.cache,32):return "Choose a chest to stock at deployment."
@@ -1334,20 +1336,29 @@ func site_position(index: int,site: Dictionary) -> Array:
  var tile=Valley.route_tile(data.chapters[anchor].level.route_position,Valley.board_size(data.chapters[index].level))
  return [tile.x,tile.y]
 
-func bridge_sites(index: int) -> Array[Vector2i]:
+func bridge_spans(index: int) -> Array[Array]:
  var level=battle_level(index)
- var sites:Array[Vector2i]=[]
+ var occupied={}
+ for scene in level.get("site_scenes",[]):
+  if scene.has("opens_tile"):occupied[Rules.Winch.point(scene.opens_tile)]=true
+  if scene.has("floodgate"):
+   for tile in Rules.Winch.water_span(scene):occupied[tile]=true
+ var spans: Array[Array]=[]
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
  for y in level.map.size():
   for x in level.map[y].length():
    if level.map[y][x]!="~":continue
-   var horizontal=walkable(level,[x-1,y]) and walkable(level,[x+1,y])
-   var vertical=walkable(level,[x,y-1]) and walkable(level,[x,y+1])
-   if horizontal or vertical:sites.append(Vector2i(x,y))
- for scene in level.get("site_scenes",[]):
-  if scene.has("opens_tile"):sites.erase(Vector2i(scene.opens_tile[0],scene.opens_tile[1]))
-  if scene.has("floodgate"):
-   for tile in Rules.Winch.water_span(scene):sites.erase(tile)
- return sites
+   var start=Vector2i(x,y)
+   for direction in [Vector2i.RIGHT,Vector2i.DOWN]:
+    var near: Vector2i=start-direction
+    if not walkable(level,[near.x,near.y]):continue
+    var tile=start
+    var span: Array[Vector2i]=[]
+    while bounds.has_point(tile) and level.map[tile.y][tile.x]=="~" and not occupied.has(tile) and span.size()<Rules.Winch.MAX_SPAN:
+     span.append(tile)
+     tile+=direction
+    if not span.is_empty() and walkable(level,[tile.x,tile.y]) and span not in spans:spans.append(span)
+ return spans
 
 func local_guard_posts(index: int) -> Dictionary:
  var posts={}
@@ -1416,11 +1427,14 @@ func route_link_problem(index: int) -> String:
  var ferries=Rules.Ferries.sites(chapter.level).map(func(site):return site.id)
  var signals=Rules.Fog.opening_signal_sites(chapter.level).map(func(site):return site.id)
  var chests=Rules.Treasure.chests(chapter.level).map(func(site):return site.id)
+ var available_bridges=bridge_spans(index) if chapter.get("outcomes",[]).any(func(beat):return beat.has("bridge")) else []
  for beat in data.chapters[index].get("outcomes",[]):
   var source=index_for(beat.chapter)
   if source<0 or source>index or (source==index and beat.at=="opening"):return "Choose a battlefield event that happens before this conversation."
-  if beat.has("bridge") and (beat.at!="opening" or Vector2i(beat.bridge[0],beat.bridge[1]) not in bridge_sites(index)):
-   return "Choose water between two passable banks for the opening bridge."
+  if beat.has("bridge"):
+   var span=Outcomes.bridge_tiles(beat.bridge).map(Rules.Winch.point)
+   if beat.at!="opening" or span not in available_bridges:
+    return "Choose a continuous bridge between two passable banks."
   if beat.has("guard") and (beat.at!="opening" or not local_guard_posts(index).has(beat.guard.standard) or beat.guard.company.strip_edges().is_empty()):
    return "Assign a named local company to an existing secondary standard during the opening."
   if beat.has("ferry"):
@@ -1663,9 +1677,7 @@ func compile(include_save_signature=true) -> Dictionary:
    cinematic.outcomes=[]
    for beat in chapter.outcomes:
     var outcome_token=compiled_outcome_token(content,beat.chapter,beat.event)
-    if beat.has("bridge"):
-     if not level.has("promised_bridges"):level.promised_bridges=[]
-     level.promised_bridges.append({"token":outcome_token,"seen":beat.seen,"position":beat.bridge.duplicate()})
+    if beat.has("bridge"):Outcomes.add_promised_bridge(level,beat,outcome_token)
     if beat.has("guard"):
      if not level.has("local_companies"):level.local_companies=[]
      level.local_companies.append({"token":outcome_token,"seen":beat.seen,"position":local_guard_posts(index)[beat.guard.standard].tile.duplicate(),"company":beat.guard.company})

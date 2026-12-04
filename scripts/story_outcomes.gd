@@ -13,6 +13,15 @@ const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
 const BRANCH_LIMIT=24
 const ENCOUNTER_LIMIT=8
 
+static func bridge_tiles(value) -> Array:
+ if value is Array and not value.is_empty() and value[0] is Array:return value
+ return [value]
+
+static func add_promised_bridge(level: Dictionary,beat: Dictionary,source: String):
+ if not level.has("promised_bridges"):level.promised_bridges=[]
+ for tile in bridge_tiles(beat.bridge):
+  level.promised_bridges.append({"token":source,"seen":beat.seen,"position":tile.duplicate()})
+
 static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  var ids=level.get("site_scenes",[]).map(func(site):return site.id)
  for exchange in exchanges:
