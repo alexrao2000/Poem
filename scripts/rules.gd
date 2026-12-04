@@ -65,6 +65,7 @@ var field_decoy=Decoy.EMPTY
 var scouting_reports: Dictionary={}
 var scouted_ground: Dictionary={}
 var ink_deadlines: Dictionary={}
+var bank_light_deadlines: Dictionary={}
 var faded_ink_roads: Array=[]
 var deployed: Array = []
 var formation_order: Array = []
@@ -214,7 +215,7 @@ func new_campaign(permadeath_enabled=false):
 	field_decoy=Decoy.EMPTY
 	scouting_reports.clear()
 	scouted_ground.clear()
-	ink_deadlines.clear();faded_ink_roads.clear()
+	ink_deadlines.clear();bank_light_deadlines.clear();faded_ink_roads.clear()
 	completed = false
 	story_seen.clear()
 	supports.state.clear();battle_supports.clear()
@@ -519,7 +520,7 @@ func start_battle():
 	field_decoy=Decoy.EMPTY
 	scouting_reports.clear()
 	scouted_ground.clear()
-	ink_deadlines.clear();faded_ink_roads.clear()
+	ink_deadlines.clear();bank_light_deadlines.clear();faded_ink_roads.clear()
 	last_surge.clear()
 	last_venom.clear()
 	Raids.reset_transit(self)
@@ -1332,7 +1333,7 @@ func advance_chapter():
 	field_decoy=Decoy.EMPTY
 	scouting_reports.clear()
 	scouted_ground.clear()
-	ink_deadlines.clear();faded_ink_roads.clear()
+	ink_deadlines.clear();bank_light_deadlines.clear();faded_ink_roads.clear()
 	var next=Forks.next_chapter(self)
 	if next>chapter+1:
 		for id in trials.injuries:
@@ -1558,6 +1559,7 @@ func save_data(stage: String,include_rewind=true) -> Dictionary:
 	if stage=="battle" and not scouting_reports.is_empty():saved.scouting_reports=scouting_reports.duplicate(true)
 	if stage=="battle" and not scouted_ground.is_empty():saved.scouted_ground=Fog.ground_rows(self)
 	if stage=="battle" and not ink_deadlines.is_empty():saved.ink_deadlines=ink_deadlines.duplicate()
+	if stage=="battle" and not bank_light_deadlines.is_empty():saved.bank_light_deadlines=bank_light_deadlines.duplicate()
 	if stage=="battle" and standard_hold_turn>0:saved.standard_hold_turn=standard_hold_turn
 	if stage=="battle" and raid_head_start>0:saved.raid_head_start=raid_head_start
 	if stage=="battle" and include_rewind:
@@ -1720,6 +1722,7 @@ func valid_current_save(data) -> bool:
 	if not Civilians.valid_detentions(content.chapters,int(data.chapter),data.stage,data.get("story_seen",[])):return false
 	if not Winch.valid_history(content.chapters,data.get("story_seen",[])):return false
 	if not Winch.valid_ink_deadlines(data,content.chapters[int(data.chapter)]):return false
+	if not Fog.valid_bank_light_deadlines(self,data,content.chapters[int(data.chapter)]):return false
 	if not Treasure.valid_deliveries(self,data):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	if not Civilians.valid_ferry_history(content.chapters,int(data.chapter),data.stage,data.get("story_seen",[]),data.get("civilian_tiles",{})):return false
@@ -1952,6 +1955,7 @@ func restore_save(data) -> String:
 	last_ally_arrivals.clear()
 	last_venom.clear()
 	ink_deadlines=data.get("ink_deadlines",{})
+	bank_light_deadlines=data.get("bank_light_deadlines",{})
 	faded_ink_roads.clear()
 	bell_uses=data.get("bell_uses",{})
 	wall_damage=data.get("wall_damage",{})

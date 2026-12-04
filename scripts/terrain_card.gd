@@ -247,6 +247,7 @@ func inspect(game,point: Vector2i,selected=null):
    var count=signal_preview.size()
    dialogue.text+="\n%s · %d new %s"%[reach,count,"tile" if count==1 else "tiles"]
   if folio and gate.has("ink_turns"):dialogue.text+="\nInk fades on turn %d if clear"%(game.turn+int(gate.ink_turns))
+  if limited and folio and gate.has("light_turns"):dialogue.text+="\nExtra light fades on turn %d"%(game.turn+int(gate.light_turns))
   if folio and gate.get("sheltered",false):dialogue.text+="\nCover for grounded units"
   if gate.has("ink_supply"):
    if ink_spent:dialogue.text=game.Winch.opening_problem(game,crossing)
@@ -255,6 +256,9 @@ func inspect(game,point: Vector2i,selected=null):
  if known:
   var ink_deadline=game.Winch.ink_deadline_at(game,point)
   if ink_deadline>0:detail.text+="\nInk fades on turn %d if clear"%ink_deadline
+  var bank_deadline=game.Fog.bank_light_at(game,point)
+  if bank_deadline>0:
+   detail.text+="\nBank light fades on turn %d"%bank_deadline if bank_deadline>game.turn else "\nBank light spent · Road open"
   var ink_banks=game.Winch.ink_banks(game,point)
   if not ink_banks.is_empty():
    var problem=game.Winch.blot_problem(game,ink_banks[0])

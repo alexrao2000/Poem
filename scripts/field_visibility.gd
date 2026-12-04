@@ -278,10 +278,10 @@ static func light_radius(result: Dictionary,center: Vector2i,radius: int,bounds:
    if wall_at.is_valid() and (result.has(tile) or not clear_sight(center,tile,wall_at)):continue
    result[tile]=true
 
-static func light_ink_road(result: Dictionary,game,site: Dictionary,bounds: Vector2i):
+static func light_ink_road(result: Dictionary,game,site: Dictionary,bounds: Vector2i,bank_light=true):
  var bank=game.Winch.far_bank(site)
  for tile in game.Winch.water_span(site):result[tile]=true
- var radius=int(site.floodgate.get("light_radius",0))
+ var radius=int(site.floodgate.get("light_radius",0)) if bank_light else 0
  light_radius(result,bank,radius,bounds)
  if game.Winch.has_return_well(site):light_radius(result,game.Winch.point(site.position),radius,bounds)
 
@@ -308,7 +308,9 @@ static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[
    if site==swinging and signal_lit(game,site):redirected=not redirected
    light_radius(result,signal_center(site,redirected),signal_radius(site),bounds)
   elif folio and site.has("floodgate") and site not in fading_roads and game.Winch.deck_open(game.chapter,site,game.story_seen):
-   light_ink_road(result,game,site,bounds)
+   var deadline=int(game.bank_light_deadlines.get(site.id,0))
+   var sight_turn=game.turn+(0 if include_temporary else 1)
+   light_ink_road(result,game,site,bounds,deadline==0 or sight_turn<deadline)
  if include_temporary:
   for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
@@ -316,11 +318,37 @@ static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[
 static func phase_light_preview(game) -> Dictionary:
  var due=game.Winch.ink_roads_due(game,game.turn+1)
  var fading=due.filter(func(site):return game.Winch.ink_can_fade(game,site))
+ var dimming=bank_lights_due(game,game.turn+1).filter(func(site):return site not in fading)
  var shadow: Array=[]
- if active(game) and (not fading.is_empty() or not game.staff_lights.is_empty() or game.units.any(func(unit):return unit.get("lantern_raised",false))):
+ if active(game) and (not fading.is_empty() or not dimming.is_empty() or not game.staff_lights.is_empty() or game.units.any(func(unit):return unit.get("lantern_raised",false))):
   var remaining=sight(game,null,false,fading)
   shadow=sight(game).keys().filter(func(tile):return not remaining.has(tile))
- return {"due":due,"fading":fading,"shadow":shadow}
+ return {"due":due,"fading":fading,"dimming":dimming,"shadow":shadow}
+
+static func bank_lights_due(game,turn: int) -> Array:
+ if game.bank_light_deadlines.is_empty() or not active(game):return []
+ return game.info().get("site_scenes",[]).filter(func(site):
+  return int(game.bank_light_deadlines.get(site.id,0))==turn)
+
+static func bank_light_at(game,tile: Vector2i) -> int:
+ if not active(game) or game.bank_light_deadlines.is_empty():return 0
+ for site in game.info().get("site_scenes",[]):
+  if game.bank_light_deadlines.has(site.id) and (tile==game.Winch.point(site.position) or tile==game.Winch.far_bank(site) or game.Winch.spans_tile(site,tile)):
+   return int(game.bank_light_deadlines[site.id])
+ return 0
+
+static func valid_bank_light_deadlines(game,data: Dictionary,level: Dictionary) -> bool:
+ var deadlines=data.get("bank_light_deadlines",{})
+ if not deadlines is Dictionary:return false
+ if deadlines.is_empty():return true
+ if data.stage!="battle" or level.get("field_setting","")!="storybook" or not supports_fog(level):return false
+ var permitted={}
+ for site in level.get("site_scenes",[]):
+  var duration=int(site.get("floodgate",{}).get("light_turns",0))
+  if duration>0 and game.Winch.deck_open(int(data.chapter),site,data.get("story_seen",[])):permitted[site.id]=duration
+ for id in deadlines:
+  if not permitted.has(id) or not game.trials.integer(deadlines[id],1+permitted[id],int(data.turn)+permitted[id]):return false
+ return true
 
 static func paper_door_preview(game,site: Dictionary,seen: Dictionary) -> Array:
  if not walls_block_sight(game):return []

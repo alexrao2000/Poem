@@ -2099,12 +2099,25 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     bend.tooltip_text="Adds one sideways tile halfway across the river, measured from the direction of the stroke."
     field_label(panel,"Road shape",bend)
     var light=spin(gate.get("light_radius",0),0,Draft.Rules.Fog.SIGNAL_MAX,func(value):
-     if value==0:gate.erase("light_radius")
+     if value==0:
+      gate.erase("light_radius")
+      gate.erase("light_turns")
      else:gate.light_radius=int(value)
      changed())
     light.name="EditorInkRoadLight"
-    light.tooltip_text="Tiles around the far bank that stay scouted after the road is painted. Zero leaves the road unlit."
+    light.tooltip_text="Sight beyond the landing. Zero lights only the crossing and landing."
     field_label(panel,"Far-bank light radius",light)
+    var bank_turns=spin(gate.get("light_turns",0),0,Draft.Rules.Winch.MAX_INK_TURNS,func(value):
+     if value==0:gate.erase("light_turns")
+     else:gate.light_turns=int(value)
+     changed())
+    bank_turns.name="EditorInkBankLightTurns"
+    bank_turns.editable=gate.has("light_radius")
+    light.value_changed.connect(func(value):
+     bank_turns.editable=value>0
+     if value==0:bank_turns.set_value_no_signal(0))
+    bank_turns.tooltip_text="Player turns before the extra sight fades. Zero keeps it lit while the crossing is open."
+    field_label(panel,"Turns of far-bank light",bank_turns)
     var ink_turns=spin(gate.get("ink_turns",0),0,Draft.Rules.Winch.MAX_INK_TURNS,func(value):
      if value==0:gate.erase("ink_turns")
      else:gate.ink_turns=int(value)

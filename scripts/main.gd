@@ -1267,6 +1267,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("904f50ee2b90e06c5f295bf7ad96ef77463c35c52366ecbbacffafe23fdfdcde")
 		binders_folio_template.content.prior_charter_signatures.push_front("788465ebbdade6ed8818eee5c701e69cc6142fe5e3590047aba2510b1079430b")
 		binders_folio_template.content.battle_revisions=folio.folio_opening_revisions(binders_folio_template.content.chapters[0],true)
+		binders_folio_template.content.prior_charter_signatures.push_front("bf01cbf1564c769a49a5ada940536b4c135702a7f152c25663770bac18c007b0")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -3393,6 +3394,8 @@ func lower_floodgate(route_id=""):
 	var report=""
 	if before_sight!=null:
 		report="The ink lights both banks." if game.Winch.has_return_well(site) else "The ink lights the far bank." if int(site.floodgate.get("light_radius",0))>0 else "Road painted. Both armies can cross."
+		var light_deadline=int(game.bank_light_deadlines.get(site.id,0))
+		if light_deadline>0:report+=" Extra light fades on turn %d."%light_deadline
 		if not ink_risk.is_empty():report+=" "+ink_risk
 		elif not warning.is_empty():report+=" "+warning+"."
 	if deadline>0:
@@ -3728,6 +3731,8 @@ func add_crossing_command(floodgate: Dictionary):
 		var both_banks=game.Winch.has_return_well(floodgate)
 		lever.tooltip_text+="\nKeeps the crossing and both banks in sight." if both_banks else "\nKeeps the crossing and landing in sight."
 		if ink_radius>0:lever.tooltip_text+=(" Bank light radius: %d." if both_banks else " Far-bank light radius: %d.")%ink_radius
+		if floodgate.floodgate.has("light_turns"):
+			lever.tooltip_text+="\nExtra light fades on turn %d. The road stays open."%(game.turn+int(floodgate.floodgate.light_turns))
 		if not lever.disabled:
 			uncovered=game.Fog.ink_road_preview(game,floodgate,game.board_size(),game.Fog.sight(game))
 	var warning="" if repaint else game.site_reserve_warning(floodgate)
@@ -3737,7 +3742,7 @@ func add_crossing_command(floodgate: Dictionary):
 	if branching and not lever.disabled:
 		bind_map_command_preview(lever,show_ink_branch_preview.bind(floodgate,uncovered))
 	elif not uncovered.is_empty():
-		if not floodgate.floodgate.has("ink_supply"):lever.tooltip_text=""
+		if not floodgate.floodgate.has("ink_supply") and not floodgate.floodgate.has("light_turns"):lever.tooltip_text=""
 		bind_action_light_preview(lever,uncovered,"InkRoadLightPreview")
 	if ink and not lever.disabled and floodgate.floodgate.get("sheltered",false):
 		var shelter=game.SHELTERED_INK
@@ -3833,15 +3838,16 @@ func show_action_light_preview(tiles: Array,marker_name: String,color=Color(.98,
 
 func add_phase_light_command():
 	var preview=game.Fog.phase_light_preview(game)
-	if preview.due.is_empty() and preview.shadow.is_empty():return
+	if preview.due.is_empty() and preview.shadow.is_empty() and preview.dimming.is_empty():return
 	var banks: Array[Vector2i]=[]
 	var spans: Array[Vector2i]=[]
 	for site in preview.due:
 		banks.append(game.Winch.far_bank(site))
 		if site in preview.fading:spans.append_array(game.Winch.water_span(site))
+	for site in preview.dimming:banks.append(game.Winch.far_bank(site))
 	var shadow: Array=preview.shadow.filter(func(tile):return tile not in spans)
 	if banks.is_empty():banks.append(shadow[shadow.size()>>1])
-	var title="Light fades next turn"
+	var title="Bank light fades next turn" if not preview.dimming.is_empty() else "Light fades next turn"
 	if not preview.due.is_empty():
 		title="Ink holds while occupied" if spans.is_empty() else "Ink dries next turn"
 	var review=button_in(side,title,func():
@@ -3851,6 +3857,7 @@ func add_phase_light_command():
 	var legend: PackedStringArray=[]
 	if not spans.is_empty():legend.append("Ink dries in amber")
 	if not shadow.is_empty():legend.append("Fog returns in violet")
+	if not preview.dimming.is_empty():legend.append("The dimming roads stay open")
 	if legend.is_empty():legend.append("The crossing stays open while occupied")
 	else:legend.append("If positions hold")
 	var caption=" · ".join(legend)
@@ -4241,6 +4248,8 @@ func end_turn(resuming=false):
 	show_venom_losses()
 	if not game.faded_ink_roads.is_empty():
 		show_notice("The ink road faded. Draw it again at the well." if game.faded_ink_roads.size()==1 else "The ink roads faded. Draw them again at the wells.",3.2)
+	elif not game.Fog.bank_lights_due(game,game.turn).is_empty():
+		show_notice("The bank light faded. The road is still open.",3.2)
 	busy=false;update_side()
 	persist_campaign("battle")
 

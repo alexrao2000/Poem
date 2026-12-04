@@ -102,7 +102,7 @@ const ENDPAPER_COMPANY={"lyra":Vector2i(23,20),"oren":Vector2i(24,21),"sera":Vec
 const FOLIO_COVER={"id":"folio_unbound_cover","title":"One road through the cover","chapter":2,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","tactical_rewind"],
  "rules":"The Unbound Cover · Oren has reached the north well. Lyra is at the south well. Both draw from one charge of copper ink.",
- "steps":"Preview and draw the north road with Oren to reveal the Copper watch. Check the dry south well. Use Phase recall to try the sheltered southern crossing with Lyra."}
+ "steps":"Draw with Oren to reveal the Copper watch. End the phase to see the far bank go dark while the road stays open. Send Sera across to scout it again, or restart to try Lyra’s steadier south road."}
 const COVER_COMPANY={"lyra":Vector2i(13,16),"oren":Vector2i(13,7),"sera":Vector2i(11,7),"ivo":Vector2i(12,15)}
 const FOLIO_PAIRED_DOOR={"id":"folio_paired_door","title":"A brush on each side","chapter":2,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","tactical_rewind"],

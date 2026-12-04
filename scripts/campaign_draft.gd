@@ -913,6 +913,7 @@ func site_scenes_valid(scenes) -> bool:
    var gate=scene.floodgate
    if not gate is Dictionary or gate.get("direction") not in Rules.Winch.FLOOD_DIRECTIONS or not integer(gate.get("length"),Rules.Winch.MIN_SPAN,Rules.Winch.MAX_SPAN):return false
    if gate.has("light_radius") and not integer(gate.light_radius,1,Rules.Fog.SIGNAL_MAX):return false
+   if gate.has("light_turns") and (not gate.has("light_radius") or not integer(gate.light_turns,1,Rules.Winch.MAX_INK_TURNS)):return false
    if gate.has("jog") and (not integer(gate.jog,-1,1) or gate.jog==0):return false
    if gate.has("ink_turns") and not integer(gate.ink_turns,1,Rules.Winch.MAX_INK_TURNS):return false
    if not gate.get("return_well",false) is bool:return false

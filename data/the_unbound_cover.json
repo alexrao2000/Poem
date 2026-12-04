@@ -13,7 +13,7 @@
     "route_note": "The light at the knife slit leads to the inside of the cover. Three strips of paper are all that remain between the company and the room.",
     "intro": "The cut leads behind the cover. One charge of ink can lay a road to either bank of the guard’s island. Cross and break the Binder’s clasp.",
     "outro": "Lyra breaks the clasp. The people the Binder held inside can finish their own stories.",
-    "tactical_brief": "The two west wells share one charge. Draw north for the shorter road under the watch, or south for cover. A brush at either end of the middle strip’s paper wall can open a shortcut to the other bank’s well. Read the loose names below the clasp before defeating the Binder.",
+    "tactical_brief": "The west wells share one charge. The north road lights the watch until the next player turn. The south road is longer, but its light holds under the trees. A brush at either end of the middle strip’s wall opens a shortcut. Read the loose names below the clasp before defeating the Binder.",
     "objective": "boss",
     "objective_position": [
       35,
@@ -78,13 +78,18 @@
           "direction": "east",
           "length": 4,
           "light_radius": 5,
+          "light_turns": 1,
           "ink_supply": "Copper ink",
           "ink_pigment": "Copper"
         },
         "lines": [
           {
             "speaker": "narrator",
-            "text": "The brush lays down a narrow ribbon of copper. Its reflection reaches the watch before the company does."
+            "text": "The brush lays down a ribbon of copper. Its light reaches the watch. The ink has already begun to cool at the far edge."
+          },
+          {
+            "speaker": "lyra",
+            "text": "We can still cross when it goes dark. Put a scout over there before we send everyone else."
           }
         ]
       },

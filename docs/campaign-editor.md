@@ -90,7 +90,7 @@ A ferry can also appear on an atlas battlefield. In an opening story consequence
 
 Enable **Offer a forward approach** on an opening battlefield consequence to give the player an alternate formation. Name the approach and set one or two clear tiles. When the condition applies, the player can choose the named approach in **Positions**. It moves the last numbered slots while keeping the same deployment limit. Neri reaching shelter at Needle Weir unlocks **Carters’ yard** at the Bent Mile. Anwen reaching shelter at Charter Steps unlocks **Readers’ stair** in the Drowned Archive, and Kes reaching the bindery there unlocks **North saddle** at the Council War Table.
 
-Set **Far-bank light radius** on a storybook ink road to reveal the landing and its surroundings after the crossing is painted. Set it to zero for an ordinary road. Enable fog support on the battlefield and **Fog and scouting** in Rules to play with the light. The southern nib on the second river in **The Last Margin** gives you a working example.
+Set **Far-bank light radius** on a storybook ink road to reveal the landing and its surroundings after the crossing is painted. Set it to zero to light only the crossing and landing. **Turns of far-bank light** gives the wider light a deadline independent of the crossing. Enter zero to keep the wider light as long as the road is open. Enable fog support on the battlefield and **Fog and scouting** in Rules. The north well in **The Unbound Cover** lights its bank for one turn, while the south well keeps its light.
 
 Enable **Fold paper cover along the road** on an inkwell to give grounded units on the painted span Cover 2 and Avoid +10. Both armies gain the protection and use the span at the usual movement cost.
 

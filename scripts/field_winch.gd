@@ -216,6 +216,7 @@ static func blot(game,unit: Dictionary,site: Dictionary) -> bool:
 static func close_ink_road(game,site: Dictionary):
  game.story_seen.append(blot_token(game.chapter,site))
  game.ink_deadlines.erase(site.id)
+ game.bank_light_deadlines.erase(site.id)
 
 static func eraser_names(level: Dictionary) -> Array:
  var roster=level.enemies+level.get("hard_enemies",[])
@@ -325,6 +326,7 @@ static func lower(game,unit: Dictionary,route_id="") -> Dictionary:
   if site.floodgate.has("raises"):game.story_seen.append(raised_token(game.chapter,site.id))
   game.supports.earn(game,unit)
  if site.floodgate.has("ink_turns"):game.ink_deadlines[site.id]=game.turn+int(site.floodgate.ink_turns)
+ if site.floodgate.has("light_turns"):game.bank_light_deadlines[site.id]=game.turn+int(site.floodgate.light_turns)
  unit.acted=true
  return site
 
