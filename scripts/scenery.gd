@@ -431,6 +431,7 @@ func landscape(parent,game):
  var field_setting=game.info().get("field_setting","standard")
  var mill=UnlockedMill.places(game) if field_setting==UnlockedMill.SETTING else {}
  var measures=MeasuresCourt.station_tiles(game) if field_setting==MeasuresCourt.SETTING else {}
+ var measures_wicket=MeasuresCourt.wicket_tile(game.info()) if field_setting==MeasuresCourt.SETTING else Vector2i(-1,-1)
  var measures_walls=field_setting==MeasuresCourt.SETTING and MeasuresCourt.record_site(game.info()).x>=0
  var measures_yard=MeasuresCourt.delivery_site(game.info()) if measures_walls else Vector2i(-1,-1)
  var measures_stores=[measures_yard+Vector2i(-3,1),measures_yard+Vector2i(1,-3)] if measures_yard.x>=0 else []
@@ -522,6 +523,7 @@ func landscape(parent,game):
     var near_side=Vector3(sin(passage.yaw),0,cos(passage.yaw))
     CharterSteps.petition_bench(self,parent,p+near_side*.38+Vector3(near_side.z,0,-near_side.x)*.52,.37,passage.opened).name="CouncilGateBench_"+passage.id
    elif point==grille_cell:StarfallTerrain.grille(self,parent,p,t!="#")
+   elif point==measures_wicket:MeasuresCourt.clerks_wicket(self,parent,p,t!="#")
    elif engineered_gates.has(point):
     var gate=game.Winch.gate(self,parent,p,t=="~")
     var north_south=game.terrain(point+Vector2i.UP) not in ["#","~"] and game.terrain(point+Vector2i.DOWN) not in ["#","~"]

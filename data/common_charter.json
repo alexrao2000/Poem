@@ -1115,7 +1115,7 @@
         "route_position": [0.729167, 0.15625],
         "route_note": "The weighing offices back onto a paved delivery yard and a row of rented storerooms.",
         "intro": "Two offices hold the town receipts and the royal counterseals. Take both standards and keep them through the enemy phase.",
-        "tactical_brief": "Hold both standards through the enemy phase. The outer pilots can hold the west scales with Local companies enabled if their order reached the quay. Two gate lanes reach the rented storerooms and the yard armory. With Courier on, bring the ledger back to the west receiving desk. The original scale partition still gives a shortcut.",
+        "tactical_brief": "Hold both standards through the enemy phase. With Local companies on, the outer pilots can hold the west scales. The chain pilot instead offers Bonded yard under Positions. With Gates and drawbridges on, open the clerk’s wicket to reach the hidden roster. With Courier on, bring the ledger to the west receiving desk.",
         "outro": "The original book shows that the Ward added the royal seals after the engine fell. The towns now have evidence they can share.",
         "map": [
           "....#.......#...##...#...##..ff..hh.",
@@ -1202,6 +1202,15 @@
             ]
           },
           {
+            "id": "clerks_wicket",
+            "position": [22, 9],
+            "opens_tile": [21, 9],
+            "lines": [
+              {"speaker": "narrator", "text": "The clerk has tied her wicket shut with a stamped cord instead of a lock. On the other side, a strip of paper points up the passage toward her desk."},
+              {"speaker": "lyra", "text": "Lift the loop intact. She’ll need it when the drivers come for their copies."}
+            ]
+          },
+          {
             "id": "yard_armory",
             "position": [26, 17],
             "armory": {"name": "Clerks’ equipment shelf", "price": 1, "items": ["solace_staff", "latch_staff", "recurve"]},
@@ -1213,8 +1222,10 @@
         ]
       },
       "outcomes": [
-        {"at": "opening", "chapter": "quay", "event": "inner_chain_order", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "A grain skipper brings her chain fee to the weigh room in a little purse. The chain pilot follows her in. He has written the date the south berth was shut on the back of her receipt."}
+        {"at": "opening", "chapter": "quay", "event": "inner_chain_order", "seen": true, "approach": {"name": "Bonded yard", "positions": [[23, 9], [22, 8]]}, "lines": [
+          {"speaker": "narrator", "text": "A grain skipper brings her chain fee to the weigh room in a little purse. The chain pilot follows her in. He has written the date the south berth was shut on the back of her receipt."},
+          {"speaker": "narrator", "text": "The clerk recognizes his stamp. Until the Ward closes the bonded yard, she says, his next cart can bring in two hands. Her wicket is up by the storerooms."},
+          {"speaker": "lyra", "text": "Send two with his cart. If the clerk has kept a copy of the drivers’ names, bring it out while the rest of us take the scales."}
         ]},
         {"at": "opening", "chapter": "quay", "event": "@ally_talk_return_manifest", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The pilots return the manifest folded the other way round. On the outside are the passengers’ names. A deckhand shows the clerk the one he wrote himself."},

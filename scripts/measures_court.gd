@@ -43,6 +43,30 @@ static func delivery_site(level: Dictionary) -> Vector2i:
   if site.id=="yard_armory":return Vector2i(site.position[0],site.position[1])
  return Vector2i(-1,-1)
 
+static func wicket_tile(level: Dictionary) -> Vector2i:
+ for site in level.get("site_scenes",[]):
+  if site.id=="clerks_wicket" and site.has("opens_tile"):return Vector2i(site.opens_tile[0],site.opens_tile[1])
+ return Vector2i(-1,-1)
+
+static func clerks_wicket(scenery,parent: Node3D,at: Vector3,opened: bool):
+ var wicket=Node3D.new();wicket.name="ClerksWicket";parent.add_child(wicket)
+ wicket.position=at
+ var stone=Fortification.wall_paint(Color("a5a295"))
+ for side in [-1,1]:
+  scenery.block(wicket,Vector3(0,.29,side*.46),Vector3(.63,.58,.15),stone)
+  scenery.block(wicket,Vector3(0,.61,side*.46),Vector3(.68,.065,.18),stone)
+ var leaf=Node3D.new();leaf.name="WicketLeaf";wicket.add_child(leaf)
+ leaf.position=Vector3(0,0,.375)
+ leaf.rotation.y=PI*.5 if opened else 0.0
+ var paint=Color("536b61")
+ for index in 6:
+  scenery.block(leaf,Vector3(0,.31,-.06-index*.12),Vector3(.088,.55,.115),paint.lightened(.024*(index%3)))
+ for height in [.16,.45]:scenery.block(leaf,Vector3(.05,height,-.36),Vector3(.047,.063,.72),OAK)
+ if not opened:
+  var cord=scenery.block(leaf,Vector3(.083,.37,-.78),Vector3(.025,.062,.28),PAPER)
+  cord.rotation.x=.28
+  scenery.cylinder(leaf,Vector3(.105,.32,-.71),.026,.065,Color("a25342")).rotation.z=PI*.5
+
 static func wall_alignment(game,point: Vector2i,delivery: Vector2i) -> Vector2i:
  var board=game.board_size()
  if point.x==board.x-1 or point.y==board.y-1:
