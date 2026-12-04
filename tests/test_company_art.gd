@@ -575,6 +575,24 @@ func check_arden_cut(actor,rig: Skeleton3D):
     assert(rig.get_bone_global_pose(pelvis).origin.y<ready.y-.10)
    else:
     assert(blade.y>.85 and rig.get_bone_global_pose(pelvis).origin.y<ready.y-.03)
+ var hit=actor.poses.braced_hit
+ var reset=actor.poses.hit_recover
+ assert(hit.clip==ArdenMotion.RECOIL and reset.clip==hit.clip and hit.to==reset.from)
+ actor.player.stop();actor.player.play(hit.clip,0.0)
+ actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+ var ready_hips=rig.get_bone_global_pose(pelvis).origin
+ var planted=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+ for step in range(ceili(reset.to*100)+1):
+  actor.player.seek(minf(step*.01,reset.to),true,true);actor.refresh_skeleton()
+  for index in feet.size():assert(rig.get_bone_global_pose(feet[index]).origin.distance_to(planted[index])<.003)
+  for point in actor.weapon_trail_points():assert(point.y>actor.global_position.y+.60)
+ actor.player.seek(hit.to,true,true);actor.refresh_skeleton()
+ var brace=rig.get_bone_global_pose(pelvis).origin-ready_hips
+ var blade=actor.weapon_trail_points()
+ var diagonal=actor.to_local(blade[0]).direction_to(actor.to_local(blade[1]))
+ assert(brace.y<-.09 and brace.z<-.09 and diagonal.x<-.60 and diagonal.y>.60)
+ actor.player.seek(reset.to,true,true);actor.refresh_skeleton()
+ assert(rig.get_bone_global_pose(pelvis).origin.distance_to(ready_hips)<.002)
  for direction in [-1,1]:
   actor.rotation.y=-direction*PI*.5;actor.force_update_transform()
   for critical in [false,true]:

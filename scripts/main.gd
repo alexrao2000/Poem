@@ -4353,7 +4353,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif event.has("encircle"):caption.show_line("ENCIRCLE","finish")
 		elif event.get("first_draw",false):caption.show_line("FIRST DRAW · "+unit.name,"revival")
 		var blocked=event.hit and event.damage<=0
-		var shield_recoil=event.hit and event.damage>0 and event.remaining>0 and not event.crit and unit.weapon in ["sword","lance","axe","bow"] and whom is ImportedFighter and whom.poses.has("shield_hit") and whom.socket_node("guard")!=null
+		var survivable_blow=event.hit and event.damage>0 and event.remaining>0 and not event.crit and unit.weapon in ["sword","lance","axe","bow"]
+		var shield_recoil=survivable_blow and whom is ImportedFighter and whom.poses.has("shield_hit") and whom.socket_node("guard")!=null
+		var braced_recoil=survivable_blow and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("braced_hit")
 		var contact_socket="guard" if blocked or shield_recoil else "impact"
 		var range_tiles=int(event.get("support_range",game.distance(a,b)))
 		var is_ranged=attack_uses_projectile(unit.weapon,range_tiles)
@@ -4475,7 +4477,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				whom.pose("shield_hit",whom.poses.shield_hit.duration)
 			else:
 				play_combat_contact(unit,event)
-				if not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
+				if braced_recoil:whom.pose("braced_hit",whom.poses.braced_hit.duration)
+				elif not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
 		displayed_hp[event.target]=maxi(0,displayed_hp[event.target]-event.damage)
 		banner.set_health(event.target,int(displayed_hp[event.target]))
 		if event.has("sol") and not assisting:
@@ -4539,6 +4542,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		else:
 			if shield_recoil:
 				if not await combat_wait(whom.pose("shield_recover",whom.poses.shield_recover.duration)):break
+			elif braced_recoil:
+				if not await combat_wait(whom.pose("hit_recover",whom.poses.hit_recover.duration)):break
 			elif not event.hit and has_planted_dodge(whom):
 				var stand_time=float(whom.poses.evade_recover.duration)
 				if not await combat_wait(whom.pose("evade_recover",stand_time)):break

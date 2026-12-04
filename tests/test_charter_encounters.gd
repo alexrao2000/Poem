@@ -59,7 +59,9 @@ func run():
 			if id=="recruit_jory":
 				await check_rider_dodge(app,subject,patient,training)
 				await check_rider_exchange(app,patient,training=="iron_lancer")
-			if id=="recruit_arden" and training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
+			if id=="recruit_arden":
+				await check_arden_recoil(app,subject,patient,training)
+				if training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
 			if id=="recruit_sable" and training.is_empty():await check_sable_exchange(app,patient)
 			if id=="recruit_sable" and training=="bastion":await check_sable_critical(app,patient)
 			if id=="recruit_sable":await check_shield_recoil(app,subject,patient,training)
@@ -301,6 +303,43 @@ func check_rider_exchange(app,foe: Dictionary,critical: bool):
 	if critical:assert(close_view)
 	var motion="couched lance critical" if critical else "approach, brace, thrust and recovery" if range_tiles==1 else "two-tile javelin throw"
 	print("PASS: Jory completes the mounted ",motion," through battle")
+
+func check_arden_recoil(app,arden: Dictionary,foe: Dictionary,training: String):
+	var assailant=foe.duplicate()
+	var arrow=training=="standard_bearer"
+	var skip=training=="dawnblade"
+	assailant.job="Ranger" if arrow else "Knight"
+	assailant.weapon="bow" if arrow else "lance"
+	assailant.item="longbow" if arrow else "iron_lance"
+	assailant.x=arden.x+(-2 if arrow else 1);assailant.y=arden.y
+	var landed={"actor":assailant.id,"target":arden.id,"damage":3,"remaining":arden.hp-3,"hit":true,"crit":false}
+	var reply={"actor":arden.id,"target":assailant.id,"damage":0,"remaining":assailant.hp,"hit":false,"crit":false}
+	var state=app.game.save_data("battle").duplicate(true)
+	var seen={"recoil":false,"recovery":false,"reply":false,"flight":false}
+	var observe=func():
+		if not app.stage.visible:return
+		var actors=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")=="recruit_arden")
+		if actors.is_empty():return
+		var actor=actors[0]
+		if app.stage.get_node_or_null("CombatProjectile")!=null:seen.flight=true
+		if actor.pose_name=="braced_hit":
+			assert(actor.player.assigned_animation==ArdenMotion.RECOIL)
+			var impact=app.stage.get_node_or_null("CombatImpact")
+			assert(impact!=null and impact.amount.text=="3")
+			seen.recoil=true
+			if skip:app.skip_combat=true
+		if actor.pose_name=="hit_recover":
+			assert(seen.recoil and actor.player.assigned_animation==ArdenMotion.RECOIL)
+			seen.recovery=true
+		if actor.pose_name=="windup":
+			assert(seen.recovery)
+			seen.reply=true
+	process_frame.connect(observe)
+	await app.cinematic(assailant,arden,[landed] if arrow else [landed,reply],{arden.id:arden.hp,assailant.id:assailant.hp})
+	process_frame.disconnect(observe)
+	assert(seen.recoil and seen.recovery!=skip and seen.reply==(not arrow and not skip) and seen.flight==arrow)
+	assert(app.game.save_data("battle")==state and app.world.visible and not app.stage.visible)
+	print("PASS: Arden braces through a landed ", "arrow" if arrow else "spear", " and resolves the same battle", " on Skip" if skip else " after recovering")
 
 func check_arden_exchange(app,foe: Dictionary,critical: bool):
 	var escort=app.selected

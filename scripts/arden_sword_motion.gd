@@ -1,15 +1,20 @@
 extends RefCounted
 ## Arden's ordinary cut starts in a high guard. On a critical hit he loads
 ## the blade behind his outside shoulder before bringing it down across.
+## After a surviving blow, he drops into his rear leg and brings the sword
+## across his chest before rebuilding his guard.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Rotation=preload("res://scripts/skeletal_contact.gd")
 const CLIP="ArdenEscortCut"
 const CRITICAL="ArdenDescendingCut"
+const RECOIL="ArdenBracedRecoil"
 const SET=.34
 const CONTACT=.50
 const REGUARD=1.02
 const RESET=1.26
+const RECOIL_PEAK=.19
+const RECOIL_RESET=.68
 const TRACK_TYPES=[Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]
 const KEYS=[
  [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
@@ -39,6 +44,16 @@ const CRITICAL_KEYS=[
  [REGUARD,Vector3(-.024,-.040,-.009),Vector3(.041,-.08,.029),Vector3(-.290,1.18,.053),Vector3(.19,.97,.15),.87],
  [RESET,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
+const RECOIL_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.06,Vector3(.026,-.040,-.047),Vector3(-.14,-.15,.08),Vector3(-.31,1.04,.24),Vector3(.31,.81,.31),.45],
+ [.13,Vector3(.049,-.107,-.101),Vector3(-.18,-.30,.13),Vector3(-.19,1.02,.25),Vector3(.69,.69,.18),.89],
+ [RECOIL_PEAK,Vector3(.048,-.109,-.105),Vector3(-.09,-.34,.12),Vector3(-.17,1.04,.25),Vector3(.71,.68,.16),.95],
+ [.30,Vector3(.024,-.088,-.075),Vector3(.08,-.24,.07),Vector3(-.23,1.10,.24),Vector3(.51,.85,.13),.94],
+ [.43,Vector3(-.018,-.044,-.022),Vector3(.04,-.11,.027),Vector3(-.30,1.19,.14),Vector3(.16,.98,.04),.73],
+ [.54,Vector3(-.010,-.018,-.006),Vector3(.025,-.051,.013),Vector3(-.32,1.16,.08),Vector3(.16,.95,.18),.36],
+ [RECOIL_RESET,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
 
 static func poses() -> Dictionary:
  var strike={"clip":CLIP,"from":SET,"to":CONTACT}
@@ -47,7 +62,9 @@ static func poses() -> Dictionary:
   "critical_windup":{"clip":CRITICAL,"from":0.0,"to":SET,"duration":.62},
   "strike":strike,"critical_strike":{"clip":CRITICAL,"from":SET,"to":CONTACT},
   "recover":recover,"critical_recover":{"clip":CRITICAL,"from":CONTACT,"to":RESET,"duration":.50},
-  "guard":{"clip":CLIP,"from":0.0,"to":SET}}
+  "guard":{"clip":CLIP,"from":0.0,"to":SET},
+  "braced_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
+  "hit_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_RESET,"duration":.24}}
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  var idle=player.get_animation("Sword_Idle")
@@ -64,15 +81,16 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
   return "Arden’s sword cut needs the fitted Vanguard armature."
  var axis=(grip.transform*blade.transform).basis*(blade.get_node("TrailTip").position-blade.get_node("TrailInner").position)
  var library=player.get_animation_library("")
- for variant in [[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS]]:
+ for variant in [[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS],[RECOIL,RECOIL_KEYS]]:
   if library.add_animation(variant[0],bake(idle,rig,pelvis,chest,legs,arms,axis,variant[1]))!=OK:
-   return "Could not install Arden’s sword cut."
+   return "Could not install Arden’s sword animation: "+variant[0]
  return ""
 
 static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,arms: Array,axis: Vector3,keys: Array) -> Animation:
  var original=[]
  for bone in rig.get_bone_count():original.append(rig.get_bone_pose(bone))
- var clip=Animation.new();clip.length=RESET
+ var duration: float=keys.back()[0]
+ var clip=Animation.new();clip.length=duration
  var tracks=[]
  for index in idle.get_track_count():
   var type=idle.track_get_type(index)
@@ -101,7 +119,7 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
   elbow_at_rest.append((elbow-shoulder).slide(shoulder.direction_to(wrist)).normalized())
  var blade_at_rest=(right.basis*axis).normalized()
  var times=keys.map(func(key):return key[0])
- for frame in range(1,ceili(RESET*60)):times.append(frame/60.0)
+ for frame in range(1,ceili(duration*60)):times.append(frame/60.0)
  times.sort()
  var last=-1.0
  for time in times:
@@ -109,14 +127,14 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
   last=time
   var stance=sample(keys,time,right.origin,blade_at_rest)
   Pose.sample(idle,tracks,rig,0.0)
-  if time>0.0 and time<RESET:
+  if time>0.0 and time<duration:
    var parent=Pose.global_pose(rig,rig.get_bone_parent(pelvis)).basis.inverse()
    rig.set_bone_pose_position(pelvis,rig.get_bone_pose_position(pelvis)+parent*stance[0])
    for index in legs.size():
     var foot=feet[index]
     Pose.place_foot(rig,legs[index],foot[0],foot[1],foot[2])
    Pose.turn(rig,chest,Basis.from_euler(stance[1]))
-   var arm_weight=smoothstep(0,.17,time)*(1.0-smoothstep(1.08,RESET,time))
+   var arm_weight=smoothstep(0,.17,time)*(1.0-smoothstep(duration-.18,duration,time))
    var left_elbow=elbow_at_rest[0].slerp(Vector3(.82,-.63,-.21).normalized(),arm_weight)
    var right_elbow=elbow_at_rest[1].slerp(Vector3(-.64,-.74,-.24).normalized(),arm_weight)
    var shoulder=Pose.global_pose(rig,arms[0][0]).origin
