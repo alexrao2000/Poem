@@ -157,12 +157,20 @@ func exchange_value(game,attacker: Dictionary,defender: Dictionary,forecast: Dic
  var expected=expected_damage(forecast)
  var risk=0.0
  if forecast.counter:
-  risk=expected_damage(game.forecast(defender,attacker))
+  var counter=game.forecast(defender,attacker)
+  risk=expected_damage(counter)
+  var opening_risk=0.0
+  if forecast.get("first_draw",false) and not counter.first_guard:
+   var chance=game.weapon_hit_probability(int(counter.hit))
+   opening_risk=counter.damage*chance
+   var available_hp=attacker.hp-forecast.art_cost-forecast.get("cast_cost",0)
+   if counter.damage>=available_hp:expected*=1.0-chance
+   elif counter.damage*3>=available_hp:expected*=1.0-chance*counter.crit*.01
   if forecast.break_on_hit:
    var chance=forecast.hit*.01
    var no_break=pow(1-chance,forecast.opening_hits)
    if forecast.first_guard:no_break+=forecast.opening_hits*chance*pow(1-chance,forecast.opening_hits-1)
-   risk*=no_break
+   risk=opening_risk+maxf(0.0,risk-opening_risk)*no_break
  var useful_damage=minf(expected,defender.hp) if attacker.get("boss",false) and game.trials.flags.commander_arts else expected
  var cost=forecast.art_cost+forecast.get("cast_cost",0)*forecast.hit_count
  var value=useful_damage*3-risk*.8-cost

@@ -2120,7 +2120,9 @@ func update_side(presentation_sight=null):
 				return Vector2(bounds.get_center().x,bounds.position.y))
 			var counter_note="Foe cannot counter at this range."
 			var response_cost=int(counter.get("cast_cost",0))
-			if f.counter:
+			if f.get("first_draw",false):
+				counter_note="First draw · Foe counters before your attack."
+			elif f.counter:
 				counter_note="Counter if both survive."
 				if f.break_on_hit:
 					if f.has("encircle"):counter_note="Encircle prevents the counter with Break."
@@ -3641,7 +3643,7 @@ func player_attack():
 		target=b;attack_with_art=use_art;attack_with_encircle=use_encircle;attack_with_lunge=use_lunge;busy=false;update_side();return
 	var challenge=commander_challenge(a,b,events)
 	if not checkpoint_action("lunge" if use_lunge else "encircle" if use_encircle else "attack"):return
-	if use_encircle:await present_encircle(b,events[0].encircle)
+	if events[0].has("encircle"):await present_encircle(b,events[0].encircle)
 	await cinematic(a,b,events,initial_hp,challenge,true,old_sight)
 	update_side()
 	await show_progress(before,bonds_before,a.id)
@@ -4178,9 +4180,12 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)).finished
 	veil.hide()
 	var displayed_hp={};var entries=[]
+	var opens_with_counter=events[0].get("first_draw",false)
 	var arena_order=[a,b] if actor_on_left else [b,a]
 	for unit in arena_order:
 		var hp=int(initial_hp.get(unit.id,unit.hp))
+		if opens_with_counter and unit==a and not initial_hp.is_empty():
+			hp-=int(events[0].exchange_forecast[a.id].art_cost)
 		if initial_hp.is_empty():
 			for strike_event in events:
 				if strike_event.target==unit.id:hp+=strike_event.get("damage",0)-strike_event.get("healing",0)
@@ -4277,9 +4282,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var form=event.get("combat_art",unit.name if assisting else "Spell exertion")
 			caption.show_line("%s  ·  −%d HP"%[form,event.cast_cost+event.get("art_cost",0)],"finish")
 		elif event.has("combat_art"):
-			displayed_hp[event.actor]-=event.art_cost;banner.set_health(event.actor,displayed_hp[event.actor])
+			if not opens_with_counter:
+				displayed_hp[event.actor]-=event.art_cost;banner.set_health(event.actor,displayed_hp[event.actor])
 			caption.show_line("%s  ·  −%d HP"%[event.combat_art,event.art_cost],"finish")
 		elif event.has("encircle"):caption.show_line("ENCIRCLE","finish")
+		elif event.get("first_draw",false):caption.show_line("FIRST DRAW · "+unit.name,"revival")
 		var blocked=event.hit and event.damage<=0
 		var contact_socket="guard" if blocked else "impact"
 		var range_tiles=int(event.get("support_range",game.distance(a,b)))
@@ -4415,7 +4422,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle"):caption.hide()
+		if event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false):caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -7533,6 +7540,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.has("encircle"):cue_text="Encircle · "+cue_text
 		if event.get("venom",false):cue_text="VENOM · "+cue_text
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
+		if event.get("first_draw",false):cue_text="First draw · "+cue_text
 		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)
 		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))
 		var reaction: Tween

@@ -57,18 +57,21 @@ class OrderStrip extends Control:
   name="StrikeOrder";mouse_filter=Control.MOUSE_FILTER_IGNORE
   caption=text_node("ORDER",Color("685b43"))
   var planned=[]
+  var first_draw=attack.get("first_draw",false)
+  if first_draw:planned.append(b)
   for i in attack.get("opening_hits",1):planned.append(a)
   if attack.has("support"):planned.append(attack.support)
-  if attack.counter and not attack.get("break_on_hit",false):planned.append(b)
+  if not first_draw and attack.counter and not attack.get("break_on_hit",false):planned.append(b)
   for i in attack.get("followup_hits",1 if attack.double else 0):planned.append(a)
   if attack.counter and not attack.get("break_on_hit",false) and counter.double:planned.append(b)
   var exertion=attack.has("cast_cost") or counter.has("cast_cost") or attack.get("support",{}).has("cast_cost")
   var contingency="If able" if exertion else "If both survive"
-  var opener_breaks=attack.get("break_on_hit",false) and attack.counter
+  var opener_breaks=attack.get("break_on_hit",false) and attack.counter and not first_draw
   condition=text_node("No counter" if opener_breaks and attack.has("encircle") else "If opener hits" if opener_breaks else contingency if planned.size()>1 else "No counter",Color("685b43"))
   for i in range(planned.size()):
    var unit=planned[i];order.append(unit.id)
    var chip=text_node("%d · %s"%[i+1,unit.name],Color("fff2d3"))
+   if i==0 and first_draw:chip.tooltip_text="%s counters before the attack with First draw."%unit.name
    if unit.has("range"):chip.tooltip_text="%s assists · %d damage · %d%% hit"%[unit.name,unit.damage,unit.hit]
    chip.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    chip.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -81,6 +84,7 @@ class OrderStrip extends Control:
  func ordinary_hit_fall(a: Dictionary,b: Dictionary,attack: Dictionary,counter: Dictionary) -> String:
   var hp={a.id:int(a.hp)-int(attack.get("art_cost",0)),b.id:int(b.hp)}
   var protected={a.id:counter.get("first_guard",false),b.id:attack.get("first_guard",false)}
+  var lead_struck=false
   for actor in order:
    var target=a.id if actor==b.id else b.id
    var form=attack if actor==a.id else counter if actor==b.id else attack.support
@@ -88,6 +92,8 @@ class OrderStrip extends Control:
    if hp.has(actor):
     if hp[actor]<=cost:continue
     hp[actor]-=cost
+   elif not lead_struck:continue
+   if actor==a.id:lead_struck=true
    if protected[target]:protected[target]=false;continue
    hp[target]-=int(form.damage)
    if hp[target]<=0:return target
@@ -174,10 +180,14 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
   if available and result.get("first_guard",false):
    note_text="First hit guarded"
    card.tooltip_text="The paired defender blocks Encircle." if result.has("encircle") else "The paired defender blocks the first hit. A second hit can deal normal damage."
-  elif index==1 and attack.get("break_on_hit",false) and available:
+  elif index==1 and attack.get("break_on_hit",false) and available and not attack.get("first_draw",false):
    note_text="Broken on hit" if attack.has("encircle") else "If no Break" if attack.get("opening_hits",1)>1 else "If opener misses"
   elif index==0 and result.get("break_on_hit",false) and attack.counter:
    note_text="Break on hit"
+  if index==1 and attack.get("first_draw",false):
+   if note_text!="First hit guarded":note_text="First draw"
+   var explanation="This Duelist counters before the attack. Break can stop a later counter."
+   card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   if available and result.get("stand_fast",false):
    if note_text==rules.class_name_for(unit):
     note_text="Stand fast";note_color=Color("375f4b")

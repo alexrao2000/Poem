@@ -983,6 +983,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if cast_cost>0:form.cast_cost=cast_cost
 	if triangle_reversed:form.triangle_reversed=true
 	if stand_fast and followup>0:form.stand_fast=true
+	if a.team==phase and a.team!=b.team and form.counter and b.hp*2<=b.max_hp and Skills.eligible(b,"first_draw") and Skills.known(self,b,"first_draw"):
+		form.first_draw=true
 	if Conditions.applies_venom(self,item,b):form.venom=true
 	if trials.flags.exposing_strikes and a.team==phase and item.get("exposing",false) and not Press.part(b) and Conditions.exposure(self,b)==0:
 		form.exposes_guard=true
@@ -1047,9 +1049,14 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	exchange_forecast[a.id].available=true;exchange_forecast[b.id].available=f.counter
 	exchange_forecast[a.id].max_hp=a.max_hp;exchange_forecast[b.id].max_hp=b.max_hp
 	var result=[]
+	var first_draw=f.get("first_draw",false)
+	if first_draw:
+		var early=strike(b,a)
+		early.first_draw=true
+		result.append(early)
 	var broken=false
 	for swing in f.opening_hits:
-		if b.hp<=0 or not can_attack(a,b,discord):break
+		if not can_attack(a,b,discord):break
 		var hit=strike(a,b,f if use_art or use_encircle else {})
 		if use_encircle:hit.encircle=f.encircle
 		if use_art:
@@ -1057,8 +1064,8 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 		result.append(hit)
 		if f.break_on_hit and not broken and hit.damage>0 and b.hp>0:
 			hit.weapon_break=true;broken=true
-	if f.has("support") and b.hp>0:result.append(SupportStrikes.resolve(self,f.support,b))
-	if not broken and b.hp>0 and can_attack(b,a,discord): result.append(strike(b,a))
+	if f.has("support") and b.hp>0 and a.hp>0 and (not first_draw or result.size()>1):result.append(SupportStrikes.resolve(self,f.support,b))
+	if not first_draw and not broken and can_attack(b,a,discord):result.append(strike(b,a))
 	if a.hp>0 and b.hp>0:
 		if f.double:
 			for swing in f.followup_hits:

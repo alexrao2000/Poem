@@ -147,6 +147,7 @@ const SETUPS=[
  {"id":"camp_sparring","title":"An ingot in the practice court","chapter":0,"stage":"camp","permadeath":true,"action_saves":true,"death_door":true,"flags":["camp_sparring","forging"],"rules":"The quartermaster lends weapons for one practice exchange. An open bout offers experience. The guild keeper takes a stake of one forge ingot.","steps":"Open Lyra, Oren or Sera’s record and choose Practice bout. Compare the two opponents and rewards. Restart this setup with a different seed, or choose another recruit."},
  {"id":"gate_notebook","title":"The gatekeeper’s notebook","chapter":3,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["family_traditions","proficiency","skill_assignment"],"rules":"Rook arrives at the gate with his foster father’s old roster. Oren has earned twelve lance practice and prepared Steady hand.","steps":"Open Rook’s company record and read the family notebook. Choose a technique, then deploy him and inspect his inherited skill. Restart the setup to compare another choice."},
  {"id":"stand_fast","title":"Rook at the abbey gate","chapter":3,"permadeath":false,"action_saves":true,"death_door":false,"flags":["skill_assignment","durability"],"rules":"Rook has prepared Stand fast. He can counter twice above half health if he stays on his square and his lance has the reach and uses.","steps":"End the phase with Rook in place and watch his exchange with the sword guard. Restart, move Rook before ending the phase, or switch off Assign combat skills to compare."},
+ {"id":"first_draw","title":"The blade at the bend","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["first_draw","durability","tactical_rewind"],"rules":"The wounded Southfold guard can draw before Lyra swings. Sera has a shot from two tiles away.","steps":"Forecast Lyra’s attack on the guard one square east. Check who strikes first and who could fall. Cancel and forecast Sera’s shot to see how range changes the exchange."},
  {"id":"leader_standard","title":"The tollhouse standard","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["commander_standard"],"rules":"Oren has reached the tollhouse’s standard. Only Lyra can claim it under this rule. The tollmaster is still beside the gate.","steps":"Move Oren off the standard. Bring Lyra onto it and choose Claim primary standard. Restart and disable Leader claims the primary standard to compare."},
  {"id":"salt_wings","title":"Wings over the salt piers","chapter":5,"permadeath":false,"action_saves":true,"death_door":false,"flags":["reedwings","canto"],"rules":"Bram rides a reedwing off the quay. The archer on the middle pier covers the water around him.","steps":"Choose Bram and move over the open water between the bridges. Inspect the pier archer’s range before throwing a javelin. A bow triples its weapon might against a reedwing. At camp, use a Rider’s company record to change mounts."},
  {"id":"first_lesson","title":"At Oren’s shoulder","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_lessons"],"rules":"Lyra and Oren have reached support rank C. They hold neighboring squares at Cinderford.","steps":"Select Oren and choose Assist an ally to teach Lyra Set your feet. Leave her in place for four extra defense against physical attacks. Restart the setup and have Lyra teach Oren Find the opening for extra damage on player phase."},
@@ -641,6 +642,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="training_seals" and (game.content.chapters.size()<=setup.chapter or game.training_seals_issued(setup.chapter)!=2):return false
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
  if id=="stand_fast" and (game.recruit_templates.get("rook",{}).get("job")!="Knight" or game.content.chapters[3].get("environment")!="abbey"):return false
+ if id=="first_draw":
+  var level=game.content.chapters[setup.chapter]
+  if level.get("field_setting","")!="bent_mile" or level.deployment<3:return false
+  if not level.enemies.any(func(foe):return foe.name=="Southfold guard" and foe.job=="Duelist" and game.Winch.point(foe.position)==Vector2i(8,14)):return false
  if id=="field_rallies" and (game.content.chapters[0].title!="Ash on the Water" or game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
  if id=="forecast_rain":
   var level=game.content.chapters[setup.chapter]
@@ -691,6 +696,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","rook","ivo"]
   var rook=game.roster.filter(func(unit):return unit.id=="rook")[0]
   game.Skills.toggle(game,rook,"stand_fast")
+ if id=="first_draw":game.deployed=["lyra","sera","nell"]
  if id=="press_room":game.deployed=["lyra","mara","tarin","oren","ivo","sera"]
  if id=="field_rallies":game.deployed=["lyra","oren","sera","ivo"]
  if id=="forecast_rain":game.deployed=["lyra","bram","sera","ivo"]
@@ -1049,6 +1055,16 @@ static func start(game,id: String,seed_value: int) -> bool:
     fighter.x=positions[fighter.id].x;fighter.y=positions[fighter.id].y
    if fighter.id=="enemy_3":game.ready_equipment(fighter,"iron_sword")
    elif fighter.team=="enemy":fighter.ai="guard"
+ elif id=="first_draw":
+  var fighters=game.living("player")
+  var lyra=fighters.filter(func(unit):return unit.id=="lyra")[0]
+  var sera=fighters.filter(func(unit):return unit.id=="sera")[0]
+  var nell=fighters.filter(func(unit):return unit.id=="nell")[0]
+  var guard=game.at(Vector2i(8,14))
+  lyra.x=7;lyra.y=14;sera.x=6;sera.y=14;nell.x=7;nell.y=13
+  guard.hp=mini(int(guard.max_hp)/2,mini(game.forecast(lyra,guard).damage,game.forecast(sera,guard).damage))
+  lyra.hp=mini(lyra.hp,game.forecast(guard,lyra).damage)
+  game.rewind.begin_phase(game)
  elif id=="leader_standard":
   var positions={"lyra":Vector2i(11,4),"oren":Vector2i(12,4),"enemy_0":Vector2i(13,4)}
   for fighter in game.units:

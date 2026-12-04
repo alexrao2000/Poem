@@ -6,6 +6,7 @@ const BOOK={
  "sol":{"name":"Sol","text":"Critical weapon hits restore half the HP actually taken from the foe."},
  "pavise":{"name":"Pavise","text":"A Knight who holds position halves incoming sword, axe and lance damage.","job":"Knight"},
  "stand_fast":{"name":"Stand fast","text":"A Knight who stays put and begins a defense above half HP can counter twice.","job":"Knight"},
+ "first_draw":{"name":"First draw","text":"At half HP or below, a sword Duelist takes their first legal counter before the attack.","job":"Duelist","weapon":"sword"},
  "steady_hand":{"name":"Steady hand","text":"Gain eight points of weapon accuracy."},
  "light_step":{"name":"Light step","text":"Gain ten avoid on ground with no terrain avoid bonus.","any":true},
  "field_dressing":{"name":"Field dressing","text":"Restore three extra HP on each staff heal.","weapon":"staff"}
