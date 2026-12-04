@@ -42,7 +42,7 @@ In **Story → Tile events**, set a signal to light when a standing ally finishe
 
 On a survival battlefield, enable **Count toward a signal relay victory** on each signal you want in the relay. With **Fog and scouting** enabled, lighting every relay signal wins the chapter. Each signal needs a reachable square of its own. Choose **Completed the signal relay** in Story to attach closing dialogue or an opening scene or crossing in a later chapter. West Beacon and Scribe’s Close in **Copy The Roads Between** show a complete example.
 
-To start a battle with a signal lit, choose **Relay signal lit at deployment** under an opening **Battlefield consequence**. Link it to an earlier event being completed or missed. Use a relay tile with no other action effects. The war council lists signals that will start lit. West Beacon uses Marta’s arrival at shelter in Pale Weir to light the charcoal signal.
+To start a battle with a signal lit, choose **Signal lit at deployment** under an opening **Battlefield consequence**. Link a scouting lamp or relay signal to an earlier event being completed or missed. Give the signal its own tile scene. The war council lists signals that will start lit. West Beacon uses Marta’s arrival at shelter to light the charcoal relay. The Last Margin uses the engraver’s shortcut to light the Fold lamp.
 
 With **Fog and scouting** on in the draft rules, **Preview arena** shows nearby signal fixtures with their shutters closed. In the **Tile events** list, signals and storybook ink crossings are labeled with their type and coordinates.
 

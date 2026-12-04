@@ -339,6 +339,7 @@ func load_binders_folio_template():
  for site in second.level.site_scenes:
   if site.id==folio.fading_road.id:site.merge(folio.fading_road,true)
  second.level.site_scenes.append(folio.second_escort)
+ second.level.site_scenes.append(folio.fold_lamp)
  for recruit in data.recruits:
   if folio.epilogues.has(recruit.id):recruit.ending=folio.epilogues[recruit.id]
 
@@ -578,7 +579,7 @@ func structural_problem(document) -> String:
   for beat in outcomes:
    if beat is Dictionary and beat.has("bridge") and not point_valid(beat.bridge):return "Choose a water tile for the promised bridge."
    if beat is Dictionary and beat.has("ferry") and not valid_text(beat.ferry,32):return "Choose a ferry to launch at deployment."
-   if beat is Dictionary and beat.has("signal") and not valid_text(beat.signal,32):return "Choose a relay signal to light at deployment."
+   if beat is Dictionary and beat.has("signal") and not valid_text(beat.signal,32):return "Choose a signal to light at deployment."
    if beat is Dictionary and beat.has("cache") and not valid_text(beat.cache,32):return "Choose a chest to stock at deployment."
    if beat is Dictionary and beat.has("reserve_route"):
     var route=beat.reserve_route
@@ -1413,8 +1414,8 @@ func route_link_problem(index: int) -> String:
    if launches.has(beat.ferry):return "Give each ferry one launch condition."
    launches[beat.ferry]=true
   if beat.has("signal"):
-   if beat.at!="opening" or beat.signal not in signals:return "Choose a relay signal with no other tile effects for the opening consequence."
-   if opening_signals.has(beat.signal):return "Give each relay signal one lighting condition."
+   if beat.at!="opening" or beat.signal not in signals:return "Choose a signal with no other tile effects for the opening consequence."
+   if opening_signals.has(beat.signal):return "Give each signal one lighting condition."
    opening_signals[beat.signal]=true
   if beat.has("cache"):
    if beat.at!="opening" or beat.cache not in chests:return "Choose an existing chest for the opening consequence."

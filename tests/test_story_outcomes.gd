@@ -149,7 +149,7 @@ func verify_opening_signal(draft):
  assert(draft.route_link_problem(index).contains("one lighting condition"))
  chapter.outcomes.pop_back()
  beat.signal="hooded_lamp"
- assert(draft.route_link_problem(index).contains("relay signal"))
+ assert(draft.route_link_problem(index).contains("no other tile effects"))
  beat.signal="charcoal_lamp";beat.seen=false
  var compiled=draft.compile()
  var game=Rules.new(compiled.content)

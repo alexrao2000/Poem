@@ -1226,14 +1226,14 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
      var names={"":"None"}
      for site in signals:names[site.id]=tile_scene_label(site)
      var current_signal=beat.get("signal","")
-     if not names.has(current_signal):names[current_signal]="Missing relay signal"
+     if not names.has(current_signal):names[current_signal]="Missing signal"
      var light=choice(names.keys(),current_signal,func(value):
       if value.is_empty():beat.erase("signal")
       else:beat.signal=value
       changed())
      light.name="OutcomeSignal"+str(index)
      for number in light.item_count:light.set_item_text(number,names[light.get_item_metadata(number)])
-     field_label(panel,"Relay signal lit at deployment",light)
+     field_label(panel,"Signal lit at deployment",light)
     var chests=Draft.Rules.Treasure.chests(record.level)
     if not chests.is_empty() or beat.has("cache"):
      var names={"":"None"}

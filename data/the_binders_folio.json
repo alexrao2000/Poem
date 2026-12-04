@@ -16,7 +16,7 @@
     "floodgate": {"direction": "east", "length": 3, "light_radius": 4, "ink_turns": 2},
     "lines": [
       {"speaker": "narrator", "text": "Someone has scratched an E into the well. The brush follows the cut across the river. High on the facing bank, the wash lifts from a row of arrow slits."},
-      {"speaker": "lyra", "text": "Watch the high bank. Get to the shutter lamp before this line dries."}
+      {"speaker": "lyra", "text": "Watch the high bank. Whoever left that mark was trying to get someone across."}
     ]
   },
   "paper_door": {
@@ -119,6 +119,15 @@
       {"speaker": "narrator", "text": "Elsi reaches the dry lip of the cut. She turns back to rub a thumb over the bridge. The ink smudges. For once, the Binder can't make it say what he wants."}
     ]
   },
+  "fold_lamp": {
+    "id": "fold_lamp",
+    "position": [20, 10],
+    "signal_light": true,
+    "signal_range": 5,
+    "lines": [
+      {"speaker": "narrator", "text": "The shutters stick until {visitor} finds a nick in the paper hinge. The lamp opens on a straight road to the next inkwell. Someone has cut an E inside the hood."}
+    ]
+  },
   "narrow_river": {"row": 10, "column": 13, "terrain": "p~p"},
   "second_outcomes": [
     {
@@ -126,8 +135,10 @@
       "chapter": "chapter_01",
       "event": "engravers_well",
       "seen": true,
+      "signal": "fold_lamp",
       "lines": [
-        {"speaker": "narrator", "text": "The gouged E is here too, cut beside the river. Someone was trying to leave directions from one page to the next."}
+        {"speaker": "narrator", "text": "Across the river, a lamp has its shutters open. The gouged E is cut into the hood. Whoever marked the first well saw the company cross."},
+        {"speaker": "lyra", "text": "There’s a scribe between the light and the next well. We can see where the road goes now."}
       ]
     },
     {

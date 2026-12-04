@@ -31,14 +31,16 @@ static func relay_sites(level: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(site):return site.get("signal_relay",false))
 
 static func opening_signal_sites(level: Dictionary) -> Array:
- var effects=["armory","barrier","chest","engine_anchor","escort","ferry","floodgate","opens_tile","reading","recruit","shared_order","siege","stop_reserve","supply_post"]
- return relay_sites(level).filter(func(site):
-  return not site.get("refill_tonics",false) and not effects.any(func(effect):return site.has(effect)))
+ if not supports_fog(level):return []
+ var effects=["armory","barrier","chest","engine_anchor","escort","ferry","floodgate","opens_tile","reading","recruit","route_key","shared_order","siege","stop_reserve","supply_post"]
+ return level.get("site_scenes",[]).filter(func(site):
+  return site.get("signal_light",false) and not site.get("refill_tonics",false) and not effects.any(func(effect):return site.has(effect)))
 
 static func signals_ready_at_deployment(game,level: Dictionary) -> Array:
  var orders=level.get("opening_signals",{})
- if orders.is_empty() or not game.trials.flags.fog or not supports_fog(level):return []
- return relay_sites(level).filter(func(site):
+ if orders.is_empty():return []
+ return opening_signal_sites(level).filter(func(site):
+  if site.get("signal_relay",false) and not game.trials.flags.fog:return false
   var order=orders.get(site.id,{})
   return not order.is_empty() and (order.token in game.story_seen)==order.seen)
 

@@ -420,9 +420,38 @@ func check_engravers_well():
  assert(restored.import_code(before)=="battle")
  opening=game.Outcomes.lines(compiled.story,1,"opening",restored.story_seen)
  assert(not opening.any(func(line):return "gouged E" in line.text))
+ check_fold_lamp(game,restored,compiled)
  assert(game.rewind.use(game) and span.all(func(tile):return game.terrain(tile)=="~"))
  assert(not game.Fog.known(game,Vector2i(19,6)) and game.scouting_reports.is_empty())
  print("PASS: the engraver's shortcut lights the hidden longbow, fades with a last sighting, and changes the next page")
+
+func check_fold_lamp(painted,missed,compiled: Dictionary):
+ var lamp=compiled.content.chapters[1].site_scenes.filter(func(site):return site.id=="fold_lamp")[0]
+ var preserved=painted.export_code("battle")
+ for game in [painted,missed]:
+  var signaled=game==painted
+  game.advance_chapter()
+  assert(game.Fog.signals_ready_at_deployment(game,game.info()).has(lamp)==signaled)
+  game.start_battle()
+  var seen=game.Fog.sight(game)
+  assert(game.Fog.signal_lit(game,lamp)==signaled)
+  assert(seen.has(Vector2i(21,10))==signaled and seen.has(Vector2i(24,10))==signaled)
+  assert(not seen.has(Vector2i(29,8)) and game.terrain(Vector2i(25,10))=="~")
+  assert(game.Fog.relay_sites(game.info()).is_empty())
+  assert(game.enemy_waves.any(func(wave):return wave.unit.name=="Binding rider" and wave.turn==5))
+ var copy=Rules.new(compiled.content)
+ assert(copy.import_code(painted.export_code("battle"))=="battle" and copy.Fog.signal_lit(copy,lamp))
+ assert(copy.wait_unit(copy.living("player")[0]) and copy.rewind.use(copy) and copy.Fog.signal_lit(copy,lamp))
+ copy.trials.flags.fog=false
+ copy.start_battle()
+ assert(copy.Fog.signal_lit(copy,lamp) and copy.Fog.sight(copy).is_empty())
+ copy.trials.flags.fog=true
+ assert(copy.Fog.known(copy,Vector2i(21,10)))
+ var visitor=missed.living("player")[0]
+ visitor.x=20;visitor.y=10
+ assert(missed.wait_unit(visitor) and missed.complete_site_scene(lamp).lit and missed.Fog.signal_lit(missed,lamp))
+ assert(painted.import_code(preserved)=="battle")
+ print("PASS: keeping the engraver's mark lights the Fold lamp at deployment. Saves and recall preserve the light, and the missed lamp can still be lit by hand.")
 
 func check_margin_engraver():
  var draft=Draft.new();draft.load_binders_folio_template()
