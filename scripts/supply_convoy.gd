@@ -72,6 +72,26 @@ static func deposit(game,unit: Dictionary,id: String) -> bool:
  game.convoy.stored.append(record(unit,id));remove(game,unit,id)
  return true
 
+static func combine_preview(game,unit: Dictionary,slot: int,donor: Dictionary) -> Dictionary:
+ if not game.trials.flags.durability or not camp_access(game,unit):return {}
+ var stored=game.convoy.get("stored",[])
+ if slot<0 or slot>=stored.size() or stored[slot]!=donor or donor.has("forge"):return {}
+ var item=stock_item(game,donor.id)
+ if item.is_empty() or donor.id not in pack(game,unit):return {}
+ var capacity=game.Wear.capacity(game,item)
+ var carried=game.Wear.remaining(game,unit,item)
+ var spare=int(donor.get("uses",capacity))
+ var result=mini(capacity,carried+spare)
+ if result<=carried:return {}
+ return {"carried":carried,"spare":spare,"result":result,"capacity":capacity,"surplus":carried+spare-result}
+
+static func combine(game,unit: Dictionary,slot: int,donor: Dictionary,expected: Dictionary) -> bool:
+ var current=combine_preview(game,unit,slot,donor)
+ if current.is_empty() or current!=expected:return false
+ unit.weapon_uses[donor.id]=current.result
+ game.convoy.stored.remove_at(slot)
+ return true
+
 static func can_trade(game,actor: Dictionary,ally: Dictionary) -> bool:
  return game.trials.flags.convoy and actor in game.units and ally in game.units and game.can_act(actor) and actor.team=="player" and ally.team==actor.team and ally.hp>0 and ally.get("carried_by","").is_empty() and game.distance(actor,ally)==1
 

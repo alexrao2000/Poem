@@ -5469,6 +5469,12 @@ func show_convoy(unit: Dictionary):
 	var stock=game.Supply.available(game)
 	if stock.is_empty():label_in(list,"All available supplies have been issued.",18)
 	for choice in stock:
+		var preview=game.Supply.combine_preview(game,unit,choice.slot,choice.copy)
+		if not preview.is_empty():
+			var action=button_in(list,"Combine "+game.Supply.item_label(game,choice.copy),
+				show_supply_combination.bind(unit,choice.slot,choice.copy.duplicate(true),preview))
+			action.name="CombineStock_%d"%choice.slot
+			continue
 		var caption="Withdraw "+game.Supply.item_label(game,choice.copy)
 		button_in(list,caption,func():
 			if game.Supply.withdraw(game,unit,choice.slot,choice.copy):
@@ -5476,6 +5482,27 @@ func show_convoy(unit: Dictionary):
 				show_convoy(unit)
 		,pack.size()>=game.Supply.CAPACITY or choice.copy.id in pack)
 	button_in(frame,"Return to arsenal",show_equipment.bind(unit))
+
+func show_supply_combination(unit: Dictionary,slot: int,donor: Dictionary,preview: Dictionary):
+	if game.Supply.combine_preview(game,unit,slot,donor)!=preview:
+		show_convoy(unit);return
+	screen="convoy_combination";reset_ui()
+	var panel=menu_panel(640,false,350)
+	var item=game.Supply.stock_item(game,donor.id)
+	label_in(panel,"Combine supplies",33,GOLD)
+	weapon_label(panel,item.kind,game.Supply.item_label(game,game.Supply.record(unit,donor.id)),24,item.id)
+	label_in(panel,"%s’s copy · %d uses\nConvoy spare · %d uses"%[unit.name,preview.carried,preview.spare],19)
+	label_in(panel,"After combining · %d/%d uses"%[preview.result,preview.capacity],25,GOLD)
+	var note="The spare is consumed. Any smithwork on the carried copy stays."
+	if preview.surplus>0:note+=" %d extra use%s will be lost."%[preview.surplus,"" if preview.surplus==1 else "s"]
+	label_in(panel,note,17)
+	var confirm=button_in(panel,"Consume spare and combine",func():
+		if game.Supply.combine(game,unit,slot,donor,preview):
+			persist_campaign("camp")
+		show_convoy(unit))
+	confirm.name="ConfirmSupplyCombination"
+	InterfaceSkin.primary(confirm)
+	button_in(panel,"Return to convoy",show_convoy.bind(unit)).grab_focus()
 
 func make_preview_fighter(unit,position,model_choice: String) -> Dictionary:
 	if unit.get("wing_mount",false) and unit in game.roster:

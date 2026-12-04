@@ -60,9 +60,61 @@ func run():
  assert(resumed.equip(owner,"iron_sword") and resumed.equip(owner,"tempered_sword"))
  var classic=Rules.new().save_data("camp");classic.trials.flags.erase("convoy")
  assert(resumed.restore_save(classic)=="camp" and resumed.convoy.is_empty() and not resumed.trials.flags.convoy)
+ check_combination()
  await check_menu()
- print("PASS: finite issues, inherited equipment, full-pack exchanges, class restrictions, stored smithwork, field equip, wear, migration and save persistence")
+ print("PASS: convoy issues, full packs, trades, durability, smithwork, supply combination and save persistence")
  quit()
+
+func check_combination():
+ var game=Rules.new()
+ game.chapter=5
+ var lyra=recruit(game.roster,"lyra")
+ game.trials.flags.convoy=true
+ game.trials.flags.durability=true
+ game.trials.flags.forging=true
+ for id in ["dueling_sword","mend_staff","javelin"]:assert(issue(game,lyra,id))
+ assert(game.equip(lyra,"dueling_sword") and game.Workshop.forge(game,lyra,"dueling_sword"))
+ var ingots=game.Workshop.ingots(game)
+ game.Wear.spend(game,lyra,9)
+ var spare={"id":"dueling_sword","uses":12}
+ var forged_spare={"id":"dueling_sword","uses":3,"forge":1}
+ game.convoy.stored=[forged_spare,spare]
+ assert(game.Supply.combine_preview(game,lyra,0,forged_spare).is_empty())
+ assert(game.Supply.combine_preview(game,lyra,-1,spare).is_empty())
+ assert(game.Supply.combine_preview(game,lyra,1,{"id":"dueling_sword","uses":0}).is_empty())
+ var preview=game.Supply.combine_preview(game,lyra,1,spare)
+ assert(preview=={"carried":9,"spare":12,"result":18,"capacity":18,"surplus":3})
+ game.Wear.spend(game,lyra)
+ assert(not game.Supply.combine(game,lyra,1,spare,preview))
+ assert(lyra.weapon_uses.dueling_sword==8 and game.convoy.stored.size()==2)
+ preview=game.Supply.combine_preview(game,lyra,1,spare)
+ assert(game.Supply.combine(game,lyra,1,spare,preview))
+ assert(not game.Supply.combine(game,lyra,1,spare,preview))
+ assert(game.convoy.stored==[forged_spare] and game.Supply.pack(game,lyra).size()==3)
+ assert(lyra.weapon_uses.dueling_sword==18 and lyra.forge_levels.dueling_sword==1 and lyra.item=="dueling_sword")
+ assert(not lyra.has("last_repair") and game.Workshop.ingots(game)==ingots-1)
+ var restored=Rules.new()
+ assert(restored.import_code(game.export_code("camp"))=="camp")
+ assert(restored.convoy.stored.size()==1 and restored.convoy.stored[0].id==forged_spare.id)
+ assert(int(restored.convoy.stored[0].uses)==3 and int(restored.convoy.stored[0].forge)==1 and int(restored.roster[0].weapon_uses.dueling_sword)==18)
+ var ivo=recruit(game.roster,"ivo")
+ assert(not issue(game,ivo,"mend_staff"))
+ assert(game.Supply.deposit(game,lyra,"mend_staff"))
+ assert(game.Supply.withdraw(game,ivo,1,game.convoy.stored[1]))
+ var staff=game.Supply.stock_item(game,"mend_staff")
+ assert(game.equip(ivo,staff.id))
+ game.Wear.spend(game,ivo,game.Wear.capacity(game,staff))
+ var broken={"id":staff.id,"uses":0}
+ var other={"id":staff.id,"uses":4}
+ game.convoy.stored.append(broken)
+ game.convoy.stored.append(other)
+ assert(game.Supply.combine_preview(game,ivo,1,broken).is_empty())
+ preview=game.Supply.combine_preview(game,ivo,2,other)
+ assert(preview.result==4 and game.Supply.combine(game,ivo,2,other,preview))
+ assert(game.Wear.remaining(game,ivo,staff)==4)
+ game.convoy.stored.append(other)
+ game.trials.flags.durability=false
+ assert(game.Supply.combine_preview(game,ivo,2,other).is_empty())
 
 func check_menu():
  var app=load("res://main.tscn").instantiate()
@@ -81,10 +133,26 @@ func check_menu():
  assert(issue_blade.size()==1 and not issue_blade[0].disabled)
  issue_blade[0].pressed.emit()
  assert("dueling_sword" in lyra.pack)
+ app.game.trials.flags.durability=true
+ assert(app.game.equip(lyra,"dueling_sword"))
+ app.game.Wear.spend(app.game,lyra,7)
+ app.game.convoy.stored=[{"id":"dueling_sword","uses":5}]
+ app.show_convoy(lyra)
+ app.ui.find_child("CombineStock_0",true,false).pressed.emit()
+ assert(app.screen=="convoy_combination" and lyra.weapon_uses.dueling_sword==11)
+ var return_button=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Return to convoy")[0]
+ return_button.pressed.emit()
+ assert(app.screen=="convoy" and app.game.convoy.stored.size()==1 and lyra.weapon_uses.dueling_sword==11)
+ app.ui.find_child("CombineStock_0",true,false).pressed.emit()
+ app.ui.find_child("ConfirmSupplyCombination",true,false).pressed.emit()
+ assert(app.screen=="convoy" and app.game.convoy.stored.is_empty() and lyra.weapon_uses.dueling_sword==16)
+ var reopened=Rules.new()
+ assert(reopened.load_game(app.save_path)=="camp" and reopened.roster[0].weapon_uses.dueling_sword==16)
+ assert(app.game.equip(lyra,"iron_sword"))
  app.game.start_battle()
  app.selected=recruit(app.game.units,"lyra")
  app.show_field_pack()
- var blade=app.ui.find_children("*","Button",true,false).filter(func(b):return b.text=="Equip Dueling blade")
+ var blade=app.ui.find_children("*","Button",true,false).filter(func(b):return b.text.begins_with("Equip Dueling blade"))
  assert(blade.size()==1 and not blade[0].disabled)
  app.make_map()
  blade[0].pressed.emit()
