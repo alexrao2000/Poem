@@ -296,7 +296,8 @@ func update_frame():
  var scale_value=catalog.frame_scale(player.asset,frame)
  sprite.scale=Vector3(scale_value.x,scale_value.y,1)
  sprite.flip_h=player.facing=="west" and player.asset.get("right_facing_frames",[]).any(func(value):return int(value)==player.frame_index())
- sprite.offset=Vector2(frame.pivot_px[0]-frame.rect[2] if sprite.flip_h else -frame.pivot_px[0],frame.pivot_px[1]-frame.rect[3])
+ if not sprite.centered:
+  sprite.offset=Vector2(frame.pivot_px[0]-frame.rect[2] if sprite.flip_h else -frame.pivot_px[0],frame.pivot_px[1]-frame.rect[3])
  if not on_war_table and frame.has("hoof_span_px"):
   update_hoof_shadow(frame,scale_value.x)
  elif marker.scale!=Vector3.ONE:
@@ -375,13 +376,21 @@ func react(hit: bool,remaining: int):
  if hit:player.play("defeated" if remaining<=0 else "hurt","",true)
  update_frame()
 
-func fade_defeat() -> Tween:
+func settle_defeat(view_basis: Basis,side: float):
+ flying=false
+ react(true,0);player.skip();update_frame()
+ sprite.billboard=BaseMaterial3D.BILLBOARD_DISABLED
+ sprite.centered=true;sprite.offset=Vector2.ZERO
+ sprite.rotation=(view_basis*Basis(Vector3.BACK,-side*1.40)).get_euler()
+ set_tactical_details_visible(false)
+
+func fade_defeat(from=1.0,hold=.04,duration=.18) -> Tween:
  if departing:return defeat_motion
  departing=true;sprite.alpha_cut=SpriteBase3D.ALPHA_CUT_DISABLED
  marker.material_override=marker.material_override.duplicate()
- ring.hide();set_defeat_opacity(1.0)
- defeat_motion=create_tween();defeat_motion.tween_interval(.04)
- defeat_motion.tween_method(set_defeat_opacity,1.0,0.0,.18)
+ ring.hide();set_defeat_opacity(from)
+ defeat_motion=create_tween();defeat_motion.tween_interval(hold)
+ defeat_motion.tween_method(set_defeat_opacity,from,0.0,duration)
  defeat_motion.tween_callback(hide)
  return defeat_motion
 

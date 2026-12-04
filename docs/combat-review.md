@@ -18,6 +18,8 @@ Meret and Linnet’s ordinary treatments open on both fighters, move in on the c
 
 Bow shots stage the archer and target farther apart in the arena. The camera starts with the draw, follows the visible arrow and favors the target at impact. The longer lane grows for three-tile shots. Equipment range on the tactical map still comes from the equipped bow.
 
+A decisive hit returns to the fallen unit’s map square. The finishing shot holds both fighters as the fallen one begins to fade. The map opens on the same square and holds briefly as the settled sprite disappears, then returns to the player’s previous view. Rescuable allies keep their wounded sprite and countdown. The Binder keeps his ink escape.
+
 From the project root, run the capture script in graphical Godot. Optional names after the output directory select a subset of the starters.
 
 ```sh

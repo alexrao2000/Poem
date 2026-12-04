@@ -62,6 +62,7 @@ const DODGE_STEP_TIME=.12
 const CombatCamera=preload("res://scripts/combat_camera.gd")
 const CombatHUD=preload("res://scripts/combat_hud.gd")
 const CombatCaption=preload("res://scripts/combat_caption.gd")
+const CombatDefeat=preload("res://scripts/combat_defeat.gd")
 const Commanders=preload("res://scripts/commanders.gd")
 const CombatTransition=preload("res://scripts/combat_transition.gd")
 const ProgressReward=preload("res://scripts/progress_reward.gd")
@@ -4176,6 +4177,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var caption=CombatCaption.new();caption.configure(ui)
 
 	var finished_exchange=false
+	var map_defeat={}
 	var dodge: Tween
 	if challenge.is_empty():await combat_pause(.18 if director.follows_studied_duel(ranged,mounted) else .3)
 	else:await present_commander_challenge(challenge,false)
@@ -4388,7 +4390,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var escapes_as_ink=folio_cut and Commanders.profile(fallen).get("id","")=="the_binder"
 			var departure
 			if not rescuable:
-				departure=preload("res://scripts/combat_defeat.gd").new();stage.add_child(departure);departure.begin(whom,escapes_as_ink)
+				if not escapes_as_ink and show_casualties and can_show_map_defeat(fallen,prior_sight):map_defeat=fallen
+				departure=CombatDefeat.new();stage.add_child(departure)
+				departure.begin(whom,escapes_as_ink,not map_defeat.is_empty())
 			var finish=preload("res://scripts/combat_finish.gd").new();stage.add_child(finish)
 			var line=finish.quote_for(unit,fighters.profiles)
 			var finish_line=fallen.name+" · NEEDS RESCUE" if rescuable else unit.name+(" — "+line if not line.is_empty() else "")
@@ -4396,9 +4400,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if escapes_as_ink:
 				director.shot(whom.position,who.position,"finish",false,false,.24)
 			else:
-				director.shot(who.position,whom.position,"wide" if rescuable else "finish",is_ranged,shot_mounted if rescuable else game.Riding.mounted(unit),.28,unit.weapon)
+				var show_pair=rescuable or not map_defeat.is_empty()
+				director.shot(who.position,whom.position,"wide" if show_pair else "finish",is_ranged,shot_mounted if show_pair else game.Riding.mounted(unit),.28,unit.weapon)
 			await finish.play(who,func():return skip_combat,.95 if not line.is_empty() else .60)
-			if departure!=null:departure.finish();departure.queue_free()
+			if departure!=null and map_defeat.is_empty():departure.finish();departure.queue_free()
 			finish.queue_free()
 			break
 		else:
@@ -4432,7 +4437,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	stage.process_mode=Node.PROCESS_MODE_DISABLED
 	restore_lighting(old_lighting)
 	veil.set_horizon(old_lighting.horizon)
-	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,lunge_origins,prior_sight)
+	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,lunge_origins,prior_sight,map_defeat)
 	if show_casualties:await present_casualties(events)
 	announce_broken_gear(events)
 
@@ -4442,7 +4447,25 @@ func announce_broken_gear(events: Array):
 		if event.has("broken"):names.append(event.broken)
 	if not names.is_empty():show_notice("Equipment spent · "+", ".join(names)+". Basic spares are ready next friendly phase.")
 
-func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,lunge_origins: Dictionary={},prior_sight=null):
+func can_show_map_defeat(unit: Dictionary,prior_sight) -> bool:
+	if unit.hp>0 or not unit.get("carried_by","").is_empty() or game.DeathDoor.downed(unit):return false
+	var visual=unit_nodes.get(unit.id)
+	if not is_instance_valid(visual) or not visual.visible:return false
+	if unit.team=="player" or not game.Fog.active(game):return true
+	var tile=game.pos(unit)
+	return prior_sight.has(tile) if prior_sight!=null else game.Fog.known(game,tile)
+
+func build_map_defeat(unit: Dictionary,view_basis: Basis,center: Vector3) -> Node3D:
+	var figure=MapUnit.new();figure.name="CombatReturnDefeat"
+	figure.position=map_position(game.pos(unit))
+	pieces.add_child(figure)
+	var setting=game.info().get("field_setting","")
+	figure.configure(map_catalog,unit,map_facings.get(unit.id,"south"),"",0,game.info().get("presentation","")=="valley_table",false,setting=="night_beacon")
+	var side=-1.0 if (figure.position-center).dot(view_basis.x)<0.0 else 1.0
+	figure.settle_defeat(view_basis,side)
+	return figure
+
+func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,lunge_origins: Dictionary={},prior_sight=null,map_defeat: Dictionary={}):
 	music_mix(false)
 	field_audio.select(tactical_field_ambience())
 	var show_lunge=not lunge_origins.is_empty() and not skip_combat
@@ -4459,15 +4482,28 @@ func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_vi
 		camera.fov=tactical_view.fov
 		map_camera()
 		tactical_view=map_navigation.capture_view()
+	var fallen_figure=build_map_defeat(map_defeat,close_map_view.transform.basis,focus) if not skip_combat and not map_defeat.is_empty() else null
+	var hold=.21 if fallen_figure!=null else 0.0
+	if fallen_figure!=null:
+		focus=fallen_figure.position+Vector3.UP*.22
+		fallen_figure.fade_defeat(CombatDefeat.MAP_VISIBILITY,.15,.26)
 	var pull_time=.25
-	var pull=map_navigation.return_from_combat(close_map_view,tactical_view,pull_time)
-	pull.parallel().tween_method(dim_bystanders.bind(bystanders),1.0,0.0,pull_time)
+	var pull=map_navigation.return_from_combat(close_map_view,tactical_view,pull_time,hold)
+	pull.parallel().tween_method(dim_bystanders.bind(bystanders),1.0,0.0,pull_time).set_delay(hold)
 	var chart_ink=ValleyBattle.grid_material(world)
 	if chart_ink!=null:
-		pull.parallel().tween_method(func(value):chart_ink.set_shader_parameter("combat_strength",value),1.0,0.0,pull_time)
-	veil.reveal(pull_time,func():return camera.unproject_position(focus))
-	await pull.finished
-	if veil.motion.is_running():await veil.motion.finished
+		pull.parallel().tween_method(func(value):chart_ink.set_shader_parameter("combat_strength",value),1.0,0.0,pull_time).set_delay(hold)
+	veil.reveal(hold if fallen_figure!=null else pull_time,func():return camera.unproject_position(focus))
+	if fallen_figure==null:
+		await pull.finished
+		if veil.motion.is_running():await veil.motion.finished
+	else:
+		if not await combat_wait(pull):
+			veil.motion.kill()
+			map_navigation.apply_return(1.0,close_map_view,tactical_view)
+			dim_bystanders(0.0,bystanders)
+			if chart_ink!=null:chart_ink.set_shader_parameter("combat_strength",0.0)
+		pieces.remove_child(fallen_figure);fallen_figure.queue_free()
 	if home_viewport!=Vector2.ZERO and get_viewport().get_visible_rect().size!=return_viewport:
 		map_camera()
 	ui.remove_child(veil);veil.queue_free()

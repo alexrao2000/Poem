@@ -119,12 +119,12 @@ func refit_combat_approach(focus: Vector3,subjects: Array):
 func capture_view() -> Dictionary:
  return {"transform":camera.transform,"size":camera.size,"h_offset":camera.h_offset,"v_offset":camera.v_offset,"fov":camera.fov,"projection":camera.projection}
 
-func return_from_combat(close_view: Dictionary,tactical_view: Dictionary,duration=.25) -> Tween:
+func return_from_combat(close_view: Dictionary,tactical_view: Dictionary,duration=.25,hold=0.0) -> Tween:
  stop();zoom_goal=tactical_view.size
  camera.projection=tactical_view.projection;camera.fov=tactical_view.fov
  apply_return(0,close_view,tactical_view)
  motion=camera.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
- motion.tween_method(apply_return.bind(close_view,tactical_view),0.0,1.0,duration)
+ motion.tween_method(apply_return.bind(close_view,tactical_view),0.0,1.0,duration).set_delay(hold)
  return motion
 
 func apply_return(weight: float,close_view: Dictionary,tactical_view: Dictionary):
