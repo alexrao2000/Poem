@@ -637,6 +637,11 @@
           "speaker": "lyra",
           "text": "Nobody is being traded for a piece of paper. We hold together, then we leave together.",
           "expression": "resolute"
+        },
+        {
+          "speaker": "una",
+          "text": "Kest signed a recall before the ambush. I have his seal. Send it to the south road for the wagons, or down the ravine for the guides.",
+          "when_absent": [{"speaker": "lyra", "text": "We have one recall with Kest’s seal. It can turn back the south road patrol or clear the ravine for the guides."}]
         }
       ],
       "closing": [
@@ -757,6 +762,10 @@
       "outcomes": [
         {"at": "opening", "chapter": "chapter_07", "event": "embassy_road_camp", "seen": true, "bridge": [18, 16], "lines": [
           {"speaker": "petra", "expression": "reassuring", "text": "A guide came through the maintenance walk before dawn. She carried your copy inside her boot. Her crew left a bridge across the tailrace for us.", "when_absent": [{"speaker": "lyra", "text": "The guide took our copy to the city council. Her crew left boards across the break in the maintenance walk."}]}
+        ]},
+        {"at": "opening", "chapter": "chapter_07", "event": "ravine_recall", "seen": true, "approach": {"name": "Cistern stair", "positions": [[14, 13], [15, 13]]}, "lines": [
+          {"speaker": "narrator", "text": "The ravine guide is on the cistern stair at dawn, rubbing mud from the key. She can lead two people down before the watch changes."},
+          {"speaker": "lyra", "text": "Send two down if we need the tally. Everyone else keeps the garrison looking west."}
         ]},
         {"at": "closing", "event": "upper_sluice", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the first downstream mill, the keeper chalks the hour on the door. There is time to grind a sack and bake before dark."}

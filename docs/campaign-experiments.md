@@ -549,7 +549,9 @@ Enable **Contested relay signals** to give enemy pursuers a new order at West Be
 
 Escort Marta to shelter at Pale Weir to start West Beacon with the charcoal relay lit. With **Fog and scouting** enabled, it reveals the watcher on the east bend and counts as one of the three signals. If the Torchrush crew puts it out, finish an action on the lamp to relight it.
 
-**Fog and scouting** starts enabled in The Binder’s Folio, its standalone chapters and new Roads Between runs. In The Roads Between, fog covers Greywood, Glass Harbor, West Beacon and the Drowned Archive. Each standing ally scouts three tiles in every direction. Rangers scout five. **Raise lantern** spends the selected ally’s action and extends their sight by three through the enemy phase. The company can move and target within its shared sight. Hostile patrols know the ground and can attack from outside it.
+**Fog and scouting** starts enabled in The Binder’s Folio, its standalone chapters and new Roads Between runs. In The Roads Between, fog covers Greywood, Glass Harbor, Windscar Pass, West Beacon and the Drowned Archive. Each standing ally scouts three tiles in every direction. Rangers scout five. **Raise lantern** spends the selected ally’s action and extends their sight by three through the enemy phase. The company can move and target within its shared sight. Hostile patrols know the ground and can attack from outside it.
+
+Windscar’s two runners share **Kest’s recall**. Finish an action at (4, 5) before enemy phase three to turn back the South road patrol and give the wagons time. Send the recall from (6, 10) before enemy phase four to turn back the Ravine patrol instead. The guides then offer **Cistern stair** under **Positions** at Old Aqueduct. Its last two deployment slots begin within reach of the old gatekeeper’s tally.
 
 Select an ally and point at a reachable tile, or move the keyboard cursor there. The pale blue outline marks the new ground the company could see after that move. The terrain card gives the count. Enemies and sites stay hidden until the unit arrives. With **Advance into fog** enabled, **If reached** marks routes an unseen patrol could interrupt.
 

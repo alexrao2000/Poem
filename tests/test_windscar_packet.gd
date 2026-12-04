@@ -11,6 +11,50 @@ func _initialize():call_deferred("run")
 func unit(game,id: String) -> Dictionary:
  return game.units.filter(func(member):return member.id==id)[0]
 
+func check_recall(game,story: Dictionary,ravine: bool):
+ game.chapter=6
+ game.deployed=["lyra","oren","sera","ivo","bram","una"]
+ game.trials.flags.fog=true
+ game.trials.flags.tactical_rewind=true
+ game.start_battle()
+ var south=Vector2i(4,5)
+ var lower=Vector2i(6,10)
+ assert(game.Fog.active(game) and game.Fog.known(game,south) and not game.Fog.known(game,lower))
+ var guide=unit(game,"bram") if ravine else unit(game,"lyra")
+ if ravine:guide.x=6;guide.y=8
+ game.rewind.begin_phase(game)
+ var destination=lower if ravine else south
+ assert(destination in game.reachable(guide) and game.move_unit(guide,destination) and game.wait_unit(guide))
+ var site=game.pending_site_scenes()[0]
+ assert(site.id==("ravine_recall" if ravine else "south_road_recall"))
+ var stopped="Ravine patrol" if ravine else "South road patrol"
+ var still_due="South road patrol" if ravine else "Ravine patrol"
+ assert(game.complete_site_scene(site).intercepted==stopped)
+ var other=game.info().site_scenes.filter(func(event):return event.get("stop_reserve","")==still_due)[0]
+ assert(not game.unread_site_scene(other) and game.ReserveOrders.state(game,other)=="assigned_elsewhere")
+ assert(game.enemy_waves.size()==1 and game.enemy_waves[0].unit.name==still_due)
+ var resumed=Rules.new(game.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ assert(not resumed.unread_site_scene(other) and resumed.enemy_waves[0].unit.name==still_due)
+ assert(game.rewind.use(game) and game.enemy_waves.size()==2 and game.unread_site_scene(site) and game.unread_site_scene(other))
+ resumed.turn=3 if ravine else 4
+ resumed.begin_enemy_phase()
+ assert(resumed.living("enemy").any(func(enemy):return enemy.name==still_due))
+ assert(not resumed.living("enemy").any(func(enemy):return enemy.name==stopped))
+ resumed.turn=7;resumed.phase="player"
+ assert(resumed.result()=="victory" and resumed.finish_chapter() and resumed.chapter==7)
+ assert(resumed.Outcomes.lines(story,7,"opening",resumed.story_seen).any(func(line):return "stair at dawn" in line.text)==ravine)
+ var approach=resumed.forward_approach(resumed.info(),resumed.story_seen)
+ assert(approach.is_empty()!=ravine)
+ assert(resumed.deployment_tiles()==resumed.info().deployment_positions)
+ if ravine:
+  assert(approach.name=="Cistern stair")
+  resumed.forward_deployment=true
+  resumed.start_battle()
+  var runner=unit(resumed,"una")
+  assert(resumed.pos(runner)==Vector2i(15,13) and resumed.reachable(runner).has(Vector2i(16,12)))
+ print("PASS: Windscar commits the one recall to ",stopped,", preserves the other wave through transfer and opens the cistern stair only for the ravine")
+
 func check_road_camp(game,story: Dictionary,scenery):
  assert(Debug.start(game,"windscar_road_camp",Rules.DEFAULT_COMBAT_SEED))
  var lyra=unit(game,"lyra");var bram=unit(game,"bram");var sera=unit(game,"sera")
@@ -77,6 +121,8 @@ func run():
  assert(Vector2(station.position.x,station.position.z).distance_to(Vector2(destination))<.5)
  assert(field.get_node("DispatchOffice").position.z<game.objective_position().y)
  check_road_camp(game,edition.story,scenery)
+ check_recall(Rules.new(edition.content),edition.story,false)
+ check_recall(Rules.new(),JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")),true)
  field.queue_free();await process_frame
  print("PASS: 600-tile Windscar, original survival and courier goals, both eastern crossings, hidden road camp and portable tonic resupply, three timed additions, returned records at Old Aqueduct, ridge bow and saved packet relay")
  quit()

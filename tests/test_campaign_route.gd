@@ -250,7 +250,8 @@ func verify_retreat_route(app):
  app.game.trials.flags.section_restarts=false
  app.show_battle_result("defeat")
  assert(app.ui.find_child("ViewRallyOnAtlas",true,false)==null)
- assert(app.ui.find_child("PreviewRallyCompany",true,false)==null)
+ var retry=app.ui.find_child("PreviewRallyCompany",true,false)
+ assert(retry!=null and retry.text=="Preview next attempt")
  print("PASS: defeat previews the actual rally on the atlas and returns read-only by button or Escape")
  print("PASS: defeat previews the rally roster at narrow and desktop sizes and returns to the unchanged result")
  print("PASS: the actual rally compares prepared enemies before committing and leaves the result save unchanged")

@@ -134,10 +134,12 @@ func _init(campaign: Dictionary={}):
 		var level=content.chapters[index]
 		if index<stock_story.size():
 			for beat in stock_story[index].get("outcomes",[]):
-				if not beat.has("bridge"):continue
-				if not level.has("promised_bridges"):level.promised_bridges=[]
 				var token=Outcomes.token(Outcomes.stock_source(beat,index),beat.event)
-				level.promised_bridges.append({"token":token,"seen":beat.seen,"position":beat.bridge})
+				if beat.has("bridge"):
+					if not level.has("promised_bridges"):level.promised_bridges=[]
+					level.promised_bridges.append({"token":token,"seen":beat.seen,"position":beat.bridge})
+				if beat.has("approach"):
+					level.forward_approach=beat.approach.merged({"token":token,"seen":beat.seen}).duplicate(true)
 		if level.has("ridges"):
 			var ridges={}
 			for tile in level.ridges:ridges[Vector2i(tile[0],tile[1])]=true
