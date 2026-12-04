@@ -180,7 +180,14 @@ func inspect(game,point: Vector2i,selected=null):
     var count=signal_preview.size()
     dialogue.text+="\n%d newly scouted %s"%[count,"tile" if count==1 else "tiles"]
  var gates=events.filter(func(scene):return scene.has("floodgate"))
- if not gates.is_empty():
+ if gates.size()>1 and folio:
+  var ready=gates.filter(func(site):return not game.Winch.ink_spent_elsewhere(game,site))
+  dialogue.text="Forked inkwell · One stroke\nChoose which bank to reach"
+  if limited:
+   for site in ready:
+    var reveal=game.Fog.ink_road_preview(game,site,bounds,seen)
+    dialogue.text+="\n%s · %d newly scouted"%[site.floodgate.direction.capitalize(),reveal.size()]
+ elif not gates.is_empty():
   var crossing=gates[0]
   var gate=crossing.floodgate
   var shape="with a bend" if gate.has("jog") else gate.direction
@@ -197,7 +204,7 @@ func inspect(game,point: Vector2i,selected=null):
    dialogue.text+="\n%s · %d new %s"%[reach,count,"tile" if count==1 else "tiles"]
   if folio and gate.has("ink_turns"):dialogue.text+="\nInk fades on turn %d if clear"%(game.turn+int(gate.ink_turns))
   if gate.has("ink_supply"):
-   if ink_spent:dialogue.text="Dry well · %s went to another well"%gate.ink_supply
+   if ink_spent:dialogue.text=game.Winch.opening_problem(game,crossing)
    elif game.site_scene_token(crossing) not in game.story_seen:dialogue.text+="\n"+gate.ink_supply+" · One road from these wells"
  dialogue.visible=not events.is_empty()
  if known:

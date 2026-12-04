@@ -140,8 +140,18 @@ static func ink_spent_elsewhere(game,site: Dictionary) -> bool:
   return other.id!=site.id and other.get("floodgate",{}).get("ink_supply","")==supply and game.site_scene_token(other) in game.story_seen)
 
 static func opening_problem(game,site: Dictionary) -> String:
- if ink_spent_elsewhere(game,site):return "%s went to another well."%site.floodgate.ink_supply
+ if ink_spent_elsewhere(game,site):
+  if branches_at(game.info(),site).any(func(branch):return game.site_scene_token(branch) in game.story_seen):
+   return "This well’s ink has already been used on the other road."
+  return "%s went to another well."%site.floodgate.ink_supply
  return raising_problem(game,site)
+
+static func branches_at(level: Dictionary,site: Dictionary) -> Array:
+ var supply=site.floodgate.get("ink_supply","")
+ if supply.is_empty():return []
+ var origin=point(site.position)
+ return level.get("site_scenes",[]).filter(func(other):
+  return other.id!=site.id and other.get("floodgate",{}).get("ink_supply","")==supply and point(other.position)==origin)
 
 static func ink_can_fade(game,site: Dictionary) -> bool:
  # The next player turn has already committed departures from the span.
@@ -260,14 +270,17 @@ static func deck(scenery,parent,at: Vector3,vertical: bool):
   for x in [-.38,.38]:
    scenery.block(section,Vector3(x,height+.044,z),Vector3(.064,.04,.07),BRASS)
 
-static func control(game,unit: Dictionary) -> Dictionary:
- if unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return {}
- for site in game.site_events_at(game.pos(unit)):
-  if site.has("floodgate"):return site
- return {}
+static func control(game,unit: Dictionary,route_id="") -> Dictionary:
+ var options=controls(game,unit)
+ if not route_id.is_empty():options=options.filter(func(site):return site.id==route_id)
+ return options[0] if options.size()==1 else {}
 
-static func lower(game,unit: Dictionary) -> Dictionary:
- var site=control(game,unit)
+static func controls(game,unit: Dictionary) -> Array:
+ if unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return []
+ return game.site_events_at(game.pos(unit)).filter(func(site):return site.has("floodgate"))
+
+static func lower(game,unit: Dictionary,route_id="") -> Dictionary:
+ var site=control(game,unit,route_id)
  if site.is_empty() or not opening_problem(game,site).is_empty():return {}
  var blotted=blot_token(game.chapter,site)
  if blotted in game.story_seen:game.story_seen.erase(blotted)

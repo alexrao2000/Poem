@@ -1015,6 +1015,7 @@ func roads_between_campaign() -> Dictionary:
 			roads_between_template.content.battle_revisions[signature]=valley_legacy
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
+		roads_between_template.content.prior_charter_signatures.push_front("c11dd407435ee77d1bc35b723c43d6315ecd40f26aaf26d99bb9da5b43f1cb7a")
 		roads_between_template.content.prior_charter_signatures.push_front("6eb42a938055f60f41da306362138d91ede22d3ec8726297adafd65e2040a431")
 		roads_between_template.content.prior_charter_signatures.push_front("2fff24639ad9650d09428b5d31fb2788c0203d9d0b03d2c0085af280fe88a3dd")
 		roads_between_template.content.prior_charter_signatures.push_front("6e575a3f44e4b03cad59c1cfa8c3ea62db3aeb7fc639b81fd445f65b32377d1f")
@@ -1165,6 +1166,7 @@ func title_chronicles() -> Dictionary:
 		folio.load_binders_folio_template()
 		binders_folio_template=folio.compile()
 		binders_folio_template.content.prior_charter_signatures=["805170c7c0590b9bab152a7858479329407b7723940517a348b3db70283c8b86","8f860e1d837a054b26df7f041908dc0d769047676f37bf473fe10d728a75bdbf","f35fc9e0dd8ccf3b3b89d8b7d0e332d7ff5b7a8ef6f82d938e510e7a52b3fdf1","3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f","2a50f378b6d3734e51f4792959cbccd8c06277c281c2759130914b777b478faa","83ef47b993c0573f478226489358571c7372d2755b53a61305274979faa7ae63"]
+		binders_folio_template.content.prior_charter_signatures.push_front("9f864e65e7410874b4d0f22fda3bdc6e576ba17b0c27469f5cc025aec082aeb0")
 		binders_folio_template.content.prior_charter_signatures.push_front("a633b191a847cfaf7a79edb1015b428da6008e7e2536aa012233fec337c7aa76")
 		binders_folio_template.content.prior_charter_signatures.push_front("ad0129c184c33c4d3c820b34b244af82b6e5976b462fcc75628625e757d648eb")
 		binders_folio_template.content.prior_charter_signatures.push_front("9dce13e92ac404f66e599c4f364baef16caca7b7c0930138145915dbca8d741a")
@@ -1177,7 +1179,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.featured_rules.engineering.text="At an ink well, spend an action to draw a road or a door. Both armies can use the new passage."
 	var roads=roads_between_campaign()
 	roads.settings.fog=true
-	roads.title_briefing="Scout through fog at Greywood, Kingsroad, Glass Harbor, Windscar Pass, West Beacon, Needle Weir and the Drowned Archive. Raise a lantern to see farther."
+	roads.title_briefing="Scout through fog from Greywood to the Drowned Archive. Raise a lantern or open a signal shutter to see farther."
 	roads.featured_rules={"fog":{}}
 	return {"The Roads Between":roads,"The Unwritten Road":storybook_campaign(),
 		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}
@@ -2279,7 +2281,6 @@ func update_side(presentation_sight=null):
 				if not uncovered.is_empty():
 					draw.tooltip_text=""
 					bind_action_light_preview(draw,uncovered,"PaperDoorLightPreview")
-			var floodgate=game.Winch.control(game,selected)
 			var ferry=game.Ferries.order(game,selected)
 			if not ferry.is_empty():
 				var label="Cross on "+ferry.site.ferry.name if ferry.crossing else "Call "+ferry.site.ferry.name
@@ -2290,37 +2291,7 @@ func update_side(presentation_sight=null):
 				var release=InterfaceSkin.primary(button_in(side,"Release "+anchor.engine_anchor.name,release_engine_anchor,busy))
 				release.name="ReleaseEngineAnchor"
 				release.tooltip_text="Spends one action. The linked commander loses %d attack."%game.Anchors.MIGHT
-			if not floodgate.is_empty():
-				var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
-				var repaint=game.site_scene_token(floodgate) in game.story_seen
-				var linked=floodgate.floodgate.has("raises")
-				var problem=game.Winch.opening_problem(game,floodgate)
-				var label=("Redraw ink road" if repaint else "Draw an ink road") if ink else "Switch the decks" if linked else "Lower the floodgate deck"
-				var lever=button_in(side,label,lower_floodgate,busy or not problem.is_empty())
-				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%game.Winch.water_span(floodgate).size()
-				if linked:lever.tooltip_text+="\nLifts the copper-marked crossing." if problem.is_empty() else "\n"+problem
-				if floodgate.floodgate.has("ink_supply"):
-					var supply: String=floodgate.floodgate.ink_supply
-					lever.tooltip_text+=("\n"+supply+" can only feed one road.") if problem.is_empty() and not repaint else ""
-					if not problem.is_empty():
-						lever.text="Well dry"
-						lever.tooltip_text=problem
-				var ink_radius=int(floodgate.floodgate.get("light_radius",0))
-				var uncovered: Array=[]
-				if floodgate.floodgate.has("ink_turns"):
-					lever.tooltip_text+="\nInk fades on turn %d if the span is clear."%(game.turn+int(floodgate.floodgate.ink_turns))
-				if ink and game.Fog.active(game):
-					lever.tooltip_text+="\nKeeps the crossing and landing in sight."
-					if ink_radius>0:lever.tooltip_text+=" Far-bank light radius: %d."%ink_radius
-					if not lever.disabled:
-						uncovered=game.Fog.ink_road_preview(game,floodgate,game.board_size(),game.Fog.sight(game))
-				var warning="" if repaint else game.site_reserve_warning(floodgate)
-				if not warning.is_empty():lever.tooltip_text+="\n"+warning+". The reserve acts on the following turn."
-				var road_risk=game.Winch.eraser_warning(game,floodgate)
-				if not road_risk.is_empty():lever.tooltip_text+="\n"+road_risk
-				if not uncovered.is_empty():
-					if not floodgate.floodgate.has("ink_supply"):lever.tooltip_text=""
-					bind_action_light_preview(lever,uncovered,"InkRoadLightPreview")
+			for floodgate in game.Winch.controls(game,selected):add_crossing_command(floodgate)
 			for road in game.Winch.blot_controls(game,selected):
 				var problem=game.Winch.blot_problem(game,road)
 				var blot=button_in(side,"Blot out ink road",blot_ink_road.bind(road),busy or not problem.is_empty())
@@ -2806,17 +2777,17 @@ func highlight(presentation_sight=null):
 			var trip=game.Ferries.order(game,selected)
 			if not trip.is_empty() and trip.reason.is_empty():
 				MapOverlay.ferry_route(markers,trip.from if trip.crossing else trip.to,trip.to if trip.crossing else trip.from)
-		var floodgate=game.Winch.control(game,selected)
 		var door=game.Winch.paper_control(game,selected)
 		if not door.is_empty():scenery.Storybook.preview_door(markers,door,map_height)
-		if not floodgate.is_empty():
-			var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
-			if ink and not game.Winch.ink_spent_elsewhere(game,floodgate):
-				scenery.Storybook.preview_crossing(markers,floodgate,map_height)
-			elif not ink:
-				MapOverlay.tiles(markers,game.Winch.water_span(floodgate),Color(.32,.74,.76,.4),.035,"FloodgateSpan",map_height)
-				var lifts=game.Winch.lifted_span(floodgate).filter(func(tile):return game.Fog.known(game,tile))
-				MapOverlay.tiles(markers,lifts,Color(.87,.42,.25,.60),.05,"LiftDeckSpan",map_height)
+		var crossings=game.Winch.controls(game,selected)
+		if game.info().get("field_setting","")==scenery.Storybook.SETTING:
+			var readable=crossings.filter(func(site):return not game.Winch.ink_spent_elsewhere(game,site))
+			scenery.Storybook.preview_crossings(markers,readable,map_height)
+		elif not crossings.is_empty():
+			var floodgate=crossings[0]
+			MapOverlay.tiles(markers,game.Winch.water_span(floodgate),Color(.32,.74,.76,.4),.035,"FloodgateSpan",map_height)
+			var lifts=game.Winch.lifted_span(floodgate).filter(func(tile):return game.Fog.known(game,tile))
+			MapOverlay.tiles(markers,lifts,Color(.87,.42,.25,.60),.05,"LiftDeckSpan",map_height)
 	var danger={}
 	if show_danger:
 		for enemy in game.Fog.enemies(game):danger.merge(tactics.threatened_tiles(game,enemy))
@@ -3197,15 +3168,15 @@ func reveal_folio_path(before,landing: Vector2i):
 	objective_label.text=battle_objective_text(after)
 	if had_wash and not skip_combat:await combat_pause(.36)
 
-func lower_floodgate():
+func lower_floodgate(route_id=""):
 	if busy or selected==null or not action_save_ready():return
 	var control_tile=game.pos(selected)
-	var control=game.Winch.control(game,selected)
+	var control=game.Winch.control(game,selected,route_id)
 	if control.is_empty():return
 	var repaint=game.site_scene_token(control) in game.story_seen
 	var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 	var before_sight=game.Fog.sight(game) if ink and game.Fog.active(game) else null
-	var site=game.Winch.lower(game,selected)
+	var site=game.Winch.lower(game,selected,control.id)
 	if site.is_empty():return
 	var linked=site.floodgate.has("raises")
 	rebuild_terrain_map(false,before_sight)
@@ -3545,6 +3516,60 @@ func present_margin_departure(cut: Node3D,actor: MapUnit):
 	await combat_wait(motion)
 	actor.hide();left.rotation.z=0.0;right.rotation.z=0.0;light.scale.x=1.0
 	commands.show();busy=false;skip_combat=false
+
+func add_crossing_command(floodgate: Dictionary):
+	var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
+	var repaint=game.site_scene_token(floodgate) in game.story_seen
+	var linked=floodgate.floodgate.has("raises")
+	var problem=game.Winch.opening_problem(game,floodgate)
+	var branching=ink and not game.Winch.branches_at(game.info(),floodgate).is_empty()
+	var label=("Redraw ink road" if repaint else "Draw an ink road") if ink else "Switch the decks" if linked else "Lower the floodgate deck"
+	if branching:label=("Redraw " if repaint else "Paint ") + floodgate.floodgate.direction
+	var lever=button_in(side,label,lower_floodgate.bind(floodgate.id),busy or not problem.is_empty())
+	lever.name="PaintInk_"+floodgate.id if branching else "LowerFloodgate"
+	lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%game.Winch.water_span(floodgate).size()
+	if linked:lever.tooltip_text+="\nLifts the copper-marked crossing." if problem.is_empty() else "\n"+problem
+	if floodgate.floodgate.has("ink_supply"):
+		var supply: String=floodgate.floodgate.ink_supply
+		lever.tooltip_text+=("\n"+supply+(" · One stroke from this well." if branching else " can only feed one road.")) if problem.is_empty() and not repaint else ""
+		if not problem.is_empty():
+			if not branching:lever.text="Well dry"
+			lever.tooltip_text=problem
+	var ink_radius=int(floodgate.floodgate.get("light_radius",0))
+	var uncovered: Array=[]
+	if floodgate.floodgate.has("ink_turns"):
+		lever.tooltip_text+="\nInk fades on turn %d if the span is clear."%(game.turn+int(floodgate.floodgate.ink_turns))
+	if ink and game.Fog.active(game):
+		lever.tooltip_text+="\nKeeps the crossing and landing in sight."
+		if ink_radius>0:lever.tooltip_text+=" Far-bank light radius: %d."%ink_radius
+		if not lever.disabled:
+			uncovered=game.Fog.ink_road_preview(game,floodgate,game.board_size(),game.Fog.sight(game))
+	var warning="" if repaint else game.site_reserve_warning(floodgate)
+	if not warning.is_empty():lever.tooltip_text+="\n"+warning+". The reserve acts on the following turn."
+	var road_risk=game.Winch.eraser_warning(game,floodgate)
+	if not road_risk.is_empty():lever.tooltip_text+="\n"+road_risk
+	if branching and not lever.disabled:
+		bind_map_command_preview(lever,show_ink_branch_preview.bind(floodgate,uncovered))
+	elif not uncovered.is_empty():
+		if not floodgate.floodgate.has("ink_supply"):lever.tooltip_text=""
+		bind_action_light_preview(lever,uncovered,"InkRoadLightPreview")
+
+func show_ink_branch_preview(visible: bool,site: Dictionary,uncovered: Array):
+	if not is_instance_valid(markers):return
+	var paths=markers.get_node_or_null("InkRoadPreview")
+	var choice=markers.get_node_or_null("InkBranchPreview")
+	if choice!=null:
+		if not visible and choice.get_meta("site_id")!=site.id:return
+		markers.remove_child(choice);choice.queue_free()
+	if paths!=null:paths.visible=not visible
+	if visible:
+		choice=Node3D.new();choice.name="InkBranchPreview";choice.set_meta("site_id",site.id)
+		markers.add_child(choice)
+		scenery.Storybook.preview_crossing(choice,site,map_height)
+		game.Fog.draw_light_preview(choice,uncovered,"InkBranchLight",map_height)
+	if is_instance_valid(route_preview):
+		var inspected=route_preview.get_node_or_null("SignalLightPreview")
+		if inspected!=null:inspected.visible=not visible
 
 func add_raise_lantern_command():
 	var button=button_in(side,"Raise lantern",raise_field_lantern,busy)
@@ -6209,7 +6234,7 @@ func animate_map_move(unit,path: Array,skippable=false,passed: Array=[]):
 	moving_id=""
 
 func preview_route(destination: Vector2i):
-	var ink_command=markers.has_node("InkRoadLightPreview") or markers.has_node("PaperDoorLightPreview")
+	var ink_command=markers.has_node("InkBranchPreview") or markers.has_node("InkRoadLightPreview") or markers.has_node("PaperDoorLightPreview")
 	var card_ready=is_instance_valid(terrain_card)
 	if destination==last_hover and (ink_command or not card_ready or terrain_card.tile==destination):return
 	if screen=="battle" and not ink_command and card_ready:
@@ -6233,16 +6258,17 @@ func preview_route(destination: Vector2i):
 		game.Fog.draw_light_preview(route_preview,terrain_card.signal_preview,"SignalLightPreview",map_height)
 		if ink_command:
 			route_preview.get_node("SignalLightPreview").hide()
-	if game.info().get("field_setting","")==scenery.Storybook.SETTING:
+	if game.info().get("field_setting","")==scenery.Storybook.SETTING and game.Fog.known(game,destination):
+		var crossings=[]
 		for site in game.site_events_at(destination):
-			var paper=game.Winch.paper_door(game.info(),site)
-			var ink=site.has("floodgate") and not game.Winch.ink_spent_elsewhere(game,site)
-			if not (paper or ink) or not game.Fog.known(game,destination):continue
-			if markers.has_node("PaperPassagePreview" if paper else "InkRoadPreview"):continue
+			if game.Winch.paper_door(game.info(),site):
+				if not markers.has_node("PaperPassagePreview"):
+					if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
+					scenery.Storybook.preview_door(route_preview,site,map_height)
+			elif site.has("floodgate") and not game.Winch.ink_spent_elsewhere(game,site):crossings.append(site)
+		if not crossings.is_empty() and not markers.has_node("InkRoadPreview") and not markers.has_node("InkBranchPreview"):
 			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
-			if paper:scenery.Storybook.preview_door(route_preview,site,map_height)
-			else:scenery.Storybook.preview_crossing(route_preview,site,map_height)
-			break
+			scenery.Storybook.preview_crossings(route_preview,crossings,map_height)
 	if selected==null:return
 	if not selection_can_move() and not (game.Canto.eligible(game,selected) and game.Canto.destinations(game,selected).has(destination)):return
 	var probe=selection_can_move() and game.Fog.can_probe(game,selected)

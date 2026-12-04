@@ -1339,7 +1339,8 @@ const PRIOR_HARD_RESERVE_IDS={
 }
 
 const PRIOR_BATTLE_LAYOUTS={
-	# The dry fold only adds land to the Last Margin's second river.
+	# Both revisions add dry landing tiles to the Last Margin's second river.
+	"4082a9de7cc2a8cdbbc4ce463313554e1a494f2bdd006cfed81cd67b5ecc20a2":["095f9a169d62c82ec1550d04305f1f3d786ebd5eda0cf8d0482da77c412dd211","b861762b7c9e74458afc62053c7963f79b84045a9fc8f5448b1cd0dfd9e27891"],
 	"095f9a169d62c82ec1550d04305f1f3d786ebd5eda0cf8d0482da77c412dd211":["b861762b7c9e74458afc62053c7963f79b84045a9fc8f5448b1cd0dfd9e27891"],
 	"7bb48f48120f19bcfe356c9c35cf3cb93a3163939203ea8eb3ac748200652cf1":["17ba63c1876e76be509069b95c885b2bac324e4c06a2c2f0f92208ea89d53e51"],
 	"a522b5dd5fcec348069f99f27458922b3f2876f9116cd8462a5e7bb1f1416b1b":["dd39e9eec3c38c8882634e3cd5624e98ef2ddea1053ee9114067a413292acffe"],

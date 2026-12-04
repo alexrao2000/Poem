@@ -61,7 +61,34 @@ func run():
  verify_linked_decks(draft,edition)
  verify_tailrace(draft,edition)
  verify_gauge_escort(draft,edition)
+ verify_lock_lamps(draft,edition)
  quit()
+
+func verify_lock_lamps(draft,edition: Dictionary):
+ var game=Rules.new(edition.content)
+ var index=draft.index_for("pale_weir")
+ draft.prepare_playtest(game,edition.settings,index,8731,0)
+ game.trials.flags.fog=true
+ game.start_battle()
+ var middle=game.info().site_scenes.filter(func(site):return site.id=="middle_lock_lamp")[0]
+ var causeway=game.info().site_scenes.filter(func(site):return site.id=="causeway_lamp")[0]
+ var mage=Vector2i(12,5);var bow=Vector2i(12,1)
+ assert(game.Fog.active(game) and not game.Fog.known(game,mage) and not game.Fog.known(game,bow))
+ var scout=game.living("player")[0]
+ scout.x=8;scout.y=4
+ assert(not game.Fog.known(game,mage) and game.wait_unit(scout))
+ assert(game.complete_site_scene(middle).lit and game.Fog.known(game,mage) and not game.Fog.known(game,bow))
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle" and resumed.Fog.signal_lit(resumed,middle))
+ assert(not resumed.Fog.signal_lit(resumed,causeway))
+ var provisioned=Rules.new(edition.content)
+ draft.prepare_playtest(provisioned,edition.settings,index,8731,0)
+ provisioned.trials.flags.fog=true
+ provisioned.story_seen.append(game.Outcomes.token(draft.index_for("measures"),game.Outcomes.DISPATCH))
+ provisioned.start_battle()
+ assert(provisioned.terrain(Vector2i(9,2))=="=" and provisioned.Fog.signal_lit(provisioned,causeway))
+ assert(provisioned.Fog.known(provisioned,bow) and not provisioned.Fog.known(provisioned,mage))
+ print("PASS: Pale Weir’s fog, independent lock lamp, ledger-lit causeway and save transfer")
 
 func verify_linked_decks(draft,edition: Dictionary):
  var game=Rules.new(edition.content)

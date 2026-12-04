@@ -83,13 +83,17 @@ static func build(scenery,parent: Node3D,game):
   for gate in game.info().exits:margin_exit(scenery,parent,gate,game.board_size())
  for tile in doors:
   paper_door(scenery,parent,doors[tile],game.terrain(tile)!="#",game.trials.flags.engineering)
+ var placed_wells={}
  for site in game.info().get("site_scenes",[]):
   var tile=Winch.point(site.position)
   var fixture: Node3D
   if site.has("floodgate"):
    var pigment=road_pigment(site)
-   var well_color=Color("614c49") if Winch.ink_spent_elsewhere(game,site) else pigment
-   fixture=inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55,well_color)
+   if not placed_wells.has(tile):
+    var dry=Winch.ink_spent_elsewhere(game,site) and not Winch.branches_at(game.info(),site).any(func(branch):return not Winch.ink_spent_elsewhere(game,branch))
+    var well_color=Color("614c49") if dry else pigment
+    fixture=inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55,well_color)
+    placed_wells[tile]=true
    if Winch.deck_open(game.chapter,site,game.story_seen):
     var gilded=int(site.floodgate.get("light_radius",0))>0
     var span=Winch.water_span(site)
@@ -442,7 +446,15 @@ static func ink_name(tile: Vector2i) -> String:
  return "InkRoad_%d_%d"%[tile.x,tile.y]
 
 static func preview_crossing(parent: Node3D,site: Dictionary,elevation: Callable):
+ preview_crossings(parent,[site],elevation)
+
+static func preview_crossings(parent: Node3D,sites: Array,elevation: Callable):
+ if sites.is_empty():return
  var stroke=SurfaceTool.new();stroke.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for site in sites:trace_crossing(stroke,site,elevation)
+ finish_passage_preview(parent,stroke,"InkRoadPreview")
+
+static func trace_crossing(stroke: SurfaceTool,site: Dictionary,elevation: Callable):
  var span=Winch.water_span(site)
  for index in span.size():
   var tile=span[index]
@@ -463,7 +475,6 @@ static func preview_crossing(parent: Node3D,site: Dictionary,elevation: Callable
    var crease=first+along*.45
    Overlay.ribbon(stroke,crease-across*.22,crease+across*.22,.016,.003,Color(.93,.66,.48,.56))
  preview_landing(stroke,Winch.far_bank(site),elevation)
- finish_passage_preview(parent,stroke,"InkRoadPreview")
 
 static func preview_door(parent: Node3D,site: Dictionary,elevation: Callable):
  var well=Winch.point(site.position)

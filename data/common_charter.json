@@ -1359,13 +1359,14 @@
         "title": "The Dry Channel",
         "place": "Pale Weir",
         "field_setting": "canal",
+        "fog_enabled": true,
         "environment": "river",
         "score_theme": "reed_crossing",
         "presentation": "battlefield",
         "route_position": [0.6875, 0.34375],
         "route_note": "A deep settling pool divides the tailrace from the surveyed part of the canal.",
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
-        "tactical_brief": "The middle crossing leads into the sluice mage’s range. With Escort civilians on, cover Marta on her way to the gauge house. The pilots’ manifest earns her a shorter crossing. On Hard, the Stone road escort arrives on enemy phase three. The scales ledger opens the northern causeway. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, the east tailrace floods on enemy phases four and six. Set the spillway brake to keep it dry.",
+        "tactical_brief": "In fog, light the Middle lock lamp to scout the sluice mage before crossing. The scales ledger opens the northern causeway and lights its lamp. With Escort civilians on, cover Marta on her way to the gauge house. The pilots’ manifest earns her a shorter crossing. On Hard, the Stone road escort arrives on enemy phase three. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, set the spillway brake before the east tailrace floods on enemy phases four and six.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
         "map": [
           ".....~..hh........fff#..~~..........",
@@ -1422,6 +1423,25 @@
         ],
         "route_terrain": "=",
         "site_scenes": [
+          {
+            "id": "middle_lock_lamp",
+            "position": [8, 4],
+            "signal_light": true,
+            "signal_range": 5,
+            "lines": [
+              {"speaker": "narrator", "text": "The lock hand shades the lamp as {visitor} opens the riverward shutter. Across the channel, a man in a slate coat raises his book into the beam."},
+              {"speaker": "lyra", "text": "There’s the mage. Show the next company where the light ends before they step onto that bridge."}
+            ]
+          },
+          {
+            "id": "causeway_lamp",
+            "position": [8, 2],
+            "signal_light": true,
+            "signal_range": 5,
+            "lines": [
+              {"speaker": "narrator", "text": "The light picks out bolt heads and old footings. Farther along, a bowman lowers his head when the beam reaches his post."}
+            ]
+          },
           {
             "id": "feeder_gauge_house",
             "position": [8, 10],
@@ -1483,6 +1503,7 @@
           "event": "@dispatch",
           "seen": true,
           "bridge": [9, 2],
+          "signal": "causeway_lamp",
           "lines": [
             {
               "speaker": "narrator",
@@ -1494,7 +1515,7 @@
             },
             {
               "speaker": "narrator",
-              "text": "Below us, he says. He reaches into the water and closes Lyra’s hand around the first bolt. His crew floats two spare lock beams across the old footings. By the time the last pin goes in, a bowman on the far bank has seen them."
+              "text": "Below us, he says. He closes Lyra’s hand around the first bolt. His crew pins two lock beams over the old footings and opens the causeway lamp. A bowman on the far bank turns his face away from the light."
             }
           ]
         },

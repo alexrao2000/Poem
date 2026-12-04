@@ -105,7 +105,7 @@
     ]
   },
   "second_route_position": [0.72, 0.42],
-  "second_brief": "Paint a road across each river. The north nib lights the exit approach for two turns. The central well reaches a dry fold. The gilded road gives Elsi a direct route to shelter. Farther south, an endpaper well paints a bend behind the Slit keeper. Look for the Binder’s first inscription there. Reach the blotting fold beside the first north well to stop the tide.",
+  "second_brief": "Paint a road across each river. The forked well has ink for one stroke. Paint north into cover, or spend short-lived gold ink to light the Outer margin and its archer. The gilded road gives Elsi a direct route to shelter. The endpaper well leads to the Binder’s first inscription. Reach the blotting fold by the first north well to stop the tide.",
   "ink_tide": {
     "first": 5, "interval": 3, "damage": 7, "stop_scene": "blotting_fold",
     "tiles": [[12, 7], [11, 7], [12, 8], [16, 7], [16, 8], [17, 8], [23, 9], [24, 9], [24, 10], [28, 9], [28, 10], [29, 9], [29, 10]]
@@ -118,7 +118,7 @@
     ]
   },
   "fold_passage": {
-    "landings": [[27, 12], [27, 15]],
+    "landings": [[27, 3], [27, 6], [27, 9], [27, 12], [27, 15]],
     "wells": [
       {
         "id": "fold_bank_ink",
@@ -136,6 +136,33 @@
         "lines": [
           {"speaker": "narrator", "text": "The ink runs down the crease. Where it reaches the bank, a figure lowers his lance toward the southern road."},
           {"speaker": "sera", "text": "That's the keeper. He's looking south for Elsi. We can come at him from here.", "when_absent": [{"speaker": "lyra", "text": "The keeper's watching the southern road. We can reach him from here."}]}
+        ]
+      },
+      {
+        "id": "fork_entry_ink",
+        "position": [24, 6],
+        "floodgate": {"direction": "east", "length": 2, "light_radius": 1},
+        "lines": [
+          {"speaker": "narrator", "text": "The ink reaches a scrap of paper caught in the seam. Someone has scored two arrows in it. A little well sits between them."},
+          {"speaker": "lyra", "text": "One of us can see what the arrows lead to. Leave the rest of the company room to move."}
+        ]
+      },
+      {
+        "id": "fold_margin_ink",
+        "position": [27, 6],
+        "floodgate": {"direction": "south", "length": 2, "light_radius": 4, "ink_turns": 2, "ink_supply": "Fold ink"},
+        "lines": [
+          {"speaker": "narrator", "text": "The south stroke catches the gold rule along the margin. For a moment it shines under an archer's boots. Then its light begins to drain into the stitching."},
+          {"speaker": "lyra", "text": "We have time to put someone on that archer's bank. Keep the others moving. There's nothing left in the well."}
+        ]
+      },
+      {
+        "id": "fold_cover_ink",
+        "position": [27, 6],
+        "floodgate": {"direction": "north", "length": 2, "light_radius": 1, "ink_supply": "Fold ink"},
+        "lines": [
+          {"speaker": "narrator", "text": "The northern line dries under trees drawn thick enough to hide a company. On the other bank the archer is still watching the gold rule."},
+          {"speaker": "lyra", "text": "Let the trees cover us. We can bring everyone through at their own pace."}
         ]
       }
     ]

@@ -70,6 +70,11 @@ const FOLIO_FOLD_PASSAGE={"id":"folio_fold_passage","title":"The road in two str
  "rules":"The Last Margin · Oren is at the central well. A fold in the river hides a second nib.",
  "steps":"Have Oren draw the first road. Move Sera onto the fold and draw the second road to reveal the Slit keeper. Look for both crossings on the field map."}
 const FOLD_PASSAGE_COMPANY={"lyra":Vector2i(24,11),"oren":Vector2i(24,12),"sera":Vector2i(24,13),"ivo":Vector2i(24,14)}
+const FOLIO_FORK={"id":"folio_forked_ink","title":"One stroke left","chapter":1,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","evacuation","tactical_rewind"],
+ "rules":"The Last Margin · Oren stands on a scrap of dry paper. The well holds enough ink for one road.",
+ "steps":"Select Oren and inspect both strokes. Paint south to reveal the Margin bow for two turns, or paint north into the trees. Recall the phase to try the other route."}
+const FOLIO_FORK_COMPANY={"lyra":Vector2i(24,7),"oren":Vector2i(27,6),"sera":Vector2i(24,6),"ivo":Vector2i(23,6)}
 const FOLIO_TIDE={"id":"folio_ink_tide","title":"Before the ink rises","chapter":1,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","evacuation","flood_surges","tactical_rewind"],
  "rules":"The Last Margin · Ink will spill over the marked northern landings at the end of this enemy phase.",
@@ -227,6 +232,7 @@ static func choices(game) -> Array:
   if has_margin_engraver(game):setups.append(FOLIO_ESCORT)
   if has_fading_ink(game):setups.append(FOLIO_FADE)
   if has_fold_passage(game):setups.append(FOLIO_FOLD_PASSAGE)
+  if has_forked_ink(game):setups.append(FOLIO_FORK)
   if has_ink_tide(game):setups.append(FOLIO_TIDE)
   if has_endpaper(game):setups.append(FOLIO_ENDPAPER)
   return setups
@@ -314,6 +320,16 @@ static func has_fold_passage(game) -> bool:
  var ledge: Dictionary=wells.fold_ledge_ink
  return game.Winch.point(bank.position)==FOLD_PASSAGE_COMPANY.oren and game.Winch.far_bank(bank)==game.Winch.point(ledge.position)
 
+static func has_forked_ink(game) -> bool:
+ if not has_fold_passage(game):return false
+ var level=game.authored_chapters[FOLIO_FORK.chapter]
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ if not FOLIO_FORK_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ var well=FOLIO_FORK_COMPANY.oren
+ var routes=level.site_scenes.filter(func(site):
+  return site.get("floodgate",{}).get("ink_supply","")=="Fold ink" and game.Winch.point(site.position)==well)
+ return routes.size()==2 and level.site_scenes.any(func(site):return site.id=="fork_entry_ink" and site.has("floodgate") and game.Winch.far_bank(site)==well)
+
 static func has_ink_tide(game) -> bool:
  var index: int=FOLIO_TIDE.chapter
  if game.authored_chapters.size()<=index:return false
@@ -336,13 +352,14 @@ static func has_endpaper(game) -> bool:
  return level.site_scenes.any(func(site):return site.id=="endpaper_well" and site.has("floodgate") and game.Winch.point(site.position)==ENDPAPER_COMPANY.oren)
 
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_FOLD_PASSAGE,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
  if id==FOLIO_CROOKED.id and not has_crooked_well(game):return false
  if id==FOLIO_DOOR.id and not has_paper_door(game):return false
  if id==FOLIO_ENGRAVER.id and not has_engravers_well(game):return false
  if id==FOLIO_BLUE_INK.id and not has_shared_ink(game):return false
+ if id==FOLIO_FORK.id and not has_forked_ink(game):return false
  if id==FOLIO_TIDE.id and not has_ink_tide(game):return false
  if id==FOLIO_ENDPAPER.id and not has_endpaper(game):return false
  if id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id]:
@@ -877,7 +894,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
- if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
+ if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
  if id=="needle_catwalk_fog":game.deployed.assign(NEEDLE_SCOUTS.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
@@ -1161,6 +1178,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=FOLD_PASSAGE_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
   game.story_seen.append(game.site_scene_token({"id":"upper_well"}))
+  game.rewind.begin_phase(game)
+ elif id==FOLIO_FORK.id:
+  for unit in game.living("player"):
+   var tile=FOLIO_FORK_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+  for site in ["upper_well","fork_entry_ink"]:game.story_seen.append(game.site_scene_token({"id":site}))
   game.rewind.begin_phase(game)
  elif id==FOLIO_TIDE.id:
   for unit in game.living("player"):

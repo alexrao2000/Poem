@@ -16,7 +16,7 @@ const VERSION=1
 const MAX_CHAPTERS=32
 const MAX_CUSTOM_RECRUITS=16
 const MAX_PHASE_SCENES=8
-const MAX_SITE_SCENES=16
+const MAX_SITE_SCENES=20
 const MAX_EXTRA_STANDARDS=5
 const MAX_ENEMY_PLACEMENTS=24
 const MAX_DEPLOYMENTS=Rules.MAX_DEPLOYMENTS
@@ -1187,8 +1187,12 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
     ink_supplies[supply].append(site)
    if site.floodgate.has("eraser") and (not folio or site.floodgate.eraser not in Rules.Winch.eraser_names(level)):
     return "Assign the ink eraser to a uniquely named mobile enemy in the opening or reserve roster."
-   if flood_controls.has(control):return "Give each floodgate its own control tile."
-   flood_controls[control]=true
+   var existing=flood_controls.get(control,[])
+   if not existing.is_empty():
+    var siblings=Rules.Winch.branches_at(level,site) if folio else []
+    if not existing.all(func(other):return other in siblings and other.floodgate.direction!=site.floodgate.direction):
+     return "Give each floodgate its own control tile, or use one shared ink supply with different directions."
+   flood_controls[control]=existing+[site]
    if not walkable(level,site.position):return "Place the ink well on its bank." if folio else "Connect the floodgate control to a deployment tile."
    if not folio and not route_from_deployment(level,control):return "Connect the floodgate control to a deployment tile."
    var crossing=floodgate_crossing(level,site)
@@ -1209,7 +1213,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
      if tile in permanent_tiles:return "Move the fixed battlefield marker off the lifted deck."
      if lifted.has(tile):return "Link each lifted bridge to only one winch."
      lifted[tile]=true
-   if folio:ink_roads[control]=crossing.span
+   if folio:ink_roads[control]=ink_roads.get(control,[])+crossing.span
   if site.has("opens_tile"):
    var latch=Vector2i(site.position[0],site.position[1])
    var gate=Vector2i(site.opens_tile[0],site.opens_tile[1])
@@ -1512,7 +1516,9 @@ func battle_readiness(index: int) -> Dictionary:
  if not isolated.is_empty() and level.get("field_setting","")=="storybook" and data.settings.get("engineering",false):
   var ink_roads={}
   for site in level.get("site_scenes",[]):
-   if site.has("floodgate"):ink_roads[Rules.Winch.point(site.position)]=Rules.Winch.water_span(site)
+   if site.has("floodgate"):
+    var well=Rules.Winch.point(site.position)
+    ink_roads[well]=ink_roads.get(well,[])+Rules.Winch.water_span(site)
   var reachable=ink_route_tiles(level,ink_roads,true)
   isolated=isolated.filter(func(goal):return not reachable.has(goal))
  if isolated.is_empty():return {"title":"Ready","description":""}
@@ -1540,18 +1546,23 @@ func floodgate_crossing(level: Dictionary,site: Dictionary) -> Dictionary:
  return {"problem":"","span":span}
 
 func ink_well_access(level: Dictionary) -> Dictionary:
- var access={};var roads={};var claimed={};var invalid={}
+ var access={};var roads={};var claimed={};var invalid={};var controls={}
  for site in level.get("site_scenes",[]):
   if not site.has("floodgate"):continue
   var well=Rules.Winch.point(site.position)
-  if access.has(well):invalid[well]=true
+  var earlier=controls.get(well,[])
+  if not earlier.is_empty():
+   var siblings=Rules.Winch.branches_at(level,site)
+   if not earlier.all(func(other):return other in siblings and other.floodgate.direction!=site.floodgate.direction):invalid[well]=true
+  controls[well]=earlier+[site]
   access[well]="blocked"
   var crossing=floodgate_crossing(level,site)
-  if not walkable(level,site.position) or not crossing.problem.is_empty():continue
+  if not walkable(level,site.position) or not crossing.problem.is_empty():
+   invalid[well]=true;continue
   for tile in crossing.span:
    if claimed.has(tile):invalid[well]=true;invalid[claimed[tile]]=true
    claimed[tile]=well
-  roads[well]=crossing.span
+  roads[well]=roads.get(well,[])+crossing.span
  for well in invalid:roads.erase(well)
  var initial=ink_route_tiles(level,{})
  var reachable=ink_route_tiles(level,roads,true)

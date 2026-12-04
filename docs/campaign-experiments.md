@@ -573,9 +573,11 @@ Enable **Contested relay signals** to give enemy pursuers a new order at West Be
 
 Escort Marta to shelter at Pale Weir to start West Beacon with the charcoal relay lit. With **Fog and scouting** enabled, it reveals the watcher on the east bend and counts as one of the three signals. If the Torchrush crew puts it out, finish an action on the lamp to relight it.
 
-**Fog and scouting** starts enabled in The Binder’s Folio, its standalone chapters and new Roads Between runs. In The Roads Between, fog covers Greywood, Kingsroad, Glass Harbor, Windscar Pass, West Beacon, Needle Weir and the Drowned Archive. Each standing ally scouts three tiles in every direction. Rangers scout five. **Raise lantern** spends the selected ally’s action and extends their sight by three through the enemy phase. The company can move and target within its shared sight. Hostile patrols know the ground and can attack from outside it.
+**Fog and scouting** starts enabled in The Binder’s Folio, its standalone chapters and new Roads Between runs. In The Roads Between, fog covers Greywood, Kingsroad, Glass Harbor, Windscar Pass, Needle Weir, Pale Weir, West Beacon and the Drowned Archive. Each standing ally scouts three tiles in every direction. Rangers scout five. **Raise lantern** spends the selected ally’s action and extends their sight by three through the enemy phase. The company can move and target within its shared sight. Hostile patrols know the ground and can attack from outside it.
 
 At **Needle Weir**, finish an action at the western catwalk shutter to reveal the marksman guarding the crossing. Securing the Lowwater pump-yard supplies also starts the lockhouse lamp lit and its side plank lowered. The lamp reveals Neri’s shelter and the ground where the Lockhouse bailiff can appear on Hard. Try **A lantern on the catwalk** in Debug.
+
+At **Pale Weir**, finish an action at the Middle lock lamp to reveal the sluice mage and the surveyor before committing to the bridge. Bringing the scales ledger from the House of Measures opens the northern causeway and starts its lamp lit, revealing the North bank bow. The two beams chart different approaches.
 
 At Kingsroad, the **North bridge lamp** reveals the bridge patrol and the road toward the checkpoint standard. The **Towpath lamp** reveals the Quay watch and the toll register along the southern road. The clerk leaves the Towpath lamp lit at deployment if the company read the attendance roll in Hallow Abbey. You can also finish an action at either lamp to light it yourself. The Crown relief rider still receives his orders on enemy phase four unless you reach the register first.
 
@@ -596,6 +598,8 @@ The small well west of the paper wall offers **Draw a door**. Inspect the comman
 On the last page, the well at (30, 11) offers another paper door. Draw it to cut through the wall between the approaches to the Outer margin and the Knife slit. The company can switch exits without going around the east edge, and the open doorway lets ground scouts see into the lane on the other side.
 
 The well at (24, 12) paints a short road to the dry fold in the center of the second river. Move another unit onto the fold at (27, 12) and draw south. This second stroke reveals the Slit keeper and opens a flank toward the Knife slit. Both armies can cross. The southern nib remains a direct route for Elsi. Try **The road in two strokes** in the Folio’s Debug menu. Both wells can be edited under **Story → Tile events**.
+
+The well at (24, 6) reaches the forked inkwell at (27, 6). **Paint north** makes a permanent crossing into the trees. **Paint south** lights the Outer margin and reveals its archer for two turns. Only one route can take the ink. Inspect either command to preview its span and light, or point at the well on the field map to see both possible routes. Try **One stroke left** in the Folio’s Debug menu and use Phase recall to compare the choices.
 
 The endpaper well at (24, 21) paints a permanent bend behind the Knife slit. The new road lights the landing at (28, 22), revealing the Binder’s first inscription and the Paper shearer if he has arrived. Finish an action on the inscription to carry its words into the ending. Try **A way through the endpaper** in the Folio’s Debug menu.
 

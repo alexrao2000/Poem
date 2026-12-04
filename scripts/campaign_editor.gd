@@ -1671,7 +1671,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  locate.name="EditorLocateTileScene"
  locate.disabled=not map_bounds.has_point(Draft.Rules.Winch.point(position))
  var ink=layout.get("field_setting","")=="storybook"
- var command="Use Draw an ink road while standing on this tile." if ink else "Use the floodgate command while standing on this tile."
+ var command="Paint while standing on this tile." if ink else "Use the floodgate command while standing on this tile."
  heading(panel,command if scene.has("floodgate") else "Triggers when a standing ally finishes an action on the tile.",15)
  action(actions,"Remove tile scene",func():
   confirm_remove_battle_scene(scenes,index,"tile",build_tile_dialogue.bind(panel,layout),func(removed):
@@ -1896,7 +1896,8 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    build_tile_dialogue(panel,layout);refresh_floodgate_drawing();changed())
   if scene.has("floodgate"):
    var gate=scene.floodgate
-   var direction=choice(Draft.Rules.Winch.FLOOD_DIRECTIONS.keys(),gate.direction,func(value):gate.direction=value;refresh_floodgate_drawing();changed())
+   var direction=choice(Draft.Rules.Winch.FLOOD_DIRECTIONS.keys(),gate.direction,func(value):
+    gate.direction=value;picker.set_item_text(index,tile_scene_label(scene));refresh_floodgate_drawing();changed())
    direction.name="EditorFloodgateDirection"
    field_label(panel,"Direction from the control",direction)
    var length=spin(gate.length,Draft.Rules.Winch.MIN_SPAN,Draft.Rules.Winch.MAX_SPAN,func(value):gate.length=int(value);refresh_floodgate_drawing();changed())
@@ -1931,7 +1932,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
      else:gate.ink_supply=name
      changed())
     supply.name="EditorInkSupply"
-    supply.tooltip_text="Give wells on the same banks the same name. The first road painted reserves the ink for that well."
+    supply.tooltip_text="Roads with the same supply compete for one stroke. Put roads on the same tile with different directions to make a forked well."
     field_label(panel,"Shared ink supply",supply)
     var erasers=[""]+Draft.Rules.Winch.eraser_names(layout)
     var assigned=gate.get("eraser","")
@@ -2028,7 +2029,9 @@ func tile_scene_label(scene: Dictionary) -> String:
  elif scene.has("engine_anchor"):kind="Engine anchor"
  elif scene.get("signal_relay",false):kind="Relay signal"
  elif scene.get("signal_light",false):kind="Signal lamp"
- elif scene.has("floodgate") and level().get("field_setting","")=="storybook":kind="Ink road"
+ elif scene.has("floodgate") and level().get("field_setting","")=="storybook":
+  kind="Ink road"
+  if not Draft.Rules.Winch.branches_at(level(),scene).is_empty():kind+=" "+scene.floodgate.direction
  return "%s %d, %d"%[kind,point[0],point[1]]
 
 func refresh_tile_scene_markers():

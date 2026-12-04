@@ -80,12 +80,15 @@ func refresh(game):
    if signal_event:sites[tile]="signal"
    elif folio and event.has("floodgate"):
     var dry=game.Winch.ink_spent_elsewhere(game,event)
-    sites[tile]="dry_well" if dry else "ink_well"
-    if not dry:ink_paths[tile]=[tile]+game.Winch.water_span(event)+[game.Winch.far_bank(event)]
+    if not dry:
+     sites[tile]="ink_well"
+     if not ink_paths.has(tile):ink_paths[tile]=[]
+     ink_paths[tile].append([tile]+game.Winch.water_span(event)+[game.Winch.far_bank(event)])
+    elif not sites.has(tile):sites[tile]="dry_well"
    elif folio and game.Winch.paper_door(level,event):
     var wall: Vector2i=game.Winch.point(event.opens_tile)
     sites[tile]="paper_door"
-    ink_paths[tile]=[tile,wall,wall+(wall-tile)]
+    ink_paths[tile]=[[tile,wall,wall+(wall-tile)]]
    elif event.has("floodgate"):sites[tile]="crossing"
    elif not sites.has(tile):sites[tile]="visit"
  if not ink_paths.is_empty():tooltip_text+="\nPoint at a violet well or gold paper door to trace its path."
@@ -137,8 +140,7 @@ func _draw():
  draw_rect(area.grow(1),Color("ac9365"),false,1)
  draw_texture_rect(terrain,area,false)
  draw_camera(area)
- var path: Array=ink_paths.get(hover_tile,[])
- if not path.is_empty():
+ for path in ink_paths.get(hover_tile,[]):
   for index in range(1,path.size()):
    var first=chart_point(Vector2(path[index-1]),area)
    var last=chart_point(Vector2(path[index]),area)

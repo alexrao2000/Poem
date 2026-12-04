@@ -104,6 +104,7 @@ func run():
  await check_paper_door()
  check_last_margin_door()
  check_fold_passage()
+ check_forked_ink()
  check_endpaper()
  check_ink_tide()
  check_copyist_summons()
@@ -164,7 +165,7 @@ func check_paper_door():
  var preview=game.Fog.paper_door_preview(game,door,before)
  assert(not before.has(far) and far in preview and game.terrain(wall)=="#")
  var chart=FieldChart.new();chart.refresh(game)
- assert(chart.sites[Vector2i(10,13)]=="paper_door" and chart.ink_paths[Vector2i(10,13)]==[Vector2i(10,13),wall,far])
+ assert(chart.sites[Vector2i(10,13)]=="paper_door" and chart.ink_paths[Vector2i(10,13)]==[[Vector2i(10,13),wall,far]])
  assert(far not in chart.enemies and not chart.ink_paths.has(Vector2i(13,12)))
  chart.free()
  assert(not game.reachable(painter,{},4).has(far) and game.reachable(painter,{},4,true).get(far)==4)
@@ -250,7 +251,7 @@ func check_fold_passage():
  var seen=game.Fog.sight(game)
  assert(not seen.has(guard) and guard in game.Fog.ink_road_preview(game,second,game.board_size(),seen))
  var chart=FieldChart.new();chart.refresh(game)
- assert(not chart.enemies.has(guard) and chart.ink_paths[fold]==[fold,Vector2i(27,13),Vector2i(27,14),landing])
+ assert(not chart.enemies.has(guard) and chart.ink_paths[fold]==[[fold,Vector2i(27,13),Vector2i(27,14),landing]])
  assert(game.Winch.lower(game,sera)==second and sera.acted)
  assert(game.Fog.discoveries(game,seen).enemies.has(guard))
  chart.refresh(game)
@@ -263,6 +264,49 @@ func check_fold_passage():
  assert(restored.terrain(Vector2i(25,12))=="~" and restored.terrain(Vector2i(27,13))=="~")
  assert(not restored.Fog.known(restored,guard))
  print("PASS: two painted strokes form a linked crossing, reveal the Slit keeper, and survive transfer and phase recall")
+
+func check_forked_ink():
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var copy=Draft.new()
+ assert(copy.decode(draft.encode()).is_empty() and copy.playtest_problem().is_empty(),copy.playtest_problem())
+ var layout=copy.data.chapters[1].level
+ var north=layout.site_scenes.filter(func(site):return site.id=="fold_cover_ink")[0]
+ var south=layout.site_scenes.filter(func(site):return site.id=="fold_margin_ink")[0]
+ var well=Vector2i(27,6)
+ assert(copy.ink_well_access(layout)[well]=="linked")
+ north.floodgate.direction="south"
+ assert(copy.playtest_problem(1).contains("different directions"))
+ north.floodgate.direction="north"
+ var compiled=copy.compile()
+ var game=Rules.new(compiled.content)
+ assert(Debug.FOLIO_FORK in Debug.choices(game) and Debug.start(game,Debug.FOLIO_FORK.id,5731))
+ var painter=game.at(well)
+ var archer=Vector2i(29,8)
+ var options=game.Winch.controls(game,painter).map(func(site):return site.id)
+ assert(options==[south.id,north.id] and not game.Fog.known(game,archer))
+ assert(game.Winch.lower(game,painter).is_empty() and game.can_act(painter))
+ var chart=FieldChart.new();chart.refresh(game)
+ assert(chart.ink_paths[well].size()==2 and archer not in chart.enemies)
+ var seen=game.Fog.sight(game)
+ assert(archer in game.Fog.ink_road_preview(game,south,game.board_size(),seen))
+ assert(archer not in game.Fog.ink_road_preview(game,north,game.board_size(),seen))
+ assert(game.Winch.lower(game,painter,south.id).id==south.id and painter.acted)
+ assert(game.terrain(Vector2i(27,7))=="=" and game.terrain(Vector2i(27,5))=="~")
+ assert(game.Fog.known(game,archer) and game.ink_deadlines[south.id]==game.turn+2)
+ chart.refresh(game)
+ assert(chart.sites[well]=="dry_well" and not chart.ink_paths.has(well) and archer in chart.enemies)
+ chart.free()
+ var resumed=Rules.new(compiled.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle" and resumed.Fog.known(resumed,archer))
+ var turn=resumed.turn
+ while resumed.turn<turn+2:
+  resumed.begin_enemy_phase();resumed.next_player_turn()
+ assert(not resumed.Fog.known(resumed,archer) and resumed.terrain(Vector2i(27,7))=="~")
+ assert(resumed.Winch.lower(resumed,resumed.at(well),north.id).is_empty())
+ assert(game.rewind.use(game) and game.Winch.lower(game,game.at(well),north.id).id==north.id)
+ assert(game.terrain(Vector2i(27,5))=="=" and game.terrain(Vector2i(27,7))=="~")
+ assert(game.ink_deadlines.is_empty() and not game.Fog.known(game,archer))
+ print("PASS: a forked well previews two paths, lights only the chosen bank, reserves its ink through transfer and fading, and allows a new choice on phase recall")
 
 func check_endpaper():
  var draft=Draft.new();draft.load_binders_folio_template()
@@ -363,7 +407,7 @@ func check_crooked_road():
  var preview=game.Fog.ink_road_preview(game,well,game.board_size(),before)
  assert(enemy not in game.Fog.enemies(game) and game.pos(enemy) in preview)
  var chart=FieldChart.new();chart.refresh(game)
- assert(chart.ink_paths[game.pos(painter)]==[game.pos(painter)]+span+[landing])
+ assert(chart.ink_paths[game.pos(painter)]==[[game.pos(painter)]+span+[landing]])
  assert(game.pos(enemy) not in chart.enemies)
  chart.free()
  assert(span.all(func(tile):return game.terrain(tile)=="~"))
@@ -618,7 +662,7 @@ func check_margin_engraver():
  assert(draft.playtest_problem(1).contains("separate passable tiles"))
  escort.escort.shelter=dry_shelter
  var crossings=level.site_scenes
- level.site_scenes=crossings.filter(func(site):return site.id not in ["seam_nib","knife_nib","fold_bank_ink","fold_ledge_ink","endpaper_well"])
+ level.site_scenes=crossings.filter(func(site):return site.id not in ["seam_nib","knife_nib","fold_bank_ink","fold_ledge_ink","endpaper_well","fork_entry_ink","fold_margin_ink","fold_cover_ink"])
  assert(not draft.playtest_problem(1).is_empty())
  level.site_scenes=crossings
  var restored_draft=Draft.new()
