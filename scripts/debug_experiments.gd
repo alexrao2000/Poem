@@ -21,6 +21,10 @@ const FOLIO_BLOT={"id":"folio_blot_road","title":"The ink behind us","chapter":0
  "rules":"The upper crossing is drawn. Ivo is still on it, and Oren has reached the far bank.",
  "steps":"Select Oren to see why the crossing cannot close yet. Move Ivo to the square just south of Oren and wait. Then blot out the road with Oren. Sera can redraw it at the inkwell."}
 const FOLIO_SETUPS=[FOLIO_SCOUT,FOLIO_WALL,FOLIO_BLOT]
+const FOLIO_ERASER={"id":"folio_eraser","title":"Keep the road in ink","chapter":0,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","enemy_ink_erasers","tactical_rewind"],
+ "rules":"The Unwritten Road · The northern crossing is open. The Rubric guard has assembled beyond the landing.",
+ "steps":"End the phase to see the guard erase the road. Oren can redraw it at the well. Restart the setup to send Lyra onto the landing or leave Sera on the span to keep it open."}
 const FOLIO_ESCORT={"id":"folio_margin_engraver","title":"The map beneath the ink","chapter":1,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","civilians","evacuation","ink_blotting","tactical_rewind"],
  "rules":"The Last Margin · Oren is at the gilded nib. Elsi is beside him, and the Slit keeper is hidden beyond the river.",
@@ -136,8 +140,16 @@ const SETUPS=[
 
 static func choices(game) -> Array:
  if game.content.chapters[0].get("field_setting","")=="storybook":
-  return FOLIO_SETUPS+[FOLIO_ESCORT] if has_margin_engraver(game) else FOLIO_SETUPS
+  var setups=FOLIO_SETUPS.duplicate()
+  if has_ink_eraser(game):setups.append(FOLIO_ERASER)
+  if has_margin_engraver(game):setups.append(FOLIO_ESCORT)
+  return setups
  return SETUPS
+
+static func has_ink_eraser(game) -> bool:
+ var level=game.content.chapters[0]
+ return level.get("field_setting","")=="storybook" and level.get("deployment",0)==4 and level.get("site_scenes",[]).any(func(site):
+  return site.id=="upper_ink" and site.get("floodgate",{}).get("eraser","")=="Rubric guard" and game.Winch.point(site.position)==Vector2i(13,8))
 
 static func has_margin_engraver(game) -> bool:
  if game.content.chapters.size()<2:return false
@@ -146,12 +158,13 @@ static func has_margin_engraver(game) -> bool:
   return site.id=="margin_engraver" and site.has("escort") and game.Civilians.point(site.position)==Vector2i(23,17) and game.Civilians.point(site.escort.shelter)==Vector2i(29,17))
 
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_ESCORT]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
  if id==FOLIO_ESCORT.id and (not has_margin_engraver(game) or not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter)):return false
- if setup in FOLIO_SETUPS:
+ if setup in FOLIO_SETUPS or id==FOLIO_ERASER.id:
   var level=game.content.chapters[0]
+  if id==FOLIO_ERASER.id and not has_ink_eraser(game):return false
   if level.get("field_setting","")!="storybook" or level.title!="The Unwritten Road" or level.deployment!=4:return false
   if not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",-1)==0):return false
   if not level.get("site_scenes",[]).any(func(entry):return entry.id=="upper_ink" and entry.has("floodgate") and game.Winch.point(entry.position)==Vector2i(13,8)):return false
@@ -744,6 +757,14 @@ static func start(game,id: String,seed_value: int) -> bool:
    unit.x=tile.x;unit.y=tile.y
   game.story_seen.append(game.site_scene_token({"id":"upper_ink"}))
   game.rewind.begin_phase(game)
+ elif id==FOLIO_ERASER.id:
+  var positions={"oren":Vector2i(13,8),"sera":Vector2i(11,8),"lyra":Vector2i(13,7),"ivo":Vector2i(12,10),"Red ink keeper":Vector2i(7,9)}
+  for unit in game.units:
+   var tile=positions.get(unit.id,positions.get(unit.name,game.pos(unit)))
+   unit.x=tile.x;unit.y=tile.y
+  game.story_seen.append(game.site_scene_token({"id":"upper_ink"}))
+  game.begin_enemy_phase()
+  game.next_player_turn()
  elif id=="folio_wall_sight":
   var positions={"sera":Vector2i(10,13),"lyra":Vector2i(7,12),"oren":Vector2i(7,13),"ivo":Vector2i(7,14),"Page cutter":Vector2i(12,13)}
   for unit in game.units:

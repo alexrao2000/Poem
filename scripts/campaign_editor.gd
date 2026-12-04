@@ -740,6 +740,8 @@ func build_encounters():
    if not old_name.is_empty() and not enemies.any(func(other):return other!=enemy and other.get("name","")==old_name):
     for reserve in enemies:
      if reserve.get("summon_caster","")==old_name:reserve.summon_caster=value
+    for site in layout.get("site_scenes",[]):
+     if site.get("floodgate",{}).get("eraser","")==old_name:site.floodgate.eraser=value
    last_name[0]=value
   enemy.name=value
   selector.set_item_text(enemy_index,encounter_name(enemy,enemy_index,layout.enemies.size()))
@@ -1745,6 +1747,17 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     light.name="EditorInkRoadLight"
     light.tooltip_text="Tiles around the far bank that stay scouted after the road is painted. Zero leaves the road unlit."
     field_label(panel,"Far-bank light radius",light)
+    var erasers=[""]+Draft.Rules.Winch.eraser_names(layout)
+    var assigned=gate.get("eraser","")
+    if assigned not in erasers:erasers.append(assigned)
+    var eraser=choice(erasers,assigned,func(value):
+     if value.is_empty():gate.erase("eraser")
+     else:gate.eraser=value
+     changed())
+    eraser.name="EditorInkEraser"
+    eraser.set_item_text(0,"None")
+    eraser.tooltip_text="With Enemy ink erasers on, this enemy can close the empty road from the far bank."
+    field_label(panel,"Enemy ink eraser",eraser)
  var reserves=[""]
  for foe in layout.enemies+layout.hard_enemies:
   if Draft.Rules.delayed_enemy(foe) and not foe.get("name","").is_empty():reserves.append(foe.name)

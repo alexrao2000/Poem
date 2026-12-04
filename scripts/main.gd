@@ -1098,7 +1098,7 @@ func title_chronicles() -> Dictionary:
 		var folio=CampaignDraftModel.new()
 		folio.load_binders_folio_template()
 		binders_folio_template=folio.compile()
-		binders_folio_template.content.prior_charter_signatures=["3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f"]
+		binders_folio_template.content.prior_charter_signatures=["3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f","2a50f378b6d3734e51f4792959cbccd8c06277c281c2759130914b777b478faa"]
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Scout the darkened page and paint roads across rivers of ink."
 	var roads=roads_between_campaign()
@@ -2152,6 +2152,8 @@ func update_side():
 					if ink_radius>0:lever.tooltip_text+=" Far-bank light radius: %d."%ink_radius
 				var warning="" if repaint else game.site_reserve_warning(floodgate)
 				if not warning.is_empty():lever.tooltip_text+="\n"+warning+". The reserve acts on the following turn."
+				var road_risk=game.Winch.eraser_warning(game,floodgate)
+				if not road_risk.is_empty():lever.tooltip_text+="\n"+road_risk
 			for road in game.Winch.blot_controls(game,selected):
 				var problem=game.Winch.blot_problem(game,road)
 				var blot=button_in(side,"Blot out ink road",blot_ink_road.bind(road),busy or not problem.is_empty())
@@ -2946,30 +2948,38 @@ func lower_floodgate():
 	show_battle()
 	highlight()
 	var warning="" if repaint else game.site_reserve_warning(site)
+	var ink_risk=game.Winch.eraser_warning(game,site)
 	if before_sight==null:
-		if warning.is_empty():show_notice("The ink has dried. Both armies can cross." if ink else "Deck lowered. Both armies can cross.")
+		if not ink_risk.is_empty():show_notice(ink_risk,3.2)
+		elif warning.is_empty():show_notice("The ink has dried. Both armies can cross." if ink else "Deck lowered. Both armies can cross.")
 		else:show_notice(warning,3.2)
 	busy=false
 	var report=""
 	if before_sight!=null:
 		report="The ink lights the far bank." if int(site.floodgate.get("light_radius",0))>0 else "Road painted. Both armies can cross."
-		if not warning.is_empty():report+=" "+warning+"."
+		if not ink_risk.is_empty():report+=" "+ink_risk
+		elif not warning.is_empty():report+=" "+warning+"."
 	await finish_action(before_sight,report)
 
 func blot_ink_road(site: Dictionary):
 	if busy or selected==null or not action_save_ready():return
 	var bank=game.pos(selected)
 	if not game.Winch.blot(game,selected,site) or not checkpoint_action("blot_ink_road"):return
-	busy=true;skip_combat=false
+	busy=true
 	show_battle()
-	battle_hint.text="Tab · Skip blotting";arrange_battle_hint()
-	await scenery.Storybook.blot_crossing(scenery,world,site,bank==game.Winch.far_bank(site),play_sfx.bind("folio-stroke"),func():return skip_combat)
-	skip_combat=false
-	rebuild_terrain_map(true);show_battle()
+	await present_ink_erasure(site,bank==game.Winch.far_bank(site))
+	show_battle()
 	cursor_tile=bank;cursor_visible=true
 	show_notice("Ink road blotted. Redraw it from the inkwell.")
 	busy=false
 	await finish_action()
+
+func present_ink_erasure(site: Dictionary,reverse: bool):
+	skip_combat=false
+	battle_hint.text="Tab · Skip blotting";arrange_battle_hint()
+	await scenery.Storybook.blot_crossing(scenery,world,site,reverse,play_sfx.bind("folio-stroke"),func():return skip_combat)
+	skip_combat=false
+	rebuild_terrain_map(true)
 
 func show_siege_bell(site: Dictionary):
 	if busy or selected==null or game.Bells.station(game,selected)!=site:return
@@ -3375,7 +3385,7 @@ func end_turn(resuming=false):
 		if reinforced:await present_reserve_arrivals(reserves)
 		show_venom_losses()
 	if not await present_phase_scenes():return
-	for e in game.living("enemy"):
+	for e in game.Winch.enemy_order(game):
 		if not game.can_act(e):continue
 		if game.result()!="":break
 		var choice=tactics.plan(game,e)
@@ -3412,10 +3422,16 @@ func end_turn(resuming=false):
 				continue
 			if friendly_exchange and (not seen.has(game.pos(e)) or not seen.has(game.pos(chosen))):
 				refresh_pieces();continue
-			if choice.action!="breach" and not seen.has(attack_tile) and (chosen==null or chosen.team!="player" or events.is_empty()):
+			if choice.action!="breach" and not choice.get("ink_erased",false) and not seen.has(attack_tile) and (chosen==null or chosen.team!="player" or events.is_empty()):
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path)
+		if choice.get("ink_erased",false):
+			await present_ink_erasure(choice.ink_site,true)
+			highlight();update_side()
+			show_notice("The ink road has been erased. The well can redraw it.")
+			await get_tree().create_timer(.45).timeout
+			continue
 		if not choice.get("raid_notice","").is_empty():show_notice(choice.raid_notice)
 		if choice.action=="supply_raid":game.SupplyPosts.refresh(world,game)
 		if choice.action=="breach":

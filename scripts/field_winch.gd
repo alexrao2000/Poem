@@ -44,9 +44,9 @@ static func blot_controls(game,unit: Dictionary) -> Array:
  if unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return []
  return ink_banks(game,game.pos(unit))
 
-static func blot_problem(game,site: Dictionary) -> String:
+static func blot_problem(game,site: Dictionary,require_sight=true) -> String:
  var span=water_span(site)
- if game.Fog.active(game):
+ if require_sight and game.Fog.active(game):
   var seen=game.Fog.sight(game)
   if span.any(func(tile):return not seen.has(tile)):return "Scout the entire crossing first."
  var occupants=game.occupied_tiles()
@@ -60,6 +60,55 @@ static func blot_problem(game,site: Dictionary) -> String:
 
 static func blot(game,unit: Dictionary,site: Dictionary) -> bool:
  if site not in blot_controls(game,unit) or not blot_problem(game,site).is_empty() or not game.wait_unit(unit):return false
+ game.story_seen.append(blot_token(game.chapter,site))
+ return true
+
+static func eraser_names(level: Dictionary) -> Array:
+ var roster=level.enemies+level.get("hard_enemies",[])
+ var unique={}
+ for foe in roster:unique[foe.get("name","")]=unique.get(foe.get("name",""),0)+1
+ return roster.slice(1).filter(func(foe):
+  var name=foe.get("name","")
+  return not name.is_empty() and unique[name]==1 and foe.get("ai","pursue") in ["pursue","sentry"]
+ ).map(func(foe):return foe.name)
+
+static func enemy_erasers_active(game) -> bool:
+ return game.trials.flags.enemy_ink_erasers and game.trials.flags.engineering and game.info().get("field_setting","")=="storybook"
+
+static func eraser_warning(game,site: Dictionary) -> String:
+ if not enemy_erasers_active(game):return ""
+ var name=site.floodgate.get("eraser","")
+ if name.is_empty():return ""
+ if not game.living("enemy").any(func(foe):return foe.name==name) and not game.enemy_waves.any(func(wave):return wave.unit.name==name):return ""
+ return "%s can erase this road from the far bank."%name
+
+static func enemy_order(game) -> Array:
+ var enemies=game.living("enemy")
+ if not enemy_erasers_active(game):return enemies
+ var erasers={}
+ for site in game.info().get("site_scenes",[]):
+  var name=site.get("floodgate",{}).get("eraser","")
+  if not name.is_empty() and deck_open(game.chapter,site,game.story_seen):erasers[name]=true
+ if erasers.is_empty():return enemies
+ var ordered=enemies.filter(func(foe):return erasers.has(foe.name))
+ ordered.append_array(enemies.filter(func(foe):return not erasers.has(foe.name)))
+ return ordered
+
+static func enemy_ink_road(game,unit: Dictionary,options: Dictionary,free: Array) -> Dictionary:
+ if not enemy_erasers_active(game):return {}
+ if unit.team!="enemy" or unit.name.is_empty() or not game.can_act(unit) or unit.get("boss",false) or unit.get("airborne",false) or game.Conditions.has(game,unit,"disoriented"):return {}
+ var best={}
+ var cost=INF
+ for site in game.info().get("site_scenes",[]):
+  if site.get("floodgate",{}).get("eraser","")!=unit.name or not deck_open(game.chapter,site,game.story_seen):continue
+  var bank=far_bank(site)
+  if bank not in free or options[bank]>=cost or not blot_problem(game,site,false).is_empty():continue
+  best=site;cost=options[bank]
+ return best
+
+static func enemy_blot(game,unit: Dictionary,site: Dictionary) -> bool:
+ var tile: Vector2i=game.pos(unit)
+ if game.at(tile)!=unit or enemy_ink_road(game,unit,{tile:0},[tile])!=site or not game.wait_unit(unit):return false
  game.story_seen.append(blot_token(game.chapter,site))
  return true
 

@@ -317,6 +317,8 @@ func load_binders_folio_template():
  var first=data.chapters[0]
  first.merge(folio.first,true)
  first.level.merge(folio.first_level,true)
+ for site in first.level.site_scenes:
+  if folio.erasers.has(site.id):site.floodgate.eraser=folio.erasers[site.id]
  for reserve in first.level.enemies+first.level.hard_enemies:
   if folio.summoners.has(reserve.name):reserve.summon_caster=folio.summoners[reserve.name]
  var second=data.chapters[insert_chapter(0,false)]
@@ -797,6 +799,7 @@ func site_scenes_valid(scenes) -> bool:
    var gate=scene.floodgate
    if not gate is Dictionary or gate.get("direction") not in Rules.Winch.FLOOD_DIRECTIONS or not integer(gate.get("length"),Rules.Winch.MIN_SPAN,Rules.Winch.MAX_SPAN):return false
    if gate.has("light_radius") and not integer(gate.light_radius,1,Rules.Fog.SIGNAL_MAX):return false
+   if gate.has("eraser") and (not valid_text(gate.eraser,80) or gate.eraser.strip_edges().is_empty()):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
   if scene.has("route_key") and (not valid_text(scene.route_key,64) or not scene.route_key.is_valid_identifier()):return false
   identities[scene.id]=true
@@ -1105,6 +1108,8 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    var control=Rules.Winch.point(site.position)
    if site.floodgate.has("light_radius") and (not folio or not Rules.Fog.supports_fog(level)):
     return "Far-bank light needs a storybook battlefield with fog support."
+   if site.floodgate.has("eraser") and (not folio or site.floodgate.eraser not in Rules.Winch.eraser_names(level)):
+    return "Assign the ink eraser to a uniquely named mobile enemy in the opening or reserve roster."
    if flood_controls.has(control):return "Give each floodgate its own control tile."
    flood_controls[control]=true
    if not walkable(level,site.position):return "Place the ink well on its bank." if folio else "Connect the floodgate control to a deployment tile."

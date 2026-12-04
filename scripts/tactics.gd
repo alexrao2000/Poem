@@ -201,6 +201,9 @@ func plan(game,unit: Dictionary) -> Dictionary:
  for point in lamps:
   if point in free and options[point]<lamp_cost:lamp=point;lamp_cost=options[point]
  if lamp.x>=0:return {"position":lamp,"action":"snuff_signal","target":"","alert":true}
+ var ink_road=game.Winch.enemy_ink_road(game,unit,options,free)
+ if not ink_road.is_empty():
+  return {"position":game.Winch.far_bank(ink_road),"action":"erase_ink","target":"","alert":true,"ink_site":ink_road}
  var foes=game.living("enemy" if unit.team=="player" else "player")
  if unit.team=="player":
   var goals=game.capture_tiles()
@@ -423,6 +426,8 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
    if not choice.raid_notice.is_empty():return []
   "snuff_signal":
    if game.Fog.snuff(game,unit):choice.signal_snuffed=true;return []
+  "erase_ink":
+   if game.Winch.enemy_blot(game,unit,choice.ink_site):choice.ink_erased=true;return []
   "siege":
    if target!=null:return game.Bells.fire(game,unit,target)
   "breach":

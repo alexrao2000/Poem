@@ -189,6 +189,15 @@ func inspect(game,point: Vector2i,selected=null):
    if warning.is_empty():continue
    dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+warning.replace(" · ","\n")
    dialogue.show()
+  for site in game.info().get("site_scenes",[]):
+   if not site.has("floodgate") or not site.floodgate.has("eraser"):continue
+   var at_well=point==game.Winch.point(site.position)
+   var at_landing=point==game.Winch.far_bank(site) and game.Winch.deck_open(game.chapter,site,game.story_seen)
+   if not at_well and not at_landing:continue
+   var warning=game.Winch.eraser_warning(game,site)
+   if warning.is_empty():continue
+   dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+warning
+   dialogue.show()
   var approaching=game.reserve_landings().get(point,"")
   if not approaching.is_empty():
    dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+approaching+"\nReinforcement approach"

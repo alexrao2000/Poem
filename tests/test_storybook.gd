@@ -94,11 +94,64 @@ func run():
  check_crossing_response(compiled)
  check_gilded_ink_road()
  check_linked_folio()
+ check_enemy_ink_eraser()
  check_margin_engraver()
  check_copyist_summons()
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
  quit()
+
+func check_enemy_ink_eraser():
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var level=draft.data.chapters[0].level
+ var authored=level.site_scenes[0]
+ assert(authored.floodgate.eraser=="Rubric guard" and draft.data.settings.enemy_ink_erasers)
+ authored.floodgate.eraser="The Binder"
+ assert(draft.playtest_problem().contains("Assign the ink eraser"))
+ authored.floodgate.eraser="Rubric guard"
+ assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
+ var compiled=draft.compile()
+ var game=Rules.new(compiled.content)
+ assert(Debug.start(game,"folio_eraser",395))
+ var tactics=preload("res://scripts/tactics.gd").new()
+ var site=game.info().site_scenes[0]
+ var bank=game.Winch.far_bank(site)
+ var cross=game.Winch.water_span(site)[0]
+ var scout=game.living("player").filter(func(unit):return unit.id=="lyra")[0]
+ var guard=game.living("enemy").filter(func(unit):return unit.name=="Rubric guard")[0]
+ var prepared=game.export_code("battle")
+ assert(game.Fog.known(game,bank) and game.terrain(cross)=="=")
+ assert(game.Winch.eraser_warning(game,site).contains("Rubric guard"))
+ assert(game.move_unit(scout,bank) and game.wait_unit(scout))
+ game.begin_enemy_phase()
+ assert(tactics.plan(game,guard).action!="erase_ink")
+ assert(game.import_code(prepared)=="battle")
+ scout=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ assert(game.move_unit(scout,cross) and game.wait_unit(scout))
+ game.begin_enemy_phase()
+ guard=game.living("enemy").filter(func(unit):return unit.name=="Rubric guard")[0]
+ assert(tactics.plan(game,guard).action!="erase_ink")
+ assert(game.import_code(prepared)=="battle")
+ game.begin_enemy_phase()
+ guard=game.living("enemy").filter(func(unit):return unit.name=="Rubric guard")[0]
+ game.trials.flags.enemy_ink_erasers=false
+ assert(tactics.plan(game,guard).action!="erase_ink")
+ game.trials.flags.enemy_ink_erasers=true
+ assert(game.Winch.enemy_order(game)[0]==guard)
+ var erasure=tactics.plan(game,guard)
+ assert(erasure.action=="erase_ink" and erasure.position==bank)
+ assert(tactics.apply_plan(game,guard,erasure).is_empty() and erasure.get("ink_erased",false))
+ assert(guard.acted and game.pos(guard)==bank and game.terrain(cross)=="~")
+ assert(not game.Fog.known(game,bank))
+ var resumed=Rules.new(compiled.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle" and resumed.terrain(cross)=="~")
+ assert(resumed.enemy_waves.all(func(wave):return wave.unit.name!="Rubric guard"))
+ resumed.next_player_turn()
+ var painter=resumed.at(Vector2i(13,8))
+ assert(painter.id=="oren" and resumed.Winch.lower(resumed,painter).id==site.id and painter.acted)
+ assert(resumed.terrain(cross)=="=" and resumed.Fog.known(resumed,bank))
+ assert(resumed.rewind.use(resumed) and resumed.terrain(cross)=="~")
+ print("PASS: the Rubric guard erases an unguarded road, the landing loses sight, and a saved road can be redrawn")
 
 func check_linked_folio():
  var draft=Draft.new();draft.load_binders_folio_template()
