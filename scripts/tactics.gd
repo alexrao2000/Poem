@@ -175,7 +175,8 @@ func exchange_value(game,attacker: Dictionary,defender: Dictionary,forecast: Dic
  var useful_damage=minf(expected,defender.hp) if attacker.get("boss",false) and game.trials.flags.commander_arts else expected
  var cost=forecast.art_cost+forecast.get("cast_cost",0)*forecast.hit_count
  var value=useful_damage*3-risk*.8-cost
- if expected>=defender.hp:value+=30
+ var ward_holds=forecast.get("last_ward",false) and forecast.hit_count+int(forecast.has("support"))==1
+ if expected>=defender.hp and not ward_holds:value+=30
  if risk>=attacker.hp-cost:value-=50
  return value
 

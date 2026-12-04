@@ -1013,6 +1013,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a,discord)}
 	if cast_cost>0:form.cast_cost=cast_cost
 	if triangle_reversed:form.triangle_reversed=true
+	if Skills.last_ward_ready(self,b):form.last_ward=true
 	if stand_fast and followup>0:form.stand_fast=true
 	if a.team==phase and a.team!=b.team and form.counter and b.hp*2<=b.max_hp and Skills.eligible(b,"first_draw") and Skills.known(self,b,"first_draw"):
 		form.first_draw=true
@@ -1051,6 +1052,9 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	var guard=Pair.ready_guard(self,b) if hit else null
 	if guard!=null:
 		damage=0;crit=false;Pair.spend_guard(guard)
+	var ward=damage>=b.hp and Skills.last_ward_ready(self,b)
+	if ward:
+		damage=int(b.hp)-1;b.last_ward_spent=true
 	b.hp -= damage
 	var poisoned=damage>0 and b.hp>0 and Conditions.applies_venom(self,item_for(a),b)
 	if poisoned:b.venom_turns=Conditions.VENOM_PHASES
@@ -1059,6 +1063,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
 	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
+	if ward:event.last_ward=true
 	if poisoned:event.venom=true
 	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name
 	if restored>0:event.sol=restored
@@ -1732,6 +1737,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 		if not in_battle or unit.get("team")!="player" or not Skills.eligible(unit,"second_wind"):return false
 		if not point is Array or point.size()!=2 or not point.all(func(coordinate):return trials.integer(coordinate,0,100)):return false
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
+	if unit.has("last_ward_spent") and (not in_battle or not Skills.eligible(unit,"last_ward") or not unit.last_ward_spent is bool or not unit.last_ward_spent):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
 	if unit.has("guard_marks") and (not in_battle or unit.get("team")!="player" or not unit.get("paired",false) or not trials.integer(unit.guard_marks,1,Pair.GUARD_MARKS)):return false
 	if unit.has("fatigue") and (unit.get("team","player")!="player" or unit.get("id")=="lyra" or not trials.integer(unit.fatigue,0,999)):return false

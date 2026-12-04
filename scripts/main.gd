@@ -2361,6 +2361,9 @@ func update_side(presentation_sight=null):
 		if game.Skills.can_slip_through(game,selected):
 			conditions.append("Slip through")
 			condition_help.append("Can pass ordinary foes in sight. Ends movement on open ground.")
+		if game.Skills.eligible(selected,"last_ward") and game.Skills.known(game,selected,"last_ward"):
+			conditions.append("Last ward spent" if selected.get("last_ward_spent",false) else "Last ward ready" if selected.hp>1 else "Last ward needs 2 HP")
+			condition_help.append("Once per battle, a lethal weapon hit leaves this Warden at 1 HP. Requires at least 2 HP before the hit.")
 		var rally=game.Rallies.active_order(game,selected)
 		if not rally.is_empty():
 			conditions.append("%s · %s +%d"%[rally.name,rally.stat,rally.amount])
@@ -4490,7 +4493,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.has("sol") and not assisting:
 			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 		show_impact(contact_point,event,spell,receiver.global_position)
-		if event.get("weapon_break",false):caption.show_line("BREAK · "+(b.name if attacking_side else a.name),"finish")
+		if event.get("last_ward",false):caption.show_line("LAST WARD · "+(b.name if attacking_side else a.name),"revival")
+		elif event.get("weapon_break",false):caption.show_line("BREAK · "+(b.name if attacking_side else a.name),"finish")
 		elif event.get("venom",false):caption.show_line("VENOM · "+(b.name if attacking_side else a.name),"finish")
 		if event.hit and (event.damage>0 or director.guard_active):director.impact(event.crit,receiver.position.x-who.position.x)
 		var hold=CombatHitStop.duration_for(event)
@@ -4503,7 +4507,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false):caption.hide()
+		if event.get("last_ward",false) or event.get("weapon_break",false) or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false):caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -7712,6 +7716,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("venom",false):cue_text="VENOM · "+cue_text
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
 		if event.get("first_draw",false):cue_text="First draw · "+cue_text
+		if event.get("last_ward",false):cue_text="Last ward · "+cue_text
 		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)
 		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))
 		var reaction: Tween

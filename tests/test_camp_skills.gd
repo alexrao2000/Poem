@@ -1,6 +1,9 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
+const Forecast=preload("res://scripts/battle_forecast.gd")
+const Tactics=preload("res://scripts/tactics.gd")
 func _initialize():call_deferred("run")
 
 func run():
@@ -65,6 +68,69 @@ func run():
  choice.select(ix);choice.item_selected.emit(ix)
  var copy=Draft.new();assert(copy.decode(editor.draft.encode()).is_empty() and copy.playtest_problem().is_empty())
  assert(copy.compile().content.roster.filter(func(member):return member.id=="recruit_meret")[0].assigned_skills==["light_step"])
+ check_last_ward(content)
  await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
  print("PASS: six starting skills, camp slot limits, class eligibility, personal and global combat effects, staff healing, deployment and old saves, editable starting assignments")
  quit()
+
+func check_last_ward(content: Dictionary):
+ var game=Rules.new(content);var planner=Tactics.new()
+ assert(Debug.start(game,"last_ward",Rules.DEFAULT_COMBAT_SEED))
+ var original=game.export_code("battle")
+ var meret=game.at(Vector2i(6,4));var bow=game.at(Vector2i(9,4))
+ assert(game.Skills.eligible(meret,"last_ward") and not game.Skills.eligible(bow,"last_ward"))
+ game.begin_enemy_phase()
+ var plans=planner.plan(game,bow)
+ assert(plans.target==meret.id)
+ var attack=game.forecast(bow,meret);var response=game.forecast(meret,bow)
+ assert(attack.last_ward and attack.hit_count==1 and attack.damage>=meret.hp)
+ var order=Forecast.OrderStrip.new();order.configure(bow,meret,attack,response)
+ assert(order.ordinary_hit_fall(bow,meret,attack,response).is_empty())
+ order.free()
+ var events=planner.apply_plan(game,bow,plans)
+ assert(events.size()==1 and events[0].last_ward and meret.hp==1 and not game.DeathDoor.downed(meret))
+ var rolled=game.rng.state;var used=game.export_code("battle")
+ assert(game.import_code(used)=="battle")
+ meret=game.at(Vector2i(6,4));bow=game.at(Vector2i(9,4))
+ assert(meret.last_ward_spent and not game.Skills.last_ward_ready(game,meret))
+ game.next_player_turn()
+ assert(game.heal(game.at(Vector2i(5,4)),meret) and meret.hp>1 and not game.Skills.last_ward_ready(game,meret))
+ assert(game.rewind.use(game) and game.at(Vector2i(6,4)).last_ward_spent)
+
+ for condition in ["disabled","already_at_one"]:
+  assert(game.import_code(original)=="battle")
+  meret=game.at(Vector2i(6,4));bow=game.at(Vector2i(9,4))
+  if condition=="disabled":game.trials.flags.last_ward=false
+  else:meret.hp=1
+  game.begin_enemy_phase()
+  events=game.combat(bow,meret)
+  assert(events.size()==1 and not events[0].has("last_ward") and game.DeathDoor.downed(meret))
+  assert(game.rng.state==rolled)
+
+ assert(game.import_code(original)=="battle")
+ meret=game.at(Vector2i(6,4));bow=game.at(Vector2i(9,4))
+ game.trials.flags.last_ward=false;game.trials.flags.skill_assignment=true
+ meret.assigned_skills=["last_ward"]
+ assert(game.Skills.last_ward_ready(game,meret))
+ game.begin_enemy_phase()
+ var blocked=game.strike(bow,meret,{"damage":9,"hit":0,"crit":0})
+ assert(not blocked.hit and not meret.has("last_ward_spent"))
+ var warded=game.strike(bow,meret,{"damage":9,"hit":100,"crit":100})
+ assert(warded.last_ward and warded.crit and warded.damage==3 and meret.hp==1)
+ var followup=game.strike(bow,meret,{"damage":9,"hit":100,"crit":0})
+ assert(not followup.has("last_ward") and game.DeathDoor.downed(meret))
+ game.start_battle()
+ meret=game.living("player").filter(func(unit):return unit.id=="recruit_meret")[0]
+ assert(not meret.has("last_ward_spent"))
+
+ assert(game.import_code(original)=="battle")
+ meret=game.at(Vector2i(6,4));bow=game.at(Vector2i(9,4))
+ game.begin_enemy_phase();bow.speed=meret.speed+25
+ attack=game.forecast(bow,meret);response=game.forecast(meret,bow)
+ assert(attack.double and attack.hit==100)
+ order=Forecast.OrderStrip.new();order.configure(bow,meret,attack,response)
+ assert(order.ordinary_hit_fall(bow,meret,attack,response)==meret.id)
+ order.free()
+ events=game.combat(bow,meret)
+ assert(events.size()==2 and events[0].last_ward and events[0].remaining==1 and events[1].remaining==0)
+ print("PASS: Last ward survives a lethal arrow, consumes no extra rolls, persists through saves, healing and recall, and allows a follow-up to down the Warden.")

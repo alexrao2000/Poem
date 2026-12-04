@@ -443,7 +443,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, covering withdrawal, capture with surrender terms | — |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, and Lunge attacks | — |
-| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
+| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
@@ -466,6 +466,12 @@ Enable **Pair up** and **Partner guard** to give a paired lead the **Brace toget
 Enable **Slip through** for Duelists in both armies, or teach it to one Duelist with **Assign combat skills**. The route preview marks the visible enemy squares a solo Duelist can pass. They finish on open ground with their action available. Commanders and armored presses still block movement. Carrying another unit prevents the maneuver. An unseen patrol can stop a blind advance even if the route has already passed a visible foe.
 
 Open **Past the Toll Guard** in Debug. Move Nell past the guard on the high bridge to the road directly north of the east toll chest. Then pick the lock before the porter acts. Recall the phase to try the same position with the rule off.
+
+## Last ward
+
+Enable **Last ward** for Wardens on both sides, or teach it to an individual Warden with **Assign combat skills**. Once per battle, a weapon hit that would take a Warden from 2 or more HP to zero leaves them at 1 HP. Follow-ups can still take them down. Healing preserves the spent charge, and a new battle restores it. Terrain damage and status effects bypass the ward.
+
+In **One breath in the gallery** in Debug, end the player phase to see Meret survive the Gallery bow’s arrow. Linnet can heal Meret on the next turn while the rest of the company deals with the bow. Restart with the same seed and switch **Last ward** off to see the same arrow put Meret at death’s door.
 
 ## Lunge attacks
 

@@ -176,6 +176,7 @@ const SETUPS=[
  {"id":"beacon_scouting_ridge","title":"One step up the ridge","chapter":20,"permadeath":false,"action_saves":false,"death_door":true,"flags":["fog","high_ground"],"rules":"Tem has reached the foot of the ridge. Picket Chief Linn is six tiles from the crest.","steps":"Move Tem one square east onto the ridge to reveal the chief. Undo to move back down, or raise Tem’s lantern to look farther beyond the crest."},
  {"id":"discord_staff","title":"False colors in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Discord staff. The upper gallery reader has a bowman beside him.", "steps":"Cast Discord on the upper gallery reader. End the player phase and watch whom he attacks. Keep your own company back so the gallery bow stays the closest target."},
  {"id":"charter_binding","title":"Two signs in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability","tactical_rewind"],"rules":"Meret carries Vigil beside the gallery bridge. Linnet is across the bridge with Discord.","steps":"Use Meret’s Freeze on the upper gallery reader or heal Lyra with the same staff. Across the bridge, use Linnet’s Discord on the gallery bow."},
+ {"id":"last_ward","title":"One breath in the gallery","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["last_ward","tactical_rewind"],"rules":"Meret has 4 HP. The Gallery bow can take one shot at her across the intake. Linnet is one tile away, just outside the bow’s reach.","steps":"End the player phase and watch Meret’s Last ward catch a lethal arrow. Heal her with Linnet on the next turn and move her out of range. Restart the setup with the same seed and switch Last ward off to compare."},
  {"id":"charter_triage","title":"Two patients at Scribe’s Close","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","tactical_rewind"],"rules":"Sera fell by the bridge and Oren is down in the lane south of it. Meret and Linnet can reach them from where they stand.","steps":"Have Meret revive Sera one square east, then have Linnet revive Oren two squares west. Enable 3D battles and revised models to see their revival gestures."},
  {"id":"commons_staff","title":"The mill yard infirmary","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has two uses left on the Commons staff. Lyra and Oren are wounded by the cartway. Sera is wounded near the south crossing.","steps":"Select Ivo and preview Gather light. Spend both uses at the cartway, heal a single ally instead, or move south until all three are within three tiles of Ivo."},
  {"id":"latch_staff","title":"The petitioners’ gate","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","engineering","durability"],"rules":"Ivo begins two tiles from the petitioners’ gate, with one use left on the Latch staff. Lyra stands near the southern wall.","steps":"Select Ivo and use Release latch. Try reaching the upper flight through the new gap with Lyra. Restart and send Lyra to work the winch so Ivo can use the staff to heal her."},
@@ -672,7 +673,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if game.recruit_templates.get("recruit_tem",{}).get("job","")!="Ranger":return false
   if not level.get("ridges",[]).any(func(point):return game.Winch.point(point)==Vector2i(8,3)):return false
  if id=="discord_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
- if id=="charter_binding":
+ if id in ["charter_binding","last_ward"]:
   var level=game.content.chapters[setup.chapter]
   if level.title!="Beneath the Flood Line" or level.deployment<4 or level.map.size()<5 or level.map[4].length()<11:return false
   if not ["Upper gallery reader","Gallery bow"].all(func(name):return level.enemies.any(func(foe):return foe.name==name)):return false
@@ -816,6 +817,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","recruit_arden","recruit_meret","recruit_linnet"]
   for member in game.roster:
    if staves.has(member.id) and not game.equip(member,staves[member.id]):return false
+ if id=="last_ward":game.deployed=["lyra","recruit_arden","recruit_meret","recruit_linnet"]
  if id=="charter_triage":game.deployed.assign(CHARTER_TRIAGE.keys())
  if id=="tether_staff":
   game.deployed=["lyra","oren","ivo","recruit_tem"]
@@ -1098,6 +1100,16 @@ static func start(game,id: String,seed_value: int) -> bool:
    var point=placements.get(unit.id,placements.get(unit.name,game.pos(unit)))
    unit.x=point.x;unit.y=point.y
    if unit.id=="lyra":unit.hp=unit.max_hp-8
+  game.rewind.begin_phase(game)
+ elif id=="last_ward":
+  var placements={"lyra":Vector2i(4,3),"recruit_arden":Vector2i(5,3),"recruit_meret":Vector2i(6,4),"recruit_linnet":Vector2i(5,4),"Gallery bow":Vector2i(9,4)}
+  var meret=game.living("player").filter(func(unit):return unit.id=="recruit_meret")[0]
+  meret.hp=4
+  for unit in game.units:
+   var point=placements.get(unit.id,placements.get(unit.name,game.pos(unit)))
+   unit.x=point.x;unit.y=point.y
+   if unit.team=="enemy":unit.ai="guard"
+   if unit.name=="Gallery bow":unit.speed=meret.speed+3
   game.rewind.begin_phase(game)
  elif id=="charter_triage":
   for unit in game.living("player"):

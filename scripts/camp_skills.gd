@@ -9,6 +9,7 @@ const BOOK={
  "first_draw":{"name":"First draw","text":"At half HP or below, a sword Duelist takes their first legal counter before the attack.","job":"Duelist","weapon":"sword"},
  "second_wind":{"name":"Second wind","text":"Once per player phase, defeat a foe on a solo attack to move and act again.","promotions":["sword_dancer","outrider","pathfinder"]},
  "slip_through":{"name":"Slip through","text":"Move through visible ordinary foes while traveling alone. Finish on an open tile.","job":"Duelist"},
+ "last_ward":{"name":"Last ward","text":"Once per battle, survive a lethal weapon hit at 1 HP. Requires at least 2 HP before the hit.","job":"Warden","weapon":"staff"},
  "steady_hand":{"name":"Steady hand","text":"Gain eight points of weapon accuracy."},
  "light_step":{"name":"Light step","text":"Gain ten avoid on ground with no terrain avoid bonus.","any":true},
  "field_dressing":{"name":"Field dressing","text":"Restore three extra HP on each staff heal.","weapon":"staff"}
@@ -42,6 +43,9 @@ static func can_slip_through(game,unit: Dictionary) -> bool:
 
 static func passable_guard(unit: Dictionary,guard) -> bool:
  return guard!=null and guard.team!=unit.team and guard.hp>0 and not guard.get("boss",false) and not guard.has("press_role")
+
+static func last_ward_ready(game,unit: Dictionary) -> bool:
+ return unit.hp>1 and not unit.get("last_ward_spent",false) and eligible(unit,"last_ward") and known(game,unit,"last_ward")
 
 static func toggle(game,unit: Dictionary,key: String) -> bool:
  if not game.trials.flags.skill_assignment or game.completed or unit not in game.roster or unit.get("fallen",false) or not game.trials.joined(game,unit):return false
