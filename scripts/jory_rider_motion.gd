@@ -3,6 +3,7 @@ extends RefCounted
 ## rig keeps the seat, hooves and rein hand attached through the weight shift.
 ## On a miss he folds low over the saddle and comes back up ready to counter.
 ## A landed blow sends his weight back and turns his weapon out from the horse.
+## A critical hit makes the horse take a short step back on one forehoof.
 
 const Hand=preload("res://scripts/authored_hand_pose.gd")
 const APPROACH="JoryGatheredTrot"
@@ -11,6 +12,7 @@ const CRITICAL="JoryCouchedLance"
 const THROW="JoryMountedThrow"
 const EVADE="JorySaddleDuck"
 const RECOIL="JorySaddleRecoil"
+const STAGGER="JoryCatchesTheReins"
 const FINISH="JorySettleTheReins"
 const SET=.36
 const CONTACT=.52
@@ -25,6 +27,8 @@ const LOW=.19
 const UPRIGHT=.58
 const BRACE=.145
 const REGUARD=.46
+const CATCH=.27
+const SETTLE=.76
 const CHEST=NodePath("Armature/Skeleton3D:spine_02")
 const GRIP="Armature/Skeleton3D/WeaponHand/Grip:"
 const TRAVEL_LEAN=Vector3(.122,.048,-.062)
@@ -73,6 +77,16 @@ const RECOIL_KEYS=[
  [.348,Vector3(-.033,-.032,.022),Vector3(-.069,-.087,-.045),Vector3(.28,0,0)],
  [REGUARD,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
 ]
+const STAGGER_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
+ [.065,Vector3(-.021,-.041,.028),Vector3(-.228,-.085,-.09),Vector3(.41,0,0),Vector2.ZERO],
+ [.15,Vector3(.076,-.111,.094),Vector3(-.483,-.20,-.248),Vector3(.89,0,0),Vector2(.061,.136)],
+ [CATCH,Vector3(.124,-.145,.153),Vector3(-.57,-.283,-.286),Vector3(1,0,0),Vector2(.205,0)],
+ [.36,Vector3(.087,-.119,.127),Vector3(-.393,-.192,-.224),Vector3(.87,0,0),Vector2(.205,0)],
+ [.49,Vector3(.033,-.083,.080),Vector3(-.182,-.094,-.105),Vector3(.56,0,0),Vector2(.116,.109)],
+ [.61,Vector3(-.029,-.042,.027),Vector3(.067,.027,.023),Vector3(.23,0,0),Vector2.ZERO],
+ [SETTLE,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
+]
 const FINISH_KEYS=[
  [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
  [.08,Vector3(.018,-.030,.021),Vector3(-.053,-.042,-.017),Vector3(.22,0,0)],
@@ -94,6 +108,8 @@ static func poses(javelin: bool) -> Dictionary:
   "evade_recover":{"clip":EVADE,"from":LOW,"to":UPRIGHT,"duration":.29},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":BRACE,"duration":.16},
   "hit_recover":{"clip":RECOIL,"from":BRACE,"to":REGUARD,"duration":.27},
+  "critical_stagger":{"clip":STAGGER,"from":0.0,"to":CATCH,"duration":CATCH,"camera":"mounted_recoil"},
+  "critical_hit_recover":{"clip":STAGGER,"from":CATCH,"to":SETTLE,"duration":SETTLE-CATCH},
   "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_KEYS.back()[0],"duration":.46,"camera":"seated_finish"}}
  if javelin:
   result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.43}
@@ -122,6 +138,8 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  if library.add_animation(EVADE,duck)!=OK:return "Could not install Jory’s saddle duck."
  var recoil=seated_clip(source,original,RECOIL_KEYS,["recoil","lift","thrust"])
  if library.add_animation(RECOIL,recoil)!=OK:return "Could not install Jory’s seated recoil."
+ var stagger=seated_clip(source,original,STAGGER_KEYS,["recoil","lift","thrust"])
+ if library.add_animation(STAGGER,stagger)!=OK:return "Could not install Jory’s mounted critical recovery."
  var finish=seated_clip(source,original,FINISH_KEYS,["rider_finish"])
  if library.add_animation(FINISH,finish)!=OK:return "Could not install Jory’s seated finish."
  if javelin:
@@ -139,6 +157,10 @@ static func seated_clip(source: Animation,original: int,keys: Array,channels: Ar
  clip.track_set_path(chest,CHEST)
  var brace=clip.add_track(Animation.TYPE_VALUE)
  clip.track_set_path(brace,NodePath("../Mount:brace"))
+ var hoof=-1
+ if keys[0].size()>4:
+  hoof=clip.add_track(Animation.TYPE_VALUE)
+  clip.track_set_path(hoof,NodePath("../Mount:forehoof_step"))
  var controls=[]
  for channel in channels:
   var track=clip.add_track(Animation.TYPE_VALUE)
@@ -154,6 +176,7 @@ static func seated_clip(source: Animation,original: int,keys: Array,channels: Ar
   var stance=sample(keys,time)
   clip.rotation_track_insert_key(chest,time,Basis.from_euler(stance[1]).get_rotation_quaternion()*source.rotation_track_interpolate(original,time))
   clip.track_insert_key(brace,time,stance[0])
+  if hoof>=0:clip.track_insert_key(hoof,time,stance[3])
   for index in controls.size():clip.track_insert_key(controls[index],time,stance[2][index])
  return clip
 
@@ -172,5 +195,7 @@ static func sample(keys: Array,time: float) -> Array:
   var a=keys[index-1];var b=keys[index]
   if time>b[0]:continue
   var weight=smoothstep(a[0],b[0],time)
-  return [a[1].lerp(b[1],weight),a[2].lerp(b[2],weight),a[3].lerp(b[3],weight)]
+  var pose=[a[1].lerp(b[1],weight),a[2].lerp(b[2],weight),a[3].lerp(b[3],weight)]
+  if a.size()>4:pose.append(a[4].lerp(b[4],weight))
+  return pose
  return keys.back().slice(1)

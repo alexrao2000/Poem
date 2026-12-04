@@ -17,6 +17,7 @@ const KNEE_CENTER=Vector3(0,-.41,0)
 const LOWER_HOOF_CENTER=HOOF_CENTER-KNEE_CENTER
 const FOOT_CENTER=Vector3(0,-.45,0)
 const LEVEL_HOOF_CENTER=Vector3(0,0,-.015)
+const RIGHT_FORELEG=2
 const PALETTES={
  "recruit_jory":{"coat":"584039","mane":"2f2827","muzzle":"443639","marking":"dac4a5"},
  "bram":{"coat":"8b5d43","mane":"392e29","muzzle":"665044"},

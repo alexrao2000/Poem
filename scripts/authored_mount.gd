@@ -25,6 +25,10 @@ var brace=Vector3.ZERO:
  set(value):
   brace=value
   update_pose()
+var forehoof_step=Vector2.ZERO:
+ set(value):
+  forehoof_step=value
+  update_pose()
 func register_bone(key: String,node: Node3D):
  bones[key]=node;rest[key]={"rotation":node.rotation,"position":node.position}
 func configure_unit_mount(unit: Dictionary) -> String:
@@ -59,7 +63,8 @@ func refresh_reins():
 func begin_pose(key: String,duration: float):
  if transition and transition.is_valid():transition.kill()
  pose_name=key
- if key not in ["windup","critical_windup","strike","critical_strike","recover","throw_windup","critical_throw_windup","throw","critical_throw","throw_recover","evade_recover","hit_recover"] and brace!=Vector3.ZERO:brace=Vector3.ZERO
+ if key not in ["windup","critical_windup","strike","critical_strike","recover","throw_windup","critical_throw_windup","throw","critical_throw","throw_recover","evade_recover","hit_recover","critical_hit_recover"] and brace!=Vector3.ZERO:brace=Vector3.ZERO
+ if key!="critical_hit_recover" and forehoof_step!=Vector2.ZERO:forehoof_step=Vector2.ZERO
  if key=="advance":clock=0.0
  transition=create_tween();transition.tween_property(self,"gait_weight",1.0 if key=="advance" else 0.0,maxf(.001,duration)).set_trans(Tween.TRANS_SINE)
 func set_clock(value: float):
@@ -83,8 +88,9 @@ func update_pose():
  var unstretch=horse.transform.affine_inverse()
  for index in range(4):
   var leg=bones["HorseLeg"+str(index)];var knee=bones["HorseKnee"+str(index)];var foot=bones["HorseFoot"+str(index)]
-  if brace!=Vector3.ZERO:
-   var offset=unstretch*(bound+ankles[index])-leg.position
+  var step=forehoof_step if index==Mount.RIGHT_FORELEG else Vector2.ZERO
+  if brace!=Vector3.ZERO or step!=Vector2.ZERO:
+   var offset=unstretch*(bound+ankles[index]+Vector3(0,step.y,step.x))-leg.position
    var joint=Stride.angles(Vector2(offset.z,-offset.y),index)
    leg.rotation.x=joint.x;knee.rotation.x=joint.y
   var hoof_basis=horse.basis*leg.basis*knee.basis

@@ -97,7 +97,8 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   await check_jory_strike(actor,rig,true)
   await check_jory_throw(actor,rig)
   await check_jory_dodge(actor,rig)
-  await check_jory_recoil(actor,rig)
+  await check_jory_recoil(actor,rig,false)
+  await check_jory_recoil(actor,rig,true)
  if id=="recruit_arden":await check_arden_cut(actor,rig)
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
@@ -719,15 +720,17 @@ func check_jory_throw(actor,rig: Skeleton3D):
  actor.rotation.y=0
  await actor.pose("idle",.008).finished
 
-func check_jory_recoil(actor,rig: Skeleton3D):
+func check_jory_recoil(actor,rig: Skeleton3D,critical: bool):
  var mount=actor.mount
  var horse=mount.bones.Horse
  var grip=rig.get_node("WeaponHand/Grip")
  var projectile=actor.projectile_source()
  var hooves=range(4).map(func(index):return mount.bones["HorseFoot"+str(index)])
  var toe=Mount.LEVEL_HOOF_CENTER-Vector3.UP*Mount.HOOF_RADII.y
- var hit=actor.poses.braced_hit;var recover=actor.poses.hit_recover
- assert(hit.clip==JoryMotion.RECOIL and recover.clip==hit.clip and hit.to==recover.from)
+ var hit_pose="critical_stagger" if critical else "braced_hit"
+ var recover_pose="critical_hit_recover" if critical else "hit_recover"
+ var hit=actor.poses[hit_pose];var recover=actor.poses[recover_pose]
+ assert(hit.clip==(JoryMotion.STAGGER if critical else JoryMotion.RECOIL) and recover.clip==hit.clip and hit.to==recover.from)
  for side in [-1,1]:
   actor.rotation.y=side*PI*.5;actor.force_update_transform()
   await actor.pose("idle",.012).finished
@@ -739,20 +742,28 @@ func check_jory_recoil(actor,rig: Skeleton3D):
   var seat=horse.to_global(Mount.SADDLE_CENTER)
   var rider=mount.source_rig.global_position
   var fixed_grip=grip.transform
-  await actor.pose("braced_hit",.012).finished
+  await actor.pose(hit_pose,.012).finished
   assert(grip.holding and grip.recoil>.98 and not grip.throwing)
-  assert(horse.rotation.x<-.14 and mount.brace.y<-.08 and mount.brace.z>.07)
+  if critical:assert(horse.rotation.x>.11 and mount.brace.y<-.14 and mount.forehoof_step.x>.20)
+  else:assert(horse.rotation.x<-.14 and mount.brace.y<-.08 and mount.brace.z>.07)
   var loaded=mount.brace
-  var returning=actor.pose("hit_recover",.012)
-  assert(mount.brace.distance_to(loaded)<.001 and grip.recoil>.98)
+  var step_at_contact=mount.forehoof_step
+  var returning=actor.pose(recover_pose,.012)
+  assert(mount.brace.distance_to(loaded)<.001 and grip.recoil>.98 and mount.forehoof_step.distance_to(step_at_contact)<.001)
   await returning.finished
-  assert(mount.brace==Vector3.ZERO and is_zero_approx(grip.recoil))
+  assert(mount.brace==Vector3.ZERO and is_zero_approx(grip.recoil) and mount.forehoof_step==Vector2.ZERO)
   actor.player.stop();actor.player.play(hit.clip);actor.player.pause()
   var previous=[]
-  for step in range(47):
+  var max_lift=0.0
+  for step in range(ceili(recover.to*100.0)+1):
    actor.player.seek(step*.01,true,true);actor.refresh_skeleton()
    assert(grip.transform==fixed_grip and (projectile==null or not projectile.visible))
-   for index in hooves.size():assert(hooves[index].to_global(toe).distance_to(planted[index])<.002)
+   for index in hooves.size():
+    var hoof=hooves[index].to_global(toe)
+    var shift=mount.forehoof_step if critical and index==Mount.RIGHT_FORELEG else Vector2.ZERO
+    var expected=planted[index]+mount.global_basis*Vector3(0,shift.y,shift.x)
+    assert(expected.distance_to(hoof)<.003,"Each hoof follows its mark throughout the recoil")
+    max_lift=maxf(max_lift,hoof.y-planted[index].y)
    assert((horse.to_global(Mount.SADDLE_CENTER)-seat).distance_to(mount.source_rig.global_position-rider)<.001)
    var bit=mount.reins.to_local(mount.bones.HorseHead.to_global(Reins.BIT))
    assert(mount.reins.inputs[1].distance_to(bit)<.001)
@@ -769,6 +780,7 @@ func check_jory_recoil(actor,rig: Skeleton3D):
     for index in solved.size():assert(previous[index].angle_to(solved[index])<.27)
    previous=solved
    for index in originals.size():rig.set_bone_pose_rotation(grip.arms.chain[index],originals[index])
+  if critical:assert(max_lift>.12)
   if projectile!=null:
    await actor.pose("throw_windup",.012).finished
    assert(projectile.visible and grip.throw_raise==1.0 and not grip.javelin_spent)
