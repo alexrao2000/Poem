@@ -88,6 +88,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id=="recruit_tem":check_tem_draw(actor,rig)
  if id=="recruit_jory":
   await check_jory_strike(actor,rig)
+  await check_jory_strike(actor,rig,true)
   await check_jory_throw(actor,rig)
  if id=="recruit_arden":await check_arden_cut(actor,rig)
  if id in ["recruit_meret","recruit_linnet"]:
@@ -366,33 +367,41 @@ func check_tem_draw(actor,rig: Skeleton3D):
  actor.rotation.y=0
  bow.combat_pose("idle")
 
-func check_jory_strike(actor,rig: Skeleton3D):
+func check_jory_strike(actor,rig: Skeleton3D,critical=false):
  var mount=actor.mount
  var horse=mount.bones.Horse
  var grip=rig.get_node("WeaponHand/Grip")
  var feet=range(4).map(func(index):return mount.bones["HorseFoot"+str(index)])
  var toe=Mount.LEVEL_HOOF_CENTER-Vector3.UP*Mount.HOOF_RADII.y
  assert(actor.poses.advance.clip==JoryMotion.APPROACH and actor.poses.windup.clip==JoryMotion.THRUST)
- assert(actor.poses.critical_strike.clip==JoryMotion.THRUST)
+ var clip=JoryMotion.CRITICAL if critical else JoryMotion.THRUST
+ var windup="critical_windup" if critical else "windup"
+ var strike="critical_strike" if critical else "strike"
+ var recover="critical_recover" if critical else "recover"
+ assert(actor.poses[windup].clip==clip and actor.poses[strike].clip==clip and actor.poses[recover].clip==clip)
+ assert(actor.poses[windup].to==actor.poses[strike].from and actor.poses[strike].to==actor.poses[recover].from)
  for side in [-1,1]:
   actor.rotation.y=-side*PI/2
   actor.force_update_transform()
   var target=actor.global_position+Vector3(side*2.10,1.1,.06)
   actor.aim_at(target)
-  await actor.pose("windup",.008).finished
-  assert(horse.rotation.x<-.09 and mount.brace.y<-.07 and grip.lift==1.0)
+  await actor.pose(windup,.008).finished
+  assert(horse.rotation.x<(-.17 if critical else -.09) and mount.brace.y<(-.11 if critical else -.07) and grip.lift==1.0)
+  assert(is_equal_approx(grip.couch,1.0 if critical else 0.0))
   await actor.pose("strike",.008).finished
+  assert(actor.player.assigned_animation==clip)
   assert(actor.socket_position("trail_tip").distance_to(target)<.005)
   await actor.pose("recover",.008).finished
-  assert(mount.brace==Vector3.ZERO)
-  actor.player.stop();actor.player.play(JoryMotion.THRUST)
+  assert(mount.brace==Vector3.ZERO and is_zero_approx(grip.couch))
+  actor.player.stop();actor.player.play(clip)
   actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
   var planted=feet.map(func(foot):return foot.to_global(toe))
   var seat=horse.to_global(Mount.SADDLE_CENTER)
   var rider=mount.source_rig.global_position
   var previous=[]
-  for step in 90:
-   actor.player.seek(step*.01,true,true);actor.refresh_skeleton()
+  var duration=actor.player.get_animation(clip).length
+  for step in range(ceili(duration*100)+1):
+   actor.player.seek(minf(step*.01,duration),true,true);actor.refresh_skeleton()
    for index in feet.size():
     assert(feet[index].to_global(toe).distance_to(planted[index])<.001)
     assert(feet[index].global_basis.y.normalized().dot(Vector3.UP)>.9999)
@@ -400,6 +409,12 @@ func check_jory_strike(actor,rig: Skeleton3D):
    var bit=mount.reins.to_local(mount.bones.HorseHead.to_global(Reins.BIT))
    assert(mount.reins.inputs[1].distance_to(bit)<.001)
    var originals=grip.arms.solve()
+   var rein=rig.to_global(rig.get_bone_global_pose(rig.find_bone("hand_l")).origin)
+   assert(rein.distance_to(mount.rein_hand_target())<.012)
+   for foot in ["r","l"]:
+    var ball=rig.to_global(rig.get_bone_global_pose(rig.find_bone("ball_"+foot)).origin)
+    var stirrup=horse.get_node("RightStirrup" if foot=="r" else "LeftStirrup")
+    assert(ball.distance_to(stirrup.global_position+Vector3.UP*.0275)<.002)
    var solved=grip.arms.chain.map(func(bone):return rig.get_bone_pose_rotation(bone))
    if not previous.is_empty():
     for index in solved.size():assert(previous[index].angle_to(solved[index])<.24)

@@ -1,6 +1,7 @@
 extends "res://scripts/authored_lance.gd"
 var rein_pad=Vector3.ZERO
 var slump=0.0
+var couch=0.0
 var rider_pose="idle"
 func arm_driver() -> Script:return preload("res://scripts/rider_hold.gd")
 func configure_animations(player: AnimationPlayer) -> String:
@@ -42,3 +43,4 @@ func configure_animations(player: AnimationPlayer) -> String:
  return ""
 func combat_pose(key: String):
  super(key);slump=0.0;rider_pose=key
+ if key not in ["strike","recover"]:couch=0.0

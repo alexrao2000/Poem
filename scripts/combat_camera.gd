@@ -122,6 +122,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var aim=attacker.lerp(defender,.20)+Vector3.UP*1.01
   var direction=1.0 if defender.x>=attacker.x else -1.0
   return {"anchor":aim+Vector3(-direction*1.74,.47,3.68),"focus":aim,"lens":43.0}
+ if critical and phase=="windup" and not ranged and jory_critical_at(attacker):
+  var aim=attacker.lerp(defender,.18)+Vector3.UP*1.29
+  var direction=1.0 if defender.x>=attacker.x else -1.0
+  return {"anchor":aim+Vector3(direction*2.10,.47,4.68),"focus":aim,"lens":43.0}
  if follows_studied_duel(ranged,mounted) and phase!="finish":
   return studied_frame(attacker,defender,phase)
  if company_models and mixed_melee_pair and not ranged and not mounted and phase!="finish":
@@ -186,6 +190,10 @@ func arden_critical_at(point: Vector3) -> bool:
 func sable_critical_at(point: Vector3) -> bool:
  var fighter=company_fighter_at(point,"recruit_sable","lance")
  return fighter!=null and fighter.get("poses").get("critical_windup",{}).get("clip","")==SableMotion.CRITICAL
+
+func jory_critical_at(point: Vector3) -> bool:
+ var fighter=company_fighter_at(point,"recruit_jory","lance")
+ return fighter!=null and fighter.get("poses").get("critical_windup",{}).get("clip","")==JoryMotion.CRITICAL
 
 static func shield_throw_frame(attacker: Vector3,defender: Vector3,phase: String,mounted: bool) -> Dictionary:
  var direction=1.0 if defender.x>=attacker.x else -1.0

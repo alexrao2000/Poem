@@ -39,8 +39,8 @@ func run():
 			choose(app.ui.find_child("EncounterTraining",true,false),training)
 			if id=="recruit_tem" and training in ["","sharpshooter"]:
 				choose(app.ui.find_child("EncounterEquipment",true,false),"longbow" if training.is_empty() else "scout_bow")
-			if id=="recruit_jory" and training in ["","outrider"]:
-				choose(app.ui.find_child("EncounterEquipment",true,false),"light_lance" if training.is_empty() else "javelin")
+			if id=="recruit_jory":
+				choose(app.ui.find_child("EncounterEquipment",true,false),"javelin" if training=="outrider" else "light_lance")
 			if id=="recruit_sable" and training=="bastion":
 				choose(app.ui.find_child("EncounterEquipment",true,false),"iron_lance")
 				choose(app.ui.find_child("EncounterBattlefield",true,false),22)
@@ -53,7 +53,7 @@ func run():
 			assert(app.game.content.title==compiled.content.title and app.game.valid_save(app.game.save_data("battle")))
 			if unit.weapon=="staff" and training.is_empty():await check_staff_exchange(app,patient)
 			if id=="recruit_tem" and training in ["","sharpshooter"]:await check_bow_exchange(app,patient)
-			if id=="recruit_jory" and training in ["","outrider"]:await check_rider_exchange(app,patient)
+			if id=="recruit_jory":await check_rider_exchange(app,patient,training=="iron_lancer")
 			if id=="recruit_arden" and training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
 			if id=="recruit_sable" and training.is_empty():await check_sable_exchange(app,patient)
 			if id=="recruit_sable" and training=="bastion":await check_sable_critical(app,patient)
@@ -154,9 +154,17 @@ func check_bow_exchange(app,foe: Dictionary):
 	assert(archer.acted and saw_draw and saw_flight and saw_recovery and app.world.visible)
 	print("PASS: Tem’s ",range_tiles,"-tile ", "critical" if critical else "ordinary", " shot keeps both actors in frame and releases from the fitted bow across a ",lane," m lane")
 
-func check_rider_exchange(app,foe: Dictionary):
+func check_rider_exchange(app,foe: Dictionary,critical: bool):
 	var rider=app.selected
 	var range_tiles=app.game.distance(rider,foe)
+	var forecast=app.game.forecast(rider,foe)
+	var seeded=false
+	for seed_value in range(1,512):
+		app.game.rng.seed=seed_value
+		var state=app.game.rng.state
+		if app.game.roll_weapon_hit(forecast.hit) and (app.game.rng.randi_range(0,99)<forecast.crit)==critical:
+			app.game.rng.state=state;seeded=true;break
+	assert(seeded)
 	app.click_tile(app.game.pos(foe))
 	assert(app.target.id==foe.id)
 	var approached=false
@@ -175,12 +183,17 @@ func check_rider_exchange(app,foe: Dictionary):
 			if actor.pose_name=="advance" and mount.clock!=0.0:
 				assert(actor.player.assigned_animation==JoryMotion.APPROACH)
 				approached=true
-			if actor.pose_name in ["windup","critical_windup"] and mount.brace.y<-.065:
-				assert(actor.player.assigned_animation==JoryMotion.THRUST)
+			if actor.pose_name==("critical_windup" if critical else "windup") and mount.brace.y<(-.11 if critical else -.065):
+				assert(actor.player.assigned_animation==(JoryMotion.CRITICAL if critical else JoryMotion.THRUST))
 				loaded=true
-			if actor.pose_name=="strike" and app.stage.has_node("CombatImpact"):
+				if critical and absf(app.camera.fov-43.0)<.08:
+					var frame=app.camera.get_viewport().get_visible_rect().grow(-10)
+					var points=[actor.socket_position("gaze"),actor.socket_position("trail_tip"),mount.bones.HorseHead.global_position,actor.ground_contact_position()]
+					close_view=close_view or points.all(func(point):return frame.has_point(app.camera.unproject_position(point)))
+			if actor.pose_name=="strike" and app.stage.has_node("CombatImpact") and not released:
 				var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
 				var grip=rig.get_node("WeaponHand/Grip")
+				assert(actor.player.assigned_animation==(JoryMotion.CRITICAL if critical else JoryMotion.THRUST))
 				assert(actor.socket_position("trail_tip").distance_to(grip.arms.aim_point)<.008)
 				released=true
 			if actor.pose_name=="recover" and mount.brace.length()<.025:
@@ -200,7 +213,9 @@ func check_rider_exchange(app,foe: Dictionary):
 				recovered=true
 	assert(rider.acted and loaded and released and recovered and app.world.visible)
 	assert(approached if range_tiles==1 else close_view)
-	print("PASS: Jory completes the mounted ", "approach, brace, thrust and recovery" if range_tiles==1 else "two-tile javelin throw", " through battle")
+	if critical:assert(close_view)
+	var motion="couched lance critical" if critical else "approach, brace, thrust and recovery" if range_tiles==1 else "two-tile javelin throw"
+	print("PASS: Jory completes the mounted ",motion," through battle")
 
 func check_arden_exchange(app,foe: Dictionary,critical: bool):
 	var escort=app.selected

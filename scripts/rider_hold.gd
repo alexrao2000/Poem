@@ -19,7 +19,8 @@ func solve() -> Array[Quaternion]:
   # Follow a lowered lance with the shoulders. Keeping the rider upright
   # forces a straight elbow when reaching an infantry-height opponent.
   var facing=rig.get_bone_global_pose(head).basis
-  aim(torso,Basis(Vector3.RIGHT,.68*smoothstep(0,1,lance.lift))*rig.get_bone_global_pose(torso).basis)
+  var lean=.68*smoothstep(0,1,lance.lift)-.12*lance.couch
+  aim(torso,Basis(Vector3.RIGHT,lean)*rig.get_bone_global_pose(torso).basis)
   aim(head,facing)
  chain=lance_chain;super()
  if mount!=null:
@@ -47,7 +48,12 @@ func fit_limb(limb: Array[int],desired: Transform3D,pole: Vector3):
  aim(limb[0],desired.basis)
 
 func target_pose() -> Transform3D:
- if lance.rider_pose!="down" and lance.holding:return super()
+ if lance.rider_pose!="down" and lance.holding:
+  var grip=super()
+  if lance.couch<=0 or lance.throwing:return grip
+  grip.origin+=Vector3(-.074,-.066,-.063)*lance.couch
+  grip.basis=Basis(Vector3.RIGHT,-.19*lance.couch)*grip.basis
+  return clear_floor(grip)
  var shoulder=rig.get_bone_global_pose(right_chain[2]).origin
  var up=Vector3(0,.72,.69).normalized();var carry=Transform3D(Basis(Vector3.RIGHT,up.cross(Vector3.RIGHT),up),shoulder+Vector3(-.02,-.28,.18))
  var forward=Vector3(-1,.03,.2).normalized();var x=Vector3.UP.cross(forward).normalized()

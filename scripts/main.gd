@@ -4088,7 +4088,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var close_critical_draw=event.crit and unit.weapon=="bow" and director.company_fighter_at(who.position,"recruit_tem","bow")!=null
 		var descending_cut=event.crit and not shot_mounted and unit.weapon=="sword" and director.arden_critical_at(who.position)
 		var shield_drive=event.crit and not is_ranged and unit.weapon=="lance" and director.sable_critical_at(who.position)
-		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,unit.weapon,close_critical_draw or descending_cut or shield_drive)
+		var couched_lance=event.crit and not is_ranged and unit.weapon=="lance" and director.jory_critical_at(who.position)
+		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,unit.weapon,close_critical_draw or descending_cut or shield_drive or couched_lance)
 		var preparation="throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var gathering: Node3D
@@ -4115,9 +4116,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if not is_ranged:
 			blade_trail=CombatTrail.new();stage.add_child(blade_trail)
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
-		var strike_duration=.16 if passing_cut or descending_cut or shield_drive else .12
+		var strike_duration=.16 if passing_cut or descending_cut or shield_drive or couched_lance else .12
 		if passing_cut or descending_cut:director.shot(who.position,whom.position,"release",false,false,strike_duration)
-		if shield_drive:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
+		if shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
 		if not await combat_wait(who.pose("throw" if throwing else "strike",strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()
@@ -4171,7 +4172,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))
 			if skip_combat:break
-			if (descending_cut or shield_drive) and not await combat_wait(recover):break
+			if (descending_cut or shield_drive or couched_lance) and not await combat_wait(recover):break
 			finished_exchange=true
 			var fallen=b if attacking_side else a
 			var rescuable=game.DeathDoor.downed(fallen)
