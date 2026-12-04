@@ -131,7 +131,7 @@ Enable **Scouting reports** under **Options → Campaign** to record last sighti
 
 **Begin the chronicle** preselects the 26-chapter **The Roads Between**. The second half, **The Common Charter**, follows the company from a flood evacuation to a struggle over control of the valley’s crossings. Six recruits join across three new sections, with early relief arrivals when permadeath and section restarts are enabled.
 
-**Fog and scouting** starts enabled at Reed Crossing, Greywood, Kingsroad, Glass Harbor, Windscar Pass, Needle Weir, Pale Weir, West Beacon and the Drowned Archive in a new Roads Between run. Use a Ranger or **Raise lantern** to spot hidden enemies. At Reed Crossing, finish an action at the toll lamp just past the northern bridge to reveal Renn. You can turn the rule off in Campaign options.
+**Fog and scouting** starts enabled at Reed Crossing, Greywood, Kingsroad, Glass Harbor, Windscar Pass, Crown Approach, Needle Weir, Pale Weir, West Beacon and the Drowned Archive in a new Roads Between run. Use a Ranger or **Raise lantern** to spot hidden enemies. At Crown Approach, the garden reflector can light either the service moat or the palace gate. You can turn the rule off in Campaign options.
 
 **Continue The Roads Between** opens its local save. A save from the first 13 chapters resumes in place, and a completed 13-chapter run resumes at **The Lower Flood** in Chapter 14. Older save codes can also be imported from the title. Choose **Poem · 12 chapters** in the chronicle selector to start the shorter route.
 

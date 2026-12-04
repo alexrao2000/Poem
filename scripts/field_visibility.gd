@@ -20,6 +20,8 @@ const STAFF_LIGHT=Color("ffe3a3")
 const MAP_LAYERS=[&"UnscoutedGround",&"StaffLights"]
 const MAP_STATE=&"field_visibility_state"
 const WASH_REVEAL=&"RecedingInkWash"
+const REFLECTOR="signal_reflector"
+const TURNED_PREFIX="signal_turned_"
 static var folio_wash: ShaderMaterial
 static var ridge_fog: ShaderMaterial
 
@@ -61,6 +63,47 @@ static func signal_snuffed(game,site: Dictionary) -> bool:
 static func signal_lit(game,site: Dictionary) -> bool:
  return game.site_scene_token(site) in game.story_seen and not signal_snuffed(game,site)
 
+static func reflectors(level: Dictionary) -> Array:
+ return level.get("site_scenes",[]).filter(func(site):return site.has(REFLECTOR))
+
+static func turned_token(chapter: int,site: Dictionary) -> String:
+ return "%s%d_%s"%[TURNED_PREFIX,chapter,site.id]
+
+static func turned(game,site: Dictionary) -> bool:
+ return turned_token(game.chapter,site) in game.story_seen
+
+static func signal_center(site: Dictionary,redirected=false) -> Vector2i:
+ var reflector=site.get(REFLECTOR,{})
+ var coords=reflector.get("turned" if redirected else "rest",site.position)
+ return Vector2i(coords[0],coords[1])
+
+static func beam_name(site: Dictionary,redirected: bool) -> String:
+ return site[REFLECTOR]["turned_name" if redirected else "rest_name"]
+
+static func reflector_at(game,tile: Vector2i) -> Dictionary:
+ if not active(game):return {}
+ for site in reflectors(game.info()):
+  if tile==Vector2i(site.position[0],site.position[1]):return site
+ return {}
+
+static func reflector_control(game,unit: Dictionary) -> Dictionary:
+ if game.phase!="player" or unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.Paper.is_runner(unit):return {}
+ return reflector_at(game,game.pos(unit))
+
+static func swing_reflector(game,unit: Dictionary) -> Dictionary:
+ var site=reflector_control(game,unit)
+ if site.is_empty() or not signal_lit(game,site) or not game.wait_unit(unit):return {}
+ var token=turned_token(game.chapter,site)
+ if token in game.story_seen:game.story_seen.erase(token)
+ else:game.story_seen.append(token)
+ return site
+
+static func reflector_preview(game,site: Dictionary) -> Dictionary:
+ var before=sight(game)
+ var after=sight(game,null,true,[],site)
+ return {"lit":after.keys().filter(func(tile):return not before.has(tile)),
+  "shadow":before.keys().filter(func(tile):return not after.has(tile))}
+
 static func contested(game,unit: Dictionary) -> Array:
  if not game.trials.flags.contested_signals or not active(game) or game.phase!="enemy":return []
  if unit.team!="enemy" or unit.weapon=="staff" or unit.get("boss",false) or unit.get("ai","")!="pursue":return []
@@ -84,8 +127,9 @@ static func relay_ready(game) -> bool:
 static func relay_token(chapter: int) -> String:
  return "signal_relay_%d"%chapter
 
-static func valid_relay_history(game,seen: Array) -> bool:
+static func valid_signal_history(game,seen: Array) -> bool:
  var snuffed={}
+ var redirects={}
  for index in game.content.chapters.size():
   var sites=relay_sites(game.content.chapters[index])
   var complete=relay_token(index) in seen
@@ -93,6 +137,10 @@ static func valid_relay_history(game,seen: Array) -> bool:
   if not complete:
    for site in sites:
     if game.site_scene_token(site,index) in seen:snuffed[snuff_token(index,site)]=true
+  for site in reflectors(game.content.chapters[index]):
+   if game.site_scene_token(site,index) in seen:redirects[turned_token(index,site)]=true
+ for entry in seen:
+  if entry.begins_with(TURNED_PREFIX) and (not redirects.has(entry) or seen.count(entry)!=1):return false
  return not seen.any(func(token):return token is String and token.begins_with("signal_snuffed_") and not snuffed.has(token))
 
 static func can_probe(game,unit: Dictionary) -> bool:
@@ -199,7 +247,7 @@ static func ink_road_preview(game,site: Dictionary,bounds: Vector2i,seen: Dictio
  light_ink_road(area,game,site,bounds)
  return area.keys().filter(func(tile):return not seen.has(tile))
 
-static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[]) -> Dictionary:
+static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[],swinging: Dictionary={}) -> Dictionary:
  var result={}
  if not active(game):return result
  var bounds=game.board_size()
@@ -212,8 +260,10 @@ static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[
   light_scout(result,game,unit,game.pos(unit),bounds,wall_at,include_temporary)
  var folio=game.info().get("field_setting","")=="storybook"
  for site in game.info().get("site_scenes",[]):
-  if site.get("signal_light",false) and signal_lit(game,site):
-   light_radius(result,Vector2i(site.position[0],site.position[1]),signal_radius(site),bounds)
+  if site.get("signal_light",false) and (site==swinging or signal_lit(game,site)):
+   var redirected=site.has(REFLECTOR) and turned(game,site)
+   if site==swinging and signal_lit(game,site):redirected=not redirected
+   light_radius(result,signal_center(site,redirected),signal_radius(site),bounds)
   elif folio and site.has("floodgate") and site not in fading_roads and game.Winch.deck_open(game.chapter,site,game.story_seen):
    light_ink_road(result,game,site,bounds)
  if include_temporary:
@@ -292,6 +342,7 @@ static func enemies(game,presentation_sight=null) -> Array:
 static func visible_sites(game) -> Array:
  var sites=game.available_site_scenes()
  if not active(game):return sites
+ sites.append_array(reflectors(game.info()).filter(func(site):return signal_lit(game,site)))
  var visible=sight(game)
  return sites.filter(func(site):return visible.has(Vector2i(site.position[0],site.position[1])))
 

@@ -40,6 +40,8 @@ Enable **Walls block scouting** in Rules to make blocked terrain cut off the com
 
 In **Story → Tile events**, set a signal to light when a standing ally finishes an action on that tile. **Signal radius** sets how far it reveals for the rest of the battle, from two to nine tiles. Ordinary signals reach five tiles. Use `{visitor}` in the signal scene’s text to name the ally who lights it. Select a lamp under **Battle → Signal coverage** to highlight and count the tiles it will reveal.
 
+On a signal site, enable **Add a turnable reflector**. Give each beam a name and a passable target tile. Both beams use the same signal radius. The first action lights the first beam. A later action on the control turns the light to the other beam. **Signal coverage** lists both targets so you can check each one as you build.
+
 On a survival battlefield, enable **Count toward a signal relay victory** on each signal you want in the relay. With **Fog and scouting** enabled, lighting every relay signal wins the chapter. Each signal needs a reachable square of its own. Choose **Completed the signal relay** in Story to attach closing dialogue or an opening scene or crossing in a later chapter. West Beacon and Scribe’s Close in **Copy The Roads Between** show a complete example.
 
 To start a battle with a signal lit, choose **Signal lit at deployment** under an opening **Battlefield consequence**. Link a scouting lamp or relay signal to an earlier event being completed or missed. Give the signal its own tile scene. The war council lists signals that will start lit. West Beacon uses Marta’s arrival at shelter to light the charcoal relay. The Last Margin uses the engraver’s shortcut to light the Fold lamp.

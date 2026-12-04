@@ -110,6 +110,7 @@ const SETUPS=[
  {"id":"reddeep_vent_crew","title":"The second whistle","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"The crew laid the boards on Hale’s signal. The Slag-yard patrol comes in this enemy phase unless someone muffles the clapper. The quench workers are still moving to a separate refuge.","steps":"Have Bram ride across the boards and Lyra muffle the clapper. Sera can reach the Intake watch with a three-tile shot. Cover the crews as they move to shelter."},
  {"id":"crown_service_moat","title":"The bridge the workers built","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers reached shelter at Reddeep and laid planks across the palace moat. Sera is on the garden bank, within reach of the new crossing.","steps":"Send Sera across to the service court. Inspect the Moat watch’s Longbow before committing to the fight."},
  {"id":"crown_night_larder","title":"A room above the kitchen","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"The vent crew marked the courtyard. Rhea is by the scullery release and Lyra is out of tonics. The east stair relief comes in this enemy phase.","steps":"Have Rhea open the shutter. Move Lyra through and take on the Larder guard. Read the drawing at the refuge and check Lyra’s tonics."},
+ {"id":"crown_reflector","title":"A light the gate can see","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind","scouting_reports"],"rules":"The quench workers laid their bridge and trained the garden lantern on the moat. Rhea is at the reflector.","steps":"Select Rhea. Hover over Light the palace gate to see where fog will lift or return. Turn the reflector to reveal the guard, then recall the phase to put the beam back over the bridge."},
  {"id":"sun_ring_drainage","title":"The signal beneath the engine","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Rhea has reached the lower ring. An Anchor detail will arrive across the condenser bridge this enemy phase unless the drainage signal recalls it.","steps":"Have Rhea wait at the signal and read the standing order. Replay and end the phase without turning it to see the detail enter from the condenser court."},
  {"id":"sun_engine_anchors","title":"Cut the engine’s feed","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engine_anchors","tactical_rewind"],"rules":"The furnace feed from Reddeep is still live. The other two anchors are inside the Sun Engine, where Rhea and Oren are ready at the collars.","steps":"Have Lyra inspect Vael’s counter first. Cancel the forecast. Release either of the other two anchors, then compare the same forecast. Use Phase recall to restore the feed and repeat."},
  {"id":"sun_service_steam","title":"Wait for the white needle","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The cooks left a bridge across the service channel. Rhea and the Boiler sentinel stand over grates that will discharge this phase.","steps":"Send Oren across the bridge and have him turn the bleeder wheel. Replay and end the phase with the wheel untouched to see the steam. Noor can trade ranged attacks with the sentinel."},
@@ -493,7 +494,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=22 or level.map[0].length()!=30:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="intake_clapper" and site.get("stop_reserve")=="Slag-yard patrol"):return false
    if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(setup.chapter-1,"mirror_log")):return false
- if id in ["crown_service_moat","crown_night_larder"]:
+ if id in ["crown_service_moat","crown_night_larder","crown_reflector"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Crown Approach" or level.deployment<4:return false
   if not ["lyra","sera","elian","rhea"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
@@ -502,6 +503,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=22 or level.map[0].length()!=32:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="scullery_shutter" and game.Winch.point(site.position)==Vector2i(24,13)):return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="night_larder" and game.Winch.point(site.position)==Vector2i(25,9) and site.get("refill_tonics",false)):return false
+  if id=="crown_reflector" and not game.Fog.reflectors(level).any(func(site):return site.id=="garden_reflector" and game.Winch.point(site.position)==Vector2i(7,10)):return false
  if id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="The Sun Engine" or level.deployment<4:return false
@@ -1003,7 +1005,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"mirror_log"))
   for member in game.roster:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
- if id=="crown_service_moat":
+ if id in ["crown_service_moat","crown_reflector"]:
   game.deployed=["lyra","sera","elian","rhea"]
   game.story_seen.append(game.Outcomes.token(9,"quench_workers"))
  if id=="crown_night_larder":
@@ -1633,6 +1635,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
    if unit.id=="lyra":unit.potions=0
   for enemy in game.living("enemy"):enemy.ai="guard"
+ elif id=="crown_reflector":
+  var placements={"lyra":Vector2i(5,7),"sera":Vector2i(6,9),"elian":Vector2i(6,11),"rhea":Vector2i(7,10)}
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
+  game.rewind.begin_phase(game)
  elif id=="sun_ring_drainage":
   var placements={"lyra":Vector2i(3,12),"rhea":Vector2i(4,11),"oren":Vector2i(6,12),"noor":Vector2i(5,13)}
   game.turn=4

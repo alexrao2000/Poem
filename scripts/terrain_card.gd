@@ -166,6 +166,14 @@ func inspect(game,point: Vector2i,selected=null):
   if game.info().get("field_setting","")=="print_room":action="Open shutter lamp"
   var signal_note="%s · Range %d\n%s"%[action,radius,coverage]
   dialogue.text=signal_note if deadline.is_empty() else dialogue.text+"\n"+signal_note
+ var reflector=game.Fog.reflector_at(game,point) if known else {}
+ if not reflector.is_empty():
+  var lit=game.Fog.signal_lit(game,reflector)
+  var turned=game.Fog.turned(game,reflector)
+  var state="Lighting the "+game.Fog.beam_name(reflector,turned) if lit else "Lamp closed"
+  var change=game.Fog.reflector_preview(game,reflector)
+  signal_preview=change.lit
+  dialogue.text="Signal reflector · "+state+"\nLight the %s · %d new tiles"%[game.Fog.beam_name(reflector,lit and not turned),change.lit.size()]
  var chests=events.filter(func(site):return site.has("chest"))
  if not chests.is_empty():
   var chest=chests[0]
@@ -221,7 +229,7 @@ func inspect(game,point: Vector2i,selected=null):
   if gate.has("ink_supply"):
    if ink_spent:dialogue.text=game.Winch.opening_problem(game,crossing)
    elif game.site_scene_token(crossing) not in game.story_seen:dialogue.text+="\n"+gate.ink_supply+" · One road from these wells"
- dialogue.visible=not events.is_empty() or not gates.is_empty()
+ dialogue.visible=not events.is_empty() or not gates.is_empty() or not reflector.is_empty()
  if known:
   var ink_deadline=game.Winch.ink_deadline_at(game,point)
   if ink_deadline>0:detail.text+="\nInk fades on turn %d if clear"%ink_deadline

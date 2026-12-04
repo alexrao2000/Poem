@@ -1,0 +1,16 @@
+{
+  "id": "garden_reflector",
+  "position": [7, 10],
+  "signal_light": true,
+  "signal_range": 4,
+  "signal_reflector": {
+    "rest": [9, 12],
+    "rest_name": "service moat",
+    "turned": [11, 4],
+    "turned_name": "palace gate"
+  },
+  "lines": [
+    {"speaker": "narrator", "text": "{visitor} opens the garden lantern. The old reflector still finds the stepping stones across the service moat."},
+    {"speaker": "rhea", "text": "That lamp was how the porters signaled the gate. Turn the brass handle and we can show our company who’s waiting there.", "when_absent": [{"speaker": "lyra", "text": "There’s a handle underneath. Turn it and we can show our company who’s waiting at the gate."}]}
+  ]
+}

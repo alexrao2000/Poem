@@ -277,6 +277,15 @@ func load_poem_template(valley: bool):
 func load_roads_between_template():
  load_poem_template(true)
  data.chapters[index_for("chapter_03")].level.rain={"first":2,"length":3,"shrouds_sight":true}
+ var crown=data.chapters[index_for("chapter_11")]
+ var reflector=JSON.parse_string(FileAccess.get_file_as_string("res://data/crown_reflector.json"))
+ crown.level.fog_enabled=true
+ crown.level.site_scenes.append(reflector)
+ crown.level.tactical_brief+=" In fog, light the garden reflector beside the moat. Turn it to scout the palace gate as the service court goes dark."
+ for beat in crown.outcomes:
+  if beat.event=="quench_workers":
+   beat.signal=reflector.id
+   beat.lines.append({"speaker":"narrator","text":"The porter leaves the garden lantern trained on the new crossing. One pull on the handle turns the light back on the palace gate."})
  var survey=JSON.parse_string(FileAccess.get_file_as_string("res://data/valley_table.json"))
  var valley_index=index_for("chapter_13")
  var valley=data.chapters[valley_index]
@@ -851,6 +860,12 @@ func site_scenes_valid(scenes) -> bool:
     seen.append(id)
   if not scene.get("signal_light",false) is bool:return false
   if not scene.get("signal_relay",false) is bool or (scene.get("signal_relay",false) and not scene.get("signal_light",false)):return false
+  if scene.has(Rules.Fog.REFLECTOR):
+   var beams=scene[Rules.Fog.REFLECTOR]
+   if not scene.get("signal_light",false) or scene.get("signal_relay",false) or not beams is Dictionary:return false
+   for side in ["rest","turned"]:
+    var name=beams.get(side+"_name","")
+    if not point_valid(beams.get(side)) or not valid_text(name,40) or name.strip_edges().is_empty():return false
   if scene.has("signal_range") and (not scene.get("signal_light",false) or not integer(scene.signal_range,Rules.Fog.SIGNAL_MIN,Rules.Fog.SIGNAL_MAX)):return false
   if scene.has("opens_tile") and not point_valid(scene.opens_tile):return false
   if scene.has("floodgate"):
@@ -1165,6 +1180,14 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var ink_escorts=[]
  var ink_supplies={}
  for site in level.get("site_scenes",[]):
+  if site.has(Rules.Fog.REFLECTOR):
+   var beams=site[Rules.Fog.REFLECTOR]
+   if level.presentation=="valley_table" or not walkable(level,beams.rest) or not walkable(level,beams.turned):
+    return "Aim the reflector at two passable tiles on the battlefield."
+   if Rules.Fog.signal_center(site)==Rules.Fog.signal_center(site,true):
+    return "Aim the reflector’s two beams at different tiles."
+   if not site in Rules.Fog.opening_signal_sites(level):
+    return "Give the reflector its own signal site."
   if site.get("signal_relay",false):
    if level.objective!="survive" or level.presentation=="valley_table" or Rules.Courier.required(level):return "A signal relay needs a survival battlefield."
    var point=Vector2i(site.position[0],site.position[1])

@@ -50,6 +50,7 @@ func run():
  assert(game.pos(guard)==Vector2i(11,12))
  field.queue_free();await process_frame
  verify_larder(edition)
+ verify_reflector(draft)
  print("PASS: expanded Crown Approach with the conditional moat bridge, scullery shortcut, larder restock, Sun Engine opening and Hard relief")
  quit()
 
@@ -84,3 +85,50 @@ func verify_larder(edition):
  copy.begin_enemy_phase()
  var relief=copy.living("enemy").filter(func(unit):return unit.name=="Outer palace relief")
  assert(relief.size()==1 and copy.pos(relief[0])==Vector2i(30,7))
+
+func verify_reflector(draft):
+ var imported=Draft.new()
+ assert(imported.decode(draft.encode()).is_empty() and imported.playtest_problem().is_empty())
+ var edition=imported.compile()
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"crown_reflector",58151))
+ var control=Vector2i(7,10)
+ var moat=Vector2i(11,12)
+ var gate=Vector2i(12,4)
+ var rhea=game.at(control)
+ var lamp=game.Fog.reflector_control(game,rhea)
+ assert(lamp.id=="garden_reflector" and game.Fog.signal_lit(game,lamp))
+ assert(game.Fog.known(game,moat) and not game.Fog.known(game,gate))
+ var snapshot=game.save_data("battle").duplicate(true)
+ var change=game.Fog.reflector_preview(game,lamp)
+ assert(gate in change.lit and moat in change.shadow and game.save_data("battle")==snapshot)
+ var invalid=snapshot.duplicate(true)
+ invalid.story_seen.erase(game.site_scene_token(lamp))
+ invalid.story_seen.append(game.Fog.turned_token(game.chapter,lamp))
+ assert(not game.valid_save(invalid))
+ game.trials.flags.fog=false
+ assert(game.Fog.swing_reflector(game,rhea).is_empty() and not rhea.acted)
+ game.trials.flags.fog=true
+ assert(game.Fog.swing_reflector(game,rhea)==lamp and rhea.acted)
+ assert(game.Fog.known(game,gate) and not game.Fog.known(game,moat))
+ assert(game.Fog.swing_reflector(game,rhea).is_empty())
+ assert(game.import_code(game.export_code("battle"))=="battle" and game.Fog.turned(game,lamp))
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+ var head=field.get_node("ShutterLamp/SignalLantern")
+ assert(is_equal_approx(head.rotation.y,atan2(4.0,-6.0)))
+ field.free()
+ assert(game.rewind.use(game) and not game.Fog.turned(game,lamp) and game.Fog.known(game,moat))
+ assert(game.Fog.swing_reflector(game,game.at(control))==lamp)
+ game.next_player_turn()
+ assert(game.Fog.swing_reflector(game,game.at(control))==lamp)
+ assert(game.Fog.known(game,moat) and not game.Fog.known(game,gate))
+ game.story_seen.erase(game.Outcomes.token(9,"quench_workers"))
+ game.start_battle()
+ assert(not game.Fog.signal_lit(game,lamp) and not game.Fog.turned(game,lamp))
+ rhea=game.living("player").filter(func(unit):return unit.id=="rhea")[0]
+ rhea.x=control.x;rhea.y=control.y
+ assert(game.Fog.swing_reflector(game,rhea).is_empty() and not rhea.acted)
+ assert(game.wait_unit(rhea) and game.complete_site_scene(lamp).lit)
+ assert(game.Fog.known(game,moat) and not game.Fog.known(game,gate))
+ print("PASS: the Crown reflector previews light and fog accurately, opens manually or from the rescued workers, and survives transfer, recall and a return turn")

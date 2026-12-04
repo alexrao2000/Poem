@@ -1866,13 +1866,32 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  var signal_dialogue_hint=heading(panel,"Write {visitor} in the dialogue to name the ally who lights this signal.",15)
  signal_dialogue_hint.visible=signal_control.button_pressed
  signal_row.visible=signal_control.button_pressed
+ var reflector=CheckButton.new();reflector.name="EditorSignalReflector"
+ reflector.text="Add a turnable reflector";reflector.button_pressed=scene.has(sight.REFLECTOR)
+ reflector.visible=signal_control.button_pressed and not relay_control.button_pressed
+ panel.add_child(reflector)
+ reflector.toggled.connect(func(enabled):
+  if enabled:
+   var other=layout.objective_position.duplicate()
+   if Draft.Rules.Winch.point(other)==Draft.Rules.Winch.point(scene.position):other=layout.deployment_positions[0].duplicate()
+   scene[sight.REFLECTOR]={"rest":scene.position.duplicate(),"rest_name":"courtyard","turned":other,"turned_name":"gate"}
+  else:scene.erase(sight.REFLECTOR)
+  build_tile_dialogue(panel,layout);changed())
+ if scene.has(sight.REFLECTOR):build_reflector_beams(panel,layout,scene[sight.REFLECTOR])
+ relay_control.toggled.connect(func(enabled):
+  if enabled and scene.has(sight.REFLECTOR):
+   scene.erase(sight.REFLECTOR);build_tile_dialogue(panel,layout);changed()
+  else:reflector.visible=signal_control.button_pressed and not enabled)
  signal_control.toggled.connect(func(enabled):
   if enabled:scene.signal_light=true
   else:
    scene.erase("signal_light");scene.erase("signal_range");scene.erase("signal_relay")
+   var had_reflector=scene.erase(sight.REFLECTOR)
    relay_control.set_pressed_no_signal(false)
    range_field.set_value_no_signal(sight.SIGNAL_DEFAULT)
+   if had_reflector:build_tile_dialogue(panel,layout);changed();return
   signal_row.visible=enabled;signal_dialogue_hint.visible=enabled
+  reflector.visible=enabled and not relay_control.button_pressed
   relay_control.visible=enabled and layout.objective=="survive"
   picker.set_item_text(index,tile_scene_label(scene))
   changed())
@@ -2082,6 +2101,19 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
 
 func refresh_floodgate_drawing():
  if is_instance_valid(grid):grid.queue_redraw()
+
+func build_reflector_beams(panel: VBoxContainer,layout: Dictionary,beams: Dictionary):
+ for side in ["rest","turned"]:
+  var heading_text="First beam" if side=="rest" else "Second beam"
+  var name=side+"_name"
+  field_label(panel,heading_text,line_edit(beams[name],"Area in light",40,func(value):beams[name]=value;changed()))
+  var coords=row(panel)
+  for axis in 2:
+   var limit=layout.map[0].length() if axis==0 else layout.map.size()
+   var coordinate=spin(beams[side][axis],0,limit-1,func(value):
+    beams[side][axis]=int(value);changed())
+   coordinate.name="EditorReflector_"+side+str(axis)
+   field_label(coords,"Aim X" if axis==0 else "Y",coordinate)
 
 func add_armory_controls(panel: VBoxContainer,layout: Dictionary,scene: Dictionary):
  var equipment=draft.equipment.filter(func(item):return Draft.Rules.DEFAULT_ITEMS[item.kind]!=item.id)
@@ -3121,7 +3153,11 @@ func refresh_signal_coverage():
    if site.get("signal_light",false):signals[site.id]=site
  signal_coverage_picker.get_parent().visible=not signals.is_empty()
  var options=[["","Off"]]
- for key in signals:options.append([key,tile_scene_label(signals[key])])
+ for key in signals:
+  var site=signals[key]
+  if site.has(fog.REFLECTOR):
+   for side in ["rest","turned"]:options.append([key+":"+side,site[fog.REFLECTOR][side+"_name"].capitalize()])
+  else:options.append([key,tile_scene_label(site)])
  if options!=signal_coverage_options:
   signal_coverage_options=options
   signal_coverage_picker.clear()
@@ -3134,9 +3170,10 @@ func refresh_signal_coverage():
   signal_coverage_picker.select(current)
   signal_coverage_id=options[current][0]
  var coverage={}
- if signals.has(signal_coverage_id):
-  var site=signals[signal_coverage_id]
-  var position=Draft.Rules.Winch.point(draft.site_position(selected,site))
+ var signal_id=signal_coverage_id.get_slice(":",0)
+ if signals.has(signal_id):
+  var site=signals[signal_id]
+  var position=fog.signal_center(site,signal_coverage_id.ends_with(":turned")) if site.has(fog.REFLECTOR) else Draft.Rules.Winch.point(draft.site_position(selected,site))
   fog.light_radius(coverage,position,fog.signal_radius(site),grid.board_size())
  signal_coverage_count.visible=not coverage.is_empty()
  signal_coverage_count.text="%d revealed tiles"%coverage.size()

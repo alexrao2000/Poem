@@ -986,6 +986,14 @@ func roads_between_campaign() -> Dictionary:
 		for signature in ["1fdf50d7bd74c350d82dd3e1824c44f8c6387f03757cbbd60969d5ccb94b655c","4d9e862b31a31daf953eaf7f359518b32c8950893e57b5ef2d47df3430d0aa8e","44f601ccf01ca7f232473ad33aca52b8b0e53a7b0c419d5a42909b3889d04c91"]:
 			roads_between_template.content.battle_revisions[signature]=reed_legacy
 		var reed_index: int=reed_legacy.chapter
+		var crown_index=draft.index_for("chapter_11")
+		var old_crown=Rules.new().content.chapters[crown_index]
+		var before_reflector="73be55b3be5ecb9c93b1189545a599ecb6aeb6fc3cdbcdc275eaf5fa6f03df63"
+		var crown_legacy={
+			"chapter":crown_index,"fields":{"fog_enabled":false,"opening_signals":{},
+			"site_scenes":old_crown.site_scenes,"tactical_brief":old_crown.tactical_brief}}
+		for signature in [before_reflector]+Rules.PRIOR_BATTLE_LAYOUTS[before_reflector]:
+			roads_between_template.content.battle_revisions[signature]=crown_legacy
 		roads_between_template.content.battle_revisions["854d7472f7e5904acee94d708305d98ae3fcfa2b823f5c5abcce3f03a8cdd3ea"]={
 			"chapter":reed_index,"fields":Rules.reed_before_toll_lamp(roads_between_template.content.chapters[reed_index])}
 		var drowned_archive_legacy={
@@ -1025,6 +1033,7 @@ func roads_between_campaign() -> Dictionary:
 			roads_between_template.content.battle_revisions[signature]=valley_legacy
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 		roads_between_template.content.prior_charter_signatures.push_front("3ce032097e7caf8d9fe4771579d063b0622a35e1fcf3261baeeb9e7de70f7e91")
+		roads_between_template.content.prior_charter_signatures.push_front("b27c387a8cc76c9147862a016baeadf28dcfd05e9e9030cd9c02908d43422ae0")
 		roads_between_template.content.prior_charter_signatures.push_front("0849374725fba01ddd50dcaef73b9f4111efa3c2ecfdc629edbd58d182d57414")
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front("c11dd407435ee77d1bc35b723c43d6315ecd40f26aaf26d99bb9da5b43f1cb7a")
@@ -2292,6 +2301,7 @@ func update_side(presentation_sight=null):
 			var armory=game.Armory.station(game,selected)
 			if not armory.is_empty():button_in(side,"Visit "+armory.armory.name,show_field_armory,busy).name="VisitFieldArmory"
 			if game.Fog.active(game):add_raise_lantern_command()
+			add_reflector_command(game.Fog.reflector_control(game,selected))
 			if game.Riding.can_change(game,selected):
 				var mounted=game.Riding.mounted(selected)
 				var stance=button_in(side,"Dismount" if mounted else "Remount",change_rider_stance,busy)
@@ -3674,6 +3684,37 @@ func add_raise_lantern_command():
 func bind_action_light_preview(button: Button,tiles: Array,marker_name: String):
 	bind_map_command_preview(button,func(visible: bool):
 		show_action_light_preview(tiles if visible else [],marker_name))
+
+func add_reflector_command(site: Dictionary):
+	if site.is_empty():return
+	var active=game.Fog.signal_lit(game,site)
+	var toward=game.Fog.beam_name(site,active and not game.Fog.turned(game,site))
+	var action=turn_signal_reflector if active else wait_action
+	var command=button_in(side,"Light the "+toward,action,busy)
+	command.name="TurnSignalReflector" if active else "OpenSignalReflector"
+	var change=game.Fog.reflector_preview(game,site)
+	command.tooltip_text="Spend one action. %d tiles come into view, and %d return to fog."%[change.lit.size(),change.shadow.size()]
+	bind_map_command_preview(command,func(visible: bool):
+		show_action_light_preview(change.lit if visible else [],"ReflectorLightPreview")
+		show_action_light_preview(change.shadow if visible else [],"ReflectorFogPreview",Color(.55,.39,.74,.49)))
+
+func turn_signal_reflector():
+	if busy or selected==null or not action_save_ready():return
+	var before=game.Fog.sight(game)
+	var site=game.Fog.swing_reflector(game,selected)
+	if site.is_empty() or not checkpoint_action("turn_reflector"):return
+	busy=true;skip_combat=false
+	play_sfx("guard")
+	var head=world.get_meta("reflector_heads",{}).get(site.id)
+	if is_instance_valid(head):
+		var heading=scenery.NightSignal.reflector_heading(game,site)
+		var turn=lerp_angle(head.rotation.y,heading,1.0)
+		var motion=head.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		motion.tween_property(head,"rotation:y",turn,.36)
+		await combat_wait(motion)
+		head.rotation.y=heading
+	busy=false;skip_combat=false
+	await finish_action(before,"The lamp now lights the %s."%game.Fog.beam_name(site,game.Fog.turned(game,site)))
 
 func bind_map_command_preview(button: Button,draw: Callable):
 	var active={"hover":false,"focus":false}

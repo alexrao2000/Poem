@@ -688,7 +688,7 @@ func landscape(parent,game):
  CharterLandscape.build(self,parent,game)
  for site in default_signal_sites(game):
   var point=Vector2i(site.position[0],site.position[1])
-  NightSignal.map_post(self,parent,game,point,NightSignal.lit(game,site))
+  NightSignal.map_post(self,parent,game,point,NightSignal.lit(game,site),site)
  if game.info().has("dispatch"):preload("res://scripts/dispatch_station.gd").build(self,parent,game)
  ground_cover.add_map(parent,game,building_cells)
  if batching_enabled:batcher.combine(parent)

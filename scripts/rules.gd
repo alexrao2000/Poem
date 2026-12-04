@@ -166,6 +166,7 @@ func _init(campaign: Dictionary={}):
 		if level.has("exits"):story_limit+=1
 		var relays=Fog.relay_sites(level).size()
 		if relays>0:story_limit+=1+relays
+		story_limit+=Fog.reflectors(level).size()
 		if level.get("field_setting","")=="storybook":
 			story_limit+=level.get("site_scenes",[]).filter(func(site):return site.has("floodgate")).size()
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).has("raises")).size()
@@ -278,6 +279,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("supply_post"):return SupplyPosts.pending(self,scene)
 	if scene.has("armory"):return Armory.pending(self,scene)
 	if scene.has("siege"):return trials.flags.siege_bells
+	if scene.has(Fog.REFLECTOR) and not Fog.active(self):return false
 	if Fog.active(self) and scene.get("signal_relay",false) and Fog.signal_snuffed(self,scene):return true
 	if scene.has("floodgate") and Winch.blot_token(chapter,scene) in story_seen:return trials.flags.engineering
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
@@ -303,6 +305,7 @@ func site_visitor(scene: Dictionary):
 	if scene.has("chest") or scene.has("barrier") or scene.has("siege") or scene.has("floodgate") or scene.has("armory"):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or Paper.is_runner(unit) or Canto.eligible(self,unit):return null
+	if scene.has(Fog.REFLECTOR) and unit.get("airborne",false):return null
 	if not unit.acted and Winch.point(unit.get("second_wind_from",[-1,-1]))!=pos(unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
 	if scene.lines.is_empty() and not can_refill and not scene.has("supply_post") and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)) and scene.id!=Flood.stop_scene(info()):return null
@@ -539,6 +542,7 @@ func start_battle():
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
 		if site.has("supply_post"):
 			story_seen.erase(SupplyPosts.token(chapter,site.id));story_seen.erase(site_scene_token(site))
+		if site.has(Fog.REFLECTOR):story_seen.erase(Fog.turned_token(chapter,site))
 		if site.has(Anchors.FIELD) or site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.has("armory") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
 	if trials.flags.ally_reserves:
 		for order in info().get("ally_reserves",[]):
@@ -1497,6 +1501,9 @@ func layout_data() -> Array:
 	if not standards.is_empty():result.append(standards)
 	var rain=info().get("rain",{})
 	if rain.get("shrouds_sight",false):result.append({"rain":rain})
+	var reflectors=Fog.reflectors(info())
+	if not reflectors.is_empty():
+		result.append({"reflectors":reflectors.map(func(site):return [site.id,site.position,Fog.signal_radius(site),site[Fog.REFLECTOR]])})
 	return result
 
 func layout_signature() -> String:
@@ -1662,7 +1669,7 @@ func valid_current_save(data) -> bool:
 	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Outcomes.valid_commander_history(content.chapters,data.get("story_seen",[])):return false
 	if not Withdrawal.valid_history(self,data):return false
-	if not Fog.valid_relay_history(self,data.get("story_seen",[])):return false
+	if not Fog.valid_signal_history(self,data.get("story_seen",[])):return false
 	if not Readings.valid_orders(content.chapters,data.get("story_seen",[])):return false
 	if not Civilians.valid_refuges(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Winch.valid_history(content.chapters,data.get("story_seen",[])):return false

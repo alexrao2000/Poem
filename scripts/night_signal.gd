@@ -81,7 +81,7 @@ static func map(scenery,parent: Node3D,game):
    var at=Vector3(cell.x+.33,MapSurface.height_at(game,cell),cell.y-.30)
    ladder_station(scenery,parent,at,.58,-.36,lit(game,site))
   else:
-   map_post(scenery,parent,game,cell,lit(game,site))
+   map_post(scenery,parent,game,cell,lit(game,site),site)
    if site.id=="charcoal_lamp":
     fuel_baskets(scenery,parent,Vector3(cell.x+.22,MapSurface.height_at(game,cell),cell.y+.37),.53)
 
@@ -90,10 +90,22 @@ static func mount(parent: Node3D,label: String,point: Vector3,scale_value: float
  parent.add_child(node,true)
  return node
 
-static func map_post(scenery,parent: Node3D,game,cell: Vector2i,open: bool):
+static func map_post(scenery,parent: Node3D,game,cell: Vector2i,open: bool,site: Dictionary={}):
  var point=Vector3(cell.x+.32,MapSurface.height_at(game,cell),cell.y-.31)
  var post=signal_post(scenery,parent,point,.60,open)
  post.set_meta("signal_tile",cell)
+ if site.has(game.Fog.REFLECTOR):
+  var head=post.get_node("SignalLantern")
+  head.set_meta("dynamic",true)
+  head.rotation.y=reflector_heading(game,site)
+  var reflectors=parent.get_meta("reflector_heads",{})
+  reflectors[site.id]=head
+  parent.set_meta("reflector_heads",reflectors)
+
+static func reflector_heading(game,site: Dictionary) -> float:
+ var origin=Vector2i(site.position[0],site.position[1])
+ var direction=game.Fog.signal_center(site,game.Fog.turned(game,site))-origin
+ return atan2(direction.x,direction.y)
 
 static func signal_post(scenery,parent: Node3D,point: Vector3,extent: float,open: bool) -> Node3D:
  var post=mount(parent,"ShutterLamp",point,extent)
