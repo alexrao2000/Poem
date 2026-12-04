@@ -104,6 +104,10 @@ static func archive_map(scenery,parent,game):
   var tile=Vector2i(stack.position[0],stack.position[1])
   var at=Vector3(tile.x+.30,MapSurface.height_at(game,tile),tile.y-.32)
   engraving_bench(scenery,parent,at,.49)
+ var approach=game.forward_approach(game.info(),game.story_seen)
+ if approach.get("token","")==game.Outcomes.token(game.chapter-1,"procession_reader"):
+  var tile=game.Winch.point(approach.positions[0])
+  readers_stair(scenery,parent,Vector3(tile.x-.19,MapSurface.height_at(game,tile),tile.y))
  var lamps={}
  if game.Fog.active(game):
   var seen=game.Fog.sight(game)
@@ -114,6 +118,24 @@ static func archive_map(scenery,parent,game):
    lamp.visible=seen.has(tile)
    lamps[tile]=lamp
  parent.set_meta("archive_lamps",lamps)
+
+static func readers_stair(scenery,parent,at: Vector3):
+ var stair=Node3D.new();stair.name="ReadersStair";parent.add_child(stair)
+ stair.position=at
+ var stone=Fortification.wall_paint(Color("7b8074"))
+ var edge=Fortification.wall_paint(Color("9d9986"))
+ for step in range(6):
+  var rise=.096*(step+1)
+  var x=.19-.107*step
+  scenery.block(stair,Vector3(x,rise*.5,0),Vector3(.123,rise,.70),stone)
+  scenery.block(stair,Vector3(x+.050,rise-.013,0),Vector3(.034,.026,.71),edge)
+ for z in [-.39,.39]:
+  for post in [Vector2(.235,.09),Vector2(-.035,.32),Vector2(-.303,.58)]:
+   scenery.block(stair,Vector3(post.x,post.y+.18,z),Vector3(.027,.37,.027),IRON)
+  scenery.timber_span(stair,Vector3(.235,.46,z),Vector3(-.303,.95,z),Vector2(.027,.031),scenery.material(IRON))
+ for z in [-.115,.09]:
+  var slip=scenery.block(stair,Vector3(-.35,.68,z),Vector3(.023,.153,.127),PAPER)
+  slip.rotation.x=z*.8
 
 static func archive_lamp(scenery,parent: Node3D,at: Vector3,extent: float,opened: bool) -> Node3D:
  var stand=Node3D.new();stand.name="ArchiveShutterLamp";stand.set_meta("dynamic",true)

@@ -5,6 +5,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Shutdown=preload("res://tests/helpers/game_shutdown.gd")
 
 func _initialize():call_deferred("run")
 
@@ -57,7 +58,7 @@ func run():
  assert(context.council.registry.signed and arena.get_node("EastWatchRegistry/TownSeal").visible)
  map.free();arena.free()
  print("PASS: Charter Steps’ independent outer lane, original two-standard defense, Hard relief with and without the seal, older reserve IDs, saved order and archive testimony")
- verify_procession(draft,edition)
+ await verify_procession(draft,edition)
  quit()
 
 func verify_procession(draft,edition: Dictionary):
@@ -106,3 +107,63 @@ func verify_procession(draft,edition: Dictionary):
  assert(context.council.gate.id=="procession_gate" and context.council.gate.opened and arena.has_node("ProcessionReadersPorch/ReaderStoop"))
  field.free();arena.free()
  print("PASS: a three-tile Latch cast cuts the reader’s route from sixteen steps to four, protected and detained outcomes carry forward, and the gate remains open after reload")
+ await verify_readers_stair(draft,edition,guarded,unguarded)
+
+func verify_readers_stair(draft,edition: Dictionary,guarded,unguarded):
+ var archive=draft.index_for("archive")
+ for battle in [guarded,unguarded]:
+  assert(battle.finish_chapter() and battle.chapter==archive)
+ var approach=guarded.forward_approach(guarded.info(),guarded.story_seen)
+ assert(approach.name=="Readers’ stair" and unguarded.forward_approach(unguarded.info(),unguarded.story_seen).is_empty())
+ var final_chapter=draft.index_for("council_roads")
+ for battle in [guarded,unguarded]:
+  var lines=Draft.Outcomes.lines(edition.story,final_chapter,"closing",battle.story_seen)
+  assert(lines.any(func(line):return line.text.contains("runner may come from either end"))==(battle==guarded))
+ var loaded_draft=Draft.new()
+ assert(loaded_draft.decode(draft.encode()).is_empty() and loaded_draft.playtest_problem().is_empty())
+ assert(loaded_draft.compile().content.chapters[archive].forward_approach==approach)
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"archive_readers_stair",Rules.DEFAULT_COMBAT_SEED))
+ assert(game.deployment_slots().slice(4)==["nell","recruit_tem"])
+ game.story_seen.append("opening_"+str(archive))
+
+ var app=load("res://main.tscn").instantiate()
+ var save_path="/private/tmp/poem-readers-stair-%d.json"%Time.get_ticks_usec()
+ app.settings_path="";app.save_path=save_path
+ root.add_child(app);await process_frame
+ app.game=game;app.story=edition.story
+ app.show_formation();await process_frame
+ var base=game.save_data("camp").duplicate(true)
+ var board=app.ui.find_child("FormationBoard",true,false)
+ var toggle=app.ui.find_child("FormationForwardApproach",true,false)
+ var case_tile=Vector2i(29,16)
+ var nell=board.preview_rules.at(Vector2i(2,3))
+ assert(nell.id=="nell")
+ var long_route=Tactics.new().distance_field(board.preview_rules,nell,[case_tile])[Vector2i(2,3)]
+ toggle.button_pressed=true
+ assert(board.start_tiles.slice(4).map(Rules.Winch.point)==[Vector2i(27,14),Vector2i(27,15)])
+ assert(board.preview_rules.at(Vector2i(27,14)).id=="nell" and game.save_data("camp")==base)
+ app.ui.find_child("CancelFormation",true,false).pressed.emit()
+ assert(game.save_data("camp")==base and not game.forward_deployment)
+ app.show_formation();await process_frame
+ app.ui.find_child("FormationForwardApproach",true,false).button_pressed=true
+ app.ui.find_child("ApplyFormation",true,false).pressed.emit()
+ var battle=Rules.new(edition.content)
+ assert(battle.load_game(save_path)=="camp" and battle.forward_deployment)
+ battle.start_battle()
+ assert(battle.at(Vector2i(2,1)).id=="lyra" and battle.at(Vector2i(27,15)).id=="recruit_tem")
+ nell=battle.at(Vector2i(27,14))
+ assert(long_route>=30 and battle.reachable(nell)[case_tile]==4)
+ assert(battle.terrain(Vector2i(26,16))=="#" and battle.move_unit(nell,case_tile))
+ var chest=battle.Treasure.unopened(battle).filter(func(site):return site.id=="counterproof_box")[0]
+ assert(battle.Treasure.open_chest(battle,nell,chest) and battle.turn==1)
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(battle.export_code("battle"))=="battle" and resumed.forward_deployment)
+ assert(chest not in resumed.Treasure.unopened(resumed) and resumed.rewind.use(resumed))
+ assert(resumed.at(Vector2i(27,14)).id=="nell" and chest in resumed.Treasure.unopened(resumed))
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var field=Node3D.new();root.add_child(field);scenery.landscape(field,resumed)
+ assert(field.has_node("ReadersStair"));field.free()
+ await Shutdown.dispose(app)
+ for path in [save_path,save_path+".bak"]:DirAccess.remove_absolute(path)
+ print("PASS: Anwen unlocks the Archive split, Nell can secure the copper before the raid without breaching the partition, and the battle transfer, recall, editor and closing preserve the route")

@@ -2582,8 +2582,10 @@
         "route_arena": true
       },
       "outcomes": [
-        {"at": "opening", "chapter": "steps", "event": "procession_reader", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "Anwen reads both names for the lane. Beneath the silt, the last ward map has room for one. The archivist asks how much of the town he has left out by copying it."}
+        {"at": "opening", "chapter": "steps", "event": "procession_reader", "seen": true, "approach": {"name": "Readers’ stair", "positions": [[27, 14], [27, 15]]}, "lines": [
+          {"speaker": "narrator", "text": "Anwen reads both names for the lane. On the Ward’s map it stops at the water. She takes Lyra down to the last door and lifts the grille with a key worn smooth by the readers."},
+          {"speaker": "narrator", "text": "Through the grille, a stair passes behind the stack partition. There’s room for two people at the top. Anwen used to wait there while the printers folded the petitions."},
+          {"speaker": "lyra", "text": "Show two of ours the footing. They can reach the copper case while the rest of us cross the main intake."}
         ]},
         {"at": "opening", "chapter": "steps", "event": "@detained_procession_reader", "seen": true, "lines": [
           {"speaker": "narrator", "text": "A reader’s sleeve catches on the archive latch. It still has the pin that held Anwen’s petition. The ward clerk brings it back with a receipt for the cloth."}
@@ -2833,6 +2835,10 @@
       "outcomes": [
         {"at": "opening", "chapter": "quay", "event": "@dispatch", "seen": true, "ferry": "pilots_ferry", "lines": [
           {"speaker": "narrator", "text": "The Lantern Quay pilots answer the last name on their manifest with a green flag. Their boat is waiting at the south berth of the mill stream. From the far bank, a footpath climbs straight to the east stair."}
+        ]},
+        {"at": "closing", "chapter": "steps", "event": "procession_reader", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The clerk reaches the lane below the archive and asks which name to enter. Anwen takes him to the two ends of it. At either end a different household comes out to answer."},
+          {"speaker": "lyra", "text": "Leave both on the page. Next winter a runner may come from either end."}
         ]},
         {"at": "opening", "chapter": "archive", "event": "@refuge_kes", "seen": true, "lines": [
           {"speaker": "narrator", "text": "Kes reaches the landing with the baby inside his coat. The lamp keeper has wrapped her in the clean half of an apron. The letters dried folded together. Only the first address comes away intact."},
