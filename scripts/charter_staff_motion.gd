@@ -9,6 +9,7 @@ const POS=Animation.TYPE_POSITION_3D
 const SCL=Animation.TYPE_SCALE_3D
 const CLIP="CharterStaffPrayer"
 const BINDING="CharterStaffBinding"
+const REVIVAL="CharterStaffRevival"
 const PREPARED=.36
 const RELEASED=.54
 const FINISH=1.08
@@ -50,6 +51,23 @@ const LINNET_BINDING=[
  [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
 const BINDINGS={"recruit_meret":MERET_BINDING,"recruit_linnet":LINNET_BINDING}
+const MERET_REVIVAL=[
+ [0.0,Vector3.ZERO,Vector3.BACK,Vector3.UP,Vector3.ZERO,0.0],
+ [.16,Vector3(.09,-.385,.14),Vector3(-.08,-.64,.77),Vector3(.09,.77,.61),Vector3(.17,-.07,.05),.78],
+ [PREPARED,Vector3(.11,-.48,.20),Vector3(-.12,-.56,.85),Vector3(.07,.86,.49),Vector3(.22,-.08,.065),1.0],
+ [RELEASED,Vector3(.06,-.185,.355),Vector3(-.12,.41,.87),Vector3(.02,.88,-.42),Vector3(.14,-.10,.04),1.0],
+ [.74,Vector3(.068,-.16,.28),Vector3(-.10,.42,.87),Vector3(.07,.89,-.43),Vector3(.09,-.05,.02),.92],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const LINNET_REVIVAL=[
+ [0.0,Vector3.ZERO,Vector3.BACK,Vector3.UP,Vector3.ZERO,0.0],
+ [.17,Vector3(.048,-.225,.245),Vector3(-.44,.74,.42),Vector3(.56,-.13,.80),Vector3(.07,.08,-.025),.75],
+ [PREPARED,Vector3(.09,-.025,.257),Vector3(-.39,.87,.29),Vector3(.43,-.14,.90),Vector3(.06,.10,-.035),1.0],
+ [RELEASED,Vector3(.18,.165,.273),Vector3(.12,.98,.16),Vector3(.13,-.15,.98),Vector3(-.12,.12,-.055),1.0],
+ [.76,Vector3(.135,.07,.253),Vector3(-.08,.88,.45),Vector3(.20,-.43,.89),Vector3(-.06,.09,-.025),.88],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const REVIVALS={"recruit_meret":MERET_REVIVAL,"recruit_linnet":LINNET_REVIVAL}
 
 static func poses(clip=CLIP) -> Dictionary:
  return {
@@ -69,10 +87,11 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> Str
  for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
  var prayer=author_clip(ready,opened,rig,arm,chest,neck,GESTURES[id])
  var binding=author_clip(ready,opened,rig,arm,chest,neck,BINDINGS[id])
+ var revival=author_clip(ready,opened,rig,arm,chest,neck,REVIVALS[id])
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
  var library=player.get_animation_library("")
- if library.add_animation(CLIP,prayer)!=OK or library.add_animation(BINDING,binding)!=OK:
+ if library.add_animation(CLIP,prayer)!=OK or library.add_animation(BINDING,binding)!=OK or library.add_animation(REVIVAL,revival)!=OK:
   return "Could not add the Charter staff clips."
  return ""
 

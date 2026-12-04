@@ -57,11 +57,17 @@ func verify_charter_binding(content: Dictionary):
   {"caster":Vector2i(6,4),"recipient":Vector2i(8,4),"status":"frozen"},
   {"caster":Vector2i(9,4),"recipient":Vector2i(10,3),"status":"disoriented"},
   {"caster":Vector2i(6,4),"recipient":Vector2i(5,3),"status":""},
+  {"caster":Vector2i(18,12),"recipient":Vector2i(19,12),"status":"","revive":true},
+  {"caster":Vector2i(21,16),"recipient":Vector2i(19,16),"status":"","revive":true},
  ]
  for order in orders:
-  assert(Debug.start(game,"charter_binding",112))
-  app.make_map();app.show_battle()
+  var reviving=order.get("revive",false)
+  assert(Debug.start(game,"charter_triage" if reviving else "charter_binding",112))
   var caster=game.at(order.caster);var recipient=game.at(order.recipient)
+  if reviving:
+   assert(game.DeathDoor.downed(recipient) and game.can_heal(caster,recipient))
+   game.story_seen.append(preload("res://scripts/commanders.gd").exchange_token(game.chapter,"heal",caster.id))
+  app.make_map();app.show_battle()
   var restorative=order.status.is_empty()
   var old_hp=recipient.hp;var rng=game.rng.state
   app.click_tile(order.caster)
@@ -69,13 +75,15 @@ func verify_charter_binding(content: Dictionary):
   else:app.cast_staff_art(recipient,order.recipient)
   var sampled=false
   var observed_seal=[false]
+  var rising=false
+  var camera_rose=false
   var tracking=false
   var expires=Time.get_ticks_msec()+9000
   while app.busy and Time.get_ticks_msec()<expires:
    await process_frame
    for actor in app.stage.get_children():
     if not actor is Imported or actor.pose_name!="cast" or actor.kind!="staff":continue
-    assert(actor.player.assigned_animation==(CharterStaff.CLIP if restorative else CharterStaff.BINDING))
+    assert(actor.player.assigned_animation==(CharterStaff.REVIVAL if reviving else CharterStaff.CLIP if restorative else CharterStaff.BINDING))
     sampled=true
    var effect=app.stage.get_node_or_null("CombatHeal")
    if is_instance_valid(effect) and not tracking:
@@ -83,12 +91,25 @@ func verify_charter_binding(content: Dictionary):
     var view=app.stage.get_children().filter(func(node):return node is Camera)[0]
     effect.arrived.connect(func():
      assert(view.subject_coverage==Vector2(0,1) and effect.amount.visible)
+     if reviving:
+      assert(view.subjects[1].pose_name=="down" and view.focus.y-view.subjects[1].position.y<.56)
      observed_seal[0]=true,CONNECT_ONE_SHOT)
     tracking=true
+   if reviving and is_instance_valid(effect) and effect.has_arrived:
+    var view=app.stage.get_children().filter(func(node):return node is Camera)[0]
+    var patient=view.subjects[1]
+    if patient.pose_name=="revive":
+     assert(effect.recipient.get_ref()==patient)
+     rising=true
+    if view.focus.y-patient.position.y>.85:camera_rose=true
    if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
   assert(sampled and observed_seal[0] and not app.busy and caster.acted and game.rng.state==rng,"The %s order plays and returns without spending a combat roll" % order.status)
   assert(recipient.hp>old_hp if restorative else recipient.hp==old_hp and game.Conditions.has(game,recipient,order.status))
- print("PASS: Meret’s Freeze and Linnet’s Discord select their binding motions, while the same Vigil staff uses the prayer for healing")
+  if reviving:
+   assert(rising and camera_rose and recipient.acted and not game.DeathDoor.downed(recipient))
+   var loaded=Rules.new(content)
+   assert(loaded.load_game(app.save_path)=="battle" and loaded.at(order.recipient).hp==recipient.hp)
+ print("PASS: the Charter Wardens choose separate heal, hostile binding, and revival gestures. Revival frames the fallen ally, then tracks the rise from either side.")
  await Shutdown.dispose(app)
 
 func verify_sleep():

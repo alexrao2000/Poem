@@ -94,6 +94,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
   for binding in [false,true]:check_staff_signature(actor,rig,id,binding)
+  check_staff_signature(actor,rig,id,false,true)
   assert(actor.select_staff_motion(false))
  if id in ["recruit_tem","recruit_arden"] and unit.get("promotion","").is_empty():
   assert(not layer.identity.cloak.anchor.visible,"The fitted base outfit supplies the visible shoulder layers")
@@ -192,12 +193,12 @@ func check_motion(actor,layer,id: String):
   actor.advance_stride(actor.stride_length*.24)
   assert(is_equal_approx(motion.progress(),actor.stride_phase),"A paused stride samples the same cursor as its feet")
 
-func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool):
+func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool,reviving=false):
  var hand=rig.find_bone("hand_l")
  var shoulder=rig.find_bone("upperarm_l")
  var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
- var name_value=CharterStaff.BINDING if binding else CharterStaff.CLIP
- assert(actor.select_staff_motion(binding) and actor.poses.cast.clip==name_value)
+ var name_value=CharterStaff.REVIVAL if reviving else CharterStaff.BINDING if binding else CharterStaff.CLIP
+ assert(actor.select_staff_motion(binding,reviving) and actor.poses.cast.clip==name_value)
  var clip=actor.player.get_animation(name_value)
  assert(clip!=null and actor.poses.cast_windup.to==actor.poses.cast.from and actor.poses.cast.to==actor.poses.cast_recover.from)
  for joint in CharterStaff.ARM:
@@ -217,13 +218,20 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool):
  for index in 17:
   actor.player.seek(clip.length*index/16.0,true,true);actor.refresh_skeleton()
   assert(source.global_position.is_equal_approx(weapon.to_global(Vector3(0,.78,0))))
-  assert(weapon.global_basis.y.normalized().dot(Vector3.UP)>.85 and weapon.to_global(Vector3(0,-.625,0)).y>=actor.global_position.y+.014)
+  var upright=weapon.global_basis.y.normalized().dot(Vector3.UP)
+  var clearance=weapon.to_global(Vector3(0,-.625,0)).y-actor.global_position.y
+  assert(upright>.85 and clearance>=.014,"%s %s frame %d staff tilt %.3f and floor clearance %.3f"%[id,name_value,index,upright,clearance])
   for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(planted[foot])<.001)
  assert(rig.get_bone_global_pose(hand).origin.is_equal_approx(ready))
  actor.player.seek(CharterStaff.RELEASED,true,true);actor.refresh_skeleton()
  var raised=rig.get_bone_global_pose(hand).origin-rig.get_bone_global_pose(shoulder).origin
  var palm=rig.get_bone_global_pose(hand).basis.x
- if binding:
+ if reviving:
+  actor.player.seek(CharterStaff.PREPARED,true,true);actor.refresh_skeleton()
+  var lowered=rig.get_bone_global_pose(hand).origin-rig.get_bone_global_pose(shoulder).origin
+  assert(raised.y-lowered.y>.15 and raised.z>.21)
+  assert(lowered.y<-.37 and palm.y>.78 if id=="recruit_meret" else raised.y>.11 and palm.z>.75)
+ elif binding:
   assert(raised.z>.25 and (raised.y>-.22 and palm.y<-.83 if id=="recruit_meret" else raised.y>.02 and raised.x>.20 and palm.z>.65))
  else:
   assert(raised.z>.27 and (raised.y<-.24 and palm.y>.88 if id=="recruit_meret" else raised.y>-.10 and palm.z>.68))

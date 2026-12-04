@@ -179,7 +179,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rig.add_child(motion)
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
- if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING]
+ if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL]
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL]
  if tem_motion:motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW,JoryMotion.CRITICAL]

@@ -192,9 +192,10 @@ func number(value) -> bool:
 func finish_flourish(duration=.22) -> Tween:
  return pose("victory_flourish",duration) if poses.has("victory_flourish") else null
 
-func select_staff_motion(binding: bool) -> bool:
- if not player.has_animation(CharterStaff.BINDING):return false
- poses.merge(CharterStaff.poses(CharterStaff.BINDING if binding else CharterStaff.CLIP),true)
+func select_staff_motion(binding: bool,reviving=false) -> bool:
+ var clip=CharterStaff.REVIVAL if reviving else CharterStaff.BINDING if binding else CharterStaff.CLIP
+ if not player.has_animation(clip):return false
+ poses.merge(CharterStaff.poses(clip),true)
  return true
 
 func pose(key: String,duration=.18) -> Tween:

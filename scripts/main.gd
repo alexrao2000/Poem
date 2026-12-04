@@ -4067,27 +4067,29 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			banner.mark_actor(unit.id)
 			var invocation=event.get("staff_art","")
 			var binding=invocation==CombatHeal.RESISTED or invocation in game.Conditions.BASE_ACCURACY
-			var gesture=who is ImportedFighter and who.select_staff_motion(binding)
-			var treatment=int(event.healing)>0 and invocation.is_empty() and not event.get("revived",false)
-			var detail=gesture and not mounted and (treatment or binding)
+			var revived=event.get("revived",false)
+			var rise_time=.45
+			var gesture=who is ImportedFighter and who.select_staff_motion(binding,revived)
+			var treatment=int(event.healing)>0 and invocation.is_empty()
+			var detail=gesture and not mounted and (treatment or binding or revived)
 			director.shot(who.position,whom.position,"gesture" if detail else "invoke",true,mounted,.28)
 			await combat_wait(who.pose("cast_windup",.36))
 			if skip_combat:break
 			await combat_wait(who.pose("cast",.18))
 			if skip_combat:break
 			var recovery=CombatHeal.new();stage.add_child(recovery)
-			var recovery_point=whom.socket_position("recovery" if event.get("revived",false) else "impact")
+			var recovery_point=whom.socket_position("recovery" if revived else "impact")
 			var crystal=fighters.EquipmentVisuals.staff_core(unit.get("item",""))
 			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal,invocation)
 			if detail:
 				recovery.arrived.connect(func():
-					director.cut_to_staff_seal(who.position,whom.position)
+					director.cut_to_staff_seal(who.position,whom.position,rise_time if revived else 0.0)
 					if treatment:
 						var outward=signf(whom.position.x-who.position.x)
 						recovery.place_number_beside(camera.global_basis.x*outward*.86)
 					recovery.amount.layout_text(),CONNECT_ONE_SHOT)
 			else:director.shot(who.position,whom.position,"blessing",true,mounted,CombatHeal.INVOCATION_TIME)
-			if event.get("revived",false):recovery.follow_recipient(whom)
+			if revived:recovery.follow_recipient(whom)
 			while not recovery.has_arrived and not skip_combat:await get_tree().process_frame
 			if skip_combat:recovery.queue_free();break
 			var recipient=b if who==actor else a
@@ -4095,13 +4097,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]))
 			if event.has("staff_art"):caption.show_line(event.staff_art+" · "+recipient.name,"revival")
-			if event.get("revived",false):
-				whom.pose("revive",.45);caption.show_line("REVIVED · ACTION SPENT","revival")
+			if revived:
+				whom.pose("revive",rise_time);caption.show_line("REVIVED · ACTION SPENT","revival")
 			if who is ImportedFighter and who.poses.has("cast_recover"):who.pose("cast_recover",.54)
 			if not await combat_wait(healing_motion):
 				if is_instance_valid(recovery):recovery.queue_free()
 				break
-			if event.get("revived",false):whom.pose("idle",.18)
+			if revived:whom.pose("idle",.18)
 			if not await combat_wait(who.pose("idle",.18)):break
 			continue
 		var shot_mounted=(game.Riding.mounted(unit) or game.Riding.mounted(b)) if assisting else mounted

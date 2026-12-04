@@ -234,11 +234,17 @@ static func staff_detail(caster: Vector3,recipient: Vector3,receiving: bool) -> 
  var radius=3.44 if receiving else 3.38
  return {"anchor":aim+Vector3(sin(angle)*radius,.42,cos(angle)*radius),"focus":aim,"lens":42.0}
 
-func cut_to_staff_seal(caster: Vector3,recipient: Vector3):
+func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0):
  if movement and movement.is_valid():movement.kill()
  var frame=staff_detail(caster,recipient,true)
  subject_coverage=Vector2(0,1)
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens
+ if rise_time>0.0:
+  var low=Vector3.UP*.43
+  anchor-=low;focus-=low
+  movement=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+  movement.tween_property(self,"anchor",frame.anchor,rise_time)
+  movement.tween_property(self,"focus",frame.focus,rise_time)
  apply_frame()
 
 func cut_to_archery_lane(attacker: Vector3,defender: Vector3,mounted: bool):
