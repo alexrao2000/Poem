@@ -591,6 +591,7 @@ func structural_problem(document) -> String:
    if beat is Dictionary and beat.has("ferry") and not valid_text(beat.ferry,32):return "Choose a ferry to launch at deployment."
    if beat is Dictionary and beat.has("signal") and not valid_text(beat.signal,32):return "Choose a signal to light at deployment."
    if beat is Dictionary and beat.has("cache") and not valid_text(beat.cache,32):return "Choose a chest to stock at deployment."
+   if beat is Dictionary and not beat.get("truce",false) is bool:return "Choose whether this outcome offers a commander’s ceasefire."
    if beat is Dictionary and beat.has("reserve_route"):
     var route=beat.reserve_route
     if not route is Dictionary or not valid_text(route.get("name"),80) or not point_valid(route.get("position")):
@@ -1426,6 +1427,7 @@ func route_link_problem(index: int) -> String:
  var deliveries={}
  var diversions={}
  var has_approach=false
+ var has_truce=false
  var ferries=Rules.Ferries.sites(chapter.level).map(func(site):return site.id)
  var signals=Rules.Fog.opening_signal_sites(chapter.level).map(func(site):return site.id)
  var chests=Rules.Treasure.chests(chapter.level).map(func(site):return site.id)
@@ -1433,6 +1435,9 @@ func route_link_problem(index: int) -> String:
  for beat in data.chapters[index].get("outcomes",[]):
   var source=index_for(beat.chapter)
   if source<0 or source>index or (source==index and beat.at=="opening"):return "Choose a battlefield event that happens before this conversation."
+  if beat.get("truce",false):
+   if has_truce or beat.at!="opening" or not Rules.Surrender.supports_truce(chapter.level):return "Give a battle with one commander and a held standard one ceasefire condition during the opening."
+   has_truce=true
   if beat.has("bridge"):
    var span=Outcomes.bridge_tiles(beat.bridge).map(Rules.Winch.point)
    if beat.at!="opening" or span not in available_bridges:
@@ -1699,6 +1704,9 @@ func compile(include_save_signature=true) -> Dictionary:
      level.reserve_routes[beat.reserve_route.name]=route
     if beat.has("approach"):
      level.forward_approach=beat.approach.merged({"token":outcome_token,"seen":beat.seen}).duplicate(true)
+    if beat.get("truce",false):
+     level.commander_truce={"token":outcome_token,"seen":beat.seen}
+     level.track_commander_fate=true
     cinematic.outcomes.append({"at":beat.at,"token":outcome_token,"seen":beat.seen,"lines":beat.lines.duplicate(true)})
   scenes.append(cinematic)
  var roster_by_id={}

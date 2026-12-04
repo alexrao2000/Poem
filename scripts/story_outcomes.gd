@@ -4,11 +4,13 @@ extends RefCounted
 const DISPATCH="@dispatch"
 const COMMANDER_SURVIVES="@commander_survives"
 const COMMANDER_FALLS="@commander_falls"
+const COMMANDER_TRUCE="@commander_truce"
 const SIGNAL_RELAY="@signal_relay"
 const RAISED_DECK="@deck_raised_"
 const Readings=preload("res://scripts/public_readings.gd")
 const GearDrops=preload("res://scripts/recovered_gear.gd")
 const Civilians=preload("res://scripts/civilian_escort.gd")
+const Surrender=preload("res://scripts/field_surrender.gd")
 const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
 const BRANCH_LIMIT=24
 const ENCOUNTER_LIMIT=8
@@ -51,6 +53,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  if level.get("enemies",[]).size()+level.get("hard_enemies",[]).size()>1:ids.append_array(["@safe_conduct","@impound_arms"])
  if not level.get("enemies",[]).is_empty() and level.get("objective") in ["seize","defend","survive"]:
   ids.append_array(COMMANDER_EVENTS)
+ if Surrender.supports_truce(level):ids.append(COMMANDER_TRUCE)
  return ids
 
 static func token(index: int,event: String) -> String:
@@ -64,7 +67,8 @@ static func token(index: int,event: String) -> String:
  if event=="@press_broken":return preload("res://scripts/armored_press.gd").token(index)
  var road=preload("res://scripts/campaign_forks.gd").EVENTS.find(event)
  if road>=0:return preload("res://scripts/campaign_forks.gd").token(index,road)
- if event in ["@safe_conduct","@impound_arms"]:return preload("res://scripts/field_surrender.gd").story_token(index,"pass" if event=="@safe_conduct" else "arms")
+ if event==COMMANDER_TRUCE:return Surrender.story_token(index,Surrender.TRUCE)
+ if event in ["@safe_conduct","@impound_arms"]:return Surrender.story_token(index,Surrender.PASS if event=="@safe_conduct" else Surrender.ARMS)
  if event in COMMANDER_EVENTS:return "victory_%d_%s"%[index,event.trim_prefix("@")]
  if event.begins_with("@detained_"):return "civilian_taken_%d_%s"%[index,event.trim_prefix("@detained_")]
  if event.begins_with(Civilians.REFUGE_EVENT):return Civilians.sheltered_elsewhere(index,event.trim_prefix(Civilians.REFUGE_EVENT))
@@ -123,11 +127,13 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if event=="@impound_arms":title="Impounded surrendered arms"
    if event==COMMANDER_SURVIVES:title="Commander survived the victory"
    if event==COMMANDER_FALLS:title="Commander fell before victory"
+   if event==COMMANDER_TRUCE:title="Accepted a commander’s ceasefire"
    result.append({"chapter":chapter.key,"event":event,"label":"%02d · %s · %s"%[source+1,chapter.level.place,title]})
  return result
 
 static func commander_victory_token(game) -> String:
  if not game.info().get("track_commander_fate",false) or game.completed or game.result()!="victory":return ""
+ if token(game.chapter,COMMANDER_TRUCE) in game.story_seen:return token(game.chapter,COMMANDER_SURVIVES)
  for unit in game.units:
   if unit.team=="enemy" and unit.get("boss",false) and not unit.get("co_commander",false):
    return token(game.chapter,COMMANDER_SURVIVES if unit.hp>0 else COMMANDER_FALLS)

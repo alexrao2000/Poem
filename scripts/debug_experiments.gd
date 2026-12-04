@@ -114,6 +114,7 @@ const SETUPS=[
  {"id":"archive_covered_retreat","title":"Last off the service bridge","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","covered_retreat","tactical_rewind"],"rules":"Arden is carrying Tem and has already spent his action. Sable holds the west end of the service bridge. Mara is ready to cut it when the company is clear.","steps":"Select Sable, open Assist an ally, and choose Covering withdrawal for Arden. After both step back, strike the service bridge with Mara’s throwing axe."},
  {"id":"archive_lamp_refuge","title":"One door for Kes","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"Sable is with Kes and the baby. The lamp room is one step south of Kes. The bindery is across the west aisle, where he can dry the forwarding letters.","steps":"Select Sable and choose Guide Kes to the lamp room. End the phase to see him shelter. Use Phase recall to let him continue to the bindery and preserve the north-saddle lead."},
  {"id":"council_countermarch","title":"The flag above the rail","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"Vey is still guarding the paved road. Lyra is one step from the council standard and Sable has yet to take the abbey flag.","steps":"Move Lyra one square north onto the council standard, then end the phase. Vey heads for the steps, leaving the road that Jory needs. Replay and leave the flag empty to see her hold position."},
+ {"id":"council_ceasefire","title":"The roll at the rail","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["surrender","tactical_rewind","hard_campaign"],"rules":"The muster roll reached the council. Lyra and Sable hold the standards. Jory stands beside Vey on the paved road.","steps":"Select Jory and offer Vey a ceasefire. She leaves the field alive. End the phase to hold both flags while the capital relief arrives, or recall the phase to compare Vey's counterattack."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
  {"id":"steps_lease_receipts","title":"Two turns on the lower stair","chapter":23,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"The signed leases from Mill Gate delay the Watch relief until enemy phase five. The Granite reserve marches on its usual orders.","steps":"Read the arrival time at the war council, then deploy. Inspect the amber approach on the lower street. The relief still comes from that square, two phases later."},
  {"id":"steps_encircle","title":"Three sides of the stair","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["encircle","tactical_rewind","durability"],"rules":"Arden has the top of the stair. Sable holds the east landing. Lyra faces the wounded guard from below, with a seal bearer behind her.","steps":"Have Lyra target the Upper stair guard. Compare the ordinary forecast with Encircle, then confirm. If Arden or Sable spends their action first, the formation closes. Phase recall lets you try either approach again."},
@@ -369,11 +370,15 @@ static func start(game,id: String,seed_value: int) -> bool:
    var raid=game.Outcomes.token(setup.chapter-1,"@raid_counterproof_box")
    var approach=game.ReserveOrders.alternate_arrival(level,"East terrace outriders",[raid])
    if approach.is_empty() or game.Winch.point(approach.position)!=Vector2i(31,21):return false
- if id=="council_countermarch":
+ if id in ["council_countermarch","council_ceasefire"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Council War Table" or level.deployment<COUNTERMARCH_COMPANY.size():return false
   if not COUNTERMARCH_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if level.enemies[0].get("ai","")!="retake" or game.Winch.point(level.objective_position)!=Vector2i(37,3):return false
+  if id=="council_ceasefire":
+   var truce=level.get("commander_truce",{})
+   if truce.get("token")!=game.Outcomes.token(setup.chapter-1,"roll_call") or not truce.get("seen",false):return false
+   if game.standard_tiles(level).size()!=2 or game.Winch.point(level.enemies[0].position)!=Vector2i(34,9) or level.map[9][35] in ["#","~"]:return false
  if id=="aqueduct_sluice" and (game.Flood.stop_scene(game.content.chapters[setup.chapter])!="upper_sluice" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("petra",{}).get("join",99)>setup.chapter or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="aqueduct_cistern":
   var level=game.content.chapters[setup.chapter]
@@ -913,8 +918,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   var ferry=game.Ferries.sites(game.info()).filter(func(site):return site.id=="pilots_ferry")[0]
   game.story_seen.append(ferry.ferry.launch.token)
   if id=="council_stolen_towpath":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"@raid_counterproof_box"))
- if id=="council_countermarch":
+ if id in ["council_countermarch","council_ceasefire"]:
   game.deployed=COUNTERMARCH_COMPANY.keys()
+  if id=="council_ceasefire":game.story_seen.append(game.info().commander_truce.token)
   for member in game.roster:
    if member.id in game.deployed and member.level<21:game.award_xp(member,100*(21-int(member.level))-int(member.xp))
  if id in ["bent_drovers_cut","bent_emergency_evacuation"]:game.deployed=["lyra","oren","ivo","recruit_sable"]
@@ -1574,9 +1580,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   tem.hp=0;game.DeathDoor.fall(game,tem)
   if not game.DeathDoor.rescue(game,game.at(ARCHIVE_WITHDRAWAL.recruit_arden),tem):return false
   game.rewind.begin_phase(game)
- elif id=="council_countermarch":
+ elif id in ["council_countermarch","council_ceasefire"]:
+  var placements=COUNTERMARCH_COMPANY.duplicate()
+  if id=="council_ceasefire":
+   var flags=game.capture_tiles()
+   placements.merge({"lyra":flags[0],"recruit_jory":Vector2i(35,9),"recruit_sable":flags[1]},true)
   for member in game.living("player"):
-   var tile=COUNTERMARCH_COMPANY[member.id];member.x=tile.x;member.y=tile.y
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   game.rewind.begin_phase(game)
  elif id=="council_stolen_towpath":
   game.turn=6

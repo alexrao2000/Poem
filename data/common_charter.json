@@ -2932,6 +2932,7 @@
           "chapter": "archive",
           "event": "roll_call",
           "seen": true,
+          "truce": true,
           "guard": {
             "standard": "witness",
             "company": "Witness Plain Carters"
@@ -3017,6 +3018,13 @@
           "lines": [
             {"speaker": "narrator", "text": "Vey’s chair stays empty. A Ward corporal lays a roll of bridge tools across it while the clerk reads her order a second time."},
             {"speaker": "lyra", "text": "Take the tools to the landing. Ask the crews what the first watch needs, then come back and tell the council yourself."}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "council_roads", "event": "@commander_truce", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "Vey folds her copy of the muster roll across the old crease. One of the men whose name is on it has come to the landing in his work clothes."},
+            {"speaker": "dame_vey", "text": "Your captain put you down for the east stair. I've struck that order through. Will you show me how to sound the channel?"}
           ]
         }
       ],

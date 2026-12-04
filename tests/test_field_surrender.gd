@@ -1,6 +1,7 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 func _initialize():call_deferred("run")
 
 func surround(game,foe):
@@ -64,6 +65,7 @@ func run():
  assert(game.trials.restart(game));game.start_battle()
  assert(game.surrenders.is_empty() and game.convoy.is_empty())
  await check_commands(edition.content)
+ await check_ceasefire(edition)
  print("PASS: supported capture, immunity, one-third threshold, no death, reserve disclosure, story, chest keys, victory-only weapon recovery, retry and battle/camp save migration")
  quit()
 
@@ -93,3 +95,59 @@ func check_commands(content):
  assert(app.screen=="battle" and app.cursor_tile==app.game.pos(wave.unit))
  await preload("helpers/game_shutdown.gd").dispose(app)
  await process_frame
+
+func check_ceasefire(edition: Dictionary):
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-ceasefire-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"council_ceasefire",58763) and game.result().is_empty())
+ var jory=game.at(Vector2i(35,9));var vey=game.at(Vector2i(34,9))
+ assert(jory.id=="recruit_jory" and vey.id=="enemy_0" and vey.hp==vey.max_hp)
+ var roll=game.info().commander_truce.token
+ game.story_seen.erase(roll)
+ assert(not game.Surrender.can_truce(game,jory,vey))
+ game.story_seen.append(roll)
+ var standard=game.objective_position();var bearer=game.at(standard)
+ bearer.y+=1
+ assert(not game.Surrender.can_truce(game,jory,vey))
+ bearer.y=standard.y
+ assert(game.Surrender.can_truce(game,jory,vey) and not game.Surrender.can_accept(game,jory,vey))
+ game.rewind.begin_phase(game)
+ var before=game.save_data("battle").duplicate(true)
+ app.game=game;app.selected=jory;app.preferences.values.auto_end=false
+ app.make_map(false);app.show_battle();await process_frame
+ app.side.get_node("OfferCeasefire").pressed.emit()
+ assert(app.screen=="surrender" and game.save_data("battle")==before)
+ assert(not app.ui.find_children("*","Button",true,false).any(func(button):return button.text.begins_with("Impound")))
+ app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Return to battle")[0].pressed.emit()
+ assert(app.screen=="battle" and game.save_data("battle")==before)
+ app.side.get_node("OfferCeasefire").pressed.emit()
+ app.ui.find_child("AcceptCeasefire",true,false).pressed.emit()
+ while app.busy:await process_frame
+ assert(app.screen=="battle" and not app.unit_nodes.has(vey.id))
+ assert(vey.hp==vey.max_hp and jory.acted and game.result().is_empty())
+ var resumed=Rules.new(edition.content)
+ assert(resumed.load_game(app.campaign_save_path())=="battle" and resumed.at(Vector2i(34,9))==null)
+ var missing_roll=resumed.save_data("battle").duplicate(true)
+ missing_roll.story_seen.erase(roll)
+ assert(not resumed.valid_save(missing_roll))
+ assert(game.rewind.use(game) and game.at(Vector2i(34,9)).id=="enemy_0")
+ resumed.begin_enemy_phase()
+ assert(resumed.standard_hold_turn==resumed.turn and resumed.result().is_empty())
+ assert(resumed.living("enemy").any(func(unit):return unit.name=="Capital relief infantry"))
+ var contested=Rules.new(edition.content)
+ assert(contested.import_code(resumed.export_code("battle"))=="battle")
+ contested.at(standard).y+=1
+ contested.next_player_turn()
+ assert(contested.result().is_empty())
+ resumed.next_player_turn()
+ assert(resumed.result()=="victory")
+ var survived=resumed.Outcomes.commander_victory_token(resumed)
+ assert(survived==resumed.Outcomes.token(resumed.chapter,resumed.Outcomes.COMMANDER_SURVIVES))
+ assert(resumed.finish_chapter() and survived in resumed.story_seen)
+ var lines=resumed.Outcomes.lines(edition.story,resumed.chapter,"closing",resumed.story_seen)
+ assert(lines.any(func(line):return line.text.contains("sound the channel")))
+ await preload("helpers/game_shutdown.gd").dispose(app)
+ await process_frame
+ print("PASS: the muster roll enables a full-health ceasefire with Vey, preserves the counterattack and both flags, and selects the living commander and ceasefire endings")

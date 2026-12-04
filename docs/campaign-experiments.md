@@ -399,6 +399,8 @@ Enable **Field surrender**. Inspect a soldier to see the HP threshold. At one-th
 
 At the Bent Mile, the terms offered change whom Lyra meets at the kiln. In the campaign editor, a later opening or closing can respond to **Granted safe conduct** or **Impounded surrendered arms** in an earlier chapter.
 
+In **The Roads We Keep**, the Drowned Archive’s muster roll opens a ceasefire with Dame Vey. Enable **Field surrender**, hold both standards, and put a ready ally beside her. **Offer ceasefire** spends that ally’s action and lets Vey withdraw at any health. The remaining companies can still contest both flags, and the Hard-mode capital relief still arrives. If the company holds through the enemy phase, Vey attends the signing and answers one of the people listed on the roll. Try **The roll at the rail** in Debug.
+
 ## Raids on supply posts
 
 Enable **Raids on supply posts** before deploying at the Bent Mile. The Foraging gang enters from the southwest on enemy phase three and heads for the West flour shed. Finish an allied action on the shed’s tile to send its flour on to the kiln and bring the visitor’s tonic stock back to two. Blocking the tile or stopping the gang buys time. If the gang reaches it first, it spends its action taking the supplies. The next chapter shows the result. Suspending or changing the switch preserves whichever outcome already happened.

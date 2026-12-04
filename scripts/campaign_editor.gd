@@ -1254,6 +1254,15 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
      field_label(panel,"Stock chest at deployment",cache)
     build_reserve_route(panel,record,beat,index)
     build_forward_approach(panel,record,beat,index)
+    if Draft.Rules.Surrender.supports_truce(record.level) or beat.has("truce"):
+     var truce=CheckButton.new();truce.name="OutcomeTruce"+str(index)
+     truce.text="Allow a commander’s ceasefire"
+     truce.tooltip_text="An adjacent ally can offer a ceasefire with Field surrender enabled and every standard held."
+     truce.button_pressed=beat.get("truce",false);panel.add_child(truce)
+     truce.toggled.connect(func(enabled):
+      if enabled:beat.truce=true
+      else:beat.erase("truce")
+      changed())
     var posts=draft.local_guard_posts(selected)
     if not posts.is_empty() or beat.has("guard"):
      var guard=beat.get("guard",{})

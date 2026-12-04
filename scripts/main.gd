@@ -1064,6 +1064,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("82bdb49ea5f03e67e5fa58fc9f567602ec6348fdb0d6e3d90753f0dd03750647")
 		roads_between_template.content.prior_charter_signatures.push_front("2017690ac1abd58b2d80e4b1c12f518089ba20a2630869a86f19978625522e03")
 		roads_between_template.content.prior_charter_signatures.push_front("d9b68c12c2941f0958c03338e2259f5bdc574b607a3e6f822dee446027ef3698")
+		roads_between_template.content.prior_charter_signatures.push_front("d834ca62f6089646793976d50db3773f2be3832c1a67227b472cbe84bbe87819")
 		roads_between_template.content.prior_charter_signatures.push_front("ec129f4f16bc98b7610a2d2abb04a4b09deeb49b088215e3580d032ea8d81ddf")
 		roads_between_template.content.prior_charter_signatures.push_front("77abc0e8dd8fb17937f3e9c902b6d486512d8b75804a93e7b699e0cf3da1a378")
 		roads_between_template.content.prior_charter_signatures.push_front("f50b0820b0c4eed81d1dcda12614cdcbcae349dc23e357c4a20b1b8b528c9f6c")
@@ -1738,6 +1739,8 @@ func mission_brief(chapter: Dictionary) -> String:
 		if stop.x>=0:brief+=" Complete the tile event at (%d, %d) to stop it."%[stop.x,stop.y]
 	if game.trials.flags.high_ground and not chapter.get("ridges",[]).is_empty():
 		brief+=" Raised terraces favor downhill attacks. Check the forecast before attacking from the road below."
+	if game.trials.flags.surrender and game.Surrender.truce_ready(chapter,game.story_seen):
+		brief+=" Hold every standard, then send an ally beside the commander to offer a ceasefire. The remaining troops will still contest the standards."
 	return brief
 
 func objective_text(chapter: Dictionary={}) -> String:
@@ -2252,6 +2255,8 @@ func update_side(presentation_sight=null):
 					button_in(side,"Steal "+what+" from "+enemy.name,func():steal_field_item(enemy,what),busy)
 				if game.Surrender.can_accept(game,selected,enemy):
 					button_in(side,"Offer terms to "+enemy.name,show_surrender.bind(enemy),busy)
+				if game.Surrender.can_truce(game,selected,enemy):
+					button_in(side,"Offer ceasefire",show_surrender.bind(enemy,true),busy).name="OfferCeasefire"
 				if game.Parley.can_talk(game,selected,enemy):
 					InterfaceSkin.primary(button_in(side,"Talk to "+enemy.name,field_talk.bind(enemy),busy))
 			for talk in game.Parley.ally_talks(game):
@@ -3381,10 +3386,18 @@ func present_breach(site: Dictionary):
 		while not done[0]:await get_tree().process_frame
 		show_battle()
 
-func show_surrender(foe: Dictionary):
-	if busy or selected==null or not game.Surrender.can_accept(game,selected,foe):return
+func show_surrender(foe: Dictionary,ceasefire=false):
+	if busy or selected==null:return
+	var eligible=game.Surrender.can_truce(game,selected,foe) if ceasefire else game.Surrender.can_accept(game,selected,foe)
+	if not eligible:return
 	screen="surrender";reset_ui()
 	var frame=menu_panel(690);var list=scrolling_column(frame)
+	if ceasefire:
+		label_in(list,"Ceasefire with "+foe.name,32,GOLD)
+		label_in(list,"%s spends their action. %s leaves the field alive. Hold every standard through the next enemy phase to win."%[selected.name,foe.name],19)
+		InterfaceSkin.primary(button_in(list,"Accept the ceasefire",accept_surrender.bind(foe,game.Surrender.TRUCE))).name="AcceptCeasefire"
+		button_in(frame,"Return to battle",show_battle)
+		return
 	label_in(list,"Terms for "+foe.name,32,GOLD)
 	label_in(list,"%s spends their action. The prisoner leaves the field alive and hands over any chest keys."%selected.name,19)
 	var reserve=game.Surrender.next_report(game)
@@ -3400,7 +3413,7 @@ func show_surrender(foe: Dictionary):
 func accept_surrender(foe: Dictionary,terms: String):
 	if busy or selected==null or not action_save_ready():return
 	if not game.Surrender.accept(game,selected,foe,terms) or not checkpoint_action("surrender"):return
-	var note=foe.name+" accepted safe conduct." if terms==game.Surrender.PASS else foe.name+" surrendered "+game.item_for(foe).name+"."
+	var note=foe.name+" accepted the ceasefire." if terms==game.Surrender.TRUCE else foe.name+" accepted safe conduct." if terms==game.Surrender.PASS else foe.name+" surrendered "+game.item_for(foe).name+"."
 	if game.surrenders[foe.id].has("reserve"):note+=" A reserve report is on the map."
 	play_sfx("select");show_battle();show_notice(note);finish_action()
 

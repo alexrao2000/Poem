@@ -3,6 +3,23 @@ extends RefCounted
 ## reaches the wagon on victory. Each safe conduct can identify one reserve.
 const PASS="pass"
 const ARMS="arms"
+const TRUCE="truce"
+
+static func supports_truce(level: Dictionary) -> bool:
+ var formation=level.get("enemies",[])
+ return level.get("objective")=="seize" and level.get("hold_enemy_phase",false) and not formation.is_empty() and not formation.any(func(foe):return foe.get("co_commander",false))
+
+static func truce_ready(level: Dictionary,seen: Array) -> bool:
+ var order=level.get("commander_truce",{})
+ return not order.is_empty() and (order.token in seen)==order.seen
+
+static func can_truce(game,actor: Dictionary,foe: Dictionary) -> bool:
+ if not game.trials.flags.surrender or not truce_ready(game.info(),game.story_seen):return false
+ if actor not in game.units or actor.team!="player" or not game.can_act(actor):return false
+ if foe not in game.units or foe.id!="enemy_0" or foe.team!="enemy" or not foe.get("boss",false) or foe.hp<=0:return false
+ if not game.Fog.known(game,game.pos(foe)) or game.distance(actor,foe)!=1:return false
+ var standards=game.capture_tiles()
+ return not standards.is_empty() and standards.all(game.ally_holds_standard)
 
 static func eligible(foe: Dictionary) -> bool:
  return not foe.has("press_role") and foe.team=="enemy" and not foe.get("boss",false) and not foe.has("parley_id") and foe.hp>0
@@ -42,12 +59,14 @@ static func reports(game) -> Array:
  return lines
 
 static func accept(game,actor: Dictionary,foe: Dictionary,terms: String) -> bool:
- if terms not in [PASS,ARMS] or not can_accept(game,actor,foe):return false
+ if terms==TRUCE:
+  if not can_truce(game,actor,foe):return false
+ elif terms not in [PASS,ARMS] or not can_accept(game,actor,foe):return false
  var entry={"terms":terms}
  if terms==ARMS:
   if not can_impound(game,foe):return false
   entry.kit=game.Supply.record(foe,foe.item)
- else:
+ elif terms==PASS:
   var wave=next_report(game)
   if not wave.is_empty():entry.reserve=wave.unit.id
  game.Treasure.award_keys(game,game.Treasure.held_keys(game,foe))
@@ -80,16 +99,22 @@ static func index_of(id,formation: Array) -> int:
 static func valid(game,data: Dictionary,active: Dictionary) -> bool:
  var receipts=data.get("surrenders",{})
  if not receipts is Dictionary:return false
- if receipts.is_empty():return true
  var level=game.content.chapters[int(data.chapter)]
+ var seen=data.get("story_seen",[])
+ var has_truce=story_token(int(data.chapter),TRUCE) in seen
+ if data.stage=="battle" and has_truce!=(receipts.get("enemy_0",{})=={"terms":TRUCE}):return false
+ if receipts.is_empty():return true
  var formation=level.enemies+level.get("hard_enemies",[])
- if data.stage!="battle" or receipts.size()>=formation.size():return false
+ if data.stage!="battle" or receipts.size()>formation.size()-int(not has_truce):return false
  var reports_seen=[]
  for id in receipts:
   var index=index_of(id,formation);var entry=receipts[id]
+  if id=="enemy_0" and entry=={"terms":TRUCE}:
+   if active.has(id) or not truce_ready(level,seen):return false
+   continue
   if index<0 or active.has(id) or not entry is Dictionary:return false
   var terms=entry.get("terms","")
-  if terms not in [PASS,ARMS] or story_token(int(data.chapter),terms) not in data.get("story_seen",[]):return false
+  if terms not in [PASS,ARMS] or story_token(int(data.chapter),terms) not in seen:return false
   if terms==ARMS:
    var kit=entry.get("kit")
    var previous=game.content.get("previous_enemy_items",{}).get(int(data.chapter),{}).get(id,[])

@@ -486,7 +486,7 @@ func start_battle():
 	last_venom.clear()
 	Raids.reset_transit(self)
 	bell_uses.clear();wall_damage.clear();surrenders.clear()
-	for terms in [Surrender.PASS,Surrender.ARMS]:story_seen.erase(Surrender.story_token(chapter,terms))
+	for terms in [Surrender.PASS,Surrender.ARMS,Surrender.TRUCE]:story_seen.erase(Surrender.story_token(chapter,terms))
 	if info().get("track_commander_fate",false):
 		for event in Outcomes.COMMANDER_EVENTS:story_seen.erase(Outcomes.token(chapter,event))
 	civilian_tiles.clear();evacuated.clear()
