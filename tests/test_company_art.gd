@@ -448,31 +448,41 @@ func check_jory_throw(actor,rig: Skeleton3D):
  await actor.pose("idle",.008).finished
 
 func check_arden_cut(actor,rig: Skeleton3D):
- var clip=actor.player.get_animation(ArdenMotion.CLIP)
  var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
  var arms=["upperarm_l","lowerarm_l","upperarm_r","lowerarm_r","hand_r"].map(func(bone):return rig.find_bone(bone))
  var pelvis=rig.find_bone("pelvis")
  assert(actor.poses.windup.clip==ArdenMotion.CLIP and not actor.model.get_meta("passing_cut"))
+ assert(actor.poses.critical_windup.clip==ArdenMotion.CRITICAL)
  assert(actor.poses.critical_windup.duration>actor.poses.windup.duration)
  assert(actor.poses.windup.to==actor.poses.strike.from and actor.poses.strike.to==actor.poses.recover.from)
- actor.player.stop();actor.player.play(ArdenMotion.CLIP)
- actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
- var stance=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
- var ready=rig.get_bone_global_pose(pelvis).origin
- var previous=[]
- for step in range(ceili(clip.length*100)+1):
-  actor.player.seek(minf(step*.01,clip.length),true,true);actor.refresh_skeleton()
-  for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(stance[foot])<.002)
-  for point in actor.weapon_trail_points():assert(point.y>actor.global_position.y+.45)
-  var next=arms.map(func(bone):return rig.get_bone_pose_rotation(bone))
-  if not previous.is_empty():
-   for index in next.size():assert(previous[index].angle_to(next[index])<.31)
-  previous=next
- for time in [ArdenMotion.SET,ArdenMotion.REGUARD]:
-  actor.player.seek(time,true,true);actor.refresh_skeleton()
-  var edge=actor.weapon_trail_points()
-  assert(edge[0].direction_to(edge[1]).y>.85)
-  assert(rig.get_bone_global_pose(pelvis).origin.y<ready.y-.03)
+ for clip_name in [ArdenMotion.CLIP,ArdenMotion.CRITICAL]:
+  var clip=actor.player.get_animation(clip_name)
+  actor.player.stop();actor.player.play(clip_name)
+  actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+  var stance=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+  var ready=rig.get_bone_global_pose(pelvis).origin
+  var previous=[]
+  for step in range(ceili(clip.length*100)+1):
+   actor.player.seek(minf(step*.01,clip.length),true,true);actor.refresh_skeleton()
+   for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(stance[foot])<.002)
+   var floor_margin=.45 if clip_name==ArdenMotion.CLIP else .25
+   for point in actor.weapon_trail_points():assert(point.y>actor.global_position.y+floor_margin)
+   var next=arms.map(func(bone):return rig.get_bone_pose_rotation(bone))
+   if not previous.is_empty():
+    var max_step=.31 if clip_name==ArdenMotion.CLIP else .41
+    for index in next.size():assert(previous[index].angle_to(next[index])<max_step)
+   previous=next
+  for time in [ArdenMotion.SET,ArdenMotion.REGUARD]:
+   actor.player.seek(time,true,true);actor.refresh_skeleton()
+   var edge=actor.weapon_trail_points()
+   var blade=edge[0].direction_to(edge[1])
+   if time==ArdenMotion.SET and clip_name==ArdenMotion.CRITICAL:
+    var grip=actor.to_local(edge[0])
+    var guard=grip.direction_to(actor.to_local(edge[1]))
+    assert(guard.y>.43 and guard.z>.32 and grip.x>.30 and grip.y>1.60)
+    assert(rig.get_bone_global_pose(pelvis).origin.y<ready.y-.10)
+   else:
+    assert(blade.y>.85 and rig.get_bone_global_pose(pelvis).origin.y<ready.y-.03)
  for direction in [-1,1]:
   actor.rotation.y=-direction*PI*.5;actor.force_update_transform()
   for critical in [false,true]:
@@ -481,10 +491,11 @@ func check_arden_cut(actor,rig: Skeleton3D):
    await actor.pose("critical_windup" if critical else "windup",.008).finished
    await actor.pose("strike",.008).finished
    var edge=actor.weapon_trail_points()
-   assert(actor.player.assigned_animation==ArdenMotion.CLIP)
+   var expected=ArdenMotion.CRITICAL if critical else ArdenMotion.CLIP
+   assert(actor.player.assigned_animation==expected)
    assert(Geometry3D.get_closest_point_to_segment(point,edge[0],edge[1]).distance_to(point)<.006)
    await actor.pose("recover",.008).finished
-   assert(actor.player.assigned_animation==ArdenMotion.CLIP)
+   assert(actor.player.assigned_animation==expected)
   actor.clear_aim()
  actor.rotation.y=0
 

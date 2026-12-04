@@ -1135,6 +1135,10 @@ Each of the six Charter recruits now has a pair of expression portraits drawn fr
 
 The six expression sheets use Godot’s texture import compression at quality 0.96. The four commander atlases use 0.99. All ten retain their dimensions and exact alpha from the original PNGs, and the source art remains available for future edits. A decode comparison measured mean color error between 1.27 and 2.36 on the 255-point scale. The ten imported textures occupy 8.66 MB less in both builds.
 
+### Arden’s descending cut
+
+For a critical sword strike, Arden lowers his stance and draws the blade behind his shoulder. The camera leaves room above the raised sword, then follows the descending arc into the opponent. His Vanguard, Standard Bearer and Dawnblade outfits share the cut and its return to high guard. The baked motion plants both feet and uses the live contact solver for the final blow.
+
 ## Commander forecast portraits
 
 All 25 named commanders use transparent busts in the combat forecast so the map stays readable behind the card. The seven forecast sheets are under `assets/portraits/forecast-commanders-*.webp`. The atlas rectangles in `data/commander_forecast_portraits.json` follow the visible silhouette gutters. Dialogue, briefings and critical close-ups draw from the original portrait sheets.

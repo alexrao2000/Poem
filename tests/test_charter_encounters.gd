@@ -51,7 +51,7 @@ func run():
 			if unit.weapon=="staff" and training.is_empty():await check_staff_exchange(app,patient)
 			if id=="recruit_tem" and training in ["","sharpshooter"]:await check_bow_exchange(app,patient)
 			if id=="recruit_jory" and training in ["","outrider"]:await check_rider_exchange(app,patient)
-			if id=="recruit_arden" and training.is_empty():await check_arden_exchange(app,patient)
+			if id=="recruit_arden" and training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
 			if id=="recruit_sable" and training.is_empty():await check_sable_exchange(app,patient)
 			app.show_battle_menu()
 			var link=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0]
@@ -198,13 +198,26 @@ func check_rider_exchange(app,foe: Dictionary):
 	assert(approached if range_tiles==1 else close_view)
 	print("PASS: Jory completes the mounted ", "approach, brace, thrust and recovery" if range_tiles==1 else "two-tile javelin throw", " through battle")
 
-func check_arden_exchange(app,foe: Dictionary):
+func check_arden_exchange(app,foe: Dictionary,critical: bool):
 	var escort=app.selected
+	if critical:
+		var forecast=app.game.forecast(escort,foe)
+		var seeded=false
+		for seed_value in range(1,512):
+			app.game.rng.seed=seed_value
+			var state=app.game.rng.state
+			if app.game.roll_weapon_hit(forecast.hit) and app.game.rng.randi_range(0,99)<forecast.crit:
+				app.game.rng.state=state
+				seeded=true
+				break
+		assert(seeded)
 	app.click_tile(app.game.pos(foe))
 	assert(app.target.id==foe.id)
+	var clip=ArdenMotion.CRITICAL if critical else ArdenMotion.CLIP
 	var saw_set=false
 	var saw_contact=false
 	var saw_guard=false
+	var overhead_in_frame=false
 	app.player_attack()
 	while app.busy:
 		await process_frame
@@ -212,17 +225,25 @@ func check_arden_exchange(app,foe: Dictionary):
 		if actors.is_empty():continue
 		var actor=actors[0]
 		var edge=actor.weapon_trail_points()
-		if actor.pose_name in ["windup","critical_windup"]:
-			assert(actor.player.assigned_animation==ArdenMotion.CLIP)
-			saw_set=saw_set or edge[0].direction_to(edge[1]).y>.85
-		if actor.pose_name=="strike" and app.stage.has_node("CombatImpact"):
-			assert(actor.player.assigned_animation==ArdenMotion.CLIP and actor.contact.has_target)
+		if actor.pose_name==("critical_windup" if critical else "windup") and not saw_contact:
+			assert(actor.player.assigned_animation==clip)
+			var blade=edge[0].direction_to(edge[1])
+			var placed=blade.y>.43 and absf(blade.x)>.32 if critical else blade.y>.85
+			saw_set=saw_set or placed
+			if critical and placed and absf(app.camera.fov-44.0)<.06:
+				var opening=app.camera.get_viewport().get_visible_rect().grow(-18)
+				overhead_in_frame=opening.has_point(app.camera.unproject_position(edge[0])) and opening.has_point(app.camera.unproject_position(edge[1]))
+		if actor.pose_name=="strike" and app.stage.has_node("CombatImpact") and not saw_contact:
+			assert(actor.player.assigned_animation==clip and actor.contact.has_target)
 			assert(Geometry3D.get_closest_point_to_segment(actor.contact.target,edge[0],edge[1]).distance_to(actor.contact.target)<.01)
 			saw_contact=true
 		if actor.pose_name=="recover":
-			saw_guard=saw_guard or edge[0].direction_to(edge[1]).y>.83
-	assert(escort.acted and saw_set and saw_contact and saw_guard and app.world.visible)
-	print("PASS: Arden sets a high guard, contacts the real opponent and regains guard before returning to the map")
+			saw_guard=saw_guard or not critical or (actor.player.assigned_animation==clip and edge[0].direction_to(edge[1]).y>.83)
+	assert(escort.acted and saw_set and saw_contact and saw_guard and app.world.visible,
+		"Arden’s exchange must finish all stages. Critical %s, act %s, prepare %s, contact %s, recover %s, map %s."
+		%[critical,escort.acted,saw_set,saw_contact,saw_guard,app.world.visible])
+	if critical:assert(overhead_in_frame)
+	print("PASS: Arden ", "loads the descending cut in frame" if critical else "sets a high guard", ", contacts the real opponent and regains guard before returning to the map")
 
 func check_sable_exchange(app,foe: Dictionary):
 	var sable=app.selected

@@ -4009,7 +4009,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				if who.has_method("update_locomotion"):who.update_locomotion()
 		if who.has_method("aim_at"):who.aim_at((interception if is_instance_valid(interception) else whom).socket_position(contact_socket))
 		var close_critical_draw=event.crit and unit.weapon=="bow" and director.company_fighter_at(who.position,"recruit_tem","bow")!=null
-		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,unit.weapon,close_critical_draw)
+		var descending_cut=event.crit and not shot_mounted and unit.weapon=="sword" and director.arden_critical_at(who.position)
+		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,unit.weapon,close_critical_draw or descending_cut)
 		var preparation="throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var gathering: Node3D
@@ -4036,8 +4037,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if not is_ranged:
 			blade_trail=CombatTrail.new();stage.add_child(blade_trail)
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
-		var strike_duration=.16 if passing_cut else .12
-		if passing_cut:director.shot(who.position,whom.position,"release",false,false,strike_duration)
+		var strike_duration=.16 if passing_cut or descending_cut else .12
+		if passing_cut or descending_cut:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		if not await combat_wait(who.pose("throw" if throwing else "strike",strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()
@@ -4091,6 +4092,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))
 			if skip_combat:break
+			if descending_cut and not await combat_wait(recover):break
 			finished_exchange=true
 			var fallen=b if attacking_side else a
 			var rescuable=game.DeathDoor.downed(fallen)

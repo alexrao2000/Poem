@@ -8,6 +8,7 @@ const ENTRANCE_SECONDS=.36
 const PAIR_SAFE_WIDTH=.92
 const SHORT_MELEE=["sword","axe"]
 const POLEARMS=["lance","javelin"]
+const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
 
@@ -113,6 +114,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
   return staff_frame(attacker,defender,phase,mounted)
+ if critical and phase=="windup" and not ranged and not mounted and arden_critical_at(attacker):
+  var aim=attacker.lerp(defender,.30)+Vector3.UP*1.18
+  var direction=1.0 if defender.x>=attacker.x else -1.0
+  return {"anchor":aim+Vector3(direction*1.78,.61,3.80),"focus":aim,"lens":44.0}
  if follows_studied_duel(ranged,mounted) and phase!="finish":
   return studied_frame(attacker,defender,phase)
  if company_models and mixed_melee_pair and not ranged and not mounted and phase!="finish":
@@ -169,6 +174,10 @@ func company_fighter_at(point: Vector3,id: String,kind: String) -> Node3D:
   var model=subject.get("model")
   if model is Node3D and model.get_meta("company_art","")==id and subject.get("kind")==kind:return subject
  return null
+
+func arden_critical_at(point: Vector3) -> bool:
+ var fighter=company_fighter_at(point,"recruit_arden","sword")
+ return fighter!=null and fighter.get("poses").get("critical_windup",{}).get("clip","")==ArdenMotion.CRITICAL
 
 static func shield_throw_frame(attacker: Vector3,defender: Vector3,phase: String,mounted: bool) -> Dictionary:
  var direction=1.0 if defender.x>=attacker.x else -1.0

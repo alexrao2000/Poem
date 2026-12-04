@@ -1,10 +1,11 @@
 extends RefCounted
-## Arden keeps his feet under him, raises the sword in front of his shoulder
-## and cuts across the opening before returning to the same high guard.
+## Arden's ordinary cut starts in a high guard. On a critical hit he loads
+## the blade behind his outside shoulder before bringing it down across.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Rotation=preload("res://scripts/skeletal_contact.gd")
 const CLIP="ArdenEscortCut"
+const CRITICAL="ArdenDescendingCut"
 const SET=.34
 const CONTACT=.50
 const REGUARD=1.02
@@ -23,14 +24,30 @@ const KEYS=[
  [REGUARD,Vector3(-.022,-.039,-.010),Vector3(.039,-.087,.027),Vector3(-.285,1.18,.052),Vector3(.27,.949,.16),.88],
  [RESET,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
+const CRITICAL_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.11,Vector3(-.052,-.057,-.038),Vector3(-.06,-.23,-.093),Vector3(-.37,1.20,-.14),Vector3(-.36,.90,.22),.52],
+ [.22,Vector3(-.071,-.110,-.065),Vector3(-.11,-.36,-.138),Vector3(-.40,1.47,-.13),Vector3(-.54,.62,-.57),.88],
+ [.30,Vector3(-.076,-.125,-.069),Vector3(-.13,-.43,-.155),Vector3(-.43,1.54,-.11),Vector3(-.67,.52,-.53),1.0],
+ [SET,Vector3(-.075,-.126,-.068),Vector3(-.13,-.43,-.16),Vector3(-.43,1.54,-.105),Vector3(-.66,.51,-.55),1.0],
+ [.38,Vector3(-.050,-.118,-.020),Vector3(.01,-.17,-.07),Vector3(-.34,1.51,.10),Vector3(-.43,.86,.27),.94],
+ [.44,Vector3(-.015,-.094,.059),Vector3(.21,.10,.01),Vector3(-.201,1.31,.34),Vector3(-.17,.51,.85),.84],
+ [CONTACT,Vector3(.008,-.063,.101),Vector3(.25,.26,-.042),Vector3(-.11,1.09,.425),Vector3(.086,.19,.98),.82],
+ [.62,Vector3(.040,-.091,.095),Vector3(.28,.48,-.12),Vector3(.23,.86,.40),Vector3(.72,-.56,.39),.69],
+ [.75,Vector3(.030,-.068,.047),Vector3(.13,.25,-.058),Vector3(.174,.94,.31),Vector3(.77,.12,.62),.72],
+ [.89,Vector3(-.012,-.051,.010),Vector3(.071,.018,.015),Vector3(-.084,1.11,.23),Vector3(.32,.92,.22),.90],
+ [REGUARD,Vector3(-.024,-.040,-.009),Vector3(.041,-.08,.029),Vector3(-.290,1.18,.053),Vector3(.19,.97,.15),.87],
+ [RESET,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
 
 static func poses() -> Dictionary:
  var strike={"clip":CLIP,"from":SET,"to":CONTACT}
  var recover={"clip":CLIP,"from":CONTACT,"to":RESET,"duration":.42}
  return {"windup":{"clip":CLIP,"from":0.0,"to":SET,"duration":.40},
-  "critical_windup":{"clip":CLIP,"from":0.0,"to":SET,"duration":.49},
-  "strike":strike,"critical_strike":strike.duplicate(),
-  "recover":recover,"critical_recover":recover.duplicate(),"guard":{"clip":CLIP,"from":0.0,"to":SET}}
+  "critical_windup":{"clip":CRITICAL,"from":0.0,"to":SET,"duration":.62},
+  "strike":strike,"critical_strike":{"clip":CRITICAL,"from":SET,"to":CONTACT},
+  "recover":recover,"critical_recover":{"clip":CRITICAL,"from":CONTACT,"to":RESET,"duration":.50},
+  "guard":{"clip":CLIP,"from":0.0,"to":SET}}
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  var idle=player.get_animation("Sword_Idle")
@@ -46,6 +63,13 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  if idle==null or blade==null or pelvis<0 or chest<0 or (arms+legs).any(func(chain):return chain.has(-1)):
   return "Arden’s sword cut needs the fitted Vanguard armature."
  var axis=(grip.transform*blade.transform).basis*(blade.get_node("TrailTip").position-blade.get_node("TrailInner").position)
+ var library=player.get_animation_library("")
+ for variant in [[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS]]:
+  if library.add_animation(variant[0],bake(idle,rig,pelvis,chest,legs,arms,axis,variant[1]))!=OK:
+   return "Could not install Arden’s sword cut."
+ return ""
+
+static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,arms: Array,axis: Vector3,keys: Array) -> Animation:
  var original=[]
  for bone in rig.get_bone_count():original.append(rig.get_bone_pose(bone))
  var clip=Animation.new();clip.length=RESET
@@ -76,14 +100,14 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
   var wrist=Pose.global_pose(rig,arm[2]).origin
   elbow_at_rest.append((elbow-shoulder).slide(shoulder.direction_to(wrist)).normalized())
  var blade_at_rest=(right.basis*axis).normalized()
- var times=KEYS.map(func(key):return key[0])
+ var times=keys.map(func(key):return key[0])
  for frame in range(1,ceili(RESET*60)):times.append(frame/60.0)
  times.sort()
  var last=-1.0
  for time in times:
   if is_equal_approx(time,last):continue
   last=time
-  var stance=sample(time,right.origin,blade_at_rest)
+  var stance=sample(keys,time,right.origin,blade_at_rest)
   Pose.sample(idle,tracks,rig,0.0)
   if time>0.0 and time<RESET:
    var parent=Pose.global_pose(rig,rig.get_bone_parent(pelvis)).basis.inverse()
@@ -109,12 +133,11 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
     Animation.TYPE_SCALE_3D:clip.scale_track_insert_key(track,time,rig.get_bone_pose_scale(bone))
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,original[bone])
  rig.force_update_all_bone_transforms()
- if player.get_animation_library("").add_animation(CLIP,clip)!=OK:return "Could not install Arden’s sword cut."
- return ""
+ return clip
 
-static func sample(time: float,ready: Vector3,blade: Vector3) -> Array:
- for index in range(1,KEYS.size()):
-  var a=KEYS[index-1];var b=KEYS[index]
+static func sample(keys: Array,time: float,ready: Vector3,blade: Vector3) -> Array:
+ for index in range(1,keys.size()):
+  var a=keys[index-1];var b=keys[index]
   if time>b[0]:continue
   var weight=smoothstep(a[0],b[0],time)
   var ready_a=a[4]==Vector3.ZERO
