@@ -2,8 +2,8 @@ extends RefCounted
 ## Sable keeps both feet planted as she shifts behind her shield. The fitted
 ## right-arm solver aims the thrust or guides the javelin at launch. Her
 ## critical loads behind a higher shield, opens at contact, then covers again.
-## A surviving hit begins from the raised guard and pushes the shield back
-## over her planted rear foot before she settles into her ready stance.
+## A surviving hit begins from the raised guard. Critical hits turn the
+## shield outward as she drops onto her rear leg, then she resets the guard.
 ## On a miss she slips out of the strike line and angles the shield away.
 ## After a decisive strike she lowers the shield enough to look ahead, then
 ## squares it again. A thrown javelin stays out of the follow-through.
@@ -18,6 +18,7 @@ const THRUST="SableShieldThrust"
 const CRITICAL="SableShieldDrive"
 const GUARD="SableShieldBrace"
 const RECOIL="SableShieldRecoil"
+const CRITICAL_RECOIL="SableShieldCatch"
 const EVADE="SableShieldSlip"
 const THROW="SableShieldThrow"
 const FINISH="SableKeepsWatch"
@@ -31,6 +32,8 @@ const CRITICAL_RESET=1.20
 const BRACE=.23
 const RECOIL_PEAK=.14
 const RECOIL_RESET=.55
+const CATCH_PEAK=.22
+const CATCH_RESET=.71
 const EVADE_LOW=.21
 const EVADE_RESET=.54
 const THROW_SET=.36
@@ -73,6 +76,15 @@ const RECOIL_KEYS=[
  [.36,Vector3(0,-.090,-.038),Vector3(.107,-.118,.042),Vector3(-.060,-.145,.385),Vector3(.075,.052,.05),.88],
  [RECOIL_RESET,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
 ]
+const CATCH_KEYS=[
+ [.055,Vector3(.026,-.135,-.054),Vector3(.068,-.079,-.016),Vector3(-.012,-.160,.34),Vector3(.15,.20,-.10),1.0],
+ [.13,Vector3(.075,-.228,-.169),Vector3(-.097,.114,-.159),Vector3(.065,-.246,.25),Vector3(.26,.46,-.22),1.0],
+ [CATCH_PEAK,Vector3(.091,-.254,-.219),Vector3(-.154,.17,-.196),Vector3(.109,-.269,.228),Vector3(.32,.52,-.23),1.0],
+ [.32,Vector3(.071,-.215,-.174),Vector3(-.044,.075,-.134),Vector3(.056,-.240,.288),Vector3(.21,.39,-.16),1.0],
+ [.46,Vector3(.033,-.142,-.084),Vector3(.077,-.080,-.030),Vector3(-.036,-.166,.362),Vector3(.096,.16,-.026),1.0],
+ [.56,Vector3(.013,-.076,-.038),Vector3(.09,-.081,.022),Vector3(-.048,-.16,.351),Vector3(.065,.071,.037),.77],
+ [CATCH_RESET,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+]
 const EVADE_KEYS=[
  [0.0,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
  [.06,Vector3(.034,-.048,-.022),Vector3(.06,.08,-.071),Vector3(.093,-.28,.19),Vector3(.04,.19,-.10),.48],
@@ -111,6 +123,8 @@ static func poses(javelin: bool) -> Dictionary:
   "evade_recover":{"clip":EVADE,"from":EVADE_LOW,"to":EVADE_RESET,"duration":.26,"grip_pose":"guard"},
   "shield_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
   "shield_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_RESET,"duration":.31},
+  "critical_stagger":{"clip":CRITICAL_RECOIL,"from":0.0,"to":CATCH_PEAK,"duration":CATCH_PEAK,"camera":"shield_recoil","contact":"guard"},
+  "critical_hit_recover":{"clip":CRITICAL_RECOIL,"from":CATCH_PEAK,"to":CATCH_RESET,"duration":CATCH_RESET-CATCH_PEAK},
   "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_DURATION,"duration":FINISH_DURATION,"camera":"shield_finish"}}
  if javelin:
   result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.35}
@@ -133,7 +147,9 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
  var library=player.get_animation_library("")
  var brace=bake(ready,rig,shield.transform,body,legs,GUARD_KEYS)
- var recoil=bake(ready,rig,shield.transform,body,legs,[[0.0]+GUARD_KEYS.back().slice(1)]+RECOIL_KEYS)
+ var raised_guard=[[0.0]+GUARD_KEYS.back().slice(1)]
+ var recoil=bake(ready,rig,shield.transform,body,legs,raised_guard+RECOIL_KEYS)
+ var catch_blow=bake(ready,rig,shield.transform,body,legs,raised_guard+CATCH_KEYS)
  var evade=bake(ready,rig,shield.transform,body,legs,EVADE_KEYS)
  var thrust=bake(ready,rig,shield.transform,body,legs,STRIKE_KEYS)
  var drive=bake(ready,rig,shield.transform,body,legs,CRITICAL_KEYS)
@@ -145,7 +161,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
   thrown=bake(ready,rig,shield.transform,body,legs,THROW_KEYS,true)
   key_grip(thrown,"throw_raise",[[0.0,0.0],[.14,.36],[THROW_SET,1.0],[THROW_RELEASE,1.0],[.66,.73],[THROW_RESET,0.0]])
   key_grip(thrown,"throw_push",[[0.0,0.0],[THROW_SET,0.0],[THROW_RELEASE,1.0],[.66,.82],[THROW_RESET,0.0]])
- for sequence in [brace,recoil,evade]:
+ for sequence in [brace,recoil,catch_blow,evade]:
   key_grip(sequence,"lift",[[0.0,0.0],[sequence.length,0.0]])
   key_grip(sequence,"thrust",[[0.0,0.0],[sequence.length,0.0]])
  key_grip(thrust,"lift",[[0.0,0.0],[SET,1.0],[CONTACT,1.0],[RESET,0.0]])
@@ -156,6 +172,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  rig.force_update_all_bone_transforms()
  if library.add_animation(GUARD,brace)!=OK or library.add_animation(THRUST,thrust)!=OK:return "Could not install Sable’s brace and thrust."
  if library.add_animation(RECOIL,recoil)!=OK:return "Could not install Sable’s shield recoil."
+ if library.add_animation(CRITICAL_RECOIL,catch_blow)!=OK:return "Could not install Sable’s critical shield catch."
  if library.add_animation(EVADE,evade)!=OK:return "Could not install Sable’s shield slip."
  if library.add_animation(CRITICAL,drive)!=OK:return "Could not install Sable’s critical thrust."
  if library.add_animation(FINISH,finish)!=OK:return "Could not install Sable’s shield finish."

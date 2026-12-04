@@ -36,7 +36,8 @@ func play(key: String):
  elif key=="evade" and actor is Imported and actor.poses.has("evade_recover"):
   pending=[["idle",.16],["evade",.12],["hold",.16],["evade_recover",actor.poses.evade_recover.duration],["idle",.18]]
  elif key=="critical_hit" and actor is Imported and actor.poses.has("critical_hit_recover"):
-  pending=[["idle",.16],["critical_stagger",actor.poses.critical_stagger.duration],["critical_hit_recover",actor.poses.critical_hit_recover.duration],["idle",.18]]
+  var preparation="guard" if actor.poses.critical_stagger.get("contact","")=="guard" else "idle"
+  pending=[[preparation,.18 if preparation=="guard" else .16],["critical_stagger",actor.poses.critical_stagger.duration],["critical_hit_recover",actor.poses.critical_hit_recover.duration],["idle",.18]]
  elif key=="victory_flourish" and actor is Imported and actor.poses.get(key,{}).has("duration"):
   pending=[["idle",.16],[key,actor.poses[key].duration],["victory",.28]]
  elif key=="revive":

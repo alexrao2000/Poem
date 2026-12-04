@@ -77,6 +77,7 @@ func run():
 				await check_arden_exchange(app,patient,training=="dawnblade",training=="standard_bearer")
 			if id=="recruit_sable":
 				await check_shield_recoil(app,subject,patient,training)
+				await check_shield_recoil(app,subject,patient,training,true)
 				await check_shield_slip(app,subject,patient,training)
 				if training=="bastion":await check_sable_critical(app,patient)
 				else:await check_sable_exchange(app,patient,training=="sentinel")
@@ -853,18 +854,22 @@ func sample_shield_finish(app,actor,seen: Dictionary,thrown: bool):
 	assert(pixels.all(func(pixel):return frame.has_point(pixel)),str([frame,pixels]))
 	seen.close=true
 
-func check_shield_recoil(app,sable: Dictionary,foe: Dictionary,training: String):
+func check_shield_recoil(app,sable: Dictionary,foe: Dictionary,training: String,critical=false):
 	var assailant=foe.duplicate()
 	var arrow=training=="bastion"
 	assailant.job="Ranger" if arrow else "Knight"
 	assailant.weapon="bow" if arrow else "lance"
 	assailant.item="longbow" if arrow else "iron_lance"
 	assailant.x=sable.x+(-2 if arrow else 1);assailant.y=sable.y
-	var landed={"actor":assailant.id,"target":sable.id,"damage":2,"remaining":sable.hp-2,"hit":true,"crit":false}
+	var damage=15 if critical else 2
+	var landed={"actor":assailant.id,"target":sable.id,"damage":damage,"remaining":sable.hp-damage,"hit":true,"crit":critical}
 	var reply={"actor":sable.id,"target":assailant.id,"damage":0,"remaining":assailant.hp,"hit":false,"crit":false}
 	var before=app.game.save_data("battle").duplicate(true)
 	var seen={"brace":false,"recoil":false,"stand":false,"reply":false,"contact":Vector3.ZERO,"flight":false}
 	var skip=training=="sentinel"
+	var hit_pose="critical_stagger" if critical else "shield_hit"
+	var recovery_pose="critical_hit_recover" if critical else "shield_recover"
+	var clip=SableMotion.CRITICAL_RECOIL if critical else SableMotion.RECOIL
 	var observe=func():
 		if not app.stage.visible:return
 		var actors=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")=="recruit_sable")
@@ -876,15 +881,22 @@ func check_shield_recoil(app,sable: Dictionary,foe: Dictionary,training: String)
 		if actor.pose_name=="guard" and app.stage.get_node_or_null("CombatProjectile")!=null:
 			assert(app.stage.get_node("CombatProjectile").destination.distance_to(actor.socket_position("guard"))<.012)
 			seen.flight=true
-		if actor.pose_name=="shield_hit":
-			assert(seen.brace and actor.player.assigned_animation==SableMotion.RECOIL)
+		if actor.pose_name==hit_pose:
+			assert(seen.brace and actor.player.assigned_animation==clip)
 			var impact=app.stage.get_node_or_null("CombatImpact")
-			assert(impact!=null and impact.global_position.distance_to(seen.contact)<.012 and impact.amount.text=="2")
+			assert(impact!=null and impact.global_position.distance_to(seen.contact)<.012 and impact.amount.text==str(damage))
 			var frame=app.camera.get_viewport().get_visible_rect().grow(-10)
 			assert(frame.has_point(app.camera.unproject_position(impact.global_position)))
 			seen.recoil=true
 			if skip:app.skip_combat=true
-		if actor.pose_name=="shield_recover":seen.stand=true
+		if actor.pose_name==recovery_pose:
+			seen.stand=true
+			if critical:
+				var rig: Skeleton3D=actor.skeletons[0]
+				var frame=app.camera.get_viewport().get_visible_rect().grow(-8)
+				var points=[actor.socket_position("guard"),actor.socket_position("gaze")]
+				for joint in ["foot_l","foot_r"]:points.append(rig.to_global(rig.get_bone_global_pose(rig.find_bone(joint)).origin))
+				for point in points:assert(frame.has_point(app.camera.unproject_position(point)))
 		if actor.pose_name in ["windup","throw_windup"]:
 			assert(seen.stand)
 			seen.reply=true
@@ -893,7 +905,7 @@ func check_shield_recoil(app,sable: Dictionary,foe: Dictionary,training: String)
 	process_frame.disconnect(observe)
 	assert(seen.recoil and seen.flight==arrow and seen.stand!=skip and seen.reply!=skip)
 	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
-	print("PASS: Sable catches the ", "arrow" if arrow else "lance", " on her actual shield", " and skip clears the scene" if skip else ", recovers, then counters")
+	print("PASS: Sable catches the ", "critical " if critical else "", "arrow" if arrow else "lance", " on her actual shield", " and skip clears the scene" if skip else ", recovers, then counters")
 
 func check_shield_slip(app,sable: Dictionary,foe: Dictionary,training: String):
 	var arrow=training.is_empty()

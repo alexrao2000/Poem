@@ -4714,7 +4714,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var shield_recoil=survivable_blow and whom is ImportedFighter and whom.poses.has("shield_hit") and whom.socket_node("guard")!=null
 		var braced_recoil=survivable_blow and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("braced_hit")
 		var critical_stagger=physical_blow and event.crit and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("critical_hit_recover")
-		var contact_socket="guard" if blocked or shield_recoil else "impact"
+		var critical_guard=critical_stagger and whom.poses.critical_stagger.get("contact","")=="guard" and whom.socket_node("guard")!=null
+		var shield_contact=shield_recoil or critical_guard
+		var contact_socket="guard" if blocked or shield_contact else "impact"
 		var range_tiles=int(event.get("support_range",game.distance(a,b)))
 		var is_ranged=magic_edge or attack_uses_projectile(unit.weapon,range_tiles)
 		var throwing=is_ranged and unit.weapon in ["lance","axe"]
@@ -4746,7 +4748,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				caption.show_line(event.guard_name+" covers "+(b.name if attacking_side else a.name),"revival")
 				if not await combat_wait(entry):break
 				if not await combat_wait(interception.pose("guard",.17)):break
-		elif blocked or shield_recoil:whom.pose("guard",.18)
+		elif blocked or shield_contact:whom.pose("guard",.18)
 		var receiver=interception if is_instance_valid(interception) else whom
 		var base=who.position
 		var direction=signf(whom.position.x-base.x)
@@ -4837,14 +4839,14 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			director.shot(who.position,whom.position,whom.poses.critical_stagger.get("camera","warden_recoil"),is_ranged,shot_mounted,.23,unit.weapon)
 		elif not defender_detail:director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,camera_weapon)
 		if event.hit:
-			if shield_recoil:
+			if shield_contact:
 				play_sfx("guard")
-				whom.pose("shield_hit",whom.poses.shield_hit.duration)
-			else:
-				play_combat_contact(unit,event)
-				if braced_recoil:whom.pose("braced_hit",whom.poses.braced_hit.duration)
-				elif critical_stagger:whom.pose("critical_stagger",whom.poses.critical_stagger.duration)
-				elif not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
+				if critical_guard:play_sfx("critical")
+			else:play_combat_contact(unit,event)
+			if shield_recoil:whom.pose("shield_hit",whom.poses.shield_hit.duration)
+			elif braced_recoil:whom.pose("braced_hit",whom.poses.braced_hit.duration)
+			elif critical_stagger:whom.pose("critical_stagger",whom.poses.critical_stagger.duration)
+			elif not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
 		displayed_hp[event.target]=maxi(0,displayed_hp[event.target]-event.damage)
 		banner.set_health(event.target,int(displayed_hp[event.target]))
 		if event.has("sol") and not assisting:

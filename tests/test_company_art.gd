@@ -437,21 +437,29 @@ func check_sable_recoil(actor,rig: Skeleton3D):
  var contact=rig.to_local(guard.global_position)
  var belt=rig.get_bone_global_pose(pelvis).origin
  var feet=stance.map(func(bone):return rig.get_bone_global_pose(bone).origin)
- var recoil=actor.poses.shield_hit
- var reset=actor.poses.shield_recover
- assert(recoil.clip==SableMotion.RECOIL and recoil.to==reset.from and recoil.clip==reset.clip)
- actor.player.stop();actor.player.play(recoil.clip)
- actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
- assert(rig.to_local(guard.global_position).distance_to(contact)<.002)
- for frame in 34:
-  var time=reset.to*frame/33.0
-  actor.player.seek(time,true,true);actor.refresh_skeleton()
-  for index in feet.size():assert(rig.get_bone_global_pose(stance[index]).origin.distance_to(feet[index])<.002)
- actor.player.seek(recoil.to,true,true);actor.refresh_skeleton()
- assert(rig.to_local(guard.global_position).z<contact.z-.11)
- assert(rig.get_bone_global_pose(pelvis).origin.z<belt.z-.135)
- actor.player.seek(reset.to,true,true);actor.refresh_skeleton()
- assert(rig.get_bone_global_pose(pelvis).origin.z>belt.z-.025)
+ assert(actor.poses.critical_stagger.contact=="guard")
+ var guard_normal=rig.global_basis.inverse()*guard.global_basis.z.normalized()
+ for critical in [false,true]:
+  var recoil=actor.poses.critical_stagger if critical else actor.poses.shield_hit
+  var reset=actor.poses.critical_hit_recover if critical else actor.poses.shield_recover
+  var expected=SableMotion.CRITICAL_RECOIL if critical else SableMotion.RECOIL
+  assert(recoil.clip==expected and recoil.to==reset.from and recoil.clip==reset.clip)
+  actor.player.stop();actor.player.play(recoil.clip)
+  actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+  assert(rig.to_local(guard.global_position).distance_to(contact)<.002)
+  for frame in 34:
+   var time=reset.to*frame/33.0
+   actor.player.seek(time,true,true);actor.refresh_skeleton()
+   for index in feet.size():assert(rig.get_bone_global_pose(stance[index]).origin.distance_to(feet[index])<.002)
+  actor.player.seek(recoil.to,true,true);actor.refresh_skeleton()
+  assert(rig.to_local(guard.global_position).z<contact.z-.11)
+  var caught=rig.get_bone_global_pose(pelvis).origin
+  assert(caught.z<belt.z-(.21 if critical else .135))
+  if critical:
+   var turned=rig.global_basis.inverse()*guard.global_basis.z.normalized()
+   assert(caught.y<belt.y-.15 and guard_normal.angle_to(turned)>.38)
+  actor.player.seek(reset.to,true,true);actor.refresh_skeleton()
+  assert(rig.get_bone_global_pose(pelvis).origin.z>belt.z-.025)
 
 func check_sable_throw(actor,rig: Skeleton3D):
  var clip=actor.player.get_animation(SableMotion.THROW)

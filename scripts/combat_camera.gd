@@ -150,6 +150,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var direction=signf(defender.x-attacker.x)
   var aim=defender+Vector3(direction*.16,1.06,0)
   return {"anchor":aim+Vector3(-direction*1.28,.44,3.86),"focus":aim,"lens":43.0}
+ if phase=="shield_recoil":
+  var direction=signf(defender.x-attacker.x)
+  var aim=defender+Vector3(direction*.11,.93,0)
+  return {"anchor":aim+Vector3(-direction*1.98,.51,4.20),"focus":aim,"lens":43.5}
  if phase=="bow_recoil":
   var direction=signf(defender.x-attacker.x)
   var aim=defender+Vector3(direction*.17,.88,0)
@@ -335,7 +339,7 @@ func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted
   var old_lens=lens
   var old_coverage=subject_coverage
   var next_coverage=Vector2(1,0) if phase=="gesture" else Vector2.ONE
-  if phase in ["warden_recoil","bow_recoil"]:
+  if phase in ["warden_recoil","bow_recoil","shield_recoil"]:
    next_coverage=Vector2.ZERO
    for index in mini(2,subjects.size()):
     if is_instance_valid(subjects[index]) and subjects[index].position.is_equal_approx(defender):next_coverage[index]=1.0
