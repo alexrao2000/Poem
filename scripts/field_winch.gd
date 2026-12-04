@@ -87,13 +87,16 @@ static func ink_deadline_at(game,tile: Vector2i) -> int:
    return int(game.ink_deadlines[site.id])
  return 0
 
+static func ink_roads_due(game,turn: int) -> Array:
+ if game.ink_deadlines.is_empty():return []
+ return game.info().get("site_scenes",[]).filter(func(site):
+  var deadline=int(game.ink_deadlines.get(site.id,0))
+  return deadline>0 and deadline<=turn)
+
 static func fade_ink_roads(game) -> Array:
  var faded=[]
- if game.ink_deadlines.is_empty():return faded
- for site in game.info().get("site_scenes",[]):
-  var deadline=int(game.ink_deadlines.get(site.id,0))
-  if deadline==0 or deadline>game.turn:continue
-  if crossing_clearance(game,water_span(site),false).is_empty():
+ for site in ink_roads_due(game,game.turn):
+  if ink_can_fade(game,site):
    close_ink_road(game,site)
    faded.append(site)
   else:game.ink_deadlines[site.id]=game.turn+1
@@ -140,7 +143,11 @@ static func opening_problem(game,site: Dictionary) -> String:
  if ink_spent_elsewhere(game,site):return "%s went to another well."%site.floodgate.ink_supply
  return raising_problem(game,site)
 
-static func crossing_clearance(game,span: Array[Vector2i],require_sight: bool) -> String:
+static func ink_can_fade(game,site: Dictionary) -> bool:
+ # The next player turn has already committed departures from the span.
+ return crossing_clearance(game,water_span(site),false,false).is_empty()
+
+static func crossing_clearance(game,span: Array[Vector2i],require_sight: bool,protect_undo=true) -> String:
  if require_sight and game.Fog.active(game):
   var seen=game.Fog.sight(game)
   if span.any(func(tile):return not seen.has(tile)):return "Scout the entire crossing first."
@@ -150,7 +157,7 @@ static func crossing_clearance(game,span: Array[Vector2i],require_sight: bool) -
   if point(coords) in span:return "A civilian is still on the crossing."
  if game.info().has("dispatch") and not game.dispatch.get("delivered",false) and game.Courier.position(game) in span:
   return "Collect the dispatch on the crossing first."
- if not game.action_saves and game.units.any(func(unit):
+ if protect_undo and not game.action_saves and game.units.any(func(unit):
   return game.can_act(unit) and unit.has("move_origin") and point(unit.move_origin) in span):
   return "Finish moving off the crossing first."
  return ""

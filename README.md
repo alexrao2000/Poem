@@ -145,6 +145,8 @@ On the first page, the two blue wells share one supply. Use the upper well to re
 
 On the first page, scout below the paper wall to find the middle inkwell. It paints a four-tile bend and lights the sheltered far bank. Enable Debug mode and choose **The crooked line** to try it with Oren already at the well.
 
+Before ending a phase, hover over or focus **Ink dries next turn** to see the crossings due to close and the ground that would fall back into fog. Keeping someone on a drying span holds it open.
+
 ### Standalone chapters
 
 Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. Inspect a scouted inkwell with the pointer or map cursor to see the planned crossing. Stand on the well and choose **Draw an ink road**. The action paints a crossing three tiles long, and either army can use it. The outer margins also connect the banks.

@@ -195,7 +195,7 @@ static func ink_road_preview(game,site: Dictionary,bounds: Vector2i,seen: Dictio
  light_ink_road(area,game,site,bounds)
  return area.keys().filter(func(tile):return not seen.has(tile))
 
-static func sight(game,opening=null) -> Dictionary:
+static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[]) -> Dictionary:
  var result={}
  if not active(game):return result
  var bounds=game.board_size()
@@ -205,15 +205,25 @@ static func sight(game,opening=null) -> Dictionary:
   if unit.hp<=0:
    if game.DeathDoor.downed(unit):result[game.pos(unit)]=true
    continue
-  light_scout(result,game,unit,game.pos(unit),bounds,wall_at)
+  light_scout(result,game,unit,game.pos(unit),bounds,wall_at,include_temporary)
  var folio=game.info().get("field_setting","")=="storybook"
  for site in game.info().get("site_scenes",[]):
   if site.get("signal_light",false) and signal_lit(game,site):
    light_radius(result,Vector2i(site.position[0],site.position[1]),signal_radius(site),bounds)
-  elif folio and site.has("floodgate") and game.Winch.deck_open(game.chapter,site,game.story_seen):
+  elif folio and site.has("floodgate") and site not in fading_roads and game.Winch.deck_open(game.chapter,site,game.story_seen):
    light_ink_road(result,game,site,bounds)
- for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
+ if include_temporary:
+  for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
+
+static func phase_light_preview(game) -> Dictionary:
+ var due=game.Winch.ink_roads_due(game,game.turn+1)
+ var fading=due.filter(func(site):return game.Winch.ink_can_fade(game,site))
+ var shadow: Array=[]
+ if active(game) and (not fading.is_empty() or not game.staff_lights.is_empty() or game.units.any(func(unit):return unit.get("lantern_raised",false))):
+  var remaining=sight(game,null,false,fading)
+  shadow=sight(game).keys().filter(func(tile):return not remaining.has(tile))
+ return {"due":due,"fading":fading,"shadow":shadow}
 
 static func paper_door_preview(game,site: Dictionary,seen: Dictionary) -> Array:
  if not walls_block_sight(game):return []
@@ -228,9 +238,9 @@ static func standing_sight(game,unit: Dictionary,tile: Vector2i=Vector2i(-1,-1))
  if game.Rain.shrouds_sight(game):radius-=1
  return radius
 
-static func light_scout(result: Dictionary,game,unit: Dictionary,tile: Vector2i,bounds: Vector2i,wall_at: Callable):
+static func light_scout(result: Dictionary,game,unit: Dictionary,tile: Vector2i,bounds: Vector2i,wall_at: Callable,include_temporary=true):
  var radius=standing_sight(game,unit,tile)
- if unit.get("lantern_raised",false):radius+=HAND_BONUS
+ if include_temporary and unit.get("lantern_raised",false):radius+=HAND_BONUS
  light_radius(result,tile,radius,bounds,Callable() if unit.get("airborne",false) else wall_at)
 
 static func movement_sight_preview(game,unit: Dictionary,destination: Vector2i,seen: Dictionary) -> Array:

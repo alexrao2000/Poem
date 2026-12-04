@@ -2506,6 +2506,8 @@ func update_side(presentation_sight=null):
 			var exposed=game.living("player").filter(func(unit):return game.pos(unit) in tiles and game.Flood.damage(unit,hazard)>0)
 			if not exposed.is_empty():
 				label_in(side,"Exposed · "+", ".join(exposed.map(func(unit):return unit.name)),16).name="FloodExposure"
+	if not busy and game.phase=="player" and target==null and scout_targets.is_empty() and not drop_mode:
+		add_phase_light_command()
 	var phase_button=button_in(side,"End player phase" if expiring.is_empty() else "End phase · %d will fall"%expiring.size(),end_turn,busy or game.phase!="player");phase_button.name="EndPlayerPhase"
 	if not expiring.is_empty():
 		phase_button.add_theme_color_override("font_color",Color("ffd0ad"))
@@ -3511,29 +3513,68 @@ func add_raise_lantern_command():
 	bind_action_light_preview(button,tiles,"HandLanternPreview")
 
 func bind_action_light_preview(button: Button,tiles: Array,marker_name: String):
+	bind_map_command_preview(button,func(visible: bool):
+		show_action_light_preview(tiles if visible else [],marker_name))
+
+func bind_map_command_preview(button: Button,draw: Callable):
 	var active={"hover":false,"focus":false}
 	var refresh=func(kind: String,enabled: bool):
 		active[kind]=enabled
-		show_action_light_preview(tiles if screen=="battle" and not busy and (active.hover or active.focus) else [],marker_name)
+		draw.call(screen=="battle" and not busy and (active.hover or active.focus))
 	button.mouse_entered.connect(refresh.bind("hover",true))
 	button.mouse_exited.connect(refresh.bind("hover",false))
 	button.focus_entered.connect(refresh.bind("focus",true))
 	button.focus_exited.connect(refresh.bind("focus",false))
-	button.tree_exiting.connect(func():show_action_light_preview([],marker_name))
+	button.tree_exiting.connect(func():draw.call(false))
 
-func show_action_light_preview(tiles: Array,marker_name: String):
+func show_action_light_preview(tiles: Array,marker_name: String,color=Color(.98,.71,.24,.44)):
 	if not is_instance_valid(markers):return
 	var previous=markers.get_node_or_null(marker_name)
 	if previous!=null and not tiles.is_empty():return
 	if previous!=null:
 		markers.remove_child(previous);previous.queue_free()
-	game.Fog.draw_light_preview(markers,tiles,marker_name,map_height)
+	game.Fog.draw_light_preview(markers,tiles,marker_name,map_height,color)
 	if marker_name=="InkRoadLightPreview":
 		if not tiles.is_empty() and is_instance_valid(terrain_card) and selected!=null:
 			terrain_card.inspect(game,game.pos(selected),selected)
 		if is_instance_valid(route_preview):
 			var inspected=route_preview.get_node_or_null("SignalLightPreview")
 			if inspected!=null:inspected.visible=tiles.is_empty()
+
+func add_phase_light_command():
+	var preview=game.Fog.phase_light_preview(game)
+	if preview.due.is_empty() and preview.shadow.is_empty():return
+	var banks: Array[Vector2i]=[]
+	var spans: Array[Vector2i]=[]
+	for site in preview.due:
+		banks.append(game.Winch.far_bank(site))
+		if site in preview.fading:spans.append_array(game.Winch.water_span(site))
+	var shadow: Array=preview.shadow.filter(func(tile):return tile not in spans)
+	if banks.is_empty():banks.append(shadow[shadow.size()>>1])
+	var title="Light fades next turn"
+	if not preview.due.is_empty():
+		title="Ink holds while occupied" if spans.is_empty() else "Ink dries next turn"
+	var review=button_in(side,title,func():
+		focus_next_map_point(banks)
+		side.get_node("ReviewFieldLight").grab_focus())
+	review.name="ReviewFieldLight"
+	var legend: PackedStringArray=[]
+	if not spans.is_empty():legend.append("Ink dries in amber")
+	if not shadow.is_empty():legend.append("Fog returns in violet")
+	if legend.is_empty():legend.append("The crossing stays open while occupied")
+	else:legend.append("If positions hold")
+	var caption=" · ".join(legend)
+	var previous_hint=[""]
+	bind_map_command_preview(review,func(visible: bool):
+		show_action_light_preview(shadow if visible else [],"FadingLightPreview",Color(.39,.25,.50,.46))
+		show_action_light_preview(spans if visible else [],"FadingInkPreview",Color(.93,.47,.22,.48))
+		if not is_instance_valid(battle_hint):return
+		if visible and battle_hint.text!=caption:
+			previous_hint[0]=battle_hint.text
+			battle_hint.text=caption
+		elif not visible and battle_hint.text==caption:
+			battle_hint.text=previous_hint[0]
+		arrange_battle_hint())
 
 func raise_field_lantern():
 	if busy or selected==null or not action_save_ready():return
