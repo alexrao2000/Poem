@@ -1731,15 +1731,21 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   if scene.has("siege"):
    field_label(panel,"Bell name",line_edit(scene.siege.name,"Name on the map",40,func(value):scene.siege.name=value;changed()))
    field_label(panel,"Charges",spin(scene.siege.charges,1,5,func(value):scene.siege.charges=int(value);changed()))
-  var wall=CheckButton.new();wall.name="EditorBreakableWall";wall.text="Place a breakable wall"
+  var wall=CheckButton.new();wall.name="EditorBreakableWall";wall.text="Place a breakable structure"
   wall.button_pressed=scene.has("barrier");panel.add_child(wall)
   wall.toggled.connect(func(enabled):
    if enabled:scene.barrier={"name":"Timber partition","strength":3}
    else:scene.erase("barrier")
    build_tile_dialogue(panel,layout);changed())
   if scene.has("barrier"):
-   field_label(panel,"Wall name",line_edit(scene.barrier.name,"Name on the map",40,func(value):scene.barrier.name=value;changed()))
-   field_label(panel,"Wall strength",spin(scene.barrier.strength,1,9,func(value):scene.barrier.strength=int(value);changed()))
+   var kind=choice(["Wall","Bridge deck"],"Bridge deck" if Draft.Rules.Barriers.is_bridge(scene) else "Wall",func(value):
+    if value=="Bridge deck":scene.barrier.collapse=true
+    else:scene.barrier.erase("collapse")
+    changed())
+   kind.name="EditorBreakableStructure"
+   field_label(panel,"Structure",kind)
+   field_label(panel,"Name",line_edit(scene.barrier.name,"Name on the map",40,func(value):scene.barrier.name=value;changed()))
+   field_label(panel,"Strength",spin(scene.barrier.strength,1,9,func(value):scene.barrier.strength=int(value);changed()))
   var winch=CheckButton.new();winch.name="EditorSiteWinch";winch.text="Open a gate or lower a footbridge"
   winch.button_pressed=scene.has("opens_tile");panel.add_child(winch)
   winch.toggled.connect(func(enabled):

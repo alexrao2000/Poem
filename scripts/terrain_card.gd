@@ -152,6 +152,7 @@ func inspect(game,point: Vector2i,selected=null):
  if not barriers.is_empty():
   var site=barriers[0]
   dialogue.text="%s · %d/%d strength"%[site.barrier.name,game.Barriers.remaining(game,site),site.barrier.strength]
+  if game.Barriers.is_bridge(site):dialogue.text+="\nBlocked for both armies if broken"
  var controls=events.filter(func(scene):return scene.has("opens_tile"))
  if not controls.is_empty():
   var gate=controls[0].opens_tile

@@ -1,9 +1,17 @@
 extends RefCounted
-## Breakable walls are battle state. Once open they stay traversable for both
-## armies until redeployment, including when the experiment is switched off.
+## Damage and completed breaches belong to the battle. A partition opens a
+## passage and a broken deck leaves water until the company redeploys.
 
 static func point(site: Dictionary) -> Vector2i:
  return Vector2i(site.position[0],site.position[1])
+
+static func is_bridge(site: Dictionary) -> bool:
+ return site.get("barrier",{}).get("collapse",false)
+
+static func collapsed(level: Dictionary,tile: Vector2i,chapter: int,seen: Array) -> bool:
+ for site in level.get("site_scenes",[]):
+  if is_bridge(site) and point(site)==tile and "site_scene_%d_%s"%[chapter,site.id] in seen:return true
+ return false
 
 static func remaining(game,site: Dictionary) -> int:
  if game.site_scene_token(site) in game.story_seen:return 0
@@ -19,15 +27,21 @@ static func power(unit: Dictionary) -> int:
 static func within_reach(game,unit: Dictionary,from: Vector2i,site: Dictionary) -> bool:
  var delta=from-point(site)
  if unit.weapon=="staff" or (unit.team=="player" and not game.Fog.known(game,point(site))):return false
+ if is_bridge(site) and unit.team!="player":return false
  return game.in_weapon_range(unit,absi(delta.x)+absi(delta.y))
 
 static func targets(game,unit: Dictionary) -> Array:
  if unit not in game.units or not game.can_act(unit):return []
  return closed(game).filter(func(site):return within_reach(game,unit,game.pos(unit),site))
 
+static func collapse_problem(game,unit: Dictionary,site: Dictionary) -> String:
+ if not is_bridge(site) or remaining(game,site)>power(unit):return ""
+ var span: Array[Vector2i]=[point(site)]
+ return game.Winch.crossing_clearance(game,span,true)
+
 static func strike(game,unit: Dictionary,id: String) -> Dictionary:
  for site in targets(game,unit):
-  if site.id!=id:continue
+  if site.id!=id or not collapse_problem(game,unit,site).is_empty():continue
   var loss=mini(remaining(game,site),power(unit))
   var left=remaining(game,site)-loss
   if left>0:game.wall_damage[id]=int(site.barrier.strength)-left
@@ -59,6 +73,9 @@ static func build(scenery,parent,game,site: Dictionary):
  var barrier=Node3D.new();barrier.name="FieldBarrier_"+site.id;barrier.set_meta("dynamic",true);parent.add_child(barrier)
  barrier.position=Vector3(tile.x,.015,tile.y)
  var left=remaining(game,site)
+ if is_bridge(site):
+  build_deck(scenery,barrier,game,tile,left)
+  return
  var vertical=game.terrain(tile+Vector2i.UP)=="#" or game.terrain(tile+Vector2i.DOWN)=="#"
  if vertical:barrier.rotation.y=PI*.5
  var timber=Color("594133");var plaster=Color("d0b99a");var clay=Color("aa795c")
@@ -82,3 +99,22 @@ static func build(scenery,parent,game,site: Dictionary):
   if (i==7 or i==5) or (fraction<=.67 and i in [4,8]) or (fraction<=.34 and i in [2,6]):continue
   var piece=scenery.block(barrier,Vector3(x,y,.012),Vector3(.252,.165,.20),plaster if i%3 else clay)
   piece.rotation.z=.035 if i in [1,3,8] else -.025
+
+static func build_deck(scenery,parent: Node3D,game,tile: Vector2i,left: int):
+ var across=game.terrain(tile+Vector2i.UP)=="~" or game.terrain(tile+Vector2i.DOWN)=="~"
+ if not across:parent.rotation.y=PI*.5
+ var timber=Color("815d46");var brace=Color("b87644");var iron=Color("38373c")
+ var height=preload("res://scripts/map_surface.gd").BRIDGE_HEIGHT-.015
+ for end in [-1,1]:
+  scenery.block(parent,Vector3(end*.46,height-.035,0),Vector3(.12,.13,.87),iron)
+  if left==0:
+   var stump=scenery.block(parent,Vector3(end*.35,height-.06,0),Vector3(.25,.075,.64),timber)
+   stump.rotation.z=end*.52
+   continue
+  var half=Node3D.new();half.name="WestDeck" if end<0 else "EastDeck";parent.add_child(half)
+  half.position=Vector3(end*.45,height,0)
+  for board in 3:
+   var plank=scenery.block(half,Vector3(-end*(.065+board*.153),-.02,.0),Vector3(.148,.064,.76),timber.lightened(board*.035))
+   if left==1 and board==2:plank.rotation.y=end*.09
+  var tie=scenery.block(half,Vector3(-end*.23,.019,0),Vector3(.42,.025,.09),brace)
+  tie.rotation.y=end*.59

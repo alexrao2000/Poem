@@ -2,6 +2,7 @@ extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 func _initialize():call_deferred("run")
 
 func run():
@@ -42,9 +43,68 @@ func run():
  var source=restored.data.chapters[18].level.site_scenes.filter(func(site):return site.has("barrier"))[0]
  source.position=[0,0];assert(not restored.playtest_problem(18).is_empty())
  check_enemy_route()
+ check_service_bridge(edition)
  await check_scene(edition.content)
+ await check_bridge_scene(edition.content)
  print("PASS: authoring roundtrip, range, deterministic wall strikes, wear, partial save, permanent opening for the battle, story response, map fixtures and enemy route choice")
  quit()
+
+func check_service_bridge(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"archive_cut_bridge",69517))
+ var tile=Vector2i(8,17);var bank=tile+Vector2i.LEFT
+ var mara=game.at(bank);var tem=game.at(tile)
+ var examiner=game.living("enemy").filter(func(foe):return foe.name=="Plate vault examiner")[0]
+ var site=game.Barriers.targets(game,mara)[0]
+ assert(site.id=="service_bridge" and game.Barriers.is_bridge(site) and game.terrain(tile)=="=")
+ var before=game.save_data("battle").duplicate(true)
+ assert(game.Barriers.collapse_problem(game,mara,site).contains("still on the crossing"))
+ assert(game.Barriers.strike(game,mara,site.id).is_empty() and game.save_data("battle")==before)
+ assert(game.move_unit(tem,Vector2i(6,17)) and game.wait_unit(tem))
+ var tactics=Tactics.new()
+ var position=game.pos(examiner)
+ var direct=tactics.distance_field(game,examiner,[bank])[position]
+ assert(game.Barriers.strike(game,mara,site.id).left==0 and mara.acted and game.terrain(tile)=="~")
+ assert(tactics.distance_field(game,examiner,[bank])[position]==direct+6)
+ assert(game.terrain(Vector2i(8,20))=="=" and not game.reachable(examiner,null,direct).has(bank))
+ assert(Draft.Outcomes.lines(edition.story,game.chapter,"closing",game.story_seen).any(func(line):return "two stools" in line.text))
+ assert(game.import_code(game.export_code("battle"))=="battle" and game.terrain(tile)=="~")
+ game.trials.flags.barriers=false
+ assert(game.terrain(tile)=="~" and game.rewind.use(game))
+ assert(game.at(tile).id=="recruit_tem" and game.terrain(tile)=="=" and game.Barriers.remaining(game,site)==2)
+ print("PASS: the service bridge holds while occupied, then makes the examiner take a six-tile detour. The cut and story survive a save, and recall restores Tem and the deck.")
+
+func check_bridge_scene(content: Dictionary):
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=""
+ root.add_child(app);await process_frame
+ var game=Rules.new(content);assert(Debug.start(game,"archive_cut_bridge",69517))
+ game.action_saves=false;app.game=game
+ var tile=Vector2i(8,17);var tem=game.at(tile);var mara=game.at(Vector2i(7,17))
+ app.make_map();app.selected=mara;app.show_battle()
+ var path="FieldBarrier_service_bridge"
+ var deck=app.world.get_node(path)
+ var blocked=app.ui.find_child("StrikeBridge_service_bridge",true,false)
+ assert(blocked.disabled and deck.has_node("WestDeck") and blocked.tooltip_text.contains("still on the crossing"))
+ app.click_tile(tile)
+ assert(app.selected==tem and app.screen=="battle")
+ assert(game.move_unit(tem,Vector2i(7,18)))
+ app.selected=mara
+ app.show_battle()
+ assert(app.ui.find_child("StrikeBridge_service_bridge",true,false).disabled)
+ assert(game.wait_unit(tem));app.show_battle()
+ var command=app.ui.find_child("StrikeBridge_service_bridge",true,false)
+ assert(not command.disabled);command.pressed.emit()
+ assert(app.screen=="barrier" and game.terrain(tile)=="=" and not mara.acted)
+ var confirm=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Strike deck")[0]
+ confirm.pressed.emit()
+ assert(app.busy and game.terrain(tile)=="~" and is_instance_valid(deck))
+ var skipped=InputEventKey.new();skipped.keycode=KEY_TAB;skipped.pressed=true;app._input(skipped)
+ while app.screen=="battle" and app.busy:await process_frame
+ if app.screen=="dialogue":app.finish_dialogue()
+ while app.busy:await process_frame
+ assert(app.screen=="battle" and mara.acted and not app.world.get_node(path).has_node("WestDeck"))
+ await preload("helpers/game_shutdown.gd").dispose(app)
+ print("PASS: the bridge command explains occupied and uncommitted movement, asks before striking, and Tab settles the collapsed deck.")
 
 func check_enemy_route():
  var game=Rules.new();game.start_battle()

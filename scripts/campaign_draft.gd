@@ -16,7 +16,7 @@ const VERSION=1
 const MAX_CHAPTERS=32
 const MAX_CUSTOM_RECRUITS=16
 const MAX_PHASE_SCENES=8
-const MAX_SITE_SCENES=8
+const MAX_SITE_SCENES=12
 const MAX_EXTRA_STANDARDS=5
 const MAX_ENEMY_PLACEMENTS=24
 const MAX_DEPLOYMENTS=Rules.MAX_DEPLOYMENTS
@@ -776,6 +776,7 @@ func site_scenes_valid(scenes) -> bool:
   if scene.has("barrier"):
    var wall=scene.barrier
    if not wall is Dictionary or not valid_text(wall.get("name"),40) or wall.name.strip_edges().is_empty() or not integer(wall.get("strength"),1,9):return false
+   if not wall.get("collapse",false) is bool:return false
   if scene.has("chest"):
    var box=scene.chest
    if not box is Dictionary or not valid_text(box.get("name"),40) or not valid_text(box.get("keeper"),80) or not integer(box.get("ingots"),1,5):return false
@@ -1090,10 +1091,13 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    emplacements[tile]=true
   if site.has("barrier"):
    var wall=Rules.Barriers.point(site)
-   if level.presentation=="valley_table" or not wall_tile(level,wall):return "Put the breakable wall on a wall tile in a battlefield chapter."
-   if site.has("escort") or site.has("chest") or site.has("recruit") or site.has("route_key") or site.has("opens_tile") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Use a separate tile scene for a breakable wall."
+   if Rules.Barriers.is_bridge(site):
+    if level.presentation=="valley_table" or folio or not walkable(level,site.position) or level.map[wall.y][wall.x]!="=":return "Put the breakable deck on a bridge tile in a land battlefield."
+    if permanent_tiles.count(wall)>1 or (level.has("press_facing") and wall in Rules.Press.tiles(level).values()):return "Move fixed battlefield markers off the breakable deck."
+   elif level.presentation=="valley_table" or not wall_tile(level,wall):return "Put the breakable wall on a wall tile in a battlefield chapter."
+   if site.has("escort") or site.has("chest") or site.has("recruit") or site.has("route_key") or site.has("opens_tile") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Use a separate tile scene for each breakable structure."
    if opened.has(wall):return "Give each barrier or winch its own tile."
-   if not [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].any(func(offset):return walkable(level,[wall.x+offset.x,wall.y+offset.y]) and route_from_deployment(level,wall+offset)):return "Connect an approach to the breakable wall to the deployment area."
+   if not [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN].any(func(offset):return walkable(level,[wall.x+offset.x,wall.y+offset.y]) and route_from_deployment(level,wall+offset)):return "Connect an approach to the breakable structure to the deployment area."
    opened[wall]=true
   if site.has("escort"):
    if level.presentation=="valley_table" or site.has("route_key") or site.has("chest") or site.has("recruit") or site.has("opens_tile") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the civilians their own battlefield tile scene."

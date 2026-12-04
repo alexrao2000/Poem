@@ -136,6 +136,8 @@ Use **Schedule a field hazard** to place a flood surge or steam vent. Set the fi
 
 In a battlefield’s tile scenes, place a floodgate control on a reachable bank. Set the direction and the number of water tiles the deck spans. Its far end needs a passable bank. Enable **Gates and drawbridges** to make the command available during battle. The tile scene can also supply the dialogue read when the deck is lowered.
 
+To make a crossing that the company can destroy, place a tile event on an existing bridge tile, enable **Place a breakable structure**, and select **Bridge deck**. Leave fixed objectives, reserves and other events off that tile. With **Breakable walls** on, an ally in weapon range can spend an action to strike it. The final strike turns the bridge tile into water and can trigger a battlefield consequence.
+
 An authored gate on a blocked land tile can also be opened with the **Latch staff**. Enable **Staff invocations** and **Gates and drawbridges**. Use **Company → Starting equipment** to give the staff to a Warden in the draft. **Release latch** shares the winch’s tile scene and any linked story consequences.
 
 In **Story → Personal encounters**, choose a recruit and write what they say the first time they face the commander or heal an ally on that map. You can set a portrait expression and add a reply. The encounter becomes available as a condition under **Battlefield consequences**, so a later opening, closing, or epilogue can refer back to it.

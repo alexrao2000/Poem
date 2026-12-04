@@ -640,7 +640,7 @@ func terrain(p: Vector2i) -> String:
 
 static func field_terrain(level: Dictionary,tile: Vector2i,index: int,seen: Array) -> String:
 	var base=level.map[tile.y][tile.x]
-	if base=="=" and Winch.deck_lifted(level,tile,index,seen):return "~"
+	if base=="=" and (Winch.deck_lifted(level,tile,index,seen) or Barriers.collapsed(level,tile,index,seen)):return "~"
 	if base=="~":
 		for site in level.get("site_scenes",[]):
 			if site.has("floodgate") and Winch.deck_open(index,site,seen) and Winch.spans_tile(site,tile):return "="

@@ -374,7 +374,9 @@ With **Breakable walls** enabled, Chapter 19’s scale partition separates the w
 
 When the partition opens, the courier and the guards can both cross. Pursuing enemies can choose to break through when the shortcut is worth the actions it costs. Partial damage survives a save. An open passage stays open if the experiment is turned off mid-battle. A new deployment restores the wall. Opening the weighhouse partition exposes a water mark that the lock keeper recognizes in Chapter 20.
 
-In the campaign editor, add a **Tile dialogue** scene on a wall square and enable **Place a breakable wall**. Set its name, strength (1–9), and any dialogue to play when it opens. Later scenes can respond to the wall’s event.
+At the Drowned Archive, the same rule makes the service bridge breakable. Select an ally in weapon range and choose **Strike Service bridge**. The last blow opens water between the banks, making both armies use other crossings. Clear the deck first. A unit, a civilian, an undelivered dispatch, or an ally who can still undo their move off the bridge can hold it open. Try **Boards in the intake** in Debug and compare the examiner’s approach before and after the cut.
+
+In the campaign editor, enable **Place a breakable structure** in **Story → Tile events**. Select **Wall** on a wall tile or **Bridge deck** on an existing bridge tile. Set the name, strength (1–9), and the dialogue that plays on the last strike. Later scenes can respond to the event.
 
 ## Rescue loads
 

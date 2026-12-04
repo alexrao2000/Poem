@@ -396,7 +396,7 @@ func panel_at(parent,left,top,right,bottom) -> VBoxContainer:
 	panel.offset_left=left;panel.offset_top=top;panel.offset_right=right;panel.offset_bottom=bottom
 	var v=VBoxContainer.new();v.add_theme_constant_override("separation",10);panel.add_child(v);return v
 
-func menu_panel(max_width=1200.0,left_aligned=false,max_height=INF) -> VBoxContainer:
+func menu_panel(max_width=1200.0,left_aligned=false,max_height=INF,right_aligned=false) -> VBoxContainer:
 	var frame=PanelContainer.new();ui.add_child(frame)
 	var column=VBoxContainer.new();column.add_theme_constant_override("separation",10);frame.add_child(column)
 	var host=ui
@@ -404,7 +404,8 @@ func menu_panel(max_width=1200.0,left_aligned=false,max_height=INF) -> VBoxConta
 		if not is_instance_valid(frame) or frame.is_queued_for_deletion():return
 		var width=minf(max_width,host.size.x-56)
 		var height=minf(max_height,host.size.y-56)
-		frame.position=Vector2(28 if left_aligned else (host.size.x-width)*.5,(host.size.y-height)*.5)
+		var left=host.size.x-width-28 if right_aligned else 28 if left_aligned else (host.size.x-width)*.5
+		frame.position=Vector2(left,(host.size.y-height)*.5)
 		frame.size=Vector2(width,height)
 	host.resized.connect(arrange);frame.minimum_size_changed.connect(arrange)
 	arrange.call();MenuLayout.configure(host)
@@ -994,7 +995,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.battle_revisions["52797c1c14f3e5738f92e64b32ed31729776fb1e9c75b9cf5a5dc5f1568d5c8b"]={
 			"chapter":archive_index,"fields":{"map":archive_before_lamps,"fog_enabled":false,
 			"enemies":archive_solo_enemies,"intro":archive_solo_intro,
-			"site_scenes":archive.site_scenes.filter(func(site):return not site.get("signal_light",false)),
+			"site_scenes":archive.site_scenes.filter(func(site):return not site.get("signal_light",false) and not Rules.Barriers.is_bridge(site)),
 			"tactical_brief":"The upper gallery can fire over the first bridge. Use the lower aisle to reach the return latch when the command press is deployed. The plate vault gives a lower route, and the east watch can lower a shorter gangway. Read the muster roll before enemy phase three to recall the low-stair sweep. In the east stack hall, breach the plaster partition to reach the copper proof before its courier moves on phase five with Chest raids on."}}
 		var greywood_legacy={
 			"chapter":draft.index_for("chapter_03"),
@@ -1011,6 +1012,7 @@ func roads_between_campaign() -> Dictionary:
 			roads_between_template.content.battle_revisions[signature]=valley_legacy
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
+		roads_between_template.content.prior_charter_signatures.push_front("8813d9765aa6edc73bce1ab5e0043c6be1f32c33d11ce2e9a67606ee7447c49c")
 		roads_between_template.content.prior_charter_signatures.push_front(before_engine_anchors)
 		roads_between_template.content.prior_charter_signatures.push_front("eca2b64da0bab35e97f23880e1c6dde0b823417bc329b0f31699f840ae13d504")
 		roads_between_template.content.prior_charter_signatures.push_front("00629423cdd6ddaefbe9ed6b72222705257a16952546d664199a20c5136ba007")
@@ -2243,7 +2245,13 @@ func update_side():
 			for site in game.Barriers.targets(game,selected):
 				var left=game.Barriers.remaining(game,site)
 				var after=maxi(0,left-game.Barriers.power(selected))
-				button_in(side,"Strike %s · %d → %d"%[site.barrier.name,left,after],strike_wall.bind(site),busy)
+				var problem=game.Barriers.collapse_problem(game,selected,site)
+				var bridge=game.Barriers.is_bridge(site)
+				var action=show_wall_forecast.bind(site) if bridge else strike_wall.bind(site)
+				var strike=button_in(side,"Strike %s · %d → %d"%[site.barrier.name,left,after],action,busy or not problem.is_empty())
+				if bridge:
+					strike.name="StrikeBridge_"+site.id
+					strike.tooltip_text="The broken bridge will block both armies." if problem.is_empty() else problem
 			var invocation=game.StaffArts.name_for(game,selected)
 			if invocation==game.GroupStaff.ART:
 				var patients_in_range=game.GroupStaff.forecast(game,selected)
@@ -2944,7 +2952,7 @@ func click_tile(p: Vector2i,unit_id=""):
 	if not known and (not selection_can_move() or not game.Fog.can_probe(game,selected)):return
 	if known and selected!=null and selected.team=="player":
 		for site in game.Barriers.targets(game,selected):
-			if game.Barriers.point(site)==p:
+			if not game.Barriers.is_bridge(site) and game.Barriers.point(site)==p:
 				show_wall_forecast(site);return
 	var occupants=game.occupants(p) if known else []
 	if occupants.size()>1 and unit_id.is_empty():show_tile_units(p);return
@@ -3137,7 +3145,9 @@ func present_siege_bell(events: Array):
 
 func show_wall_forecast(site: Dictionary):
 	screen="barrier";reset_ui()
-	var frame=menu_panel(640)
+	var bridge=game.Barriers.is_bridge(site)
+	var frame=menu_panel(420,false,302.0,true) if bridge else menu_panel(640)
+	if bridge:frame.get_parent().name="BridgeStrikeForecast"
 	label_in(frame,site.barrier.name,32,GOLD)
 	var left=game.Barriers.remaining(game,site)
 	var after=maxi(0,left-game.Barriers.power(selected))
@@ -3145,9 +3155,16 @@ func show_wall_forecast(site: Dictionary):
 	label_in(frame,"Strength %d → %d"%[left,after],24,GOLD)
 	var cast_cost=game.casting_cost(game.item_for(selected))
 	if cast_cost>0:label_in(frame,"Casting costs %d HP"%cast_cost,18,GOLD)
-	label_in(frame,"The passage will open to both armies." if after==0 else "The wall will still block passage.",18)
-	button_in(frame,"Strike wall",func():show_battle();strike_wall(site)).grab_focus()
-	button_in(frame,"Return to battle",show_battle)
+	var problem=game.Barriers.collapse_problem(game,selected,site)
+	var result="The passage will open to both armies." if after==0 else "The wall will still block passage."
+	if bridge:result="The bridge will collapse and block both armies." if after==0 else "Both armies can still cross after this strike."
+	label_in(frame,result if problem.is_empty() else problem,18)
+	var confirm=button_in(frame,"Strike deck" if bridge else "Strike wall",func():show_battle();strike_wall(site),not problem.is_empty())
+	var cancel=button_in(frame,"Return to battle",show_battle)
+	if bridge:
+		InterfaceSkin.primary(confirm)
+		InterfaceSkin.title_action(cancel)
+	(confirm if problem.is_empty() else cancel).grab_focus()
 
 func strike_wall(site: Dictionary):
 	if busy or selected==null or not action_save_ready():return
@@ -3159,14 +3176,27 @@ func present_breach(site: Dictionary):
 	var left=game.Barriers.remaining(game,site)
 	var tile=game.Barriers.point(site)
 	var old=world.get_node_or_null("FieldBarrier_"+site.id)
-	if left==0:make_map(false)
+	var bridge=game.Barriers.is_bridge(site)
+	if left==0 and bridge:
+		if is_instance_valid(old) and game.Fog.known(game,tile):
+			play_sfx("hit")
+			var collapse=old.create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			for half in [old.get_node("WestDeck"),old.get_node("EastDeck")]:
+				collapse.tween_property(half,"rotation:z",-.64 if half.position.x<0 else .64,.32)
+				collapse.tween_property(half,"position:y",half.position.y-.26,.32)
+			skip_combat=false
+			await combat_wait(collapse)
+			skip_combat=false
+		rebuild_terrain_map(true)
+	elif left==0:make_map(false)
 	elif is_instance_valid(old):
 		world.remove_child(old);old.queue_free()
 		game.Barriers.build(scenery,world,game,site)
 	var visible=game.Fog.known(game,tile)
 	if not visible:return
-	play_sfx("hit")
-	show_notice("%s · %d strength left"%[site.barrier.name,left] if left>0 else site.barrier.name+" is open.")
+	if not bridge or left>0:play_sfx("hit")
+	var change=" collapsed." if bridge else " is open."
+	show_notice("%s · %d strength left"%[site.barrier.name,left] if left>0 else site.barrier.name+change)
 	if left==0 and not site.lines.is_empty():
 		var done=[false]
 		show_dialogue(site.lines,func():done[0]=true)

@@ -2391,7 +2391,7 @@
         "route_position": [0.729167, 0.59375],
         "route_note": "The old intake runs past the drawn survey and the drowned shelves of the east stack hall.",
         "intro": "Brann holds the gallery while the plate vault examiner gathers the original survey for the Ward. Defeat both commanders before the survey leaves the Archive.",
-        "tactical_brief": "Take the upper bridge to Brann or the lower service bridge to the examiner. A signed east watch roll opens a shorter gangway. With fog on, open a shutter lamp to scout its route. Read the muster roll before enemy phase three to recall the low-stair sweep. Reach the return latch if the command press is deployed. With Chest raids on, breach the east partition before the courier moves on phase five.",
+        "tactical_brief": "Take the upper bridge to Brann or the lower service bridge to the examiner. With Breakable walls on, strike the empty service bridge to force pursuers onto the south crossing. A signed east watch roll opens a shorter gangway. With fog on, open a shutter lamp to scout its route. Read the muster roll before enemy phase three to recall the low-stair sweep. Reach the return latch if the command press is deployed. With Chest raids on, breach the east partition before the courier moves on phase five.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
         "site_scenes": [
           {
@@ -2495,6 +2495,15 @@
               {"speaker": "narrator", "text": "The lid has two steel weights in its pocket. Under them the copper shows stepping stones the finished map left out. An engraver scratched ‘still sound’ beside the last one."},
               {"speaker": "lyra", "text": "Find someone who can feel those stones with a pole. I want the survey and the river to agree before we cross."}
             ]
+          },
+          {
+            "id": "service_bridge",
+            "position": [8, 17],
+            "barrier": {"name": "Service bridge", "strength": 2, "collapse": true},
+            "lines": [
+              {"speaker": "narrator", "text": "The brace gives way. The planks strike the intake wall and drift apart. The only boards left out of the water are down by the millstones."},
+              {"speaker": "lyra", "text": "Leave a lantern here. If we need to fall back, I want everyone to know which road is still open."}
+            ]
           }
         ],
         "map": [
@@ -2578,6 +2587,12 @@
           "at": "opening", "chapter": "steps", "event": "east_watch_roll", "seen": true,
           "bridge": [8, 14],
           "lines": [{"speaker": "narrator", "text": "The east watch turn up at the archive without spears. One unlocks the plate vault and lowers a gangway across the old intake. He sets the key on the first dry step and waits."}]
+        },
+        {
+          "at": "closing", "chapter": "archive", "event": "service_bridge", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The east watch comes for the broken deck with poles and a coil of rope. One of them puts a plank across two stools. The printer lays the first dry copy of the survey on it."}
+          ]
         },
         {
           "at": "closing", "chapter": "archive", "event": "plate_proof", "seen": true,
