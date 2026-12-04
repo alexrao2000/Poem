@@ -159,6 +159,7 @@ const SETUPS=[
  {"id":"kiln_impounded_warrants","title":"The chest on the drying floor","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"The Toll chest porter escaped at the Bent Mile. The Drying floor guard has the key. The east kiln relief is due this phase.","steps":"Have Silas pick the chest or take the guard’s key and let Meret open it. Inspect the recovered ingots and use Phase recall to compare the choices."},
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
  {"id":"cinderford_ferry","title":"The wagons above the chain","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Lyra is at the ferry. The bow covers the ropewalk, and Hard forces add a mounted reserve after this player phase.","steps":"Have Lyra wait at the ferry slate. Sera can trade arrows with the Ropewalk bow while Ivo crosses behind her. End the phase to see the Ferry levy arrive."},
+ {"id":"cinderford_ropewalk","title":"Leave a coil on the bank","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","tactical_rewind"],"rules":"Pell is one step from his rope shed. The company can guide him over the ferry cut, but the Ropewalk bow is watching him.","steps":"Select Lyra and guide Pell to the ferry slip. Keep someone beside him as he crosses. Or end the phase to let him take shelter in the shed. The ferry alternate opens Ropewright’s lane at Reed Crossing."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"windscar_road_camp","title":"The guides’ copy","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","high_ground"],"rules":"Lyra has reached the guides’ camp below the ridge. The Ravine patrol and Switchback outrider arrive at the end of this player phase.","steps":"Have Lyra wait at the camp to recover a tonic and leave a copy of the order. Keep Sera outside the arriving patrol’s reach or cover the southern approach with Bram."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
@@ -684,11 +685,15 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not game.Treasure.chests(level).any(func(site):
     return site.id=="impounded_warrants" and game.Winch.point(site.position)==Vector2i(30,16) and site.chest.get("delivery",{}).get("token")==game.Outcomes.token(setup.chapter-1,"@raid_east_toll_chest")):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
- if id in ["cinderford_orchard","cinderford_ferry"]:
+ if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Cinderford" or level.map.size()!=16 or level.map[0].length()!=24 or level.deployment<4:return false
+  if level.place!="Cinderford" or level.map.size()<16 or level.map[0].length()<24 or level.deployment<4:return false
   if not ["lyra","oren","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)==0):return false
   if id=="cinderford_orchard" and not level.get("site_scenes",[]).any(func(site):return site.id=="orchard_baskets" and site.has("supply_post")):return false
+  if id=="cinderford_ropewalk":
+   if level.map.size()!=20 or level.map[0].length()!=30:return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="pell_ropewalk" and site.get("escort",{}).has("refuge")):return false
+   if not level.enemies.any(func(enemy):return enemy.get("name","")=="Ropewalk bow"):return false
   if id=="cinderford_ferry":
    if not level.get("site_scenes",[]).any(func(site):return site.id=="ferry_slate" and Vector2i(site.position[0],site.position[1])==Vector2i(20,13)):return false
    if not level.enemies.any(func(enemy):return enemy.get("name","")=="Ropewalk bow" and Vector2i(enemy.position[0],enemy.position[1])==Vector2i(18,13)):return false
@@ -920,7 +925,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","ivo","recruit_tem"]
   for member in game.roster:
    if member.id=="ivo" and not game.equip(member,game.StaffArts.TETHER_ITEM):return false
- if id in ["cinderford_orchard","cinderford_ferry"]:game.deployed=["lyra","oren","sera","ivo"]
+ if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk"]:game.deployed=["lyra","oren","sera","ivo"]
  if id in ["aqueduct_cistern","aqueduct_tailrace"]:game.deployed=["lyra","petra","bram","sera"]
  if id=="aqueduct_tailrace":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"embassy_road_camp"))
  if id in ["starfall_bell","starfall_east_grille"]:game.deployed=["lyra","noor","galen","sera"]
@@ -1342,6 +1347,16 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   for enemy in game.living("enemy"):
    if enemy.name!="Ropewalk bow":enemy.ai="guard"
+ elif id=="cinderford_ropewalk":
+  var placements={"lyra":Vector2i(22,14),"oren":Vector2i(24,14),"sera":Vector2i(22,13),"ivo":Vector2i(21,14)}
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+  for enemy in game.living("enemy"):
+   enemy.ai="guard"
+   if enemy.name=="Ropewalk bow":enemy.x=23;enemy.y=13
+  game.civilian_tiles.pell_ropewalk=[23,14]
+  game.turn=4
+  game.rewind.begin_phase(game)
  elif id=="windscar_packet":
   var placements={"lyra":Vector2i(13,13),"silas":Vector2i(14,12),"bram":Vector2i(15,12),"sera":Vector2i(14,10)}
   game.dispatch={"carrier":"silas"}

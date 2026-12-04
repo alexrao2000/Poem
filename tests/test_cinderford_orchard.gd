@@ -18,7 +18,7 @@ func run():
  var edition=draft.compile()
  var game=Rules.new(edition.content)
  game.start_battle()
- assert(game.board_size()==Vector2i(24,16) and game.info().objective=="rout")
+ assert(game.board_size()==Vector2i(30,20) and game.info().objective=="rout")
  for y in [4,7,10,14]:assert(game.terrain(Vector2i(7,y))=="=")
  assert(game.SupplyPosts.sites(game.info()).size()==1)
  assert(game.available_site_scenes().map(func(site):return site.id)==["ferry_slate"])
@@ -55,7 +55,7 @@ func run():
  var scenery=Scenery.new();scenery.batching_enabled=false
  var world=Node3D.new();root.add_child(world);scenery.landscape(world,game)
  var cut=world.get_node("CinderfordStream/FerryCut")
- assert(cut.to_global(Vector3(7,0,0)).is_equal_approx(Vector3(23.5,0,15)))
+ assert(cut.to_global(Vector3(7,0,0)).is_equal_approx(Vector3(29.5,0,15)))
  assert(cut.has_node("StreamReach") and cut.has_node("StreamBank"))
  var bridge=world.get_children().filter(func(node):
   return node is Node3D and node.position==Vector3(7,0,10) and node.has_node("BridgePlank"))
@@ -84,4 +84,47 @@ func run():
  assert(copy.SupplyPosts.state(copy,site)=="raided")
  world.queue_free();await process_frame
  print("PASS: Cinderford's four crossings, ferry visit, linked Reed opening, scheduled Hard rider, orchard raid plan, saved supplies and both orchard outcomes")
+ check_ropewalk(edition)
  quit()
+
+func check_ropewalk(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"cinderford_ropewalk",5013))
+ var old_road=Vector2i(23,15)
+ var planks=Vector2i(24,15)
+ var slip=Vector2i(24,16)
+ var pell=game.Civilians.active(game)[0]
+ var lyra=unit(game,"lyra");var oren=unit(game,"oren")
+ var starting=game.save_data("battle").duplicate(true)
+ assert(game.terrain(old_road)=="~" and game.terrain(planks)=="=")
+ assert(game.Civilians.destination(game,pell)==Vector2i(24,14))
+ assert(game.move_unit(oren,slip) and pell in game.Civilians.guide_orders(game,lyra))
+ assert(game.Civilians.guide(game,lyra,pell) and lyra.acted)
+ assert(game.Civilians.destination(game,pell)==slip)
+ var path=[]
+ for tick in 3:
+  game.begin_enemy_phase()
+  var report=game.next_player_turn()[0]
+  path.append(report.to)
+ assert(path==[Vector2i(24,14),planks,slip])
+ var saved=game.export_code("battle")
+ var copy=Rules.new(edition.content)
+ assert(copy.import_code(saved)=="battle")
+ var mark=game.Outcomes.token(0,"@refuge_pell_ropewalk")
+ assert(mark in copy.story_seen and copy.Civilians.active(copy).is_empty())
+ assert(game.Outcomes.lines(edition.story,0,"closing",copy.story_seen).any(func(line):return "coil" in line.text))
+ var reed=edition.content.chapters[1]
+ assert(game.forward_approach(reed,copy.story_seen).name=="Ropewright’s lane")
+ for enemy in copy.living("enemy"):enemy.hp=0
+ assert(copy.finish_chapter() and copy.chapter==1)
+ copy.forward_deployment=true
+ copy.start_battle()
+ assert(copy.deployment_tiles().slice(4).map(copy.Winch.point)==[Vector2i(3,10),Vector2i(4,10)])
+ assert(copy.deployment_tiles().slice(0,4)==reed.deployment_positions.slice(0,4))
+ assert(copy.forward_approach(reed,starting.story_seen).is_empty())
+ assert(game.restore_save(starting)=="battle")
+ game.begin_enemy_phase()
+ assert(game.next_player_turn()[0].status=="safe")
+ assert(game.site_scene_token(pell) in game.story_seen and mark not in game.story_seen)
+ assert(game.forward_approach(reed,game.story_seen).is_empty())
+ print("PASS: Pell’s two shelters, old ferry cut and new crossing, guide action, escort transfer, and the two optional Reed Crossing starts")

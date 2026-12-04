@@ -66,14 +66,19 @@ static func build(scenery,parent: Node3D,game,extent: float,water_level: float):
  for direction: int in [-1,1]:
   if not open_end(game,direction):continue
   add_reach(scenery,stream,Vector3(0,0,edge(board,direction)),extent*.53,direction,water_level)
- var canal_end=board-Vector2i.ONE
- if game.terrain(canal_end)=="~" and game.info().get("site_scenes",[]).any(func(site):return site.id=="ferry_slate"):
+ var cut_row=ferry_cut_row(game)
+ if cut_row>=0:
   var ferry_cut=Node3D.new()
   ferry_cut.name="FerryCut"
-  ferry_cut.position=Vector3(board.x-.5,0,canal_end.y+CHANNEL_COLUMN)
+  ferry_cut.position=Vector3(board.x-.5,0,cut_row+CHANNEL_COLUMN)
   ferry_cut.rotation.y=PI/2
   stream.add_child(ferry_cut)
   add_reach(scenery,ferry_cut,Vector3.ZERO,extent*.53,1,water_level)
+
+static func ferry_cut_row(game) -> int:
+ if not game.info().get("site_scenes",[]).any(func(site):return site.id=="ferry_slate"):return -1
+ return game.info().map.find_custom(func(row):
+  return row.ends_with("~") and row.right(6).replace("~","").replace("=","").is_empty())
 
 static func add_reach(scenery,stream: Node3D,origin: Vector3,length: float,direction: int,water_level: float):
  var water=scenery.mesh(stream,shape(length,direction,0,water_level),origin,Vector3.ONE,scenery.water_material("village"))

@@ -440,22 +440,26 @@
       "intro": "The regent has ordered the river towns emptied. Lyra raises her broken standard at the first burning bridge.",
       "outro": "The villagers cross in silence. At dawn, a river captain offers a passage north.",
       "map": [
-        "##.f.f.~...h..f.ffffhff#",
-        "##pp##p~.ff...ppf...f..#",
-        "pppp##p~....f.p..ff....f",
-        "ppp+ppp~......ppf......f",
-        "ppppppp=ppppopppppff...#",
-        "ppppppp~.......fppf...f#",
-        "ppppppp~.f....fppppp..##",
-        "##pp##p=pp+p##pppfppp.f#",
-        "##pp##p~.h.f##p.ffppp.ff",
-        "f...f..~......pppf.ppp.f",
-        ".fppppp=ppppppppfffp.p..",
-        "ff..f.p~..fff.ppfff.pppf",
-        "f...f.p~..fff.ppff.fppff",
-        "ff..f.p~.ff...fff...+pff",
-        "fpppppp=pppppppppppppfff",
-        "ff..f..~~~~~~~~~~~~~~~~~"
+        "##.f.f.~...h..f.ffffhff#ffhff.",
+        "##pp##p~.ff...ppf...f..#ffhff.",
+        "pppp##p~....f.p..ff....ff.h..f",
+        "ppp+ppp~......ppf......f....ff",
+        "ppppppp=ppppopppppff...#...ppp",
+        "ppppppp~.......fppf...f#ff.p.f",
+        "ppppppp~.f....fppppp..##....pf",
+        "##pp##p=pp+p##pppfppp.f#...ppf",
+        "##pp##p~.h.f##p.ffppp.ff.f.pff",
+        "f...f..~......pppf.ppp.f.f.p..",
+        ".fppppp=ppppppppfffp.p.....ppp",
+        "ff..f.p~..fff.ppfff.pppf.f.pff",
+        "f...f.p~..fff.ppff.fppfff..p##",
+        "ff..f.p~.ff...fff...+pffp.pp##",
+        "fpppppp=pppppppppppppfffppppp.",
+        "ff..f..~~~~~~~~~~~~~~~~~=~~~=~",
+        "ff..f..~..ffff....ffff..p...pf",
+        ".f.....~...fff....f..ppppp##pf",
+        ".ff.f..~...f...hh....p..f##.ff",
+        "ff.....~.....hhhh.......fff..."
       ],
       "turn_limit": 6,
       "deployment": 6,
@@ -547,7 +551,7 @@
         {"position": [18, 13], "name": "Ropewalk bow", "job": "Ranger", "ai": "pursue", "item": "scout_bow"}
       ],
       "hard_enemies": [{"position": [21, 11], "name": "Ferry levy", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 3, "arrival_phase": "enemy"}],
-      "tactical_brief": "Oren can hold the main bridge while Sera covers him. The mill bridge opens a second line to Voss. The lowest crossing reaches the ferry along the ropewalk, beyond the orchard. Visit the ferry slate to identify the wagons still upriver. With supply raids enabled, protect the orchard baskets before enemy phase four.",
+      "tactical_brief": "Oren can hold the main bridge while Sera covers him. The mill bridge opens a second line to Voss. The lowest crossing reaches the ferry along the ropewalk, beyond the orchard. Read the ferry slate to find the missing wagons. With Escort civilians on, guard Pell on the ropewalk or guide him over the ferry cut so he can lead two fighters into Reed Crossing by the lower lane. Protect the orchard baskets before enemy phase four if supply raids are on.",
       "site_scenes": [
         {
           "id": "orchard_baskets",
@@ -566,6 +570,14 @@
             {"speaker": "narrator", "text": "Someone has weighed down a slate with a knot of wet rope. Six wagon marks cross the river. Two more stop at the road above the old tollchain."},
             {"speaker": "sera", "expression": "concerned", "text": "I know that wheel mark. Two of the flour wagons never made it down. They would have had children with them.", "when_absent": [{"speaker": "lyra", "text": "Two wagons never reached the water. Get this to the captain who knows the tollchain."}]},
             {"speaker": "lyra", "expression": "resolute", "text": "Copy those two marks. If the river captain will take us, we'll ask her to make one more landing."}
+          ]
+        },
+        {
+          "id": "pell_ropewalk",
+          "position": [19, 14],
+          "escort": {"name": "Pell", "shelter": [24, 14], "refuge": {"name": "ferry slip", "position": [24, 16]}},
+          "lines": [
+            {"speaker": "narrator", "text": "Pell pulls the rope-shed door shut. He finds a sailor's knife under the coil he left that morning, and sets it on the sill where the next hand can find it."}
           ]
         }
       ],
@@ -642,6 +654,8 @@
             3
           ]
         },
+        {"kind": "house", "position": [28.5, 12.5], "footprint": [28, 12, 2, 2]},
+        {"kind": "house", "position": [26.5, 17.5], "footprint": [26, 17, 2, 2]},
         {
           "kind": "house",
           "position": [
@@ -788,7 +802,7 @@
         {"position": [22, 12], "name": "East stair watch", "job": "Ranger", "ai": "sentry", "item": "scout_bow", "arrival_turn": 5, "arrival_phase": "enemy"}
       ],
       "hard_enemies": [{"position": [23, 8], "name": "Mill stair relief", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 4, "arrival_phase": "enemy"}],
-      "tactical_brief": "The northern bridge is the quickest way to Renn. The southern causeway leads to the mill stairs beyond the towpath patrol. With Escort civilians active, guard the flour wagons on their way to shelter. The ferry slate opens a plank landing at the stairs. With Gates and drawbridges on, the lower deck offers a separate shortcut.",
+      "tactical_brief": "The northern bridge is the quickest way to Renn. The southern causeway leads to the mill stairs beyond the towpath patrol. With Escort civilians active, guard the flour wagons on their way to shelter. The ferry slate opens a plank landing at the stairs. If Pell reached the ferry slip, choose Ropewright’s lane under Positions to start two fighters beside the lower deck. With Gates and drawbridges on, those fighters can lower it.",
       "site_scenes": [
         {
           "id": "lower_towpath_deck",

@@ -92,6 +92,14 @@
         ]},
         {"at": "closing", "event": "@post_raided_orchard_baskets", "seen": true, "lines": [
           {"speaker": "lyra", "expression": "concerned", "text": "The raider took the bottles. Keep the names from the basket handles. We can find more medicine downriver."}
+        ]},
+        {"at": "closing", "event": "@refuge_pell_ropewalk", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At the slip, Pell pulls the ferry in with a rope made from three scraps. He counts the people he can fit on the deck and makes room by kicking a coil onto the bank."},
+          {"speaker": "lyra", "text": "Leave the coil. Someone coming after us will need it."}
+        ]},
+        {"at": "closing", "event": "@detained_pell_ropewalk", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The ferry comes in under its own weight. Pell is gone. A cut rope still trails from the cleat."},
+          {"speaker": "lyra", "text": "Ask where they've taken him when we reach the tollhouse. Say his name, so they know somebody is waiting."}
         ]}
       ]
     },
@@ -176,6 +184,10 @@
       "outcomes": [
         {"at": "opening", "chapter": "chapter_01", "event": "ferry_slate", "seen": true, "bridge": [22, 14], "lines": [
           {"speaker": "mara", "expression": "resolute", "text": "I know those wagon marks. My father used to paint them on the flour barrels. Show the slate to the millers. They’ll lay a plank below the stairs before we bring the boat through.", "when_absent": [{"speaker": "lyra", "text": "The ferry slate places both wagons above the mill stairs. We have to clear the chain before a patrol reaches them."}]}
+        ]},
+        {"at": "opening", "chapter": "chapter_01", "event": "@refuge_pell_ropewalk", "seen": true, "approach": {"name": "Ropewright’s lane", "positions": [[3, 10], [4, 10]]}, "lines": [
+          {"speaker": "narrator", "text": "Pell takes the towline out of a ring in the reeds. He used to deliver rope to both chain towers, before the upper guards stopped paying."},
+          {"speaker": "mara", "text": "I can set two ashore at his lane while the crew checks the chain. Put someone there who can work that lower deck.", "when_absent": [{"speaker": "lyra", "text": "Take two of us through the reeds. The rest will draw the watch to the toll road."}]}
         ]},
         {"at": "closing", "event": "lower_towpath_deck", "seen": true, "lines": [
           {"speaker": "mara", "expression": "relieved", "text": "The fishers have left their lantern beside ours. I gave them a copy of the counterweight key.", "when_absent": [{"speaker": "lyra", "text": "The fishers have claimed the lower deck. From now on they decide when it goes up."}]}

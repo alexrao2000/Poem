@@ -1059,7 +1059,7 @@ func verify_cinderford_stream():
   assert(point.x>=board.x-.5001 and is_equal_approx(point.y,Scenery.MAP_WATER_LEVEL))
   if is_equal_approx(point.x,board.x-.5):ferry_seam.append(point.z)
  ferry_seam.sort()
- assert(ferry_seam.size()==2 and is_equal_approx(ferry_seam[0],board.y-1.5) and is_equal_approx(ferry_seam[1],board.y-.5),
+ assert(ferry_seam.size()==2 and is_equal_approx(ferry_seam[0],14.5) and is_equal_approx(ferry_seam[1],15.5),
   "The east reach joins both edges of the ferry cut")
  for tile in map_water:
   assert(is_equal_approx(tile.position.y,Scenery.MAP_WATER_LEVEL))
