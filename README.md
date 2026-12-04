@@ -139,7 +139,7 @@ The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the c
 
 ## The Binder’s Folio
 
-Choose **Enter the Binder’s Folio** on the title screen to play the two manuscript battles as one story. The Binder traps Lyra’s company in an illustrated tome. Use Sera or a hand lantern to scout ahead, then spend a unit’s action at an inkwell to paint a road. The crossing and its landing stay visible while the road is open. Your company and its experience carry over to the next page. Restoring the names at the index well opens a narrow crossing in **The Last Margin** and changes who makes it out of the book. Fog, walls that block sight, field engineering and evacuation start enabled. The two-chapter chronicle has its own continue slot.
+Choose **Enter the Binder’s Folio** on the title screen to play the two manuscript battles as one story. The Binder traps Lyra’s company in an illustrated tome. Use Sera or a hand lantern to scout ahead, then move a unit onto an inkwell. Hover over **Draw an ink road** or focus it with the keyboard to see the tiles it will uncover. The command spends the unit’s action to paint a crossing either army can use. The span and its landing stay visible while the road is open. Your company and its experience carry over to the next page. Restoring the names at the index well opens a narrow crossing in **The Last Margin** and changes who makes it out of the book. Fog, walls that block sight, field engineering and evacuation start enabled. The two-chapter chronicle has its own continue slot.
 
 ### Standalone chapters
 

@@ -169,6 +169,7 @@ func inspect(game,point: Vector2i,selected=null):
    var reach="Lights far bank" if ink_radius>0 else "Lights road and landing"
    var count=signal_preview.size()
    dialogue.text+="\n%s · %d new %s"%[reach,count,"tile" if count==1 else "tiles"]
+  if folio and gate.has("ink_turns"):dialogue.text+="\nInk fades on turn %d if clear"%(game.turn+int(gate.ink_turns))
  dialogue.visible=not events.is_empty()
  if known:
   var ink_deadline=game.Winch.ink_deadline_at(game,point)

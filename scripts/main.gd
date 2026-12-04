@@ -2203,15 +2203,21 @@ func update_side():
 				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%floodgate.floodgate.length
 				if linked:lever.tooltip_text+="\nLifts the copper-marked crossing." if problem.is_empty() else "\n"+problem
 				var ink_radius=int(floodgate.floodgate.get("light_radius",0))
+				var uncovered: Array=[]
 				if floodgate.floodgate.has("ink_turns"):
 					lever.tooltip_text+="\nInk fades on turn %d if the span is clear."%(game.turn+int(floodgate.floodgate.ink_turns))
 				if ink and game.Fog.active(game):
 					lever.tooltip_text+="\nKeeps the crossing and landing in sight."
 					if ink_radius>0:lever.tooltip_text+=" Far-bank light radius: %d."%ink_radius
+					if not lever.disabled:
+						uncovered=game.Fog.ink_road_preview(game,floodgate,game.board_size(),game.Fog.sight(game))
 				var warning="" if repaint else game.site_reserve_warning(floodgate)
 				if not warning.is_empty():lever.tooltip_text+="\n"+warning+". The reserve acts on the following turn."
 				var road_risk=game.Winch.eraser_warning(game,floodgate)
 				if not road_risk.is_empty():lever.tooltip_text+="\n"+road_risk
+				if not uncovered.is_empty():
+					lever.tooltip_text=""
+					bind_action_light_preview(lever,uncovered,"InkRoadLightPreview")
 			for road in game.Winch.blot_controls(game,selected):
 				var problem=game.Winch.blot_problem(game,road)
 				var blot=button_in(side,"Blot out ink road",blot_ink_road.bind(road),busy or not problem.is_empty())
@@ -3246,22 +3252,32 @@ func add_raise_lantern_command():
 		button.tooltip_text="The company already sees every tile this lantern would light."
 		return
 	button.tooltip_text="Reveal %d %s through the enemy phase."%[tiles.size(),"tile" if tiles.size()==1 else "tiles"]
+	bind_action_light_preview(button,tiles,"HandLanternPreview")
+
+func bind_action_light_preview(button: Button,tiles: Array,marker_name: String):
 	var active={"hover":false,"focus":false}
 	var refresh=func(kind: String,enabled: bool):
 		active[kind]=enabled
-		show_hand_lantern_preview(tiles if not busy and (active.hover or active.focus) else [])
+		show_action_light_preview(tiles if screen=="battle" and not busy and (active.hover or active.focus) else [],marker_name)
 	button.mouse_entered.connect(refresh.bind("hover",true))
 	button.mouse_exited.connect(refresh.bind("hover",false))
 	button.focus_entered.connect(refresh.bind("focus",true))
 	button.focus_exited.connect(refresh.bind("focus",false))
-	button.tree_exiting.connect(func():show_hand_lantern_preview([]))
+	button.tree_exiting.connect(func():show_action_light_preview([],marker_name))
 
-func show_hand_lantern_preview(tiles: Array):
+func show_action_light_preview(tiles: Array,marker_name: String):
 	if not is_instance_valid(markers):return
-	var previous=markers.get_node_or_null("HandLanternPreview")
+	var previous=markers.get_node_or_null(marker_name)
+	if previous!=null and not tiles.is_empty():return
 	if previous!=null:
 		markers.remove_child(previous);previous.queue_free()
-	game.Fog.draw_light_preview(markers,tiles,"HandLanternPreview",map_height)
+	game.Fog.draw_light_preview(markers,tiles,marker_name,map_height)
+	if marker_name=="InkRoadLightPreview":
+		if not tiles.is_empty() and is_instance_valid(terrain_card) and selected!=null:
+			terrain_card.inspect(game,game.pos(selected),selected)
+		if is_instance_valid(route_preview):
+			var inspected=route_preview.get_node_or_null("SignalLightPreview")
+			if inspected!=null:inspected.visible=tiles.is_empty()
 
 func raise_field_lantern():
 	if busy or selected==null or not action_save_ready():return
@@ -3271,7 +3287,7 @@ func raise_field_lantern():
 	var bearer=unit_nodes.get(selected.id)
 	if is_instance_valid(bearer):
 		busy=true;skip_combat=false
-		show_hand_lantern_preview([])
+		show_action_light_preview([],"HandLanternPreview")
 		var lift=bearer.lift_hand_lamp(scenery)
 		while lift.is_running():
 			if skip_combat:lift.kill();break
@@ -5602,7 +5618,8 @@ func animate_map_move(unit,path: Array):
 	moving_id=""
 
 func preview_route(destination: Vector2i):
-	if screen=="battle" and is_instance_valid(terrain_card) and (destination!=last_hover or terrain_card.tile!=destination):
+	var ink_command=markers.has_node("InkRoadLightPreview")
+	if screen=="battle" and not ink_command and is_instance_valid(terrain_card) and (destination!=last_hover or terrain_card.tile!=destination):
 		terrain_card.inspect(game,destination,selected)
 	if destination==last_hover:return
 	last_hover=destination
@@ -5622,6 +5639,8 @@ func preview_route(destination: Vector2i):
 	if is_instance_valid(terrain_card) and not terrain_card.signal_preview.is_empty():
 		if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 		game.Fog.draw_light_preview(route_preview,terrain_card.signal_preview,"SignalLightPreview",map_height)
+		if ink_command:
+			route_preview.get_node("SignalLightPreview").hide()
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING and not markers.has_node("InkRoadPreview"):
 		for site in game.site_events_at(destination):
 			if not site.has("floodgate") or not game.Fog.known(game,destination):continue
