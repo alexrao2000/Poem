@@ -63,7 +63,7 @@ func run():
 					await check_staff_recoil(app,subject,patient)
 					await check_staff_exchange(app,patient)
 				elif id=="recruit_linnet" and training=="wayfarer":await check_staff_recoil(app,subject,patient,true)
-			if id=="recruit_tem" and training in ["","sharpshooter"]:await check_bow_exchange(app,patient)
+			if id=="recruit_tem":await check_bow_exchange(app,patient,training=="pathfinder")
 			if id=="recruit_jory":
 				await check_rider_dodge(app,subject,patient,training)
 				await check_rider_recoil(app,subject,patient,training)
@@ -151,13 +151,15 @@ func check_staff_exchange(app,patient: Dictionary):
 	assert(saw_seal and saw_follow_through and app.game.rng.state==expected)
 	print("PASS: ",healer.name," casts from the held staff and follows through while the seal heals the actual patient")
 
-func check_bow_exchange(app,foe: Dictionary):
+func check_bow_exchange(app,foe: Dictionary,skip_finish: bool):
 	var archer=app.selected
 	var range_tiles=app.game.distance(archer,foe)
 	var lane=2.0*Camera.archery_spacing(range_tiles)
 	var critical=range_tiles==3
 	var expected_clip=TemMotion.CRITICAL if critical else TemMotion.CLIP
 	var forecast=app.game.forecast(archer,foe)
+	assert(forecast.damage>0)
+	foe.hp=1
 	var matching_seed=false
 	for seed_value in range(1,256):
 		app.game.rng.seed=seed_value
@@ -172,6 +174,9 @@ func check_bow_exchange(app,foe: Dictionary):
 	var saw_draw=false
 	var saw_flight=false
 	var saw_recovery=false
+	var saw_finish=false
+	var saw_settle=false
+	var planted=[]
 	app.player_attack()
 	while app.busy:
 		await process_frame
@@ -191,6 +196,24 @@ func check_bow_exchange(app,foe: Dictionary):
 		if actor.pose_name=="recover" and saw_flight:
 			assert(actor.player.assigned_animation==expected_clip)
 			saw_recovery=true
+		if actor.pose_name in ["victory_flourish","victory"]:
+			var bow=actor.equipment
+			assert(bow.projectile_spent and bow.holding and not bow.get_node("Weapon/NockedArrow").visible)
+			if actor.pose_name=="victory_flourish":
+				assert(saw_recovery and actor.player.assigned_animation==TemMotion.FINISH)
+				var rig=bow.arms.rig
+				var feet=["foot_l","foot_r"].map(func(foot):return rig.to_global(rig.get_bone_global_pose(rig.find_bone(foot)).origin))
+				if planted.is_empty():planted=feet
+				for index in feet.size():assert(feet[index].distance_to(planted[index])<.006)
+				if bow.cant>.58 and absf(app.camera.fov-43.5)<.09:
+					var frame=app.camera.get_viewport().get_visible_rect().grow(-8)
+					var points=feet+[actor.socket_position("gaze"),bow.get_node("Weapon/BowStringTop").global_position,bow.get_node("Weapon/BowStringBottom").global_position]
+					assert(points.all(func(point):return frame.has_point(app.camera.unproject_position(point))))
+					saw_finish=true
+					if skip_finish:app.skip_combat=true
+			else:
+				assert(absf(bow.cant)<.001)
+				saw_settle=true
 		var flight=app.stage.get_node_or_null("CombatProjectile")
 		if flight==null or flight.kind!="bow" or actor.pose_name!="strike":continue
 		var bow=actor.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Bow")
@@ -203,8 +226,8 @@ func check_bow_exchange(app,foe: Dictionary):
 		for subject in [actor,defender]:
 			assert(polygon.has_point(app.camera.unproject_position(subject.socket_position("gaze"))))
 		saw_flight=true
-	assert(archer.acted and saw_draw and saw_flight and saw_recovery and app.world.visible)
-	print("PASS: Tem’s ",range_tiles,"-tile ", "critical" if critical else "ordinary", " shot keeps both actors in frame and releases from the fitted bow across a ",lane," m lane")
+	assert(archer.acted and foe.hp==0 and saw_draw and saw_flight and saw_recovery and saw_finish and saw_settle!=skip_finish and app.world.visible)
+	print("PASS: Tem’s ",range_tiles,"-tile ", "critical" if critical else "ordinary", " shot covers the ",lane," m lane and reaches the planted finish", " before Skip" if skip_finish else "")
 
 func check_planted_dodge(app,tem: Dictionary,foe: Dictionary,training: String):
 	var archer=foe.duplicate()

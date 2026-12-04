@@ -30,6 +30,8 @@ On a miss, Sable shifts behind one leg and turns the shield edge outward as the 
 
 Tem gathers the bow low over a planted stance and settles at full draw before release. His fingers open and the drawing hand follows through while the arrow crosses the arena. For a critical shot he sinks deeper at the knees, tilts the bow as it rises, and straightens it before the shot. The camera moves in from the front as he draws and cuts back to both fighters before release. Ranger, Sharpshooter and Pathfinder use both motions. The two-tile Scout bow leaves 7.30 metres between fighters. The Watchtower bow’s three-tile shot opens that to 8.94 metres.
 
+After a decisive shot, Tem rolls his bow low and looks down the lane with both feet planted. The camera moves to his side for the gesture and widens before the map return. His bow stays empty through the finish. Select **Finishing flourish** in the model viewer to play it on Ranger, Sharpshooter or Pathfinder.
+
 Jory leans into the mounted approach. As he lowers the lance, his horse drops its forequarters over four planted hooves. The saddle moves with the horse, and Jory settles upright as he lifts the lance to carry. His Rider outfit and both promotions use the approach, thrust, and recovery. At two tiles, the javelin uses its mounted throw.
 
 After a decisive hit, Jory sits back as the horse settles on all four hooves. He raises a held lance before lowering it to carry, or brings his empty hand toward the reins after throwing a javelin. The left hand stays on the reins. The camera closes on the mounted finish and returns to the wider shot for the transition to the map. Rider, Outrider and Iron Lancer use the new motion. **Finishing flourish** in the model viewer previews the mounted lance finish.
