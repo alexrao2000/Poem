@@ -16,7 +16,7 @@ Ordinary sword cuts use a planted rear foot, a passing step, and a shared follow
 
 Meret and Linnet have separate staff animations with their base and advanced outfits. Meret leans toward the patient and holds her free hand low with an open palm. Linnet raises their free hand and traces a short sign before bringing it back toward their chest. Both plant their feet and keep the staff in its supporting hand. They hold the final gesture until the recipient’s seal opens, then lower the free hand through the recovery. The model viewer’s Heal action plays the full sequence.
 
-For ordinary healing between grounded allies, Meret and Linnet get a close three-quarter shot that keeps the free hand and staff crown visible. The flash stays on the caster through its release. The camera cuts to the recipient when the seal opens and their health rises. The recovery number sits beside the patient.
+For ordinary healing between grounded allies, Meret and Linnet get a close three-quarter shot that keeps the free hand and staff crown visible. The flash stays on the caster through its release. The camera cuts to the recipient when the seal opens and their health rises, then widens to include both allies. Meret turns her palm down in reassurance, while Linnet brings the sign back to their collar.
 
 Hostile staff casts use a separate motion on each Warden and both advanced outfits. Meret raises her free hand and presses it palm-down as the staff flares. Linnet draws their sign high and sweeps it outward. The camera follows the gesture before cutting to the target’s seal or the resistance cue. A staff such as Vigil keeps its ordinary treatment motion when used to heal an ally.
 

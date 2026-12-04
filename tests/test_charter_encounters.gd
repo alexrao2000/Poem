@@ -63,6 +63,7 @@ func run():
 					await check_staff_recoil(app,subject,patient)
 					await check_staff_exchange(app,patient)
 				elif id=="recruit_linnet" and training=="wayfarer":await check_staff_recoil(app,subject,patient,true)
+				elif id=="recruit_meret" and training=="luminary":await check_staff_exchange(app,patient,true)
 			if id=="recruit_tem":await check_bow_exchange(app,patient,training=="pathfinder")
 			if id=="recruit_jory":
 				await check_rider_dodge(app,subject,patient,training)
@@ -127,12 +128,13 @@ func check_staff_recoil(app,healer: Dictionary,patient: Dictionary,skip=false):
 	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
 	print("PASS: ",healer.name," takes a landed ","arrow" if arrow else "spear"," and returns to the battle without countering")
 
-func check_staff_exchange(app,patient: Dictionary):
+func check_staff_exchange(app,patient: Dictionary,skip_recovery=false):
 	var healer=app.selected
 	var wounded=patient.hp
 	var expected=app.game.rng.state
 	var saw_seal=false
-	var saw_follow_through=false
+	var saw_patient_close=false
+	var saw_paired_recovery=false
 	app.click_tile(app.game.pos(patient))
 	assert(healer.acted and patient.hp>wounded and app.busy)
 	while app.busy:
@@ -147,9 +149,22 @@ func check_staff_exchange(app,patient: Dictionary):
 			saw_seal=true
 		elif caster.pose_name=="cast_recover":
 			assert(not effect.source_spark.visible and effect.amount.visible)
-			saw_follow_through=true
-	assert(saw_seal and saw_follow_through and app.game.rng.state==expected)
-	print("PASS: ",healer.name," casts from the held staff and follows through while the seal heals the actual patient")
+			assert(caster.player.assigned_animation==StaffMotion.CLIP and effect.amount.text=="+"+str(int(patient.hp-wounded)))
+			if absf(app.camera.fov-42.0)<.08:
+				saw_patient_close=true
+				if skip_recovery:app.skip_combat=true
+			if absf(app.camera.fov-44.0)<.08:
+				var recipients=app.stage.get_children().filter(func(node):return node is Imported and node!=caster)
+				assert(recipients.size()==1)
+				var recipient=recipients[0]
+				var rig=caster.model.get_node("Rig/Armature/Skeleton3D")
+				var hand=rig.to_global(rig.get_bone_global_pose(rig.find_bone("hand_l")).origin)
+				var frame=app.camera.get_viewport().get_visible_rect().grow(-8)
+				var points=[hand,caster.socket_position("projectile"),caster.socket_position("gaze"),recipient.socket_position("gaze")]
+				assert(points.all(func(point):return frame.has_point(app.camera.unproject_position(point))))
+				saw_paired_recovery=true
+	assert(saw_seal and saw_patient_close and saw_paired_recovery!=skip_recovery and app.game.rng.state==expected and app.world.visible)
+	print("PASS: ",healer.name," opens the seal and returns with the real heal", " on Skip" if skip_recovery else " after framing both allies during recovery")
 
 func check_bow_exchange(app,foe: Dictionary,skip_finish: bool):
 	var archer=app.selected

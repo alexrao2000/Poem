@@ -27,7 +27,8 @@ func play(key: String):
  elif key=="critical_strike":pending=[["critical_windup",.4],["strike",.16]]
  elif key=="cast":
   pending=[["cast_windup",.28],["cast",.18]]
-  if actor is Imported and actor.poses.has("cast_recover"):pending.append_array([["hold",.28],["cast_recover",.54]])
+  if actor is Imported and actor.poses.has("cast_recover"):
+   pending.append_array([["hold",.28],["cast_recover",actor.poses.cast_recover.get("duration",.54)]])
  elif key=="throw":pending=[["idle",.16],["throw_windup",.26],["throw",.16]]
  elif key=="critical_throw":pending=[["idle",.16],["critical_throw_windup",.4],["throw",.16]]
  elif key=="throw_recover":pending=[["idle",.16],["throw_windup",.26],["throw",.16],["recover",.28]]

@@ -261,8 +261,12 @@ static func staff_frame(caster: Vector3,recipient: Vector3,phase: String,mounted
  elif phase=="blessing":
   aim+=(recipient-middle)*.16+Vector3.UP*.025
   angle=.23
+ elif phase=="treatment_recovery":
+  aim+=(recipient-middle)*.12+Vector3.UP*.04
+  radius=maxf(4.95,caster.distance_to(recipient)*1.24)
+  angle=.21
  var offset=Vector3(sin(angle)*direction*radius,.64,cos(angle)*radius)
- return {"anchor":aim+offset,"focus":aim,"lens":46.0}
+ return {"anchor":aim+offset,"focus":aim,"lens":44.0 if phase=="treatment_recovery" else 46.0}
 
 static func staff_detail(caster: Vector3,recipient: Vector3,receiving: bool) -> Dictionary:
  var direction=1.0 if recipient.x>=caster.x else -1.0

@@ -15,6 +15,8 @@ const EVADE="CharterStaffEvasion"
 const PREPARED=.36
 const RELEASED=.54
 const FINISH=1.08
+const TREATMENT_END=1.26
+const TREATMENT_RECOVERY=.68
 const RECOIL_PEAK=.20
 const RECOIL_END=.65
 const EVADE_CLEAR=.225
@@ -28,16 +30,22 @@ const MERET=[
  [.14,Vector3(.10,-.33,.14),Vector3(-.10,-.38,.85),Vector3(.10,.92,.05),Vector3(.06,-.02,.02),.58],
  [PREPARED,Vector3(.075,-.29,.32),Vector3(-.05,-.19,1),Vector3(.05,1,.14),Vector3(.16,-.10,.04),1.0],
  [RELEASED,Vector3(.07,-.30,.356),Vector3(-.07,-.23,1),Vector3(.04,1,.23),Vector3(.21,-.125,.045),1.0],
- [.70,Vector3(.07,-.34,.25),Vector3(-.14,-.45,1),Vector3(.08,1,.08),Vector3(.15,-.088,.04),.88],
- [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.76,Vector3(.074,-.325,.29),Vector3(-.11,-.40,1),Vector3(.09,.96,.19),Vector3(.155,-.088,.035),.92],
+ [.84,Vector3(.108,-.348,.30),Vector3(.19,-.31,.93),Vector3(.95,.07,-.22),Vector3(.141,-.056,.027),.94],
+ [.92,Vector3(.133,-.365,.30),Vector3(.22,-.27,.90),Vector3(.06,-.92,-.32),Vector3(.117,-.032,.018),.94],
+ [1.02,Vector3(.119,-.386,.233),Vector3(.18,-.42,.88),Vector3(.42,-.79,-.28),Vector3(.075,-.022,.014),.67],
+ [1.12,Vector3(.093,-.397,.201),Vector3(.18,-.53,.81),Vector3(.55,-.65,.20),Vector3(.04,-.012,.009),.33],
+ [TREATMENT_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
 const LINNET=[
  [0.0,Vector3.ZERO,Vector3.BACK,Vector3.UP,Vector3.ZERO,0.0],
  [.16,Vector3(.055,-.14,.25),Vector3(-.23,.91,.36),Vector3(.43,.09,.83),Vector3(-.035,.06,-.02),.68],
  [PREPARED,Vector3(.205,.015,.285),Vector3(-.06,1,.28),Vector3(.02,.04,.99),Vector3(-.075,.13,-.055),1.0],
  [RELEASED,Vector3(.18,-.035,.365),Vector3(.08,.81,.59),Vector3(.10,-.34,1),Vector3(-.045,.11,-.045),1.0],
- [.75,Vector3(.075,-.225,.235),Vector3(-.27,.20,1),Vector3(.46,.86,.16),Vector3(.01,.07,-.02),.75],
- [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.76,Vector3(.14,-.063,.30),Vector3(-.01,.86,.53),Vector3(.19,-.39,.90),Vector3(-.035,.085,-.038),.92],
+ [.91,Vector3(-.055,-.073,.245),Vector3(-.26,.82,.51),Vector3(.10,-.48,.87),Vector3(.068,.05,.015),.97],
+ [1.05,Vector3(-.042,-.124,.216),Vector3(-.29,.72,.61),Vector3(.25,-.52,.82),Vector3(.09,.03,.017),.84],
+ [TREATMENT_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
 const GESTURES={"recruit_meret":MERET,"recruit_linnet":LINNET}
 const MERET_BINDING=[
@@ -114,10 +122,11 @@ const LINNET_EVASION=[
 const EVASIONS={"recruit_meret":MERET_EVASION,"recruit_linnet":LINNET_EVASION}
 
 static func poses(clip=CLIP) -> Dictionary:
+ var treatment=clip==CLIP
  return {
   "cast_windup":{"clip":clip,"from":0.0,"to":PREPARED},
   "cast":{"clip":clip,"from":PREPARED,"to":RELEASED},
-  "cast_recover":{"clip":clip,"from":RELEASED,"to":FINISH},
+  "cast_recover":{"clip":clip,"from":RELEASED,"to":TREATMENT_END if treatment else FINISH,"duration":TREATMENT_RECOVERY if treatment else .54},
   "evade":{"clip":EVADE,"from":0.0,"to":EVADE_CLEAR},
   "evade_recover":{"clip":EVADE,"from":EVADE_CLEAR,"to":EVADE_END,"duration":.27},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
@@ -173,7 +182,7 @@ static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: 
   var hip=Pose.global_pose(rig,leg[0]).origin
   var knee=Pose.global_pose(rig,leg[1]).origin
   feet.append([foot,rig.get_bone_pose_rotation(leg[3]),(knee-hip).slide(hip.direction_to(foot.origin)).normalized()])
- var times=[gesture[2][0],gesture.back()[0]] if hips>=0 else [PREPARED,RELEASED,FINISH]
+ var times=[gesture[2][0],gesture.back()[0]] if hips>=0 else [PREPARED,RELEASED,gesture.back()[0]]
  for frame in ceili(authored.length*50):times.append(frame/50.0)
  times.sort()
  var last=-1.0

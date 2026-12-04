@@ -4375,10 +4375,19 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if event.has("staff_art"):caption.show_line(event.staff_art+" · "+recipient.name,"revival")
 			if revived:
 				whom.pose("revive",rise_time);caption.show_line("REVIVED · ACTION SPENT","revival")
-			if who is ImportedFighter and who.poses.has("cast_recover"):who.pose("cast_recover",.54)
+			var follow_through: Tween
+			if who is ImportedFighter and who.poses.has("cast_recover"):
+				follow_through=who.pose("cast_recover",who.poses.cast_recover.get("duration",.54))
+			var show_follow_through=detail and treatment and not revived
+			if show_follow_through:
+				if not await combat_pause(.23):
+					if is_instance_valid(recovery):recovery.queue_free()
+					break
+				director.shot(who.position,whom.position,"treatment_recovery",true,false,.22)
 			if not await combat_wait(healing_motion):
 				if is_instance_valid(recovery):recovery.queue_free()
 				break
+			if show_follow_through and follow_through!=null and not await combat_wait(follow_through):break
 			if revived:whom.pose("idle",.18)
 			if not await combat_wait(who.pose("idle",.18)):break
 			continue

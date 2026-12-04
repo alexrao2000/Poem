@@ -213,9 +213,9 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool,revivi
   var track=clip.find_track(NodePath("Armature/Skeleton3D:"+joint),Animation.TYPE_ROTATION_3D)
   assert(track>=0)
   var previous=clip.rotation_track_interpolate(track,0.0)
-  for step in range(1,109):
+  for step in range(1,ceili(clip.length*100)+1):
    var next=clip.rotation_track_interpolate(track,step*.01)
-   assert(previous.angle_to(next)<.40,id+" keeps the wrist and elbow continuous between keys")
+   assert(previous.angle_to(next)<.40,"%s %s %s at %.2f turns %.3f radians"%[id,name_value,joint,step*.01,previous.angle_to(next)])
    previous=next
  actor.player.stop();actor.player.play(name_value)
  actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
@@ -243,6 +243,10 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool,revivi
   assert(raised.z>.25 and (raised.y>-.22 and palm.y<-.83 if id=="recruit_meret" else raised.y>.02 and raised.x>.20 and palm.z>.65))
  else:
   assert(raised.z>.27 and (raised.y<-.24 and palm.y>.88 if id=="recruit_meret" else raised.y>-.10 and palm.z>.68))
+  actor.player.seek(.94,true,true);actor.refresh_skeleton()
+  var recovering=rig.get_bone_global_pose(hand)
+  var toward=rig.get_bone_global_pose(shoulder).origin
+  assert(recovering.basis.x.y<-.66 if id=="recruit_meret" else recovering.origin.x-toward.x<.02 and recovering.origin.y-toward.y>-.18)
 
 func check_staff_recoil(actor,rig: Skeleton3D,id: String):
  var hit=actor.poses.braced_hit
