@@ -120,6 +120,8 @@ The campaign map uses the [animated class catalog](../visuals/README.md) for all
 
 `assets/ui/weapons/` contains six original SVG weapon silhouettes authored directly as vector paths: sword, lance, axe, bow, tome and staff. The same lookup supplies combat nameplates, unit inspection and the arsenal. Their isolated asset render was checked on dark blue and parchment backgrounds; in-game bounds are covered by the combat/forecast layout checks.
 
+The six Common Charter recruits use their fitted combat outfits as the source for their [twelve promotion atlases](../charter_promotions.json). Each outfit has 32 poses across four directions. The atlases retain foot pivots, hoof contacts and weapon release points when the crop changes between poses. Advanced training previews both map outfits before the player chooses a path.
+
 ## Facial texture and model inspection
 
 Lyra’s combat hair uses a crown fitted to her sculpted head, with a shaped hairline, the temple braid, and shorter asymmetric locks around her cheeks. The outfit viewer and battle close-ups use the same geometry. The opening study established the portrait and silhouette targets now used across the company.

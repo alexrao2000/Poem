@@ -650,6 +650,7 @@ func show_campaign_rules(initial_chronicle=""):
 	screen="campaign_rules";reset_ui();title_backdrop()
 	var draft=CampaignSettings.snapshot(game)
 	var frame=menu_panel(720);var panel=scrolling_column(frame)
+	panel.get_parent().name="CampaignRulesScroll"
 	label_in(panel,"A NEW CHRONICLE",17,GOLD)
 	label_in(panel,"Campaign options",38)
 	var chronicle=OptionButton.new();chronicle.name="ChronicleChoice"
@@ -666,31 +667,47 @@ func show_campaign_rules(initial_chronicle=""):
 	panel.add_child(chronicle)
 	var chronicle_note=label_in(panel,"",18)
 	chronicle_note.name="ChronicleBriefing"
+	var field_rules=VBoxContainer.new();field_rules.name="ChronicleFieldRules";panel.add_child(field_rules)
+	field_rules.add_theme_constant_override("separation",8)
+	label_in(field_rules,"Battlefield rules",22,GOLD)
 	var permanent=CheckButton.new();permanent.name="Permadeath";permanent.text="Permadeath";permanent.button_pressed=draft.permadeath;panel.add_child(permanent)
 	permanent.toggled.connect(func(value):draft.permadeath=value)
 	label_in(panel,"On: fallen allies stay lost after victory, and Lyra’s loss ends the attempt. Off: fallen allies recover for the next chapter. Additional experiments below can change these consequences.",20)
 	label_in(panel,"These choices apply when you begin. You can change them later in Options. Turning permadeath off keeps earlier losses; Debug mode has a revival control.",18)
 	label_in(panel,"Campaign experiments",24,GOLD)
+	var experiments=VBoxContainer.new();panel.add_child(experiments)
+	experiments.add_theme_constant_override("separation",8)
 	var switches={}
 	var baseline=draft.duplicate()
 	var overrides={}
 	for setting in CampaignSettings.SWITCHES:
-		var toggle=CheckButton.new();toggle.name=setting.key;toggle.text=setting.name;toggle.button_pressed=draft[setting.key];panel.add_child(toggle)
+		var row=VBoxContainer.new();experiments.add_child(row)
+		var toggle=CheckButton.new();toggle.name=setting.key;toggle.text=setting.name;toggle.button_pressed=draft[setting.key];row.add_child(toggle)
 		toggle.toggled.connect(func(value):
 			draft[setting.key]=value
 			overrides.get_or_add(chronicle.selected,{})[setting.key]=value)
-		label_in(panel,setting.text,16)
-		switches[setting.key]=toggle
+		var description=label_in(row,setting.text,16)
+		switches[setting.key]={"row":row,"toggle":toggle,"description":description}
 	var apply_edition=func(index):
 		var edition: Dictionary=editions[index]
 		var defaults: Dictionary=edition.get("settings",{})
 		var choices: Dictionary=overrides.get(index,{})
+		var featured: Dictionary=edition.get("featured_rules",{})
 		chronicle_note.text=edition.get("title_briefing","")
 		chronicle_note.visible=not chronicle_note.text.is_empty()
-		for key in switches:
+		field_rules.visible=not featured.is_empty()
+		for setting in CampaignSettings.SWITCHES:
+			var key: String=setting.key
+			var item: Dictionary=switches[key]
+			var host=field_rules if featured.has(key) else experiments
+			if item.row.get_parent()!=host:item.row.reparent(host,false)
+			host.move_child(item.row,-1)
+			var rule: Dictionary=featured.get(key,{})
+			item.toggle.text=rule.get("name",setting.name)
+			item.description.text=rule.get("text",setting.text)
 			var enabled: bool=choices.get(key,defaults.get(key,false) or baseline[key])
 			draft[key]=enabled
-			switches[key].set_pressed_no_signal(enabled)
+			item.toggle.set_pressed_no_signal(enabled)
 	chronicle.item_selected.connect(apply_edition)
 	apply_edition.call(chronicle.selected)
 	InterfaceSkin.primary(button_in(frame,"Begin the chronicle",func():
@@ -1082,7 +1099,15 @@ func storybook_campaign() -> Dictionary:
 			"d0c6a47d435dd2f670d8d45f36d6245e90368fab5f6366089f6628e739eaca61",
 		]
 		storybook_template.title_slot=".unwritten-road"
+		storybook_template.title_briefing="The Binder has folded the company into his manuscript. Cross the river and find him at the book’s clasp."
+		storybook_template.featured_rules=tome_field_rules()
 	return storybook_template.duplicate(true)
+
+func tome_field_rules() -> Dictionary:
+	return {
+		"fog":{"text":"Unseen patrols stay hidden. Lead with a Ranger or spend an action to raise a lantern and extend sight."},
+		"engineering":{"name":"Draw ink roads","text":"Move a unit onto an ink well and choose Draw an ink road. Both armies can cross the painted span."},
+	}
 
 func title_campaign_path(compiled: Dictionary) -> String:
 	return save_path+compiled.title_slot if compiled.has("title_slot") else roads_between_save_path()
@@ -1094,6 +1119,8 @@ func title_chronicles() -> Dictionary:
 		last_margin_template=draft.compile()
 		last_margin_template.content.prior_charter_signatures=["e4b7d2258122fc4b85117296cf81345ccafd95dcd1a73df382bd866b56967e60"]
 		last_margin_template.title_slot=".last-margin"
+		last_margin_template.title_briefing="The Binder has torn out the last page. Draw a way across both rivers and lead the company through the cut in the paper."
+		last_margin_template.featured_rules=tome_field_rules()
 	if binders_folio_template.is_empty():
 		var folio=CampaignDraftModel.new()
 		folio.load_binders_folio_template()
@@ -1101,9 +1128,11 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures=["3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f","2a50f378b6d3734e51f4792959cbccd8c06277c281c2759130914b777b478faa"]
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Scout the darkened page and paint roads across rivers of ink."
+		binders_folio_template.featured_rules=tome_field_rules()
 	var roads=roads_between_campaign()
 	roads.settings.fog=true
 	roads.title_briefing="Scout through fog at Greywood, Glass Harbor, West Beacon and the Drowned Archive. Raise a lantern when you need to see farther."
+	roads.featured_rules={"fog":{}}
 	return {"The Roads Between":roads,"The Unwritten Road":storybook_campaign(),
 		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}
 
@@ -5363,7 +5392,14 @@ func show_promotions(unit):
 	var list=VBoxContainer.new();list.size_flags_horizontal=Control.SIZE_EXPAND_FILL;list.add_theme_constant_override("separation",20);scroll.add_child(list)
 	for path in game.promotion_options(unit):
 		var card=PanelContainer.new();list.add_child(card)
-		var details=VBoxContainer.new();details.add_theme_constant_override("separation",10);card.add_child(details)
+		var card_row=HBoxContainer.new();card_row.add_theme_constant_override("separation",16);card.add_child(card_row)
+		var look=unit.merged({"promotion":path.id,"team":"player"},true)
+		if map_catalog.asset_id_for(look).ends_with("."+path.id):
+			var sprite=PreviewMapSprite.new();sprite.name="TrainingSprite_"+path.id
+			sprite.configure(map_catalog,look);sprite.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+			card_row.add_child(sprite)
+		var details=VBoxContainer.new();details.add_theme_constant_override("separation",10)
+		details.size_flags_horizontal=Control.SIZE_EXPAND_FILL;card_row.add_child(details)
 		label_in(details,path.name,32,GOLD);label_in(details,path.description,19)
 		var gains=[];var names={"max_hp":"HP","pow":"Power","defense":"Defense","resistance":"Resistance","speed":"Speed","move":"Move","heal":"Staff healing","hit":"Hit","crit":"Crit"}
 		var actual_gains=game.promotion_gains(unit,path.id)

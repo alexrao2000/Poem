@@ -503,6 +503,14 @@ func check_last_margin_title(app):
  var shortcut=app.ui.find_child("ChronicleChoice",true,false)
  assert(shortcut.get_item_text(shortcut.selected)=="The Binder’s Folio · 2 chapters")
  assert(app.ui.find_child("fog",true,false).button_pressed and app.ui.find_child("engineering",true,false).button_pressed)
+ var field=app.ui.find_child("ChronicleFieldRules",true,false)
+ var roads=app.ui.find_child("engineering",true,false)
+ assert(field.is_visible_in_tree() and field.is_ancestor_of(roads) and roads.text=="Draw ink roads")
+ roads.button_pressed=false
+ shortcut.select(1);shortcut.item_selected.emit(1)
+ assert(not field.is_ancestor_of(roads) and roads.text=="Gates and drawbridges")
+ shortcut.select(4);shortcut.item_selected.emit(4)
+ assert(field.is_ancestor_of(roads) and not roads.button_pressed)
  app.show_campaign_rules()
  var choice=app.ui.find_child("ChronicleChoice",true,false)
  var rules=["fog","engineering","evacuation","death_door","action_saves"]
@@ -510,6 +518,7 @@ func check_last_margin_title(app):
  assert(choice.get_item_text(4)=="The Binder’s Folio · 2 chapters")
  var original=rules.map(func(key):return app.ui.find_child(key,true,false).button_pressed)
  var fog=app.ui.find_child("fog",true,false)
+ assert(app.ui.find_child("ChronicleFieldRules",true,false).is_ancestor_of(fog))
  fog.button_pressed=false
  choice.select(4);choice.item_selected.emit(4)
  assert(rules.all(func(key):return app.ui.find_child(key,true,false).button_pressed))

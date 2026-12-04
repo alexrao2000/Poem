@@ -4,11 +4,12 @@ extends SceneTree
 const Catalog=preload("res://scripts/campaign_catalog.gd")
 const Unit=preload("res://scripts/campaign_map_unit.gd")
 const Rules=preload("res://scripts/rules.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
 func _initialize():call_deferred("run")
 func run():
  var catalog=Catalog.new();assert(catalog.open("res://visuals/units.json") and catalog.recruit_errors.is_empty())
  var class_and_company=catalog.assets.keys().filter(func(id):return not id.begins_with("commander."))
- assert(class_and_company.size()==48,"The company, two optional recruits and enemy army extend eight base classes")
+ assert(class_and_company.size()==60,"The company, enemy army, and twelve Charter promotions extend eight base classes")
  var game=Rules.new();var stage=Node3D.new();root.add_child(stage)
  var recruits=game.roster.duplicate()
  for legacy in game.content.legacy_recruits:
@@ -96,9 +97,48 @@ func run():
  assert(not catalog.add_recruits("res://data/campaign.json") and catalog.assets.keys()==keys,"Malformed supplement preserves class fallback")
  assert(catalog.open("res://visuals/units.json") and catalog.recruit_errors.is_empty() and catalog.spent_textures.is_empty(),"Reopening resets supplemental errors and presentation cache")
  verify_hoof_shadows(catalog,stage,game)
+ verify_charter_promotions(catalog,stage)
  stage.queue_free();await process_frame
  print("PASS: 26 original recruit identities, 312 isolated poses, stable density/pivots, directional attacks, shared health bars and shadows, cached grayscale states, class/enemy fallbacks and supplemental validation")
  quit()
+
+func verify_charter_promotions(catalog,stage: Node3D):
+ var draft=Draft.new();draft.load_roads_between_template()
+ var army=Rules.new(draft.compile(false).content)
+ var count=0
+ for unit in army.roster:
+  if not catalog.CharterArt.cast.has(unit.id):continue
+  var base=catalog.asset_id_for(unit)
+  assert(base=="recruit."+unit.id)
+  var previous=catalog.textures[base]
+  for path in army.promotion_options(unit):
+   var promoted=unit.merged({"team":"player","promotion":path.id,"acted":false},true)
+   var id=base+"."+path.id
+   var asset=catalog.assets[id]
+   assert(catalog.asset_id_for(promoted)==id and catalog.textures[id]!=previous)
+   previous=catalog.textures[id]
+   assert(asset.frames.size()==32 and catalog.preview_sprite(promoted)!=catalog.preview_sprite(unit))
+   var actor=Unit.new();stage.add_child(actor);actor.configure(catalog,promoted)
+   assert(actor.visual_id==id and actor.sprite.texture==catalog.preview_sprite(promoted))
+   for direction in ["south","west","east","north"]:
+    for state in ["idle","move","act","hurt","defeated"]:
+     actor.player.play(state,direction,true);actor.update_frame()
+     var index=actor.player.frame_index()
+     var frame=asset.frames[index];var rect=Rect2i(frame.rect[0],frame.rect[1],frame.rect[2],frame.rect[3])
+     assert(rect.has_point(rect.position+Vector2i(frame.pivot_px[0],frame.pivot_px[1])))
+     assert(actor.sprite.offset==Vector2(-frame.pivot_px[0],frame.pivot_px[1]-frame.rect[3]))
+     assert(is_equal_approx(actor.sprite.scale.x,asset.source_pixel_scale))
+    var strike=asset.frames[int(asset.clips.act[direction].frames[1])]
+    if unit.job in ["Ranger","Warden"] or unit.item=="javelin":assert(strike.has("release_px"))
+   if unit.job=="Rider":assert(asset.frames.all(func(frame):return frame.has("hoof_span_px")))
+   var original=promoted.merged({"team":"enemy"},true)
+   assert(catalog.asset_id_for(original).begins_with("enemy."))
+   catalog.assets.erase(id)
+   assert(catalog.asset_id_for(promoted)==base)
+   catalog.assets[id]=asset
+   actor.queue_free();count+=1
+ assert(count==12)
+ print("PASS: twelve promoted Charter uniforms with four facings, original ground anchors, ranged release points and base outfit fallback")
 
 func verify_hoof_shadows(catalog,stage: Node3D,game):
  var camera=Camera3D.new();stage.add_child(camera);camera.current=true

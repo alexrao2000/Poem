@@ -19,6 +19,12 @@ func open(path: String) -> bool:
  var charter_path="res://charter_visuals.json"
  if FileAccess.file_exists(charter_path) and not add_recruits(charter_path):
   push_warning("Charter sprites: "+"; ".join(recruit_errors))
+ var promotion_path="res://charter_promotions.json"
+ if FileAccess.file_exists(promotion_path):
+  var promotion_errors: Array[String]=[]
+  if not add_supplement(promotion_path,"recruit.",promotion_errors):
+   recruit_errors.append_array(promotion_errors)
+   push_warning("Charter promotion sprites: "+"; ".join(promotion_errors))
  var enemy_path="res://enemy_visuals.json"
  if FileAccess.file_exists(enemy_path) and not add_enemies(enemy_path):
   push_warning("Using tinted enemy class sprites: "+"; ".join(enemy_errors))
@@ -74,7 +80,10 @@ func asset_id_for(unit: Dictionary) -> String:
  var individual="recruit."+identity
  var enemy="enemy."+unit.job.to_lower()
  var team=unit.get("team","player")
- if (team=="player" or unit.has("parley_id")) and assets.has(individual):return individual
+ if team=="player" or unit.has("parley_id"):
+  var promotion=unit.get("promotion","")
+  if not promotion.is_empty() and assets.has(individual+"."+promotion):return individual+"."+promotion
+  if assets.has(individual):return individual
  if team=="enemy":
   var commander=Commanders.portrait_profile(unit)
   if not commander.is_empty():

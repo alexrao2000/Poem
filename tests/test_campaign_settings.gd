@@ -20,11 +20,12 @@ func run():
  app.show_campaign_rules();await process_frame
  for setting in Settings.SWITCHES:assert(app.ui.find_child(setting.key,true,false).button_pressed)
  var proposed=Settings.snapshot(app.game);var live=canonical(app.game.save_data("battle"));var rng=app.game.rng.state
+ var scroll=app.ui.find_child("CampaignRulesScroll",true,false)
  for size in [Vector2(1024,640),Vector2(1280,720),Vector2(1440,900)]:
   app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=size;await process_frame;await process_frame
   for setting in Settings.SWITCHES:
    var control=app.ui.find_child(setting.key,true,false);control.button_pressed=false
-   var scroll=control.get_parent().get_parent();scroll.ensure_control_visible(control);await process_frame;await process_frame
+   scroll.ensure_control_visible(control);await process_frame;await process_frame
    assert(scroll.get_global_rect().grow(1).encloses(control.get_global_rect()) and control.size.x>=control.get_minimum_size().x)
    var description=control.get_parent().get_child(control.get_index()+1)
    assert(description.text==setting.text)
