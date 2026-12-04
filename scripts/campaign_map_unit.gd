@@ -4,6 +4,7 @@ extends "res://visuals/unit_3d.gd"
 # resolution stays in Rules. Owned motion always returns to the original tile.
 
 const TACTICAL_PIXEL_SIZE=1.0/48.0
+const Paper=preload("res://scripts/paper_runner.gd")
 const Lantern=preload("res://scripts/night_signal.gd")
 const CONTACT_SIZE=Vector2(.58,.40)
 const HEALTH_COLORS=[Color("e87c63"),Color("f2c45e"),Color("acd86b")]
@@ -42,12 +43,14 @@ var tactical_details_visible=true
 var cutaway_dim=0.0
 var on_war_table=false
 var on_night_ridge=false
+var paper_runner=false
 
 func configure(source: RefCounted,unit: Dictionary,facing="south",carried_name="",shared_count=0,war_table=false,paired=false,night_ridge=false):
  unit_id=unit.id;team=unit.team;spent=unit.acted;downed=unit.get("downed",false)
  flying=unit.get("airborne",false) and not downed
  on_war_table=war_table
  on_night_ridge=night_ridge
+ paper_runner=Paper.is_runner(unit)
  hp_ratio=clampf(float(unit.hp)/maxf(1,unit.max_hp),0,1)
  setup(source,source.asset_id_for(unit))
  sprite.pixel_size=TACTICAL_PIXEL_SIZE;sprite.no_depth_test=true;sprite.render_priority=2
@@ -289,7 +292,9 @@ func update_pinions():
 
 func update_frame():
  super.update_frame()
- if spent and catalog.has_method("spent_frame_texture"):
+ if paper_runner:
+  sprite.texture=catalog.paper_frame_texture(visual_id,player.frame_index())
+ elif spent and catalog.has_method("spent_frame_texture"):
   sprite.texture=catalog.spent_frame_texture(visual_id,player.frame_index(),on_night_ridge)
  else:sprite.texture=catalog.frame_texture(visual_id,player.frame_index())
  var frame=player.asset.frames[player.frame_index()]

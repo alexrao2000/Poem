@@ -5,7 +5,7 @@ const CLASS_STATS={"Knight":"DEF","Warden":"RES","Arcanist":"RES","Rider":"SPD",
 const GUARD_MARKS=3
 
 static func can_join(game,unit: Dictionary,lead: Dictionary) -> bool:
- return game.trials.flags.pair_up and game.can_act(unit) and unit.team=="player" and lead.team==unit.team and lead.hp>0 and lead.get("carried_by","").is_empty() and game.distance(unit,lead)==1 and game.DeathDoor.passenger(game,unit)==null and game.DeathDoor.passenger(game,lead)==null and not game.Courier.carrying(game,unit)
+ return not game.Paper.is_runner(unit) and not game.Paper.is_runner(lead) and game.trials.flags.pair_up and game.can_act(unit) and unit.team=="player" and lead.team==unit.team and lead.hp>0 and lead.get("carried_by","").is_empty() and game.distance(unit,lead)==1 and game.DeathDoor.passenger(game,unit)==null and game.DeathDoor.passenger(game,lead)==null and not game.Courier.carrying(game,unit)
 
 static func join(game,unit: Dictionary,lead: Dictionary) -> bool:
  if not can_join(game,unit,lead):return false

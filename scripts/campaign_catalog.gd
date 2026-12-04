@@ -102,6 +102,22 @@ func frame_scale(asset: Dictionary, frame: Dictionary) -> Vector2:
  if density>0:return Vector2(density,density)
  return Vector2(asset.logical_frame_px[0],asset.logical_frame_px[1])/Vector2(frame.rect[2],frame.rect[3])
 
+func paper_frame_texture(id: String,index: int) -> Texture2D:
+ var key=id+":"+str(index)+":paper"
+ if spent_textures.has(key):return spent_textures[key]
+ var paper=frame_texture(id,index).get_image().duplicate()
+ if paper.is_compressed():paper.decompress()
+ var ink=Color("633d37");var fold=Color("c29b63");var light=Color("fff0c3")
+ for y in paper.get_height():
+  for x in paper.get_width():
+   var source=paper.get_pixel(x,y)
+   if source.a==0:continue
+   var value=source.get_luminance()
+   var color=ink.lerp(fold,value*2.0) if value<0.5 else fold.lerp(light,value*2.0-1.0)
+   color.a=source.a;paper.set_pixel(x,y,color)
+ spent_textures[key]=ImageTexture.create_from_image(paper)
+ return spent_textures[key]
+
 func spent_frame_texture(id: String,index: int,night_ridge=false) -> Texture2D:
  var original=frame_texture(id,index)
  if original==null:return null

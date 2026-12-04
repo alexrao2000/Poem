@@ -31,7 +31,7 @@ static func carrying(game,unit: Dictionary) -> bool:
  return game.dispatch.get("carrier","")==unit.id
 
 static func action(game,unit: Dictionary) -> String:
- if not pending(game) or not game.can_act(unit) or unit.team!="player":return ""
+ if not pending(game) or not game.can_act(unit) or unit.team!="player" or game.Paper.is_runner(unit):return ""
  if carrying(game,unit):return "deliver" if game.pos(unit)==destination(game) else ""
  if game.dispatch.has("carrier"):return ""
  var tile=position(game)
@@ -78,7 +78,7 @@ static func valid(game,save: Dictionary) -> bool:
  if save.stage!="battle" or not level.has("dispatch") or not state is Dictionary or state.size()!=1:return false
  if state.has("delivered"):return state.delivered is bool and state.delivered
  if state.has("carrier"):
-  return save.units.any(func(unit):return unit.team=="player" and unit.hp>0 and unit.id==state.carrier and unit.get("carried_by","").is_empty())
+  return save.units.any(func(unit):return unit.team=="player" and not game.Paper.is_runner(unit) and unit.hp>0 and unit.id==state.carrier and unit.get("carried_by","").is_empty())
  var tile=state.get("ground")
  if not tile is Array or tile.size()!=2:return false
  if not game.trials.integer(tile[0],0,level.map[0].length()-1) or not game.trials.integer(tile[1],0,level.map.size()-1):return false

@@ -54,6 +54,7 @@ var units: Array = []
 var evacuated: Array=[]
 var enemy_waves: Array = []
 var staff_lights: Array[Vector2i]=[]
+const Paper=preload("res://scripts/paper_runner.gd")
 const Decoy=preload("res://scripts/field_decoy.gd")
 var field_decoy=Decoy.EMPTY
 var scouting_reports: Dictionary={}
@@ -235,7 +236,7 @@ func lost_ids(include_current=false) -> Array:
 	var ids=roster.filter(func(u):return u.get("fallen",false)).map(func(u):return u.id)
 	if include_current and permadeath:
 		for u in units:
-			if u.team=="player" and u.hp<=0 and not DeathDoor.downed(u) and u.id not in ids:ids.append(u.id)
+			if u.team=="player" and u.hp<=0 and not DeathDoor.downed(u) and not Paper.is_runner(u) and u.id not in ids:ids.append(u.id)
 			if u.has("parley_id") and u.hp<=0 and u.parley_id not in ids:ids.append(u.parley_id)
 	return ids
 
@@ -296,7 +297,7 @@ func site_visitor(scene: Dictionary):
 	if Winch.paper_door(info(),scene):return null
 	if scene.has("chest") or scene.has("barrier") or scene.has("siege") or scene.has("floodgate") or scene.has("armory"):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
-	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or Canto.eligible(self,unit):return null
+	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or Paper.is_runner(unit) or Canto.eligible(self,unit):return null
 	if not unit.acted and Winch.point(unit.get("second_wind_from",[-1,-1]))!=pos(unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
 	if scene.lines.is_empty() and not can_refill and not scene.has("supply_post") and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)) and scene.id!=Flood.stop_scene(info()):return null
@@ -332,7 +333,7 @@ func record_site_scene(scene: Dictionary,visitor: Dictionary) -> Dictionary:
 		result.intercepted=scene.stop_reserve
 	var warning=site_reserve_warning(scene)
 	if not warning.is_empty():result.reserve_warning=warning
-	if scene.get("refill_tonics",false) and visitor.potions<2:
+	if scene.get("refill_tonics",false) and visitor.potions<2 and not Paper.is_runner(visitor):
 		visitor.potions=2
 		result.resupplied=visitor.name
 	var recruit=site_recruit(scene)
@@ -397,7 +398,7 @@ func local_companies() -> Dictionary:
 
 func standard_claim(tile: Vector2i) -> String:
 	var occupant=at(tile)
-	if occupant!=null and occupant.hp>0:return occupant.team
+	if occupant!=null and occupant.hp>0 and not Paper.is_runner(occupant):return occupant.team
 	return "local" if local_companies().has(tile) else "unheld"
 
 func commander_standard(level: Dictionary) -> bool:
@@ -735,6 +736,9 @@ func occupants(p: Vector2i) -> Array:
 func living(team: String) -> Array:
 	return units.filter(func(u): return u.team==team and u.hp>0 and u.get("carried_by","").is_empty())
 
+func standing_company() -> Array:
+	return living("player").filter(func(unit):return not Paper.is_runner(unit))
+
 func distance(a: Dictionary,b: Dictionary) -> int:
 	return absi(int(a.x-b.x))+absi(int(a.y-b.y))
 
@@ -918,7 +922,7 @@ func casting_cost(item: Dictionary) -> int:
 	return int(item.get("cast_cost",0)) if trials.flags.spell_exertion else 0
 
 func weapon_ready(u: Dictionary,item: Dictionary) -> bool:
-	return u.hp>casting_cost(item) and not Conditions.muted(self,u) and not Conditions.has(self,u,"asleep") and Wear.usable(self,u)
+	return not Paper.is_runner(u) and u.hp>casting_cost(item) and not Conditions.muted(self,u) and not Conditions.has(self,u,"asleep") and Wear.usable(self,u)
 
 func long_sight_range(u: Dictionary) -> int:
 	if not Skills.long_sight_ready(self,u):return 0
@@ -1168,7 +1172,7 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	return result
 
 func award_xp(u: Dictionary, amount: int):
-	if amount<=0 or u.level>=MAX_LEVEL or u.hp<=0:return
+	if Paper.is_runner(u) or amount<=0 or u.level>=MAX_LEVEL or u.hp<=0:return
 	u.xp+=amount
 	while u.xp>=100 and u.level<MAX_LEVEL:
 		u.xp-=100
@@ -1201,9 +1205,10 @@ func commits_losses_during_battle() -> bool:
 	return permadeath and (action_saves or trials.flags.section_restarts or trials.flags.death_legacies)
 
 func forecast_fall(unit: Dictionary) -> StringName:
+	if Paper.is_runner(unit):return &"fall"
 	if unit.team!="player":return &"permanent" if unit.has("parley_id") and permadeath else &"fall"
 	if unit.id=="lyra" and not death_door and leader_fall_is_defeat():return &"defeat"
-	if living("player").size()==1:
+	if standing_company().size()==1:
 		# Falling releases a passenger. A healed passenger can keep the fight going.
 		var passenger=DeathDoor.passenger(self,unit)
 		if passenger==null or passenger.hp<=0:return &"defeat"
@@ -1214,7 +1219,7 @@ func forecast_fall(unit: Dictionary) -> StringName:
 func result() -> String:
 	if leader_fall_is_defeat() and units.any(func(u):return u.id=="lyra" and u.team=="player" and u.hp<=0 and not DeathDoor.downed(u)):return "defeat"
 	if Evac.completed(self):return "victory"
-	if living("player").is_empty(): return "defeat"
+	if standing_company().is_empty(): return "defeat"
 	if Evac.active(self):return ""
 	if dispatch_is_objective():return "victory" if dispatch.get("delivered",false) else ""
 	if defense_lost():return "defeat"
@@ -1267,6 +1272,7 @@ func finish_chapter(road: int=-1) -> bool:
 	return true
 
 func advance_chapter():
+	units=units.filter(func(unit):return not Paper.is_runner(unit))
 	civilian_tiles.clear();dispatch={}
 	staff_lights.clear()
 	field_decoy=Decoy.EMPTY
@@ -1685,7 +1691,9 @@ func valid_current_save(data) -> bool:
 	for unit in data.units:
 		if not valid_unit(unit,true) or combat_ids.has(unit.id) or not Evac.valid(self,data,unit) or not Parley.valid(self,unit,content.chapters[int(data.chapter)]):return false
 		combat_ids[unit.id]=true
-		if unit.team=="player":
+		if Paper.is_runner(unit):
+			if ids.has(unit.id) or not Paper.valid(data,deployment_level,unit):return false
+		elif unit.team=="player":
 			if not ids.has(unit.id):return false
 			if data.stage=="battle" and unit.get("used_training_seal",false)!=ids[unit.id].get("used_training_seal",false):return false
 			if data.stage=="battle" and ids[unit.id].get("battalion","")!=unit.get("battalion",""):return false
@@ -1703,7 +1711,7 @@ func valid_current_save(data) -> bool:
 			if not combat_ids.has(unit.carried_by):return false
 			var carriers=data.units.filter(func(other):return other.id==unit.carried_by)
 			var carrier=carriers[0]
-			if carrier.hp<=0 or carrier.team!="player" or unit.team!="player" or not carrier.get("carried_by","").is_empty() or carrier.id==unit.id:return false
+			if Paper.is_runner(carrier) or carrier.hp<=0 or carrier.team!="player" or unit.team!="player" or not carrier.get("carried_by","").is_empty() or carrier.id==unit.id:return false
 			if carrier.x!=unit.x or carrier.y!=unit.y or carrier.get("escaped_via","")!=unit.get("escaped_via",""):return false
 			if data.units.filter(func(other):return other.get("carried_by","")==carrier.id).size()!=1:return false
 	return Press.valid(self,data) and rewind.valid(self,data)

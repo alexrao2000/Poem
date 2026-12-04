@@ -10,7 +10,7 @@ static func downed(unit: Dictionary) -> bool:
  return unit.get("downed",false)
 
 static func fall(game,unit: Dictionary):
- if unit.team!="player":return
+ if unit.team!="player" or game.Paper.is_runner(unit):return
  if unit.get("paired",false):unit.erase("paired");unit.erase("braced");unit.erase("guard_marks");unit.erase("carried_by")
  game.Courier.drop_on_fall(game,unit)
  release_passenger(game,unit)
@@ -36,7 +36,7 @@ static func release_passenger(game,carrier: Dictionary):
   if not free.is_empty():unit.x=free[0].x;unit.y=free[0].y
 
 static func can_rescue(game,carrier: Dictionary,unit: Dictionary) -> bool:
- return game.can_act(carrier) and carrier.team=="player" and downed(unit) and unit.get("carried_by","").is_empty() and carrier.id!=unit.id and game.distance(carrier,unit)<=1 and passenger(game,carrier)==null
+ return not game.Paper.is_runner(carrier) and game.can_act(carrier) and carrier.team=="player" and downed(unit) and unit.get("carried_by","").is_empty() and carrier.id!=unit.id and game.distance(carrier,unit)<=1 and passenger(game,carrier)==null
 
 static func rescue(game,carrier: Dictionary,unit: Dictionary) -> bool:
  if not can_rescue(game,carrier,unit):return false

@@ -5,7 +5,7 @@ const SMITE_CLASSES=["Knight","Corsair"]
 
 static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
  var commands: Array[String]=[]
- if actor.team!="player" or not game.can_act(actor) or ally.team!=actor.team or ally.hp<=0:return commands
+ if actor.team!="player" or game.Paper.is_runner(actor) or game.Paper.is_runner(ally) or not game.can_act(actor) or ally.team!=actor.team or ally.hp<=0:return commands
  if not ally.get("carried_by","").is_empty() or game.distance(actor,ally)!=1:return commands
  if game.Lessons.can_teach(game,actor,ally):commands.append("teach_lesson")
  if game.trials.flags.handoffs:

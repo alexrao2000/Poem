@@ -2,6 +2,7 @@ extends RefCounted
 
 const LIMIT=2
 const DeathDoor=preload("res://scripts/death_door.gd")
+const Paper=preload("res://scripts/paper_runner.gd")
 var spent=0
 var sealed=false
 var opening: Dictionary={}
@@ -26,7 +27,7 @@ static func losses(record: Dictionary) -> Dictionary:
 		if recruit.get("fallen",false):lost[recruit.id]=true
 	if record.get("permadeath",false):
 		for unit in record.units:
-			if unit.hp>0 or DeathDoor.downed(unit):continue
+			if unit.hp>0 or DeathDoor.downed(unit) or Paper.is_runner(unit):continue
 			if unit.team=="player":lost[unit.id]=true
 			elif unit.has("parley_id"):lost[unit.parley_id]=true
 	return lost

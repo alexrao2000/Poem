@@ -154,6 +154,7 @@ var tracked_threats=preload("res://scripts/tracked_threats.gd").new()
 var staff_recipient: Dictionary={}
 var drop_mode=false
 var scout_targets={}
+var folding_runner=false
 var preview_actor: Node3D
 var preview_unit: Dictionary
 var preview_return=Callable()
@@ -518,7 +519,7 @@ func resize_map_home():
 
 func make_map(change_score=true,presentation_sight=null):
 	drop_mode=false
-	scout_targets.clear()
+	scout_targets.clear();folding_runner=false
 	atlas_grid_enabled=false;atlas_units_enabled=false;atlas_reach_enabled=false
 	if change_score:select_score_theme()
 	cursor_visible=false
@@ -1165,7 +1166,8 @@ func storybook_campaign() -> Dictionary:
 func tome_field_rules() -> Dictionary:
 	return {
 		"fog":{"text":"Unseen patrols stay hidden. Lead with a Ranger or spend an action to raise a lantern and extend sight."},
-		"engineering":{"name":"Draw ink roads","text":"Move a unit onto an ink well and choose Draw an ink road. Both armies can cross the painted span."},
+		"engineering":{"name":"Draw ink roads","text":"Move a unit onto an inkwell and choose Draw an ink road. Both armies can cross the painted span."},
+		"paper_runners":{"name":"Paper runners","text":"One Warden can fold a runner each battle. It scouts and uses inkwells until an enemy tears it."},
 	}
 
 func title_campaign_path(compiled: Dictionary) -> String:
@@ -2057,9 +2059,11 @@ func update_side(presentation_sight=null):
 	update_battle_phase_plate()
 	var patients=downed_allies()
 	if selected!=null:
+		var paper=game.Paper.is_runner(selected)
 		var identity=HBoxContainer.new();identity.add_theme_constant_override("separation",8);side.add_child(identity)
 		var portrait=TextureRect.new();portrait.name="UnitPortrait";portrait.texture=portraits.get_unit_portrait(selected);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.flip_h=selected.team=="enemy"
-		if portrait.texture==null:portrait.texture=map_catalog.preview_sprite(selected)
+		if paper and unit_nodes.has(selected.id):portrait.texture=unit_nodes[selected.id].sprite.texture
+		elif portrait.texture==null:portrait.texture=map_catalog.preview_sprite(selected)
 		portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.custom_minimum_size=Vector2(90,100);identity.add_child(portrait)
 		var details=VBoxContainer.new();details.size_flags_horizontal=Control.SIZE_EXPAND_FILL;identity.add_child(details)
 		var unit_name=label_in(details,selected.name,27,GOLD)
@@ -2071,14 +2075,14 @@ func update_side(presentation_sight=null):
 			while font_size>20 and name_font.get_string_size(unit_name.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>unit_name.size.x:font_size-=1
 			if font_size!=unit_name.get_theme_font_size("font_size"):unit_name.add_theme_font_size_override("font_size",font_size))
 		unit_name.tooltip_text=selected.name;unit_name.mouse_filter=Control.MOUSE_FILTER_PASS
-		label_in(details,game.class_name_for(selected)+(" · Commander" if selected.get("boss",false) and selected.team=="enemy" else ""),16)
+		label_in(details,("Folded scout" if paper else game.class_name_for(selected))+(" · Commander" if selected.get("boss",false) and selected.team=="enemy" else ""),16)
 		if game.trials.flags.skill_assignment:
 			var prepared=skill_names(selected)
 			if not prepared.is_empty():label_in(side,"Skills · "+", ".join(prepared),16,GOLD)
 		if game.trials.flags.family_traditions and selected.has("inheritance") and game.Skills.eligible(selected,selected.inheritance.skill):
 			label_in(side,"Inherited · "+game.Skills.BOOK[selected.inheritance.skill].name,16,GOLD)
 		var bond_rank=game.supports.nearby_rank(game,selected)
-		label_in(details,("Lv %d / MAX"%selected.level if selected.level>=game.MAX_LEVEL else "Lv %d / XP %d"%[selected.level,selected.xp])+(" · Bond "+game.supports.RANKS[bond_rank] if bond_rank>0 else ""),15)
+		if not paper:label_in(details,("Lv %d / MAX"%selected.level if selected.level>=game.MAX_LEVEL else "Lv %d / XP %d"%[selected.level,selected.xp])+(" · Bond "+game.supports.RANKS[bond_rank] if bond_rank>0 else ""),15)
 		var health_row=HBoxContainer.new();health_row.add_theme_constant_override("separation",8);side.add_child(health_row)
 		var hp_text=label_in(health_row,"HP %d/%d"%[selected.hp,selected.max_hp],16);hp_text.autowrap_mode=TextServer.AUTOWRAP_OFF
 		var meter=CombatHUD.HealthMeter.new();meter.name="SelectedHealth";meter.maximum=maxf(1,selected.max_hp)
@@ -2086,11 +2090,12 @@ func update_side(presentation_sight=null):
 		var ratio=float(selected.hp)/meter.maximum
 		meter.accent=Color("96bd82") if ratio>.5 else Color("e0b366") if ratio>.25 else Color("d47d6e")
 		health_row.add_child(meter);meter.change_to(selected.hp,true)
-		var attack_text=label_in(health_row,"ARMOR" if game.Press.part(selected) else "HEAL %d"%game.healing_power(selected) if selected.weapon=="staff" else "ATK %d"%game.attack_power(selected),16);attack_text.autowrap_mode=TextServer.AUTOWRAP_OFF
+		var attack_text=label_in(health_row,"PAPER" if paper else "ARMOR" if game.Press.part(selected) else "HEAL %d"%game.healing_power(selected) if selected.weapon=="staff" else "ATK %d"%game.attack_power(selected),16);attack_text.autowrap_mode=TextServer.AUTOWRAP_OFF
 		label_in(side,"DEF %d · RES %d · SPD %d"%[game.combat_defense(selected,false),game.combat_defense(selected,true),game.attack_speed(selected)],17)
 		var orders=game.Command.describe(game,selected)
 		if not orders.is_empty():label_in(side,orders,15,Color("35655b")).name="FieldCommand"
-		if not game.Press.part(selected):
+		if paper:label_in(side,"Scouts two tiles. One hit tears it.",16,GOLD)
+		elif not game.Press.part(selected):
 			var reach=game.range_text(selected)
 			var item=game.item_for(selected)
 			var equipped=weapon_label(side,selected.weapon,item.name+" · "+reach+(" tile" if reach=="1" else " tiles")+(" · "+game.Wear.description(game,selected,item) if game.trials.flags.durability else ""),15,item.id)
@@ -2239,7 +2244,10 @@ func update_side(presentation_sight=null):
 		if not scout_targets.is_empty():
 			var mirror=game.StaffArts.name_for(game,selected)==game.StaffArts.MIRROR_ART
 			var valid=scout_targets.has(cursor_tile)
-			if mirror:
+			if folding_runner:
+				label_in(side,"Choose an adjacent gold tile for the paper runner.",17,GOLD)
+				InterfaceSkin.primary(button_in(side,"Fold here",cast_aimed_staff,busy or not valid)).name="ConfirmPaperRunner"
+			elif mirror:
 				label_in(side,"Choose a gold tile. The decoy draws one attack or fades next turn.",17,GOLD)
 				InterfaceSkin.primary(button_in(side,"Confirm decoy",cast_aimed_staff,busy or not valid)).name="ConfirmMirrorStaff"
 			else:
@@ -2247,7 +2255,7 @@ func update_side(presentation_sight=null):
 				var detail="Reveal %d %s until the next player phase."%[count,"tile" if count==1 else "tiles"] if valid else "Choose a gold tile to scout."
 				label_in(side,detail,17,GOLD).name="LanternPreview"
 				InterfaceSkin.primary(button_in(side,"Confirm light",cast_aimed_staff,busy or not valid)).name="ConfirmLanternStaff"
-			button_in(side,"Cancel invocation",cancel_scout_staff,busy)
+			button_in(side,"Cancel folding" if folding_runner else "Cancel invocation",cancel_scout_staff,busy)
 		elif drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			if not staff_recipient.is_empty() and game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
@@ -2257,7 +2265,15 @@ func update_side(presentation_sight=null):
 			label_in(side,"Canto · %d movement left"%selected.canto_steps,19,GOLD)
 			label_in(side,"Choose a blue tile to ride on.",17)
 			button_in(side,"Hold position",func():mounted_retreat(game.pos(selected)),busy).name="HoldCanto"
+		elif paper and game.can_act(selected):
+			add_paper_door_command()
+			for crossing in game.Winch.controls(game,selected):add_crossing_command(crossing)
+			button_in(side,"Wait",wait_action,busy).name="WaitPaperRunner"
 		elif selected.team=="player" and game.can_act(selected):
+			var folds=game.Paper.targets(game,selected)
+			if not folds.is_empty():
+				var fold=button_in(side,"Fold a runner",aim_field_staff.bind(folds,true),busy)
+				fold.name="OpenPaperRunner";fold.tooltip_text="Spend this Warden’s action to fold one temporary scout."
 			var armory=game.Armory.station(game,selected)
 			if not armory.is_empty():button_in(side,"Visit "+armory.armory.name,show_field_armory,busy).name="VisitFieldArmory"
 			if game.Fog.active(game):add_raise_lantern_command()
@@ -2305,15 +2321,7 @@ func update_side(presentation_sight=null):
 				guide.clip_text=true
 				guide.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 				guide.tooltip_text=guide.text+"\nSpend one action to replace the original route with the amber refuge."
-			var paper_door=game.Winch.paper_control(game,selected)
-			if not paper_door.is_empty():
-				var draw=InterfaceSkin.primary(button_in(side,"Draw a door",draw_paper_door,busy))
-				draw.name="DrawPaperDoor"
-				draw.tooltip_text="Spends one action. The shortcut opens for both armies."
-				var uncovered=game.Fog.paper_door_preview(game,paper_door,game.Fog.sight(game))
-				if not uncovered.is_empty():
-					draw.tooltip_text=""
-					bind_action_light_preview(draw,uncovered,"PaperDoorLightPreview")
+			add_paper_door_command()
 			var ferry=game.Ferries.order(game,selected)
 			if not ferry.is_empty():
 				var label="Cross on "+ferry.site.ferry.name if ferry.crossing else "Call "+ferry.site.ferry.name
@@ -2557,6 +2565,7 @@ func update_side(presentation_sight=null):
 		if selected!=null:
 			battle_hint.text="Blue: move · Orange: reach · Enter: act · Esc: undo"
 			if selected.team=="enemy":battle_hint.text="Red: foe reach · Purple: tracked · T: track · R: all"
+			elif game.Paper.is_runner(selected):battle_hint.text="Blue: move · Use an inkwell to draw · Esc: deselect"
 			elif selected.weapon=="staff":
 				battle_hint.text="Blue: move · Green: heal · Enter: act · Esc: undo"
 				if game.units.any(func(patient):return not patient.get("carried_by","").is_empty() and game.can_heal(selected,patient)):
@@ -2568,7 +2577,8 @@ func update_side(presentation_sight=null):
 			if game.Canto.eligible(game,selected):battle_hint.text="Canto · Enter a blue tile to ride on, or hold position."
 			if target==null and selection_can_move() and game.Fog.can_probe(game,selected):battle_hint.text="Teal: unscouted move · Enter: act · Esc: undo"
 			if game.action_saves:battle_hint.text=battle_hint.text.replace("Esc: undo","Esc: deselect")
-		if not scout_targets.is_empty():battle_hint.text="Gold: cast target · Enter: confirm · Esc: cancel"
+		if not scout_targets.is_empty():
+			battle_hint.text="Gold: fold target · Enter: confirm · Esc: cancel" if folding_runner else "Gold: cast target · Enter: confirm · Esc: cancel"
 		elif drop_mode and not staff_recipient.is_empty():battle_hint.text="Gold: arrival tiles · Enter: cast · Esc: cancel"
 		elif drop_mode:battle_hint.text="Gold: drop ally · Arrows / Enter: choose · Esc / right-click: cancel drop"
 	arrange_battle_side()
@@ -3068,7 +3078,7 @@ func pick_map_unit(point: Vector2):
 
 func cancel_selection():
 	staff_recipient={};drop_mode=false
-	scout_targets.clear()
+	scout_targets.clear();folding_runner=false
 	var moved_back=selected!=null and origin!=null and game.undo_move(selected)
 	selected=null;target=null;origin=null
 	if moved_back:refresh_pieces()
@@ -3555,6 +3565,15 @@ func present_margin_departure(cut: Node3D,actor: MapUnit):
 	actor.hide();left.rotation.z=0.0;right.rotation.z=0.0;light.scale.x=1.0
 	commands.show();busy=false;skip_combat=false
 
+func add_paper_door_command():
+	var paper_door=game.Winch.paper_control(game,selected)
+	if paper_door.is_empty():return
+	var draw=InterfaceSkin.primary(button_in(side,"Draw a door",draw_paper_door,busy))
+	draw.name="DrawPaperDoor"
+	var uncovered=game.Fog.paper_door_preview(game,paper_door,game.Fog.sight(game))
+	if uncovered.is_empty():draw.tooltip_text="Spends one action. The shortcut opens for both armies."
+	else:bind_action_light_preview(draw,uncovered,"PaperDoorLightPreview")
+
 func add_crossing_command(floodgate: Dictionary):
 	var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 	var repaint=game.site_scene_token(floodgate) in game.story_seen
@@ -3861,7 +3880,7 @@ func select_pending_rider() -> bool:
 
 func finish_action(before_sight=null,scouting_message=""):
 	staff_recipient={};drop_mode=false
-	scout_targets.clear()
+	scout_targets.clear();folding_runner=false
 	selected=null;target=null;origin=null;refresh_pieces();highlight();update_side()
 	if before_sight!=null:show_scouting_feedback(before_sight,scouting_message)
 	if not await present_site_scenes():return
@@ -4256,7 +4275,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	a=at_exchange_start(a,origins);b=at_exchange_start(b,origins)
 	skip_combat=false
 	map_navigation.stop()
-	if game.Press.part(a) or game.Press.part(b) or not preferences.show_cinematic(a.team):
+	if game.Paper.is_runner(a) or game.Paper.is_runner(b) or game.Press.part(a) or game.Press.part(b) or not preferences.show_cinematic(a.team):
 		music_mix(true)
 		if not challenge.is_empty():await present_commander_challenge(challenge,true)
 		await map_combat_feedback(events,prior_sight)
@@ -5071,7 +5090,7 @@ func show_battle_result(outcome: String):
 		var turns=game.standard_hold_turn if game.standard_hold_turn>0 else game.turn
 		if game.info().objective=="defend":turns=mini(turns,int(game.info().turn_limit))
 		var turn_count="%d %s"%[turns,"turn" if turns==1 else "turns"]
-		var allies=game.living("player").size()
+		var allies=game.standing_company().size()
 		var defeated=game.units.filter(func(u):return u.team=="enemy" and u.hp<=0).size()
 		var company_count="%d evacuated"%game.evacuated.size() if game.Evac.completed(game) else "%d %s standing"%[allies,"ally" if allies==1 else "allies"]
 		label_in(v,"%s  ·  %s  ·  %d %s defeated"%[turn_count,company_count,defeated,"foe" if defeated==1 else "foes"],18,GOLD)
@@ -5087,7 +5106,7 @@ func show_battle_result(outcome: String):
 		var summary=GridContainer.new();summary.columns=2;summary.add_theme_constant_override("h_separation",24);summary.add_theme_constant_override("v_separation",8);v.add_child(summary)
 		var next_chapter=game.chapter+1
 		for unit in game.units+game.evacuated:
-			if unit.team!="player":continue
+			if unit.team!="player" or game.Paper.is_runner(unit):continue
 			var row=HBoxContainer.new();row.size_flags_horizontal=Control.SIZE_EXPAND_FILL;summary.add_child(row)
 			var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(unit);portrait.custom_minimum_size=Vector2(55,55);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(portrait)
 			var downed=game.DeathDoor.downed(unit)
@@ -7165,19 +7184,22 @@ func cast_group_staff():
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action()
 
-func aim_field_staff(targets: Dictionary):
+func aim_field_staff(targets: Dictionary,fold=false):
 	if busy or selected==null:return
 	if targets.is_empty():return
-	scout_targets=targets;target=null;cursor_visible=true;cursor_tile=game.pos(selected)
+	scout_targets=targets;folding_runner=fold;target=null;cursor_visible=true;cursor_tile=game.pos(selected)
 	var focused=get_viewport().gui_get_focus_owner()
 	if focused!=null:focused.release_focus()
 	show_battle()
 
 func cancel_scout_staff():
-	scout_targets.clear();show_battle()
+	scout_targets.clear();folding_runner=false;show_battle()
 
 func cast_aimed_staff():
 	if busy or selected==null or not scout_targets.has(cursor_tile) or not action_save_ready():return
+	if folding_runner:
+		await fold_paper_runner()
+		return
 	var caster=selected;var tile=cursor_tile
 	var art=game.StaffArts.name_for(game,caster)
 	var mirror=art==game.StaffArts.MIRROR_ART
@@ -7207,6 +7229,30 @@ func cast_aimed_staff():
 	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
 	await show_progress(before,bonds,caster.id)
 	busy=false;finish_action(before_sight)
+
+func fold_paper_runner():
+	var caster=selected;var tile=cursor_tile
+	var before_sight=game.Fog.sight(game)
+	if not game.Paper.fold(game,caster,tile):return
+	busy=true;skip_combat=false;folding_runner=false;scout_targets.clear();cursor_visible=false
+	if not checkpoint_action("fold_paper_runner"):return
+	highlight(before_sight);update_side(before_sight)
+	await frame_map_action([caster,{"x":tile.x,"y":tile.y}])
+	var actor=unit_nodes.get(caster.id)
+	if is_instance_valid(actor) and not skip_combat:
+		actor.act_toward(tile,game.pos(caster));map_facings[caster.id]=actor.player.facing
+		await wait_for_map_contact(actor)
+	refresh_pieces(before_sight)
+	var paper=unit_nodes.get(game.Paper.ID)
+	if is_instance_valid(paper) and not skip_combat:
+		paper.scale=Vector3(.18,.05,.18)
+		play_sfx("folio-fold")
+		var unfold=create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		unfold.tween_property(paper,"scale",Vector3.ONE,.36)
+		await unfold.finished
+	cursor_visible=true;cursor_tile=tile
+	busy=false
+	await finish_action(before_sight,"%s folds a runner out of the page."%caster.name)
 
 func present_decoy_break(enemy: Dictionary,tile: Vector2i):
 	var reflection=pieces.get_node_or_null("MirrorDecoy") as Node3D
@@ -7748,7 +7794,7 @@ func show_phase_losses():
 	var aid=tactics.phase_aid_choices(game,patients,selected.id if pending_move else "")
 	var leader_lost=game.leader_fall_is_defeat() and patients.any(func(unit):return unit.id=="lyra")
 	if not leader_lost and patients.any(func(unit):return game.trials.records_sacrifice(game,unit)):
-		if game.living("player").any(func(unit):return game.trials.extends_sacrifice_opening(game,unit)):
+		if game.standing_company().any(func(unit):return game.trials.extends_sacrifice_opening(game,unit)):
 			label_in(details,"Surviving allies gain +%d attack through player turn %d."%[game.trials.sacrifice_tuning.attack,game.turn+1],19,GOLD).name="PhaseLossOpening"
 	for patient in patients:
 		label_in(details,patient.name,24,GOLD)

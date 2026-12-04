@@ -13,13 +13,13 @@ static func points(game) -> Array[Vector2i]:
  return result
 
 static func gate_at(game,unit: Dictionary) -> Dictionary:
- if not active(game) or not game.can_act(unit) or unit.team!="player" or unit not in game.units:return {}
+ if not active(game) or game.Paper.is_runner(unit) or not game.can_act(unit) or unit.team!="player" or unit not in game.units:return {}
  for gate in game.info().exits:
   if game.pos(unit)==Vector2i(gate.position[0],gate.position[1]):return gate
  return {}
 
 static func stranded_patients(game,carrier: Dictionary) -> Array:
- if game.living("player").size()!=1:return []
+ if game.standing_company().size()!=1:return []
  return game.units.filter(func(unit):return unit.team=="player" and game.DeathDoor.downed(unit) and unit.get("carried_by","")!=carrier.id)
 
 static func last_patient(game,carrier: Dictionary) -> bool:
@@ -52,13 +52,13 @@ static func depart(game,unit: Dictionary,leave_wounded=false) -> bool:
   member.acted=true;member.moved=true;member.escaped_via=gate.id
   member.erase("move_origin");member.erase("canto_steps")
   game.units.erase(member);game.evacuated.append(member)
- if game.living("player").is_empty():
+ if game.standing_company().is_empty():
   var key=token(game.chapter,gate.id)
   if key not in game.story_seen:game.story_seen.append(key)
  return true
 
 static func completed(game) -> bool:
- if game.evacuated.is_empty() or not game.living("player").is_empty():return false
+ if game.evacuated.is_empty() or not game.standing_company().is_empty():return false
  return game.info().get("exits",[]).any(func(gate):return token(game.chapter,gate.id) in game.story_seen)
 
 static func valid(game,data: Dictionary,unit: Dictionary) -> bool:
@@ -83,4 +83,4 @@ static func valid_history(game,data: Dictionary) -> bool:
  var stranded=data.units.any(func(unit):return unit.has("left_behind"))
  if stranded!=recorded:return false
  if not stranded:return true
- return data.stage in ["battle","ending"] and data.units.any(func(unit):return unit.has("escaped_via")) and not data.units.any(func(unit):return unit.team=="player" and unit.hp>0 and not unit.has("escaped_via"))
+ return data.stage in ["battle","ending"] and data.units.any(func(unit):return unit.has("escaped_via")) and not data.units.any(func(unit):return unit.team=="player" and unit.hp>0 and not game.Paper.is_runner(unit) and not unit.has("escaped_via"))

@@ -233,6 +233,7 @@ static func paper_door_preview(game,site: Dictionary,seen: Dictionary) -> Array:
  return opened.keys().filter(func(tile):return not seen.has(tile))
 
 static func standing_sight(game,unit: Dictionary,tile: Vector2i=Vector2i(-1,-1)) -> int:
+ if game.Paper.is_runner(unit):return game.Paper.SIGHT
  if tile.x<0:tile=game.pos(unit)
  var radius=int(game.info().get("fog_range",DEFAULT_SIGHT))
  if unit.job=="Ranger":radius+=RANGER_BONUS
@@ -331,7 +332,7 @@ static func mark_discoveries(parent: Node3D,found: Dictionary,height_at: Callabl
  fade.tween_callback(cue.queue_free)
 
 static func raise_lantern(game,unit: Dictionary) -> bool:
- if not active(game) or unit.team!="player" or not game.can_act(unit):return false
+ if not active(game) or unit.team!="player" or game.Paper.is_runner(unit) or not game.can_act(unit):return false
  unit.lantern_raised=true;unit.acted=true
  game.supports.earn(game,unit)
  return true

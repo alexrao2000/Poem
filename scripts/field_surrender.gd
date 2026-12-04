@@ -15,7 +15,7 @@ static func truce_ready(level: Dictionary,seen: Array) -> bool:
 
 static func can_truce(game,actor: Dictionary,foe: Dictionary) -> bool:
  if not game.trials.flags.surrender or not truce_ready(game.info(),game.story_seen):return false
- if actor not in game.units or actor.team!="player" or not game.can_act(actor):return false
+ if actor not in game.units or actor.team!="player" or game.Paper.is_runner(actor) or not game.can_act(actor):return false
  if foe not in game.units or foe.id!="enemy_0" or foe.team!="enemy" or not foe.get("boss",false) or foe.hp<=0:return false
  if not game.Fog.known(game,game.pos(foe)) or game.distance(actor,foe)!=1:return false
  var standards=game.capture_tiles()
@@ -29,8 +29,8 @@ static func limit(foe: Dictionary) -> int:
 
 static func can_accept(game,actor: Dictionary,foe: Dictionary) -> bool:
  if not game.trials.flags.surrender or actor not in game.units or foe not in game.units:return false
- if actor.team!="player" or not game.can_act(actor) or not eligible(foe) or foe.hp>limit(foe) or game.distance(actor,foe)!=1:return false
- return game.living("player").any(func(ally):return ally.id!=actor.id and game.distance(ally,foe)==1)
+ if actor.team!="player" or game.Paper.is_runner(actor) or not game.can_act(actor) or not eligible(foe) or foe.hp>limit(foe) or game.distance(actor,foe)!=1:return false
+ return game.standing_company().any(func(ally):return ally.id!=actor.id and game.distance(ally,foe)==1)
 
 static func can_impound(game,foe: Dictionary) -> bool:
  return game.trials.flags.convoy and not game.Supply.stock_item(game,foe.item).is_empty()

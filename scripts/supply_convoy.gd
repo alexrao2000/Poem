@@ -93,7 +93,7 @@ static func combine(game,unit: Dictionary,slot: int,donor: Dictionary,expected: 
  return true
 
 static func can_trade(game,actor: Dictionary,ally: Dictionary) -> bool:
- return game.trials.flags.convoy and actor in game.units and ally in game.units and game.can_act(actor) and actor.team=="player" and ally.team==actor.team and ally.hp>0 and ally.get("carried_by","").is_empty() and game.distance(actor,ally)==1
+ return game.trials.flags.convoy and actor in game.units and ally in game.units and not game.Paper.is_runner(actor) and not game.Paper.is_runner(ally) and game.can_act(actor) and actor.team=="player" and ally.team==actor.team and ally.hp>0 and ally.get("carried_by","").is_empty() and game.distance(actor,ally)==1
 
 static func options(game,actor: Dictionary,ally: Dictionary) -> Array:
  var swaps=[]
@@ -149,7 +149,7 @@ static func item_label(game,copy: Dictionary) -> String:
 
 static func valid_pack(game,unit: Dictionary) -> bool:
  if not unit.has("pack"):return true
- if unit.get("team","player")!="player" or not unit.pack is Array or unit.pack.size()>game.equipment.size():return false
+ if unit.get("team","player")!="player" or game.Paper.is_runner(unit) or not unit.pack is Array or unit.pack.size()>game.equipment.size():return false
  var seen={}
  for id in unit.pack:
   if not id is String or stock_item(game,id).is_empty() or seen.has(id):return false
