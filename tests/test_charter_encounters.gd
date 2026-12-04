@@ -82,7 +82,7 @@ func run():
 				await check_shield_recoil(app,subject,patient,training,true)
 				await check_shield_slip(app,subject,patient,training)
 				if training=="bastion":await check_sable_critical(app,patient)
-				else:await check_sable_exchange(app,patient,training=="sentinel")
+				else:await check_sable_exchange(app,patient,training=="sentinel",training=="sentinel")
 			app.show_battle_menu()
 			var link=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0]
 			link.pressed.emit();assert(app.screen=="debug_encounters")
@@ -760,7 +760,7 @@ func check_arden_estoc_exchange(app,foe: Dictionary,critical: bool,skip_recovery
 	assert(seen.chamber and seen.contact and seen.recovery and seen.finish!=skip_recovery and arden.acted and foe.hp==0 and app.world.visible,str(seen))
 	print("PASS: Arden’s ", "critical" if critical else "ordinary", " estoc hits point first and returns to the map", " on Skip" if skip_recovery else " after his finish")
 
-func check_sable_exchange(app,foe: Dictionary,skip_finish: bool):
+func check_sable_exchange(app,foe: Dictionary,skip_finish: bool,critical=false):
 	var sable=app.selected
 	assert(sable.item=="javelin" and app.game.distance(sable,foe)==2)
 	var forecast=app.game.forecast(sable,foe)
@@ -768,7 +768,7 @@ func check_sable_exchange(app,foe: Dictionary,skip_finish: bool):
 	for seed_value in range(1,512):
 		app.game.rng.seed=seed_value
 		var state=app.game.rng.state
-		if app.game.roll_weapon_hit(forecast.hit) and app.game.rng.randi_range(0,99)>=forecast.crit:
+		if app.game.roll_weapon_hit(forecast.hit) and (app.game.rng.randi_range(0,99)<forecast.crit)==critical:
 			app.game.rng.state=state;seeded=true;break
 	assert(seeded and forecast.damage>0)
 	foe.hp=1
@@ -778,6 +778,9 @@ func check_sable_exchange(app,foe: Dictionary,skip_finish: bool):
 	var close_view=false
 	var launched=false
 	var recovered=false
+	var animation=SableMotion.CRITICAL_THROW if critical else SableMotion.THROW
+	var launch_pose="critical_throw" if critical else "throw"
+	var recovery_pose="critical_throw_recover" if critical else "recover"
 	var finish={"feet":[],"shield":Quaternion.IDENTITY,"close":false,"settled":false}
 	app.player_attack()
 	while app.busy:
@@ -787,23 +790,24 @@ func check_sable_exchange(app,foe: Dictionary,skip_finish: bool):
 		var actor=actors[0]
 		var source=actor.projectile_source()
 		if actor.pose_name in ["throw_windup","critical_throw_windup"]:
-			assert(actor.player.assigned_animation==SableMotion.THROW and source.visible)
+			assert(actor.player.assigned_animation==animation and source.visible)
 			braced=true
-			close_view=close_view or absf(app.camera.fov-43.0)<.08
+			var view=app.camera.get_viewport().get_visible_rect().grow(-8)
+			close_view=close_view or (absf(app.camera.fov-43.0)<.08 and view.has_point(app.camera.unproject_position(actor.socket_position("gaze"))) and view.has_point(app.camera.unproject_position(actor.global_position)))
 		var flight=app.stage.get_node_or_null("CombatProjectile")
-		if flight!=null and actor.pose_name=="throw" and flight.body.has_node("HeldSpear"):
-			assert(actor.player.assigned_animation==SableMotion.THROW and not source.visible)
+		if flight!=null and actor.pose_name==launch_pose and flight.body.has_node("HeldSpear"):
+			assert(actor.player.assigned_animation==animation and not source.visible)
 			assert(flight.origin.distance_to(source.get_node("TrailTip").global_position)<.002)
 			launched=true
-		if actor.pose_name=="recover":
-			assert(actor.player.assigned_animation==SableMotion.THROW and not source.visible)
+		if actor.pose_name==recovery_pose:
+			assert(actor.player.assigned_animation==animation and not source.visible)
 			recovered=true
 		if actor.pose_name in ["victory_flourish","victory"]:
 			assert(recovered and actor.equipment.javelin_spent)
 			sample_shield_finish(app,actor,finish,true)
 			if skip_finish and finish.close:app.skip_combat=true
 	assert(sable.acted and foe.hp==0 and braced and close_view and launched and recovered and finish.close and finish.settled!=skip_finish and app.world.visible)
-	print("PASS: Sable’s decisive javelin throw keeps the hand empty through the shield finish", " and Skip" if skip_finish else " and map return")
+	print("PASS: Sable’s ", "critical" if critical else "ordinary", " javelin throw keeps the hand empty through the shield finish", " and Skip" if skip_finish else " and map return")
 
 func check_sable_critical(app,foe: Dictionary):
 	var sable=app.selected

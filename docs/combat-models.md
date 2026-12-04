@@ -28,6 +28,8 @@ Sable wears a folded watch scarf fastened by the heron from her portrait. Two fr
 
 Sable plants both feet and brings her shield forward before lowering her spear into the thrust. She keeps the shield up through the recovery and uses the same planted brace when she intercepts a hit for a partner. Her Knight outfit and both promotions use the motion. Javelins retain their long-range throw.
 
+On a critical javelin throw, Sable sinks behind her shield and draws the spear back over her shoulder. Both feet stay down as she drives her arm forward. The camera moves closer for the brace and opens the lane as the spear flies. She lifts the shield back into guard with an empty hand. The model viewer’s **Critical throw** plays the entire movement.
+
 When Sable survives an ordinary physical hit, she raises her shield into the attack. The strike and damage cue meet the shield face. Her weight shifts onto her rear foot with both feet planted, then she regains her stance before countering. Melee contact gets a lower three-quarter shot, and projectiles keep the firing lane in view. The Knight, Bastion and Sentinel outfits share the recoil.
 
 On a miss, Sable shifts behind one leg and turns the shield edge outward as the strike passes. Both feet stay planted, and her spear remains in its fitted carry. Melee misses use the low three-quarter shield view. Against projectiles, the camera keeps both fighters in frame. She straightens and squares the shield before countering. **Evasion** in the model viewer plays the slip and recovery for her Knight, Bastion and Sentinel outfits.

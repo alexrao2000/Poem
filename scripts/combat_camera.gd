@@ -190,6 +190,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  if ranged and weapon=="lance" and phase in ["windup","release","impact"]:
   var thrower=company_fighter_at(attacker,"recruit_sable","lance")
   if thrower!=null and thrower.get("poses").get("throw",{}).get("clip","")==SableMotion.THROW:
+   if critical and phase=="windup":
+    var direction=1.0 if defender.x>=attacker.x else -1.0
+    var aim=attacker.lerp(defender,.21)+Vector3.UP*1.04
+    return {"anchor":aim+Vector3(-direction*2.34,.41,4.39),"focus":aim,"lens":43.0}
    return shield_throw_frame(attacker,defender,phase,mounted)
   thrower=company_fighter_at(attacker,"recruit_jory","lance")
   if thrower!=null and thrower.get("poses").get("throw",{}).get("clip","")==JoryMotion.THROW:

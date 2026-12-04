@@ -4862,7 +4862,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var estoc_thrust=not is_ranged and not shot_mounted and unit.weapon=="sword" and director.arden_thrust_at(who.position)
 		var shield_drive=event.crit and not is_ranged and unit.weapon=="lance" and director.sable_critical_at(who.position)
 		var couched_lance=event.crit and not is_ranged and unit.weapon=="lance" and director.jory_critical_at(who.position)
-		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance)
+		var overhand_drive=throwing and event.crit and who is ImportedFighter and who.poses.has("critical_throw_recover")
+		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive)
 		var edge_pose=magic_edge and who is ImportedFighter and who.poses.has("edge_release")
 		var preparation="edge_windup" if edge_pose else "throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
@@ -4893,12 +4894,14 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var strike_duration=.16 if passing_cut or descending_cut or shield_drive or couched_lance else .12
 		if estoc_thrust:strike_duration=who.poses["critical_strike" if event.crit else "strike"].duration
 		if edge_pose:strike_duration=who.poses.edge_release.duration
+		if overhand_drive:strike_duration=who.poses.critical_throw.duration
 		var close_dodge=not event.hit and has_authored_dodge(whom) and whom.kind in ["sword","staff","lance"]
 		var defender_detail=not is_ranged and not shot_mounted and (shield_recoil or close_dodge)
 		if defender_detail:director.shot(who.position,whom.position,"defender_detail",false,false,strike_duration,unit.weapon)
 		elif passing_cut or descending_cut or estoc_thrust:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
-		if not await combat_wait(who.pose("edge_release" if edge_pose else "throw" if throwing else "strike",strike_duration)):
+		var release_pose="edge_release" if edge_pose else "critical_throw" if overhand_drive else "throw" if throwing else "strike"
+		if not await combat_wait(who.pose(release_pose,strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()
 			break
@@ -4957,7 +4960,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if event.crit and not throwing:
 				recover_duration=float(who.poses.get("critical_recover",{}).get("duration",recover_duration))
 		if edge_pose:recover_duration=who.poses.edge_recover.duration
-		var recover=who.pose("edge_recover" if edge_pose else "recover",recover_duration)
+		if overhand_drive:recover_duration=who.poses.critical_throw_recover.duration
+		var recovery_pose="edge_recover" if edge_pose else "critical_throw_recover" if overhand_drive else "recover"
+		var recover=who.pose(recovery_pose,recover_duration)
 		if is_instance_valid(interception):
 			caption.hide()
 			var withdraw=create_tween().set_parallel(true)

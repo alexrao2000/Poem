@@ -81,6 +81,7 @@ func additional_poses() -> Dictionary:
 func combat_pose(key: String):
  if key!="victory_flourish":finish=0
  if key=="critical_throw":critical_throw_prepared=true;key="throw"
+ if key=="critical_throw_recover":key="throw_recover"
  if key=="critical_throw_windup":critical_throw_prepared=true
  elif key!="throw":critical_throw_prepared=false
  if key=="critical_windup":critical_prepared=true

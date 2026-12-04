@@ -88,7 +88,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id=="recruit_sable":
   check_sable_brace(actor,rig)
   check_sable_recoil(actor,rig)
-  check_sable_throw(actor,rig)
+  for critical in [false,true]:check_sable_throw(actor,rig,critical)
  if id=="recruit_tem":
   check_tem_draw(actor,rig)
   await check_tem_recoil(actor,rig)
@@ -465,21 +465,25 @@ func check_sable_recoil(actor,rig: Skeleton3D):
   actor.player.seek(reset.to,true,true);actor.refresh_skeleton()
   assert(rig.get_bone_global_pose(pelvis).origin.z>belt.z-.025)
 
-func check_sable_throw(actor,rig: Skeleton3D):
- var clip=actor.player.get_animation(SableMotion.THROW)
- var windup=actor.poses.throw_windup
- var release=actor.poses.throw
- var recovery=actor.poses.throw_recover
- assert(windup.clip==SableMotion.THROW and release.clip==windup.clip and recovery.clip==release.clip)
+func check_sable_throw(actor,rig: Skeleton3D,critical: bool):
+ var expected=SableMotion.CRITICAL_THROW if critical else SableMotion.THROW
+ var clip=actor.player.get_animation(expected)
+ var prefix="critical_" if critical else ""
+ var windup=actor.poses[prefix+"throw_windup"]
+ var release=actor.poses[prefix+"throw"]
+ var recovery=actor.poses[prefix+"throw_recover"]
+ assert(windup.clip==expected and release.clip==windup.clip and recovery.clip==release.clip)
  assert(windup.to==release.from and release.to==recovery.from)
- assert(actor.poses.critical_throw_windup.duration>windup.duration)
+ assert(actor.poses.critical_throw_windup.duration>actor.poses.throw_windup.duration)
  var pelvis=rig.find_bone("pelvis")
  var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
  var fingers=NodePath("Armature/Skeleton3D:index_02_r")
  var finger=clip.find_track(fingers,Animation.TYPE_ROTATION_3D)
  var closed=clip.rotation_track_interpolate(finger,0.0)
- actor.player.stop();actor.player.play(SableMotion.THROW)
+ actor.player.stop();actor.player.play(expected)
  actor.player.seek(0,true,true);actor.player.pause();actor.refresh_skeleton()
+ var plate=actor.socket_node("guard").get_parent()
+ var resting_shield=rig.to_local(plate.global_position)
  var stance=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
  var ready=rig.get_bone_global_pose(pelvis).origin
  for frame in 31:
@@ -487,11 +491,13 @@ func check_sable_throw(actor,rig: Skeleton3D):
   for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(stance[foot])<.003)
  actor.player.seek(windup.to,true,true);actor.refresh_skeleton()
  var braced=rig.get_bone_global_pose(pelvis).origin
- assert(braced.y<ready.y-.08 and braced.z<ready.z-.08)
- var plate=actor.socket_node("guard").get_parent()
- assert(rig.to_local(plate.global_position).z>.25)
+ var brace=.13 if critical else .08
+ assert(braced.y<ready.y-brace and braced.z<ready.z-brace)
+ var raised_shield=rig.to_local(plate.global_position)
+ assert(raised_shield.y-resting_shield.y>(.065 if critical else .04))
+ assert(raised_shield.z-rig.to_local(actor.socket_position("gaze")).z>.26)
  actor.player.seek(release.to,true,true);actor.refresh_skeleton()
- assert(rig.get_bone_global_pose(pelvis).origin.z>ready.z+.11)
+ assert(rig.get_bone_global_pose(pelvis).origin.z>ready.z+(.15 if critical else .11))
  assert(clip.rotation_track_interpolate(finger,release.to).angle_to(closed)>.1)
  actor.player.seek(recovery.to,true,true);actor.refresh_skeleton()
  assert(rig.get_bone_global_pose(pelvis).origin.distance_to(ready)<.001)

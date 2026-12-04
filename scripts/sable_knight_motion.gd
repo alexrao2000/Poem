@@ -21,6 +21,7 @@ const RECOIL="SableShieldRecoil"
 const CRITICAL_RECOIL="SableShieldCatch"
 const EVADE="SableShieldSlip"
 const THROW="SableShieldThrow"
+const CRITICAL_THROW="SableOverhandDrive"
 const FINISH="SableKeepsWatch"
 const SET=.30
 const CONTACT=.46
@@ -39,6 +40,10 @@ const EVADE_RESET=.54
 const THROW_SET=.36
 const THROW_RELEASE=.51
 const THROW_RESET=.88
+const CRITICAL_THROW_SET=.47
+const CRITICAL_THROW_RELEASE=.65
+const CRITICAL_THROW_FOLLOW=.80
+const CRITICAL_THROW_RESET=1.16
 const FINISH_DURATION=.64
 const READY_CENTER=Vector3(.06,-.32,.10)
 
@@ -102,6 +107,17 @@ const THROW_KEYS=[
  [.66,Vector3(0,-.048,.074),Vector3(.195,.13,-.050),Vector3(.003,-.235,.27),Vector3(.06,.20,.095),.67],
  [THROW_RESET,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
 ]
+const CRITICAL_THROW_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+ [.14,Vector3(.018,-.063,-.037),Vector3(.04,-.111,.056),Vector3(-.021,-.195,.29),Vector3(.05,.16,.05),.60],
+ [.30,Vector3(.042,-.135,-.113),Vector3(-.042,-.241,.107),Vector3(-.072,-.122,.386),Vector3(.065,.085,.071),.94],
+ [CRITICAL_THROW_SET,Vector3(.044,-.158,-.144),Vector3(-.068,-.294,.125),Vector3(-.088,-.10,.404),Vector3(.058,.043,.067),1.0],
+ [.565,Vector3(.015,-.144,-.046),Vector3(.074,-.087,.042),Vector3(-.038,-.135,.399),Vector3(.07,.144,.09),.99],
+ [CRITICAL_THROW_RELEASE,Vector3(-.024,-.095,.164),Vector3(.310,.242,-.128),Vector3(.034,-.247,.269),Vector3(.09,.39,.135),.86],
+ [CRITICAL_THROW_FOLLOW,Vector3(-.032,-.104,.152),Vector3(.286,.194,-.113),Vector3(.021,-.251,.282),Vector3(.078,.33,.110),.80],
+ [.97,Vector3(-.011,-.076,.034),Vector3(.134,-.013,-.038),Vector3(-.033,-.185,.348),Vector3(.055,.12,.068),.86],
+ [CRITICAL_THROW_RESET,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
+]
 const FINISH_KEYS=[
  [0.0,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
  [.12,Vector3(.015,-.034,-.038),Vector3(.019,-.09,-.035),Vector3(.125,-.27,.23),Vector3(.04,.49,-.08),.68],
@@ -128,10 +144,11 @@ static func poses(javelin: bool) -> Dictionary:
   "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_DURATION,"duration":FINISH_DURATION,"camera":"shield_finish"}}
  if javelin:
   result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.35}
-  result.critical_throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.46}
+  result.critical_throw_windup={"clip":CRITICAL_THROW,"from":0.0,"to":CRITICAL_THROW_SET,"duration":.56}
   result.throw={"clip":THROW,"from":THROW_SET,"to":THROW_RELEASE}
-  result.critical_throw=result.throw.duplicate()
+  result.critical_throw={"clip":CRITICAL_THROW,"from":CRITICAL_THROW_SET,"to":CRITICAL_THROW_RELEASE,"duration":.15}
   result.throw_recover={"clip":THROW,"from":THROW_RELEASE,"to":THROW_RESET,"duration":.30}
+  result.critical_throw_recover={"clip":CRITICAL_THROW,"from":CRITICAL_THROW_RELEASE,"to":CRITICAL_THROW_RESET,"duration":.43}
  return result
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> String:
@@ -156,11 +173,15 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  var finish=bake(ready,rig,shield.transform,body,legs,FINISH_KEYS)
  key_grip(finish,"finish",[[0.0,0.0],[.12,.36],[.30,1.0],[.42,.92],[.53,.50],[FINISH_DURATION,0.0]])
  var thrown: Animation
+ var overhand: Animation
  if javelin:
   rig.get_node("WeaponHand/Grip").hold_spent_javelin=true
-  thrown=bake(ready,rig,shield.transform,body,legs,THROW_KEYS,true)
+  thrown=bake(ready,rig,shield.transform,body,legs,THROW_KEYS,Vector2(THROW_RELEASE,.66))
   key_grip(thrown,"throw_raise",[[0.0,0.0],[.14,.36],[THROW_SET,1.0],[THROW_RELEASE,1.0],[.66,.73],[THROW_RESET,0.0]])
   key_grip(thrown,"throw_push",[[0.0,0.0],[THROW_SET,0.0],[THROW_RELEASE,1.0],[.66,.82],[THROW_RESET,0.0]])
+  overhand=bake(ready,rig,shield.transform,body,legs,CRITICAL_THROW_KEYS,Vector2(CRITICAL_THROW_RELEASE,CRITICAL_THROW_FOLLOW))
+  key_grip(overhand,"throw_raise",[[0.0,0.0],[.14,.32],[.30,.76],[CRITICAL_THROW_SET,1.0],[CRITICAL_THROW_RELEASE,1.0],[CRITICAL_THROW_FOLLOW,.84],[CRITICAL_THROW_RESET,0.0]])
+  key_grip(overhand,"throw_push",[[0.0,0.0],[CRITICAL_THROW_SET,0.0],[.565,.45],[CRITICAL_THROW_RELEASE,1.0],[CRITICAL_THROW_FOLLOW,.93],[CRITICAL_THROW_RESET,0.0]])
  for sequence in [brace,recoil,catch_blow,evade]:
   key_grip(sequence,"lift",[[0.0,0.0],[sequence.length,0.0]])
   key_grip(sequence,"thrust",[[0.0,0.0],[sequence.length,0.0]])
@@ -177,6 +198,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  if library.add_animation(CRITICAL,drive)!=OK:return "Could not install Sable’s critical thrust."
  if library.add_animation(FINISH,finish)!=OK:return "Could not install Sable’s shield finish."
  if thrown!=null and library.add_animation(THROW,thrown)!=OK:return "Could not install Sable’s shielded throw."
+ if overhand!=null and library.add_animation(CRITICAL_THROW,overhand)!=OK:return "Could not install Sable’s critical throw."
  return ""
 
 static func key_grip(clip: Animation,channel: String,keys: Array):
@@ -184,7 +206,7 @@ static func key_grip(clip: Animation,channel: String,keys: Array):
  clip.track_set_path(track,NodePath("Armature/Skeleton3D/WeaponHand/Grip:"+channel))
  for key in keys:clip.track_insert_key(track,key[0],key[1])
 
-static func bake(source: Animation,rig: Skeleton3D,mount: Transform3D,body: Array,legs: Array,keys: Array,throwing=false) -> Animation:
+static func bake(source: Animation,rig: Skeleton3D,mount: Transform3D,body: Array,legs: Array,keys: Array,release_timing=Vector2.ZERO) -> Animation:
  var authored=Animation.new();authored.length=keys.back()[0]
  var tracks=[]
  for index in source.get_track_count():
@@ -204,7 +226,7 @@ static func bake(source: Animation,rig: Skeleton3D,mount: Transform3D,body: Arra
   var direction=hip.direction_to(foot.origin)
   planted.append([foot,rig.get_bone_pose_rotation(leg[3]),(knee-hip).slide(direction).normalized()])
  var times=keys.map(func(key):return key[0])
- var fingers=Hand.names().map(func(joint):return rig.find_bone(joint)) if throwing else []
+ var fingers=Hand.names().map(func(joint):return rig.find_bone(joint)) if release_timing!=Vector2.ZERO else []
  for frame in range(1,ceili(authored.length*60.0)):times.append(frame/60.0)
  times.sort()
  var last=-1.0
@@ -223,8 +245,8 @@ static func bake(source: Animation,rig: Skeleton3D,mount: Transform3D,body: Arra
    Pose.turn(rig,body[1],Basis.from_euler(weight[1]))
    Pose.turn(rig,body[2],Basis.from_euler(weight[1]*-.42))
    aim_shield(rig,body[3],body[4],mount,weight)
-  var release=smoothstep(THROW_RELEASE-.042,THROW_RELEASE,time)*(1.0-smoothstep(.66,THROW_RESET,time))
-  if throwing and release>0.0:
+  if not fingers.is_empty():
+   var release=smoothstep(release_timing.x-.042,release_timing.x,time)*(1.0-smoothstep(release_timing.y,authored.length,time))
    for finger in fingers:
     var loose=rig.get_bone_rest(finger).basis.get_rotation_quaternion()
     rig.set_bone_pose_rotation(finger,rig.get_bone_pose_rotation(finger).slerp(loose,release))
