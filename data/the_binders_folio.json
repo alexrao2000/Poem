@@ -1,6 +1,6 @@
 {
   "title": "The Binder’s Folio",
-  "rules": ["fog_walls", "evacuation", "death_door", "action_saves", "summoned_reserves", "civilians", "enemy_ink_erasers"],
+  "rules": ["fog_walls", "scouting_reports", "evacuation", "death_door", "action_saves", "summoned_reserves", "civilians", "enemy_ink_erasers"],
   "erasers": {"upper_ink": "Rubric guard"},
   "summoners": {
     "Closing rider": "Copyist",
@@ -8,7 +8,16 @@
   },
   "first_level": {
     "outro": "The clasp comes loose. The Binder tears out the last leaf and takes the company with it.",
-    "tactical_brief": "Draw a door through the paper wall to reach the crooked well. The Rubric guard can erase the north road. Beyond the fold, two blue wells share one supply. Spend it on a short-lived crossing toward the clasp or a lasting road below the index. The index well holds its own ink and restores the names."
+    "tactical_brief": "The well above the north road paints a shortcut that lights the upper bank for two turns. Look for the longbow before crossing. Draw a door through the lower paper wall to reach the crooked well. The Rubric guard can erase the straight north road. Beyond the fold, two wells share one supply of blue ink. The index holds its own ink and restores the names."
+  },
+  "engravers_well": {
+    "id": "engravers_well",
+    "position": [13, 4],
+    "floodgate": {"direction": "east", "length": 3, "light_radius": 4, "ink_turns": 2},
+    "lines": [
+      {"speaker": "narrator", "text": "Someone has scratched an E into the well. The brush follows the cut across the river. High on the facing bank, the wash lifts from a row of arrow slits."},
+      {"speaker": "lyra", "text": "Watch the high bank. Get to the shutter lamp before this line dries."}
+    ]
   },
   "paper_door": {
     "id": "paper_door",
@@ -49,6 +58,12 @@
     }
   ],
   "first": {
+    "opening": [
+      {"speaker": "narrator", "text": "The page turns. It takes the floor with it. Lyra lands on her knees beside a river that smells of lampblack."},
+      {"speaker": "lyra", "text": "He waited until we leaned over the map. Can anyone see the edge of the page?"},
+      {"speaker": "sera", "text": "Just the river. There’s a well north under the trees. Something scratched through the ink up there.", "when_absent": [{"speaker": "narrator", "text": "Above the river, a brush leans out of a well under the trees."}]},
+      {"speaker": "lyra", "text": "Scout it first. If someone put a way through his map, we can finish it."}
+    ],
     "closing": [
       {
         "speaker": "narrator",
@@ -109,6 +124,15 @@
     {
       "at": "opening",
       "chapter": "chapter_01",
+      "event": "engravers_well",
+      "seen": true,
+      "lines": [
+        {"speaker": "narrator", "text": "The gouged E is here too, cut beside the river. Someone was trying to leave directions from one page to the next."}
+      ]
+    },
+    {
+      "at": "opening",
+      "chapter": "chapter_01",
       "event": "index_ink",
       "seen": true,
       "bridge": [14, 10],
@@ -149,7 +173,7 @@
       "event": "margin_engraver",
       "seen": true,
       "lines": [
-        {"speaker": "narrator", "text": "Elsi sits at the table turning a real coin over in her hands. Then she asks for a knife and scratches the way out into the inside cover. She leaves the directions where the next reader can find them."}
+        {"speaker": "narrator", "text": "Elsi sits at the table turning a real coin over in her hands. Then she asks for a knife and scratches the way out into the inside cover. In the corner, she cuts a small E."}
       ]
     },
     {

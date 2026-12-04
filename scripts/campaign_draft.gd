@@ -322,6 +322,7 @@ func load_binders_folio_template():
   if folio.erasers.has(site.id):site.floodgate.eraser=folio.erasers[site.id]
  first.level.site_scenes.append(folio.crooked_well)
  first.level.site_scenes.append(folio.paper_door)
+ first.level.site_scenes.append(folio.engravers_well)
  first.level.site_scenes.append_array(folio.shared_wells)
  for reserve in first.level.enemies+first.level.hard_enemies:
   if folio.summoners.has(reserve.name):reserve.summon_caster=folio.summoners[reserve.name]

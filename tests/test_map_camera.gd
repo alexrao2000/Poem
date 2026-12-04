@@ -283,14 +283,14 @@ func verify_unit_focus(app,viewport: SubViewport):
  var well=Vector2i(13,8);var lamp=Vector2i(18,8)
  guide.x=9;guide.y=8
  app.highlight()
- assert(chart.sites.get(well)=="crossing" and not chart.sites.has(lamp))
+ assert(chart.sites.get(well)=="ink_well" and not chart.sites.has(lamp))
  guide.x=5;guide.y=10;ally.x=lamp.x;ally.y=lamp.y
  app.highlight()
  assert(chart.sites.get(lamp)=="signal" and not chart.sites.has(well))
  var signal_scene=game.site_events_at(lamp)[0]
  assert(game.wait_unit(ally) and game.complete_site_scene(signal_scene).lit)
  app.highlight()
- assert(chart.sites.get(lamp)=="lit_signal" and chart.sites.get(well)=="crossing")
+ assert(chart.sites.get(lamp)=="lit_signal" and chart.sites.get(well)=="ink_well")
  var layout=game.info()
  layout.objective="seize"
  layout.objective_position=[29,8]
