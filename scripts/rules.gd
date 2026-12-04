@@ -78,6 +78,7 @@ const ReserveOrders=preload("res://scripts/reserve_orders.gd")
 const Readings=preload("res://scripts/public_readings.gd")
 const Lessons=preload("res://scripts/field_lessons.gd")
 const Rallies=preload("res://scripts/field_rallies.gd")
+const Command=preload("res://scripts/field_command.gd")
 const Rain=preload("res://scripts/field_rain.gd")
 const Press=preload("res://scripts/armored_press.gd")
 const Battalions=preload("res://scripts/battalions.gd")
@@ -1026,6 +1027,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if (not faster and not stand_fast) or not art.is_empty():followup=0
 	var wrath=20 if Skills.known(self,a,"wrath") and (a.hp-cost-cast_cost)*2<=a.max_hp else 0
 	var skill_hit=8 if Skills.known(self,a,"steady_hand") else 0
+	var commanded=not Command.source_for(self,a).is_empty()
+	if commanded:skill_hit+=Command.HIT
 	if magic_edge:skill_hit-=12
 	skill_hit+=Rallies.bonus(self,a,"HIT")
 	if a.get("field_lesson","")=="sight" and terrain_stats.avoid>0:skill_hit+=15
@@ -1034,6 +1037,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a,discord)}
 	if cast_cost>0:form.cast_cost=cast_cost
 	if magic_edge:form.edge_spell=edge_spell
+	if commanded:form.command_hit=Command.HIT
 	if distance_to_target>int(item.max_range) and distance_to_target==long_sight_range(a):
 		form.long_sight=distance_to_target
 		form.hit-=Skills.LONG_SIGHT_HIT_PENALTY

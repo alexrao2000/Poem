@@ -2088,6 +2088,8 @@ func update_side(presentation_sight=null):
 		health_row.add_child(meter);meter.change_to(selected.hp,true)
 		var attack_text=label_in(health_row,"ARMOR" if game.Press.part(selected) else "HEAL %d"%game.healing_power(selected) if selected.weapon=="staff" else "ATK %d"%game.attack_power(selected),16);attack_text.autowrap_mode=TextServer.AUTOWRAP_OFF
 		label_in(side,"DEF %d · RES %d · SPD %d"%[game.combat_defense(selected,false),game.combat_defense(selected,true),game.attack_speed(selected)],17)
+		var orders=game.Command.describe(game,selected)
+		if not orders.is_empty():label_in(side,orders,15,Color("35655b")).name="FieldCommand"
 		if not game.Press.part(selected):
 			var reach=game.range_text(selected)
 			var item=game.item_for(selected)
@@ -2733,12 +2735,16 @@ func highlight(presentation_sight=null):
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING:
 		scenery.Storybook.refresh_sites(world,game,presentation_sight)
 	route_preview=null;last_hover=Vector2i(-1,-1)
-	if is_instance_valid(terrain_card):terrain_card.set_scouting_preview(0)
+	if is_instance_valid(terrain_card):
+		terrain_card.set_scouting_preview(0);terrain_card.set_command_preview("")
 	for n in markers.get_children():
 		if n.name in game.Fog.MAP_LAYERS:continue
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height,world,presentation_sight)
 	if presentation_sight!=null:return
+	if selected!=null and not busy and game.trials.flags.command_range:
+		var source=selected if game.Command.leads(game,selected) else game.Command.source_for(game,selected)
+		if not source.is_empty():game.Command.draw(markers,game,source,game.pos(source),map_height)
 	if attack_with_lunge and selected!=null and target!=null and game.Lunge.available(game,selected,target):
 		MapOverlay.tiles(markers,[game.pos(target)],Color(.35,.86,.76,.75),.049,"LungeLanding",map_height)
 		MapOverlay.tiles(markers,[game.pos(selected)],Color(.91,.61,.32,.73),.049,"LungeWithdrawal",map_height)
@@ -3784,6 +3790,7 @@ func cycle_attack_weapon(direction: int) -> bool:
 func player_attack():
 	if busy or selected==null or target==null or not action_save_ready():return
 	var a=selected;var b=target;var use_art=attack_with_art;var use_encircle=attack_with_encircle
+	var enemy_issued_orders=game.Command.leads(game,b)
 	var use_lunge=attack_with_lunge
 	var old_sight=game.Fog.sight(game) if use_lunge and game.Fog.active(game) else null
 	busy=true
@@ -3807,6 +3814,7 @@ func player_attack():
 		await finish_action(sight)
 		if screen=="battle" and game.can_act(a):show_notice("Second wind · %s can move and act again."%a.name)
 	else:finish_action(sight)
+	if enemy_issued_orders and b.hp<=0 and screen=="battle":show_notice("%s’s orders have stopped."%b.name)
 	if game.Press.part(b) and b.hp==0:
 		var left=game.Press.remaining(game.units)
 		show_notice(b.name+" broken · "+("%d sections left"%left if left>0 else "Commander exposed"))
@@ -6287,6 +6295,7 @@ func preview_route(destination: Vector2i):
 	if destination==last_hover and (ink_command or not card_ready or terrain_card.tile==destination):return
 	if screen=="battle" and not ink_command and card_ready:
 		terrain_card.inspect(game,destination,selected)
+	elif card_ready:terrain_card.set_command_preview("")
 	last_hover=destination
 	if is_instance_valid(route_preview):
 		for child in route_preview.get_children():route_preview.remove_child(child);child.queue_free()
@@ -6327,13 +6336,16 @@ func preview_route(destination: Vector2i):
 	var passed=game.slip_crossings(selected,path)
 	if not passed.is_empty():
 		MapOverlay.tiles(route_preview,passed,Color(.91,.68,.27,.66),.045,"SlipThroughPath",map_height)
+	var uncertain=false
 	if game.Fog.active(game) and not ink_command:
 		var seen=game.Fog.sight(game)
 		var scouting=game.Fog.movement_sight_preview(game,selected,destination,seen)
 		game.Fog.draw_light_preview(route_preview,scouting,"MovementSightPreview",map_height,Color(.52,.79,1.0,.22))
 		if card_ready:
-			var uncertain=probe and path.any(func(tile):return not seen.has(tile))
+			uncertain=probe and path.any(func(tile):return not seen.has(tile))
 			terrain_card.set_scouting_preview(scouting.size(),uncertain)
+	if game.Command.leads(game,selected):game.Command.draw(route_preview,game,selected,destination,map_height,true)
+	if card_ready:terrain_card.set_command_preview(game.Command.move_note(game,selected,destination,uncertain))
 
 func apply_audio_preferences():
 	interface_audio.player.volume_db=preferences.volume_db("effects")

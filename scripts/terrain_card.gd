@@ -14,6 +14,7 @@ var standard: Label
 var dialogue: Label
 var survey: Label
 var scouting: Label
+var command: Label
 var show_survey=false
 var places: Dictionary={}
 var tile=Vector2i(-1,-1)
@@ -48,7 +49,16 @@ func configure(parent: Control):
  scouting=Label.new();scouting.name="TerrainScoutingPreview";scouting.hide()
  scouting.add_theme_font_size_override("font_size",13);scouting.add_theme_color_override("font_color",Color("335f81"))
  column.add_child(scouting)
- for label in [heading,values,detail,place,standard,dialogue,survey,scouting]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ command=Label.new();command.name="TerrainCommandPreview";command.hide()
+ command.add_theme_font_size_override("font_size",13);command.add_theme_color_override("font_color",Color("35655b"))
+ column.add_child(command)
+ for label in [heading,values,detail,place,standard,dialogue,survey,scouting,command]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+
+func set_command_preview(message: String):
+ var changed=command.text!=message
+ command.text=message
+ command.visible=not message.is_empty()
+ if changed:reset_size()
 
 func set_scouting_preview(count: int,uncertain=false):
  if count>0:
@@ -68,6 +78,7 @@ static func standard_text(game,point: Vector2i,defense=false) -> String:
 func inspect(game,point: Vector2i,selected=null):
  tile=point
  set_scouting_preview(0)
+ set_command_preview("")
  signal_preview.clear()
  var bounds=game.board_size();visible=point.x>=0 and point.y>=0 and point.x<bounds.x and point.y<bounds.y
  if not visible:return

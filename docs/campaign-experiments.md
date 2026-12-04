@@ -451,7 +451,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
 | Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
-| Army systems | Large-scale atlas battles with deployments and standards, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques, family notebooks with skill and practice inheritance | — |
+| Army systems | Large-scale atlas battles with deployments and standards, command range, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques, family notebooks with skill and practice inheritance | — |
 
 Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)
 
@@ -464,6 +464,14 @@ Enable **Pair up** and **Partner guard** to give a paired lead the **Brace toget
 **Weapon triangle break** works for both armies. When the initiating fighter lands a damaging strike at triangle advantage, the opponent loses their counter and follow-up for that exchange. A missed or intercepted opener leaves the opponent able to retaliate. The forecast names this condition before you commit.
 
 **First draw** lets a sword Duelist at half HP or below take their first legal counter before the attack. Enable it for both armies, or prepare it on an individual Duelist with **Assign combat skills**. The forecast moves the counter to the start of the order. If it takes the attacker down, the exchange ends there. Break can still stop a later counter. Try **The blade at the bend** in Debug to compare Lyra’s attack with Sera’s bow shot from two tiles away.
+
+## Command range
+
+Enable **Command range** in Campaign rules. Standing Lyra and enemy commanders give ordinary fighters on their side 10 Hit within three tiles. Orders affect attacks, counters and support strikes. A fighter takes the nearest commander’s orders once, and a commander loses their reach while asleep, downed or carried. A spent commander can still give orders.
+
+Select a commander to mark their range. Hover over a reachable destination or move the keyboard cursor there to preview who gains or loses the bonus. Inspect a commanded enemy to see their orders. If fog hides the commander, the forecast still includes the bonus and the map keeps that commander’s name and reach hidden.
+
+Try **Orders under the chain** at Reed Crossing in Debug. Check Tarin’s attack on the guard one tile east. Move Lyra one tile east to bring Tarin within range, then have Oren strike the wounded Renn at the tollhouse door to cut the guard’s support.
 
 ## Lamplight blade
 

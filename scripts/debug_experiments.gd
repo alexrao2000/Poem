@@ -176,6 +176,7 @@ const SETUPS=[
  {"id":"reed_flour_wagons","title":"The mill stair landing","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The ferry slate opened the landing. A watch stands beside the wagons, and Lyra is next to them.","steps":"End the player phase with Lyra beside the wagons. End the next phase to see them reach shelter. Start again, move Lyra west along the path and end the phase to see the detention."},
  {"id":"reed_millrace_orders","title":"An order for the charcoal road","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","tactical_rewind"],"rules":"Lyra is at the millrace winch. Sera is one tile north and can reach the copyhouse as soon as the deck comes down. The Lock-road collector arrives this enemy phase.","steps":"Lower the deck with Lyra. Send Sera to the copyhouse and finish her action to recall the collector. The false order sends the Greywood Lantern patrol to the charcoal road two phases late. Recall the phase to try missing the deadline."},
  {"id":"reed_toll_lamp","title":"A light at the tollhouse","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","tactical_rewind"],"rules":"Lyra is at the unlit toll lamp beyond the north bridge. Renn and the steps lie in fog to the east.","steps":"Select Lyra and wait to light the lamp. Sera can see the stairs and move through the newly scouted ground. Recall the phase to close the shutters again."},
+ {"id":"reed_command_range","title":"Orders under the chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["command_range","tactical_rewind"],"rules":"Renn calls the crossing guard’s steps from the tollhouse. Tarin can hear Renn but is just out of reach of Lyra’s orders. Oren has reached the tollhouse door.","steps":"Check Tarin’s attack on the guard one tile east. Move Lyra one tile east to bring Tarin into command range. Have Oren defeat Renn one tile north to take away the guard’s bonus. Compare Tarin’s forecast after each move."},
  {"id":"kingsroad_quay","title":"The quay register","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Bram has reached the end of the southern towpath on turn four. A Quay watch bow covers the register. The Crown relief rider is due at the end of this player phase.","steps":"Send Bram to the register and finish his action to turn the signal and recall the rider. Leave the book untouched and end the phase to see the rider arrive instead."},
  {"id":"kingsroad_freight","title":"Both orders for the flour","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Bram is on the west bank of the weigh-yard. The East toll escort is due this enemy phase. Sera has a longbow and can challenge the bow covering the far landing.","steps":"Use Sera’s longbow from the opposite bank. Send Bram across the lower bridge and have him wait at the freight orders. Try leaving the orders unread to see the escort arrive."},
  {"id":"spell_exertion","title":"The cost of thunder","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["spell_exertion"],"rules":"Tarin has six HP and a Thunder folio. The road mage carries a lighter Gale folio. Ivo has reached Tarin’s shoulder.","steps":"Check Tarin’s forecast against the mage. It allows one cast at three HP. Try healing Tarin first to afford a second cast, or cast now and then inspect his reach."},
@@ -748,7 +749,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not level.get("site_scenes",[]).any(func(site):return site.id=="eda_wheel" and site.has("escort")):return false
   elif size!=Vector2i(30,22) or not level.get("site_scenes",[]).any(func(site):return site.id=="kiln_lamp" and site.get("signal_light",false)):return false
  if id==GREYWOOD_RAIN.id and not has_greywood_rain(game):return false
- if id in ["reed_south_approach","reed_flour_wagons","reed_millrace_orders","reed_toll_lamp"]:
+ if id in ["reed_south_approach","reed_flour_wagons","reed_millrace_orders","reed_toll_lamp","reed_command_range"]:
   var level=game.authored_chapters[setup.chapter]
   if level.place!="Reed Crossing" or level.deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter:return false
   var size=Vector2i(level.map[0].length(),level.map.size())
@@ -761,6 +762,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="reed_toll_lamp":
    if size!=Vector2i(32,22) or not game.Fog.supports_fog(level):return false
    if not level.site_scenes.any(func(site):return site.id=="reed_toll_lamp" and site.get("signal_light",false)):return false
+   if not ["oren","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="reed_command_range":
+   if size!=Vector2i(32,22) or game.Winch.point(level.enemies[0].position)!=Vector2i(12,4):return false
+   if not level.enemies.any(func(unit):return unit.job=="Vanguard" and game.Winch.point(unit.position)==Vector2i(11,6)):return false
    if not ["oren","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="reed_flour_wagons":
    if game.recruit_templates.get("mara",{}).get("join",99)>setup.chapter:return false
@@ -1095,7 +1100,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","mara","sera","tarin"]
   game.story_seen.append(game.Outcomes.token(0,"ferry_slate"))
  if id=="reed_millrace_orders":game.deployed=["lyra","mara","sera","tarin"]
- if id=="reed_toll_lamp":game.deployed=["lyra","oren","sera","tarin"]
+ if id in ["reed_toll_lamp","reed_command_range"]:game.deployed=["lyra","oren","sera","tarin"]
  if id=="kingsroad_quay":game.deployed=["lyra","bram","faye","ivo"]
  if id=="kingsroad_freight":
   game.deployed=["lyra","bram","sera","ivo"]
@@ -1479,6 +1484,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+  game.rewind.begin_phase(game)
+ elif id=="reed_command_range":
+  var placements={"lyra":Vector2i(7,5),"oren":Vector2i(12,5),"sera":Vector2i(7,6),"tarin":Vector2i(10,6)}
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+  for enemy in game.living("enemy"):
+   enemy.ai="guard"
+   if enemy.boss:enemy.hp=1
   game.rewind.begin_phase(game)
  elif id=="kingsroad_quay":
   var placements={"lyra":Vector2i(8,4),"bram":Vector2i(11,10),"faye":Vector2i(10,12),"ivo":Vector2i(14,11)}

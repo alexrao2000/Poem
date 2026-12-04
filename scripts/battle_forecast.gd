@@ -214,6 +214,11 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
    if note_text==rules.class_name_for(unit):note_text="Magic edge · tests RES";note_color=Color("375f4b")
    var explanation="At two tiles the edge tests resistance, loses 2 might and 12 hit, and ignores the weapon triangle."
    card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
+  var command_hint=""
+  if available and result.has("command_hit"):
+   command_hint="Command range adds %d Hit before caps."%result.command_hit
+   if note_text==rules.class_name_for(unit):
+    note_text="Orders · +%d HIT"%result.command_hit;note_color=Color("375f4b")
   var note=label(card,note_text,14,note_color)
   var stats=[]
   var values=["0 → %d"%int(result.damage) if result.get("first_guard",false) and result.get("hit_count",2 if result.double else 1)>1 else "0" if result.get("first_guard",false) else str(result.damage),str(result.hit)+"%",str(result.crit)+"%"] if available else ["—","—","—"]
@@ -225,6 +230,7 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
     var chance=rules.weapon_hit_probability(int(result.hit))*100.0
     var accuracy="Hit per strike · %d%% (one roll)"%int(result.hit) if rules.trials.flags.single_roll_hits else "Hit per strike · %.2f%% (two rolls)"%chance
     value.tooltip_text=accuracy if incline.is_empty() else accuracy+"\n"+incline
+    if not command_hint.is_empty():value.tooltip_text+="\n"+command_hint
     value.mouse_filter=Control.MOUSE_FILTER_PASS
    stats.append({"title":title,"value":value})
   var repeat=PanelContainer.new();repeat.name="FollowUp";repeat.mouse_filter=Control.MOUSE_FILTER_IGNORE
