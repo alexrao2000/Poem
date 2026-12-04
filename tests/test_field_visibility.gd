@@ -49,10 +49,37 @@ func run():
  verify_folio_sites()
  verify_ridge_sight(built.content)
  verify_authored_lamp()
+ verify_needle_fog(built)
  verify_wall_sight()
  await verify_hand_lantern_input()
  print("PASS: night sight, Ranger range, lantern expiry, tracked targets, saved signal stations, late arrivals and visible enemy path segments")
  quit()
+
+func verify_needle_fog(built: Dictionary):
+ var game=Rules.new(built.content)
+ assert(Debug.start(game,"needle_catwalk_fog",10741))
+ var foe=game.at(Vector2i(11,3))
+ var painter=game.at(Debug.NEEDLE_SCOUTS.oren)
+ var shutter=game.info().site_scenes.filter(func(site):return site.id=="catwalk_shutter")[0]
+ assert(game.Fog.active(game) and foe.name=="Sluice marksman" and foe not in game.Fog.enemies(game))
+ assert(game.wait_unit(painter) and game.complete_site_scene(shutter).lit)
+ assert(foe in game.Fog.enemies(game))
+ var restored=Rules.new(built.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.Fog.sight(restored)==game.Fog.sight(game))
+ assert(restored.rewind.use(restored) and not restored.Fog.known(restored,Vector2i(11,3)))
+ restored.trials.flags.fog=false
+ assert(restored.Fog.known(restored,Vector2i(11,3)))
+ var lockhouse=game.info().site_scenes.filter(func(site):return site.id=="lockhouse_lamp")[0]
+ var shortcut=Vector2i(16,17);var shelter=Vector2i(19,17)
+ for delivered in [false,true]:
+  var route=Rules.new(built.content)
+  Draft.prepare_playtest(route,built.settings,14,10741,0)
+  route.trials.flags.fog=true
+  if delivered:route.story_seen.append(route.Outcomes.token(13,"pump_yard_cache"))
+  route.start_battle()
+  assert(route.Fog.signal_lit(route,lockhouse)==delivered and route.Fog.known(route,shelter)==delivered)
+  assert(route.terrain(shortcut)==("=" if delivered else "~"))
+ print("PASS: Needle Weir hides the marksman, handles shutter light and recall, and carries the Lowwater reward into the lockhouse lamp")
 
 func verify_wall_sight():
  var fog=Rules.Fog

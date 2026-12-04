@@ -120,7 +120,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  for chapter in app.game.content.chapters.size():
   var field=Rules.new(app.game.content);field.chapter=chapter;field.trials.flags.fog=app.game.trials.flags.fog
   if field.Fog.active(field):fog_fields.append(field.info().place)
- assert(fog_fields==["Greywood","Kingsroad","Glass Harbor","Windscar Pass","West Beacon","Drowned Archive"])
+ assert(fog_fields==["Greywood","Kingsroad","Glass Harbor","Windscar Pass","Needle Weir","West Beacon","Drowned Archive"])
  var path=app.campaign_save_path()
  assert(path==app.save_path+".roads-between" and not FileAccess.file_exists(path))
  press(app,"Deploy company  >");await finish_presentation(app)

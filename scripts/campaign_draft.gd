@@ -16,7 +16,7 @@ const VERSION=1
 const MAX_CHAPTERS=32
 const MAX_CUSTOM_RECRUITS=16
 const MAX_PHASE_SCENES=8
-const MAX_SITE_SCENES=12
+const MAX_SITE_SCENES=16
 const MAX_EXTRA_STANDARDS=5
 const MAX_ENEMY_PLACEMENTS=24
 const MAX_DEPLOYMENTS=Rules.MAX_DEPLOYMENTS
@@ -348,6 +348,7 @@ func load_binders_folio_template():
   row=second.level.map[tile.y]
   second.level.map[tile.y]=row.substr(0,tile.x)+"p"+row.substr(tile.x+1)
  second.level.site_scenes.append_array(folio.fold_passage.wells)
+ second.level.site_scenes.append_array(folio.endpaper_sites)
  for recruit in data.recruits:
   if folio.epilogues.has(recruit.id):recruit.ending=folio.epilogues[recruit.id]
 

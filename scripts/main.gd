@@ -1065,6 +1065,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("2017690ac1abd58b2d80e4b1c12f518089ba20a2630869a86f19978625522e03")
 		roads_between_template.content.prior_charter_signatures.push_front("d9b68c12c2941f0958c03338e2259f5bdc574b607a3e6f822dee446027ef3698")
 		roads_between_template.content.prior_charter_signatures.push_front("d834ca62f6089646793976d50db3773f2be3832c1a67227b472cbe84bbe87819")
+		roads_between_template.content.prior_charter_signatures.push_front("1ac95306d3982c6e4ac73162489fb23a0b78e868d604156c27245d9bb337e8c1")
 		roads_between_template.content.prior_charter_signatures.push_front("ec129f4f16bc98b7610a2d2abb04a4b09deeb49b088215e3580d032ea8d81ddf")
 		roads_between_template.content.prior_charter_signatures.push_front("77abc0e8dd8fb17937f3e9c902b6d486512d8b75804a93e7b699e0cf3da1a378")
 		roads_between_template.content.prior_charter_signatures.push_front("f50b0820b0c4eed81d1dcda12614cdcbcae349dc23e357c4a20b1b8b528c9f6c")
@@ -1170,13 +1171,14 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("9dce13e92ac404f66e599c4f364baef16caca7b7c0930138145915dbca8d741a")
 		binders_folio_template.content.prior_charter_signatures.push_front("279f0b8bcc9d0eb713207b0637ed3b71b4538ecbc1f5326f698eede1eff67504")
 		binders_folio_template.content.prior_charter_signatures.push_front("f5a5603b2b83de9a1644aa85966ec15080bb5a53f5c5d2a1eb3faae2cf0291e5")
+		binders_folio_template.content.prior_charter_signatures.push_front("b85e6affcaab742355dd77d6c6d97fc6d616a35563e5c057cd2d5c81052a4fd1")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Draw doors through folded walls and paint roads across rivers of ink."
 		binders_folio_template.featured_rules=tome_field_rules()
 		binders_folio_template.featured_rules.engineering.text="At an ink well, spend an action to draw a road or a door. Both armies can use the new passage."
 	var roads=roads_between_campaign()
 	roads.settings.fog=true
-	roads.title_briefing="Scout through fog at Greywood, Kingsroad, Glass Harbor, Windscar Pass, West Beacon and the Drowned Archive. Raise a lantern to see farther."
+	roads.title_briefing="Scout through fog at Greywood, Kingsroad, Glass Harbor, Windscar Pass, West Beacon, Needle Weir and the Drowned Archive. Raise a lantern to see farther."
 	roads.featured_rules={"fog":{}}
 	return {"The Roads Between":roads,"The Unwritten Road":storybook_campaign(),
 		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}

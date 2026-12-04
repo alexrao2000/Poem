@@ -104,6 +104,7 @@ func run():
  await check_paper_door()
  check_last_margin_door()
  check_fold_passage()
+ check_endpaper()
  check_ink_tide()
  check_copyist_summons()
  await check_title_entry(compiled)
@@ -262,6 +263,48 @@ func check_fold_passage():
  assert(restored.terrain(Vector2i(25,12))=="~" and restored.terrain(Vector2i(27,13))=="~")
  assert(not restored.Fog.known(restored,guard))
  print("PASS: two painted strokes form a linked crossing, reveal the Slit keeper, and survive transfer and phase recall")
+
+func check_endpaper():
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var copy=Draft.new()
+ assert(copy.decode(draft.encode()).is_empty() and copy.playtest_problem().is_empty())
+ var built=copy.compile()
+ var game=Rules.new(built.content)
+ assert(Debug.FOLIO_ENDPAPER in Debug.choices(game) and Debug.start(game,Debug.FOLIO_ENDPAPER.id,90381))
+ var painter=game.at(Debug.ENDPAPER_COMPANY.oren)
+ var well=game.Winch.control(game,painter)
+ var span=[Vector2i(25,21),Vector2i(26,21),Vector2i(26,22),Vector2i(27,22)]
+ var landing=Vector2i(28,22)
+ var ambusher=Vector2i(28,21)
+ assert(well.id=="endpaper_well" and game.Winch.water_span(well)==span and game.Winch.far_bank(well)==landing)
+ assert(game.at(ambusher).name=="Paper shearer")
+ var renderer=preload("res://scripts/scenery.gd").new();renderer.batching_enabled=false
+ var world=Node3D.new();root.add_child(world);renderer.landscape(world,game)
+ var note=world.get_node("MarginalNote_endpaper_inscription")
+ assert(not note.visible and not game.Fog.known(game,ambusher))
+ assert(not game.reachable(painter,null,7).has(landing))
+ var before=game.Fog.sight(game)
+ assert(ambusher in game.Fog.ink_road_preview(game,well,game.board_size(),before))
+ assert(game.Winch.lower(game,painter)==well and painter.acted)
+ Book.refresh_sites(world,game)
+ assert(note.visible and game.Fog.discoveries(game,before).enemies.has(ambusher))
+ assert(span.all(func(tile):return game.terrain(tile)=="="))
+ world.free()
+ var resumed=Rules.new(built.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ resumed.next_player_turn()
+ painter=resumed.at(Debug.ENDPAPER_COMPANY.oren)
+ assert(resumed.move_unit(painter,Vector2i(26,22)) and resumed.wait_unit(painter))
+ resumed.next_player_turn()
+ assert(resumed.move_unit(painter,landing) and resumed.wait_unit(painter))
+ var inscription=resumed.pending_site_scenes().filter(func(site):return site.id=="endpaper_inscription")[0]
+ var old_lines=resumed.Outcomes.lines(built.story,1,"closing",resumed.story_seen)
+ resumed.complete_site_scene(inscription)
+ assert(resumed.Outcomes.lines(built.story,1,"closing",resumed.story_seen).size()==old_lines.size()+1)
+ var fresh=Rules.new(built.content)
+ assert(fresh.import_code(game.export_code("battle"))=="battle" and fresh.rewind.use(fresh))
+ assert(span.all(func(tile):return fresh.terrain(tile)=="~") and not fresh.Fog.known(fresh,ambusher))
+ print("PASS: the endpaper bend lights the ambush and tucked note, opens a walkable flank, adds an optional ending and survives transfer and recall")
 
 func check_ink_tide():
  var draft=Draft.new();draft.load_binders_folio_template()
@@ -575,7 +618,7 @@ func check_margin_engraver():
  assert(draft.playtest_problem(1).contains("separate passable tiles"))
  escort.escort.shelter=dry_shelter
  var crossings=level.site_scenes
- level.site_scenes=crossings.filter(func(site):return site.id not in ["seam_nib","knife_nib","fold_bank_ink","fold_ledge_ink"])
+ level.site_scenes=crossings.filter(func(site):return site.id not in ["seam_nib","knife_nib","fold_bank_ink","fold_ledge_ink","endpaper_well"])
  assert(not draft.playtest_problem(1).is_empty())
  level.site_scenes=crossings
  var restored_draft=Draft.new()

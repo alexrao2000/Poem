@@ -223,9 +223,10 @@
         "score_theme": "aqueduct",
         "presentation": "battlefield",
         "route_position": [0.354167, 0.53125],
+        "fog_enabled": true,
         "route_note": "The catwalks guard the eastern winch. A separate service road runs down to the lockhouses.",
         "intro": "The levy has bought time by shutting the Needle Weir. Open the eastern gate before the lower crossings wash out.",
-        "tactical_brief": "Sable can speak to the north rider on turn three with field talks. The marksman covers the upper catwalk. The tailrace service road goes around the southern guard. With Breakable walls enabled, clear the grate below the weir. The lockkeeper’s grandson carries the ferry book to the east shelter. The Lowwater provisions earn him a shorter crossing.",
+        "tactical_brief": "Open the shutter at the west end of the upper catwalk to see the marksman. Sable can speak to the north rider from turn three with field talks. The tailrace road goes around the southern guard. The Lowwater provisions put down a side plank and light its east rail for Neri.",
         "outro": "The river drops below the window ledges. The lockkeeper’s book shows where the Granite Ward has sent the next orders.",
         "map": [
           "....#...~..h.....hh.fff.....ffff...",
@@ -323,6 +324,25 @@
         "route_arena": true,
         "site_scenes": [
           {
+            "id": "catwalk_shutter",
+            "position": [7, 2],
+            "signal_light": true,
+            "signal_range": 6,
+            "lines": [
+              {"speaker": "narrator", "text": "{visitor} opens the shutter. The brass reflector catches the rails across the water, then a bow laid flat along them."},
+              {"speaker": "lyra", "text": "Tell the next one onto the boards where that bow is pointed."}
+            ]
+          },
+          {
+            "id": "lockhouse_lamp",
+            "position": [17, 17],
+            "signal_light": true,
+            "signal_range": 6,
+            "lines": [
+              {"speaker": "narrator", "text": "Oil from the lower lock burns blue at first. The lamp picks out the iron rings from the plank all the way to the stove door."}
+            ]
+          },
+          {
             "id": "needle_drawbridge",
             "position": [7, 5],
             "opens_tile": [8, 5],
@@ -377,7 +397,7 @@
           {"speaker": "recruit_sable", "text": "You lent this to the landing when the ferry broke loose. What will you do with it now?", "when_absent": [{"speaker": "lyra", "text": "The landing used this to pull the ferry back, didn’t it?"}]},
           {"speaker": "narrator", "text": "‘Pull their sentry off my catwalk,’ she says, and puts the staff back in the wagon."}
         ]},
-        {"at": "opening", "chapter": "lowwater", "event": "pump_yard_cache", "seen": true, "bridge": [16, 17], "lines": [
+        {"at": "opening", "chapter": "lowwater", "event": "pump_yard_cache", "seen": true, "bridge": [16, 17], "signal": "lockhouse_lamp", "lines": [
           {"speaker": "recruit_meret", "expression": "relieved", "text": "The lower lock tender got the last jar from the pump yard. She laid the side plank down for Ada’s boy and lit a lamp on the east rail.", "when_absent": [{"speaker": "lyra", "text": "The lock tender got her jar. The light on the east rail marks a plank Ada’s boy can use."}]}
         ]},
         {"at": "opening", "chapter": "lowwater", "event": "@post_raided_pump_yard_cache", "seen": true, "lines": [

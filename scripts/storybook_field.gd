@@ -110,6 +110,8 @@ static func build(scenery,parent: Node3D,game):
    var shelter=Winch.point(site.escort.shelter)
    fixture=folded_shelter(scenery,parent,shelter,site.id,Surface.height_at(game,shelter))
    tile=shelter
+  elif not site.lines.is_empty() and not site.has("escort") and not site.has("opens_tile") and not site.get("refill_tonics",false):
+   fixture=marginal_note(scenery,parent,tile,site.id,Surface.height_at(game,tile))
   if fixture!=null:fixture.set_meta("scouting_tile",tile)
  for crossing in game.info().get("promised_bridges",[]):
   if (crossing.token in game.story_seen)!=crossing.seen:continue
@@ -146,6 +148,20 @@ static func refresh_sites(parent: Node3D,game,presentation_sight=null):
  for fixture in parent.get_children():
   if fixture.has_meta("scouting_tile"):
    fixture.visible=not limited or seen.has(fixture.get_meta("scouting_tile"))
+
+static func marginal_note(scenery,parent: Node3D,tile: Vector2i,id: String,height: float) -> Node3D:
+ var mount=Node3D.new();mount.name="MarginalNote_"+id;parent.add_child(mount)
+ mount.position=Vector3(tile.x+.23,height+.025,tile.y+.18)
+ mount.rotation.y=-.19
+ var paper=SurfaceTool.new();paper.begin(Mesh.PRIMITIVE_TRIANGLES)
+ quad(paper,Vector3.ZERO,Vector2(.25,.19),Color("f2d2a0"))
+ triangle(paper,Vector3(.06,.004,-.19),Vector3(.25,.09,-.19),Vector3(.25,.004,-.015),Color("ae7259"))
+ for row in 3:
+  var left=-.15+row*.01
+  var right=.08-row*.032
+  quad(paper,Vector3((left+right)*.5,.004,-.076+row*.063),Vector2((right-left)*.5,.013),INK)
+ ink_mesh(scenery,mount,paper,"WrittenPaper")
+ return mount
 
 static func blotting_fold(scenery,parent: Node3D,tile: Vector2i,height: float) -> Node3D:
  var mount=Node3D.new();mount.name="BlottingFold";parent.add_child(mount)

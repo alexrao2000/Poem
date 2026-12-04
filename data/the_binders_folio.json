@@ -105,7 +105,7 @@
     ]
   },
   "second_route_position": [0.72, 0.42],
-  "second_brief": "Paint a road across each river. The north nib lights the exit approach for two turns. The central well reaches a dry fold. Send someone across to finish the road. The southern road stays open for Elsi and lies above the ink tide. Reach the blotting fold beside the first north well to stop the tide. Beyond the north landing, another well opens a door between the exits.",
+  "second_brief": "Paint a road across each river. The north nib lights the exit approach for two turns. The central well reaches a dry fold. The gilded road gives Elsi a direct route to shelter. Farther south, an endpaper well paints a bend behind the Slit keeper. Look for the Binder’s first inscription there. Reach the blotting fold beside the first north well to stop the tide.",
   "ink_tide": {
     "first": 5, "interval": 3, "damage": 7, "stop_scene": "blotting_fold",
     "tiles": [[12, 7], [11, 7], [12, 8], [16, 7], [16, 8], [17, 8], [23, 9], [24, 9], [24, 10], [28, 9], [28, 10], [29, 9], [29, 10]]
@@ -149,6 +149,25 @@
       {"speaker": "lyra", "text": "We can reach the slit from here. Leave the brush at the well. The others may need to find the door in the dark.", "when_absent": [{"speaker": "narrator", "text": "A little ink left in the well marks the way to the new door."}]}
     ]
   },
+  "endpaper_sites": [
+    {
+      "id": "endpaper_well",
+      "position": [24, 21],
+      "floodgate": {"direction": "east", "length": 3, "jog": 1, "light_radius": 3},
+      "lines": [
+        {"speaker": "narrator", "text": "The brush takes the crease south. The wash peels back from the endpaper, where the first hand to open this book left its mark."},
+        {"speaker": "lyra", "text": "We can come up behind the slit from here. Send someone over to read the mark."}
+      ]
+    },
+    {
+      "id": "endpaper_inscription",
+      "position": [28, 22],
+      "lines": [
+        {"speaker": "narrator", "text": "The cramped inscription reads, ‘To E., who said I could keep the journey if I wrote it down. I promise to leave room for the way home.’"},
+        {"speaker": "lyra", "text": "Take that with us. Someone should be able to read his promise from the outside."}
+      ]
+    }
+  ],
   "fading_road": {
     "id": "seam_nib",
     "floodgate": {"direction": "east", "length": 3, "light_radius": 3, "ink_turns": 2},
@@ -176,6 +195,15 @@
   },
   "narrow_river": {"row": 10, "column": 13, "terrain": "p~p"},
   "second_outcomes": [
+    {
+      "at": "closing",
+      "chapter": "chapter_02",
+      "event": "endpaper_inscription",
+      "seen": true,
+      "lines": [
+        {"speaker": "narrator", "text": "Lyra sets the copy beside the book. By morning somebody has written under the promise in a small, steady hand. ‘This way home. Leave the cover open.’"}
+      ]
+    },
     {
       "at": "opening",
       "chapter": "chapter_01",

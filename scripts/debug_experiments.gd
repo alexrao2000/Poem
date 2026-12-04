@@ -75,6 +75,12 @@ const FOLIO_TIDE={"id":"folio_ink_tide","title":"Before the ink rises","chapter"
  "rules":"The Last Margin · Ink will spill over the marked northern landings at the end of this enemy phase.",
  "steps":"Select Sera at the blotting fold and finish her action to stop the tide. Recall the phase and leave it open to see the ink hit the exposed company."}
 const TIDE_COMPANY={"lyra":Vector2i(12,7),"oren":Vector2i(16,7),"sera":Vector2i(12,6),"ivo":Vector2i(17,8)}
+const FOLIO_ENDPAPER={"id":"folio_endpaper","title":"A way through the endpaper","chapter":1,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","evacuation","tactical_rewind"],
+ "rules":"The Last Margin · Oren is at the endpaper well. The bend will light the far bank, where the Paper shearer has arrived.",
+ "steps":"Select Oren and preview Draw an ink road. Paint the bend, defeat the Paper shearer and finish an action on the inscription at the landing. Its words follow the company out of the book."}
+const ENDPAPER_COMPANY={"lyra":Vector2i(23,20),"oren":Vector2i(24,21),"sera":Vector2i(22,21),"ivo":Vector2i(23,22)}
+const NEEDLE_SCOUTS={"lyra":Vector2i(6,4),"oren":Vector2i(7,2),"sera":Vector2i(6,2),"ivo":Vector2i(6,3)}
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
  {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Use the single wagon warrant at either site, and have Arden read the bell order to recall the Terrace levy. Tem can duel the Terrace watch from three tiles away. The copper proof has opened the crossing ahead of Linnet."},
@@ -98,6 +104,7 @@ const SETUPS=[
  {"id":"lowwater_pump_yard","title":"Names under the lids","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","supply_raids","hard_campaign"],"rules":"Lyra holds the landing. Oren is by the marsh bridge as the water rises. Sable can reach the pump-yard provisions before this phase’s raiders arrive.","steps":"Move Sable to the jars and have her wait. Check how much of the bridge Oren can reach before the flood. Replay and end the phase with the jars untouched to see the raid."},
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
  {"id":"needle_lockhouses","title":"The ferry book under his coat","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"Neri has crossed the plank the lock tender put down for him. A bailiff is approaching the shelter. The assessment riders are still waiting on an order.","steps":"Move Sable within one tile of Neri to shield him from detention. Send Bram to the receipt desk and have him wait before enemy phase six."},
+ {"id":"needle_catwalk_fog","title":"A lantern on the catwalk","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","tactical_rewind"],"rules":"Needle Weir · Oren is beside the shutter. A bow covers the boards across the water.","steps":"Have Oren wait at the shutter to light the catwalk and reveal the marksman. Compare Sera’s hand lantern or recall the phase to try the crossing in fog."},
  {"id":"bent_carters_yard","title":"Neri’s ribbon on the wicket","chapter":15,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","supply_raids","hard_campaign","tactical_rewind"],"rules":"Neri reached the lockhouse with Ada’s ferry book. A carter let him through the wicket behind the flour shed. Sable and Meret are in slots five and six.","steps":"Open Positions and choose Carters’ yard. Have Sable secure the flour shed while Meret moves beside Kit. Keep the rest of the company on the main toll road."},
  {"id":"bent_drovers_cut","title":"The last ones through the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation"],"rules":"Lyra and Oren left by the original roads. Ivo is wounded beside the drovers’ cut. Sable is the last ally on her feet.","steps":"Have Sable rescue Ivo. End the phase, move Sable onto the southern exit and withdraw with him. Read the arrival at the kiln."},
  {"id":"bent_emergency_evacuation","title":"One more trip to the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation","emergency_evacuation","death_legacies","reset_pressure","hard_campaign","tactical_rewind"],"rules":"Sable is at the drovers’ cut. The others have left, and Ivo is down between her and the Southfold guard.","steps":"Select Sable and review the withdrawal. Leave now and accept Ivo’s loss, or return north one tile to carry him back. Keeping the gate open gives the guard another enemy phase."},
@@ -221,6 +228,7 @@ static func choices(game) -> Array:
   if has_fading_ink(game):setups.append(FOLIO_FADE)
   if has_fold_passage(game):setups.append(FOLIO_FOLD_PASSAGE)
   if has_ink_tide(game):setups.append(FOLIO_TIDE)
+  if has_endpaper(game):setups.append(FOLIO_ENDPAPER)
   return setups
  return SETUPS+[GREYWOOD_RAIN] if has_greywood_rain(game) else SETUPS
 
@@ -317,8 +325,18 @@ static func has_ink_tide(game) -> bool:
  if not level.site_scenes.any(func(site):return site.id=="upper_well" and site.has("floodgate")):return false
  return game.Flood.stop_position(level)==TIDE_COMPANY.sera and TIDE_COMPANY.oren in game.Flood.points(level.flood)
 
+static func has_endpaper(game) -> bool:
+ var index: int=FOLIO_ENDPAPER.chapter
+ if game.authored_chapters.size()<=index:return false
+ var level: Dictionary=game.authored_chapters[index]
+ if level.get("field_setting","")!="storybook" or level.deployment!=4:return false
+ if not ENDPAPER_COMPANY.keys().all(func(id):return game.recruit_templates.get(id,{}).get("join",99)<=index):return false
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ if not ENDPAPER_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ return level.site_scenes.any(func(site):return site.id=="endpaper_well" and site.has("floodgate") and game.Winch.point(site.position)==ENDPAPER_COMPANY.oren)
+
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_FOLD_PASSAGE,FOLIO_TIDE,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_FOLD_PASSAGE,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
  if id==FOLIO_CROOKED.id and not has_crooked_well(game):return false
@@ -326,6 +344,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_ENGRAVER.id and not has_engravers_well(game):return false
  if id==FOLIO_BLUE_INK.id and not has_shared_ink(game):return false
  if id==FOLIO_TIDE.id and not has_ink_tide(game):return false
+ if id==FOLIO_ENDPAPER.id and not has_endpaper(game):return false
  if id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id]:
   if not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
   if id==FOLIO_ESCORT.id and not has_margin_engraver(game):return false
@@ -342,6 +361,14 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id in ["sun_ring_drainage","sun_service_steam","sun_engine_anchors"] and game.content.chapters.size()>11 and game.content.chapters[11].place=="The Sun Engine":
   setup=setup.merged({"chapter":11},true)
  if game.content.chapters.size()<=setup.chapter:return false
+ if id=="needle_catwalk_fog":
+  var level: Dictionary=game.content.chapters[setup.chapter]
+  if level.place!="Needle Weir" or level.deployment<NEEDLE_SCOUTS.size():return false
+  if not NEEDLE_SCOUTS.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+  if not NEEDLE_SCOUTS.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+  if not level.site_scenes.any(func(site):return site.id=="catwalk_shutter" and site.get("signal_light",false) and game.Winch.point(site.position)==NEEDLE_SCOUTS.oren):return false
+  if not level.enemies.any(func(foe):return foe.name=="Sluice marksman"):return false
  if id=="valley_abbey_horn":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Valley war table" or level.map.size()!=23 or level.map[0].length()!=34 or level.deployment<VALLEY_COMPANY.size():return false
@@ -850,7 +877,8 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
- if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id,FOLIO_TIDE.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
+ if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_FOLD_PASSAGE.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
+ if id=="needle_catwalk_fog":game.deployed.assign(NEEDLE_SCOUTS.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -1139,6 +1167,17 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=TIDE_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
   game.story_seen.append(game.site_scene_token({"id":"upper_well"}))
   game.turn=int(game.info().flood.first)
+  game.rewind.begin_phase(game)
+ elif id==FOLIO_ENDPAPER.id:
+  for unit in game.living("player"):
+   var tile=ENDPAPER_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.story_seen.append(game.site_scene_token({"id":"lower_well"}))
+  game.turn=9
+  game.bring_in_enemy_waves()
+  game.rewind.begin_phase(game)
+ elif id=="needle_catwalk_fog":
+  for unit in game.living("player"):
+   var tile=NEEDLE_SCOUTS[unit.id];unit.x=tile.x;unit.y=tile.y
   game.rewind.begin_phase(game)
  elif id=="beacon_scouting_ridge":
   var placements={"lyra":Vector2i(5,4),"oren":Vector2i(4,4),"ivo":Vector2i(6,4),"recruit_tem":Vector2i(7,3)}
