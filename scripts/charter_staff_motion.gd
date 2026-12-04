@@ -1,6 +1,6 @@
 extends RefCounted
-## The legs hold their ready stance. Only the torso, gaze and free arm move.
-## The equipment's existing right-hand constraint keeps the staff upright.
+## Casting shapes the torso, gaze and free arm. A surviving hit shifts the
+## hips over planted feet. The right-hand constraint keeps the staff upright.
 ## Key the free wrist relative to its shoulder in the shared rig's +Z forward space.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
@@ -10,9 +10,12 @@ const SCL=Animation.TYPE_SCALE_3D
 const CLIP="CharterStaffPrayer"
 const BINDING="CharterStaffBinding"
 const REVIVAL="CharterStaffRevival"
+const RECOIL="CharterStaffRecoil"
 const PREPARED=.36
 const RELEASED=.54
 const FINISH=1.08
+const RECOIL_PEAK=.20
+const RECOIL_END=.65
 const ARM=["upperarm_l","lowerarm_l","hand_l"]
 const DIGITS=["index","middle","ring","pinky","thumb"]
 
@@ -69,11 +72,33 @@ const LINNET_REVIVAL=[
 ]
 const REVIVALS={"recruit_meret":MERET_REVIVAL,"recruit_linnet":LINNET_REVIVAL}
 
+# Recoil keys add a hip shift after the hand opening. Meret folds over her
+# ribs. Linnet turns away and raises her open hand to shoulder height.
+const MERET_RECOIL=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
+ [.08,Vector3(-.08,-.28,.18),Vector3(.19,.41,.78),Vector3(.05,.25,-.92),Vector3(.08,-.08,.025),.65,Vector3(.014,-.045,-.044)],
+ [RECOIL_PEAK,Vector3(-.16,-.28,.13),Vector3(.10,.56,.76),Vector3(.15,.20,-1),Vector3(.27,-.21,.06),.96,Vector3(.024,-.105,-.085)],
+ [.32,Vector3(-.12,-.31,.13),Vector3(.18,.38,.80),Vector3(.06,.22,-.95),Vector3(.21,-.145,.05),.86,Vector3(.021,-.087,-.063)],
+ [.48,Vector3(-.04,-.34,.16),Vector3(.20,-.08,.90),Vector3(.08,.50,-.75),Vector3(.10,-.05,.025),.52,Vector3(.008,-.036,-.024)],
+ [RECOIL_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
+]
+const LINNET_RECOIL=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
+ [.08,Vector3(.09,-.11,.22),Vector3(-.20,.88,.41),Vector3(.34,-.18,.86),Vector3(-.09,.19,-.05),.72,Vector3(-.020,-.035,-.059)],
+ [RECOIL_PEAK,Vector3(.16,.025,.225),Vector3(-.15,.97,.24),Vector3(.40,-.19,.91),Vector3(-.18,.37,-.11),1.0,Vector3(-.048,-.062,-.125)],
+ [.32,Vector3(.16,-.015,.23),Vector3(-.15,.86,.46),Vector3(.31,-.27,.88),Vector3(-.105,.27,-.075),.87,Vector3(-.031,-.057,-.093)],
+ [.48,Vector3(.11,-.18,.22),Vector3(-.15,.54,.74),Vector3(.36,-.27,.72),Vector3(-.025,.112,-.025),.55,Vector3(-.010,-.021,-.037)],
+ [RECOIL_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
+]
+const RECOILS={"recruit_meret":MERET_RECOIL,"recruit_linnet":LINNET_RECOIL}
+
 static func poses(clip=CLIP) -> Dictionary:
  return {
   "cast_windup":{"clip":clip,"from":0.0,"to":PREPARED},
   "cast":{"clip":clip,"from":PREPARED,"to":RELEASED},
-  "cast_recover":{"clip":clip,"from":RELEASED,"to":FINISH}
+  "cast_recover":{"clip":clip,"from":RELEASED,"to":FINISH},
+  "braced_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
+  "hit_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_END,"duration":.25},
  }
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> String:
@@ -81,22 +106,27 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> Str
  var opened=player.get_animation("Spell_Simple_Shoot")
  var arm=ARM.map(func(bone):return rig.find_bone(bone))
  var chest=rig.find_bone("spine_02");var neck=rig.find_bone("neck_01")
- if ready==null or opened==null or arm.has(-1) or chest<0 or neck<0:
-  return "The Charter staff motions need the Warden's ready pose, shoulders and hands."
+ var hips=rig.find_bone("pelvis")
+ var legs=[]
+ for side in ["l","r"]:
+  legs.append(["thigh","calf","foot","ball"].map(func(bone):return rig.find_bone(bone+"_"+side)))
+ if ready==null or opened==null or arm.has(-1) or chest<0 or neck<0 or hips<0 or legs.any(func(leg):return leg.has(-1)):
+  return "The Charter staff motions need the fitted Warden armature."
  var before=[]
  for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
  var prayer=author_clip(ready,opened,rig,arm,chest,neck,GESTURES[id])
  var binding=author_clip(ready,opened,rig,arm,chest,neck,BINDINGS[id])
  var revival=author_clip(ready,opened,rig,arm,chest,neck,REVIVALS[id])
+ var recoil=author_clip(ready,opened,rig,arm,chest,neck,RECOILS[id],hips,legs)
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
  var library=player.get_animation_library("")
- if library.add_animation(CLIP,prayer)!=OK or library.add_animation(BINDING,binding)!=OK or library.add_animation(REVIVAL,revival)!=OK:
-  return "Could not add the Charter staff clips."
+ for variant in [[CLIP,prayer],[BINDING,binding],[REVIVAL,revival],[RECOIL,recoil]]:
+  if library.add_animation(variant[0],variant[1])!=OK:return "Could not add the Charter staff clip: "+variant[0]
  return ""
 
-static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: Array,chest: int,neck: int,gesture: Array) -> Animation:
- var authored=Animation.new();authored.length=FINISH
+static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: Array,chest: int,neck: int,gesture: Array,hips=-1,legs=[]) -> Animation:
+ var authored=Animation.new();authored.length=gesture.back()[0]
  var tracks=[];var fingers={}
  for index in ready.get_track_count():
   var type=ready.track_get_type(index)
@@ -113,8 +143,14 @@ static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: 
    if source>=0:fingers[bone]=opened.rotation_track_interpolate(source,.20)
  Pose.sample(ready,tracks,rig,0.0)
  var home=Pose.global_pose(rig,arm[2])
- var times=[PREPARED,RELEASED,FINISH]
- for frame in 54:times.append(frame/50.0)
+ var feet=[]
+ for leg in legs:
+  var foot=Pose.global_pose(rig,leg[2])
+  var hip=Pose.global_pose(rig,leg[0]).origin
+  var knee=Pose.global_pose(rig,leg[1]).origin
+  feet.append([foot,rig.get_bone_pose_rotation(leg[3]),(knee-hip).slide(hip.direction_to(foot.origin)).normalized()])
+ var times=[RECOIL_PEAK,RECOIL_END] if hips>=0 else [PREPARED,RELEASED,FINISH]
+ for frame in ceili(authored.length*50):times.append(frame/50.0)
  times.sort()
  var last=-1.0
  var last_roll=0.0
@@ -125,6 +161,12 @@ static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: 
   var key=sample_key(gesture,time,home.basis.orthonormalized())
   var opening: float=key[3]
   if opening>0.0:
+   if hips>=0:
+    var parent=Pose.global_pose(rig,rig.get_bone_parent(hips)).basis.inverse()
+    rig.set_bone_pose_position(hips,rig.get_bone_pose_position(hips)+parent*key[4])
+    for index in legs.size():
+     var foot=feet[index]
+     Pose.place_foot(rig,legs[index],foot[0],foot[1],foot[2])
    var tilt: Vector3=key[2]
    Pose.turn(rig,chest,Basis.from_euler(tilt))
    Pose.turn(rig,neck,Basis.from_euler(Vector3(tilt.x*.27,-tilt.y*.43,-tilt.z*.41)))
@@ -154,9 +196,10 @@ static func sample_key(gesture: Array,time: float,rest: Basis) -> Array:
   var progress=smoothstep(from[0],to[0],time)
   var start=rest if from[5]==0.0 else palm_basis(from[2],from[3])
   var finish=rest if to[5]==0.0 else palm_basis(to[2],to[3])
+  var shift=from[6].lerp(to[6],progress) if from.size()>6 else Vector3.ZERO
   return [from[1].lerp(to[1],progress),start.slerp(finish,progress),
-   from[4].lerp(to[4],progress),lerpf(from[5],to[5],progress)]
- return [Vector3.ZERO,rest,Vector3.ZERO,0.0]
+   from[4].lerp(to[4],progress),lerpf(from[5],to[5],progress),shift]
+ return [Vector3.ZERO,rest,Vector3.ZERO,0.0,Vector3.ZERO]
 
 static func palm_basis(fingers: Vector3,palm: Vector3) -> Basis:
  var along=fingers.normalized()

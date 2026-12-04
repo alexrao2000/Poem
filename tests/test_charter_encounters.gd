@@ -9,6 +9,7 @@ const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
 const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
+const StaffMotion=preload("res://scripts/charter_staff_motion.gd")
 const Rider=preload("res://scripts/imported_rider.gd")
 const Mount=preload("res://scripts/mount_visuals.gd")
 
@@ -54,7 +55,11 @@ func run():
 			assert(app.game.can_heal(app.selected,patient) if app.selected.weapon=="staff" else app.game.can_attack(app.selected,patient))
 			assert(app.game.content.title==compiled.content.title and app.game.valid_save(app.game.save_data("battle")))
 			if id=="recruit_tem":await check_planted_dodge(app,app.selected,patient,training)
-			if unit.weapon=="staff" and training.is_empty():await check_staff_exchange(app,patient)
+			if unit.weapon=="staff":
+				if training.is_empty():
+					await check_staff_recoil(app,subject,patient)
+					await check_staff_exchange(app,patient)
+				elif id=="recruit_linnet" and training=="wayfarer":await check_staff_recoil(app,subject,patient,true)
 			if id=="recruit_tem" and training in ["","sharpshooter"]:await check_bow_exchange(app,patient)
 			if id=="recruit_jory":
 				await check_rider_dodge(app,subject,patient,training)
@@ -82,6 +87,38 @@ func run():
 	await Shutdown.dispose(app)
 	print("PASS: all 18 Charter recruit and promotion encounters, both menu entries, real equipped range, one-chapter campaigns and original save restoration")
 	quit()
+
+func check_staff_recoil(app,healer: Dictionary,patient: Dictionary,skip=false):
+	var arrow=healer.id=="recruit_linnet"
+	var assailant=patient.merged({
+		"team":"enemy","job":"Ranger" if arrow else "Knight","weapon":"bow" if arrow else "lance",
+		"item":"longbow" if arrow else "iron_lance","x":healer.x-2 if arrow else healer.x+1,"y":healer.y,
+	},true)
+	var hit={"actor":assailant.id,"target":healer.id,"damage":4,"remaining":healer.hp-4,"hit":true,"crit":false}
+	var before=app.game.save_data("battle").duplicate(true)
+	var seen={"hit":false,"recovery":false,"flight":false}
+	var observe=func():
+		if not app.stage.visible:return
+		var members=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")==healer.id)
+		if members.is_empty():return
+		var actor=members[0]
+		if app.stage.get_node_or_null("CombatProjectile")!=null:seen.flight=true
+		if actor.pose_name=="braced_hit":
+			assert(actor.player.assigned_animation==StaffMotion.RECOIL)
+			var impact=app.stage.get_node_or_null("CombatImpact")
+			assert(impact!=null and impact.amount.text=="4")
+			seen.hit=true
+			if skip:app.skip_combat=true
+		if actor.pose_name=="hit_recover":
+			assert(seen.hit and actor.player.assigned_animation==StaffMotion.RECOIL)
+			seen.recovery=true
+		assert(actor.pose_name not in ["strike","cast"],"A staff user does not counter a weapon attack.")
+	process_frame.connect(observe)
+	await app.cinematic(assailant,healer,[hit],{healer.id:healer.hp,assailant.id:assailant.hp})
+	process_frame.disconnect(observe)
+	assert(seen.hit and seen.recovery!=skip and seen.flight==arrow)
+	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
+	print("PASS: ",healer.name," takes a landed ","arrow" if arrow else "spear"," and returns to the battle without countering")
 
 func check_staff_exchange(app,patient: Dictionary):
 	var healer=app.selected

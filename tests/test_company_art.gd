@@ -97,6 +97,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
   for binding in [false,true]:check_staff_signature(actor,rig,id,binding)
   check_staff_signature(actor,rig,id,false,true)
+  check_staff_recoil(actor,rig,id)
   assert(actor.select_staff_motion(false))
  if id in ["recruit_tem","recruit_arden"] and unit.get("promotion","").is_empty():
   assert(not layer.identity.cloak.anchor.visible,"The fitted base outfit supplies the visible shoulder layers")
@@ -239,6 +240,34 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool,revivi
   assert(raised.z>.25 and (raised.y>-.22 and palm.y<-.83 if id=="recruit_meret" else raised.y>.02 and raised.x>.20 and palm.z>.65))
  else:
   assert(raised.z>.27 and (raised.y<-.24 and palm.y>.88 if id=="recruit_meret" else raised.y>-.10 and palm.z>.68))
+
+func check_staff_recoil(actor,rig: Skeleton3D,id: String):
+ var hit=actor.poses.braced_hit
+ var reset=actor.poses.hit_recover
+ assert(hit.clip==CharterStaff.RECOIL and hit.clip==reset.clip and hit.to==reset.from)
+ var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+ var hips=rig.find_bone("pelvis")
+ var shoulder=rig.find_bone("upperarm_l")
+ var hand=rig.find_bone("hand_l")
+ actor.player.stop();actor.player.play(hit.clip,0.0)
+ actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+ var planted=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+ var ready=rig.get_bone_global_pose(hips).origin
+ var tip=actor.socket_node("projectile")
+ var staff=tip.get_parent()
+ for index in 33:
+  actor.player.seek(reset.to*index/32.0,true,true);actor.refresh_skeleton()
+  for foot in feet.size():assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(planted[foot])<.002)
+  assert(tip.global_position.is_equal_approx(staff.to_global(Vector3(0,.78,0))))
+  assert(staff.to_global(Vector3(0,-.625,0)).y-actor.global_position.y>=.014)
+ assert(rig.get_bone_global_pose(hips).origin.distance_to(ready)<.001)
+ actor.player.seek(hit.to,true,true);actor.refresh_skeleton()
+ var shift=rig.get_bone_global_pose(hips).origin-ready
+ var reach=rig.get_bone_global_pose(hand).origin-rig.get_bone_global_pose(shoulder).origin
+ if id=="recruit_meret":
+  assert(shift.y<-.09 and reach.x<-.10 and reach.y<-.20)
+ else:
+  assert(shift.z<-.11 and reach.y>-.05 and reach.x>.10)
 
 func check_sable_brace(actor,rig: Skeleton3D):
  var guard=actor.socket_node("guard")
