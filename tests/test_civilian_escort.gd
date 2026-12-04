@@ -32,7 +32,7 @@ func run():
   assert(aftermath.any(func(line):return {15:"Fit to bake",16:"crescent button",24:"paper boats"}[index] in line.text))
   assert(game.restore_save(initial)=="battle")
   foe=game.living("enemy")[1];foe.x=start.x;foe.y=start.y
-  game.begin_enemy_phase();assert(game.next_player_turn()[0].status=="taken")
+  game.begin_enemy_phase();assert(game.next_player_turn()[0].status==("held" if site.escort.has("holding") else "taken"))
   assert(game.Civilians.taken(index,site.id) in game.story_seen and game.site_scene_token(site) not in game.story_seen)
   var detention=Draft.Outcomes.lines(built.story,later,kind,game.story_seen)
   assert(detention.any(func(line):return {15:"six pennies",16:"confiscated",24:"in custody"}[index] in line.text))

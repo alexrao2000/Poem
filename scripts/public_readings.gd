@@ -22,12 +22,12 @@ static func holding(game) -> bool:
 	return order_token(game.chapter,true) in game.story_seen
 
 static func victory_secured(game) -> bool:
-	return token(game.chapter) in game.story_seen and (not holding(game) or game.Civilians.active(game).is_empty())
+	return token(game.chapter) in game.story_seen and (not holding(game) or game.Civilians.outside_shelter(game).is_empty())
 
 static func choice_available(game) -> bool:
 	return game.phase=="player" and game.info().objective=="defend" and token(game.chapter) in game.story_seen \
 		and not holding(game) and order_token(game.chapter,false) not in game.story_seen \
-		and not game.defense_clock_complete() and not game.Civilians.active(game).is_empty()
+		and not game.defense_clock_complete() and not game.Civilians.outside_shelter(game).is_empty()
 
 static func valid_orders(chapters: Array,seen: Array) -> bool:
 	for index in chapters.size():

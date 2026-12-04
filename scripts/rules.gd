@@ -172,6 +172,7 @@ func _init(campaign: Dictionary={}):
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).has("raises")).size()
 		story_limit+=level.get("ally_talks",[]).size()
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("escort",{}).has("refuge")).size()
+		story_limit+=2*Civilians.holding_sites(level).size()
 		story_limit+=2+level.get("exchanges",[]).size()+level.get("phase_scenes",[]).size()+level.get("site_scenes",[]).size()+(1 if level.has("dispatch") else 0)
 		if level.has("hard_bonuses"):trials.chapter_hard_bonuses[index]=level.hard_bonuses
 	for template in content.roster:recruit_templates[template.id]=template
@@ -539,6 +540,7 @@ func start_battle():
 		if site.has("escort"):
 			story_seen.erase(Civilians.taken(chapter,site.id));story_seen.erase(site_scene_token(site))
 			story_seen.erase(Civilians.guided(chapter,site.id));story_seen.erase(Civilians.sheltered_elsewhere(chapter,site.id))
+			story_seen.erase(Civilians.held(chapter,site.id));story_seen.erase(Civilians.freed(chapter,site.id))
 		if site.has("chest"):story_seen.erase(Treasure.key_token(self,site))
 		if site.has("supply_post"):
 			story_seen.erase(SupplyPosts.token(chapter,site.id));story_seen.erase(site_scene_token(site))
@@ -1305,6 +1307,7 @@ func finish_chapter(road: int=-1) -> bool:
 	return true
 
 func advance_chapter():
+	Civilians.settle(self)
 	units=units.filter(func(unit):return unit.team!=Watch.TEAM and not Paper.is_runner(unit))
 	if phase==Watch.TEAM:phase="player"
 	civilian_tiles.clear();dispatch={}
@@ -1672,6 +1675,7 @@ func valid_current_save(data) -> bool:
 	if not Fog.valid_signal_history(self,data.get("story_seen",[])):return false
 	if not Readings.valid_orders(content.chapters,data.get("story_seen",[])):return false
 	if not Civilians.valid_refuges(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
+	if not Civilians.valid_detentions(content.chapters,int(data.chapter),data.stage,data.get("story_seen",[])):return false
 	if not Winch.valid_history(content.chapters,data.get("story_seen",[])):return false
 	if not Winch.valid_ink_deadlines(data,content.chapters[int(data.chapter)]):return false
 	if not Treasure.valid_deliveries(self,data):return false

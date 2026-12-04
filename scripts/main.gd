@@ -607,12 +607,20 @@ func refresh_pieces(presentation_sight=null):
 		visual.selected=selected!=null and selected.id==u.id
 		unit_nodes[u.id]=visual;sprites.append(visual.sprite)
 
-	for site in game.Civilians.active(game):
+	for site in game.Civilians.outside_shelter(game):
 		var point=game.Civilians.position(game,site)
 		if limited and not seen.has(point):continue
 		var civilian=preload("res://scripts/civilian_marker.gd").new()
-		civilian.build(site,game.info().get("field_setting",""),first_occupants.has(point))
+		civilian.build(site,game.info().get("field_setting",""),first_occupants.has(point),game.Civilians.is_held(game,site))
 		pieces.add_child(civilian);civilian.position=map_position(point)
+	if game.trials.flags.civilians:
+		for site in game.Civilians.holding_sites(game.info()):
+			if game.Civilians.is_held(game,site) or game.Civilians.freed(game.chapter,site.id) not in game.story_seen:continue
+			var point=game.Civilians.point(site.escort.holding.position)
+			if limited and not seen.has(point):continue
+			var pen=preload("res://scripts/civilian_marker.gd").new()
+			pen.name="OpenedPen_"+site.id;pieces.add_child(pen);pen.position=map_position(point)
+			pen.build_pen(true)
 	if game.field_decoy!=game.Decoy.EMPTY and (not limited or seen.has(game.field_decoy)):
 		game.Decoy.figure(pieces,map_position(game.field_decoy),map_catalog)
 
@@ -1034,6 +1042,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 		roads_between_template.content.prior_charter_signatures.push_front("3ce032097e7caf8d9fe4771579d063b0622a35e1fcf3261baeeb9e7de70f7e91")
 		roads_between_template.content.prior_charter_signatures.push_front("b27c387a8cc76c9147862a016baeadf28dcfd05e9e9030cd9c02908d43422ae0")
+		roads_between_template.content.prior_charter_signatures.push_front("c14926619e3555df5a6ff8d76e26ae2e8007e0d2bcadab24b0a5a52568ad2aad")
 		roads_between_template.content.prior_charter_signatures.push_front("0849374725fba01ddd50dcaef73b9f4111efa3c2ecfdc629edbd58d182d57414")
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front("c11dd407435ee77d1bc35b723c43d6315ecd40f26aaf26d99bb9da5b43f1cb7a")
@@ -1847,7 +1856,7 @@ func battle_objective_text(presentation_sight=null) -> String:
 			return status+" · or defeat every enemy"
 		"defend":
 			var status="Defend the position · %d/%d phases"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
-			if game.Readings.holding(game) and not game.Civilians.active(game).is_empty():
+			if game.Readings.holding(game) and not game.Civilians.outside_shelter(game).is_empty():
 				return "Cover the escort · %d/%d phases"%[clampi(game.turn-1,0,game.info().turn_limit),game.info().turn_limit]
 			var sites=Rules.Readings.stations(game.info())
 			if sites.is_empty():return status
@@ -2346,6 +2355,10 @@ func update_side(presentation_sight=null):
 				guide.clip_text=true
 				guide.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 				guide.tooltip_text=guide.text+"\nSpend one action to replace the original route with the amber refuge."
+			for site in game.Civilians.release_orders(game,selected):
+				var release=button_in(side,"Free "+site.escort.name,free_civilian.bind(site),busy)
+				release.name="FreeCivilian_"+site.id
+				release.tooltip_text="Spend one action to open the pen. Guard the way to shelter."
 			add_paper_door_command()
 			var ferry=game.Ferries.order(game,selected)
 			if not ferry.is_empty():
@@ -2549,6 +2562,10 @@ func update_side(presentation_sight=null):
 			if game.Fog.known(game,point):
 				var find_civilian=button_in(side,"Escort "+site.escort.name,func():focus_next_map_point([point,game.Civilians.destination(game,site)]),busy)
 				find_civilian.tooltip_text="Find the civilian and shelter. Keep an ally within one tile when enemies approach."
+		for site in game.Civilians.detained(game):
+			var pen=game.Civilians.position(game,site)
+			if game.Fog.known(game,pen):
+				button_in(side,"Find "+site.escort.name,focus_map_point.bind(pen),busy).name="FindDetained_"+site.id
 		for foe in game.Fog.enemies(game):
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
 		if not game.Parley.ally_talks(game).is_empty():
@@ -2809,6 +2826,9 @@ func highlight(presentation_sight=null):
 		var goal=game.Civilians.destination(game,site);var person=game.Civilians.position(game,site)
 		if game.Fog.known(game,person):MapOverlay.tiles(markers,[person],Color(.28,.83,.52,.55),.047,"CivilianSquare",map_height)
 		if game.Fog.known(game,goal):MapOverlay.tiles(markers,[goal],Color(.61,.91,.69,.68),.048,"CivilianShelter",map_height)
+	for site in game.Civilians.detained(game):
+		var pen=game.Civilians.position(game,site)
+		if game.Fog.known(game,pen):MapOverlay.tiles(markers,[pen],Color(.92,.61,.25,.69),.047,"CivilianHoldingPen",map_height)
 	if selected!=null and not busy:
 		var refuges=game.Civilians.guide_orders(game,selected).map(func(site):return game.Civilians.point(site.escort.refuge.position))
 		var scouted=refuges.filter(func(tile):return game.Fog.known(game,tile))
@@ -3967,6 +3987,19 @@ func guide_civilian(site: Dictionary):
 	if not checkpoint_action("guide_civilian"):return
 	play_sfx("select")
 	show_notice("%s is taking shelter in %s."%[site.escort.name,site.escort.refuge.name])
+	await finish_action()
+
+func free_civilian(site: Dictionary):
+	if busy or selected==null or not action_save_ready() or not game.Civilians.release(game,selected,site):return
+	if not checkpoint_action("free_civilian"):return
+	busy=true;skip_combat=false
+	play_sfx("guard")
+	var figure=pieces.get_node_or_null("Civilian_"+site.id)
+	if is_instance_valid(figure):
+		var motion=figure.open_pen()
+		if motion!=null:await combat_wait(motion)
+	busy=false;skip_combat=false
+	show_notice("%s is free. Cover the road to shelter."%site.escort.name).name="CivilianFreed"
 	await finish_action()
 
 func end_turn(resuming=false):
@@ -5130,7 +5163,7 @@ func choose_reading_order() -> bool:
 	frame.name="ReadingOrders"
 	var panel=scrolling_column(frame)
 	label_in(panel,"The public record is secure",34,GOLD)
-	var escorts=game.Civilians.active(game)
+	var escorts=game.Civilians.outside_shelter(game)
 	var situation="%s is still outside shelter."%escorts[0].escort.name if escorts.size()==1 else "%d escorts are still outside shelter."%escorts.size()
 	var position_name="the writing room" if game.info().get("field_setting","")=="scribe_close" else "the defense position"
 	label_in(panel,situation+" Staying gives the enemy another chance to take "+position_name+".",20)
@@ -5197,6 +5230,8 @@ func show_battle_result(outcome: String):
 	if outcome=="victory":
 		label_in(v,"CHAPTER COMPLETE",18,GOLD);label_in(v,game.info().title,38)
 		label_in(v,game.info().outro,24)
+		for site in game.Civilians.detained(game):
+			label_in(v,"%s remains in %s."%[site.escort.name,site.escort.holding.name],18,GOLD)
 		if game.Fog.relay_ready(game):label_in(v,"Signal relay complete",18,GOLD).name="SignalRelayComplete"
 		var gear=game.GearDrops.field_rewards(game)
 		if not gear.is_empty():

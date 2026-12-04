@@ -628,7 +628,7 @@
         "route_position": [0.270833, 0.71875],
         "route_note": "Drying sheds overlook the wash channel and the east kiln road.",
         "intro": "The old brick kilns are full of stolen grain. Bring down the quartermaster before his crew burns the stores.",
-        "tactical_brief": "The roof bow covers the northern lane. The southern loading yard reaches the back of the granary or the wash channel. The Bent Mile’s warrants bring a shortcut to the east wash valve. With Steam vents enabled, the firing floor vents after enemy phase five. Turn the wash valve to divert the discharge. The earlier delivery book can still turn back the Night Watch.",
+        "tactical_brief": "The roof bow covers the northern lane. The southern loading yard reaches the back of the granary or the wash channel. With Escort civilians enabled, cover Pella’s route to the cooling shed. If the Ward takes her, reach the tally pen by the delivery book to free her before taking the granary. The Bent Mile’s warrants bring a shortcut to the east wash valve. With Steam vents enabled, the firing floor vents after enemy phase five. Turn the wash valve to divert the discharge. The earlier delivery book can still turn back the Night Watch.",
         "outro": "The ovens stay cold. Behind the grain sacks are shipping orders for the Ward’s winter fleet.",
         "map": [
           ".###..###.......ff..hh......hh..fff.",
@@ -741,6 +741,7 @@
             ],
             "escort": {
               "name": "Pella",
+              "holding": {"name": "the tally pen", "position": [10, 7]},
               "shelter": [
                 1,
                 6
@@ -1332,6 +1333,25 @@
               "speaker": "narrator",
               "text": "The Ward sends a bill for one apron and seventeen buttons, confiscated from a kiln hand. The quarry families pass it along the bench. By supper they have written a name beside all but two."
             }
+          ]
+        },
+        {
+          "at": "opening",
+          "chapter": "kiln",
+          "event": "pella",
+          "seen": true,
+          "reserve_route": {"name": "Late escort", "position": [2, 8], "turn": 6},
+          "lines": [
+            {"speaker": "narrator", "text": "The quarry wives bring Pella’s bowl to the west scales. The relief clerk won’t stamp the escort’s orders until someone has read those names aloud. The swordsmen wait outside."}
+          ]
+        },
+        {
+          "at": "closing",
+          "chapter": "kiln",
+          "event": "@freed_pella",
+          "seen": true,
+          "lines": [
+            {"speaker": "recruit_meret", "text": "They built that pen for whoever came to ask about the missing workers. I want the clerk to write down where it stood.", "when_absent": [{"speaker": "narrator", "text": "A kiln worker draws the tally pen in the margin of the record. She makes the clerk leave the drawing where it is."}]}
           ]
         },
         {

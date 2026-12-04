@@ -129,6 +129,11 @@ func inspect(game,point: Vector2i,selected=null):
    if point==Vector2i(gate.position[0],gate.position[1]):place.text="Exit · "+gate.name
  if known and game.Withdrawal.pending(game) and point==game.Withdrawal.exit_tile(game):
   place.text="%s · Commander exit"%game.Withdrawal.order(game).name
+ if known:
+  for site in game.Civilians.detained(game):
+   if point!=game.Civilians.position(game,site):continue
+   place.text=site.escort.holding.name.capitalize()
+   detail.text+="\n%s is held here"%site.escort.name
  place.visible=not place.text.is_empty()
  var defense=game.is_defense_tile(point)
  standard.visible=defense or game.primary_requires_leader(point) or (show_survey and point in game.capture_tiles())

@@ -1829,6 +1829,21 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
      var tile=spin(refuge.position[axis],0,limit-1,func(value):refuge.position[axis]=int(value);changed())
      tile.name="EditorRefuge"+str(axis)
      field_label(coordinates,"Refuge X" if axis==0 else "Refuge Y",tile)
+   var holding=CheckButton.new();holding.name="EditorEscortHolding"
+   holding.text="Allow rescue after detention";holding.button_pressed=scene.escort.has("holding");panel.add_child(holding)
+   holding.toggled.connect(func(enabled):
+    if enabled:scene.escort.holding={"name":"the holding pen","position":scene.position.duplicate()}
+    else:scene.escort.erase("holding")
+    build_tile_dialogue(panel,layout);changed())
+   if scene.escort.has("holding"):
+    var pen=scene.escort.holding
+    field_label(panel,"Holding pen",line_edit(pen.name,"Name on the battlefield",40,func(value):pen.name=value;changed()))
+    var coordinates=row(panel)
+    for axis in 2:
+     var limit=layout.map[0].length() if axis==0 else layout.map.size()
+     var tile=spin(pen.position[axis],0,limit-1,func(value):pen.position[axis]=int(value);changed())
+     tile.name="EditorHolding"+str(axis)
+     field_label(coordinates,"Pen X" if axis==0 else "Pen Y",tile)
  if layout.objective=="defend" or scene.has("reading"):
   var reading=CheckButton.new();reading.name="EditorReading";reading.text="Count toward a public reading victory"
   reading.button_pressed=scene.has("reading");panel.add_child(reading)

@@ -739,6 +739,8 @@ At Kiln Court, Pella is carrying seventeen clay buttons out of the granary. In t
 
 After the enemy finishes acting, each civilian walks one square toward shelter along a passable route. Hostile troops can block a road. If an armed foe is on or beside the civilian at the end of that phase, a standing ally must also be on or beside the civilian to keep them free. Pursuing foes can move to intercept a civilian when they have no attack. A staff user can protect a civilian. Enemy healers cannot detain one.
 
+If the Ward detains Pella at Kiln Court, it takes her to the tally pen beside the delivery book at (10, 7). Move an ally onto that tile and choose **Free Pella**. She resumes walking toward the cooling shed. Cover her all the way to shelter before defeating Quartermaster Olt. Her testimony delays the Late escort at the House of Measures from enemy phase four to phase six. Try **The tally pen** in Debug.
+
 Winning the map early leaves their journey unresolved. Getting them to shelter or letting them be detained changes the later scene at the scales or the final assembly. In the editor, enable **Escort a civilian to shelter** on a dedicated tile scene, set their name and shelter coordinates, and write their arrival dialogue. The story editor offers both outcomes to later chapters.
 
 ## Partner and patient handoffs

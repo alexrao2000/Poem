@@ -150,6 +150,8 @@ func _draw():
   draw_polyline(ridge,Color("f5e5aa"),4,true)
   draw_polyline(ridge,ink,2,true)
  var bounds=Rect2i(Vector2i.ZERO,board_size())
+ for site in Rules.Civilians.holding_sites(level):
+  draw_token(site.escort.holding.position,"!",Color("8c5928"))
  for site in level.get("site_scenes",[]):
   if not site.has("floodgate"):continue
   var control=Rules.Winch.point(site.position)

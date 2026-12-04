@@ -12,7 +12,7 @@ const REPORT=Color("d7ad78")
 const OBJECTIVE=Color("ffd278")
 const INK_STROKE=Color("ffe6a4")
 const SITE_COLORS={"visit":Color("cbd2ab"),"crossing":Color("88d8d1"),
- "signal":Color("e8bb66"),"lit_signal":Color("fff1ad"),
+ "signal":Color("e8bb66"),"lit_signal":Color("fff1ad"),"holding":Color("f0aa68"),
  "ink_well":Color("d6beec"),"dry_well":Color("9f95a3"),"paper_door":Color("f5cf9b")}
 
 var navigation
@@ -105,6 +105,9 @@ func refresh(game):
    span.reverse()
    ink_paths[bank]=[[bank]+span+[game.Winch.point(event.position)]]
  if not ink_paths.is_empty():tooltip_text+="\nPoint at a violet well or gold paper door to trace its path."
+ for site in game.Civilians.detained(game):
+  var tile=game.Civilians.position(game,site)
+  if not limited or seen.has(tile):sites[tile]="holding"
  queue_redraw()
 
 func chart_rect() -> Rect2:

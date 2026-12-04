@@ -169,6 +169,7 @@ const SETUPS=[
  {"id":"quay_ferry","title":"The knot at the outer berth","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","tactical_rewind"],"rules":"Jory is at the near berth. The ferry is ready to cross the water to the outer moorings. Sable is on the far pier.","steps":"Have Jory cross on the quay ferry. The ferry stays on the outer pier. Move Oren onto the near berth and call it back, or use Phase recall to restore the departure."},
  {"id":"quay_manifest","title":"Names on the pilots’ manifest","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","field_ferries","tactical_rewind"],"rules":"Jory stands at the pilots’ manifest. Lyra has the quay lamp. Holding the lamp is still the objective.","steps":"Collect the manifest, then bring it to the green receiving station at the outer mooring. The ferry shortcuts the water. Sable can cover the landing or take the manifest from Jory. Finish the defense to hear the witnesses at the weighhouse."},
  {"id":"kiln_ash_yard","title":"A shot across the loading yard","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["high_ground"],"rules":"Sera and the Ash-bank watch both have bows that reach three tiles. The watch has the high ground.","steps":"Inspect the three-tile exchange. Then move Sera onto the ash bank and compare the forecast when the two archers share the same height."},
+ {"id":"kiln_tally_pen","title":"The tally pen","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"The Ward took Pella while the company was on the loading road. Meret has reached her pen by the delivery book.","steps":"Select Meret and choose Free Pella. Keep an ally near Pella on the road back to the cooling shed before you defeat Quartermaster Olt."},
  {"id":"kiln_firing_floor","title":"The wash tender’s apron","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The warrants earned a plank over the wash channel. Sable and the drying floor guard are standing over grates due to discharge this phase.","steps":"Send Meret over the plank and have her wait at the valve to divert the steam. Replay with the valve untouched to compare the damage to both armies."},
  {"id":"kiln_impounded_warrants","title":"The chest on the drying floor","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"The Toll chest porter escaped at the Bent Mile. The Drying floor guard has the key. The east kiln relief is due this phase.","steps":"Have Silas pick the chest or take the guard’s key and let Meret open it. Inspect the recovered ingots and use Phase recall to compare the choices."},
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
@@ -724,10 +725,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ferries.any(func(site):return site.id=="outer_quay_ferry" and game.Ferries.berths(site)==[Vector2i(19,8),Vector2i(27,8)]):return false
   if not ["lyra","oren","recruit_jory","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="quay_manifest" and (not level.get("dispatch",{}).get("optional",false) or game.Courier.pickup(level)!=Vector2i(17,8)):return false
- if id in ["kiln_ash_yard","kiln_firing_floor","kiln_impounded_warrants"]:
+ if id in ["kiln_ash_yard","kiln_firing_floor","kiln_impounded_warrants","kiln_tally_pen"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Kiln Court" or level.deployment<4:return false
   if id=="kiln_ash_yard" and (not level.enemies.any(func(enemy):return enemy.get("name","")=="Ash-bank watch") or not level.has("ridges")):return false
+  if id=="kiln_tally_pen" and not game.Civilians.holding_sites(level).any(func(site):return site.id=="pella" and game.Winch.point(site.escort.holding.position)==Vector2i(10,7)):return false
   if id=="kiln_firing_floor":
    if level.map.size()!=23 or level.map[0].length()!=36 or not game.Flood.is_steam(level):return false
    if game.Flood.stop_position(level)!=Vector2i(26,17):return false
@@ -1123,6 +1125,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","mara","sera","ivo"]
   for member in game.roster:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
+ if id=="kiln_tally_pen":game.deployed=["lyra","recruit_sable","sera","recruit_meret"]
  if id=="kiln_firing_floor":
   game.deployed=["lyra","sera","recruit_meret","recruit_sable"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"east_toll_chest"))
@@ -1988,6 +1991,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,4),"oren":Vector2i(10,7),"recruit_jory":Vector2i(17,8),"recruit_sable":Vector2i(27,11)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="kiln_tally_pen":
+  var positions={"lyra":Vector2i(4,7),"recruit_sable":Vector2i(9,7),"sera":Vector2i(10,8),"recruit_meret":Vector2i(10,7)}
+  for unit in game.living("player"):
+   var tile=positions[unit.id];unit.x=tile.x;unit.y=tile.y
+  for unit in game.living("enemy"):unit.ai="guard"
+  game.Civilians.advance(game)
+  game.turn=2
+  game.rewind.begin_phase(game)
  elif id=="kiln_ash_yard":
   var placements={"lyra":Vector2i(13,11),"mara":Vector2i(12,10),"sera":Vector2i(13,10),"ivo":Vector2i(12,11)}
   for unit in game.living("player"):
