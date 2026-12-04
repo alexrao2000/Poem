@@ -3,6 +3,7 @@ extends RefCounted
 ## record survives into later chapters only after the defense is secured.
 const EVENT="@public_record"
 const LATE_ESCORT="@covered_after_record_"
+const Civilians=preload("res://scripts/civilian_escort.gd")
 const MARCH="@march_with_record"
 
 static func stations(level: Dictionary) -> Array:
@@ -35,7 +36,8 @@ static func valid_orders(chapters: Array,seen: Array) -> bool:
 		if (hold or march) and (hold==march or token(index) not in seen or stations(chapters[index]).is_empty()):return false
 		for site in chapters[index].get("site_scenes",[]):
 			if site.has("escort") and covered_token(index,site.id) in seen:
-				if not hold or "site_scene_%d_%s"%[index,site.id] not in seen:return false
+				var sheltered="site_scene_%d_%s"%[index,site.id] in seen or Civilians.sheltered_elsewhere(index,site.id) in seen
+				if not hold or not sheltered:return false
 	return true
 
 static func heard(game,sites: Array) -> int:

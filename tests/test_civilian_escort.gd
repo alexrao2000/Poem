@@ -2,6 +2,7 @@ extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 func _initialize():call_deferred("run")
 
 func run():
@@ -43,6 +44,7 @@ func run():
  root.add_child(app);await process_frame
  var campaign=app.roads_between_campaign().content
  await preload("helpers/game_shutdown.gd").dispose(app)
+ check_refuge(built,campaign)
  var legacy=campaign.duplicate(true)
  var revision=legacy.battle_revisions[previous_lane]
  legacy.chapters[15]=legacy.chapters[15].merged(revision.fields,true)
@@ -72,3 +74,44 @@ func run():
  assert(not copy.battle_problem(copy.data.chapters[16].level).is_empty())
  print("PASS: three civilian roads, guarded movement, camp and battle persistence, shelter and detention, distinct later testimony, editor validation and reset")
  quit()
+
+func check_refuge(built: Dictionary,campaign: Dictionary):
+ var game=Rules.new(campaign)
+ assert(Debug.start(game,"archive_lamp_refuge",84131))
+ var scene=game.Civilians.active(game)[0]
+ var guide=Vector2i(5,3);var start=Vector2i(6,3);var refuge=Vector2i(6,4);var bindery=Vector2i(2,8)
+ var sable=game.at(guide)
+ assert(sable.id=="recruit_sable" and scene.id=="kes" and game.Civilians.position(game,scene)==start)
+ assert(game.Civilians.destination(game,scene)==bindery and scene in game.Civilians.guide_orders(game,sable))
+ assert(game.Civilians.guide_orders(game,game.at(Vector2i(2,1))).is_empty())
+ var before=game.save_data("battle").duplicate(true)
+ var legacy=before.duplicate(true)
+ for entry in [legacy,legacy.rewind.opening]:entry.campaign_id="67178f25a67406dfb4df8d93cd3ecf9770eb13941039d7d91470d78d0fd8606f"
+ assert(game.restore_save(legacy)=="battle" and game.Civilians.destination(game,scene)==bindery)
+ sable=game.at(guide)
+ assert(game.Civilians.guide(game,sable,scene) and sable.acted and game.Civilians.guide_orders(game,sable).is_empty())
+ assert(game.Civilians.destination(game,scene)==refuge and game.Civilians.position(game,scene)==start)
+ assert(game.import_code(game.export_code("battle"))=="battle" and game.Civilians.destination(game,scene)==refuge)
+ assert(game.rewind.use(game) and game.Civilians.destination(game,scene)==bindery and not game.at(guide).acted)
+ assert(game.Civilians.guide(game,game.at(guide),scene))
+ game.begin_enemy_phase()
+ var reached=game.next_player_turn()[0]
+ var mark=game.Outcomes.token(24,"@refuge_kes");var order=game.Civilians.guided(24,"kes")
+ assert(reached.status=="safe" and reached.to==refuge and reached.notice=="Kes reached the lamp room.")
+ assert(game.Civilians.active(game).is_empty() and mark in game.story_seen and game.site_scene_token(scene) not in game.story_seen)
+ assert(Rules.forward_approach(campaign.chapters[25],game.story_seen).is_empty())
+ var lines=Draft.Outcomes.lines(built.story,25,"opening",game.story_seen)
+ assert(lines.any(func(line):return "first address comes away intact" in line.text))
+ var contradictory=game.save_data("battle").duplicate(true)
+ contradictory.story_seen.append(game.site_scene_token(scene))
+ assert(not game.valid_save(contradictory))
+ contradictory.story_seen.erase(game.site_scene_token(scene));contradictory.story_seen.erase(order)
+ assert(not game.valid_save(contradictory))
+ assert(game.import_code(game.export_code("battle"))=="battle" and game.Civilians.active(game).is_empty())
+ game.start_battle()
+ assert(game.Civilians.destination(game,scene)==bindery and mark not in game.story_seen and order not in game.story_seen)
+ game.civilian_tiles[scene.id]=[3,8]
+ game.begin_enemy_phase()
+ assert(game.next_player_turn()[0].to==bindery and game.site_scene_token(scene) in game.story_seen)
+ assert(Rules.forward_approach(campaign.chapters[25],game.story_seen).name=="North saddle")
+ print("PASS: adjacent guidance spends one action, refuges are exclusive, phase recall and transfers preserve the route, and the council remembers where Kes sheltered")

@@ -2408,7 +2408,7 @@
         "route_position": [0.729167, 0.59375],
         "route_note": "The old intake runs past the drawn survey and the drowned shelves of the east stack hall.",
         "intro": "Brann holds the gallery while the plate vault examiner gathers the original survey for the Ward. Defeat both commanders before the survey leaves the Archive.",
-        "tactical_brief": "Take the upper bridge to Brann or the lower service bridge to the examiner. With Breakable walls on, strike the empty service bridge to force pursuers onto the south crossing. A signed east watch roll opens a shorter gangway. With fog on, open a shutter lamp to scout its route. Read the muster roll before enemy phase three to recall the low-stair sweep. Reach the return latch if the command press is deployed. With Chest raids on, breach the east partition before the courier moves on phase five.",
+        "tactical_brief": "Take the upper bridge to Brann or the lower service bridge to the examiner. With Breakable walls on, the empty service bridge can be cut to force pursuers south. With Escort civilians on, Kes can dry his letters at the bindery or take the baby straight to the lamp room. A signed watch roll opens a shorter gangway. Open the shutter lamps in fog. Read the muster roll before enemy phase three to recall the sweep. Reach the return latch if the press is deployed. With Chest raids on, breach the east partition before the courier moves on phase five.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
         "site_scenes": [
           {
@@ -2460,6 +2460,7 @@
             ],
             "escort": {
               "name": "Kes",
+              "refuge": {"name": "the lamp room", "position": [6, 4]},
               "shelter": [
                 2,
                 8
@@ -2832,6 +2833,10 @@
       "outcomes": [
         {"at": "opening", "chapter": "quay", "event": "@dispatch", "seen": true, "ferry": "pilots_ferry", "lines": [
           {"speaker": "narrator", "text": "The Lantern Quay pilots answer the last name on their manifest with a green flag. Their boat is waiting at the south berth of the mill stream. From the far bank, a footpath climbs straight to the east stair."}
+        ]},
+        {"at": "opening", "chapter": "archive", "event": "@refuge_kes", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "Kes reaches the landing with the baby inside his coat. The lamp keeper has wrapped her in the clean half of an apron. The letters dried folded together. Only the first address comes away intact."},
+          {"speaker": "lyra", "text": "Put that address at the head of the register. We can start with one door."}
         ]},
         {"at": "opening", "chapter": "archive", "event": "counterproof_box", "seen": true, "bridge": [25, 18], "lines": [
           {"speaker": "narrator", "text": "The survey still has bare copper where the mill stream should cross. A wheelwright taps the bottom with a pole from her boat. The old stones hold. Before the company arrives, she wedges two planks between them."}

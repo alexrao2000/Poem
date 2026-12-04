@@ -91,6 +91,7 @@ const SETUPS=[
  {"id":"archive_two_fronts","title":"Two fronts at the Archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"Arden has reached Brann in the gallery, and Tem faces the examiner from the vault bridge. Both commanders are wounded.","steps":"Press G to move between the commanders in sight. Have Arden strike Brann and Tem shoot the examiner. Try either order and see when the Archive falls."},
  {"id":"archive_cut_bridge","title":"Boards in the intake","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","tactical_rewind"],"rules":"Mara is at the west end of the service bridge. Tem is still on the boards, and the Plate vault examiner is on the east bank.","steps":"Move Tem west and finish his action. Have Mara strike the service bridge. The examiner must go around by the south crossing. Use phase recall to try holding the service bridge instead."},
  {"id":"archive_covered_retreat","title":"Last off the service bridge","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","covered_retreat","tactical_rewind"],"rules":"Arden is carrying Tem and has already spent his action. Sable holds the west end of the service bridge. Mara is ready to cut it when the company is clear.","steps":"Select Sable, open Assist an ally, and choose Covering withdrawal for Arden. After both step back, strike the service bridge with Mara’s throwing axe."},
+ {"id":"archive_lamp_refuge","title":"One door for Kes","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"Sable is with Kes and the baby. The lamp room is one step south of Kes. The bindery is across the west aisle, where he can dry the forwarding letters.","steps":"Select Sable and choose Guide Kes to the lamp room. End the phase to see him shelter. Use Phase recall to let him continue to the bindery and preserve the north-saddle lead."},
  {"id":"council_countermarch","title":"The flag above the rail","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"Vey is still guarding the paved road. Lyra is one step from the council standard and Sable has yet to take the abbey flag.","steps":"Move Lyra one square north onto the council standard, then end the phase. Vey heads for the steps, leaving the road that Jory needs. Replay and leave the flag empty to see her hold position."},
  {"id":"steps_registry_lane","title":"The blank order","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Both flags are up. Arden is on the east registry road, and the Hard reserve will march in when the enemy phase starts.","steps":"Move Arden one tile north to the registry and wait to turn back the reserve before you end the phase. In a fresh copy, end the phase with the order untouched."},
  {"id":"steps_encircle","title":"Three sides of the stair","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["encircle","tactical_rewind","durability"],"rules":"Arden has the top of the stair. Sable holds the east landing. Lyra faces the wounded guard from below, with a seal bearer behind her.","steps":"Have Lyra target the Upper stair guard. Compare the ordinary forecast with Encircle, then confirm. If Arden or Sable spends their action first, the formation closes. Phase recall lets you try either approach again."},
@@ -405,6 +406,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not SHUTTER_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   var shutters=level.get("site_scenes",[]).filter(func(site):return site.get("signal_light",false))
   if not ["gallery_shutter","vault_shutter"].all(func(key):return shutters.any(func(site):return site.id==key)):return false
+ if id=="archive_lamp_refuge":
+  var level=game.content.chapters[setup.chapter]
+  if level.get("field_setting","")!="print_room" or game.recruit_templates.get("recruit_sable",{}).get("join",99)>setup.chapter:return false
+  if not level.get("site_scenes",[]).any(func(site):
+   return site.id=="kes" and game.Civilians.point(site.position)==Vector2i(6,3) and site.get("escort",{}).has("refuge") and game.Civilians.point(site.escort.refuge.position)==Vector2i(6,4)):return false
+  if level.map[3][5] in ["#","~"]:return false
  if id in ["archive_cut_bridge","archive_covered_retreat"]:
   var level=game.content.chapters[setup.chapter]
   var company=ARCHIVE_CROSSING if id=="archive_cut_bridge" else ARCHIVE_WITHDRAWAL
@@ -808,6 +815,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="archive_shutters":game.deployed=SHUTTER_COMPANY.keys()
  if id=="archive_two_fronts":game.deployed=ARCHIVE_FRONTS.keys()
  if id=="archive_cut_bridge":game.deployed=ARCHIVE_CROSSING.keys()
+ if id=="archive_lamp_refuge":game.deployed.assign(["lyra","recruit_sable","recruit_meret","recruit_linnet","recruit_arden","recruit_tem"])
  if id=="archive_covered_retreat":
   game.deployed=ARCHIVE_WITHDRAWAL.keys()
   for member in game.roster:
@@ -1372,6 +1380,11 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=ARCHIVE_CROSSING[member.id];member.x=tile.x;member.y=tile.y
   var examiner=game.living("enemy").filter(func(unit):return unit.name=="Plate vault examiner")
   if not examiner.is_empty():examiner[0].ai="pursue"
+  game.rewind.begin_phase(game)
+ elif id=="archive_lamp_refuge":
+  var guide=game.living("player").filter(func(ally):return ally.id=="recruit_sable")[0]
+  guide.x=5;guide.y=3
+  game.turn=2
   game.rewind.begin_phase(game)
  elif id=="archive_covered_retreat":
   for member in game.living("player"):

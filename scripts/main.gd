@@ -1108,6 +1108,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("f936e6401b905feb5a6b0fd29c2c751aa8629cc50e2f78dec32b5bd10974c317")
 		roads_between_template.content.prior_charter_signatures.push_front("51ef2d11961545a57bbabed4bd67088ffc13980708d1c9385095ea71d50fb82c")
 		roads_between_template.content.prior_charter_signatures.push_front("ef46fa843f87ca683804fd49b7936cdc2f870ddb13293140ed2d49ddbc7f6873")
+		roads_between_template.content.prior_charter_signatures.push_front("67178f25a67406dfb4df8d93cd3ecf9770eb13941039d7d91470d78d0fd8606f")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2226,6 +2227,10 @@ func update_side(presentation_sight=null):
 					var conversation=button_in(side,"Talk to "+listener.name,ally_talk.bind(talk.scene.id),busy)
 					conversation.name="AllyTalk_"+talk.scene.id
 					conversation.tooltip_text="Spends the selected ally’s action."
+			for site in game.Civilians.guide_orders(game,selected):
+				var guide=button_in(side,"Guide "+site.escort.name+" to "+site.escort.refuge.name,guide_civilian.bind(site),busy)
+				guide.name="GuideCivilian_"+site.id
+				guide.tooltip_text="Spend one action to send this civilian to the amber refuge. This replaces their original route."
 			var paper_door=game.Winch.paper_control(game,selected)
 			if not paper_door.is_empty():
 				var draw=InterfaceSkin.primary(button_in(side,"Draw a door",draw_paper_door,busy))
@@ -2450,7 +2455,7 @@ func update_side(presentation_sight=null):
 		for site in game.Civilians.active(game):
 			var point=game.Civilians.position(game,site)
 			if game.Fog.known(game,point):
-				var find_civilian=button_in(side,"Escort "+site.escort.name,func():focus_next_map_point([point,game.Civilians.point(site.escort.shelter)]),busy)
+				var find_civilian=button_in(side,"Escort "+site.escort.name,func():focus_next_map_point([point,game.Civilians.destination(game,site)]),busy)
 				find_civilian.tooltip_text="Find the civilian and shelter. Keep an ally within one tile when enemies approach."
 		for foe in game.Fog.enemies(game):
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
@@ -2691,9 +2696,13 @@ func highlight(presentation_sight=null):
 		if not walls.is_empty():MapOverlay.tiles(markers,walls,Color(.92,.62,.28,.66),.051,"ReachableWalls",map_height)
 	if game.Evac.active(game):MapOverlay.tiles(markers,game.Evac.points(game),Color(.24,.88,.70,.62),.046,"EscapeRoutes",map_height)
 	for site in game.Civilians.active(game):
-		var goal=game.Civilians.point(site.escort.shelter);var person=game.Civilians.position(game,site)
+		var goal=game.Civilians.destination(game,site);var person=game.Civilians.position(game,site)
 		if game.Fog.known(game,person):MapOverlay.tiles(markers,[person],Color(.28,.83,.52,.55),.047,"CivilianSquare",map_height)
 		if game.Fog.known(game,goal):MapOverlay.tiles(markers,[goal],Color(.61,.91,.69,.68),.048,"CivilianShelter",map_height)
+	if selected!=null and not busy:
+		var refuges=game.Civilians.guide_orders(game,selected).map(func(site):return game.Civilians.point(site.escort.refuge.position))
+		var scouted=refuges.filter(func(tile):return game.Fog.known(game,tile))
+		if not scouted.is_empty():MapOverlay.tiles(markers,scouted,Color(.98,.71,.35,.62),.049,"CivilianRefuge",map_height)
 	var standards=game.capture_tiles()
 	if game.Courier.pending(game):
 		MapOverlay.tiles(markers,[game.Courier.position(game)],Color(.98,.68,.16,.66),.048,"DispatchPosition",map_height)
@@ -3684,6 +3693,13 @@ func finish_action(before_sight=null,scouting_message=""):
 	persist_campaign("battle")
 	if select_pending_rider():return
 	if preferences.values.auto_end and game.living("player").all(func(u):return u.acted):end_turn()
+
+func guide_civilian(site: Dictionary):
+	if busy or selected==null or not action_save_ready() or not game.Civilians.guide(game,selected,site):return
+	if not checkpoint_action("guide_civilian"):return
+	play_sfx("select")
+	show_notice("%s is taking shelter in %s."%[site.escort.name,site.escort.refuge.name])
+	await finish_action()
 
 func end_turn(resuming=false):
 	if busy or screen!="battle" or (game.phase!="player" and not resuming) or not action_save_ready():return

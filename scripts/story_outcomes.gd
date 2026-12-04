@@ -8,8 +8,9 @@ const SIGNAL_RELAY="@signal_relay"
 const RAISED_DECK="@deck_raised_"
 const Readings=preload("res://scripts/public_readings.gd")
 const GearDrops=preload("res://scripts/recovered_gear.gd")
+const Civilians=preload("res://scripts/civilian_escort.gd")
 const COMMANDER_EVENTS=[COMMANDER_SURVIVES,COMMANDER_FALLS]
-const BRANCH_LIMIT=16
+const BRANCH_LIMIT=24
 const ENCOUNTER_LIMIT=8
 
 static func events(level: Dictionary,exchanges: Array=[]) -> Array:
@@ -22,6 +23,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
   if site.get("floodgate",{}).has("raises"):ids.append(RAISED_DECK+site.id)
   if site.has("escort"):
    ids.append("@detained_"+site.id)
+   if site.escort.has("refuge"):ids.append(Civilians.REFUGE_EVENT+site.id)
    if not Readings.stations(level).is_empty():ids.append(Readings.LATE_ESCORT+site.id)
   if site.get("chest",{}).has("raid"):ids.append("@raid_"+site.id)
   if site.has("supply_post"):ids.append("@post_raided_"+site.id)
@@ -56,6 +58,7 @@ static func token(index: int,event: String) -> String:
  if event in ["@safe_conduct","@impound_arms"]:return preload("res://scripts/field_surrender.gd").story_token(index,"pass" if event=="@safe_conduct" else "arms")
  if event in COMMANDER_EVENTS:return "victory_%d_%s"%[index,event.trim_prefix("@")]
  if event.begins_with("@detained_"):return "civilian_taken_%d_%s"%[index,event.trim_prefix("@detained_")]
+ if event.begins_with(Civilians.REFUGE_EVENT):return Civilians.sheltered_elsewhere(index,event.trim_prefix(Civilians.REFUGE_EVENT))
  if event.begins_with("@raid_"):return preload("res://scripts/chest_raids.gd").token(index,event.trim_prefix("@raid_"),"escaped")
  if event.begins_with("@post_raided_"):return preload("res://scripts/supply_posts.gd").token(index,event.trim_prefix("@post_raided_"))
  if event.begins_with("@escape_"):return preload("res://scripts/field_evacuation.gd").token(index,event.trim_prefix("@escape_"))
@@ -80,6 +83,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if str(event).begins_with("@escape_"):title="Last unit escaped via "+str(event).trim_prefix("@escape_").replace("_"," ").capitalize()
    if event==preload("res://scripts/field_evacuation.gd").LEFT_WOUNDED_EVENT:title="Withdrew with wounded left behind"
    if str(event).begins_with("@detained_"):title="Detained · "+str(event).trim_prefix("@detained_").replace("_"," ").capitalize()
+   elif str(event).begins_with(Civilians.REFUGE_EVENT):title="Sheltered at alternate refuge · "+event.trim_prefix(Civilians.REFUGE_EVENT).replace("_"," ").capitalize()
    elif chapter.level.get("site_scenes",[]).any(func(site):return site.has("escort") and site.id==event):title="Sheltered · "+title
    if str(event).begins_with("@raid_"):title="Enemy escaped with · "+str(event).trim_prefix("@raid_").replace("_"," ").capitalize()
    if str(event).begins_with("@post_raided_"):

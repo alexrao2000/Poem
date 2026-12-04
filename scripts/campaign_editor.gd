@@ -1695,6 +1695,23 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     var coord=spin(scene.escort.shelter[axis],0,(layout.map[0].length() if axis==0 else layout.map.size())-1,func(value):
      scene.escort.shelter[axis]=int(value);changed())
     field_label(shelter,"Shelter X" if axis==0 else "Shelter Y",coord)
+   var alternate=CheckButton.new();alternate.name="EditorEscortRefuge"
+   alternate.text="Allow a second refuge";alternate.button_pressed=scene.escort.has("refuge");panel.add_child(alternate)
+   alternate.toggled.connect(func(enabled):
+    if enabled:scene.escort.refuge={"name":"the lamp room","position":scene.position.duplicate()}
+    else:scene.escort.erase("refuge")
+    build_tile_dialogue(panel,layout);changed())
+   if scene.escort.has("refuge"):
+    var refuge=scene.escort.refuge
+    var refuge_name=line_edit(refuge.name,"Name on the battlefield",40,func(value):refuge.name=value;changed())
+    refuge_name.name="EditorRefugeName"
+    field_label(panel,"Refuge name",refuge_name)
+    var coordinates=row(panel)
+    for axis in 2:
+     var limit=layout.map[0].length() if axis==0 else layout.map.size()
+     var tile=spin(refuge.position[axis],0,limit-1,func(value):refuge.position[axis]=int(value);changed())
+     tile.name="EditorRefuge"+str(axis)
+     field_label(coordinates,"Refuge X" if axis==0 else "Refuge Y",tile)
  if layout.objective=="defend" or scene.has("reading"):
   var reading=CheckButton.new();reading.name="EditorReading";reading.text="Count toward a public reading victory"
   reading.button_pressed=scene.has("reading");panel.add_child(reading)

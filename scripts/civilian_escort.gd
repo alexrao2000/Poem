@@ -3,6 +3,9 @@ extends RefCounted
 const STEPS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
 const WALKER={"team":"player","job":"Civilian"}
 const Tactics=preload("res://scripts/tactics.gd")
+const REFUGE_EVENT="@refuge_"
+const GUIDED_PREFIX="civilian_guided_"
+const REFUGE_PREFIX="civilian_refuge_"
 
 static func point(pair: Array) -> Vector2i:
  return Vector2i(int(pair[0]),int(pair[1]))
@@ -10,13 +13,37 @@ static func point(pair: Array) -> Vector2i:
 static func taken(chapter: int,id: String) -> String:
  return "civilian_taken_%d_%s"%[chapter,id]
 
+static func guided(chapter: int,id: String) -> String:
+ return "%s%d_%s"%[GUIDED_PREFIX,chapter,id]
+
+static func sheltered_elsewhere(chapter: int,id: String) -> String:
+ return "%s%d_%s"%[REFUGE_PREFIX,chapter,id]
+
 static func active(game) -> Array:
  if not game.trials.flags.civilians:return []
  return game.info().get("site_scenes",[]).filter(func(site):
-  return site.has("escort") and game.site_scene_token(site) not in game.story_seen and taken(game.chapter,site.id) not in game.story_seen)
+  return site.has("escort") and game.site_scene_token(site) not in game.story_seen and taken(game.chapter,site.id) not in game.story_seen and sheltered_elsewhere(game.chapter,site.id) not in game.story_seen)
 
 static func position(game,site: Dictionary) -> Vector2i:
  return point(game.civilian_tiles.get(site.id,site.position))
+
+static func destination(game,site: Dictionary) -> Vector2i:
+ var escort=site.escort
+ return point(escort.refuge.position if guided(game.chapter,site.id) in game.story_seen else escort.shelter)
+
+static func guide_orders(game,unit: Dictionary) -> Array:
+ if unit.team!="player" or game.phase!="player" or not game.can_act(unit):return []
+ return active(game).filter(func(site):
+  if not site.escort.has("refuge") or guided(game.chapter,site.id) in game.story_seen:return false
+  var here=position(game,site)
+  var delta=game.pos(unit)-here
+  return absi(delta.x)+absi(delta.y)<=1 and game.Fog.known(game,here))
+
+static func guide(game,unit: Dictionary,site: Dictionary) -> bool:
+ if site not in guide_orders(game,unit) or not game.wait_unit(unit):return false
+ game.story_seen.append(guided(game.chapter,site.id))
+ game.trials.log_event("%s guided %s to %s."%[unit.name,site.escort.name,site.escort.refuge.name])
+ return true
 
 static func near(game,team: String,tile: Vector2i) -> bool:
  for unit in game.living(team):
@@ -26,7 +53,7 @@ static func near(game,team: String,tile: Vector2i) -> bool:
  return false
 
 static func next_tile(game,site: Dictionary) -> Vector2i:
- var here=position(game,site);var goal=point(site.escort.shelter)
+ var here=position(game,site);var goal=destination(game,site)
  if here==goal:return here
  var occupant=game.at(goal)
  if occupant!=null and occupant.team=="enemy" and occupant.hp>0:return here
@@ -44,19 +71,31 @@ static func advance(game) -> Array:
  var updates=[]
  for site in active(game):
   var here=position(game,site);var next=next_tile(game,site)
+  var alternate=guided(game.chapter,site.id) in game.story_seen
   var status="moving"
   if near(game,"enemy",here) and not near(game,"player",here):
    game.story_seen.append(taken(game.chapter,site.id));status="taken"
-  elif next==point(site.escort.shelter):
-   game.story_seen.append(game.site_scene_token(site));status="safe"
+  elif next==destination(game,site):
+   game.story_seen.append(sheltered_elsewhere(game.chapter,site.id) if alternate else game.site_scene_token(site));status="safe"
    if game.Readings.holding(game):game.story_seen.append(game.Readings.covered_token(game.chapter,site.id))
   elif next==here:status="waiting"
   if status in ["safe","taken"]:game.civilian_tiles.erase(site.id)
   else:game.civilian_tiles[site.id]=[next.x,next.y]
-  var text=site.escort.name+" reached shelter." if status=="safe" else site.escort.name+" was detained." if status=="taken" else ""
+  var text=site.escort.name+" reached "+(site.escort.refuge.name if alternate else "shelter")+"." if status=="safe" else site.escort.name+" was detained." if status=="taken" else ""
   if not text.is_empty():game.trials.log_event(text)
-  updates.append({"id":site.id,"lines":site.lines if status=="safe" else [],"name":site.escort.name,"status":status,"from":here,"to":here if status=="taken" else next,"notice":text})
+  updates.append({"id":site.id,"lines":site.lines if status=="safe" and not alternate else [],"name":site.escort.name,"status":status,"from":here,"to":here if status=="taken" else next,"notice":text})
  return updates
+
+static func valid_refuges(chapters: Array,chapter: int,seen: Array) -> bool:
+ var allowed={}
+ for index in range(chapter+1):
+  for site in chapters[index].get("site_scenes",[]):
+   if not site.get("escort",{}).has("refuge"):continue
+   var order=guided(index,site.id);var arrival=sheltered_elsewhere(index,site.id);var ordinary="site_scene_%d_%s"%[index,site.id]
+   allowed[order]=true;allowed[arrival]=true
+   if arrival in seen and (order not in seen or taken(index,site.id) in seen):return false
+   if order in seen and ordinary in seen:return false
+ return not seen.any(func(mark):return (mark.begins_with(GUIDED_PREFIX) or mark.begins_with(REFUGE_PREFIX)) and not allowed.has(mark))
 
 static func valid(game,data: Dictionary) -> bool:
  var tiles=data.get("civilian_tiles",{})
@@ -70,5 +109,5 @@ static func valid(game,data: Dictionary) -> bool:
   var coords=tiles[id]
   if not coords is Array or coords.size()!=2 or not game.trials.integer(coords[1],0,level.map.size()-1) or not game.trials.integer(coords[0],0,level.map[0].length()-1):return false
   var seen=data.get("story_seen",[])
-  if game.field_terrain(level,point(coords),int(data.chapter),seen) in ["#","~"] or "site_scene_%d_%s"%[int(data.chapter),id] in seen or taken(int(data.chapter),id) in seen:return false
+  if game.field_terrain(level,point(coords),int(data.chapter),seen) in ["#","~"] or "site_scene_%d_%s"%[int(data.chapter),id] in seen or taken(int(data.chapter),id) in seen or sheltered_elsewhere(int(data.chapter),id) in seen:return false
  return true

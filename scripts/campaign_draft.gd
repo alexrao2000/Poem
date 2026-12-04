@@ -783,6 +783,9 @@ func site_scenes_valid(scenes) -> bool:
   if scene.has("escort"):
    var escort=scene.escort
    if not escort is Dictionary or not valid_text(escort.get("name"),40) or escort.name.strip_edges().is_empty() or not point_valid(escort.get("shelter")):return false
+   if escort.has("refuge"):
+    var refuge=escort.refuge
+    if not refuge is Dictionary or not valid_text(refuge.get("name"),40) or refuge.name.strip_edges().is_empty() or not point_valid(refuge.get("position")):return false
   if scene.has("siege"):
    var bell=scene.siege
    if not bell is Dictionary or not valid_text(bell.get("name"),40) or bell.name.strip_edges().is_empty() or not integer(bell.get("charges"),1,5):return false
@@ -1079,7 +1082,9 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  fixed_tiles.append_array((level.enemies+level.hard_enemies).filter(Rules.delayed_enemy).map(func(enemy):return enemy.position))
  for scene in level.get("site_scenes",[]):
   if scene.has("ferry"):fixed_tiles.append(scene.ferry.other_berth)
-  if scene.has("escort"):fixed_tiles.append(scene.escort.shelter)
+  if scene.has("escort"):
+   fixed_tiles.append(scene.escort.shelter)
+   if scene.escort.has("refuge"):fixed_tiles.append(scene.escort.refuge.position)
  if level.has("dispatch"):fixed_tiles.append_array([level.dispatch.get("pickup",level.objective_position),level.dispatch.destination])
  var permanent_tiles=fixed_tiles.map(Rules.Winch.point)
  var ink_roads={}
@@ -1119,6 +1124,10 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    var start=Rules.Civilians.point(site.position);var goal=Rules.Civilians.point(site.escort.shelter)
    if start==goal or not walkable(level,site.position) or not walkable(level,site.escort.shelter):return "Place the civilian and their shelter on separate passable tiles."
    if not route_between(level,goal,[start]) or not route_from_deployment(level,start):ink_escorts.append([start,goal])
+   if site.escort.has("refuge"):
+    var refuge=Rules.Civilians.point(site.escort.refuge.position)
+    if refuge in [start,goal] or not walkable(level,site.escort.refuge.position):return "Give the alternate refuge its own passable tile."
+    if not route_between(level,refuge,[start]) or not route_from_deployment(level,start):ink_escorts.append([start,refuge])
   if site.has("chest"):
    var keeper=level.enemies.slice(1).filter(func(foe):return foe.get("name","")==site.chest.keeper and not foe.has("parley"))
    if keeper.size()!=1:return "Assign each chest a uniquely named ordinary keyholder available on all difficulties."
