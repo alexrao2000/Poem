@@ -17,7 +17,7 @@ func run():
  var edition=draft.compile()
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"reed_south_approach",Rules.DEFAULT_COMBAT_SEED))
- assert(game.board_size()==Vector2i(25,18) and game.objective_position()==Vector2i(12,4))
+ assert(game.board_size()==Vector2i(32,22) and game.objective_position()==Vector2i(12,4))
  var lyra=unit(game,"lyra")
  var tarin=unit(game,"tarin")
  var guard=unit(game,"enemy_6")
@@ -54,6 +54,7 @@ func run():
  assert(game.terrain(near)=="~" and game.Outcomes.lines(edition.story,1,"closing",game.story_seen).size()==outcome.size()-1)
  world.queue_free();await process_frame
  verify_wagons(game,edition)
+ verify_millrace(edition)
  print("PASS: expanded Reed Crossing, lower deck, permanent causeway, carried ferry-slate bridge, saved wagon journey and both wagon outcomes")
  quit()
 
@@ -84,3 +85,49 @@ func verify_wagons(game,edition):
  assert(game.next_player_turn()[0].status=="taken")
  var detained=game.Outcomes.lines(edition.story,1,"closing",game.story_seen)
  assert(detained[-1].speaker=="lyra" and "wheel marks" in detained[-1].text)
+
+func verify_millrace(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"reed_millrace_orders",41761))
+ var opening=game.export_code("battle")
+ var lyra=unit(game,"lyra")
+ var sera=unit(game,"sera")
+ var desk=Vector2i(29,12)
+ var bridge=[Vector2i(26,12),Vector2i(27,12)]
+ var crossing=game.Winch.control(game,lyra)
+ var collector="Lock-road collector"
+ assert(game.valid_save(game.save_data("battle")) and crossing.id=="millrace_deck")
+ assert(bridge.all(func(tile):return game.terrain(tile)=="~"))
+ assert(game.terrain(Vector2i(26,7))=="=" and game.terrain(Vector2i(26,18))=="=")
+ assert(game.movement_path(sera,desk).is_empty() and game.reachable(sera,{},30)[desk]>5)
+ assert(game.Winch.lower(game,lyra)==crossing and bridge.all(func(tile):return game.terrain(tile)=="="))
+ var path=game.movement_path(sera,desk)
+ assert(path.size()==6 and bridge.all(func(tile):return tile in path))
+ assert(game.move_unit(sera,desk) and game.wait_unit(sera))
+ var orders=game.pending_site_scenes()[0]
+ assert(orders.id=="millrace_orders" and game.complete_site_scene(orders).intercepted==collector)
+ var token=game.Outcomes.token(1,"millrace_orders")
+ assert(token in game.story_seen and not game.enemy_waves.any(func(wave):return wave.unit.name==collector))
+ var copy=Rules.new(edition.content)
+ assert(copy.import_code(game.export_code("battle"))=="battle")
+ assert(copy.terrain(bridge[0])=="=" and token in copy.story_seen and copy.rng.state==game.rng.state)
+ assert(copy.rewind.use(copy) and copy.terrain(bridge[0])=="~" and token not in copy.story_seen)
+ for diverted in [false,true]:
+  var branch=Rules.new(edition.content)
+  assert(branch.import_code(game.export_code("battle") if diverted else opening)=="battle")
+  if not diverted:
+   branch.begin_enemy_phase()
+   assert(branch.living("enemy").any(func(foe):return foe.name==collector))
+   assert(not branch.available_site_scenes().any(func(site):return site.id=="millrace_orders"))
+  var renn=unit(branch,"enemy_0");renn.hp=0
+  var leader=unit(branch,"lyra")
+  leader.x=12;leader.y=4;branch.phase="player"
+  assert(branch.result()=="victory" and branch.finish_chapter() and branch.chapter==2)
+  assert(branch.Outcomes.lines(edition.story,2,"opening",branch.story_seen).any(func(line):return "charcoal road" in line.text)==diverted)
+  branch.start_battle()
+  var patrol=branch.enemy_waves.filter(func(wave):return wave.unit.name=="Lantern patrol")[0]
+  assert(patrol.turn==(4 if diverted else 2))
+  assert(branch.pos(patrol.unit)==(Vector2i(14,12) if diverted else Vector2i(6,12)))
+  branch.turn=int(patrol.turn);branch.begin_enemy_phase()
+  assert(branch.living("enemy").any(func(foe):return foe.name=="Lantern patrol" and branch.pos(foe)==branch.pos(patrol.unit)))
+ print("PASS: millrace shortcut, optional deadline and recall, both Greywood schedules, and exact battle transfer")

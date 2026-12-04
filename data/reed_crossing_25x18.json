@@ -1,0 +1,47 @@
+{
+  "map": [
+    ".ff..~~.f...f.f.h..ffh..#",
+    "...+.~~.......p..fhf.hff#",
+    "ppppp==ppp#...p.......f..",
+    ".....~~...#ppppppp.ff...f",
+    ".....~~.f.ppoppppp.ppp..f",
+    ".....~~...#pppp##p#f.pp.f",
+    ".....~~.+.p...p##p...pp..",
+    "..f..==ppp#ppppppp.f..p.f",
+    "...f.~~.....pp.p.h.pppp..",
+    ".....~~....ppppp.hpfp.p.f",
+    "..ppp~~ppppp.h.hp..pppfpp",
+    "...pp~~p.ffppp.pp..pppp.p",
+    "..fpp~~ppp.##p.p.....pp.f",
+    "f...p~~.hppppp.h...pppp.f",
+    "ff...~~...f.h..f...~~.~~~",
+    "f..pp~~..fff.pppp..~pp+ff",
+    "fpppp==pppppppppppp~ppp##",
+    ".ff..~~.fff..ppf..f~.ff##"
+  ],
+  "enemies": [
+    {"position": [12, 4], "job": "Knight", "ai": "guard", "item": "pike"},
+    {"position": [8, 2], "job": "Ranger", "ai": "pursue", "item": "scout_bow"},
+    {"position": [9, 7], "job": "Corsair", "ai": "pursue", "item": "hatchet"},
+    {"position": [11, 6], "job": "Vanguard", "ai": "sentry", "item": "iron_sword"},
+    {"position": [8, 3], "job": "Arcanist", "ai": "sentry", "item": "gale"},
+    {"position": [4, 7], "job": "Corsair", "ai": "pursue", "item": "iron_axe"},
+    {"position": [8, 11], "name": "Towpath guard", "job": "Vanguard", "ai": "sentry", "item": "iron_sword"},
+    {"position": [22, 12], "name": "East stair watch", "job": "Ranger", "ai": "sentry", "item": "scout_bow", "arrival_turn": 5, "arrival_phase": "enemy"}
+  ],
+  "hard_enemies": [
+    {"position": [23, 8], "name": "Mill stair relief", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 4, "arrival_phase": "enemy"}
+  ],
+  "site_scenes": [
+    {"id": "lower_towpath_deck", "position": [4, 11], "floodgate": {"direction": "east", "length": 2}, "lines": [{"speaker": "mara", "expression": "resolute", "text": "The big toll chain runs through this drum. Every time Renn draws it tight across the river, he leaves slack for the deck down here.", "when_absent": [{"speaker": "narrator", "text": "Slack from the toll chain runs through a drum beneath the lower deck."}]}, {"speaker": "tarin", "expression": "reflective", "text": "They painted the counterweight so it would look welded in place."}, {"speaker": "lyra", "expression": "resolute", "text": "Lower it. Leave our lantern at the drum. The fishers should know how to open their own crossing."}]},
+    {"id": "flour_wagons", "position": [23, 8], "escort": {"name": "Flour wagons", "shelter": [22, 15]}, "lines": [{"speaker": "mara", "expression": "relieved", "text": "Two flour wagons. Both families. I counted twice before I told you.", "when_absent": [{"speaker": "lyra", "text": "Both families have reached the mill. Tell the boat crew we found the missing wagons."}]}, {"speaker": "tarin", "expression": "reflective", "text": "Renn kept tally of the goods. I almost missed that he never listed the people."}]}
+  ],
+  "landmarks": [
+    {"kind": "tower", "position": [10, 1]},
+    {"kind": "tower", "position": [10, 8]},
+    {"kind": "tollhouse", "position": [12, 2.5]},
+    {"kind": "house", "position": [23.5, 16.5], "footprint": [23, 16, 2, 2]}
+  ],
+  "tactical_brief": "The northern bridge is the quickest way to Renn. The southern causeway leads to the mill stairs beyond the towpath patrol. With Escort civilians active, guard the flour wagons on their way to shelter. The ferry slate opens a plank landing at the stairs. If Pell reached the ferry slip, choose Ropewright’s lane under Positions to start two fighters beside the lower deck. With Gates and drawbridges on, those fighters can lower it.",
+  "enemy_count": 8
+}

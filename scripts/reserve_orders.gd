@@ -35,6 +35,13 @@ static func valid_history(chapters: Array,history: Array) -> bool:
 			committed[site.shared_order]=true
 	return true
 
+static func add_alternate_arrival(level: Dictionary,beat: Dictionary,token: String):
+	if not level.has("reserve_routes"):level.reserve_routes={}
+	var order: Dictionary=beat.reserve_route
+	var route={"token":token,"seen":beat.seen,"position":order.position.duplicate()}
+	if order.has("turn"):route.turn=int(order.turn)
+	level.reserve_routes[order.name]=route
+
 static func alternate_arrival(level: Dictionary,name: String,history: Array) -> Dictionary:
 	var route=level.get("reserve_routes",{}).get(name,{})
 	if route.is_empty() or (route.token in history)!=route.seen:return {}

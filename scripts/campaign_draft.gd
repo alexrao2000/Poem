@@ -1714,11 +1714,7 @@ func compile(include_save_signature=true) -> Dictionary:
     if beat.has("cache"):
      for site in Rules.Treasure.chests(level):
       if site.id==beat.cache:site.chest.delivery={"token":outcome_token,"seen":beat.seen}
-    if beat.has("reserve_route"):
-     if not level.has("reserve_routes"):level.reserve_routes={}
-     var route={"token":outcome_token,"seen":beat.seen,"position":beat.reserve_route.position.duplicate()}
-     if beat.reserve_route.has("turn"):route.turn=int(beat.reserve_route.turn)
-     level.reserve_routes[beat.reserve_route.name]=route
+    if beat.has("reserve_route"):Rules.ReserveOrders.add_alternate_arrival(level,beat,outcome_token)
     if beat.has("approach"):
      level.forward_approach=beat.approach.merged({"token":outcome_token,"seen":beat.seen}).duplicate(true)
     if beat.get("truce",false):

@@ -281,6 +281,12 @@
         }
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "chapter_02", "event": "millrace_orders", "seen": true,
+          "reserve_route": {"name": "Lantern patrol", "position": [14, 12], "turn": 4},
+          "lines": [
+            {"speaker": "nell", "expression": "relieved", "text": "The patrol took the charcoal road. I saw their lamps on the far bend. We have two more bells to get the wheel under the wagon."},
+            {"speaker": "lyra", "expression": "resolute", "text": "Keep the first wagons moving. Once the patrol sees the empty ruts, they’ll head west again."}
+          ]},
         {"at": "closing", "event": "eda_wheel", "seen": true, "lines": [
           {"speaker": "bram", "expression": "relieved", "text": "Eda’s wheel will take the ridge. She wants me to put the bent one in the wagon so she can see where it failed.", "when_absent": [{"speaker": "lyra", "text": "Eda’s wheel will take the ridge. Strap the bent one to the wagon so she can see where it failed."}]}
         ]},

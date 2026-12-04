@@ -978,6 +978,11 @@ func roads_between_campaign() -> Dictionary:
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/bent_mile_legacy.json"))}
 		for signature in ["9b850ad74e4b98af061ca2658ce1c39b65ec839e22f0c679938f8961c404deb8","1126e3ea098b04f2d1ca69466b00359a4ca2637d1de38c32dcf5a46ad3b50014","e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2"]:
 			roads_between_template.content.battle_revisions[signature]=bent_mile_legacy
+		var reed_legacy={"chapter":draft.index_for("chapter_02"),
+			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/reed_crossing_25x18.json"))}
+		reed_legacy.fields.enemies[0].name=draft.data.chapters[reed_legacy.chapter].level.enemies[0].name
+		for signature in ["1fdf50d7bd74c350d82dd3e1824c44f8c6387f03757cbbd60969d5ccb94b655c","4d9e862b31a31daf953eaf7f359518b32c8950893e57b5ef2d47df3430d0aa8e","44f601ccf01ca7f232473ad33aca52b8b0e53a7b0c419d5a42909b3889d04c91"]:
+			roads_between_template.content.battle_revisions[signature]=reed_legacy
 		var drowned_archive_legacy={
 			"chapter":draft.index_for("archive"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/drowned_archive_legacy.json"))}
@@ -1024,6 +1029,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("c5bcb500cd3953c8a14593998f7e4313881211f90ae6bb61382d4e567a79d84e")
 		roads_between_template.content.prior_charter_signatures.push_front("fbf9739268298c99c2284d522a5cdc1b37e18f28ad9ca936b7d9d4a3cdffff86")
 		roads_between_template.content.prior_charter_signatures.push_front(before_engine_anchors)
+		roads_between_template.content.prior_charter_signatures.push_front("798c79b16ae257506f84047ee46d0f1c77e95e1dd7a1e329c3dd56682454a011")
 		roads_between_template.content.prior_charter_signatures.push_front("eca2b64da0bab35e97f23880e1c6dde0b823417bc329b0f31699f840ae13d504")
 		roads_between_template.content.prior_charter_signatures.push_front("00629423cdd6ddaefbe9ed6b72222705257a16952546d664199a20c5136ba007")
 		roads_between_template.content.prior_charter_signatures.push_front("118a4cb200428acc472831b059ffb1230caa4242e2d913a53208b1e4c3d184c8")

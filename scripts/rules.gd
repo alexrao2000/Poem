@@ -127,7 +127,12 @@ var ridges_by_chapter={}
 func _init(campaign: Dictionary={}):
 	content = JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json")) if campaign.is_empty() else campaign.duplicate(true)
 	var stock_story: Array=[]
-	if campaign.is_empty():stock_story=JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")).chapters
+	if campaign.is_empty():
+		stock_story=JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")).chapters
+		var reed_legacy={"chapter":1,"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/reed_crossing_25x18.json"))}
+		content.battle_revisions={}
+		for signature in ["659aa3c80481e86e0e8659b9704230746f51834db4324297054d6b5213f8150b","c5673b5ed261a6c9888ff40c4fd759cf79c296479ece0727f42cd06cbd80ebb3","07c512efc6da5f3f2f5d12b8b59ad57aabd7b44b3dcf591a0320f2fbd65a76f4"]:
+			content.battle_revisions[signature]=reed_legacy
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
@@ -141,6 +146,7 @@ func _init(campaign: Dictionary={}):
 				if beat.has("signal"):
 					if not level.has("opening_signals"):level.opening_signals={}
 					level.opening_signals[beat.signal]={"token":token,"seen":beat.seen}
+				if beat.has("reserve_route"):ReserveOrders.add_alternate_arrival(level,beat,token)
 		if level.has("ridges"):
 			var ridges={}
 			for tile in level.ridges:ridges[Vector2i(tile[0],tile[1])]=true

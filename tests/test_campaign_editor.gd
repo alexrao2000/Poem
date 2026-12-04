@@ -161,6 +161,7 @@ func check_document():
    beat.erase("bridge")
    beat.erase("approach")
    beat.erase("signal")
+   beat.erase("reserve_route")
  assert(compiled.story.chapters==expected_story)
  assert(compiled.content.chapters[7].forward_approach==Rules.new().content.chapters[7].forward_approach)
  assert(compiled.content.chapters[4].opening_signals==Rules.new().content.chapters[4].opening_signals)
@@ -3084,6 +3085,8 @@ func run():
  assert(linked_copy.compile().content.chapters[11].site_scenes[0].revisit_chapter==crossing_chapter)
  assert(not linked_copy.encode().contains("revisit_chapter"))
  var valley_key=template.data.chapters[11].key
+ var greywood=linked_copy.data.chapters[linked_copy.index_for("chapter_03")]
+ greywood.outcomes=greywood.outcomes.filter(func(beat):return beat.event!="millrace_orders")
  while linked_copy.index_for(source_key)<linked_copy.index_for(valley_key):
   linked_copy.move_chapter(linked_copy.index_for(source_key),1)
  assert(linked_copy.playtest_problem().contains("earlier chapter"))

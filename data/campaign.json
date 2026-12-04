@@ -684,28 +684,32 @@
       "intro": "Mara’s boats cannot pass the chain towers. Take the eastern tollhouse before the river closes.",
       "outro": "The chains fall. Tarin finds the eclipse engine’s seal on a confiscated cargo manifest.",
       "map": [
-        ".ff..~~.f...f.f.h..ffh..#",
-        "...+.~~.......p..fhf.hff#",
-        "ppppp==ppp#...p.......f..",
-        ".....~~...#ppppppp.ff...f",
-        ".....~~.f.ppoppppp.ppp..f",
-        ".....~~...#pppp##p#f.pp.f",
-        ".....~~.+.p...p##p...pp..",
-        "..f..==ppp#ppppppp.f..p.f",
-        "...f.~~.....pp.p.h.pppp..",
-        ".....~~....ppppp.hpfp.p.f",
-        "..ppp~~ppppp.h.hp..pppfpp",
-        "...pp~~p.ffppp.pp..pppp.p",
-        "..fpp~~ppp.##p.p.....pp.f",
-        "f...p~~.hppppp.h...pppp.f",
-        "ff...~~...f.h..f...~~.~~~",
-        "f..pp~~..fff.pppp..~pp+ff",
-        "fpppp==pppppppppppp~ppp##",
-        ".ff..~~.fff..ppf..f~.ff##"
+        ".ff..~~.f...f.f.h..ffh..#fhhff..",
+        "...+.~~.......p..fhf.hff#f..ff.h",
+        "ppppp==ppp#...p.......f..p..ff.h",
+        ".....~~...#ppppppp.ff...fp.ffhhf",
+        ".....~~.f.ppoppppp.ppp..fp~~hf.f",
+        ".....~~...#pppp##p#f.pp.fp~~hfff",
+        ".....~~.+.p...p##p...pp..p~~f.hf",
+        "..f..==ppp#ppppppp.f..p.fp==pppf",
+        "...f.~~.....pp.p.h.pppp..p~~pffp",
+        ".....~~....ppppp.hpfp.p.fp~~p#pp",
+        "..ppp~~ppppp.h.hp..pppfppp~~p#pp",
+        "...pp~~p.ffppp.pp..pppp.pp~~pppp",
+        "..fpp~~ppp.##p.p.....pp.fp~~p+pp",
+        "f...p~~.hppppp.h...pppp.fp~~p#fp",
+        "ff...~~...f.h..f...~~.~~~p~~~#fp",
+        "f..pp~~..fff.pppp..~pp+ffp~~f.pp",
+        "fpppp==pppppppppppp~ppp##p~~f.pp",
+        ".ff..~~.fff..ppf..f~.ff##p~~f.pf",
+        "f..pp~~pppppppppppp~pppppp==pppf",
+        "f.ff.~~.fffpffh...~ppphfpp~~f.f.",
+        "ff...~~.fffp.ff.pp~pp.fppp~~.ffh",
+        "ff...~~..h.ppppppp=ppppppp~~~fh."
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 8,
+      "enemy_count": 10,
       "environment": "river",
       "objective_position": [
         12,
@@ -799,10 +803,12 @@
           "ai": "sentry",
           "item": "iron_sword"
         },
-        {"position": [22, 12], "name": "East stair watch", "job": "Ranger", "ai": "sentry", "item": "scout_bow", "arrival_turn": 5, "arrival_phase": "enemy"}
+        {"position": [22, 12], "name": "East stair watch", "job": "Ranger", "ai": "sentry", "item": "scout_bow", "arrival_turn": 5, "arrival_phase": "enemy"},
+        {"position": [29, 8], "name": "Millrace bow", "job": "Ranger", "ai": "sentry", "item": "scout_bow"},
+        {"position": [31, 18], "name": "Lock-road collector", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 9, "arrival_phase": "enemy"}
       ],
       "hard_enemies": [{"position": [23, 8], "name": "Mill stair relief", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 4, "arrival_phase": "enemy"}],
-      "tactical_brief": "The northern bridge is the quickest way to Renn. The southern causeway leads to the mill stairs beyond the towpath patrol. With Escort civilians active, guard the flour wagons on their way to shelter. The ferry slate opens a plank landing at the stairs. If Pell reached the ferry slip, choose Ropewright’s lane under Positions to start two fighters beside the lower deck. With Gates and drawbridges on, those fighters can lower it.",
+      "tactical_brief": "Take the northern bridge to Renn, or send a group down the towpath toward the flour wagons. The millrace winch bypasses the bow on the north bridge. Reach the toll copyhouse before enemy phase nine to recall the Lock-road collector. If Pell reached the ferry slip, Ropewright’s lane under Positions starts two fighters beside the lower deck.",
       "site_scenes": [
         {
           "id": "lower_towpath_deck",
@@ -821,6 +827,24 @@
           "lines": [
             {"speaker": "mara", "expression": "relieved", "text": "Two flour wagons. Both families. I counted twice before I told you.", "when_absent": [{"speaker": "lyra", "text": "Both families have reached the mill. Tell the boat crew we found the missing wagons."}]},
             {"speaker": "tarin", "expression": "reflective", "text": "Renn kept tally of the goods. I almost missed that he never listed the people."}
+          ]
+        },
+        {
+          "id": "millrace_deck",
+          "position": [25, 12],
+          "floodgate": {"direction": "east", "length": 2},
+          "lines": [
+            {"speaker": "narrator", "text": "The mill dam hums under the load. {visitor} brings the deck down one notch at a time."},
+            {"speaker": "lyra", "text": "Go now, while the bow is watching the upper bridge. Leave someone on this bank to see who follows."}
+          ]
+        },
+        {
+          "id": "millrace_orders",
+          "position": [29, 12],
+          "stop_reserve": "Lock-road collector",
+          "lines": [
+            {"speaker": "mara", "expression": "resolute", "text": "This runner has two orders. The first brings another collector here. The second sends soldiers to count the Greywood wagons at the lantern road.", "when_absent": [{"speaker": "lyra", "text": "One order brings Renn another collector. The other tells the Greywood patrol where the families cross."}]},
+            {"speaker": "lyra", "expression": "resolute", "text": "Call the collector back. Tell the patrol the wagons took the charcoal road. By the time they see the empty ruts, we'll have the families across."}
           ]
         }
       ],
@@ -846,7 +870,8 @@
             2.5
           ]
         },
-        {"kind": "house", "position": [23.5, 16.5], "footprint": [23, 16, 2, 2]}
+        {"kind": "house", "position": [23.5, 16.5], "footprint": [23, 16, 2, 2]},
+        {"kind": "house", "position": [29.5, 13.5], "footprint": [29, 13, 2, 2]}
       ]
     },
     {
