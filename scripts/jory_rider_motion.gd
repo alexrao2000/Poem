@@ -10,6 +10,7 @@ const APPROACH="JoryGatheredTrot"
 const THRUST="JoryMountedThrust"
 const CRITICAL="JoryCouchedLance"
 const THROW="JoryMountedThrow"
+const CRITICAL_THROW="JorySaddleDraw"
 const EVADE="JorySaddleDuck"
 const RECOIL="JorySaddleRecoil"
 const STAGGER="JoryCatchesTheReins"
@@ -23,6 +24,10 @@ const CRITICAL_BALANCE=1.16
 const THROW_SET=.43
 const RELEASE=.59
 const RESEAT=.97
+const CRITICAL_THROW_SET=.56
+const CRITICAL_RELEASE=.74
+const CRITICAL_FOLLOW=.88
+const CRITICAL_RESEAT=1.18
 const LOW=.19
 const UPRIGHT=.58
 const BRACE=.145
@@ -58,6 +63,17 @@ const THROW_KEYS=[
  [RELEASE,Vector3(-.088,-.073,-.051),Vector3(.275,.25,-.10),Vector2(1,1)],
  [.73,Vector3(-.059,-.049,-.043),Vector3(.165,.13,-.08),Vector2(.82,.72)],
  [RESEAT,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
+]
+const CRITICAL_THROW_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
+ [.14,Vector3(-.026,-.047,-.022),Vector3(.132,-.032,.048),Vector2(.26,0)],
+ [.34,Vector3(.082,-.074,.082),Vector3(-.123,-.224,.131),Vector2(.84,0)],
+ [.46,Vector3(.134,-.106,.123),Vector3(-.202,-.299,.153),Vector2(1,0)],
+ [CRITICAL_THROW_SET,Vector3(.145,-.115,.141),Vector3(-.238,-.335,.164),Vector2(1,0)],
+ [.651,Vector3(.008,-.121,.017),Vector3(.113,.045,.044),Vector2(1,.53)],
+ [CRITICAL_RELEASE,Vector3(-.151,-.119,-.097),Vector3(.371,.29,-.138),Vector2(1,1)],
+ [CRITICAL_FOLLOW,Vector3(-.087,-.082,-.058),Vector3(.258,.184,-.115),Vector2(.87,.91)],
+ [CRITICAL_RESEAT,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
 ]
 const EVADE_KEYS=[
  [0.0,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
@@ -113,10 +129,11 @@ static func poses(javelin: bool) -> Dictionary:
   "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_KEYS.back()[0],"duration":.46,"camera":"seated_finish"}}
  if javelin:
   result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.43}
-  result.critical_throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.52}
+  result.critical_throw_windup={"clip":CRITICAL_THROW,"from":0.0,"to":CRITICAL_THROW_SET,"duration":.60}
   result.throw={"clip":THROW,"from":THROW_SET,"to":RELEASE}
-  result.critical_throw=result.throw.duplicate()
+  result.critical_throw={"clip":CRITICAL_THROW,"from":CRITICAL_THROW_SET,"to":CRITICAL_RELEASE,"duration":.18}
   result.throw_recover={"clip":THROW,"from":RELEASE,"to":RESEAT,"duration":.31}
+  result.critical_throw_recover={"clip":CRITICAL_THROW,"from":CRITICAL_RELEASE,"to":CRITICAL_RESEAT,"duration":.43}
  return result
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> String:
@@ -144,8 +161,11 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  if library.add_animation(FINISH,finish)!=OK:return "Could not install Jory’s seated finish."
  if javelin:
   var thrown=seated_clip(source,original,THROW_KEYS,["throw_raise","throw_push"])
-  open_hand(thrown,rig)
+  open_hand(thrown,rig,RELEASE,.73)
   if library.add_animation(THROW,thrown)!=OK:return "Could not install Jory’s mounted javelin motion."
+  var saddle_draw=seated_clip(source,original,CRITICAL_THROW_KEYS,["throw_raise","throw_push"])
+  open_hand(saddle_draw,rig,CRITICAL_RELEASE,CRITICAL_FOLLOW)
+  if library.add_animation(CRITICAL_THROW,saddle_draw)!=OK:return "Could not install Jory’s critical javelin motion."
   rig.get_node("WeaponHand/Grip").hold_spent_javelin=true
  return ""
 
@@ -180,15 +200,15 @@ static func seated_clip(source: Animation,original: int,keys: Array,channels: Ar
   for index in controls.size():clip.track_insert_key(controls[index],time,stance[2][index])
  return clip
 
-static func open_hand(clip: Animation,rig: Skeleton3D):
+static func open_hand(clip: Animation,rig: Skeleton3D,release: float,follow: float):
  for joint in Hand.names():
   var track=clip.find_track(NodePath("Armature/Skeleton3D:"+joint),Animation.TYPE_ROTATION_3D)
   var closed=clip.rotation_track_interpolate(track,0.0)
   var loose=rig.get_bone_rest(rig.find_bone(joint)).basis.get_rotation_quaternion()
-  clip.rotation_track_insert_key(track,RELEASE-.042,closed)
-  clip.rotation_track_insert_key(track,RELEASE,loose)
-  clip.rotation_track_insert_key(track,.73,loose)
-  clip.rotation_track_insert_key(track,RESEAT,closed)
+  clip.rotation_track_insert_key(track,release-.042,closed)
+  clip.rotation_track_insert_key(track,release,loose)
+  clip.rotation_track_insert_key(track,follow,loose)
+  clip.rotation_track_insert_key(track,clip.length,closed)
 
 static func sample(keys: Array,time: float) -> Array:
  for index in range(1,keys.size()):

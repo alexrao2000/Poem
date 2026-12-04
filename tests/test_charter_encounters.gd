@@ -71,7 +71,7 @@ func run():
 				await check_rider_dodge(app,subject,patient,training)
 				await check_rider_recoil(app,subject,patient,training)
 				await check_rider_recoil(app,subject,patient,training,true)
-				await check_rider_exchange(app,patient,training=="iron_lancer")
+				await check_rider_exchange(app,patient,training in ["iron_lancer","outrider"])
 			if id=="recruit_arden":
 				await check_escort_evasion(app,subject,patient,training)
 				await check_arden_recoil(app,subject,patient,training)
@@ -507,15 +507,19 @@ func check_rider_exchange(app,foe: Dictionary,critical: bool):
 				recovered=true
 		else:
 			if actor.pose_name in ["throw_windup","critical_throw_windup"]:
-				assert(actor.player.assigned_animation==JoryMotion.THROW)
-				loaded=loaded or mount.brace.x>.06
-				close_view=close_view or absf(app.camera.fov-44.0)<.08
+				assert(actor.player.assigned_animation==(JoryMotion.CRITICAL_THROW if critical else JoryMotion.THROW))
+				loaded=loaded or mount.brace.x>(.13 if critical else .06)
+				if absf(app.camera.fov-(43.0 if critical else 44.0))<.08:
+					var frame=app.camera.get_viewport().get_visible_rect().grow(-10)
+					var points=[actor.socket_position("gaze"),actor.socket_position("trail_tip"),mount.bones.HorseHead.global_position]
+					for index in range(4):points.append(mount.bones["HorseFoot"+str(index)].to_global(hoof))
+					close_view=close_view or points.all(func(point):return frame.has_point(app.camera.unproject_position(point)))
 			var flight=app.stage.get_node_or_null("CombatProjectile")
-			if actor.pose_name=="throw" and flight!=null and flight.body.has_node("HeldSpear"):
-				assert(mount.brace.x<-.08 and not actor.projectile_source().visible)
+			if actor.pose_name==("critical_throw" if critical else "throw") and flight!=null and flight.body.has_node("HeldSpear"):
+				assert(mount.brace.x<(-.14 if critical else -.08) and not actor.projectile_source().visible)
 				assert(flight.origin.distance_to(actor.projectile_source().get_node("TrailTip").global_position)<.002)
 				released=true
-			if actor.pose_name=="recover" and mount.brace.length()<.025:
+			if actor.pose_name==("critical_throw_recover" if critical else "recover") and mount.brace.length()<.025:
 				assert(not actor.projectile_source().visible)
 				recovered=true
 		if actor.pose_name in ["victory_flourish","victory"]:
@@ -548,7 +552,7 @@ func check_rider_exchange(app,foe: Dictionary,critical: bool):
 	assert(rider.acted and foe.hp==0 and loaded and released and recovered and finishing and close_finish and finished and app.world.visible)
 	assert(approached if range_tiles==1 else close_view)
 	if critical:assert(close_view)
-	var motion="couched lance critical" if critical else "approach, brace, thrust and recovery" if range_tiles==1 else "two-tile javelin throw"
+	var motion="two-tile critical javelin throw" if range_tiles>1 else "couched lance critical" if critical else "approach, brace, thrust and recovery"
 	print("PASS: Jory completes the mounted ",motion,", settles the reins, and returns to the battlefield")
 
 func check_escort_evasion(app,unit: Dictionary,foe: Dictionary,training: String):

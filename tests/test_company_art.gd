@@ -95,7 +95,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id=="recruit_jory":
   await check_jory_strike(actor,rig)
   await check_jory_strike(actor,rig,true)
-  await check_jory_throw(actor,rig)
+  for critical in [false,true]:await check_jory_throw(actor,rig,critical)
   await check_jory_dodge(actor,rig)
   await check_jory_recoil(actor,rig,false)
   await check_jory_recoil(actor,rig,true)
@@ -679,34 +679,37 @@ func check_jory_dodge(actor,rig: Skeleton3D):
  await returning.finished
  assert(mount.brace==Vector3.ZERO)
 
-func check_jory_throw(actor,rig: Skeleton3D):
+func check_jory_throw(actor,rig: Skeleton3D,critical: bool):
  var mount=actor.mount
  var horse=mount.bones.Horse
  var grip=rig.get_node("WeaponHand/Grip")
  var javelin=actor.projectile_source()
  var feet=range(4).map(func(index):return mount.bones["HorseFoot"+str(index)])
  var toe=Mount.LEVEL_HOOF_CENTER-Vector3.UP*Mount.HOOF_RADII.y
- var clip=actor.player.get_animation(JoryMotion.THROW)
- assert(actor.poses.throw_windup.clip==JoryMotion.THROW and actor.poses.throw.clip==JoryMotion.THROW)
- assert(actor.poses.throw_windup.to==actor.poses.throw.from and actor.poses.throw.to==actor.poses.throw_recover.from)
+ var clip_name=JoryMotion.CRITICAL_THROW if critical else JoryMotion.THROW
+ var preparation="critical_throw_windup" if critical else "throw_windup"
+ var throw_pose="critical_throw" if critical else "throw"
+ var recovery="critical_throw_recover" if critical else "throw_recover"
+ var clip=actor.player.get_animation(clip_name)
+ assert(actor.poses[preparation].clip==clip_name and actor.poses[throw_pose].clip==clip_name and actor.poses[recovery].clip==clip_name)
+ assert(actor.poses[preparation].to==actor.poses[throw_pose].from and actor.poses[throw_pose].to==actor.poses[recovery].from)
  var finger=clip.find_track(NodePath("Armature/Skeleton3D:index_02_r"),Animation.TYPE_ROTATION_3D)
- assert(clip.rotation_track_interpolate(finger,0).angle_to(clip.rotation_track_interpolate(finger,JoryMotion.RELEASE))>.1)
+ assert(clip.rotation_track_interpolate(finger,0).angle_to(clip.rotation_track_interpolate(finger,actor.poses[throw_pose].to))>.1)
  for side in [-1,1]:
   actor.rotation.y=-side*PI/2
   actor.force_update_transform()
   actor.aim_at(actor.global_position+Vector3(side*4,1.16 if side<0 else 2.28,.06))
-  var preparation="critical_throw_windup" if side>0 else "throw_windup"
   await actor.pose(preparation,.008).finished
-  assert(mount.brace.x>.065 and grip.throw_raise==1.0 and javelin.visible)
+  assert(mount.brace.x>(.13 if critical else .065) and grip.throw_raise==1.0 and javelin.visible)
   var poised=mount.brace
-  var cast=actor.pose("throw",.008)
+  var cast=actor.pose(throw_pose,.008)
   assert(mount.brace.distance_to(poised)<.001)
   await cast.finished
-  assert(mount.brace.x<-.08 and grip.throw_push==1.0 and not javelin.visible)
-  await actor.pose("recover",.008).finished
+  assert(mount.brace.x<(-.14 if critical else -.08) and grip.throw_push==1.0 and not javelin.visible)
+  await actor.pose(recovery if critical else "recover",.008).finished
   assert(mount.brace==Vector3.ZERO and not javelin.visible)
   grip.combat_pose(preparation)
-  actor.player.stop();actor.player.play(JoryMotion.THROW)
+  actor.player.stop();actor.player.play(clip_name)
   actor.player.seek(0,true,true);actor.player.pause();actor.refresh_skeleton()
   var planted=feet.map(func(foot):return foot.to_global(toe))
   var seat=horse.to_global(Mount.SADDLE_CENTER)

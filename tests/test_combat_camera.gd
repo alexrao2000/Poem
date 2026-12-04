@@ -219,14 +219,16 @@ func verify_mounted_throw():
  var director=Director.new();viewport.add_child(director)
  var rider=WeaponFigure.new();viewport.add_child(rider);rider.model=rider;rider.kind="lance"
  rider.set_meta("company_art","recruit_jory")
- rider.poses={"throw":{"clip":"JoryMountedThrow"}}
- director.configure(camera,[rider])
+ rider.poses={"throw":{"clip":"JoryMountedThrow"},"critical_throw_windup":{"clip":"JorySaddleDraw"}}
+ var bow=ArcherFigure.new();viewport.add_child(bow)
+ director.configure(camera,[rider,bow])
  for size in [Vector2i(1440,900),Vector2i(720,960)]:
   viewport.size=size
   var clear=Rect2(Vector2(size)*Vector2(.025,.025),Vector2(size)*Vector2(.95,.85))
   for side in [-1,1]:
    rider.position=Vector3(35-2*side,0,0)
    var target=Vector3(35+2*side,0,0)
+   bow.position=target
    var windup=director.frame_for(rider.position,target,"windup",true,true,"lance")
    var release=director.frame_for(rider.position,target,"release",true,true,"lance")
    assert(side*windup.focus.x<side*release.focus.x and windup.anchor.z>0 and release.anchor.z>0)
@@ -235,8 +237,17 @@ func verify_mounted_throw():
     camera.look_at(shot.focus);camera.fov=shot.lens
     for point in [rider.position+Vector3(-side*.94,0,0),rider.position+Vector3(-side*.64,3.18,0),target+Vector3(side*.88,0,0),target+Vector3.UP*2.90]:
      assert(clear.has_point(camera.unproject_position(point)),"Mounted preparation should leave room for hooves and the raised javelin")
+   var preparation=director.shot(rider.position,target,"windup",true,true,.25,"lance",true)
+   preparation.pause();preparation.custom_step(.26)
+   assert(director.subject_coverage==Vector2(1,0))
+   director.apply_frame()
+   for point in [rider.position+Vector3(-side*.94,0,0),rider.position+Vector3(-side*.64,3.18,0)]:
+    assert(clear.has_point(camera.unproject_position(point)))
+   var flight=director.shot(rider.position,target,"release",true,true,.25,"lance")
+   flight.pause();flight.custom_step(.26)
+   assert(director.subject_coverage==Vector2.ONE)
  viewport.free()
- print("PASS: Jory’s javelin framing keeps the raised spear, hooves and mounted target in view while moving along the lane")
+ print("PASS: Jory’s javelin framing keeps the raised spear and hooves in view, isolates a critical draw against a bow, and reopens the lane on release")
 
 func verify_focused_reveal(host: Control,veil: Control):
  var target=[Vector2.ZERO]

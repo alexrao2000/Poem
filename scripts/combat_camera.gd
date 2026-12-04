@@ -197,6 +197,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
    return shield_throw_frame(attacker,defender,phase,mounted)
   thrower=company_fighter_at(attacker,"recruit_jory","lance")
   if thrower!=null and thrower.get("poses").get("throw",{}).get("clip","")==JoryMotion.THROW:
+   if critical and phase=="windup" and jory_critical_thrower_at(attacker)!=null:
+    var direction=1.0 if defender.x>=attacker.x else -1.0
+    var aim=attacker.lerp(defender,.14)+Vector3.UP*1.43
+    return {"anchor":aim+Vector3(direction*2.14,.56,5.05),"focus":aim,"lens":43.0}
    return mounted_throw_frame(attacker,defender,phase)
  var frame=frame_pair(attacker,defender,phase,ranged,mounted,weapon,close_melee_pair);var padding=1.0
  for subject in subjects:
@@ -259,6 +263,11 @@ func sable_critical_at(point: Vector3) -> bool:
 func jory_critical_at(point: Vector3) -> bool:
  var fighter=company_fighter_at(point,"recruit_jory","lance")
  return fighter!=null and fighter.get("poses").get("critical_windup",{}).get("clip","")==JoryMotion.CRITICAL
+
+func jory_critical_thrower_at(point: Vector3) -> Node3D:
+ var fighter=company_fighter_at(point,"recruit_jory","lance")
+ if fighter!=null and fighter.poses.get("critical_throw_windup",{}).get("clip","")==JoryMotion.CRITICAL_THROW:return fighter
+ return null
 
 static func shield_throw_frame(attacker: Vector3,defender: Vector3,phase: String,mounted: bool) -> Dictionary:
  var direction=1.0 if defender.x>=attacker.x else -1.0
@@ -355,11 +364,13 @@ func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted
    next_coverage=Vector2.ZERO
    for index in mini(2,subjects.size()):
     if is_instance_valid(subjects[index]) and subjects[index].position.is_equal_approx(defender):next_coverage[index]=1.0
-  if critical and weapon=="bow" and phase=="windup":
-   var archer=company_fighter_at(attacker,"recruit_tem","bow")
-   if archer!=null:
+  if critical and phase=="windup":
+   var shooter: Node3D
+   if weapon=="bow":shooter=company_fighter_at(attacker,"recruit_tem","bow")
+   elif ranged and weapon=="lance":shooter=jory_critical_thrower_at(attacker)
+   if shooter!=null:
     next_coverage=Vector2.ZERO
-    next_coverage[mini(subjects.find(archer),1)]=1.0
+    next_coverage[mini(subjects.find(shooter),1)]=1.0
   movement.tween_method(func(weight):
    focus=old_focus.lerp(frame.focus,weight)
    anchor=focus+old_view.slerp(new_view,weight)
