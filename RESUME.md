@@ -1,6 +1,8 @@
 # Poem — development handoff
 
-## Active checkpoint · 2026-12-03
+## Active checkpoint · 2026-12-04
+
+- **Marta’s charcoal signal** starts West Beacon with one relay lit when Marta reaches shelter at Pale Weir. The lamp reveals 61 tiles from the standard formation, including the watcher at the east bend. The Torchrush crew can extinguish it with **Contested relay signals** on, and a company unit can hold the lamp or relight it. Import [Marta’s reading](build/review/martas-signal/martas-reading.txt) for the opening scene, or [the position before the raid](build/review/martas-signal/hold-martas-lamp.txt) to try both responses. Compare [the lit relay](build/review/martas-signal/browser/marta-lit.png) and [the raider’s result](build/review/martas-signal/browser/snuffed.png). The campaign editor can tie a relay’s starting light to an earlier outcome. Checks cover both escort outcomes, save transfer, old battles already in progress, and the editor’s opening signal control.
 
 - **Sable covers Lyra** gives partner guard a three-fighter shot from the attacker’s side. Sable steps in, raises her shield and takes the Mill watch’s spear on its face. She backs clear before Lyra’s follow-up. Import [the prepared battle](build/review/sable-knight/cover.txt), select Lyra and attack the Mill watch one tile west, or watch the [muted browser replay](build/review/partner-guard/sable-covers-lyra.mp4). The tests cover spear and arrow contact at the shield, narrow framing, and skipping the entrance with the same resolved save.
 

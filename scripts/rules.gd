@@ -503,6 +503,7 @@ func start_battle():
 		if site.has("supply_post"):
 			story_seen.erase(SupplyPosts.token(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has(Anchors.FIELD) or site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.has("armory") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
+	for site in Fog.signals_ready_at_deployment(self,info()):story_seen.append(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
 	battle_supports=supports.state.duplicate(true)

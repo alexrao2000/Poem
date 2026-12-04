@@ -205,6 +205,24 @@ func verify_gauge_escort(draft,edition: Dictionary):
  var beacon=draft.index_for("beacon")
  var received=game.Outcomes.lines(edition.story,beacon,"opening",game.story_seen)
  var missed=exposed.Outcomes.lines(edition.story,beacon,"opening",exposed.story_seen)
- assert(received.any(func(line):return "Marta’s reading has reached" in line.text))
+ assert(received.any(func(line):return "light the charcoal signal" in line.text))
  assert(missed.any(func(line):return "Write Marta there" in line.text))
- print("PASS: the manifest beam saves four escort phases, protecting Marta through the Hard reserve changes the Beacon opening, and both crossing and gauge house appear in combat")
+ for branch in [game,exposed]:
+  branch.living("enemy").filter(func(unit):return unit.get("boss",false))[0].hp=0
+  assert(branch.result()=="victory" and branch.finish_chapter() and branch.chapter==beacon)
+  branch.trials.flags.fog=true
+  branch.start_battle()
+ var relays=game.Fog.relay_sites(game.info())
+ var lamp=relays.filter(func(site):return site.id=="charcoal_lamp")[0]
+ var watcher=game.living("enemy").filter(func(unit):return unit.name=="Charcoal path watcher")[0]
+ assert(game.Fog.relay_progress(game,relays)==1 and game.Fog.signal_lit(game,lamp))
+ assert(watcher in game.Fog.enemies(game) and not game.unread_site_scene(lamp))
+ assert(exposed.Fog.relay_progress(exposed,relays)==0 and not exposed.Fog.known(exposed,exposed.pos(watcher)))
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle" and resumed.Fog.signal_lit(resumed,lamp))
+ assert(resumed.Fog.sight(resumed)==game.Fog.sight(game))
+ resumed.trials.flags.fog=false;resumed.start_battle()
+ assert(not resumed.Fog.signal_lit(resumed,lamp))
+ resumed.trials.flags.fog=true;resumed.start_battle()
+ assert(resumed.Fog.signal_lit(resumed,lamp))
+ print("PASS: Marta’s safe arrival at Pale Weir lights one relay and reveals the watcher at West Beacon. Detention leaves it dark. Transfer and redeployment preserve the correct light.")

@@ -30,6 +30,18 @@ static func relay_sites(level: Dictionary) -> Array:
  if level.get("objective")!="survive":return []
  return level.get("site_scenes",[]).filter(func(site):return site.get("signal_relay",false))
 
+static func opening_signal_sites(level: Dictionary) -> Array:
+ var effects=["armory","barrier","chest","engine_anchor","escort","ferry","floodgate","opens_tile","reading","recruit","shared_order","siege","stop_reserve","supply_post"]
+ return relay_sites(level).filter(func(site):
+  return not site.get("refill_tonics",false) and not effects.any(func(effect):return site.has(effect)))
+
+static func signals_ready_at_deployment(game,level: Dictionary) -> Array:
+ var orders=level.get("opening_signals",{})
+ if orders.is_empty() or not game.trials.flags.fog or not supports_fog(level):return []
+ return relay_sites(level).filter(func(site):
+  var order=orders.get(site.id,{})
+  return not order.is_empty() and (order.token in game.story_seen)==order.seen)
+
 static func relay_points(game) -> Array[Vector2i]:
  var points: Array[Vector2i]=[]
  if active(game):points.assign(relay_sites(game.info()).map(func(site):return Vector2i(site.position[0],site.position[1])))

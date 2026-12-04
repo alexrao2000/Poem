@@ -526,6 +526,8 @@ In the tome, **Blot out ink roads** lets a unit close a crossing from either ban
 
 Enable **Contested relay signals** to give enemy pursuers a new order at West Beacon. A raider who can reach an unoccupied lit relay lamp can spend an action to put it out. Its sight and relay progress drop until an ally finishes an action on the lamp. Keep a guard on the lamp to prevent the raid. Ordinary scouting lamps remain permanent. Try **Keep the charcoal lamp lit** in Debug. In the campaign editor, the rule applies to tile events that count toward a signal relay victory.
 
+Escort Marta to shelter at Pale Weir to start West Beacon with the charcoal relay lit. With **Fog and scouting** enabled, it reveals the watcher on the east bend and counts as one of the three signals. If the Torchrush crew puts it out, finish an action on the lamp to relight it.
+
 **Fog and scouting** starts enabled in The Binder’s Folio, its standalone chapters and new Roads Between runs. In The Roads Between, fog covers Greywood, Glass Harbor, West Beacon and the Drowned Archive. Each standing ally scouts three tiles in every direction. Rangers scout five. **Raise lantern** spends the selected ally’s action and extends their sight by three through the enemy phase. The company can move and target within its shared sight. Hostile patrols know the ground and can attack from outside it.
 
 Select an ally and point at a reachable tile, or move the keyboard cursor there. The pale blue outline marks the new ground the company could see after that move. The terrain card gives the count. Enemies and sites stay hidden until the unit arrives. With **Advance into fog** enabled, **If reached** marks routes an unseen patrol could interrupt.

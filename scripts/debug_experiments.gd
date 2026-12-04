@@ -106,7 +106,7 @@ const SETUPS=[
  {"id":"beacon_charcoal_road","title":"The pale side of the stones","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Ivo has reached the charcoal lamp. Tem can see the path as far as the last bend, but someone is waiting beyond it.","steps":"Have Ivo wait at the lamp to light it. Then move Tem along the charcoal road and aim his longbow at the newly visible watcher."},
  {"id":"beacon_east_ladder","title":"Three notes from the ladder","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The eastern ladder lamp is still closed. Ivo has reached the lamplighter, and Tem is below the saddle. The Ladder levy arrives this enemy phase.","steps":"Have Ivo wait at the lamp. Send Tem to the bend two tiles east and one south to challenge the lookout with his longbow. Decide whether to stay when the levy comes up the southern road."},
  {"id":"beacon_signal_relay","title":"The abbey answers","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The north rail and charcoal signals are lit. Ivo has reached the eastern ladder.","steps":"Press G to locate the relay signals. Have Ivo wait at the eastern ladder to send the third signal. Continue to Scribe’s Close to see where the abbey laid the plank."},
- {"id":"beacon_contested_signal","title":"Keep the charcoal lamp lit","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","contested_signals","tactical_rewind"],"rules":"The charcoal lamp is lit. A wounded member of the Torchrush crew can reach it this phase. Sable is one tile south.","steps":"End the phase to see the raider put out the light. Defeat him and finish an action on the lamp to relight it. Use Phase recall before ending the phase if you want to undo a move. To guard the lamp, move Sable onto its tile before the raider acts."},
+ {"id":"beacon_contested_signal","title":"Keep the charcoal lamp lit","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","contested_signals","tactical_rewind"],"rules":"Marta reached shelter at Pale Weir. Her runner lit the charcoal signal. A wounded Torchrush raider can reach it this phase, and Sable is one tile south.","steps":"End the phase to see the raider put out the light. Defeat him and finish an action on the lamp to relight it. To keep the lamp lit, move Sable onto its tile before the raider acts."},
  {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. Switching decks saves six tiles to the east bank and lifts the old towpath crossing.","steps":"Have Lyra switch the decks. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
  {"id":"pale_counterdeck","title":"Two decks, one chain","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","tactical_rewind"],"rules":"Pale Weir · Sable is on the towpath deck. The settling winch is linked to both crossings.","steps":"Select Lyra at the winch to see the two spans. Move Sable one square west and wait. Switch the decks with Lyra, then send Bram across the new route. Recall the phase to restore the towpath."},
  {"id":"pale_gauge_keeper","title":"The mark at the feeder channel","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign","tactical_rewind"],"rules":"The pilots’ manifest earned the feeder beam. Marta can cross it to take her reading at the gauge house. The Stone road escort arrives above her approach on enemy phase three.","steps":"Move Tem or Sable to cover Marta on the far bank. Hold a unit on or beside her path until she reaches the gauge house. The surveyor is still the primary objective."},
@@ -479,7 +479,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="beacon_contested_signal" and not level.enemies.any(func(foe):return foe.name=="Torchrush crew"):return false
   var lamp_id="charcoal_lamp" if id in ["beacon_charcoal_road","beacon_contested_signal"] else "ladder_lamp"
   if not level.get("site_scenes",[]).any(func(site):return site.id==lamp_id and site.get("signal_light",false)):return false
-  if id=="beacon_contested_signal" and not game.Fog.relay_sites(level).any(func(site):return site.id==lamp_id):return false
+  if id=="beacon_contested_signal":
+   var lighting=level.get("opening_signals",{}).get(lamp_id,{})
+   if lighting!= {"token":game.Outcomes.token(setup.chapter-1,"feeder_gauge_house"),"seen":true}:return false
   if not ["lyra","ivo","recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id in ["pale_settling_basin","pale_counterdeck","pale_tailrace_brake","pale_gauge_keeper"]:
   var level=game.content.chapters[setup.chapter]
@@ -835,6 +837,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="scribe_press_yard":game.deployed=["lyra","recruit_tem","recruit_linnet","recruit_sable"]
  if id=="scribe_stretcher_plank":game.deployed=["lyra","recruit_meret","recruit_linnet","oren"]
  if id in ["beacon_charcoal_road","beacon_east_ladder","beacon_signal_relay","beacon_contested_signal"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
+ if id=="beacon_contested_signal":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"feeder_gauge_house"))
  if id in ["pale_settling_basin","pale_counterdeck"]:game.deployed=["lyra","bram","sera","recruit_sable"]
  if id=="pale_gauge_keeper":
   game.deployed=["lyra","recruit_meret","recruit_tem","recruit_sable"]
@@ -1489,7 +1492,6 @@ static func start(game,id: String,seed_value: int) -> bool:
    if enemy.name=="Torchrush crew":
     enemy.x=18;enemy.y=14;enemy.hp=1
    else:enemy.ai="guard"
-  game.story_seen.append(game.site_scene_token({"id":"charcoal_lamp"}))
  elif id in ["beacon_east_ladder","beacon_signal_relay"]:
   var placements={"lyra":Vector2i(24,12),"ivo":Vector2i(29,13),"recruit_tem":Vector2i(29,12),"recruit_sable":Vector2i(28,15)}
   game.turn=5

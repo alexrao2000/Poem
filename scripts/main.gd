@@ -1110,6 +1110,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("51ef2d11961545a57bbabed4bd67088ffc13980708d1c9385095ea71d50fb82c")
 		roads_between_template.content.prior_charter_signatures.push_front("ef46fa843f87ca683804fd49b7936cdc2f870ddb13293140ed2d49ddbc7f6873")
 		roads_between_template.content.prior_charter_signatures.push_front("67178f25a67406dfb4df8d93cd3ecf9770eb13941039d7d91470d78d0fd8606f")
+		roads_between_template.content.prior_charter_signatures.push_front("a888c32440fd0b11d95744bfe2e13bb6e160e095ff9ebf3dde9e5458cbff180e")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1686,6 +1687,10 @@ func battle_atlas_tile_summary(tile: Vector2i,path: Array,threats: int=-1) -> St
 
 func mission_brief(chapter: Dictionary) -> String:
 	var brief=chapter.get("tactical_brief","")
+	var opening_signals=game.Fog.signals_ready_at_deployment(game,chapter)
+	if not opening_signals.is_empty():
+		var names=opening_signals.map(func(site):return str(site.id).replace("_"," ").capitalize())
+		brief="Lit at deployment · "+", ".join(names)+"\n"+brief
 	if game.trials.flags.courier and chapter.has("dispatch"):
 		var pickup=game.Courier.pickup(chapter)
 		var station=chapter.dispatch.destination

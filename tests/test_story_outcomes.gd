@@ -25,6 +25,7 @@ func run():
  game.finish_chapter()
  assert(game.chapter==19 and Draft.Outcomes.lines(built.story,19,"opening",game.story_seen)[-1].text.contains("bolt"))
  verify_promised_bridge(game,reopened)
+ verify_opening_signal(reopened)
  var beat=reopened.data.chapters[15].outcomes[0];beat.chapter="council_roads"
  assert(reopened.battle_readiness(15).title=="Needs edits")
  beat.chapter="lowwater";beat.event="not_a_site"
@@ -127,6 +128,40 @@ func verify_epilogues(draft,earlier):
  editor.free();panel.free()
  await Shutdown.dispose(app)
  print("PASS: all six battlefield passages, memorial and paired credits, saved event migration, editor controls and chapter removal")
+
+func verify_opening_signal(draft):
+ var index=draft.index_for("beacon")
+ var chapter=draft.data.chapters[index]
+ var beat=chapter.outcomes.filter(func(entry):return entry.event=="feeder_gauge_house")[0]
+ var editor=preload("res://scripts/campaign_editor.gd").new()
+ editor.draft=draft;editor.selected=index
+ var panel=VBoxContainer.new();root.add_child(panel)
+ editor.build_outcomes(panel,chapter)
+ var picker=panel.find_child("OutcomeSignal%d"%chapter.outcomes.find(beat),true,false)
+ assert(picker.get_item_metadata(picker.selected)=="charcoal_lamp")
+ picker.select(0);picker.item_selected.emit(0)
+ assert(not beat.has("signal"))
+ picker.select(1);picker.item_selected.emit(1)
+ assert(beat.signal=="ladder_lamp" and draft.route_link_problem(index).is_empty())
+ var duplicate=chapter.outcomes[0].duplicate(true)
+ duplicate.signal=beat.signal
+ chapter.outcomes.append(duplicate)
+ assert(draft.route_link_problem(index).contains("one lighting condition"))
+ chapter.outcomes.pop_back()
+ beat.signal="hooded_lamp"
+ assert(draft.route_link_problem(index).contains("relay signal"))
+ beat.signal="charcoal_lamp";beat.seen=false
+ var compiled=draft.compile()
+ var game=Rules.new(compiled.content)
+ Draft.prepare_playtest(game,compiled.settings,index,720,0)
+ game.trials.flags.fog=true;game.start_battle()
+ var lamp=game.Fog.relay_sites(game.info()).filter(func(site):return site.id=="charcoal_lamp")[0]
+ assert(game.Fog.signal_lit(game,lamp))
+ game.story_seen.append(game.Outcomes.token(index-1,beat.event));game.start_battle()
+ assert(not game.Fog.signal_lit(game,lamp))
+ beat.seen=true
+ editor.free();panel.free()
+ print("PASS: the campaign editor can assign, remove or invert an opening relay and rejects missing or duplicate assignments")
 
 func verify_ally_talks(app,draft):
  var edition=app.roads_between_campaign()

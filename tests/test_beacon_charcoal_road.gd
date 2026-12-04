@@ -219,6 +219,7 @@ func verify_contested_signal(app,edition: Dictionary):
   assert(planner.plan(alternate,foe).action!="snuff_signal" and alternate.Fog.signal_lit(alternate,site))
  assert(game.Fog.known(game,watcher))
  app.game=game;app.story=edition.story;app.make_map();app.show_battle();await process_frame
+ assert(app.mission_brief(game.info()).begins_with("Lit at deployment · Charcoal Lamp"))
  assert(app.battle_objective_text().contains("Relay 1/3 lit"))
  await app.end_turn()
  assert(game.turn==2 and game.at(lamp).name=="Torchrush crew" and token in game.story_seen)

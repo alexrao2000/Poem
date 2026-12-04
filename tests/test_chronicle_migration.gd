@@ -37,10 +37,19 @@ func verify_campaign_expansion(compiled: Dictionary,previous: Dictionary):
   standard.chapter=index;harder.chapter=index
   if index<previous.content.chapters.size():
    prior.chapter=index
-   if index==11:
-    assert(standard.board_size()==Vector2i(34,23),"New campaigns use the expanded Valley")
+   if index in [2,11]:
+    prior.start_battle()
     var previous_battle=prior.save_data("battle")
-    assert(standard.chapters_for_save(previous_battle)[index].map==prior.info().map)
+    var resumed=Rules.new(compiled.content)
+    assert(resumed.restore_save(previous_battle)=="battle")
+    var positions=func(game):return game.units.map(func(unit):return [unit.id,game.pos(unit),int(unit.hp),unit.acted])
+    assert(positions.call(resumed)==positions.call(prior))
+    assert(resumed.info().map==standard.chapters_for_save(previous_battle)[index].map)
+    if index==2:
+     assert(resumed.board_size()==Vector2i(20,16) and not resumed.info().get("rain",{}).get("shrouds_sight",false))
+    else:
+     assert(standard.board_size()==Vector2i(34,23),"New campaigns use the expanded Valley")
+     assert(resumed.info().map==prior.info().map)
    else:assert(standard.matches_layout_signature(prior.layout_signature()))
    continue
   var chapter=standard.info()

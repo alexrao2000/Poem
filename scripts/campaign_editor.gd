@@ -1221,6 +1221,19 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
      launch.name="OutcomeFerry"+str(index)
      for number in launch.item_count:launch.set_item_text(number,names[launch.get_item_metadata(number)])
      field_label(panel,"Ferry ready at deployment",launch)
+    var signals=Draft.Rules.Fog.opening_signal_sites(record.level)
+    if not signals.is_empty() or beat.has("signal"):
+     var names={"":"None"}
+     for site in signals:names[site.id]=tile_scene_label(site)
+     var current_signal=beat.get("signal","")
+     if not names.has(current_signal):names[current_signal]="Missing relay signal"
+     var light=choice(names.keys(),current_signal,func(value):
+      if value.is_empty():beat.erase("signal")
+      else:beat.signal=value
+      changed())
+     light.name="OutcomeSignal"+str(index)
+     for number in light.item_count:light.set_item_text(number,names[light.get_item_metadata(number)])
+     field_label(panel,"Relay signal lit at deployment",light)
     var chests=Draft.Rules.Treasure.chests(record.level)
     if not chests.is_empty() or beat.has("cache"):
      var names={"":"None"}

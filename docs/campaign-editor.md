@@ -42,6 +42,8 @@ In **Story → Tile events**, set a signal to light when a standing ally finishe
 
 On a survival battlefield, enable **Count toward a signal relay victory** on each signal you want in the relay. With **Fog and scouting** enabled, lighting every relay signal wins the chapter. Each signal needs a reachable square of its own. Choose **Completed the signal relay** in Story to attach closing dialogue or an opening scene or crossing in a later chapter. West Beacon and Scribe’s Close in **Copy The Roads Between** show a complete example.
 
+To start a battle with a signal lit, choose **Relay signal lit at deployment** under an opening **Battlefield consequence**. Link it to an earlier event being completed or missed. Use a relay tile with no other action effects. The war council lists signals that will start lit. West Beacon uses Marta’s arrival at shelter in Pale Weir to light the charcoal signal.
+
 With **Fog and scouting** on in the draft rules, **Preview arena** shows nearby signal fixtures with their shutters closed. In the **Tile events** list, signals and storybook ink crossings are labeled with their type and coordinates.
 
 A defense with public readings and a civilian escort offers **Hold for the escort** if the readings secure an early victory while the escort still needs help. Enable **Escort civilians** in Rules to use it. In Story, **Sheltered after securing the record** can link a later opening scene or bridge to the escort reaching shelter during that extra defense. Scribe’s Close and Mill Gate provide the linked example.
