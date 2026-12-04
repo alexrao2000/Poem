@@ -51,7 +51,6 @@ const CombatTrail=preload("res://scripts/combat_trail.gd")
 const CombatImpact=preload("res://scripts/combat_impact.gd")
 const CombatHitStop=preload("res://scripts/combat_hit_stop.gd")
 const CombatHeal=preload("res://scripts/combat_heal.gd")
-const CharterStaffMotion=preload("res://scripts/charter_staff_motion.gd")
 const CombatProjectile=preload("res://scripts/combat_projectile.gd")
 const CombatSpell=preload("res://scripts/combat_spell.gd")
 const PROJECTILE_FLIGHT_TIME=.23
@@ -3846,9 +3845,12 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.has("healing"):
 			caption.hide()
 			banner.mark_actor(unit.id)
-			var gesture=who is ImportedFighter and who.poses.get("cast",{}).get("clip","")==CharterStaffMotion.CLIP
-			var treatment=gesture and int(event.healing)>0 and not event.has("staff_art") and not mounted and not event.get("revived",false)
-			director.shot(who.position,whom.position,"gesture" if treatment else "invoke",true,mounted,.28)
+			var invocation=event.get("staff_art","")
+			var binding=invocation==CombatHeal.RESISTED or invocation in game.Conditions.BASE_ACCURACY
+			var gesture=who is ImportedFighter and who.select_staff_motion(binding)
+			var treatment=int(event.healing)>0 and invocation.is_empty() and not event.get("revived",false)
+			var detail=gesture and not mounted and (treatment or binding)
+			director.shot(who.position,whom.position,"gesture" if detail else "invoke",true,mounted,.28)
 			await combat_wait(who.pose("cast_windup",.36))
 			if skip_combat:break
 			await combat_wait(who.pose("cast",.18))
@@ -3856,17 +3858,20 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var recovery=CombatHeal.new();stage.add_child(recovery)
 			var recovery_point=whom.socket_position("recovery" if event.get("revived",false) else "impact")
 			var crystal=fighters.EquipmentVisuals.staff_core(unit.get("item",""))
-			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal,event.get("staff_art",""))
-			if not treatment:director.shot(who.position,whom.position,"blessing",true,mounted,CombatHeal.INVOCATION_TIME)
+			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal,invocation)
+			if detail:
+				recovery.arrived.connect(func():
+					director.cut_to_staff_seal(who.position,whom.position)
+					if treatment:
+						var outward=signf(whom.position.x-who.position.x)
+						recovery.place_number_beside(camera.global_basis.x*outward*.86)
+					recovery.amount.layout_text(),CONNECT_ONE_SHOT)
+			else:director.shot(who.position,whom.position,"blessing",true,mounted,CombatHeal.INVOCATION_TIME)
 			if event.get("revived",false):recovery.follow_recipient(whom)
 			while not recovery.has_arrived and not skip_combat:await get_tree().process_frame
 			if skip_combat:recovery.queue_free();break
-			if treatment:
-				director.cut_to_staff_seal(who.position,whom.position)
-				var outward=signf(whom.position.x-who.position.x)
-				recovery.place_number_beside(camera.global_basis.x*outward*.86)
 			var recipient=b if who==actor else a
-			play_sfx("guard" if event.get("staff_art","")==CombatHeal.RESISTED else "heal")
+			play_sfx("guard" if invocation==CombatHeal.RESISTED else "heal")
 			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]))
 			if event.has("staff_art"):caption.show_line(event.staff_art+" · "+recipient.name,"revival")

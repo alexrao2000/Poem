@@ -18,6 +18,8 @@ Meret and Linnet have separate staff animations with their base and advanced out
 
 For ordinary healing between grounded allies, Meret and Linnet get a close three-quarter shot that keeps the free hand and staff crown visible. The flash stays on the caster through its release. The camera cuts to the recipient when the seal opens and their health rises. The recovery number sits beside the patient.
 
+Hostile staff casts use a separate motion on each Warden and both advanced outfits. Meret raises her free hand and presses it palm-down as the staff flares. Linnet draws their sign high and sweeps it outward. The camera follows the gesture before cutting to the target’s seal or the resistance cue. A staff such as Vigil keeps its ordinary treatment motion when used to heal an ally.
+
 Sable plants both feet and brings her shield forward before lowering her spear into the thrust. She keeps the shield up through the recovery and uses the same planted brace when she intercepts a hit for a partner. Her Knight outfit and both promotions use the motion. Javelins retain their long-range throw.
 
 Tem gathers the bow low over a planted stance and settles at full draw before release. His fingers open and the drawing hand follows through while the arrow crosses the arena. For a critical shot he sinks deeper at the knees, tilts the bow as it rises, and straightens it before the shot. The camera moves in from the front as he draws and cuts back to both fighters before release. Ranger, Sharpshooter and Pathfinder use both motions. The two-tile Scout bow leaves 7.30 metres between fighters. The Watchtower bow’s three-tile shot opens that to 8.94 metres.

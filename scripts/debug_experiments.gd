@@ -119,6 +119,7 @@ const SETUPS=[
  {"id":"lantern_staff","title":"A light over the ridge","chapter":20,"permadeath":false,"action_saves":true,"death_door":false,"flags":["fog","staff_arts","durability"],"rules":"Ivo carries a Lantern staff. Lyra is wounded beside him, and the raiders are still out of sight.","steps":"Select Ivo and choose Kindle light. Aim at (8, 4) to see how many squares it would reveal. Confirm to expose the crew beyond the ridge, or heal Lyra instead. The light lasts through enemy phase."},
  {"id":"beacon_scouting_ridge","title":"One step up the ridge","chapter":20,"permadeath":false,"action_saves":false,"death_door":true,"flags":["fog","high_ground"],"rules":"Tem has reached the foot of the ridge. Picket Chief Linn is six tiles from the crest.","steps":"Move Tem one square east onto the ridge to reveal the chief. Undo to move back down, or raise Tem’s lantern to look farther beyond the crest."},
  {"id":"discord_staff","title":"False colors in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Discord staff. The upper gallery reader has a bowman beside him.", "steps":"Cast Discord on the upper gallery reader. End the player phase and watch whom he attacks. Keep your own company back so the gallery bow stays the closest target."},
+ {"id":"charter_binding","title":"Two signs in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability","tactical_rewind"],"rules":"Meret carries Vigil beside the gallery bridge. Linnet is across the bridge with Discord.","steps":"Use Meret’s Freeze on the upper gallery reader or heal Lyra with the same staff. Across the bridge, use Linnet’s Discord on the gallery bow."},
  {"id":"commons_staff","title":"The mill yard infirmary","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has two uses left on the Commons staff. Lyra and Oren are wounded by the cartway. Sera is wounded near the south crossing.","steps":"Select Ivo and preview Gather light. Spend both uses at the cartway, heal a single ally instead, or move south until all three are within three tiles of Ivo."},
  {"id":"latch_staff","title":"The petitioners’ gate","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","engineering","durability"],"rules":"Ivo begins two tiles from the petitioners’ gate, with one use left on the Latch staff. Lyra stands near the southern wall.","steps":"Select Ivo and use Release latch. Try reaching the upper flight through the new gap with Lyra. Restart and send Lyra to work the winch so Ivo can use the staff to heal her."},
  {"id":"rivet_staff","title":"One rivet in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","convoy"],"rules":"Ivo has one use left on the Rivet staff. Lyra’s sword is worn, Sera’s longbow has broken, and Lyra is wounded.","steps":"Select Ivo and choose Mend gear. Compare using his charge to repair Lyra’s equipped sword, restoring Sera’s longbow in her field pack, or treating Lyra instead."},
@@ -470,6 +471,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   if game.recruit_templates.get("recruit_tem",{}).get("job","")!="Ranger":return false
   if not level.get("ridges",[]).any(func(point):return game.Winch.point(point)==Vector2i(8,3)):return false
  if id=="discord_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="charter_binding":
+  var level=game.content.chapters[setup.chapter]
+  if level.title!="Beneath the Flood Line" or level.deployment<4 or level.map.size()<5 or level.map[4].length()<11:return false
+  if not ["Upper gallery reader","Gallery bow"].all(func(name):return level.enemies.any(func(foe):return foe.name==name)):return false
+  if not ["recruit_meret","recruit_linnet"].all(func(recruit):
+   var template=game.recruit_templates.get(recruit,{})
+   return template.get("job","")=="Warden" and template.get("join",99)<=setup.chapter):return false
  if id=="gate_notebook" and (game.recruit_templates.get("rook",{}).get("family_elder")!="oren" or game.content.chapters.size()<=setup.chapter):return false
  if id=="training_seals" and (game.content.chapters.size()<=setup.chapter or game.training_seals_issued(setup.chapter)!=2):return false
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
@@ -572,6 +580,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.roster:
    if member.id in game.deployed and member.level<14:game.award_xp(member,100*(14-int(member.level))-int(member.xp))
    if member.id=="ivo" and not game.equip(member,"discord_staff"):return false
+ if id=="charter_binding":
+  var staves={"recruit_meret":"vigil_staff","recruit_linnet":"discord_staff"}
+  game.deployed=["lyra","recruit_arden","recruit_meret","recruit_linnet"]
+  for member in game.roster:
+   if staves.has(member.id) and not game.equip(member,staves[member.id]):return false
  if id=="tether_staff":
   game.deployed=["lyra","oren","ivo","recruit_tem"]
   for member in game.roster:
@@ -792,6 +805,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.units:
    var point=placements.get(unit.id,placements.get(unit.name,game.pos(unit)))
    unit.x=point.x;unit.y=point.y
+ elif id=="charter_binding":
+  var placements={"lyra":Vector2i(5,3),"recruit_arden":Vector2i(5,4),"recruit_meret":Vector2i(6,4),"recruit_linnet":Vector2i(9,4),"Upper gallery reader":Vector2i(8,4)}
+  for unit in game.units:
+   var point=placements.get(unit.id,placements.get(unit.name,game.pos(unit)))
+   unit.x=point.x;unit.y=point.y
+   if unit.id=="lyra":unit.hp=unit.max_hp-8
+  game.rewind.begin_phase(game)
  elif id=="tether_staff":
   var placements={"ivo":Vector2i(9,4),"oren":Vector2i(12,6),"recruit_tem":Vector2i(12,5),"East road raider":Vector2i(13,6)}
   for unit in game.units:

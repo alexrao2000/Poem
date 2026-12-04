@@ -1,5 +1,6 @@
 extends Node3D
 # Presentation adapter for authored scenes. The simulation owns all combat outcomes.
+const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
 var pose_name="idle"
 var kind="sword"
 var player: AnimationPlayer
@@ -190,6 +191,11 @@ func number(value) -> bool:
 
 func finish_flourish(duration=.22) -> Tween:
  return pose("victory_flourish",duration) if poses.has("victory_flourish") else null
+
+func select_staff_motion(binding: bool) -> bool:
+ if not player.has_animation(CharterStaff.BINDING):return false
+ poses.merge(CharterStaff.poses(CharterStaff.BINDING if binding else CharterStaff.CLIP),true)
+ return true
 
 func pose(key: String,duration=.18) -> Tween:
  if pose_tween and pose_tween.is_valid():pose_tween.kill()

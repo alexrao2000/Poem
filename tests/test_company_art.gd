@@ -92,7 +92,8 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id=="recruit_arden":await check_arden_cut(actor,rig)
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
-  check_staff_signature(actor,rig,id)
+  for binding in [false,true]:check_staff_signature(actor,rig,id,binding)
+  assert(actor.select_staff_motion(false))
  if id in ["recruit_tem","recruit_arden"] and unit.get("promotion","").is_empty():
   assert(not layer.identity.cloak.anchor.visible,"The fitted base outfit supplies the visible shoulder layers")
   if is_instance_valid(layer.identity.mantle):assert(not layer.identity.mantle.anchor.visible)
@@ -190,11 +191,13 @@ func check_motion(actor,layer,id: String):
   actor.advance_stride(actor.stride_length*.24)
   assert(is_equal_approx(motion.progress(),actor.stride_phase),"A paused stride samples the same cursor as its feet")
 
-func check_staff_signature(actor,rig: Skeleton3D,id: String):
+func check_staff_signature(actor,rig: Skeleton3D,id: String,binding: bool):
  var hand=rig.find_bone("hand_l")
  var shoulder=rig.find_bone("upperarm_l")
  var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
- var clip=actor.player.get_animation(CharterStaff.CLIP)
+ var name_value=CharterStaff.BINDING if binding else CharterStaff.CLIP
+ assert(actor.select_staff_motion(binding) and actor.poses.cast.clip==name_value)
+ var clip=actor.player.get_animation(name_value)
  assert(clip!=null and actor.poses.cast_windup.to==actor.poses.cast.from and actor.poses.cast.to==actor.poses.cast_recover.from)
  for joint in CharterStaff.ARM:
   var track=clip.find_track(NodePath("Armature/Skeleton3D:"+joint),Animation.TYPE_ROTATION_3D)
@@ -204,7 +207,7 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String):
    var next=clip.rotation_track_interpolate(track,step*.01)
    assert(previous.angle_to(next)<.40,id+" keeps the wrist and elbow continuous between keys")
    previous=next
- actor.player.stop();actor.player.play(CharterStaff.CLIP)
+ actor.player.stop();actor.player.play(name_value)
  actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
  var planted=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
  var ready=rig.get_bone_global_pose(hand).origin
@@ -219,7 +222,10 @@ func check_staff_signature(actor,rig: Skeleton3D,id: String):
  actor.player.seek(CharterStaff.RELEASED,true,true);actor.refresh_skeleton()
  var raised=rig.get_bone_global_pose(hand).origin-rig.get_bone_global_pose(shoulder).origin
  var palm=rig.get_bone_global_pose(hand).basis.x
- assert(raised.z>.27 and (raised.y<-.24 and palm.y>.88 if id=="recruit_meret" else raised.y>-.10 and palm.z>.68))
+ if binding:
+  assert(raised.z>.25 and (raised.y>-.22 and palm.y<-.83 if id=="recruit_meret" else raised.y>.02 and raised.x>.20 and palm.z>.65))
+ else:
+  assert(raised.z>.27 and (raised.y<-.24 and palm.y>.88 if id=="recruit_meret" else raised.y>-.10 and palm.z>.68))
 
 func check_sable_brace(actor,rig: Skeleton3D):
  var guard=actor.socket_node("guard")

@@ -8,6 +8,7 @@ const ROT=Animation.TYPE_ROTATION_3D
 const POS=Animation.TYPE_POSITION_3D
 const SCL=Animation.TYPE_SCALE_3D
 const CLIP="CharterStaffPrayer"
+const BINDING="CharterStaffBinding"
 const PREPARED=.36
 const RELEASED=.54
 const FINISH=1.08
@@ -32,12 +33,29 @@ const LINNET=[
  [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
 const GESTURES={"recruit_meret":MERET,"recruit_linnet":LINNET}
+const MERET_BINDING=[
+ [0.0,Vector3.ZERO,Vector3.BACK,Vector3.UP,Vector3.ZERO,0.0],
+ [.15,Vector3(.08,-.22,.22),Vector3(.16,.86,.44),Vector3(.51,.12,.87),Vector3(.00,-.07,.02),.72],
+ [PREPARED,Vector3(.12,.085,.254),Vector3(.22,.94,.20),Vector3(.14,-.25,.96),Vector3(-.04,-.13,.036),1.0],
+ [RELEASED,Vector3(.15,-.145,.355),Vector3(.24,.23,.94),Vector3(.03,-.97,.24),Vector3(.14,-.06,.04),1.0],
+ [.72,Vector3(.14,-.194,.28),Vector3(.13,-.04,.99),Vector3(.17,-.98,-.06),Vector3(.10,-.04,.02),.90],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const LINNET_BINDING=[
+ [0.0,Vector3.ZERO,Vector3.BACK,Vector3.UP,Vector3.ZERO,0.0],
+ [.16,Vector3(.04,-.085,.24),Vector3(-.34,.86,.34),Vector3(.39,-.03,.92),Vector3(-.035,.07,-.03),.74],
+ [PREPARED,Vector3(.145,.105,.247),Vector3(.35,.91,.15),Vector3(.43,-.30,.85),Vector3(-.10,.07,-.07),1.0],
+ [RELEASED,Vector3(.275,.06,.335),Vector3(.69,.64,.35),Vector3(.13,-.55,.83),Vector3(-.046,.22,-.11),1.0],
+ [.72,Vector3(.224,.020,.30),Vector3(.60,.61,.51),Vector3(.12,-.53,.84),Vector3(-.025,.18,-.08),.94],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const BINDINGS={"recruit_meret":MERET_BINDING,"recruit_linnet":LINNET_BINDING}
 
-static func poses() -> Dictionary:
+static func poses(clip=CLIP) -> Dictionary:
  return {
-  "cast_windup":{"clip":CLIP,"from":0.0,"to":PREPARED},
-  "cast":{"clip":CLIP,"from":PREPARED,"to":RELEASED},
-  "cast_recover":{"clip":CLIP,"from":RELEASED,"to":FINISH}
+  "cast_windup":{"clip":clip,"from":0.0,"to":PREPARED},
+  "cast":{"clip":clip,"from":PREPARED,"to":RELEASED},
+  "cast_recover":{"clip":clip,"from":RELEASED,"to":FINISH}
  }
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> String:
@@ -49,6 +67,16 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> Str
   return "The Charter staff motions need the Warden's ready pose, shoulders and hands."
  var before=[]
  for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
+ var prayer=author_clip(ready,opened,rig,arm,chest,neck,GESTURES[id])
+ var binding=author_clip(ready,opened,rig,arm,chest,neck,BINDINGS[id])
+ for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
+ rig.force_update_all_bone_transforms()
+ var library=player.get_animation_library("")
+ if library.add_animation(CLIP,prayer)!=OK or library.add_animation(BINDING,binding)!=OK:
+  return "Could not add the Charter staff clips."
+ return ""
+
+static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: Array,chest: int,neck: int,gesture: Array) -> Animation:
  var authored=Animation.new();authored.length=FINISH
  var tracks=[];var fingers={}
  for index in ready.get_track_count():
@@ -75,7 +103,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> Str
   if is_equal_approx(time,last):continue
   last=time
   Pose.sample(ready,tracks,rig,0.0)
-  var key=sample_key(GESTURES[id],time,home.basis.orthonormalized())
+  var key=sample_key(gesture,time,home.basis.orthonormalized())
   var opening: float=key[3]
   if opening>0.0:
    var tilt: Vector3=key[2]
@@ -97,9 +125,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> Str
     POS:authored.position_track_insert_key(track,time,rig.get_bone_pose_position(bone))
     ROT:authored.rotation_track_insert_key(track,time,rig.get_bone_pose_rotation(bone))
     SCL:authored.scale_track_insert_key(track,time,rig.get_bone_pose_scale(bone))
- for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
- rig.force_update_all_bone_transforms()
- return "Could not add the Charter staff clip." if player.get_animation_library("").add_animation(CLIP,authored)!=OK else ""
+ return authored
 
 static func sample_key(gesture: Array,time: float,rest: Basis) -> Array:
  for index in range(1,gesture.size()):

@@ -4,6 +4,9 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const ActionRange=preload("res://scripts/action_range.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Imported=preload("res://scripts/imported_fighter.gd")
+const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
+const Camera=preload("res://scripts/combat_camera.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func run():
@@ -38,8 +41,55 @@ func run():
  assert(not staff.has("frozen") and not staff.has("silenced") and game.StaffArts.name_for(game,staff)=="Freeze")
  await verify_sleep()
  await verify_discord()
+ await verify_charter_binding(content)
  print("PASS: all five status invocations, visible hit odds, one saved roll per hostile cast, resisted effects, finite charges, Restore and Warm Granary save compatibility")
  quit()
+
+func verify_charter_binding(content: Dictionary):
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-charter-binding-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ app.preferences.values.character_models="revised"
+ app.preferences.values.combat="all"
+ app.preferences.values.auto_end=false
+ var game=Rules.new(content);app.game=game
+ var orders=[
+  {"caster":Vector2i(6,4),"recipient":Vector2i(8,4),"status":"frozen"},
+  {"caster":Vector2i(9,4),"recipient":Vector2i(10,3),"status":"disoriented"},
+  {"caster":Vector2i(6,4),"recipient":Vector2i(5,3),"status":""},
+ ]
+ for order in orders:
+  assert(Debug.start(game,"charter_binding",112))
+  app.make_map();app.show_battle()
+  var caster=game.at(order.caster);var recipient=game.at(order.recipient)
+  var restorative=order.status.is_empty()
+  var old_hp=recipient.hp;var rng=game.rng.state
+  app.click_tile(order.caster)
+  if restorative:app.click_tile(order.recipient)
+  else:app.cast_staff_art(recipient,order.recipient)
+  var sampled=false
+  var observed_seal=[false]
+  var tracking=false
+  var expires=Time.get_ticks_msec()+9000
+  while app.busy and Time.get_ticks_msec()<expires:
+   await process_frame
+   for actor in app.stage.get_children():
+    if not actor is Imported or actor.pose_name!="cast" or actor.kind!="staff":continue
+    assert(actor.player.assigned_animation==(CharterStaff.CLIP if restorative else CharterStaff.BINDING))
+    sampled=true
+   var effect=app.stage.get_node_or_null("CombatHeal")
+   if is_instance_valid(effect) and not tracking:
+    assert(not effect.has_arrived)
+    var view=app.stage.get_children().filter(func(node):return node is Camera)[0]
+    effect.arrived.connect(func():
+     assert(view.subject_coverage==Vector2(0,1) and effect.amount.visible)
+     observed_seal[0]=true,CONNECT_ONE_SHOT)
+    tracking=true
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  assert(sampled and observed_seal[0] and not app.busy and caster.acted and game.rng.state==rng,"The %s order plays and returns without spending a combat roll" % order.status)
+  assert(recipient.hp>old_hp if restorative else recipient.hp==old_hp and game.Conditions.has(game,recipient,order.status))
+ print("PASS: Meret’s Freeze and Linnet’s Discord select their binding motions, while the same Vigil staff uses the prayer for healing")
+ await Shutdown.dispose(app)
 
 func verify_sleep():
  var app=load("res://main.tscn").instantiate()
