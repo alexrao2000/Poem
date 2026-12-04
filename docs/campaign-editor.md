@@ -60,6 +60,8 @@ Enable **Field ferries** under **Rules**. In **Story → Tile events**, place a 
 
 Set **Far-bank light radius** on a storybook ink road to reveal the landing and its surroundings after the crossing is painted. Set it to zero for an ordinary road. Enable fog support on the battlefield and **Fog and scouting** in Rules to play with the light. The southern nib on the second river in **The Last Margin** gives you a working example.
 
+Set **Turns before ink fades** to make a painted crossing temporary. Zero keeps the ink in place. The span and its light disappear at the start of the specified player turn if the road is clear. Units, downed allies, civilians, and an undelivered dispatch can hold the span open until the next turn. Any ally can redraw it at the well. The north nib in chapter two of **The Binder’s Folio** gives the company two turns of light.
+
 In Battle, **Ink well access** outlines opening wells in teal and wells reached after a crossing in gold. Red outlines mark a well with no approach or an invalid crossing. The count updates as you edit terrain and tile events.
 
 Choose **Tile events** in the Battle map’s tool list and select a square to open its event in Story. Selecting an empty square creates a tile event there. The keyboard cursor and Enter open the same editor. In Story, **Show on map** returns to the selected event’s square, including events that follow a route pin.

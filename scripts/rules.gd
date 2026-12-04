@@ -54,6 +54,8 @@ var evacuated: Array=[]
 var enemy_waves: Array = []
 var staff_lights: Array[Vector2i]=[]
 var scouting_reports: Dictionary={}
+var ink_deadlines: Dictionary={}
+var faded_ink_roads: Array=[]
 var deployed: Array = []
 var formation_order: Array = []
 var rng := RandomNumberGenerator.new()
@@ -178,6 +180,7 @@ func new_campaign(permadeath_enabled=false):
 	enemy_waves.clear()
 	staff_lights.clear()
 	scouting_reports.clear()
+	ink_deadlines.clear();faded_ink_roads.clear()
 	completed = false
 	story_seen.clear()
 	supports.state.clear();battle_supports.clear()
@@ -445,6 +448,7 @@ func start_battle():
 	rewind.reset()
 	staff_lights.clear()
 	scouting_reports.clear()
+	ink_deadlines.clear();faded_ink_roads.clear()
 	last_surge.clear()
 	last_venom.clear()
 	Raids.reset_transit(self)
@@ -1134,6 +1138,7 @@ func advance_chapter():
 	civilian_tiles.clear();dispatch={}
 	staff_lights.clear()
 	scouting_reports.clear()
+	ink_deadlines.clear();faded_ink_roads.clear()
 	var next=Forks.next_chapter(self)
 	if next>chapter+1:
 		for id in trials.injuries:
@@ -1175,6 +1180,7 @@ func next_player_turn() -> Array:
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
 		var recovery=defensive_terrain(u,pos(u)).heal
 		if u.hp>0 and recovery>0 and not Press.part(u):u.hp=mini(u.max_hp,u.hp+recovery)
+	faded_ink_roads=Winch.fade_ink_roads(self)
 	bring_in_enemy_waves()
 	Fog.record_reports(self)
 	rewind.begin_phase(self)
@@ -1337,6 +1343,7 @@ func save_data(stage: String,include_rewind=true) -> Dictionary:
 	if stage=="battle" and not enemy_waves.is_empty():saved.enemy_waves=enemy_waves
 	if stage=="battle" and not staff_lights.is_empty():saved.staff_lights=staff_lights.map(func(tile):return [tile.x,tile.y])
 	if stage=="battle" and not scouting_reports.is_empty():saved.scouting_reports=scouting_reports.duplicate(true)
+	if stage=="battle" and not ink_deadlines.is_empty():saved.ink_deadlines=ink_deadlines.duplicate()
 	if stage=="battle" and standard_hold_turn>0:saved.standard_hold_turn=standard_hold_turn
 	if stage=="battle" and include_rewind:
 		rewind.protect(self)
@@ -1465,6 +1472,7 @@ func valid_current_save(data) -> bool:
 	if not Outcomes.valid_commander_history(content.chapters,data.get("story_seen",[])):return false
 	if not Fog.valid_relay_history(self,data.get("story_seen",[])):return false
 	if not Winch.valid_history(content.chapters,data.get("story_seen",[])):return false
+	if not Winch.valid_ink_deadlines(data,content.chapters[int(data.chapter)]):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	var ids={}
 	var company_captains={}
@@ -1651,6 +1659,8 @@ func restore_save(data) -> String:
 		if has_save_header(data.trials.get("checkpoint")):Skills.restore_starting_skills(self,data.trials.checkpoint)
 	rewind.from_data(data.get("rewind",{}))
 	last_venom.clear()
+	ink_deadlines=data.get("ink_deadlines",{})
+	faded_ink_roads.clear()
 	bell_uses=data.get("bell_uses",{})
 	wall_damage=data.get("wall_damage",{})
 	surrenders=data.get("surrenders",{})

@@ -1754,6 +1754,13 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     light.name="EditorInkRoadLight"
     light.tooltip_text="Tiles around the far bank that stay scouted after the road is painted. Zero leaves the road unlit."
     field_label(panel,"Far-bank light radius",light)
+    var ink_turns=spin(gate.get("ink_turns",0),0,Draft.Rules.Winch.MAX_INK_TURNS,func(value):
+     if value==0:gate.erase("ink_turns")
+     else:gate.ink_turns=int(value)
+     changed())
+    ink_turns.name="EditorInkRoadTurns"
+    ink_turns.tooltip_text="Player turns until the ink fades. Zero keeps the road open. An occupied road stays open until a later turn."
+    field_label(panel,"Turns before ink fades",ink_turns)
     var erasers=[""]+Draft.Rules.Winch.eraser_names(layout)
     var assigned=gate.get("eraser","")
     if assigned not in erasers:erasers.append(assigned)

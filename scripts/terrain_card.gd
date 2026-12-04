@@ -171,6 +171,8 @@ func inspect(game,point: Vector2i,selected=null):
    dialogue.text+="\n%s · %d new %s"%[reach,count,"tile" if count==1 else "tiles"]
  dialogue.visible=not events.is_empty()
  if known:
+  var ink_deadline=game.Winch.ink_deadline_at(game,point)
+  if ink_deadline>0:detail.text+="\nInk fades on turn %d if clear"%ink_deadline
   var ink_banks=game.Winch.ink_banks(game,point)
   if not ink_banks.is_empty():
    var problem=game.Winch.blot_problem(game,ink_banks[0])

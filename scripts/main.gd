@@ -1129,7 +1129,7 @@ func title_chronicles() -> Dictionary:
 		var folio=CampaignDraftModel.new()
 		folio.load_binders_folio_template()
 		binders_folio_template=folio.compile()
-		binders_folio_template.content.prior_charter_signatures=["3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f","2a50f378b6d3734e51f4792959cbccd8c06277c281c2759130914b777b478faa"]
+		binders_folio_template.content.prior_charter_signatures=["f35fc9e0dd8ccf3b3b89d8b7d0e332d7ff5b7a8ef6f82d938e510e7a52b3fdf1","3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f","2a50f378b6d3734e51f4792959cbccd8c06277c281c2759130914b777b478faa"]
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Scout the darkened page and paint roads across rivers of ink."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -2186,6 +2186,8 @@ func update_side():
 				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%floodgate.floodgate.length
 				if linked:lever.tooltip_text+="\nLifts the copper-marked crossing." if problem.is_empty() else "\n"+problem
 				var ink_radius=int(floodgate.floodgate.get("light_radius",0))
+				if floodgate.floodgate.has("ink_turns"):
+					lever.tooltip_text+="\nInk fades on turn %d if the span is clear."%(game.turn+int(floodgate.floodgate.ink_turns))
 				if ink and game.Fog.active(game):
 					lever.tooltip_text+="\nKeeps the crossing and landing in sight."
 					if ink_radius>0:lever.tooltip_text+=" Far-bank light radius: %d."%ink_radius
@@ -2998,7 +3000,8 @@ func lower_floodgate():
 	highlight()
 	var warning="" if repaint else game.site_reserve_warning(site)
 	var ink_risk=game.Winch.eraser_warning(game,site)
-	if before_sight==null:
+	var deadline=int(game.ink_deadlines.get(site.id,0))
+	if before_sight==null and deadline==0:
 		if not ink_risk.is_empty():show_notice(ink_risk,3.2)
 		elif warning.is_empty():
 			show_notice("The ink has dried. Both armies can cross." if ink else "Decks switched. The old span is raised." if linked else "Deck lowered. Both armies can cross.")
@@ -3009,6 +3012,9 @@ func lower_floodgate():
 		report="The ink lights the far bank." if int(site.floodgate.get("light_radius",0))>0 else "Road painted. Both armies can cross."
 		if not ink_risk.is_empty():report+=" "+ink_risk
 		elif not warning.is_empty():report+=" "+warning+"."
+	if deadline>0:
+		report=("Road painted. " if report.is_empty() else report+" ")+"Ink fades on turn %d if clear."%deadline
+		if before_sight==null:show_notice(report)
 	await finish_action(before_sight,report)
 
 func present_linked_decks(site: Dictionary):
@@ -3534,6 +3540,7 @@ func end_turn(resuming=false):
 		var figure=pieces.get_node_or_null("Civilian_"+travel.id)
 		if is_instance_valid(figure) and travel.from!=travel.to:
 			await figure.walk(map_position(travel.to)).finished
+	if not game.faded_ink_roads.is_empty():await present_fading_ink()
 	sync_field_rain()
 	update_side();refresh_pieces();highlight()
 	for travel in travels:
@@ -3560,8 +3567,20 @@ func end_turn(resuming=false):
 	await present_reserve_arrivals(arrived_reserves(pending))
 	await show_terrain_recovery(recovery_before)
 	show_venom_losses()
+	if not game.faded_ink_roads.is_empty():
+		show_notice("The ink road faded. Draw it again at the well." if game.faded_ink_roads.size()==1 else "The ink roads faded. Draw them again at the wells.",3.2)
 	busy=false;update_side()
 	persist_campaign("battle")
+
+func present_fading_ink():
+	var sites=game.faded_ink_roads
+	skip_combat=false
+	battle_hint.text="Tab · Skip fading ink";arrange_battle_hint()
+	var span: Array=sites.reduce(func(tiles,site):return tiles+game.Winch.water_span(site),[])
+	await frame_map_action(span.map(func(tile):return {"x":tile.x,"y":tile.y}))
+	await scenery.Storybook.fade_crossings(world,span,func():return skip_combat)
+	rebuild_terrain_map(true)
+	skip_combat=false
 
 func show_venom_losses():
 	var report=PackedStringArray()

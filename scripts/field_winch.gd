@@ -7,6 +7,7 @@ const IRON=Color("45545a")
 const FLOOD_DIRECTIONS={"east":Vector2i.RIGHT,"south":Vector2i.DOWN,"west":Vector2i.LEFT,"north":Vector2i.UP}
 const MIN_SPAN=2
 const MAX_SPAN=6
+const MAX_INK_TURNS=9
 const BLOT_PREFIX="ink_blotted_"
 const RAISED_PREFIX="deck_raised_"
 const RAISED_ANGLE=1.39
@@ -49,6 +50,40 @@ static func blot_token(index: int,site: Dictionary) -> String:
 static func deck_open(index: int,site: Dictionary,seen: Array) -> bool:
  return "site_scene_%d_%s"%[index,site.id] in seen and blot_token(index,site) not in seen
 
+static func ink_deadline_at(game,tile: Vector2i) -> int:
+ if game.ink_deadlines.is_empty():return 0
+ for site in game.info().get("site_scenes",[]):
+  if game.ink_deadlines.has(site.id) and (tile==point(site.position) or spans_tile(site,tile) or tile==far_bank(site)):
+   return int(game.ink_deadlines[site.id])
+ return 0
+
+static func fade_ink_roads(game) -> Array:
+ var faded=[]
+ if game.ink_deadlines.is_empty():return faded
+ for site in game.info().get("site_scenes",[]):
+  var deadline=int(game.ink_deadlines.get(site.id,0))
+  if deadline==0 or deadline>game.turn:continue
+  if crossing_clearance(game,water_span(site),false).is_empty():
+   close_ink_road(game,site)
+   faded.append(site)
+  else:game.ink_deadlines[site.id]=game.turn+1
+ return faded
+
+static func valid_ink_deadlines(data: Dictionary,level: Dictionary) -> bool:
+ var deadlines=data.get("ink_deadlines",{})
+ if not deadlines is Dictionary:return false
+ if deadlines.is_empty():return true
+ if data.stage!="battle" or level.get("field_setting","")!="storybook":return false
+ var permitted={}
+ for site in level.get("site_scenes",[]):
+  var duration=int(site.get("floodgate",{}).get("ink_turns",0))
+  if duration>0 and deck_open(int(data.chapter),site,data.get("story_seen",[])):permitted[site.id]=duration
+ for id in deadlines:
+  var deadline=deadlines[id]
+  if not permitted.has(id) or not (deadline is int or deadline is float) or not is_finite(deadline):return false
+  if deadline!=floorf(deadline) or deadline<=data.turn or deadline>data.turn+permitted[id]:return false
+ return true
+
 static func ink_banks(game,tile: Vector2i) -> Array:
  if not game.trials.flags.ink_blotting or not game.trials.flags.engineering or game.info().get("field_setting","")!="storybook":return []
  return game.info().get("site_scenes",[]).filter(func(site):
@@ -82,8 +117,12 @@ static func crossing_clearance(game,span: Array[Vector2i],require_sight: bool) -
 
 static func blot(game,unit: Dictionary,site: Dictionary) -> bool:
  if site not in blot_controls(game,unit) or not blot_problem(game,site).is_empty() or not game.wait_unit(unit):return false
- game.story_seen.append(blot_token(game.chapter,site))
+ close_ink_road(game,site)
  return true
+
+static func close_ink_road(game,site: Dictionary):
+ game.story_seen.append(blot_token(game.chapter,site))
+ game.ink_deadlines.erase(site.id)
 
 static func eraser_names(level: Dictionary) -> Array:
  var roster=level.enemies+level.get("hard_enemies",[])
@@ -131,7 +170,7 @@ static func enemy_ink_road(game,unit: Dictionary,options: Dictionary,free: Array
 static func enemy_blot(game,unit: Dictionary,site: Dictionary) -> bool:
  var tile: Vector2i=game.pos(unit)
  if game.at(tile)!=unit or enemy_ink_road(game,unit,{tile:0},[tile])!=site or not game.wait_unit(unit):return false
- game.story_seen.append(blot_token(game.chapter,site))
+ close_ink_road(game,site)
  return true
 
 static func valid_history(chapters: Array,seen: Array) -> bool:
@@ -184,6 +223,7 @@ static func lower(game,unit: Dictionary) -> Dictionary:
   game.story_seen.append(game.site_scene_token(site))
   if site.floodgate.has("raises"):game.story_seen.append(raised_token(game.chapter,site.id))
   game.supports.earn(game,unit)
+ if site.floodgate.has("ink_turns"):game.ink_deadlines[site.id]=game.turn+int(site.floodgate.ink_turns)
  unit.acted=true
  return site
 

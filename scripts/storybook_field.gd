@@ -407,6 +407,17 @@ static func blot_crossing(scenery,parent: Node3D,site: Dictionary,from_far: bool
  if motion.is_running():motion.kill()
  parent.remove_child(pad);pad.queue_free()
 
+static func fade_crossings(parent: Node3D,span: Array,skip_requested: Callable):
+ if skip_requested.call():return
+ var fade=parent.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+ for tile in span:
+  var stroke=parent.get_node_or_null(ink_name(tile)+"/Stroke")
+  if stroke==null:continue
+  fade.tween_property(stroke,"scale:z",.02,.56)
+  fade.tween_property(stroke,"position:y",-.035,.56)
+ while fade.is_running() and not skip_requested.call():await parent.get_tree().process_frame
+ if fade.is_running():fade.kill()
+
 static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float):
  var paper=page_material(Vector2(34,18),false)
  scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"

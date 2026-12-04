@@ -34,6 +34,10 @@ const FOLIO_ESCORT={"id":"folio_margin_engraver","title":"The map beneath the in
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","civilians","evacuation","ink_blotting","tactical_rewind"],
  "rules":"The Last Margin · Oren is at the gilded nib. Elsi is beside him, and the Slit keeper is hidden beyond the river.",
  "steps":"Have Oren draw an ink road. Send Sera and Lyra across to clear the Slit keeper and cover Elsi. Keep the company on the page until she reaches the far bank."}
+const FOLIO_FADE={"id":"folio_fading_ink","title":"Two turns of ink","chapter":1,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","evacuation","tactical_rewind"],
+ "rules":"The Last Margin · Oren is at the north nib. His road will light the far bank for two turns.",
+ "steps":"Have Oren draw the road to reveal the Margin bow. Inspect the road to see when it fades. End two phases with the span empty, then draw it again when the fog returns."}
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
  {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Use the single wagon warrant at either site, and have Arden read the bell order to recall the Terrace levy. Tem can duel the Terrace watch from three tiles away. The copper proof has opened the crossing ahead of Linnet."},
@@ -150,6 +154,7 @@ static func choices(game) -> Array:
   var setups=FOLIO_SETUPS.duplicate()
   if has_ink_eraser(game):setups.append(FOLIO_ERASER)
   if has_margin_engraver(game):setups.append(FOLIO_ESCORT)
+  if has_fading_ink(game):setups.append(FOLIO_FADE)
   return setups
  return SETUPS+[GREYWOOD_RAIN] if has_greywood_rain(game) else SETUPS
 
@@ -174,11 +179,21 @@ static func has_margin_engraver(game) -> bool:
  return level.get("field_setting","")=="storybook" and level.get("deployment",0)==4 and level.get("site_scenes",[]).any(func(site):
   return site.id=="margin_engraver" and site.has("escort") and game.Civilians.point(site.position)==Vector2i(23,17) and game.Civilians.point(site.escort.shelter)==Vector2i(29,17))
 
+static func has_fading_ink(game) -> bool:
+ if game.content.chapters.size()<2:return false
+ var level=game.content.chapters[1]
+ if level.get("field_setting","")!="storybook" or level.deployment!=4:return false
+ return level.get("site_scenes",[]).any(func(site):
+  return site.id=="seam_nib" and site.get("floodgate",{}).get("ink_turns",0)==2 and game.Winch.point(site.position)==Vector2i(24,10))
+
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
- if id==FOLIO_ESCORT.id and (not has_margin_engraver(game) or not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter)):return false
+ if id in [FOLIO_ESCORT.id,FOLIO_FADE.id]:
+  if not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  if id==FOLIO_ESCORT.id and not has_margin_engraver(game):return false
+  if id==FOLIO_FADE.id and not has_fading_ink(game):return false
  if setup in FOLIO_SETUPS or id==FOLIO_ERASER.id:
   var level=game.content.chapters[0]
   if id==FOLIO_ERASER.id and not has_ink_eraser(game):return false
@@ -589,7 +604,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
- if setup in FOLIO_SETUPS or id==FOLIO_ESCORT.id:game.deployed.assign(FOLIO_COMPANY.keys())
+ if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id]:game.deployed.assign(FOLIO_COMPANY.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -808,6 +823,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=positions[unit.id];unit.x=tile.x;unit.y=tile.y
   game.story_seen.append(game.site_scene_token({"id":"lower_well"}))
   game.turn=6
+  game.rewind.begin_phase(game)
+ elif id==FOLIO_FADE.id:
+  var positions={"lyra":Vector2i(23,11),"oren":Vector2i(24,10),"sera":Vector2i(23,9),"ivo":Vector2i(23,10)}
+  for unit in game.living("player"):
+   var tile=positions[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.story_seen.append(game.site_scene_token({"id":"upper_well"}))
   game.rewind.begin_phase(game)
  elif id=="beacon_scouting_ridge":
   var placements={"lyra":Vector2i(5,4),"oren":Vector2i(4,4),"ivo":Vector2i(6,4),"recruit_tem":Vector2i(7,3)}

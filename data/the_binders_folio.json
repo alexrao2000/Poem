@@ -49,7 +49,15 @@
     ]
   },
   "second_route_position": [0.72, 0.42],
-  "second_brief": "Paint one road across each river and bring the company out. With Escort civilians on, Elsi waits south of the seam. The gilded road is her quickest way out. Clear the far bank and stay close while she crosses.",
+  "second_brief": "Paint a road across each river. The north nib lights the exit approach, but its ink fades after two turns once the span is clear. The southern road stays open. With Escort civilians on, use it to get Elsi across.",
+  "fading_road": {
+    "id": "seam_nib",
+    "floodgate": {"direction": "east", "length": 3, "light_radius": 3, "ink_turns": 2},
+    "lines": [
+      {"speaker": "narrator", "text": "The ink burns bright enough to show the archer on the far bank. At the seam, the Binder tips an empty pen against the page. A drop of your road climbs into it."},
+      {"speaker": "lyra", "text": "Two turns, maybe. Cover the far bank while the rest of us cross.", "when_absent": [{"speaker": "narrator", "text": "The brush leaves enough ink for two turns. The road holds while someone stands on it."}]}
+    ]
+  },
   "second_escort": {
     "id": "margin_engraver",
     "position": [23, 17],

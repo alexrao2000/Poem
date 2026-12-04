@@ -332,6 +332,8 @@ func load_binders_folio_template():
  second.level.map[folio.narrow_river.row]=row.substr(0,column)+folio.narrow_river.terrain+row.substr(column+folio.narrow_river.terrain.length())
  second.level.route_position=folio.second_route_position
  second.level.tactical_brief=folio.second_brief
+ for site in second.level.site_scenes:
+  if site.id==folio.fading_road.id:site.merge(folio.fading_road,true)
  second.level.site_scenes.append(folio.second_escort)
  for recruit in data.recruits:
   if folio.epilogues.has(recruit.id):recruit.ending=folio.epilogues[recruit.id]
@@ -800,6 +802,7 @@ func site_scenes_valid(scenes) -> bool:
    var gate=scene.floodgate
    if not gate is Dictionary or gate.get("direction") not in Rules.Winch.FLOOD_DIRECTIONS or not integer(gate.get("length"),Rules.Winch.MIN_SPAN,Rules.Winch.MAX_SPAN):return false
    if gate.has("light_radius") and not integer(gate.light_radius,1,Rules.Fog.SIGNAL_MAX):return false
+   if gate.has("ink_turns") and not integer(gate.ink_turns,1,Rules.Winch.MAX_INK_TURNS):return false
    if gate.has("eraser") and (not valid_text(gate.eraser,80) or gate.eraser.strip_edges().is_empty()):return false
    if gate.has("raises") and not point_valid(gate.raises):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
@@ -1121,6 +1124,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    var control=Rules.Winch.point(site.position)
    if site.floodgate.has("light_radius") and (not folio or not Rules.Fog.supports_fog(level)):
     return "Far-bank light needs a storybook battlefield with fog support."
+   if site.floodgate.has("ink_turns") and not folio:return "Only storybook ink roads can fade."
    if site.floodgate.has("eraser") and (not folio or site.floodgate.eraser not in Rules.Winch.eraser_names(level)):
     return "Assign the ink eraser to a uniquely named mobile enemy in the opening or reserve roster."
    if flood_controls.has(control):return "Give each floodgate its own control tile."
