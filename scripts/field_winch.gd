@@ -12,6 +12,7 @@ const MAX_INK_TURNS=9
 const BLOT_PREFIX="ink_blotted_"
 const RAISED_PREFIX="deck_raised_"
 const RAISED_ANGLE=1.39
+const TWO_SIDED_DOOR="two_sided_door"
 
 static func point(coords: Array) -> Vector2i:
  return Vector2i(coords[0],coords[1])
@@ -26,9 +27,22 @@ static func paper_door(level: Dictionary,site: Dictionary) -> bool:
  return absi(step.x)+absi(step.y)==1 and bounds.has_point(wall) and bounds.has_point(far) and level.map[wall.y][wall.x]=="#" and level.map[far.y][far.x] not in ["#","~"]
 
 static func paper_control(game,unit: Dictionary) -> Dictionary:
- if unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return {}
- for site in game.site_events_at(game.pos(unit)):
-  if paper_door(game.info(),site):return site
+ if game.phase!="player" or unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return {}
+ return paper_door_at(game,game.pos(unit))
+
+static func door_end(site: Dictionary) -> Vector2i:
+ return point(site.opens_tile)*2-point(site.position)
+
+static func reverse_door(site: Dictionary) -> Dictionary:
+ var opposite=door_end(site)
+ return site.merged({"position":[opposite.x,opposite.y]},true)
+
+static func paper_door_at(game,tile: Vector2i) -> Dictionary:
+ if not game.trials.flags.engineering or game.info().get("field_setting","")!="storybook":return {}
+ for site in game.available_site_scenes():
+  if not paper_door(game.info(),site):continue
+  if tile==point(site.position):return site
+  if site.get(TWO_SIDED_DOOR,false) and tile==door_end(site):return reverse_door(site)
  return {}
 
 static func draw_door(game,unit: Dictionary) -> Dictionary:

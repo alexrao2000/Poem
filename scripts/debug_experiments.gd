@@ -104,6 +104,11 @@ const FOLIO_COVER={"id":"folio_unbound_cover","title":"One road through the cove
  "rules":"The Unbound Cover · Oren has reached the north well. Lyra is at the south well. Both draw from one charge of copper ink.",
  "steps":"Preview and draw the north road with Oren to reveal the Copper watch. Check the dry south well. Use Phase recall to try the sheltered southern crossing with Lyra."}
 const COVER_COMPANY={"lyra":Vector2i(13,16),"oren":Vector2i(13,7),"sera":Vector2i(11,7),"ivo":Vector2i(12,15)}
+const FOLIO_PAIRED_DOOR={"id":"folio_paired_door","title":"A brush on each side","chapter":2,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","tactical_rewind"],
+ "rules":"The Unbound Cover · The company took the south copper road. Oren is at the brush behind the folded wall.",
+ "steps":"Select Oren and preview Draw a door. The shortcut opens for both armies and reveals the Compositor. Use Phase recall to close the fold and clear the new chart entries."}
+const PAIRED_DOOR_COMPANY={"lyra":Vector2i(21,12),"oren":Vector2i(22,12),"sera":Vector2i(21,13),"ivo":Vector2i(23,13)}
 const NEEDLE_SCOUTS={"lyra":Vector2i(6,4),"oren":Vector2i(7,2),"sera":Vector2i(6,2),"ivo":Vector2i(6,3)}
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
@@ -271,6 +276,7 @@ static func choices(game) -> Array:
   if has_ink_tide(game):setups.append(FOLIO_TIDE)
   if has_endpaper(game):setups.append(FOLIO_ENDPAPER)
   if has_cover(game):setups.push_front(FOLIO_COVER)
+  if has_paired_door(game):setups.push_front(FOLIO_PAIRED_DOOR)
   return setups
  return SETUPS+[GREYWOOD_RAIN] if has_greywood_rain(game) else SETUPS
 
@@ -421,8 +427,16 @@ static func has_cover(game) -> bool:
  var wells=level.get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).get("ink_supply","")=="Copper ink")
  return wells.any(func(site):return game.Winch.point(site.position)==COVER_COMPANY.oren) and wells.any(func(site):return game.Winch.point(site.position)==COVER_COMPANY.lyra)
 
+static func has_paired_door(game) -> bool:
+ if not has_cover(game):return false
+ var level=game.authored_chapters[FOLIO_PAIRED_DOOR.chapter]
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ if not PAIRED_DOOR_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ return level.get("site_scenes",[]).any(func(site):
+  return site.id=="compositor_door" and site.get(game.Winch.TWO_SIDED_DOOR,false) and game.Winch.paper_door(level,site) and game.Winch.door_end(site)==PAIRED_DOOR_COMPANY.oren)
+
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_PAIRED_DOOR,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if id==FOLIO_OPENING_FORK.id and not has_opening_ink_fork(game):return false
  if matches.is_empty():return false
  var setup=matches[0]
@@ -434,6 +448,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_TIDE.id and not has_ink_tide(game):return false
  if id==FOLIO_ENDPAPER.id and not has_endpaper(game):return false
  if id==FOLIO_COVER.id and not has_cover(game):return false
+ if id==FOLIO_PAIRED_DOOR.id and not has_paired_door(game):return false
  if id==FOLIO_RUNNER.id and not has_runner_well(game):return false
  if id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id]:
   if not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
@@ -1008,7 +1023,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
  if setup in FOLIO_SETUPS or id in [FOLIO_RUNNER.id,FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
- if id==FOLIO_COVER.id:game.deployed.assign(COVER_COMPANY.keys())
+ if id in [FOLIO_COVER.id,FOLIO_PAIRED_DOOR.id]:game.deployed.assign(COVER_COMPANY.keys())
  if id=="needle_catwalk_fog":game.deployed.assign(NEEDLE_SCOUTS.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
@@ -1346,6 +1361,16 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=COVER_COMPANY[unit.id]
    unit.x=tile.x;unit.y=tile.y
   game.rewind.begin_phase(game)
+ elif id==FOLIO_PAIRED_DOOR.id:
+  game.story_seen.append(game.site_scene_token({"id":"cover_south_well"}))
+  for unit in game.living("player"):
+   var tile=PAIRED_DOOR_COMPANY[unit.id]
+   unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):
+   if enemy.name=="Compositor":enemy.x=22;enemy.y=9
+  game.scouted_ground.clear();game.scouting_reports.clear()
+  game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
  elif id=="needle_catwalk_fog":
   for unit in game.living("player"):
    var tile=NEEDLE_SCOUTS[unit.id];unit.x=tile.x;unit.y=tile.y
@@ -1574,7 +1599,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=GREYWOOD_RAIN_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
   game.scouting_reports.clear()
-  game.Fog.record_reports(game)
+  game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
  elif id=="reed_south_approach":
   var placements={"lyra":Vector2i(4,11),"oren":Vector2i(4,9),"ivo":Vector2i(3,10),"tarin":Vector2i(3,11)}

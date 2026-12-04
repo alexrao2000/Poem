@@ -296,6 +296,7 @@ func verify_scouting_reports(app):
  app.game=game;app.make_map();app.show_battle()
  assert(game.move_unit(scout,Vector2i(7,10)) and game.Fog.known(game,original))
  assert(app.checkpoint_action("move") and not game.scouting_reports.has(patrol.id))
+ assert(not game.scouted_ground.has(original))
  assert(game.undo_move(scout) and not game.Fog.known(game,original))
  app.click_tile(game.pos(scout));app.raise_field_lantern()
  while app.busy:await process_frame
@@ -304,22 +305,24 @@ func verify_scouting_reports(app):
  assert(not game.Fog.known(game,original))
  var moved=Vector2i(20,8)
  patrol.x=moved.x;patrol.y=moved.y
- game.Fog.record_reports(game)
+ game.Fog.record_scouting(game)
  app.make_map();app.field_map_enabled=true;app.show_battle()
  assert(app.field_map.reports.get(original)==1 and not app.field_map.reports.has(moved))
  assert(not original in app.field_map.enemies and not moved in app.field_map.enemies)
  app.field_map.tile_pressed.emit(original)
  assert(app.terrain_card.tile==original and "Enemy last seen · Turn 1" in app.terrain_card.detail.text)
+ assert("Charted · outside current sight" in app.terrain_card.detail.text)
  var resumed=Rules.new(edition.content)
  assert(resumed.import_code(game.export_code("battle"))=="battle")
  assert(resumed.scouting_reports==game.scouting_reports)
+ assert(resumed.scouted_ground==game.scouted_ground and resumed.scouted_ground.has(original))
  var prior=game.save_data("battle").duplicate(true);prior.erase("scouting_reports");prior.trials.flags.erase("scouting_reports")
  prior.rewind.opening.erase("scouting_reports");prior.rewind.opening.trials.flags.erase("scouting_reports")
  assert(resumed.restore_save(prior)=="battle" and resumed.scouting_reports.is_empty())
  var invalid=game.save_data("battle").duplicate(true);invalid.scouting_reports[patrol.id]=[11.5,9,1]
  assert(not resumed.valid_save(invalid))
  assert(game.Fog.raise_lantern(game,scout))
- game.Fog.record_reports(game)
+ game.Fog.record_scouting(game)
  assert(not game.scouting_reports.has(patrol.id) and not game.Fog.known(game,moved))
  assert(game.rewind.use(game) and game.scouting_reports[patrol.id]==[original.x,original.y,1])
  scout=game.living("player").filter(func(unit):return unit.id=="sera")[0]
@@ -327,7 +330,7 @@ func verify_scouting_reports(app):
  assert(game.pos(patrol)==original)
  patrol.x=moved.x;patrol.y=moved.y
  scout.x=21;scout.y=8
- game.Fog.record_reports(game)
+ game.Fog.record_scouting(game)
  assert(game.scouting_reports[patrol.id]==[moved.x,moved.y,2] and not game.Fog.known(game,original))
  scout.x=6;scout.y=8
  var report=game.Fog.unconfirmed_reports(game,game.Fog.sight(game))

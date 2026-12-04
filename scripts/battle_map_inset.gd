@@ -6,6 +6,7 @@ const GROUND={".":Color("a29576"),"p":Color("c9af82"),"f":Color("6b8067"),
  "h":Color("a48e80"),"#":Color("615b69"),"~":Color("3f6276"),
  "=":Color("c48768"),"+":Color("c3a354"),"o":Color("9d6858")}
 const DARK=Color("293947")
+const UNSCOUTED=Color("242937")
 const ALLY=Color("c1e4df")
 const ENEMY=Color("efad91")
 const REPORT=Color("d7ad78")
@@ -48,11 +49,15 @@ func refresh(game):
  for y in dimensions.y:
   for x in dimensions.x:
    var tile=Vector2i(x,y)
-   var symbol: String=game.terrain(tile)
+   var in_sight=not limited or seen.has(tile)
+   var symbol: String=game.terrain(tile) if in_sight else game.scouted_ground.get(tile,"")
+   if symbol.is_empty():
+    image.set_pixel(x,y,UNSCOUTED)
+    continue
    var color: Color=GROUND.get(symbol,GROUND["."])
    if folio and symbol=="~":color=Color("514665")
    if folio and symbol=="=":color=Color("e3ac74")
-   if limited and not seen.has(tile):color=color.lerp(DARK,.64)
+   if not in_sight:color=color.lerp(DARK,.56)
    image.set_pixel(x,y,color)
  terrain=ImageTexture.create_from_image(image)
  objectives.assign(game.mission_tiles())
@@ -67,6 +72,7 @@ func refresh(game):
  reports=game.Fog.unconfirmed_reports(game,seen)
  reserve_approaches=game.ReserveOrders.diverted_approaches(game).keys()
  tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Gold pennants mark objectives. Click to center the map."
+ if limited:tooltip_text+="\nDim terrain was scouted earlier. Blank terrain is unexplored."
  if not watch.is_empty():tooltip_text+=" Green circles show local companies."
  if game.Fog.reports_active(game):
   tooltip_text+=" Hollow amber diamonds show last sightings."
@@ -91,11 +97,16 @@ func refresh(game):
    elif folio and game.Winch.paper_door(level,event):
     var wall: Vector2i=game.Winch.point(event.opens_tile)
     sites[tile]="paper_door"
-    ink_paths[tile]=[[tile,wall,wall+(wall-tile)]]
+    ink_paths[tile]=[[tile,wall,game.Winch.door_end(event)]]
    elif event.has("floodgate"):sites[tile]="crossing"
    elif not sites.has(tile):sites[tile]="visit"
  if folio:
   for event in level.get("site_scenes",[]):
+   if event.get(game.Winch.TWO_SIDED_DOOR,false) and game.Winch.paper_door(level,event) and game.unread_site_scene(event):
+    var approach=game.Winch.door_end(event)
+    if not limited or seen.has(approach):
+     sites[approach]="paper_door"
+     ink_paths[approach]=[[approach,game.Winch.point(event.opens_tile),game.Winch.point(event.position)]]
    if not game.Winch.has_return_well(event) or not game.unread_site_scene(event):continue
    var bank=game.Winch.far_bank(event)
    if limited and not seen.has(bank):continue

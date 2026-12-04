@@ -13,7 +13,7 @@
     "route_note": "The light at the knife slit leads to the inside of the cover. Three strips of paper are all that remain between the company and the room.",
     "intro": "The cut leads behind the cover. One charge of ink can lay a road to either bank of the guard’s island. Cross and break the Binder’s clasp.",
     "outro": "Lyra breaks the clasp. The people the Binder held inside can finish their own stories.",
-    "tactical_brief": "The two west wells share one charge. Draw north for the shorter road under the watch, or south for cover. Draw a second crossing from the middle strip. Read the loose names below the clasp before defeating the Binder.",
+    "tactical_brief": "The two west wells share one charge. Draw north for the shorter road under the watch, or south for cover. A brush at either end of the middle strip’s paper wall can open a shortcut to the other bank’s well. Read the loose names below the clasp before defeating the Binder.",
     "objective": "boss",
     "objective_position": [
       35,
@@ -146,6 +146,7 @@
       },
       {
         "id": "compositor_door",
+        "two_sided_door": true,
         "position": [
           22,
           10
@@ -157,7 +158,11 @@
         "lines": [
           {
             "speaker": "narrator",
-            "text": "At the tip of the brush, a door opens in the long rule of black ink. For the first time, the people on either side can see each other."
+            "text": "Two small brushes lean toward the same fold. When one touches the paper, the other leaves a wet mark. The wall drops flat between them."
+          },
+          {
+            "speaker": "lyra",
+            "text": "There's the other well. We can change banks here. Leave someone at the door while we draw the next crossing."
           }
         ]
       },

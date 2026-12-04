@@ -266,6 +266,7 @@ static func paper_door(scenery,parent: Node3D,site: Dictionary,opened: bool,can_
  var door=Node3D.new();door.name="PaperDoor_"+site.id;parent.add_child(door)
  door.position=Vector3(tile.x,.019,tile.y)
  door.rotation.y=atan2(step.x,step.y)-.30
+ door.set_meta("draw_from",Winch.point(site.position))
  door.set_meta("scouting_tile",tile)
  var paper=Node3D.new();paper.name="PaperFold";door.add_child(paper);paper.rotation.x=DOOR_LEAN
  var panel=scenery.block(paper,Vector3(0,.34,0),Vector3(.87,.68,.035),Color("a9868e"))
@@ -283,9 +284,11 @@ static func paper_door(scenery,parent: Node3D,site: Dictionary,opened: bool,can_
    paper.rotation.x=-PI*.5
    scenery.block(door,Vector3(0,.014,-.31),Vector3(.88,.023,.35),Color("b78367"))
  if can_draw and not opened:
-  var near=Winch.point(site.position)
-  var well=inkwell(scenery,parent,Vector3(near.x-.27,.024,near.y-.21),.55)
-  well.set_meta("scouting_tile",near)
+  var approaches=[Winch.point(site.position)]
+  if site.get(Winch.TWO_SIDED_DOOR,false):approaches.append(Winch.door_end(site))
+  for approach in approaches:
+   var well=inkwell(scenery,parent,Vector3(approach.x-.27,.024,approach.y-.21),.55)
+   well.set_meta("scouting_tile",approach)
 
 static func draw_door(scenery,parent: Node3D,site: Dictionary,sound: Callable,skip_requested: Callable):
  var door=parent.get_node_or_null("PaperDoor_"+site.id)
@@ -294,13 +297,14 @@ static func draw_door(scenery,parent: Node3D,site: Dictionary,sound: Callable,sk
  var stencil=paper.get_node("DoorOutline")
  var brush=drawing_brush(scenery,door)
  var well=Winch.point(site.position)
+ var face=-.032 if well==door.get_meta("draw_from") else .032
  brush.position=door.to_local(parent.to_global(Vector3(well.x,.17,well.y)))
  var trace=Node3D.new();paper.add_child(trace)
- var points=[Vector3(-.27,.012,-.032)]
+ var points=[Vector3(-.27,.012,face)]
  for segment in 13:
   var angle=PI*(1.0-float(segment)/12)
-  points.append(Vector3(cos(angle)*.27,.35+sin(angle)*.27,-.032))
- points.append(Vector3(.27,.012,-.032))
+  points.append(Vector3(cos(angle)*.27,.35+sin(angle)*.27,face))
+ points.append(Vector3(.27,.012,face))
  stencil.visible=false;paper.rotation.x=DOOR_LEAN
  var animation=door.create_tween()
  animation.tween_property(brush,"position",paper.transform*points[0],.20)

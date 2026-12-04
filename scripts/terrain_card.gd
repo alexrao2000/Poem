@@ -85,16 +85,17 @@ func inspect(game,point: Vector2i,selected=null):
  var limited=game.Fog.active(game)
  var seen=game.Fog.sight(game) if limited else {}
  var known=not limited or seen.has(point)
- var terrain=game.terrain_profile(point)
- var symbol=game.terrain(point)
+ var charted=game.scouted_ground.has(point)
+ var symbol: String=game.terrain(point) if known else game.scouted_ground.get(point,game.info().map[point.y][point.x])
+ var terrain: Dictionary=game.TERRAIN_PROFILES.get(symbol,game.TERRAIN_PROFILES["."])
  var folio=game.info().get("field_setting","")=="storybook"
  icon.texture=Icons.get_icon(symbol)
  heading.text=terrain.name.to_upper()
  if folio and symbol in ["~","="]:heading.text="INK POOL" if symbol=="~" else "INK ROAD"
  survey.visible=show_survey
  if show_survey:survey.text=Valley.survey_mark(point)
- var move_cost=game.travel_cost(selected if selected!=null else {},game.terrain(point))
- var protection=game.defensive_terrain(selected,point) if selected!=null else terrain
+ var move_cost=game.travel_cost(selected if selected!=null else {},symbol)
+ var protection=game.defensive_terrain(selected,point) if known and selected!=null else terrain
  values.text="Move %d   Cover %d   Avoid +%d"%[move_cost,protection.cover,protection.avoid] if move_cost>0 else "Cannot enter"
  detail.text="Air route" if selected!=null and selected.get("airborne",false) and move_cost>0 else "Restores %d HP each turn"%protection.heal if protection.heal>0 else "Slows movement" if move_cost>1 else "Passable ground" if terrain.move>0 else "Find a route around"
  if game.terrain(point)=="." and move_cost==2 and game.Rain.active(game):detail.text="Rain-softened ground · +1 move"
@@ -106,6 +107,10 @@ func inspect(game,point: Vector2i,selected=null):
  if symbol=="#" and game.Fog.walls_block_sight(game):
   if folio:heading.text="PAPER WALL"
   detail.text="Blocks ground sight" if known else "Unscouted · blocks ground sight"
+ if not known and charted:
+  values.text="Last surveyed terrain"
+  detail.text="Charted · outside current sight"
+  if selected!=null and game.Fog.can_probe(game,selected):detail.text+="\nMovement can be interrupted"
  if limited and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
  if known and point==game.field_decoy:detail.text+="\nDecoy · Draws one pursuer’s attack"
  var ink_tide=game.Flood.is_ink(game.info())
@@ -194,6 +199,8 @@ func inspect(game,point: Vector2i,selected=null):
   dialogue.text="%s · %d/%d strength"%[site.barrier.name,game.Barriers.remaining(game,site),site.barrier.strength]
   if game.Barriers.is_bridge(site):dialogue.text+="\nBlocked for both armies if broken"
  var controls=events.filter(func(scene):return scene.has("opens_tile"))
+ var paper_passage=game.Winch.paper_door_at(game,point) if known else {}
+ if not paper_passage.is_empty():controls=[paper_passage]
  if not controls.is_empty():
   var control=controls[0]
   var gate=control.opens_tile
@@ -201,6 +208,7 @@ func inspect(game,point: Vector2i,selected=null):
   dialogue.text=operation+" at (%d, %d)"%gate
   if game.Winch.paper_door(game.info(),control):
    dialogue.text="Draw a door · Costs one action\nBoth armies can pass"
+   if control.get(game.Winch.TWO_SIDED_DOOR,false):dialogue.text="Draw from either side · Costs one action\nBoth armies can pass"
    if limited and game.Fog.walls_block_sight(game):
     signal_preview=game.Fog.paper_door_preview(game,control,seen)
     var count=signal_preview.size()
@@ -234,7 +242,7 @@ func inspect(game,point: Vector2i,selected=null):
   if gate.has("ink_supply"):
    if ink_spent:dialogue.text=game.Winch.opening_problem(game,crossing)
    elif game.site_scene_token(crossing) not in game.story_seen:dialogue.text+="\n"+gate.ink_supply+" · One road from these wells"
- dialogue.visible=not events.is_empty() or not gates.is_empty() or not reflector.is_empty()
+ dialogue.visible=not events.is_empty() or not gates.is_empty() or not reflector.is_empty() or not paper_passage.is_empty()
  if known:
   var ink_deadline=game.Winch.ink_deadline_at(game,point)
   if ink_deadline>0:detail.text+="\nInk fades on turn %d if clear"%ink_deadline

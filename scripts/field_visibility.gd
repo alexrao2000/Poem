@@ -19,6 +19,7 @@ const SIGNAL_MAX=9
 const STAFF_LIGHT=Color("ffe3a3")
 const MAP_LAYERS=[&"UnscoutedGround",&"StaffLights"]
 const MAP_STATE=&"field_visibility_state"
+const UNKNOWN_GROUND="?"
 const WASH_REVEAL=&"RecedingInkWash"
 const REFLECTOR="signal_reflector"
 const TURNED_PREFIX="signal_turned_"
@@ -149,17 +150,54 @@ static func can_probe(game,unit: Dictionary) -> bool:
 static func reports_active(game) -> bool:
  return game.trials.flags.scouting_reports and active(game)
 
-static func record_reports(game):
- if not reports_active(game):return
- # A reversible move can show the board without committing a sighting.
+static func record_scouting(game):
+ if not active(game):return
+ # A reversible move previews sight without changing the company’s chart.
  if not game.action_saves and game.phase=="player" and game.units.any(func(unit):return unit.team=="player" and unit.has("move_origin") and game.can_act(unit)):return
  var seen=sight(game)
+ for tile in seen:game.scouted_ground[tile]=game.terrain(tile)
+ if not reports_active(game):return
  for id in game.scouting_reports.keys():
   var report=game.scouting_reports[id]
   if seen.has(Vector2i(report[0],report[1])):game.scouting_reports.erase(id)
  for enemy in game.living("enemy"):
   var tile=game.pos(enemy)
   if seen.has(tile):game.scouting_reports[enemy.id]=[tile.x,tile.y,game.turn]
+
+static func ground_rows(game) -> Array:
+ var bounds=game.board_size()
+ var rows=[]
+ for y in bounds.y:
+  var cells=PackedByteArray();cells.resize(bounds.x);cells.fill(UNKNOWN_GROUND.unicode_at(0))
+  for x in bounds.x:
+   var tile=Vector2i(x,y)
+   if game.scouted_ground.has(tile):cells[x]=game.scouted_ground[tile].unicode_at(0)
+  rows.append(cells.get_string_from_ascii())
+ return rows
+
+static func valid_ground(data: Dictionary,level: Dictionary) -> bool:
+ var rows=data.get("scouted_ground",[])
+ if not rows is Array:return false
+ if rows.is_empty():return true
+ if data.stage!="battle" or not supports_fog(level) or rows.size()!=level.map.size():return false
+ for y in rows.size():
+  var row=rows[y]
+  if not row is String or row.length()!=level.map[y].length():return false
+  for x in row.length():
+   var base: String=level.map[y][x]
+   var cell: String=row[x]
+   if cell==UNKNOWN_GROUND or cell==base:continue
+   if base=="#" and cell=="p":continue
+   if (base=="~" and cell=="=") or (base=="=" and cell=="~"):continue
+   return false
+ return true
+
+static func restore_ground(game,rows: Array):
+ game.scouted_ground.clear()
+ for y in rows.size():
+  var row: String=rows[y]
+  for x in row.length():
+   if row[x]!=UNKNOWN_GROUND:game.scouted_ground[Vector2i(x,y)]=row[x]
 
 static func unconfirmed_reports(game,seen: Dictionary) -> Dictionary:
  var result={}
@@ -341,6 +379,8 @@ static func enemies(game,presentation_sight=null) -> Array:
 
 static func visible_sites(game) -> Array:
  var sites=game.available_site_scenes()
+ var other_sides=sites.filter(func(site):return site.get(game.Winch.TWO_SIDED_DOOR,false) and game.Winch.paper_door(game.info(),site))
+ for site in other_sides:sites.append(game.Winch.reverse_door(site))
  if not active(game):return sites
  sites.append_array(reflectors(game.info()).filter(func(site):return signal_lit(game,site)))
  var visible=sight(game)
@@ -361,7 +401,7 @@ static func discoveries(game,previous: Dictionary) -> Dictionary:
  for enemy in game.living("enemy"):
   var tile: Vector2i=game.pos(enemy)
   if visible.has(tile) and not previous.has(tile):found.enemies[tile]=true
- for site in game.available_site_scenes():
+ for site in visible_sites(game):
   var tile=Vector2i(site.position[0],site.position[1])
   if visible.has(tile) and not previous.has(tile):found.sites[tile]=true
  for site in game.Winch.ready_return_wells(game):
@@ -418,13 +458,13 @@ static func draw_light_preview(parent: Node3D,tiles: Array,marker_name: String,h
  paint.render_priority=1
  light.material_override=paint
 
-static func shade_tile(surface: SurfaceTool,tile: Vector2i,visible: Dictionary,height_at: Callable):
+static func shade_tile(surface: SurfaceTool,tile: Vector2i,visible: Dictionary,height_at: Callable,charted=false):
  var edge=false
  for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
   if visible.has(tile+direction):
    edge=true
    break
- var ink=Color("101c34");ink.a=.51 if edge else .70
+ var ink=Color("101c34");ink.a=.38 if charted else .51 if edge else .70
  Overlay.rectangle(surface,Vector2(tile),Vector2(.501,.501),height_at.call(tile)+.021,ink)
 
 static func receding_ink(parent: Node3D,before: Dictionary,after: Dictionary,origin: Vector2i,height_at: Callable) -> Tween:
@@ -445,12 +485,13 @@ static func receding_ink(parent: Node3D,before: Dictionary,after: Dictionary,ori
 
 static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,presentation_sight=null):
  var limited=active(game)
- var visible=presentation_sight if presentation_sight!=null else sight(game) if limited else {}
+ var current=sight(game) if limited else {}
+ var visible=presentation_sight if presentation_sight!=null else current
  var state=[]
  if limited:
   # Story tokens change the elevation of opened bridges as well as illuminating signals.
   state=[game.get_instance_id(),game.chapter,game.trials.flags.high_ground,height_at,
-   visible,game.story_seen.duplicate(),game.staff_lights.duplicate()]
+   visible,game.story_seen.duplicate(),game.staff_lights.duplicate(),game.scouted_ground.size(),presentation_sight!=null,current]
  if parent.get_meta(MAP_STATE,[])==state:return
  parent.set_meta(MAP_STATE,state)
  if field!=null and game.info().get("field_setting","")=="night_beacon":
@@ -471,7 +512,7 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
    var tile=Vector2i(x,y)
    if visible.has(tile):continue
    shaded=true
-   shade_tile(surface,tile,visible,height_at)
+   shade_tile(surface,tile,visible,height_at,not current.has(tile) and game.scouted_ground.has(tile))
  if shaded:
   var fog=Overlay.finish(parent,surface,"UnscoutedGround")
   var setting=game.info().get("field_setting","")

@@ -906,6 +906,7 @@ func site_scenes_valid(scenes) -> bool:
     if not point_valid(beams.get(side)) or not valid_text(name,40) or name.strip_edges().is_empty():return false
   if scene.has("signal_range") and (not scene.get("signal_light",false) or not integer(scene.signal_range,Rules.Fog.SIGNAL_MIN,Rules.Fog.SIGNAL_MAX)):return false
   if scene.has("opens_tile") and not point_valid(scene.opens_tile):return false
+  if scene.has(Rules.Winch.TWO_SIDED_DOOR) and (not scene[Rules.Winch.TWO_SIDED_DOOR] is bool or not scene.has("opens_tile")):return false
   if scene.has("floodgate"):
    var gate=scene.floodgate
    if not gate is Dictionary or gate.get("direction") not in Rules.Winch.FLOOD_DIRECTIONS or not integer(gate.get("length"),Rules.Winch.MIN_SPAN,Rules.Winch.MAX_SPAN):return false
@@ -1219,7 +1220,8 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var permanent_tiles=fixed_tiles.map(Rules.Winch.point)
  var ink_roads={}
  var return_wells={}
- var paper_doors: Array[Vector2i]=[]
+ var paper_doors: Array[Array]=[]
+ var return_door_wells={}
  var ink_escorts=[]
  var ink_supplies={}
  var holding_tiles={}
@@ -1360,7 +1362,14 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    if opened.has(gate):return "Give each winch its own crossing."
    if Rules.Winch.paper_door(level,site):
     if not walkable(level,site.position):return "Put the paper door’s well on a passable tile."
-    paper_doors.append(latch)
+    var ends=[latch]
+    if site.get(Rules.Winch.TWO_SIDED_DOOR,false):
+     var other=Rules.Winch.door_end(site)
+     if return_door_wells.has(other) or level.site_scenes.any(func(event):return Rules.Winch.point(event.position)==other):return "Leave the second paper-door well free of other tile events."
+     return_door_wells[other]=true
+     ends.append(other)
+    paper_doors.append(ends)
+   elif site.get(Rules.Winch.TWO_SIDED_DOOR,false):return "Drawing from either side requires a paper door."
    elif not walkable(level,site.position) or not route_from_deployment(level,latch):return "Connect the winch to a deployment tile."
    opened[gate]=true
   if not site.get("stop_reserve","").is_empty():
@@ -1379,8 +1388,9 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not isolated.is_empty():
    for well in isolated:targets.append({"tile":well,"kind":"ink_well"})
    return "Ink well at %d, %d needs a path from deployment or a reachable ink road."%[isolated[0].x,isolated[0].y]
-  for well in paper_doors:
-   if not reachable.has(well):
+  for ends in paper_doors:
+   if not ends.any(func(end):return reachable.has(end)):
+    var well: Vector2i=ends[0]
     targets.append({"tile":well,"kind":"ink_well"})
     return "Connect the paper door’s well to deployment or another ink passage."
   var engineering=data.settings.get("engineering",false)
@@ -1730,6 +1740,9 @@ func ink_route_tiles(level: Dictionary,ink_roads: Dictionary,include_paper_doors
    if not Rules.Winch.paper_door(level,site) or not walkable(level,site.position):continue
    var well=Rules.Winch.point(site.position)
    pending[well]=pending.get(well,[])+[Rules.Winch.point(site.opens_tile)]
+   if site.get(Rules.Winch.TWO_SIDED_DOOR,false):
+    var other=Rules.Winch.door_end(site)
+    pending[other]=pending.get(other,[])+[Rules.Winch.point(site.opens_tile)]
  while not frontier.is_empty():
   var point=frontier.pop_back()
   if pending.has(point):

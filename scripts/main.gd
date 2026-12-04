@@ -502,7 +502,7 @@ func add_field_map():
 		if screen!="battle" or busy or target!=null:return
 		map_navigation.center_ground_point(map_position(tile))
 		if field_map.ink_paths.has(tile) or field_map.sites.get(tile)=="dry_well":preview_route(tile)
-		elif field_map.reports.has(tile) or tile in game.Fog.relay_points(game) or tile in field_map.reserve_approaches:terrain_card.inspect(game,tile,selected))
+		elif game.scouted_ground.has(tile) or field_map.reports.has(tile) or tile in game.Fog.relay_points(game) or tile in field_map.reserve_approaches:terrain_card.inspect(game,tile,selected))
 	field_map.refresh(game)
 
 func toggle_field_map():
@@ -1236,6 +1236,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.previous_chronicle=CampaignDraftModel.BINDERS_FOLIO_PRIOR_RELEASE.merged({
 			"revisions":binders_folio_template.content.prior_charter_signatures.duplicate()})
 		binders_folio_template.content.prior_charter_signatures.push_front("2aa016a5351965c247541df3f4bc46c835f3134b385c8d113b3f44eec0a3be69")
+		binders_folio_template.content.prior_charter_signatures.push_front("904f50ee2b90e06c5f295bf7ad96ef77463c35c52366ecbbacffafe23fdfdcde")
 		binders_folio_template.content.battle_revisions=folio.folio_opening_revisions(binders_folio_template.content.chapters[0],true)
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
@@ -3261,14 +3262,19 @@ func draw_paper_door():
 	battle_hint.text="Tab · Skip brush animation";arrange_battle_hint()
 	var wall=game.Winch.point(site.opens_tile)
 	var landing=wall*2-game.pos(painter)
-	pan_to_folio_path(game.pos(painter),landing)
+	var overhead=map_navigation.capture_view()
 	var actor=unit_nodes.get(painter.id)
 	if is_instance_valid(actor):
+		map_navigation.focus_subjects([actor],map_navigation.safe_rect(),11.5)
 		actor.act_toward(wall,game.pos(painter))
 		map_facings[painter.id]=actor.player.facing
+	else:pan_to_folio_path(game.pos(painter),landing)
 	await scenery.Storybook.draw_door(scenery,world,site,play_sfx.bind("folio-fold"),func():return skip_combat)
 	if is_instance_valid(actor):actor.rest_pose()
 	await reveal_folio_path(sight,landing)
+	var close_view=map_navigation.capture_view()
+	var pullback=map_navigation.return_from_combat(close_view,overhead,.30)
+	if not await combat_wait(pullback):map_navigation.apply_return(1.0,close_view,overhead)
 	skip_combat=false
 	if not site.lines.is_empty():
 		var done=[false]
@@ -6537,11 +6543,10 @@ func preview_route(destination: Vector2i):
 			route_preview.get_node("SignalLightPreview").hide()
 	if game.info().get("field_setting","")==scenery.Storybook.SETTING and game.Fog.known(game,destination):
 		var crossings=game.Winch.crossings_at(game,destination).filter(func(site):return not game.Winch.ink_spent_elsewhere(game,site))
-		for site in game.site_events_at(destination):
-			if game.Winch.paper_door(game.info(),site):
-				if not markers.has_node("PaperPassagePreview"):
-					if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
-					scenery.Storybook.preview_door(route_preview,site,map_height)
+		var door=game.Winch.paper_door_at(game,destination)
+		if not door.is_empty() and not markers.has_node("PaperPassagePreview"):
+			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
+			scenery.Storybook.preview_door(route_preview,door,map_height)
 		if not crossings.is_empty() and not markers.has_node("InkRoadPreview") and not markers.has_node("InkBranchPreview"):
 			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
 			scenery.Storybook.preview_crossings(route_preview,crossings,map_height)
@@ -6988,7 +6993,7 @@ func action_save_ready() -> bool:
 
 func checkpoint_action(reason="action") -> bool:
 	if not game.action_saves:
-		game.Fog.record_reports(game)
+		game.Fog.record_scouting(game)
 		debug_session.observe(game,"battle",reason,"not_requested");return true
 	if persist_campaign("battle",true,reason):return true
 	busy=false;drop_mode=false;selected=null;target=null;origin=null;refresh_pieces();highlight();update_side()
@@ -8432,7 +8437,7 @@ func critical_cutin(unit: Dictionary,from_right=null):
 	cutin.queue_free()
 
 func persist_campaign(stage_name: String,notify_failure=true,reason="save") -> bool:
-	if stage_name=="battle":game.Fog.record_reports(game)
+	if stage_name=="battle":game.Fog.record_scouting(game)
 	var saved=game.save_game(campaign_save_path(),stage_name)
 	debug_session.observe(game,stage_name,reason,"written" if saved else "failed")
 	save_failed=not saved

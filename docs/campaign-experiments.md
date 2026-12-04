@@ -591,6 +591,10 @@ Enable **Dismount Riders** to trade a Rider’s action for a change of stance. O
 
 ## Night fog and signal lamps
 
+Press **I** to open the field chart. Blank squares are unexplored. Dim terrain shows the last route the company surveyed, including bridges and doors as they looked at the time. Enemies and active sites appear only in current sight. If **Scouting reports** is on, a hollow amber diamond marks an enemy’s last known square. Terrain surveys follow battle saves and phase recall. A move you can still undo previews sight without committing it to the chart.
+
+In **The Unbound Cover**, either brush at the long paper wall can open a door to the other approach. An ally who crossed by the sheltered south road can draw from behind the wall and reach the north well without circling the strip. The opening also gives the enemy a route. Try **A brush on each side** in the Folio’s Debug menu.
+
 In **Beneath the Flood Line**, the gallery and vault have shutter lamps. Read their sight previews and finish an action on either lamp to open it. The gallery lamp spots the bow across the upper intake. The vault lamp reveals the examiner and the approach to the copper plates. The new service bridge reaches the lower aisle. If the east watch lowered its gangway after Charter Steps, that route still reaches the vault sooner. Both lamps also light nearby combat scenes. Try **Light below the flood line** in Debug. Earlier Archive battles already in progress resume on their original layout.
 
 In the tome, **Blot out ink roads** lets a unit close a crossing from either bank. Scout the span and clear everyone off it before spending the action. A gilded crossing loses its light when blotted. The original inkwell can redraw it. An enemy reserve alerted by the first stroke still assembles. Try **The ink behind us** in Debug.

@@ -2017,7 +2017,9 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   winch.button_pressed=scene.has("opens_tile");panel.add_child(winch)
   winch.toggled.connect(func(enabled):
    if enabled:scene.opens_tile=scene.position.duplicate()
-   else:scene.erase("opens_tile")
+   else:
+    scene.erase("opens_tile")
+    scene.erase(Draft.Rules.Winch.TWO_SIDED_DOOR)
    build_tile_dialogue(panel,layout);changed())
   if scene.has("opens_tile"):
    var target_row=row(panel)
@@ -2025,6 +2027,15 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     var coordinate=spin(scene.opens_tile[axis],0,(layout.map[0].length() if axis==0 else layout.map.size())-1,func(value):
      scene.opens_tile[axis]=int(value);changed())
     field_label(target_row,"Target X" if axis==0 else "Target Y",coordinate)
+   if ink:
+    var paired=CheckButton.new();paired.name="EditorTwoSidedDoor";paired.text="Draw from either side"
+    paired.button_pressed=scene.get(Draft.Rules.Winch.TWO_SIDED_DOOR,false)
+    paired.tooltip_text="Places a second well directly across the paper wall. Either well opens the same door."
+    paired.toggled.connect(func(enabled):
+     if enabled:scene[Draft.Rules.Winch.TWO_SIDED_DOOR]=true
+     else:scene.erase(Draft.Rules.Winch.TWO_SIDED_DOOR)
+     changed())
+    panel.add_child(paired)
   var floodgate=CheckButton.new();floodgate.name="EditorFloodgate";floodgate.text="Draw an ink road" if ink else "Lower a floodgate deck"
   floodgate.button_pressed=scene.has("floodgate");panel.add_child(floodgate)
   floodgate.toggled.connect(func(enabled):
