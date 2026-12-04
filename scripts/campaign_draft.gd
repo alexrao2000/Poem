@@ -322,6 +322,7 @@ func load_binders_folio_template():
   if folio.erasers.has(site.id):site.floodgate.eraser=folio.erasers[site.id]
  first.level.site_scenes.append(folio.crooked_well)
  first.level.site_scenes.append(folio.paper_door)
+ first.level.site_scenes.append_array(folio.shared_wells)
  for reserve in first.level.enemies+first.level.hard_enemies:
   if folio.summoners.has(reserve.name):reserve.summon_caster=folio.summoners[reserve.name]
  var second=data.chapters[insert_chapter(0,false)]
@@ -819,6 +820,7 @@ func site_scenes_valid(scenes) -> bool:
    if gate.has("light_radius") and not integer(gate.light_radius,1,Rules.Fog.SIGNAL_MAX):return false
    if gate.has("jog") and (not integer(gate.jog,-1,1) or gate.jog==0):return false
    if gate.has("ink_turns") and not integer(gate.ink_turns,1,Rules.Winch.MAX_INK_TURNS):return false
+   if gate.has("ink_supply") and (not valid_text(gate.ink_supply,40) or gate.ink_supply.strip_edges().is_empty()):return false
    if gate.has("eraser") and (not valid_text(gate.eraser,80) or gate.eraser.strip_edges().is_empty()):return false
    if gate.has("raises") and not point_valid(gate.raises):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
@@ -1082,6 +1084,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var permanent_tiles=fixed_tiles.map(Rules.Winch.point)
  var ink_roads={}
  var ink_escorts=[]
+ var ink_supplies={}
  for site in level.get("site_scenes",[]):
   if site.get("signal_relay",false):
    if level.objective!="survive" or level.presentation=="valley_table" or Rules.Courier.required(level):return "A signal relay needs a survival battlefield."
@@ -1150,6 +1153,11 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
     return "Far-bank light needs a storybook battlefield with fog support."
    if site.floodgate.has("ink_turns") and not folio:return "Only storybook ink roads can fade."
    if site.floodgate.has("jog") and not folio:return "Only storybook ink roads can bend."
+   if site.floodgate.has("ink_supply"):
+    if not folio:return "Only storybook wells can share an ink supply."
+    var supply=site.floodgate.ink_supply
+    if not ink_supplies.has(supply):ink_supplies[supply]=[]
+    ink_supplies[supply].append(site)
    if site.floodgate.has("eraser") and (not folio or site.floodgate.eraser not in Rules.Winch.eraser_names(level)):
     return "Assign the ink eraser to a uniquely named mobile enemy in the opening or reserve roster."
    if flood_controls.has(control):return "Give each floodgate its own control tile."
@@ -1186,6 +1194,13 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not site.get("stop_reserve","").is_empty():
    var reserves=(level.enemies+level.hard_enemies).filter(func(enemy):return Rules.delayed_enemy(enemy) and enemy.get("name","")==site.stop_reserve)
    if reserves.size()!=1:return "A reserve interception needs a unique named reinforcement."
+ for wells in ink_supplies.values():
+  if wells.size()<2:return "Give each shared ink supply at least two wells."
+  var near=Rules.Winch.point(wells[0].position)
+  var far=Rules.Winch.far_bank(wells[0])
+  for well in wells.slice(1):
+   if not route_between(level,Rules.Winch.point(well.position),[near]) or not route_between(level,Rules.Winch.far_bank(well),[far]):
+    return "Connect both banks of the alternatives that share an ink supply."
  if not ink_roads.is_empty() or not ink_exits.is_empty() or not ink_escorts.is_empty():
   var reachable=ink_route_tiles(level,ink_roads)
   var isolated=ink_roads.keys().filter(func(well):return not reachable.has(well))

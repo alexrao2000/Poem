@@ -170,17 +170,21 @@ func inspect(game,point: Vector2i,selected=null):
   var crossing=gates[0]
   var gate=crossing.floodgate
   var shape="with a bend" if gate.has("jog") else gate.direction
+  var ink_spent=folio and game.Winch.ink_spent_elsewhere(game,crossing)
   dialogue.text="%s · %d tiles %s\nCosts one action · both armies can cross"%["Ink road" if folio else "Floodgate deck",game.Winch.water_span(crossing).size(),shape]
   if gate.has("raises"):
    var obstruction=game.Winch.raising_problem(game,crossing)
    dialogue.text+="\n"+("Lifts the copper-marked deck" if obstruction.is_empty() else obstruction)
   var ink_radius=int(gate.get("light_radius",0))
-  if limited and folio:
+  if limited and folio and not ink_spent:
    signal_preview=game.Fog.ink_road_preview(game,crossing,bounds,seen)
    var reach="Lights far bank" if ink_radius>0 else "Lights road and landing"
    var count=signal_preview.size()
    dialogue.text+="\n%s · %d new %s"%[reach,count,"tile" if count==1 else "tiles"]
   if folio and gate.has("ink_turns"):dialogue.text+="\nInk fades on turn %d if clear"%(game.turn+int(gate.ink_turns))
+  if gate.has("ink_supply"):
+   if ink_spent:dialogue.text="Dry well · %s went to another well"%gate.ink_supply
+   elif game.site_scene_token(crossing) not in game.story_seen:dialogue.text+="\n"+gate.ink_supply+" · One road from these wells"
  dialogue.visible=not events.is_empty()
  if known:
   var ink_deadline=game.Winch.ink_deadline_at(game,point)

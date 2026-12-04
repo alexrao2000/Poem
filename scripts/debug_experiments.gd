@@ -42,6 +42,11 @@ const FOLIO_DOOR={"id":"folio_paper_door","title":"A door between the lines","ch
  "rules":"The Binder’s Folio · A paper wall hides the Page cutter. Oren stands at a small inkwell near the wall.",
  "steps":"Select Oren and preview Draw a door. Unfold the shortcut to reveal the guard. Send an ally past the door to paint a second path from the crooked well."}
 const DOOR_PLACEMENT={"lyra":Vector2i(9,12),"oren":Vector2i(10,13),"sera":Vector2i(8,12),"ivo":Vector2i(8,13),"Page cutter":Vector2i(12,13)}
+const FOLIO_BLUE_INK={"id":"folio_blue_ink","title":"The last blue ink","chapter":0,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","tactical_rewind"],
+ "rules":"The Unwritten Road · Both blue wells feed from the same supply. Drawing at one closes the other for the rest of the battle.",
+ "steps":"Select Oren and draw the upper road to light the clasp approach for two turns. Select Lyra to see the dry well. Use Phase recall and have Lyra draw a lasting southern route instead."}
+const INK_PLACEMENT={"lyra":Vector2i(22,17),"oren":Vector2i(22,9),"sera":Vector2i(19,8),"ivo":Vector2i(21,12)}
 const FOLIO_ERASER={"id":"folio_eraser","title":"Keep the road in ink","chapter":0,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","enemy_ink_erasers","tactical_rewind"],
  "rules":"The Unwritten Road · The northern crossing is open. The Rubric guard has assembled beyond the landing.",
@@ -182,6 +187,7 @@ static func choices(game) -> Array:
   if has_ink_eraser(game):setups.append(FOLIO_ERASER)
   if has_crooked_well(game):setups.append(FOLIO_CROOKED)
   if has_paper_door(game):setups.append(FOLIO_DOOR)
+  if has_shared_ink(game):setups.append(FOLIO_BLUE_INK)
   if has_margin_engraver(game):setups.append(FOLIO_ESCORT)
   if has_fading_ink(game):setups.append(FOLIO_FADE)
   return setups
@@ -234,12 +240,21 @@ static func has_paper_door(game) -> bool:
  return level.get("site_scenes",[]).any(func(site):
   return game.Winch.paper_door(level,site) and game.Winch.point(site.position)==DOOR_PLACEMENT.oren and game.Winch.point(site.opens_tile)==Vector2i(11,13))
 
+static func has_shared_ink(game) -> bool:
+ if not has_crooked_well(game):return false
+ var level=game.authored_chapters[0]
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ if not INK_PLACEMENT.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ var wells=level.get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).get("ink_supply","")=="Blue ink")
+ return wells.size()==2 and wells.map(func(site):return game.Winch.point(site.position)).has(INK_PLACEMENT.oren) and wells.map(func(site):return game.Winch.point(site.position)).has(INK_PLACEMENT.lyra)
+
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_CROOKED,FOLIO_DOOR,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
  if id==FOLIO_CROOKED.id and not has_crooked_well(game):return false
  if id==FOLIO_DOOR.id and not has_paper_door(game):return false
+ if id==FOLIO_BLUE_INK.id and not has_shared_ink(game):return false
  if id in [FOLIO_ESCORT.id,FOLIO_FADE.id]:
   if not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
   if id==FOLIO_ESCORT.id and not has_margin_engraver(game):return false
@@ -705,7 +720,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
- if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_CROOKED.id,FOLIO_DOOR.id]:game.deployed.assign(FOLIO_COMPANY.keys())
+ if setup in FOLIO_SETUPS or id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -942,6 +957,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.units:
    var tile=positions.get(unit.id,positions.get(unit.name,game.pos(unit)))
    unit.x=tile.x;unit.y=tile.y
+  game.rewind.begin_phase(game)
+ elif id==FOLIO_BLUE_INK.id:
+  for unit in game.living("player"):
+   var tile=INK_PLACEMENT[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.story_seen.append(game.site_scene_token({"id":"upper_ink"}))
+  game.turn=4
   game.rewind.begin_phase(game)
  elif id==FOLIO_ESCORT.id:
   var positions={"lyra":Vector2i(23,18),"oren":Vector2i(24,17),"sera":Vector2i(22,17),"ivo":Vector2i(23,16)}

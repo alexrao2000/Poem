@@ -11,6 +11,7 @@ const Overlay=preload("res://scripts/map_overlay.gd")
 const INK=Color("292e49")
 const GOLD=Color("c89c5b")
 const ROAD=Color("ad5245")
+const SHARED_ROAD=Color("496c9a")
 const GOLD_INK=Color("ffdc8e")
 const LAMP_PAPER=Color("9b7b73")
 const LAMP_GOLD=Color("ffdc8e")
@@ -86,11 +87,13 @@ static func build(scenery,parent: Node3D,game):
   var tile=Winch.point(site.position)
   var fixture: Node3D
   if site.has("floodgate"):
-   fixture=inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55)
+   var pigment=road_pigment(site)
+   var well_color=Color("614c49") if Winch.ink_spent_elsewhere(game,site) else pigment
+   fixture=inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55,well_color)
    if Winch.deck_open(game.chapter,site,game.story_seen):
     var gilded=int(site.floodgate.get("light_radius",0))>0
     var span=Winch.water_span(site)
-    for index in span.size():ink_path(scenery,parent,span[index],road_marks(site,span,index),gilded)
+    for index in span.size():ink_path(scenery,parent,span[index],road_marks(site,span,index),gilded,pigment)
     if game.trials.flags.ink_blotting:
      var bank=Winch.far_bank(site)
      var blotter=Node3D.new();blotter.name="InkBlotter_"+site.id;parent.add_child(blotter)
@@ -312,12 +315,12 @@ static func keep(scenery,parent: Node3D,at: Vector3,extent: float):
  scenery.block(root,Vector3(.23,1.63,.02),Vector3(.045,.42,.045),Color("a98360"))
  scenery.block(root,Vector3(.37,1.78,.028),Vector3(.26,.14,.034),ROAD)
 
-static func inkwell(scenery,parent: Node3D,at: Vector3,extent: float) -> Node3D:
+static func inkwell(scenery,parent: Node3D,at: Vector3,extent: float,pigment=ROAD) -> Node3D:
  var root=Node3D.new();root.name="InkWell";parent.add_child(root,true)
  root.position=at;root.scale=Vector3.ONE*extent
  scenery.cylinder(root,Vector3(0,.09,0),.18,.21,Color("655160"),.24)
  scenery.cylinder(root,Vector3(0,.183,0),.028,.23,GOLD)
- scenery.cylinder(root,Vector3(0,.200,0),.014,.182,ROAD)
+ scenery.cylinder(root,Vector3(0,.200,0),.014,.182,pigment)
  scenery.timber_span(root,Vector3(.08,.20,.04),Vector3(-.35,.67,-.05),Vector2(.037,.037),scenery.material(Color("daba86")))
  return root
 
@@ -372,7 +375,10 @@ static func road_marks(site: Dictionary,span: Array[Vector2i],index: int) -> Arr
  if start==-finish:return [start,finish]
  return [start,Vector2.ZERO,finish]
 
-static func ink_path(scenery,parent: Node3D,tile: Vector2i,marks: Array[Vector2],gilded: bool):
+static func road_pigment(site: Dictionary) -> Color:
+ return SHARED_ROAD if site.floodgate.has("ink_supply") else ROAD
+
+static func ink_path(scenery,parent: Node3D,tile: Vector2i,marks: Array[Vector2],gilded: bool,pigment=ROAD):
  var holder=Node3D.new();holder.name=ink_name(tile);parent.add_child(holder)
  holder.position=Vector3(tile.x,0,tile.y)
  for index in marks.size()-1:
@@ -381,11 +387,11 @@ static func ink_path(scenery,parent: Node3D,tile: Vector2i,marks: Array[Vector2]
   stroke.position=Vector3(start.x,index*.001,start.y)
   stroke.rotation.y=-step.angle()
   stroke.set_meta("length",step.length())
-  paint_strip(scenery,stroke,tile,step.length(),gilded)
+  paint_strip(scenery,stroke,tile,step.length(),gilded,pigment)
 
-static func paint_strip(scenery,stroke: Node3D,tile: Vector2i,length: float,gilded: bool):
+static func paint_strip(scenery,stroke: Node3D,tile: Vector2i,length: float,gilded: bool,pigment: Color):
  for index in 4:
-  var shade=ROAD.lightened(float((tile.x+tile.y+index)%5)*.045)
+  var shade=pigment.lightened(float((tile.x+tile.y+index)%5)*.045)
   scenery.block(stroke,Vector3((.125+.25*index)*length,Surface.BRIDGE_HEIGHT-.018,.018*(index-1)),Vector3(.26*length,.038,.72+(index%2)*.09),shade)
  for side in [-1,1]:
   var edging=scenery.block(stroke,Vector3(length*.5,Surface.BRIDGE_HEIGHT+.006,side*.31),Vector3(length,.011,.048 if gilded else .031),GOLD_INK if gilded else GOLD)
@@ -424,7 +430,7 @@ static func preview_crossing(parent: Node3D,site: Dictionary,elevation: Callable
  paint.render_priority=1
  note.material_override=paint
 
-static func drawing_brush(scenery,parent: Node3D) -> Node3D:
+static func drawing_brush(scenery,parent: Node3D,pigment=ROAD) -> Node3D:
  var brush=Node3D.new();brush.name="DrawingBrush";parent.add_child(brush)
  var grip=Vector3(-.10,.23,0);var crown=Vector3(-.55,1.22,0)
  scenery.timber_span(brush,grip,crown,Vector2(.088,.088),scenery.material(Color("a25839"))).name="LacqueredHandle"
@@ -436,10 +442,10 @@ static func drawing_brush(scenery,parent: Node3D) -> Node3D:
  var shoulder_left=grip+Vector3(.035,.04,-.051)
  var shoulder_right=grip+Vector3(.035,.04,.051)
  var back=grip+Vector3(-.07,.04,0)
- triangle(bristles,tip_left,shoulder_left,shoulder_right,ROAD)
- triangle(bristles,tip_left,shoulder_right,tip_right,ROAD)
- triangle(bristles,tip_left,back,shoulder_left,ROAD.darkened(.27))
- triangle(bristles,tip_right,shoulder_right,back,ROAD.darkened(.15))
+ triangle(bristles,tip_left,shoulder_left,shoulder_right,pigment)
+ triangle(bristles,tip_left,shoulder_right,tip_right,pigment)
+ triangle(bristles,tip_left,back,shoulder_left,pigment.darkened(.27))
+ triangle(bristles,tip_right,shoulder_right,back,pigment.darkened(.15))
  ink_mesh(scenery,brush,bristles,"InkBristles")
  return brush
 
@@ -457,7 +463,7 @@ static func stroke_edge(stroke: Node3D,far: bool) -> Vector3:
 static func draw_crossing(scenery,parent: Node3D,site: Dictionary,sound: Callable=Callable(),skip_requested: Callable=Callable()):
  var strokes=ink_strokes(parent,site)
  if strokes.is_empty():return
- var brush=drawing_brush(scenery,parent)
+ var brush=drawing_brush(scenery,parent,road_pigment(site))
  var bank=Winch.point(site.position)
  var height=Vector3.UP*(Surface.BRIDGE_HEIGHT+.026)
  brush.position=Vector3(bank.x-.22,.51,bank.y-.20)

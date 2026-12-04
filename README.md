@@ -141,6 +141,8 @@ The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the c
 
 Choose **Enter the Binder’s Folio** on the title screen to play the two manuscript battles as one story. The Binder traps Lyra’s company in an illustrated tome. Use Sera or a hand lantern to scout ahead, then move a unit onto an inkwell. Hover over **Draw an ink road** or focus it with the keyboard to see the tiles it will uncover. The command spends the unit’s action to paint a crossing either army can use. The span and its landing stay visible while the road is open. Your company and its experience carry over to the next page. Restoring the names at the index well opens a narrow crossing in **The Last Margin** and changes who makes it out of the book. Fog, walls that block sight, field engineering and evacuation start enabled. The two-chapter chronicle has its own continue slot.
 
+On the first page, the two blue wells share one supply. Use the upper well to reveal the clasp approach for two turns, or the lower well to lay a permanent road below the index. The first road painted commits the ink to that well. If the upper road fades, it can be redrawn at the same well. The index well still has its own ink. **The last blue ink** in Debug starts with an ally at each blue well.
+
 On the first page, scout below the paper wall to find the middle inkwell. It paints a four-tile bend and lights the sheltered far bank. Enable Debug mode and choose **The crooked line** to try it with Oren already at the well.
 
 ### Standalone chapters

@@ -1150,7 +1150,7 @@ func title_chronicles() -> Dictionary:
 		var folio=CampaignDraftModel.new()
 		folio.load_binders_folio_template()
 		binders_folio_template=folio.compile()
-		binders_folio_template.content.prior_charter_signatures=["805170c7c0590b9bab152a7858479329407b7723940517a348b3db70283c8b86","8f860e1d837a054b26df7f041908dc0d769047676f37bf473fe10d728a75bdbf","f35fc9e0dd8ccf3b3b89d8b7d0e332d7ff5b7a8ef6f82d938e510e7a52b3fdf1","3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f","2a50f378b6d3734e51f4792959cbccd8c06277c281c2759130914b777b478faa"]
+		binders_folio_template.content.prior_charter_signatures=["805170c7c0590b9bab152a7858479329407b7723940517a348b3db70283c8b86","8f860e1d837a054b26df7f041908dc0d769047676f37bf473fe10d728a75bdbf","f35fc9e0dd8ccf3b3b89d8b7d0e332d7ff5b7a8ef6f82d938e510e7a52b3fdf1","3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f","2a50f378b6d3734e51f4792959cbccd8c06277c281c2759130914b777b478faa","83ef47b993c0573f478226489358571c7372d2755b53a61305274979faa7ae63"]
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Draw doors through folded walls and paint roads across rivers of ink."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -2249,11 +2249,17 @@ func update_side(presentation_sight=null):
 				var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 				var repaint=game.site_scene_token(floodgate) in game.story_seen
 				var linked=floodgate.floodgate.has("raises")
-				var problem=game.Winch.raising_problem(game,floodgate)
+				var problem=game.Winch.opening_problem(game,floodgate)
 				var label=("Redraw ink road" if repaint else "Draw an ink road") if ink else "Switch the decks" if linked else "Lower the floodgate deck"
 				var lever=button_in(side,label,lower_floodgate,busy or not problem.is_empty())
 				lever.name="LowerFloodgate";lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%game.Winch.water_span(floodgate).size()
 				if linked:lever.tooltip_text+="\nLifts the copper-marked crossing." if problem.is_empty() else "\n"+problem
+				if floodgate.floodgate.has("ink_supply"):
+					var supply: String=floodgate.floodgate.ink_supply
+					lever.tooltip_text+=("\n"+supply+" can only feed one road.") if problem.is_empty() and not repaint else ""
+					if not problem.is_empty():
+						lever.text="Well dry"
+						lever.tooltip_text=problem
 				var ink_radius=int(floodgate.floodgate.get("light_radius",0))
 				var uncovered: Array=[]
 				if floodgate.floodgate.has("ink_turns"):
@@ -2268,7 +2274,7 @@ func update_side(presentation_sight=null):
 				var road_risk=game.Winch.eraser_warning(game,floodgate)
 				if not road_risk.is_empty():lever.tooltip_text+="\n"+road_risk
 				if not uncovered.is_empty():
-					lever.tooltip_text=""
+					if not floodgate.floodgate.has("ink_supply"):lever.tooltip_text=""
 					bind_action_light_preview(lever,uncovered,"InkRoadLightPreview")
 			for road in game.Winch.blot_controls(game,selected):
 				var problem=game.Winch.blot_problem(game,road)
@@ -2736,8 +2742,9 @@ func highlight(presentation_sight=null):
 		var floodgate=game.Winch.control(game,selected)
 		if not floodgate.is_empty():
 			var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
-			if ink:scenery.Storybook.preview_crossing(markers,floodgate,map_height)
-			else:
+			if ink and not game.Winch.ink_spent_elsewhere(game,floodgate):
+				scenery.Storybook.preview_crossing(markers,floodgate,map_height)
+			elif not ink:
 				MapOverlay.tiles(markers,game.Winch.water_span(floodgate),Color(.32,.74,.76,.4),.035,"FloodgateSpan",map_height)
 				var lifts=game.Winch.lifted_span(floodgate).filter(func(tile):return game.Fog.known(game,tile))
 				MapOverlay.tiles(markers,lifts,Color(.87,.42,.25,.60),.05,"LiftDeckSpan",map_height)

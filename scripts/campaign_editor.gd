@@ -1874,6 +1874,14 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     ink_turns.name="EditorInkRoadTurns"
     ink_turns.tooltip_text="Player turns until the ink fades. Zero keeps the road open. An occupied road stays open until a later turn."
     field_label(panel,"Turns before ink fades",ink_turns)
+    var supply=line_edit(gate.get("ink_supply",""),"Independent ink well",40,func(value):
+     var name=value.strip_edges()
+     if name.is_empty():gate.erase("ink_supply")
+     else:gate.ink_supply=name
+     changed())
+    supply.name="EditorInkSupply"
+    supply.tooltip_text="Give wells on the same banks the same name. The first road painted reserves the ink for that well."
+    field_label(panel,"Shared ink supply",supply)
     var erasers=[""]+Draft.Rules.Winch.eraser_names(layout)
     var assigned=gate.get("eraser","")
     if assigned not in erasers:erasers.append(assigned)

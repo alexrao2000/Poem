@@ -74,6 +74,8 @@ Set **Far-bank light radius** on a storybook ink road to reveal the landing and 
 
 Set **Turns before ink fades** to make a painted crossing temporary. Zero keeps the ink in place. The span and its light disappear at the start of the specified player turn if the road is clear. Units, downed allies, civilians, and an undelivered dispatch can hold the span open until the next turn. Any ally can redraw it at the well. The north nib in chapter two of **The Binder’s Folio** gives the company two turns of light.
 
+Give two or more wells the same **Shared ink supply** name to make their routes alternatives. Connect the near banks to each other by land and do the same for the far banks. The first road commits the ink to its well for the battle, even after the road fades or is blotted out. Chapter one of **The Binder’s Folio** uses blue roads to show the choice between a short-lived scouting route and a lasting crossing.
+
 In Battle, **Ink well access** outlines opening wells in teal and wells reached after a crossing in gold. Red outlines mark a well with no approach or an invalid crossing. The count updates as you edit terrain and tile events.
 
 Choose **Tile events** in the Battle map’s tool list and select a square to open its event in Story. Selecting an empty square creates a tile event there. The keyboard cursor and Enter open the same editor. In Story, **Show on map** returns to the selected event’s square, including events that follow a route pin.

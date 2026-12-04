@@ -8,7 +8,7 @@
   },
   "first_level": {
     "outro": "The clasp comes loose. The Binder tears out the last leaf and takes the company with it.",
-    "tactical_brief": "Draw a door through the paper wall to reach the crooked well, or take the longer way around. The north road wakes the Rubric guard, who can erase it from the far bank. The Copyist can summon a rider on enemy phase six. Defeat him to stop the summons. Reach the index well to restore the names."
+    "tactical_brief": "Draw a door through the paper wall to reach the crooked well. The Rubric guard can erase the north road. Beyond the fold, two blue wells share one supply. Spend it on a short-lived crossing toward the clasp or a lasting road below the index. The index well holds its own ink and restores the names."
   },
   "paper_door": {
     "id": "paper_door",
@@ -28,6 +28,26 @@
       {"speaker": "sera", "text": "There. Let the wall hide us while we cross. The Binder will be watching his straight roads.", "when_absent": [{"speaker": "narrator", "text": "The paper wall hides the crooked crossing from the north road."}]}
     ]
   },
+  "shared_wells": [
+    {
+      "id": "clasp_ink",
+      "position": [22, 9],
+      "floodgate": {"direction": "east", "length": 3, "light_radius": 3, "ink_turns": 2, "ink_supply": "Blue ink"},
+      "lines": [
+        {"speaker": "narrator", "text": "The blue line reaches toward the clasp. Light runs over the far bank, touching a track worn by the Binder's watch."},
+        {"speaker": "lyra", "text": "Take the road while it holds. The lower well is dry. If we need another stroke, it has to be here."}
+      ]
+    },
+    {
+      "id": "footnote_ink",
+      "position": [22, 17],
+      "floodgate": {"direction": "east", "length": 3, "ink_supply": "Blue ink"},
+      "lines": [
+        {"speaker": "narrator", "text": "The last blue drops follow a faded footnote across the river. The line dries against the raised bank, below the archers."},
+        {"speaker": "sera", "text": "Leave the well to dry. This road will take all of us.", "when_absent": [{"speaker": "narrator", "text": "The company can cross at its own pace."}]}
+      ]
+    }
+  ],
   "first": {
     "closing": [
       {

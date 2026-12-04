@@ -130,6 +130,16 @@ static func raising_problem(game,site: Dictionary) -> String:
  var span=lifted_span(site)
  return "" if span.is_empty() else crossing_clearance(game,span,true)
 
+static func ink_spent_elsewhere(game,site: Dictionary) -> bool:
+ var supply=site.floodgate.get("ink_supply","")
+ if supply.is_empty():return false
+ return game.info().get("site_scenes",[]).any(func(other):
+  return other.id!=site.id and other.get("floodgate",{}).get("ink_supply","")==supply and game.site_scene_token(other) in game.story_seen)
+
+static func opening_problem(game,site: Dictionary) -> String:
+ if ink_spent_elsewhere(game,site):return "%s went to another well."%site.floodgate.ink_supply
+ return raising_problem(game,site)
+
 static func crossing_clearance(game,span: Array[Vector2i],require_sight: bool) -> String:
  if require_sight and game.Fog.active(game):
   var seen=game.Fog.sight(game)
@@ -207,8 +217,13 @@ static func valid_history(chapters: Array,seen: Array) -> bool:
  var allowed={}
  for index in chapters.size():
   var level=chapters[index]
+  var spent={}
   for site in level.get("site_scenes",[]):
    if not site.has("floodgate") or "site_scene_%d_%s"%[index,site.id] not in seen:continue
+   var supply=site.floodgate.get("ink_supply","")
+   if not supply.is_empty():
+    if spent.has(supply):return false
+    spent[supply]=true
    if level.get("field_setting","")=="storybook":allowed[blot_token(index,site)]=true
    if site.floodgate.has("raises"):allowed[raised_token(index,site.id)]=true
  return not seen.any(func(token):return (token.begins_with(BLOT_PREFIX) or token.begins_with(RAISED_PREFIX)) and not allowed.has(token))
@@ -246,7 +261,7 @@ static func control(game,unit: Dictionary) -> Dictionary:
 
 static func lower(game,unit: Dictionary) -> Dictionary:
  var site=control(game,unit)
- if site.is_empty() or not raising_problem(game,site).is_empty():return {}
+ if site.is_empty() or not opening_problem(game,site).is_empty():return {}
  var blotted=blot_token(game.chapter,site)
  if blotted in game.story_seen:game.story_seen.erase(blotted)
  else:
