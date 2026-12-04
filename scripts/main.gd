@@ -2796,6 +2796,8 @@ func highlight(presentation_sight=null):
 			if not trip.is_empty() and trip.reason.is_empty():
 				MapOverlay.ferry_route(markers,trip.from if trip.crossing else trip.to,trip.to if trip.crossing else trip.from)
 		var floodgate=game.Winch.control(game,selected)
+		var door=game.Winch.paper_control(game,selected)
+		if not door.is_empty():scenery.Storybook.preview_door(markers,door,map_height)
 		if not floodgate.is_empty():
 			var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 			if ink and not game.Winch.ink_spent_elsewhere(game,floodgate):
@@ -3558,7 +3560,7 @@ func show_action_light_preview(tiles: Array,marker_name: String,color=Color(.98,
 	if previous!=null:
 		markers.remove_child(previous);previous.queue_free()
 	game.Fog.draw_light_preview(markers,tiles,marker_name,map_height,color)
-	if marker_name=="InkRoadLightPreview":
+	if marker_name in ["InkRoadLightPreview","PaperDoorLightPreview"]:
 		if not tiles.is_empty() and is_instance_valid(terrain_card) and selected!=null:
 			terrain_card.inspect(game,game.pos(selected),selected)
 		if is_instance_valid(route_preview):
@@ -6169,7 +6171,7 @@ func animate_map_move(unit,path: Array,skippable=false,passed: Array=[]):
 	moving_id=""
 
 func preview_route(destination: Vector2i):
-	var ink_command=markers.has_node("InkRoadLightPreview")
+	var ink_command=markers.has_node("InkRoadLightPreview") or markers.has_node("PaperDoorLightPreview")
 	var card_ready=is_instance_valid(terrain_card)
 	if destination==last_hover and (ink_command or not card_ready or terrain_card.tile==destination):return
 	if screen=="battle" and not ink_command and card_ready:
@@ -6193,11 +6195,15 @@ func preview_route(destination: Vector2i):
 		game.Fog.draw_light_preview(route_preview,terrain_card.signal_preview,"SignalLightPreview",map_height)
 		if ink_command:
 			route_preview.get_node("SignalLightPreview").hide()
-	if game.info().get("field_setting","")==scenery.Storybook.SETTING and not markers.has_node("InkRoadPreview"):
+	if game.info().get("field_setting","")==scenery.Storybook.SETTING:
 		for site in game.site_events_at(destination):
-			if not site.has("floodgate") or not game.Fog.known(game,destination) or game.Winch.ink_spent_elsewhere(game,site):continue
+			var paper=game.Winch.paper_door(game.info(),site)
+			var ink=site.has("floodgate") and not game.Winch.ink_spent_elsewhere(game,site)
+			if not (paper or ink) or not game.Fog.known(game,destination):continue
+			if markers.has_node("PaperPassagePreview" if paper else "InkRoadPreview"):continue
 			if not is_instance_valid(route_preview):route_preview=Node3D.new();markers.add_child(route_preview)
-			scenery.Storybook.preview_crossing(route_preview,site,map_height)
+			if paper:scenery.Storybook.preview_door(route_preview,site,map_height)
+			else:scenery.Storybook.preview_crossing(route_preview,site,map_height)
 			break
 	if selected==null:return
 	if not selection_can_move() and not (game.Canto.eligible(game,selected) and game.Canto.destinations(game,selected).has(destination)):return

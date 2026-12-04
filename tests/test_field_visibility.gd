@@ -353,7 +353,9 @@ func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
  app.preview_route(well)
  var draft=app.markers.find_child("InkRoadPreview",true,false)
  var span=draft.mesh.get_aabb()
- assert(roundi(span.position.x)==14 and roundi(span.end.x)==16)
+ var upper=game.info().site_scenes.filter(func(site):return site.id=="upper_ink")[0]
+ var landing=game.Winch.far_bank(upper)
+ assert(roundi(span.position.x)==14 and span.end.x>landing.x+.4 and span.end.x<landing.x+.5)
  assert(roundi(span.position.z)==8 and roundi(span.end.z)==8)
  assert(game.terrain(Vector2i(14,8))=="~" and game.save_data("battle")==surveyed)
  app.preview_route(Vector2i(12,8))

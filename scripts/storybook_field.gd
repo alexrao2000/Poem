@@ -425,9 +425,42 @@ static func preview_crossing(parent: Node3D,site: Dictionary,elevation: Callable
      Overlay.ribbon(stroke,start,end,.026,.003,Color("f3b785"))
    var crease=first+along*.45
    Overlay.ribbon(stroke,crease-across*.22,crease+across*.22,.016,.003,Color(.93,.66,.48,.56))
- var note=Overlay.finish(parent,stroke,"InkRoadPreview")
+ preview_landing(stroke,Winch.far_bank(site),elevation)
+ finish_passage_preview(parent,stroke,"InkRoadPreview")
+
+static func preview_door(parent: Node3D,site: Dictionary,elevation: Callable):
+ var well=Winch.point(site.position)
+ var wall=Winch.point(site.opens_tile)
+ var step=wall-well
+ var landing=wall+step
+ var stroke=SurfaceTool.new();stroke.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for tile in [well,wall,landing]:
+  var center=Vector3(tile.x,float(elevation.call(tile))+.084,tile.y)
+  var along=Vector3(step.x,0,step.y)
+  var across=Vector3(-step.y,0,step.x)
+  for flank in [-.28,.28]:
+   var rail=center+across*flank
+   for dash in [-.40,.08]:
+    proof_mark(stroke,rail+along*dash,rail+along*(dash+.31))
+ preview_landing(stroke,landing,elevation)
+ finish_passage_preview(parent,stroke,"PaperPassagePreview")
+
+static func preview_landing(stroke: SurfaceTool,tile: Vector2i,elevation: Callable):
+ var center=Vector3(tile.x,float(elevation.call(tile))+.089,tile.y)
+ for x in [-1.0,1.0]:
+  for z in [-1.0,1.0]:
+   var corner=center+Vector3(x*.43,0,z*.43)
+   proof_mark(stroke,corner,corner-Vector3(x*.17,0,0))
+   proof_mark(stroke,corner,corner-Vector3(0,0,z*.17))
+
+static func proof_mark(stroke: SurfaceTool,start: Vector3,finish: Vector3):
+ Overlay.ribbon(stroke,start,finish,.058,0,Color("684152"))
+ Overlay.ribbon(stroke,start,finish,.032,.003,Color("ffe1b5"))
+
+static func finish_passage_preview(parent: Node3D,stroke: SurfaceTool,label: String):
+ var note=Overlay.finish(parent,stroke,label)
  var paint=note.material_override.duplicate() as StandardMaterial3D
- paint.render_priority=1
+ paint.render_priority=2
  note.material_override=paint
 
 static func drawing_brush(scenery,parent: Node3D,pigment=ROAD) -> Node3D:

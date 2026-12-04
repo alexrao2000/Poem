@@ -145,7 +145,7 @@ The engraver’s well at (13, 4) on the first page gives the company a route abo
 
 On the first page, the two blue wells share one supply. Use the upper well to reveal the clasp approach for two turns, or the lower well to lay a permanent road below the index. The first road painted commits the ink to that well. If the upper road fades, it can be redrawn at the same well. The index well still has its own ink. **The last blue ink** in Debug starts with an ally at each blue well.
 
-On the first page, scout below the paper wall to find the middle inkwell. It paints a four-tile bend and lights the sheltered far bank. Enable Debug mode and choose **The crooked line** to try it with Oren already at the well.
+On the first page, scout below the paper wall to find the middle inkwell. Inspect the paper-door well to see the dashed passage and its landing. Hover over **Draw a door** or give it keyboard focus to check the ground it will uncover. Enemies there stay hidden until the wall folds. Past the door, the middle inkwell paints a four-tile bend and lights the sheltered far bank. Enable Debug mode and choose **The crooked line** to try the bend with Oren already at its well.
 
 Before ending a phase, hover over or focus **Ink dries next turn** to see the crossings due to close and the ground that would fall back into fog. Keeping someone on a drying span holds it open.
 

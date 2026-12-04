@@ -822,6 +822,7 @@ func check_title_entry(compiled: Dictionary):
  await check_prior_tome_saves(app)
  await check_combat_cut(app,compiled)
  await check_brush_skip(app,compiled)
+ await check_door_passage_preview(app)
  await check_receding_wash(app)
  await check_ink_blotting(app,compiled)
  await check_folio_experiment(app,compiled)
@@ -958,6 +959,49 @@ func check_brush_skip(app,compiled: Dictionary):
  assert(app.unit_nodes[sentry.id].visible and app.terrain_card.visible)
  assert(app.ui.get_node("ScoutingReport").get_child(0).text.contains("1 enemy came into view"))
  print("PASS: Hover and focus preview the ink road's sight without exposing enemies or changing the save. Tab settles the committed brush stroke.")
+
+func check_door_passage_preview(app):
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var game=Rules.new(draft.compile().content)
+ assert(Debug.start(game,Debug.FOLIO_DOOR.id,61937))
+ var well=Vector2i(10,13);var wall=Vector2i(11,13);var landing=Vector2i(12,13)
+ var cutter=game.at(landing).id
+ app.game=game;app.make_map(false);app.show_battle();await process_frame
+ assert(not app.unit_nodes[cutter].visible)
+ app.preview_route(well)
+ var inspected=app.route_preview.get_node("PaperPassagePreview")
+ var footprint=inspected.get_aabb()
+ assert(footprint.position.x<well.x and footprint.end.x>landing.x+.4)
+ app.click_tile(well)
+ assert(app.markers.has_node("PaperPassagePreview"))
+ var command=app.side.get_node("DrawPaperDoor")
+ app.preview_route(well)
+ var inspected_sight=app.route_preview.get_node("SignalLightPreview")
+ var before=game.save_data("battle").duplicate(true)
+ command.grab_focus()
+ assert(app.markers.has_node("PaperDoorLightPreview") and not inspected_sight.visible)
+ app.preview_route(Vector2i(-1,-1))
+ assert(app.terrain_card.tile==well and not app.unit_nodes[cutter].visible)
+ assert(game.save_data("battle")==before and game.terrain(wall)=="#")
+ command.release_focus()
+ assert(not app.markers.has_node("PaperDoorLightPreview"))
+ command.pressed.emit()
+ var key=InputEventKey.new();key.keycode=KEY_TAB;key.pressed=true;app._input(key)
+ while app.screen=="battle" and app.busy:await process_frame
+ assert(app.screen=="dialogue" and game.terrain(wall)=="p")
+ assert(not app.markers.has_node("PaperPassagePreview") and app.unit_nodes[cutter].visible)
+ app.finish_dialogue()
+ while app.busy:await process_frame
+ assert(game.import_code(game.export_code("battle"))=="battle" and game.terrain(wall)=="p")
+ assert(game.restore_save(before)=="battle")
+ app.cancel_selection()
+ game.trials.flags.fog=false
+ app.make_map(false);app.show_battle();await process_frame
+ app.click_tile(well)
+ assert(app.markers.has_node("PaperPassagePreview") and app.unit_nodes[cutter].visible)
+ app.side.get_node("DrawPaperDoor").grab_focus()
+ assert(not app.markers.has_node("PaperDoorLightPreview"))
+ print("PASS: the folded door marks its landing with fog on or off and previews sight without revealing the Page cutter early")
 
 func check_receding_wash(app):
  var draft=Draft.new();draft.load_binders_folio_template()
