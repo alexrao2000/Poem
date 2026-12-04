@@ -42,5 +42,5 @@ func configure_animations(player: AnimationPlayer) -> String:
   track=animation.add_track(Animation.TYPE_POSITION_3D);animation.track_set_path(track,path);animation.track_insert_key(track,0,seat)
  return ""
 func combat_pose(key: String):
- super(key);slump=0.0;rider_pose=key
+ super("evade" if key=="evade_recover" else key);slump=0.0;rider_pose=key
  if key not in ["strike","recover"]:couch=0.0

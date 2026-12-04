@@ -10,6 +10,7 @@ const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
 const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const Rider=preload("res://scripts/imported_rider.gd")
+const Mount=preload("res://scripts/mount_visuals.gd")
 
 func _initialize():call_deferred("run")
 
@@ -55,7 +56,9 @@ func run():
 			if id=="recruit_tem":await check_planted_dodge(app,app.selected,patient,training)
 			if unit.weapon=="staff" and training.is_empty():await check_staff_exchange(app,patient)
 			if id=="recruit_tem" and training in ["","sharpshooter"]:await check_bow_exchange(app,patient)
-			if id=="recruit_jory":await check_rider_exchange(app,patient,training=="iron_lancer")
+			if id=="recruit_jory":
+				await check_rider_dodge(app,subject,patient,training)
+				await check_rider_exchange(app,patient,training=="iron_lancer")
 			if id=="recruit_arden" and training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
 			if id=="recruit_sable" and training.is_empty():await check_sable_exchange(app,patient)
 			if id=="recruit_sable" and training=="bastion":await check_sable_critical(app,patient)
@@ -193,6 +196,48 @@ func check_planted_dodge(app,tem: Dictionary,foe: Dictionary,training: String):
 	assert(sample.flight and sample.duck and sample.stand!=skip and sample.reply!=skip)
 	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
 	print("PASS: ",training if not training.is_empty() else "Ranger"," Tem ducks under the flight with planted feet", " and skips cleanly" if skip else ", then stands to return fire")
+
+func check_rider_dodge(app,jory: Dictionary,foe: Dictionary,training: String):
+	var arrow=training=="outrider"
+	var skip=training=="iron_lancer"
+	var attacker=foe.duplicate()
+	attacker.job="Ranger" if arrow else "Knight"
+	attacker.weapon="bow" if arrow else "lance"
+	attacker.item="longbow" if arrow else "iron_lance"
+	attacker.x=jory.x+2 if arrow else jory.x-1
+	attacker.y=jory.y
+	var miss={"actor":attacker.id,"target":jory.id,"damage":0,"remaining":jory.hp,"hit":false,"crit":false}
+	var counter={"actor":jory.id,"target":attacker.id,"damage":0,"remaining":attacker.hp,"hit":false,"crit":false}
+	var before=app.game.save_data("battle").duplicate(true)
+	var hoof=Mount.LEVEL_HOOF_CENTER-Vector3.UP*Mount.HOOF_RADII.y
+	var seen={"head":0.0,"hooves":[],"duck":false,"recovery":false,"counter":false,"arrow":false}
+	var observe=func():
+		if not app.stage.visible:return
+		var riders=app.stage.get_children().filter(func(node):return node is Rider and node.model.get_meta("company_art","")=="recruit_jory")
+		if riders.is_empty():return
+		var actor=riders[0]
+		var hooves=range(4).map(func(index):return actor.mount.bones["HorseFoot"+str(index)].to_global(hoof))
+		var head=actor.socket_position("gaze")
+		if actor.pose_name=="idle" and seen.hooves.is_empty():
+			seen.head=head.y;seen.hooves=hooves
+		if actor.pose_name in ["evade","evade_recover"]:
+			assert(actor.player.assigned_animation==JoryMotion.EVADE and is_zero_approx(actor.position.z))
+			for index in hooves.size():assert(hooves[index].distance_to(seen.hooves[index])<.004)
+			if app.stage.get_node_or_null("CombatProjectile")!=null:seen.arrow=true
+			if seen.head-head.y>.23:
+				seen.duck=true
+				assert(app.camera.get_viewport().get_visible_rect().has_point(app.camera.unproject_position(head)))
+				if skip:app.skip_combat=true
+			if actor.pose_name=="evade_recover":seen.recovery=true
+		if actor.pose_name in ["windup","throw_windup"]:
+			assert(seen.recovery)
+			seen.counter=true
+	process_frame.connect(observe)
+	await app.cinematic(attacker,jory,[miss,counter],{jory.id:jory.hp,attacker.id:attacker.hp})
+	process_frame.disconnect(observe)
+	assert(seen.duck and seen.arrow==arrow and seen.recovery!=skip and seen.counter!=skip)
+	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
+	print("PASS: Jory ducks with all four hooves planted and ", "returns to the map on skip" if skip else "recovers before the counter")
 
 func check_rider_exchange(app,foe: Dictionary,critical: bool):
 	var rider=app.selected

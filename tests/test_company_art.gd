@@ -91,6 +91,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   await check_jory_strike(actor,rig)
   await check_jory_strike(actor,rig,true)
   await check_jory_throw(actor,rig)
+  await check_jory_dodge(actor,rig)
  if id=="recruit_arden":await check_arden_cut(actor,rig)
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
@@ -459,6 +460,33 @@ func check_jory_strike(actor,rig: Skeleton3D,critical=false):
   actor.clear_aim()
  actor.rotation.y=0
  mount.begin_pose("idle",.008)
+ assert(mount.brace==Vector3.ZERO)
+
+func check_jory_dodge(actor,rig: Skeleton3D):
+ var mount=actor.mount
+ var horse=mount.bones.Horse
+ var ready=actor.poses.evade
+ var recovery=actor.poses.evade_recover
+ assert(ready.clip==JoryMotion.EVADE and recovery.clip==ready.clip and ready.to==recovery.from)
+ await actor.pose("idle",.01).finished
+ var seat=horse.to_global(Mount.SADDLE_CENTER)
+ var rig_origin=mount.source_rig.global_position
+ await actor.pose("evade",.04).finished
+ assert(mount.brace.y<-.11 and horse.rotation.x>.08)
+ var lowest=mount.brace
+ var returning=actor.pose("evade_recover",.04)
+ assert(mount.brace.distance_to(lowest)<.001)
+ assert((horse.to_global(Mount.SADDLE_CENTER)-seat).distance_to(mount.source_rig.global_position-rig_origin)<.001)
+ var grip=rig.get_node("WeaponHand/Grip")
+ var originals=grip.arms.solve()
+ var hand=rig.to_global(rig.get_bone_global_pose(rig.find_bone("hand_l")).origin)
+ assert(hand.distance_to(mount.rein_hand_target())<.012)
+ for foot in ["r","l"]:
+  var ball=rig.to_global(rig.get_bone_global_pose(rig.find_bone("ball_"+foot)).origin)
+  var stirrup=horse.get_node("RightStirrup" if foot=="r" else "LeftStirrup")
+  assert(ball.distance_to(stirrup.global_position+Vector3.UP*.0275)<.002)
+ for index in grip.arms.chain.size():rig.set_bone_pose_rotation(grip.arms.chain[index],originals[index])
+ await returning.finished
  assert(mount.brace==Vector3.ZERO)
 
 func check_jory_throw(actor,rig: Skeleton3D):

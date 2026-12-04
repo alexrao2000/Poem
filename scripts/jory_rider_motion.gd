@@ -1,12 +1,14 @@
 extends RefCounted
 ## Jory gathers the horse under him before a thrust or throw. The mounted
 ## rig keeps the seat, hooves and rein hand attached through the weight shift.
+## On a miss he folds low over the saddle and comes back up ready to counter.
 
 const Hand=preload("res://scripts/authored_hand_pose.gd")
 const APPROACH="JoryGatheredTrot"
 const THRUST="JoryMountedThrust"
 const CRITICAL="JoryCouchedLance"
 const THROW="JoryMountedThrow"
+const EVADE="JorySaddleDuck"
 const SET=.36
 const CONTACT=.52
 const BALANCE=.89
@@ -16,6 +18,8 @@ const CRITICAL_BALANCE=1.16
 const THROW_SET=.43
 const RELEASE=.59
 const RESEAT=.97
+const LOW=.19
+const UPRIGHT=.58
 const CHEST=NodePath("Armature/Skeleton3D:spine_02")
 const GRIP="Armature/Skeleton3D/WeaponHand/Grip:"
 const TRAVEL_LEAN=Vector3(.122,.048,-.062)
@@ -46,6 +50,15 @@ const THROW_KEYS=[
  [.73,Vector3(-.059,-.049,-.043),Vector3(.165,.13,-.08),Vector2(.82,.72)],
  [RESEAT,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
 ]
+const EVADE_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
+ [.045,Vector3(.015,-.020,-.011),Vector3(.10,.038,.046),Vector2.ZERO],
+ [.12,Vector3(.067,-.088,-.063),Vector3(.49,.14,.19),Vector2.ZERO],
+ [LOW,Vector3(.095,-.124,-.081),Vector3(.74,.215,.26),Vector2.ZERO],
+ [.29,Vector3(.087,-.109,-.070),Vector3(.66,.178,.22),Vector2.ZERO],
+ [.46,Vector3(.040,-.048,-.030),Vector3(.25,.087,.090),Vector2.ZERO],
+ [UPRIGHT,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
+]
 
 static func poses(javelin: bool) -> Dictionary:
  var hit={"clip":THRUST,"from":SET,"to":CONTACT}
@@ -55,7 +68,9 @@ static func poses(javelin: bool) -> Dictionary:
   "critical_strike":{"clip":CRITICAL,"from":CRITICAL_SET,"to":CRITICAL_CONTACT},
   "critical_recover":{"clip":CRITICAL,"from":CRITICAL_CONTACT,"to":CRITICAL_BALANCE,"duration":.43},
   "strike":hit,
-  "recover":{"clip":THRUST,"from":CONTACT,"to":BALANCE,"duration":.28}}
+  "recover":{"clip":THRUST,"from":CONTACT,"to":BALANCE,"duration":.28},
+  "evade":{"clip":EVADE,"from":0.0,"to":LOW},
+  "evade_recover":{"clip":EVADE,"from":LOW,"to":UPRIGHT,"duration":.29}}
  if javelin:
   result.throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.43}
   result.critical_throw_windup={"clip":THROW,"from":0.0,"to":THROW_SET,"duration":.52}
@@ -79,6 +94,8 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
   return "Could not install Jory’s mounted lance motion."
  var couched=seated_clip(source,original,CRITICAL_KEYS,["lift","thrust","couch"])
  if library.add_animation(CRITICAL,couched)!=OK:return "Could not install Jory’s couched lance."
+ var duck=seated_clip(source,original,EVADE_KEYS,["lift","thrust"])
+ if library.add_animation(EVADE,duck)!=OK:return "Could not install Jory’s saddle duck."
  if javelin:
   var thrown=seated_clip(source,original,THROW_KEYS,["throw_raise","throw_push"])
   open_hand(thrown,rig)
