@@ -15,6 +15,53 @@ func unit(game,id: String) -> Dictionary:
 func scheduled(game) -> Array:
  return game.enemy_waves.map(func(wave):return wave.unit.name)
 
+func check_lamps(edition: Dictionary):
+ var south=edition.content.chapters[4].site_scenes.filter(func(site):return site.id=="towpath_lamp")[0]
+ var north=edition.content.chapters[4].site_scenes.filter(func(site):return site.id=="north_bridge_lamp")[0]
+ var attendance=Rules.Outcomes.token(3,"attendance_roll")
+ var register=Vector2i(12,9)
+ var watch=Vector2i(14,9)
+ var bridge_guard=Vector2i(10,1)
+ for read_roll in [true,false]:
+  var game=Rules.new(edition.content)
+  Draft.prepare_playtest(game,edition.settings,3,679711,0)
+  game.trials.flags.fog=true;game.trials.flags.tactical_rewind=true
+  game.start_battle()
+  if read_roll:
+   var roll=game.info().site_scenes.filter(func(site):return site.id=="attendance_roll")[0]
+   var reader=unit(game,"lyra");reader.x=23;reader.y=15
+   assert(game.move_unit(reader,Vector2i(23,16)) and game.wait_unit(reader))
+   assert(roll in game.pending_site_scenes())
+   game.complete_site_scene(roll)
+   assert(attendance in game.story_seen)
+  game.at(Vector2i(game.info().objective_position[0],game.info().objective_position[1])).hp=0
+  assert(game.result()=="victory" and game.finish_chapter() and game.chapter==4)
+  assert(game.Fog.signals_ready_at_deployment(game,game.info()).has(south)==read_roll)
+  var lines=game.Outcomes.lines(edition.story,4,"opening",game.story_seen)
+  assert(lines.any(func(line):return "recognizes the wagon names" in line.text)==read_roll)
+  game.start_battle()
+  assert(game.Fog.active(game) and game.Fog.signal_lit(game,south)==read_roll)
+  assert(game.Fog.known(game,watch)==read_roll and game.Fog.known(game,register)==read_roll)
+  assert(not game.Fog.known(game,bridge_guard) and scheduled(game)==["Crown relief rider","East toll escort"])
+  var runner=unit(game,"lyra");runner.x=5;runner.y=3
+  assert(game.move_unit(runner,Vector2i(6,3)) and game.wait_unit(runner))
+  var before=game.Fog.sight(game)
+  assert(game.complete_site_scene(north).lit and game.Fog.discoveries(game,before).enemies.has(bridge_guard))
+  assert(game.Fog.known(game,watch)==read_roll)
+  if not read_roll:
+   var torch=game.living("player").filter(func(member):return member.id!="lyra")[0]
+   torch.x=10;torch.y=12
+   assert(game.move_unit(torch,Vector2i(11,12)) and game.wait_unit(torch))
+   assert(not game.Fog.known(game,watch) and game.complete_site_scene(south).lit)
+  var copy=Rules.new(edition.content)
+  assert(copy.import_code(game.export_code("battle"))=="battle" and copy.Fog.known(copy,watch))
+  assert(copy.Fog.known(copy,bridge_guard) and copy.rewind.use(copy))
+  assert(copy.Fog.known(copy,watch)==read_roll and not copy.Fog.known(copy,bridge_guard))
+ var stock=Rules.new();stock.chapter=4;stock.story_seen=[attendance];stock.trials.flags.fog=true
+ stock.start_battle()
+ assert(stock.Fog.signal_lit(stock,south) and stock.Fog.known(stock,watch))
+ print("PASS: the Abbey roll lights the towpath on arrival, both lamps reveal different patrols, and saved and recalled positions keep the right light")
+
 func check_freight(game,story: Dictionary,scenery,field: Node3D,stage: Node3D):
  assert(Debug.start(game,"kingsroad_freight",Rules.DEFAULT_COMBAT_SEED))
  var pending=game.save_data("battle").duplicate(true)
@@ -59,6 +106,7 @@ func run():
  assert(draft.playtest_problem().is_empty())
  var reopened=Draft.new();assert(reopened.decode(draft.encode()).is_empty())
  var edition=reopened.compile()
+ check_lamps(edition)
  var game=Rules.new(edition.content)
  game.chapter=4;game.deployed=["lyra","bram","ivo","faye"];game.start_battle()
  assert(game.board_size()==Vector2i(28,19) and game.objective_position()==Vector2i(12,4))

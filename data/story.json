@@ -496,7 +496,10 @@
         }
       ],
       "outcomes": [
-        {"at": "opening", "chapter": "chapter_04", "event": "attendance_roll", "seen": true, "lines": [{"speaker": "rook", "expression": "somber", "text": "The register at Kingsroad records every wagon the Prior sent north. I used to sign it. Let me show you where the clerk keeps the other copy.", "when_absent": [{"speaker": "lyra", "text": "Two destinations in the abbey roll are here at Kingsroad. Find the duplicate register before the patrols burn it."}]}]},
+        {"at": "opening", "chapter": "chapter_04", "event": "attendance_roll", "seen": true, "signal": "towpath_lamp", "lines": [
+          {"speaker": "narrator", "text": "The towpath clerk recognizes the wagon names from the abbey roll. She leaves her lamp burning and puts the duplicate register on the desk by the water."},
+          {"speaker": "rook", "expression": "somber", "text": "I used to sign that copy. The rider takes his orders from the desk. We can reach it by the towpath.", "when_absent": [{"speaker": "lyra", "text": "The clerk left a light where the wagons turn. Follow it to the duplicate register before the relief rider gets his orders."}]}
+        ]},
         {"at": "closing", "event": "toll_register", "seen": true, "lines": [
           {"speaker": "cassian", "expression": "resolute", "text": "I put my seal beneath the drivers’ names. If they bring the receipts to my tent, I will hear them myself.", "when_absent": [{"speaker": "lyra", "text": "I have the drivers’ names. Anyone owed flour can bring a receipt to my tent."}]}
         ]},

@@ -140,6 +140,9 @@ func _init(campaign: Dictionary={}):
 					level.promised_bridges.append({"token":token,"seen":beat.seen,"position":beat.bridge})
 				if beat.has("approach"):
 					level.forward_approach=beat.approach.merged({"token":token,"seen":beat.seen}).duplicate(true)
+				if beat.has("signal"):
+					if not level.has("opening_signals"):level.opening_signals={}
+					level.opening_signals[beat.signal]={"token":token,"seen":beat.seen}
 		if level.has("ridges"):
 			var ridges={}
 			for tile in level.ridges:ridges[Vector2i(tile[0],tile[1])]=true

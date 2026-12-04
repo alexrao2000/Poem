@@ -1117,6 +1117,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("585d73eef31f251b9bd7753933fc26ce3c7c8bc0c2d6c81fa4eca36b0209cc41")
 		roads_between_template.content.prior_charter_signatures.push_front("63a5ca0d2ed32f5cc57e1997270adad26259d02feb3d4844659d7a1677dae897")
 		roads_between_template.content.prior_charter_signatures.push_front("4c69a59071297c4bdf9e5faa0b2f77eddc3b37f1c46b879b3e664b4994211c1b")
+		roads_between_template.content.prior_charter_signatures.push_front("74456925e7e04b70987586ab539a55f2f122625753d3dc58786adcdd7d891bf9")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1170,7 +1171,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.featured_rules.engineering.text="At an ink well, spend an action to draw a road or a door. Both armies can use the new passage."
 	var roads=roads_between_campaign()
 	roads.settings.fog=true
-	roads.title_briefing="Scout through fog at Greywood, Glass Harbor, Windscar Pass, West Beacon and the Drowned Archive. Raise a lantern to see farther."
+	roads.title_briefing="Scout through fog at Greywood, Kingsroad, Glass Harbor, Windscar Pass, West Beacon and the Drowned Archive. Raise a lantern to see farther."
 	roads.featured_rules={"fog":{}}
 	return {"The Roads Between":roads,"The Unwritten Road":storybook_campaign(),
 		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}

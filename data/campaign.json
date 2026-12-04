@@ -1186,6 +1186,7 @@
       "id": 4,
       "title": "An Unclaimed Crown",
       "place": "Kingsroad",
+      "fog_enabled": true,
       "route_position": [0.52, 0.53],
       "score_theme": "road",
       "objective": "seize",
@@ -1344,8 +1345,26 @@
           "arrival_phase": "enemy"
         }
       ],
-      "tactical_brief": "Seize the checkpoint standard. The north bridge skirts the central barricade. Read the quay register before enemy phase four to recall the relief rider. The east road and lower towpath cross into the weigh-yard. A longbow covers the freight orders, which can turn the toll escort back before enemy phase six.",
+      "tactical_brief": "Seize the checkpoint standard. With Fog and scouting on, light the North bridge lamp to reveal the patrol along the barricade. The Towpath lamp lights the southern approach to the register. Read the register before enemy phase four to recall the relief rider. Farther east, the weigh-yard bow covers the freight orders that can recall the toll escort before enemy phase six.",
       "site_scenes": [
+        {
+          "id": "north_bridge_lamp",
+          "position": [6, 3],
+          "signal_light": true,
+          "signal_range": 6,
+          "lines": [
+            {"speaker": "narrator", "text": "{visitor} opens the lamp toward the bridge. Light falls across the checkpoint road and picks out boot prints at the end of the planks."}
+          ]
+        },
+        {
+          "id": "towpath_lamp",
+          "position": [11, 12],
+          "signal_light": true,
+          "signal_range": 6,
+          "lines": [
+            {"speaker": "narrator", "text": "{visitor} lifts the lamp off its hook and turns its glass inland. The light runs along the wagon road to the toll register. An archer steps away from the water."}
+          ]
+        },
         {
           "id": "toll_register",
           "position": [12, 9],
