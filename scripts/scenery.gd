@@ -693,7 +693,8 @@ func landscape(parent,game):
  cylinders.clear()
  var atmosphere=AmbientDrift.new();parent.add_child(atmosphere)
  atmosphere.position=Vector3((game.board_size().x-1)*.5,0,(game.board_size().y-1)*.5)
- atmosphere.configure("forest" if game.Rain.active(game) else theme,Vector3(game.board_size().x+6,3,game.board_size().y+6),false,game.chapter)
+ atmosphere.configure("forest" if game.Rain.active(game) else theme,
+  Vector3(game.board_size().x+6,3,game.board_size().y+6),false,game.chapter,game.Rain.shrouds_sight(game))
  if theme=="harbor":add_harbor_gulls(atmosphere,breakwater_site,HarborBreakwater.MAP_SCALE,PI)
  add_chimney_smoke(parent,vents,ChimneySmoke.WIND,atmosphere)
 
@@ -901,6 +902,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
     context.greywood_lamp={"x":x,"lowered":game.site_scene_token(lamp) in game.story_seen}
  if wagon_delivery:context.wagon_delivery=true
  if not tabletop and game.Rain.active(game):context.scheduled_rain=true
+ if not tabletop and game.Rain.shrouds_sight(game):context.downpour=true
  var authored=(earlier_site if tabletop else game.info()).get("lighting",{})
  context.lighting=authored if authored is Dictionary else {}
  if context.field_setting=="lantern_quay" and not tabletop:
@@ -1715,7 +1717,8 @@ func battle_landscape(parent,center,context={}):
 
 func add_arena_drift(parent: Node3D,center: Vector3,theme: String,context: Dictionary) -> AmbientDrift:
  var atmosphere=AmbientDrift.new();parent.add_child(atmosphere);atmosphere.position=center+Vector3(0,0,-3)
- atmosphere.configure("forest" if context.get("scheduled_rain",false) else theme,Vector3(28,4,14),true,context.get("chapter",0))
+ atmosphere.configure("forest" if context.get("scheduled_rain",false) else theme,
+  Vector3(28,4,14),true,context.get("chapter",0),context.get("downpour",false))
  return atmosphere
 
 func pass_beacons(parent: Node3D,slope: MeshInstance3D,arena: bool):

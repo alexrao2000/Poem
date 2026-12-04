@@ -275,6 +275,7 @@ func load_poem_template(valley: bool):
 
 func load_roads_between_template():
  load_poem_template(true)
+ data.chapters[index_for("chapter_03")].level.rain={"first":2,"length":3,"shrouds_sight":true}
  var survey=JSON.parse_string(FileAccess.get_file_as_string("res://data/valley_table.json"))
  var valley_index=index_for("chapter_13")
  var valley=data.chapters[valley_index]
@@ -928,6 +929,7 @@ func map_structure_problem(level: Dictionary) -> String:
   var rain=level.rain
   if level.presentation=="valley_table" or not rain is Dictionary or not integer(rain.get("first"),1,99) or not integer(rain.get("length"),1,6):
    return "Set the rain’s first turn and duration on a battlefield map."
+  if not rain.get("shrouds_sight",false) is bool:return "Choose whether the storm shortens scouting range."
  if level.has("exits"):
   if not level.exits is Array or level.exits.size()<1 or level.exits.size()>4 or level.has("dispatch") or level.objective!="rout" or level.presentation=="valley_table":return "Use one to four evacuation exits on a rout battlefield without a dispatch."
   var exit_ids=[]

@@ -8,6 +8,11 @@ const STAIR_COMPANY={"lyra":Vector2i(9,4),"recruit_arden":Vector2i(9,2),"recruit
 const LUNGE_COMPANY={"lyra":Vector2i(7,2),"recruit_arden":Vector2i(11,3),"recruit_sable":Vector2i(10,3),"recruit_linnet":Vector2i(10,4)}
 const SHUTTER_COMPANY={"lyra":Vector2i(3,2),"recruit_arden":Vector2i(5,2),"recruit_sable":Vector2i(7,15),"recruit_linnet":Vector2i(9,15)}
 const FOLIO_COMPANY={"lyra":Vector2i(8,10),"oren":Vector2i(9,8),"sera":Vector2i(6,8),"ivo":Vector2i(5,10)}
+const GREYWOOD_RAIN={"id":"greywood_rain_sight","title":"When the creek disappears","chapter":2,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","forecast_rain","scouting_reports","tactical_rewind"],
+ "rules":"Sera can just see the Creek watch. The storm arrives next turn. Lyra and Oren have reached the lower crossing.",
+ "steps":"End the phase and watch the far bank disappear. Move Sera east along the boards or raise her lantern to see the watch again. Once she leaves the lamp tile, have Ivo open its shutter to keep the landing in sight."}
+const GREYWOOD_RAIN_COMPANY={"lyra":Vector2i(20,15),"oren":Vector2i(21,16),"ivo":Vector2i(21,8),"sera":Vector2i(22,8)}
 const FOLIO_SCOUT={"id":"folio_upper_ink","title":"The hidden ink well","chapter":0,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","engineering"],
  "rules":"The Unwritten Road · Sera is just outside sight of the upper ink well. Oren is four tiles west of it.",
@@ -146,7 +151,17 @@ static func choices(game) -> Array:
   if has_ink_eraser(game):setups.append(FOLIO_ERASER)
   if has_margin_engraver(game):setups.append(FOLIO_ESCORT)
   return setups
- return SETUPS
+ return SETUPS+[GREYWOOD_RAIN] if has_greywood_rain(game) else SETUPS
+
+static func has_greywood_rain(game) -> bool:
+ var index: int=GREYWOOD_RAIN.chapter
+ if game.authored_chapters.size()<=index:return false
+ var level: Dictionary=game.authored_chapters[index]
+ var rain: Dictionary=level.get("rain",{})
+ if level.place!="Greywood" or level.deployment<4 or level.map.size()!=22 or level.map[0].length()!=30:return false
+ if rain.get("first")!=2 or rain.get("length")!=3 or not rain.get("shrouds_sight",false):return false
+ if not GREYWOOD_RAIN_COMPANY.keys().all(func(id):return game.recruit_templates.get(id,{}).get("join",99)<=index):return false
+ return level.enemies.any(func(enemy):return enemy.get("name")=="Creek watch" and game.Winch.point(enemy.position)==Vector2i(27,8))
 
 static func has_ink_eraser(game) -> bool:
  var level=game.content.chapters[0]
@@ -160,7 +175,7 @@ static func has_margin_engraver(game) -> bool:
   return site.id=="margin_engraver" and site.has("escort") and game.Civilians.point(site.position)==Vector2i(23,17) and game.Civilians.point(site.escort.shelter)==Vector2i(29,17))
 
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_ESCORT,FOLIO_ERASER,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
  if id==FOLIO_ESCORT.id and (not has_margin_engraver(game) or not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter)):return false
@@ -443,6 +458,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if size not in [Vector2i(20,16),Vector2i(30,22)]:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="eda_wheel" and site.has("escort")):return false
   elif size!=Vector2i(30,22) or not level.get("site_scenes",[]).any(func(site):return site.id=="kiln_lamp" and site.get("signal_light",false)):return false
+ if id==GREYWOOD_RAIN.id and not has_greywood_rain(game):return false
  if id in ["reed_south_approach","reed_flour_wagons"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Reed Crossing" or level.map.size()!=18 or level.map[0].length()!=25 or level.deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter:return false
@@ -697,8 +713,8 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="dock_casting_axe":
    for member in game.roster:
     if member.id=="dax" and not game.equip(member,"casting_axe"):return false
- if id in ["greywood_wheel","greywood_kiln_lamp"]:game.deployed=["lyra","oren","sera","ivo"]
- if id=="greywood_kiln_lamp":
+ if id in ["greywood_wheel","greywood_kiln_lamp",GREYWOOD_RAIN.id]:game.deployed=["lyra","oren","sera","ivo"]
+ if id in ["greywood_kiln_lamp",GREYWOOD_RAIN.id]:
   for member in game.roster:
    if member.id=="sera":
     member.item="longbow"
@@ -958,6 +974,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="player":
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
    elif unit.name not in ["Creek watch","Kilnbank rider"]:unit.ai="guard"
+ elif id==GREYWOOD_RAIN.id:
+  for unit in game.living("player"):
+   var tile=GREYWOOD_RAIN_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
+  game.scouting_reports.clear()
+  game.Fog.record_reports(game)
+  game.rewind.begin_phase(game)
  elif id=="reed_south_approach":
   var placements={"lyra":Vector2i(4,11),"oren":Vector2i(4,9),"ivo":Vector2i(3,10),"tarin":Vector2i(3,11)}
   game.turn=2

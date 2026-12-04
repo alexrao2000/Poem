@@ -376,6 +376,13 @@ func build_rain_controls(panel: VBoxContainer,layout: Dictionary):
  first_turn.name="EditorFirstRain";field_label(form,"First rainy turn",first_turn)
  var duration=spin(rain.length,1,6,func(value):rain.length=int(value);changed())
  duration.name="EditorRainLength";field_label(form,"Turns of rain",duration)
+ var shroud=CheckButton.new();shroud.name="EditorStormSight";shroud.text="Rain shortens scouting range"
+ shroud.button_pressed=rain.get("shrouds_sight",false);panel.add_child(shroud)
+ shroud.tooltip_text="With fog active, each unit sees one tile less during the storm. Signal lamps and staff light keep their range."
+ shroud.toggled.connect(func(enabled):
+  if enabled:rain.shrouds_sight=true
+  else:rain.erase("shrouds_sight")
+  changed())
 
 func build_dispatch_controls(panel: VBoxContainer,layout: Dictionary):
  var toggle=CheckButton.new();toggle.name="EditorDispatch";toggle.text="Add a dispatch"

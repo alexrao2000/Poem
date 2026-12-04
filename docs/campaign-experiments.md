@@ -340,6 +340,8 @@ A battle save preserves releases. Phase recall can reverse releases made in the 
 
 ## Forecast rain
 
+At **Greywood** in **The Roads Between**, enable **Fog and scouting** with **Forecast rain**. The downpour on turns two through four cuts each scout’s range by one tile. Paved tracks and bridge boards stay fast, and lamps and staff light keep their full range. The lower track bypasses the Creek watch. At the upper crossing, you can spend an action to raise a lantern, or reach the lamp shelter and open its shutter to keep the far bank in sight. Try **When the creek disappears** in Debug.
+
 Enable **Forecast rain** at the Bent Mile. Rain falls during turns two and three. Plain ground costs two movement for both armies, and paved paths and bridges still cost one. Airborne riders keep their usual movement. The war council gives the schedule and the phase plate tracks it. The map and close-ups show the same storm.
 
 Try **Rain on the Bent Mile** in Debug. Bram’s quickest route from the fork to the toll gap takes the paved road in rain. In clear weather, the direct field crossing costs four movement. The campaign editor can set the first rainy turn and the duration for a battlefield. [Intelligent Systems’ Blazing Blade weather Q&A](https://www.nintendo.co.jp/n08/ae7j/qanda/page18.html)

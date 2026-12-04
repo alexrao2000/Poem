@@ -60,6 +60,7 @@ func run():
  game.trials.flags.forecast_rain=false;app.show_battle()
  assert(app.world.get_node("AmbientDrift").kind=="leaves" and app.terrain_card.values.text.begins_with("Move 1"))
  verify_editor()
+ await verify_greywood(app,canon)
  await Shutdown.dispose(app)
  print("PASS: the two armies’ rain movement, clear and paved routes, timed display, save and old save, arena rainfall and editor schedule")
  quit()
@@ -77,9 +78,82 @@ func verify_editor():
  editor.draft=draft;editor.build_rain_controls(host,level)
  var turn=host.find_child("EditorFirstRain",true,false)
  var length=host.find_child("EditorRainLength",true,false)
+ var shroud=host.find_child("EditorStormSight",true,false)
  assert(turn.value==2 and length.value==2)
- turn.value=4;length.value=3
+ assert(not shroud.button_pressed)
+ turn.value=4;length.value=3;shroud.button_pressed=true
  var restored=Draft.new();assert(restored.decode(draft.encode()).is_empty())
  var compiled=restored.compile().content.chapters[chapter].rain
- assert(compiled.first==4 and compiled.length==3)
+ assert(compiled.first==4 and compiled.length==3 and compiled.shrouds_sight)
  host.free();editor.free()
+
+func verify_greywood(app,canon: Dictionary):
+ var game=Rules.new(canon.content)
+ assert(Drills.choices(game).has(Drills.GREYWOOD_RAIN))
+ assert(Drills.start(game,Drills.GREYWOOD_RAIN.id,91377))
+ var landing=Vector2i(27,8)
+ var watch=game.at(landing)
+ var ranger=game.at(Vector2i(22,8))
+ var lamp=game.info().site_scenes[0]
+ assert(watch.name=="Creek watch" and ranger.id=="sera")
+ assert(game.Fog.known(game,landing) and game.Fog.standing_sight(game,ranger)==5)
+ assert(game.Rain.briefing(game).contains("Signal lamps keep their full range"))
+ assert(game.scouting_reports[watch.id][2]==1)
+ app.game=game;app.make_map();app.show_battle()
+ var light_rain=app.world.get_node("AmbientDrift")
+ assert(light_rain.states.size()==36)
+ light_rain.seek_elapsed(2.4)
+
+ game.begin_enemy_phase();game.next_player_turn()
+ app.sync_field_rain();app.show_battle()
+ var downpour=app.world.get_node("AmbientDrift")
+ assert(downpour.states.size()==72 and is_equal_approx(downpour.elapsed,2.4))
+ assert(game.Rain.headline(game)=="Rain through turn 4 · Shorter sight")
+ assert(game.Fog.standing_sight(game,ranger)==4 and not game.Fog.known(game,landing))
+ assert(app.battle_header.status.text.contains("SHORTER SIGHT"))
+ var original_path: String=app.save_path
+ app.save_path="/private/tmp/poem-greywood-autosave-%d.json"%OS.get_process_id()
+ assert(app.persist_campaign("battle"))
+ assert(app.battle_header.status.text.contains("SHORTER SIGHT"))
+ DirAccess.remove_absolute(app.save_path)
+ app.save_path=original_path
+ assert(not app.unit_nodes.has(watch.id) or not app.unit_nodes[watch.id].visible)
+ assert(game.Fog.unconfirmed_reports(game,game.Fog.sight(game)).get(landing,0)==1)
+ assert(landing in game.Fog.hand_lantern_preview(game,ranger))
+ var wet=game.export_code("battle")
+ var resumed=Rules.new(canon.content)
+ assert(resumed.import_code(wet)=="battle" and not resumed.Fog.known(resumed,landing))
+ assert(resumed.scouting_reports.has(watch.id))
+ resumed.trials.flags.forecast_rain=false
+ assert(resumed.Fog.known(resumed,landing))
+ assert(resumed.import_code(wet)=="battle")
+ assert(resumed.Fog.raise_lantern(resumed,resumed.at(Vector2i(22,8))) and resumed.Fog.known(resumed,landing))
+
+ assert(game.move_unit(ranger,Vector2i(24,8)) and game.Fog.known(game,landing))
+ var context=app.scenery.combat_context(game,ranger,watch)
+ var arena=Node3D.new();root.add_child(arena)
+ app.scenery.battle_landscape(arena,Vector3.ZERO,context)
+ assert(arena.get_node("AmbientDrift").states.size()==132)
+ arena.free()
+ var warden=game.at(Vector2i(21,8))
+ assert(game.move_unit(warden,Vector2i(22,8)) and game.wait_unit(warden))
+ assert(game.complete_site_scene(lamp).lit)
+ ranger.x=19;ranger.y=8
+ assert(game.Fog.known(game,landing),"The lamp still reaches five tiles in rain")
+ assert(game.rewind.use(game) and not game.Fog.known(game,landing))
+ while game.turn<5:
+  game.begin_enemy_phase();game.next_player_turn()
+ assert(game.Fog.known(game,landing) and not game.Rain.active(game))
+ app.sync_field_rain()
+ assert(app.world.get_node("AmbientDrift").states.size()==36)
+
+ var previous=canon.content.duplicate(true)
+ previous.authoring_signature="51ef2d11961545a57bbabed4bd67088ffc13980708d1c9385095ea71d50fb82c"
+ previous.chapters[2].erase("rain")
+ var older=Rules.new(previous);older.chapter=2
+ older.trials.flags.forecast_rain=true;older.trials.flags.fog=true
+ older.start_battle();older.begin_enemy_phase();older.next_player_turn()
+ assert(resumed.import_code(older.export_code("battle"))=="battle")
+ assert(resumed.info().rain.is_empty() and not resumed.Rain.active(resumed))
+ assert(resumed.layout_signature()==older.layout_signature())
+ print("PASS: Greywood’s rain hides the far watch, lanterns and the paved bridge restore sight, the lamp holds the landing, the rain clears, and earlier active battles keep their original weather")

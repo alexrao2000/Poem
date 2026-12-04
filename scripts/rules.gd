@@ -1310,6 +1310,8 @@ func layout_data() -> Array:
 	var result=[info().map,info().deployment_positions,placement,info().objective_position]
 	var standards=info().get("extra_standards",[])
 	if not standards.is_empty():result.append(standards)
+	var rain=info().get("rain",{})
+	if rain.get("shrouds_sight",false):result.append({"rain":rain})
 	return result
 
 func layout_signature() -> String:

@@ -987,8 +987,11 @@ func roads_between_campaign() -> Dictionary:
 		var greywood_legacy={
 			"chapter":draft.index_for("chapter_03"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/greywood_legacy.json"))}
+		greywood_legacy.fields.rain={}
 		for signature in ["b08d7f1ae8fedb5862b438bcc105f35c8a722996d92eecef10f169042f909158","7c5f5d96a821a0bdd18b5a0fe30767e0907bfcbad9141f515c37281e7f36cd99"]:
 			roads_between_template.content.battle_revisions[signature]=greywood_legacy
+		roads_between_template.content.battle_revisions["125c0b0cba84798f76f639548687cac7216c012b3ba6ee9818740da8317561f9"]={
+			"chapter":greywood_legacy.chapter,"fields":{"rain":{}}}
 		var valley_legacy={
 			"chapter":draft.index_for("chapter_13"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/valley_table_legacy.json"))}
@@ -1082,6 +1085,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("d23f4ea984cf31543f06731992e71b6a9815406e91602216c1f0da3e32c45aa3")
 		roads_between_template.content.prior_charter_signatures.push_front("d29a71d77be2a48082d8bf7ef32573497505e0e161280286ce47c3a7f34e9000")
 		roads_between_template.content.prior_charter_signatures.push_front("f936e6401b905feb5a6b0fd29c2c751aa8629cc50e2f78dec32b5bd10974c317")
+		roads_between_template.content.prior_charter_signatures.push_front("51ef2d11961545a57bbabed4bd67088ffc13980708d1c9385095ea71d50fb82c")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1926,14 +1930,7 @@ func show_battle(presentation_sight=null):
 	if presentation_sight!=null:
 		panel.hide();terrain_card.hide()
 
-func update_side():
-	if screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,terrain_card.tile,selected)
-	if is_instance_valid(objective_label):objective_label.text=battle_objective_text()
-	tracked_threats.prune(game)
-	var had_forecast=is_instance_valid(forecast_panel)
-	if had_forecast:ui.remove_child(forecast_panel);forecast_panel.queue_free()
-	forecast_panel=null
-	for n in side.get_children():side.remove_child(n);n.queue_free()
+func update_battle_phase_plate():
 	var phase_text="TURN %d  /  %s"%[game.turn,game.phase.to_upper()]
 	var rain=game.Rain.headline(game)
 	if not rain.is_empty():phase_text+="\n"+rain.to_upper()
@@ -1942,6 +1939,16 @@ func update_side():
 	if save_failed:notices.append("SAVE FAILED")
 	if not notices.is_empty():phase_text+="\n"+" · ".join(notices)
 	battle_header.set_phase(phase_text,game.phase=="enemy",save_failed)
+
+func update_side():
+	if screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,terrain_card.tile,selected)
+	if is_instance_valid(objective_label):objective_label.text=battle_objective_text()
+	tracked_threats.prune(game)
+	var had_forecast=is_instance_valid(forecast_panel)
+	if had_forecast:ui.remove_child(forecast_panel);forecast_panel.queue_free()
+	forecast_panel=null
+	for n in side.get_children():side.remove_child(n);n.queue_free()
+	update_battle_phase_plate()
 	var patients=downed_allies()
 	if selected!=null:
 		var identity=HBoxContainer.new();identity.add_theme_constant_override("separation",8);side.add_child(identity)
@@ -2944,7 +2951,12 @@ func rebuild_terrain_map(keep_inspection=false,presentation_sight=null):
 
 func sync_field_rain():
 	if world.get_meta("scheduled_rain",false)==game.Rain.active(game):return
+	var before=world.get_node_or_null("AmbientDrift")
+	var elapsed: float=before.elapsed if before!=null else 0.0
+	var kind: String=before.kind if before!=null else ""
 	rebuild_terrain_map(true)
+	var after=world.get_node_or_null("AmbientDrift")
+	if after!=null and after.kind==kind:after.seek_elapsed(elapsed)
 
 func lower_floodgate():
 	if busy or selected==null or not action_save_ready():return
@@ -7260,8 +7272,7 @@ func persist_campaign(stage_name: String,notify_failure=true,reason="save") -> b
 	var saved=game.save_game(campaign_save_path(),stage_name)
 	debug_session.observe(game,stage_name,reason,"written" if saved else "failed")
 	save_failed=not saved
-	if screen=="battle" and is_instance_valid(status):
-		status.text="TURN %d  /  %s"%[game.turn,game.phase.to_upper()]+(" · DEBUG" if debug_session.active else "")+("\nSAVE FAILED" if save_failed else "")
+	if screen=="battle" and is_instance_valid(battle_header):update_battle_phase_plate()
 	if not saved and notify_failure and not save_warning_queued:
 		save_warning_queued=true;call_deferred("show_save_warning")
 	return saved
