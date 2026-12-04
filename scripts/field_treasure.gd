@@ -1,8 +1,27 @@
 extends RefCounted
 
+const OPEN_LID=-1.80
+
+static func chests(level: Dictionary) -> Array:
+ return level.get("site_scenes",[]).filter(func(site):return site.has("chest"))
+
+static func stocked(site: Dictionary,seen: Array) -> bool:
+ var delivery=site.chest.get("delivery",{})
+ return delivery.is_empty() or (delivery.token in seen)==delivery.seen
+
 static func unopened(game) -> Array:
  if not game.trials.flags.treasure:return []
- return game.info().get("site_scenes",[]).filter(func(site):return site.has("chest") and game.site_scene_token(site) not in game.story_seen and game.Raids.state(game,site).is_empty())
+ return chests(game.info()).filter(func(site):
+  return stocked(site,game.story_seen) and game.site_scene_token(site) not in game.story_seen and game.Raids.state(game,site).is_empty())
+
+static func valid_deliveries(game,data: Dictionary) -> bool:
+ var seen=data.get("story_seen",[])
+ for chapter in game.content.chapters.size():
+  for site in chests(game.content.chapters[chapter]):
+   if not site.chest.has("delivery"):continue
+   var visited=game.site_scene_token(site,chapter) in seen or "chest_key_%d_%s"%[chapter,site.id] in seen
+   if visited and (chapter>int(data.chapter) or not stocked(site,seen)):return false
+ return true
 
 static func key_token(game,site: Dictionary) -> String:
  return "chest_key_%d_%s"%[game.chapter,site.id]
@@ -54,8 +73,8 @@ static func open_chest(game,actor: Dictionary,site: Dictionary) -> bool:
 static func bonus_ingots(game) -> int:
  var found=0
  for i in game.content.chapters.size():
-  for site in game.content.chapters[i].get("site_scenes",[]):
-   if site.has("chest") and "site_scene_%d_%s"%[i,site.id] in game.story_seen:found+=int(site.chest.ingots)
+  for site in chests(game.content.chapters[i]):
+   if game.site_scene_token(site,i) in game.story_seen and stocked(site,game.story_seen):found+=int(site.chest.ingots)
  return found
 
 static func guarded(game,site: Dictionary) -> bool:
@@ -64,8 +83,8 @@ static func guarded(game,site: Dictionary) -> bool:
 
 static func fixtures(scenery,parent,game,height_at: Callable):
  if not game.trials.flags.treasure:return
- for site in game.info().get("site_scenes",[]):
-  if not site.has("chest"):continue
+ for site in chests(game.info()):
+  if not stocked(site,game.story_seen):continue
   var tile=Vector2i(site.position[0],site.position[1])
   var chest=Node3D.new();chest.name="FieldChest_"+site.id;parent.add_child(chest)
   chest.position=Vector3(tile.x+.25,height_at.call(tile),tile.y+.26);chest.rotation.y=-.3
@@ -73,7 +92,7 @@ static func fixtures(scenery,parent,game,height_at: Callable):
   scenery.block(chest,Vector3(0,.10,0),Vector3(.39,.20,.25),wood)
   scenery.block(chest,Vector3(0,.2,0),Vector3(.34,.015,.20),Color("393128"))
   var lid=Node3D.new();lid.name="Lid";lid.position=Vector3(0,.21,-.12);chest.add_child(lid)
-  if game.site_scene_token(site) in game.story_seen or not game.Raids.state(game,site).is_empty():lid.rotation.x=-1.80
+  if game.site_scene_token(site) in game.story_seen or not game.Raids.state(game,site).is_empty():lid.rotation.x=OPEN_LID
   scenery.block(lid,Vector3(0,.022,.12),Vector3(.41,.046,.265),wood.lightened(.11))
   for x in [-.118,.118]:
    scenery.block(lid,Vector3(x,.049,.12),Vector3(.034,.013,.26),iron)
@@ -85,4 +104,4 @@ static func refresh_lids(parent,game):
   var lid=parent.get_node_or_null("FieldChest_"+site.id+"/Lid")
   if lid!=null:
    var emptied=game.site_scene_token(site) in game.story_seen or not game.Raids.state(game,site).is_empty()
-   lid.rotation.x=-1.80 if emptied else 0.0
+   lid.rotation.x=OPEN_LID if emptied else 0.0

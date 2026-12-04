@@ -5,6 +5,8 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Outcomes=preload("res://scripts/story_outcomes.gd")
 const Settings=preload("res://scripts/campaign_settings.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():
  call_deferred("run")
@@ -97,4 +99,108 @@ func run():
  bad.raid.exit=[14,8]
  assert(reopened.playtest_problem(archive).contains("edge"))
  print("PASS: the enemy plans and executes a timed chest raid, contents are recovered once after save/resume, and the next chapter opens differently after an escape")
+ await check_kiln_recovery(draft)
  quit()
+
+func check_kiln_recovery(draft):
+ var kiln=draft.index_for("kiln");var bent=draft.index_for("bent_mile")
+ var copied=Draft.new()
+ assert(copied.decode(draft.encode()).is_empty() and copied.playtest_problem().is_empty())
+ var beats=copied.data.chapters[kiln].outcomes
+ var delivery=beats.filter(func(beat):return beat.get("cache")=="impounded_warrants")[0]
+ beats.append(delivery.duplicate(true))
+ assert(copied.playtest_problem(kiln).contains("one delivery condition"))
+ beats.pop_back()
+ var authored_chest=copied.data.chapters[kiln].level.site_scenes.filter(func(site):return site.id=="impounded_warrants")[0]
+ authored_chest.chest.delivery="invalid"
+ assert(not copied.structural_problem(copied.data).is_empty())
+ authored_chest.chest.erase("delivery")
+ var compiled=copied.compile()
+ var raid=Outcomes.token(bent,"@raid_east_toll_chest")
+ var game=Rules.new(compiled.content)
+ game.chapter=kiln;game.trials.flags.treasure=true;game.start_battle()
+ var site=game.Treasure.chests(game.info()).filter(func(cache):return cache.id=="impounded_warrants")[0]
+ var tile=game.Winch.point(site.position)
+ assert(site.chest.delivery=={"token":raid,"seen":true} and tile==Vector2i(30,16))
+ var keeper=named(game,"Drying floor guard")
+ var open_token=game.site_scene_token(site)
+ assert(game.site_events_at(tile).is_empty() and game.Treasure.held_keys(game,keeper).is_empty())
+ game.story_seen.append(Outcomes.token(bent,"east_toll_chest"))
+ assert(site not in game.Treasure.unopened(game) and game.Treasure.bonus_ingots(game)==2)
+ var fabricated=game.save_data("battle").duplicate(true)
+ fabricated.story_seen.append(open_token)
+ assert(not game.valid_save(fabricated))
+
+ game=Rules.new(compiled.content)
+ game.chapter=bent;game.trials.flags.treasure=true;game.trials.flags.chest_raids=true
+ game.start_battle();game.turn=4
+ var porter=named(game,"Toll chest porter")
+ var chest=game.Raids.holder_order(game,porter)
+ var pickup=game.Winch.point(chest.position)
+ porter.x=pickup.x;porter.y=pickup.y
+ game.begin_enemy_phase()
+ assert(game.Raids.execute(game,porter).contains("took"))
+ var exit=game.Raids.destination(game,chest)
+ porter.x=exit.x;porter.y=exit.y
+ game.next_player_turn();game.begin_enemy_phase()
+ assert(game.Raids.execute(game,porter).contains("escaped"))
+ for opponent in game.living("enemy"):opponent.hp=0
+ game.enemy_waves.clear()
+ assert(game.result()=="victory" and game.finish_chapter() and game.chapter==kiln)
+ assert(Outcomes.lines(compiled.story,kiln,"opening",game.story_seen).any(func(line):return line.text.contains("east drying floor")))
+ game.start_battle()
+ assert(game.site_events_at(tile)==[site] and game.terrain(Vector2i(24,17))=="~")
+ assert(game.Treasure.held_keys(game,named(game,"Drying floor guard"))==[site])
+ assert(Settings.preparation_lines(game).any(func(line):return line.to_lower().contains("impounded toll chest")))
+ var walker=game.living("player")[0].duplicate();walker.x=23;walker.y=17
+ var valve=Vector2i(26,17)
+ assert(game.reachable(walker,{},30)[valve]==11)
+ game.story_seen.erase(raid);game.story_seen.append(Outcomes.token(bent,"east_toll_chest"))
+ assert(game.reachable(walker,{},30)[valve]==3)
+ game.story_seen.pop_back();game.story_seen.append(raid)
+
+ var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-kiln-cache-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var stock=app.roads_between_campaign().content
+ var migrated=Rules.new(stock)
+ var prior=game.save_data("battle").duplicate(true)
+ prior.campaign_id="6eb42a938055f60f41da306362138d91ede22d3ec8726297adafd65e2040a431"
+ assert(migrated.restore_save(prior)=="battle" and migrated.site_events_at(tile)==[site])
+ assert(Debug.start(game,"kiln_impounded_warrants",53327))
+ var before=game.export_code("battle")
+ app.game=game;app.make_map(false);app.show_battle()
+ var lid=app.world.get_node("FieldChest_impounded_warrants/Lid")
+ var silas=named(game,"Silas")
+ var meret=game.living("player").filter(func(unit):return unit.id=="recruit_meret")[0]
+ assert(game.Treasure.can_open(game,silas,site) and not game.Treasure.can_open(game,meret,site))
+ app.click_tile(game.pos(silas))
+ app.side.get_node("OpenChest_impounded_warrants").pressed.emit()
+ assert(app.busy and is_zero_approx(lid.rotation.x))
+ var saved=Rules.new(compiled.content)
+ assert(saved.load_game(app.campaign_save_path())=="battle" and saved.Treasure.bonus_ingots(saved)==2)
+ var skip=InputEventKey.new();skip.keycode=KEY_TAB;skip.pressed=true;app._input(skip)
+ while app.busy and app.screen=="battle":await process_frame
+ assert(app.screen=="dialogue" and is_equal_approx(lid.rotation.x,game.Treasure.OPEN_LID))
+ app.finish_dialogue()
+ while app.busy:await process_frame
+ assert(game.Treasure.bonus_ingots(game)==2 and not game.Treasure.open_chest(game,meret,site))
+ assert(Outcomes.lines(compiled.story,kiln,"closing",game.story_seen).any(func(line):return line.text.contains("first bread queue")))
+ assert(game.rewind.use(game) and game.Treasure.bonus_ingots(game)==0 and game.site_events_at(tile)==[site])
+ assert(game.import_code(before)=="battle")
+ keeper=named(game,"Drying floor guard");keeper.hp=0;game.commit_casualties()
+ meret=game.living("player").filter(func(unit):return unit.id=="recruit_meret")[0]
+ assert(game.Treasure.open_chest(game,meret,site) and game.Treasure.bonus_ingots(game)==2)
+ app.campaign_draft=copied;app.campaign_editor_chapter=kiln
+ app.show_campaign_editor("title")
+ var editor=app.campaign_editor
+ editor.book.current_tab=editor.book.get_tab_idx_from_control(editor.find_child("Story",true,false))
+ await process_frame
+ var picker=editor.find_child("OutcomeCache%d"%beats.find(delivery),true,false)
+ assert(picker!=null and picker.is_visible_in_tree() and picker.get_selected_metadata()==site.id)
+ picker.select(0);picker.item_selected.emit(0)
+ assert(not delivery.has("cache"))
+ var index=range(picker.item_count).filter(func(item):return picker.get_item_metadata(item)==site.id)[0]
+ picker.select(index);picker.item_selected.emit(index)
+ assert(delivery.cache==site.id and copied.playtest_problem(kiln).is_empty())
+ await Shutdown.dispose(app)
+ print("PASS: the Bent Mile raid delivers one locked chest to Kiln Court. Both lockpick and key work, transfers commit before the lid opens, and phase recall restores the unopened chest.")

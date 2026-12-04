@@ -110,6 +110,7 @@ const SETUPS=[
  {"id":"quay_manifest","title":"Names on the pilots’ manifest","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","field_ferries","tactical_rewind"],"rules":"Jory stands at the pilots’ manifest. Lyra has the quay lamp. Holding the lamp is still the objective.","steps":"Collect the manifest, then bring it to the green receiving station at the outer mooring. The ferry shortcuts the water. Sable can cover the landing or take the manifest from Jory. Finish the defense to hear the witnesses at the weighhouse."},
  {"id":"kiln_ash_yard","title":"A shot across the loading yard","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["high_ground"],"rules":"Sera and the Ash-bank watch both have bows that reach three tiles. The watch has the high ground.","steps":"Inspect the three-tile exchange. Then move Sera onto the ash bank and compare the forecast when the two archers share the same height."},
  {"id":"kiln_firing_floor","title":"The wash tender’s apron","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The warrants earned a plank over the wash channel. Sable and the drying floor guard are standing over grates due to discharge this phase.","steps":"Send Meret over the plank and have her wait at the valve to divert the steam. Replay with the valve untouched to compare the damage to both armies."},
+ {"id":"kiln_impounded_warrants","title":"The chest on the drying floor","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"The Toll chest porter escaped at the Bent Mile. The Drying floor guard has the key. The east kiln relief is due this phase.","steps":"Have Silas pick the chest or take the guard’s key and let Meret open it. Inspect the recovered ingots and use Phase recall to compare the choices."},
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
  {"id":"cinderford_ferry","title":"The wagons above the chain","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Lyra is at the ferry. The bow covers the ropewalk, and Hard forces add a mounted reserve after this player phase.","steps":"Have Lyra wait at the ferry slate. Sera can trade arrows with the Ropewalk bow while Ivo crosses behind her. End the phase to see the Ferry levy arrive."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
@@ -492,7 +493,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ferries.any(func(site):return site.id=="outer_quay_ferry" and game.Ferries.berths(site)==[Vector2i(19,8),Vector2i(27,8)]):return false
   if not ["lyra","oren","recruit_jory","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="quay_manifest" and (not level.get("dispatch",{}).get("optional",false) or game.Courier.pickup(level)!=Vector2i(17,8)):return false
- if id in ["kiln_ash_yard","kiln_firing_floor"]:
+ if id in ["kiln_ash_yard","kiln_firing_floor","kiln_impounded_warrants"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Kiln Court" or level.deployment<4:return false
   if id=="kiln_ash_yard" and (not level.enemies.any(func(enemy):return enemy.get("name","")=="Ash-bank watch") or not level.has("ridges")):return false
@@ -500,6 +501,11 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=23 or level.map[0].length()!=36 or not game.Flood.is_steam(level):return false
    if game.Flood.stop_position(level)!=Vector2i(26,17):return false
    if not ["lyra","sera","recruit_meret","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="kiln_impounded_warrants":
+   if level.map.size()!=23 or level.map[0].length()!=36:return false
+   if not ["lyra","sera","silas","recruit_meret"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+   if not game.Treasure.chests(level).any(func(site):
+    return site.id=="impounded_warrants" and game.Winch.point(site.position)==Vector2i(30,16) and site.chest.get("delivery",{}).get("token")==game.Outcomes.token(setup.chapter-1,"@raid_east_toll_chest")):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id in ["cinderford_orchard","cinderford_ferry"]:
   var level=game.content.chapters[setup.chapter]
@@ -819,6 +825,9 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="kiln_firing_floor":
   game.deployed=["lyra","sera","recruit_meret","recruit_sable"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"east_toll_chest"))
+ if id=="kiln_impounded_warrants":
+  game.deployed=["lyra","sera","silas","recruit_meret"]
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"@raid_east_toll_chest"))
  if id in ["windscar_packet","windscar_road_camp"]:game.deployed=["lyra","silas","bram","sera"]
  if id=="windscar_road_camp":game.story_seen.append(game.Outcomes.token(5,"bonded_freight"))
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
@@ -1500,6 +1509,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+ elif id=="kiln_impounded_warrants":
+  var placements={"lyra":Vector2i(28,17),"sera":Vector2i(31,15),"silas":Vector2i(30,17),"recruit_meret":Vector2i(31,16)}
+  game.turn=5
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.rewind.begin_phase(game)
  elif id=="aqueduct_sluice":
   var positions={"lyra":Vector2i(6,4),"petra":Vector2i(8,4),"bram":Vector2i(5,1),"ivo":Vector2i(4,1)}
   game.turn=3

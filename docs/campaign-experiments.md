@@ -592,6 +592,8 @@ Enable **Enemy chest raids** and **Locks, keys and theft** to contest the printe
 
 On a locked chest in the campaign editor, enable **Order the keyholder to take this chest**. Choose a starting enemy phase and a passable map-edge escape tile. The keyholder must be a mobile enemy already on the field. The route must connect their starting tile, the chest and the exit. Under **Story**, a future scene can react to a successful raid.
 
+If the Toll chest porter escapes at the Bent Mile, the impounded chest appears on Kiln Court’s east drying floor. The Drying floor guard has the key, and a Duelist can pick the lock. Recover the warrants and two ingots before defeating Olt. Securing the warrants at the Bent Mile still earns the earlier plank over the wash channel. Try **The chest on the drying floor** in Debug.
+
 The evidence also travels. At the scales in chapter 19, opening the stamp drawer lets an injured brickmaker identify her missing-toed goose on the Ward’s receipt. Recovering the printers’ case puts a damaged letter F in the final assembly’s first proof. Meret and Linnet each recognize a different piece of the record. If either has fallen, the witnesses can still speak for themselves. The Kiln Court and Drowned Archive each have their own painted dialogue setting and close-combat scenery. Choose **Grain Yard** or **Print Room** in the editor to use those locations.
 
 ## HP-cost combat arts

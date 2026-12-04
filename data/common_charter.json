@@ -737,6 +737,15 @@
               {"speaker": "narrator", "text": "The wash tender leans on the valve until the key bends. Steam runs away from the floor and rises in the empty brick sheds."},
               {"speaker": "recruit_meret", "text": "Leave your apron on the handle. The next person might climb here in the dark. What day were you meant to come off this shift?", "when_absent": [{"speaker": "lyra", "text": "Tie your apron over the handle. The next shift ought to be able to see what we did."}]}
             ]
+          },
+          {
+            "id": "impounded_warrants",
+            "position": [30, 16],
+            "chest": {"name": "impounded toll chest", "keeper": "Drying floor guard", "ingots": 2},
+            "lines": [
+              {"speaker": "narrator", "text": "The chest still has the toll road’s blue chalk on its lid. Two ingots weigh down the warrants so they will lie flat in the heat."},
+              {"speaker": "lyra", "text": "Leave the wax whole. I want the families to see which seal is on their names."}
+            ]
           }
         ]
       },
@@ -745,8 +754,12 @@
           {"speaker": "narrator", "text": "The potter holds a scraped warrant up to the kiln fire. Under the gouge she can read three letters from her mother’s name. She takes the flour cart’s handle before the driver can ask."},
           {"speaker": "narrator", "text": "At the east wash channel, the woman lays the plank down. First she sends the cart across. Then she turns it back for somebody’s little brother."}
         ]},
-        {"at": "opening", "chapter": "bent_mile", "event": "@raid_east_toll_chest", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "A driver saw the toll porter leave with the warrants in a sack. When the potter asks whose names were on them, all she can show is the empty groove the chest wore in the floor."}
+        {"at": "opening", "chapter": "bent_mile", "event": "@raid_east_toll_chest", "seen": true, "cache": "impounded_warrants", "lines": [
+          {"speaker": "narrator", "text": "The potter saw the stolen toll chest come in with the coal. Olt had it carried to the east drying floor. The guard there has the key."},
+          {"speaker": "lyra", "text": "If we go after it, take the long way round the wash channel. The potter says the old plank is coming apart."}
+        ]},
+        {"at": "closing", "chapter": "kiln", "event": "impounded_warrants", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The potter puts the warrants on a cooling rack and reads the scraped names out to the first bread queue. When she gets to her mother’s, somebody at the end answers for her."}
         ]},
         {
           "at": "opening", "chapter": "bent_mile", "event": "west_flour_shed", "seen": true,

@@ -13,7 +13,7 @@ static func sites(level: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(site):return site.get("chest",{}).has("raid"))
 
 static func pending(game,site: Dictionary) -> bool:
- return game.site_scene_token(site) not in game.story_seen and game.Treasure.key_token(game,site) not in game.story_seen and state(game,site)!="escaped"
+ return game.Treasure.stocked(site,game.story_seen) and game.site_scene_token(site) not in game.story_seen and game.Treasure.key_token(game,site) not in game.story_seen and state(game,site)!="escaped"
 
 static func holder_order(game,foe: Dictionary) -> Dictionary:
  if foe.team!="enemy" or not game.trials.flags.treasure or not game.trials.flags.chest_raids:return {}
@@ -67,7 +67,7 @@ static func valid(game,data: Dictionary) -> bool:
    var carried=token(chapter,site.id,"carried") in seen
    var escaped=token(chapter,site.id,"escaped") in seen
    if not carried and not escaped:continue
-   if chapter>int(data.chapter) or (carried and escaped) or "site_scene_%d_%s"%[chapter,site.id] in seen:return false
+   if chapter>int(data.chapter) or (carried and escaped) or not game.Treasure.stocked(site,seen) or "site_scene_%d_%s"%[chapter,site.id] in seen:return false
    if carried:
     if data.stage!="battle" or int(data.chapter)!=chapter:return false
     if not data.units.any(func(unit):return unit.team=="enemy" and unit.hp>0 and unit.name==site.chest.keeper):return false

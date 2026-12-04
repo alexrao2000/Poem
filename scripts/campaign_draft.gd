@@ -576,6 +576,7 @@ func structural_problem(document) -> String:
   for beat in outcomes:
    if beat is Dictionary and beat.has("bridge") and not point_valid(beat.bridge):return "Choose a water tile for the promised bridge."
    if beat is Dictionary and beat.has("ferry") and not valid_text(beat.ferry,32):return "Choose a ferry to launch at deployment."
+   if beat is Dictionary and beat.has("cache") and not valid_text(beat.cache,32):return "Choose a chest to stock at deployment."
    if beat is Dictionary and beat.has("approach"):
     var approach=beat.approach
     if not approach is Dictionary or not valid_text(approach.get("name"),40) or approach.name.strip_edges().is_empty():return "Name the forward approach."
@@ -787,7 +788,7 @@ func site_scenes_valid(scenes) -> bool:
   if scene.has("chest"):
    var box=scene.chest
    if not box is Dictionary or not valid_text(box.get("name"),40) or not valid_text(box.get("keeper"),80) or not integer(box.get("ingots"),1,5):return false
-   if box.name.strip_edges().is_empty() or box.keeper.strip_edges().is_empty():return false
+   if box.name.strip_edges().is_empty() or box.keeper.strip_edges().is_empty() or box.has("delivery"):return false
    if box.has("raid"):
     var raid=box.raid
     if not raid is Dictionary or not integer(raid.get("turn"),1,99) or not point_valid(raid.get("exit")):return false
@@ -1352,8 +1353,10 @@ func route_link_problem(index: int) -> String:
   candidates.append(talk.recruit)
   if not talk.speaker.is_empty() and not data.recruits.any(func(person):return person.id==talk.speaker and not person.chapter.is_empty() and index_for(person.chapter)<=index):return "Choose a speaker available by this chapter."
  var launches={}
+ var deliveries={}
  var has_approach=false
  var ferries=Rules.Ferries.sites(chapter.level).map(func(site):return site.id)
+ var chests=Rules.Treasure.chests(chapter.level).map(func(site):return site.id)
  for beat in data.chapters[index].get("outcomes",[]):
   var source=index_for(beat.chapter)
   if source<0 or source>index or (source==index and beat.at=="opening"):return "Choose a battlefield event that happens before this conversation."
@@ -1365,6 +1368,10 @@ func route_link_problem(index: int) -> String:
    if beat.at!="opening" or beat.ferry not in ferries:return "Choose an existing ferry for the opening consequence."
    if launches.has(beat.ferry):return "Give each ferry one launch condition."
    launches[beat.ferry]=true
+  if beat.has("cache"):
+   if beat.at!="opening" or beat.cache not in chests:return "Choose an existing chest for the opening consequence."
+   if deliveries.has(beat.cache):return "Give each chest one delivery condition."
+   deliveries[beat.cache]=true
   if beat.has("approach"):
    if beat.at!="opening" or has_approach:return "Assign one forward approach to an opening consequence."
    var level=battle_level(index)
@@ -1579,6 +1586,9 @@ func compile(include_save_signature=true) -> Dictionary:
     if beat.has("ferry"):
      for site in Rules.Ferries.sites(level):
       if site.id==beat.ferry:site.ferry.launch={"token":outcome_token,"seen":beat.seen}
+    if beat.has("cache"):
+     for site in Rules.Treasure.chests(level):
+      if site.id==beat.cache:site.chest.delivery={"token":outcome_token,"seen":beat.seen}
     if beat.has("approach"):
      level.forward_approach=beat.approach.merged({"token":outcome_token,"seen":beat.seen}).duplicate(true)
     cinematic.outcomes.append({"at":beat.at,"token":outcome_token,"seen":beat.seen,"lines":beat.lines.duplicate(true)})

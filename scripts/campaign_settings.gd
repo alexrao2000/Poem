@@ -152,6 +152,9 @@ static func preparation_lines(game) -> Array[String]:
   for site in game.Raids.sites(game.info()):
    if game.Raids.pending(game,site) and game.Raids.state(game,site).is_empty():
     lines.append("%s seeks the %s from enemy phase %d."%[site.chest.keeper,site.chest.name,site.chest.raid.turn])
+ for site in game.Treasure.unopened(game):
+  if site.chest.has("delivery"):
+   lines.append("%s at (%d, %d) · Key held by %s"%[site.chest.name.capitalize(),site.position[0],site.position[1],site.chest.keeper])
  for site in game.SupplyPosts.sites(game.info()):
   if game.SupplyPosts.pending(game,site):
    var post=site.supply_post

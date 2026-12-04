@@ -154,6 +154,8 @@ Seize, Defend, and Survive chapters can branch on **Commander survived the victo
 
 An opening consequence can also place a bridge at deployment. Under **Battlefield consequences**, choose the earlier battle event and set **Bridge ready at deployment**. The list offers water between two walkable banks. A tile already served by a field winch has its own controls. The bridge carries both armies whenever the chosen condition holds.
 
+To make a locked chest depend on an earlier battle, add it as a tile event and choose it under **Stock chest at deployment** in an opening consequence. A chapter can give each chest one delivery condition. The chest, key and contents are available only when that condition holds and **Locks, keys and theft** is enabled. Kiln Court uses **Enemy escaped with · East toll chest** from the Bent Mile to stock the impounded chest on the drying floor.
+
 In **Company**, choose a battle under **Battle remembered in epilogue** to add a passage to that recruit’s ending. Write the survivor passage, the memorial, or both. The passage appears when the company completed the chosen event. A surviving recruit can have both a Rank A ending and a battlefield passage. Removing the source chapter clears the link. If you delete the event itself, the editor asks you to choose a replacement before starting the campaign.
 
 Use Edit loss dialogue to give a line an alternate if its speaker or a required recruit has fallen. This applies to chapter scenes, battle dialogue, section scenes, and legacy arrivals. The game uses the first alternate whose speaker and required recruits are still alive. Edit the original line in the same dialog to keep its conditions.

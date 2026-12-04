@@ -1221,6 +1221,19 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
      launch.name="OutcomeFerry"+str(index)
      for number in launch.item_count:launch.set_item_text(number,names[launch.get_item_metadata(number)])
      field_label(panel,"Ferry ready at deployment",launch)
+    var chests=Draft.Rules.Treasure.chests(record.level)
+    if not chests.is_empty() or beat.has("cache"):
+     var names={"":"None"}
+     for site in chests:names[site.id]=site.chest.name.capitalize()
+     var current_cache=beat.get("cache","")
+     if not names.has(current_cache):names[current_cache]="Missing chest"
+     var cache=choice(names.keys(),current_cache,func(value):
+      if value.is_empty():beat.erase("cache")
+      else:beat.cache=value
+      changed())
+     cache.name="OutcomeCache"+str(index)
+     for number in cache.item_count:cache.set_item_text(number,names[cache.get_item_metadata(number)])
+     field_label(panel,"Stock chest at deployment",cache)
     build_forward_approach(panel,record,beat,index)
     var posts=draft.local_guard_posts(selected)
     if not posts.is_empty() or beat.has("guard"):

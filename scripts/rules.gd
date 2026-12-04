@@ -260,7 +260,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
 	if scene.has(Anchors.FIELD):return trials.flags.engine_anchors
 	if scene.has("barrier"):return trials.flags.barriers
-	if scene.has("chest"):return trials.flags.treasure and Raids.state(self,scene).is_empty()
+	if scene.has("chest"):return trials.flags.treasure and Treasure.stocked(scene,story_seen) and Raids.state(self,scene).is_empty()
 	if scene.has("floodgate"):return trials.flags.engineering
 	if scene.has("opens_tile") and not trials.flags.engineering:return false
 	if scene.has("opens_tile") or (scene.get("signal_light",false) and Fog.active(self)):return true
@@ -1522,6 +1522,7 @@ func valid_current_save(data) -> bool:
 	if not Readings.valid_orders(content.chapters,data.get("story_seen",[])):return false
 	if not Winch.valid_history(content.chapters,data.get("story_seen",[])):return false
 	if not Winch.valid_ink_deadlines(data,content.chapters[int(data.chapter)]):return false
+	if not Treasure.valid_deliveries(self,data):return false
 	if not Civilians.valid(self,data) or not Barriers.valid_damage(self,data) or not Bells.valid(self,data):return false
 	var ids={}
 	var company_captains={}
