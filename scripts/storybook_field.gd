@@ -10,8 +10,8 @@ const Winch=preload("res://scripts/field_winch.gd")
 const Overlay=preload("res://scripts/map_overlay.gd")
 const INK=Color("292e49")
 const GOLD=Color("c89c5b")
-const ROAD=Color("ad5245")
-const SHARED_ROAD=Color("496c9a")
+const ROAD=Winch.INK_PIGMENTS.Crimson
+const SHARED_ROAD=Winch.INK_PIGMENTS.Blue
 const GOLD_INK=Color("ffdc8e")
 const LAMP_PAPER=Color("9b7b73")
 const LAMP_GOLD=Color("ffdc8e")
@@ -422,7 +422,8 @@ static func road_marks(site: Dictionary,span: Array[Vector2i],index: int) -> Arr
  return [start,Vector2.ZERO,finish]
 
 static func road_pigment(site: Dictionary) -> Color:
- return SHARED_ROAD if site.floodgate.has("ink_supply") else ROAD
+ var default_color=SHARED_ROAD if site.floodgate.has("ink_supply") else ROAD
+ return Winch.INK_PIGMENTS.get(site.floodgate.get("ink_pigment",""),default_color)
 
 static func ink_path(scenery,parent: Node3D,tile: Vector2i,marks: Array[Vector2],gilded: bool,pigment=ROAD):
  var holder=Node3D.new();holder.name=ink_name(tile);parent.add_child(holder)

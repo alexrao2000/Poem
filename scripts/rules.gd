@@ -1609,9 +1609,16 @@ static func reed_before_toll_lamp(level: Dictionary) -> Dictionary:
 	var brief: String=level.tactical_brief.replace(" In fog, light the toll lamp just beyond the bridge to see Renn's position.","")
 	return {"map":map,"site_scenes":sites,"fog_enabled":false,"tactical_brief":brief}
 
+func from_previous_chronicle(data,previous: Dictionary) -> bool:
+	if previous.is_empty() or not has_save_header(data):return false
+	var signature=data.get("campaign_id")
+	return signature==previous.signature or signature in previous.get("revisions",[])
+
 func migrate_chronicle_save(data):
+	var previous=content.get("previous_chronicle",{})
 	var previous_ids=content.get("prior_charter_signatures",[])
-	if has_save_header(data) and data.get("campaign_id") in previous_ids:
+	var from_expansion=from_previous_chronicle(data,previous)
+	if not from_expansion and has_save_header(data) and data.get("campaign_id") in previous_ids:
 		var updated=data.duplicate(true)
 		updated.campaign_id=content.authoring_signature
 		if updated.get("rewind") is Dictionary and updated.rewind.get("opening") is Dictionary:
@@ -1620,22 +1627,34 @@ func migrate_chronicle_save(data):
 			var checkpoint=updated.trials.checkpoint
 			if checkpoint.get("campaign_id") in previous_ids:checkpoint.campaign_id=content.authoring_signature
 		return updated
-	var previous=content.get("previous_chronicle",{})
-	if previous.is_empty() or not has_save_header(data) or data.get("campaign_id")!=previous.signature:
-		return data
+	if not from_expansion:return data
 	if int(data.chapter)>=int(previous.chapter_count):return {}
 	var upgraded=data.duplicate(true)
 	add_chronicle_recruits(upgraded,int(previous.chapter_count))
+	var recall=upgraded.get("rewind")
+	if recall is Dictionary:
+		var opening=recall.get("opening")
+		if from_previous_chronicle(opening,previous) and int(opening.chapter)<int(previous.chapter_count):
+			add_chronicle_recruits(opening,int(previous.chapter_count))
 	if upgraded.get("trials") is Dictionary:
 		var rally=upgraded.trials.get("checkpoint")
-		if has_save_header(rally) and rally.get("campaign_id")==previous.signature and int(rally.chapter)<int(previous.chapter_count):
+		if from_previous_chronicle(rally,previous) and int(rally.chapter)<int(previous.chapter_count):
 			add_chronicle_recruits(rally,int(previous.chapter_count))
 	return upgraded
 
 func add_chronicle_recruits(saved: Dictionary,first_new_chapter: int):
 	saved.campaign_id=content.authoring_signature
+	var present={}
+	for recruit in saved.roster:
+		if recruit is Dictionary:present[recruit.get("id")]=recruit
 	for template in content.roster:
 		if int(template.join)<first_new_chapter:continue
+		if present.has(template.id):
+			var existing=present[template.id]
+			# Unavailable recruits use the chapter count as their arrival index.
+			if existing.get("join")==first_new_chapter and int(template.join)==content.chapters.size():
+				existing.join=template.join
+			continue
 		var recruit=template.duplicate(true)
 		initialize_recruit(recruit)
 		saved.roster.append(recruit)
@@ -1890,7 +1909,7 @@ func load_game(path: String) -> String:
 
 func restore_save(data) -> String:
 	var previous=content.get("previous_chronicle",{})
-	var continue_chronicle=not previous.is_empty() and has_save_header(data) and data.get("campaign_id")==previous.signature \
+	var continue_chronicle=from_previous_chronicle(data,previous) \
 		and data.completed and data.stage=="ending" and int(data.chapter)==int(previous.chapter_count)-1
 	data=migrate_chronicle_save(data)
 	var previous_chapters=content.chapters

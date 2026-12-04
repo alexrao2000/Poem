@@ -21,7 +21,7 @@ func run():
  assert(folio_exit.playtest_problem().is_empty() and folio_exit.compile().content.chapters[0].exits.size()==2,"Export includes both playable exits in The Last Margin")
  folio_exit.load_binders_folio_template()
  var folio=folio_exit.compile()
- assert(folio_exit.playtest_problem().is_empty() and folio.content.chapters.size()==2 and folio.content.chapters[1].promised_bridges.size()==1,"Export includes the linked tome and the index crossing")
+ assert(folio_exit.playtest_problem().is_empty() and folio.content.chapters.size()==3 and folio.content.chapters[1].promised_bridges.size()==1,"Export includes the three linked tome chapters and the index crossing")
  assert(folio.settings.summoned_reserves and folio.content.chapters[0].enemies.any(func(reserve):return reserve.get("summon_caster","")=="Copyist"),"Export includes the Copyist's summons")
  var sprites=load("res://scripts/campaign_catalog.gd").new()
  assert(sprites.open("res://visuals/units.json") and sprites.commander_errors.is_empty())

@@ -17,7 +17,7 @@ The campaign uses animated 2D sprites over textured 3D terrain. Combat zooms enl
 - [x] Implemented the campaign experiment switches. They cover permadeath, action saves, casualty rewards and recruits, chapter-section retreats, enemy preparations after retries, rescue and revival, and sacrifice effects.
 - [x] Added Debug mode with isolated test saves, reports, and restore codes.
 - [x] Built a campaign editor for chapters, maps, encounters, rosters, story scenes, rules, and custom atlases. Drafts support local playtests and JSON transfer. [Campaign editor guide](docs/campaign-editor.md)
-- [x] Added fog of war, hand lanterns, permanent signals, and a storybook battlefield where units paint roads across rivers of ink. The editor can preview starting sight and signal coverage, and supports wells reached by earlier crossings. [Fog and scouting](docs/campaign-experiments.md#night-fog-and-signal-lamps) · [Storybook maps](docs/campaign-editor.md#authoring)
+- [x] Added fog of war, hand lanterns, permanent signals, and a three-chapter storybook campaign where units paint roads across rivers of ink. The editor can preview starting sight and signal coverage, and supports wells reached by earlier crossings. [Fog and scouting](docs/campaign-experiments.md#night-fog-and-signal-lamps) · [Storybook maps](docs/campaign-editor.md#authoring)
 - [x] Added timed position defense and Riverwatch, a one-chapter defense template you can play or edit from Open drafts. [Defense objective](docs/campaign-editor.md#authoring)
 - [x] Built local Web and macOS packages. The [difficulty playtest notes](docs/balance-playtest.md) cover the original 13-chapter route.
 - [x] Built portrait-based 3D heads and costumes for all 32 recruits, including the six Common Charter arrivals, eight enemy classes, and all 12 commanders. The live combat models retain their fitted gear, mounts, and promotion outfits across all 64 recruit promotion combinations. [Combat model guide](docs/combat-models.md) · [Blender source guide](assets/models/company/source/README.md)
@@ -139,7 +139,7 @@ The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the c
 
 ## The Binder’s Folio
 
-Choose **Enter the Binder’s Folio** on the title screen to play the two manuscript battles as one story. The Binder traps Lyra’s company in an illustrated tome. Use Sera or a hand lantern to scout ahead, then move a unit onto an inkwell. Hover over **Draw an ink road** or focus it with the keyboard to see the tiles it will uncover. The command spends the unit’s action to paint a crossing either army can use. The span and its landing stay visible while the road is open. Your company and its experience carry over to the next page. Restoring the names at the index well opens a narrow crossing in **The Last Margin** and changes who makes it out of the book. Fog, walls that block sight, field engineering and evacuation start enabled. The two-chapter chronicle has its own continue slot.
+Choose **Enter the Binder’s Folio** on the title screen to play three manuscript battles as one story. The Binder traps Lyra’s company in an illustrated tome. Use Sera or a hand lantern to scout ahead, then move a unit onto an inkwell. Hover over **Draw an ink road** or focus it with the keyboard to see the tiles it will uncover. The command spends the unit’s action to paint a crossing either army can use. The span and its landing stay visible while the road is open. Your company and its experience carry over to the next page. Restoring the names at the index well opens a narrow crossing in **The Last Margin** and changes who makes it out of the book. Fog, walls that block sight, field engineering and evacuation start enabled. The chronicle has its own continue slot. A completed two-chapter save resumes before The Unbound Cover.
 
 Enable **Paper runners** under **Battlefield rules** to fold a scout out of the manuscript once per battle. Spend a Warden’s action to place it on a clear adjacent square. The runner can move, see two tiles, and draw an ink road or door that same phase. One hit tears it. The company can leave it behind when it escapes. Try **A runner in the margin** in Debug to start with Ivo just south of the first inkwell.
 
@@ -152,6 +152,8 @@ On the first page, scout below the paper wall to find the middle inkwell. Inspec
 Before ending a phase, hover over or focus **Ink dries next turn** to see the crossings due to close and the ground that would fall back into fog. Keeping someone on a drying span holds it open. On **The Last Margin**, the paired inkwells on the north crossing let a unit paint it back from either bank.
 
 In the linked Folio, an ink tide reaches the northern landings on enemy phase five and every three phases after that. It costs exposed fighters up to 7 HP, and the southern route for Elsi stays dry. Finish an action at the blotting fold beside the first northern well to stop the tide. **Before the ink rises** in Debug starts with Sera at the fold.
+
+**The Unbound Cover** is a 38 × 24 finale. Its west wells share a single charge of copper ink. The north crossing is faster and exposes the company to a bow, while the south crossing has more cover and leads toward a leaf of crossed-out names. Each stroke parts the ink fog around its landing. If Elsi reached shelter on the previous page, she lights the yard before deployment. Try both roads with **One road through the cover** in the Folio’s Debug menu.
 
 ### Standalone chapters
 
@@ -175,7 +177,7 @@ Use **Save draft** for the local library and **Transfer JSON** to copy a campaig
 
 **Open drafts → Copy The Roads Between** opens the complete 26-chapter chronicle for editing or individual chapter playtests. **Copy Poem with the Valley battle** opens the earlier 13-chapter route. **Add valley battle** inserts that tactical board in any draft. Set terrain in Route to carry earlier chapter pins onto later war tables. In Poem’s original campaign, reach Crown Approach and open **Route → Unroll the war table** to try the encounter with the current company.
 
-**Open drafts → Copy The Binder’s Folio** opens both manuscript battles and their linked outcomes. **Support fog of war** allows an authored chapter to use the **Fog and scouting** rule. **Starting sight** previews opening visibility for the current playtest deployment.
+**Open drafts → Copy The Binder’s Folio** opens all three manuscript battles and their linked outcomes. **Support fog of war** allows an authored chapter to use the **Fog and scouting** rule. **Starting sight** previews opening visibility for the current playtest deployment.
 
 On the war table, each standard shows its current holder on its flag and terrain card. A furled flag marks an unheld standard. After a Valley victory the camera returns to the atlas as the grid fades and earlier chapter seals reappear. Click or press **Tab** to go directly to the result.
 
@@ -224,7 +226,7 @@ Click an enemy to inspect its stats and reach. **Track [T]** keeps that enemy’
 ### Roster and objectives
 
 - **30 regular recruits across 8 starting classes** in The Roads Between. Recruits have portraits, dossiers, battle calls, casualty dialogue, and epilogues.
-- **26 authored chapters** in The Roads Between, including the Valley battle fought on the campaign atlas. The original 12-chapter Poem, the two-chapter Binder’s Folio, and each standalone tome chapter have separate local saves.
+- **26 authored chapters** in The Roads Between, including the Valley battle fought on the campaign atlas. The original 12-chapter Poem, the three-chapter Binder’s Folio, and each standalone tome chapter have separate local saves.
 - Named enemy commanders have individual portraits, model palettes, critical calls, and clickable crown markers on the map.
 - Persistent levels and experience, deployment selection, and an experimental permadeath toggle.
 

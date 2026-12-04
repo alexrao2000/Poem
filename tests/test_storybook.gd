@@ -95,6 +95,7 @@ func run():
  check_crossing_response(compiled)
  check_gilded_ink_road()
  check_linked_folio()
+ check_unbound_cover()
  check_opening_crossing()
  check_engravers_well()
  check_enemy_ink_eraser()
@@ -344,9 +345,9 @@ func check_endpaper():
  resumed.next_player_turn()
  assert(resumed.move_unit(painter,landing) and resumed.wait_unit(painter))
  var inscription=resumed.pending_site_scenes().filter(func(site):return site.id=="endpaper_inscription")[0]
- var old_lines=resumed.Outcomes.lines(built.story,1,"closing",resumed.story_seen)
+ var old_lines=resumed.Outcomes.lines(built.story,2,"closing",resumed.story_seen)
  resumed.complete_site_scene(inscription)
- assert(resumed.Outcomes.lines(built.story,1,"closing",resumed.story_seen).size()==old_lines.size()+1)
+ assert(resumed.Outcomes.lines(built.story,2,"closing",resumed.story_seen).size()==old_lines.size()+1)
  var fresh=Rules.new(built.content)
  assert(fresh.import_code(game.export_code("battle"))=="battle" and fresh.rewind.use(fresh))
  assert(span.all(func(tile):return fresh.terrain(tile)=="~") and not fresh.Fog.known(fresh,ambusher))
@@ -633,7 +634,7 @@ func check_linked_folio():
  assert(transferred.decode(draft.encode()).is_empty())
  assert(transferred.playtest_problem().is_empty(),transferred.playtest_problem())
  var compiled=transferred.compile()
- assert(compiled.content.chapters.size()==2 and compiled.content.section_starts==[0])
+ assert(compiled.content.chapters.size()==3 and compiled.content.section_starts==[0])
  var crossing=Vector2i(14,10)
  for indexed in [false,true]:
   var game=Rules.new(compiled.content)
@@ -668,8 +669,56 @@ func check_linked_folio():
   assert(restored.result()=="victory")
   var ending: Array=restored.Outcomes.lines(compiled.story,1,"closing",restored.story_seen)
   assert(ending.any(func(line):return line.text.contains("fine red thread")))
-  assert(ending.any(func(line):return line.text.contains("the woman asks for a chair"))==indexed)
+  assert(restored.finish_chapter() and restored.chapter==2 and not restored.completed)
+  var final_ending: Array=restored.Outcomes.lines(compiled.story,2,"closing",restored.story_seen)
+  assert(final_ending.any(func(line):return line.text.contains("the woman asks for a chair"))==indexed)
  print("PASS: the linked fog chapters retain the company, index crossing and both ending branches through transfer")
+
+func check_unbound_cover():
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var edition=draft.compile()
+ var game=Rules.new(edition.content)
+ assert(Debug.FOLIO_COVER in Debug.choices(game) and Debug.start(game,Debug.FOLIO_COVER.id,71904))
+ assert(game.chapter==2 and game.board_size()==Vector2i(38,24) and game.Fog.active(game))
+ var north=Vector2i(13,7);var south=Vector2i(13,16)
+ var watch=Vector2i(20,7);var keeper=Vector2i(20,16)
+ var northern_well=game.Winch.control(game,game.at(north))
+ var southern_well=game.Winch.control(game,game.at(south))
+ var before=game.Fog.sight(game)
+ assert(not before.has(watch) and not before.has(keeper) and not game.Fog.known(game,Vector2i(35,9)))
+ var preview=game.Fog.ink_road_preview(game,northern_well,game.board_size(),before)
+ assert(watch in preview and keeper not in preview and game.Fog.sight(game)==before)
+ assert(Book.road_pigment(northern_well)==game.Winch.INK_PIGMENTS.Copper)
+ assert(game.Winch.lower(game,game.at(north))==northern_well and game.at(north).acted)
+ assert(game.Fog.known(game,watch) and not game.Fog.known(game,keeper))
+ assert(game.Winch.ink_spent_elsewhere(game,southern_well) and game.Winch.lower(game,game.at(south)).is_empty())
+ assert(game.reachable(game.at(watch),game.occupied_tiles(),8).has(Vector2i(16,7)))
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ assert(resumed.terrain(Vector2i(16,7))=="=" and resumed.Fog.known(resumed,watch))
+ assert(resumed.rewind.use(resumed) and resumed.terrain(Vector2i(16,7))=="~")
+ assert(resumed.Winch.lower(resumed,resumed.at(south)).id==southern_well.id)
+ assert(resumed.Fog.known(resumed,keeper) and not resumed.Fog.known(resumed,watch))
+ var leaf=Vector2i(34,19)
+ var lower_nib=Vector2i(26,16)
+ var lyra=resumed.at(south);lyra.x=lower_nib.x;lyra.y=lower_nib.y;lyra.acted=false
+ assert(not resumed.Fog.known(resumed,leaf))
+ assert(resumed.Winch.lower(resumed,lyra).id=="loose_leaf_well" and resumed.Fog.known(resumed,leaf))
+ assert(leaf in resumed.reachable(lyra,resumed.occupied_tiles(),30))
+ assert(Vector2i(34,9) in resumed.reachable(lyra,resumed.occupied_tiles(),30,true))
+ var names=resumed.info().site_scenes.filter(func(site):return site.id=="loose_names")[0]
+ lyra.x=leaf.x;lyra.y=leaf.y;lyra.acted=false
+ assert(resumed.wait_unit(lyra))
+ assert(names in resumed.pending_site_scenes())
+ resumed.complete_site_scene(names)
+ var ending=resumed.Outcomes.lines(edition.story,2,"closing",resumed.story_seen)
+ assert(ending.any(func(line):return "get up one by one" in line.text))
+ var after_escort=Rules.new(edition.content)
+ Draft.prepare_playtest(after_escort,edition.settings,2,71904,0)
+ after_escort.story_seen.append(game.Outcomes.token(1,"margin_engraver"))
+ after_escort.start_battle()
+ assert(after_escort.Fog.known(after_escort,Vector2i(34,14)))
+ print("PASS: the cover hides both banks, either stroke reveals its own guard, and saves and recall preserve the ink choice")
 
 func check_engravers_well():
  var draft=Draft.new();draft.load_binders_folio_template()
@@ -791,7 +840,7 @@ func check_margin_engraver():
  for x in [26,27,28,29]:
   restored.begin_enemy_phase()
   assert(restored.next_player_turn()[0].to==Vector2i(x,17))
- var lines=game.Outcomes.lines(compiled.story,1,"closing",restored.story_seen)
+ var lines=game.Outcomes.lines(compiled.story,2,"closing",restored.story_seen)
  assert(lines.any(func(line):return "real coin" in line.text))
  assert(restored.Civilians.active(restored).is_empty() and restored.Winch.blot_problem(restored,nib).is_empty())
  assert(Debug.start(game,Debug.FOLIO_ESCORT.id,28327))
@@ -801,7 +850,7 @@ func check_margin_engraver():
  keeper.x=start.x-1;keeper.y=start.y
  game.begin_enemy_phase()
  assert(game.next_player_turn()[0].status=="taken")
- lines=game.Outcomes.lines(compiled.story,1,"closing",game.story_seen)
+ lines=game.Outcomes.lines(compiled.story,2,"closing",game.story_seen)
  assert(lines.any(func(line):return "unfinished map" in line.text) and not lines.any(func(line):return "real coin" in line.text))
  print("PASS: the authored gilded road reveals the keeper and carries Elsi to shelter, a moving civilian protects the crossing from blotting, and both escort outcomes resolve")
 
@@ -1046,7 +1095,7 @@ func check_last_margin_title(app):
  app.show_title()
  app.ui.find_child("OpenBindersFolio",true,false).pressed.emit()
  var shortcut=app.ui.find_child("ChronicleChoice",true,false)
- assert(shortcut.get_item_text(shortcut.selected)=="The Binder’s Folio · 2 chapters")
+ assert(shortcut.get_item_text(shortcut.selected)=="The Binder’s Folio · 3 chapters")
  assert(app.ui.find_child("fog",true,false).button_pressed and app.ui.find_child("engineering",true,false).button_pressed)
  var field=app.ui.find_child("ChronicleFieldRules",true,false)
  var roads=app.ui.find_child("engineering",true,false)
@@ -1060,7 +1109,7 @@ func check_last_margin_title(app):
  var choice=app.ui.find_child("ChronicleChoice",true,false)
  var rules=["fog","engineering","evacuation","death_door","action_saves"]
  assert(choice.get_item_text(3)=="The Last Margin · 1 chapter")
- assert(choice.get_item_text(4)=="The Binder’s Folio · 2 chapters")
+ assert(choice.get_item_text(4)=="The Binder’s Folio · 3 chapters")
  var original=rules.map(func(key):return app.ui.find_child(key,true,false).button_pressed)
  var fog=app.ui.find_child("fog",true,false)
  assert(app.ui.find_child("ChronicleFieldRules",true,false).is_ancestor_of(fog))
@@ -1068,7 +1117,7 @@ func check_last_margin_title(app):
  choice.select(4);choice.item_selected.emit(4)
  assert(rules.all(func(key):return app.ui.find_child(key,true,false).button_pressed))
  assert(app.ui.find_child("fog_walls",true,false).button_pressed)
- assert(app.ui.find_child("ChronicleBriefing",true,false).text.contains("paint roads across rivers of ink"))
+ assert(app.ui.find_child("ChronicleBriefing",true,false).text.contains("three fogbound battles"))
  choice.select(3);choice.item_selected.emit(3)
  assert(rules.all(func(key):return app.ui.find_child(key,true,false).button_pressed))
  choice.select(1);choice.item_selected.emit(1)
@@ -1125,12 +1174,36 @@ func check_last_margin_title(app):
  ongoing.campaign_id="3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141"
  var migrated=Rules.new(folio.content)
  assert(migrated.restore_save(ongoing)=="battle" and migrated.Civilians.active(migrated).is_empty())
+ check_cover_migration(folio)
  app.start_campaign_preview(folio,0,false,"title")
- assert(app.game.content.chapters.size()==2 and app.campaign_save_path()==app.save_path+".binders-folio")
+ assert(app.game.content.chapters.size()==3 and app.campaign_save_path()==app.save_path+".binders-folio")
  assert(app.persist_campaign("camp"))
  app.close_campaign_preview();await process_frame
  assert(FileAccess.file_exists(app.save_path+".last-margin") and FileAccess.file_exists(app.save_path+".binders-folio"))
  print("PASS: The Last Margin starts, resumes and imports through its own title slot, and all title actions remain reachable in a compact viewport")
+
+func check_cover_migration(folio: Dictionary):
+ var prior=folio.content.previous_chronicle
+ var previous=folio.content.duplicate(true)
+ previous.authoring_signature=prior.signature
+ previous.chapters.resize(prior.chapter_count)
+ previous.erase("previous_chronicle")
+ for recruit in previous.roster:
+  if recruit.join>=prior.chapter_count:recruit.join=prior.chapter_count
+ var old_game=Rules.new(previous)
+ Draft.prepare_playtest(old_game,folio.settings,1,71904,0)
+ old_game.trials.flags.tactical_rewind=true
+ old_game.start_battle()
+ var game=Rules.new(folio.content)
+ assert(game.import_code(old_game.export_code("battle"))=="battle")
+ assert(game.chapter==1 and game.rewind.opening.campaign_id==folio.content.authoring_signature)
+ for ally in old_game.living("player"):
+  ally.x=33;ally.y=19
+  assert(old_game.Evac.depart(old_game,ally))
+ assert(old_game.finish_chapter() and old_game.completed)
+ assert(game.import_code(old_game.export_code("ending"))=="camp")
+ assert(game.chapter==2 and not game.completed and game.available().size()==4)
+ print("PASS: previous Folio saves retain their battle and recall, or continue from the old ending into the Cover")
 
 func check_brush_skip(app,compiled: Dictionary):
  var game=Rules.new(compiled.content)

@@ -221,6 +221,27 @@
     ]
   },
   "narrow_river": {"row": 10, "column": 13, "terrain": "p~p"},
+  "margin_closing": [
+    {
+      "speaker": "narrator",
+      "text": "The last hand clears the page. The spear behind it catches in the cut and snaps. Everyone on the other side can hear the room, but the light stays flat against the cover."
+    }
+  ],
+  "margin_outro": "The company clears the cut and follows a thread between the last leaf and the cover.",
+  "margin_exits": {
+    "@escape_outer_margin": [
+      {
+        "speaker": "narrator",
+        "text": "The strip of outer margin keeps everyone’s footprints. Lyra tears it loose to mark the way back to the cut."
+      }
+    ],
+    "@escape_knife_slit": [
+      {
+        "speaker": "narrator",
+        "text": "The slit closes behind them. A fine red thread runs from the cut into the spine."
+      }
+    ]
+  },
   "second_outcomes": [
     {
       "at": "closing",

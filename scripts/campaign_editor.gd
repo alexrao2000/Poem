@@ -2059,6 +2059,13 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     supply.name="EditorInkSupply"
     supply.tooltip_text="Roads with the same supply compete for one stroke. Put roads on the same tile with different directions to make a forked well."
     field_label(panel,"Shared ink supply",supply)
+    var pigment=choice(["Default"]+Draft.Rules.Winch.INK_PIGMENTS.keys(),gate.get("ink_pigment","Default"),func(value):
+     if value=="Default":gate.erase("ink_pigment")
+     else:gate.ink_pigment=value
+     changed())
+    pigment.name="EditorInkPigment"
+    pigment.tooltip_text="Colors the well, the brush stroke and the finished road."
+    field_label(panel,"Ink pigment",pigment)
     var erasers=[""]+Draft.Rules.Winch.eraser_names(layout)
     var assigned=gate.get("eraser","")
     if assigned not in erasers:erasers.append(assigned)

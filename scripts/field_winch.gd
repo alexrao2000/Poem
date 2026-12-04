@@ -5,6 +5,7 @@ const BRASS=Color("c8a65e")
 const IRON=Color("45545a")
 
 const FLOOD_DIRECTIONS={"east":Vector2i.RIGHT,"south":Vector2i.DOWN,"west":Vector2i.LEFT,"north":Vector2i.UP}
+const INK_PIGMENTS={"Crimson":Color("ad5245"),"Blue":Color("496c9a"),"Copper":Color("a2673c")}
 const MIN_SPAN=2
 const MAX_SPAN=6
 const MAX_INK_TURNS=9

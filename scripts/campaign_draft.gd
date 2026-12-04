@@ -24,6 +24,9 @@ const MAX_ROUTE_NOTE=240
 const ROADS_BETWEEN_PRIOR_RELEASE={
  "signature":"090514d1d0d02955c7d461de4f37010638669873bd4dfa2b62fb1fc35670aecd",
  "chapter_count":13}
+const BINDERS_FOLIO_PRIOR_RELEASE={
+ "signature":"ed6ffb3374ec2d2d992431aa244186d6cd55244c21373ffbbb5fbc3ce432d89f",
+ "chapter_count":2}
 const TERRAIN_UNDO_LIMIT=32
 const SECTION_SCENES={"relief":"Relief arrivals","retreat":"Withdrawal","memorial":"Memorial"}
 const MAX_DRAFT_LENGTH=1000000
@@ -376,6 +379,14 @@ func load_binders_folio_template():
   second.level.map[tile.y]=row.substr(0,tile.x)+"p"+row.substr(tile.x+1)
  second.level.site_scenes.append_array(folio.fold_passage.wells)
  second.level.site_scenes.append_array(folio.endpaper_sites)
+ var cover=data.chapters[insert_chapter(1,false)]
+ cover.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unbound_cover.json")),true)
+ cover.outcomes.append_array(second.outcomes.filter(func(beat):return beat.at=="closing" and not beat.event.begins_with("@escape_")))
+ second.outcomes=second.outcomes.filter(func(beat):return beat.at!="closing" or beat.event.begins_with("@escape_"))
+ second.closing=folio.margin_closing
+ second.level.outro=folio.margin_outro
+ for beat in second.outcomes:
+  if folio.margin_exits.has(beat.event):beat.lines=folio.margin_exits[beat.event]
  for recruit in data.recruits:
   if folio.epilogues.has(recruit.id):recruit.ending=folio.epilogues[recruit.id]
 
@@ -879,6 +890,7 @@ func site_scenes_valid(scenes) -> bool:
    if gate.has("ink_turns") and not integer(gate.ink_turns,1,Rules.Winch.MAX_INK_TURNS):return false
    if not gate.get("return_well",false) is bool:return false
    if gate.has("ink_supply") and (not valid_text(gate.ink_supply,40) or gate.ink_supply.strip_edges().is_empty()):return false
+   if gate.has("ink_pigment") and gate.ink_pigment not in Rules.Winch.INK_PIGMENTS:return false
    if gate.has("eraser") and (not valid_text(gate.eraser,80) or gate.eraser.strip_edges().is_empty()):return false
    if gate.has("raises") and not point_valid(gate.raises):return false
   if scene.has("recruit") and (not valid_text(scene.recruit,40) or not scene.recruit.is_valid_identifier()):return false
@@ -1271,6 +1283,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
     return "Far-bank light needs a storybook battlefield with fog support."
    if site.floodgate.has("ink_turns") and not folio:return "Only storybook ink roads can fade."
    if site.floodgate.has("jog") and not folio:return "Only storybook ink roads can bend."
+   if site.floodgate.has("ink_pigment") and not folio:return "Only storybook ink roads use a pigment."
    if site.floodgate.has("ink_supply"):
     if not folio:return "Only storybook wells can share an ink supply."
     var supply=site.floodgate.ink_supply

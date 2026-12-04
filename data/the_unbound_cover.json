@@ -1,0 +1,450 @@
+{
+  "level": {
+    "title": "The Unbound Cover",
+    "place": "Inside the Binding",
+    "environment": "castle",
+    "score_theme": "folio",
+    "field_setting": "storybook",
+    "presentation": "battlefield",
+    "route_position": [
+      0.76,
+      0.44
+    ],
+    "route_note": "The light at the knife slit leads to the inside of the cover. Three strips of paper are all that remain between the company and the room.",
+    "intro": "The cut leads behind the cover. One charge of ink can lay a road to either bank of the guard’s island. Cross and break the Binder’s clasp.",
+    "outro": "Lyra breaks the clasp. The people the Binder held inside can finish their own stories.",
+    "tactical_brief": "The two west wells share one charge. Draw north for the shorter road under the watch, or south for cover. Draw a second crossing from the middle strip. Read the loose names below the clasp before defeating the Binder.",
+    "objective": "boss",
+    "objective_position": [
+      35,
+      9
+    ],
+    "turn_limit": 16,
+    "deployment_positions": [
+      [
+        10,
+        10
+      ],
+      [
+        10,
+        11
+      ],
+      [
+        9,
+        10
+      ],
+      [
+        9,
+        11
+      ]
+    ],
+    "enemy_level": 7,
+    "fog_enabled": true,
+    "fog_range": 3,
+    "map": [
+      "..............~~~~.........~~~~.......",
+      "..............~~~~.........~~~~.......",
+      ".........###..~~~~..hh.fff.~~~~..ffhh.",
+      ".fffff...#....~~~~.hhhffff.~~~~.fffhh.",
+      ".ffffff..#..f.~~~~...hffff.~~~~.......",
+      ".ffffff..#..f.~~~~......ff.~~~~##....#",
+      ".fffff......f.~~~~...fff...~~~~.#....#",
+      ".fff.ppppppppp~~~~ppppppppp~~~~ppppp.#",
+      "..........p..p~~~~p.p....p.~~~~p...p..",
+      "..........p..p~~~~p.p....p.~~~~p..pop.",
+      ".......p..p..p~~~~p.ppp..p.~~~~p...pp.",
+      "....ppppppp..p~~~~p######p.~~~~pff..p.",
+      "..hhh..pffp..p~~~~p.pppppp.~~~~pff.#p.",
+      "..hhh.fpffp..p~~~~pff.p.fp.~~~~p...#p.",
+      "..hh..fpf.p..p~~~~p...p.fpf~~~~p.f.#p.",
+      "..ff...p..p..p~~~~p...p.fp.~~~~p.f..p.",
+      "ffffpppppppppp~~~~ppppppppp~~~~pp+pppp",
+      ".ffff.....#...~~~~..f.fff..~~~~.#.pff.",
+      "..fff.ff..#fff~~~~..fffff..~~~~.#.pfff",
+      "......ff..#fff~~~~hhfffff..~~~~.#.+ppp",
+      "..hh...f..##ff~~~~hhh.fff..~~~~.#...hh",
+      "..hhh..h....ff~~~~hhh......~~~~....hhh",
+      "..............~~~~.........~~~~.......",
+      "..............~~~~.........~~~~......."
+    ],
+    "site_scenes": [
+      {
+        "id": "cover_north_well",
+        "position": [
+          13,
+          7
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 4,
+          "light_radius": 5,
+          "ink_supply": "Copper ink",
+          "ink_pigment": "Copper"
+        },
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The brush lays down a narrow ribbon of copper. Its reflection reaches the watch before the company does."
+          }
+        ]
+      },
+      {
+        "id": "cover_south_well",
+        "position": [
+          13,
+          16
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 4,
+          "light_radius": 5,
+          "ink_supply": "Copper ink",
+          "ink_pigment": "Copper"
+        },
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "Copper settles between the paper trees. The last glaze of ink leaves the lower landing dry enough for boots."
+          }
+        ]
+      },
+      {
+        "id": "clasp_well",
+        "position": [
+          26,
+          7
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 4,
+          "light_radius": 4
+        },
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The light runs ahead of the brush. In the distance, a shadow pulls against the clasp."
+          }
+        ]
+      },
+      {
+        "id": "loose_leaf_well",
+        "position": [
+          26,
+          16
+        ],
+        "floodgate": {
+          "direction": "east",
+          "length": 4,
+          "light_radius": 6
+        },
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The stroke catches a loose leaf on the opposite bank. There are names written on both sides."
+          }
+        ]
+      },
+      {
+        "id": "compositor_door",
+        "position": [
+          22,
+          10
+        ],
+        "opens_tile": [
+          22,
+          11
+        ],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "At the tip of the brush, a door opens in the long rule of black ink. For the first time, the people on either side can see each other."
+          }
+        ]
+      },
+      {
+        "id": "cover_lamp",
+        "position": [
+          33,
+          16
+        ],
+        "signal_light": true,
+        "signal_range": 6,
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "The fold holds a strip of real daylight. {visitor} lifts it clear of the paper and light spills across the yard."
+          }
+        ]
+      },
+      {
+        "id": "loose_names",
+        "position": [
+          34,
+          19
+        ],
+        "lines": [
+          {
+            "speaker": "narrator",
+            "text": "{visitor} unpins the leaf. Several names have been crossed out so often that the paper has worn through."
+          },
+          {
+            "speaker": "lyra",
+            "text": "Put the leaf inside your coat. When we get out, let them tell us their names themselves."
+          }
+        ]
+      }
+    ],
+    "enemies": [
+      {
+        "name": "The Binder",
+        "position": [
+          35,
+          9
+        ],
+        "job": "Arcanist",
+        "item": "thunder",
+        "ai": "guard"
+      },
+      {
+        "name": "Stitch patrol",
+        "position": [
+          11,
+          8
+        ],
+        "job": "Vanguard",
+        "item": "iron_sword",
+        "ai": "sentry"
+      },
+      {
+        "name": "Ink hound",
+        "position": [
+          11,
+          15
+        ],
+        "job": "Corsair",
+        "item": "hatchet",
+        "ai": "sentry"
+      },
+      {
+        "name": "Copper watch",
+        "position": [
+          20,
+          7
+        ],
+        "job": "Knight",
+        "item": "iron_lance",
+        "ai": "sentry"
+      },
+      {
+        "name": "Proof bow",
+        "position": [
+          22,
+          6
+        ],
+        "job": "Ranger",
+        "item": "longbow",
+        "ai": "sentry"
+      },
+      {
+        "name": "Cover keeper",
+        "position": [
+          20,
+          16
+        ],
+        "job": "Vanguard",
+        "item": "iron_sword",
+        "ai": "sentry"
+      },
+      {
+        "name": "Thread mender",
+        "position": [
+          23,
+          17
+        ],
+        "job": "Warden",
+        "item": "mend_staff",
+        "ai": "sentry"
+      },
+      {
+        "name": "Compositor",
+        "position": [
+          24,
+          8
+        ],
+        "job": "Arcanist",
+        "item": "gale",
+        "ai": "sentry"
+      },
+      {
+        "name": "Clasp guard",
+        "position": [
+          32,
+          7
+        ],
+        "job": "Knight",
+        "item": "javelin",
+        "ai": "guard"
+      },
+      {
+        "name": "Yard watcher",
+        "position": [
+          34,
+          14
+        ],
+        "job": "Ranger",
+        "item": "scout_bow",
+        "ai": "sentry"
+      },
+      {
+        "name": "Loose-leaf keeper",
+        "position": [
+          34,
+          18
+        ],
+        "job": "Duelist",
+        "item": "iron_sword",
+        "ai": "sentry"
+      },
+      {
+        "name": "Binding riders",
+        "position": [
+          5,
+          11
+        ],
+        "job": "Rider",
+        "item": "javelin",
+        "ai": "pursue",
+        "arrival_turn": 5,
+        "arrival_phase": "enemy"
+      }
+    ],
+    "hard_enemies": [
+      {
+        "name": "Copper proofreader",
+        "position": [
+          24,
+          5
+        ],
+        "job": "Ranger",
+        "item": "longbow",
+        "ai": "sentry"
+      },
+      {
+        "name": "Thread breaker",
+        "position": [
+          33,
+          20
+        ],
+        "job": "Corsair",
+        "item": "iron_axe",
+        "ai": "pursue",
+        "arrival_turn": 7,
+        "arrival_phase": "enemy"
+      }
+    ],
+    "lighting": {
+      "sun": "ffe0b5",
+      "energy": 0.88,
+      "ambient": 0.62,
+      "top": "382b43",
+      "horizon": "bc8e7d",
+      "haze": 0.16
+    }
+  },
+  "opening": [
+    {
+      "speaker": "narrator",
+      "text": "On the other side of the cut, Lyra sees the window again. A fly crosses it without moving a wing. The Binder has painted the daylight too."
+    },
+    {
+      "speaker": "the_binder",
+      "text": "I wrote the last battle three ways. Every time I let you out, somebody died."
+    },
+    {
+      "speaker": "lyra",
+      "text": "When you crossed out a name, what did you do with the person?"
+    },
+    {
+      "speaker": "narrator",
+      "text": "The Binder lays a hand over the clasp. Beyond him, a loose leaf flaps against the cover."
+    },
+    {
+      "speaker": "lyra",
+      "text": "We’ll cross together. If you see anybody on that leaf, ask them to come with us."
+    }
+  ],
+  "phase_scenes": [
+    {
+      "id": "cover_stitch_gives",
+      "turn": 4,
+      "phase": "player",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "A red stitch pulls free behind the company. Something heavy comes down on the paper."
+        },
+        {
+          "speaker": "lyra",
+          "text": "Rear guard, stay in sight. The next brush is on the middle bank."
+        }
+      ]
+    }
+  ],
+  "closing": [
+    {
+      "speaker": "the_binder",
+      "text": "Wait. One of you didn’t make it in the first draft. I could put them back."
+    },
+    {
+      "speaker": "lyra",
+      "text": "You can leave the cover open. We’ll see who comes through."
+    },
+    {
+      "speaker": "narrator",
+      "text": "The clasp comes loose in her hand. In the room beyond the page, a fly buzzes against the glass."
+    }
+  ],
+  "outcomes": [
+    {
+      "at": "opening",
+      "chapter": "chapter_02",
+      "event": "margin_engraver",
+      "seen": true,
+      "signal": "cover_lamp",
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "Elsi slips her engraving knife under a fold in the far yard. Real daylight finds the slit and sends the painted shadows running."
+        },
+        {
+          "speaker": "lyra",
+          "text": "There’s a doorway in the light. That’s where we take them."
+        }
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_03",
+      "event": "loose_names",
+      "seen": true,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "At the inn, the people from the loose leaf get up one by one to answer their names. Someone keeps the door propped open."
+        }
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_03",
+      "event": "loose_names",
+      "seen": false,
+      "lines": [
+        {
+          "speaker": "narrator",
+          "text": "The company waits at the inn with an extra cup at every table. They’ll learn the names as the people come through."
+        }
+      ]
+    }
+  ]
+}

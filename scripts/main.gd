@@ -1216,6 +1216,8 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("b85e6affcaab742355dd77d6c6d97fc6d616a35563e5c057cd2d5c81052a4fd1")
 		binders_folio_template.content.prior_charter_signatures.push_front("e1d23c3ff314cf9eb30bab39264b8ff5aa75cf41d768352b9c442bccf02e6ecc")
 		binders_folio_template.content.prior_charter_signatures.push_front("2140c16651293cbb648713ab7274167bea3dec41400124fc0088e9fa02380950")
+		binders_folio_template.content.previous_chronicle=CampaignDraftModel.BINDERS_FOLIO_PRIOR_RELEASE.merged({
+			"revisions":binders_folio_template.content.prior_charter_signatures})
 		var first_page: Dictionary=binders_folio_template.content.chapters[0]
 		var unblotted: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unwritten_road.json")).level
 		var old_sites: Array=first_page.site_scenes.filter(func(site):return site.id!="blotted_line")
@@ -1223,7 +1225,7 @@ func title_chronicles() -> Dictionary:
 			"a522b5dd5fcec348069f99f27458922b3f2876f9116cd8462a5e7bb1f1416b1b":{
 				"chapter":0,"fields":{"map":unblotted.map,"site_scenes":old_sites}}}
 		binders_folio_template.title_slot=".binders-folio"
-		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Draw doors through folded walls and paint roads across rivers of ink."
+		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
 		binders_folio_template.featured_rules.engineering.text="At an ink well, spend an action to draw a road or a door. Both armies can use the new passage."
 	var roads=roads_between_campaign()

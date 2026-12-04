@@ -70,7 +70,7 @@ To make a forked inkwell, give two ink-road events the same tile and **Shared in
 
 Ink roads can also lead to evacuation exits on the edge of the field. **Copy The Last Margin** in **Open drafts** gives you a 34 × 24 example with two rivers, four wells and two exits. With field engineering enabled, the editor follows the connected roads when checking each exit. Open Story to edit the ending attached to the last ally’s exit.
 
-**Copy The Binder’s Folio** gives you both manuscript battles in a single editable chronicle. In the second chapter’s **Story** tab, the opening scene tied to the first chapter’s index well has a bridge reward. When the earlier event occurred, the bridge is passable from deployment and appears as a gilded ink road on a folio map.
+**Copy The Binder’s Folio** gives you all three manuscript battles in a single editable chronicle. In the second chapter’s **Story** tab, the opening scene tied to the first chapter’s index well has a bridge reward. When the earlier event occurred, the bridge is passable from deployment and appears as a gilded ink road on a folio map. In **The Unbound Cover**, the north and south wells have the same **Shared ink supply** and use **Ink pigment → Copper**. The pigment colors the inkwell, brush and finished road. You can give any storybook crossing a pigment under **Story → Tile events**.
 
 Use **Summoning caster** on a reserve to bind its arrival to an Arcanist or Warden with a unique name who deploys at the start in every difficulty. The reserve uses its assigned enemy phase and its placement marks the landing tile. Turn on **Enemy summons** under **Rules**. Defeating the caster cancels their remaining summons. The Copyist in **The Binder’s Folio** is a working example.
 
