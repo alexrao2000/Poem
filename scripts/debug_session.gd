@@ -223,6 +223,7 @@ static func compare_deployments(reference,prepared) -> Dictionary:
   var unit=wave.unit
   var arrival={"turn":wave.turn,"phase":wave.phase,"arrive_on_defense":wave.get("arrive_on_defense",false)}
   if wave.has("arrival_site"):arrival.arrival_site=wave.arrival_site
+  if wave.get("arrival_on_schedule",false):arrival.arrival_on_schedule=true
   reserves.append({"id":unit.id,"name":unit.name,"raider":false,"arrival":arrival,
    "before":waiting[unit.id],"after":enemy_deployment(prepared,unit)})
  result.reserves=reserves

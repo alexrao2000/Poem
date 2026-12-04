@@ -1114,6 +1114,9 @@ func map_structure_problem(level: Dictionary) -> String:
    if not enemy.get("arrive_on_defense",false) is bool:return "Choose whether an enemy arrives to contest the standards."
    if enemy.has("arrival_site") and (not valid_text(enemy.arrival_site,32) or not enemy.arrival_site.is_valid_identifier()):
     return "Choose a valid crossing for the reinforcement."
+   var deadline=enemy.get("arrival_on_schedule",false)
+   if not deadline is bool or (deadline and (not enemy.has("arrival_site") or enemy.get("arrival_phase","player")!="enemy" or enemy.get("arrive_on_defense",false))):
+    return "A reserve with a crossing deadline needs a crossing and a scheduled enemy phase."
    if enemy.has("summon_caster") and (not valid_text(enemy.summon_caster,80) or enemy.summon_caster.is_empty()):
     return "Choose a named caster for the summon."
    if not enemy.get("co_commander",false) is bool:return "Choose whether the enemy is a co-commander."

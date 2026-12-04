@@ -4,6 +4,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Assists=preload("res://scripts/field_assists.gd")
 const Settings=preload("res://scripts/campaign_settings.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():call_deferred("run")
 
@@ -32,10 +33,21 @@ func run():
   assert(game.wait_unit(ally) and site in game.pending_site_scenes())
   if chapter==22:
    for y in [2,9]:assert(game.terrain(Vector2i(3,y))=="=" and game.terrain(Vector2i(6,y))=="=")
+   var app=load("res://main.tscn").instantiate()
+   app.save_path="";app.settings_path=""
+   root.add_child(app);await process_frame
+   var campaign=app.roads_between_campaign().content
+   await Shutdown.dispose(app)
    var old_battle=game.save_data("battle").duplicate(true)
+   old_battle.campaign_id="48299741725218b0b0e332239ba50f1d0f66fd20709ae0585069ca2820fefe76"
    old_battle.layout_signature="7cd02f051c8cccb0a9dfd174183702b39a34668f78c762d5e30608dc7f19e201"
-   var previous=Rules.new(content)
+   for wave in old_battle.enemy_waves:
+    if wave.unit.name!="East tally detail":continue
+    wave.erase("arrival_site")
+    wave.erase("arrival_on_schedule")
+   var previous=Rules.new(campaign)
    assert(previous.restore_save(old_battle)=="battle" and previous.units.size()==game.units.size() and previous.turn==game.turn)
+   assert(not previous.enemy_waves.any(func(wave):return wave.unit.name=="East tally detail" and wave.has("arrival_site")))
    for i in game.units.size():
     assert(game.units[i].id==previous.units[i].id and game.pos(game.units[i])==previous.pos(previous.units[i]) and game.units[i].acted==previous.units[i].acted)
    var story=draft.compile().story

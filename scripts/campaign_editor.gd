@@ -857,7 +857,7 @@ func build_encounters():
   if value==1:enemy.erase("arrival_turn")
   else:enemy.arrival_turn=int(value)
   sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
- turn.name="EditorEncounterArrivalTurn";turn.editable=not is_commander and not reactive and not tied_to_crossing;field_label(fields,"Arrival turn",turn)
+ turn.name="EditorEncounterArrivalTurn";turn.editable=not is_commander and not reactive and (not tied_to_crossing or enemy.get("arrival_on_schedule",false));field_label(fields,"Arrival turn",turn)
  var phase=choice(["player","enemy"],enemy.get("arrival_phase","player"),func(value):
   if value=="player":enemy.erase("arrival_phase")
   else:enemy.arrival_phase=value
@@ -880,18 +880,39 @@ func build_encounters():
  var arrival_site=enemy.get("arrival_site","")
  if not crossing_names.has(arrival_site):crossing_names[arrival_site]="Missing crossing"
  if crossing_names.size()>1 and not is_commander:
+  var deadline=CheckButton.new()
+  deadline.name="EditorEncounterCrossingDeadline"
+  deadline.text="Also arrive on the scheduled enemy phase"
+  deadline.tooltip_text="Use the crossing or the arrival turn, whichever comes first."
+  deadline.button_pressed=enemy.get("arrival_on_schedule",false)
+  deadline.disabled=not tied_to_crossing
   var crossing=choice(crossing_names.keys(),arrival_site,func(value):
-   if value.is_empty():enemy.erase("arrival_site")
-   else:enemy.arrival_site=value;enemy.erase("summon_caster")
+   if value.is_empty():
+    enemy.erase("arrival_site");enemy.erase("arrival_on_schedule")
+    deadline.set_pressed_no_signal(false)
+   else:
+    enemy.arrival_site=value;enemy.erase("summon_caster");enemy.erase("arrive_on_defense")
+    if arrive!=null:arrive.set_pressed_no_signal(false)
    var scheduled=not enemy.has("arrival_site")
    var defense=arrive!=null and arrive.button_pressed
-   turn.editable=scheduled and not defense;phase.disabled=not turn.editable
+   deadline.disabled=scheduled
+   turn.editable=(scheduled or deadline.button_pressed) and not defense
+   phase.disabled=not scheduled or defense
    if arrive!=null:arrive.disabled=not scheduled
    sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
   crossing.name="EditorEncounterArrivalSite"
   crossing.tooltip_text="The reserve assembles at enemy phase after the crossing opens. It first acts the following turn."
   for index in crossing.item_count:crossing.set_item_text(index,crossing_names[crossing.get_item_metadata(index)])
   field_label(fields,"Arrive when opened",crossing)
+  encounter_panel.add_child(deadline)
+  deadline.toggled.connect(func(enabled):
+   if enabled:
+    enemy.arrival_on_schedule=true
+    enemy.arrival_phase="enemy"
+    phase.select(1)
+   else:enemy.erase("arrival_on_schedule")
+   turn.editable=enabled
+   sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
  var casters=[""]+Draft.Rules.Summons.authored_casters(layout).filter(func(caster):return caster!=enemy).map(func(caster):return caster.name)
  var summoner=enemy.get("summon_caster","")
  if not summoner in casters:casters.append(summoner)
@@ -902,6 +923,7 @@ func build_encounters():
     enemy.summon_caster=value
     enemy.arrival_phase="enemy"
     enemy.erase("arrival_site")
+    enemy.erase("arrival_on_schedule")
     enemy.erase("arrive_on_defense")
    changed();build_encounters())
   summons.name="EditorSummonCaster"
@@ -1052,7 +1074,7 @@ func show_deployment_preview():
    var note=" · Raider" if enemy.raider else ""
    if enemy.has("arrival"):
     var arrival=enemy.arrival
-    note=" · Arrives when crossing opens" if arrival.has("arrival_site") else " · Arrives on defense" if arrival.arrive_on_defense else " · Turn %d %s"%[arrival.turn,arrival.phase]
+    note=" · Crossing or enemy phase %d"%arrival.turn if arrival.get("arrival_on_schedule",false) else " · Arrives when crossing opens" if arrival.has("arrival_site") else " · Arrives on defense" if arrival.arrive_on_defense else " · Turn %d %s"%[arrival.turn,arrival.phase]
    heading(card,enemy.name+note,17)
    var placement="Tile %s · HP %s · Attack %s"%[deployment_change(enemy,"position"),deployment_change(enemy,"hp"),deployment_change(enemy,"attack")]
    heading(card,placement,15).name="EditorDeploymentPlacement_"+enemy.id
@@ -1108,7 +1130,8 @@ func encounter_name(enemy: Dictionary,index: int,standard_count: int) -> String:
  var role=" · Commander" if index==0 and standard_count>0 else " · Hard only" if index>=standard_count else ""
  if enemy.get("co_commander",false):role=" · Co-commander"
  var schedule=Draft.Rules.reinforcement_schedule(enemy,level())
- if schedule.has("arrival_site"):role+=" · Crossing response"
+ if schedule.get("arrival_on_schedule",false):role+=" · Crossing or enemy phase %d"%schedule.turn
+ elif schedule.has("arrival_site"):role+=" · Crossing response"
  elif schedule.get("arrive_on_defense",false):role+=" · Counterattack"
  elif not schedule.is_empty():role+=" · Turn %d %s"%[schedule.turn,schedule.phase]
  if enemy.has("summon_caster"):role+=" · Summoned"

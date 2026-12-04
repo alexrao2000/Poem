@@ -62,6 +62,8 @@ Enable **Draw from either side** to place a second well opposite the first. Leav
 
 In **Encounters**, use **Arrive when opened** on a reserve to link it to a bridge, gate or ink well in the same chapter. The reserve assembles in the next enemy phase after the control is used. It first acts the following turn. Its approach is marked when the landing is scouted. A dormant reserve does not prevent victory on a rout map. The Rubric guard in **The Unwritten Road** shows the north-road setup.
 
+Enable **Also arrive on the scheduled enemy phase** and set **Arrival turn** if the reserve should march on its own when the crossing stays shut. Opening the crossing early brings it forward and gives the company one enemy phase before it can act. A reserve that marches on its own follows the campaign’s usual assembly rule. The Unlocked Mill uses this for the East tally detail.
+
 Use **Allied reserves** in **Encounters** to set a recruit, player phase, and landing square. Choose **Wait for tile scene** if an action on the map should give the signal. Adding an order enables the **Allied reserves** rule in the draft. A recruit must have joined by this chapter and sit out the opening formation. An occupied landing delays the arrival until the next clear player phase.
 
 For an independent defender, assign a local company to a secondary standard in an opening battlefield consequence under **Story**. Choose its **Watch class** and enable **Local watch patrols** under **Rules**. The company fields a green unit when the consequence’s condition is met. It acts before the enemy phase and shares its sight with the player.

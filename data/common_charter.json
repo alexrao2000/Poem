@@ -2092,7 +2092,7 @@
             {"speaker": "recruit_tem", "text": "Then take it to the clerk under your own name. I can walk up the stairs with you."}
           ]}
         ],
-        "tactical_brief": "The cartway reaches the mill watch. The north footbridges reach the shift bell before the dock crew arrives on enemy phase five. The south road reaches the wheel shed armory. Nessa opens a southern plank if the company stays to get her to shelter at Scribe’s Close. With Gates and drawbridges on, lower the east winch for a shorter route to the lease office. Read the leases before enemy phase five to turn back the East tally detail.",
+        "tactical_brief": "Reach the shift bell before the dock crew arrives on enemy phase five. The south road reaches the wheel shed armory. Nessa opens a southern plank if she reached shelter at Scribe’s Close. With Gates and drawbridges on, the east winch opens a shortcut. The East tally detail arrives as soon as that enemy phase, or on enemy phase five if the deck stays up. Reach the lease roll before the detail deploys to turn it back.",
         "outro": "The millstones begin to turn. The millers post the charter beside the flour tally and send a copy upriver.",
         "map": [
           "...~~~~...........ff....~............",
@@ -2180,7 +2180,7 @@
           {"position": [13, 9], "job": "Rider", "ai": "pursue", "name": "Outlying levy patrol", "item": "javelin", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [13, 3], "job": "Corsair", "ai": "pursue", "name": "Granite dock crew", "item": "hatchet", "arrival_turn": 5, "arrival_phase": "enemy"},
           {"position": [13, 13], "job": "Rider", "ai": "sentry", "name": "Grain cart rider", "item": "javelin"},
-          {"position": [30, 11], "job": "Vanguard", "ai": "pursue", "name": "East tally detail", "item": "estoc", "arrival_turn": 5, "arrival_phase": "enemy"}
+          {"position": [30, 11], "job": "Vanguard", "ai": "pursue", "name": "East tally detail", "item": "estoc", "arrival_turn": 5, "arrival_phase": "enemy", "arrival_site": "east_mill_winch", "arrival_on_schedule": true}
         ],
         "hard_enemies": [
           {"position": [13, 10], "job": "Warden", "ai": "pursue", "name": "Mobile field surgeon", "item": "mend_staff", "arrival_turn": 4, "arrival_phase": "enemy"},

@@ -1003,6 +1003,17 @@ func roads_between_campaign() -> Dictionary:
 		var before_current="fb0b6663285cfc14f3b23cdee2831a0f68cf10720e78cfabf60617ccc7170de7"
 		for signature in [before_current]+Rules.PRIOR_BATTLE_LAYOUTS.get(before_current,[]):
 			roads_between_template.content.battle_revisions[signature]={"chapter":pale_index,"fields":{"flood":still_flood,"tactical_brief":still_brief}}
+		var mill_index=draft.index_for("mill")
+		var mill_level=roads_between_template.content.chapters[mill_index]
+		var old_mill_enemies=mill_level.enemies.duplicate(true)
+		for enemy in old_mill_enemies:
+			if enemy.get("arrival_site","")!="east_mill_winch":continue
+			enemy.erase("arrival_site")
+			enemy.erase("arrival_on_schedule")
+		var old_mill_brief="The cartway reaches the mill watch. The north footbridges reach the shift bell before the dock crew arrives on enemy phase five. The south road reaches the wheel shed armory. Nessa opens a southern plank if the company stays to get her to shelter at Scribe’s Close. With Gates and drawbridges on, lower the east winch for a shorter route to the lease office. Read the leases before enemy phase five to turn back the East tally detail."
+		var before_mill_alarm="fc1d939afe67ade068bb4954164497587899d4090ff7229baadd03d221b12db9"
+		for signature in [before_mill_alarm]+Rules.PRIOR_BATTLE_LAYOUTS.get(before_mill_alarm,[]):
+			roads_between_template.content.battle_revisions[signature]={"chapter":mill_index,"fields":{"enemies":old_mill_enemies,"tactical_brief":old_mill_brief}}
 		var witness_index=draft.index_for("witness")
 		var witness_level=roads_between_template.content.chapters[witness_index]
 		var before_skiff="1d44a41773a680cc18a9da49f19c192e8c730d8787a009cd9f0d39e790c8df4f"
@@ -1064,6 +1075,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("fad3b8f704b449fdbf18dd7239c6d119b06f0c45c59c227515b0a5aa1afd0c7b")
 		roads_between_template.content.prior_charter_signatures.push_front("b27c387a8cc76c9147862a016baeadf28dcfd05e9e9030cd9c02908d43422ae0")
 		roads_between_template.content.prior_charter_signatures.push_front("c14926619e3555df5a6ff8d76e26ae2e8007e0d2bcadab24b0a5a52568ad2aad")
+		roads_between_template.content.prior_charter_signatures.push_front("48299741725218b0b0e332239ba50f1d0f66fd20709ae0585069ca2820fefe76")
 		roads_between_template.content.prior_charter_signatures.push_front("0849374725fba01ddd50dcaef73b9f4111efa3c2ecfdc629edbd58d182d57414")
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front("c11dd407435ee77d1bc35b723c43d6315ecd40f26aaf26d99bb9da5b43f1cb7a")

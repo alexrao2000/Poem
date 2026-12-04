@@ -163,8 +163,10 @@ func inspect(game,point: Vector2i,selected=null):
   var waves=game.enemy_waves.filter(func(wave):return wave.unit.name==reserve)
   if not waves.is_empty():
    var wave=waves[0]
-   var arrival="before the crossing response arrives" if wave.has("arrival_site") else "before the standards are held" if wave.get("arrive_on_defense",false) else "before %s phase %d"%[wave.phase,wave.turn]
-   dialogue.text="Stop "+reserve+"\n"+arrival.capitalize()
+   var arrival="Before the crossing response arrives" if wave.has("arrival_site") else "Before the standards are held" if wave.get("arrive_on_defense",false) else "Before %s phase %d"%[wave.phase,wave.turn]
+   if wave.get("arrival_on_schedule",false):
+    arrival="Before the next enemy phase" if game.reserve_crossing_opened(wave) else "Before the crossing response or enemy phase %d"%wave.turn
+   dialogue.text="Stop "+reserve+"\n"+arrival
    if deadline[0].has("shared_order"):dialogue.text+="\nSpend "+deadline[0].shared_order
  var signals=events.filter(func(scene):return scene.get("signal_light",false))
  if limited and not signals.is_empty():

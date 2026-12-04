@@ -42,13 +42,13 @@ static func next_report(game) -> Dictionary:
  var earliest=INF
  for wave in game.enemy_waves:
   if wave.unit.id in known or not game.reserve_alerted(wave) or not game.Summons.name_for(game,wave).is_empty():continue
-  var when=int(game.turn)*2+1 if wave.has("arrival_site") else INF if wave.get("arrive_on_defense",false) else int(wave.turn)*2+int(wave.phase=="enemy")
+  var when=int(game.turn)*2+1 if game.reserve_crossing_opened(wave) else INF if wave.get("arrive_on_defense",false) else int(wave.turn)*2+int(wave.phase=="enemy")
   if next.is_empty() or when<earliest:
    next=wave;earliest=when
  return next
 
 static func report_line(wave: Dictionary) -> String:
- var when="next enemy phase" if wave.has("arrival_site") else "when the standards are held" if wave.get("arrive_on_defense",false) else "%s phase, turn %d"%[str(wave.phase).capitalize(),int(wave.turn)]
+ var when="crossing or enemy phase %d"%wave.turn if wave.get("arrival_on_schedule",false) else "next enemy phase" if wave.has("arrival_site") else "when the standards are held" if wave.get("arrive_on_defense",false) else "%s phase, turn %d"%[str(wave.phase).capitalize(),int(wave.turn)]
  return "%s · %s · approach (%d, %d)"%[wave.unit.name,when,wave.unit.x,wave.unit.y]
 
 static func reports(game) -> Array:

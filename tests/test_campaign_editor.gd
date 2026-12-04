@@ -1861,9 +1861,12 @@ func verify_crossing_reserve_editor(editor,tome):
  var crossing=editor.find_child("EditorEncounterArrivalSite",true,false)
  var turn=editor.find_child("EditorEncounterArrivalTurn",true,false)
  var phase=editor.find_child("EditorEncounterArrivalPhase",true,false)
+ var deadline=editor.find_child("EditorEncounterCrossingDeadline",true,false)
  assert(crossing.get_selected_metadata()=="upper_ink" and not turn.editable and phase.disabled)
+ assert(not deadline.disabled and not deadline.button_pressed)
  crossing.select(0);crossing.item_selected.emit(0)
  assert(not enemy.has("arrival_site") and turn.editable and not phase.disabled)
+ assert(deadline.disabled)
  for index in crossing.item_count:
   if crossing.get_item_metadata(index)!="lower_ink":continue
   crossing.select(index);crossing.item_selected.emit(index);break
@@ -1874,11 +1877,22 @@ func verify_crossing_reserve_editor(editor,tome):
  Draft.prepare_playtest(game,edition.settings,0,410,0);game.start_battle()
  var reserve=game.enemy_waves.filter(func(wave):return wave.unit.name=="Rubric guard")[0]
  assert(reserve.arrival_site=="lower_ink" and not game.reserve_alerted(reserve))
+ deadline.button_pressed=true
+ turn.value=4
+ assert(turn.editable and phase.disabled and enemy.arrival_phase=="enemy")
+ assert(transferred.decode(tome.encode()).is_empty())
+ edition=transferred.compile()
+ var scheduled=Draft.Rules.reinforcement_schedule(edition.content.chapters[0].enemies[editor.selected_enemy],edition.content.chapters[0])
+ assert(scheduled.arrival_on_schedule and scheduled.turn==4 and scheduled.arrival_site=="lower_ink")
+ turn.value=1
+ deadline.button_pressed=false
+ crossing.select(0);crossing.item_selected.emit(0)
+ phase.select(0);phase.item_selected.emit(0)
  for index in crossing.item_count:
   if crossing.get_item_metadata(index)!="upper_ink":continue
   crossing.select(index);crossing.item_selected.emit(index);break
  assert(tome.encode()==before)
- print("PASS: the editor links a reserve to a chosen crossing and preserves the arrival condition through JSON transfer")
+ print("PASS: the editor transfers both crossing-only reserves and reserves with a scheduled deadline")
 
 func verify_readiness_tile(editor,tome):
  var level=editor.level()

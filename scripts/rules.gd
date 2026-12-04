@@ -636,7 +636,11 @@ func commander_tiles() -> Array[Vector2i]:
 
 static func reinforcement_schedule(entry: Dictionary,level: Dictionary) -> Dictionary:
 	if entry.has("arrival_site"):
-		return {"turn":1,"phase":"enemy","arrival_site":entry.arrival_site}
+		var schedule={"turn":1,"phase":"enemy","arrival_site":entry.arrival_site}
+		if entry.get("arrival_on_schedule",false):
+			schedule.turn=entry.get("arrival_turn",1)
+			schedule.arrival_on_schedule=true
+		return schedule
 	if standard_hold_required(level) and entry.get("arrive_on_defense",false):
 		return {"turn":1,"phase":"enemy","arrive_on_defense":true}
 	var arrival_turn=entry.get("arrival_turn",1)
@@ -650,10 +654,13 @@ static func reserve_controls(level: Dictionary) -> Array:
 func reserve_alerted(wave: Dictionary) -> bool:
 	var summoner=Summons.name_for(self,wave)
 	if not summoner.is_empty():return not Summons.caster_for(self,summoner).is_empty()
-	return not wave.has("arrival_site") or site_scene_token({"id":wave.arrival_site}) in story_seen
+	return not wave.has("arrival_site") or wave.get("arrival_on_schedule",false) or reserve_crossing_opened(wave)
+
+func reserve_crossing_opened(wave: Dictionary) -> bool:
+	return wave.has("arrival_site") and site_scene_token({"id":wave.arrival_site}) in story_seen
 
 func site_reserve_warning(scene: Dictionary) -> String:
-	var waiting=enemy_waves.filter(func(wave):return wave.get("arrival_site","")==scene.id)
+	var waiting=enemy_waves.filter(func(wave):return wave.get("arrival_site","")==scene.id and (not wave.get("arrival_on_schedule",false) or wave.turn>turn))
 	if waiting.is_empty():return ""
 	var who=waiting[0].unit.name if waiting.size()==1 else "%d reserves"%waiting.size()
 	return who+" · Assembles next enemy phase"
@@ -661,7 +668,7 @@ func site_reserve_warning(scene: Dictionary) -> String:
 func reserve_landings() -> Dictionary:
 	var landings={}
 	for wave in enemy_waves:
-		if wave.has("arrival_site") and reserve_alerted(wave):landings[pos(wave.unit)]=wave.unit.name
+		if reserve_crossing_opened(wave):landings[pos(wave.unit)]=wave.unit.name
 	return landings
 
 func bring_in_enemy_waves():
@@ -673,8 +680,9 @@ func bring_in_enemy_waves():
 		var caster=Summons.caster_for(self,summoner) if not summoner.is_empty() else {}
 		if not summoner.is_empty() and caster.is_empty():continue
 		var due=turn>wave.turn or (turn==wave.turn and (phase=="enemy" or wave.phase=="player"))
+		var crossing_open=reserve_crossing_opened(wave)
 		if wave.get("arrive_on_defense",false):due=phase=="enemy" and standard_hold_turn==turn
-		if wave.has("arrival_site"):due=phase=="enemy" and reserve_alerted(wave)
+		if wave.has("arrival_site"):due=phase=="enemy" and (crossing_open or (wave.get("arrival_on_schedule",false) and turn>=wave.turn))
 		if not caster.is_empty():due=phase=="enemy" and turn>=wave.turn and not Summons.blocked(self,caster)
 		if not due:
 			waiting.append(wave);continue
@@ -684,7 +692,7 @@ func bring_in_enemy_waves():
 		if site.x<0:
 			waiting.append(wave);continue
 		enemy.x=site.x;enemy.y=site.y
-		if trials.flags.reserve_pause or wave.has("arrival_site") or not caster.is_empty():
+		if trials.flags.reserve_pause or crossing_open or not caster.is_empty():
 			enemy.arrival_pause=true;enemy.acted=true
 		occupied[site]=enemy;units.append(enemy)
 	enemy_waves=waiting
@@ -1843,6 +1851,8 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 		if schedule.is_empty() or unit.job!=authored.job or unit.get("boss",false):return false
 		if wave.get("phase")!=schedule.phase:return false
 		if wave.get("arrival_site","")!=schedule.get("arrival_site",""):return false
+		var deadline=wave.get("arrival_on_schedule",false)
+		if not deadline is bool or deadline!=schedule.get("arrival_on_schedule",false):return false
 		var reactive=wave.get("arrive_on_defense",false)
 		if not reactive is bool or reactive!=schedule.get("arrive_on_defense",false):return false
 		var anchor=pos(unit)
