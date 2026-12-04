@@ -298,17 +298,20 @@ func check_tem_draw(actor,rig: Skeleton3D):
  var arrow=weapon.get_node("NockedArrow")
  var pelvis=rig.find_bone("pelvis")
  var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
- var clip=actor.player.get_animation(TemMotion.CLIP)
  assert(actor.poses.windup.clip==TemMotion.CLIP and actor.poses.critical_windup.duration>actor.poses.windup.duration)
  assert(actor.poses.windup.to==actor.poses.strike.from and actor.poses.strike.to==actor.poses.recover.from)
+ assert(actor.poses.critical_windup.clip==TemMotion.CRITICAL and actor.poses.critical_strike.clip==TemMotion.CRITICAL and actor.poses.critical_recover.clip==TemMotion.CRITICAL)
+ assert(actor.poses.critical_windup.to==actor.poses.critical_strike.from and actor.poses.critical_strike.to==actor.poses.critical_recover.from)
  for side in [-1,1]:
   actor.rotation.y=-side*PI/2
   actor.force_update_transform()
   var target=actor.global_position+Vector3(side*8.94,1.4,0)
   actor.aim_at(target)
   for critical in [false,true]:
+   var clip_name=TemMotion.CRITICAL if critical else TemMotion.CLIP
+   var clip=actor.player.get_animation(clip_name)
    bow.combat_pose("critical_windup" if critical else "windup")
-   actor.player.stop();actor.player.play(TemMotion.CLIP)
+   actor.player.stop();actor.player.play(clip_name)
    actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
    var height=rig.get_bone_global_pose(pelvis).origin.y
    var stance=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
@@ -325,17 +328,21 @@ func check_tem_draw(actor,rig: Skeleton3D):
       assert(turn<.26,"Tem’s %s turned %f rad at %f"%[rig.get_bone_name(bow.arms.chain[index]),turn,time])
     previous=solved
     for index in bow.arms.chain.size():rig.set_bone_pose_rotation(bow.arms.chain[index],originals[index])
+   actor.player.seek(.34,true,true);actor.refresh_skeleton()
+   assert(bow.cant<-.25 if critical else is_zero_approx(bow.cant))
    for time in [TemMotion.DRAWN,TemMotion.AIM]:
     actor.player.seek(time,true,true);actor.refresh_skeleton()
     var nock=weapon.to_global(Vector3(0,0,.22+bow.draw_length()))
     assert(is_equal_approx(bow.draw,1.0) and bow.follow_through==0.0)
-    assert(rig.get_bone_global_pose(pelvis).origin.y<height-.03)
+    assert(rig.get_bone_global_pose(pelvis).origin.y<height-(.13 if critical else .03))
     assert(BowFit.draw_pad(rig).distance_to(nock)<.001)
     assert((-arrow.global_basis.z.normalized()).dot(arrow.global_position.direction_to(target))>.9999)
    actor.player.seek(TemMotion.RELEASE,true,true);actor.refresh_skeleton()
    var rest_nock=weapon.to_global(Vector3(0,0,.22))
    assert(bow.follow_through==1.0 and is_zero_approx(bow.draw))
    assert(BowFit.draw_pad(rig).distance_to(rest_nock)>.30)
+   actor.player.seek(clip.length,true,true);actor.refresh_skeleton()
+   assert(is_zero_approx(bow.cant) and absf(rig.get_bone_global_pose(pelvis).origin.y-height)<.001)
   actor.clear_aim()
  actor.rotation.y=0
  bow.combat_pose("idle")

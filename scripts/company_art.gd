@@ -181,7 +181,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
  if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP]
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.THRUST,SableMotion.THROW]
- if tem_motion:motion.authored_clips=[TemMotion.CLIP]
+ if tem_motion:motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW]
  if arden_motion:motion.authored_clips=[ArdenMotion.CLIP]
  fall_key=fall_curve_key(str(unit.id) if unit.has("class_transfer") else id,str(unit.get("promotion","")),unit.get("dismounted",false))

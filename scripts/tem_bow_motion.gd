@@ -4,31 +4,48 @@ extends RefCounted
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const CLIP="TemSightedBow"
+const CRITICAL="TemLowDraw"
 const DRAWN=.67
 const AIM=.82
 const RELEASE=.99
 const LOWER=1.48
-const CONTROLS=["lift","draw","hand_draw","follow_through"]
+const CONTROLS=["lift","draw","hand_draw","follow_through","cant"]
 const TRACK_TYPES=[Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]
 const KEYS=[
- [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
- [.17,Vector3(-.027,-.045,.022),Vector3(.046,-.10,-.057),Vector3(.02,.02,0)],
- [.40,Vector3(-.042,-.060,.008),Vector3(.07,-.143,-.082),Vector3(.43,.43,0)],
- [DRAWN,Vector3(-.035,-.038,-.024),Vector3(.035,-.16,-.048),Vector3(1,1,0)],
- [AIM,Vector3(-.035,-.038,-.024),Vector3(.035,-.16,-.048),Vector3(1,1,0)],
- [.86,Vector3(-.036,-.035,-.021),Vector3(.033,-.153,-.04),Vector3(.80,1,.25)],
- [.94,Vector3(-.044,-.030,-.030),Vector3(.024,-.207,-.052),Vector3(0,1,1)],
- [RELEASE,Vector3(-.044,-.030,-.030),Vector3(.024,-.207,-.052),Vector3(0,1,1)],
- [1.10,Vector3(-.035,-.021,-.023),Vector3(.018,-.139,-.034),Vector3(0,.77,.68)],
- [1.31,Vector3(-.010,-.013,-.007),Vector3(.018,-.048,-.014),Vector3(0,.15,.15)],
- [LOWER,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.17,Vector3(-.027,-.045,.022),Vector3(.046,-.10,-.057),Vector3(.02,.02,0),0.0],
+ [.40,Vector3(-.042,-.060,.008),Vector3(.07,-.143,-.082),Vector3(.43,.43,0),0.0],
+ [DRAWN,Vector3(-.035,-.038,-.024),Vector3(.035,-.16,-.048),Vector3(1,1,0),0.0],
+ [AIM,Vector3(-.035,-.038,-.024),Vector3(.035,-.16,-.048),Vector3(1,1,0),0.0],
+ [.86,Vector3(-.036,-.035,-.021),Vector3(.033,-.153,-.04),Vector3(.80,1,.25),0.0],
+ [.94,Vector3(-.044,-.030,-.030),Vector3(.024,-.207,-.052),Vector3(0,1,1),0.0],
+ [RELEASE,Vector3(-.044,-.030,-.030),Vector3(.024,-.207,-.052),Vector3(0,1,1),0.0],
+ [1.10,Vector3(-.035,-.021,-.023),Vector3(.018,-.139,-.034),Vector3(0,.77,.68),0.0],
+ [1.31,Vector3(-.010,-.013,-.007),Vector3(.018,-.048,-.014),Vector3(0,.15,.15),0.0],
+ [LOWER,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
+const CRITICAL_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.16,Vector3(-.049,-.105,-.062),Vector3(.10,-.25,-.11),Vector3(.01,.01,0),-.22],
+ [.34,Vector3(-.064,-.167,-.055),Vector3(.15,-.28,-.14),Vector3(.26,.26,0),-.30],
+ [.50,Vector3(-.055,-.158,-.025),Vector3(.17,-.23,-.11),Vector3(.68,.68,0),-.14],
+ [DRAWN,Vector3(-.044,-.138,.005),Vector3(.15,-.20,-.07),Vector3(1,1,0),0.0],
+ [AIM,Vector3(-.044,-.138,.005),Vector3(.15,-.20,-.07),Vector3(1,1,0),0.0],
+ [.86,Vector3(-.038,-.140,.013),Vector3(.17,-.19,-.059),Vector3(.76,1,.34),.02],
+ [.94,Vector3(-.027,-.142,.032),Vector3(.16,-.248,-.061),Vector3(0,1,1),.07],
+ [RELEASE,Vector3(-.027,-.142,.032),Vector3(.16,-.248,-.061),Vector3(0,1,1),.07],
+ [1.12,Vector3(-.018,-.118,.027),Vector3(.12,-.173,-.04),Vector3(0,.8,.72),.07],
+ [1.35,Vector3(-.012,-.038,.011),Vector3(.047,-.052,-.017),Vector3(0,.19,.15),.015],
+ [LOWER,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
 
 static func poses() -> Dictionary:
  var strike={"clip":CLIP,"from":AIM,"to":RELEASE}
  return {"windup":{"clip":CLIP,"from":0.0,"to":AIM,"duration":.49},
-  "critical_windup":{"clip":CLIP,"from":0.0,"to":AIM,"duration":.57},
-  "strike":strike,"critical_strike":strike.duplicate(),"recover":{"clip":CLIP,"from":RELEASE,"to":LOWER,"duration":.26}}
+  "critical_windup":{"clip":CRITICAL,"from":0.0,"to":AIM,"duration":.62},
+  "strike":strike,"critical_strike":{"clip":CRITICAL,"from":AIM,"to":RELEASE},
+  "recover":{"clip":CLIP,"from":RELEASE,"to":LOWER,"duration":.26},
+  "critical_recover":{"clip":CRITICAL,"from":RELEASE,"to":LOWER,"duration":.32}}
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  var source=player.get_animation("BowDraw")
@@ -39,6 +56,13 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
   legs.append(["thigh","calf","foot","ball"].map(func(joint):return rig.find_bone(joint+"_"+side)))
  if source==null or pelvis<0 or chest<0 or legs.any(func(leg):return leg.has(-1)):
   return "Tem’s sighted draw needs the fitted Ranger armature."
+ var library=player.get_animation_library("")
+ for form in [[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS]]:
+  var raise_time=DRAWN if form[0]==CLIP else .55
+  if library.add_animation(form[0],bake(source,rig,pelvis,chest,legs,form[1],raise_time))!=OK:return "Could not install Tem's bow clip."
+ return ""
+
+static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,keys: Array,raise_time: float) -> Animation:
  var original=[]
  for bone in rig.get_bone_count():original.append(rig.get_bone_pose(bone))
  var clip=Animation.new();clip.length=LOWER
@@ -68,14 +92,14 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
   var track=clip.add_track(Animation.TYPE_VALUE)
   clip.track_set_path(track,NodePath("Armature/Skeleton3D/WeaponHand/Bow:"+channel))
   controls.append(track)
- var times=KEYS.map(func(key):return key[0])
+ var times=keys.map(func(key):return key[0])
  for frame in range(1,ceili(LOWER*60)):times.append(frame/60.0)
  times.sort()
  var last=-1.0
  for time in times:
   if is_equal_approx(time,last):continue
   last=time
-  var stance=sample(time)
+  var stance=sample(keys,time)
   Pose.sample(source,tracks,rig,0)
   if stance[0]!=Vector3.ZERO:
    var parent=Pose.global_pose(rig,rig.get_bone_parent(pelvis)).basis
@@ -85,7 +109,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
     Pose.place_foot(rig,legs[index],foot[0],foot[1],foot[2])
    Pose.turn(rig,chest,Basis.from_euler(stance[1]))
   var form:Vector3=stance[2]
-  var lift=smoothstep(0.0,DRAWN,time)*(1.0-smoothstep(RELEASE,LOWER,time))
+  var lift=smoothstep(0.0,raise_time,time)*(1.0-smoothstep(RELEASE,LOWER,time))
   Pose.sample(source,fingers,rig,form.y*(1.0-form.z))
   for entry in tracks:
    var track=entry[1];var bone=entry[2]
@@ -95,15 +119,15 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
     Animation.TYPE_SCALE_3D:clip.scale_track_insert_key(track,time,rig.get_bone_pose_scale(bone))
   clip.track_insert_key(controls[0],time,lift)
   for index in 3:clip.track_insert_key(controls[index+1],time,form[index])
+  clip.track_insert_key(controls[4],time,stance[3])
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,original[bone])
  rig.force_update_all_bone_transforms()
- if player.get_animation_library("").add_animation(CLIP,clip)!=OK:return "Could not install Tem’s sighted draw."
- return ""
+ return clip
 
-static func sample(time: float) -> Array:
- for index in range(1,KEYS.size()):
-  var a=KEYS[index-1];var b=KEYS[index]
+static func sample(keys: Array,time: float) -> Array:
+ for index in range(1,keys.size()):
+  var a=keys[index-1];var b=keys[index]
   if time>b[0]:continue
   var progress=smoothstep(a[0],b[0],time)
-  return [a[1].lerp(b[1],progress),a[2].lerp(b[2],progress),a[3].lerp(b[3],progress)]
- return KEYS.back().slice(1)
+  return [a[1].lerp(b[1],progress),a[2].lerp(b[2],progress),a[3].lerp(b[3],progress),lerpf(a[4],b[4],progress)]
+ return [Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0]

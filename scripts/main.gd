@@ -3893,7 +3893,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				if skip_combat:break
 				if who.has_method("update_locomotion"):who.update_locomotion()
 		if who.has_method("aim_at"):who.aim_at((interception if is_instance_valid(interception) else whom).socket_position(contact_socket))
-		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,unit.weapon)
+		var close_critical_draw=event.crit and unit.weapon=="bow" and director.company_fighter_at(who.position,"recruit_tem","bow")!=null
+		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,unit.weapon,close_critical_draw)
 		var preparation="throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var gathering: Node3D
@@ -3911,6 +3912,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if skip_combat:
 				if is_instance_valid(gathering):gathering.queue_free()
 				break
+			if close_critical_draw:director.cut_to_archery_lane(who.position,whom.position,shot_mounted)
 		if not is_ranged:play_sfx(combat_release_sound(unit))
 		var contact_point=interception.socket_position("guard") if is_instance_valid(interception) else whom.socket_position(contact_socket)
 		if who.has_method("aim_at"):who.aim_at(contact_point)
@@ -3968,6 +3970,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
 			recover_duration=float(who.poses.get(recovery,{}).get("duration",recover_duration))
+			if event.crit and not throwing:
+				recover_duration=float(who.poses.get("critical_recover",{}).get("duration",recover_duration))
 		var recover=who.pose("recover",recover_duration)
 		if event.remaining<=0:
 			await combat_wait(whom.pose("down",.3))

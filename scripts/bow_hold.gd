@@ -61,7 +61,7 @@ func target_pose() -> Transform3D:
   if has_aim:
    var direction=rig.to_local(aim_point)-(goal+basis*bow.position)
    if direction.length_squared()>.000001 and absf(direction.normalized().dot(Vector3.UP))<.995:forward=Vector3.BACK.slerp(direction.normalized(),smoothstep(0,1,bow.lift))
- basis=Basis(forward,.25*settle)*basis
+ basis=Basis(forward,.25*settle+bow.cant)*basis
  return clear_floor(Transform3D(basis,goal))
 
 func bend_pole(desired: Transform3D,upper: Transform3D,elbow: Transform3D) -> Vector3:

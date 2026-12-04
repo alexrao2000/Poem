@@ -99,10 +99,23 @@ func check_bow_exchange(app,foe: Dictionary):
 	var archer=app.selected
 	var range_tiles=app.game.distance(archer,foe)
 	var lane=2.0*Camera.archery_spacing(range_tiles)
+	var critical=range_tiles==3
+	var expected_clip=TemMotion.CRITICAL if critical else TemMotion.CLIP
+	var forecast=app.game.forecast(archer,foe)
+	var matching_seed=false
+	for seed_value in range(1,256):
+		app.game.rng.seed=seed_value
+		var state=app.game.rng.state
+		if app.game.roll_weapon_hit(forecast.hit) and (app.game.rng.randi_range(0,99)<forecast.crit)==critical:
+			app.game.rng.state=state
+			matching_seed=true
+			break
+	assert(matching_seed,"Exercise a resolved landed shot of the expected kind.")
 	app.click_tile(app.game.pos(foe))
 	assert(app.target.id==foe.id)
 	var saw_draw=false
 	var saw_flight=false
+	var saw_recovery=false
 	app.player_attack()
 	while app.busy:
 		await process_frame
@@ -112,9 +125,16 @@ func check_bow_exchange(app,foe: Dictionary):
 		var actor=archers[0]
 		var defender=actors.filter(func(other):return other!=actor)[0]
 		if actor.pose_name in ["windup","critical_windup"]:
-			assert(actor.player.assigned_animation==TemMotion.CLIP)
+			assert(actor.player.assigned_animation==expected_clip)
 			assert(app.camera.position.distance_to(actor.position)<app.camera.position.distance_to(defender.position))
-			saw_draw=true
+			if absf(app.camera.fov-(42.0 if critical else 45.0))<.1:
+				var coverage=app.camera.unproject_position(actor.socket_position("gaze")).distance_to(app.camera.unproject_position(actor.position))
+				var height=app.camera.get_viewport().get_visible_rect().size.y
+				assert(coverage>height*(.32 if critical else .14))
+				saw_draw=true
+		if actor.pose_name=="recover" and saw_flight:
+			assert(actor.player.assigned_animation==expected_clip)
+			saw_recovery=true
 		var flight=app.stage.get_node_or_null("CombatProjectile")
 		if flight==null or flight.kind!="bow" or actor.pose_name!="strike":continue
 		var bow=actor.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Bow")
@@ -127,8 +147,8 @@ func check_bow_exchange(app,foe: Dictionary):
 		for subject in [actor,defender]:
 			assert(polygon.has_point(app.camera.unproject_position(subject.socket_position("gaze"))))
 		saw_flight=true
-	assert(archer.acted and saw_draw and saw_flight and app.world.visible)
-	print("PASS: Tem’s ",range_tiles,"-tile shot keeps both actors in frame and releases from the fitted bow across a ",lane," m lane")
+	assert(archer.acted and saw_draw and saw_flight and saw_recovery and app.world.visible)
+	print("PASS: Tem’s ",range_tiles,"-tile ", "critical" if critical else "ordinary", " shot keeps both actors in frame and releases from the fitted bow across a ",lane," m lane")
 
 func check_rider_exchange(app,foe: Dictionary):
 	var rider=app.selected

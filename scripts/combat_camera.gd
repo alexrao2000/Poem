@@ -33,11 +33,11 @@ var archers_in_scene=false
 var keep_archery_pair=false
 var mounted_pair=false
 var staff_exchange=false
-var staff_coverage=Vector2.ONE
+var subject_coverage=Vector2.ONE
 
 func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false):
  staff_exchange=is_staff_exchange
- staff_coverage=Vector2.ONE
+ subject_coverage=Vector2.ONE
  subjects=actors.duplicate()
  var kinds=subjects.map(func(actor):return actor.get("kind") if is_instance_valid(actor) else "")
  close_melee_pair=not kinds.is_empty() and kinds.all(func(kind):return kind in SHORT_MELEE)
@@ -109,7 +109,7 @@ static func studied_frame(attacker: Vector3,defender: Vector3,phase: String,pole
  var anchor=aim+Vector3(direction*sin(angle)*radius,elevation,cos(angle)*radius)
  return {"anchor":anchor,"focus":aim,"lens":fov}
 
-func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,weapon="") -> Dictionary:
+func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,weapon="",critical=false) -> Dictionary:
  if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
   return staff_frame(attacker,defender,phase,mounted)
@@ -139,6 +139,9 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var radius=maxf(6.65 if mounted else 5.95,lane*(1.17 if phase!="impact" else 1.12))
   var angle=.78 if phase=="windup" else .63
   if sighted_archer:
+   if critical and phase=="windup":
+    var detail=attacker+Vector3(along*.13,.98,0)
+    return {"anchor":detail+Vector3(along*1.83,.45,3.27),"focus":detail,"lens":42.0}
    match phase:
     "wide":center=.43;angle=-.64
     "windup":center=.34;angle=-.79
@@ -209,26 +212,38 @@ static func staff_detail(caster: Vector3,recipient: Vector3,receiving: bool) -> 
 func cut_to_staff_seal(caster: Vector3,recipient: Vector3):
  if movement and movement.is_valid():movement.kill()
  var frame=staff_detail(caster,recipient,true)
- staff_coverage=Vector2(0,1)
+ subject_coverage=Vector2(0,1)
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens
  apply_frame()
 
-func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,duration=.24,weapon="") -> Tween:
+func cut_to_archery_lane(attacker: Vector3,defender: Vector3,mounted: bool):
  if movement and movement.is_valid():movement.kill()
- var frame=frame_for(attacker,defender,phase,ranged,mounted,weapon)
+ var frame=frame_for(attacker,defender,"wide",true,mounted,"bow")
+ subject_coverage=Vector2.ONE
+ anchor=frame.anchor;focus=frame.focus;lens=frame.lens
+ apply_frame()
+
+func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,duration=.24,weapon="",critical=false) -> Tween:
+ if movement and movement.is_valid():movement.kill()
+ var frame=frame_for(attacker,defender,phase,ranged,mounted,weapon,critical)
  keep_archery_pair=ranged and (archers_in_scene or weapon=="bow") and phase!="finish"
  mounted_pair=mounted
  movement=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
  if keep_archery_pair or staff_exchange:
   var old_focus=focus;var old_view=anchor-focus;var new_view: Vector3=frame.anchor-frame.focus
   var old_lens=lens
-  var old_coverage=staff_coverage
+  var old_coverage=subject_coverage
   var next_coverage=Vector2(1,0) if phase=="gesture" else Vector2.ONE
+  if critical and weapon=="bow" and phase=="windup":
+   var archer=company_fighter_at(attacker,"recruit_tem","bow")
+   if archer!=null:
+    next_coverage=Vector2.ZERO
+    next_coverage[mini(subjects.find(archer),1)]=1.0
   movement.tween_method(func(weight):
    focus=old_focus.lerp(frame.focus,weight)
    anchor=focus+old_view.slerp(new_view,weight)
    lens=lerpf(old_lens,frame.lens,weight)
-   staff_coverage=old_coverage.lerp(next_coverage,weight)
+   subject_coverage=old_coverage.lerp(next_coverage,weight)
   ,0.0,1.0,duration)
   return movement
  movement.tween_property(self,"anchor",frame.anchor,duration)
@@ -247,7 +262,7 @@ func establish(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false):
  var frame=frame_for(attacker,defender,"wide",ranged,mounted)
  keep_archery_pair=ranged and archers_in_scene
  mounted_pair=mounted
- staff_coverage=Vector2.ONE
+ subject_coverage=Vector2.ONE
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens;apply_frame()
 
 func enter(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false,duration=ENTRANCE_SECONDS) -> Tween:
@@ -286,7 +301,7 @@ func fit_combat_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
  for index in subjects.size():
   var subject=subjects[index]
   if not is_instance_valid(subject) or not subject.visible:continue
-  var weight=staff_coverage[mini(index,1)] if staff_exchange else 1.0
+  var weight=subject_coverage[mini(index,1)]
   if is_zero_approx(weight):continue
   var center=subject.global_position+Vector3.UP*extent.y-shot_anchor
   # The farthest corner of a world-space box is the sum of its half-extents

@@ -6,6 +6,7 @@ var equipped=""
 var finger_pad=Vector3(.015,.075,0)
 var hand_draw=0.0
 var follow_through=0.0
+var cant=0.0
 var lift=0.0
 var finish=0.0
 var draw=0.0:
@@ -97,7 +98,7 @@ func combat_pose(key: String):
  # A resolved finish keeps the released arrow hidden until the next ready pose.
  if key in ["victory_flourish","victory"]:projectile_spent=true
  holding=key not in ["down","hit","critical_hit","evade"]
- if key not in ["windup","critical_windup","strike","recover"]:draw=0;lift=0;hand_draw=0;follow_through=0
+ if key not in ["windup","critical_windup","strike","recover"]:draw=0;lift=0;hand_draw=0;follow_through=0;cant=0
  if key in ["idle","advance","windup","critical_windup"]:projectile_spent=false
  get_node("Weapon/NockedArrow").visible=holding and not projectile_spent
 
