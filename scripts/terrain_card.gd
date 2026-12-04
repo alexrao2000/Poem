@@ -219,6 +219,11 @@ func inspect(game,point: Vector2i,selected=null):
   if not approaching.is_empty():
    dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+approaching+"\nReinforcement approach"
    dialogue.show()
+  var diversion=game.ReserveOrders.diverted_approaches(game).get(point,{})
+  if not diversion.is_empty():
+   dialogue.text=(dialogue.text+"\n" if dialogue.visible else "")+diversion.unit.name+"\n"+game.ReserveOrders.arrival_text(diversion)
+   dialogue.text+="\nWaits on arrival" if game.trials.flags.reserve_pause else "\nCan act on arrival"
+   dialogue.show()
   var marks=game.Summons.marks(game)
   if marks.has(point):
    var seal=marks[point]

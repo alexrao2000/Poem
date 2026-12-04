@@ -34,3 +34,24 @@ static func valid_history(chapters: Array,history: Array) -> bool:
 			if committed.has(site.shared_order):return false
 			committed[site.shared_order]=true
 	return true
+
+static func alternate_position(level: Dictionary,name: String,history: Array) -> Array:
+	var route=level.get("reserve_routes",{}).get(name,{})
+	if route.is_empty() or (route.token in history)!=route.seen:return []
+	return route.position
+
+static func diverted_approaches(game) -> Dictionary:
+	var landings={}
+	var level=game.info()
+	if not level.has("reserve_routes"):return landings
+	var limited=game.Fog.active(game)
+	var visible=game.Fog.sight(game) if limited else {}
+	for wave in game.enemy_waves:
+		var alternate=alternate_position(level,wave.unit.name,game.story_seen)
+		var tile=game.pos(wave.unit)
+		if not alternate.is_empty() and tile==Vector2i(alternate[0],alternate[1]) and (not limited or visible.has(tile)):
+			landings[tile]=wave
+	return landings
+
+static func arrival_text(schedule: Dictionary) -> String:
+	return "%s phase %d"%[schedule.phase.capitalize(),schedule.turn]

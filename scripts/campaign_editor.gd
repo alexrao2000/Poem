@@ -1234,6 +1234,7 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
      cache.name="OutcomeCache"+str(index)
      for number in cache.item_count:cache.set_item_text(number,names[cache.get_item_metadata(number)])
      field_label(panel,"Stock chest at deployment",cache)
+    build_reserve_route(panel,record,beat,index)
     build_forward_approach(panel,record,beat,index)
     var posts=draft.local_guard_posts(selected)
     if not posts.is_empty() or beat.has("guard"):
@@ -1251,6 +1252,30 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
    var source=sources[-1]
    list.append({"at":kind,"chapter":source.chapter,"event":source.event,"seen":true,"lines":[]})
    record.outcomes=list;build_outcomes(panel,record);changed(),sources.is_empty() or list.size()>=Draft.Outcomes.BRANCH_LIMIT)
+
+func build_reserve_route(panel: VBoxContainer,record: Dictionary,beat: Dictionary,index: int):
+ var choices={}
+ for entry in draft.timed_reserves(record.level):choices[entry.name]=entry.position
+ var route=beat.get("reserve_route",{})
+ if choices.is_empty() and route.is_empty():return
+ var name=route.get("name","")
+ var options=[""]+choices.keys()
+ if name not in options:options.append(name)
+ var reserve=choice(options,name,func(value):
+  if value.is_empty():beat.erase("reserve_route")
+  else:beat.reserve_route={"name":value,"position":choices[value].duplicate()}
+  build_outcomes(panel,record);changed())
+ reserve.name="OutcomeReserveRoute%d"%index
+ reserve.set_item_text(0,"None")
+ if not name.is_empty() and not choices.has(name):reserve.set_item_disabled(options.find(name),true)
+ field_label(panel,"Reroute reserve",reserve)
+ if route.is_empty():return
+ var coordinates=row(panel)
+ var dimensions=Vector2i(record.level.map[0].length(),record.level.map.size())
+ for axis in 2:
+  var position=spin(route.position[axis],0,dimensions[axis]-1,func(value):route.position[axis]=int(value);changed())
+  position.name="OutcomeReserveTile_%d_%d"%[index,axis]
+  field_label(coordinates,"Arrival X" if axis==0 else "Arrival Y",position)
 
 func build_forward_approach(panel: VBoxContainer,record: Dictionary,beat: Dictionary,index: int):
  var authored=beat.get("approach",{})

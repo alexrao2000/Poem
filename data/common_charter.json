@@ -2832,8 +2832,9 @@
         {"at": "opening", "chapter": "archive", "event": "counterproof_box", "seen": true, "bridge": [25, 18], "lines": [
           {"speaker": "narrator", "text": "The survey still has bare copper where the mill stream should cross. A wheelwright taps the bottom with a pole from her boat. The old stones hold. Before the company arrives, she wedges two planks between them."}
         ]},
-        {"at": "opening", "chapter": "archive", "event": "@raid_counterproof_box", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "The wheelwright waits in her boat beside the blank on the survey. She cannot see the stepping stones through the next tide. The charter companies have to carry their weight over the old bridges."}
+        {"at": "opening", "chapter": "archive", "event": "@raid_counterproof_box", "seen": true, "reserve_route": {"name": "East terrace outriders", "position": [31, 21]}, "lines": [
+          {"speaker": "narrator", "text": "The wheelwright waits in her boat beside the blank on the survey. She cannot see the stepping stones through the next tide. The charter companies have to carry their weight over the old bridges."},
+          {"speaker": "lyra", "text": "The Ward took the plate with the towpath on it. If their riders come down from the terrace, watch the south bank of the mill stream. They can reach the landing from there."}
         ]},
         {
           "at": "closing", "chapter": "council_roads", "event": "terrace_bell", "seen": true,

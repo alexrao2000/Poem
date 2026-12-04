@@ -577,6 +577,10 @@ func structural_problem(document) -> String:
    if beat is Dictionary and beat.has("bridge") and not point_valid(beat.bridge):return "Choose a water tile for the promised bridge."
    if beat is Dictionary and beat.has("ferry") and not valid_text(beat.ferry,32):return "Choose a ferry to launch at deployment."
    if beat is Dictionary and beat.has("cache") and not valid_text(beat.cache,32):return "Choose a chest to stock at deployment."
+   if beat is Dictionary and beat.has("reserve_route"):
+    var route=beat.reserve_route
+    if not route is Dictionary or not valid_text(route.get("name"),80) or not point_valid(route.get("position")):
+     return "Choose a reserve and its alternate arrival tile."
    if beat is Dictionary and beat.has("approach"):
     var approach=beat.approach
     if not approach is Dictionary or not valid_text(approach.get("name"),40) or approach.name.strip_edges().is_empty():return "Name the forward approach."
@@ -1327,6 +1331,15 @@ func standard_pin_tiles(index: int) -> Array:
    positions.append([tile.x,tile.y])
  return positions
 
+func timed_reserves(level: Dictionary) -> Array:
+ var formation=level.enemies+level.hard_enemies
+ var counts={}
+ for entry in formation:
+  var name=entry.get("name","");counts[name]=counts.get(name,0)+1
+ return formation.slice(1).filter(func(entry):
+  var name=entry.get("name","")
+  return not name.is_empty() and counts[name]==1 and not entry.has("arrival_site") and not entry.get("arrive_on_defense",false) and not entry.has("summon_caster") and Rules.delayed_enemy(entry))
+
 func route_link_problem(index: int) -> String:
  var chapter=data.chapters[index]
  if chapter.level.has("march_fork"):
@@ -1354,6 +1367,7 @@ func route_link_problem(index: int) -> String:
   if not talk.speaker.is_empty() and not data.recruits.any(func(person):return person.id==talk.speaker and not person.chapter.is_empty() and index_for(person.chapter)<=index):return "Choose a speaker available by this chapter."
  var launches={}
  var deliveries={}
+ var diversions={}
  var has_approach=false
  var ferries=Rules.Ferries.sites(chapter.level).map(func(site):return site.id)
  var chests=Rules.Treasure.chests(chapter.level).map(func(site):return site.id)
@@ -1372,6 +1386,18 @@ func route_link_problem(index: int) -> String:
    if beat.at!="opening" or beat.cache not in chests:return "Choose an existing chest for the opening consequence."
    if deliveries.has(beat.cache):return "Give each chest one delivery condition."
    deliveries[beat.cache]=true
+  if beat.has("reserve_route"):
+   var route=beat.reserve_route
+   if beat.at!="opening" or not timed_reserves(chapter.level).any(func(entry):return entry.name==route.name):
+    return "Choose a named reserve with a timed arrival for the opening consequence."
+   if diversions.has(route.name):return "Give each reserve one alternate arrival condition."
+   var level=battle_level(index)
+   var tile=Rules.Winch.point(route.position)
+   var occupied=level.deployment_positions.map(Rules.Winch.point)+Rules.marked_objective_tiles(level)
+   occupied.append_array((level.enemies+level.hard_enemies).map(func(entry):return Rules.Winch.point(entry.position)))
+   if not walkable(level,route.position) or tile in occupied or tile in diversions.values():
+    return "Choose a clear, passable alternate arrival tile for the reserve."
+   diversions[route.name]=tile
   if beat.has("approach"):
    if beat.at!="opening" or has_approach:return "Assign one forward approach to an opening consequence."
    var level=battle_level(index)
@@ -1589,6 +1615,9 @@ func compile(include_save_signature=true) -> Dictionary:
     if beat.has("cache"):
      for site in Rules.Treasure.chests(level):
       if site.id==beat.cache:site.chest.delivery={"token":outcome_token,"seen":beat.seen}
+    if beat.has("reserve_route"):
+     if not level.has("reserve_routes"):level.reserve_routes={}
+     level.reserve_routes[beat.reserve_route.name]={"token":outcome_token,"seen":beat.seen,"position":beat.reserve_route.position.duplicate()}
     if beat.has("approach"):
      level.forward_approach=beat.approach.merged({"token":outcome_token,"seen":beat.seen}).duplicate(true)
     cinematic.outcomes.append({"at":beat.at,"token":outcome_token,"seen":beat.seen,"lines":beat.lines.duplicate(true)})

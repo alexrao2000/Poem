@@ -457,6 +457,10 @@ func enemy_formation() -> Array:
 	# Optional support joins fresh deployments; saved battles retain their exact units.
 	var formation=info().enemies.duplicate(true)
 	if trials.flags.hard_campaign:formation.append_array(info().get("hard_enemies",[]).duplicate(true))
+	if info().has("reserve_routes"):
+		for entry in formation:
+			var alternate=ReserveOrders.alternate_position(info(),entry.get("name",""),story_seen)
+			if not alternate.is_empty():entry.position=alternate.duplicate()
 	return formation
 
 func start_battle():
@@ -1650,7 +1654,10 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 		if wave.get("arrival_site","")!=schedule.get("arrival_site",""):return false
 		var reactive=wave.get("arrive_on_defense",false)
 		if not reactive is bool or reactive!=schedule.get("arrive_on_defense",false):return false
-		if unit.x!=authored.position[0] or unit.y!=authored.position[1]:return false
+		var anchor=pos(unit)
+		if anchor!=Winch.point(authored.position):
+			var alternate=ReserveOrders.alternate_position(level,authored.get("name",""),data.get("story_seen",[]))
+			if alternate.is_empty() or anchor!=Winch.point(alternate):return false
 		seen[unit.id]=true
 	return true
 

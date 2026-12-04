@@ -155,6 +155,12 @@ static func preparation_lines(game) -> Array[String]:
  for site in game.Treasure.unopened(game):
   if site.chest.has("delivery"):
    lines.append("%s at (%d, %d) · Key held by %s"%[site.chest.name.capitalize(),site.position[0],site.position[1],site.chest.keeper])
+ if game.info().has("reserve_routes"):
+  for reserve in game.enemy_formation():
+   var tile=game.ReserveOrders.alternate_position(game.info(),reserve.get("name",""),game.story_seen)
+   if not tile.is_empty():
+    var arrival=game.ReserveOrders.arrival_text(game.reinforcement_schedule(reserve,game.info()))
+    lines.append("%s · %s at (%d, %d)"%[reserve.name,arrival,tile[0],tile[1]])
  for site in game.SupplyPosts.sites(game.info()):
   if game.SupplyPosts.pending(game,site):
    var post=site.supply_post

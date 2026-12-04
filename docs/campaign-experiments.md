@@ -492,6 +492,8 @@ Deliver the scales ledger in **Weights and Measures** and the carpenter meets th
 
 At Mill Gate in Chapter 23, the north and south footbridges each cross both channels. Reach the shift bell at the north crossing before the dock crew arrives on enemy phase five. The crew will lay down their axes and bring the bell clapper to the council. If they march, a child brings the night shift’s thumbprints instead.
 
+If the copper courier escapes the Drowned Archive with the counterproof, the East terrace outriders follow the stolen towpath in the Council War Table battle on Hard. They reach the mill stream’s south bank on enemy phase six. Inspect the outlined approach on the battlefield or its amber triangle on the field map to see their timing. When **Reinforcements wait on arrival** is enabled, you have the next player phase to respond. Try **The riders below the mill** in Debug.
+
 The Bent Mile’s drivers remember the boat at Lowwater. The north weir crew gives different evidence depending on the scales ledger. Ada’s ferry mark and the final landing register also respond to earlier map actions. These branches use the company’s actual campaign history when the chapter or its Debug replay opens.
 
 In **Campaign editor → Story → Battlefield consequences**, add an opening or closing beat, choose a chapter and event, select **Completed** or **Missed**, and write the dialogue. The condition can refer to a visited tile, delivered dispatch or named opponent recruited. The chapter’s opening can read earlier battles. Its closing can also read the battle just fought. The dialogue editor can preview either passage directly.

@@ -115,6 +115,10 @@ func verify_counterproof(draft,edition: Dictionary):
   assert(game.terrain(ford)==("=" if retrieved else "~"))
   var chapter=Draft.Outcomes.lines(edition.story,finale,"opening",game.story_seen)
   assert(chapter.any(func(line):return line.text.contains("old stones hold" if retrieved else "blank on the survey")))
+  game.trials.flags.hard_campaign=true
+  game.start_battle()
+  var outriders=game.enemy_waves.filter(func(wave):return wave.unit.name=="East terrace outriders")[0]
+  assert(outriders.turn==6 and game.pos(outriders.unit)==(Vector2i(40,10) if retrieved else Vector2i(31,21)))
 
  var scenery=Scenery.new();scenery.batching_enabled=false
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,held)

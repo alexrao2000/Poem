@@ -5,6 +5,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
+const Settings=preload("res://scripts/campaign_settings.gd")
 
 func _initialize():call_deferred("run")
 
@@ -56,6 +57,7 @@ func run():
  assert(game.terrain(bridge)=="=" and missed.terrain(bridge)=="~")
  print("PASS: two approaches to the Valley capital, the three-tile causeway exchange, horn deadline, saved signal and the pilots’ bridge into the Sun Engine")
  verify_countermarch(edition)
+ await verify_diverted_outriders(app,edition)
  await Shutdown.dispose(app)
  quit()
 
@@ -107,3 +109,76 @@ func verify_countermarch(edition: Dictionary):
  migrated.begin_enemy_phase();var prior_vey=named_unit(migrated,"Dame Vey")
  assert(prior_vey.ai=="guard" and migrated.pending_phase_scenes().is_empty() and ai.anchored(migrated,prior_vey))
  print("PASS: Vey holds while the council standard stands empty, leaves by a legal path as soon as it is held, targets the bearer before a decoy, and preserves both new and older finale saves")
+
+func verify_diverted_outriders(app,edition: Dictionary):
+ var draft=Draft.new();draft.load_roads_between_template()
+ var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty() and copy.playtest_problem().is_empty())
+ var chapter=copy.index_for("council_roads")
+ var beats=copy.data.chapters[chapter].outcomes
+ var beat=beats.filter(func(entry):return entry.has("reserve_route"))[0]
+ var route=beat.reserve_route
+ var raid=Rules.Outcomes.token(chapter-1,"@raid_counterproof_box")
+ var anchor=Vector2i(31,21);var default_anchor=Vector2i(40,10)
+ route.position=[30,20]
+ assert(copy.playtest_problem(chapter).contains("passable alternate arrival"))
+ route.position=[anchor.x,anchor.y]
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"council_stolen_towpath",21782) and game.turn==6)
+ var starts=game.ReserveOrders.diverted_approaches(game)
+ assert(starts.has(anchor) and game.pos(starts[anchor].unit)==anchor)
+ assert(Settings.preparation_lines(game).any(func(line):return line.contains("Enemy phase 6 at (31, 21)")))
+ var saved=game.export_code("battle")
+ assert(game.import_code(saved)=="battle" and game.ReserveOrders.diverted_approaches(game).has(anchor))
+ var unsupported=game.save_data("battle",false).duplicate(true)
+ unsupported.story_seen.erase(raid)
+ assert(not game.valid_save(unsupported))
+ var misplaced=game.save_data("battle",false).duplicate(true)
+ var moved=misplaced.enemy_waves.filter(func(wave):return wave.unit.name=="East terrace outriders")[0]
+ moved.unit.x-=2
+ assert(not game.valid_save(misplaced))
+ assert(game.terrain(Vector2i(25,18))=="~")
+
+ app.game=game;app.make_map(false);app.show_battle()
+ assert(app.markers.has_node("CrossingReserveApproaches"))
+ app.toggle_field_map()
+ assert(app.field_map.reserve_approaches==[anchor])
+ app.field_map.tile_pressed.emit(anchor)
+ assert(app.terrain_card.tile==anchor and app.terrain_card.dialogue.text.contains("East terrace outriders\nEnemy phase 6\nWaits on arrival"))
+ var jory=named_unit(game,"recruit_jory")
+ var ferry=game.Ferries.travel(game,jory).site
+ assert(game.pos(jory)==Vector2i(29,16) and game.Ferries.dock(game,ferry)==Vector2i(29,16))
+ assert(game.rewind.use(game) and game.ReserveOrders.diverted_approaches(game).has(anchor))
+ assert(game.Ferries.dock(game,ferry)==Vector2i(29,21))
+ assert(not game.Ferries.travel(game,named_unit(game,"recruit_jory")).is_empty())
+ game.begin_enemy_phase()
+ var outriders=named_unit(game,"East terrace outriders")
+ assert(game.pos(outriders)==anchor and game.reserve_waiting(outriders) and game.ReserveOrders.diverted_approaches(game).is_empty())
+ assert(game.import_code(game.export_code("battle"))=="battle")
+
+ var ordinary=Rules.new(edition.content)
+ ordinary.chapter=chapter;ordinary.story_seen.append(raid)
+ ordinary.start_battle()
+ assert(ordinary.enemy_waves.all(func(wave):return wave.unit.name!="East terrace outriders"))
+ var previous=edition.content.duplicate(true)
+ previous.authoring_signature="2fff24639ad9650d09428b5d31fb2788c0203d9d0b03d2c0085af280fe88a3dd"
+ previous.chapters[chapter].erase("reserve_routes")
+ var old=Rules.new(previous);Draft.prepare_playtest(old,edition.settings,chapter,22727,0)
+ old.trials.flags.hard_campaign=true;old.story_seen.append(raid);old.start_battle()
+ var migrated=Rules.new(edition.content)
+ assert(migrated.import_code(old.export_code("battle"))=="battle")
+ var pending=migrated.enemy_waves.filter(func(wave):return wave.unit.name=="East terrace outriders")[0]
+ assert(migrated.pos(pending.unit)==default_anchor and migrated.ReserveOrders.diverted_approaches(migrated).is_empty())
+
+ app.campaign_draft=copy;app.campaign_editor_chapter=chapter;app.show_campaign_editor("title")
+ var editor=app.campaign_editor
+ editor.book.current_tab=editor.book.get_tab_idx_from_control(editor.find_child("Story",true,false))
+ await process_frame
+ var index=beats.find(beat)
+ var picker=editor.find_child("OutcomeReserveRoute%d"%index,true,false)
+ var coordinate=editor.find_child("OutcomeReserveTile_%d_0"%index,true,false)
+ assert(picker.is_visible_in_tree() and picker.get_selected_metadata()==route.name and coordinate.value==anchor.x)
+ coordinate.value=32
+ assert(route.position[0]==32 and copy.playtest_problem(chapter).is_empty())
+ var redesigned=copy.compile().content.chapters[chapter]
+ assert(Rules.ReserveOrders.alternate_position(redesigned,route.name,[raid])==[32,21])
+ print("PASS: the stolen plate sends the phase-six outriders to the ferry approach, visible on the chart and editable, with rewind and existing deployments preserved")

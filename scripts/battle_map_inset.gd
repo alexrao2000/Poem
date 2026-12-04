@@ -21,6 +21,7 @@ var enemies: Array[Vector2i]=[]
 var reports: Dictionary={}
 var objectives: Array[Vector2i]=[]
 var sites: Dictionary={}
+var reserve_approaches: Array=[]
 var view: Dictionary={}
 
 func arrange(navigator):
@@ -52,9 +53,11 @@ func refresh(game):
   var tile: Vector2i=game.pos(unit)
   if not limited or seen.has(tile):enemies.append(tile)
  reports=game.Fog.unconfirmed_reports(game,seen)
+ reserve_approaches=game.ReserveOrders.diverted_approaches(game).keys()
  tooltip_text="Circles show allies, diamonds show visible enemies and squares show scouted sites. Gold pennants mark objectives. Click to center the map."
  if game.Fog.reports_active(game):
   tooltip_text+=" Hollow amber diamonds show last sightings."
+ if not reserve_approaches.is_empty():tooltip_text+=" Amber triangles mark approaching reserves."
  sites.clear()
  for event in game.info().get("site_scenes",[]):
   var tile=Vector2i(event.position[0],event.position[1])
@@ -122,6 +125,11 @@ func _draw():
   var outline=PackedVector2Array([center+Vector2.UP*3.5,center+Vector2.RIGHT*3.5,center+Vector2.DOWN*3.5,center+Vector2.LEFT*3.5,center+Vector2.UP*3.5])
   draw_polyline(outline,DARK,2.9,true)
   draw_polyline(outline,REPORT,1.15,true)
+ for point in reserve_approaches:
+  var center=chart_point(Vector2(point),area)
+  var pennant=PackedVector2Array([center+Vector2(0,-4),center+Vector2(4,3),center+Vector2(-4,3),center+Vector2(0,-4)])
+  draw_colored_polygon(pennant.slice(0,3),REPORT)
+  draw_polyline(pennant,DARK,1.15,true)
  for point in objectives:
   var base=chart_point(Vector2(point),area)+Vector2(-1.8,1.7)
   var top=base+Vector2.UP*6
