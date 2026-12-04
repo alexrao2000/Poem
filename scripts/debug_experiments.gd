@@ -20,6 +20,10 @@ const FOLIO_BLOT={"id":"folio_blot_road","title":"The ink behind us","chapter":0
  "rules":"The upper crossing is drawn. Ivo is still on it, and Oren has reached the far bank.",
  "steps":"Select Oren to see why the crossing cannot close yet. Move Ivo to the square just south of Oren and wait. Then blot out the road with Oren. Sera can redraw it at the inkwell."}
 const FOLIO_SETUPS=[FOLIO_SCOUT,FOLIO_WALL,FOLIO_BLOT]
+const FOLIO_ESCORT={"id":"folio_margin_engraver","title":"The map beneath the ink","chapter":1,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","civilians","evacuation","ink_blotting","tactical_rewind"],
+ "rules":"The Last Margin · Oren is at the gilded nib. Elsi is beside him, and the Slit keeper is hidden beyond the river.",
+ "steps":"Have Oren draw an ink road. Send Sera and Lyra across to clear the Slit keeper and cover Elsi. Keep the company on the page until she reaches the far bank."}
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
  {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Use the single wagon warrant at either site, and have Arden read the bell order to recall the Terrace levy. Tem can duel the Terrace watch from three tiles away. The copper proof has opened the crossing ahead of Linnet."},
@@ -130,13 +134,20 @@ const SETUPS=[
 
 static func choices(game) -> Array:
  if game.content.chapters[0].get("field_setting","")=="storybook":
-  return FOLIO_SETUPS
+  return FOLIO_SETUPS+[FOLIO_ESCORT] if has_margin_engraver(game) else FOLIO_SETUPS
  return SETUPS
 
+static func has_margin_engraver(game) -> bool:
+ if game.content.chapters.size()<2:return false
+ var level=game.content.chapters[1]
+ return level.get("field_setting","")=="storybook" and level.get("deployment",0)==4 and level.get("site_scenes",[]).any(func(site):
+  return site.id=="margin_engraver" and site.has("escort") and game.Civilians.point(site.position)==Vector2i(23,17) and game.Civilians.point(site.escort.shelter)==Vector2i(29,17))
+
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_ESCORT]+SETUPS).filter(func(setup):return setup.id==id)
  if matches.is_empty():return false
  var setup=matches[0]
+ if id==FOLIO_ESCORT.id and (not has_margin_engraver(game) or not FOLIO_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter)):return false
  if setup in FOLIO_SETUPS:
   var level=game.content.chapters[0]
   if level.get("field_setting","")!="storybook" or level.title!="The Unwritten Road" or level.deployment!=4:return false
@@ -536,7 +547,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
- if setup in FOLIO_SETUPS:game.deployed.assign(FOLIO_COMPANY.keys())
+ if setup in FOLIO_SETUPS or id==FOLIO_ESCORT.id:game.deployed.assign(FOLIO_COMPANY.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -735,6 +746,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.units:
    var tile=positions.get(unit.id,positions.get(unit.name,game.pos(unit)))
    unit.x=tile.x;unit.y=tile.y
+ elif id==FOLIO_ESCORT.id:
+  var positions={"lyra":Vector2i(23,18),"oren":Vector2i(24,17),"sera":Vector2i(22,17),"ivo":Vector2i(23,16)}
+  for unit in game.living("player"):
+   var tile=positions[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.story_seen.append(game.site_scene_token({"id":"lower_well"}))
+  game.turn=6
+  game.rewind.begin_phase(game)
  elif id=="beacon_scouting_ridge":
   var placements={"lyra":Vector2i(5,4),"oren":Vector2i(4,4),"ivo":Vector2i(6,4),"recruit_tem":Vector2i(7,3)}
   for member in game.living("player"):

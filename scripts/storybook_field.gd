@@ -94,6 +94,10 @@ static func build(scenery,parent: Node3D,game):
      blotter.set_meta("scouting_tile",bank)
   elif site.get("signal_light",false):
    fixture=marginal_lantern(scenery,parent,Vector3(tile.x-.43,.04,tile.y+.30),game.Fog.signal_lit(game,site))
+  elif site.has("escort") and game.trials.flags.civilians:
+   var shelter=Winch.point(site.escort.shelter)
+   fixture=folded_shelter(scenery,parent,shelter,site.id,Surface.height_at(game,shelter))
+   tile=shelter
   if fixture!=null:fixture.set_meta("scouting_tile",tile)
  for crossing in game.info().get("promised_bridges",[]):
   if (crossing.token in game.story_seen)!=crossing.seen:continue
@@ -128,6 +132,22 @@ static func refresh_sites(parent: Node3D,game,presentation_sight=null):
  for fixture in parent.get_children():
   if fixture.has_meta("scouting_tile"):
    fixture.visible=not limited or seen.has(fixture.get_meta("scouting_tile"))
+
+static func folded_shelter(scenery,parent: Node3D,tile: Vector2i,site_id: String,height: float) -> Node3D:
+ var shelter=Node3D.new();shelter.name="FoldedShelter_"+site_id;parent.add_child(shelter)
+ shelter.position=Vector3(tile.x+.11,height+.025,tile.y-.21)
+ shelter.rotation.y=-.19
+ var paper=SurfaceTool.new();paper.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var crest=Vector3(0,.49,.31);var back=Vector3(0,.44,-.33)
+ for side in [-1.0,1.0]:
+  var lip=Vector3(side*.33,.01,.34);var foot=Vector3(side*.30,0,-.35)
+  var tint=Color("dfc389") if side<0 else Color("c2a376")
+  triangle(paper,lip,crest,back,tint)
+  triangle(paper,lip,back,foot,tint.darkened(.10))
+  triangle(paper,lip,Vector3(side*.22,.02,.35),crest,Color("657761"))
+ ink_mesh(scenery,shelter,paper,"FoldedPaper")
+ scenery.timber_span(shelter,crest+Vector3.UP*.014,back+Vector3.UP*.014,Vector2(.035,.028),scenery.material(Color("988346")))
+ return shelter
 
 static func binding_and_trim(scenery,parent: Node3D,size: Vector2,center: Vector3):
  var upper=-.80;var lower=size.y-.20

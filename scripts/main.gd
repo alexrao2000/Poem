@@ -1097,7 +1097,7 @@ func title_chronicles() -> Dictionary:
 		var folio=CampaignDraftModel.new()
 		folio.load_binders_folio_template()
 		binders_folio_template=folio.compile()
-		binders_folio_template.content.prior_charter_signatures=["46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f"]
+		binders_folio_template.content.prior_charter_signatures=["3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141","46c6a4db4662e6b19ea673c589588872ffa28cfdd7783a03e0f43dac6752a80f"]
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="A mage traps the company inside an illustrated tome. Scout the darkened page and paint roads across rivers of ink."
 	var roads=roads_between_campaign()

@@ -51,6 +51,8 @@ static func blot_problem(game,site: Dictionary) -> String:
   if span.any(func(tile):return not seen.has(tile)):return "Scout the entire crossing first."
  var occupants=game.occupied_tiles()
  if span.any(func(tile):return occupants.has(tile)):return "Someone is still on the crossing."
+ for coords in game.civilian_tiles.values():
+  if point(coords) in span:return "A civilian is still on the crossing."
  if not game.action_saves and game.units.any(func(unit):
   return game.can_act(unit) and unit.has("move_origin") and point(unit.move_origin) in span):
   return "Finish moving off the crossing first."

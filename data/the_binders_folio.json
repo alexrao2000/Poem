@@ -1,6 +1,6 @@
 {
   "title": "The Binder’s Folio",
-  "rules": ["fog_walls", "evacuation", "death_door", "action_saves", "summoned_reserves"],
+  "rules": ["fog_walls", "evacuation", "death_door", "action_saves", "summoned_reserves", "civilians"],
   "summoners": {
     "Closing rider": "Copyist",
     "Amber proofreader": "Copyist"
@@ -48,6 +48,15 @@
     ]
   },
   "second_route_position": [0.72, 0.42],
+  "second_brief": "Paint one road across each river and bring the company out. With Escort civilians on, Elsi waits south of the seam. The gilded road is her quickest way out. Clear the far bank and stay close while she crosses.",
+  "second_escort": {
+    "id": "margin_engraver",
+    "position": [23, 17],
+    "escort": {"name": "Elsi, the map engraver", "shelter": [29, 17]},
+    "lines": [
+      {"speaker": "narrator", "text": "Elsi reaches the dry lip of the cut. She turns back to rub a thumb over the bridge. The ink smudges. For once, the Binder can't make it say what he wants."}
+    ]
+  },
   "narrow_river": {"row": 10, "column": 13, "terrain": "p~p"},
   "second_outcomes": [
     {
@@ -85,6 +94,24 @@
           "speaker": "narrator",
           "text": "By morning, a woman steps from the open folio and gives her name. When Lyra recognizes it, the woman asks for a chair. She wants to wait for the others."
         }
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_02",
+      "event": "margin_engraver",
+      "seen": true,
+      "lines": [
+        {"speaker": "narrator", "text": "Elsi sits at the table turning a real coin over in her hands. Then she asks for a knife and scratches the way out into the inside cover. She leaves the directions where the next reader can find them."}
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_02",
+      "event": "@detained_margin_engraver",
+      "seen": true,
+      "lines": [
+        {"speaker": "narrator", "text": "The clasp shuts on Elsi's unfinished map. On the cover, the river is gilded now. Lyra puts her coat over it before they pack the book."}
       ]
     }
   ],

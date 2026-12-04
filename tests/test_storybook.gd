@@ -2,6 +2,7 @@ extends SceneTree
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Book=preload("res://scripts/storybook_field.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
 
@@ -93,6 +94,7 @@ func run():
  check_crossing_response(compiled)
  check_gilded_ink_road()
  check_linked_folio()
+ check_margin_engraver()
  check_copyist_summons()
  await check_title_entry(compiled)
  print("PASS: the editable tome opens from the title, fog reveals its far bank, each painted road is shared and serialized, and the map and duel use the same folio")
@@ -141,6 +143,71 @@ func check_linked_folio():
   assert(ending.any(func(line):return line.text.contains("fine red thread")))
   assert(ending.any(func(line):return line.text.contains("the woman asks for a chair"))==indexed)
  print("PASS: the linked fog chapters retain the company, index crossing and both ending branches through transfer")
+
+func check_margin_engraver():
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var level=draft.data.chapters[1].level
+ var escort=level.site_scenes.filter(func(site):return site.id=="margin_engraver")[0]
+ var dry_shelter=escort.escort.shelter
+ escort.escort.shelter=[27,17]
+ assert(draft.playtest_problem(1).contains("separate passable tiles"))
+ escort.escort.shelter=dry_shelter
+ var crossings=level.site_scenes
+ level.site_scenes=crossings.filter(func(site):return site.id not in ["seam_nib","knife_nib"])
+ assert(not draft.playtest_problem(1).is_empty())
+ level.site_scenes=crossings
+ var restored_draft=Draft.new()
+ assert(restored_draft.decode(draft.encode()).is_empty() and restored_draft.playtest_problem().is_empty())
+ var compiled=restored_draft.compile()
+ assert(compiled.settings.civilians and compiled.settings.fog and compiled.settings.engineering)
+ var game=Rules.new(compiled.content)
+ assert(Debug.choices(game).has(Debug.FOLIO_ESCORT) and Debug.start(game,Debug.FOLIO_ESCORT.id,28327))
+ var elsi=game.Civilians.active(game)[0]
+ var start=game.Civilians.position(game,elsi)
+ var goal=game.Civilians.point(elsi.escort.shelter)
+ var keeper=game.living("enemy").filter(func(unit):return unit.name=="Slit keeper")[0]
+ assert(game.Fog.active(game) and not game.Fog.known(game,game.pos(keeper)))
+ assert(game.Civilians.next_tile(game,elsi)==start)
+ var renderer=preload("res://scripts/scenery.gd").new()
+ var world=Node3D.new();root.add_child(world);renderer.landscape(world,game)
+ var shelter=world.get_node("FoldedShelter_margin_engraver")
+ assert(not shelter.visible)
+ var oren=game.at(Vector2i(24,17))
+ var nib=game.Winch.control(game,oren)
+ assert(nib.id=="knife_nib" and game.Winch.lower(game,oren)==nib)
+ assert(game.Fog.known(game,game.pos(keeper)) and game.Fog.known(game,goal))
+ Book.refresh_sites(world,game)
+ assert(shelter.visible and shelter.get_meta("scouting_tile")==goal)
+ world.free()
+ for x in [24,25]:
+  game.begin_enemy_phase()
+  var travels=game.next_player_turn()
+  assert(travels[0].to==Vector2i(x,17))
+ assert(game.Winch.blot_problem(game,nib)=="A civilian is still on the crossing.")
+ assert(not game.Winch.blot(game,oren,nib))
+ var restored=Rules.new(compiled.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ assert(restored.Civilians.position(restored,elsi)==Vector2i(25,17))
+ assert(game.wait_unit(oren))
+ var recalled=Rules.new(compiled.content)
+ assert(recalled.import_code(game.export_code("battle"))=="battle" and recalled.rewind.use(recalled))
+ assert(recalled.Winch.blot_problem(recalled,nib)=="A civilian is still on the crossing.")
+ for x in [26,27,28,29]:
+  restored.begin_enemy_phase()
+  assert(restored.next_player_turn()[0].to==Vector2i(x,17))
+ var lines=game.Outcomes.lines(compiled.story,1,"closing",restored.story_seen)
+ assert(lines.any(func(line):return "real coin" in line.text))
+ assert(restored.Civilians.active(restored).is_empty() and restored.Winch.blot_problem(restored,nib).is_empty())
+ assert(Debug.start(game,Debug.FOLIO_ESCORT.id,28327))
+ for ally in game.living("player"):
+  ally.x-=3
+ keeper=game.living("enemy").filter(func(unit):return unit.name=="Slit keeper")[0]
+ keeper.x=start.x-1;keeper.y=start.y
+ game.begin_enemy_phase()
+ assert(game.next_player_turn()[0].status=="taken")
+ lines=game.Outcomes.lines(compiled.story,1,"closing",game.story_seen)
+ assert(lines.any(func(line):return "unfinished map" in line.text) and not lines.any(func(line):return "real coin" in line.text))
+ print("PASS: the authored gilded road reveals the keeper and carries Elsi to shelter, a moving civilian protects the crossing from blotting, and both escort outcomes resolve")
 
 func check_copyist_summons():
  var draft=Draft.new();draft.load_binders_folio_template()
@@ -432,6 +499,13 @@ func check_last_margin_title(app):
  app.close_campaign_preview();await process_frame
  assert(not FileAccess.file_exists(app.save_path) and FileAccess.file_exists(app.save_path+".unwritten-road"))
  var folio: Dictionary=app.title_chronicles()["The Binder’s Folio"]
+ var older=Rules.new(folio.content)
+ assert(Debug.start(older,Debug.FOLIO_ESCORT.id,28327))
+ older.trials.flags.civilians=false
+ var ongoing=older.save_data("battle")
+ ongoing.campaign_id="3e96b2f3105794cbbb044f5a4f9640545671ec3d25629593ecf7691afcac8141"
+ var migrated=Rules.new(folio.content)
+ assert(migrated.restore_save(ongoing)=="battle" and migrated.Civilians.active(migrated).is_empty())
  app.start_campaign_preview(folio,0,false,"title")
  assert(app.game.content.chapters.size()==2 and app.campaign_save_path()==app.save_path+".binders-folio")
  assert(app.persist_campaign("camp"))

@@ -74,6 +74,8 @@ Choose **Castle** and **Charter Steps** for a paved council square. The portico 
 
 Choose **Print Room** for an archive floor over stone. Each tile scene that stops a reserve gets a muster desk. Reading the roll adds sealed copies to its table. A civilian escort places a bindery stove at the authored shelter.
 
+On a **Storybook** map, an escort can cross a painted road when **Field engineering** is enabled. Connect the civilian and shelter by land or through ink wells the company can reach. The fold at the shelter is revealed by scouting or by nearby gilded ink.
+
 For a flooded settlement, choose **Village** as the environment and **Lowwater Camp** under **Map scenery**. The evacuation shelter follows the objective marker. A skiff and short mooring appear beside it when the board has a nearby stretch of unobstructed shore. Draw water to the north or south edge to continue the channel beyond the playable grid.
 
 Choose the **Road** environment and **Bent Mile** scenery for a weigh station and flour wagons. Paint a path square between two wall tiles and leave both approaches clear to place the raised toll boom. Nearby close-up fights use the same checkpoint.

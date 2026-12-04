@@ -328,6 +328,8 @@ func load_binders_folio_template():
  var column: int=folio.narrow_river.column
  second.level.map[folio.narrow_river.row]=row.substr(0,column)+folio.narrow_river.terrain+row.substr(column+folio.narrow_river.terrain.length())
  second.level.route_position=folio.second_route_position
+ second.level.tactical_brief=folio.second_brief
+ second.level.site_scenes.append(folio.second_escort)
  for recruit in data.recruits:
   if folio.epilogues.has(recruit.id):recruit.ending=folio.epilogues[recruit.id]
 
@@ -1040,6 +1042,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  if not Rules.ReserveOrders.valid_orders(level):return "A shared order needs at least two sites on different tiles, each stopping a different reserve."
  var opened={};var emplacements={};var reading_tiles={};var relay_tiles={};var flood_controls={}
  var ink_roads={}
+ var ink_escorts=[]
  for site in level.get("site_scenes",[]):
   if site.get("signal_relay",false):
    if level.objective!="survive" or level.presentation=="valley_table" or Rules.Courier.required(level):return "A signal relay needs a survival battlefield."
@@ -1069,7 +1072,8 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if site.has("escort"):
    if level.presentation=="valley_table" or site.has("route_key") or site.has("chest") or site.has("recruit") or site.has("opens_tile") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the civilians their own battlefield tile scene."
    var start=Rules.Civilians.point(site.position);var goal=Rules.Civilians.point(site.escort.shelter)
-   if start==goal or not walkable(level,site.position) or not walkable(level,site.escort.shelter) or not route_between(level,goal,[start]) or not route_from_deployment(level,start):return "Connect the civilians, their shelter and the deployment area on passable terrain."
+   if start==goal or not walkable(level,site.position) or not walkable(level,site.escort.shelter):return "Place the civilian and their shelter on separate passable tiles."
+   if not route_between(level,goal,[start]) or not route_from_deployment(level,start):ink_escorts.append([start,goal])
   if site.has("chest"):
    var keeper=level.enemies.slice(1).filter(func(foe):return foe.get("name","")==site.chest.keeper and not foe.has("parley"))
    if keeper.size()!=1:return "Assign each chest a uniquely named ordinary keyholder available on all difficulties."
@@ -1122,7 +1126,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not site.get("stop_reserve","").is_empty():
    var reserves=(level.enemies+level.hard_enemies).filter(func(enemy):return Rules.delayed_enemy(enemy) and enemy.get("name","")==site.stop_reserve)
    if reserves.size()!=1:return "A reserve interception needs a unique named reinforcement."
- if not ink_roads.is_empty() or not ink_exits.is_empty():
+ if not ink_roads.is_empty() or not ink_exits.is_empty() or not ink_escorts.is_empty():
   var reachable=ink_route_tiles(level,ink_roads)
   var isolated=ink_roads.keys().filter(func(well):return not reachable.has(well))
   if not isolated.is_empty():
@@ -1133,6 +1137,13 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not disconnected.is_empty():
    for exit in disconnected:targets.append({"tile":exit,"kind":"exit"})
    return "Connect each evacuation exit to deployment. Ink roads count when field engineering is enabled."
+  if not ink_escorts.is_empty():
+   var decks={}
+   if engineering:
+    for span in ink_roads.values():
+     for tile in span:decks[tile]=true
+   for escort in ink_escorts:
+    if not engineering or not reachable.has(escort[0]) or not route_between(level,escort[1],[escort[0]],decks):return "Connect the civilians, their shelter and the deployment area on passable terrain."
  if Rules.delayed_enemy(level.enemies[0]):return "The commander must start on the board."
  if level.objective=="defend":
   if not walkable(level,level.objective_position):return "Put the defense position on passable terrain."
@@ -1381,7 +1392,7 @@ func ink_route_tiles(level: Dictionary,ink_roads: Dictionary) -> Dictionary:
     visited[next]=true;frontier.append(next)
  return visited
 
-func route_between(level: Dictionary,goal: Vector2i,origins: Array) -> bool:
+func route_between(level: Dictionary,goal: Vector2i,origins: Array,decks: Dictionary={}) -> bool:
  var frontier=[goal]
  var visited={goal:true}
  while not frontier.is_empty():
@@ -1389,7 +1400,7 @@ func route_between(level: Dictionary,goal: Vector2i,origins: Array) -> bool:
   if point in origins:return true
   for direction in Tactics.DIRECTIONS:
    var next=point+direction
-   if not visited.has(next) and walkable(level,[next.x,next.y]):
+   if not visited.has(next) and (decks.has(next) or walkable(level,[next.x,next.y])):
     visited[next]=true;frontier.append(next)
  return false
 
