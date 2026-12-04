@@ -32,6 +32,8 @@ func play(key: String):
  elif key=="critical_throw":pending=[["idle",.16],["critical_throw_windup",.4],["throw",.16]]
  elif key=="throw_recover":pending=[["idle",.16],["throw_windup",.26],["throw",.16],["recover",.28]]
  elif key=="recover":pending=[["windup",.20],["strike",.14],["recover",.28]]
+ elif key=="evade" and actor is Imported and actor.poses.has("evade_recover"):
+  pending=[["idle",.16],["evade",.12],["hold",.16],["evade_recover",actor.poses.evade_recover.duration],["idle",.18]]
  elif key=="revive":pending=[["idle",.16],["down",.28],["hold",.30],["revive",.45],["idle",.18]]
  else:pending=[["idle",.16],[key,.28]]
  playing=true;next_pose()

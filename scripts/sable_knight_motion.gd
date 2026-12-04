@@ -4,6 +4,7 @@ extends RefCounted
 ## critical loads behind a higher shield, opens at contact, then covers again.
 ## A surviving hit begins from the raised guard and pushes the shield back
 ## over her planted rear foot before she settles into her ready stance.
+## On a miss she slips out of the strike line and angles the shield away.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Rotation=preload("res://scripts/skeletal_contact.gd")
@@ -15,6 +16,7 @@ const THRUST="SableShieldThrust"
 const CRITICAL="SableShieldDrive"
 const GUARD="SableShieldBrace"
 const RECOIL="SableShieldRecoil"
+const EVADE="SableShieldSlip"
 const THROW="SableShieldThrow"
 const SET=.30
 const CONTACT=.46
@@ -26,52 +28,63 @@ const CRITICAL_RESET=1.20
 const BRACE=.23
 const RECOIL_PEAK=.14
 const RECOIL_RESET=.55
+const EVADE_LOW=.21
+const EVADE_RESET=.54
 const THROW_SET=.36
 const THROW_RELEASE=.51
 const THROW_RESET=.88
 const READY_CENTER=Vector3(.06,-.32,.10)
 
-# Time, pelvis drop and forward shift, chest rotation, shield center relative
+# Time, pelvis offset, chest rotation, shield center relative
 # to the shoulder, shield tilt and turn, and how far to bring the shield up.
 const STRIKE_KEYS=[
- [0.0,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
- [.13,Vector2(-.052,-.038),Vector3(.07,-.09,.035),Vector3(.00,-.19,.32),Vector3(.05,.14,.08),.63],
- [SET,Vector2(-.093,-.074),Vector3(.13,-.15,.045),Vector3(-.052,-.153,.37),Vector3(.06,.10,.07),1.0],
- [CONTACT,Vector2(-.101,.073),Vector3(.162,.105,-.046),Vector3(-.026,-.208,.365),Vector3(.05,.21,.08),.85],
- [.60,Vector2(-.060,.023),Vector3(.09,.068,-.023),Vector3(-.012,-.23,.29),Vector3(.07,.22,.098),.64],
- [RESET,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
+ [0.0,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+ [.13,Vector3(0,-.052,-.038),Vector3(.07,-.09,.035),Vector3(.00,-.19,.32),Vector3(.05,.14,.08),.63],
+ [SET,Vector3(0,-.093,-.074),Vector3(.13,-.15,.045),Vector3(-.052,-.153,.37),Vector3(.06,.10,.07),1.0],
+ [CONTACT,Vector3(0,-.101,.073),Vector3(.162,.105,-.046),Vector3(-.026,-.208,.365),Vector3(.05,.21,.08),.85],
+ [.60,Vector3(0,-.060,.023),Vector3(.09,.068,-.023),Vector3(-.012,-.23,.29),Vector3(.07,.22,.098),.64],
+ [RESET,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
 ]
 const CRITICAL_KEYS=[
- [0.0,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
- [.15,Vector2(-.071,-.063),Vector3(.03,-.19,.063),Vector3(-.042,-.182,.30),Vector3(.11,.20,.11),.59],
- [.30,Vector2(-.151,-.126),Vector3(.107,-.28,.10),Vector3(-.102,-.095,.405),Vector3(.06,.04,.105),1.0],
- [CRITICAL_SET,Vector2(-.154,-.137),Vector3(.123,-.31,.105),Vector3(-.115,-.088,.42),Vector3(.06,.03,.09),1.0],
- [.51,Vector2(-.139,-.037),Vector3(.202,-.03,.01),Vector3(-.082,-.19,.38),Vector3(.06,.22,.11),.93],
- [CRITICAL_CONTACT,Vector2(-.103,.137),Vector3(.258,.22,-.084),Vector3(.004,-.26,.304),Vector3(.09,.37,.14),.78],
- [.71,Vector2(-.112,.126),Vector3(.241,.24,-.071),Vector3(.015,-.247,.286),Vector3(.095,.34,.13),.74],
- [.84,Vector2(-.116,.036),Vector3(.15,.017,-.026),Vector3(-.023,-.23,.345),Vector3(.08,.23,.07),.88],
- [CRITICAL_COVER,Vector2(-.102,-.018),Vector3(.13,-.09,.049),Vector3(-.062,-.139,.390),Vector3(.06,.10,.055),1.0],
- [CRITICAL_RESET,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
+ [0.0,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+ [.15,Vector3(0,-.071,-.063),Vector3(.03,-.19,.063),Vector3(-.042,-.182,.30),Vector3(.11,.20,.11),.59],
+ [.30,Vector3(0,-.151,-.126),Vector3(.107,-.28,.10),Vector3(-.102,-.095,.405),Vector3(.06,.04,.105),1.0],
+ [CRITICAL_SET,Vector3(0,-.154,-.137),Vector3(.123,-.31,.105),Vector3(-.115,-.088,.42),Vector3(.06,.03,.09),1.0],
+ [.51,Vector3(0,-.139,-.037),Vector3(.202,-.03,.01),Vector3(-.082,-.19,.38),Vector3(.06,.22,.11),.93],
+ [CRITICAL_CONTACT,Vector3(0,-.103,.137),Vector3(.258,.22,-.084),Vector3(.004,-.26,.304),Vector3(.09,.37,.14),.78],
+ [.71,Vector3(0,-.112,.126),Vector3(.241,.24,-.071),Vector3(.015,-.247,.286),Vector3(.095,.34,.13),.74],
+ [.84,Vector3(0,-.116,.036),Vector3(.15,.017,-.026),Vector3(-.023,-.23,.345),Vector3(.08,.23,.07),.88],
+ [CRITICAL_COVER,Vector3(0,-.102,-.018),Vector3(.13,-.09,.049),Vector3(-.062,-.139,.390),Vector3(.06,.10,.055),1.0],
+ [CRITICAL_RESET,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
 ]
 const GUARD_KEYS=[
- [0.0,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
- [.13,Vector2(-.055,.009),Vector3(.09,-.096,.025),Vector3(-.038,-.20,.30),Vector3(.04,.08,.05),.64],
- [BRACE,Vector2(-.094,.014),Vector3(.17,-.15,.06),Vector3(-.078,-.12,.407),Vector3(.065,.025,.045),1.0]
+ [0.0,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+ [.13,Vector3(0,-.055,.009),Vector3(.09,-.096,.025),Vector3(-.038,-.20,.30),Vector3(.04,.08,.05),.64],
+ [BRACE,Vector3(0,-.094,.014),Vector3(.17,-.15,.06),Vector3(-.078,-.12,.407),Vector3(.065,.025,.045),1.0]
 ]
 const RECOIL_KEYS=[
- [.05,Vector2(-.112,-.041),Vector3(.106,-.087,.05),Vector3(-.071,-.154,.344),Vector3(.10,.069,.077),1.0],
- [RECOIL_PEAK,Vector2(-.166,-.137),Vector3(-.102,.016,-.090),Vector3(-.022,-.218,.266),Vector3(.19,.18,-.06),1.0],
- [.25,Vector2(-.141,-.107),Vector3(-.025,-.075,-.029),Vector3(-.048,-.174,.330),Vector3(.13,.13,.015),1.0],
- [.36,Vector2(-.090,-.038),Vector3(.107,-.118,.042),Vector3(-.060,-.145,.385),Vector3(.075,.052,.05),.88],
- [RECOIL_RESET,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+ [.05,Vector3(0,-.112,-.041),Vector3(.106,-.087,.05),Vector3(-.071,-.154,.344),Vector3(.10,.069,.077),1.0],
+ [RECOIL_PEAK,Vector3(0,-.166,-.137),Vector3(-.102,.016,-.090),Vector3(-.022,-.218,.266),Vector3(.19,.18,-.06),1.0],
+ [.25,Vector3(0,-.141,-.107),Vector3(-.025,-.075,-.029),Vector3(-.048,-.174,.330),Vector3(.13,.13,.015),1.0],
+ [.36,Vector3(0,-.090,-.038),Vector3(.107,-.118,.042),Vector3(-.060,-.145,.385),Vector3(.075,.052,.05),.88],
+ [RECOIL_RESET,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+]
+const EVADE_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+ [.06,Vector3(.034,-.048,-.022),Vector3(.06,.08,-.071),Vector3(.093,-.28,.19),Vector3(.04,.19,-.10),.48],
+ [.145,Vector3(.127,-.186,-.091),Vector3(.084,.25,-.255),Vector3(.133,-.28,.205),Vector3(.12,.57,-.29),.91],
+ [EVADE_LOW,Vector3(.146,-.224,-.112),Vector3(.11,.33,-.314),Vector3(.166,-.279,.242),Vector3(.17,.66,-.37),1.0],
+ [.29,Vector3(.136,-.207,-.099),Vector3(.104,.30,-.285),Vector3(.138,-.264,.246),Vector3(.13,.59,-.31),.92],
+ [.43,Vector3(.043,-.081,-.030),Vector3(.055,.10,-.104),Vector3(.095,-.254,.220),Vector3(.085,.23,-.15),.55],
+ [EVADE_RESET,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
 ]
 const THROW_KEYS=[
- [0.0,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
- [.14,Vector2(-.053,-.039),Vector3(.029,-.107,.048),Vector3(.005,-.23,.24),Vector3(.045,.15,.06),.60],
- [THROW_SET,Vector2(-.096,-.097),Vector3(-.030,-.25,.095),Vector3(-.060,-.183,.35),Vector3(.07,.11,.04),1.0],
- [THROW_RELEASE,Vector2(-.069,.13),Vector3(.255,.22,-.102),Vector3(-.02,-.23,.28),Vector3(.04,.34,.11),.82],
- [.66,Vector2(-.048,.074),Vector3(.195,.13,-.050),Vector3(.003,-.235,.27),Vector3(.06,.20,.095),.67],
- [THROW_RESET,Vector2.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
+ [0.0,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0],
+ [.14,Vector3(0,-.053,-.039),Vector3(.029,-.107,.048),Vector3(.005,-.23,.24),Vector3(.045,.15,.06),.60],
+ [THROW_SET,Vector3(0,-.096,-.097),Vector3(-.030,-.25,.095),Vector3(-.060,-.183,.35),Vector3(.07,.11,.04),1.0],
+ [THROW_RELEASE,Vector3(0,-.069,.13),Vector3(.255,.22,-.102),Vector3(-.02,-.23,.28),Vector3(.04,.34,.11),.82],
+ [.66,Vector3(0,-.048,.074),Vector3(.195,.13,-.050),Vector3(.003,-.235,.27),Vector3(.06,.20,.095),.67],
+ [THROW_RESET,Vector3.ZERO,Vector3.ZERO,READY_CENTER,Vector3.ZERO,0.0]
 ]
 
 static func poses(javelin: bool) -> Dictionary:
@@ -82,6 +95,8 @@ static func poses(javelin: bool) -> Dictionary:
   "critical_strike":{"clip":CRITICAL,"from":CRITICAL_SET,"to":CRITICAL_CONTACT},
   "critical_recover":{"clip":CRITICAL,"from":CRITICAL_CONTACT,"to":CRITICAL_RESET,"duration":.47},
   "recover":{"clip":THRUST,"from":CONTACT,"to":RESET},"guard":{"clip":GUARD,"from":0.0,"to":BRACE},
+  "evade":{"clip":EVADE,"from":0.0,"to":EVADE_LOW,"grip_pose":"guard"},
+  "evade_recover":{"clip":EVADE,"from":EVADE_LOW,"to":EVADE_RESET,"duration":.26,"grip_pose":"guard"},
   "shield_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
   "shield_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_RESET,"duration":.31}}
  if javelin:
@@ -106,6 +121,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  var library=player.get_animation_library("")
  var brace=bake(ready,rig,shield.transform,body,legs,GUARD_KEYS)
  var recoil=bake(ready,rig,shield.transform,body,legs,[[0.0]+GUARD_KEYS.back().slice(1)]+RECOIL_KEYS)
+ var evade=bake(ready,rig,shield.transform,body,legs,EVADE_KEYS)
  var thrust=bake(ready,rig,shield.transform,body,legs,STRIKE_KEYS)
  var drive=bake(ready,rig,shield.transform,body,legs,CRITICAL_KEYS)
  var thrown: Animation
@@ -113,7 +129,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
   thrown=bake(ready,rig,shield.transform,body,legs,THROW_KEYS,true)
   key_grip(thrown,"throw_raise",[[0.0,0.0],[.14,.36],[THROW_SET,1.0],[THROW_RELEASE,1.0],[.66,.73],[THROW_RESET,0.0]])
   key_grip(thrown,"throw_push",[[0.0,0.0],[THROW_SET,0.0],[THROW_RELEASE,1.0],[.66,.82],[THROW_RESET,0.0]])
- for sequence in [brace,recoil]:
+ for sequence in [brace,recoil,evade]:
   key_grip(sequence,"lift",[[0.0,0.0],[sequence.length,0.0]])
   key_grip(sequence,"thrust",[[0.0,0.0],[sequence.length,0.0]])
  key_grip(thrust,"lift",[[0.0,0.0],[SET,1.0],[CONTACT,1.0],[RESET,0.0]])
@@ -124,6 +140,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  rig.force_update_all_bone_transforms()
  if library.add_animation(GUARD,brace)!=OK or library.add_animation(THRUST,thrust)!=OK:return "Could not install Sable’s brace and thrust."
  if library.add_animation(RECOIL,recoil)!=OK:return "Could not install Sable’s shield recoil."
+ if library.add_animation(EVADE,evade)!=OK:return "Could not install Sable’s shield slip."
  if library.add_animation(CRITICAL,drive)!=OK:return "Could not install Sable’s critical thrust."
  if thrown!=null and library.add_animation(THROW,thrown)!=OK:return "Could not install Sable’s shielded throw."
  return ""
@@ -163,7 +180,7 @@ static func bake(source: Animation,rig: Skeleton3D,mount: Transform3D,body: Arra
   Pose.sample(source,tracks,rig,0)
   var weight=sample(keys,time)
   if weight[4]>0.0:
-   var shift=Vector3(0,weight[0].x,weight[0].y)
+   var shift: Vector3=weight[0]
    var parent=Pose.global_pose(rig,rig.get_bone_parent(body[0])).basis
    rig.set_bone_pose_position(body[0],rig.get_bone_pose_position(body[0])+parent.inverse()*shift)
    for index in legs.size():

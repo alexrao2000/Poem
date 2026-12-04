@@ -204,6 +204,7 @@ func pose(key: String,duration=.18) -> Tween:
  var source_pose="down" if key=="revive" else key
  var reaction="hit" if key in ["shield_hit","braced_hit"] else "guard" if key in ["shield_recover","hit_recover"] else source_pose
  var grip_pose=source_pose if kind=="bow" or (kind=="lance" and key in ["braced_hit","hit_recover"]) else reaction
+ grip_pose=poses.get(source_pose,{}).get("grip_pose",grip_pose)
  for listener in pose_listeners:listener.combat_pose(grip_pose if listener==equipment else reaction)
  if contact!=null and key!="recover":contact.influence=0.0
  var fallback="windup" if key in ["throw_windup","cast_windup","critical_windup","critical_throw_windup"] else "strike" if key in ["throw","cast"] else "idle"

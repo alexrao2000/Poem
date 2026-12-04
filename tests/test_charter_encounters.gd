@@ -72,7 +72,9 @@ func run():
 				if training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
 			if id=="recruit_sable" and training.is_empty():await check_sable_exchange(app,patient)
 			if id=="recruit_sable" and training=="bastion":await check_sable_critical(app,patient)
-			if id=="recruit_sable":await check_shield_recoil(app,subject,patient,training)
+			if id=="recruit_sable":
+				await check_shield_recoil(app,subject,patient,training)
+				await check_shield_slip(app,subject,patient,training)
 			app.show_battle_menu()
 			var link=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0]
 			link.pressed.emit();assert(app.screen=="debug_encounters")
@@ -612,3 +614,50 @@ func check_shield_recoil(app,sable: Dictionary,foe: Dictionary,training: String)
 	assert(seen.recoil and seen.flight==arrow and seen.stand!=skip and seen.reply!=skip)
 	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
 	print("PASS: Sable catches the ", "arrow" if arrow else "lance", " on her actual shield", " and skip clears the scene" if skip else ", recovers, then counters")
+
+func check_shield_slip(app,sable: Dictionary,foe: Dictionary,training: String):
+	var arrow=training.is_empty()
+	var skip=training=="sentinel"
+	var assailant=foe.merged({"job":"Ranger" if arrow else "Knight","weapon":"bow" if arrow else "lance",
+		"item":"longbow" if arrow else "iron_lance","x":sable.x-2 if arrow else sable.x+1,"y":sable.y},true)
+	var missed={"actor":assailant.id,"target":sable.id,"damage":0,"remaining":sable.hp,"hit":false,"crit":false}
+	var counter={"actor":sable.id,"target":assailant.id,"damage":3,"remaining":assailant.hp-3,"hit":true,"crit":false}
+	var before=app.game.save_data("battle").duplicate(true)
+	var frame={"feet":[],"shield":Vector3.ZERO,"gaze":0.0,"flight":false,"turned":false,"miss":false,"recovery":false,"counter":false,"shield_view":false}
+	var observe=func():
+		if not app.stage.visible:return
+		var actors=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")=="recruit_sable")
+		if actors.is_empty():return
+		var actor=actors[0]
+		var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+		var feet=["foot_l","foot_r"].map(func(bone):return rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+		var shield=actor.socket_node("guard").global_basis.z.normalized()
+		var gaze=actor.socket_position("gaze")
+		if actor.pose_name=="idle" and not frame.turned:
+			frame.feet=feet;frame.shield=shield;frame.gaze=gaze.y
+		if app.stage.get_node_or_null("CombatProjectile")!=null and not frame.recovery:frame.flight=true
+		if actor.pose_name in ["evade","evade_recover"]:
+			assert(actor.player.assigned_animation==SableMotion.EVADE and actor.equipment.holding and is_zero_approx(actor.position.z))
+			for index in feet.size():assert(feet[index].distance_to(frame.feet[index])<.035)
+			if frame.gaze-gaze.y>.20 and shield.angle_to(frame.shield)>.44:
+				var view=app.camera.get_viewport().get_visible_rect().grow(-8)
+				assert(view.has_point(app.camera.unproject_position(gaze)))
+				assert(view.has_point(app.camera.unproject_position(actor.socket_position("guard"))))
+				frame.turned=true
+				if skip:app.skip_combat=true
+			if actor.pose_name=="evade_recover":frame.recovery=true
+			var result=app.stage.get_node_or_null("CombatImpact")
+			if result!=null and result.amount.text=="MISS":
+				assert(result.get_node_or_null("ContactLight")==null)
+				frame.miss=true
+				if not arrow and absf(app.camera.fov-44.0)<.12:frame.shield_view=true
+		if actor.pose_name in ["windup","throw_windup"]:
+			assert(frame.recovery and frame.miss)
+			frame.counter=true
+	process_frame.connect(observe)
+	await app.cinematic(assailant,sable,[missed,counter],{sable.id:sable.hp,assailant.id:assailant.hp})
+	process_frame.disconnect(observe)
+	assert(frame.turned and frame.flight==arrow and frame.recovery!=skip and frame.counter!=skip)
+	if not arrow and not skip:assert(frame.shield_view)
+	assert((frame.miss or skip) and app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
+	print("PASS: Sable turns her shield and slips the ","arrow" if arrow else "thrust"," with planted feet and a held spear", " before Skip" if skip else " before recovering and countering")

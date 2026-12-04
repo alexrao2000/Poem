@@ -4467,7 +4467,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			blade_trail=CombatTrail.new();stage.add_child(blade_trail)
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
 		var strike_duration=.16 if passing_cut or descending_cut or shield_drive or couched_lance else .12
-		var shield_shot=shield_recoil and not is_ranged and not shot_mounted
+		var shield_shot=not is_ranged and not shot_mounted and (shield_recoil or (not event.hit and director.sable_evade_at(whom.position)))
 		if shield_shot:director.shot(who.position,whom.position,"shield_contact",false,false,strike_duration,unit.weapon)
 		elif passing_cut or descending_cut:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
@@ -5740,6 +5740,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if preview_actor is ImportedFighter:actions=actions.filter(func(entry):return entry[1]!="victory_flourish" or preview_actor.poses.has(entry[1]))
 	if not model_spec.is_empty():
 		actions=actions.filter(func(entry):return preview_actor.poses.has(entry[1]) or entry[1]=="revive" or (model_spec.get("styled",false) and entry[1] in ["critical_windup","critical_hit"]))
+	if not model_spec.is_empty() or (preview_actor is ImportedFighter and preview_actor.poses.has("evade_recover")):
 		actions.append(["Evasion","evade"])
 	var choice=OptionButton.new();choice.name="PreviewAction";choice.custom_minimum_size.y=42
 	for entry in actions:
