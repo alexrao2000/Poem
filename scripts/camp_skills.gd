@@ -7,6 +7,7 @@ const BOOK={
  "pavise":{"name":"Pavise","text":"A Knight who holds position halves incoming sword, axe and lance damage.","job":"Knight"},
  "stand_fast":{"name":"Stand fast","text":"A Knight who stays put and begins a defense above half HP can counter twice.","job":"Knight"},
  "first_draw":{"name":"First draw","text":"At half HP or below, a sword Duelist takes their first legal counter before the attack.","job":"Duelist","weapon":"sword"},
+ "second_wind":{"name":"Second wind","text":"Once per player phase, defeat a foe on a solo attack to move and act again.","promotions":["sword_dancer","outrider","pathfinder"]},
  "steady_hand":{"name":"Steady hand","text":"Gain eight points of weapon accuracy."},
  "light_step":{"name":"Light step","text":"Gain ten avoid on ground with no terrain avoid bonus.","any":true},
  "field_dressing":{"name":"Field dressing","text":"Restore three extra HP on each staff heal.","weapon":"staff"}
@@ -19,6 +20,7 @@ static func eligible(unit: Dictionary,key: String) -> bool:
  if not BOOK.has(key):return false
  var entry=BOOK[key]
  if entry.get("any",false):return true
+ if entry.has("promotions"):return unit.get("promotion","") in entry.promotions
  if entry.has("job") and unit.get("job")!=entry.job:return false
  if entry.has("weapon"):return unit.get("weapon")==entry.weapon
  return unit.get("weapon")!="staff"
@@ -27,6 +29,11 @@ static func known(game,unit: Dictionary,key: String) -> bool:
  if game.trials.flags.get(key,false):return true
  if game.trials.flags.family_traditions and unit.get("inheritance",{}).get("skill")==key and eligible(unit,key):return true
  return game.trials.flags.skill_assignment and key in unit.get("assigned_skills",[])
+
+static func second_wind_ready(game,unit: Dictionary) -> bool:
+ return game.phase=="player" and unit.get("team")=="player" and not unit.has("second_wind_from") \
+  and eligible(unit,"second_wind") and known(game,unit,"second_wind") \
+  and game.can_act(unit) and game.Pair.partner(game,unit)==null
 
 static func toggle(game,unit: Dictionary,key: String) -> bool:
  if not game.trials.flags.skill_assignment or game.completed or unit not in game.roster or unit.get("fallen",false) or not game.trials.joined(game,unit):return false

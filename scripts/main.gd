@@ -2135,6 +2135,10 @@ func update_side(presentation_sight=null):
 			elif response_cost>0 and target.hp<=response_cost:
 				counter_note="Foe is too weak to cast a counter."
 			label_in(side,counter_note,14,GOLD)
+			if f.get("second_wind",false):
+				label_in(side,"Second wind · Act again on defeat",15,GOLD).name="SecondWindForecast"
+			elif selected.has("second_wind_from"):
+				label_in(side,"Second wind spent this phase",15).name="SecondWindForecast"
 			var anchor_attack=game.Anchors.bonus(game,target)
 			if anchor_attack>0:
 				label_in(side,"Engine anchors · Enemy ATK +%d"%anchor_attack,15,GOLD).name="EngineAnchorForecast"
@@ -3699,7 +3703,12 @@ func player_attack():
 	await cinematic(a,b,events,initial_hp,challenge,true,old_sight)
 	update_side()
 	await show_progress(before,bonds_before,a.id)
-	busy=false;finish_action(old_sight if events[0].has("lunge_origins") else null)
+	busy=false
+	var sight=old_sight if events[0].has("lunge_origins") else null
+	if events[-1].get("second_wind",false):
+		await finish_action(sight)
+		if screen=="battle" and game.can_act(a):show_notice("Second wind · %s can move and act again."%a.name)
+	else:finish_action(sight)
 	if game.Press.part(b) and b.hp==0:
 		var left=game.Press.remaining(game.units)
 		show_notice(b.name+" broken · "+("%d sections left"%left if left>0 else "Commander exposed"))

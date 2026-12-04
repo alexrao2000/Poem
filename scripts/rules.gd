@@ -84,6 +84,7 @@ const Battalions=preload("res://scripts/battalions.gd")
 const Retraining=preload("res://scripts/class_transfer.gd")
 const Families=preload("res://scripts/family_traditions.gd")
 const Skills=preload("res://scripts/camp_skills.gd")
+const FieldAssists=preload("res://scripts/field_assists.gd")
 const Flood=preload("res://scripts/flood_surge.gd")
 var rewind=preload("res://scripts/tactical_rewind.gd").new()
 var last_surge: Dictionary={}
@@ -283,7 +284,8 @@ func site_visitor(scene: Dictionary):
 	if Winch.paper_door(info(),scene):return null
 	if scene.has("chest") or scene.has("barrier") or scene.has("siege") or scene.has("floodgate") or scene.has("armory"):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
-	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or not unit.acted or Canto.eligible(self,unit):return null
+	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or Canto.eligible(self,unit):return null
+	if not unit.acted and Winch.point(unit.get("second_wind_from",[-1,-1]))!=pos(unit):return null
 	var can_refill=scene.get("refill_tonics",false) and unit.potions<2
 	if scene.lines.is_empty() and not can_refill and not scene.has("supply_post") and site_recruit(scene).is_empty() and scene.get("stop_reserve","").is_empty() and not scene.has("opens_tile") and not (scene.get("signal_light",false) and Fog.active(self)) and scene.id!=Flood.stop_scene(info()):return null
 	return unit
@@ -1002,6 +1004,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	elif include_support and not use_art and trials.flags.support_strikes:
 		var shot=SupportStrikes.partner_shot(self,a,b)
 		if not shot.is_empty():form.support=shot
+	if b.team=="enemy" and not Press.part(b) and not discord and not form.has("support") and not form.has("encircle") and Skills.second_wind_ready(self,a):
+		form.second_wind=true
 	return form
 
 func weapon_hit_probability(hit: int) -> float:
@@ -1089,7 +1093,11 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	if use_lunge:
 		var origins=Lunge.exchange(self,a,b,result)
 		if not origins.is_empty():result[0].lunge_origins=origins
-	else:Canto.budget_after_attack(self,a)
+	if f.get("second_wind",false) and a.hp>0 and b.hp==0 and result[-1].actor==a.id:
+		a.second_wind_from=[a.x,a.y]
+		FieldAssists.refresh(a)
+		result[-1].second_wind=true
+	elif not use_lunge:Canto.budget_after_attack(self,a)
 	var consequences=commit_casualties()
 	for event in result:
 		if event.remaining<=0 and consequences.has(event.target):
@@ -1249,6 +1257,7 @@ func next_player_turn() -> Array:
 		if u.team=="player":
 			Wear.draw_spare(self,u);u.erase("assisted_strike")
 			u.erase("field_rally")
+			u.erase("second_wind_from")
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
 		var recovery=defensive_terrain(u,pos(u)).heal
 		if u.hp>0 and recovery>0 and not Press.part(u):u.hp=mini(u.max_hp,u.hp+recovery)
@@ -1698,6 +1707,10 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	if unit.has("arrival_pause") and (not in_battle or unit.get("team")!="enemy" or not unit.arrival_pause is bool or not unit.arrival_pause or not unit.get("acted",false) or unit.get("boss",false)):return false
 	if not in_battle and (unit.has("press_role") or unit.has("parley_id") or unit.has("escaped_via")):return false
 	if unit.has("sang_round") and (not in_battle or unit.get("team")!="player" or unit.get("job")!="Warden" or not unit.sang_round is bool or not unit.sang_round):return false
+	if unit.has("second_wind_from"):
+		var point=unit.second_wind_from
+		if not in_battle or unit.get("team")!="player" or not Skills.eligible(unit,"second_wind"):return false
+		if not point is Array or point.size()!=2 or not point.all(func(coordinate):return trials.integer(coordinate,0,100)):return false
 	if unit.has("assisted_strike") and (not in_battle or not unit.assisted_strike is bool or not unit.assisted_strike):return false
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
 	if unit.has("guard_marks") and (not in_battle or unit.get("team")!="player" or not unit.get("paired",false) or not trials.integer(unit.guard_marks,1,Pair.GUARD_MARKS)):return false

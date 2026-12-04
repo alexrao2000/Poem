@@ -48,12 +48,17 @@ The campaign editor, new-campaign screen and Options offer these combat and move
 | Wrath | At half health or lower, the fighter gains 20 critical points. The forecast includes the bonus. |
 | Sol | A critical hit heals its attacker for half the HP actually removed, rounded down. Overkill adds no healing. |
 | Pavise | A Knight who has not moved takes half damage from a sword, axe or lance. Bows and magic bypass the guard. |
+| Second wind | A Sword Dancer, Outrider or Pathfinder earns a fresh move and action after defeating an enemy with a solo attack once per player phase. |
 
 Enable **Shove and swap**, **Dance**, or **Pass field tonics** to add **Assist an ally** to the tactical command panel. Choose an adjacent ally to see the available actions. Shove displays the destination and checks terrain and occupancy. Swap exchanges both positions, including carried patients. Dance lets a Duelist refresh a spent ally of another class. Passing a tonic transfers a single dose, up to two per ally. Each command spends the helper’s action.
 
 With **Covering withdrawal** on, a ready ally can choose **Assist an ally** and bring an adjacent ally one square back. The helper takes the next square in the same direction and spends their action. The ally keeps whatever movement and action they had left. Both need passable landings, and the rear square must be empty and scouted. Passengers stay with their carriers. Try **Last off the service bridge** in Debug to withdraw Arden and the wounded Tem before Mara cuts the span.
 
 Enable **Millwheel Round** to give Wardens the mill workers’ two-part call. Once per deployment, a Warden can sing it to refresh every adjacent spent ally except other Wardens and Duelists. Select **Sing Millwheel Round** to see exactly who will act again. The singer spends their action. Silence prevents singing. The opportunity returns at the next deployment.
+
+Enable **Second wind** for all three eligible promotions, or teach it to an eligible recruit at camp with **Assign combat skills** on. The combat forecast shows when a defeat will earn the extra action. A pair, a planned support strike, or Encircle makes the attack ineligible. An Outrider who earns Second wind gets a full move from the attack tile. If it has already been spent, ordinary mounted retreat can still use any movement left after a subsequent attack.
+
+Try **Ride for the leases** in Debug. Jory reaches the east winch and attacks the wounded Mill watch. His remaining mounted retreat falls short of the lease roll. Second wind gives him the move and action he needs to reach it and stop the East tally detail. Use phase recall to compare the same opening with the rule off.
 
 In the Common Charter, a fighter can spend their action at the raiders’ ferry in Chapter 14, the beacon shutter in Chapter 21, the mill’s shift bell in Chapter 23, or the muster roll in Chapter 25. Reaching the site before its named reinforcement arrives cancels that arrival. Campaign authors can assign this effect to their own tile events.
 
