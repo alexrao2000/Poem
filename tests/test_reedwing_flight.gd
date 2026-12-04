@@ -49,8 +49,11 @@ func run():
 			if charter.terrain(Vector2i(x,y))=="~":enemy_water=Vector2i(x,y);break
 		if enemy_water.x>=0:break
 	assert(enemy_water.x>=0 and Tactics.new().distance_field(charter,harbor,[enemy_water]).size()>1)
-	game.chapter=5;game.start_battle();game.trials.flags.reedwings=true
+	assert(Setups.start(game,"salt_wings",72))
+	game.info().dispatch={"name":"Harbor packet","pickup":[8,6],"destination":[8,8]}
+	game.trials.flags.courier=true
 	rider=member(game.units,"bram");rider.x=6;rider.y=7;game.dispatch={"carrier":"bram"}
+	assert(rider.airborne and game.terrain(game.pos(rider))=="~")
 	game.Courier.drop_on_fall(game,rider)
 	assert(game.dispatch.has("ground") and game.terrain(game.Courier.position(game)) not in ["~","#"])
 	var app=load("res://main.tscn").instantiate();app.settings_path=""

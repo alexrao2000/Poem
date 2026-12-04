@@ -74,7 +74,7 @@ func check_covered_withdrawal(content: Dictionary):
   app.game=game;app.make_map();app.selected=sable;app.show_battle()
   app.show_field_assists();app.ui.find_child("PlanWithdrawal_recruit_arden",true,false).pressed.emit()
   assert(app.screen=="withdrawal" and app.markers.has_node("WithdrawalPreview/LeaderLanding"))
-  app.close_withdrawal_forecast()
+  app.close_field_assist_forecast()
   assert(app.screen=="field_assists" and not app.markers.has_node("WithdrawalPreview") and game.save_data("battle")==previous)
   app.ui.find_child("PlanWithdrawal_recruit_arden",true,false).pressed.emit()
   app.ui.find_child("ConfirmWithdrawal",true,false).pressed.emit()

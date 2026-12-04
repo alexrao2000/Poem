@@ -542,7 +542,13 @@ func check_enemy_ink_eraser():
  print("PASS: the Rubric guard erases an unguarded road, the landing loses sight, and a saved road can be redrawn")
 
 func check_opening_crossing():
- var draft=Draft.new();draft.load_binders_folio_template()
+ for linked in [false,true]:verify_opening_crossing(linked)
+ print("PASS: the standalone and linked first-turn ink roads reveal a patrol, open movement for both armies, survive transfer and close on phase recall")
+
+func verify_opening_crossing(linked: bool):
+ var draft=Draft.new()
+ if linked:draft.load_binders_folio_template()
+ else:draft.load_storybook_template()
  var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty())
  assert(copy.playtest_problem().is_empty(),copy.playtest_problem())
  var compiled=copy.compile()
@@ -578,7 +584,6 @@ func check_opening_crossing():
  assert(restored.terrain(span[0])=="=" and restored.Fog.known(restored,keeper))
  assert(restored.rewind.use(restored) and restored.terrain(span[0])=="~")
  assert(not restored.Fog.known(restored,keeper))
- print("PASS: the first-turn ink road reveals a hidden patrol, opens movement for both armies, survives transfer and closes on phase recall")
 
 func check_linked_folio():
  var draft=Draft.new();draft.load_binders_folio_template()
@@ -916,7 +921,7 @@ func check_index_ending(compiled: Dictionary,game):
  print("PASS: painting the index crossing changes the closing scene and survives a battle transfer")
 
 func check_chained_ink_roads():
- var draft=Draft.new();draft.load_storybook_template()
+ var draft=Draft.new();draft.load_storybook_template(false)
  var level=draft.data.chapters[0].level
  for index in level.map.size():
   var row=level.map[index]
@@ -1372,8 +1377,9 @@ func check_combat_cut(app,compiled: Dictionary):
  print("PASS: the tome uses a full paper cut on the way into the shared ink-road arena and restores the same battle")
 
 func check_prior_tome_saves(app):
- var draft=Draft.new();draft.load_storybook_template()
+ var draft=Draft.new();draft.load_storybook_template(false)
  var chapter=draft.data.chapters[0]
+ var unblotted=draft.compile()
  chapter.level.enemies=chapter.level.enemies.filter(func(enemy):return not enemy.has("arrival_site"))
  chapter.level.site_scenes[0].lines.pop_back()
  chapter.level.tactical_brief="Stand on an ink well and spend an action to draw a three-tile road. Both armies can cross it. Light the marginal lantern to scout the far bank. The top and bottom margins remain open."
@@ -1383,7 +1389,7 @@ func check_prior_tome_saves(app):
  lamp.lines[0].text="A paper lantern hangs from an inked nail. Ivo opens its shutters and the far bank comes into focus."
  var previous=draft.compile()
  assert(previous.content.authoring_signature=="1c30ff0a40bf1f82b4b16e5c7c7324230e67eb249c35cab0e846cb468afa09c2")
- var editions=[baseline,previous]
+ var editions=[unblotted,baseline,previous]
  chapter.erase("outcomes")
  chapter.level.site_scenes.filter(func(site):return site.id=="index_ink")[0].lines=[]
  var defaults=draft.new_document(false)
@@ -1410,9 +1416,11 @@ func check_prior_tome_saves(app):
   assert(app.screen=="battle" and app.campaign_save_path()==app.save_path+".unwritten-road")
   assert(app.game.info().score_theme=="folio" and app.score_director.current_id=="folio")
   assert(app.game.terrain(Vector2i(15,8))=="=" and app.game.rng.state==game.rng.state)
-  assert(app.game.enemy_waves.any(func(wave):return wave.unit.id=="enemy_8" and wave.unit.name=="Amber proofreader"))
-  assert(not app.game.enemy_waves.any(func(wave):return wave.has("arrival_site")))
- print("PASS: four earlier tome transfers keep the painted road, combat seed, synchronized theme and their exact Hard reserves")
+  assert(app.game.terrain(Vector2i(8,10))==game.terrain(Vector2i(8,10)))
+  assert(app.game.info().site_scenes.all(func(site):return site.id!="blotted_line"))
+  assert(app.game.enemy_waves.map(func(wave):return [wave.unit.id,wave.unit.name,wave.get("arrival_site","")])==
+   game.enemy_waves.map(func(wave):return [wave.unit.id,wave.unit.name,wave.get("arrival_site","")]))
+ print("PASS: five earlier tome transfers keep the open bank, painted road, combat seed, synchronized theme and their exact Hard reserves")
 
 func check_binder(app):
  var boss=app.game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]

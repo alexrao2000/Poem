@@ -160,6 +160,7 @@ const SETUPS=[
  {"id":"cinderford_orchard","title":"The baskets across the orchard","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids"],"rules":"Ivo has crossed the lower footbridge with one field tonic left. The orchard raider reaches the baskets this turn if no one secures them.","steps":"Send Ivo to the baskets and finish his action. Restore the setup and end the phase without securing them to see the raid."},
  {"id":"cinderford_ferry","title":"The wagons above the chain","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Lyra is at the ferry. The bow covers the ropewalk, and Hard forces add a mounted reserve after this player phase.","steps":"Have Lyra wait at the ferry slate. Sera can trade arrows with the Ropewalk bow while Ivo crosses behind her. End the phase to see the Ferry levy arrive."},
  {"id":"cinderford_ropewalk","title":"Leave a coil on the bank","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","tactical_rewind"],"rules":"Pell is one step from his rope shed. The company can guide him over the ferry cut, but the Ropewalk bow is watching him.","steps":"Select Lyra and guide Pell to the ferry slip. Keep someone beside him as he crosses. Or end the phase to let him take shelter in the shed. The ferry alternate opens Ropewright’s lane at Reed Crossing."},
+ {"id":"cinderford_smite","title":"Across the ferry cut","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["smite","tactical_rewind"],"rules":"Oren and Sera have reached a narrow stretch of the ferry cut. The Ropewalk bow watches the far bank.","steps":"Select Oren, choose Assist an ally, then preview Smite on Sera. After confirming the landing, select Sera and shoot the Ropewalk bow two tiles east. Recall the phase to restore the crossing and the shot."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"windscar_road_camp","title":"The guides’ copy","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","high_ground"],"rules":"Lyra has reached the guides’ camp below the ridge. The Ravine patrol and Switchback outrider arrive at the end of this player phase.","steps":"Have Lyra wait at the camp to recover a tonic and leave a copy of the order. Keep Sera outside the arriving patrol’s reach or cover the southern approach with Bram."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
@@ -173,6 +174,7 @@ const SETUPS=[
  {"id":"reed_south_approach","title":"Below the toll chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra reaches the winch below the toll chain. The old deck is upright. Tarin is one square behind her.","steps":"Have Lyra lower the floodgate deck. Move Tarin across the two new bridge tiles and challenge the Towpath guard on the far bank."},
  {"id":"reed_flour_wagons","title":"The mill stair landing","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The ferry slate opened the landing. A watch stands beside the wagons, and Lyra is next to them.","steps":"End the player phase with Lyra beside the wagons. End the next phase to see them reach shelter. Start again, move Lyra west along the path and end the phase to see the detention."},
  {"id":"reed_millrace_orders","title":"An order for the charcoal road","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","tactical_rewind"],"rules":"Lyra is at the millrace winch. Sera is one tile north and can reach the copyhouse as soon as the deck comes down. The Lock-road collector arrives this enemy phase.","steps":"Lower the deck with Lyra. Send Sera to the copyhouse and finish her action to recall the collector. The false order sends the Greywood Lantern patrol to the charcoal road two phases late. Recall the phase to try missing the deadline."},
+ {"id":"reed_toll_lamp","title":"A light at the tollhouse","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","tactical_rewind"],"rules":"Lyra is at the unlit toll lamp beyond the north bridge. Renn and the steps lie in fog to the east.","steps":"Select Lyra and wait to light the lamp. Sera can see the stairs and move through the newly scouted ground. Recall the phase to close the shutters again."},
  {"id":"kingsroad_quay","title":"The quay register","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Bram has reached the end of the southern towpath on turn four. A Quay watch bow covers the register. The Crown relief rider is due at the end of this player phase.","steps":"Send Bram to the register and finish his action to turn the signal and recall the rider. Leave the book untouched and end the phase to see the rider arrive instead."},
  {"id":"kingsroad_freight","title":"Both orders for the flour","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Bram is on the west bank of the weigh-yard. The East toll escort is due this enemy phase. Sera has a longbow and can challenge the bow covering the far landing.","steps":"Use Sera’s longbow from the opposite bank. Send Bram across the lower bridge and have him wait at the freight orders. Try leaving the orders unread to see the escort arrive."},
  {"id":"spell_exertion","title":"The cost of thunder","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["spell_exertion"],"rules":"Tarin has six HP and a Thunder folio. The road mage carries a lighter Gale folio. Ivo has reached Tarin’s shoulder.","steps":"Check Tarin’s forecast against the mage. It allows one cast at three HP. Try healing Tarin first to afford a second cast, or cast now and then inspect his reach."},
@@ -686,7 +688,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not game.Treasure.chests(level).any(func(site):
     return site.id=="impounded_warrants" and game.Winch.point(site.position)==Vector2i(30,16) and site.chest.get("delivery",{}).get("token")==game.Outcomes.token(setup.chapter-1,"@raid_east_toll_chest")):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
- if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk"]:
+ if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Cinderford" or level.map.size()<16 or level.map[0].length()<24 or level.deployment<4:return false
   if not ["lyra","oren","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)==0):return false
@@ -694,6 +696,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="cinderford_ropewalk":
    if level.map.size()!=20 or level.map[0].length()!=30:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="pell_ropewalk" and site.get("escort",{}).has("refuge")):return false
+   if not level.enemies.any(func(enemy):return enemy.get("name","")=="Ropewalk bow"):return false
+  if id=="cinderford_smite":
+   if level.map.size()!=20 or level.map[0].length()!=30 or level.map[15][23]!="~":return false
    if not level.enemies.any(func(enemy):return enemy.get("name","")=="Ropewalk bow"):return false
   if id=="cinderford_ferry":
    if not level.get("site_scenes",[]).any(func(site):return site.id=="ferry_slate" and Vector2i(site.position[0],site.position[1])==Vector2i(20,13)):return false
@@ -740,7 +745,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not level.get("site_scenes",[]).any(func(site):return site.id=="eda_wheel" and site.has("escort")):return false
   elif size!=Vector2i(30,22) or not level.get("site_scenes",[]).any(func(site):return site.id=="kiln_lamp" and site.get("signal_light",false)):return false
  if id==GREYWOOD_RAIN.id and not has_greywood_rain(game):return false
- if id in ["reed_south_approach","reed_flour_wagons","reed_millrace_orders"]:
+ if id in ["reed_south_approach","reed_flour_wagons","reed_millrace_orders","reed_toll_lamp"]:
   var level=game.authored_chapters[setup.chapter]
   if level.place!="Reed Crossing" or level.deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter:return false
   var size=Vector2i(level.map[0].length(),level.map.size())
@@ -750,6 +755,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not ["mara","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
    if size!=Vector2i(32,22) or not level.site_scenes.any(func(site):return site.id=="millrace_orders" and site.get("stop_reserve","")=="Lock-road collector"):return false
    if not level.site_scenes.any(func(site):return site.id=="millrace_deck" and site.has("floodgate")):return false
+  if id=="reed_toll_lamp":
+   if size!=Vector2i(32,22) or not game.Fog.supports_fog(level):return false
+   if not level.site_scenes.any(func(site):return site.id=="reed_toll_lamp" and site.get("signal_light",false)):return false
+   if not ["oren","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="reed_flour_wagons":
    if game.recruit_templates.get("mara",{}).get("join",99)>setup.chapter:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="flour_wagons" and site.has("escort")):return false
@@ -932,7 +941,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","ivo","recruit_tem"]
   for member in game.roster:
    if member.id=="ivo" and not game.equip(member,game.StaffArts.TETHER_ITEM):return false
- if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk"]:game.deployed=["lyra","oren","sera","ivo"]
+ if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite"]:game.deployed=["lyra","oren","sera","ivo"]
  if id in ["aqueduct_cistern","aqueduct_tailrace"]:game.deployed=["lyra","petra","bram","sera"]
  if id=="aqueduct_tailrace":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"embassy_road_camp"))
  if id in ["starfall_bell","starfall_east_grille"]:game.deployed=["lyra","noor","galen","sera"]
@@ -1079,6 +1088,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","mara","sera","tarin"]
   game.story_seen.append(game.Outcomes.token(0,"ferry_slate"))
  if id=="reed_millrace_orders":game.deployed=["lyra","mara","sera","tarin"]
+ if id=="reed_toll_lamp":game.deployed=["lyra","oren","sera","tarin"]
  if id=="kingsroad_quay":game.deployed=["lyra","bram","faye","ivo"]
  if id=="kingsroad_freight":
   game.deployed=["lyra","bram","sera","ivo"]
@@ -1365,6 +1375,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.civilian_tiles.pell_ropewalk=[23,14]
   game.turn=4
   game.rewind.begin_phase(game)
+ elif id=="cinderford_smite":
+  var placements={"lyra":Vector2i(24,14),"oren":Vector2i(23,13),"sera":Vector2i(23,14),"ivo":Vector2i(22,13)}
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+  for enemy in game.living("enemy"):
+   enemy.ai="guard"
+   if enemy.name=="Ropewalk bow":enemy.x=25;enemy.y=16
+  game.rewind.begin_phase(game)
  elif id=="windscar_packet":
   var placements={"lyra":Vector2i(13,13),"silas":Vector2i(14,12),"bram":Vector2i(15,12),"sera":Vector2i(14,10)}
   game.dispatch={"carrier":"silas"}
@@ -1445,6 +1463,12 @@ static func start(game,id: String,seed_value: int) -> bool:
  elif id=="reed_millrace_orders":
   var placements={"lyra":Vector2i(25,12),"sera":Vector2i(25,11),"mara":Vector2i(24,12),"tarin":Vector2i(11,4)}
   game.turn=8;game.phase="enemy";game.bring_in_enemy_waves();game.phase="player";game.turn=9
+  for member in game.living("player"):
+   var tile=placements[member.id];member.x=tile.x;member.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
+  game.rewind.begin_phase(game)
+ elif id=="reed_toll_lamp":
+  var placements={"lyra":Vector2i(8,4),"oren":Vector2i(7,5),"sera":Vector2i(6,2),"tarin":Vector2i(7,3)}
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"

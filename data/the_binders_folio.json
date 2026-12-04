@@ -10,18 +10,6 @@
     "outro": "The clasp comes loose. The Binder tears out the last leaf and takes the company with it.",
     "tactical_brief": "The near well draws a road across the blot and lights the far side. You can also go around it. Farther north, the engraver’s well lights the upper bank for two turns. Look for the longbow before crossing. Draw a door through the lower wall to reach the crooked well. The Rubric guard can erase the straight north road. Beyond the fold, two wells share blue ink. The index has its own supply."
   },
-  "opening_crossing": {
-    "blot": [[8, 8], [9, 8], [8, 9], [9, 9], [8, 10], [9, 10]],
-    "well": {
-      "id": "blotted_line",
-      "position": [7, 10],
-      "floodgate": {"direction": "east", "length": 2, "light_radius": 3},
-      "lines": [
-        {"speaker": "narrator", "text": "{visitor} puts the brush where the road ends. As the stroke takes hold, light spreads up to the bend."},
-        {"speaker": "lyra", "text": "Cover the crossing. Anyone on the far bank can follow the line back to us."}
-      ]
-    }
-  },
   "engravers_well": {
     "id": "engravers_well",
     "position": [13, 4],

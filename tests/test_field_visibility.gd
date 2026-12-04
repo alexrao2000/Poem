@@ -196,7 +196,8 @@ func verify_folio_sites():
  var renderer=Scenery.new();renderer.landscape(field,game)
  var fixtures=field.get_children().filter(func(node):return node.has_meta("scouting_tile"))
  var well=fixtures.filter(func(node):return node.get_meta("scouting_tile")==point)[0]
- assert(fixtures.size()==4 and not well.visible and not field.get_node("MarginalLantern").visible)
+ assert(fixtures.size()==5 and not well.visible and not field.get_node("MarginalLantern").visible)
+ assert(fixtures.any(func(node):return node.get_meta("scouting_tile")==Vector2i(7,10) and node.visible))
  assert(field.get_node("InkWell").visible,"The desk's decorative inkwell is always part of the scenery")
  var height_at=func(tile):return .08 if game.terrain(tile)=="=" else 0.0
  game.Fog.draw(field,game,height_at)
@@ -350,7 +351,7 @@ func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
  assert(app.markers.get_node("UnscoutedGround")==wash)
  var before=game.save_data("battle").duplicate(true)
  var opening=game.Fog.sight(game)
- var destination=Vector2i(9,8)
+ var destination=Vector2i(9,7)
  var projected=game.Fog.movement_sight_preview(game,guide,destination,opening)
  assert(game.pos(keeper) in projected and well in projected)
  app.cursor_visible=true;app.cursor_tile=destination-Vector2i.RIGHT

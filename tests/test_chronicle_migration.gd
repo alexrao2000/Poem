@@ -37,7 +37,7 @@ func verify_campaign_expansion(compiled: Dictionary,previous: Dictionary):
   standard.chapter=index;harder.chapter=index
   if index<previous.content.chapters.size():
    prior.chapter=index
-   if index in [2,11]:
+   if index in [1,2,11]:
     prior.start_battle()
     var previous_battle=prior.save_data("battle")
     var resumed=Rules.new(compiled.content)
@@ -45,7 +45,10 @@ func verify_campaign_expansion(compiled: Dictionary,previous: Dictionary):
     var positions=func(game):return game.units.map(func(unit):return [unit.id,game.pos(unit),int(unit.hp),unit.acted])
     assert(positions.call(resumed)==positions.call(prior))
     assert(resumed.info().map==standard.chapters_for_save(previous_battle)[index].map)
-    if index==2:
+    if index==1:
+     assert(standard.board_size()==Vector2i(32,22) and standard.Fog.supports_fog(standard.info()))
+     assert(resumed.board_size()==Vector2i(25,18) and not resumed.Fog.supports_fog(resumed.info()))
+    elif index==2:
      assert(resumed.board_size()==Vector2i(20,16) and not resumed.info().get("rain",{}).get("shrouds_sight",false))
     else:
      assert(standard.board_size()==Vector2i(34,23),"New campaigns use the expanded Valley")
@@ -120,7 +123,7 @@ func verify_roads_chronicle(app,normal_disk: String):
  for chapter in app.game.content.chapters.size():
   var field=Rules.new(app.game.content);field.chapter=chapter;field.trials.flags.fog=app.game.trials.flags.fog
   if field.Fog.active(field):fog_fields.append(field.info().place)
- assert(fog_fields==["Greywood","Kingsroad","Glass Harbor","Windscar Pass","Needle Weir","West Beacon","Drowned Archive"])
+ assert(fog_fields==["Reed Crossing","Greywood","Kingsroad","Glass Harbor","Windscar Pass","Needle Weir","Pale Weir","West Beacon","Drowned Archive"],str(fog_fields))
  var path=app.campaign_save_path()
  assert(path==app.save_path+".roads-between" and not FileAccess.file_exists(path))
  press(app,"Deploy company  >");await finish_presentation(app)

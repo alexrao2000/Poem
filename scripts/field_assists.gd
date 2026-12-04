@@ -1,6 +1,7 @@
 extends RefCounted
 ## Adjacent ally actions. Displacing a carrier also displaces their passenger.
-const LABELS={"teach_lesson":"Teach","give_passenger":"Hand over","take_passenger":"Take over","pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","withdraw":"Covering withdrawal","refresh":"Dance","supply":"Give tonic"}
+const LABELS={"teach_lesson":"Teach","give_passenger":"Hand over","take_passenger":"Take over","pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","smite":"Smite","withdraw":"Covering withdrawal","refresh":"Dance","supply":"Give tonic"}
+const SMITE_CLASSES=["Knight","Corsair"]
 
 static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
  var commands: Array[String]=[]
@@ -17,10 +18,28 @@ static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
   var beyond=game.pos(ally)*2-game.pos(actor)
   if game.travel_cost(ally,game.terrain(beyond))>0 and game.at(beyond)==null:commands.append("shove")
   if game.travel_cost(ally,game.terrain(game.pos(actor)))>0 and game.travel_cost(actor,game.terrain(game.pos(ally)))>0:commands.append("swap")
+ if not smite_path(game,actor,ally).is_empty():commands.append("smite")
  if not withdrawal(game,actor,ally).is_empty():commands.append("withdraw")
  if game.trials.flags.dance and actor.job=="Duelist" and ally.job!="Duelist" and ally.acted:commands.append("refresh")
  if game.trials.flags.trade_tonics and actor.potions>0 and ally.potions<2:commands.append("supply")
  return commands
+
+static func smite_path(game,actor: Dictionary,ally: Dictionary) -> Array[Vector2i]:
+ if not game.trials.flags.smite or actor.team!="player" or actor.job not in SMITE_CLASSES or ally.team!=actor.team:return []
+ if not game.can_act(actor) or ally.hp<=0 or game.distance(actor,ally)!=1:return []
+ var from=game.pos(ally)
+ var step=from-game.pos(actor)
+ var middle=from+step;var landing=middle+step
+ var bounds=Rect2i(Vector2i.ZERO,game.board_size())
+ if not bounds.has_point(landing) or game.at(game.pos(actor))!=actor or game.at(from)!=ally:return []
+ for member in [actor,ally]:
+  if member.get("airborne",false) or game.movement_allowance(member)<=0:return []
+ for tile in [middle,landing]:
+  if not game.Fog.known(game,tile) or game.at(tile)!=null:return []
+ var ground=game.terrain(middle)
+ if ground!="~" and game.travel_cost(ally,ground)<=0:return []
+ if game.travel_cost(ally,game.terrain(landing))<=0:return []
+ return [from,middle,landing]
 
 static func withdrawal(game,actor: Dictionary,ally: Dictionary) -> Dictionary:
  if not game.trials.flags.covered_retreat or actor.team!="player" or ally.team!="player":return {}
@@ -62,6 +81,7 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
   "swap":
    place(game,actor,end)
    place(game,ally,start)
+  "smite":place(game,ally,smite_path(game,actor,ally).back())
   "withdraw":
    place(game,actor,start*2-end)
    place(game,ally,start)

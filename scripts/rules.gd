@@ -133,6 +133,8 @@ func _init(campaign: Dictionary={}):
 		content.battle_revisions={}
 		for signature in ["659aa3c80481e86e0e8659b9704230746f51834db4324297054d6b5213f8150b","c5673b5ed261a6c9888ff40c4fd759cf79c296479ece0727f42cd06cbd80ebb3","07c512efc6da5f3f2f5d12b8b59ad57aabd7b44b3dcf591a0320f2fbd65a76f4"]:
 			content.battle_revisions[signature]=reed_legacy
+		content.battle_revisions["92dee1d663c5cd9c54d7f10dc7e06db7e379f1a812eb10e2361402c858283776"]={
+			"chapter":1,"fields":reed_before_toll_lamp(content.chapters[1])}
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
@@ -1539,6 +1541,13 @@ func chapters_for_save(data) -> Array:
 	var chapters=authored_chapters.duplicate()
 	chapters[revision.chapter]=chapters[revision.chapter].merged(revision.fields,true)
 	return chapters
+
+static func reed_before_toll_lamp(level: Dictionary) -> Dictionary:
+	var map=level.map.duplicate()
+	map[4]=".....~~.f.ppoppppp.ppp..fp~~hf.f"
+	var sites=level.site_scenes.filter(func(site):return site.id!="reed_toll_lamp")
+	var brief: String=level.tactical_brief.replace(" In fog, light the toll lamp just beyond the bridge to see Renn's position.","")
+	return {"map":map,"site_scenes":sites,"fog_enabled":false,"tactical_brief":brief}
 
 func migrate_chronicle_save(data):
 	var previous_ids=content.get("prior_charter_signatures",[])

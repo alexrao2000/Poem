@@ -679,6 +679,7 @@
       "route_note": "Three generations of ferrymen have measured the crossing with the same chain. The old chart gives its length to the link.",
       "route_position": [0.25, 0.61],
       "score_theme": "reed_crossing",
+      "fog_enabled": true,
       "objective": "seize",
       "boss": "Tollmaster Renn",
       "intro": "Mara’s boats cannot pass the chain towers. Take the eastern tollhouse before the river closes.",
@@ -688,7 +689,7 @@
         "...+.~~.......p..fhf.hff#f..ff.h",
         "ppppp==ppp#...p.......f..p..ff.h",
         ".....~~...#ppppppp.ff...fp.ffhhf",
-        ".....~~.f.ppoppppp.ppp..fp~~hf.f",
+        ".....~~.p.ppoppppp.ppp..fp~~hf.f",
         ".....~~...#pppp##p#f.pp.fp~~hfff",
         ".....~~.+.p...p##p...pp..p~~f.hf",
         "..f..==ppp#ppppppp.f..p.fp==pppf",
@@ -808,8 +809,19 @@
         {"position": [31, 18], "name": "Lock-road collector", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 9, "arrival_phase": "enemy"}
       ],
       "hard_enemies": [{"position": [23, 8], "name": "Mill stair relief", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 4, "arrival_phase": "enemy"}],
-      "tactical_brief": "Take the northern bridge to Renn, or send a group down the towpath toward the flour wagons. The millrace winch bypasses the bow on the north bridge. Reach the toll copyhouse before enemy phase nine to recall the Lock-road collector. If Pell reached the ferry slip, Ropewright’s lane under Positions starts two fighters beside the lower deck.",
+      "tactical_brief": "Take the northern bridge to Renn, or send a group down the towpath toward the flour wagons. In fog, light the toll lamp just beyond the bridge to see Renn's position. The millrace winch bypasses the bow on the north bridge. Reach the toll copyhouse before enemy phase nine to recall the Lock-road collector. If Pell reached the ferry slip, Ropewright’s lane under Positions starts two fighters beside the lower deck.",
       "site_scenes": [
+        {
+          "id": "reed_toll_lamp",
+          "position": [8, 4],
+          "name": "Toll lamp",
+          "signal_light": true,
+          "signal_radius": 5,
+          "lines": [
+            {"speaker": "narrator", "text": "{visitor} pulls the toll lamp's shutter open. Beyond the bridge, a second chain runs right up to the tollhouse door."},
+            {"speaker": "lyra", "text": "There’s Renn. Get a bow across while we can see the steps."}
+          ]
+        },
         {
           "id": "lower_towpath_deck",
           "position": [4, 11],

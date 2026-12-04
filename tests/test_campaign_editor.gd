@@ -1831,7 +1831,7 @@ func verify_starting_sight(app):
  assert(not editor.level().has("fog_range") and tome.encode()==authored)
  assert(editor.grid.starting_sight==ordinary)
  var previous_sight=editor.grid.starting_sight.duplicate()
- editor.level().deployment_positions[0]=[8,8]
+ editor.level().deployment_positions[0]=[8,7]
  editor.changed()
  assert(not editor.grid.starting_sight.is_empty() and editor.grid.starting_sight!=previous_sight)
  preview.button_pressed=false
@@ -1841,7 +1841,7 @@ func verify_starting_sight(app):
  var unaltered=tome.encode()
  assert(ink_access.visible and not ink_access.button_pressed and editor.grid.ink_access.is_empty())
  ink_access.button_pressed=true
- assert(editor.grid.ink_access.size()==3 and editor.grid.ink_access.values().count("opening")==3)
+ assert(editor.grid.ink_access.size()==4 and editor.grid.ink_access.values().count("opening")==4)
  ink_access.button_pressed=false
  assert(editor.grid.ink_access.is_empty() and tome.encode()==unaltered)
  verify_crossing_reserve_editor(editor,tome)
@@ -1897,7 +1897,7 @@ func verify_readiness_tile(editor,tome):
  await process_frame;await process_frame;await process_frame
  assert(editor.book.get_current_tab_control().name=="Battle")
  assert(editor.grid.has_focus() and editor.grid.cursor==Vector2i(22,12))
- assert(editor.grid.ink_access=={Vector2i(22,12):"blocked"} and tome.encode()==before)
+ assert(editor.grid.ink_access=={Vector2i(7,10):"opening",Vector2i(22,12):"blocked"} and tome.encode()==before)
  assert(editor.book.get_current_tab_control().scroll_vertical>0)
  print("PASS: campaign readiness jumps to the isolated well with the ink access overlay and leaves the authored chapter intact")
 

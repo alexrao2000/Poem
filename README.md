@@ -131,7 +131,7 @@ Enable **Scouting reports** under **Options → Campaign** to record last sighti
 
 **Begin the chronicle** preselects the 26-chapter **The Roads Between**. The second half, **The Common Charter**, follows the company from a flood evacuation to a struggle over control of the valley’s crossings. Six recruits join across three new sections, with early relief arrivals when permadeath and section restarts are enabled.
 
-**Fog and scouting** starts enabled at Greywood, Kingsroad, Glass Harbor, Windscar Pass, West Beacon, Needle Weir and the Drowned Archive in a new Roads Between run. Use a Ranger or **Raise lantern** to spot hidden enemies. You can turn the rule off in Campaign options.
+**Fog and scouting** starts enabled at Reed Crossing, Greywood, Kingsroad, Glass Harbor, Windscar Pass, Needle Weir, Pale Weir, West Beacon and the Drowned Archive in a new Roads Between run. Use a Ranger or **Raise lantern** to spot hidden enemies. At Reed Crossing, finish an action at the toll lamp just past the northern bridge to reveal Renn. You can turn the rule off in Campaign options.
 
 **Continue The Roads Between** opens its local save. A save from the first 13 chapters resumes in place, and a completed 13-chapter run resumes at **The Lower Flood** in Chapter 14. Older save codes can also be imported from the title. Choose **Poem · 12 chapters** in the chronicle selector to start the shorter route.
 
@@ -153,7 +153,7 @@ In the linked Folio, an ink tide reaches the northern landings on enemy phase fi
 
 ### Standalone chapters
 
-Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. Inspect a scouted inkwell with the pointer or map cursor to see the planned crossing. Stand on the well and choose **Draw an ink road**. The action paints a crossing three tiles long, and either army can use it. The outer margins also connect the banks.
+Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. On turn one, move Lyra one tile east to the first inkwell. Hover over **Draw an ink road** to preview the new path and the ground it will reveal. Spend Lyra’s action to paint the road and uncover the guard at the bend. Either army can use the crossing. The outer margins also connect the banks.
 
 Fog and scouting starts enabled. Rangers see five tiles and most allies see three. Hover over or focus **Raise lantern** to preview the tiles it would uncover. Activating it spends the selected unit’s action to extend their sight by three tiles through the enemy phase. Once an inkwell is in sight, **Next site** or **J** finds it and the terrain card explains which road it paints. Finish an action on the marginal lantern to open it and spot foes up to five tiles away for the rest of the battle. The chapter has its own continue slot on the title screen.
 

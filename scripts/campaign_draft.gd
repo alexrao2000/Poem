@@ -292,16 +292,32 @@ func load_roads_between_template():
  data.recruits.append_array(expansion.recruits)
  data.bonds.append_array(expansion.bonds)
 
-func load_storybook_template():
+func load_storybook_template(include_opening_crossing=true):
  data=new_document(false)
  data.title="The Unwritten Road"
  data.settings.fog=true;data.settings.engineering=true
  var tome=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unwritten_road.json"))
  var endings=tome.epilogues
+ var crossing=tome.opening_crossing
  tome.erase("epilogues")
+ tome.erase("opening_crossing")
  data.chapters[0].merge(tome,true)
+ if include_opening_crossing:
+  var first=data.chapters[0]
+  add_folio_opening_crossing(first.level,crossing)
+  first.level.tactical_brief=crossing.brief
+  first.opening[1].text=crossing.hint
+  first.opening[1].when_absent[0].text=crossing.hint
  for recruit in data.recruits:
   if endings.has(recruit.id):recruit.ending=endings[recruit.id]
+ return crossing
+
+func add_folio_opening_crossing(level: Dictionary,crossing: Dictionary):
+ for coords in crossing.blot:
+  var tile=Rules.Winch.point(coords)
+  var row: String=level.map[tile.y]
+  level.map[tile.y]=row.substr(0,tile.x)+"~"+row.substr(tile.x+1)
+ level.site_scenes.append(crossing.well)
 
 func load_last_margin_template():
  data=new_document(false)
@@ -311,7 +327,7 @@ func load_last_margin_template():
  data.chapters[0].merge(leaf,true)
 
 func load_binders_folio_template():
- load_storybook_template()
+ var opening_crossing=load_storybook_template(false)
  var folio=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_binders_folio.json"))
  data.title=folio.title
  for rule in folio.rules:data.settings[rule]=true
@@ -324,11 +340,7 @@ func load_binders_folio_template():
  first.level.site_scenes.append(folio.paper_door)
  first.level.site_scenes.append(folio.engravers_well)
  first.level.site_scenes.append_array(folio.shared_wells)
- for coords in folio.opening_crossing.blot:
-  var tile=Rules.Winch.point(coords)
-  var road_row: String=first.level.map[tile.y]
-  first.level.map[tile.y]=road_row.substr(0,tile.x)+"~"+road_row.substr(tile.x+1)
- first.level.site_scenes.append(folio.opening_crossing.well)
+ add_folio_opening_crossing(first.level,opening_crossing)
  for reserve in first.level.enemies+first.level.hard_enemies:
   if folio.summoners.has(reserve.name):reserve.summon_caster=folio.summoners[reserve.name]
  var second=data.chapters[insert_chapter(0,false)]

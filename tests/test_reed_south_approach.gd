@@ -55,8 +55,30 @@ func run():
  world.queue_free();await process_frame
  verify_wagons(game,edition)
  verify_millrace(edition)
+ verify_toll_lamp(edition)
  print("PASS: expanded Reed Crossing, lower deck, permanent causeway, carried ferry-slate bridge, saved wagon journey and both wagon outcomes")
  quit()
+
+func verify_toll_lamp(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"reed_toll_lamp",5210))
+ var lyra=unit(game,"lyra")
+ var lamp=game.site_events_at(Vector2i(8,4))[0]
+ var renn=unit(game,"enemy_0")
+ assert(lamp.id=="reed_toll_lamp" and game.Fog.active(game) and not game.Fog.signal_lit(game,lamp))
+ assert(renn not in game.Fog.enemies(game))
+ assert(game.complete_site_scene(lamp).is_empty())
+ assert(game.wait_unit(lyra))
+ assert(game.complete_site_scene(lamp).lit)
+ assert(renn in game.Fog.enemies(game))
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ assert(resumed.Fog.signal_lit(resumed,lamp) and resumed.Fog.known(resumed,game.pos(renn)))
+ assert(resumed.rewind.use(resumed) and not resumed.Fog.signal_lit(resumed,lamp))
+ assert(not resumed.Fog.known(resumed,game.pos(renn)))
+ resumed.trials.flags.fog=false
+ assert(not resumed.Fog.active(resumed) and resumed.Fog.known(resumed,game.pos(renn)))
+ print("PASS: the toll lamp reveals Renn, persists in the battle save, and loses sight on recall")
 
 func verify_wagons(game,edition):
  game.chapter=1

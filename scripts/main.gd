@@ -317,7 +317,7 @@ func tactical_field_ambience() -> String:
 	return "valley-table" if level.get("presentation","")=="valley_table" else FieldAudio.location_track(level)
 
 func reset_ui():
-	field_audio.select(tactical_field_ambience() if screen in ["battle","reading_orders","triage","field_assists","withdrawal","emergency_evacuation","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
+	field_audio.select(tactical_field_ambience() if screen in ["battle","reading_orders","triage","field_assists","withdrawal","smite","emergency_evacuation","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units","phase_losses","battle_route"] else "")
 	objective_label=null
 	battle_header=null
 	portraits.expression_textures.clear()
@@ -983,6 +983,9 @@ func roads_between_campaign() -> Dictionary:
 		reed_legacy.fields.enemies[0].name=draft.data.chapters[reed_legacy.chapter].level.enemies[0].name
 		for signature in ["1fdf50d7bd74c350d82dd3e1824c44f8c6387f03757cbbd60969d5ccb94b655c","4d9e862b31a31daf953eaf7f359518b32c8950893e57b5ef2d47df3430d0aa8e","44f601ccf01ca7f232473ad33aca52b8b0e53a7b0c419d5a42909b3889d04c91"]:
 			roads_between_template.content.battle_revisions[signature]=reed_legacy
+		var reed_index: int=reed_legacy.chapter
+		roads_between_template.content.battle_revisions["854d7472f7e5904acee94d708305d98ae3fcfa2b823f5c5abcce3f03a8cdd3ea"]={
+			"chapter":reed_index,"fields":Rules.reed_before_toll_lamp(roads_between_template.content.chapters[reed_index])}
 		var drowned_archive_legacy={
 			"chapter":draft.index_for("archive"),
 			"fields":JSON.parse_string(FileAccess.get_file_as_string("res://data/drowned_archive_legacy.json"))}
@@ -1129,6 +1132,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("63a5ca0d2ed32f5cc57e1997270adad26259d02feb3d4844659d7a1677dae897")
 		roads_between_template.content.prior_charter_signatures.push_front("4c69a59071297c4bdf9e5faa0b2f77eddc3b37f1c46b879b3e664b4994211c1b")
 		roads_between_template.content.prior_charter_signatures.push_front("74456925e7e04b70987586ab539a55f2f122625753d3dc58786adcdd7d891bf9")
+		roads_between_template.content.prior_charter_signatures.push_front("16435ca1aa2cdbbfa2830a436b8c23e5b79d036274b81d2dfcdd3c6b011f722a")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -1140,13 +1144,20 @@ func storybook_campaign() -> Dictionary:
 		draft.load_storybook_template()
 		storybook_template=draft.compile()
 		storybook_template.content.prior_charter_signatures=[
+			"651d98cb5110621440897ff0179144efd8aac3ded07dfa899e988825bbe78d05",
 			"d2e7e9d49cb8c2022d8774d5af1bdc34f43d8969c06c9ee80156846997bef933",
 			"1c30ff0a40bf1f82b4b16e5c7c7324230e67eb249c35cab0e846cb468afa09c2",
 			"8daf1b35f434454570a209f4ec88d4142bad91945c95198df4a5b2ccc9698595",
 			"d0c6a47d435dd2f670d8d45f36d6245e90368fab5f6366089f6628e739eaca61",
 		]
+		var unblotted: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/the_unwritten_road.json")).level
+		var old_opening={"chapter":0,"fields":{
+			"map":unblotted.map,"site_scenes":unblotted.site_scenes,"tactical_brief":unblotted.tactical_brief}}
+		storybook_template.content.battle_revisions={}
+		for signature in ["a522b5dd5fcec348069f99f27458922b3f2876f9116cd8462a5e7bb1f1416b1b","dd39e9eec3c38c8882634e3cd5624e98ef2ddea1053ee9114067a413292acffe"]:
+			storybook_template.content.battle_revisions[signature]=old_opening
 		storybook_template.title_slot=".unwritten-road"
-		storybook_template.title_briefing="The Binder has folded the company into his manuscript. Cross the river and find him at the book’s clasp."
+		storybook_template.title_briefing="The Binder has folded the company into his manuscript. Paint the road back into the page and find him at the book’s clasp."
 		storybook_template.featured_rules=tome_field_rules()
 	return storybook_template.duplicate(true)
 
@@ -1193,7 +1204,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.featured_rules.engineering.text="At an ink well, spend an action to draw a road or a door. Both armies can use the new passage."
 	var roads=roads_between_campaign()
 	roads.settings.fog=true
-	roads.title_briefing="Scout through fog from Greywood to the Drowned Archive. Raise a lantern or open a signal shutter to see farther."
+	roads.title_briefing="Scout through fog from Reed Crossing to the Drowned Archive. Raise a lantern or open a signal shutter to see farther."
 	roads.featured_rules={"fog":{}}
 	return {"The Roads Between":roads,"The Unwritten Road":storybook_campaign(),
 		"The Last Margin":last_margin_template.duplicate(true),"The Binder’s Folio":binders_folio_template.duplicate(true)}
@@ -2361,7 +2372,7 @@ func update_side(presentation_sight=null):
 			if at_archive_lamp and not at_primary:
 				wait_button.name="OpenArchiveLamp";wait_button.tooltip_text="Spend this action to keep the surrounding tiles in sight."
 			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
-				button_in(side,"Assist an ally",show_field_assists,busy)
+				button_in(side,"Assist an ally",show_field_assists,busy).name="FieldAssists"
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
 			if selected.weapon=="staff" and not game.Conditions.muted(game,selected):label_in(side,"Heal %d HP · range %s. Click an injured ally."%[game.healing_power(selected),game.range_text(selected)],16,GOLD)
 		var conditions=[];var condition_help=[]
@@ -2959,8 +2970,8 @@ func _unhandled_input(event):
 		close_phase_losses();get_viewport().set_input_as_handled();return
 	if screen=="debug_tools" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		show_options(options_return);get_viewport().set_input_as_handled();return
-	if screen=="withdrawal" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
-		close_withdrawal_forecast();get_viewport().set_input_as_handled();return
+	if screen in ["withdrawal","smite"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+		close_field_assist_forecast();get_viewport().set_input_as_handled();return
 	if screen in ["credits","campaign_rules"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
 		interface_audio.cue("back");show_title();get_viewport().set_input_as_handled();return
 	if screen in ["model","arena_preview"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
@@ -7477,6 +7488,9 @@ func show_field_assists():
 		if commands.is_empty():continue
 		label_in(panel,ally.name+" · "+game.class_name_for(ally),22,GOLD)
 		for command in commands:
+			if command=="smite":
+				button_in(panel,"Smite",show_smite_forecast.bind(ally)).name="PlanSmite_"+ally.id
+				continue
 			if command=="withdraw":
 				button_in(panel,FieldAssists.LABELS[command],show_withdrawal_forecast.bind(ally)).name="PlanWithdrawal_"+ally.id
 				continue
@@ -7523,7 +7537,7 @@ func show_withdrawal_forecast(ally: Dictionary):
 	label_in(frame,selected.name+" spends an action.",17)
 	var confirm=InterfaceSkin.primary(button_in(frame,"Withdraw together",perform_withdrawal.bind(ally)))
 	confirm.name="ConfirmWithdrawal"
-	button_in(frame,"Return to assists",close_withdrawal_forecast).grab_focus()
+	button_in(frame,"Return to assists",close_field_assist_forecast).grab_focus()
 	highlight(game.Fog.sight(game))
 	var preview=Node3D.new();preview.name="WithdrawalPreview";markers.add_child(preview)
 	MapOverlay.tiles(preview,[plan.leader_to],Color(.27,.74,.68,.54),.039,"LeaderLanding",map_height)
@@ -7533,7 +7547,7 @@ func show_withdrawal_forecast(ally: Dictionary):
 	var points=[map_position(plan.leader_to),map_position(plan.ally_from)+Vector3.UP*1.1]
 	map_navigation.frame_action(points,frame.get_parent().get_global_rect())
 
-func close_withdrawal_forecast():
+func close_field_assist_forecast():
 	show_field_assists()
 	highlight()
 
@@ -7541,7 +7555,7 @@ func perform_withdrawal(ally: Dictionary):
 	if busy or selected==null or not action_save_ready():return
 	var leader=selected
 	var plan=FieldAssists.withdrawal(game,leader,ally)
-	if plan.is_empty():close_withdrawal_forecast();return
+	if plan.is_empty():close_field_assist_forecast();return
 	var before=game.Fog.sight(game) if game.Fog.active(game) else null
 	if not FieldAssists.apply(game,leader,ally,"withdraw"):return
 	busy=true;skip_combat=false
@@ -7566,6 +7580,66 @@ func perform_withdrawal(ally: Dictionary):
 	show_battle()
 	if before==null:show_notice("Withdrew together.")
 	await finish_action(before,"Withdrew together.")
+
+func show_smite_forecast(ally: Dictionary):
+	if busy or selected==null:return
+	var path=FieldAssists.smite_path(game,selected,ally)
+	if path.is_empty():return
+	screen="smite";reset_ui()
+	var frame=menu_panel(375,false,294,true)
+	frame.get_parent().name="SmiteForecast"
+	var destination: Vector2i=path.back()
+	var across_water=game.terrain(path[1])=="~"
+	label_in(frame,"Smite",28,GOLD)
+	var move_text="%s crosses the water to (%d, %d)." if across_water else "%s moves two tiles to (%d, %d)."
+	label_in(frame,move_text%[ally.name,destination.x,destination.y],20)
+	var action=ally.name+" has already acted." if ally.acted else ally.name+" can still act." if ally.get("moved",false) else ally.name+" can still move and act."
+	label_in(frame,selected.name+" spends an action. "+action,17)
+	var passenger=game.DeathDoor.passenger(game,ally)
+	if passenger!=null:label_in(frame,passenger.name+" goes with "+ally.name+".",18)
+	InterfaceSkin.primary(button_in(frame,"Confirm Smite",perform_smite.bind(ally))).name="ConfirmSmite"
+	button_in(frame,"Return to assists",close_field_assist_forecast).grab_focus()
+	highlight(game.Fog.sight(game))
+	var preview=Node3D.new();preview.name="SmitePreview";markers.add_child(preview)
+	MapOverlay.tiles(preview,[destination],Color(.27,.74,.68,.54),.039,"SmiteLanding",map_height)
+	MapOverlay.route(preview,[path.front(),destination],map_height)
+	var points=[map_position(path.front())+Vector3.UP*1.1,map_position(destination)]
+	map_navigation.frame_action(points,frame.get_parent().get_global_rect())
+
+func perform_smite(ally: Dictionary):
+	if busy or selected==null or not action_save_ready():return
+	var leader=selected
+	var path=FieldAssists.smite_path(game,leader,ally)
+	if path.is_empty():close_field_assist_forecast();return
+	var before=game.Fog.sight(game) if game.Fog.active(game) else null
+	var across_water=game.terrain(path[1])=="~"
+	var height=.62 if across_water else .30
+	if not FieldAssists.apply(game,leader,ally,"smite"):return
+	busy=true;skip_combat=false
+	show_battle(before)
+	if not checkpoint_action("smite"):show_battle();return
+	battle_hint.text="Tab · Skip Smite";arrange_battle_hint()
+	var from: Vector2i=path.front()
+	var to: Vector2i=path.back()
+	var helper=unit_nodes.get(leader.id)
+	if is_instance_valid(helper):helper.act_toward(from,game.pos(leader))
+	var figure=unit_nodes.get(ally.id)
+	if is_instance_valid(figure):
+		figure.position=map_position(from)
+		figure.face_step(to-from)
+		map_facings[ally.id]=figure.player.facing
+		var start=figure.position;var finish=map_position(to)
+		var motion=create_tween()
+		motion.tween_method(func(weight: float):
+			if is_instance_valid(figure):figure.position=start.lerp(finish,weight)+Vector3.UP*height*sin(PI*weight)
+			,0.0,1.0,.36)
+		play_sfx("guard")
+		await combat_wait(motion)
+	var message=ally.name+" reached the far bank." if across_water else ally.name+" moved two tiles."
+	skip_combat=false;busy=false
+	show_battle()
+	if before==null:show_notice(message)
+	await finish_action(before,message)
 
 func show_triage(focus_patient: Dictionary={}):
 	if selected==null or not game.can_act(selected):return
