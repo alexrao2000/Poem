@@ -58,11 +58,15 @@ class OrderStrip extends Control:
   caption=text_node("ORDER",Color("685b43"))
   var planned=[]
   var first_draw=attack.get("first_draw",false)
+  var quick=attack.get("quick_volley",false)
   if first_draw:planned.append(b)
   for i in attack.get("opening_hits",1):planned.append(a)
   if attack.has("support"):planned.append(attack.support)
-  if not first_draw and attack.counter and not attack.get("break_on_hit",false):planned.append(b)
+  var counter_after_opening=not first_draw and attack.counter and not attack.get("break_on_hit",false)
+  if counter_after_opening and not quick:planned.append(b)
+  var followup_start=planned.size()
   for i in attack.get("followup_hits",1 if attack.double else 0):planned.append(a)
+  if counter_after_opening and quick:planned.append(b)
   if attack.counter and not attack.get("break_on_hit",false) and counter.double:planned.append(b)
   var exertion=attack.has("cast_cost") or counter.has("cast_cost") or attack.get("support",{}).has("cast_cost")
   var contingency="If able" if exertion else "If both survive"
@@ -72,6 +76,7 @@ class OrderStrip extends Control:
    var unit=planned[i];order.append(unit.id)
    var chip=text_node("%d · %s"%[i+1,unit.name],Color("fff2d3"))
    if i==0 and first_draw:chip.tooltip_text="%s counters before the attack with First draw."%unit.name
+   if quick and i==followup_start:chip.tooltip_text="Quick volley brings the follow-ups before the counter."
    if unit.has("range"):chip.tooltip_text="%s assists · %d damage · %d%% hit"%[unit.name,unit.damage,unit.hit]
    chip.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    chip.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -190,6 +195,10 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
   if index==1 and attack.get("first_draw",false):
    if note_text!="First hit guarded":note_text="First draw"
    var explanation="This Duelist counters before the attack. Break can stop a later counter."
+   card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
+  if index==0 and attack.get("quick_volley",false):
+   if note_text==rules.class_name_for(unit):note_text="Quick volley";note_color=Color("375f4b")
+   var explanation="This Ranger shoots their follow-up arrows before the counter."
    card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   if available and result.get("stand_fast",false):
    if note_text==rules.class_name_for(unit):

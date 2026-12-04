@@ -454,7 +454,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, covering withdrawal, capture with surrender terms | — |
-| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, Measured guard, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, Measured guard, Quick volley, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
 | Map pressure | Timed defenses, divided standards, staggered enemy reserves, interceptable reinforcements, signal-linked allied arrivals, independent local patrols, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
@@ -480,6 +480,12 @@ Watch for the two separating arcs at contact and **Guard broken · No counter** 
 Enable **Measured guard** in Campaign rules, or teach it to an individual Knight with **Assign combat skills**. A defending Knight who holds position suppresses follow-up strikes from both fighters, including the extra counter from **Stand fast**. Opening consecutive strikes, ordinary counters and support strikes keep their place in the order. Sleep prevents the guard.
 
 Try **Hold the mill road** in Debug at Mill Gate. Tem’s Ash recurve can fire its two opening arrows at the Mill watch. The watch can counter, and his guard stops Tem’s second volley. Farther south, leave Sable in place to hold the Grain cart rider to one throw on enemy phase. Campaign authors can enable the rule for a custom chronicle.
+
+## Quick volley
+
+Enable **Quick volley** in Campaign rules or teach it to a Ranger with **Assign combat skills**. A Ranger who initiates at half HP or below shoots any earned follow-up arrows before the ordinary counter. Adjacent support strikes still follow the opening arrows. **First draw** takes priority and **Measured guard** can prevent the follow-up. Weapon uses and the normal speed requirement still apply. Both armies can use the skill.
+
+Try **Before the spear comes back** in Debug at Mill Gate. Tem’s Ash recurve fires two opening arrows. With Quick volley on, the follow-up comes next and can finish the watch before the spear comes back. Recall before ending the phase and turn the rule off to put the counter between the two volleys.
 
 ## Command range
 

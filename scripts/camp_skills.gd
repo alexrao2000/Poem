@@ -9,6 +9,7 @@ const BOOK={
  "stand_fast":{"name":"Stand fast","text":"A Knight who stays put and begins a defense above half HP can counter twice.","job":"Knight"},
  "measured_guard":{"name":"Measured guard","text":"Hold position as a defending Knight to stop either fighter’s follow-ups. Opening consecutive strikes still apply.","job":"Knight"},
  "first_draw":{"name":"First draw","text":"At half HP or below, a sword Duelist takes their first legal counter before the attack.","job":"Duelist","weapon":"sword"},
+ "quick_volley":{"name":"Quick volley","text":"When a Ranger initiates at half HP or below, their follow-up arrows come before the ordinary counter.","job":"Ranger","weapon":"bow"},
  "second_wind":{"name":"Second wind","text":"Once per player phase, defeat a foe on a solo attack to move and act again.","promotions":["sword_dancer","outrider","pathfinder"]},
  "long_sight":{"name":"Long sight","text":"Hold position on your turn to shoot one tile farther with a bow. The extended shot has 20 less accuracy.","promotions":["sharpshooter"]},
  "slip_through":{"name":"Slip through","text":"Move through visible ordinary foes while traveling alone. Finish on an open tile.","job":"Duelist"},

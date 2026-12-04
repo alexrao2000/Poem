@@ -1120,6 +1120,9 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	elif include_support and not use_art and trials.flags.support_strikes:
 		var shot=SupportStrikes.partner_shot(self,a,b)
 		if not shot.is_empty():form.support=shot
+	if a.team==phase and a.team!=b.team and form.counter and form.followup_hits>0 and not form.has("first_draw") \
+			and a.hp*2<=a.max_hp and Skills.eligible(a,"quick_volley") and Skills.known(self,a,"quick_volley"):
+		form.quick_volley=true
 	if b.team=="enemy" and not Press.part(b) and not discord and not form.has("support") and not form.has("encircle") and Skills.second_wind_ready(self,a):
 		form.second_wind=true
 	return form
@@ -1200,12 +1203,11 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 		if f.break_on_hit and not broken and hit.damage>0 and b.hp>0:
 			hit.weapon_break=true;broken=true
 	if f.has("support") and b.hp>0 and a.hp>0 and (not first_draw or result.size()>1):result.append(SupportStrikes.resolve(self,f.support,b))
+	var quick=f.get("quick_volley",false)
+	if quick:result.append_array(resolve_followups(a,b,f.followup_hits,discord,true))
 	if not first_draw and not broken and can_attack(b,a,discord):result.append(strike(b,a))
 	if a.hp>0 and b.hp>0:
-		if f.double:
-			for swing in f.followup_hits:
-				if b.hp<=0 or not can_attack(a,b,discord):break
-				result.append(strike(a,b))
+		if not quick:result.append_array(resolve_followups(a,b,f.followup_hits,discord))
 		var defensive_followup=exchange_forecast[b.id].get("stand_fast",false) or (not f.double and attack_speed(b)-attack_speed(a)>=4)
 		if not broken and not f.has("measured_guard") and defensive_followup and can_attack(b,a,discord):result.append(strike(b,a))
 	if f.get("exposes_guard",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.damage>0):
@@ -1231,6 +1233,15 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 		Pair.record_exchange(self,unit,result)
 		supports.earn(self,unit)
 	result[0].exchange_forecast=exchange_forecast
+	return result
+
+func resolve_followups(a: Dictionary,b: Dictionary,count: int,discord: bool,quick=false) -> Array:
+	var result=[]
+	for swing in count:
+		if not can_attack(a,b,discord):break
+		var hit=strike(a,b)
+		if quick and swing==0:hit.quick_volley=true
+		result.append(hit)
 	return result
 
 func award_xp(u: Dictionary, amount: int):

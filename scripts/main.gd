@@ -2277,6 +2277,8 @@ func update_side(presentation_sight=null):
 			var response_cost=int(counter.get("cast_cost",0))
 			if f.get("first_draw",false):
 				counter_note="First draw · Foe counters before your attack."
+			elif f.get("quick_volley",false):
+				counter_note="Quick volley · Counter after your follow-ups."
 			elif f.counter:
 				counter_note="Counter if both survive."
 				if f.break_on_hit:
@@ -4802,6 +4804,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			caption.show_line("%s  ·  −%d HP"%[event.combat_art,event.art_cost],"finish")
 		elif event.has("encircle"):caption.show_line("ENCIRCLE","finish")
 		elif event.get("first_draw",false):caption.show_line("FIRST DRAW · "+unit.name,"revival")
+		elif event.get("quick_volley",false):caption.show_line("QUICK VOLLEY · "+unit.name,"finish")
 		elif event.has("long_sight"):caption.show_line("LONG SIGHT","finish")
 		elif magic_edge:caption.show_line("LAMPLIGHT EDGE","finish")
 		var blocked=event.hit and event.damage<=0
@@ -4967,7 +4970,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("last_ward",false) or guard_break or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.has("long_sight") or magic_edge:caption.hide()
+		if event.get("last_ward",false) or guard_break or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or event.has("long_sight") or magic_edge:caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -8292,6 +8295,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("venom",false):cue_text="VENOM · "+cue_text
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
 		if event.get("first_draw",false):cue_text="First draw · "+cue_text
+		if event.get("quick_volley",false):cue_text="Quick volley · "+cue_text
 		if event.has("long_sight"):cue_text="Long sight · "+cue_text
 		if event.has("edge_spell"):cue_text="Magic edge · "+cue_text
 		if event.get("last_ward",false):cue_text="Last ward · "+cue_text

@@ -166,6 +166,7 @@ const SETUPS=[
  {"id":"mill_second_wind","title":"Ride for the leases","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","second_wind","canto","durability","tactical_rewind"],"rules":"Outrider Jory can clear the wounded Mill watch and ride again. The east deck is down and the tally detail arrives this enemy phase.","steps":"Move Jory five tiles east to the winch and attack the Mill watch one tile north. After Second wind, ride across to the leases and wait to stop the tally detail. Use Phase recall and turn the rule off to compare his shorter mounted retreat."},
  {"id":"mill_lamplight","title":"The edge of the lamplight","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","weapon_break","pavise","tactical_rewind"],"rules":"Arden carries the Lamplight blade. At two tiles its edge tests the Mill watch’s resistance. Up close it has the usual sword matchup and must get past his shield.","steps":"Select Arden and target the Mill watch two tiles east. Recall the phase and move Arden one tile closer to compare the ordinary cut. The watch can answer from either square."},
  {"id":"mill_measured_guard","title":"Hold the mill road","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["measured_guard","consecutive","durability","tactical_rewind"],"rules":"The Mill watch is holding his ground. Tem can fire both opening arrows, and the watch can still answer once. Farther south, the Grain cart rider is poised to attack Sable.","steps":"Select Tem and inspect the Mill watch two tiles east. End the player phase with Sable in place to see her hold the road. Toggle Measured guard off to compare both exchanges."},
+ {"id":"mill_quick_volley","title":"Before the spear comes back","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["quick_volley","consecutive","durability","tactical_rewind"],"rules":"Tem is wounded. He has time to loose his follow-up arrows before the Mill watch can answer with a spear.","steps":"Select Tem and target the Mill watch two tiles east. If all four arrows land, they finish the watch before the reply. Recall before ending the phase and turn Quick volley off to compare the order."},
  {"id":"scribe_ferry_annex","title":"One more boat","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The late ferry clerk is one step from the annex. Bram is close enough to guard her, and the warrant runner is waiting on the other side.","steps":"End the phase with Bram beside Nessa to see her reach shelter. In a fresh copy, move Bram away before ending the phase and see what the warrant runner does."},
  {"id":"scribe_annex_skiff","title":"The skiff before the bell","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","field_ferries","tactical_rewind"],"rules":"Three enemy phases remain. Bram is at the annex skiff. Nessa is one square south, and the warrant runner is on the far bank.","steps":"Select Bram and choose Ferry with Nessa. Guard her last three steps to the annex. If she gets there, the Outlying levy patrol arrives two phases later at Mill Gate."},
  {"id":"scribe_escort_hold","title":"Stay for the last ferry","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"Tem has reached the kitchen stile. The other readings are filed, Lyra holds the writing room, and Nessa is two steps from shelter with Bram beside her.","steps":"Have Tem wait at the stile and end the phase. Choose Hold for the escort, then keep Bram by Nessa for another enemy phase. Compare with Finish the defense. March to Mill Gate to see whether Nessa opened the southern plank."},
@@ -705,7 +706,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="mill_second_wind" and not level.enemies.any(func(unit):return unit.name=="Mill watch"):return false
   if id=="mill_lamplight" and not level.enemies.any(func(unit):
    return unit.name=="Mill watch" and game.Winch.point(unit.position)==Vector2i(9,7) and unit.item=="javelin"):return false
- if id=="mill_measured_guard":
+ if id in ["mill_measured_guard","mill_quick_volley"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Mill Gate" or level.deployment<MILL_GUARD_COMPANY.size():return false
   var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
@@ -1174,7 +1175,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","recruit_jory","recruit_meret","recruit_arden"]
   var arden=game.roster.filter(func(unit):return unit.id=="recruit_arden")[0]
   if not game.equip(arden,"lamplight_blade"):return false
- if id=="mill_measured_guard":
+ if id in ["mill_measured_guard","mill_quick_volley"]:
   game.deployed.assign(MILL_GUARD_COMPANY.keys())
   var tem=game.roster.filter(func(unit):return unit.id=="recruit_tem")[0]
   if not game.equip(tem,"recurve"):return false
@@ -1982,7 +1983,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
   game.rewind.begin_phase(game)
- elif id=="mill_measured_guard":
+ elif id in ["mill_measured_guard","mill_quick_volley"]:
   for unit in game.living("player"):
    var tile=MILL_GUARD_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
   for unit in game.living("enemy"):unit.ai="guard"
@@ -1992,6 +1993,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   var rider=game.at(Vector2i(13,13))
   tem.speed=maxi(tem.speed,watch.speed+8)
   rider.speed=maxi(rider.speed,sable.speed+8)
+  if id=="mill_quick_volley":
+   tem.hp=mini(int(tem.max_hp)/2,game.forecast(watch,tem).damage)
+   watch.hp=mini(watch.max_hp,4*game.forecast(tem,watch).damage)
   game.rewind.begin_phase(game)
  elif id in ["mill_east_lease","mill_second_wind"]:
   var placements={"lyra":Vector2i(14,6),"recruit_jory":Vector2i(21,11),"recruit_meret":Vector2i(22,12),"recruit_arden":Vector2i(22,11)}
