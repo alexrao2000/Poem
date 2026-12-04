@@ -20,6 +20,7 @@ func run():
   var library=Models.new("");library.catalog={"characters":{"lyra":studies[gender]}}
   var actor=library.build(world,rules.units[0],Vector3.ZERO);assert(actor!=null and library.issues.is_empty());await process_frame
   actor.set_process(false);actor.travel_contact.connect(func(index):events.append(index))
+  await verify_published_grip(actor)
   for scale_value in [.75,1.0,1.4]:
    actor.scale=Vector3.ONE*scale_value
    for turn in [0.0,PI*.5,PI]:
@@ -79,5 +80,22 @@ func run():
    assert(app.game.save_data("battle")==state and app.game.rng.state==seed)
  assert(live_dust>0)
  await Shutdown.dispose(app);await process_frame
- print("PASS: ",samples," eased authored approaches across rates/scales/headings, stationary/reverse/teleport behavior, measured stance slip ",max_slip," m, invalid stride fallback, four real cinematic foot/dust contacts and unchanged simulation")
+ print("PASS: ",samples," eased authored approaches across rates/scales/headings, a grip synchronized with the published skin pose, stationary/reverse/teleport behavior, measured stance slip ",max_slip," m, invalid stride fallback, four real cinematic foot/dust contacts and unchanged simulation")
  quit()
+
+func verify_published_grip(actor):
+ var rig: Skeleton3D=actor.stride_skeleton
+ var hand=rig.get_node("WeaponHand") as BoneAttachment3D
+ var motion=actor.pose("advance",.01)
+ await motion.finished
+ await process_frame
+ var seen=[hand.transform]
+ var record_pose=func():seen[0]=rig.get_bone_global_pose(hand.bone_idx)
+ rig.skeleton_updated.connect(record_pose)
+ var start=hand.transform
+ actor.advance_stride(actor.stride_length*.24)
+ assert(hand.transform.is_equal_approx(seen[0]),"Sampling the stride must leave the grip at the last pose published to the skin.")
+ await process_frame
+ await process_frame
+ assert(hand.transform.is_equal_approx(seen[0]) and not start.is_equal_approx(seen[0]),"The sword follows the new wrist when the skeleton publishes its pose.")
+ rig.skeleton_updated.disconnect(record_pose)

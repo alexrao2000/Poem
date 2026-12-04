@@ -1,5 +1,6 @@
 extends Node3D
 # Presentation adapter for authored scenes. The simulation owns all combat outcomes.
+# Travel leaves weapon attachments to the deferred update that publishes the skin pose.
 const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
 var pose_name="idle"
 var kind="sword"
@@ -140,7 +141,6 @@ func advance_stride(travelled: float):
  player.advance(absf(travelled/world_length)*(mapping.to-mapping.from))
  player.seek(lerpf(mapping.from,mapping.to,stride_phase),true,true);player.pause()
  if portrait_art!=null:portrait_art.motion.held_progress=stride_phase
- refresh_skeleton()
  for step in range(crossings):travel_contact.emit(contact_index);contact_index+=1
 
 func ground_contact_position() -> Vector3:
@@ -223,7 +223,7 @@ func pose(key: String,duration=.18) -> Tween:
  player.play_section(mapping.clip,mapping.from,mapping.to,0.0 if reversing else minf(.06,seconds*.25),-speed if reversing else speed,reversing)
  player.seek(mapping.to if reversing else mapping.from,true,true)
  if key=="advance" and stride_length>0:player.pause()
- refresh_skeleton()
+ else:refresh_skeleton()
  pose_tween=create_tween()
  if contact!=null:
   pose_tween.tween_property(contact,"influence",1.0 if key=="strike" and contact.has_target else 0.0,seconds)
