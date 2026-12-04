@@ -141,7 +141,7 @@ The atlas used in briefings becomes the battlefield twice. Chapter 12 asks the c
 
 Choose **Enter the Binder’s Folio** on the title screen to play three manuscript battles as one story. The Binder traps Lyra’s company in an illustrated tome. Use Sera or a hand lantern to scout ahead, then move a unit onto an inkwell. Hover over **Draw an ink road** or focus it with the keyboard to see the tiles it will uncover. The command spends the unit’s action to paint a crossing either army can use. The span and its landing stay visible while the road is open. Your company and its experience carry over to the next page. Restoring the names at the index well opens a narrow crossing in **The Last Margin** and changes who makes it out of the book. Fog, walls that block sight, field engineering and evacuation start enabled. The chronicle has its own continue slot. A completed two-chapter save resumes before The Unbound Cover.
 
-In the opening battle, move Lyra one tile east to the first well. Spend its only charge to **Paint east** and reveal the guard at the bend, or **Paint north** to approach through the grove. **One stroke at the bend** in Debug lets you try both with Phase recall.
+In the opening battle, move Lyra one tile east to the first well. Spend its only charge to **Paint east** and reveal the guard at the bend, or **Paint north** to draw a road with folded paper cover toward the grove. Grounded units from either army get Cover 2 and Avoid +10 on the blue span. **One stroke at the bend** in Debug lets you try both with Phase recall.
 
 Enable **Paper runners** under **Battlefield rules** to fold a scout out of the manuscript once per battle. Spend a Warden’s action to place it on a clear adjacent square. The runner can move, see two tiles, and draw an ink road or door that same phase. One hit tears it. The company can leave it behind when it escapes. Try **A runner in the margin** in Debug to start with Ivo just south of the first inkwell.
 
@@ -159,7 +159,7 @@ In the linked Folio, an ink tide reaches the northern landings on enemy phase fi
 
 ### Standalone chapters
 
-Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. On turn one, move Lyra one tile east to the first inkwell. Hover over **Draw an ink road** to preview the new path and the ground it will reveal. Spend Lyra’s action to paint the road and uncover the guard at the bend. Either army can use the crossing. The outer margins also connect the banks.
+Choose **Begin the chronicle → The Unwritten Road · 1 chapter**. The Binder traps the company on a 32 × 22 manuscript spread. On turn one, move Lyra one tile east to the first inkwell. Hover over **Paint east** or **Paint north** to preview the route and the ground it will reveal. Either army can use the crossing. The outer margins also connect the banks.
 
 Fog and scouting starts enabled. Rangers see five tiles and most allies see three. Hover over or focus **Raise lantern** to preview the tiles it would uncover. Activating it spends the selected unit’s action to extend their sight by three tiles through the enemy phase. Once an inkwell is in sight, **Next site** or **J** finds it and the terrain card explains which road it paints. Finish an action on the marginal lantern to open it and spot foes up to five tiles away for the rest of the battle. The chapter has its own continue slot on the title screen.
 

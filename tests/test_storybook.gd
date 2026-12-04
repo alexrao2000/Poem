@@ -596,7 +596,7 @@ func check_enemy_ink_eraser():
 
 func check_opening_crossing():
  for linked in [false,true]:verify_opening_crossing(linked)
- print("PASS: both opening editions offer one ink charge for two routes, reveal the guard only on the east road, and preserve the choice through transfer and recall")
+ print("PASS: both opening editions preserve the fog split, movement and paper cover through saves and recall")
 
 func verify_opening_crossing(linked: bool):
  var draft=Draft.new()
@@ -634,6 +634,7 @@ func verify_opening_crossing(linked: bool):
  assert(keeper not in game.Fog.ink_road_preview(game,grove,game.board_size(),before))
  assert(game.Winch.lower(game,painter,crossing.id).id==crossing.id and painter.acted)
  assert(span.all(func(tile):return game.terrain(tile)=="="))
+ assert(span.all(func(tile):return game.terrain_profile(tile).cover==0))
  assert(guard in game.Fog.enemies(game))
  assert(game.reachable(ally,{},5)[landing]==5 and game.reachable(guard,{},5)[well]==5)
  var restored=Rules.new(compiled.content)
@@ -645,9 +646,37 @@ func verify_opening_crossing(linked: bool):
  painter=restored.at(Vector2i(6,10))
  assert(restored.move_unit(painter,well))
  assert(restored.Winch.lower(restored,painter,grove.id).id==grove.id)
- assert(restored.Winch.water_span(grove).all(func(tile):return restored.terrain(tile)=="="))
+ var sheltered=restored.Winch.water_span(grove)
+ assert(sheltered.all(func(tile):return restored.terrain(tile)=="=" and restored.terrain_profile(tile)==Rules.SHELTERED_INK))
  assert(restored.terrain(span[0])=="~" and restored.Winch.ink_spent_elsewhere(restored,crossing))
  assert(not restored.Fog.known(restored,keeper))
+ assert(restored.reachable(restored.at(Vector2i(6,11)),{},6)[sheltered[0]]==3)
+ assert(restored.import_code(restored.export_code("battle"))=="battle")
+ assert(restored.terrain_profile(sheltered[0])==Rules.SHELTERED_INK)
+ var defender=restored.at(Vector2i(6,11)).duplicate(true)
+ defender.x=sheltered[0].x;defender.y=sheltered[0].y
+ var enemy=restored.at(keeper).duplicate(true)
+ enemy.pow+=15
+ var protected=restored.forecast(enemy,defender,false,false)
+ defender.airborne=true
+ assert(restored.defensive_terrain(defender,sheltered[0]).cover==0)
+ assert(restored.defensive_terrain(enemy,sheltered[0])==Rules.SHELTERED_INK)
+ defender.airborne=false
+ var renderer=preload("res://scripts/scenery.gd").new();renderer.batching_enabled=false
+ var world=Node3D.new();root.add_child(world);renderer.landscape(world,restored)
+ assert(world.has_node(Book.ink_name(sheltered[0])+"/Stroke/PaperCover"))
+ world.free()
+ var context=renderer.combat_context(restored,enemy,defender)
+ assert(context.ink_bridge and context.ink_shelter)
+ var arena=Node3D.new();root.add_child(arena)
+ renderer.battle_landscape(arena,Vector3.ZERO,context)
+ assert(arena.has_node("ArenaPaperCover"))
+ arena.free()
+ restored.Winch.close_ink_road(restored,grove)
+ assert(restored.terrain(sheltered[0])=="~" and restored.terrain_profile(sheltered[0]).cover==0)
+ var exposed=restored.forecast(enemy,defender,false,false)
+ assert(protected.damage==maxi(1,exposed.damage-2) and protected.hit<exposed.hit)
+ assert(restored.rewind.use(restored) and restored.terrain(sheltered[0])=="~")
 
 func check_linked_folio():
  var draft=Draft.new();draft.load_binders_folio_template()

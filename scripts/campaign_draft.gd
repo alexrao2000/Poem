@@ -916,6 +916,7 @@ func site_scenes_valid(scenes) -> bool:
    if gate.has("jog") and (not integer(gate.jog,-1,1) or gate.jog==0):return false
    if gate.has("ink_turns") and not integer(gate.ink_turns,1,Rules.Winch.MAX_INK_TURNS):return false
    if not gate.get("return_well",false) is bool:return false
+   if not gate.get("sheltered",false) is bool:return false
    if gate.has("ink_supply") and (not valid_text(gate.ink_supply,40) or gate.ink_supply.strip_edges().is_empty()):return false
    if gate.has("ink_pigment") and gate.ink_pigment not in Rules.Winch.INK_PIGMENTS:return false
    if gate.has("eraser") and (not valid_text(gate.eraser,80) or gate.eraser.strip_edges().is_empty()):return false
@@ -1320,6 +1321,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    if site.floodgate.has("ink_turns") and not folio:return "Only storybook ink roads can fade."
    if site.floodgate.has("jog") and not folio:return "Only storybook ink roads can bend."
    if site.floodgate.has("ink_pigment") and not folio:return "Only storybook ink roads use a pigment."
+   if site.floodgate.get("sheltered",false) and not folio:return "Only storybook ink roads can provide cover."
    if site.floodgate.has("ink_supply"):
     if not folio:return "Only storybook wells can share an ink supply."
     var supply=site.floodgate.ink_supply

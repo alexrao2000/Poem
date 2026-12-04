@@ -87,11 +87,12 @@ func inspect(game,point: Vector2i,selected=null):
  var known=not limited or seen.has(point)
  var charted=game.scouted_ground.has(point)
  var symbol: String=game.terrain(point) if known else game.scouted_ground.get(point,game.info().map[point.y][point.x])
- var terrain: Dictionary=game.TERRAIN_PROFILES.get(symbol,game.TERRAIN_PROFILES["."])
+ var terrain: Dictionary=game.terrain_profile(point) if known else game.TERRAIN_PROFILES.get(symbol,game.TERRAIN_PROFILES["."])
  var folio=game.info().get("field_setting","")=="storybook"
  icon.texture=Icons.get_icon(symbol)
  heading.text=terrain.name.to_upper()
- if folio and symbol in ["~","="]:heading.text="INK POOL" if symbol=="~" else "INK ROAD"
+ if folio and symbol=="~":heading.text="INK POOL"
+ if folio and symbol=="=" and terrain.cover==0:heading.text="INK ROAD"
  survey.visible=show_survey
  if show_survey:survey.text=Valley.survey_mark(point)
  var move_cost=game.travel_cost(selected if selected!=null else {},symbol)
@@ -220,10 +221,14 @@ func inspect(game,point: Vector2i,selected=null):
  if gates.size()>1 and folio:
   var ready=gates.filter(func(site):return not game.Winch.ink_spent_elsewhere(game,site))
   dialogue.text="Forked inkwell · One stroke\nChoose which bank to reach"
-  if limited:
-   for site in ready:
+  for site in ready:
+   var label=site.floodgate.direction.capitalize()
+   var traits=PackedStringArray()
+   if site.floodgate.get("sheltered",false):traits.append("Cover")
+   if limited:
     var reveal=game.Fog.ink_road_preview(game,site,bounds,seen)
-    dialogue.text+="\n%s · %d newly scouted"%[site.floodgate.direction.capitalize(),reveal.size()]
+    traits.append("%d newly scouted"%reveal.size())
+   if not traits.is_empty():dialogue.text+="\n%s · %s"%[label," · ".join(traits)]
  elif not gates.is_empty():
   var crossing=gates[0]
   var gate=crossing.floodgate
@@ -242,6 +247,7 @@ func inspect(game,point: Vector2i,selected=null):
    var count=signal_preview.size()
    dialogue.text+="\n%s · %d new %s"%[reach,count,"tile" if count==1 else "tiles"]
   if folio and gate.has("ink_turns"):dialogue.text+="\nInk fades on turn %d if clear"%(game.turn+int(gate.ink_turns))
+  if folio and gate.get("sheltered",false):dialogue.text+="\nCover for grounded units"
   if gate.has("ink_supply"):
    if ink_spent:dialogue.text=game.Winch.opening_problem(game,crossing)
    elif game.site_scene_token(crossing) not in game.story_seen:dialogue.text+="\n"+gate.ink_supply+" · One road from these wells"

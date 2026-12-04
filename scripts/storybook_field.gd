@@ -101,8 +101,9 @@ static func build(scenery,parent: Node3D,game):
     return_well.set_meta("scouting_tile",bank)
    if Winch.deck_open(game.chapter,site,game.story_seen):
     var gilded=int(site.floodgate.get("light_radius",0))>0
+    var sheltered=site.floodgate.get("sheltered",false)
     var span=Winch.water_span(site)
-    for index in span.size():ink_path(scenery,parent,span[index],road_marks(site,span,index),gilded,pigment)
+    for index in span.size():ink_path(scenery,parent,span[index],road_marks(site,span,index),gilded,pigment,sheltered)
     if game.trials.flags.ink_blotting:
      var bank=Winch.far_bank(site)
      var blotter=Node3D.new();blotter.name="InkBlotter_"+site.id;parent.add_child(blotter)
@@ -429,7 +430,7 @@ static func road_pigment(site: Dictionary) -> Color:
  var default_color=SHARED_ROAD if site.floodgate.has("ink_supply") else ROAD
  return Winch.INK_PIGMENTS.get(site.floodgate.get("ink_pigment",""),default_color)
 
-static func ink_path(scenery,parent: Node3D,tile: Vector2i,marks: Array[Vector2],gilded: bool,pigment=ROAD):
+static func ink_path(scenery,parent: Node3D,tile: Vector2i,marks: Array[Vector2],gilded: bool,pigment=ROAD,sheltered=false):
  var holder=Node3D.new();holder.name=ink_name(tile);parent.add_child(holder)
  holder.position=Vector3(tile.x,0,tile.y)
  for index in marks.size()-1:
@@ -439,6 +440,27 @@ static func ink_path(scenery,parent: Node3D,tile: Vector2i,marks: Array[Vector2]
   stroke.rotation.y=-step.angle()
   stroke.set_meta("length",step.length())
   paint_strip(scenery,stroke,tile,step.length(),gilded,pigment)
+  if sheltered:
+   var folds=SurfaceTool.new();folds.begin(Mesh.PRIMITIVE_TRIANGLES)
+   for side in [-1,1]:
+    var edge=Vector3(.025,Surface.BRIDGE_HEIGHT,side*.33)
+    shelter_fold(folds,edge,step.length()-.05,.26,side,pigment)
+   ink_mesh(scenery,stroke,folds,"PaperCover")
+
+static func shelter_fold(folds: SurfaceTool,edge: Vector3,length: float,height: float,side: int,pigment: Color):
+ var far=edge+Vector3.RIGHT*length
+ var raised=Vector3(0,height,side*height*.12)
+ var a=edge+raised*.38
+ var b=edge.lerp(far,.34)+raised
+ var c=edge.lerp(far,.78)+raised*.87
+ var d=far+raised*.41
+ var brace=Vector3(0,0,side*height*.44)
+ triangle(folds,edge,a,b,pigment.lightened(.57))
+ triangle(folds,edge,b,c,pigment.lightened(.39))
+ triangle(folds,edge,c,far,pigment.lightened(.50))
+ triangle(folds,far,c,d,pigment.lightened(.63))
+ triangle(folds,edge+brace,b,c,pigment.darkened(.23))
+ triangle(folds,edge+brace,c,far+brace,pigment.darkened(.14))
 
 static func paint_strip(scenery,stroke: Node3D,tile: Vector2i,length: float,gilded: bool,pigment: Color):
  for index in 4:
@@ -466,6 +488,7 @@ static func preview_crossings(parent: Node3D,sites: Array,elevation: Callable):
 
 static func trace_crossing(stroke: SurfaceTool,site: Dictionary,elevation: Callable):
  var span=Winch.water_span(site)
+ var edging=Color("bad9f0") if site.floodgate.get("sheltered",false) else Color("f3b785")
  for index in span.size():
   var tile=span[index]
   var point=Vector3(tile.x,float(elevation.call(tile))+.048,tile.y)
@@ -481,7 +504,7 @@ static func trace_crossing(stroke: SurfaceTool,site: Dictionary,elevation: Calla
      var start=rail+along*dash
      var end=start+along*.27
      Overlay.ribbon(stroke,start,end,.039,0,Color("684152"))
-     Overlay.ribbon(stroke,start,end,.026,.003,Color("f3b785"))
+     Overlay.ribbon(stroke,start,end,.026,.003,edging)
    var crease=first+along*.45
    Overlay.ribbon(stroke,crease-across*.22,crease+across*.22,.016,.003,Color(.93,.66,.48,.56))
  preview_landing(stroke,Winch.far_bank(site),elevation)
@@ -631,12 +654,18 @@ static func fade_crossings(parent: Node3D,span: Array,skip_requested: Callable):
  while fade.is_running() and not skip_requested.call():await parent.get_tree().process_frame
  if fade.is_running():fade.kill()
 
-static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float):
+static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,sheltered=false):
  var paper=page_material(Vector2(34,18),false)
  scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"
  if ink_bridge:
   scenery.block(parent,center+Vector3(0,-.01,-7.2),Vector3(61,.022,12.3),INK).name="ArenaInkRiver"
  arena_lane(scenery,parent,center,ink_bridge)
+ if sheltered:
+  var folds=SurfaceTool.new();folds.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for index in 12:
+   var foot=center+Vector3(-17.8+index*3.0,.009,-2.20)
+   shelter_fold(folds,foot,2.89,.86+(index%3)*.13,-1,Color("496c9a"))
+  ink_mesh(scenery,parent,folds,"ArenaPaperCover")
  var relief=SurfaceTool.new();relief.begin(Mesh.PRIMITIVE_TRIANGLES)
  for index in 8:
   var point=center+Vector3(-29.0+index*8.0,0,-19.0-(index*7)%5)

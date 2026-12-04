@@ -111,6 +111,11 @@ static func blot_token(index: int,site: Dictionary) -> String:
 static func deck_open(index: int,site: Dictionary,seen: Array) -> bool:
  return "site_scene_%d_%s"%[index,site.id] in seen and blot_token(index,site) not in seen
 
+static func sheltered_road_at(game,tile: Vector2i) -> bool:
+ if game.info().get("field_setting","")!="storybook":return false
+ return game.info().get("site_scenes",[]).any(func(site):
+  return site.get("floodgate",{}).get("sheltered",false) and deck_open(game.chapter,site,game.story_seen) and spans_tile(site,tile))
+
 static func ink_deadline_at(game,tile: Vector2i) -> int:
  if game.ink_deadlines.is_empty():return 0
  for site in game.info().get("site_scenes",[]):

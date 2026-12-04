@@ -1201,6 +1201,7 @@ func storybook_campaign() -> Dictionary:
 		draft.load_storybook_template()
 		storybook_template=draft.compile()
 		storybook_template.content.prior_charter_signatures=[
+			"34a5c81b5ec32a391bd84fda6fb1d19bbe165b860744ab1fce45e2b340dfb94f",
 			"3bb2a4b1bc595486dfcd1669d38afd05f210765b9a9159e96d2f3248b8675b4b",
 			"651d98cb5110621440897ff0179144efd8aac3ded07dfa899e988825bbe78d05",
 			"d2e7e9d49cb8c2022d8774d5af1bdc34f43d8969c06c9ee80156846997bef933",
@@ -1251,6 +1252,7 @@ func title_chronicles() -> Dictionary:
 			"revisions":binders_folio_template.content.prior_charter_signatures.duplicate()})
 		binders_folio_template.content.prior_charter_signatures.push_front("2aa016a5351965c247541df3f4bc46c835f3134b385c8d113b3f44eec0a3be69")
 		binders_folio_template.content.prior_charter_signatures.push_front("904f50ee2b90e06c5f295bf7ad96ef77463c35c52366ecbbacffafe23fdfdcde")
+		binders_folio_template.content.prior_charter_signatures.push_front("788465ebbdade6ed8818eee5c701e69cc6142fe5e3590047aba2510b1079430b")
 		binders_folio_template.content.battle_revisions=folio.folio_opening_revisions(binders_folio_template.content.chapters[0],true)
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
@@ -3723,6 +3725,9 @@ func add_crossing_command(floodgate: Dictionary):
 	elif not uncovered.is_empty():
 		if not floodgate.floodgate.has("ink_supply"):lever.tooltip_text=""
 		bind_action_light_preview(lever,uncovered,"InkRoadLightPreview")
+	if ink and not lever.disabled and floodgate.floodgate.get("sheltered",false):
+		var shelter=game.SHELTERED_INK
+		lever.tooltip_text+="\nGrounded units gain Cover %d and Avoid +%d."%[shelter.cover,shelter.avoid]
 
 func show_ink_branch_preview(visible: bool,site: Dictionary,uncovered: Array):
 	if not is_instance_valid(markers):return

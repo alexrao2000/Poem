@@ -892,6 +892,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if field_setting==Storybook.SETTING:
   var attacker_tile=game.terrain(game.pos(a))
   context.ink_bridge=tile=="=" or attacker_tile=="="
+  context.ink_shelter=context.ink_bridge and (game.Winch.sheltered_road_at(game,game.pos(a)) or game.Winch.sheltered_road_at(game,game.pos(b)))
   if tile=="o" or attacker_tile=="o":
    context.folio_gate_side=screen_direction if tile=="o" else -screen_direction
  if theme=="forest" and not tabletop:
@@ -1441,7 +1442,7 @@ func battle_landscape(parent,center,context={}):
  if not nearby_signal.is_empty():
   NightSignal.signal_post(self,parent,center+Vector3(nearby_signal.side*3.3,0,-3.4),1.48,nearby_signal.lit)
  if setting==Storybook.SETTING:
-  Storybook.arena(self,parent,center,context.get("ink_bridge",false),context.get("folio_gate_side",0.0))
+  Storybook.arena(self,parent,center,context.get("ink_bridge",false),context.get("folio_gate_side",0.0),context.get("ink_shelter",false))
   if batching_enabled:batcher.combine(parent)
   return theme
  if setting==MeasuresCourt.SETTING:

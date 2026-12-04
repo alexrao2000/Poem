@@ -2135,6 +2135,15 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     pigment.name="EditorInkPigment"
     pigment.tooltip_text="Colors the well, the brush stroke and the finished road."
     field_label(panel,"Ink pigment",pigment)
+    var shelter=CheckButton.new();shelter.name="EditorShelteredInkRoad"
+    shelter.text="Fold paper cover along the road"
+    shelter.button_pressed=gate.get("sheltered",false)
+    shelter.tooltip_text="Grounded units on the painted span get Cover 2 and Avoid +10. The road still costs one point of movement for either army."
+    shelter.toggled.connect(func(enabled):
+     if enabled:gate.sheltered=true
+     else:gate.erase("sheltered")
+     changed())
+    panel.add_child(shelter)
     var erasers=[""]+Draft.Rules.Winch.eraser_names(layout)
     var assigned=gate.get("eraser","")
     if assigned not in erasers:erasers.append(assigned)

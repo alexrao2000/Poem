@@ -35,6 +35,7 @@ const Watch=preload("res://scripts/local_watch.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
 const RIDGE_TERRAIN=[".","p","h"]
+const SHELTERED_INK={"name":"Sheltered ink road","move":1,"cover":2,"avoid":10,"heal":0}
 const TERRAIN_PROFILES={
  ".":{"name":"Plain","move":1,"cover":0,"avoid":0,"heal":0},
  "p":{"name":"Path","move":1,"cover":0,"avoid":0,"heal":0},
@@ -737,7 +738,9 @@ func pos(u: Dictionary) -> Vector2i:
 	return Vector2i(int(u.x),int(u.y))
 
 func terrain_profile(p: Vector2i) -> Dictionary:
-	return TERRAIN_PROFILES.get(terrain(p),TERRAIN_PROFILES["."])
+	var symbol=terrain(p)
+	if symbol=="=" and Winch.sheltered_road_at(self,p):return SHELTERED_INK
+	return TERRAIN_PROFILES.get(symbol,TERRAIN_PROFILES["."])
 
 func high_ground(tile: Vector2i) -> bool:
 	return trials.flags.high_ground and ridges_by_chapter.get(chapter,{}).has(tile)
