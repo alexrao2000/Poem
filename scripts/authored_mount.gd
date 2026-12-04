@@ -59,7 +59,7 @@ func refresh_reins():
 func begin_pose(key: String,duration: float):
  if transition and transition.is_valid():transition.kill()
  pose_name=key
- if key not in ["windup","critical_windup","strike","critical_strike","recover","throw_windup","critical_throw_windup","throw","critical_throw","throw_recover","evade_recover"] and brace!=Vector3.ZERO:brace=Vector3.ZERO
+ if key not in ["windup","critical_windup","strike","critical_strike","recover","throw_windup","critical_throw_windup","throw","critical_throw","throw_recover","evade_recover","hit_recover"] and brace!=Vector3.ZERO:brace=Vector3.ZERO
  if key=="advance":clock=0.0
  transition=create_tween();transition.tween_property(self,"gait_weight",1.0 if key=="advance" else 0.0,maxf(.001,duration)).set_trans(Tween.TRANS_SINE)
 func set_clock(value: float):

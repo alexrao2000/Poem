@@ -94,6 +94,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   await check_jory_strike(actor,rig,true)
   await check_jory_throw(actor,rig)
   await check_jory_dodge(actor,rig)
+  await check_jory_recoil(actor,rig)
  if id=="recruit_arden":await check_arden_cut(actor,rig)
  if id in ["recruit_meret","recruit_linnet"]:
   assert(layer.identity.cloak.anchor.visible==not unit.get("promotion","").is_empty(),"Fitted Warden coats replace the base cloak, and promoted Wardens keep theirs")
@@ -606,6 +607,62 @@ func check_jory_throw(actor,rig: Skeleton3D):
   actor.clear_aim()
  actor.rotation.y=0
  await actor.pose("idle",.008).finished
+
+func check_jory_recoil(actor,rig: Skeleton3D):
+ var mount=actor.mount
+ var horse=mount.bones.Horse
+ var grip=rig.get_node("WeaponHand/Grip")
+ var projectile=actor.projectile_source()
+ var hooves=range(4).map(func(index):return mount.bones["HorseFoot"+str(index)])
+ var toe=Mount.LEVEL_HOOF_CENTER-Vector3.UP*Mount.HOOF_RADII.y
+ var hit=actor.poses.braced_hit;var recover=actor.poses.hit_recover
+ assert(hit.clip==JoryMotion.RECOIL and recover.clip==hit.clip and hit.to==recover.from)
+ for side in [-1,1]:
+  actor.rotation.y=side*PI*.5;actor.force_update_transform()
+  await actor.pose("idle",.012).finished
+  if projectile!=null:
+   grip.release_projectile()
+   await actor.pose("idle",.012).finished
+   assert(not projectile.visible and grip.javelin_spent)
+  var planted=hooves.map(func(foot):return foot.to_global(toe))
+  var seat=horse.to_global(Mount.SADDLE_CENTER)
+  var rider=mount.source_rig.global_position
+  var fixed_grip=grip.transform
+  await actor.pose("braced_hit",.012).finished
+  assert(grip.holding and grip.recoil>.98 and not grip.throwing)
+  assert(horse.rotation.x<-.14 and mount.brace.y<-.08 and mount.brace.z>.07)
+  var loaded=mount.brace
+  var returning=actor.pose("hit_recover",.012)
+  assert(mount.brace.distance_to(loaded)<.001 and grip.recoil>.98)
+  await returning.finished
+  assert(mount.brace==Vector3.ZERO and is_zero_approx(grip.recoil))
+  actor.player.stop();actor.player.play(hit.clip);actor.player.pause()
+  var previous=[]
+  for step in range(47):
+   actor.player.seek(step*.01,true,true);actor.refresh_skeleton()
+   assert(grip.transform==fixed_grip and (projectile==null or not projectile.visible))
+   for index in hooves.size():assert(hooves[index].to_global(toe).distance_to(planted[index])<.002)
+   assert((horse.to_global(Mount.SADDLE_CENTER)-seat).distance_to(mount.source_rig.global_position-rider)<.001)
+   var bit=mount.reins.to_local(mount.bones.HorseHead.to_global(Reins.BIT))
+   assert(mount.reins.inputs[1].distance_to(bit)<.001)
+   var originals=grip.arms.solve()
+   assert(grip.arms.minimum_height(rig.global_transform*rig.get_bone_global_pose(rig.find_bone("hand_r")))>actor.position.y+.20)
+   var rein=rig.to_global(rig.get_bone_global_pose(rig.find_bone("hand_l")).origin)
+   assert(rein.distance_to(mount.rein_hand_target())<.012)
+   for foot in ["r","l"]:
+    var ball=rig.to_global(rig.get_bone_global_pose(rig.find_bone("ball_"+foot)).origin)
+    var stirrup=horse.get_node("RightStirrup" if foot=="r" else "LeftStirrup")
+    assert(ball.distance_to(stirrup.global_position+Vector3.UP*.0275)<.002)
+   var solved=grip.arms.chain.map(func(bone):return rig.get_bone_pose_rotation(bone))
+   if not previous.is_empty():
+    for index in solved.size():assert(previous[index].angle_to(solved[index])<.27)
+   previous=solved
+   for index in originals.size():rig.set_bone_pose_rotation(grip.arms.chain[index],originals[index])
+  if projectile!=null:
+   await actor.pose("throw_windup",.012).finished
+   assert(projectile.visible and grip.throw_raise==1.0 and not grip.javelin_spent)
+ actor.rotation.y=0
+ await actor.pose("idle",.012).finished
 
 func check_arden_cut(actor,rig: Skeleton3D):
  var feet=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]

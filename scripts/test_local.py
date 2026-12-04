@@ -37,9 +37,10 @@ for name in SUITES:
     # The model preference suite plays 24 full 3D exchanges at normal speed.
     # The enemy support suite plays recovery with every staff and several Rider exchanges at normal speed.
     # Campaign settings opens a fresh deployment for each switch with permadeath on and off.
-    # The Charter and exported-package suites play multiple full exchanges.
+    # The Charter suite plays full exchanges for multiple reactions per promotion.
+    # The exported-package suite also plays combat at normal speed.
     timeout = {"campaign_settings": 300, "model_preferences": 180,
-               "enemy_combat_support": 180, "staff_arts": 180, "charter_encounters": 150,
+               "enemy_combat_support": 180, "staff_arts": 180, "charter_encounters": 210,
                "export": 150}.get(name, 90)
     try:
         result = run_engine(command, cwd=ROOT, timeout=timeout)

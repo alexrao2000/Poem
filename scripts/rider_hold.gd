@@ -50,6 +50,10 @@ func fit_limb(limb: Array[int],desired: Transform3D,pole: Vector3):
 func target_pose() -> Transform3D:
  if lance.rider_pose!="down" and lance.holding:
   var grip=super()
+  if lance.recoil>0:
+   grip.origin+=Vector3(-.112,.032,-.079)*lance.recoil
+   grip.basis=Basis.from_euler(Vector3(-.11,-.24,-.18)*lance.recoil)*grip.basis
+   return clear_floor(grip)
   if lance.couch<=0 or lance.throwing:return grip
   grip.origin+=Vector3(-.074,-.066,-.063)*lance.couch
   grip.basis=Basis(Vector3.RIGHT,-.19*lance.couch)*grip.basis

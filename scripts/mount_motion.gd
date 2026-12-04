@@ -13,6 +13,8 @@ const RESPONSE={
  "guard":Vector3(-.035,.010,.026),
  "evade":Vector3(.039,.032,-.070),
  "hit":Vector3(.060,.018,-.083),
+ "braced_hit":Vector3(-.077,.024,-.086),
+ "hit_recover":Vector3(-.018,.008,-.024),
  "critical_hit":Vector3(.085,.031,-.113),
  "down":Vector3(-.040,.017,-.057),
  "victory_flourish":Vector3(.023,-.012,.058),

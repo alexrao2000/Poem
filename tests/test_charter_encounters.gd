@@ -65,6 +65,7 @@ func run():
 			if id=="recruit_tem" and training in ["","sharpshooter"]:await check_bow_exchange(app,patient)
 			if id=="recruit_jory":
 				await check_rider_dodge(app,subject,patient,training)
+				await check_rider_recoil(app,subject,patient,training)
 				await check_rider_exchange(app,patient,training=="iron_lancer")
 			if id=="recruit_arden":
 				await check_arden_recoil(app,subject,patient,training)
@@ -310,6 +311,48 @@ func check_rider_dodge(app,jory: Dictionary,foe: Dictionary,training: String):
 	assert(seen.duck and seen.arrow==arrow and seen.recovery!=skip and seen.counter!=skip)
 	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
 	print("PASS: Jory ducks with all four hooves planted and ", "returns to the map on skip" if skip else "recovers before the counter")
+
+func check_rider_recoil(app,jory: Dictionary,foe: Dictionary,training: String):
+	var ranged=training=="outrider"
+	var skip=training=="iron_lancer"
+	var attacker=foe.duplicate()
+	attacker.job="Ranger" if ranged else "Knight"
+	attacker.weapon="bow" if ranged else "lance"
+	attacker.item="longbow" if ranged else "iron_lance"
+	attacker.x=jory.x+2 if ranged else jory.x-1
+	attacker.y=jory.y
+	var landed={"actor":attacker.id,"target":jory.id,"damage":7,"remaining":jory.hp-7,"hit":true,"crit":false}
+	var reply={"actor":jory.id,"target":attacker.id,"damage":5,"remaining":attacker.hp-(10 if ranged else 5),"hit":true,"crit":false}
+	var exchange=[landed,reply]
+	if ranged:exchange.push_front({"actor":jory.id,"target":attacker.id,"damage":5,"remaining":attacker.hp-5,"hit":true,"crit":false})
+	var state=app.game.save_data("battle").duplicate(true)
+	var seen={"hit":false,"recovery":false,"counter":false,"flight":false}
+	var watch=func():
+		if not app.stage.visible:return
+		var actors=app.stage.get_children().filter(func(node):return node is Rider and node.model.get_meta("company_art","")=="recruit_jory")
+		if actors.is_empty():return
+		var rider=actors[0]
+		var flight=app.stage.get_node_or_null("CombatProjectile")
+		if not seen.hit and flight!=null and flight.kind=="bow":seen.flight=true
+		if rider.pose_name in ["braced_hit","hit_recover"]:
+			assert(rider.player.assigned_animation==JoryMotion.RECOIL and seen.flight==ranged)
+			assert(rider.equipment.holding and not rider.equipment.throwing)
+			if ranged:assert(rider.equipment.javelin_spent and not rider.projectile_source().visible)
+			if rider.pose_name=="braced_hit" and rider.mount.brace.y<-.055:
+				seen.hit=true
+				assert(app.camera.get_viewport().get_visible_rect().has_point(app.camera.unproject_position(rider.socket_position("gaze"))))
+				if skip:app.skip_combat=true
+			if rider.pose_name=="hit_recover":seen.recovery=true
+		if rider.pose_name in ["windup","throw_windup"] and (seen.hit or not ranged):
+			assert(seen.recovery and rider.equipment.recoil==0.0)
+			if ranged:assert(rider.projectile_source().visible and not rider.equipment.javelin_spent)
+			seen.counter=true
+	process_frame.connect(watch)
+	await app.cinematic(jory if ranged else attacker,attacker if ranged else jory,exchange,{jory.id:jory.hp,attacker.id:attacker.hp})
+	process_frame.disconnect(watch)
+	assert(seen.hit and seen.recovery!=skip and seen.counter!=skip)
+	assert(app.game.save_data("battle")==state and app.world.visible and not app.stage.visible)
+	print("PASS: ",training if not training.is_empty() else "Rider"," Jory takes a landed ", "arrow" if ranged else "lance hit"," in the saddle and ", "skips back to the map" if skip else "regains his seat before countering")
 
 func check_rider_exchange(app,foe: Dictionary,critical: bool):
 	var rider=app.selected
