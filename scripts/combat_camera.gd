@@ -139,6 +139,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var aim=attacker.lerp(defender,.66)+Vector3.UP*1.02
   var distance=maxf(3.95,attacker.distance_to(defender)*1.64)
   return {"anchor":aim+Vector3(-direction*.32*distance,.51,.95*distance),"focus":aim,"lens":44.0}
+ if phase=="warden_recoil":
+  var direction=signf(defender.x-attacker.x)
+  var aim=defender+Vector3(direction*.16,1.06,0)
+  return {"anchor":aim+Vector3(-direction*1.28,.44,3.86),"focus":aim,"lens":43.0}
  if not ranged and not mounted and phase in ["windup","release","impact"] and arden_thrust_at(attacker):
   var direction=1.0 if defender.x>=attacker.x else -1.0
   var aim=attacker.lerp(defender,.32 if phase=="windup" else .56)+Vector3.UP*.97
@@ -316,6 +320,10 @@ func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted
   var old_lens=lens
   var old_coverage=subject_coverage
   var next_coverage=Vector2(1,0) if phase=="gesture" else Vector2.ONE
+  if phase=="warden_recoil":
+   next_coverage=Vector2.ZERO
+   for index in mini(2,subjects.size()):
+    if is_instance_valid(subjects[index]) and subjects[index].position.is_equal_approx(defender):next_coverage[index]=1.0
   if critical and weapon=="bow" and phase=="windup":
    var archer=company_fighter_at(attacker,"recruit_tem","bow")
    if archer!=null:

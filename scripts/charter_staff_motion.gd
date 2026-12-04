@@ -11,6 +11,7 @@ const CLIP="CharterStaffPrayer"
 const BINDING="CharterStaffBinding"
 const REVIVAL="CharterStaffRevival"
 const RECOIL="CharterStaffRecoil"
+const CRITICAL_RECOIL="CharterStaffStagger"
 const EVADE="CharterStaffEvasion"
 const PREPARED=.36
 const RELEASED=.54
@@ -19,6 +20,8 @@ const TREATMENT_END=1.26
 const TREATMENT_RECOVERY=.68
 const RECOIL_PEAK=.20
 const RECOIL_END=.65
+const STAGGER_PEAK=.27
+const STAGGER_END=.91
 const EVADE_CLEAR=.225
 const EVADE_END=.61
 const ARM=["upperarm_l","lowerarm_l","hand_l"]
@@ -103,6 +106,27 @@ const LINNET_RECOIL=[
 ]
 const RECOILS={"recruit_meret":MERET_RECOIL,"recruit_linnet":LINNET_RECOIL}
 
+const MERET_STAGGER=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
+ [.09,Vector3(-.08,-.24,.24),Vector3(-.26,.41,.85),Vector3(.11,.13,-.95),Vector3(.055,-.27,.12),.85,Vector3(.025,-.07,-.08)],
+ [STAGGER_PEAK,Vector3(-.17,-.29,.18),Vector3(.10,.54,.80),Vector3(.23,.11,-1),Vector3(.41,-.30,.13),1.0,Vector3(.058,-.198,-.164)],
+ [.43,Vector3(-.148,-.30,.18),Vector3(.12,.48,.83),Vector3(.20,.16,-1),Vector3(.34,-.235,.10),.96,Vector3(.047,-.180,-.150)],
+ [.62,Vector3(-.055,-.34,.24),Vector3(.12,.11,.91),Vector3(.16,.52,-.81),Vector3(.18,-.085,.04),.71,Vector3(.023,-.093,-.073)],
+ [.76,Vector3(.02,-.37,.21),Vector3(.14,-.33,.87),Vector3(.38,.69,-.47),Vector3(.04,-.025,.015),.35,Vector3(.008,-.029,-.021)],
+ [STAGGER_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
+]
+# Linnet's right foot catches their weight behind the starting stance.
+const LINNET_STAGGER=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO,Vector3.ZERO],
+ [.09,Vector3(.12,-.08,.235),Vector3(-.25,.86,.44),Vector3(.31,-.17,.92),Vector3(-.13,.26,-.072),.86,Vector3(-.028,-.022,-.055),Vector3(.004,.054,-.045)],
+ [STAGGER_PEAK,Vector3(.215,.075,.24),Vector3(-.19,.95,.22),Vector3(.33,-.14,.96),Vector3(-.25,.54,-.17),1.0,Vector3(-.013,-.092,-.206),Vector3(-.020,0,-.23)],
+ [.43,Vector3(.169,.042,.252),Vector3(-.16,.96,.29),Vector3(.32,-.19,.90),Vector3(-.175,.41,-.12),.94,Vector3(-.012,-.092,-.185),Vector3(-.020,0,-.23)],
+ [.62,Vector3(.086,-.19,.24),Vector3(-.27,.65,.68),Vector3(.29,-.37,.84),Vector3(-.041,.17,-.058),.66,Vector3(-.012,-.054,-.106),Vector3(-.015,.051,-.139)],
+ [.76,Vector3(.042,-.28,.14),Vector3(-.02,.37,.93),Vector3(.22,-.39,.90),Vector3(-.02,.057,-.026),.35,Vector3(-.005,-.02,-.034),Vector3(-.007,.021,-.044)],
+ [STAGGER_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO,Vector3.ZERO],
+]
+const STAGGERS={"recruit_meret":MERET_STAGGER,"recruit_linnet":LINNET_STAGGER}
+
 const MERET_EVASION=[
  [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
  [.093,Vector3(-.08,-.13,.19),Vector3(-.22,.78,.54),Vector3(.10,-.38,-.91),Vector3(.127,-.014,-.094),.68,Vector3(.026,-.068,-.042)],
@@ -131,6 +155,8 @@ static func poses(clip=CLIP) -> Dictionary:
   "evade_recover":{"clip":EVADE,"from":EVADE_CLEAR,"to":EVADE_END,"duration":.27},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
   "hit_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_END,"duration":.25},
+  "critical_stagger":{"clip":CRITICAL_RECOIL,"from":0.0,"to":STAGGER_PEAK,"duration":.215},
+  "critical_hit_recover":{"clip":CRITICAL_RECOIL,"from":STAGGER_PEAK,"to":STAGGER_END,"duration":.46},
  }
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> String:
@@ -150,11 +176,12 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> Str
  var binding=author_clip(ready,opened,rig,arm,chest,neck,BINDINGS[id])
  var revival=author_clip(ready,opened,rig,arm,chest,neck,REVIVALS[id])
  var recoil=author_clip(ready,opened,rig,arm,chest,neck,RECOILS[id],hips,legs)
+ var stagger=author_clip(ready,opened,rig,arm,chest,neck,STAGGERS[id],hips,legs)
  var evade=author_clip(ready,opened,rig,arm,chest,neck,EVASIONS[id],hips,legs)
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
  var library=player.get_animation_library("")
- for variant in [[CLIP,prayer],[BINDING,binding],[REVIVAL,revival],[RECOIL,recoil],[EVADE,evade]]:
+ for variant in [[CLIP,prayer],[BINDING,binding],[REVIVAL,revival],[RECOIL,recoil],[CRITICAL_RECOIL,stagger],[EVADE,evade]]:
   if library.add_animation(variant[0],variant[1])!=OK:return "Could not add the Charter staff clip: "+variant[0]
  return ""
 
@@ -199,7 +226,9 @@ static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: 
     rig.set_bone_pose_position(hips,rig.get_bone_pose_position(hips)+parent*key[4])
     for index in legs.size():
      var foot=feet[index]
-     Pose.place_foot(rig,legs[index],foot[0],foot[1],foot[2])
+     var marker: Transform3D=foot[0]
+     if index==1:marker.origin+=key[5]
+     Pose.place_foot(rig,legs[index],marker,foot[1],foot[2])
    var tilt: Vector3=key[2]
    Pose.turn(rig,chest,Basis.from_euler(tilt))
    Pose.turn(rig,neck,Basis.from_euler(Vector3(tilt.x*.27,-tilt.y*.43,-tilt.z*.41)))
@@ -230,9 +259,10 @@ static func sample_key(gesture: Array,time: float,rest: Basis) -> Array:
   var start=rest if from[5]==0.0 else palm_basis(from[2],from[3])
   var finish=rest if to[5]==0.0 else palm_basis(to[2],to[3])
   var shift=from[6].lerp(to[6],progress) if from.size()>6 else Vector3.ZERO
+  var step=from[7].lerp(to[7],progress) if from.size()>7 else Vector3.ZERO
   return [from[1].lerp(to[1],progress),start.slerp(finish,progress),
-   from[4].lerp(to[4],progress),lerpf(from[5],to[5],progress),shift]
- return [Vector3.ZERO,rest,Vector3.ZERO,0.0,Vector3.ZERO]
+   from[4].lerp(to[4],progress),lerpf(from[5],to[5],progress),shift,step]
+ return [Vector3.ZERO,rest,Vector3.ZERO,0.0,Vector3.ZERO,Vector3.ZERO]
 
 static func palm_basis(fingers: Vector3,palm: Vector3) -> Basis:
  var along=fingers.normalized()

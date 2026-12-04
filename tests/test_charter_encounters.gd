@@ -61,6 +61,7 @@ func run():
 				await check_escort_evasion(app,subject,patient,training)
 				if training.is_empty():
 					await check_staff_recoil(app,subject,patient)
+					await check_staff_recoil(app,subject,patient,id=="recruit_linnet",true)
 					await check_staff_exchange(app,patient)
 				elif id=="recruit_linnet" and training=="wayfarer":await check_staff_recoil(app,subject,patient,true)
 				elif id=="recruit_meret" and training=="luminary":await check_staff_exchange(app,patient,true)
@@ -106,13 +107,17 @@ func run():
 	print("PASS: all 18 Charter recruit and promotion encounters, both menu entries, real equipped range, one-chapter campaigns and original save restoration")
 	quit()
 
-func check_staff_recoil(app,healer: Dictionary,patient: Dictionary,skip=false):
+func check_staff_recoil(app,healer: Dictionary,patient: Dictionary,skip=false,critical=false):
 	var arrow=healer.id=="recruit_linnet"
 	var assailant=patient.merged({
 		"team":"enemy","job":"Ranger" if arrow else "Knight","weapon":"bow" if arrow else "lance",
 		"item":"longbow" if arrow else "iron_lance","x":healer.x-2 if arrow else healer.x+1,"y":healer.y,
 	},true)
-	var hit={"actor":assailant.id,"target":healer.id,"damage":4,"remaining":healer.hp-4,"hit":true,"crit":false}
+	var damage=12 if critical else 4
+	var hit={"actor":assailant.id,"target":healer.id,"damage":damage,"remaining":healer.hp-damage,"hit":true,"crit":critical}
+	var reaction="critical_stagger" if critical else "braced_hit"
+	var recovery="critical_hit_recover" if critical else "hit_recover"
+	var clip=StaffMotion.CRITICAL_RECOIL if critical else StaffMotion.RECOIL
 	var before=app.game.save_data("battle").duplicate(true)
 	var seen={"hit":false,"recovery":false,"flight":false}
 	var observe=func():
@@ -121,22 +126,28 @@ func check_staff_recoil(app,healer: Dictionary,patient: Dictionary,skip=false):
 		if members.is_empty():return
 		var actor=members[0]
 		if app.stage.get_node_or_null("CombatProjectile")!=null:seen.flight=true
-		if actor.pose_name=="braced_hit":
-			assert(actor.player.assigned_animation==StaffMotion.RECOIL)
+		if actor.pose_name==reaction:
+			assert(actor.player.assigned_animation==clip)
 			var impact=app.stage.get_node_or_null("CombatImpact")
-			assert(impact!=null and impact.amount.text=="4")
+			assert(impact!=null and impact.amount.text==str(damage))
 			seen.hit=true
-			if skip:app.skip_combat=true
-		if actor.pose_name=="hit_recover":
-			assert(seen.hit and actor.player.assigned_animation==StaffMotion.RECOIL)
+			if skip and not critical:app.skip_combat=true
+		if actor.pose_name==recovery:
+			assert(seen.hit and actor.player.assigned_animation==clip)
 			seen.recovery=true
+			if critical:
+				var camera=app.stage.get_viewport().get_camera_3d()
+				var visible=camera.get_viewport().get_visible_rect().grow(-6.0)
+				assert(visible.has_point(camera.unproject_position(actor.socket_position("projectile"))))
+				assert(visible.has_point(camera.unproject_position(actor.global_position+Vector3.UP*.05)))
+				if skip:app.skip_combat=true
 		assert(actor.pose_name not in ["strike","cast"],"A staff user does not counter a weapon attack.")
 	process_frame.connect(observe)
 	await app.cinematic(assailant,healer,[hit],{healer.id:healer.hp,assailant.id:assailant.hp})
 	process_frame.disconnect(observe)
-	assert(seen.hit and seen.recovery!=skip and seen.flight==arrow)
+	assert(seen.hit and seen.recovery==(critical or not skip) and seen.flight==arrow)
 	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
-	print("PASS: ",healer.name," takes a landed ","arrow" if arrow else "spear"," and returns to the battle without countering")
+	print("PASS: ",healer.name," takes a ","critical " if critical else "landed ","arrow" if arrow else "spear"," and returns to the battle without countering")
 
 func check_staff_exchange(app,patient: Dictionary,skip_recovery=false):
 	var healer=app.selected

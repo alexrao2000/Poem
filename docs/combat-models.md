@@ -22,6 +22,8 @@ Hostile staff casts use a separate motion on each Warden and both advanced outfi
 
 Meret ducks behind her forearm when an attack misses. Linnet pulls their free hand in and turns side-on. Both keep their feet planted and their staves in hand, then return to ready. **Evasion** in the model viewer plays each motion through recovery.
 
+When they survive a critical blow from a physical weapon, Meret lowers into a deeper brace and holds her ribs with both feet down. Linnet turns and catches their weight with a back step, then draws that foot under them. Both keep their staves in hand. The camera moves closer after impact and widens once they recover. **Critical reaction** in the model viewer shows the full motion on Warden, Luminary and Wayfarer outfits.
+
 Sable plants both feet and brings her shield forward before lowering her spear into the thrust. She keeps the shield up through the recovery and uses the same planted brace when she intercepts a hit for a partner. Her Knight outfit and both promotions use the motion. Javelins retain their long-range throw.
 
 When Sable survives an ordinary physical hit, she raises her shield into the attack. The strike and damage cue meet the shield face. Her weight shifts onto her rear foot with both feet planted, then she regains her stance before countering. Melee contact gets a lower three-quarter shot, and projectiles keep the firing lane in view. The Knight, Bastion and Sentinel outfits share the recoil.

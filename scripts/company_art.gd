@@ -182,7 +182,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rig.add_child(motion)
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
- if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.RECOIL,StaffMotion.EVADE]
+ if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE]
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL,SableMotion.FINISH]
  if tem_motion:motion.authored_clips=[TemMotion.CLIP,TemMotion.CRITICAL,TemMotion.EVADE,TemMotion.RECOIL,TemMotion.FINISH]
  if jory_motion:motion.authored_clips=[JoryMotion.APPROACH,JoryMotion.THRUST,JoryMotion.THROW,JoryMotion.CRITICAL,JoryMotion.EVADE,JoryMotion.RECOIL,JoryMotion.FINISH]
@@ -230,11 +230,12 @@ func combat_pose(key: String):
  if key=="critical_windup":critical=true
  elif key not in ["strike","recover"]:critical=false
  match key:
-  "critical_windup","critical_throw_windup","critical_strike","critical_throw","critical_hit":expression_target=1.0
+  "critical_windup","critical_throw_windup","critical_strike","critical_throw","critical_hit","critical_stagger":expression_target=1.0
   "windup","throw_windup":expression_target=aim_focus
   "strike","throw":expression_target=maxf(aim_focus,expression_target)
   "cast_windup","cast":expression_target=.30
   "hit":expression_target=.78
+  "critical_hit_recover":expression_target=.61
   "guard","evade":expression_target=.58
   _ :expression_target=0.0
 

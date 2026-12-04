@@ -14,6 +14,7 @@ const Mount=preload("res://scripts/mount_visuals.gd")
 const Reins=preload("res://scripts/mounted_reins.gd")
 const BowFit=preload("res://tests/test_authored_bow.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
+const PreviewAction=preload("res://scripts/preview_action.gd")
 const EXTRA_PHASES=["critical_windup","critical_throw_windup","revive"]
 const RELEASES=["strike","cast","throw","critical_throw","critical_strike"]
 var looks_seen={}
@@ -103,6 +104,8 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   for binding in [false,true]:check_staff_signature(actor,rig,id,binding)
   check_staff_signature(actor,rig,id,false,true)
   check_staff_recoil(actor,rig,id)
+  check_staff_stagger(actor,rig,id)
+  if verify_poses:await check_staff_stagger_preview(actor)
   assert(actor.select_staff_motion(false))
  if id in ["recruit_tem","recruit_arden"] and unit.get("promotion","").is_empty():
   assert(not layer.identity.cloak.anchor.visible,"The fitted base outfit supplies the visible shoulder layers")
@@ -277,6 +280,52 @@ func check_staff_recoil(actor,rig: Skeleton3D,id: String):
   assert(shift.y<-.09 and reach.x<-.10 and reach.y<-.20)
  else:
   assert(shift.z<-.11 and reach.y>-.05 and reach.x>.10)
+
+func check_staff_stagger(actor,rig: Skeleton3D,id: String):
+ var hit: Dictionary=actor.poses.critical_stagger
+ var reset: Dictionary=actor.poses.critical_hit_recover
+ assert(hit.clip==CharterStaff.CRITICAL_RECOIL and reset.clip==hit.clip and hit.to==reset.from)
+ var feet=["foot_l","foot_r"].map(func(bone):return rig.find_bone(bone))
+ var hip=rig.find_bone("pelvis")
+ var staff=actor.socket_node("projectile").get_parent()
+ var grip: Transform3D=staff.transform
+ var steps=id=="recruit_linnet"
+ for facing in [-1,1]:
+  actor.rotation.y=facing*PI/2
+  actor.player.stop();actor.player.play(hit.clip,0.0)
+  actor.player.seek(0.0,true,true);actor.player.pause();actor.refresh_skeleton()
+  var planted=feet.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+  var ready=rig.get_bone_global_pose(hip).origin
+  var lift=0.0
+  for index in 41:
+   actor.player.seek(reset.to*index/40.0,true,true);actor.refresh_skeleton()
+   var left: Vector3=rig.get_bone_global_pose(feet[0]).origin-planted[0]
+   var right: Vector3=rig.get_bone_global_pose(feet[1]).origin-planted[1]
+   assert(left.length()<.010 and (right.y>-.012 if steps else right.length()<.010))
+   lift=maxf(lift,right.y)
+   assert(staff.transform==grip and staff.to_global(Vector3(0,-.625,0)).y-actor.global_position.y>=.012)
+  assert(lift>.038 if steps else lift<.010)
+  assert(rig.get_bone_global_pose(hip).origin.distance_to(ready)<.002)
+  assert(rig.get_bone_global_pose(feet[1]).origin.distance_to(planted[1])<.002)
+  actor.player.seek(hit.to,true,true);actor.refresh_skeleton()
+  var shift: Vector3=rig.get_bone_global_pose(hip).origin-ready
+  var step: Vector3=rig.get_bone_global_pose(feet[1]).origin-planted[1]
+  assert(shift.z<-.18 and step.z<-.19 and absf(step.y)<.008 if steps else shift.y<-.18)
+ actor.rotation.y=0.0
+
+func check_staff_stagger_preview(actor):
+ var preview=PreviewAction.new()
+ actor.add_child(preview);preview.configure(actor)
+ var seen=[]
+ var observe=func():
+  if actor.pose_name in ["critical_stagger","critical_hit_recover"] and actor.pose_name not in seen:
+   seen.append(actor.pose_name)
+ process_frame.connect(observe)
+ preview.play("critical_hit")
+ await preview.finished
+ process_frame.disconnect(observe)
+ assert(seen==["critical_stagger","critical_hit_recover"] and actor.pose_name=="idle")
+ preview.queue_free()
 
 func check_arden_estoc(app,unit: Dictionary):
  var arden=app.make_fighter(unit.merged({"item":"estoc"},true),Vector3(35,0,0))
