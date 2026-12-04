@@ -1024,6 +1024,7 @@ func roads_between_campaign() -> Dictionary:
 		for signature in ["ef56d2026f405b95be24f61a14a52199610a028efe4f2b9beadc748cea585a9d","b792b708dd652f9c4a202135c982aa262d7759ab5e848b98dd59fe90244fb712"]:
 			roads_between_template.content.battle_revisions[signature]=valley_legacy
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
+		roads_between_template.content.prior_charter_signatures.push_front("0849374725fba01ddd50dcaef73b9f4111efa3c2ecfdc629edbd58d182d57414")
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
 		roads_between_template.content.prior_charter_signatures.push_front("c11dd407435ee77d1bc35b723c43d6315ecd40f26aaf26d99bb9da5b43f1cb7a")
 		roads_between_template.content.prior_charter_signatures.push_front("3c75710cc381c9b7399f25f382d2566212e567ce0d986f81b014bc7eded88bf8")
@@ -1410,6 +1411,8 @@ func show_camp():
 				if current!=null and control!=null and control.has_focus():current.ensure_control_visible(control)).call_deferred()
 	ui.resized.connect(fit_company);fit_company.call()
 	var standalone_folio=game.content.chapters.size()==1 and game.info().get("field_setting","")=="storybook"
+	var relief={}
+	for entry in game.AllyReserves.pending(game):relief[entry.recruit.id]=entry.order
 	for u in game.roster:
 		var joined=game.trials.joined(game,u)
 		var fallen=u.get("fallen",false)
@@ -1418,6 +1421,7 @@ func show_camp():
 		var card=preload("res://scripts/company_card.gd").new();cards.add_child(card)
 		var portrait=portraits.get_unit_portrait(u) if unlocked or fallen else map_catalog.preview_sprite(u)
 		var condition=game.trials.deployment_condition(game,u)
+		if relief.has(u.id):condition.allied_arrival=int(relief[u.id].turn)
 		if game.trials.flags.fatigue and unlocked and u.id!="lyra":
 			condition.fatigue=int(u.get("fatigue",0));condition.limit=game.Fatigue.limit(u);condition.resting=game.Fatigue.resting(game,u)
 		card.configure(u,game.class_name_for(u),portrait,game.item_for(u),u.id in game.deployed,unlocked,
@@ -1935,10 +1939,11 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		var finished=[false]
 		var revisit=int(scene.get("revisit_chapter",-1)) if site else -1
 		var lines=scene.lines
+		var waiting=game.AllyReserves.pending(game).map(func(entry):return entry.recruit.id)
 		if site and scene.get("signal_light",false):
 			var visitor=game.site_visitor(scene)
 			if visitor!=null:lines=StorySurvivors.with_visitor(lines,visitor.name)
-		show_dialogue(lines,func():finished[0]=true,"opening",game.chapter,true,revisit)
+		show_dialogue(lines,func():finished[0]=true,"opening",game.chapter,true,revisit,waiting)
 		while not finished[0]:await get_tree().process_frame
 	var effects={}
 	var before_sight={}
@@ -2492,6 +2497,7 @@ func update_side(presentation_sight=null):
 		if not tracked_threats.units.is_empty():
 			label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"],17,Color("6f6c5e"))
 		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
+		add_allied_reserve_orders()
 		if not game.Surrender.reports(game).is_empty():button_in(side,"Reserve reports",show_reserve_reports,busy)
 		if game.Evac.active(game):
 			button_in(side,"Next exit [G]",focus_next_standard,busy or game.phase!="player").name="NextExit"
@@ -2752,6 +2758,8 @@ func highlight(presentation_sight=null):
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height,world,presentation_sight)
 	if presentation_sight!=null:return
+	var relief_tiles=game.AllyReserves.pending(game).filter(func(entry):return game.Fog.known(game,entry.tile)).map(func(entry):return entry.tile)
+	MapOverlay.tiles(markers,relief_tiles,Color(.30,.66,.51,.56),.029,"AlliedLanding",map_height)
 	if selected!=null and not busy and game.trials.flags.command_range:
 		var source=selected if game.Command.leads(game,selected) else game.Command.source_for(game,selected)
 		if not source.is_empty():game.Command.draw(markers,game,source,game.pos(source),map_height)
@@ -4044,12 +4052,24 @@ func end_turn(resuming=false):
 	await announce_phase("player")
 	if not await present_phase_scenes():return
 	await present_reserve_arrivals(arrived_reserves(pending))
+	if not game.last_ally_arrivals.is_empty():
+		if not phase_skip:await frame_map_action(game.last_ally_arrivals)
+		var arrivals=", ".join(game.last_ally_arrivals.map(func(unit):return unit.name))
+		show_notice("Allied relief · "+arrivals+" reached the landing.",2.8).name="AlliedReservesArrived"
 	await show_terrain_recovery(recovery_before)
 	show_venom_losses()
 	if not game.faded_ink_roads.is_empty():
 		show_notice("The ink road faded. Draw it again at the well." if game.faded_ink_roads.size()==1 else "The ink roads faded. Draw them again at the wells.",3.2)
 	busy=false;update_side()
 	persist_campaign("battle")
+
+func add_allied_reserve_orders():
+	for entry in game.AllyReserves.pending(game):
+		var visible=game.Fog.known(game,entry.tile)
+		var badge=button_in(side,entry.recruit.name+" · "+game.AllyReserves.status(game,entry),focus_map_point.bind(entry.tile),busy or not visible)
+		badge.name="AlliedReserve_"+entry.recruit.id
+		var signal_id=entry.order.get("signal","")
+		badge.tooltip_text="Inspect this recruit’s landing." if signal_id.is_empty() else "Signal: "+signal_id.capitalize()+". Keep the landing clear."
 
 func present_fading_ink():
 	var sites=game.faded_ink_roads
@@ -5344,9 +5364,10 @@ func chapter_dialogue(index: int,kind: String) -> Array:
 		if not gear_event.is_empty():events=events+[gear_event]
 	return CampaignDraftModel.Outcomes.lines(story,index,kind,events)
 
-func show_dialogue(lines: Array,on_complete: Callable,kind="opening",backdrop_chapter=-1,use_losses=true,revisit=-1):
+func show_dialogue(lines: Array,on_complete: Callable,kind="opening",backdrop_chapter=-1,use_losses=true,revisit=-1,absent: Array=[]):
 	screen="dialogue";reset_ui()
 	var losses=game.lost_ids(kind=="closing") if use_losses else []
+	losses.append_array(absent)
 	var chapter=game.chapter if backdrop_chapter<0 else backdrop_chapter
 	var art_chapter=revisit if revisit>=0 else chapter
 	var location=game.content.chapters[clampi(art_chapter,0,game.content.chapters.size()-1)]

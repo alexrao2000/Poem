@@ -29,6 +29,7 @@ const GearDrops=preload("res://scripts/recovered_gear.gd")
 const Encircle=preload("res://scripts/encircle.gd")
 const Lunge=preload("res://scripts/lunge_attack.gd")
 const Summons=preload("res://scripts/summoned_reserves.gd")
+const AllyReserves=preload("res://scripts/ally_reserves.gd")
 const RIDGE_HIT=15
 const RIDGE_DAMAGE=2
 const RIDGE_TERRAIN=[".","p","h"]
@@ -53,6 +54,7 @@ var recruit_templates: Dictionary = {}
 var units: Array = []
 var evacuated: Array=[]
 var enemy_waves: Array = []
+var last_ally_arrivals: Array=[]
 var staff_lights: Array[Vector2i]=[]
 const Paper=preload("res://scripts/paper_runner.gd")
 const Decoy=preload("res://scripts/field_decoy.gd")
@@ -484,7 +486,17 @@ func enemy_formation() -> Array:
 			if alternate.has("turn"):entry.arrival_turn=alternate.turn
 	return formation
 
+func battle_copy(recruit: Dictionary,tile: Vector2i) -> Dictionary:
+	var unit=recruit.duplicate(true)
+	unit.x=tile.x;unit.y=tile.y
+	unit.hp=unit.max_hp;unit.team="player"
+	Flight.deploy(self,unit,unit.get("wing_mount",false))
+	unit.acted=false;unit.moved=false;unit.potions=2
+	Wear.draw_spare(self,unit)
+	return unit
+
 func start_battle():
+	last_ally_arrivals.clear()
 	Ferries.reset(self)
 	story_seen.erase(GearDrops.token(chapter))
 	rewind.reset()
@@ -522,6 +534,9 @@ func start_battle():
 		if site.has("supply_post"):
 			story_seen.erase(SupplyPosts.token(chapter,site.id));story_seen.erase(site_scene_token(site))
 		if site.has(Anchors.FIELD) or site.has("reading") or site.has("siege") or site.has("barrier") or site.has("stop_reserve") or site.has("opens_tile") or site.has("floodgate") or site.has("armory") or site.get("signal_light",false):story_seen.erase(site_scene_token(site))
+	if trials.flags.ally_reserves:
+		for order in info().get("ally_reserves",[]):
+			if order.has("signal"):story_seen.erase(site_scene_token({"id":order.signal}))
 	for site in Fog.signals_ready_at_deployment(self,info()):story_seen.append(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
@@ -536,17 +551,7 @@ func start_battle():
 	var placement=deployment_slots()
 	for u in deployment_units():
 		var index=placement.find(u.id)
-		var v = u.duplicate(true)
-		v.x = spots[index][0]
-		v.y = spots[index][1]
-		v.hp = v.max_hp
-		v.team = "player"
-		Flight.deploy(self,v,v.get("wing_mount",false))
-		v.acted = false
-		v.moved = false
-		v.potions = 2
-		Wear.draw_spare(self,v)
-		units.append(v)
+		units.append(battle_copy(u,Winch.point(spots[index])))
 	var formation=enemy_formation()
 	var stopped=Forks.intercepted(content.chapters,chapter,story_seen)
 	for i in range(formation.size()):
@@ -1325,6 +1330,7 @@ func next_player_turn() -> Array:
 		if u.hp>0 and recovery>0 and not Press.part(u):u.hp=mini(u.max_hp,u.hp+recovery)
 	faded_ink_roads=Winch.fade_ink_roads(self)
 	bring_in_enemy_waves()
+	last_ally_arrivals=AllyReserves.arrive(self)
 	Fog.record_reports(self)
 	rewind.begin_phase(self)
 	return civilian_updates
@@ -1855,6 +1861,7 @@ func restore_save(data) -> String:
 		Skills.restore_starting_skills(self,data)
 		if has_save_header(data.trials.get("checkpoint")):Skills.restore_starting_skills(self,data.trials.checkpoint)
 	rewind.from_data(data.get("rewind",{}))
+	last_ally_arrivals.clear()
 	last_venom.clear()
 	ink_deadlines=data.get("ink_deadlines",{})
 	faded_ink_roads.clear()

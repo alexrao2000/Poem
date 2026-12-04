@@ -108,6 +108,7 @@ const SETUPS=[
  {"id":"sun_ring_drainage","title":"The signal beneath the engine","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"Rhea has reached the lower ring. An Anchor detail will arrive across the condenser bridge this enemy phase unless the drainage signal recalls it.","steps":"Have Rhea wait at the signal and read the standing order. Replay and end the phase without turning it to see the detail enter from the condenser court."},
  {"id":"sun_engine_anchors","title":"Cut the engine’s feed","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engine_anchors","tactical_rewind"],"rules":"The furnace feed from Reddeep is still live. The other two anchors are inside the Sun Engine, where Rhea and Oren are ready at the collars.","steps":"Have Lyra inspect Vael’s counter first. Cancel the forecast. Release either of the other two anchors, then compare the same forecast. Use Phase recall to restore the feed and repeat."},
  {"id":"sun_service_steam","title":"Wait for the white needle","chapter":12,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The cooks left a bridge across the service channel. Rhea and the Boiler sentinel stand over grates that will discharge this phase.","steps":"Send Oren across the bridge and have him turn the bleeder wheel. Replay and end the phase with the wheel untouched to see the steam. Noor can trade ranged attacks with the sentinel."},
+ {"id":"lowwater_allied_reserve","title":"Sable’s boat","chapter":13,"permadeath":true,"action_saves":true,"death_door":true,"flags":["ally_reserves","tactical_rewind"],"rules":"Sable waits downriver. Oren stands at the ferry painter, with the landing one tile to the east.","steps":"Have Oren wait to cut the ferry painter. Once the boat is free, end the phase. Keep the marked landing clear for Sable."},
  {"id":"lowwater_levee","title":"The riders at the lower levee","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Oren is at the western end of the levee bridge. A mounted patrol arrives on the eastern end this phase, and high water will hit the marked boards.","steps":"Have Sable read the west bank roll. Inspect the bridge and finish the phase to see where the patrol crosses."},
  {"id":"lowwater_enemy_gear","title":"The hook from the flood","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","enemy_gear","staff_arts","tactical_rewind"],"rules":"Lyra holds the landing for the final phase. The wounded Dike raider has a Tether staff packed in his baggage. Sable is one tile away.","steps":"Inspect the raider or forecast Sable’s attack. Defeat him and hold the landing. Take the staff from the convoy at Needle Weir and give it to a Warden."},
  {"id":"lowwater_pump_yard","title":"Names under the lids","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","supply_raids","hard_campaign"],"rules":"Lyra holds the landing. Oren is by the marsh bridge as the water rises. Sable can reach the pump-yard provisions before this phase’s raiders arrive.","steps":"Move Sable to the jars and have her wait. Check how much of the bridge Oren can reach before the flood. Replay and end the phase with the jars untouched to see the raid."},
@@ -496,6 +497,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=25 or level.map[0].length()!=36:return false
    if not game.Flood.is_steam(level) or game.Flood.stop_scene(level)!="bleeder_wheel":return false
    if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(10,"night_larder")):return false
+ if id=="lowwater_allied_reserve":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Lowwater Camp" or level.deployment<4:return false
+  if not level.get("ally_reserves",[]).any(func(order):return order.recruit=="recruit_sable" and order.get("signal","")=="ferry_painter"):return false
  if id in ["lowwater_levee","lowwater_pump_yard","lowwater_enemy_gear"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Lowwater Camp" or level.deployment<4:return false
@@ -991,6 +996,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if member.id in game.deployed and member.level<11:game.award_xp(member,100*(11-int(member.level))-int(member.xp))
    if member.id=="sera" and not game.equip(member,"longbow"):return false
  if id in ["lowwater_levee","lowwater_pump_yard","lowwater_enemy_gear"]:game.deployed=["lyra","oren","ivo","recruit_sable"]
+ if id=="lowwater_allied_reserve":game.deployed=["lyra","oren","ivo","sera"]
  if id=="lowwater_pump_yard":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"workshop_roll"))
  if id=="needle_tailrace":game.deployed=["lyra","mara","sera","recruit_sable"]
  if id=="needle_lockhouses":
@@ -1607,6 +1613,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+ elif id=="lowwater_allied_reserve":
+  var placements={"lyra":Vector2i(5,4),"oren":Vector2i(11,7),"ivo":Vector2i(5,3),"sera":Vector2i(6,4)}
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
+  game.rewind.begin_phase(game)
  elif id=="lowwater_levee":
   var placements={"lyra":Vector2i(4,11),"oren":Vector2i(6,12),"ivo":Vector2i(5,10),"recruit_sable":Vector2i(4,12)}
   game.turn=2

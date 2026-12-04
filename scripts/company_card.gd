@@ -22,6 +22,7 @@ func configure(unit: Dictionary,class_title: String,portrait: Texture2D,weapon: 
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",6);add_child(column)
  var arrival="JOINS IN CHAPTER %02d"%[int(unit.join)+1] if int(unit.join)<chapter_count else "AWAITING RECRUITMENT"
  state_label=label_in(column,"FALLEN · CHAPTER %02d"%[int(unit.fallen_chapter)+1] if fallen else "IN COMPANY" if deployed else "RESERVE" if available else arrival,12,ink)
+ if condition.has("allied_arrival"):state_label.text="FIELD RESERVE · PHASE %d"%condition.allied_arrival
  if condition.get("recovering",false) and available:
   state_label.text+=" · RECOVERING";state_label.mouse_filter=Control.MOUSE_FILTER_PASS
   state_label.tooltip_text="Next deployment: %d/%d HP and %d tonic. Healing can restore full health."%[condition.hp,unit.max_hp,condition.tonics]

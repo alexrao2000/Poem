@@ -728,6 +728,7 @@ func build_encounters():
  heading(encounter_panel,"Use 0 to scale by chapter number.",15)
  build_hard_bonuses(layout)
  action(encounter_panel,"Preview deployment",show_deployment_preview).name="EditorPreviewDeployment"
+ build_allied_reserves(layout)
  var enemies=layout.enemies+layout.hard_enemies
  if enemies.is_empty():
   heading(encounter_panel,"Place enemies on the Battle map to edit them here.",17)
@@ -911,6 +912,49 @@ func build_encounters():
   layout.enemies.remove_at(enemy_index);layout.enemies.push_front(enemy)
   selected_enemy=0;grid.queue_redraw();changed();build_encounters(),primary or hard_only).name="EditorMakeCommander"
  sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector)
+
+func build_allied_reserves(layout: Dictionary):
+ var reserves=layout.get("ally_reserves",[])
+ var candidates=draft.reserve_candidates(selected)
+ var remaining=candidates.filter(func(person):return not reserves.any(func(order):return order.recruit==person.id))
+ if reserves.is_empty() and remaining.is_empty():return
+ heading(encounter_panel,"Allied reserves",23)
+ for order in reserves:
+  var others=remaining+candidates.filter(func(person):return person.id==order.recruit)
+  var choices=others.map(func(person):return person.id)
+  if order.recruit not in choices:choices.push_front(order.recruit)
+  var person_pick=choice(choices,order.recruit,func(id):order.recruit=id;changed();build_encounters())
+  person_pick.fit_to_longest_item=false;person_pick.clip_text=true
+  for index in choices.size():
+   var person=others.filter(func(entry):return entry.id==choices[index])
+   if not person.is_empty():person_pick.set_item_text(index,person[0].name)
+  field_label(row(encounter_panel),"Reserve recruit",person_pick)
+  var turn=spin(int(order.turn),2,99,func(value):order.turn=int(value);changed())
+  turn.name="EditorAlliedArrivalTurn"
+  field_label(row(encounter_panel),"Player phase",turn)
+  var coordinates=row(encounter_panel)
+  field_label(coordinates,"Landing X",spin(int(order.position[0]),0,layout.map[0].length()-1,func(value):order.position[0]=int(value);grid.queue_redraw();changed()))
+  field_label(coordinates,"Y",spin(int(order.position[1]),0,layout.map.size()-1,func(value):order.position[1]=int(value);grid.queue_redraw();changed()))
+  var sites=layout.get("site_scenes",[])
+  var site_ids=[""]+sites.map(func(site):return site.id)
+  var signal_pick=choice(site_ids,order.get("signal",""),func(id):
+   if id.is_empty():order.erase("signal")
+   else:order.signal=id
+   changed())
+  signal_pick.fit_to_longest_item=false;signal_pick.clip_text=true
+  signal_pick.set_item_text(0,"No signal required")
+  for index in sites.size():signal_pick.set_item_text(index+1,tile_scene_label(sites[index]))
+  field_label(row(encounter_panel),"Wait for tile scene",signal_pick)
+  action(encounter_panel,"Remove reserve order",func():
+   reserves.erase(order)
+   if reserves.is_empty():layout.erase("ally_reserves")
+   changed();grid.queue_redraw();build_encounters())
+ action(encounter_panel,"Add allied reserve",func():
+  var landing=layout.deployment_positions[0].duplicate() if not layout.deployment_positions.is_empty() else [0,0]
+  reserves.append({"recruit":remaining[0].id,"turn":2,"position":landing})
+  layout.ally_reserves=reserves;draft.data.settings.ally_reserves=true
+  changed();grid.queue_redraw();build_encounters()
+ ,remaining.is_empty() or reserves.size()>=Draft.Rules.AllyReserves.LIMIT).name="EditorAddAlliedReserve"
 
 func build_hard_bonuses(layout: Dictionary):
  var bonuses=layout.get("hard_bonuses",Trials.default_hard_bonuses(selected))

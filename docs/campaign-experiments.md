@@ -413,6 +413,10 @@ At the war council the briefing names the raider and their first possible phase.
 
 With **Reinforcements wait on arrival** enabled, new enemy reserves wait at their entry squares through their arrival turn. They can counter if attacked. They join the danger overlay once they can move, attack or raid. A suspended battle keeps a reserve’s pause, even if you turn the switch off after it arrives.
 
+## Allied reserves
+
+At **Lowwater Camp**, enable **Allied reserves** and leave Sable out of the starting formation. Finish an action at the ferry painter before the Dike raider arrives on enemy phase five. After the rope is cut, Sable reaches the marked landing from player phase two onwards. Leave the square clear. She can act on arrival with her usual equipment and any recovery penalties. Try **Sable’s boat** in Debug to start with Oren at the rope.
+
 Try it with **Raids on supply posts** at the Bent Mile. The Foraging gang still appears on enemy phase three. Waiting until phase four gives the company one more player phase to reach the West flour shed.
 
 ## Camp practice bouts
@@ -449,7 +453,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
-| Map pressure | Timed defenses, divided standards, staggered reserves, interceptable reinforcements, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
+| Map pressure | Timed defenses, divided standards, staggered enemy reserves, interceptable reinforcements, signal-linked allied arrivals, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
 | Army systems | Large-scale atlas battles with deployments and standards, command range, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques, family notebooks with skill and practice inheritance | — |
 

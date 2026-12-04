@@ -174,6 +174,7 @@ func _draw():
   var symbol="C" if index==0 or level.enemies[index].get("co_commander",false) else str(level.enemies[index].job).left(1)
   draw_token(level.enemies[index].position,symbol,Color("803c40"))
  for enemy in level.hard_enemies:draw_token(enemy.position,"H",Color("745076"))
+ for order in level.get("ally_reserves",[]):draw_token(order.position,"+",Color("2c6768"))
  for position in site_tiles:
   var tile=Vector2i(position[0],position[1])
   if not Rect2i(Vector2i.ZERO,board_size()).has_point(tile):continue

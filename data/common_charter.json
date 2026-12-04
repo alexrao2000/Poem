@@ -8,6 +8,7 @@
         "title": "The Lower Flood",
         "flood": {"first": 2, "interval": 3, "damage": 6, "tiles": [[6,7],[7,7],[8,7],[9,7],[10,7],[9,12],[10,12],[11,12],[11,18],[12,18],[13,18],[14,18]]},
         "place": "Lowwater Camp",
+        "ally_reserves": [{"recruit": "recruit_sable", "position": [12,7], "turn": 2, "signal": "ferry_painter"}],
         "environment": "village",
         "field_setting": "lowwater_camp",
         "score_theme": "common_measure",

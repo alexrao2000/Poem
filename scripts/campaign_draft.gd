@@ -34,7 +34,7 @@ const STRATEGIES=Rules.ENEMY_STRATEGIES
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","ally_talks","anchor_network"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","ally_talks","anchor_network","ally_reserves"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
 
@@ -144,6 +144,7 @@ func recruit_in_use(id: String) -> bool:
   if arrival.id==id or dialogue_uses(arrival.lines,id):return true
  for chapter in data.chapters:
   if id in chapter.get("relief_company",[]):return true
+  if chapter.level.get("ally_reserves",[]).any(func(order):return order.recruit==id):return true
   if dialogue_uses(chapter.opening,id) or dialogue_uses(chapter.closing,id):return true
   for enemy in chapter.level.enemies+chapter.level.get("hard_enemies",[]):
    if enemy.has("parley") and (id in [enemy.parley.recruit,enemy.parley.speaker] or dialogue_uses(enemy.parley.lines,id)):return true
@@ -947,6 +948,17 @@ func map_structure_problem(level: Dictionary) -> String:
   return "A battle grid must be %d–%d tiles tall."%[MIN_BOARD.y,MAX_BOARD.y]
  var width=level.map[0].length()
  if width<MIN_BOARD.x or width>MAX_BOARD.x:return "A battle grid must be %d–%d tiles wide."%[MIN_BOARD.x,MAX_BOARD.x]
+ var reserves=level.get("ally_reserves",[])
+ if not reserves is Array or reserves.size()>Rules.AllyReserves.LIMIT:return "A chapter can have up to four allied reserves."
+ var reserve_ids={}
+ for order in reserves:
+  if not order is Dictionary or not valid_text(order.get("recruit"),40) or order.recruit=="lyra" or not order.recruit.is_valid_identifier() or reserve_ids.has(order.recruit):
+   return "Choose a different recruit for each reserve order."
+  var point=order.get("position")
+  if not point_valid(point) or point[0]>=width or point[1]>=level.map.size() or not integer(order.get("turn"),2,99):
+   return "Set each reserve’s landing inside the map and a player phase from 2 to 99."
+  if order.has("signal") and (not valid_text(order.signal,32) or not order.signal.is_valid_identifier()):return "Choose a tile scene for the reserve’s signal."
+  reserve_ids[order.recruit]=true
  if level.has("reveal_position"):
   var origin=level.reveal_position
   if level.presentation!="valley_table" or not point_valid(origin) or origin[0]>=width or origin[1]>=level.map.size():
@@ -1057,6 +1069,12 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var occupied={}
  var folio=level.get("field_setting","")=="storybook"
  var ink_exits: Array[Vector2i]=[]
+ for order in level.get("ally_reserves",[]):
+  if not walkable(level,order.position):return "Put allied reserves on passable landing tiles."
+  if level.objective in ["defend","survive"] and int(order.turn)>int(level.turn_limit):
+   return "Call allied reserves before the last player phase."
+  if order.has("signal") and not level.get("site_scenes",[]).any(func(site):return site.id==order.signal):
+   return "Choose an existing tile scene for the reserve’s signal."
  for tile in level.get("ridges",[]):
   if level.map[int(tile[1])][int(tile[0])] not in Rules.RIDGE_TERRAIN:return "Mark high ground on plain, path, or hill."
  if level.has("flood") and (level.flood.tiles.is_empty() or not level.flood.tiles.all(func(tile):return walkable(level,tile))):
@@ -1421,6 +1439,9 @@ func timed_reserves(level: Dictionary) -> Array:
 
 func route_link_problem(index: int) -> String:
  var chapter=data.chapters[index]
+ for order in chapter.level.get("ally_reserves",[]):
+  if not reserve_candidates(index).any(func(person):return person.id==order.recruit):
+   return "Choose allied reserves who have joined by this chapter."
  if chapter.level.has("march_fork"):
   if index+3>=data.chapters.size():return "A fork needs two battles and a chapter where the roads meet."
   var fork=chapter.level.march_fork
@@ -1641,6 +1662,10 @@ func _playtest_content_problem(selected: int) -> String:
   issue=battle_problem(battle_level(index))
   if not issue.is_empty():return "Chapter %d · %s"%[index+1,issue]
  return company_problem()
+
+func reserve_candidates(index: int) -> Array:
+ return data.recruits.filter(func(person):
+  return person.id!="lyra" and not person.chapter.is_empty() and index_for(person.chapter) in range(index+1))
 
 func company_problem() -> String:
  for person in data.recruits:

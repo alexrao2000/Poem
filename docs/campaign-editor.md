@@ -58,6 +58,8 @@ To create a paper door, add a tile event on walkable ground next to a wall. Enab
 
 In **Encounters**, use **Arrive when opened** on a reserve to link it to a bridge, gate or ink well in the same chapter. The reserve assembles in the next enemy phase after the control is used. It first acts the following turn. Its approach is marked when the landing is scouted. A dormant reserve does not prevent victory on a rout map. The Rubric guard in **The Unwritten Road** shows the north-road setup.
 
+Use **Allied reserves** in **Encounters** to set a recruit, player phase, and landing square. Choose **Wait for tile scene** if an action on the map should give the signal. Adding an order enables the **Allied reserves** rule in the draft. A recruit must have joined by this chapter and sit out the opening formation. An occupied landing delays the arrival until the next clear player phase.
+
 An ink well can sit on an island reached by another ink road. The editor follows available crossings from the deployment area and flags wells that are still cut off. You can put the tile events in any order. With **Gates and drawbridges** enabled, **Check campaign** also includes ink roads when checking access to seize and defense objectives.
 
 To make a forked inkwell, give two ink-road events the same tile and **Shared ink supply**, then assign a different direction to each. Connect their far banks by land so either route can serve the same approach. The player chooses one stroke from the well. **Copy The Binder’s Folio** includes a permanent crossing into cover and a temporary crossing that lights the Outer margin.
