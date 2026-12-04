@@ -118,7 +118,7 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
   return staff_frame(attacker,defender,phase,mounted)
- if phase=="shield_contact":
+ if phase=="defender_detail":
   var direction=signf(defender.x-attacker.x)
   var aim=attacker.lerp(defender,.66)+Vector3.UP*1.02
   var distance=maxf(3.95,attacker.distance_to(defender)*1.64)
@@ -199,10 +199,6 @@ func arden_critical_at(point: Vector3) -> bool:
 func sable_critical_at(point: Vector3) -> bool:
  var fighter=company_fighter_at(point,"recruit_sable","lance")
  return fighter!=null and fighter.get("poses").get("critical_windup",{}).get("clip","")==SableMotion.CRITICAL
-
-func sable_evade_at(point: Vector3) -> bool:
- var fighter=company_fighter_at(point,"recruit_sable","lance")
- return fighter!=null and fighter.get("poses").get("evade",{}).get("clip","")==SableMotion.EVADE
 
 func jory_critical_at(point: Vector3) -> bool:
  var fighter=company_fighter_at(point,"recruit_jory","lance")

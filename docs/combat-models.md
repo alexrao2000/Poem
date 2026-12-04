@@ -20,6 +20,8 @@ For ordinary healing between grounded allies, Meret and Linnet get a close three
 
 Hostile staff casts use a separate motion on each Warden and both advanced outfits. Meret raises her free hand and presses it palm-down as the staff flares. Linnet draws their sign high and sweeps it outward. The camera follows the gesture before cutting to the target’s seal or the resistance cue. A staff such as Vigil keeps its ordinary treatment motion when used to heal an ally.
 
+Meret ducks behind her forearm when an attack misses. Linnet pulls their free hand in and turns side-on. Both keep their feet planted and their staves in hand, then return to ready. **Evasion** in the model viewer plays each motion through recovery.
+
 Sable plants both feet and brings her shield forward before lowering her spear into the thrust. She keeps the shield up through the recovery and uses the same planted brace when she intercepts a hit for a partner. Her Knight outfit and both promotions use the motion. Javelins retain their long-range throw.
 
 When Sable survives an ordinary physical hit, she raises her shield into the attack. The strike and damage cue meet the shield face. Her weight shifts onto her rear foot with both feet planted, then she regains her stance before countering. Melee contact gets a lower three-quarter shot, and projectiles keep the firing lane in view. The Knight, Bastion and Sentinel outfits share the recoil.
@@ -31,6 +33,8 @@ Tem gathers the bow low over a planted stance and settles at full draw before re
 Jory leans into the mounted approach. As he lowers the lance, his horse drops its forequarters over four planted hooves. The saddle moves with the horse, and Jory settles upright as he lifts the lance to carry. His Rider outfit and both promotions use the approach, thrust, and recovery. At two tiles, the javelin uses its mounted throw.
 
 Arden sets his sword in a high guard with both feet planted. His weight shifts forward as he cuts, then he lifts the edge back to guard before settling. Vanguard, Standard Bearer and Dawnblade use the same guard, cut and recovery in ordinary and critical exchanges. His estoc uses its fitted thrust.
+
+For a miss with Arden’s fitted sword, his left foot holds while his right foot lifts and steps outside the strike. He brings his right foot back under him and returns to high guard before a possible follow-up. The closer melee shot keeps Arden and the passing weapon in frame. Vanguard, Standard Bearer and Dawnblade use the sidestep and can preview it under **Evasion**.
 
 The fitted roster uses the original garment colors with woven cloth, worked leather, and brushed steel. The detail follows each garment’s UVs and fades at screen sizes that can no longer resolve the grain. Lyra’s mantle and trim use the same detail with their existing floor contact. Defeated fighters use the standard fade, including their finished surfaces.
 

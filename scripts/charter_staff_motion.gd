@@ -11,11 +11,14 @@ const CLIP="CharterStaffPrayer"
 const BINDING="CharterStaffBinding"
 const REVIVAL="CharterStaffRevival"
 const RECOIL="CharterStaffRecoil"
+const EVADE="CharterStaffEvasion"
 const PREPARED=.36
 const RELEASED=.54
 const FINISH=1.08
 const RECOIL_PEAK=.20
 const RECOIL_END=.65
+const EVADE_CLEAR=.225
+const EVADE_END=.61
 const ARM=["upperarm_l","lowerarm_l","hand_l"]
 const DIGITS=["index","middle","ring","pinky","thumb"]
 
@@ -92,11 +95,31 @@ const LINNET_RECOIL=[
 ]
 const RECOILS={"recruit_meret":MERET_RECOIL,"recruit_linnet":LINNET_RECOIL}
 
+const MERET_EVASION=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
+ [.093,Vector3(-.08,-.13,.19),Vector3(-.22,.78,.54),Vector3(.10,-.38,-.91),Vector3(.127,-.014,-.094),.68,Vector3(.026,-.068,-.042)],
+ [EVADE_CLEAR,Vector3(-.133,-.063,.247),Vector3(-.42,.88,.25),Vector3(.18,-.19,-.96),Vector3(.34,-.18,-.20),1.0,Vector3(.097,-.194,-.120)],
+ [.32,Vector3(-.124,-.106,.224),Vector3(-.34,.85,.35),Vector3(.20,-.29,-.93),Vector3(.278,-.139,-.155),.87,Vector3(.082,-.164,-.096)],
+ [.485,Vector3(-.032,-.212,.128),Vector3(-.14,.58,.62),Vector3(.16,-.54,-.77),Vector3(.092,-.058,-.061),.47,Vector3(.022,-.066,-.037)],
+ [EVADE_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
+]
+const LINNET_EVASION=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
+ [.093,Vector3(.03,-.29,.17),Vector3(.20,.45,.82),Vector3(.19,.64,-.60),Vector3(-.048,.24,.077),.54,Vector3(-.041,-.041,-.053)],
+ [EVADE_CLEAR,Vector3(-.16,-.296,.193),Vector3(-.27,.65,.66),Vector3(.40,.45,-.79),Vector3(-.11,.62,.20),.88,Vector3(-.145,-.116,-.151)],
+ [.32,Vector3(-.128,-.304,.185),Vector3(-.225,.60,.71),Vector3(.36,.46,-.81),Vector3(-.091,.51,.165),.82,Vector3(-.119,-.091,-.123)],
+ [.485,Vector3(-.038,-.327,.126),Vector3(.04,.41,.83),Vector3(.21,.58,-.77),Vector3(-.024,.185,.058),.49,Vector3(-.044,-.033,-.043)],
+ [EVADE_END,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0,Vector3.ZERO],
+]
+const EVASIONS={"recruit_meret":MERET_EVASION,"recruit_linnet":LINNET_EVASION}
+
 static func poses(clip=CLIP) -> Dictionary:
  return {
   "cast_windup":{"clip":clip,"from":0.0,"to":PREPARED},
   "cast":{"clip":clip,"from":PREPARED,"to":RELEASED},
   "cast_recover":{"clip":clip,"from":RELEASED,"to":FINISH},
+  "evade":{"clip":EVADE,"from":0.0,"to":EVADE_CLEAR},
+  "evade_recover":{"clip":EVADE,"from":EVADE_CLEAR,"to":EVADE_END,"duration":.27},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
   "hit_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_END,"duration":.25},
  }
@@ -118,10 +141,11 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> Str
  var binding=author_clip(ready,opened,rig,arm,chest,neck,BINDINGS[id])
  var revival=author_clip(ready,opened,rig,arm,chest,neck,REVIVALS[id])
  var recoil=author_clip(ready,opened,rig,arm,chest,neck,RECOILS[id],hips,legs)
+ var evade=author_clip(ready,opened,rig,arm,chest,neck,EVASIONS[id],hips,legs)
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
  var library=player.get_animation_library("")
- for variant in [[CLIP,prayer],[BINDING,binding],[REVIVAL,revival],[RECOIL,recoil]]:
+ for variant in [[CLIP,prayer],[BINDING,binding],[REVIVAL,revival],[RECOIL,recoil],[EVADE,evade]]:
   if library.add_animation(variant[0],variant[1])!=OK:return "Could not add the Charter staff clip: "+variant[0]
  return ""
 
@@ -149,7 +173,7 @@ static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: 
   var hip=Pose.global_pose(rig,leg[0]).origin
   var knee=Pose.global_pose(rig,leg[1]).origin
   feet.append([foot,rig.get_bone_pose_rotation(leg[3]),(knee-hip).slide(hip.direction_to(foot.origin)).normalized()])
- var times=[RECOIL_PEAK,RECOIL_END] if hips>=0 else [PREPARED,RELEASED,FINISH]
+ var times=[gesture[2][0],gesture.back()[0]] if hips>=0 else [PREPARED,RELEASED,FINISH]
  for frame in ceili(authored.length*50):times.append(frame/50.0)
  times.sort()
  var last=-1.0

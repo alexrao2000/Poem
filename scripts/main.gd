@@ -4467,8 +4467,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			blade_trail=CombatTrail.new();stage.add_child(blade_trail)
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
 		var strike_duration=.16 if passing_cut or descending_cut or shield_drive or couched_lance else .12
-		var shield_shot=not is_ranged and not shot_mounted and (shield_recoil or (not event.hit and director.sable_evade_at(whom.position)))
-		if shield_shot:director.shot(who.position,whom.position,"shield_contact",false,false,strike_duration,unit.weapon)
+		var close_dodge=not event.hit and has_authored_dodge(whom) and whom.kind in ["sword","staff","lance"]
+		var defender_detail=not is_ranged and not shot_mounted and (shield_recoil or close_dodge)
+		if defender_detail:director.shot(who.position,whom.position,"defender_detail",false,false,strike_duration,unit.weapon)
 		elif passing_cut or descending_cut:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
 		if not await combat_wait(who.pose("throw" if throwing else "strike",strike_duration)):
@@ -4490,7 +4491,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if director.company_models or unit.weapon=="bow":director.shot(who.position,whom.position,"release",true,shot_mounted,flight_time,unit.weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
 			if not await projectile(release,contact_point,unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
-		if not shield_shot:director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,unit.weapon)
+		if not defender_detail:director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,unit.weapon)
 		if event.hit:
 			if shield_recoil:
 				play_sfx("guard")
@@ -4565,7 +4566,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				if not await combat_wait(whom.pose("shield_recover",whom.poses.shield_recover.duration)):break
 			elif braced_recoil:
 				if not await combat_wait(whom.pose("hit_recover",whom.poses.hit_recover.duration)):break
-			elif not event.hit and has_planted_dodge(whom):
+			elif not event.hit and has_authored_dodge(whom):
 				var stand_time=float(whom.poses.evade_recover.duration)
 				if not await combat_wait(whom.pose("evade_recover",stand_time)):break
 			await combat_wait(whom.pose("idle",.16))
@@ -4827,11 +4828,11 @@ func combat_pause(duration: float) -> bool:
 	var motion=create_tween();motion.tween_interval(duration)
 	return await combat_wait(motion)
 
-func has_planted_dodge(defender: Node3D) -> bool:
+func has_authored_dodge(defender: Node3D) -> bool:
 	return defender is ImportedFighter and defender.poses.has("evade_recover")
 
 func combat_dodge(defender: Node3D,ranged: bool,flight_time=PROJECTILE_FLIGHT_TIME) -> Tween:
-	if has_planted_dodge(defender):
+	if has_authored_dodge(defender):
 		if not ranged:return defender.pose("evade",DODGE_STEP_TIME)
 		var reaction=create_tween()
 		reaction.tween_interval(maxf(0.0,flight_time-DODGE_STEP_TIME-.03))

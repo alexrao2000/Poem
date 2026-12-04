@@ -58,6 +58,7 @@ func run():
 				await check_planted_dodge(app,subject,patient,training)
 				await check_tem_recoil(app,subject,patient,training)
 			if unit.weapon=="staff":
+				await check_escort_evasion(app,subject,patient,training)
 				if training.is_empty():
 					await check_staff_recoil(app,subject,patient)
 					await check_staff_exchange(app,patient)
@@ -68,6 +69,7 @@ func run():
 				await check_rider_recoil(app,subject,patient,training)
 				await check_rider_exchange(app,patient,training=="iron_lancer")
 			if id=="recruit_arden":
+				await check_escort_evasion(app,subject,patient,training)
 				await check_arden_recoil(app,subject,patient,training)
 				if training in ["","dawnblade"]:await check_arden_exchange(app,patient,training=="dawnblade")
 			if id=="recruit_sable" and training.is_empty():await check_sable_exchange(app,patient)
@@ -418,6 +420,62 @@ func check_rider_exchange(app,foe: Dictionary,critical: bool):
 	if critical:assert(close_view)
 	var motion="couched lance critical" if critical else "approach, brace, thrust and recovery" if range_tiles==1 else "two-tile javelin throw"
 	print("PASS: Jory completes the mounted ",motion," through battle")
+
+func check_escort_evasion(app,unit: Dictionary,foe: Dictionary,training: String):
+	var swordsman=unit.id=="recruit_arden"
+	var arrow=training=="standard_bearer" or unit.id=="recruit_linnet"
+	var skip=training=="dawnblade" or (unit.id=="recruit_linnet" and training=="wayfarer")
+	var clip=ArdenMotion.EVADE if swordsman else StaffMotion.EVADE
+	var assailant=foe.merged({"job":"Ranger" if arrow else "Knight","weapon":"bow" if arrow else "lance",
+		"item":"longbow" if arrow else "iron_lance","x":unit.x-2 if arrow else unit.x+1,"y":unit.y},true)
+	var missed={"actor":assailant.id,"target":unit.id,"damage":0,"remaining":unit.hp,"hit":false,"crit":false}
+	var counter={"actor":unit.id,"target":assailant.id,"damage":3,"remaining":assailant.hp-3,"hit":true,"crit":false}
+	var before=app.game.save_data("battle").duplicate(true)
+	var sample={"feet":[],"torso":Quaternion.IDENTITY,"grip_gap":0.0,"step":false,"lift":false,"clear":false,
+		"ready":false,"miss":false,"detail":false,"flight":false,"counter":false}
+	var observe=func():
+		if not app.stage.visible:return
+		var subjects=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")==unit.id)
+		if subjects.is_empty():return
+		var actor=subjects[0]
+		var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+		var feet=["foot_l","foot_r"].map(func(bone):return rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+		var torso=rig.get_bone_global_pose(rig.find_bone("spine_02")).basis.get_rotation_quaternion()
+		var grip_gap=actor.equipment.get_node("Weapon").global_position.distance_to(rig.get_node("WeaponHand").global_position) if swordsman else 0.0
+		if actor.pose_name=="idle" and not sample.clear:
+			sample.feet=feet;sample.torso=torso;sample.grip_gap=grip_gap
+		if app.stage.get_node_or_null("CombatProjectile")!=null:sample.flight=true
+		if actor.pose_name in ["evade","evade_recover"]:
+			assert(actor.player.assigned_animation==clip and is_zero_approx(actor.position.z))
+			assert(feet[0].distance_to(sample.feet[0])<.035)
+			if swordsman:
+				sample.step=sample.step or feet[1].distance_to(sample.feet[1])>.18
+				sample.lift=sample.lift or feet[1].y-sample.feet[1].y>.042
+				assert(actor.equipment.get_node("Weapon").visible and absf(grip_gap-sample.grip_gap)<.006)
+			else:
+				assert(feet[1].distance_to(sample.feet[1])<.035)
+				assert(actor.socket_position("projectile").y-actor.global_position.y>.8)
+			if torso.angle_to(sample.torso)>.28 and (sample.step if swordsman else true):
+				var view=app.camera.get_viewport().get_visible_rect().grow(-8)
+				assert(view.has_point(app.camera.unproject_position(actor.socket_position("gaze"))))
+				sample.clear=true
+				if skip:app.skip_combat=true
+			if actor.pose_name=="evade_recover" and feet[1].distance_to(sample.feet[1])<.035:sample.ready=true
+			var impact=app.stage.get_node_or_null("CombatImpact")
+			if impact!=null and impact.amount.text=="MISS":
+				sample.miss=true
+				sample.detail=sample.detail or absf(app.camera.fov-44.0)<.12
+		if actor.pose_name=="windup":
+			assert(swordsman and sample.ready and sample.miss)
+			sample.counter=true
+	process_frame.connect(observe)
+	await app.cinematic(assailant,unit,[missed,counter] if swordsman and not arrow else [missed],{unit.id:unit.hp,assailant.id:assailant.hp})
+	process_frame.disconnect(observe)
+	assert(sample.clear and sample.ready!=skip and sample.counter==(swordsman and not arrow and not skip),str(sample))
+	assert(sample.flight==arrow and (sample.miss or skip) and (sample.detail or arrow or skip))
+	if swordsman:assert(sample.step and sample.lift)
+	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
+	print("PASS: ",unit.name," ",training," uses a fitted evasion and returns to the same battle")
 
 func check_arden_recoil(app,arden: Dictionary,foe: Dictionary,training: String):
 	var assailant=foe.duplicate()
