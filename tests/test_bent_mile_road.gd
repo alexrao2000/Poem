@@ -52,6 +52,7 @@ func run():
  await process_frame
  assert(app.ui.find_child("DialogueBackdrop",true,false).artwork==painting)
  verify_east_road(canon,draft)
+ await verify_carters_yard(app,canon,portable)
  await Shutdown.dispose(app)
  print("PASS: the Bent Mile uses its original toll road painting, positions a raised boom at the playable gate, shares the weigh shed and wagons with the close-up, and accepts the previous supply-raid save")
  quit()
@@ -94,5 +95,66 @@ func verify_east_road(canon: Dictionary,draft):
    assert(game.Treasure.bonus_ingots(game)==0)
   var published=game.Outcomes.lines(canon.story,draft.index_for("kiln"),"opening",game.story_seen)
   assert(published.any(func(line):return line.text.contains("three letters"))==claim)
-  assert(published.any(func(line):return line.text.contains("empty groove"))!=claim)
+  assert(published.any(func(line):return line.text.contains("east drying floor"))!=claim)
  print("PASS: the receipts open a four-move route during rain, the east escort arrives on phase four, and the chest can be opened or carried off the eastern road")
+
+func verify_carters_yard(app,canon: Dictionary,draft):
+ var needle=draft.index_for("needle")
+ var bent=draft.index_for("bent_mile")
+ var token=Rules.Outcomes.token(needle,"lockhouse_book")
+ var deployment=Debug.CARTERS_COMPANY.duplicate()
+ for protected in [false,true]:
+  var campaign=Rules.new(canon.content)
+  assert(Debug.start(campaign,"needle_lockhouses",Rules.DEFAULT_COMBAT_SEED))
+  var sable=campaign.at(Vector2i(15,16))
+  if protected:sable.x=17;sable.y=16
+  var bailiff=campaign.living("enemy").filter(func(unit):return unit.name=="Tailrace keeper")[0]
+  bailiff.x=17;bailiff.y=18
+  campaign.phase="enemy"
+  var first=campaign.next_player_turn().filter(func(update):return update.id=="lockhouse_book")[0]
+  assert(first.status==("moving" if protected else "taken"))
+  if protected:
+   sable.x=18
+   campaign.phase="enemy"
+   var arrived=campaign.next_player_turn().filter(func(update):return update.id=="lockhouse_book")[0]
+   assert(arrived.status=="safe" and arrived.to==Vector2i(19,17))
+  for enemy in campaign.living("enemy"):enemy.hp=0
+  campaign.enemy_waves.clear()
+  var leader=campaign.living("player").filter(func(unit):return unit.id=="lyra")[0]
+  leader.x=campaign.objective_position().x;leader.y=campaign.objective_position().y
+  assert(campaign.result()=="victory" and campaign.finish_chapter() and campaign.chapter==bent)
+  var approach=campaign.forward_approach(campaign.info(),campaign.story_seen)
+  assert(not approach.is_empty()==protected)
+  var lines=Rules.Outcomes.lines(canon.story,bent,"opening",campaign.story_seen)
+  assert(lines.any(func(line):return line.text.contains("its latch"))==protected)
+  if not protected:continue
+  assert(token in campaign.story_seen)
+  assert(draft.compile().content.chapters[bent].forward_approach==approach)
+  assert(Debug.start(campaign,"bent_carters_yard",Rules.DEFAULT_COMBAT_SEED))
+  assert(campaign.deployment_slots()==deployment)
+  app.game=campaign;app.story=canon.story;app.show_formation();await process_frame
+  var before=campaign.save_data("camp").duplicate(true)
+  var board=app.ui.find_child("FormationBoard",true,false)
+  var button=app.ui.find_child("FormationForwardApproach",true,false)
+  var shed=Vector2i(5,9)
+  assert(button.text=="Carters’ yard" and not board.preview_rules.reachable(board.preview_rules.at(Vector2i(1,6))).has(shed))
+  button.button_pressed=true
+  assert(board.start_tiles.slice(4).map(Rules.Winch.point)==[Vector2i(5,10),Vector2i(7,10)])
+  assert(campaign.save_data("camp")==before)
+  app.ui.find_child("ApplyFormation",true,false).pressed.emit()
+  assert(campaign.forward_deployment);campaign.start_battle()
+  assert(campaign.at(Vector2i(1,4)).id=="lyra" and campaign.at(Vector2i(7,10)).id=="recruit_meret")
+  sable=campaign.at(Vector2i(5,10))
+  assert(campaign.reachable(sable)[shed]==1 and campaign.move_unit(sable,shed) and campaign.wait_unit(sable))
+  var store=campaign.pending_site_scenes().filter(func(site):return site.id=="west_flour_shed")[0]
+  campaign.complete_site_scene(store)
+  assert(campaign.SupplyPosts.state(campaign,store)=="secured")
+  var reopened=Rules.new(canon.content)
+  assert(reopened.import_code(campaign.export_code("battle"))=="battle" and reopened.forward_deployment and reopened.at(shed).id=="recruit_sable")
+  var meret=reopened.at(Vector2i(7,10))
+  var kit=reopened.Civilians.active(reopened).filter(func(site):return site.id=="flour_sampler")[0]
+  assert(reopened.move_unit(meret,Vector2i(7,9)) and reopened.Civilians.near(reopened,"player",reopened.Civilians.position(reopened,kit)))
+  assert(reopened.rewind.use(reopened) and reopened.at(Vector2i(5,10)).id=="recruit_sable")
+  var field=Node3D.new();root.add_child(field);Road.map(app.scenery,field,reopened)
+  assert(field.has_node("CartersWicket/OpenWicket/NerisRibbon"));field.free()
+ print("PASS: Neri’s route to shelter earns the Carters’ yard, his detention leaves the ordinary formation, and the two-slot deployment secures the flour on turn one")

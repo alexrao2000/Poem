@@ -190,11 +190,21 @@ func verify_legacy_archive(draft):
  solo.chapters[index]=solo.chapters[index].merged(solo.battle_revisions[solo_layout].fields,true)
  solo.authoring_signature="03b5d2592d5e20aeb5b85c1306e5e6be841cb038c46e4802b495330ca49b65ca"
  var solo_game=Rules.new(solo)
- solo_game.chapter=index;solo_game.trials.flags.fog=true;solo_game.start_battle()
+ solo_game.chapter=index;solo_game.trials.flags.fog=true;solo_game.trials.flags.hard_campaign=true;solo_game.start_battle()
  assert(solo_game.layout_signature()==solo_layout and resumed.import_code(solo_game.export_code("battle"))=="battle")
  assert(resumed.Fog.active(resumed) and resumed.standing_commanders().size()==1)
  resumed.standing_commanders()[0].hp=0
  assert(resumed.result()=="victory" and resumed.at(Vector2i(12,17)).name=="Plate vault examiner")
+ var earlier_hard=solo_game.save_data("battle").duplicate(true)
+ earlier_hard.units=earlier_hard.units.filter(func(unit):return unit.name!="Plate vault examiner")
+ var escort=earlier_hard.enemy_waves.filter(func(wave):return wave.unit.name=="Ward map escort")[0]
+ escort.unit.id="enemy_5"
+ assert(resumed.restore_save(earlier_hard)=="battle" and resumed.import_code(resumed.export_code("battle"))=="battle")
+ resumed.turn=escort.turn;resumed.begin_enemy_phase()
+ var arrival=resumed.at(Vector2i(escort.unit.x,escort.unit.y))
+ assert(arrival!=null and arrival.id=="enemy_5" and arrival.name=="Ward map escort")
+ escort.unit.x+=1
+ assert(not resumed.valid_save(earlier_hard))
  await verify_shutters(app,current,index)
  await preload("helpers/game_shutdown.gd").dispose(app)
  print("PASS: a suspended raid keeps the old archive and its exit while a fresh battle uses the east stack hall")

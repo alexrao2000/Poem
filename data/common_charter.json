@@ -563,8 +563,10 @@
             }
           ]
         },
-        {"at": "opening", "chapter": "needle", "event": "lockhouse_book", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "Neri has opened Ada’s ferry book to the axle marks. The drivers at the Bent Mile recognize two crosses and a horseshoe. One says all three carts passed empty yesterday."}
+        {"at": "opening", "chapter": "needle", "event": "lockhouse_book", "seen": true, "approach": {"name": "Carters’ yard", "positions": [[5, 10], [7, 10]]}, "lines": [
+          {"speaker": "narrator", "text": "Neri opens Ada’s ferry book to the axle marks. One carter recognizes her father’s horseshoe and sets her flour sack down beside him. The Ward let his cart through empty yesterday."},
+          {"speaker": "narrator", "text": "She takes Neri through a wicket behind the flour shed. He ties a strip from his coat to its latch so the company can pick out the door in the hedge."},
+          {"speaker": "lyra", "text": "We can send two through the yard to stand with Kit and take the flour out. The rest of us will hold the toll road."}
         ]},
         {"at": "opening", "chapter": "needle", "event": "@detained_lockhouse_book", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The tithe clerk takes Ada’s ferry book out of his coat. Neri’s name is wet where someone has tried to erase it."},

@@ -501,6 +501,8 @@ The Tether staff arrives at **Three Witnesses** with two uses when durability is
 
 ## Battlefield consequences
 
+Escort Neri to the lockhouse at Needle Weir to unlock **Carters’ yard** at the Bent Mile. In **Positions**, choose the yard to move slots five and six behind the flour shed. Sable can reach the shed in one move from the yard, and Meret can get beside Kit before the first enemy phase. The first four slots stay on the main road. Try **Neri’s ribbon on the wicket** in Debug to compare the openings.
+
 Deliver the scales ledger in **Weights and Measures** and the carpenter meets the company at **Pale Weir**. His beams give infantry a direct northern crossing to the surveyor. The Ward’s north-bank longbow covers the landing, and enemy infantry can cross the same beams on their turn. If the ledger stays behind, the channel keeps its middle and southern crossings.
 
 At Mill Gate in Chapter 23, the north and south footbridges each cross both channels. Reach the shift bell at the north crossing before the dock crew arrives on enemy phase five. The crew will lay down their axes and bring the bell clapper to the council. If they march, a child brings the night shift’s thumbprints instead.

@@ -1,5 +1,6 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
+const CARTERS_COMPANY=["lyra","oren","sera","ivo","recruit_sable","recruit_meret"]
 const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"recruit_sable":Vector2i(19,7),
  "recruit_tem":Vector2i(35,8),"recruit_arden":Vector2i(39,13),"recruit_linnet":Vector2i(25,21)}
 const COUNCIL_FERRY_COMPANY={"lyra":Vector2i(27,21),"recruit_jory":Vector2i(29,21),"recruit_sable":Vector2i(28,21),"recruit_linnet":Vector2i(30,16)}
@@ -82,6 +83,7 @@ const SETUPS=[
  {"id":"lowwater_pump_yard","title":"Names under the lids","chapter":13,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","supply_raids","hard_campaign"],"rules":"Lyra holds the landing. Oren is by the marsh bridge as the water rises. Sable can reach the pump-yard provisions before this phase’s raiders arrive.","steps":"Move Sable to the jars and have her wait. Check how much of the bridge Oren can reach before the flood. Replay and end the phase with the jars untouched to see the raid."},
  {"id":"needle_tailrace","title":"The lockkeeper’s old key","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara and Sera have crossed Needle Weir’s lower bridge. The tailrace grate still blocks the service road to the lower wheel.","steps":"Have Mara cut the grate and Sera finish it from two tiles away. Move Sable through the gap to find Ada’s old key."},
  {"id":"needle_lockhouses","title":"The ferry book under his coat","chapter":14,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"Neri has crossed the plank the lock tender put down for him. A bailiff is approaching the shelter. The assessment riders are still waiting on an order.","steps":"Move Sable within one tile of Neri to shield him from detention. Send Bram to the receipt desk and have him wait before enemy phase six."},
+ {"id":"bent_carters_yard","title":"Neri’s ribbon on the wicket","chapter":15,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","supply_raids","hard_campaign","tactical_rewind"],"rules":"Neri reached the lockhouse with Ada’s ferry book. A carter let him through the wicket behind the flour shed. Sable and Meret are in slots five and six.","steps":"Open Positions and choose Carters’ yard. Have Sable secure the flour shed while Meret moves beside Kit. Keep the rest of the company on the main toll road."},
  {"id":"bent_drovers_cut","title":"The last ones through the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation"],"rules":"Lyra and Oren left by the original roads. Ivo is wounded beside the drovers’ cut. Sable is the last ally on her feet.","steps":"Have Sable rescue Ivo. End the phase, move Sable onto the southern exit and withdraw with him. Read the arrival at the kiln."},
  {"id":"bent_emergency_evacuation","title":"One more trip to the fold","chapter":15,"permadeath":true,"action_saves":true,"death_door":true,"flags":["evacuation","emergency_evacuation","death_legacies","reset_pressure","hard_campaign","tactical_rewind"],"rules":"Sable is at the drovers’ cut. The others have left, and Ivo is down between her and the Southfold guard.","steps":"Select Sable and review the withdrawal. Leave now and accept Ivo’s loss, or return north one tile to carry him back. Keeping the gate open gives the guard another enemy phase."},
  {"id":"bent_east_warrants","title":"Names scraped from the wax","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","forecast_rain","hard_campaign"],"rules":"Needle Weir’s receipts got the plank lowered. Nell is at the west end. The porter has orders to carry away the chest on phase four.","steps":"Cross the plank with Nell and pick the chest. Sera can fight the bridge bow from three tiles away. Replay and leave the warrants to see the porter make for the wagon exit."},
@@ -390,6 +392,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for gate_id in ["drovers_cut","chalk_road","wagon_road"]:
    if not gates.any(func(gate):return gate.id==gate_id):return false
   if not ["lyra","oren","ivo","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+ if id=="bent_carters_yard":
+  var level=game.content.chapters[setup.chapter]
+  var token=game.Outcomes.token(setup.chapter-1,"lockhouse_book")
+  if level.place!="The Bent Mile" or level.deployment!=6 or game.forward_approach(level,[token]).is_empty():return false
+  if not CARTERS_COMPANY.all(func(unit):return game.recruit_templates.get(unit,{}).get("join",99)<=setup.chapter):return false
  if id in ["bent_east_warrants","bent_retry_raids"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
@@ -713,6 +720,13 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="archive_readers_stair":
   game.deployed=["lyra","recruit_sable","recruit_arden","recruit_linnet","nell","recruit_tem"]
   game.story_seen.append(game.Outcomes.token(game.chapter-1,"procession_reader"))
+  return game.set_formation_order(game.deployed)
+ if id=="bent_carters_yard":
+  game.deployed.assign(CARTERS_COMPANY)
+  game.story_seen.append(game.Outcomes.token(game.chapter-1,"lockhouse_book"))
+  for member in game.available():
+   if member.id in CARTERS_COMPANY and member.level<12:
+    game.award_xp(member,100*(12-int(member.level))-int(member.xp))
   return game.set_formation_order(game.deployed)
  if id=="steps_lease_receipts":
   game.story_seen.append(game.Outcomes.token(game.chapter-1,"east_lease_roll"))

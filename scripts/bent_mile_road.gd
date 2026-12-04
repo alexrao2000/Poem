@@ -37,6 +37,10 @@ static func map(scenery,parent: Node3D,game):
  for site in game.SupplyPosts.sites(game.info()):
   var tile=game.SupplyPosts.point(site)
   wagon(scenery,parent,Vector3(tile.x+.86,Surface.height_at(game,tile),tile.y+.81),.48,.22)
+ var approach=game.forward_approach(game.info(),game.story_seen)
+ if approach.get("token","")==game.Outcomes.token(game.chapter-1,"lockhouse_book"):
+  var tile=game.Winch.point(approach.positions[0])+Vector2i.RIGHT
+  carters_wicket(scenery,parent,Vector3(tile.x,Surface.height_at(game,tile),tile.y+.42))
  var chest=east_chest(game.info())
  if chest.x>=0 and game.terrain(chest+Vector2i.RIGHT)==".":
   var chest_verge=Vector3(chest.x+.87,Surface.height_at(game,chest),chest.y-.08)
@@ -60,6 +64,22 @@ static func placement(parent: Node3D,label: String,point: Vector3,scale_value: f
  root.position=point;root.scale=Vector3.ONE*scale_value;root.rotation.y=yaw
  parent.add_child(root,true)
  return root
+
+static func carters_wicket(scenery,parent: Node3D,point: Vector3):
+ var gate=placement(parent,"CartersWicket",point,.76,-.12)
+ for x in [-1.18,-.50,.50,1.18]:
+  scenery.block(gate,Vector3(x,.34,0),Vector3(.11,.68,.13),OAK).name="YardPost"
+ for side in [-1,1]:
+  for y in [.24,.49]:
+   scenery.block(gate,Vector3(side*.85,y,0),Vector3(.74,.07,.072),OAK.lightened(.12)).name="YardRail"
+ var leaf=placement(gate,"OpenWicket",Vector3(.50,0,0),1.0,-1.02)
+ for x in [.065,.29,.52,.75]:
+  scenery.block(leaf,Vector3(x,.32,0),Vector3(.085,.56,.046),OAK).name="WicketSlat"
+ for y in [.16,.51]:
+  scenery.block(leaf,Vector3(.41,y,.013),Vector3(.84,.059,.064),OAK.lightened(.17))
+ scenery.block(leaf,Vector3(.77,.51,-.036),Vector3(.09,.15,.035),IRON).name="WicketLatch"
+ var ribbon=scenery.block(leaf,Vector3(.81,.41,-.04),Vector3(.11,.27,.018),Color("57868a"))
+ ribbon.name="NerisRibbon";ribbon.rotation.z=-.27
 
 static func toll(scenery,parent: Node3D,point: Vector3,scale_value: float,yaw: float):
  var gate=placement(parent,"BentMileToll",point,scale_value,yaw)

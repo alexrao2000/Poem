@@ -11,7 +11,7 @@ func unit(game,id: String) -> Dictionary:
  return game.units.filter(func(member):return member.id==id)[0]
 
 func verify_earlier_hard_reserves(content):
- for fixture in [[13,"Flood ward Arcanist","Levee patrol","enemy_6"],[14,"Southern winch crew","Tailrace keeper","enemy_5"],[15,"Toll captain","Southfold guard","enemy_6"],[16,"West kiln swords","Ash-bank watch","enemy_5"],[17,"Shipboard signaler","Breakwater runner","enemy_7"],[18,"Lower court relief","Seal-yard bailiff","enemy_6"],[19,"Stone road escort","Lower lock surveyor","enemy_5"],[20,"Ridge flankers","Charcoal path watcher","enemy_6"],[21,"Ward relief Arcanist","Ferry warrant runner","enemy_7"],[22,"Mobile field surgeon","Grain cart rider","enemy_6"],[24,"Ward map escort","Plate vault examiner","enemy_5"]]:
+ for fixture in [[13,"Flood ward Arcanist","Levee patrol","enemy_6"],[14,"Southern winch crew","Tailrace keeper","enemy_5"],[15,"Toll captain","Southfold guard","enemy_6"],[16,"West kiln swords","Ash-bank watch","enemy_5"],[17,"Shipboard signaler","Breakwater runner","enemy_7"],[18,"Lower court relief","Seal-yard bailiff","enemy_6"],[19,"Stone road escort","Lower lock surveyor","enemy_5"],[20,"Ridge flankers","Charcoal path watcher","enemy_6"],[21,"Ward relief Arcanist","Ferry warrant runner","enemy_7"],[22,"Mobile field surgeon","Grain cart rider","enemy_6"]]:
   var game=Rules.new(content);game.chapter=fixture[0];game.trials.flags.hard_campaign=true;game.start_battle()
   var previous=game.save_data("battle").duplicate(true)
   previous.units=previous.units.filter(func(member):return member.name!=fixture[2])
@@ -117,7 +117,7 @@ func verify_lockhouses(edition: Dictionary,draft):
   var reopened=Rules.new(edition.content)
   assert(reopened.import_code(game.export_code("battle"))=="battle")
   var opening=game.Outcomes.lines(edition.story,draft.index_for("bent_mile"),"opening",reopened.story_seen)
-  assert(opening.any(func(line):return line.text.contains("recognize two crosses"))==guard_neri)
+  assert(opening.any(func(line):return line.text.contains("recognizes her father’s horseshoe"))==guard_neri)
   assert(opening.any(func(line):return line.text.contains("tried to erase"))!=guard_neri)
   assert(opening.any(func(line):return line.text.contains("second receipt"))==guard_neri)
  var scenery=Scenery.new();scenery.batching_enabled=false
