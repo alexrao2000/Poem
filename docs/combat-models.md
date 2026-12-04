@@ -34,6 +34,8 @@ After a decisive hit, Sable lowers the rim of her shield to look beyond the oppo
 
 Tem gathers the bow low over a planted stance and settles at full draw before release. His fingers open and the drawing hand follows through while the arrow crosses the arena. For a critical shot he sinks deeper at the knees, tilts the bow as it rises, and straightens it before the shot. The camera moves in from the front as he draws and cuts back to both fighters before release. Ranger, Sharpshooter and Pathfinder use both motions. The two-tile Scout bow leaves 7.30 metres between fighters. The Watchtower bow’s three-tile shot opens that to 8.94 metres.
 
+When Tem survives a critical hit from a physical weapon, he rolls the bow across his body and catches his weight on his rear foot. The forward foot stays planted as he steps back and then brings his rear foot under him. The camera keeps both boots and the low bow in frame, then widens for the next shot. The bow stays empty until Tem readies another arrow. **Critical reaction** in the model viewer plays the recovery on Ranger, Sharpshooter and Pathfinder.
+
 After a decisive shot, Tem rolls his bow low and looks down the lane with both feet planted. The camera moves to his side for the gesture and widens before the map return. His bow stays empty through the finish. Select **Finishing flourish** in the model viewer to play it on Ranger, Sharpshooter or Pathfinder.
 
 Jory leans into the mounted approach. As he lowers the lance, his horse drops its forequarters over four planted hooves. The saddle moves with the horse, and Jory settles upright as he lifts the lance to carry. His Rider outfit and both promotions use the approach, thrust, and recovery. At two tiles, the javelin uses its mounted throw.

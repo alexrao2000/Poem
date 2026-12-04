@@ -57,6 +57,7 @@ func run():
 			if id=="recruit_tem":
 				await check_planted_dodge(app,subject,patient,training)
 				await check_tem_recoil(app,subject,patient,training)
+				await check_tem_recoil(app,subject,patient,training,true)
 			if unit.weapon=="staff":
 				await check_escort_evasion(app,subject,patient,training)
 				if training.is_empty():
@@ -302,36 +303,56 @@ func check_planted_dodge(app,tem: Dictionary,foe: Dictionary,training: String):
 	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
 	print("PASS: ",training if not training.is_empty() else "Ranger"," Tem ducks under the flight with planted feet", " and skips cleanly" if skip else ", then stands to return fire")
 
-func check_tem_recoil(app,tem: Dictionary,foe: Dictionary,training: String):
+func check_tem_recoil(app,tem: Dictionary,foe: Dictionary,training: String,critical=false):
 	var archer=foe.merged({"job":"Ranger","weapon":"bow","item":"longbow"},true)
-	var landed={"actor":archer.id,"target":tem.id,"damage":8,"remaining":tem.hp-8,"hit":true,"crit":false}
+	var landed={"actor":archer.id,"target":tem.id,"damage":8,"remaining":tem.hp-8,"hit":true,"crit":critical}
 	var reply={"actor":tem.id,"target":archer.id,"damage":5,"remaining":archer.hp-5,"hit":true,"crit":false}
 	var state=app.game.save_data("battle").duplicate(true)
 	var samples={"hit":false,"recovery":false,"reply":false,"flight":false}
 	var skip=training=="pathfinder"
+	var feet: Array[Vector3]=[]
+	var step=[0.0]
+	var hit_pose="critical_stagger" if critical else "braced_hit"
+	var recovery_pose="critical_hit_recover" if critical else "hit_recover"
+	var clip=TemMotion.STAGGER if critical else TemMotion.RECOIL
 	var observe=func():
 		if not app.stage.visible:return
 		var actors=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")=="recruit_tem")
 		if actors.is_empty():return
 		var actor=actors[0]
+		var rig: Skeleton3D=actor.skeletons[0]
+		var boots=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+		var stance=boots.map(func(bone):return rig.get_bone_global_pose(bone).origin)
+		if feet.is_empty() and actor.pose_name=="idle":feet.assign(stance)
 		if app.stage.get_node_or_null("CombatProjectile")!=null:samples.flight=true
-		if actor.pose_name in ["braced_hit","hit_recover"]:
-			assert(actor.player.assigned_animation==TemMotion.RECOIL and samples.flight)
+		if actor.pose_name in [hit_pose,recovery_pose]:
+			assert(actor.player.assigned_animation==clip and samples.flight)
 			var bow=actor.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Bow")
 			assert(bow.holding and not bow.get_node("Weapon/NockedArrow").visible)
-			if actor.pose_name=="braced_hit":
+			if critical and not feet.is_empty():
+				var distance=[feet[0].distance_to(stance[0]),feet[1].distance_to(stance[1])]
+				assert(distance.min()<.025,"Tem keeps his forward foot planted during the critical recoil")
+				step[0]=maxf(step[0],distance.max())
+				if step[0]>.24:
+					assert(not app.camera.is_position_behind(actor.socket_position("gaze")))
+					var screen=app.camera.get_viewport().get_visible_rect()
+					for boot in stance:assert(screen.has_point(app.camera.unproject_position(rig.to_global(boot))))
+			if actor.pose_name==hit_pose:
 				samples.hit=true
-				if skip:app.skip_combat=true
+				if skip and (not critical or step[0]>.24):app.skip_combat=true
 			else:samples.recovery=true
 		if actor.pose_name=="windup":
 			assert(samples.recovery and actor.player.assigned_animation==TemMotion.CLIP)
+			if critical and not samples.reply:
+				assert(feet[0].distance_to(stance[0])<.025 and feet[1].distance_to(stance[1])<.025)
 			samples.reply=true
 	process_frame.connect(observe)
 	await app.cinematic(archer,tem,[landed,reply],{tem.id:tem.hp,archer.id:archer.hp})
 	process_frame.disconnect(observe)
 	assert(samples.flight and samples.hit and samples.recovery!=skip and samples.reply!=skip)
+	if critical:assert(step[0]>.27 or (skip and step[0]>.24))
 	assert(app.game.save_data("battle")==state and app.world.visible and not app.stage.visible)
-	print("PASS: ",training if not training.is_empty() else "Ranger"," Tem keeps his bow after a landed arrow and ", "skips back to the map" if skip else "recovers before his next draw")
+	print("PASS: ",training if not training.is_empty() else "Ranger"," Tem keeps his bow after a ","critical" if critical else "normal"," arrow and ", "skips back to the map" if skip else "recovers before his next draw")
 
 func check_rider_dodge(app,jory: Dictionary,foe: Dictionary,training: String):
 	var arrow=training=="outrider"

@@ -2,7 +2,8 @@ extends RefCounted
 ## Tem gathers the bow low, settles before releasing, and holds the sightline
 ## while the arrow crosses the field. A planted duck keeps his bow low under
 ## a missed strike. On contact, he drops onto his rear leg and rolls the low bow
-## out of his body's way. After a decisive shot, he lowers it and looks down
+## out of his body's way. A critical hit forces a step back before he can
+## draw his rear foot under him. After a decisive shot, he looks down
 ## the lane before settling. The fitted bow solver owns both hands.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
@@ -10,6 +11,7 @@ const CLIP="TemSightedBow"
 const CRITICAL="TemLowDraw"
 const EVADE="TemUnderTheShot"
 const RECOIL="TemBowRecoil"
+const STAGGER="TemCatchesHisStep"
 const FINISH="TemWatchTheLane"
 const DRAWN=.67
 const AIM=.82
@@ -19,6 +21,8 @@ const LOW=.19
 const UPRIGHT=.44
 const BRACE=.13
 const REGUARD=.40
+const STAGGER_CATCH=.26
+const STAGGER_END=.76
 const FINISH_DURATION=.60
 const CONTROLS=["lift","draw","hand_draw","follow_through","cant"]
 const TRACK_TYPES=[Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]
@@ -67,6 +71,16 @@ const RECOIL_KEYS=[
  [.30,Vector3(.011,-.038,-.033),Vector3(.045,-.067,.065),Vector3.ZERO,-.14],
  [REGUARD,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
+const STAGGER_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.054,Vector3(.024,-.044,-.073),Vector3(-.22,-.14,.092),Vector3.ZERO,-.23],
+ [.132,Vector3(.068,-.124,-.159),Vector3(-.326,-.33,.236),Vector3.ZERO,-.62],
+ [STAGGER_CATCH,Vector3(.074,-.219,-.222),Vector3(.202,-.40,.286),Vector3.ZERO,-.81],
+ [.36,Vector3(.062,-.192,-.195),Vector3(.28,-.36,.221),Vector3.ZERO,-.74],
+ [.49,Vector3(.027,-.122,-.106),Vector3(.235,-.203,.116),Vector3.ZERO,-.46],
+ [.62,Vector3(.009,-.045,-.027),Vector3(.10,-.044,.053),Vector3.ZERO,-.18],
+ [STAGGER_END,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
 const FINISH_KEYS=[
  [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
  [.10,Vector3(-.022,-.025,-.020),Vector3(.071,-.079,.052),Vector3.ZERO,.18],
@@ -87,6 +101,8 @@ static func poses() -> Dictionary:
   "evade_recover":{"clip":EVADE,"from":LOW,"to":UPRIGHT,"duration":.21},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":BRACE,"duration":.15},
   "hit_recover":{"clip":RECOIL,"from":BRACE,"to":REGUARD,"duration":.22},
+  "critical_stagger":{"clip":STAGGER,"from":0.0,"to":STAGGER_CATCH,"duration":STAGGER_CATCH,"camera":"bow_recoil"},
+  "critical_hit_recover":{"clip":STAGGER,"from":STAGGER_CATCH,"to":STAGGER_END,"duration":STAGGER_END-STAGGER_CATCH},
   "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_DURATION,"duration":FINISH_DURATION,"camera":"bow_finish"}}
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
@@ -99,11 +115,11 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
  if source==null or pelvis<0 or chest<0 or legs.any(func(leg):return leg.has(-1)):
   return "Tem’s sighted draw needs the fitted Ranger armature."
  var library=player.get_animation_library("")
- for form in [[CLIP,KEYS,DRAWN],[CRITICAL,CRITICAL_KEYS,.55],[EVADE,EVADE_KEYS,0.0],[RECOIL,RECOIL_KEYS,0.0],[FINISH,FINISH_KEYS,0.0]]:
-  if library.add_animation(form[0],bake(source,rig,pelvis,chest,legs,form[1],form[2]))!=OK:return "Could not install Tem’s bow clip: "+form[0]
+ for form in [[CLIP,KEYS,DRAWN],[CRITICAL,CRITICAL_KEYS,.55],[EVADE,EVADE_KEYS,0.0],[RECOIL,RECOIL_KEYS,0.0],[STAGGER,STAGGER_KEYS,0.0],[FINISH,FINISH_KEYS,0.0]]:
+  if library.add_animation(form[0],bake(source,rig,pelvis,chest,legs,form[1],form[2],form[0]==STAGGER))!=OK:return "Could not install Tem’s bow clip: "+form[0]
  return ""
 
-static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,keys: Array,raise_time: float) -> Animation:
+static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Array,keys: Array,raise_time: float,step_back: bool) -> Animation:
  var original=[]
  for bone in rig.get_bone_count():original.append(rig.get_bone_pose(bone))
  var clip=Animation.new();clip.length=keys.back()[0]
@@ -128,6 +144,9 @@ static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: 
   var knee=Pose.global_pose(rig,leg[1]).origin
   var foot=Pose.global_pose(rig,leg[2])
   feet.append([foot,rig.get_bone_pose_rotation(leg[3]),(knee-hip).slide(hip.direction_to(foot.origin)).normalized()])
+ var rear=0 if feet[0][0].origin.z<feet[1][0].origin.z else 1
+ var side=signf(feet[rear][0].origin.x-Pose.global_pose(rig,pelvis).origin.x)
+ var free_arm=rig.find_bone("upperarm_l") if step_back else -1
  var controls=[]
  for channel in CONTROLS:
   var track=clip.add_track(Animation.TYPE_VALUE)
@@ -147,8 +166,13 @@ static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: 
    rig.set_bone_pose_position(pelvis,rig.get_bone_pose_position(pelvis)+parent.inverse()*stance[0])
    for index in legs.size():
     var foot=feet[index]
-    Pose.place_foot(rig,legs[index],foot[0],foot[1],foot[2])
+    var target: Transform3D=foot[0]
+    if step_back and index==rear:target.origin+=catch_step(time,side)
+    Pose.place_foot(rig,legs[index],target,foot[1],foot[2])
    Pose.turn(rig,chest,Basis.from_euler(stance[1]))
+   if free_arm>=0:
+    var balance=smoothstep(.037,.21,time)*(1.0-smoothstep(.34,.67,time))
+    Pose.turn(rig,free_arm,Basis.from_euler(Vector3(-.24,.28,.25)*balance))
   var form:Vector3=stance[2]
   var lift=smoothstep(0.0,raise_time,time)*(1.0-smoothstep(RELEASE,LOWER,time)) if raise_time>0.0 else 0.0
   Pose.sample(source,fingers,rig,form.y*(1.0-form.z))
@@ -164,6 +188,12 @@ static func bake(source: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: 
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,original[bone])
  rig.force_update_all_bone_transforms()
  return clip
+
+static func catch_step(time: float,side: float) -> Vector3:
+ var outward=smoothstep(.050,.240,time)
+ var inward=smoothstep(.409,.695,time)
+ var lift=.086*sin(PI*outward)+.069*sin(PI*inward)
+ return Vector3(side*.079,0,-.31)*(outward-inward)+Vector3.UP*lift
 
 static func sample(keys: Array,time: float) -> Array:
  for index in range(1,keys.size()):

@@ -4676,7 +4676,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var survivable_blow=physical_blow and not event.crit
 		var shield_recoil=survivable_blow and whom is ImportedFighter and whom.poses.has("shield_hit") and whom.socket_node("guard")!=null
 		var braced_recoil=survivable_blow and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("braced_hit")
-		var warden_stagger=physical_blow and event.crit and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("critical_hit_recover")
+		var critical_stagger=physical_blow and event.crit and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("critical_hit_recover")
 		var contact_socket="guard" if blocked or shield_recoil else "impact"
 		var range_tiles=int(event.get("support_range",game.distance(a,b)))
 		var is_ranged=magic_edge or attack_uses_projectile(unit.weapon,range_tiles)
@@ -4796,7 +4796,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if director.company_models or unit.weapon=="bow" or magic_edge:director.shot(who.position,whom.position,"release",true,shot_mounted,flight_time,camera_weapon)
 			if not event.hit:dodge=combat_dodge(whom,true,flight_time)
 			if not await projectile(release,contact_point,"magic" if magic_edge else unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
-		if warden_stagger:director.shot(who.position,whom.position,"warden_recoil",is_ranged,shot_mounted,.23,unit.weapon)
+		if critical_stagger:
+			director.shot(who.position,whom.position,whom.poses.critical_stagger.get("camera","warden_recoil"),is_ranged,shot_mounted,.23,unit.weapon)
 		elif not defender_detail:director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,camera_weapon)
 		if event.hit:
 			if shield_recoil:
@@ -4805,7 +4806,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			else:
 				play_combat_contact(unit,event)
 				if braced_recoil:whom.pose("braced_hit",whom.poses.braced_hit.duration)
-				elif warden_stagger:whom.pose("critical_stagger",whom.poses.critical_stagger.duration)
+				elif critical_stagger:whom.pose("critical_stagger",whom.poses.critical_stagger.duration)
 				elif not blocked:whom.pose("critical_hit" if event.crit else "hit",.12)
 		displayed_hp[event.target]=maxi(0,displayed_hp[event.target]-event.damage)
 		banner.set_health(event.target,int(displayed_hp[event.target]))
@@ -4878,7 +4879,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		else:
 			if shield_recoil:
 				if not await combat_wait(whom.pose("shield_recover",whom.poses.shield_recover.duration)):break
-			elif warden_stagger:
+			elif critical_stagger:
 				if not await combat_wait(whom.pose("critical_hit_recover",whom.poses.critical_hit_recover.duration)):break
 				director.shot(who.position,whom.position,"wide",is_ranged,shot_mounted,.25,unit.weapon)
 			elif braced_recoil:
