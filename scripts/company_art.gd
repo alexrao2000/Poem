@@ -242,9 +242,9 @@ func combat_pose(key: String):
  if key=="critical_windup":critical=true
  elif key not in ["strike","recover"]:critical=false
  match key:
-  "critical_windup","critical_throw_windup","critical_strike","critical_throw","critical_hit","critical_stagger":expression_target=1.0
-  "windup","throw_windup":expression_target=aim_focus
-  "strike","throw":expression_target=maxf(aim_focus,expression_target)
+  "critical_windup","critical_throw_windup","critical_edge_windup","critical_strike","critical_throw","critical_edge_release","critical_hit","critical_stagger":expression_target=1.0
+  "windup","throw_windup","edge_windup":expression_target=aim_focus
+  "strike","throw","edge_release":expression_target=maxf(aim_focus,expression_target)
   "cast_windup","cast":expression_target=.30
   "hit":expression_target=.78
   "critical_hit_recover":expression_target=.61

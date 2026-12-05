@@ -25,6 +25,7 @@ const ESTOC="ArdenMeasuredThrust"
 const ESTOC_CRITICAL="ArdenDeepThrust"
 const ESTOC_EVADE="ArdenWithdrawThePoint"
 const LAMPLIGHT="ArdenLamplightSweep"
+const LAMPLIGHT_CRITICAL="ArdenLamplightCrown"
 const SET=.34
 const CONTACT=.50
 const REGUARD=1.02
@@ -156,13 +157,27 @@ const LAMPLIGHT_KEYS=[
  [.96,Vector3(.007,-.026,.013),Vector3(.03,.14,.036),Vector3(-.12,1.23,.20),Vector3(.56,.75,.34),.30],
  [LAMPLIGHT_RESET,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
 ]
+const LAMPLIGHT_CRITICAL_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.108,Vector3(-.025,-.038,-.034),Vector3(-.04,-.16,.04),Vector3(-.36,1.14,.08),Vector3(-.31,.935,.13),.39],
+ [.23,Vector3(-.052,-.075,-.053),Vector3(-.097,-.32,.091),Vector3(-.425,1.42,-.09),Vector3(-.35,.89,-.28),.80],
+ [.36,Vector3(-.069,-.107,-.074),Vector3(-.12,-.41,.095),Vector3(-.448,1.54,-.14),Vector3(-.46,.815,-.35),.95],
+ [LAMPLIGHT_SET,Vector3(-.072,-.109,-.080),Vector3(-.077,-.46,.092),Vector3(-.45,1.555,-.15),Vector3(-.44,.845,-.32),1.0],
+ [LAMPLIGHT_RELEASE,Vector3(.028,-.082,.119),Vector3(.175,.39,-.071),Vector3(.003,1.134,.452),Vector3(.43,.15,.89),.66],
+ [.78,Vector3(.041,-.076,.128),Vector3(.180,.43,-.094),Vector3(.204,.987,.356),Vector3(.79,-.14,.59),.58],
+ [.93,Vector3(.022,-.04,.055),Vector3(.104,.22,-.034),Vector3(.067,1.07,.25),Vector3(.65,.44,.62),.46],
+ [1.06,Vector3(.001,-.017,.008),Vector3(.037,.051,.013),Vector3(-.16,1.17,.14),Vector3(.24,.90,.35),.22],
+ [LAMPLIGHT_RESET,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
 
 static func lamplight_poses() -> Dictionary:
  return {
   "edge_windup":{"clip":LAMPLIGHT,"from":0.0,"to":LAMPLIGHT_SET,"duration":.53},
-  "critical_edge_windup":{"clip":LAMPLIGHT,"from":0.0,"to":LAMPLIGHT_SET,"duration":.70},
+  "critical_edge_windup":{"clip":LAMPLIGHT_CRITICAL,"from":0.0,"to":LAMPLIGHT_SET,"duration":.65},
   "edge_release":{"clip":LAMPLIGHT,"from":LAMPLIGHT_SET,"to":LAMPLIGHT_RELEASE,"duration":.19},
+  "critical_edge_release":{"clip":LAMPLIGHT_CRITICAL,"from":LAMPLIGHT_SET,"to":LAMPLIGHT_RELEASE,"duration":.21},
   "edge_recover":{"clip":LAMPLIGHT,"from":LAMPLIGHT_RELEASE,"to":LAMPLIGHT_RESET,"duration":.38},
+  "critical_edge_recover":{"clip":LAMPLIGHT_CRITICAL,"from":LAMPLIGHT_RELEASE,"to":LAMPLIGHT_RESET,"duration":.46},
  }
 
 static func poses(estoc=false) -> Dictionary:
@@ -208,7 +223,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,estoc=false,lampli
  var variants=[[FINISH,FINISH_KEYS],[STAGGER,STAGGER_KEYS]]
  if estoc:variants.append_array([[ESTOC,ESTOC_KEYS],[ESTOC_CRITICAL,ESTOC_CRITICAL_KEYS],[ESTOC_EVADE,ESTOC_EVADE_KEYS]])
  else:variants.append_array([[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS],[RECOIL,RECOIL_KEYS],[EVADE,EVADE_KEYS]])
- if lamplight:variants.append([LAMPLIGHT,LAMPLIGHT_KEYS])
+ if lamplight:variants.append_array([[LAMPLIGHT,LAMPLIGHT_KEYS],[LAMPLIGHT_CRITICAL,LAMPLIGHT_CRITICAL_KEYS]])
  for variant in variants:
   if library.add_animation(variant[0],bake(idle,rig,pelvis,chest,legs,arms,axis,variant[1],variant[0]))!=OK:
    return "Could not install Arden’s sword animation: "+variant[0]

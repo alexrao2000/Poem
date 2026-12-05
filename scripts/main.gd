@@ -4975,8 +4975,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var shield_drive=event.crit and not is_ranged and unit.weapon=="lance" and director.sable_critical_at(who.position)
 		var couched_lance=event.crit and not is_ranged and unit.weapon=="lance" and director.jory_critical_at(who.position)
 		var overhand_drive=throwing and event.crit and who is ImportedFighter and who.poses.has("critical_throw_recover")
-		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive)
 		var edge_pose=magic_edge and who is ImportedFighter and who.poses.has("edge_release")
+		var critical_edge=edge_pose and event.crit and who.poses.has("critical_edge_release")
+		var edge_close_up=critical_edge and not shot_mounted and not director.guard_active and not director.support_active
+		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive or edge_close_up)
 		var preparation="edge_windup" if edge_pose else "throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
@@ -4994,34 +4996,34 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if skip_combat:
 				if is_instance_valid(gathering):gathering.queue_free()
 				break
-			if close_critical_draw:director.cut_to_archery_lane(who.position,whom.position,shot_mounted)
+			if close_critical_draw or edge_close_up:director.cut_to_projectile_lane(who.position,whom.position,shot_mounted,camera_weapon)
 		if not is_ranged:play_sfx(combat_release_sound(unit))
 		var contact_point=receiver.socket_position(contact_socket)
 		if not magic_edge and who.has_method("aim_at"):who.aim_at(contact_point)
 		if not event.hit and not is_ranged:dodge=combat_dodge(whom,false)
 		var blade_trail: Node3D
-		if not is_ranged:
+		if not is_ranged or critical_edge:
 			blade_trail=CombatTrail.new();stage.add_child(blade_trail)
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
+			elif critical_edge:blade_trail.material.albedo_color=CombatSpell.palette(spell).accent
 		var strike_duration=.16 if passing_cut or descending_cut or shield_drive or couched_lance else .12
 		if estoc_thrust:strike_duration=who.poses["critical_strike" if event.crit else "strike"].duration
-		if edge_pose:strike_duration=who.poses.edge_release.duration
+		var release_pose="critical_edge_release" if critical_edge else "edge_release" if edge_pose else "critical_throw" if overhand_drive else "throw" if throwing else "strike"
+		if edge_pose:strike_duration=who.poses[release_pose].duration
 		if overhand_drive:strike_duration=who.poses.critical_throw.duration
 		var close_dodge=not event.hit and has_authored_dodge(whom) and whom.kind in ["sword","staff","lance"]
 		var defender_detail=not is_ranged and not shot_mounted and (shield_recoil or close_dodge)
 		if defender_detail:director.shot(who.position,whom.position,"defender_detail",false,false,strike_duration,unit.weapon)
 		elif passing_cut or descending_cut or estoc_thrust:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
-		var release_pose="edge_release" if edge_pose else "critical_throw" if overhand_drive else "throw" if throwing else "strike"
 		if not await combat_wait(who.pose(release_pose,strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()
 			break
-		if not is_ranged:
-			if is_instance_valid(blade_trail):blade_trail.sample();blade_trail.finish()
-			else:
-				var trail=CombatTrail.new();stage.add_child(trail)
-				trail.start(contact_point+Vector3(-direction*.28,0,.18),unit.weapon,direction,event.crit)
+		if is_instance_valid(blade_trail):blade_trail.sample();blade_trail.finish()
+		elif not is_ranged:
+			var trail=CombatTrail.new();stage.add_child(trail)
+			trail.start(contact_point+Vector3(-direction*.28,0,.18),unit.weapon,direction,event.crit)
 		if is_ranged:
 			var release=who.socket_position("trail_tip" if magic_edge else "projectile")
 			var source=who.projectile_source() if who.has_method("projectile_source") else null
@@ -5072,9 +5074,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			recover_duration=float(who.poses.get(recovery,{}).get("duration",recover_duration))
 			if event.crit and not throwing:
 				recover_duration=float(who.poses.get("critical_recover",{}).get("duration",recover_duration))
-		if edge_pose:recover_duration=who.poses.edge_recover.duration
+		var recovery_pose="critical_edge_recover" if critical_edge else "edge_recover" if edge_pose else "critical_throw_recover" if overhand_drive else "recover"
+		if edge_pose:recover_duration=who.poses[recovery_pose].duration
 		if overhand_drive:recover_duration=who.poses.critical_throw_recover.duration
-		var recovery_pose="edge_recover" if edge_pose else "critical_throw_recover" if overhand_drive else "recover"
 		var recover=who.pose(recovery_pose,recover_duration)
 		if is_instance_valid(interception):
 			caption.hide()
@@ -5088,7 +5090,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			await combat_wait(whom.pose("down",.3))
 			if skip_combat:break
 			var finish_camera=who.poses.get("victory_flourish",{}).get("camera","") if who is ImportedFighter else ""
-			if (descending_cut or shield_drive or couched_lance or not finish_camera.is_empty()) and not await combat_wait(recover):break
+			if (descending_cut or shield_drive or couched_lance or critical_edge or not finish_camera.is_empty()) and not await combat_wait(recover):break
 			finished_exchange=true
 			var fallen=b if attacking_side else a
 			var rescuable=game.DeathDoor.downed(fallen)
@@ -6328,6 +6330,8 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if preview_actor is ImportedFighter and preview_actor.has_gather_motion():actions.append(["Gather light","cast_group"])
 	if unit.weapon in ["sword","axe","lance","bow","magic"] and (not preview_actor is ImportedFighter or preview_actor.poses.has("critical_strike")):actions.insert(4,["Critical cast" if unit.weapon=="magic" else "Critical shot" if unit.weapon=="bow" else "Critical attack","critical_strike"])
 	if preview_actor is ImportedFighter and preview_actor.poses.has("nock"):actions.insert(5,["Nock and shoot","nock"])
+	if preview_actor is ImportedFighter and preview_actor.poses.has("critical_edge_release"):
+		actions.append_array([["Lamplight cast","edge_release"],["Critical Lamplight cast","critical_edge_release"]])
 	if unit.weapon in ["lance","axe"] and int(game.item_for(unit).max_range)>1:actions.append_array([["Throw preparation","throw_windup"],["Critical throw preparation","critical_throw_windup"],["Throw","throw"],["Critical throw","critical_throw"],["Throw recovery","throw_recover"]])
 	actions.insert(1,["Run / trot","advance"])
 	actions.append_array([["Guard","guard"],["Hit reaction","hit"],["Critical reaction","critical_hit"],["Defeated","down"],["Revival","revive"],["Finishing flourish","victory_flourish"],["Finish","victory"]])

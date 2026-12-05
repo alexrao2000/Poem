@@ -44,6 +44,12 @@ func play(key: String):
    pending=[["idle",.16],["critical_throw_windup",actor.poses.critical_throw_windup.duration],
     ["critical_throw",actor.poses.critical_throw.duration],["critical_throw_recover",actor.poses.critical_throw_recover.duration]]
  elif key=="throw_recover":pending=[["idle",.16],["throw_windup",.26],["throw",.16],["recover",.28]]
+ elif key in ["edge_release","critical_edge_release"] and actor is Imported:
+  var prefix="critical_" if key=="critical_edge_release" else ""
+  pending=[["idle",.16]]
+  for phase in ["edge_windup","edge_release","edge_recover"]:
+   var pose=prefix+phase
+   pending.append([pose,actor.poses[pose].duration])
  elif key=="recover":pending=[["windup",.20],["strike",.14],["recover",.28]]
  elif key=="evade" and actor is Imported and actor.poses.has("evade_recover"):
   pending=[["idle",.16],["evade",.12],["hold",.16],["evade_recover",actor.poses.evade_recover.duration],["idle",.18]]

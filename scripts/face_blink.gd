@@ -53,7 +53,7 @@ func update(delta: float,pose: String):
  var other=opponent.get_ref() if opponent!=null else null
  var engaged=is_instance_valid(other) and other.is_inside_tree()
  set_serious((engaged or pose!="idle") and pose not in ["victory","victory_flourish"])
- if pose in ["critical_windup","critical_throw_windup"]:set_focused(true)
+ if pose in ["critical_windup","critical_throw_windup","critical_edge_windup","critical_edge_release"]:set_focused(true)
  elif pose not in ["strike","throw"]:set_focused(false)
  if pose!="idle":
   clock=DURATION

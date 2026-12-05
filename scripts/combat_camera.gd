@@ -11,6 +11,7 @@ const POLEARMS=["lance","javelin"]
 const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
+const Spell=preload("res://scripts/combat_spell.gd")
 
 static func archery_spacing(tiles: int) -> float:
  return ARCHERY_SPACING+.82*clampf(tiles-2,0,2)
@@ -118,8 +119,11 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
   return staff_frame(attacker,defender,phase,mounted)
- if weapon=="lamplight_blade" and phase in ["windup","release","impact"]:
+ if weapon==Spell.LAMPLIGHT and phase in ["windup","release","impact"]:
   var direction=signf(defender.x-attacker.x)
+  if critical and phase=="windup" and not mounted:
+   var focus_point=attacker+Vector3(direction*.12,1.40,0)
+   return {"anchor":focus_point+Vector3(direction*1.62,.41,3.74),"focus":focus_point,"lens":48.0}
   var aim=attacker.lerp(defender,.27 if phase=="windup" else .47 if phase=="release" else .63)
   aim.y+=1.14 if mounted else .99
   var radius=maxf(6.7 if mounted else 5.35,attacker.distance_to(defender)*1.28)
@@ -346,9 +350,9 @@ func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0,authored
   movement.tween_property(self,"focus",frame.focus,rise_time)
  apply_frame()
 
-func cut_to_archery_lane(attacker: Vector3,defender: Vector3,mounted: bool):
+func cut_to_projectile_lane(attacker: Vector3,defender: Vector3,mounted: bool,weapon: String):
  if movement and movement.is_valid():movement.kill()
- var frame=frame_for(attacker,defender,"wide",true,mounted,"bow")
+ var frame=frame_for(attacker,defender,"release" if weapon==Spell.LAMPLIGHT else "wide",true,mounted,weapon)
  subject_coverage=Vector2.ONE
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens
  apply_frame()
@@ -378,6 +382,7 @@ func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted
    var shooter: Node3D
    if weapon=="bow":shooter=company_fighter_at(attacker,"recruit_tem","bow")
    elif ranged and weapon=="lance":shooter=jory_critical_thrower_at(attacker)
+   elif weapon==Spell.LAMPLIGHT:shooter=company_fighter_at(attacker,"recruit_arden","sword")
    if shooter!=null:
     next_coverage=Vector2.ZERO
     next_coverage[mini(subjects.find(shooter),1)]=1.0

@@ -62,6 +62,8 @@ For a miss with Arden’s fitted sword, his left foot holds while his right foot
 
 With the estoc, Arden draws the point low and outward as his right boot steps back. His left foot holds while his torso turns away from the blow. He brings the estoc back into its forward carry before preparing the next thrust. Vanguard, Standard Bearer and Dawnblade use this motion. Equip the estoc and select **Evasion** in the model viewer to replay it.
 
+For a two-tile Lamplight critical, Arden gathers the light above his shoulder with both boots planted. He sweeps the blade down across his body, leaving a green arc as the edge flies from the tip. The camera closes on his preparation and cuts wide before the release. Vanguard, Standard Bearer and Dawnblade share the motion. **Lamplight cast** and **Critical Lamplight cast** in the model viewer play both animations from ready through recovery.
+
 The fitted roster uses the original garment colors with woven cloth, worked leather, and brushed steel. The detail follows each garment’s UVs and fades at screen sizes that can no longer resolve the grain. Lyra’s mantle and trim use the same detail with their existing floor contact. Defeated fighters use the standard fade, including their finished surfaces.
 
 Hair has directional strand shading over the painted colors on the fitted heads. The shading bends with the hair UVs. Fine grain fades at tactical distances, and the broader directional sheen remains visible as the camera moves.
