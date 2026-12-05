@@ -129,6 +129,7 @@ const MILL_GUARD_COMPANY={"lyra":Vector2i(6,6),"recruit_meret":Vector2i(7,6),"re
 const FAR_GUARD_COMPANY={"lyra":Vector2i(6,6),"recruit_meret":Vector2i(7,5),"recruit_sable":Vector2i(10,2)}
 const MILL_INTERPOSE_COMPANY={"lyra":Vector2i(7,18),"recruit_meret":Vector2i(8,18),"recruit_tem":Vector2i(11,13),"recruit_sable":Vector2i(11,14)}
 const NEEDLE_SCOUTS={"lyra":Vector2i(6,4),"oren":Vector2i(7,2),"sera":Vector2i(6,2),"ivo":Vector2i(6,3)}
+const RUNA_COMPANY={"lyra":Vector2i(13,14),"recruit_tem":Vector2i(11,14),"recruit_sable":Vector2i(12,13),"recruit_meret":Vector2i(14,14)}
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
  {"id":"council_terraces","title":"Both sides of the warrant","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","tactical_rewind"],"rules":"Six allies are spread across the 42 × 28 council chart. Lyra is by the granary, Jory is by the mill, and Arden is one stair below the bell.","steps":"Move Jory one tile east and secure the order to stop the Southern levy and close the mill bridge. Linnet still has the copper crossing to the east. Use Phase recall and send Lyra north to the granary to stop the Ash road riders and keep the mill bridge open."},
@@ -174,7 +175,7 @@ const SETUPS=[
  {"id":"archive_two_fronts","title":"Two fronts at the Archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"Arden has reached Brann in the gallery, and Tem faces the examiner from the vault bridge. Both commanders are wounded.","steps":"Press G to move between the commanders in sight. Have Arden strike Brann and Tem shoot the examiner. Try either order and see when the Archive falls."},
  {"id":"archive_cut_bridge","title":"Boards in the intake","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","tactical_rewind"],"rules":"Mara is at the west end of the service bridge. Tem is still on the boards, and the Plate vault examiner is on the east bank.","steps":"Move Tem west and finish his action. Have Mara strike the service bridge. The examiner must go around by the south crossing. Use phase recall to try holding the service bridge instead."},
  {"id":"archive_covered_retreat","title":"Last off the service bridge","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","covered_retreat","tactical_rewind"],"rules":"Arden is carrying Tem and has already spent his action. Sable holds the west end of the service bridge. Mara is ready to cut it when the company is clear.","steps":"Select Sable, open Assist an ally, and choose Covering withdrawal for Arden. After both step back, strike the service bridge with Mara’s throwing axe."},
- {"id":"archive_lamp_refuge","title":"One door for Kes","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"Sable is with Kes and the baby. The lamp room is one step south of Kes. The bindery is across the west aisle, where he can dry the forwarding letters.","steps":"Select Sable and choose Guide Kes to the lamp room. End the phase to see him shelter. Use Phase recall to let him continue to the bindery and preserve the north-saddle lead."},
+ {"id":"archive_lamp_refuge","title":"One door for Kes","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"Sable is with Kes and the baby. The lamp room is one step south of Kes. The bindery is across the west aisle, where he can dry the forwarding letters.","steps":"Select Sable and choose Guide to the lamp room. End the phase to see him shelter. Use Phase recall to let him continue to the bindery and preserve the north-saddle lead."},
  {"id":"council_countermarch","title":"The flag above the rail","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"Vey is still guarding the paved road. Lyra is one step from the council standard and Sable has yet to take the abbey flag.","steps":"Move Lyra one square north onto the council standard, then end the phase. Vey heads for the steps, leaving the road that Jory needs. Replay and leave the flag empty to see her hold position."},
  {"id":"council_ceasefire","title":"The roll at the rail","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["surrender","tactical_rewind","hard_campaign"],"rules":"The muster roll reached the council. Lyra and Sable hold the standards. Jory stands beside Vey on the paved road.","steps":"Select Jory and offer Vey a ceasefire. She leaves the field alive. End the phase to hold both flags while the capital relief arrives, or recall the phase to compare Vey's counterattack."},
  {"id":"steps_local_watch","title":"The Lamplighters’ watch","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["local_watch","local_companies","tactical_rewind"],"rules":"The oil book brought the West Ridge Lamplighters to the western banner. The Upper stair guard is just beyond their bow range.","steps":"Inspect the green unit. End the player phase to see it step up and shoot. When it leaves the banner, send a company recruit to cover the post."},
@@ -199,6 +200,7 @@ const SETUPS=[
  {"id":"scribe_press_yard","title":"The letters in his apron","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","hard_campaign"],"rules":"Lyra holds the writing room. Linnet has reached the compositor’s yard, where the Ledger foragers are close enough to take the spare type this phase.","steps":"Move Linnet one tile east and wait to secure the type and refill her tonic. Tem can cover the yard at longbow range. Replay and end the phase with the type unclaimed."},
  {"id":"scribe_stretcher_plank","title":"The width of the litter","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_talks","tactical_rewind"],"rules":"Meret and Linnet stand together at Scribe’s Close. Only the ally who starts the conversation spends their action.","steps":"Select Meret and choose Talk to Linnet. Previewing or locating the pair spends nothing. Advance the chronicle to see the plank at Mill Gate, or recall the phase to compare leaving the conversation unheard."},
  {"id":"beacon_charcoal_road","title":"The pale side of the stones","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"Ivo has reached the charcoal lamp. Tem can see the path as far as the last bend, but someone is waiting beyond it.","steps":"Have Ivo wait at the lamp to light it. Then move Tem along the charcoal road and aim his longbow at the newly visible watcher."},
+ {"id":"beacon_runa","title":"Runa’s two roads","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"Runa is on the charcoal road. Her map can open a crossing at the abbey if she reaches the kiln. From the nearer stone byre she can warn the ferryman and delay the Ward’s runner.","steps":"Select Tem beside Runa and choose Guide to the stone byre, or cover the road east to the kiln. Runa walks one tile each enemy phase. Use Phase recall after guiding her to compare the two routes."},
  {"id":"beacon_east_ladder","title":"Three notes from the ladder","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The eastern ladder lamp is still closed. Ivo has reached the lamplighter, and Tem is below the saddle. The Ladder levy arrives this enemy phase.","steps":"Have Ivo wait at the lamp. Send Tem to the bend two tiles east and one south to challenge the lookout with his longbow. Decide whether to stay when the levy comes up the southern road."},
  {"id":"beacon_long_sight","title":"A shot from the bend","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","long_sight","durability","tactical_rewind"],"rules":"Tem is a Sharpshooter. The Ladder lookout stands four tiles east, in sight and beyond Tem’s usual longbow range.","steps":"Hold position and select the lookout for a Long sight shot at −20 Hit. Move Tem one tile east to compare a more accurate shot that the lookout can answer."},
  {"id":"beacon_signal_relay","title":"The abbey answers","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","high_ground","hard_campaign"],"rules":"The north rail and charcoal signals are lit. Ivo has reached the eastern ladder.","steps":"Press G to locate the relay signals. Have Ivo wait at the eastern ladder to send the third signal. Continue to Scribe’s Close to see where the abbey laid the plank."},
@@ -833,6 +835,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    var lighting=level.get("opening_signals",{}).get(lamp_id,{})
    if lighting!= {"token":game.Outcomes.token(setup.chapter-1,"feeder_gauge_house"),"seen":true}:return false
   if not ["lyra","ivo","recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+ if id=="beacon_runa":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="West Beacon" or level.deployment<RUNA_COMPANY.size():return false
+  if not RUNA_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+  if not RUNA_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="runa_wickkeeper" and site.get("escort",{}).has("refuge")):return false
  if id=="beacon_long_sight":
   var level=game.content.chapters[setup.chapter]
   if level.place!="West Beacon" or level.deployment<4 or level.map.size()!=25 or level.map[0].length()!=37:return false
@@ -1334,6 +1343,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="scribe_press_yard":game.deployed=["lyra","recruit_tem","recruit_linnet","recruit_sable"]
  if id=="scribe_stretcher_plank":game.deployed=["lyra","recruit_meret","recruit_linnet","oren"]
  if id in ["beacon_charcoal_road","beacon_east_ladder","beacon_signal_relay","beacon_contested_signal"]:game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
+ if id=="beacon_runa":game.deployed.assign(RUNA_COMPANY.keys())
  if id=="beacon_long_sight":
   game.deployed=["lyra","ivo","recruit_tem","recruit_sable"]
   var ranger=game.roster.filter(func(unit):return unit.id=="recruit_tem")[0]
@@ -2293,6 +2303,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(13,14),"ivo":Vector2i(16,14),"recruit_tem":Vector2i(14,14),"recruit_sable":Vector2i(13,15)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="beacon_runa":
+  for unit in game.living("player"):
+   var tile=RUNA_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+  for enemy in game.living("enemy"):enemy.ai="guard"
+  game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
  elif id=="beacon_long_sight":
   var placements={"lyra":Vector2i(24,12),"ivo":Vector2i(28,12),"recruit_sable":Vector2i(29,12),"recruit_tem":Vector2i(30,13)}
   for unit in game.living("player"):

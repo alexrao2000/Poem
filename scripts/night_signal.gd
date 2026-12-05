@@ -70,6 +70,26 @@ static func combat_station(game,level: Dictionary,midpoint: Vector2,axis: Vector
   nearest={"side":-1 if offset.dot(axis)<0 else 1,"lit":lit(game,site),"charcoal":site.id=="charcoal_lamp","ladder":site.id=="ladder_lamp"}
  return nearest
 
+static func wickkeeper_shelters(level: Dictionary) -> Dictionary:
+ for site in level.get("site_scenes",[]):
+  if site.id!="runa_wickkeeper" or not site.get("escort",{}).has("refuge"):continue
+  var kiln=site.escort.shelter
+  var byre=site.escort.refuge.position
+  return {"kiln":Vector2i(kiln[0],kiln[1]),"byre":Vector2i(byre[0],byre[1])}
+ return {}
+
+static func combat_wickkeeper_shelter(level: Dictionary,midpoint: Vector2,axis: Vector2) -> Dictionary:
+ var distance=2.4
+ var nearest={}
+ var shelters=wickkeeper_shelters(level)
+ for kind in shelters:
+  var offset=Vector2(shelters[kind])-midpoint
+  if offset.length()>=distance:continue
+  distance=offset.length()
+  var side=1.0 if offset.dot(axis)>.05 else -1.0
+  nearest={"kind":kind,"x":side*clampf(4.4+absf(offset.dot(axis)),4.4,6.4)}
+ return nearest
+
 static func map(scenery,parent: Node3D,game):
  var candidates=stations(game.info())
  if candidates.is_empty():
@@ -84,6 +104,33 @@ static func map(scenery,parent: Node3D,game):
    map_post(scenery,parent,game,cell,lit(game,site),site)
    if site.id=="charcoal_lamp":
     fuel_baskets(scenery,parent,Vector3(cell.x+.22,MapSurface.height_at(game,cell),cell.y+.37),.53)
+ var shelters=wickkeeper_shelters(game.info())
+ for kind in shelters:
+  var cell=shelters[kind]
+  var point=Vector3(cell.x+.30,MapSurface.height_at(game,cell),cell.y-.35)
+  wickkeeper_shelter(scenery,parent,point,.47,kind)
+
+static func wickkeeper_shelter(scenery,parent: Node3D,point: Vector3,size: float,kind: String):
+ var stone=scenery.detail_material(3)
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var kiln=kind=="kiln"
+ var building=mount(parent,"CharcoalKiln" if kiln else "StoneByre",point,size)
+ building.rotation.y=-.18
+ if kiln:
+  scenery.cylinder(building,Vector3(0,.13,0),.26,.70,SLATE).material_override=stone
+  scenery.cylinder(building,Vector3(0,.59,0),.78,.66,SLATE,.42).material_override=stone
+  scenery.cylinder(building,Vector3(0,1.11,0),.27,.29,SLATE,.17)
+  scenery.block(building,Vector3(0,.28,.57),Vector3(.43,.48,.14),Color("2d2b29")).name="KilnMouth"
+  scenery.block(building,Vector3(0,.10,.64),Vector3(.58,.16,.33),stone).name="KilnSill"
+  fuel_baskets(scenery,building,Vector3(.64,0,-.50),.85)
+ else:
+  scenery.block(building,Vector3(0,.37,-.37),Vector3(1.29,.74,.19),stone)
+  for side in [-1,1]:
+   scenery.block(building,Vector3(side*.54,.37,0),Vector3(.22,.74,.86),stone)
+   var roof=scenery.block(building,Vector3(side*.323,.94,0),Vector3(.74,.10,1.03),SLATE)
+   roof.rotation.z=-side*.28
+  scenery.block(building,Vector3(0,.28,-.07),Vector3(.98,.08,.74),oak).name="ByreBench"
+  scenery.block(building,Vector3(0,.075,.26),Vector3(1.38,.14,.58),stone).name="ByreStep"
 
 static func mount(parent: Node3D,label: String,point: Vector3,scale_value: float) -> Node3D:
  var node=Node3D.new();node.name=label;node.position=point;node.scale=Vector3.ONE*scale_value

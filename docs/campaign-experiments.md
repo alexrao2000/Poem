@@ -588,7 +588,7 @@ The Tether staff arrives at **Three Witnesses** with two uses when durability is
 
 Escort Neri to the lockhouse at Needle Weir to unlock **Carters’ yard** at the Bent Mile. In **Positions**, choose the yard to move slots five and six behind the flour shed. Sable can reach the shed in one move from the yard, and Meret can get beside Kit before the first enemy phase. The first four slots stay on the main road. Try **Neri’s ribbon on the wicket** in Debug to compare the openings.
 
-At Cinderford, **Escort civilians** adds Pell the ropewright. He heads for his shed unless an ally beside him chooses **Guide Pell to ferry slip**. Escort him across the new plank before the company leaves Cinderford. At Reed Crossing, choose **Ropewright’s lane** under **Positions** and assign fighters to slots five and six to start them beside the lower deck. The other slots start on the main road. With **Gates and drawbridges** on, either wing can lower the deck. Try **Leave a coil on the bank** in Debug.
+At Cinderford, **Escort civilians** adds Pell the ropewright. He heads for his shed unless an ally beside him chooses **Guide to ferry slip**. Escort him across the new plank before the company leaves Cinderford. At Reed Crossing, choose **Ropewright’s lane** under **Positions** and assign fighters to slots five and six to start them beside the lower deck. The other slots start on the main road. With **Gates and drawbridges** on, either wing can lower the deck. Try **Leave a coil on the bank** in Debug.
 
 At Reed Crossing, the east millrace has two permanent bridges and a winch that opens a shorter crossing. Finish an action at the copyhouse before enemy phase nine to turn back the Lock-road collector. Carry that order into Greywood to send the Lantern patrol to the charcoal road on enemy phase four. Its usual arrival near the evacuation route is enemy phase two. Try **An order for the charcoal road** in Debug.
 
@@ -806,11 +806,13 @@ The attack forecast shows the price and how many strikes the caster can afford a
 
 ## Escort civilians
 
-At the Drowned Archive, select a standing ally within one tile of Kes and choose **Guide Kes to the lamp room**. The command spends the ally’s action. Kes takes the baby one square south at the end of the enemy phase if the way is clear. Keeping the original route to the bindery lets him dry the letters that reveal the north saddle for the finale. The Council opening remembers either safe arrival. Try **One door for Kes** in Debug.
+At the Drowned Archive, select a standing ally within one tile of Kes and choose **Guide to the lamp room**. The command spends the ally’s action. Kes takes the baby one square south at the end of the enemy phase if the way is clear. Keeping the original route to the bindery lets him dry the letters that reveal the north saddle for the finale. The Council opening remembers either safe arrival. Try **One door for Kes** in Debug.
 
 At Kiln Court, Pella is carrying seventeen clay buttons out of the granary. In the Drowned Archive, Kes is trying to reach the bindery. Switch on **Escort civilians** to put them on the field. Choose their name in the company command panel to locate them, then press it again to locate shelter. Their green diamond marks the person. They can share a military unit’s square.
 
 After the enemy finishes acting, each civilian walks one square toward shelter along a passable route. Hostile troops can block a road. If an armed foe is on or beside the civilian at the end of that phase, a standing ally must also be on or beside the civilian to keep them free. Pursuing foes can move to intercept a civilian when they have no attack. A staff user can protect a civilian. Enemy healers cannot detain one.
+
+At **West Beacon**, Runa carries a map scratched on a lamp spindle. Cover the five-step road to the charcoal kiln at (16, 13). Her map lets the abbey cook lay two beams across the ditch at Scribe’s Close. An ally standing beside Runa can instead spend an action to guide her to the stone byre at (11, 15). She can reach it in two enemy phases from the starting square. The warning she sends from the byre delays the Ferry warrant runner from enemy phase three to five at Scribe’s Close. Lighting the last relay signal can end the battle while Runa is still on the road. Try **Runa’s two roads** in Debug.
 
 If the Ward detains Pella at Kiln Court, it takes her to the tally pen beside the delivery book at (10, 7). Move an ally onto that tile and choose **Free Pella**. She resumes walking toward the cooling shed. Cover her all the way to shelter before defeating Quartermaster Olt. Her testimony delays the Late escort at the House of Measures from enemy phase four to phase six. Try **The tally pen** in Debug.
 

@@ -1,0 +1,64 @@
+{
+  "bb42fa32d002373dc66082b046ed9ba6f23276a767592b8b8ef6196afb852fd7": {
+    "chapter": 3,
+    "fields": {
+      "enemies": [
+        {"ai": "guard", "item": "thunder", "job": "Arcanist", "name": "Prior Ash", "position": [12.0, 4.0]},
+        {"ai": "pursue", "item": "light_lance", "job": "Knight", "position": [6.0, 4.0]},
+        {"ai": "pursue", "item": "scout_bow", "job": "Ranger", "position": [8.0, 3.0]},
+        {"ai": "pursue", "item": "estoc", "job": "Vanguard", "position": [9.0, 6.0]},
+        {"ai": "sentry", "item": "pike", "job": "Knight", "position": [12.0, 6.0]},
+        {"ai": "sentry", "item": "ember", "job": "Arcanist", "position": [11.0, 2.0]}
+      ],
+      "enemy_count": 6,
+      "hard_enemies": [],
+      "map": [
+        "pfpppppppppppp",
+        "pppp##########",
+        "pppp#p+#pp#ppp",
+        "pppp#ppppppppp",
+        "ppppppp#pp#pop",
+        "ppppppp#pp#ppp",
+        "pppp#ppppppppp",
+        "pppp#pp#p+#ppp",
+        "pppp##########",
+        "pfpfpppppppppp"
+      ],
+      "tactical_brief": "The abbey’s side chapels connect through narrow doors. Use both aisles to avoid a queue at the entrance. Defeat Prior Ash; clearing every guard is optional."
+    },
+    "remove": ["site_scenes", "landmarks", "forward_approach"]
+  },
+  "cddd6f2ba60b8c388a91f1b94ccb69cb8f1b9cfdc1c04dc26a302dd53ab032dd": {
+    "chapter": 9,
+    "fields": {
+      "enemies": [
+        {"ai": "guard", "item": "pike", "job": "Knight", "name": "Warden Flint", "position": [12.0, 4.0]},
+        {"ai": "pursue", "item": "great_axe", "job": "Corsair", "position": [4.0, 7.0]},
+        {"ai": "pursue", "item": "ember", "job": "Arcanist", "position": [7.0, 3.0]},
+        {"ai": "pursue", "item": "scout_bow", "job": "Ranger", "position": [8.0, 7.0]},
+        {"ai": "pursue", "item": "riders_bane", "job": "Knight", "position": [11.0, 2.0]},
+        {"ai": "pursue", "item": "tempered_sword", "job": "Vanguard", "position": [12.0, 6.0]},
+        {"ai": "pursue", "item": "gale", "job": "Arcanist", "position": [9.0, 0.0]},
+        {"ai": "pursue", "item": "war_hammer", "job": "Corsair", "position": [7.0, 8.0]},
+        {"ai": "pursue", "item": "dueling_sword", "job": "Duelist", "position": [12.0, 8.0]}
+      ],
+      "enemy_count": 9,
+      "hard_enemies": [],
+      "map": [
+        "pppppppppppppp",
+        "ppppp~~p+p~ppp",
+        "ppp#p~~ppp=ppp",
+        "ppp#p==ppp~ppp",
+        "ppppp~~p#p~pop",
+        "ppppp~~p#p~ppp",
+        "pp+pp~~ppp=ppp",
+        "ppppp==ppp~p#p",
+        "ppppp~~ppp~ppp",
+        "pppppppppppppp"
+      ],
+      "outro": "The furnace is empty. Workers and soldiers carry the wounded out together.",
+      "tactical_brief": "The furnace channels cannot be crossed except at catwalks. Secure one crossing before opening the next. Clear every guard to free the workers."
+    },
+    "remove": ["site_scenes", "flood", "press_facing", "landmarks", "promised_bridges", "opening_hazard"]
+  }
+}

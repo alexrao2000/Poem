@@ -206,8 +206,71 @@ func verify_relay(draft):
  control.button_pressed=true
  assert(picker.get_item_text(0)=="Relay signal 29, 13" and reopened.playtest_problem().is_empty())
  await verify_contested_signal(app,edition)
+ await verify_wickkeeper(app,edition,beacon,witness)
  await Shutdown.dispose(app)
  print("PASS: the campaign editor keeps three reachable relay signals, West Beacon wins through the real third signal, and the saved abbey reply opens the shorter footbridge")
+
+func verify_wickkeeper(app,edition: Dictionary,beacon: int,witness: int):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"beacon_runa",Rules.DEFAULT_COMBAT_SEED))
+ var start=game.export_code("battle")
+ var site=game.Civilians.active(game)[0]
+ var byre=Vector2i(11,15);var kiln=Vector2i(16,13)
+ var crossing=[Vector2i(17,13),Vector2i(18,13)]
+ assert(site.id=="runa_wickkeeper" and game.Civilians.destination(game,site)==kiln)
+ app.game=game;app.story=edition.story;app.make_map();app.show_battle()
+ for landmark in ["CharcoalKiln","StoneByre"]:assert(app.world.has_node(landmark))
+ var combat=app.scenery.combat_context(game,{"x":15,"y":13},{"x":16,"y":14})
+ assert(combat.wickkeeper_shelter.kind=="kiln")
+ var arena=Node3D.new();root.add_child(arena);app.scenery.battle_landscape(arena,Vector3.ZERO,combat)
+ assert(arena.has_node("CharcoalKiln"));arena.free()
+ var tem_tile=Vector2i(11,14)
+ app.click_tile(tem_tile)
+ var guide=app.ui.find_child("GuideCivilian_runa_wickkeeper",true,false)
+ assert(guide!=null and guide.text=="Guide to the stone byre" and "Guide Runa" in guide.tooltip_text)
+ guide.pressed.emit()
+ await process_frame
+ assert(game.Civilians.destination(game,site)==byre and game.at(tem_tile).acted)
+ assert(game.import_code(game.export_code("battle"))=="battle")
+ assert(game.rewind.use(game) and game.Civilians.destination(game,site)==kiln and not game.at(tem_tile).acted)
+ for refuge in [false,true]:
+  assert(game.import_code(start)=="battle")
+  if refuge:assert(game.Civilians.guide(game,game.at(tem_tile),site))
+  var traveled=0
+  while not game.Civilians.active(game).is_empty() and traveled<7:
+   assert(game.result().is_empty())
+   game.begin_enemy_phase()
+   var update=game.next_player_turn()[0]
+   assert(update.status in ["moving","safe"])
+   traveled+=1
+  assert(traveled==(2 if refuge else 5) and game.Civilians.active(game).is_empty())
+  var chosen=game.Civilians.REFUGE_EVENT+site.id if refuge else site.id
+  var other=site.id if refuge else game.Civilians.REFUGE_EVENT+site.id
+  assert(game.Outcomes.token(beacon,chosen) in game.story_seen and game.Outcomes.token(beacon,other) not in game.story_seen)
+  assert(game.import_code(game.export_code("battle"))=="battle")
+  game.turn=game.info().turn_limit+1
+  assert(game.result()=="victory" and game.finish_chapter() and game.chapter==witness)
+  var opening=Draft.Outcomes.lines(edition.story,witness,"opening",game.story_seen)
+  assert(opening.any(func(line):return ("old ferryman" if refuge else "iron spindle") in line.text))
+  game.start_battle()
+  for deck in crossing:assert(game.terrain(deck)==("~" if refuge else "="))
+  var walker={"team":"player","job":"Civilian"}
+  var length=Tactics.new().distance_field(game,walker,[Vector2i(19,13)]).get(Vector2i(16,14),INF)
+  assert(length==(6 if refuge else 4),str(length))
+  var runner=game.enemy_waves.filter(func(wave):return wave.unit.name=="Ferry warrant runner")[0]
+  assert(runner.turn==(5 if refuge else 3))
+  assert(game.import_code(game.export_code("battle"))=="battle" and game.terrain(crossing[0])==("~" if refuge else "="))
+ assert(game.import_code(start)=="battle")
+ game.trials.flags.civilians=false
+ assert(game.Civilians.active(game).is_empty())
+ for lamp in game.Fog.relay_sites(game.info()):game.story_seen.append(game.site_scene_token(lamp))
+ game.begin_enemy_phase();game.next_player_turn()
+ assert(game.result()=="victory" and game.finish_chapter())
+ game.start_battle()
+ assert(game.terrain(crossing[0])=="~" and game.terrain(Vector2i(17,9))=="=")
+ var bridge=game.info().promised_bridges
+ assert(bridge.any(func(entry):return entry.token==game.Outcomes.token(beacon,site.id)))
+ print("PASS: Runa’s two visible shelters, five-turn and two-turn routes, saved guide order, recall, two bridge tiles, the delayed runner, and an independent relay")
 
 func verify_contested_signal(app,edition: Dictionary):
  var game=Rules.new(edition.content)

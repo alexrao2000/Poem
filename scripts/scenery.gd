@@ -957,7 +957,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   if game.Fog.active(game):context.archive_signal=NightSignal.combat_station(game,game.info(),midpoint,axis,false)
  if field_setting=="night_beacon":
   context.night_signal=NightSignal.combat_station(game,earlier_site if tabletop else game.info(),midpoint,axis,tabletop)
-  if not tabletop:context.beacon_neighborhood=MapGround.arena_neighborhood(game,midpoint,axis)
+  if not tabletop:
+   context.beacon_neighborhood=MapGround.arena_neighborhood(game,midpoint,axis)
+   context.wickkeeper_shelter=NightSignal.combat_wickkeeper_shelter(game.info(),midpoint,axis)
  var signals=default_signal_sites(game)
  if not signals.is_empty():
   context.field_signal=NightSignal.combat_station(game,{"site_scenes":signals},midpoint,axis,false)
@@ -1694,6 +1696,9 @@ func battle_landscape(parent,center,context={}):
    if not station.is_empty():
     shelter=center+Vector3(station.side*5.3,0,-6.45)
     NightSignal.shelter(self,parent,shelter,station)
+   var wickkeeper=context.get("wickkeeper_shelter",{})
+   if not wickkeeper.is_empty():
+    NightSignal.wickkeeper_shelter(self,parent,center+Vector3(wickkeeper.x,0,-9.30),1.74,wickkeeper.kind)
    if setting=="night_beacon":NightSignal.crags(self,parent,center,shelter)
    else:
     for i in range(16):boulder(parent,center+Vector3(-12+(i*7)%25,.4,-4-i%3),1.0+i%3*.3)

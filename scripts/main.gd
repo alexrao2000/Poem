@@ -1258,6 +1258,22 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("74456925e7e04b70987586ab539a55f2f122625753d3dc58786adcdd7d891bf9")
 		roads_between_template.content.prior_charter_signatures.push_front("16435ca1aa2cdbbfa2830a436b8c23e5b79d036274b81d2dfcdd3c6b011f722a")
 		roads_between_template.content.prior_charter_signatures.push_front("e561d165e34c120e7df180e6259c693eaa081133684ea7289e2976e34b28f863")
+		roads_between_template.content.prior_charter_signatures.push_front("ce441d232a7b29e2a947af990000676ef17520ecfb877b90be3845ab55f68064")
+		var beacon_index=draft.index_for("beacon")
+		var beacon=roads_between_template.content.chapters[beacon_index]
+		var earlier_road=beacon.map.duplicate()
+		earlier_road[13]="..fpp....h.hf..p...#hh.#p...f..p..f.."
+		earlier_road[14]="..hpp..ffh....pppppphhf#p.h###.p...h."
+		var earlier_brief: String=beacon.tactical_brief.split(" With Escort civilians on,",true,1)[0]
+		var earlier_sites=beacon.site_scenes.filter(func(site):return site.id!="runa_wickkeeper")
+		var before_wickkeeper="34db1bb3396a2cce32fdd2d6ce1736ea26887d6246319d1cf62b943aa18cf8d7"
+		var older_beacons=[before_wickkeeper]+Rules.PRIOR_BATTLE_LAYOUTS.get(before_wickkeeper,[])
+		for signature in older_beacons:
+			roads_between_template.content.battle_revisions[signature]={
+				"chapter":beacon_index,"fields":{"map":earlier_road,"site_scenes":earlier_sites,"tactical_brief":earlier_brief},
+			}
+		var original_battle_revisions=JSON.parse_string(FileAccess.get_file_as_string("res://data/roads_between_13_battle_revisions.json"))
+		roads_between_template.content.battle_revisions.merge(original_battle_revisions,true)
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -2483,12 +2499,15 @@ func update_side(presentation_sight=null):
 					var conversation=button_in(side,"Talk to "+listener.name,ally_talk.bind(talk.scene.id),busy)
 					conversation.name="AllyTalk_"+talk.scene.id
 					conversation.tooltip_text="Spends the selected ally’s action."
-			for site in game.Civilians.guide_orders(game,selected):
-				var guide=button_in(side,"Guide "+site.escort.name+" to "+site.escort.refuge.name,guide_civilian.bind(site),busy)
+			var guide_orders=game.Civilians.guide_orders(game,selected)
+			for site in guide_orders:
+				var full_order="Guide "+site.escort.name+" to "+site.escort.refuge.name
+				var label="Guide to "+site.escort.refuge.name if guide_orders.size()==1 else full_order
+				var guide=button_in(side,label,guide_civilian.bind(site),busy)
 				guide.name="GuideCivilian_"+site.id
 				guide.clip_text=true
 				guide.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-				guide.tooltip_text=guide.text+"\nSpend one action to replace the original route with the amber refuge."
+				guide.tooltip_text=full_order+"\nSpend one action to redirect the civilian to the amber refuge."
 			for site in game.Civilians.release_orders(game,selected):
 				var release=button_in(side,"Free "+site.escort.name,free_civilian.bind(site),busy)
 				release.name="FreeCivilian_"+site.id
