@@ -662,6 +662,7 @@ func structural_problem(document) -> String:
    if beat is Dictionary and beat.has("signal") and not valid_text(beat.signal,32):return "Choose a signal to light at deployment."
    if beat is Dictionary and beat.has("cache") and not valid_text(beat.cache,32):return "Choose a chest to stock at deployment."
    if beat is Dictionary and not beat.get("truce",false) is bool:return "Choose whether this outcome offers a commander’s ceasefire."
+   if beat is Dictionary and beat.has("hazard_turn") and not integer(beat.hazard_turn,1,99):return "Set the alternate first hazard phase from 1 to 99."
    if beat is Dictionary and beat.has("reserve_route"):
     var route=beat.reserve_route
     if not route is Dictionary or not valid_text(route.get("name"),80) or not point_valid(route.get("position")):
@@ -1611,6 +1612,7 @@ func route_link_problem(index: int) -> String:
  var diversions={}
  var has_approach=false
  var has_truce=false
+ var has_alternate_hazard=false
  var ferries=Rules.Ferries.sites(chapter.level).map(func(site):return site.id)
  var signals=Rules.Fog.opening_signal_sites(chapter.level).map(func(site):return site.id)
  var chests=Rules.Treasure.chests(chapter.level).map(func(site):return site.id)
@@ -1658,6 +1660,12 @@ func route_link_problem(index: int) -> String:
    if tile==Rules.Winch.point(eligible[0].position) and turn==int(schedule.turn):
     return "Change the reserve’s arrival turn or tile."
    diversions[route.name]=tile
+  if beat.has("hazard_turn"):
+   var hazard=chapter.level.get("flood",{})
+   if beat.at!="opening" or hazard.is_empty() or has_alternate_hazard:
+    return "Give a scheduled hazard one alternate opening phase."
+   if int(beat.hazard_turn)==int(hazard.first):return "Choose a different first phase for the hazard."
+   has_alternate_hazard=true
   if beat.has("approach"):
    if beat.at!="opening" or has_approach:return "Assign one forward approach to an opening consequence."
    var level=battle_level(index)
@@ -1903,6 +1911,7 @@ func compile(include_save_signature=true) -> Dictionary:
      for site in Rules.Treasure.chests(level):
       if site.id==beat.cache:site.chest.delivery={"token":outcome_token,"seen":beat.seen}
     if beat.has("reserve_route"):Rules.ReserveOrders.add_alternate_arrival(level,beat,outcome_token)
+    if beat.has("hazard_turn"):Rules.Flood.add_alternate_opening(level,beat,outcome_token)
     if beat.has("approach"):
      level.forward_approach=beat.approach.merged({"token":outcome_token,"seen":beat.seen}).duplicate(true)
     if beat.get("truce",false):

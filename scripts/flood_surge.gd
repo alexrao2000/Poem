@@ -48,18 +48,30 @@ static func known_points(game) -> Array[Vector2i]:
   tiles.assign(tiles.filter(func(tile):return sight.has(tile)))
  return tiles
 
-static func next_surge(flood: Dictionary,turn: int) -> int:
- var first=int(flood.first)
+static func add_alternate_opening(level: Dictionary,beat: Dictionary,token: String):
+ level.opening_hazard={"first":int(beat.hazard_turn),"token":token,"seen":beat.seen}
+
+static func first_phase(game,level: Dictionary) -> int:
+ var opening=level.get("opening_hazard",{})
+ if not opening.is_empty() and (opening.token in game.story_seen)==opening.seen:return opening.first
+ return int(level.flood.first)
+
+static func next_surge(flood: Dictionary,turn: int,first=0) -> int:
+ if first==0:first=int(flood.first)
  if turn<=first:return first
  return turn+posmod(first-turn,int(flood.interval))
 
+static func due_phase(game) -> int:
+ var level: Dictionary=game.info()
+ return next_surge(level.flood,game.turn,first_phase(game,level))
+
 static func forecast(game) -> String:
- var due=next_surge(game.info().flood,game.turn)
+ var due=due_phase(game)
  var timing="this enemy phase" if due==game.turn else "enemy phase %d"%due
  return warning_name(game.info())+" after "+timing
 
 static func imminent(game) -> bool:
- return active(game) and next_surge(game.info().flood,game.turn)==game.turn
+ return active(game) and due_phase(game)==game.turn
 
 static func damage(unit: Dictionary,flood: Dictionary) -> int:
  return mini(int(flood.damage),maxi(0,int(unit.hp)-1)) if unit.get("carried_by","").is_empty() and not unit.get("airborne",false) else 0

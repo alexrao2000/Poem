@@ -72,6 +72,7 @@ func run():
  assert(Vector2i(7,7) not in game.Flood.points(level.flood))
  editor.edit_tile(Vector2i(7,7),false);assert(Vector2i(7,7) in game.Flood.points(level.flood))
  await verify_upper_sluice(app,copy,content)
+ await verify_alternate_opening(app,copy,content)
  await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
  print("PASS: two-bank flood forecast, both armies, exposed and carried units, nonlethal damage, checkpoints on both sides of the surge, editor brush, map ripples and phase warning")
  quit()
@@ -136,3 +137,33 @@ func verify_upper_sluice(app,draft,content):
  selector.select(1);selector.item_selected.emit(1)
  assert(original.flood.stop_scene=="upper_sluice" and draft.playtest_problem().is_empty())
  print("PASS: the upper sluice extinguishes a scheduled surge through a saved action, restores its state after reload, resets on deployment, selects both closing scenes and is editable")
+
+func verify_alternate_opening(app,draft,content):
+ var index=draft.index_for("chapter_10")
+ var level=draft.data.chapters[index].level
+ var beat=draft.data.chapters[index].outcomes[0]
+ assert(beat.event=="mirror_log" and beat.hazard_turn==6)
+ app.show_campaign_editor("title")
+ var editor=app.campaign_editor
+ editor.draft=draft;editor.selected=index;editor.active_tab=2;editor.rebuild();await process_frame
+ var phase=editor.find_child("OutcomeHazardTurn0",true,false)
+ assert(phase!=null and phase.visible and phase.value==6)
+ phase.value=level.flood.first
+ assert(draft.route_link_problem(index)=="Choose a different first phase for the hazard.")
+ phase.value=0
+ assert(not beat.has("hazard_turn") and draft.route_link_problem(index).is_empty())
+ phase.value=5
+ var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty() and copy.playtest_problem().is_empty())
+ var game=Rules.new(copy.compile().content)
+ game.chapter=index;game.trials.flags.steam_vents=true
+ game.story_seen.append(game.Outcomes.token(index-1,"mirror_log"));game.start_battle()
+ assert(game.Flood.due_phase(game)==5)
+ app.game=game
+ assert("enemy phase 5" in app.mission_brief(game.info()))
+ var legacy=Rules.new(content);legacy.chapter=index;legacy.trials.flags.steam_vents=true;legacy.start_battle()
+ var old=legacy.save_data("battle").duplicate(true)
+ old.campaign_id="bedadf70b02c47965765e0e5ae0cdba388d56b5cb8d7a9df68cc8c0513214bbb"
+ old.layout_signature="651615ff5c80553f7cff824baf448322eb64237c50c6b6be1fa4e064b8c84f77"
+ old.erase("rewind")
+ assert(legacy.restore_save(old)=="battle" and not legacy.Flood.active(legacy) and not legacy.info().has("opening_hazard"))
+ print("PASS: the editor authors, validates and transfers a first-phase branch; the war council reads it, and an older Reddeep battle retains its former schedule")

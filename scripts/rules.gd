@@ -151,6 +151,7 @@ func _init(campaign: Dictionary={}):
 		var abbey_legacy={"chapter":3,"fields":hallow_before_sickroom_grate(content.chapters[3])}
 		for signature in [abbey_layout]+PRIOR_BATTLE_LAYOUTS.get(abbey_layout,[]):
 			content.battle_revisions[signature]=abbey_legacy
+		content.battle_revisions["eb3c2373e217ca7f9092564955b16086371c5007872bebb548f86e352163ce23"]=reddeep_before_steam(content.chapters[9],9)
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
@@ -165,6 +166,7 @@ func _init(campaign: Dictionary={}):
 					if not level.has("opening_signals"):level.opening_signals={}
 					level.opening_signals[beat.signal]={"token":token,"seen":beat.seen}
 				if beat.has("reserve_route"):ReserveOrders.add_alternate_arrival(level,beat,token)
+				if beat.has("hazard_turn"):Flood.add_alternate_opening(level,beat,token)
 		if level.has("ridges"):
 			var ridges={}
 			for tile in level.ridges:ridges[Vector2i(tile[0],tile[1])]=true
@@ -289,6 +291,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 
 func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has(Ferries.FIELD):return false
+	if scene.id==Flood.stop_scene(info()) and Flood.is_steam(info()) and not Flood.enabled(self,info()):return false
 	if ReserveOrders.spent(self,scene):return false
 	if scene.has("supply_post"):return SupplyPosts.pending(self,scene)
 	if scene.has("armory"):return Armory.pending(self,scene)
@@ -1562,6 +1565,8 @@ func layout_data() -> Array:
 		result.append({"reflectors":reflectors.map(func(site):return [site.id,site.position,Fog.signal_radius(site),site[Fog.REFLECTOR]])})
 	if Flood.current(info())!=Vector2i.ZERO:
 		result.append({"current_surge":info().flood})
+	if info().has("opening_hazard"):
+		result.append({"opening_hazard":info().opening_hazard,"schedule":info().flood})
 	var escort_ferries=Ferries.escort_sites(info())
 	if not escort_ferries.is_empty():result.append({"escort_ferries":escort_ferries})
 	return result
@@ -1658,8 +1663,14 @@ func chapters_for_save(data) -> Array:
 	var revision=content.battle_revisions.get(signature,{}) if signature is String else {}
 	if revision.is_empty() or int(data.chapter)!=revision.chapter:return authored_chapters
 	var chapters=authored_chapters.duplicate()
-	chapters[revision.chapter]=chapters[revision.chapter].merged(revision.fields,true)
+	var earlier=chapters[revision.chapter].merged(revision.fields,true)
+	for field in revision.get("remove",[]):earlier.erase(field)
+	chapters[revision.chapter]=earlier
 	return chapters
+
+static func reddeep_before_steam(level: Dictionary,index: int) -> Dictionary:
+	var sites=level.site_scenes.filter(func(site):return site.id!="quench_relief_valve")
+	return {"chapter":index,"fields":{"site_scenes":sites},"remove":["flood","opening_hazard"]}
 
 static func reed_before_toll_lamp(level: Dictionary) -> Dictionary:
 	var map=level.map.duplicate()

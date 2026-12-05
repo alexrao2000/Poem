@@ -1172,6 +1172,9 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("7130a54dc6be400961732078479f15c97a982f560bdeca0c3536fa485836c0a9")
 		roads_between_template.content.prior_charter_signatures.push_front("f7722787eec5ad40605e2c5e63247b029376fbee343560d54dad6396f617d4d8")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
+		var reddeep_index=draft.index_for("chapter_10")
+		roads_between_template.content.battle_revisions["651615ff5c80553f7cff824baf448322eb64237c50c6b6be1fa4e064b8c84f77"]=Rules.reddeep_before_steam(roads_between_template.content.chapters[reddeep_index],reddeep_index)
+		roads_between_template.content.prior_charter_signatures.push_front("bedadf70b02c47965765e0e5ae0cdba388d56b5cb8d7a9df68cc8c0513214bbb")
 		roads_between_template.content.prior_charter_signatures.push_front("560eabf29a791d9d1d725131337b7a4d2aa28a0e68d0c3ddbc7cc3a7ed1ad097")
 		roads_between_template.content.prior_charter_signatures.push_front("3d1636e18fc0754214ca97ab9ee7960ea6b3b16d2075da1ffaadd806756bb904")
 		roads_between_template.content.prior_charter_signatures.push_front("b105ddda5400a865f88d54e8f4c913e742ae7e9e3891e83894758c30b5f63d29")
@@ -1852,7 +1855,7 @@ func mission_brief(chapter: Dictionary) -> String:
 	if game.Flood.enabled(game,chapter):
 		var flood=chapter.flood
 		var warning=game.Flood.warning_name(chapter)
-		brief+=" %s hits marked tiles after enemy phase %d and every %d phases thereafter for up to %d HP."%[warning,flood.first,flood.interval,flood.damage]
+		brief+=" %s hits marked tiles after enemy phase %d and every %d phases thereafter for up to %d HP."%[warning,game.Flood.first_phase(game,chapter),flood.interval,flood.damage]
 		var stop=game.Flood.stop_position(chapter)
 		if stop.x>=0:brief+=" Complete the tile event at (%d, %d) to stop it."%[stop.x,stop.y]
 	if game.trials.flags.high_ground and not chapter.get("ridges",[]).is_empty():
@@ -2677,7 +2680,7 @@ func update_side(presentation_sight=null):
 	var expiring=allies_bleeding_out(patients)
 	if not expiring.is_empty():button_in(side,"Review losses",show_phase_losses,busy).name="ReviewPhaseLosses"
 	if game.Flood.active(game):
-		var due=game.Flood.next_surge(game.info().flood,game.turn)
+		var due=game.Flood.due_phase(game)
 		var label=game.Flood.warning_name(game.info())
 		var known=game.Flood.known_points(game)
 		var warning=button_in(side,"%s · phase %d"%[label,due],func():focus_next_map_point(known),busy or known.is_empty())

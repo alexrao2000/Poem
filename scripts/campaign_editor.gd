@@ -1363,6 +1363,14 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
      for number in cache.item_count:cache.set_item_text(number,names[cache.get_item_metadata(number)])
      field_label(panel,"Stock chest at deployment",cache)
     build_reserve_route(panel,record,beat,index)
+    if record.level.has("flood") or beat.has("hazard_turn"):
+     var hazard=spin(beat.get("hazard_turn",0),0,99,func(value):
+      if value==0:beat.erase("hazard_turn")
+      else:beat.hazard_turn=int(value)
+      changed())
+     hazard.name="OutcomeHazardTurn%d"%index
+     hazard.tooltip_text="Replace the first enemy phase of the scheduled hazard when this outcome applies. 0 uses the original phase."
+     field_label(panel,"Alternate first hazard phase",hazard)
     build_forward_approach(panel,record,beat,index)
     if Draft.Rules.Surrender.supports_truce(record.level) or beat.has("truce"):
      var truce=CheckButton.new();truce.name="OutcomeTruce"+str(index)

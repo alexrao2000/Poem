@@ -2342,6 +2342,7 @@
       "title": "Beneath the Furnace",
       "press_facing": "Southwest",
       "place": "Reddeep",
+      "flood": {"kind": "steam", "first": 4, "interval": 3, "damage": 7, "tiles": [[12, 11], [13, 11], [14, 11], [15, 11], [16, 12], [17, 12]], "stop_scene": "quench_relief_valve"},
       "route_position": [0.73, 0.20],
       "score_theme": "dawnless",
       "objective": "rout",
@@ -2505,6 +2506,13 @@
           "lines": [
             {"speaker": "hale", "expression": "resolute", "text": "The feed is stamped ‘Palace.’ We kept turning it up and the furnace floor kept getting colder.", "when_absent": [{"speaker": "lyra", "text": "This feed runs to the palace. The gauge is rising even as the furnace floor goes cold."}]},
             {"speaker": "lyra", "text": "Open the collar and cut the feed. Leave what heat is left down here."}
+          ]
+        },
+        {
+          "id": "quench_relief_valve",
+          "position": [17, 11],
+          "lines": [
+            {"speaker": "hale", "expression": "resolute", "text": "That’s the line under the footplates. My brother used to stand on the wheel to turn it. Let the pressure off. The shift can cross without waiting for the bell.", "when_absent": [{"speaker": "narrator", "text": "The grease on the relief wheel is still soft. It takes two hands to turn it. The hiss under the catwalk dies."}]}
           ]
         },
         {

@@ -85,3 +85,5 @@ func verify_outer_galleries(edition):
  copy.begin_enemy_phase()
  var relief=copy.living("enemy").filter(func(enemy):return enemy.name=="Outer stair relief")
  assert(relief.size()==1 and copy.pos(relief[0])==Vector2i(26,9))
+ copy.chapter=9;copy.trials.flags.steam_vents=true;copy.start_battle()
+ assert(copy.Flood.due_phase(copy)==6 and copy.terrain(Vector2i(25,16))=="=")
