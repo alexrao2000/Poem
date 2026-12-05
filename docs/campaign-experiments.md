@@ -457,7 +457,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, Interpose, transfer partners and patients, adjacent support strikes, covering withdrawal, capture with surrender terms | — |
-| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, Measured guard, Quick volley, Vengeance, Cavalry charge, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, Measured guard, Quick volley, Vengeance, Cavalry charge, proficiency, forging, brave attacks, HP-cost combat arts, Drive Back, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
 | Map pressure | Timed defenses, divided standards, staggered enemy reserves, interceptable reinforcements, signal-linked allied arrivals, independent local patrols, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
@@ -794,11 +794,14 @@ In the attack forecast, select the art to see the fighter’s HP after payment, 
 | --- | --- | ---: | --- |
 | Sword | Slip the Guard | 3 | +1 might, +20 hit, +10 critical |
 | Lance | Set the Point | 4 | +4 might, +15 hit |
+| Kiln pike | Drive Back | 4 | +2 might, +10 hit, pushes a surviving foe |
 | Axe | Split the Beam | 5 | +7 might, −10 hit |
 | Bow | Still the String | 3 | +2 might, +30 hit |
 | Magic | Draw the Ember | 4 | +4 might, +10 critical |
 
-All five use the equipped weapon’s reach. An ordinary attack can still be better when a fighter qualifies for multiple strikes.
+Each art uses the equipped weapon’s reach. An ordinary attack can still be better when a fighter qualifies for multiple strikes.
+
+The Kiln pike is available in camp at Chapter 17. With **Supply convoy and trading** enabled, withdraw the copy from the convoy before equipping it. Equip it with **HP-cost combat arts** on to learn **Drive Back**. A damaging hit moves the foe one square directly away from the pike after counters if both fighters survive. Amber marks the landing. A blocked, occupied or unscouted landing leaves the foe in place. Commanders, anchored foes and flyers hold their positions. The strike still costs its usual HP and weapon use and foregoes mounted retreat. Try **Make room at the kiln** in Debug. Strike the door guard with Sable, then send Meret through the square he leaves open.
 
 ## Spell exertion
 

@@ -67,6 +67,19 @@ static func flood_marks(parent: Node3D,points: Array,imminent: bool,elevation: C
     start=end
  return finish(parent,surface,"FloodMarks")
 
+static func drive_landing(parent: Node3D,origin: Vector2i,landing: Vector2i,elevation: Callable):
+ var direction=Vector2(landing-origin)
+ var center=Vector2(landing)
+ var head=center+direction*.09
+ var tail=center-direction*.32
+ var height=float(elevation.call(landing))+.093
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ rectangle(surface,center,Vector2.ONE*.46,height,Color("783d24"))
+ rectangle(surface,center,Vector2.ONE*.39,height+.001,Color("ffe19b"))
+ ribbon(surface,Vector3(tail.x,height,tail.y),Vector3(head.x,height,head.y),.094,.003,Color("673b20"))
+ arrow(surface,head,direction,.225,height+.004,Color("673b20"))
+ return finish(parent,surface,"DriveBackLanding")
+
 static func ferry_route(parent: Node3D,origin: Vector2i,destination: Vector2i):
  var course=Vector2(destination-origin).normalized()
  var distance=origin.distance_to(destination)

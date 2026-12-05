@@ -42,6 +42,7 @@ func run():
  check_commander()
  await check_encircle()
  await check_lunge()
+ await check_drive_back()
  print("PASS: five weapon arts, HP and action costs, refusal of lethal payments, post-cost Wrath, ordinary counters, single use and honest forecasts across saved battles")
  quit()
 
@@ -232,6 +233,124 @@ func check_lunge():
   assert(observed==result,"Different saved fields: %s"%[result.keys().filter(func(key):return observed.get(key)!=result[key])])
  await Shutdown.dispose(app)
  print("PASS: Lunge trades the stair squares after a damaging exchange, preserves rolls and wear, supports enemy cover-seeking, saves before movement and rewinds the positions")
+
+func check_drive_back():
+ var draft=Draft.new();draft.load_roads_between_template()
+ var edition=draft.compile()
+ var game=Rules.new(edition.content)
+ const APPROACH=Vector2i(7,5)
+ const DOOR=Vector2i(6,5)
+ const LANDING=Vector2i(5,5)
+ const MERET=Vector2i(6,6)
+ assert(Experiments.start(game,"kiln_drive_back",69517))
+ var actor=game.at(APPROACH);var foe=game.at(DOOR)
+ var forecast=game.forecast(actor,foe,true)
+ assert(actor.item=="kiln_pike" and forecast.drive_landing==LANDING and forecast.art_cost==4 and forecast.hit_count==1)
+ assert(not game.forecast(actor,foe).has("drive_landing"))
+ assert(not game.reachable(game.at(MERET)).has(DOOR))
+ for condition in ["boss","pinned","airborne"]:
+  foe[condition]=true
+  assert(game.forecast(actor,foe,true).drive_landing==game.CombatArts.NO_LANDING)
+  foe.erase(condition)
+ var ally=game.at(MERET)
+ game.FieldAssists.place(game,ally,LANDING)
+ assert(game.forecast(actor,foe,true).drive_landing==game.CombatArts.NO_LANDING)
+ game.FieldAssists.place(game,ally,MERET)
+ game.civilian_tiles.pella=[LANDING.x,LANDING.y]
+ assert(game.forecast(actor,foe,true).drive_landing==game.CombatArts.NO_LANDING)
+ game.civilian_tiles.erase("pella")
+ var row: String=game.info().map[LANDING.y]
+ game.info().map[LANDING.y]=row.substr(0,LANDING.x)+"#"+row.substr(LANDING.x+1)
+ assert(game.forecast(actor,foe,true).drive_landing==game.CombatArts.NO_LANDING)
+ game.info().map[LANDING.y]=row
+ var start=game.save_data("battle").duplicate(true)
+ var branch=Rules.new(edition.content)
+ var winning_seed=0
+ for seed_value in range(1,128):
+  assert(branch.restore_save(start.duplicate(true))=="battle")
+  branch.rng.seed=seed_value
+  var events=branch.combat(branch.at(APPROACH),branch.at(DOOR),true)
+  if events[0].has("driven_back"):
+   winning_seed=seed_value
+   assert(events[0].driven_back=={"id":foe.id,"from":DOOR,"to":LANDING})
+   assert(events[0].combat_art=="Drive Back" and events[0].art_cost==4)
+   assert(branch.at(APPROACH).id==actor.id and branch.at(DOOR)==null)
+   assert(branch.reachable(branch.at(MERET)).has(DOOR))
+   assert(branch.Wear.remaining(branch,branch.at(APPROACH),branch.item_for(branch.at(APPROACH)))==game.Wear.remaining(game,actor,game.item_for(actor))-1)
+   break
+ assert(winning_seed>0)
+ for outcome in ["defeated","blocked","ordinary","counter","rider"]:
+  assert(branch.restore_save(start.duplicate(true))=="battle")
+  branch.rng.seed=winning_seed
+  var lead=branch.at(APPROACH);var guard=branch.at(DOOR)
+  if outcome=="defeated":guard.hp=1
+  if outcome=="blocked":branch.FieldAssists.place(branch,branch.at(MERET),LANDING)
+  if outcome=="counter":lead.hp=5;guard.pow=400
+  if outcome=="rider":lead.job="Rider";branch.trials.flags.canto=true
+  var events=branch.combat(lead,guard,outcome!="ordinary")
+  if outcome=="rider":
+   assert(events[0].has("driven_back") and not branch.Canto.eligible(branch,lead))
+   continue
+  assert(not events[0].has("driven_back") and branch.pos(guard)==DOOR,outcome)
+  if outcome=="counter":assert(lead.hp==0)
+  if outcome=="defeated":assert(guard.hp==0)
+ var missed=false
+ for seed_value in range(1,128):
+  assert(branch.restore_save(start.duplicate(true))=="battle")
+  branch.rng.seed=seed_value
+  var lead=branch.at(APPROACH);var guard=branch.at(DOOR)
+  lead.speed=0;guard.speed=25
+  var events=branch.combat(lead,guard,true)
+  if events[0].hit:continue
+  assert(not events[0].has("driven_back") and branch.pos(guard)==DOOR and events[0].art_cost==4)
+  missed=true;break
+ assert(missed)
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-drive-back-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ app.game=game
+ var quick_result={}
+ for mode in ["map","all","skip"]:
+  assert(game.restore_save(start.duplicate(true))=="battle")
+  game.rng.seed=winning_seed
+  app.preferences.values.combat="map" if mode=="map" else "all"
+  app.preferences.values.character_models="revised"
+  app.make_map();app.show_battle()
+  app.click_tile(APPROACH);app.click_tile(DOOR)
+  app.side.get_node("ChooseCombatArt").pressed.emit()
+  assert(app.side.get_node("DriveBackForecast").text.contains("amber") and app.markers.has_node("DriveBackLanding"))
+  app.player_attack()
+  assert(app.busy and game.at(LANDING).id==foe.id and game.at(DOOR)==null)
+  var saved=Rules.new(edition.content)
+  assert(saved.load_game(app.campaign_save_path())=="battle" and saved.at(LANDING).id==foe.id)
+  assert(saved.rewind.use(saved) and saved.at(DOOR).id==foe.id and saved.at(APPROACH).hp==actor.hp)
+  var saw_shift=false;var requested_skip=false;var reached_cut=false;var cut_gap=0.0
+  var deadline=Time.get_ticks_msec()+16000
+  while app.busy and Time.get_ticks_msec()<deadline:
+   if mode=="map" and app.battle_hint.text.contains("Skip shove"):
+    var visual=app.unit_nodes[foe.id]
+    saw_shift=saw_shift or (visual.position.distance_to(app.map_position(DOOR))>.045 and visual.position.distance_to(app.map_position(LANDING))>.045)
+   var directors=app.stage.get_children().filter(func(node):return node is CombatDirector)
+   var caption=app.ui.get_node_or_null("CombatCaption")
+   if app.stage.visible and not directors.is_empty() and directors[0].crossing_active and caption!=null and caption.visible:
+    assert(caption.text=="DRIVE BACK")
+    reached_cut=true
+    if mode=="skip" and not requested_skip:app.request_combat_skip();requested_skip=true
+    var frame=app.camera.get_viewport().get_visible_rect()
+    var pair=directors[0].subjects
+    var distance=pair[0].position.distance_to(pair[1].position)
+    if is_zero_approx(cut_gap):cut_gap=distance
+    saw_shift=saw_shift or distance>cut_gap+.65
+    for fighter in pair:assert(frame.has_point(app.camera.unproject_position(fighter.position+Vector3.UP*.95)))
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+   await process_frame
+  assert(not app.busy and app.screen=="battle" and app.unit_nodes[foe.id].position.is_equal_approx(app.map_position(LANDING)))
+  assert(reached_cut and requested_skip if mode=="skip" else saw_shift)
+  var result=JSON.parse_string(JSON.stringify(game.save_data("battle")))
+  if mode=="map":quick_result=result
+  else:assert(result==quick_result)
+ await Shutdown.dispose(app)
+ print("PASS: Drive Back opens a lane after counters, forecasts occupied and protected landings, and carries the new square through save, recall, Quick Map, 3D and Skip")
 
 func check_lunge_cut(app,game,approach: Vector2i,stair: Vector2i,skip: bool):
  app.preferences.values.combat="all"

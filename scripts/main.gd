@@ -2407,6 +2407,11 @@ func update_side(presentation_sight=null):
 				var price=int(form.cost)+game.casting_cost(game.item_for(selected))
 				var select_art=button_in(side,"Use ordinary attack" if attack_with_art else "%s · %d HP"%[form.name,price],toggle_attack_art,busy or not game.CombatArts.ready(game,selected))
 				select_art.name="ChooseCombatArt";select_art.tooltip_text="One strike · %s might · %+d hit · %+d critical. Leave at least 1 HP."%[str(form.might),form.hit,form.crit]
+				if form.get("drive_back",false):
+					select_art.tooltip_text+=" A damaging blow pushes the foe one tile after counters if both fighters stand. Forfeits mounted retreat."
+				if f.has("drive_landing"):
+					var drive_text="No clear landing · Strike only" if f.drive_landing==game.CombatArts.NO_LANDING else "Damaging blow · Drive foe to the amber tile"
+					label_in(side,drive_text,15,GOLD).name="DriveBackForecast"
 			if not flankers.is_empty():
 				var helpers="%s and %s"%[flankers[0].name,flankers[1].name]
 				if attack_with_encircle:label_in(side,helpers+" also spend their actions.",15,GOLD).name="EncircleCost"
@@ -3022,6 +3027,10 @@ func highlight(presentation_sight=null):
 	if attack_with_lunge and selected!=null and target!=null and game.Lunge.available(game,selected,target):
 		MapOverlay.tiles(markers,[game.pos(target)],Color(.35,.86,.76,.75),.049,"LungeLanding",map_height)
 		MapOverlay.tiles(markers,[game.pos(selected)],Color(.91,.61,.32,.73),.049,"LungeWithdrawal",map_height)
+	if attack_with_art and selected!=null and target!=null and game.CombatArts.for_unit(game,selected).get("drive_back",false):
+		var landing=game.CombatArts.drive_landing(game,selected,target)
+		if landing!=game.CombatArts.NO_LANDING:
+			MapOverlay.drive_landing(markers,game.pos(target),landing,map_height)
 	if game.Flood.active(game):
 		var exposed=game.Flood.known_points(game)
 		if game.Flood.is_steam(game.info()):MapOverlay.steam_marks(markers,exposed,game.Flood.imminent(game),map_height)
@@ -4792,6 +4801,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var staff_transfer=events[0].get("staff_transfer",false)
 	var fog_only=solo_art in [game.StaffArts.LANTERN_ART,game.StaffArts.LATCH_ART,game.StaffArts.TETHER_ART] or staff_transfer
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
+	var driven_back: Dictionary=events[0].get("driven_back",{})
 	var retreat: Dictionary=events[0].get("mounted_retreat",{})
 	var origins=exchange_origins(events)
 	a=at_exchange_start(a,origins);b=at_exchange_start(b,origins)
@@ -5318,6 +5328,17 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 						visual.face_toward(former,landing)
 						map_facings[id]=visual.player.facing
 				await combat_pause(.18)
+	elif not driven_back.is_empty() and not skip_combat:
+		banner.dismiss(.16)
+		caption.show_line("DRIVE BACK","finish")
+		director.crossing_active=true
+		var retreat_view=director.shot(actor.position,defender.position,"lunge",false,mounted,.20)
+		if await combat_wait(retreat_view):
+			var displacement=stage.create_tween().set_parallel(true)
+			var landing=defender.position+Vector3(opening_direction*.96,0,0)
+			CombatSupportMotion.step(displacement,defender,landing,.34,0.0,true)
+			play_sfx("guard")
+			if await combat_wait(displacement):await combat_pause(.22)
 	elif not finished_exchange:
 		director.shot(actor.position,defender.position,"wide",ranged,mounted,.2)
 		if not skip_combat:
@@ -5331,9 +5352,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	banner.dismiss(.12);caption.hide()
 	await suspend_combat_arena(veil,arena_context,old_lighting,[actor,defender])
 	banner.queue_free();caption.queue_free()
-	var map_origins=origins if lunge_origins.is_empty() else {}
+	var map_origins=origins if lunge_origins.is_empty() and driven_back.is_empty() else {}
 	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,map_origins,prior_sight if not map_origins.is_empty() else null,map_defeat)
 	if not lunge_origins.is_empty() and not skip_combat:show_notice("Lunge · Fighters exchanged squares.")
+	if not driven_back.is_empty() and not skip_combat:show_notice("Drive Back · %s gives ground."%b.name)
 	if not retreat.is_empty():await present_enemy_retreat(retreat,prior_sight)
 	if show_casualties:await present_casualties(events)
 	announce_broken_gear(events)
@@ -5471,6 +5493,8 @@ func exchange_origins(events: Array) -> Dictionary:
 	if events.is_empty():return {}
 	var retreat=events[0].get("mounted_retreat",{})
 	if not retreat.is_empty():return {retreat.id:retreat.path[0]}
+	var driven=events[0].get("driven_back",{})
+	if not driven.is_empty():return {driven.id:driven.from}
 	return events[0].get("lunge_origins",{})
 
 func at_exchange_start(unit: Dictionary,origins: Dictionary) -> Dictionary:
@@ -5493,18 +5517,18 @@ func present_enemy_retreat(retreat: Dictionary,prior_sight):
 			figure.hide()
 	refresh_pieces();highlight();update_side()
 
-func present_lunge(origins: Dictionary):
+func present_combat_displacement(origins: Dictionary,driven: bool):
 	if not skip_combat:
 		var motion=create_tween().set_parallel(true)
-		battle_hint.text="Tab · Skip lunge";arrange_battle_hint()
+		battle_hint.text="Tab · Skip shove" if driven else "Tab · Skip lunge";arrange_battle_hint()
 		for unit in game.units:
 			if not origins.has(unit.id):continue
 			var figure=unit_nodes.get(unit.id)
 			if not is_instance_valid(figure):continue
 			var from: Vector2i=origins[unit.id];var to=game.pos(unit)
 			var start=map_position(from);var destination=map_position(to)
-			var side=Vector3.UP.cross(Vector3(to.x-from.x,0,to.y-from.y))*.26
-			figure.position=start;figure.show();figure.face_step(to-from)
+			var side=Vector3.ZERO if driven else Vector3.UP.cross(Vector3(to.x-from.x,0,to.y-from.y))*.26
+			figure.position=start;figure.show();figure.face_step(from-to if driven else to-from)
 			map_facings[unit.id]=figure.player.facing
 			var slide=func(progress: float):
 				figure.position=start.lerp(destination,progress)+side*sin(PI*progress)
@@ -5512,7 +5536,7 @@ func present_lunge(origins: Dictionary):
 		play_sfx("guard")
 		await combat_wait(motion)
 	refresh_pieces();highlight();update_side()
-	if not skip_combat:show_notice("Lunge · Fighters exchanged squares.")
+	if not skip_combat:show_notice("Drive Back · The defender gives ground." if driven else "Lunge · Fighters exchanged squares.")
 
 func prepare_tactical_cut(focal_units: Array,dim: float) -> Array:
 	var bystanders=[]
@@ -6336,6 +6360,8 @@ func show_equipment(unit):
 		if game.trials.flags.consecutive and item.get("consecutive",false):label_in(details,"Strikes twice before a counter when initiating.",17,GOLD)
 		var cast_cost=game.casting_cost(item)
 		if cast_cost>0:label_in(details,"−%d HP per cast"%cast_cost,17,GOLD)
+		if item.get("combat_art","")=="drive_back" and game.trials.flags.combat_arts:
+			label_in(details,"Drive Back · Spend 4 HP to shove a surviving foe one tile on a damaging hit.",17,GOLD)
 		var invocation=game.StaffArts.item_art(game,item.id)
 		if not invocation.is_empty():label_in(details,"Field invocation · "+invocation,17,GOLD)
 		if game.trials.flags.durability:
@@ -8760,7 +8786,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 	else:
 		if prior_sight!=null:highlight(prior_sight)
 		if events[0].has("mounted_retreat"):await present_enemy_retreat(events[0].mounted_retreat,prior_sight)
-		else:await present_lunge(origins)
+		else:await present_combat_displacement(origins,events[0].has("driven_back"))
 	if not events.is_empty() and events[-1].has("exposed_name"):
 		show_notice("%s · DEF −%d"%[events[-1].exposed_name,game.Conditions.EXPOSURE_DEFENSE])
 

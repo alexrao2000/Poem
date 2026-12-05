@@ -16,6 +16,7 @@ const ITEM_TEXTURES={
  "iron_lance":preload("res://assets/ui/items/iron_lance.svg"),
  "light_lance":preload("res://assets/ui/items/light_lance.svg"),
  "pike":preload("res://assets/ui/items/pike.svg"),
+ "kiln_pike":preload("res://assets/ui/items/kiln_pike.svg"),
  "javelin":preload("res://assets/ui/items/javelin.svg"),
  "iron_axe":preload("res://assets/ui/items/iron_axe.svg"),
  "hatchet":preload("res://assets/ui/items/hatchet.svg"),

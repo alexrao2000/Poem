@@ -87,6 +87,21 @@
     "description": "Powerful but slow to recover."
   },
   {
+    "id": "kiln_pike",
+    "name": "Kiln pike",
+    "kind": "lance",
+    "might": 6,
+    "hit": -5,
+    "crit": 0,
+    "weight": 5,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 16,
+    "heal": 0,
+    "combat_art": "drive_back",
+    "description": "An iron-collared pike made to clear the loading door."
+  },
+  {
     "id": "javelin",
     "name": "Throwing spear",
     "kind": "lance",

@@ -1176,6 +1176,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 		form.quick_volley=true
 	if b.team=="enemy" and not Press.part(b) and not discord and not form.has("support") and not form.has("encircle") and Skills.second_wind_ready(self,a):
 		form.second_wind=true
+	if art.get("drive_back",false):form.drive_landing=CombatArts.drive_landing(self,a,b)
 	return form
 
 func counter_forecast(lead: Dictionary,defender: Dictionary,attack: Dictionary,discord=false) -> Dictionary:
@@ -1283,11 +1284,15 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	if use_lunge:
 		var origins=Lunge.exchange(self,a,b,result)
 		if not origins.is_empty():result[0].lunge_origins=origins
+	if f.has("drive_landing"):
+		a.erase("canto_steps")
+		var displacement=CombatArts.displace(self,a,b,f.drive_landing,result)
+		if not displacement.is_empty():result[0].driven_back=displacement
 	if f.get("second_wind",false) and a.hp>0 and b.hp==0 and result[-1].actor==a.id:
 		a.second_wind_from=[a.x,a.y]
 		FieldAssists.refresh(a)
 		result[-1].second_wind=true
-	elif not use_lunge:Canto.budget_after_attack(self,a)
+	elif not use_lunge and not f.has("drive_landing"):Canto.budget_after_attack(self,a)
 	var consequences=commit_casualties()
 	for event in result:
 		if event.remaining<=0 and consequences.has(event.target):

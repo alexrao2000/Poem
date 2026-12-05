@@ -1,5 +1,8 @@
 extends RefCounted
 ## Each deliberate attack replaces the entire initiating strike sequence.
+const FieldAssists=preload("res://scripts/field_assists.gd")
+const NO_LANDING=Vector2i(-1,-1)
+const DRIVE_BACK={"name":"Drive Back","cost":4,"might":2,"hit":10,"crit":0,"drive_back":true}
 const FORMS={
  "sword":{"name":"Slip the Guard","cost":3,"might":1,"hit":20,"crit":10},
  "lance":{"name":"Set the Point","cost":4,"might":4,"hit":15,"crit":0},
@@ -12,8 +15,25 @@ static func for_unit(game,unit: Dictionary) -> Dictionary:
  if unit.team=="enemy":
   if not game.trials.flags.commander_arts or not unit.get("boss",false):return {}
  elif unit.team!="player" or not game.trials.flags.combat_arts:return {}
+ elif game.item_for(unit).get("combat_art","")=="drive_back":return DRIVE_BACK
  return FORMS.get(unit.weapon,{})
 
 static func ready(game,unit: Dictionary) -> bool:
  var form=for_unit(game,unit)
  return not form.is_empty() and game.can_act(unit) and unit.hp>form.cost+game.casting_cost(game.item_for(unit)) and game.Wear.usable(game,unit)
+
+static func drive_landing(game,actor: Dictionary,foe: Dictionary) -> Vector2i:
+ if actor.hp<=0 or foe.hp<=0 or actor.team!="player" or foe.team!="enemy" or game.distance(actor,foe)!=1:return NO_LANDING
+ if foe.get("boss",false) or foe.has("press_role") or foe.get("pinned",false) or foe.get("airborne",false) or game.Conditions.immobile(game,foe):return NO_LANDING
+ var from: Vector2i=game.pos(foe)
+ var landing: Vector2i=from*2-game.pos(actor)
+ if game.occupants(from)!=[foe] or not game.Fog.known(game,landing) or game.travel_cost(foe,game.terrain(landing))<=0:return NO_LANDING
+ if not game.occupants(landing).is_empty() or game.Civilians.outside_shelter(game).any(func(site):return game.Civilians.position(game,site)==landing):return NO_LANDING
+ return landing
+
+static func displace(game,actor: Dictionary,foe: Dictionary,landing: Vector2i,events: Array) -> Dictionary:
+ if landing==NO_LANDING or landing!=drive_landing(game,actor,foe):return {}
+ if not events.any(func(event):return event.actor==actor.id and event.target==foe.id and event.damage>0):return {}
+ var from: Vector2i=game.pos(foe)
+ FieldAssists.place(game,foe,landing)
+ return {"id":foe.id,"from":from,"to":landing}

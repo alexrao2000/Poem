@@ -61,6 +61,14 @@
     "grip": "433f39",
     "accent": "9b8b72"
   },
+  "kiln_pike": {
+    "kind": "lance",
+    "width": 0.101,
+    "lugs": true,
+    "steel": "8e9aa3",
+    "grip": "5b4132",
+    "accent": "ba8852"
+  },
   "javelin": {
     "kind": "lance",
     "width": 0.045,

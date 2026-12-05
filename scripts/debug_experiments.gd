@@ -9,6 +9,7 @@ const COUNTERMARCH_COMPANY={"lyra":Vector2i(37,4),"recruit_jory":Vector2i(36,7),
 const VALLEY_COMPANY={"lyra":Vector2i(17,12),"bram":Vector2i(14,6),"sera":Vector2i(17,9),"oren":Vector2i(24,15)}
 const STAIR_COMPANY={"lyra":Vector2i(9,4),"recruit_arden":Vector2i(9,2),"recruit_sable":Vector2i(10,3),"recruit_linnet":Vector2i(10,4)}
 const LUNGE_COMPANY={"lyra":Vector2i(7,2),"recruit_arden":Vector2i(11,3),"recruit_sable":Vector2i(10,3),"recruit_linnet":Vector2i(10,4)}
+const DRIVE_COMPANY={"lyra":Vector2i(7,7),"sera":Vector2i(6,8),"recruit_sable":Vector2i(7,5),"recruit_meret":Vector2i(6,6)}
 const WAGON_COMPANY={"lyra":Vector2i(10,4),"mara":Vector2i(21,10),"sera":Vector2i(22,11),"tarin":Vector2i(21,13)}
 const SHUTTER_COMPANY={"lyra":Vector2i(3,2),"recruit_arden":Vector2i(5,2),"recruit_sable":Vector2i(7,15),"recruit_linnet":Vector2i(9,15)}
 const ARCHIVE_FRONTS={"lyra":Vector2i(12,4),"recruit_arden":Vector2i(13,4),"recruit_linnet":Vector2i(9,16),"recruit_tem":Vector2i(9,17)}
@@ -226,6 +227,7 @@ const SETUPS=[
  {"id":"quay_guard_break","title":"A spear at the chain","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["weapon_break","tactical_rewind"],"rules":"The Contract swords have reached the inner berth. Sable can use her spear’s advantage to break their guard and prevent a counter.","steps":"Select Sable and attack the Contract swords one tile east. Try again with Weapon triangle break off to compare the same exchange."},
  {"id":"quay_manifest","title":"Names on the pilots’ manifest","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","field_ferries","tactical_rewind"],"rules":"Jory stands at the pilots’ manifest. Lyra has the quay lamp. Holding the lamp is still the objective.","steps":"Collect the manifest, then bring it to the green receiving station at the outer mooring. The ferry shortcuts the water. Sable can cover the landing or take the manifest from Jory. Finish the defense to hear the witnesses at the weighhouse."},
  {"id":"kiln_ash_yard","title":"A shot across the loading yard","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["high_ground"],"rules":"Sera and the Ash-bank watch both have bows that reach three tiles. The watch has the high ground.","steps":"Inspect the three-tile exchange. Then move Sera onto the ash bank and compare the forecast when the two archers share the same height."},
+ {"id":"kiln_drive_back","title":"Make room at the kiln","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["combat_arts","civilians","durability","tactical_rewind"],"rules":"Sable has a Kiln pike. The guard is between Meret and Pella. Drive Back costs 4 HP and moves a surviving foe if the blow deals damage and both fighters are still standing.","steps":"Select Sable and target the Kiln door guard. Choose Drive Back to mark his landing in amber. Once he gives ground, send Meret into the open lane."},
  {"id":"kiln_tally_pen","title":"The tally pen","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"The Ward took Pella while the company was on the loading road. Meret has reached her pen by the delivery book.","steps":"Select Meret and choose Free Pella. Keep an ally near Pella on the road back to the cooling shed before you defeat Quartermaster Olt."},
  {"id":"kiln_firing_floor","title":"The wash tender’s apron","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The warrants earned a plank over the wash channel. Sable and the drying floor guard are standing over grates due to discharge this phase.","steps":"Send Meret over the plank and have her wait at the valve to divert the steam. Replay with the valve untouched to compare the damage to both armies."},
  {"id":"kiln_impounded_warrants","title":"The chest on the drying floor","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"The Toll chest porter escaped at the Bent Mile. The Drying floor guard has the key. The east kiln relief is due this phase.","steps":"Have Silas pick the chest or take the guard’s key and let Meret open it. Inspect the recovered ingots and use Phase recall to compare the choices."},
@@ -935,6 +937,11 @@ static func start(game,id: String,seed_value: int) -> bool:
    if not ["lyra","sera","silas","recruit_meret"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
    if not game.Treasure.chests(level).any(func(site):
     return site.id=="impounded_warrants" and game.Winch.point(site.position)==Vector2i(30,16) and site.chest.get("delivery",{}).get("token")==game.Outcomes.token(setup.chapter-1,"@raid_east_toll_chest")):return false
+ if id=="kiln_drive_back":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Kiln Court" or level.deployment<DRIVE_COMPANY.size():return false
+  if not DRIVE_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.enemies.any(func(foe):return foe.name=="Kiln door guard" and game.Winch.point(foe.position)==Vector2i(6,5)):return false
  if id=="spell_exertion" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id in ["cinderford_orchard","cinderford_ferry","cinderford_ropewalk","cinderford_smite"]:
   var level=game.content.chapters[setup.chapter]
@@ -1397,6 +1404,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.roster:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
  if id=="kiln_tally_pen":game.deployed=["lyra","recruit_sable","sera","recruit_meret"]
+ if id=="kiln_drive_back":
+  game.deployed.assign(DRIVE_COMPANY.keys())
+  var sable=game.roster.filter(func(unit):return unit.id=="recruit_sable")[0]
+  if not game.equip(sable,"kiln_pike"):return false
  if id=="kiln_firing_floor":
   game.deployed=["lyra","sera","recruit_meret","recruit_sable"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"east_toll_chest"))
@@ -2443,6 +2454,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,4),"oren":Vector2i(10,7),"recruit_jory":Vector2i(17,8),"recruit_sable":Vector2i(27,11)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="kiln_drive_back":
+  for member in game.living("player"):game.FieldAssists.place(game,member,DRIVE_COMPANY[member.id])
+  var sable=game.at(DRIVE_COMPANY.recruit_sable)
+  var guard=game.at(Vector2i(6,5))
+  if guard==null or game.CombatArts.drive_landing(game,sable,guard)!=Vector2i(5,5):return false
+  guard.max_hp=maxi(guard.max_hp,int(game.forecast(sable,guard,true).damage)*3+1)
+  guard.hp=guard.max_hp
+  game.rewind.begin_phase(game)
  elif id=="kiln_tally_pen":
   var positions={"lyra":Vector2i(4,7),"recruit_sable":Vector2i(9,7),"sera":Vector2i(10,8),"recruit_meret":Vector2i(10,7)}
   for unit in game.living("player"):
