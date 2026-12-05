@@ -65,7 +65,7 @@ func select_profile(profile: Dictionary) -> bool:
  if playing:
   player.volume_db=-80;player.play()
   var old=outgoing
-  fade=create_tween().set_parallel(true)
+  fade=create_tween().set_ignore_time_scale(true).set_parallel(true)
   fade.tween_method(func(value):player.volume_db=linear_to_db(maxf(value,.0001)),.0001,db_to_linear(volume_db),.45)
   if is_instance_valid(old):
    fade.tween_method(func(value):old.volume_db=linear_to_db(maxf(value,.0001)),db_to_linear(previous_volume),.0001,.45)

@@ -46,6 +46,9 @@ func run():
  await verify_chapter_exchange(app,valley,"crown","valley",Vector2i(8,8),Vector2i(9,8))
  app.game=regular_game
  await verify_quick_battles(app)
+ verify_live_decoder_mix(app.score_director)
+ await verify_unscaled_mix(app)
+ await verify_skipped_score(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: fifteen exact Calm/Ablaze pairs, 12 main chapter mappings plus the Valley, compensated arrangement curve and seamless reversal, continuous combat mixing, bounded theme crossfades, mute/interruption and independent effects")
  quit()
@@ -216,6 +219,89 @@ func verify_quick_battles(app):
  assert(absf(score.get_sync_stream_volume(0))<.01 and score.get_sync_stream_volume(1)<-50)
  assert(app.score==score and app.music.get_stream_playback()==decoder and app.game.save_data("battle")==state)
  print("PASS: consecutive Quick map exchanges blend Ablaze and restore Calm on the same live decoder")
+
+func verify_unscaled_mix(app):
+ var director=app.score_director
+ var voice=app.music
+ var decoder=voice.get_stream_playback()
+ var original=Engine.time_scale
+ var durations=[]
+ for speed in [.5,1.0,2.0]:
+  Engine.time_scale=speed*original
+  director.apply_arrangement(0)
+  await process_frame;await process_frame
+  var started=Time.get_ticks_usec()
+  app.music_mix(true)
+  await app.music_transition.finished
+  durations.append((Time.get_ticks_usec()-started)/1000.0)
+  assert(voice.get_stream_playback()==decoder and is_equal_approx(voice.pitch_scale,1.0))
+ Engine.time_scale=original
+ assert(durations.all(func(elapsed):return elapsed>=370 and elapsed<=570),str(durations))
+ print("PASS: the same real-time fade completes at Half, Normal and Fast speeds (%s ms)"%str(durations))
+
+func verify_live_decoder_mix(director):
+ var pair=director.make_pair(director.profile_for(1,"reed_crossing"))
+ var mixed=pair.instantiate_playback()
+ var calm=pair.get_sync_stream(0).instantiate_playback()
+ var ablaze=pair.get_sync_stream(1).instantiate_playback()
+ for stream in [mixed,calm,ablaze]:stream.start(12.0)
+ for blend in [0.0,.5,1.0,.6,0.0]:
+  var gains=director.arrangement_gains(blend).max(Vector2.ONE*director.SILENT_GAIN)
+  pair.set_sync_stream_volume(0,linear_to_db(gains.x))
+  pair.set_sync_stream_volume(1,linear_to_db(gains.y))
+  var left=calm.mix_audio(1,2048);var right=ablaze.mix_audio(1,2048)
+  var output=mixed.mix_audio(1,2048)
+  assert(output.size()==2048 and left.size()==output.size() and right.size()==output.size())
+  var energy=0.0;var error=0.0
+  for i in range(512,output.size()):
+   var reference=left[i]*gains.x+right[i]*gains.y
+   energy+=reference.length_squared()
+   error+=(output[i]-reference).length_squared()
+  assert(energy>.005 and error<energy*.005,"The running decoder applies the blend on the same sample timeline")
+ for stream in [mixed,calm,ablaze]:stream.stop()
+ print("PASS: the actual score decoder matches independently mixed stems through a swell and reversal")
+
+func verify_skipped_score(app):
+ app.game.chapter=1;app.game.start_battle()
+ var ally=app.game.living("player")[0]
+ var foe=app.game.living("enemy")[1]
+ ally.x=8;ally.y=4;foe.x=9;foe.y=4
+ app.make_map();app.show_battle()
+ app.preferences.values.combat="all"
+ app.preferences.values.combat_speed="normal"
+ var decoder=app.music.get_stream_playback()
+ assert(decoder!=null)
+ var snapshot=app.game.save_data("battle").duplicate(true)
+ for stage in ["approach","reveal"]:
+  app.score_director.apply_arrangement(0)
+  var ended=[false]
+  var events=[{"actor":ally.id,"target":foe.id,"damage":1,"remaining":foe.hp-1,"hit":true,"crit":false}]
+  (func():
+   await app.cinematic(ally,foe,events,{ally.id:ally.hp,foe.id:foe.hp})
+   ended[0]=true).call()
+  var playback=app.ui.get_node("CombatPlayback")
+  var deadline=Time.get_ticks_msec()+6000
+  if stage=="reveal":
+   while not ended[0] and app.score_director.arrangement_blend<.22 and Time.get_ticks_msec()<deadline:
+    if not app.stage.visible:assert(app.score_director.arrangement_blend==0)
+    await process_frame
+   assert(app.stage.visible and app.score_director.arrangement_blend>=.22 and not ended[0])
+  else:assert(app.score_director.arrangement_blend==0 and not app.stage.visible)
+  var previous=app.score_director.arrangement_blend
+  playback.skip_button.pressed.emit()
+  var returning=app.music_transition
+  assert(app.score_director.arrangement_blend==previous)
+  while not ended[0] and Time.get_ticks_msec()<deadline:
+   await process_frame
+   var blend=app.score_director.arrangement_blend
+   assert(blend<=previous and app.music.get_stream_playback()==decoder)
+   if stage=="approach":assert(not app.stage.visible)
+   else:assert(app.music_transition==returning,"Returning to the map preserves the fade already started by Skip")
+   previous=blend
+  assert(ended[0] and app.world.visible and app.game.save_data("battle")==snapshot)
+  if returning!=null and returning.is_valid() and returning.is_running():await returning.finished
+  assert(app.score_director.arrangement_blend==0 and app.music.get_stream_playback()==decoder)
+ print("PASS: Skip before the reveal leaves Calm playing, and Skip during the swell reverses it on the same decoder")
 
 func verify_decoded_loop(stream: AudioStreamWAV):
  # Exercise the actual QOA decoder through one complete loop, without waiting

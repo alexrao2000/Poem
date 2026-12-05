@@ -145,6 +145,7 @@ var travel_audio=preload("res://scripts/travel_audio.gd").new()
 const FieldAudio=preload("res://scripts/field_audio.gd")
 var field_audio=FieldAudio.new()
 var music_transition: Tween
+var music_target=0.0
 var sprites: Array = []
 var unit_nodes: Dictionary={}
 var moving_id=""
@@ -302,9 +303,18 @@ func select_score_theme():
 	score_director.select_profile(profile);score=score_director.score;music=score_director.player
 
 func music_mix(battle: bool):
+	var target_mix=1.0 if battle else 0.0
+	if music_transition and music_transition.is_valid() and music_transition.is_running() and music_target==target_mix:return
 	if music_transition and music_transition.is_valid():music_transition.kill()
-	music_transition=create_tween()
-	music_transition.tween_method(score_director.apply_arrangement,score_director.arrangement_blend,1.0 if battle else 0.0,ScoreDirector.ARRANGEMENT_FADE_SECONDS)
+	music_target=target_mix
+	if is_equal_approx(score_director.arrangement_blend,target_mix):return
+	music_transition=create_tween().set_ignore_time_scale(true)
+	music_transition.tween_method(score_director.apply_arrangement,score_director.arrangement_blend,target_mix,ScoreDirector.ARRANGEMENT_FADE_SECONDS)
+
+func request_combat_skip():
+	interface_audio.cue("back")
+	skip_combat=true
+	music_mix(false)
 
 func _process(dt):
 	clock+=dt
@@ -4746,7 +4756,6 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			combat_sprites.append(visual)
 			if solo_art.is_empty():
 				visual.face_toward(game.pos(pair[1]),game.pos(pair[0]));map_facings[sprite_id]=visual.player.facing
-	skip_combat=false;music_mix(true)
 	var tactical_view=map_navigation.capture_view()
 	var map_viewport=camera.get_viewport()
 	var approach_extent=map_viewport.get_visible_rect().size
@@ -4765,7 +4774,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	interface_audio.watch(playback.fast_button)
 	interface_audio.watch_navigation(playback.skip_button)
 	# Skip disables its button first, so acknowledge the one-shot request itself.
-	playback.skip_requested.connect(func():interface_audio.cue("back");skip_combat=true)
+	playback.skip_requested.connect(request_combat_skip)
 	var horizon=environment.sky.sky_material.sky_horizon_color
 	var folio_cut=game.info().get("field_setting","")==scenery.Storybook.SETTING
 	var veil=CombatTransition.new();veil.configure(ui,func():return camera.unproject_position(focus),horizon,
@@ -4837,6 +4846,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	await get_tree().process_frame
 	director.enter(actor.position,defender.position,ranged,mounted)
 	var reveal_height=1.25 if mounted else .95
+	if not skip_combat:music_mix(true)
 	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)).finished
 	veil.hide()
 	var displayed_hp={};var entries=[]
@@ -5262,6 +5272,7 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	await get_tree().process_frame
 	await get_tree().process_frame
 	director.cut_to_group_staff(actor.position)
+	if not skip_combat:music_mix(true)
 	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position(actor.global_position+Vector3.UP)).finished
 	veil.hide()
 	if skip_combat:return

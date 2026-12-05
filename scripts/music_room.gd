@@ -36,7 +36,7 @@ func apply_arrangement(animate: bool):
  var target=1.0 if ablaze else 0.0
  if not animate:
   director.apply_arrangement(target);return
- mix=create_tween()
+ mix=create_tween().set_ignore_time_scale(true)
  mix.tween_method(director.apply_arrangement,director.arrangement_blend,target,Director.ARRANGEMENT_FADE_SECONDS)
 
 func _exit_tree():

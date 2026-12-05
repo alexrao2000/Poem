@@ -336,7 +336,7 @@ Failed autosaves display a warning and a phase-status marker. Keep the game open
 
 Choose **Listen to campaign music** in Options to open the music room. Select a theme to see where it plays in the campaign, then switch between **Calm** and **Ablaze** without restarting it. The room uses the current music volume. Returning resumes the campaign music where it was paused.
 
-Quick map attacks blend into Ablaze during the exchange and return to Calm afterward on the same playhead.
+The score blends into Ablaze when the 3D arena appears, or when a Quick Map exchange begins. Skipping before the arena appears keeps Calm. Skipping during the exchange brings Calm back on the same playhead. The blend takes about 450 ms at every combat speed.
 
 Reed Crossing, Greywood, and Glass Harbor have their own quiet battlefield ambience. It continues through the switch to 3D combat and follows the **Effects** volume.
 

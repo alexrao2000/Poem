@@ -180,7 +180,9 @@ func watch_return():
   saw_facing=true;return
  returning_mix=app.music_transition
  var veil=app.ui.get_node("CombatTransition")
- assert(returning_mix!=opening_mix and returning_mix.is_running() and veil.cover_alpha()==1,"The Calm fade starts before the tactical reveal")
+ assert(veil.cover_alpha()==1 and app.music_target==0,"Calm is already the score target before the tactical reveal")
+ if not skip_arena:
+  assert(returning_mix!=opening_mix and returning_mix.is_running(),"A shown exchange starts its Calm fade under the cover")
  saw_return=true;verify_field()
  for id in expected_facings:
   if app.unit_nodes.has(id):assert(app.unit_nodes[id].player.facing==expected_facings[id],"Surviving map figures retain their facing through the combat return")
