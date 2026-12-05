@@ -4842,11 +4842,12 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender],staff_exchange)
 	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor,defender],arena_context.field_setting)
 	var mounted=game.Riding.mounted(a) or game.Riding.mounted(b)
-	# The next frame owns the time spent building the arena. Keep the cut
-	# covered through that frame so it cannot advance either entrance tween.
+	# Hold the opening shot under the veil while the renderer prepares it.
+	var entrance=director.enter(actor.position,defender.position,ranged,mounted)
+	entrance.pause()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	director.enter(actor.position,defender.position,ranged,mounted)
+	entrance.play()
 	var reveal_height=1.25 if mounted else .95
 	if not skip_combat:music_mix(true)
 	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)).finished
@@ -5271,9 +5272,9 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	actor.rotation.y=PI-.14
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor],true)
 	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor],arena_context.field_setting)
-	await get_tree().process_frame
-	await get_tree().process_frame
 	director.cut_to_group_staff(actor.position)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	if not skip_combat:music_mix(true)
 	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position(actor.global_position+Vector3.UP)).finished
 	veil.hide()
@@ -5477,36 +5478,41 @@ func battlefield_palette(theme: String,setting: String="") -> Dictionary:
 
 func battle_lighting(theme: String,arena=true,setting="",authored=null,harbor_mist=false) -> Dictionary:
 	var old=lighting_state()
-	if not default_lighting.is_empty():restore_lighting(default_lighting)
-	var sky=environment.sky.sky_material
+	var next=default_lighting.duplicate()
 	var active_setting=setting if not setting.is_empty() else game.info().get("field_setting","")
 	var night_cover=theme=="observatory" or active_setting in ["night_beacon","lantern_quay"]
-	sky.sky_cover=null if theme=="valley_table" else CloudSky.texture(night_cover)
-	sky.sky_cover_modulate=CloudSky.tint("observatory" if active_setting=="lantern_quay" else theme)
-	if harbor_mist:sky.sky_cover_modulate=Color(.78,.86,.92,.42)
+	next.sky_cover=null if theme=="valley_table" else CloudSky.texture(night_cover)
+	next.clouds=Color(.78,.86,.92,.42) if harbor_mist else CloudSky.tint("observatory" if active_setting=="lantern_quay" else theme)
 	var palette_setting="harbor_mist" if harbor_mist else setting
 	var palette=BattlefieldLighting.resolve(theme,palette_setting,authored) if authored is Dictionary else battlefield_palette(theme,palette_setting)
 	if not palette.is_empty():
-		sunlight.light_color=Color(palette.sun)
-		sunlight.light_energy=palette.energy
-		environment.ambient_light_energy=palette.ambient
-		sky.sky_top_color=Color(palette.top)
-		sky.sky_horizon_color=Color(palette.horizon)
-		sky.ground_horizon_color=sky.sky_horizon_color
-	environment.fog_enabled=arena;environment.fog_mode=Environment.FOG_MODE_DEPTH
-	environment.fog_depth_begin=8.5 if harbor_mist else 12.0
-	environment.fog_depth_end=31.0 if harbor_mist else 65.0
-	environment.fog_depth_curve=.96 if harbor_mist else 1.3
-	environment.fog_density=palette.get("haze",.38)
-	environment.fog_light_color=sky.sky_horizon_color.lerp(sky.sky_top_color,.3);environment.fog_light_energy=1.0;environment.fog_sky_affect=0.0
+		next.color=Color(palette.sun);next.energy=palette.energy;next.ambient=palette.ambient
+		next.top=Color(palette.top);next.horizon=Color(palette.horizon);next.ground=next.horizon
+	# Clear map air can use the same WebGL depth-fog shaders as the arena.
+	var reuse_depth_fog=OS.has_feature("web")
+	next.fog={
+		"fog_enabled":arena or reuse_depth_fog,"fog_mode":Environment.FOG_MODE_DEPTH,
+		"fog_depth_begin":8.5 if harbor_mist else 12.0,"fog_depth_end":31.0 if harbor_mist else 65.0,
+		"fog_depth_curve":.96 if harbor_mist else 1.3,
+		"fog_density":0.0 if reuse_depth_fog and not arena else palette.get("haze",.38),
+		"fog_light_color":next.horizon.lerp(next.top,.3),"fog_light_energy":1.0,"fog_sky_affect":0.0,
+	}
+	restore_lighting(next)
 	return old
 
 func restore_lighting(old: Dictionary):
 	var sky=environment.sky.sky_material
-	sunlight.light_energy=old.energy;sunlight.light_color=old.color;environment.ambient_light_energy=old.ambient
-	sky.sky_top_color=old.top;sky.sky_horizon_color=old.horizon;sky.ground_horizon_color=old.ground;sky.sky_cover_modulate=old.clouds
-	sky.sky_cover=old.sky_cover
-	for field in FOG_FIELDS:environment.set(field,old.fog[field])
+	# Reuse the current sky reflection when its inputs already match.
+	if not is_equal_approx(sunlight.light_energy,old.energy):sunlight.light_energy=old.energy
+	if sunlight.light_color!=old.color:sunlight.light_color=old.color
+	if not is_equal_approx(environment.ambient_light_energy,old.ambient):environment.ambient_light_energy=old.ambient
+	if sky.sky_top_color!=old.top:sky.sky_top_color=old.top
+	if sky.sky_horizon_color!=old.horizon:sky.sky_horizon_color=old.horizon
+	if sky.ground_horizon_color!=old.ground:sky.ground_horizon_color=old.ground
+	if sky.sky_cover_modulate!=old.clouds:sky.sky_cover_modulate=old.clouds
+	if sky.sky_cover!=old.sky_cover:sky.sky_cover=old.sky_cover
+	for field in FOG_FIELDS:
+		if environment.get(field)!=old.fog[field]:environment.set(field,old.fog[field])
 
 func combat_wait(motion: Tween) -> bool:
 	while motion.is_valid() and motion.is_running():
@@ -6995,7 +7001,7 @@ func show_options(return_to: String):
 	for title in ["Original models","Revised models"]:model_mode.add_item(title)
 	model_mode.selected=["current","revised"].find(preferences.values.character_models);model_mode.disabled=debug_session.active;panel.add_child(model_mode)
 	model_mode.item_selected.connect(func(index):preferences.values.character_models=["current","revised"][index])
-	label_in(panel,"Revised models cover all 24 recruits and their promotion paths, ordinary enemies and chapter commanders. Unlisted equipment uses the original models.",16)
+	label_in(panel,"Revised models cover the company’s classes and promotion paths, enemy classes, and chapter commanders. Other equipment uses the original models.",16)
 	if debug_session.active:label_in(panel,"Debug tools has separate model switches for this sandbox. Leave Debug mode to change campaign presentation.",16)
 	var audio_heading=label_in(panel,"Audio",21,GOLD)
 	for key in ["music","effects"]:

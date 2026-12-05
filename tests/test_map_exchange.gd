@@ -81,6 +81,7 @@ func run():
   assert(is_equal_approx(expected_focus.y,0.0 if case=="skip" else .05 if case in ["counter","heal"] else .04),"Actual map pair spans the expected flat/bridge/sanctuary heights")
   app.camera.position+=Vector3(2,0,-1);app.camera.size=12;app.camera.h_offset=.3;app.camera.v_offset=-.2
   var tactical_view=app.map_navigation.capture_view()
+  var tactical_light=app.lighting_state()
   expected_facings={a.id:directions[case][1],b.id:directions[case][2]}
   var saved=app.game.save_data("battle").duplicate(true);var rng=app.game.rng.state
   var score_playback=app.music.get_stream_playback()
@@ -89,6 +90,7 @@ func run():
   assert(app.music.get_stream_playback()==score_playback,"Return mixing keeps the same decoded playhead")
   assert(saw_return and saw_facing and saw_entry_motion and saw_entry_cue,"Field departure, cue, moving arena reveal and return were observed for "+case)
   assert(app.map_navigation.capture_view()==tactical_view,"Actual combat restores the complete panned/offset tactical view")
+  assert(app.lighting_state()==tactical_light,"Actual combat restores the tactical sky, sunlight and haze")
   assert(app.game.save_data("battle")==saved and app.game.rng.state==rng,"Field synchronization only presents resolved outcomes")
   app.busy=false
  assert(matching_nameplates==5 and mirrored_reveals>0,"Actual left/right nameplates match every arena entry, including a reversed pair")
@@ -222,7 +224,14 @@ func watch_arena(node):
   if slow_arena_setup:OS.delay_msec(160)
   await process_frame
   var veil=app.ui.get_node("CombatTransition")
-  while veil.visible and not veil.revealing:await process_frame
+  var opening_view=node.camera.transform
+  assert(node.movement.is_valid() and not node.movement.is_running(),
+   "The arena renders its paused entrance shot while the veil is closed")
+  for fighter in node.subjects:
+   assert(node.camera.is_position_in_frustum(fighter.global_position+Vector3.UP))
+  while veil.visible and not veil.revealing:
+   assert(node.camera.transform.is_equal_approx(opening_view),"The opening view holds through the preparation frames")
+   await process_frame
   var opening=node.subjects
   assert(opening.size()==2)
   var first_left=node.camera.unproject_position(opening[0].global_position).x<node.camera.unproject_position(opening[1].global_position).x
