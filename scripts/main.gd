@@ -1176,6 +1176,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.battle_revisions["651615ff5c80553f7cff824baf448322eb64237c50c6b6be1fa4e064b8c84f77"]=Rules.reddeep_before_steam(roads_between_template.content.chapters[reddeep_index],reddeep_index)
 		roads_between_template.content.prior_charter_signatures.push_front("bedadf70b02c47965765e0e5ae0cdba388d56b5cb8d7a9df68cc8c0513214bbb")
 		roads_between_template.content.prior_charter_signatures.push_front("560eabf29a791d9d1d725131337b7a4d2aa28a0e68d0c3ddbc7cc3a7ed1ad097")
+		roads_between_template.content.prior_charter_signatures.push_front("3ca6c092933743159acc3cef3642bdd44afd31d0fffe2a0c6d964270b74a76d9")
 		roads_between_template.content.prior_charter_signatures.push_front("3d1636e18fc0754214ca97ab9ee7960ea6b3b16d2075da1ffaadd806756bb904")
 		roads_between_template.content.prior_charter_signatures.push_front("b105ddda5400a865f88d54e8f4c913e742ae7e9e3891e83894758c30b5f63d29")
 		roads_between_template.content.prior_charter_signatures.push_front("62a86ee9df4cef4871a6b0ceb36cbe0ebddb7b3a45427173b551e82eaadb013e")
@@ -1432,9 +1433,11 @@ func show_camp():
 	left.add_child(InterfaceSkin.Divider.new())
 	var briefing=scrolling_column(left)
 	label_in(briefing,game.info().intro,21)
-	var approach=game.forward_approach(game.info(),game.story_seen)
-	if not approach.is_empty():
-		label_in(briefing,"%s approach available in Positions."%approach.name,17,GOLD).name="AlternateApproachBrief"
+	var approaches=game.forward_approaches(game.info(),game.story_seen)
+	if approaches.size()==1:
+		label_in(briefing,"%s approach available in Positions."%approaches[0].name,17,GOLD).name="AlternateApproachBrief"
+	elif approaches.size()>1:
+		label_in(briefing,"Choose an approach in Positions: "+", ".join(approaches.map(func(approach):return approach.name))+".",17,GOLD).name="AlternateApproachBrief"
 	var trials=game.trials
 	var trial_history=trials.credits>0 or not trials.purchases.is_empty() or not trials.events.is_empty() or not trials.read_scenes.is_empty()
 	var preparation=CampaignSettings.preparation_lines(game)
@@ -1458,8 +1461,8 @@ func show_camp():
 	InterfaceSkin.primary(button_in(deployment_row,"Deploy company  >",deploy_company,game.deployed.is_empty())).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var positions=button_in(deployment_row,"Positions",show_formation,game.deployed.is_empty())
 	positions.name="OpenFormation"
-	if not approach.is_empty():
-		positions.tooltip_text="Choose who starts on the %s approach."%approach.name
+	if not approaches.is_empty():
+		positions.tooltip_text="Choose who takes a forward approach."
 	var tools_row=HBoxContainer.new();tools_row.add_theme_constant_override("separation",8);left.add_child(tools_row)
 	button_in(tools_row,"Save campaign",func():save_with_feedback("camp")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(tools_row,"Options",func():show_options("camp")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1549,15 +1552,31 @@ func show_formation():
 	for slot in board.slots:interface_audio.watch(slot)
 	var details=VBoxContainer.new();details.custom_minimum_size.x=240;row.add_child(details)
 	label_in(details,"%02d / %s"%[game.chapter+1,game.info().title],23,GOLD)
-	var approach=game.forward_approach(game.info(),game.story_seen)
+	var approaches=game.forward_approaches(game.info(),game.story_seen)
 	var forward: CheckButton
-	if not approach.is_empty():
+	var approach_choice: OptionButton
+	if approaches.size()==1:
+		var approach=approaches[0]
 		forward=CheckButton.new();forward.name="FormationForwardApproach";forward.text=approach.name
 		forward.button_pressed=board.forward_deployment
 		var capacity=board.draft.size()
 		forward.tooltip_text="Move slot %d to the forward approach."%capacity if approach.positions.size()==1 else "Move slots %d and %d to the forward approach."%[capacity-1,capacity]
 		details.add_child(forward);interface_audio.watch(forward)
-		forward.toggled.connect(board.set_forward_deployment)
+		forward.toggled.connect(func(enabled):board.set_forward_deployment(enabled,approach.token))
+	elif approaches.size()>1:
+		label_in(details,"Starting approach",16,GOLD)
+		approach_choice=OptionButton.new();approach_choice.name="FormationApproachChoice"
+		approach_choice.clip_text=true;approach_choice.fit_to_longest_item=false
+		approach_choice.add_item("Main road");approach_choice.set_item_metadata(0,"")
+		approach_choice.set_item_tooltip(0,"Keep all slots on the main road.")
+		for approach in approaches:
+			approach_choice.add_item(approach.name)
+			var index=approach_choice.item_count-1
+			approach_choice.set_item_metadata(index,approach.token)
+			var capacity=board.draft.size()
+			approach_choice.set_item_tooltip(index,"Move slot %d here."%capacity if approach.positions.size()==1 else "Move slots %d and %d here."%[capacity-1,capacity])
+		details.add_child(approach_choice);interface_audio.watch(approach_choice)
+		approach_choice.item_selected.connect(func(index):board.set_forward_deployment(index>0,approach_choice.get_item_metadata(index)))
 	var enemy_choice=OptionButton.new();enemy_choice.name="FormationEnemyChoice"
 	enemy_choice.clip_text=true;enemy_choice.fit_to_longest_item=false;details.add_child(enemy_choice)
 	interface_audio.watch(enemy_choice);enemy_choice.item_selected.connect(func(index):board.inspect_enemy(enemy_choice.get_item_metadata(index)))
@@ -1596,6 +1615,10 @@ func show_formation():
 	legend_row.add_child(all_reach);all_reach.toggled.connect(board.set_all_reach);interface_audio.watch(all_reach)
 	var refresh=func():
 		if forward!=null:forward.set_pressed_no_signal(board.forward_deployment)
+		if approach_choice!=null:
+			var route=board.preview_rules.deployment_approach().get("token","")
+			for index in range(approach_choice.item_count):
+				if approach_choice.get_item_metadata(index)==route:approach_choice.select(index);break
 		var enemy=board.inspected_unit();var inspecting=not enemy.is_empty()
 		var previous_view=inspector.visible
 		inspector.visible=inspecting;slot_list.visible=not inspecting
@@ -1626,6 +1649,7 @@ func show_formation():
 	button_in(actions,"Apply formation",func():
 		if game.set_formation_order(board.draft):
 			game.forward_deployment=board.forward_deployment
+			game.forward_approach_token=board.forward_approach_token
 			show_camp();persist_campaign("camp",true,"formation")).name="ApplyFormation"
 	button_in(actions,"Cancel",show_camp).name="CancelFormation"
 

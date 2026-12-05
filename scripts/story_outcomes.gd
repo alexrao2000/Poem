@@ -25,6 +25,14 @@ static func add_promised_bridge(level: Dictionary,beat: Dictionary,source: Strin
  for tile in bridge_tiles(beat.bridge):
   level.promised_bridges.append({"token":source,"seen":beat.seen,"position":tile.duplicate()})
 
+static func add_forward_approach(level: Dictionary,beat: Dictionary,source: String):
+ var approach=beat.approach.merged({"token":source,"seen":beat.seen}).duplicate(true)
+ if not level.has("forward_approach"):
+  level.forward_approach=approach
+  return
+ if not level.has("additional_approaches"):level.additional_approaches=[]
+ level.additional_approaches.append(approach)
+
 static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  var ids=level.get("site_scenes",[]).map(func(site):return site.id)
  var can_ferry=not preload("res://scripts/field_ferries.gd").escort_sites(level).is_empty()

@@ -954,6 +954,8 @@ Try **Debug → Choose an experiment setup → Lessons at Kingsroad** with 150 X
 
 If Kes reaches the bindery in the Drowned Archive, his letters lead to a sheltered route onto the abbey road in Chapter 26. In **Positions**, turn on **North saddle** and choose who goes in slots five and six. The other slots stay on the south road. Apply the formation to commit the choice. The north pair can reach the abbey earlier, with the rest of the company still working its way across the valley. Try **The road Kes brought back** in Debug to plan and deploy the split.
 
+Deliver the manifest at Lantern Quay to unlock **Pilots’ landing** in Chapter 26. Slots five and six can start on the north bank of the mill stream near the east stair. The main company stays on the south road. If Kes reached the bindery too, **Positions** lets you choose between Main road, North saddle, and Pilots’ landing. Turn on **All enemy reach** to compare the routes before committing. The pilots’ ferry still waits for the main company with **Field ferries** enabled. Try **Two ways into the council** in Debug. In the campaign editor, add an **Offer a forward approach** option for each opening consequence you want players to choose between.
+
 ### The wagon warrant
 
 Chapter 26 gives the millers one train of wagons and two places to send it. Spend a recruit’s action at the Warm Granary before enemy phase four to deliver winter grain to the quarry. The Ash road riders take the sacks home and the signed receipt comes back at the charter meeting. Or reach the mill before enemy phase seven to turn the wagons across the bridge and cut off the Southern levy company. The other reserve still arrives. Keeping the wagons out of the fight leaves both reserves in play.

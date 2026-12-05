@@ -94,6 +94,8 @@ func check_council_ferry(draft,built: Dictionary,delivery: Array,token: String):
  assert(game.Ferries.available_sites(game,final).is_empty())
  game.story_seen.assign(delivery)
  assert(game.Ferries.available_sites(game,final)==[route])
+ assert(game.forward_approaches(final,delivery).map(func(approach):return approach.name)==["Pilots’ landing"])
+ assert(game.forward_approaches(final,[]).is_empty())
  game.trials.flags.field_ferries=false
  assert(game.Ferries.available_sites(game,final).is_empty())
  assert(Debug.start(game,"council_pilots_ferry",69517))

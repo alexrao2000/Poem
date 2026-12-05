@@ -1610,7 +1610,7 @@ func route_link_problem(index: int) -> String:
  var opening_signals={}
  var deliveries={}
  var diversions={}
- var has_approach=false
+ var approach_conditions=[]
  var has_truce=false
  var has_alternate_hazard=false
  var ferries=Rules.Ferries.sites(chapter.level).map(func(site):return site.id)
@@ -1667,7 +1667,10 @@ func route_link_problem(index: int) -> String:
    if int(beat.hazard_turn)==int(hazard.first):return "Choose a different first phase for the hazard."
    has_alternate_hazard=true
   if beat.has("approach"):
-   if beat.at!="opening" or has_approach:return "Assign one forward approach to an opening consequence."
+   if beat.at!="opening":return "Assign the forward approach to an opening consequence."
+   var condition=[Outcomes.token(source,beat.event),beat.seen]
+   if condition in approach_conditions:return "Choose a different consequence for each forward approach."
+   approach_conditions.append(condition)
    var level=battle_level(index)
    if beat.approach.positions.size()>=level.deployment_positions.size():return "Leave at least one starting tile on the main approach."
    var fixed_tiles=level.deployment_positions.map(Rules.Winch.point)
@@ -1678,7 +1681,6 @@ func route_link_problem(index: int) -> String:
     var tile=Rules.Winch.point(position)
     if not walkable(level,position) or tile in fixed_tiles:return "Give the forward approach its own clear starting tiles."
     fixed_tiles.append(tile)
-   has_approach=true
   if source==index and beat.event in Rules.Forks.EVENTS:return "A march choice can affect story scenes after leaving its council."
   if beat.event not in Outcomes.events(data.chapters[source].level,data.chapters[source].get("exchanges",[])):return "Choose an existing battlefield event for the story consequence."
  var level=data.chapters[index].level
@@ -1912,8 +1914,7 @@ func compile(include_save_signature=true) -> Dictionary:
       if site.id==beat.cache:site.chest.delivery={"token":outcome_token,"seen":beat.seen}
     if beat.has("reserve_route"):Rules.ReserveOrders.add_alternate_arrival(level,beat,outcome_token)
     if beat.has("hazard_turn"):Rules.Flood.add_alternate_opening(level,beat,outcome_token)
-    if beat.has("approach"):
-     level.forward_approach=beat.approach.merged({"token":outcome_token,"seen":beat.seen}).duplicate(true)
+    if beat.has("approach"):Outcomes.add_forward_approach(level,beat,outcome_token)
     if beat.get("truce",false):
      level.commander_truce={"token":outcome_token,"seen":beat.seen}
      level.track_commander_fate=true

@@ -1442,6 +1442,7 @@ func build_forward_approach(panel: VBoxContainer,record: Dictionary,beat: Dictio
  var authored=beat.get("approach",{})
  var enabled=CheckButton.new();enabled.name="OutcomeForwardApproach"+str(index)
  enabled.text="Offer a forward approach";enabled.button_pressed=not authored.is_empty();panel.add_child(enabled)
+ enabled.tooltip_text="When this opening consequence applies, Positions can move the last one or two slots here."
  enabled.toggled.connect(func(value):
   if value:beat.approach={"name":"Forward approach","positions":[[0,0]]}
   else:beat.erase("approach")

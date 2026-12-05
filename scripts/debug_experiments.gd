@@ -129,6 +129,7 @@ const SETUPS=[
  {"id":"council_pilots_ferry","title":"The names on the boat","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","tactical_rewind"],"rules":"The Lantern Quay pilots brought their boat to the south berth after the company delivered the manifest. Jory is waiting at the ropes.","steps":"Select Jory to see the route and cross on the pilots’ ferry. The boat stays at the north berth. Sable can move onto the south berth and call it back, or use Phase recall to restore the crossing."},
  {"id":"council_stolen_towpath","title":"The riders below the mill","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","hard_campaign","reserve_pause","tactical_rewind"],"rules":"The Ward stole the counterproof. The outriders are following its towpath to the south bank this enemy phase. The ferry is waiting at the mill stream.","steps":"Inspect the approach marks east of Sable. Send Jory across on the ferry or keep him beside her. Use Phase recall before ending the phase to compare the two positions."},
  {"id":"council_north_saddle","title":"The road Kes brought back","chapter":25,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","tactical_rewind"],"rules":"Kes reached the bindery in the Drowned Archive. His letters led him to a sheltered track west of the abbey standard.","steps":"Open Positions and turn on North saddle. Swap any ally into slots five and six. Apply the formation and deploy to send those slots ahead on the abbey road."},
+ {"id":"council_two_approaches","title":"Two ways into the council","chapter":25,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","field_ferries","tactical_rewind"],"rules":"Kes and the Lantern Quay pilots found two routes onto the Council War Table. The mill garrison watches the pilots’ landing, and the signal company holds the abbey road.","steps":"Open Positions. Compare Main road, North saddle and Pilots’ landing. Switch on All enemy reach to inspect slots five and six before you apply and deploy."},
  {"id":"aqueduct_sluice","title":"Turn the old sluice","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"High water is due after this enemy phase. Lyra and Petra are on the marked lower walk. Bram is two tiles from the sluice.","steps":"Have Bram finish an action on the upper sluice at (7, 1). Watch the warning markers clear. Restart the setup and end the phase without reaching the control to see the surge."},
  {"id":"aqueduct_cistern","title":"The cistern above the water","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Petra stands on the low southern bridge. The surge arrives after this enemy phase. Sera is on the dry gallery.","steps":"Have Bram turn the upper sluice to protect Petra, or end the phase and compare Petra’s and Sera’s HP. Have Sera finish an action at the cistern tally to recover the old gatekeeper’s list."},
  {"id":"aqueduct_tailrace","title":"Hours marked on the gauge","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign"],"rules":"The guides left boards across the tailrace. Petra is on the lower paving when the water starts to rise. Bram is beside the upper sluice.","steps":"Send Lyra across the guide bridge. Move Sera to the inspection stage and challenge the keeper or secure the gauge. Compare the surge with Bram at the sluice and with the gate left closed."},
@@ -529,12 +530,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not COUNCIL_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.enemies.any(func(enemy):return enemy.name=="Terrace watch"):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="terrace_bell"):return false
- if id=="council_north_saddle":
+ if id in ["council_north_saddle","council_two_approaches"]:
   var level=game.content.chapters[setup.chapter]
   var approach=level.get("forward_approach",{})
   if level.place!="Council War Table" or level.deployment!=COUNCIL_COMPANY.size():return false
   if approach.get("token")!=game.Outcomes.token(setup.chapter-1,"kes") or not approach.get("seen",false):return false
   if not COUNCIL_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if id=="council_two_approaches":
+   var pilot_token=level.get("additional_approaches",[]).filter(func(route):return route.name=="Pilots’ landing")
+   if pilot_token.size()!=1:return false
  if id in ["council_pilots_ferry","council_stolen_towpath"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Council War Table" or level.deployment<COUNCIL_FERRY_COMPANY.size():return false
@@ -1165,9 +1169,12 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="needle_lockhouses":
   game.deployed=["lyra","bram","ivo","recruit_sable"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"pump_yard_cache"))
- if id in ["council_terraces","council_north_saddle"]:
+ if id in ["council_terraces","council_north_saddle","council_two_approaches"]:
   game.deployed=COUNCIL_COMPANY.keys()
-  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"kes" if id=="council_north_saddle" else "counterproof_box"))
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"counterproof_box" if id=="council_terraces" else "kes"))
+  if id=="council_two_approaches":
+   for approach in game.info().additional_approaches:
+    if approach.name=="Pilots’ landing":game.story_seen.append(approach.token);break
   for member in game.roster:
    if member.id in game.deployed and member.level<21:game.award_xp(member,100*(21-int(member.level))-int(member.xp))
  if id in ["council_pilots_ferry","council_stolen_towpath"]:

@@ -70,6 +70,7 @@ var faded_ink_roads: Array=[]
 var deployed: Array = []
 var formation_order: Array = []
 var forward_deployment=false
+var forward_approach_token=""
 var rng := RandomNumberGenerator.new()
 var completed: bool = false
 var camp_experience=0
@@ -160,8 +161,7 @@ func _init(campaign: Dictionary={}):
 			for beat in stock_story[index].get("outcomes",[]):
 				var token=Outcomes.token(Outcomes.stock_source(beat,index),beat.event)
 				if beat.has("bridge"):Outcomes.add_promised_bridge(level,beat,token)
-				if beat.has("approach"):
-					level.forward_approach=beat.approach.merged({"token":token,"seen":beat.seen}).duplicate(true)
+				if beat.has("approach"):Outcomes.add_forward_approach(level,beat,token)
 				if beat.has("signal"):
 					if not level.has("opening_signals"):level.opening_signals={}
 					level.opening_signals[beat.signal]={"token":token,"seen":beat.seen}
@@ -234,6 +234,7 @@ func new_campaign(permadeath_enabled=false):
 	deployed = content.get("opening_company",["lyra", "oren", "sera", "ivo"]).duplicate()
 	formation_order.clear()
 	forward_deployment=false
+	forward_approach_token=""
 
 func initialize_recruit(unit: Dictionary):
 	unit.erase("growth_rates")
@@ -468,13 +469,21 @@ func deployment_slots(use_formation=true) -> Array:
 		if id not in slots:slots[slots.find("")]=id
 	return slots
 
-static func forward_approach(level: Dictionary,seen: Array) -> Dictionary:
-	var approach=level.get("forward_approach",{})
-	return approach if not approach.is_empty() and (approach.token in seen)==approach.seen else {}
+static func forward_approaches(level: Dictionary,seen: Array) -> Array:
+	var authored=[level.get("forward_approach",{})]+level.get("additional_approaches",[])
+	return authored.filter(func(approach):return not approach.is_empty() and (approach.token in seen)==approach.seen)
+
+static func forward_approach(level: Dictionary,seen: Array,token="") -> Dictionary:
+	for approach in forward_approaches(level,seen):
+		if token.is_empty() or approach.token==token:return approach
+	return {}
+
+func deployment_approach() -> Dictionary:
+	return forward_approach(info(),story_seen,forward_approach_token) if forward_deployment else {}
 
 func deployment_tiles() -> Array:
 	var tiles=info().get("deployment_positions",[[1,3],[1,4],[1,5],[2,3],[2,4],[2,5]])
-	var approach=forward_approach(info(),story_seen) if forward_deployment else {}
+	var approach=deployment_approach()
 	if approach.is_empty():return tiles
 	var forward=approach.positions
 	return tiles.slice(0,tiles.size()-forward.size())+forward
@@ -1376,6 +1385,7 @@ func advance_chapter():
 			if trials.injuries[id]==chapter+1:trials.injuries[id]=next
 	chapter=next
 	forward_deployment=false
+	forward_approach_token=""
 	raid_head_start=0
 	standard_hold_turn=0
 	enemy_waves.clear()
@@ -1581,7 +1591,9 @@ func matches_layout_signature(signature: String) -> bool:
 
 func save_data(stage: String,include_rewind=true) -> Dictionary:
 	var saved={"version":SAVE_VERSION,"trials":trials.to_data(),"death_door":death_door,"action_saves":action_saves,"permadeath":permadeath,"battle_supports":battle_supports,"layout_signature":layout_signature(),"story_seen":story_seen,"supports":supports.state,"chapter":chapter,"turn":turn,"phase":phase,"roster":roster,"units":units if evacuated.is_empty() else units+evacuated,"deployed":deployed,"formation_order":formation_order,"completed":completed,"rng":str(rng.state),"stage":stage}
-	if forward_deployment:saved.forward_deployment=true
+	if forward_deployment:
+		saved.forward_deployment=true
+		if not forward_approach_token.is_empty():saved.forward_approach_token=forward_approach_token
 	if stage=="battle" and not bell_uses.is_empty():saved.bell_uses=bell_uses.duplicate()
 	if stage=="battle" and not wall_damage.is_empty():saved.wall_damage=wall_damage.duplicate()
 	if stage=="battle" and not surrenders.is_empty():saved.surrenders=surrenders.duplicate(true)
@@ -1819,8 +1831,10 @@ func valid_current_save(data) -> bool:
 		deployment_ids[id]=true
 	var deployment_level=content.chapters[int(data.chapter)]
 	var forward=data.get("forward_deployment",false)
-	if not forward is bool:return false
-	if forward and forward_approach(deployment_level,data.get("story_seen",[])).is_empty():return false
+	var approach_token=data.get("forward_approach_token","")
+	if not forward is bool or not approach_token is String:return false
+	if not forward and not approach_token.is_empty():return false
+	if forward and forward_approach(deployment_level,data.get("story_seen",[]),approach_token).is_empty():return false
 	var capacity=int(deployment_level.deployment)
 	# Earlier authored saves could select up to six allies on smaller maps.
 	if content.has("authoring_signature"):capacity=maxi(capacity,LEGACY_DEPLOYMENTS)
@@ -2036,6 +2050,7 @@ func restore_save(data) -> String:
 	chapter=int(data.chapter);turn=int(data.turn);phase=data.phase;roster=data.roster;units=data.units;deployed=data.deployed;completed=data.completed;rng.state=int(data.rng)
 	formation_order=data.get("formation_order",[])
 	forward_deployment=data.get("forward_deployment",false)
+	forward_approach_token=data.get("forward_approach_token","")
 	civilian_tiles=data.get("civilian_tiles",{})
 	dispatch=data.get("dispatch",{})
 	enemy_waves=data.get("enemy_waves",[])

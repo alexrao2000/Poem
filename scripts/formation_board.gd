@@ -12,6 +12,7 @@ var draft=[]
 var defaults=[]
 var start_tiles=[]
 var forward_deployment=false
+var forward_approach_token=""
 var units={}
 var map_sprites: RefCounted
 var preview_rules
@@ -38,6 +39,7 @@ func configure(game,catalog: RefCounted):
  name="FormationBoard";chapter=game.info().duplicate(true);map_sprites=catalog
  draft=game.deployment_slots();defaults=game.deployment_slots(false)
  forward_deployment=game.forward_deployment
+ forward_approach_token=game.forward_approach_token
  preview_rules=game.get_script().new(game.content)
  if preview_rules.restore_save(game.save_data("camp"))!="camp":
   push_error("Formation preview could not restore the preparation state");return
@@ -67,11 +69,13 @@ func choose(index: int):
  refresh();changed.emit()
 
 func restore_defaults():
- draft=defaults.duplicate();forward_deployment=false;selected=-1;inspected_id="";danger.clear();refresh();changed.emit()
+ draft=defaults.duplicate();inspected_id="";danger.clear()
+ set_forward_deployment(false)
 
-func set_forward_deployment(enabled: bool):
- if enabled and preview_rules.forward_approach(preview_rules.info(),preview_rules.story_seen).is_empty():return
- forward_deployment=enabled;selected=-1;refresh();changed.emit()
+func set_forward_deployment(enabled: bool,token=""):
+ if enabled and preview_rules.forward_approach(preview_rules.info(),preview_rules.story_seen,token).is_empty():return
+ forward_deployment=enabled;forward_approach_token=token if enabled else ""
+ selected=-1;refresh();changed.emit()
 
 func inspected_unit() -> Dictionary:
  for unit in contacts:
@@ -125,10 +129,11 @@ func refresh_contacts():
   contact_button_added.emit(button)
 
 func refresh():
- var positions_changed=draft!=preview_order or preview_rules.forward_deployment!=forward_deployment
+ var positions_changed=draft!=preview_order or preview_rules.forward_deployment!=forward_deployment or preview_rules.forward_approach_token!=forward_approach_token
  if positions_changed:
   if not preview_rules.set_formation_order(draft):return
   preview_rules.forward_deployment=forward_deployment
+  preview_rules.forward_approach_token=forward_approach_token
   start_tiles=preview_rules.deployment_tiles()
   preview_rules.start_battle();preview_order=draft.duplicate()
   refresh_contacts()

@@ -3098,6 +3098,17 @@
           ]
         },
         {
+          "at": "opening",
+          "chapter": "quay",
+          "event": "@dispatch",
+          "seen": true,
+          "approach": {"name": "Pilots’ landing", "positions": [[28, 16], [29, 15]]},
+          "lines": [
+            {"speaker": "narrator", "text": "Before first light, the pilots take a shallow boat across the mill stream and walk the path up from the north bank. At the second bend a mill worker lets them through his yard."},
+            {"speaker": "recruit_jory", "text": "They can bring two of us up that way before the first bell. Keep the rest on the road. I know where the garrison can see the bank.", "when_absent": [{"speaker": "lyra", "text": "Two can start above the landing. Keep the rest on the road and watch the mill garrison."}]}
+          ]
+        },
+        {
           "at": "closing", "chapter": "council_roads", "event": "@commander_survives", "seen": true,
           "lines": [
             {"speaker": "narrator", "text": "Vey comes to the table bareheaded. Her adjutant sets the Ward seal in front of her. She pushes it aside to make room for the bridge crew’s list."},
