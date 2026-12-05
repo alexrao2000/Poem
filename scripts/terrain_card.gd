@@ -14,6 +14,7 @@ var standard: Label
 var dialogue: Label
 var survey: Label
 var scouting: Label
+var returning_fog: Label
 var command: Label
 var show_survey=false
 var places: Dictionary={}
@@ -49,10 +50,13 @@ func configure(parent: Control):
  scouting=Label.new();scouting.name="TerrainScoutingPreview";scouting.hide()
  scouting.add_theme_font_size_override("font_size",13);scouting.add_theme_color_override("font_color",Color("335f81"))
  column.add_child(scouting)
+ returning_fog=Label.new();returning_fog.name="TerrainReturningFog";returning_fog.hide()
+ returning_fog.add_theme_font_size_override("font_size",13);returning_fog.add_theme_color_override("font_color",Color("623f77"))
+ column.add_child(returning_fog)
  command=Label.new();command.name="TerrainCommandPreview";command.hide()
  command.add_theme_font_size_override("font_size",13);command.add_theme_color_override("font_color",Color("35655b"))
  column.add_child(command)
- for label in [heading,values,detail,place,standard,dialogue,survey,scouting,command]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,command]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func set_command_preview(message: String):
  var changed=command.text!=message
@@ -60,12 +64,18 @@ func set_command_preview(message: String):
  command.visible=not message.is_empty()
  if changed:reset_size()
 
-func set_scouting_preview(count: int,uncertain=false):
- if count>0:
-  var opening="If reached" if uncertain else "After moving"
-  scouting.text="%s · %d new %s in sight"%[opening,count,"tile" if count==1 else "tiles"]
- var changed=scouting.visible!=(count>0)
- scouting.visible=count>0
+func set_scouting_preview(lit: int,shadow=0,uncertain=false,landings=0):
+ var opening="If reached" if uncertain else "After moving"
+ var gained="%s · %d new %s in sight"%[opening,lit,"tile" if lit==1 else "tiles"] if lit>0 else ""
+ var obscured=""
+ if shadow>0:
+  obscured="Fog returns · %d %s"%[shadow,"tile" if shadow==1 else "tiles"]
+  if lit==0:obscured=opening+"\n"+obscured
+  if landings==1:obscured+="\nScout the ink-road landing again"
+  elif landings>1:obscured+="\nScout %d ink-road landings again"%landings
+ var changed=scouting.text!=gained or returning_fog.text!=obscured
+ scouting.text=gained;scouting.visible=lit>0
+ returning_fog.text=obscured;returning_fog.visible=shadow>0
  if changed:reset_size()
 
 static func standard_text(game,point: Vector2i,defense=false) -> String:

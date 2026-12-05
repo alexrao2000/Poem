@@ -3826,7 +3826,7 @@ func show_ink_branch_preview(visible: bool,site: Dictionary,uncovered: Array,sha
 		markers.add_child(choice)
 		scenery.Storybook.preview_crossing(choice,site,map_height)
 		game.Fog.draw_light_preview(choice,uncovered,"InkBranchLight",map_height)
-		game.Fog.draw_light_preview(choice,shadow,"InkBranchShadow",map_height,Color(.39,.25,.50,.46))
+		game.Fog.draw_light_preview(choice,shadow,"InkBranchShadow",map_height,game.Fog.RETURNING_FOG)
 		if not shadow.is_empty() and is_instance_valid(battle_hint):
 			choice.set_meta("prior_hint",battle_hint.text)
 			battle_hint.text="Gold · New sight     Violet · Fog returns"
@@ -3933,7 +3933,7 @@ func add_phase_light_command():
 	var caption=" · ".join(legend)
 	var previous_hint=[""]
 	bind_map_command_preview(review,func(visible: bool):
-		show_action_light_preview(shadow if visible else [],"FadingLightPreview",Color(.39,.25,.50,.46))
+		show_action_light_preview(shadow if visible else [],"FadingLightPreview",game.Fog.RETURNING_FOG)
 		show_action_light_preview(spans if visible else [],"FadingInkPreview",Color(.93,.47,.22,.48))
 		if not is_instance_valid(battle_hint):return
 		if visible and battle_hint.text!=caption:
@@ -6746,10 +6746,12 @@ func preview_route(destination: Vector2i):
 	if game.Fog.active(game) and not ink_command:
 		var seen=game.Fog.sight(game)
 		var scouting=game.Fog.movement_sight_preview(game,selected,destination,seen)
-		game.Fog.draw_light_preview(route_preview,scouting,"MovementSightPreview",map_height,Color(.52,.79,1.0,.22))
+		game.Fog.draw_light_preview(route_preview,scouting.lit,"MovementSightPreview",map_height,Color(.52,.79,1.0,.22))
+		game.Fog.draw_light_preview(route_preview,scouting.shadow,"MovementFogPreview",map_height,game.Fog.RETURNING_FOG)
 		if card_ready:
 			uncertain=probe and path.any(func(tile):return not seen.has(tile))
-			terrain_card.set_scouting_preview(scouting.size(),uncertain)
+			var landings=game.Winch.landings_losing_sight(game,seen,scouting.shadow)
+			terrain_card.set_scouting_preview(scouting.lit.size(),scouting.shadow.size(),uncertain,landings)
 	if game.Command.leads(game,selected):game.Command.draw(route_preview,game,selected,destination,map_height,true)
 	if card_ready:terrain_card.set_command_preview(game.Command.move_note(game,selected,destination,uncertain))
 

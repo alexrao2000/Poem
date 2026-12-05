@@ -17,6 +17,7 @@ const SIGNAL_DEFAULT=5
 const SIGNAL_MIN=2
 const SIGNAL_MAX=9
 const STAFF_LIGHT=Color("ffe3a3")
+const RETURNING_FOG=Color(.39,.25,.50,.46)
 const MAP_LAYERS=[&"UnscoutedGround",&"StaffLights"]
 const MAP_STATE=&"field_visibility_state"
 const UNKNOWN_GROUND="?"
@@ -298,7 +299,7 @@ static func ink_rewrite_preview(game,site: Dictionary,source: Dictionary) -> Dic
  return {"lit":after.keys().filter(func(tile):return not before.has(tile)),
   "shadow":before.keys().filter(func(tile):return not after.has(tile))}
 
-static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[],swinging: Dictionary={}) -> Dictionary:
+static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[],swinging: Dictionary={},scout_positions: Dictionary={}) -> Dictionary:
  var result={}
  if not active(game):return result
  var bounds=game.board_size()
@@ -308,7 +309,8 @@ static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[
   if unit.hp<=0:
    if game.DeathDoor.downed(unit):result[game.pos(unit)]=true
    continue
-  light_scout(result,game,unit,game.pos(unit),bounds,wall_at,include_temporary)
+  var tile: Vector2i=scout_positions.get(unit.id,game.pos(unit))
+  light_scout(result,game,unit,tile,bounds,wall_at,include_temporary)
  var folio=game.info().get("field_setting","")=="storybook"
  for site in game.info().get("site_scenes",[]):
   if site.get("signal_light",false) and (site==swinging or signal_lit(game,site)):
@@ -377,10 +379,10 @@ static func light_scout(result: Dictionary,game,unit: Dictionary,tile: Vector2i,
  if include_temporary and unit.get("lantern_raised",false):radius+=HAND_BONUS
  light_radius(result,tile,radius,bounds,Callable() if unit.get("airborne",false) else wall_at)
 
-static func movement_sight_preview(game,unit: Dictionary,destination: Vector2i,seen: Dictionary) -> Array:
- var area={}
- light_scout(area,game,unit,destination,game.board_size(),ground_sight_filter(game))
- return area.keys().filter(func(tile):return not seen.has(tile))
+static func movement_sight_preview(game,unit: Dictionary,destination: Vector2i,seen: Dictionary) -> Dictionary:
+ var projected=sight(game,null,true,[],{},{unit.id:destination})
+ return {"lit":projected.keys().filter(func(tile):return not seen.has(tile)),
+  "shadow":seen.keys().filter(func(tile):return not projected.has(tile))}
 
 static func newly_lit(center: Vector2i,bounds: Vector2i,current: Dictionary,radius=STAFF_RADIUS,wall_at=Callable()) -> Array:
  var area={}

@@ -184,6 +184,17 @@ static func landing_in_fog(game,site: Dictionary,from: Vector2i) -> bool:
  var landing=point(site.position) if from==bank else bank
  return not game.Fog.known(game,landing)
 
+static func landings_losing_sight(game,seen: Dictionary,shadow: Array) -> int:
+ if not game.trials.flags.engineering or shadow.is_empty():return 0
+ var landings={}
+ for site in game.available_site_scenes():
+  if not site.get("floodgate",{}).get(SCOUT_LANDING,false) or ink_spent_elsewhere(game,site):continue
+  var near=point(site.position)
+  var far=far_bank(site)
+  if seen.has(near) and far in shadow:landings[far]=true
+  if has_return_well(site) and seen.has(far) and near in shadow:landings[near]=true
+ return landings.size()
+
 static func opening_problem(game,site: Dictionary,from: Vector2i) -> String:
  if ink_spent_elsewhere(game,site):
   if branches_at(game.info(),site).any(func(branch):return game.site_scene_token(branch) in game.story_seen):

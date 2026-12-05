@@ -119,10 +119,12 @@ func verify_wall_sight():
  game.next_player_turn()
  var opening=fog.sight(game)
  var projected=fog.movement_sight_preview(game,scout,corner,opening)
- assert(shadow in projected and not fog.known(game,shadow))
+ assert(shadow in projected.lit and not fog.known(game,shadow))
  assert(game.move_unit(scout,corner) and fog.known(game,shadow) and game.can_attack(scout,foe))
  var discovered=fog.sight(game).keys().filter(func(tile):return not opening.has(tile))
- assert(projected.size()==discovered.size() and projected.all(func(tile):return tile in discovered))
+ assert(projected.lit==discovered)
+ var arrived=fog.sight(game)
+ assert(projected.shadow==opening.keys().filter(func(tile):return not arrived.has(tile)))
  assert(game.undo_move(scout) and not fog.known(game,shadow))
  # An opened gate uses the passable terrain, so it stops blocking the ray.
  game.info().site_scenes.append({"id":"test_gate","position":[10,13],"opens_tile":[11,13]})
@@ -156,7 +158,7 @@ func verify_ridge_sight(content: Dictionary):
  var ledge=Vector2i(8,3)
  var opening=game.Fog.sight(game)
  var projected=game.Fog.movement_sight_preview(game,scout,ledge,opening)
- assert(game.pos(chief) in projected and chief not in game.Fog.enemies(game))
+ assert(game.pos(chief) in projected.lit and chief not in game.Fog.enemies(game))
  assert(game.move_unit(scout,ledge))
  assert(game.Fog.standing_sight(game,scout)==6 and chief in game.Fog.enemies(game))
  game.Fog.draw(markers,game,height,field)
@@ -247,7 +249,9 @@ func verify_folio_sites():
  print("PASS: the folio’s unscouted sites shade like ink and reveal their props and terrain cards only in sight")
 
 func verify_hand_lantern_input():
- var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path=""
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ var save="/private/tmp/poem-field-visibility-%d.json"%Time.get_ticks_usec()
+ app.save_path=save
  root.add_child(app);await process_frame
  var edition=app.storybook_campaign()
  var game=Rules.new(edition.content)
@@ -275,10 +279,56 @@ func verify_hand_lantern_input():
  await verify_move_reveals_on_arrival(app,game,guide)
  await verify_hand_lamp_visual(app,game,guide)
  await verify_advance_into_fog(app)
+ await verify_binding_sight(app)
  await verify_signal_view(app)
  await verify_scouting_reports(app)
  await Shutdown.dispose(app)
+ for path in [save,save+".bak"]:
+  if FileAccess.file_exists(path):DirAccess.remove_absolute(path)
  print("PASS: keyboard focus previews lantern coverage and clears it when focus or selection changes")
+
+func verify_binding_sight(app):
+ var edition=app.title_chronicles()["The Binder’s Folio"]
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,Debug.FOLIO_BINDING_LIGHT.id,7108))
+ var scout=game.at(Debug.BINDING_PLACEMENT.sera)
+ var well=game.at(Debug.BINDING_PLACEMENT.oren)
+ var refuge=Debug.BINDING_PLACEMENT.sera
+ var riverbank=Vector2i(13,17)
+ var landing=Vector2i(17,18)
+ scout.x=riverbank.x;scout.y=riverbank.y
+ var site=game.Winch.control(game,well)
+ assert(site.id=="binding_ink" and not game.Winch.landing_in_fog(game,site,game.pos(well)))
+ var before=game.Fog.sight(game)
+ var projected=game.Fog.movement_sight_preview(game,scout,refuge,before)
+ assert(landing in projected.shadow and game.Winch.landings_losing_sight(game,before,projected.shadow)==1)
+ game.staff_lights.append(landing)
+ var shared=game.Fog.sight(game)
+ assert(landing not in game.Fog.movement_sight_preview(game,scout,refuge,shared).shadow)
+ game.staff_lights.clear()
+ app.cancel_selection()
+ app.game=game;app.make_map();app.show_battle()
+ app.click_tile(riverbank)
+ assert(app.selected==scout and app.selection_can_move())
+ assert(game.movement_path(scout,refuge).size()>1,"The retreat must be reachable from the bank")
+ var saved=game.export_code("battle")
+ app.preview_route(refuge)
+ assert(app.route_preview.has_node("MovementFogPreview") and app.terrain_card.returning_fog.visible)
+ assert("Scout the ink-road landing again" in app.terrain_card.returning_fog.text)
+ assert(game.export_code("battle")==saved and game.Fog.known(game,landing))
+ app.click_tile(refuge)
+ while app.busy:await process_frame
+ assert(game.pos(scout)==refuge and not game.Fog.known(game,landing))
+ assert(game.Fog.sight(game).keys().filter(func(tile):return not before.has(tile))==projected.lit)
+ var arrived=game.Fog.sight(game)
+ assert(before.keys().filter(func(tile):return not arrived.has(tile))==projected.shadow)
+ assert(game.Winch.landing_in_fog(game,site,game.pos(well)) and not app.terrain_card.returning_fog.visible)
+ assert(game.import_code(saved)=="battle" and game.Fog.known(game,landing))
+ assert(game.Winch.lower(game,game.at(Debug.BINDING_PLACEMENT.oren))==site)
+ scout=game.at(riverbank)
+ var ink_light=game.Fog.sight(game)
+ assert(landing not in game.Fog.movement_sight_preview(game,scout,refuge,ink_light).shadow)
+ print("PASS: a move previews returning fog and warns when it would strand an unpainted ink road; staff and painted roads preserve shared sight")
 
 func verify_scouting_reports(app):
  var edition=app.storybook_campaign()
@@ -356,10 +406,10 @@ func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
  var opening=game.Fog.sight(game)
  var destination=Vector2i(9,7)
  var projected=game.Fog.movement_sight_preview(game,guide,destination,opening)
- assert(game.pos(keeper) in projected and well in projected)
+ assert(game.pos(keeper) in projected.lit and well in projected.lit)
  app.cursor_visible=true;app.cursor_tile=destination-Vector2i.RIGHT
  app.move_map_cursor(Vector2i.RIGHT)
- assert(app.terrain_card.scouting.text=="After moving · %d new tiles in sight"%projected.size())
+ assert(app.terrain_card.scouting.text=="After moving · %d new tiles in sight"%projected.lit.size())
  assert(app.terrain_card.scouting.visible and app.route_preview.has_node("MovementSightPreview"))
  assert(app.markers.get_node("UnscoutedGround")==wash and not app.unit_nodes[keeper.id].visible)
  assert(game.save_data("battle")==before)
@@ -375,7 +425,7 @@ func verify_move_reveals_on_arrival(app,game,guide: Dictionary):
  while app.busy:await process_frame
  assert(app.unit_nodes[keeper.id].visible and app.side.get_parent().visible)
  var discovered=game.Fog.sight(game).keys().filter(func(tile):return not opening.has(tile))
- assert(projected.size()==discovered.size() and projected.all(func(tile):return tile in discovered))
+ assert(projected.lit==discovered)
  assert(app.markers.get_node("UnscoutedGround")!=wash)
  var discovery=app.markers.get_node("ScoutingDiscoveries")
  assert(discovery.mesh.get_surface_count()==1)
@@ -465,12 +515,16 @@ func verify_advance_into_fog(app):
  app.preview_route(target)
  var projected=app.route_preview.get_node("MovementSightPreview")
  var caption=app.terrain_card.scouting.text
+ var shadow=app.route_preview.get_node("MovementFogPreview").mesh.get_aabb()
+ var shadow_label=app.terrain_card.returning_fog.text
  assert(caption.begins_with("If reached · ") and app.terrain_card.scouting.visible)
  assert(not app.unit_nodes[patrol.id].visible)
  patrol.y=2
  app.preview_route(Vector2i(-1,-1))
  app.preview_route(target)
  assert(app.route_preview.get_node("MovementSightPreview").mesh.get_aabb()==projected.mesh.get_aabb())
+ assert(app.route_preview.get_node("MovementFogPreview").mesh.get_aabb()==shadow)
+ assert(app.terrain_card.returning_fog.text==shadow_label)
  assert(app.terrain_card.scouting.text==caption)
  patrol.y=1
  app.cursor_visible=true;app.cursor_tile=target
