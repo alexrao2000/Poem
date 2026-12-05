@@ -1205,7 +1205,7 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    return "Place an engine anchor on a walkable battlefield tile."
   for effect in ["armory","chest","barrier","escort","siege","reading","floodgate","opens_tile","signal_light","supply_post","recruit","stop_reserve","refill_tonics"]:
    if site.has(effect):return "Give the engine anchor its own tile event."
- if level.enemies[0].has("arrival_site"):return "The commander must deploy before a crossing opens."
+ if level.enemies[0].has("arrival_site"):return "The commander must deploy before a field trigger activates."
  for gate in level.get("exits",[]):
   var at=Rules.Winch.point(gate.position)
   if not walkable(level,gate.position):return "Connect each evacuation exit to a deployment tile."
@@ -1450,10 +1450,12 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if not scene.has("barrier") and (scene.get("signal_light",false) or not scene.lines.is_empty() or scene.get("refill_tonics",false) or scene.has("recruit") or not scene.get("stop_reserve","").is_empty()) and not walkable(level,scene.position):
    var event="recruitment site" if scene.has("recruit") else "tonic cache" if scene.lines.is_empty() else "tile dialogue"
    return "Move the %s at %d, %d to passable terrain."%[event,scene.position[0],scene.position[1]]
- var crossing_ids=Rules.reserve_controls(level).map(func(site):return site.id)
+ var arrival_sites=Rules.reserve_controls(level).map(func(site):return site.id)
  var casters=Rules.Summons.authored_casters(level).map(func(enemy):return enemy.name)
  for enemy in level.enemies+level.hard_enemies:
-  if enemy.has("arrival_site") and enemy.arrival_site not in crossing_ids:return "Choose an existing bridge, gate or ink well for "+enemy.get("name",enemy.job)+"’s arrival."
+  if enemy.has("arrival_site") and enemy.arrival_site not in arrival_sites:return "Choose an existing crossing or signal for "+enemy.get("name",enemy.job)+"’s arrival."
+  if enemy.has("arrival_site") and Rules.reserve_signal(level,enemy.arrival_site) and (not Rules.Fog.supports_fog(level) or not enemy.get("arrival_on_schedule",false)):
+   return "Give a signal-triggered reserve a scheduled enemy phase."
   if not enemy.has("summon_caster"):continue
   if enemy==level.enemies[0] or not Rules.Summons.scheduled(enemy):return "Give the summon a scheduled enemy phase."
   if not enemy.summon_caster in casters:return "Choose a uniquely named Arcanist or Warden deployed in both difficulties."

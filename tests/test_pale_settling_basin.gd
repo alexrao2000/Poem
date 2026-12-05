@@ -62,7 +62,53 @@ func run():
  verify_tailrace(draft,edition)
  verify_gauge_escort(draft,edition)
  verify_lock_lamps(draft,edition)
+ verify_shutter_alarm(draft,edition)
  quit()
+
+func verify_shutter_alarm(draft,edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"pale_shutter_alarm",49031))
+ var middle=game.info().site_scenes.filter(func(site):return site.id=="middle_lock_lamp")[0]
+ var mage=Vector2i(12,5);var landing=Vector2i(13,9)
+ var starting=game.export_code("battle")
+ assert(game.turn==2 and not game.Fog.known(game,mage) and game.Fog.known(game,landing))
+ assert(game.site_reserve_warning(middle).contains("Stone road escort"))
+ assert(not game.reserve_landings().has(landing))
+ assert(game.wait_unit(game.at(Vector2i(8,4))))
+ var opened=game.complete_site_scene(middle)
+ assert(opened.lit and opened.reserve_warning.contains("Stone road escort"))
+ assert(game.Fog.known(game,mage) and game.reserve_landings()[landing]=="Stone road escort")
+ var saved=Rules.new(edition.content)
+ assert(saved.import_code(game.export_code("battle"))=="battle")
+ assert(saved.reserve_landings()==game.reserve_landings())
+ game.begin_enemy_phase()
+ var escort=game.at(landing)
+ assert(escort.name=="Stone road escort" and escort.acted and game.reserve_waiting(escort))
+ assert(saved.rewind.use(saved) and not saved.reserve_landings().has(landing))
+ assert(not saved.Fog.known(saved,mage))
+
+ for fog in [true,false]:
+  var closed=Rules.new(edition.content)
+  assert(closed.import_code(starting)=="battle")
+  closed.trials.flags.fog=fog
+  if not fog:
+   assert(closed.site_reserve_warning(middle).is_empty())
+   assert(closed.wait_unit(closed.at(Vector2i(8,4))))
+   assert(not closed.complete_site_scene(middle).has("lit"))
+  closed.begin_enemy_phase()
+  assert(closed.at(landing)==null)
+  closed.next_player_turn();closed.begin_enemy_phase()
+  assert(closed.at(landing).name=="Stone road escort")
+
+ var north=Rules.new(edition.content)
+ var index=draft.index_for("pale_weir")
+ draft.prepare_playtest(north,edition.settings,index,49031,0)
+ north.trials.flags.hard_campaign=true;north.trials.flags.fog=true
+ north.story_seen.append(north.Outcomes.token(draft.index_for("measures"),north.Outcomes.DISPATCH))
+ north.start_battle()
+ assert(north.terrain(Vector2i(9,2))=="=" and north.Fog.known(north,Vector2i(12,1)))
+ assert(north.reserve_landings().is_empty() and not north.Fog.known(north,mage))
+ print("PASS: the middle lamp reveals the mage and calls the Hard escort early, save and phase recall preserve the choice, and fog off, waiting and the ledger’s causeway retain the scheduled arrival")
 
 func verify_lock_lamps(draft,edition: Dictionary):
  var game=Rules.new(edition.content)

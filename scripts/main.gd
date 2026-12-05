@@ -1008,14 +1008,34 @@ func roads_between_campaign() -> Dictionary:
 			roads_between_template.content.battle_revisions[signature]=reed_legacy
 		var pale_index=draft.index_for("pale_weir")
 		var pale_level=roads_between_template.content.chapters[pale_index]
+		var before_lamp_alarm="10ea6383f94edf14d7b68e02cba601a663388c9da2e191211544eb7580f1817b"
+		var old_pale_reserves=pale_level.hard_enemies.duplicate(true)
+		for enemy in old_pale_reserves:
+			if enemy.get("arrival_site","")!="middle_lock_lamp":continue
+			enemy.erase("arrival_site")
+			enemy.erase("arrival_on_schedule")
+		var old_pale_brief=pale_level.tactical_brief.replace(
+			"In fog, light the Middle lock lamp to scout the sluice mage. On Hard, the Ward sees that signal and calls the Stone road escort onto the field at the next enemy phase. Leave the shutter closed and the escort arrives on enemy phase three. The scales ledger opens the northern causeway and lights its lamp without calling the escort early.",
+			"In fog, light the Middle lock lamp to scout the sluice mage before crossing. The scales ledger opens the northern causeway and lights its lamp.").replace(
+			"Marta on her way to the gauge house. The pilots’ manifest earns her a shorter crossing.",
+			"Marta on her way to the gauge house. The pilots’ manifest earns her a shorter crossing. On Hard, the Stone road escort arrives on enemy phase three.")
+		var old_pale_sites=pale_level.site_scenes.duplicate(true)
+		for site in old_pale_sites:
+			if site.id!="middle_lock_lamp":continue
+			site.lines=[
+				{"speaker":"narrator","text":"The lock hand shades the lamp as {visitor} opens the riverward shutter. Across the channel, a man in a slate coat raises his book into the beam."},
+				{"speaker":"lyra","text":"There’s the mage. Show the next company where the light ends before they step onto that bridge."}]
+		roads_between_template.content.battle_revisions[before_lamp_alarm]={
+			"chapter":pale_index,"fields":{"hard_enemies":old_pale_reserves,"site_scenes":old_pale_sites,"tactical_brief":old_pale_brief}}
 		var still_flood=pale_level.flood.duplicate(true)
 		still_flood.erase("current")
-		var still_brief=pale_level.tactical_brief.replace(
+		var still_brief=old_pale_brief.replace(
 			"With Flood surges on, the tailrace carries fighters one tile east after enemy phase four and every two phases after. Set the spillway brake to hold the crossing in place.",
 			"With Flood surges on, set the spillway brake before the east tailrace floods on enemy phases four and six.")
 		var before_current="fb0b6663285cfc14f3b23cdee2831a0f68cf10720e78cfabf60617ccc7170de7"
 		for signature in [before_current]+Rules.PRIOR_BATTLE_LAYOUTS.get(before_current,[]):
-			roads_between_template.content.battle_revisions[signature]={"chapter":pale_index,"fields":{"flood":still_flood,"tactical_brief":still_brief}}
+			roads_between_template.content.battle_revisions[signature]={"chapter":pale_index,"fields":{
+				"flood":still_flood,"hard_enemies":old_pale_reserves,"site_scenes":old_pale_sites,"tactical_brief":still_brief}}
 		var mill_index=draft.index_for("mill")
 		var mill_level=roads_between_template.content.chapters[mill_index]
 		var old_mill_enemies=mill_level.enemies.duplicate(true)
@@ -1095,6 +1115,7 @@ func roads_between_campaign() -> Dictionary:
 			roads_between_template.content.battle_revisions[signature]=valley_legacy
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 		roads_between_template.content.prior_charter_signatures.push_front("45f78d93425cda4691563e8a68dce544f21d7d79a47e0dcce443923b6d451e15")
+		roads_between_template.content.prior_charter_signatures.push_front("755f20f73e832d55769e0313432e1509cce3af7d1ca8e3eef30541e071496230")
 		roads_between_template.content.prior_charter_signatures.push_front("d630b328fd992792e5e47179d0628f48971e35148e9ec72ad4ce607c17a924f3")
 		roads_between_template.content.prior_charter_signatures.push_front("0109722e507cad9cd5e39e43a9e5ed893e6bb82cabd5761f0a44144b3a923b76")
 		roads_between_template.content.prior_charter_signatures.push_front("3ce032097e7caf8d9fe4771579d063b0622a35e1fcf3261baeeb9e7de70f7e91")
@@ -2107,7 +2128,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
-	if effects.has("reserve_warning"):notices.append(effects.reserve_warning)
+	if effects.has("reserve_warning"):notices.append(effects.reserve_warning+".")
 	if site and scene.has("supply_post") and game.SupplyPosts.state(game,scene)=="secured":notices.append("Secured %s."%scene.supply_post.name)
 	if effects.has("lit"):show_scouting_feedback(before_sight," ".join(notices))
 	elif not notices.is_empty():show_notice(" ".join(notices))
@@ -2526,10 +2547,20 @@ func update_side(presentation_sight=null):
 			var wait_label="Wait / secure position"
 			if not archive_lamps.is_empty():
 				wait_label="Reopen shutter lamp" if game.Fog.signal_snuffed(game,archive_lamps[0]) else "Open shutter lamp"
+			var signal_alarm=""
+			if game.Fog.active(game):
+				for site in game.site_events_at(game.pos(selected)):
+					if not site.get("signal_light",false):continue
+					signal_alarm=game.site_reserve_warning(site)
+					if not signal_alarm.is_empty():break
+			if not signal_alarm.is_empty() and archive_lamps.is_empty():wait_label="Light signal lamp"
 			if at_primary:wait_label="Claim primary standard"
 			var wait_button=button_in(side,wait_label,wait_action,busy)
 			if not archive_lamps.is_empty() and not at_primary:
 				wait_button.name="OpenArchiveLamp";wait_button.tooltip_text="Spend this action to keep the surrounding tiles in sight."
+			if not signal_alarm.is_empty():
+				wait_button.tooltip_text=signal_alarm
+				if archive_lamps.is_empty():wait_button.name="LightSignalAlarm"
 			if game.living("player").any(func(ally):return not FieldAssists.choices(game,selected,ally).is_empty()):
 				button_in(side,"Assist an ally",show_field_assists,busy).name="FieldAssists"
 			button_in(side,"Field tonic (+12 HP)  ·  "+str(int(selected.potions)),tonic,busy or selected.potions<=0 or selected.hp>=selected.max_hp)
@@ -3654,7 +3685,7 @@ func show_reserve_reports():
 	label_in(list,"Reserve reports",32,GOLD)
 	for wave in game.Surrender.reports(game):
 		var tile=game.pos(wave.unit)
-		button_in(list,game.Surrender.report_line(wave),func():
+		button_in(list,game.Surrender.report_line(wave,game),func():
 			show_battle();focus_map_point(tile))
 	button_in(frame,"Return to battle",show_battle)
 

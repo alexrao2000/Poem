@@ -670,18 +670,25 @@ static func reinforcement_schedule(entry: Dictionary,level: Dictionary) -> Dicti
 	return {"turn":arrival_turn,"phase":arrival_phase}
 
 static func reserve_controls(level: Dictionary) -> Array:
-	return level.get("site_scenes",[]).filter(func(site):return site.has("opens_tile") or site.has("floodgate"))
+	return level.get("site_scenes",[]).filter(func(site):return site.has("opens_tile") or site.has("floodgate") or site.get("signal_light",false))
+
+static func reserve_signal(level: Dictionary,site_id: String) -> bool:
+	return level.get("site_scenes",[]).any(func(site):return site.id==site_id and site.get("signal_light",false))
 
 func reserve_alerted(wave: Dictionary) -> bool:
 	var summoner=Summons.name_for(self,wave)
 	if not summoner.is_empty():return not Summons.caster_for(self,summoner).is_empty()
-	return not wave.has("arrival_site") or wave.get("arrival_on_schedule",false) or reserve_crossing_opened(wave)
+	return not wave.has("arrival_site") or wave.get("arrival_on_schedule",false) or reserve_site_triggered(wave)
 
-func reserve_crossing_opened(wave: Dictionary) -> bool:
-	return wave.has("arrival_site") and site_scene_token({"id":wave.arrival_site}) in story_seen
+func reserve_site_triggered(wave: Dictionary) -> bool:
+	if not wave.has("arrival_site"):return false
+	if reserve_signal(info(),wave.arrival_site) and not Fog.active(self):return false
+	return site_scene_token({"id":wave.arrival_site}) in story_seen
 
 func site_reserve_warning(scene: Dictionary) -> String:
-	if not trials.flags.engineering:return ""
+	if scene.get("signal_light",false):
+		if not Fog.active(self):return ""
+	elif not trials.flags.engineering:return ""
 	var waiting=enemy_waves.filter(func(wave):return wave.get("arrival_site","")==scene.id and (not wave.get("arrival_on_schedule",false) or wave.turn>turn))
 	if waiting.is_empty():return ""
 	var who=waiting[0].unit.name if waiting.size()==1 else "%d reserves"%waiting.size()
@@ -690,7 +697,7 @@ func site_reserve_warning(scene: Dictionary) -> String:
 func reserve_landings() -> Dictionary:
 	var landings={}
 	for wave in enemy_waves:
-		if reserve_crossing_opened(wave):landings[pos(wave.unit)]=wave.unit.name
+		if reserve_site_triggered(wave):landings[pos(wave.unit)]=wave.unit.name
 	return landings
 
 func bring_in_enemy_waves():
@@ -702,9 +709,9 @@ func bring_in_enemy_waves():
 		var caster=Summons.caster_for(self,summoner) if not summoner.is_empty() else {}
 		if not summoner.is_empty() and caster.is_empty():continue
 		var due=turn>wave.turn or (turn==wave.turn and (phase=="enemy" or wave.phase=="player"))
-		var crossing_open=reserve_crossing_opened(wave)
+		var site_triggered=reserve_site_triggered(wave)
 		if wave.get("arrive_on_defense",false):due=phase=="enemy" and standard_hold_turn==turn
-		if wave.has("arrival_site"):due=phase=="enemy" and (crossing_open or (wave.get("arrival_on_schedule",false) and turn>=wave.turn))
+		if wave.has("arrival_site"):due=phase=="enemy" and (site_triggered or (wave.get("arrival_on_schedule",false) and turn>=wave.turn))
 		if not caster.is_empty():due=phase=="enemy" and turn>=wave.turn and not Summons.blocked(self,caster)
 		if not due:
 			waiting.append(wave);continue
@@ -714,7 +721,7 @@ func bring_in_enemy_waves():
 		if site.x<0:
 			waiting.append(wave);continue
 		enemy.x=site.x;enemy.y=site.y
-		if trials.flags.reserve_pause or crossing_open or not caster.is_empty():
+		if trials.flags.reserve_pause or site_triggered or not caster.is_empty():
 			enemy.arrival_pause=true;enemy.acted=true
 		occupied[site]=enemy;units.append(enemy)
 	enemy_waves=waiting
@@ -1578,6 +1585,11 @@ func layout_data() -> Array:
 	var reflectors=Fog.reflectors(info())
 	if not reflectors.is_empty():
 		result.append({"reflectors":reflectors.map(func(site):return [site.id,site.position,Fog.signal_radius(site),site[Fog.REFLECTOR]])})
+	var signal_waves=(info().enemies+info().get("hard_enemies",[])).filter(func(entry):
+		return entry.has("arrival_site") and reserve_signal(info(),entry.arrival_site))
+	if not signal_waves.is_empty():
+		result.append({"signal_waves":signal_waves.map(func(entry):
+			return [entry.get("name",""),entry.position,reinforcement_schedule(entry,info())])})
 	if Flood.current(info())!=Vector2i.ZERO:
 		result.append({"current_surge":info().flood})
 	if info().has("opening_hazard"):

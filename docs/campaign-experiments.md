@@ -648,7 +648,9 @@ At Crown Approach in **The Roads Between**, open the garden lamp at (7, 10) to s
 
 At **Needle Weir**, finish an action at the western catwalk shutter to reveal the marksman guarding the crossing. Securing the Lowwater pump-yard supplies also starts the lockhouse lamp lit and its side plank lowered. The lamp reveals Neri’s shelter and the ground where the Lockhouse bailiff can appear on Hard. Try **A lantern on the catwalk** in Debug.
 
-At **Pale Weir**, finish an action at the Middle lock lamp to reveal the sluice mage and the surveyor before committing to the bridge. Bringing the scales ledger from the House of Measures opens the northern causeway and starts its lamp lit, revealing the North bank bow. The two beams chart different approaches.
+At **Pale Weir**, finish an action at the Middle lock lamp to reveal the sluice mage and the surveyor. On Hard, the Ward recognizes that signal and the Stone road escort assembles on the next enemy phase. The escort waits on early arrival. With the shutter closed or fog off, it arrives on enemy phase three. Bringing the scales ledger from the House of Measures opens the northern causeway and lights its lamp without alerting the escort. Try **An open shutter** in Debug to compare the two arrivals from turn two.
+
+To author this choice, create a signal lamp under **Story → Tile events**. In **Encounters**, select that lamp for **Arrive on field trigger** and set the scheduled enemy phase. The landing marker appears once the signal has been given and the company has sight of the approach.
 
 At Kingsroad, the **North bridge lamp** reveals the bridge patrol and the road toward the checkpoint standard. The **Towpath lamp** reveals the Quay watch and the toll register along the southern road. The clerk leaves the Towpath lamp lit at deployment if the company read the attendance roll in Hallow Abbey. You can also finish an action at either lamp to light it yourself. The Crown relief rider still receives his orders on enemy phase four unless you reach the register first.
 

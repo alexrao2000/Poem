@@ -876,14 +876,17 @@ func build_encounters():
    sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
  var crossing_names={"":"Use arrival turn or defense"}
  for site in Draft.Rules.reserve_controls(layout):
-  crossing_names[site.id]=tile_scene_label(site) if site.has("floodgate") else "Gate · "+tile_scene_label(site)
+  var label=tile_scene_label(site)
+  if site.get("signal_light",false):label="Signal · "+label
+  elif site.has("opens_tile"):label="Gate · "+label
+  crossing_names[site.id]=label
  var arrival_site=enemy.get("arrival_site","")
- if not crossing_names.has(arrival_site):crossing_names[arrival_site]="Missing crossing"
+ if not crossing_names.has(arrival_site):crossing_names[arrival_site]="Missing site"
  if crossing_names.size()>1 and not is_commander:
   var deadline=CheckButton.new()
   deadline.name="EditorEncounterCrossingDeadline"
   deadline.text="Also arrive on the scheduled enemy phase"
-  deadline.tooltip_text="Use the crossing or the arrival turn, whichever comes first."
+  deadline.tooltip_text="Use the site or the arrival turn, whichever comes first. Required for signal lamps so the reserve still arrives with fog off."
   deadline.button_pressed=enemy.get("arrival_on_schedule",false)
   deadline.disabled=not tied_to_crossing
   var crossing=choice(crossing_names.keys(),arrival_site,func(value):
@@ -892,6 +895,9 @@ func build_encounters():
     deadline.set_pressed_no_signal(false)
    else:
     enemy.arrival_site=value;enemy.erase("summon_caster");enemy.erase("arrive_on_defense")
+    if Draft.Rules.reserve_signal(layout,value):
+     enemy.arrival_on_schedule=true;enemy.arrival_phase="enemy"
+     deadline.set_pressed_no_signal(true);phase.select(1)
     if arrive!=null:arrive.set_pressed_no_signal(false)
    var scheduled=not enemy.has("arrival_site")
    var defense=arrive!=null and arrive.button_pressed
@@ -901,9 +907,9 @@ func build_encounters():
    if arrive!=null:arrive.disabled=not scheduled
    sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector);changed())
   crossing.name="EditorEncounterArrivalSite"
-  crossing.tooltip_text="The reserve assembles at enemy phase after the crossing opens. It first acts the following turn."
+  crossing.tooltip_text="The reserve assembles at enemy phase after the crossing opens or the signal lights. It first acts the following turn."
   for index in crossing.item_count:crossing.set_item_text(index,crossing_names[crossing.get_item_metadata(index)])
-  field_label(fields,"Arrive when opened",crossing)
+  field_label(fields,"Arrive on field trigger",crossing)
   encounter_panel.add_child(deadline)
   deadline.toggled.connect(func(enabled):
    if enabled:
@@ -1074,7 +1080,8 @@ func show_deployment_preview():
    var note=" · Raider" if enemy.raider else ""
    if enemy.has("arrival"):
     var arrival=enemy.arrival
-    note=" · Crossing or enemy phase %d"%arrival.turn if arrival.get("arrival_on_schedule",false) else " · Arrives when crossing opens" if arrival.has("arrival_site") else " · Arrives on defense" if arrival.arrive_on_defense else " · Turn %d %s"%[arrival.turn,arrival.phase]
+    var site_kind="Signal" if Draft.Rules.reserve_signal(level(),arrival.get("arrival_site","")) else "Crossing"
+    note=" · %s or enemy phase %d"%[site_kind,arrival.turn] if arrival.get("arrival_on_schedule",false) else " · Arrives when crossing opens" if arrival.has("arrival_site") else " · Arrives on defense" if arrival.arrive_on_defense else " · Turn %d %s"%[arrival.turn,arrival.phase]
    heading(card,enemy.name+note,17)
    var placement="Tile %s · HP %s · Attack %s"%[deployment_change(enemy,"position"),deployment_change(enemy,"hp"),deployment_change(enemy,"attack")]
    heading(card,placement,15).name="EditorDeploymentPlacement_"+enemy.id
@@ -1130,7 +1137,9 @@ func encounter_name(enemy: Dictionary,index: int,standard_count: int) -> String:
  var role=" · Commander" if index==0 and standard_count>0 else " · Hard only" if index>=standard_count else ""
  if enemy.get("co_commander",false):role=" · Co-commander"
  var schedule=Draft.Rules.reinforcement_schedule(enemy,level())
- if schedule.get("arrival_on_schedule",false):role+=" · Crossing or enemy phase %d"%schedule.turn
+ if schedule.get("arrival_on_schedule",false):
+  var site_kind="Signal" if Draft.Rules.reserve_signal(level(),schedule.arrival_site) else "Crossing"
+  role+=" · %s or enemy phase %d"%[site_kind,schedule.turn]
  elif schedule.has("arrival_site"):role+=" · Crossing response"
  elif schedule.get("arrive_on_defense",false):role+=" · Counterattack"
  elif not schedule.is_empty():role+=" · Turn %d %s"%[schedule.turn,schedule.phase]
