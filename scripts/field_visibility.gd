@@ -299,6 +299,13 @@ static func ink_rewrite_preview(game,site: Dictionary,source: Dictionary) -> Dic
  return {"lit":after.keys().filter(func(tile):return not before.has(tile)),
   "shadow":before.keys().filter(func(tile):return not after.has(tile))}
 
+static func press_shadow(game,site: Dictionary) -> Array:
+ if not active(game):return []
+ var before=sight(game)
+ var after=sight(game,null,true,[site])
+ light_ink_road(after,game,site,game.board_size(),false)
+ return before.keys().filter(func(tile):return not after.has(tile))
+
 static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[],swinging: Dictionary={},scout_positions: Dictionary={}) -> Dictionary:
  var result={}
  if not active(game):return result
@@ -320,7 +327,8 @@ static func sight(game,opening=null,include_temporary=true,fading_roads: Array=[
   elif folio and site.has("floodgate") and site not in fading_roads and game.Winch.deck_open(game.chapter,site,game.story_seen):
    var deadline=int(game.bank_light_deadlines.get(site.id,0))
    var sight_turn=game.turn+(0 if include_temporary else 1)
-   light_ink_road(result,game,site,bounds,deadline==0 or sight_turn<deadline)
+   var bank_lit=not game.Winch.ink_pressed(game.chapter,site,game.story_seen) and (deadline==0 or sight_turn<deadline)
+   light_ink_road(result,game,site,bounds,bank_lit)
  if include_temporary:
   for tile in game.staff_lights:light_radius(result,tile,STAFF_RADIUS,bounds)
  return result
@@ -355,7 +363,8 @@ static func valid_bank_light_deadlines(game,data: Dictionary,level: Dictionary) 
  var permitted={}
  for site in level.get("site_scenes",[]):
   var duration=int(site.get("floodgate",{}).get("light_turns",0))
-  if duration>0 and game.Winch.deck_open(int(data.chapter),site,data.get("story_seen",[])):permitted[site.id]=duration
+  var seen: Array=data.get("story_seen",[])
+  if duration>0 and game.Winch.deck_open(int(data.chapter),site,seen) and not game.Winch.ink_pressed(int(data.chapter),site,seen):permitted[site.id]=duration
  for id in deadlines:
   if not permitted.has(id) or not game.trials.integer(deadlines[id],1+permitted[id],int(data.turn)+permitted[id]):return false
  return true

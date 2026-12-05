@@ -29,10 +29,10 @@
   "engravers_well": {
     "id": "engravers_well",
     "position": [13, 4],
-    "floodgate": {"direction": "east", "length": 3, "light_radius": 4, "ink_turns": 2},
+    "floodgate": {"direction": "east", "length": 3, "light_radius": 4, "ink_turns": 2, "press_ink": true},
     "lines": [
       {"speaker": "narrator", "text": "Someone has scratched an E into the well. The brush follows the cut across the river. High on the facing bank, the wash lifts from a row of arrow slits."},
-      {"speaker": "lyra", "text": "Watch the high bank. Whoever left that mark was trying to get someone across."}
+      {"speaker": "lyra", "text": "There's a press on the landing. It ought to fix the road, but it'll take the light out of the ink. Keep someone watching the ridge."}
     ]
   },
   "paper_door": {

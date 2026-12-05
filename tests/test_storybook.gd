@@ -1294,6 +1294,7 @@ func check_title_entry(compiled: Dictionary):
  await check_brush_skip(app,compiled)
  await check_door_passage_preview(app)
  await check_receding_wash(app)
+ await check_ink_press(app)
  await check_ink_blotting(app,compiled)
  await check_folio_experiment(app,compiled)
  await check_binder(app)
@@ -1586,6 +1587,65 @@ func check_receding_wash(app):
   assert(app.battle_hint.text==hint)
  app.field_map_enabled=false
  print("PASS: the ink wash clears only the forecast tiles, holds the archer and enemy count until it lifts, and settles on Tab")
+
+func check_ink_press(app):
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty())
+ var start=copy.data.chapters[0].level.site_scenes.filter(func(site):return site.id=="engravers_well")[0]
+ assert(start.floodgate[Rules.Winch.PRESS])
+ start.floodgate.erase("ink_turns")
+ assert(copy.battle_problem(copy.data.chapters[0].level)=="An ink press needs a storybook road that fades.")
+ var compiled=app.title_chronicles()["The Binder’s Folio"]
+ var game=Rules.new(compiled.content)
+ assert(Debug.start(game,Debug.FOLIO_ENGRAVER.id,85246))
+ var original=game.save_data("battle").duplicate(true)
+ var prior="2bdb6438a020ceabc471d4588fa3136ecbc59ddf7b0a439ec12f849af1b4c6f9"
+ original.campaign_id=prior;original.rewind.opening.campaign_id=prior
+ assert(game.restore_save(original)=="battle")
+ var near=Vector2i(13,4);var far=Vector2i(17,4);var watch=Vector2i(19,6)
+ var painter=game.at(near);var pressman=game.at(Vector2i(12,3));var sentry=game.at(watch)
+ var site=game.Winch.control(game,painter)
+ var span=game.Winch.water_span(site)
+ assert(not game.Winch.press(game,pressman,site) and not pressman.acted)
+ assert(game.Winch.lower(game,painter)==site and game.ink_deadlines[site.id]==3)
+ assert(game.move_unit(pressman,Vector2i(13,3)) and game.wait_unit(pressman))
+ game.begin_enemy_phase();game.next_player_turn()
+ assert(game.move_unit(pressman,far) and site in game.Winch.press_controls(game,pressman))
+ var shadow=game.Fog.press_shadow(game,site)
+ assert(watch in shadow and far not in shadow and span.all(func(tile):return tile not in shadow))
+ var before=game.save_data("battle").duplicate(true)
+ app.game=game;app.make_map(false);app.show_battle();await process_frame
+ app.click_tile(far)
+ assert(app.terrain_card.dialogue.text.contains("Keeps the road"))
+ var lever=app.side.get_node("PressInkRoad_engravers_well")
+ lever.mouse_entered.emit()
+ assert(app.markers.has_node("InkPressFogPreview") and app.unit_nodes[sentry.id].visible and game.save_data("battle")==before)
+ lever.mouse_exited.emit()
+ assert(not app.markers.has_node("InkPressFogPreview"))
+ lever.pressed.emit()
+ assert(app.busy and app.world.get_node("InkPress_engravers_well/PressLeaf").rotation.z>1.0)
+ var saved=Rules.new(compiled.content)
+ assert(saved.load_game(app.campaign_save_path())=="battle" and saved.at(far).acted)
+ var fixed=game.Winch.pressed_token(game.chapter,site)
+ assert(fixed in saved.story_seen and not saved.ink_deadlines.has(site.id))
+ var forged=saved.save_data("battle").duplicate(true)
+ forged.ink_deadlines={site.id:3}
+ assert(not saved.valid_save(forged))
+ forged.erase("ink_deadlines");forged.story_seen.erase(saved.site_scene_token(site))
+ assert(not saved.valid_save(forged))
+ while app.busy:await process_frame
+ assert(app.world.get_node("InkPress_engravers_well/PressLeaf").rotation.z<.1 and not app.unit_nodes[sentry.id].visible)
+ var seen=saved.Fog.sight(saved)
+ assert(not seen.has(watch) and watch in saved.Fog.unconfirmed_reports(saved,seen))
+ assert(saved.Fog.phase_light_preview(saved).due.is_empty())
+ saved.begin_enemy_phase();saved.next_player_turn()
+ assert(span.all(func(tile):return saved.terrain(tile)=="="))
+ saved.trials.flags.ink_blotting=true
+ assert(saved.Winch.blot(saved,saved.at(far),site) and fixed not in saved.story_seen)
+ assert(saved.Winch.lower(saved,saved.at(near))==site and saved.ink_deadlines[site.id]==5)
+ assert(saved.import_code(game.export_code("battle"))=="battle" and saved.rewind.use(saved))
+ assert(saved.at(Vector2i(13,3)).id==pressman.id and saved.ink_deadlines[site.id]==3)
+ print("PASS: the far-bank ink press trades sight for a durable crossing, previews fog, checkpoints before it closes, and restores wet ink on recall or repaint")
 
 func check_ink_blotting(app,compiled: Dictionary):
  var game=Rules.new(compiled.content)

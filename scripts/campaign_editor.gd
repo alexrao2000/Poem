@@ -2158,13 +2158,27 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
      if value==0:bank_turns.set_value_no_signal(0))
     bank_turns.tooltip_text="Player turns before the extra sight fades. Zero keeps it lit while the crossing is open."
     field_label(panel,"Turns of far-bank light",bank_turns)
+    var press=CheckButton.new();press.name="EditorInkPress"
+    press.text="Place an ink press on the far bank"
+    press.button_pressed=gate.get(Draft.Rules.Winch.PRESS,false)
+    press.disabled=not gate.has("ink_turns")
+    press.tooltip_text="A unit on the landing can spend one action to stop the road from fading and end its extra light."
+    press.toggled.connect(func(enabled):
+     if enabled:gate[Draft.Rules.Winch.PRESS]=true
+     else:gate.erase(Draft.Rules.Winch.PRESS)
+     changed())
     var ink_turns=spin(gate.get("ink_turns",0),0,Draft.Rules.Winch.MAX_INK_TURNS,func(value):
-     if value==0:gate.erase("ink_turns")
+     if value==0:
+      gate.erase("ink_turns")
+      gate.erase(Draft.Rules.Winch.PRESS)
+      press.set_pressed_no_signal(false)
      else:gate.ink_turns=int(value)
+     press.disabled=value==0
      changed())
     ink_turns.name="EditorInkRoadTurns"
     ink_turns.tooltip_text="Player turns until the ink fades. Zero keeps the road open. An occupied road stays open until a later turn."
     field_label(panel,"Turns before ink fades",ink_turns)
+    panel.add_child(press)
     var returns=CheckButton.new();returns.name="EditorReturnInkWell"
     returns.text="Paint from either bank";returns.button_pressed=Draft.Rules.Winch.has_return_well(scene)
     returns.tooltip_text="A second inkwell appears at the landing. The two wells share one road, its ink and its expiry. Light reaches both banks."

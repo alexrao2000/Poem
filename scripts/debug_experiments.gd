@@ -66,7 +66,7 @@ const DOOR_PLACEMENT={"lyra":Vector2i(9,12),"oren":Vector2i(10,13),"sera":Vector
 const FOLIO_ENGRAVER={"id":"folio_engravers_well","title":"The engraver’s shortcut","chapter":0,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","scouting_reports","tactical_rewind"],
  "rules":"The Unwritten Road · Oren is at the engraver’s well. The Upper margin watch is out of sight across the river.",
- "steps":"Preview Draw an ink road, then paint it to reveal the longbow. Cross while the ink holds, or leave the road empty for two turns to watch it disappear. Press I to read the last sighting."}
+ "steps":"Paint the road to reveal the longbow. Move Lyra one tile east and wait. Next turn, send her to (17, 4) and use Press ink road. Violet shows where fog will return. Leave the crossing empty until turn three to see it fade instead."}
 const ENGRAVER_PLACEMENT={"lyra":Vector2i(12,3),"oren":Vector2i(13,4),"sera":Vector2i(13,5),"ivo":Vector2i(12,5)}
 const FOLIO_BINDING_LIGHT={"id":"folio_binding_light","title":"Light across the binding","chapter":0,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","scouting_reports","tactical_rewind"],

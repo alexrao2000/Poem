@@ -181,6 +181,7 @@ func _init(campaign: Dictionary={}):
 		story_limit+=Fog.reflectors(level).size()
 		if level.get("field_setting","")=="storybook":
 			story_limit+=level.get("site_scenes",[]).filter(func(site):return site.has("floodgate")).size()
+			story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).get(Winch.PRESS,false)).size()
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).has("raises")).size()
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.has(ReserveOrders.BLOCK_DECK)).size()
 		story_limit+=level.get("ally_talks",[]).size()

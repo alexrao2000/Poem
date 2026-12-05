@@ -15,6 +15,8 @@ const RAISED_ANGLE=1.39
 const TWO_SIDED_DOOR="two_sided_door"
 const REWRITE="rewrite_ink"
 const SCOUT_LANDING="scout_landing"
+const PRESS="press_ink"
+const PRESSED_PREFIX="ink_pressed_"
 const LANDING_IN_FOG="Scout the landing with a Ranger or lantern before painting."
 
 static func point(coords: Array) -> Vector2i:
@@ -126,6 +128,28 @@ static func blot_token(index: int,site: Dictionary) -> String:
 static func deck_open(index: int,site: Dictionary,seen: Array) -> bool:
  return "site_scene_%d_%s"%[index,site.id] in seen and blot_token(index,site) not in seen
 
+static func pressed_token(index: int,site: Dictionary) -> String:
+ return "%s%d_%s"%[PRESSED_PREFIX,index,site.id]
+
+static func ink_pressed(index: int,site: Dictionary,seen: Array) -> bool:
+ return pressed_token(index,site) in seen
+
+static func presses_at(game,tile: Vector2i) -> Array:
+ if not game.trials.flags.engineering or game.info().get("field_setting","")!="storybook":return []
+ return game.info().get("site_scenes",[]).filter(func(site):
+  return site.get("floodgate",{}).get(PRESS,false) and far_bank(site)==tile)
+
+static func press_controls(game,unit: Dictionary) -> Array:
+ if game.phase!="player" or unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return []
+ return presses_at(game,game.pos(unit)).filter(func(site):return game.ink_deadlines.has(site.id))
+
+static func press(game,unit: Dictionary,site: Dictionary) -> bool:
+ if site not in press_controls(game,unit) or not game.wait_unit(unit):return false
+ game.story_seen.append(pressed_token(game.chapter,site))
+ game.ink_deadlines.erase(site.id)
+ game.bank_light_deadlines.erase(site.id)
+ return true
+
 static func sheltered_road_at(game,tile: Vector2i) -> bool:
  if game.info().get("field_setting","")!="storybook":return false
  return game.info().get("site_scenes",[]).any(func(site):
@@ -161,7 +185,8 @@ static func valid_ink_deadlines(data: Dictionary,level: Dictionary) -> bool:
  var permitted={}
  for site in level.get("site_scenes",[]):
   var duration=int(site.get("floodgate",{}).get("ink_turns",0))
-  if duration>0 and deck_open(int(data.chapter),site,data.get("story_seen",[])):permitted[site.id]=duration
+  var seen: Array=data.get("story_seen",[])
+  if duration>0 and deck_open(int(data.chapter),site,seen) and not ink_pressed(int(data.chapter),site,seen):permitted[site.id]=duration
  for id in deadlines:
   var deadline=deadlines[id]
   if not permitted.has(id) or not (deadline is int or deadline is float) or not is_finite(deadline):return false
@@ -261,6 +286,7 @@ static func blot(game,unit: Dictionary,site: Dictionary) -> bool:
 
 static func close_ink_road(game,site: Dictionary):
  game.story_seen.append(blot_token(game.chapter,site))
+ if site.floodgate.get(PRESS,false):game.story_seen.erase(pressed_token(game.chapter,site))
  game.ink_deadlines.erase(site.id)
  game.bank_light_deadlines.erase(site.id)
 
@@ -326,7 +352,9 @@ static func valid_history(chapters: Array,seen: Array) -> bool:
     spent[supply]=true
    if level.get("field_setting","")=="storybook":allowed[blot_token(index,site)]=true
    if site.floodgate.has("raises"):allowed[raised_token(index,site.id)]=true
- return not seen.any(func(token):return (token.begins_with(BLOT_PREFIX) or token.begins_with(RAISED_PREFIX)) and not allowed.has(token))
+   if site.floodgate.get(PRESS,false) and deck_open(index,site,seen):allowed[pressed_token(index,site)]=true
+ return not seen.any(func(token):
+  return not allowed.has(token) and (token.begins_with(BLOT_PREFIX) or token.begins_with(RAISED_PREFIX) or token.begins_with(PRESSED_PREFIX)))
 
 static func deck_lifted(level: Dictionary,tile: Vector2i,index: int,seen: Array) -> bool:
  for site in level.get("site_scenes",[]):

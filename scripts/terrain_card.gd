@@ -289,6 +289,13 @@ func inspect(game,point: Vector2i,selected=null):
    var problem=game.Winch.blot_problem(game,ink_banks[0])
    dialogue.text="Ink crossing · "+(problem if not problem.is_empty() else "Blot out for one action")
    dialogue.show()
+  var presses=game.Winch.presses_at(game,point)
+  if not presses.is_empty():
+   var press=presses[0]
+   if game.Winch.ink_pressed(game.chapter,press,game.story_seen):dialogue.text="Ink press · Road fixed\nBoth armies can cross"
+   elif game.ink_deadlines.has(press.id):dialogue.text="Ink press · Spends one action\nKeeps the road and dims the bank"
+   else:dialogue.text="Ink press · Needs a painted road"
+   dialogue.show()
   var berths=game.Ferries.marks(game)
   if berths.has(point):
    var berth=berths[point]

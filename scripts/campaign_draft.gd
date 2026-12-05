@@ -931,6 +931,7 @@ func site_scenes_valid(scenes) -> bool:
    if not gate.get("sheltered",false) is bool:return false
    if not gate.get(Rules.Winch.SCOUT_LANDING,false) is bool:return false
    if not gate.get(Rules.Winch.REWRITE,false) is bool:return false
+   if not gate.get(Rules.Winch.PRESS,false) is bool:return false
    if gate.has("ink_supply") and (not valid_text(gate.ink_supply,40) or gate.ink_supply.strip_edges().is_empty()):return false
    if gate.has("ink_pigment") and gate.ink_pigment not in Rules.Winch.INK_PIGMENTS:return false
    if gate.has("eraser") and (not valid_text(gate.eraser,80) or gate.eraser.strip_edges().is_empty()):return false
@@ -1339,6 +1340,8 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    if site.floodgate.get(Rules.Winch.SCOUT_LANDING,false) and (not folio or not Rules.Fog.supports_fog(level)):
     return "Scouted landings need a storybook battlefield with fog support."
    if site.floodgate.has("ink_turns") and not folio:return "Only storybook ink roads can fade."
+   if site.floodgate.get(Rules.Winch.PRESS,false) and (not folio or not site.floodgate.has("ink_turns")):
+    return "An ink press needs a storybook road that fades."
    if site.floodgate.has("jog") and not folio:return "Only storybook ink roads can bend."
    if site.floodgate.has("ink_pigment") and not folio:return "Only storybook ink roads use a pigment."
    if site.floodgate.get("sheltered",false) and not folio:return "Only storybook ink roads can provide cover."

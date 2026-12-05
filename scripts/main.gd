@@ -1342,6 +1342,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("bf01cbf1564c769a49a5ada940536b4c135702a7f152c25663770bac18c007b0")
 		binders_folio_template.content.prior_charter_signatures.push_front("8bb52604a8560179193be6f44f956c5e7b7fd80429af7133d68904aa5ecc7d7b")
 		binders_folio_template.content.prior_charter_signatures.push_front("a6b61f1b3d1ec6b725a8a5d41c79ebf012b899e9f612d779ba0102a92aac70e5")
+		binders_folio_template.content.prior_charter_signatures.push_front("2bdb6438a020ceabc471d4588fa3136ecbc59ddf7b0a439ec12f849af1b4c6f9")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -2536,6 +2537,7 @@ func update_side(presentation_sight=null):
 				release.name="ReleaseEngineAnchor"
 				release.tooltip_text="Spends one action. The linked commander loses %d attack."%game.Anchors.MIGHT
 			for floodgate in game.Winch.controls(game,selected):add_crossing_command(floodgate)
+			for road in game.Winch.press_controls(game,selected):add_ink_press_command(road)
 			for road in game.Winch.blot_controls(game,selected):
 				var problem=game.Winch.blot_problem(game,road)
 				var blot=button_in(side,"Blot out ink road",blot_ink_road.bind(road),busy or not problem.is_empty())
@@ -3598,6 +3600,30 @@ func blot_ink_road(site: Dictionary):
 	busy=false
 	await finish_action()
 
+func press_ink_road(site: Dictionary):
+	if busy or selected==null or not action_save_ready():return
+	var sight=game.Fog.sight(game) if game.Fog.active(game) else null
+	var landing=game.pos(selected)
+	if not game.Winch.press(game,selected,site) or not checkpoint_action("press_ink_road"):return
+	busy=true;skip_combat=false
+	var leaf=world.get_node_or_null("InkPress_%s/PressLeaf"%site.id)
+	show_battle(sight)
+	if leaf!=null:
+		var actor=unit_nodes.get(selected.id)
+		if is_instance_valid(actor):actor.act_toward(game.Winch.water_span(site)[-1],landing)
+		play_sfx("folio-fold")
+		var swing=create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		swing.tween_property(leaf,"rotation:z",.06,.32)
+		await combat_wait(swing)
+		if is_instance_valid(actor):actor.rest_pose()
+	skip_combat=false
+	rebuild_terrain_map(true)
+	show_battle()
+	busy=false
+	var message="Ink pressed. The road stays open to both armies."
+	if sight==null:show_notice(message)
+	await finish_action(sight,message)
+
 func present_ink_erasure(site: Dictionary,reverse: bool):
 	skip_combat=false
 	battle_hint.text="Tab · Skip blotting";arrange_battle_hint()
@@ -3897,6 +3923,7 @@ func add_crossing_command(floodgate: Dictionary):
 	var shadow: Array=[]
 	if floodgate.floodgate.has("ink_turns"):
 		lever.tooltip_text+="\nInk fades on turn %d if the span is clear."%(game.turn+int(floodgate.floodgate.ink_turns))
+	if floodgate.floodgate.get(game.Winch.PRESS,false):lever.tooltip_text+="\nA unit on the far bank can press the ink to keep the road."
 	if ink and game.Fog.active(game):
 		var both_banks=game.Winch.has_return_well(floodgate)
 		lever.tooltip_text+="\nKeeps the crossing and both banks in sight." if both_banks else "\nKeeps the crossing and landing in sight."
@@ -3918,11 +3945,21 @@ func add_crossing_command(floodgate: Dictionary):
 	if branching and not lever.disabled:
 		bind_map_command_preview(lever,show_ink_branch_preview.bind(floodgate,uncovered,shadow))
 	elif not uncovered.is_empty():
-		if not floodgate.floodgate.has("ink_supply") and not floodgate.floodgate.has("light_turns"):lever.tooltip_text=""
+		if not floodgate.floodgate.has("ink_supply") and not floodgate.floodgate.has("light_turns") and not floodgate.floodgate.get(game.Winch.PRESS,false):lever.tooltip_text=""
 		bind_action_light_preview(lever,uncovered,"InkRoadLightPreview")
 	if ink and not lever.disabled and floodgate.floodgate.get("sheltered",false):
 		var shelter=game.SHELTERED_INK
 		lever.tooltip_text+="\nGrounded units gain Cover %d and Avoid +%d."%[shelter.cover,shelter.avoid]
+
+func add_ink_press_command(site: Dictionary):
+	var button=InterfaceSkin.primary(button_in(side,"Press ink road",press_ink_road.bind(site),busy))
+	button.name="PressInkRoad_"+site.id
+	button.tooltip_text="Spend one action to keep the road open. Pressing the ink ends its extra bank light."
+	var shadow=game.Fog.press_shadow(game,site)
+	if not shadow.is_empty():
+		button.tooltip_text+="\nViolet · %d tiles return to fog."%shadow.size()
+		bind_map_command_preview(button,func(visible: bool):
+			show_action_light_preview(shadow if visible else [],"InkPressFogPreview",game.Fog.RETURNING_FOG))
 
 func show_ink_branch_preview(visible: bool,site: Dictionary,uncovered: Array,shadow: Array):
 	if not is_instance_valid(markers):return

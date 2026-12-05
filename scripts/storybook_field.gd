@@ -95,8 +95,11 @@ static func build(scenery,parent: Node3D,game):
     var return_well=inkwell(scenery,parent,Vector3(bank.x+.27,.024,bank.y-.21),.55,pigment)
     return_well.name="ReturnInkWell_"+site.id
     return_well.set_meta("scouting_tile",bank)
+   var pressed=Winch.ink_pressed(game.chapter,site,game.story_seen)
+   if site.floodgate.get(Winch.PRESS,false) and game.trials.flags.engineering:
+    ink_press(scenery,parent,game,site,pressed)
    if Winch.deck_open(game.chapter,site,game.story_seen):
-    var gilded=int(site.floodgate.get("light_radius",0))>0
+    var gilded=int(site.floodgate.get("light_radius",0))>0 and not pressed
     var sheltered=site.floodgate.get("sheltered",false)
     var span=Winch.water_span(site)
     for index in span.size():ink_path(scenery,parent,span[index],road_marks(site,span,index),gilded,pigment,sheltered)
@@ -236,6 +239,22 @@ static func blotting_fold(scenery,parent: Node3D,tile: Vector2i,height: float) -
  scenery.block(leaf,Vector3(.26,.076,0),Vector3(.39,.016,.28),Color("be8e78"))
  scenery.block(leaf,Vector3(.35,.09,0),Vector3(.27,.013,.27),INK).name="InkStain"
  return mount
+
+static func ink_press(scenery,parent: Node3D,game,site: Dictionary,pressed: bool):
+ var bank=Winch.far_bank(site)
+ var press=Node3D.new();press.name="InkPress_"+site.id;parent.add_child(press)
+ press.position=Vector3(bank.x+.25,Surface.height_at(game,bank),bank.y-.27)
+ press.rotation.y=.23
+ press.set_meta("scouting_tile",bank)
+ scenery.block(press,Vector3(0,.040,0),Vector3(.48,.08,.37),Color("825962"))
+ scenery.block(press,Vector3(0,.088,0),Vector3(.40,.028,.31),Color("dbc296"))
+ var leaf=Node3D.new();leaf.name="PressLeaf";press.add_child(leaf)
+ leaf.position=Vector3(-.22,.104,0)
+ leaf.rotation.z=.06 if pressed else 1.16
+ scenery.block(leaf,Vector3(.216,.039,0),Vector3(.45,.076,.36),Color("734657"))
+ scenery.block(leaf,Vector3(.216,.083,0),Vector3(.36,.014,.27),Color("ab7569"))
+ var seal=scenery.block(leaf,Vector3(.216,.095,0),Vector3(.12,.015,.12),GOLD)
+ seal.rotation.y=PI*.25
 
 static func refresh_tide_control(parent: Node3D,game):
  var fixture=parent.get_node_or_null("BlottingFold/PaperHinge")
