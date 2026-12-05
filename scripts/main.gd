@@ -4780,9 +4780,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var revived=event.get("revived",false)
 			var authored_rise=revived and whom is ImportedFighter and whom.poses.has("revive")
 			var rise_time=whom.poses.revive.get("duration",.45) if authored_rise else .45
-			var gesture=who is ImportedFighter and who.select_staff_motion(binding,revived)
+			var warding=invocation==CombatHeal.WARD
+			var gesture=who is ImportedFighter and who.select_staff_motion(binding,revived,warding)
 			var treatment=int(event.healing)>0 and invocation.is_empty()
-			var detail=gesture and not mounted and (treatment or binding or revived)
+			var detail=gesture and not mounted and (treatment or binding or revived or warding)
 			director.shot(who.position,whom.position,"gesture" if detail else "invoke",true,mounted,.28)
 			await combat_wait(who.pose("cast_windup",.36))
 			if skip_combat:break
@@ -4792,10 +4793,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var recovery_point=whom.socket_position("recovery" if revived else "impact")
 			var crystal=fighters.EquipmentVisuals.staff_core(unit.get("item",""))
 			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal,invocation)
+			if warding:recovery.amount.text="+%d RES"%game.StaffArts.WARD_RESISTANCE
 			if detail or authored_rise:
 				recovery.arrived.connect(func():
 					director.cut_to_staff_seal(who.position,whom.position,rise_time if revived else 0.0,authored_rise)
-					if treatment:
+					if treatment or warding:
 						var outward=signf(whom.position.x-who.position.x)
 						recovery.place_number_beside(camera.global_basis.x*outward*.86)
 					recovery.amount.layout_text(),CONNECT_ONE_SHOT)
@@ -4807,7 +4809,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			play_sfx("guard" if invocation==CombatHeal.RESISTED else "heal")
 			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
 			banner.set_health(event.target,int(displayed_hp[event.target]))
-			if event.has("staff_art"):caption.show_line(event.staff_art+" · "+recipient.name,"revival")
+			if event.has("staff_art") and not warding:caption.show_line(event.staff_art+" · "+recipient.name,"revival")
 			var rise: Tween
 			if revived:
 				rise=whom.pose("revive",rise_time);caption.show_line("REVIVED · ACTION SPENT","revival")
@@ -6245,6 +6247,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	var actions=[["Ready","idle"],["Attack preparation","windup"],["Critical preparation","critical_windup"],["Attack","strike"],["Recovery","recover"]]
 	if unit.weapon=="magic":actions=[["Ready","idle"],["Casting preparation","windup"],["Critical preparation","critical_windup"],["Cast","strike"],["Recovery","recover"]]
 	if unit.weapon=="staff":actions=[["Ready","idle"],["Healing preparation","cast_windup"],["Heal","cast"]]
+	if preview_actor is ImportedFighter and preview_actor.has_ward_motion():actions.append(["Ward","cast_ward"])
 	if unit.weapon in ["sword","axe","lance","bow","magic"] and (not preview_actor is ImportedFighter or preview_actor.poses.has("critical_strike")):actions.insert(4,["Critical cast" if unit.weapon=="magic" else "Critical shot" if unit.weapon=="bow" else "Critical attack","critical_strike"])
 	if preview_actor is ImportedFighter and preview_actor.poses.has("nock"):actions.insert(5,["Nock and shoot","nock"])
 	if unit.weapon in ["lance","axe"] and int(game.item_for(unit).max_range)>1:actions.append_array([["Throw preparation","throw_windup"],["Critical throw preparation","critical_throw_windup"],["Throw","throw"],["Critical throw","critical_throw"],["Throw recovery","throw_recover"]])
@@ -6252,7 +6255,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	actions.append_array([["Guard","guard"],["Hit reaction","hit"],["Critical reaction","critical_hit"],["Defeated","down"],["Revival","revive"],["Finishing flourish","victory_flourish"],["Finish","victory"]])
 	if preview_actor is ImportedFighter:actions=actions.filter(func(entry):return entry[1]!="victory_flourish" or preview_actor.poses.has(entry[1]))
 	if not model_spec.is_empty():
-		actions=actions.filter(func(entry):return preview_actor.poses.has(entry[1]) or entry[1]=="revive" or (model_spec.get("styled",false) and entry[1] in ["critical_windup","critical_hit"]))
+		actions=actions.filter(func(entry):return preview_actor.poses.has(entry[1]) or entry[1] in ["revive","cast_ward"] or (model_spec.get("styled",false) and entry[1] in ["critical_windup","critical_hit"]))
 	if not model_spec.is_empty() or (preview_actor is ImportedFighter and preview_actor.poses.has("evade_recover")):
 		actions.append(["Evasion","evade"])
 	var choice=OptionButton.new();choice.name="PreviewAction";choice.custom_minimum_size.y=42

@@ -10,6 +10,8 @@ const INVOCATION_TIME=.28
 const RECOVERY_TINT=Color("a0e6c0")
 const PALE_TINT=Color("f7efca")
 const RESISTED="Resisted"
+const WARD="Ward"
+const WARD_TINT=Color("b4d9f5")
 
 static var seal_mesh: ArrayMesh
 var has_arrived=false
@@ -25,6 +27,7 @@ var source_spark: MeshInstance3D
 var seal: MeshInstance3D
 var glow: MeshInstance3D
 var column: MeshInstance3D
+var ward_crest: MeshInstance3D
 var motes: Array[MeshInstance3D]=[]
 var amount: FloatingText
 var motion: Tween
@@ -83,6 +86,7 @@ const HOSTILE_TINTS={"Silence":Color("b398e1"),"Freeze":Color("8edcf2"),"Sleep":
 static func invocation_tint(invocation: String) -> Color:
  if invocation==RESISTED:return Color("b7cad9")
  if invocation=="Mend gear":return Color("e9a575")
+ if invocation==WARD:return WARD_TINT
  return HOSTILE_TINTS.get(invocation,RECOVERY_TINT)
 
 func play(from: Vector3,to: Vector3,ground: Vector3,healing: int,hue=RECOVERY_TINT,invocation="") -> Tween:
@@ -91,8 +95,13 @@ func play(from: Vector3,to: Vector3,ground: Vector3,healing: int,hue=RECOVERY_TI
  var tint=invocation_tint(invocation)
  var hostile=HOSTILE_TINTS.has(invocation)
  seal_tint=tint.lightened(.34) if hostile else PALE_TINT
- prepare(from,to,ground,true,tint if hostile else hue,invocation)
+ prepare(from,to,ground,true,tint if hostile or invocation==WARD else hue,invocation)
  if resisted:seal.hide()
+ if invocation==WARD:
+  ward_crest=MeshInstance3D.new();ward_crest.name="WardCrest";ward_crest.mesh=seal.mesh
+  ward_crest.material_override=Impact.accent_material()
+  ward_crest.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  add_child(ward_crest);ward_crest.hide()
  glow=light(1.03,tint);glow.global_position=destination;glow.hide()
  column=light(1.10,seal_tint);column.global_position=destination;column.hide()
  for index in range(12):
@@ -137,6 +146,7 @@ func bloom(progress: float):
  if resisted:return
  paint_seal(1.0+progress*.30,(1.0-progress)*.85,seal_tint)
  seal.rotation.y=progress*.42
+ if ward_crest!=null:raise_ward_crest(progress)
  var envelope=sin(PI*clampf(.18+progress*1.04,0,1))
  glow.show();glow.global_position=destination;glow.scale=Vector3.ONE*(.68+progress*.49)
  glow.material_override.albedo_color.a=envelope*.47
@@ -151,3 +161,18 @@ func bloom(progress: float):
   motes[index].show()
   motes[index].global_position=ground_point.lerp(destination,t*.75)+horizontal+Vector3.UP*(.10+1.21*t)
   motes[index].material_override.albedo_color.a=sin(t*PI)*(1-progress)*.92
+
+func raise_ward_crest(progress: float):
+ var rise=smoothstep(0,.48,progress)
+ var toward=Vector3.BACK
+ var camera=get_viewport().get_camera_3d()
+ if camera!=null:
+  toward=(camera.global_position-ground_point).slide(Vector3.UP).normalized()
+ var height=maxf(.90,destination.y-ground_point.y)*.91
+ ward_crest.show()
+ ward_crest.global_position=ground_point+toward*(.49*rise)+Vector3.UP*(.10+rise*height)
+ ward_crest.rotation=Vector3(PI*.5*rise,atan2(toward.x,toward.z),0)
+ ward_crest.scale=Vector3.ONE*lerpf(.98,1.46,rise)
+ var color=WARD_TINT.lerp(PALE_TINT,.32)
+ color.a=.82*smoothstep(.015,.22,progress)*(1.0-smoothstep(.64,1.0,progress))
+ ward_crest.material_override.albedo_color=color

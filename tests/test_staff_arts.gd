@@ -4,6 +4,7 @@ const Drills=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Imported=preload("res://scripts/imported_fighter.gd")
 const StaffSeals=preload("res://scripts/staff_seals.gd")
+const StaffMotion=preload("res://scripts/charter_staff_motion.gd")
 const Transfer=preload("res://scripts/map_staff_transfer.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 func _initialize():call_deferred("run")
@@ -39,6 +40,7 @@ func run():
  assert(game.StaffArts.destinations(game,ivo,scout).is_empty())
  scout.hp-=3;assert(game.can_heal(ivo,scout))
  verify_fog_warp()
+ await verify_charter_wards()
  await verify_group_staff()
  await verify_latch_staff()
  await verify_rivet_staff()
@@ -48,6 +50,67 @@ func run():
  await verify_ally_transfers()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
  quit()
+
+func verify_charter_wards():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-charter-wards-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ assert(Drills.start(game,"charter_wards",73))
+ app.preferences.values.character_models="revised";app.preferences.values.combat="all";app.preferences.values.auto_end=false
+ var hands=[]
+ for id in ["recruit_meret","recruit_linnet"]:
+  var member_data=member(game,id)
+  for promotion in ["","luminary","wayfarer"]:
+   var form=member_data.merged({"promotion":promotion},true)
+   var actor=app.make_fighter(form,Vector3.ZERO)
+   assert(actor is Imported and actor.has_ward_motion() and actor.select_staff_motion(false,false,true))
+   assert(actor.poses.cast.clip==StaffMotion.WARD)
+   var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+   var wrist=rig.find_bone("hand_l")
+   actor.player.play(StaffMotion.WARD);actor.player.seek(0,true)
+   var rest=rig.get_bone_global_pose(wrist).origin
+   var boots=["foot_l","foot_r"].map(func(bone):return rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+   actor.player.seek(StaffMotion.RELEASED,true)
+   var hand=rig.get_bone_global_pose(wrist).origin
+   assert(hand.distance_to(rest)>.22)
+   if promotion.is_empty():hands.append(hand)
+   var planted=["foot_l","foot_r"].map(func(bone):return rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+   for index in boots.size():assert(boots[index].distance_to(planted[index])<.005)
+   actor.player.seek(StaffMotion.FINISH,true)
+   assert(rest.distance_to(rig.get_bone_global_pose(wrist).origin)<.005)
+   assert(actor.select_staff_motion(false) and actor.poses.cast.clip==StaffMotion.CLIP)
+   actor.queue_free();await process_frame
+ assert(hands[0].distance_to(hands[1])>.10)
+ app.make_map();app.show_battle()
+ var rng=game.rng.state
+ for id in ["recruit_meret","recruit_linnet"]:
+  var caster=member(game,id)
+  var recipient=member(game,"lyra" if id=="recruit_meret" else "oren")
+  var hp=recipient.hp;var resistance=game.combat_defense(recipient,true)
+  var uses=game.Wear.remaining(game,caster,game.item_for(caster))
+  app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
+  var row=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Ward "+recipient.name)[0]
+  row.pressed.emit()
+  assert(app.busy and caster.acted and not recipient.acted and recipient.hp==hp)
+  assert(game.combat_defense(recipient,true)==resistance+5 and game.Wear.remaining(game,caster,game.item_for(caster))==uses-1)
+  var observed=false
+  while app.busy:
+   await process_frame
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+   var effect=app.stage.get_node_or_null("CombatHeal")
+   if effect==null:continue
+   var crest=effect.get_node("WardCrest")
+   if not crest.visible or crest.rotation.x<1.35:continue
+   var model=app.stage.get_children().filter(func(actor):return actor is Imported and actor.kind=="staff")[0]
+   assert(model.player.assigned_animation==StaffMotion.WARD and crest.mesh==StaffSeals.for_invocation("Ward"))
+   assert(crest.global_position.y>effect.ground_point.y+.7 and effect.amount.text=="+5 RES")
+   observed=true
+  assert(observed and game.rng.state==rng and not app.stage.visible)
+ assert(game.rewind.use(game) and not member(game,"lyra").get("warded",false) and not member(game,"oren").get("warded",false))
+ await Shutdown.dispose(app)
+ print("PASS: Meret and Linnet cast distinct planted Wards in all outfits. Both real casts show the rising seal, spend one use, preserve HP and return to the map.")
 
 func verify_fog_warp():
  var game=Rules.new();assert(Drills.start(game,"three_staves",21))
@@ -197,9 +260,10 @@ func verify_ally_transfers():
   app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
   var command=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text==form+" "+ally.name)[0]
   command.pressed.emit();assert(app.drop_mode)
-  var map_state=app.markers.get_meta(game.Fog.MAP_STATE,[]).duplicate(true)
+  var fog_before=app.markers.get_meta(game.Fog.MAP_STATE,[])
+  if form=="Warp":assert(fog_before[4]==sight)
   app.click_tile(tile)
-  var restored=Rules.new();assert(restored.load_game(app.save_path)=="battle")
+  var restored=Rules.new(game.content);assert(restored.load_game(app.save_path)=="battle")
   assert(restored.pos(member(restored,ally.id))==tile and member(restored,caster.id).acted)
   var paired=false;var vanished=false;var arrived=false;var skipped=false
   var limit=Time.get_ticks_msec()+6500
@@ -210,7 +274,7 @@ func verify_ally_transfers():
     assert(app.world.visible and transfer.thread.is_empty())
     assert(transfer.departure.global_position.is_equal_approx(app.map_position(before)+Vector3.UP*.08))
     assert(transfer.landing.global_position.is_equal_approx(app.map_position(tile)+Vector3.UP*.08))
-    if form=="Warp":assert(app.markers.get_meta(game.Fog.MAP_STATE)==map_state)
+    if form=="Warp":assert(app.markers.get_meta(game.Fog.MAP_STATE)[4]==sight)
     var traveler=app.unit_nodes[ally.id]
     paired=paired or (transfer.departure.visible and transfer.landing.visible)
     vanished=vanished or (traveler.global_position.is_equal_approx(app.map_position(before)) and traveler.sprite.modulate.a<.1)

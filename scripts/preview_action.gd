@@ -29,10 +29,14 @@ func play(key: String):
   actor.equipment.refill_quiver()
   actor.release_projectile()
   pending=[["idle",.16],["nock",actor.poses.nock.duration],["windup",.26],["strike",.16],["recover",.28]]
- elif key=="cast":
+ elif key in ["cast","cast_ward"]:
+  if actor is Imported:actor.select_staff_motion(false,false,key=="cast_ward")
   pending=[["cast_windup",.28],["cast",.18]]
   if actor is Imported and actor.poses.has("cast_recover"):
    pending.append_array([["hold",.28],["cast_recover",actor.poses.cast_recover.get("duration",.54)]])
+ elif key=="cast_windup":
+  if actor is Imported:actor.select_staff_motion(false)
+  pending=[["idle",.16],["cast_windup",.28]]
  elif key=="throw":pending=[["idle",.16],["throw_windup",.26],["throw",.16]]
  elif key=="critical_throw":
   pending=[["idle",.16],["critical_throw_windup",.4],["throw",.16]]
