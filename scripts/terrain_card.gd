@@ -121,6 +121,9 @@ func inspect(game,point: Vector2i,selected=null):
  if not known and charted:
   values.text="Last surveyed terrain"
   detail.text="Charted · outside current sight"
+  var landmark=game.Winch.ink_landmarks(game.info()).get(point,"") if folio else ""
+  if landmark=="ink_well":detail.text+="\nInk well · Scout to check the crossing"
+  if landmark=="paper_door":detail.text+="\nDoor brush · Scout to check the passage"
   if selected!=null and game.Fog.can_probe(game,selected):detail.text+="\nMovement can be interrupted"
  if limited and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
  if known and point==game.field_decoy:detail.text+="\nDecoy · Draws one pursuer’s attack"

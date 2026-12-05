@@ -263,7 +263,8 @@ func verify_unit_focus(app,viewport: SubViewport):
  await process_frame;await process_frame
  var chart=app.field_map
  assert(chart!=null and chart.visible and chart.dimensions==Vector2i(32,22))
- assert(chart.allies.size()==4 and chart.enemies.is_empty() and chart.sites.is_empty() and chart.objectives.is_empty())
+ assert(chart.allies.size()==4 and chart.enemies.is_empty() and chart.objectives.is_empty())
+ assert(chart.sites.keys().all(func(tile):return game.Fog.known(game,tile)) and chart.remembered_ink.is_empty())
  var point=Vector2i(22,12)
  var aim=chart.get_global_rect().position+chart.chart_point(Vector2(point),chart.chart_rect())
  for pressing in [true,false]:
@@ -284,13 +285,18 @@ func verify_unit_focus(app,viewport: SubViewport):
  guide.x=9;guide.y=8
  app.highlight()
  assert(chart.sites.get(well)=="ink_well" and not chart.sites.has(lamp))
+ game.Fog.record_scouting(game)
  guide.x=5;guide.y=10;ally.x=lamp.x;ally.y=lamp.y
  app.highlight()
  assert(chart.sites.get(lamp)=="signal" and not chart.sites.has(well))
+ assert(chart.remembered_ink.get(well)=="ink_well" and not chart.ink_paths.has(well))
+ chart.tile_pressed.emit(well)
+ assert(app.terrain_card.tile==well and "Scout to check the crossing" in app.terrain_card.detail.text)
  var signal_scene=game.site_events_at(lamp)[0]
  assert(game.wait_unit(ally) and game.complete_site_scene(signal_scene).lit)
  app.highlight()
  assert(chart.sites.get(lamp)=="lit_signal" and chart.sites.get(well)=="ink_well")
+ assert(not chart.remembered_ink.has(well) and chart.ink_paths.has(well))
  var layout=game.info()
  layout.objective="seize"
  layout.objective_position=[29,8]
@@ -465,7 +471,9 @@ func run():
   app.cursor_tile=corner;app.move_map_cursor(Vector2i.ZERO)
   var projected=camera.unproject_position(Vector3(corner.x,0,corner.y))
   assert(nav.safe_rect().grow(.01).has_point(projected) and not app.terrain_card.get_global_rect().has_point(projected),"Keyboard tracking keeps every board corner clear of terrain and command panels")
- nav.zoom(-100,anchor);await nav.motion.finished;assert(camera.size==39,"Zoom-out is bounded on a 24-wide field")
+ var zoom_ceiling=maxf(maxf(16,nav.board.x+2),home.size)*1.5
+ nav.zoom(-100,anchor);await nav.motion.finished
+ assert(is_equal_approx(camera.size,zoom_ceiling),"Zoom-out is bounded on the current Cinderford board")
  app.map_camera()
  camera.position+=Vector3(3,0,-2)
  var start_angle=camera.rotation.x;var initial_transform=camera.transform;var tactical=nav.capture_view()

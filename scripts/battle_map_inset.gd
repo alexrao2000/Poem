@@ -26,6 +26,7 @@ var reports: Dictionary={}
 var objectives: Array[Vector2i]=[]
 var sites: Dictionary={}
 var ink_paths: Dictionary={}
+var remembered_ink: Dictionary={}
 var hover_tile=Vector2i(-1,-1)
 var reserve_approaches: Array=[]
 var view: Dictionary={}
@@ -79,6 +80,12 @@ func refresh(game):
  if not reserve_approaches.is_empty():tooltip_text+=" Amber triangles mark approaching reserves."
  sites.clear()
  ink_paths.clear()
+ remembered_ink.clear()
+ if limited and folio:
+  var landmarks=game.Winch.ink_landmarks(level)
+  for tile in landmarks:
+   if game.scouted_ground.has(tile) and not seen.has(tile):remembered_ink[tile]=landmarks[tile]
+ if not remembered_ink.is_empty():tooltip_text+="\nHollow squares mark ink wells and door brushes outside current sight."
  for event in level.get("site_scenes",[]):
   var tile=Vector2i(event.position[0],event.position[1])
   if limited and not seen.has(tile):continue
@@ -177,6 +184,11 @@ func _draw():
   draw_arc(landing,3.1,0,TAU,16,DARK,2.7,true)
   draw_arc(landing,3.1,0,TAU,16,INK_STROKE,1.25,true)
  var radius=clampf(area.size.x/float(dimensions.x)*.53,2.8,3.6)
+ for point in remembered_ink:
+  var center=chart_point(Vector2(point),area)
+  var square=Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2)
+  draw_rect(square,DARK,false,2.6)
+  draw_rect(square,SITE_COLORS[remembered_ink[point]],false,1.15)
  for point in sites:
   var center=chart_point(Vector2(point),area)
   var extent=4.2 if point in allies or point in watch or point in enemies else radius

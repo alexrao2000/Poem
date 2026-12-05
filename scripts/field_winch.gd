@@ -88,6 +88,18 @@ static func far_bank(site: Dictionary) -> Vector2i:
 static func has_return_well(site: Dictionary) -> bool:
  return site.get("floodgate",{}).get("return_well",false)
 
+static func ink_landmarks(level: Dictionary) -> Dictionary:
+ var landmarks={}
+ if level.get("field_setting","")!="storybook":return landmarks
+ for site in level.get("site_scenes",[]):
+  if site.has("floodgate"):
+   landmarks[point(site.position)]="ink_well"
+   if has_return_well(site):landmarks[far_bank(site)]="ink_well"
+  elif paper_door(level,site):
+   landmarks[point(site.position)]="paper_door"
+   if site.get(TWO_SIDED_DOOR,false):landmarks[door_end(site)]="paper_door"
+ return landmarks
+
 static func return_wells_at(game,tile: Vector2i) -> Array:
  return ready_return_wells(game).filter(func(site):return far_bank(site)==tile)
 
