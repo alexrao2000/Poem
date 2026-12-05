@@ -7,6 +7,7 @@ const Spell=preload("res://scripts/combat_spell.gd")
 const SpellBurst=preload("res://scripts/combat_spell_burst.gd")
 const FloatingText=preload("res://scripts/combat_text.gd")
 const CONTACT_FADE_DURATION=.19
+const FAR_GUARD_TINT=Color("9eece3")
 var camera: Camera3D
 var plane: Node3D
 var burst: MeshInstance3D
@@ -23,6 +24,7 @@ static var burst_geometry={}
 func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=null):
  name="CombatImpact";position=point;camera=view
  var blocked=event.hit and event.damage<=0
+ var far_guard=event.get("far_guard",false)
  amount=FloatingText.new();amount.name="Damage";amount.text=("GUARD" if event.has("guard_id") else "NO DAMAGE" if blocked else str(int(event.damage))) if event.hit else "MISS"
  amount.font_size=52 if blocked else 110 if event.crit else 80;amount.pixel_size=.0055;amount.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  amount.modulate=Color("ffdb73") if event.crit else Color("fff8e3") if event.hit else Color("d4e6ec")
@@ -39,9 +41,10 @@ func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=n
   var material=accent_material();material.albedo_texture=radial_texture()
   material.albedo_color=Color("9caab5") if blocked else Color("ffca76") if spell.is_empty() else Spell.palette(spell).accent
   glow.material_override=material
-  if blocked:
-   guard=MeshInstance3D.new();guard.name="GuardRings";plane.add_child(guard)
+  if blocked or far_guard:
+   guard=MeshInstance3D.new();guard.name="FarGuardRings" if far_guard else "GuardRings";plane.add_child(guard)
    guard.mesh=guard_mesh();guard.material_override=accent_material();guard.position.z=.01
+   if far_guard:guard.material_override.albedo_color=FAR_GUARD_TINT
    guard.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    motion.tween_property(guard,"scale",Vector3.ONE*1.25,.24).from(Vector3.ONE*.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
    motion.tween_property(guard.material_override,"albedo_color:a",0.0,.18).set_delay(.06)

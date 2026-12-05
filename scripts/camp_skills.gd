@@ -6,6 +6,7 @@ const BOOK={
  "wrath":{"name":"Wrath","text":"Gain 20 critical points at half HP or below."},
  "sol":{"name":"Sol","text":"Critical weapon hits restore half the HP actually taken from the foe."},
  "pavise":{"name":"Pavise","text":"A Knight who holds position halves incoming sword, axe and lance damage.","job":"Knight"},
+ "far_guard":{"name":"Far guard","text":"Hold position as a Bastion to halve bow and magic damage from two or more tiles away.","promotions":["bastion"]},
  "stand_fast":{"name":"Stand fast","text":"A Knight who stays put and begins a defense above half HP can counter twice.","job":"Knight"},
  "measured_guard":{"name":"Measured guard","text":"Hold position as a defending Knight to stop either fighter’s follow-ups. Opening consecutive strikes still apply.","job":"Knight"},
  "first_draw":{"name":"First draw","text":"At half HP or below, a sword Duelist takes their first legal counter before the attack.","job":"Duelist","weapon":"sword"},
@@ -59,6 +60,11 @@ static func last_ward_ready(game,unit: Dictionary) -> bool:
 static func measured_guard_ready(game,unit: Dictionary) -> bool:
  return eligible(unit,"measured_guard") and known(game,unit,"measured_guard") and unit.hp>0 \
   and game.Lessons.holding_ground(unit) and not unit.get("airborne",false) and unit.get("carried_by","").is_empty() \
+  and not game.Press.part(unit) and not game.Conditions.has(game,unit,"asleep")
+
+static func far_guard_ready(game,unit: Dictionary) -> bool:
+ return eligible(unit,"far_guard") and known(game,unit,"far_guard") and unit.hp>0 \
+  and not unit.get("moved",false) and not unit.get("airborne",false) and unit.get("carried_by","").is_empty() \
   and not game.Press.part(unit) and not game.Conditions.has(game,unit,"asleep")
 
 static func toggle(game,unit: Dictionary,key: String) -> bool:

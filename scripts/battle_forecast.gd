@@ -213,6 +213,11 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
    var explanation="Both fighters lose their follow-up strikes. Opening consecutive strikes still apply."
    card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   var incoming=counter if index==0 else attack
+  if incoming.get("far_guard",false) and (index==1 or attack.counter):
+   if note_text in ["No counter",rules.class_name_for(unit)]:
+    note_text="Far guard";note_color=Color("375f4b")
+   var explanation="Far guard halves the incoming bow or magic damage while this Bastion holds position."
+   card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   if incoming.get("last_ward",false) and (index==1 or attack.counter):
    var explanation="Last ward keeps this Warden at 1 HP after one lethal weapon hit if they had at least 2 HP. Later hits can take them down."
    if note_text in ["No counter",rules.class_name_for(unit)]:

@@ -1076,11 +1076,12 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	var effective_range=distance_to_target if strike_range<0 else strike_range
 	var edge_spell=str(item.get("edge_spell","")) if effective_range==2 else ""
 	var magic_edge=not edge_spell.is_empty()
+	var magical=a.weapon=="magic" or magic_edge
 	if magic_edge:advantage=0
 	var triangle_reversed=advantage!=0 and item.get("reverses_triangle",false)!=item_for(b).get("reverses_triangle",false)
 	if triangle_reversed:advantage=-advantage
 	var terrain_stats=defensive_terrain(b,pos(b));var cover=terrain_stats.cover
-	var defense = combat_defense(b,a.weapon=="magic" or magic_edge)
+	var defense = combat_defense(b,magical)
 	var elevation=elevation_advantage(a,b)
 	var downhill=RIDGE_DAMAGE if elevation>0 else 0
 	var effective=effectiveness(a,b)
@@ -1089,6 +1090,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	var damage=maxi(1,attack_power(a)+opening_bonus+downhill+int(item.might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover-edge_penalty)
 	if Press.part(b) and a.weapon==Press.PARTS[b.press_role].weak:damage+=Press.WEAK_BONUS
 	if not magic_edge and not Press.part(b) and Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
+	var far_guard=damage>1 and effective_range>=2 and (magical or a.weapon=="bow") and Skills.far_guard_ready(self,b)
+	if far_guard:damage/=2
 	var covering=FieldGuard.against(self,a,b)
 	var guard_ready=Pair.ready_guard(self,b)!=null or not covering.is_empty()
 	var group=2 if art.is_empty() and trials.flags.consecutive and a.team==phase and item.get("consecutive",false) else 1
@@ -1117,6 +1120,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if cast_cost>0:form.cast_cost=cast_cost
 	if not covering.is_empty():form.interpose={"name":covering.name,"cost":FieldGuard.cost(covering)}
 	if magic_edge:form.edge_spell=edge_spell
+	if far_guard:form.far_guard=true
 	if commanded:form.command_hit=Command.HIT
 	if distance_to_target>int(item.max_range) and distance_to_target==long_sight_range(a):
 		form.long_sight=distance_to_target
@@ -1186,6 +1190,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	if f.has("edge_spell"):event.edge_spell=f.edge_spell
 	if f.has("long_sight"):event.long_sight=f.long_sight
 	if ward:event.last_ward=true
+	if damage>0 and f.get("far_guard",false):event.far_guard=true
 	if poisoned:event.venom=true
 	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name
 	if guard_cost>0:event.interpose_cost=guard_cost;event.guard_hp=guard.hp

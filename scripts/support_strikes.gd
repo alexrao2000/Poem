@@ -18,6 +18,7 @@ static func partner_shot(game,lead: Dictionary,foe: Dictionary) -> Dictionary:
   if form.get("cast_cost",0)>0:best.cast_cost=form.cast_cost
   if form.get("venom",false):best.venom=true
   if form.has("edge_spell"):best.edge_spell=form.edge_spell
+  if form.get("far_guard",false):best.far_guard=true
  return best
 
 static func resolve(game,shot: Dictionary,defender: Dictionary) -> Dictionary:

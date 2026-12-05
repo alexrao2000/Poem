@@ -48,6 +48,7 @@ The campaign editor, new-campaign screen and Options offer these combat and move
 | Wrath | At half health or lower, the fighter gains 20 critical points. The forecast includes the bonus. |
 | Sol | A critical hit heals its attacker for half the HP actually removed, rounded down. Overkill adds no healing. |
 | Pavise | A Knight who has not moved takes half damage from a sword, axe or lance. Bows and magic bypass the guard. |
+| Far guard | A Bastion who has not moved takes half damage from bows and magic at two or more tiles. |
 | Second wind | A Sword Dancer, Outrider or Pathfinder earns a fresh move and action after defeating an enemy with a solo attack once per player phase. |
 
 Enable **Shove and swap**, **Dance**, or **Pass field tonics** to add **Assist an ally** to the tactical command panel. Choose an adjacent ally to see the available actions. Shove displays the destination and checks terrain and occupancy. Swap exchanges both positions, including carried patients. Dance lets a Duelist refresh a spent ally of another class. Passing a tonic transfers a single dose, up to two per ally. Each command spends the helper’s action.
@@ -484,6 +485,12 @@ Watch for the two separating arcs at contact and **Guard broken · No counter** 
 Enable **Measured guard** in Campaign rules, or teach it to an individual Knight with **Assign combat skills**. A defending Knight who holds position suppresses follow-up strikes from both fighters, including the extra counter from **Stand fast**. Opening consecutive strikes, ordinary counters and support strikes keep their place in the order. Sleep prevents the guard.
 
 Try **Hold the mill road** in Debug at Mill Gate. Tem’s Ash recurve can fire its two opening arrows at the Mill watch. The watch can counter, and his guard stops Tem’s second volley. Farther south, leave Sable in place to hold the Grain cart rider to one throw on enemy phase. Campaign authors can enable the rule for a custom chronicle.
+
+## Far guard
+
+Enable **Far guard** in Campaign rules or teach it to a Bastion through **Assign combat skills**. While the Bastion holds position, bows and magic from two or more tiles do half damage, rounded down to a minimum of 1. This includes a ranged Lamplight edge. Sleep prevents the guard. Moving forfeits it until the next friendly phase.
+
+Try **Hold beneath the roof** in Debug at Mill Gate. Sable can throw a javelin at either the Roof marksman or the Wheel house guard. Their counters deal 4 or 9 damage while she holds her ground. Recall the phase and move her two tiles west to the shift bell. Both enemies remain at the same range, and their counters rise to 9 or 19 damage. Finish an action on the bell to turn back the Granite dock crew due on enemy phase five. The forecast shows which Bastion has Far guard. When it absorbs part of a landed strike, the damage cue appears with a blue shield ring.
 
 ## Quick volley
 

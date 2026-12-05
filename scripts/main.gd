@@ -2541,6 +2541,9 @@ func update_side(presentation_sight=null):
 		if game.Skills.eligible(selected,"last_ward") and game.Skills.known(game,selected,"last_ward"):
 			conditions.append("Last ward spent" if selected.get("last_ward_spent",false) else "Last ward ready" if selected.hp>1 else "Last ward needs 2 HP")
 			condition_help.append("Once per battle, a lethal weapon hit leaves this Warden at 1 HP. Requires at least 2 HP before the hit.")
+		if game.Skills.eligible(selected,"far_guard") and game.Skills.known(game,selected,"far_guard"):
+			conditions.append("Far guard ready" if game.Skills.far_guard_ready(game,selected) else "Far guard inactive")
+			condition_help.append("Halves bow and magic damage from two or more tiles away while this Bastion holds position.")
 		var rally=game.Rallies.active_order(game,selected)
 		if not rally.is_empty():
 			conditions.append("%s · %s +%d"%[rally.name,rally.stat,rally.amount])
@@ -4899,13 +4902,15 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif magic_edge:caption.show_line("LAMPLIGHT EDGE","finish")
 		var blocked=event.hit and event.damage<=0
 		var guard_break=event.get("weapon_break",false)
+		var far_guard=event.get("far_guard",false)
 		var physical_blow=not magic_edge and event.hit and event.damage>0 and event.remaining>0 and unit.weapon in ["sword","lance","axe","bow"]
-		var survivable_blow=physical_blow and not event.crit
+		var ranged_brace=far_guard and event.remaining>0
+		var survivable_blow=(physical_blow or ranged_brace) and not event.crit
 		var shield_recoil=survivable_blow and whom is ImportedFighter and whom.poses.has("shield_hit") and whom.socket_node("guard")!=null
 		var braced_recoil=survivable_blow and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("braced_hit")
-		var critical_stagger=physical_blow and event.crit and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("critical_hit_recover")
+		var critical_stagger=(physical_blow or ranged_brace) and event.crit and not event.has("guard_id") and whom is ImportedFighter and whom.poses.has("critical_hit_recover")
 		var critical_guard=critical_stagger and whom.poses.critical_stagger.get("contact","")=="guard" and whom.socket_node("guard")!=null
-		var shield_contact=shield_recoil or critical_guard
+		var shield_contact=shield_recoil or critical_guard or far_guard
 		var contact_socket="guard" if blocked or shield_contact else "impact"
 		var range_tiles=int(event.get("support_range",game.distance(a,b)))
 		var is_ranged=magic_edge or attack_uses_projectile(unit.weapon,range_tiles)
@@ -5054,6 +5059,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.has("interpose_cost"):caption.show_line("%s · Interpose −%d HP"%[event.guard_name,int(event.interpose_cost)],"revival")
 		if event.get("last_ward",false):caption.show_line("LAST WARD · "+(b.name if attacking_side else a.name),"revival")
 		elif guard_break:caption.show_line("GUARD BROKEN · "+(b.name if attacking_side else a.name),"finish")
+		elif far_guard:caption.show_line("FAR GUARD · "+(b.name if attacking_side else a.name),"revival")
 		elif event.get("venom",false):caption.show_line("VENOM · "+(b.name if attacking_side else a.name),"finish")
 		if guard_break:banner.mark_break(event.target)
 		if event.hit and (event.damage>0 or director.guard_active):director.impact(event.crit,receiver.position.x-who.position.x)
@@ -5067,7 +5073,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("last_ward",false) or guard_break or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or event.has("long_sight") or magic_edge:caption.hide()
+		if event.get("last_ward",false) or guard_break or far_guard or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or event.has("long_sight") or magic_edge:caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -8452,6 +8458,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("quick_volley",false):cue_text="Quick volley · "+cue_text
 		if event.has("long_sight"):cue_text="Long sight · "+cue_text
 		if event.has("edge_spell"):cue_text="Magic edge · "+cue_text
+		if event.get("far_guard",false):cue_text="Far guard · "+cue_text
 		if event.get("last_ward",false):cue_text="Last ward · "+cue_text
 		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)
 		var contact_unit=unit if covering.is_empty() else covering
@@ -8497,6 +8504,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		text_label.add_theme_font_size_override("font_size",28);text_label.add_theme_color_override("font_color",Color("ffe5a1"));text_label.add_theme_color_override("font_outline_color",Color("30353a"));text_label.add_theme_constant_override("outline_size",5)
 		text_label.position=camera.unproject_position(map_position(game.pos(contact_unit))+Vector3.UP*1.1)-Vector2(text_label.get_minimum_size().x*.5,20);text_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		if not event.hit:play_sfx("swing")
+		elif event.get("far_guard",false):play_sfx("guard")
 		else:play_combat_contact(attackers[0] if not attackers.is_empty() else {},event)
 		var fade=create_tween().set_parallel(true);fade.tween_property(text_label,"position:y",text_label.position.y-24,.24);fade.tween_property(text_label,"modulate:a",0.0,.24)
 		await fade.finished
