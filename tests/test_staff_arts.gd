@@ -50,6 +50,7 @@ func run():
  await verify_charter_lanterns()
  await verify_mirror_staff()
  await verify_tether_staff()
+ await verify_charter_tether()
  await verify_ally_transfers()
  await verify_charter_transfers()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
@@ -233,6 +234,82 @@ func verify_tether_staff():
  assert(caster.acted and caster.weapon_uses[art.TETHER_ITEM]==1 and game.rng.state==oracle.state)
  await Shutdown.dispose(app)
  print("PASS: Draw in sets three legal arrival squares, saves a charged displacement before presentation, clears javelin reach at the ferry steps, and consumes one roll on resistance")
+
+func verify_charter_tether():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-charter-tether-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ app.preferences.values.character_models="revised";app.preferences.values.combat="all";app.preferences.values.auto_end=false
+ var art=game.StaffArts
+ assert(art.preview_name(art.TETHER_ITEM)==art.TETHER_ART and art.preview_name(art.LATCH_ITEM)==art.LATCH_ART)
+ assert(Drills.start(game,"charter_transfers",73))
+ for id in ["recruit_meret","recruit_linnet"]:
+  for promotion in ["","luminary","wayfarer"]:
+   var form=member(game,id).merged({"item":art.TETHER_ITEM,"promotion":promotion},true)
+   var actor=app.make_fighter(form,Vector3.ZERO)
+   assert(actor is Imported and actor.select_staff_clip(StaffMotion.TETHER))
+   var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+   var wrist=rig.find_bone("hand_l")
+   var boots=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+   actor.player.play(StaffMotion.TETHER);actor.player.seek(0,true);actor.refresh_skeleton()
+   var feet=boots.map(func(boot):return rig.get_bone_global_pose(boot).origin)
+   actor.player.seek(StaffMotion.PREPARED,true);actor.refresh_skeleton()
+   var reached=rig.get_bone_global_pose(wrist).origin
+   actor.player.seek(StaffMotion.RELEASED,true);actor.refresh_skeleton()
+   var pulled=rig.get_bone_global_pose(wrist).origin
+   assert(pulled.z<reached.z-.11 and ((pulled.y>reached.y)==(id=="recruit_linnet")))
+   for index in boots.size():assert(feet[index].distance_to(rig.get_bone_global_pose(boots[index]).origin)<.005)
+   actor.queue_free();await process_frame
+ var arrival=Vector2i(9,3);var origin=Vector2i(11,3)
+ for mode in ["landed","resisted","skip"]:
+  assert(Drills.start(game,"tether_staff",73))
+  var previous=member(game,"ivo")
+  var id="recruit_meret" if mode=="landed" else "recruit_linnet"
+  var recruit=game.roster.filter(func(unit):return unit.id==id)[0]
+  assert(game.equip(recruit,art.TETHER_ITEM))
+  var caster=recruit.merged({"x":previous.x,"y":previous.y,"team":"player","acted":false,"moved":false,"potions":previous.potions},true)
+  game.units[game.units.find(previous)]=caster
+  game.deployed[game.deployed.find(previous.id)]=id
+  var guard=game.at(origin)
+  var expected=origin if mode=="resisted" else arrival
+  if mode=="resisted":
+   game.trials.flags.staff_accuracy=true
+   var oracle=RandomNumberGenerator.new()
+   for seed in range(1,100):
+    oracle.seed=seed
+    if oracle.randi_range(0,99)<game.Conditions.accuracy(game,caster,guard,art.TETHER_ART):continue
+    game.rng.seed=seed;break
+  app.make_map();app.show_battle()
+  var normal_size=app.camera.size
+  app.click_tile(game.pos(caster));app.side.get_node("OpenStaffInvocation").pressed.emit()
+  var choice=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text.begins_with("Draw in "+guard.name))[0]
+  choice.pressed.emit();app.click_tile(arrival)
+  var saved=Rules.new(canon.content)
+  assert(saved.load_game(app.save_path)=="battle" and saved.pos(member(saved,guard.id))==expected)
+  assert(member(saved,id).acted and member(saved,id).weapon_uses[art.TETHER_ITEM]==1)
+  var cast_seen=false;var pull_seen=false;var resistance_seen=false
+  var deadline=Time.get_ticks_msec()+7000
+  while app.busy and Time.get_ticks_msec()<deadline:
+   await process_frame
+   if app.stage.has_node("TransferStaffFlash/StaffInvocation"):
+    var actors=app.stage.get_children().filter(func(node):return node is Imported)
+    assert(actors.size()==1 and actors[0].poses.cast.clip==StaffMotion.TETHER)
+    cast_seen=true
+    if mode=="skip":app.skip_combat=true
+   var transfer=app.pieces.get_node_or_null("MapStaffTransfer")
+   if transfer is Transfer:
+    assert(cast_seen and app.world.visible and transfer.staff_light==null and app.camera.size<normal_size*.60)
+    if transfer.thread[0].visible and app.unit_nodes[guard.id].position.x<origin.x-.10:pull_seen=true
+   var cue=app.ui.get_node_or_null("MapRecoveryCue")
+   if cue!=null and cue.text=="Resisted":resistance_seen=true
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  assert(not app.busy and cast_seen and pull_seen==(mode=="landed") and resistance_seen==(mode=="resisted"))
+  assert(game.pos(guard)==expected and app.unit_nodes[guard.id].position.is_equal_approx(app.map_position(expected)))
+  assert(is_equal_approx(app.camera.size,normal_size))
+ await Shutdown.dispose(app)
+ print("PASS: the two Charter Tether casts keep their feet planted, spend and save before playback, and show the pull, resistance, and Skip from the same committed tiles")
 
 func verify_ally_transfers():
  var app=load("res://main.tscn").instantiate();app.settings_path=""

@@ -16,7 +16,8 @@ const LANTERN="CharterStaffKindleLight"
 const WARP="CharterStaffOpenTheWay"
 const RECALL="CharterStaffCallHome"
 const LATCH="CharterStaffReleaseLatch"
-const EQUIPPED_CASTS={"lantern_staff":LANTERN,"horizon_staff":WARP,"waymark_staff":RECALL,"latch_staff":LATCH}
+const TETHER="CharterStaffDrawIn"
+const EQUIPPED_CASTS={"lantern_staff":LANTERN,"horizon_staff":WARP,"waymark_staff":RECALL,"latch_staff":LATCH,"tether_staff":TETHER}
 const RECOIL="CharterStaffRecoil"
 const CRITICAL_RECOIL="CharterStaffStagger"
 const EVADE="CharterStaffEvasion"
@@ -221,11 +222,34 @@ const LINNET_LATCH=[
  [.92,Vector3(.133,-.14,.173),Vector3(.26,.75,.60),Vector3(-.144,.63,-.76),Vector3(-.016,.048,-.022),.56],
  [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
+
+# Meret gathers the line at her waist. Linnet pulls back across their shoulder.
+const MERET_TETHER=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.16,Vector3(.11,-.26,.26),Vector3(.19,-.32,.93),Vector3(-.13,.94,.30),Vector3(.14,.056,-.036),.70],
+ [PREPARED,Vector3(.104,-.18,.422),Vector3(.14,.22,.96),Vector3(.03,.95,-.22),Vector3(.17,.095,-.072),1.0],
+ [.43,Vector3(.079,-.22,.345),Vector3(.17,.47,.86),Vector3(.20,.84,-.50),Vector3(.07,.06,-.056),1.0],
+ [RELEASED,Vector3(.04,-.27,.17),Vector3(-.11,.86,.49),Vector3(.17,.52,-.83),Vector3(-.16,-.078,.081),.99],
+ [.70,Vector3(.06,-.278,.18),Vector3(-.10,.85,.52),Vector3(.28,.53,-.80),Vector3(-.127,-.058,.06),.95],
+ [.91,Vector3(.10,-.34,.13),Vector3(.23,.34,.92),Vector3(.29,.86,-.44),Vector3(-.034,-.013,.023),.64],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const LINNET_TETHER=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.17,Vector3(.12,-.07,.233),Vector3(.12,.62,.77),Vector3(.02,.77,-.64),Vector3(.051,-.07,-.040),.75],
+ [PREPARED,Vector3(.065,.027,.379),Vector3(.29,.77,.56),Vector3(-.05,.52,-.85),Vector3(.082,-.105,-.077),1.0],
+ [.43,Vector3(.16,.071,.295),Vector3(.27,.91,.31),Vector3(-.37,.34,-.86),Vector3(.03,.016,-.092),1.0],
+ [RELEASED,Vector3(.292,.117,.106),Vector3(.16,.97,.19),Vector3(.32,.13,-.94),Vector3(-.085,.25,-.12),1.0],
+ [.72,Vector3(.264,.115,.118),Vector3(.11,.98,.17),Vector3(.38,.13,-.91),Vector3(-.077,.21,-.105),.94],
+ [.92,Vector3(.17,-.077,.155),Vector3(.21,.78,.58),Vector3(.33,.51,-.79),Vector3(-.042,.084,-.068),.65],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
 const EQUIPPED_GESTURES={
  LANTERN:LANTERNS,
  WARP:{"recruit_meret":MERET_WARP,"recruit_linnet":LINNET_WARP},
  RECALL:{"recruit_meret":MERET_RECALL,"recruit_linnet":LINNET_RECALL},
  LATCH:{"recruit_meret":MERET_LATCH,"recruit_linnet":LINNET_LATCH},
+ TETHER:{"recruit_meret":MERET_TETHER,"recruit_linnet":LINNET_TETHER},
 }
 
 # Recoil keys add a hip shift after the hand opening. Meret folds over her
@@ -324,7 +348,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String,equippe
  var evade=author_clip(ready,opened,rig,arm,chest,neck,EVASIONS[id],hips,legs)
  var variants=[[CLIP,prayer],[BINDING,binding],[REVIVAL,revival],[WARD,ward],[GATHER,gathering],[RECOIL,recoil],[CRITICAL_RECOIL,stagger],[EVADE,evade]]
  if not equipped_clip.is_empty():
-  variants.append([equipped_clip,author_clip(ready,opened,rig,arm,chest,neck,EQUIPPED_GESTURES[equipped_clip][id])])
+  variants.append([equipped_clip,author_clip(ready,opened,rig,arm,chest,neck,EQUIPPED_GESTURES[equipped_clip][id],-1,[],equipped_clip==TETHER)])
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
  var library=player.get_animation_library("")
@@ -332,7 +356,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String,equippe
   if library.add_animation(variant[0],variant[1])!=OK:return "Could not add the Charter staff clip: "+variant[0]
  return ""
 
-static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: Array,chest: int,neck: int,gesture: Array,hips=-1,legs=[]) -> Animation:
+static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: Array,chest: int,neck: int,gesture: Array,hips=-1,legs=[],pull_grip=false) -> Animation:
  var authored=Animation.new();authored.length=gesture.back()[0]
  var tracks=[];var fingers={}
  for index in ready.get_track_count():
@@ -386,9 +410,10 @@ static func author_clip(ready: Animation,opened: Animation,rig: Skeleton3D,arm: 
    var palm: Basis=key[1]
    last_roll=roll_forearm(rig,arm,palm,smoothstep(0.0,.84,opening),last_roll)
    Pose.align(rig,arm[2],palm)
+   var spread=opening*(1.0-.88*smoothstep(.39,.53,time)) if pull_grip else opening
    for bone in fingers:
     var rest=rig.get_bone_pose_rotation(bone)
-    rig.set_bone_pose_rotation(bone,rest.slerp(fingers[bone],opening))
+    rig.set_bone_pose_rotation(bone,rest.slerp(fingers[bone],spread))
   for entry in tracks:
    var bone=entry[2];var track=entry[1]
    match entry[3]:

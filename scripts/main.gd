@@ -4786,7 +4786,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if events.is_empty():release_prepared_fighters(prepared);return
 	var solo_art: String=events[0].get("solo_staff","")
 	var staff_transfer=events[0].get("staff_transfer",false)
-	var fog_only=solo_art in [game.StaffArts.LANTERN_ART,game.StaffArts.LATCH_ART] or staff_transfer
+	var fog_only=solo_art in [game.StaffArts.LANTERN_ART,game.StaffArts.LATCH_ART,game.StaffArts.TETHER_ART] or staff_transfer
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
 	var retreat: Dictionary=events[0].get("mounted_retreat",{})
 	var origins=exchange_origins(events)
@@ -5350,7 +5350,7 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	var hue=fighters.EquipmentVisuals.staff_core(caster.item)
 	var flare=flash.play_staff_flash(actor.socket_position("projectile"),hue)
 	if art==game.StaffArts.LANTERN_ART:flash.name="KindleLightFlash";play_sfx("magic")
-	elif art in ["Warp","Recall"]:flash.name="TransferStaffFlash";play_sfx("magic")
+	elif game.StaffArts.relocates(art):flash.name="TransferStaffFlash";play_sfx("magic")
 	elif art==game.StaffArts.LATCH_ART:flash.name="LatchStaffFlash";play_sfx("magic")
 	if not await combat_wait(flare):return
 	if authored:await combat_wait(actor.pose("cast_recover",.38))
@@ -6503,7 +6503,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if preview_actor is ImportedFighter and preview_actor.has_gather_motion():actions.append(["Gather light","cast_group"])
 	var equipped_cast: String=ImportedFighter.CharterStaff.EQUIPPED_CASTS.get(unit.get("item",""),"")
 	if preview_actor is ImportedFighter and not equipped_cast.is_empty() and preview_actor.player.has_animation(equipped_cast):
-		var invocation: String=game.StaffArts.NAMES.get(unit.item,game.StaffArts.LANTERN_ART)
+		var invocation=game.StaffArts.preview_name(unit.item)
 		actions.append([invocation,"cast_equipped"])
 	if unit.weapon in ["sword","axe","lance","bow","magic"] and (not preview_actor is ImportedFighter or preview_actor.poses.has("critical_strike")):actions.insert(4,["Critical cast" if unit.weapon=="magic" else "Critical shot" if unit.weapon=="bow" else "Critical attack","critical_strike"])
 	if preview_actor is ImportedFighter and preview_actor.poses.has("nock"):actions.insert(5,["Nock and shoot","nock"])
@@ -8003,14 +8003,15 @@ func cast_staff_art(recipient: Dictionary,tile: Vector2i,gear_id=""):
 	if sight!=null and invocation.landed:objective_label.text=previous_objective
 	if not checkpoint_action("staff_"+art.to_lower().replace(" ","_")):return
 	if relocates:
+		var close_up=ImportedFighter.CharterStaff.GESTURES.has(CharterArt.identity(caster)) and debug_warden in selected_model_builders() and can_show_exchange(caster,previous)
 		if invocation.landed:
 			var figure=unit_nodes.get(recipient.id)
 			if is_instance_valid(figure):figure.position=map_position(game.pos(previous))
-			var close_up=art in ["Warp","Recall"] and ImportedFighter.CharterStaff.GESTURES.has(CharterArt.identity(caster)) and debug_warden in selected_model_builders() and can_show_exchange(caster,previous)
-			if close_up:await cinematic(caster,previous,[{"solo_staff":art,"staff_transfer":true}],{},{},false,sight)
-			if not skip_combat:await present_staff_transfer(caster,previous,recipient,art,not close_up)
-		else:
-			play_sfx("guard");await map_heal_feedback(caster,previous,0,false,CombatHeal.RESISTED)
+		if close_up:await cinematic(caster,previous,[{"solo_staff":art,"staff_transfer":invocation.landed}],{},{},false,sight)
+		if not skip_combat:
+			if invocation.landed:await present_staff_transfer(caster,previous,recipient,art,not close_up)
+			else:
+				play_sfx("guard");await map_heal_feedback(caster,previous,0,false,CombatHeal.RESISTED,not close_up)
 	else:await staff_healing(caster,previous,0,before,art if invocation.landed else CombatHeal.RESISTED)
 	refresh_pieces()
 	if relocates:
@@ -8027,24 +8028,34 @@ func present_staff_transfer(caster: Dictionary,previous: Dictionary,recipient: D
 	var traveler=unit_nodes.get(recipient.id)
 	var start=map_position(game.pos(previous))
 	var finish=map_position(game.pos(recipient))
-	await frame_map_action([caster,previous,recipient],map_cue_padding(art))
-	if skip_combat:return
-	if cast_on_map and is_instance_valid(actor):
+	var wide_view={}
+	var frame=map_navigation.safe_rect().grow(-36)
+	if art==game.StaffArts.TETHER_ART and not cast_on_map and is_instance_valid(actor) and is_instance_valid(traveler) and frame.has_area():
+		wide_view=map_navigation.capture_view()
+		actor.face_toward(game.pos(previous),game.pos(caster));map_facings[caster.id]=actor.player.facing
+		map_navigation.focus_subjects([actor,traveler],frame,10.5)
+		await combat_wait(map_navigation.motion)
+	else:await frame_map_action([caster,previous,recipient],map_cue_padding(art))
+	if not skip_combat and cast_on_map and is_instance_valid(actor):
 		var toward=game.pos(recipient) if art=="Warp" else game.pos(previous)
 		actor.act_toward(toward,game.pos(caster));map_facings[caster.id]=actor.player.facing
 		await wait_for_map_contact(actor)
-	if skip_combat:return
-	var tip=map_release_point(actor) if is_instance_valid(actor) else map_position(game.pos(caster))+camera.global_basis.y*.55
-	var hue=fighters.EquipmentVisuals.staff_core(game.item_for(caster).id)
-	var transfer=MapStaffTransfer.new();pieces.add_child(transfer)
-	var motion=transfer.play(art,tip,start,finish,traveler,hue,cast_on_map)
-	var cue=map_recovery_label(recipient,art,26)
-	cue.name="MapStaffTransferCue";cue.add_theme_color_override("font_color",hue.lightened(.38))
-	motion.parallel().tween_property(cue,"modulate:a",0.0,.26).set_delay(.68)
-	play_sfx("magic" if cast_on_map else "heal")
-	await combat_wait(motion)
-	cue.queue_free();transfer.queue_free()
+	if not skip_combat:
+		var tip=map_release_point(actor) if is_instance_valid(actor) else map_position(game.pos(caster))+camera.global_basis.y*.55
+		var hue=fighters.EquipmentVisuals.staff_core(game.item_for(caster).id)
+		var transfer=MapStaffTransfer.new();pieces.add_child(transfer)
+		var motion=transfer.play(art,tip,start,finish,traveler,hue,cast_on_map)
+		var cue=map_recovery_label(recipient,art,26)
+		cue.name="MapStaffTransferCue";cue.add_theme_color_override("font_color",hue.lightened(.38))
+		motion.parallel().tween_property(cue,"modulate:a",0.0,.26).set_delay(.68)
+		play_sfx("magic" if cast_on_map else "heal")
+		await combat_wait(motion)
+		cue.queue_free();transfer.queue_free()
 	if is_instance_valid(actor):actor.finish_move()
+	if not wide_view.is_empty():
+		var close_view=map_navigation.capture_view()
+		var pullback=map_navigation.return_from_combat(close_view,wide_view,.24)
+		if not await combat_wait(pullback):map_navigation.apply_return(1.0,close_view,wide_view)
 
 func show_rally_order():
 	if busy or selected==null:return
@@ -8776,13 +8787,13 @@ func show_terrain_recovery(previous_hp: Dictionary,crystal=CombatHeal.RECOVERY_T
 	for effect in effects:
 		if is_instance_valid(effect):effect.queue_free()
 
-func map_heal_feedback(healer,recipient,amount: int,revived=false,art=""):
+func map_heal_feedback(healer,recipient,amount: int,revived=false,art="",cast_on_map=true):
 	var cue_text=art if not art.is_empty() else ("Revived · +" if revived else "+")+str(amount)
 	var actor=unit_nodes.get(healer.id);var patient=unit_nodes.get(recipient.id)
 	if patient!=null:
 		patient.hp_ratio=clampf(float(recipient.hp-amount)/maxf(1,recipient.max_hp),0,1);patient.refresh_health()
 	await frame_map_action([healer,recipient],map_cue_padding(cue_text))
-	if actor!=null:
+	if actor!=null and cast_on_map:
 		if healer.id!=recipient.id:actor.act_toward(game.pos(recipient),game.pos(healer))
 		else:actor.player.play("act","",true)
 		map_facings[healer.id]=actor.player.facing
@@ -8791,7 +8802,7 @@ func map_heal_feedback(healer,recipient,amount: int,revived=false,art=""):
 	var recipient_point=map_contact_point(contact) if contact!=null else map_position(game.pos(recipient))+camera.global_basis.y*.55
 	var healer_point=map_release_point(actor) if actor!=null else map_position(game.pos(healer))+camera.global_basis.y*.55
 	var recovery=preload("res://scripts/map_heal.gd").new();pieces.add_child(recovery)
-	var connection=healer.id!=recipient.id
+	var connection=cast_on_map and healer.id!=recipient.id
 	var crystal=fighters.EquipmentVisuals.staff_core(healer.get("item","")) if connection else CombatHeal.RECOVERY_TINT
 	recovery.cast(healer_point,recipient_point,map_position(game.pos(recipient)),connection,crystal,art)
 	await recovery.arrived
@@ -8800,7 +8811,7 @@ func map_heal_feedback(healer,recipient,amount: int,revived=false,art=""):
 	var bloom=create_tween().set_parallel(true)
 	bloom.tween_property(text_label,"position:y",text_label.position.y-22,.35);bloom.tween_property(text_label,"modulate:a",0.0,.35)
 	await bloom.finished;text_label.queue_free()
-	if actor!=null:actor.finish_move()
+	if actor!=null and cast_on_map:actor.finish_move()
 
 func initialize_map_cursor():
 	if cursor_visible:return

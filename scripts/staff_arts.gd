@@ -16,10 +16,14 @@ const MIRROR_ITEM="mirror_staff"
 const MIRROR_ART="Raise decoy"
 const TETHER_ITEM="tether_staff"
 const TETHER_ART="Draw in"
+const PREVIEW_NAMES={LATCH_ITEM:LATCH_ART,LANTERN_ITEM:LANTERN_ART,TETHER_ITEM:TETHER_ART}
 const REPAIR_AMOUNT=4
 const WARD_RESISTANCE=5
 const WARP_RANGE=4
 const DIRECTIONS=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
+
+static func preview_name(item: String) -> String:
+ return PREVIEW_NAMES.get(item,NAMES.get(item,"Cast"))
 
 static func name_for(game,actor: Dictionary) -> String:
  if actor.get("weapon","")!="staff" or game.Conditions.muted(game,actor):return ""
