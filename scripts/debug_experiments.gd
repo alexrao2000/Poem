@@ -12,6 +12,7 @@ const LUNGE_COMPANY={"lyra":Vector2i(7,2),"recruit_arden":Vector2i(11,3),"recrui
 const SHUTTER_COMPANY={"lyra":Vector2i(3,2),"recruit_arden":Vector2i(5,2),"recruit_sable":Vector2i(7,15),"recruit_linnet":Vector2i(9,15)}
 const ARCHIVE_FRONTS={"lyra":Vector2i(12,4),"recruit_arden":Vector2i(13,4),"recruit_linnet":Vector2i(9,16),"recruit_tem":Vector2i(9,17)}
 const ARCHIVE_CROSSING={"lyra":Vector2i(6,18),"mara":Vector2i(7,17),"recruit_linnet":Vector2i(7,16),"recruit_tem":Vector2i(8,17)}
+const ARCHIVE_PUNT={"lyra":Vector2i(6,16),"mara":Vector2i(7,17),"recruit_linnet":Vector2i(7,16),"recruit_sable":Vector2i(7,15)}
 const ARCHIVE_WITHDRAWAL={"lyra":Vector2i(6,18),"mara":Vector2i(7,16),"recruit_sable":Vector2i(7,17),"recruit_arden":Vector2i(8,17),"recruit_tem":Vector2i(9,17)}
 const CHARTER_TRIAGE={"lyra":Vector2i(15,10),"sera":Vector2i(19,12),"oren":Vector2i(19,16),"recruit_meret":Vector2i(18,12),"recruit_linnet":Vector2i(21,16)}
 const CHARTER_RECOVERY={"lyra":Vector2i(15,10),"ivo":Vector2i(18,12),"esme":Vector2i(21,16),"recruit_meret":Vector2i(19,12),"recruit_linnet":Vector2i(19,16)}
@@ -160,6 +161,7 @@ const SETUPS=[
  {"id":"bent_slip_through","title":"Past the Toll Guard","chapter":15,"permadeath":false,"action_saves":true,"death_door":false,"flags":["treasure","chest_raids","reset_pressure","slip_through","tactical_rewind"],"rules":"The Southfold guard holds the high bridge. The porter is beside the east toll chest and has orders to take it this phase.","steps":"Select Nell at the bridge. Choose open ground beside the chest and follow the gold tile past the guard. Pick the chest before ending the phase."},
  {"id":"bent_skirmisher","title":"A javelin on the wagon road","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["enemy_canto","class_terrain","status_staves","tactical_rewind"],"rules":"The Wagon outrider can throw and spend the rest of his move to get beyond the company’s weapons. Meret carries a Vigil staff.","steps":"End the player phase to see the outrider attack and ride away. Try again with Enemy mounted retreat off. You can also advance Meret and use Freeze to keep the outrider on his square."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
+ {"id":"archive_bindery_punt","title":"A boat above the broken bridge","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","field_ferries","fog","tactical_rewind"],"rules":"The man from the petitioners’ slate has left his punt at the lower intake. The Low stair sweep is waiting in the fog. Mara has reached the empty service bridge.","steps":"Have Mara strike the service bridge to cut it. Select Sable at the west berth. Point to Cross on the bindery punt to preview sight from the other bank, then take the boat. Recall the phase to restore the deck and the west mooring."},
  {"id":"archive_counterproof","title":"The river under the copper","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","treasure","chest_raids","hard_campaign"],"rules":"The original type is safe. The Copper courier can reach the proof case this phase. Mara has a throwing axe, and Nell is beside the partition.","steps":"Breach the stack partition with Mara. Move Nell through the opening and pick the case. Replay and give the courier time to take it and run for the east doors."},
  {"id":"archive_readers_stair","title":"The stair the readers kept","chapter":24,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","barriers","treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"Anwen reached shelter at Charter Steps. Her stair brings two allies behind the stack partition while the company crosses the main intake.","steps":"Open Positions, choose Readers’ stair, and apply the formation. Nell and Tem are in slots five and six. Move Nell beside the copper case and pick it before the courier takes it on enemy phase five."},
  {"id":"archive_shutters","title":"Light below the flood line","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"The gallery and the plate vault are dark. Arden has reached the upper shutter. Linnet is across the first intake near the low lamp, and Sable is on the opposite bank.","steps":"Move Arden east and have him wait at the gallery lamp to uncover the bowman. Move Linnet south and wait to reveal the vault examiner. Sable can cross the service bridge to join Linnet."},
@@ -675,6 +677,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    var sites=level.get("site_scenes",[])
    if not sites.any(func(site):return site.id=="stack_partition" and site.has("barrier")):return false
    if not sites.any(func(site):return site.id=="counterproof_box" and site.has("chest")):return false
+ if id=="archive_bindery_punt":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Drowned Archive" or level.deployment<ARCHIVE_PUNT.size():return false
+  if not ARCHIVE_PUNT.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  var gate=game.Outcomes.token(setup.chapter-1,"petitioners_gate")
+  if not game.Ferries.sites(level).any(func(site):return site.id=="bindery_punt" and site.ferry.get("launch",{}).get("token","")==gate):return false
  if id in ["archive_shutters","archive_shutter_watch"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or level.deployment<SHUTTER_COMPANY.size():return false
@@ -1228,6 +1236,9 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="archive_plate_vault":
   game.deployed=["lyra","ivo","recruit_arden","recruit_tem"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"east_watch_roll"))
+ if id=="archive_bindery_punt":
+  game.deployed.assign(ARCHIVE_PUNT.keys())
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"petitioners_gate"))
  if id=="archive_counterproof":
   game.deployed=["lyra","mara","nell","recruit_tem"]
   game.story_seen.append(game.site_scene_token({"id":"type_case"}))
@@ -1983,6 +1994,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,14),"ivo":Vector2i(6,15),"recruit_arden":Vector2i(7,15),"recruit_tem":Vector2i(7,14)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="archive_bindery_punt":
+  game.turn=3;game.phase="enemy";game.bring_in_enemy_waves()
+  game.turn=4;game.phase="player"
+  for member in game.living("player"):
+   var tile=ARCHIVE_PUNT[member.id];member.x=tile.x;member.y=tile.y
+  for foe in game.living("enemy"):
+   if foe.name=="Low stair sweep":foe.x=11;foe.y=16;foe.acted=false
+  game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
  elif id=="valley_abbey_horn":
   game.turn=5
   for unit in game.living("player"):

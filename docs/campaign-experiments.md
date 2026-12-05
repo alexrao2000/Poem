@@ -392,6 +392,8 @@ When the partition opens, the courier and the guards can both cross. Pursuing en
 
 At the Drowned Archive, the same rule makes the service bridge breakable. Select an ally in weapon range and choose **Strike Service bridge**. The last blow opens water between the banks, making both armies use other crossings. Clear the deck first. A unit, a civilian, an undelivered dispatch, or an ally who can still undo their move off the bridge can hold it open. Try **Boards in the intake** in Debug and compare the examiner’s approach before and after the cut.
 
+Opening the petitioners’ gate at Charter Steps earns the **bindery punt** in the Drowned Archive with **Field ferries** on. The punt crosses from (7, 15) to (9, 15), one step from the vault shutter. The lower bridge can stay cut while allies use the punt. The Low stair sweep’s route to the west bank grows from six to twelve movement points in **A boat above the broken bridge**. In fog, point at the crossing command or focus it with the keyboard to preview new sight in gold and returning fog in violet.
+
 In the campaign editor, enable **Place a breakable structure** in **Story → Tile events**. Select **Wall** on a wall tile or **Bridge deck** on an existing bridge tile. Set the name, strength (1–9), and the dialogue that plays on the last strike. Later scenes can respond to the event.
 
 ## Rescue loads

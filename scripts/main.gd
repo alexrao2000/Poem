@@ -1117,6 +1117,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("45f78d93425cda4691563e8a68dce544f21d7d79a47e0dcce443923b6d451e15")
 		roads_between_template.content.prior_charter_signatures.push_front("755f20f73e832d55769e0313432e1509cce3af7d1ca8e3eef30541e071496230")
 		roads_between_template.content.prior_charter_signatures.push_front("692640bba34b5cc955f061eca2bb79c615c98c97ee309b6043ecafea7357de63")
+		roads_between_template.content.prior_charter_signatures.push_front("15608be538c303f4128174f20f41d6102b2793cf15c38e468d17316aebc28b8f")
 		roads_between_template.content.prior_charter_signatures.push_front("d630b328fd992792e5e47179d0628f48971e35148e9ec72ad4ce607c17a924f3")
 		roads_between_template.content.prior_charter_signatures.push_front("0109722e507cad9cd5e39e43a9e5ed893e6bb82cabd5761f0a44144b3a923b76")
 		roads_between_template.content.prior_charter_signatures.push_front("3ce032097e7caf8d9fe4771579d063b0622a35e1fcf3261baeeb9e7de70f7e91")
@@ -2483,6 +2484,12 @@ func update_side(presentation_sight=null):
 				var label="Cross on "+ferry.site.ferry.name if ferry.crossing else "Call "+ferry.site.ferry.name
 				var sail=InterfaceSkin.primary(button_in(side,label,ferry_action,busy or not ferry.reason.is_empty()))
 				sail.name="FieldFerry";sail.tooltip_text=ferry.reason if not ferry.reason.is_empty() else "Spends one action. The boat stays at the arrival berth."
+				if not sail.disabled and ferry.crossing and game.Fog.active(game):
+					var change=game.Fog.movement_sight_preview(game,selected,ferry.to,game.Fog.sight(game))
+					sail.tooltip_text+="\nGold: %d newly scouted tiles. Violet: %d returning to fog."%[change.lit.size(),change.shadow.size()]
+					bind_map_command_preview(sail,func(visible: bool):
+						show_action_light_preview(change.lit if visible else [],"FerryLightPreview")
+						show_action_light_preview(change.shadow if visible else [],"FerryFogPreview",game.Fog.RETURNING_FOG))
 				if not game.Paper.is_runner(selected):
 					for boarder in game.Ferries.boarders(game,ferry):
 						var escort=button_in(side,"Ferry with "+boarder.escort.name.get_slice(",",0),ferry_action.bind(boarder.id),busy or not ferry.reason.is_empty())
@@ -3038,10 +3045,9 @@ func highlight(presentation_sight=null):
 			var exit=Vector2i(site.chest.raid.exit[0],site.chest.raid.exit[1])
 			if game.Fog.known(game,exit):MapOverlay.tiles(markers,[exit],Color(.80,.34,.18,.45),.035,"RaidExit",map_height)
 	if selected!=null and not busy:
-		if game.info().get("presentation","")=="valley_table":
-			var trip=game.Ferries.order(game,selected)
-			if not trip.is_empty() and trip.reason.is_empty():
-				MapOverlay.ferry_route(markers,trip.from if trip.crossing else trip.to,trip.to if trip.crossing else trip.from)
+		var trip=game.Ferries.order(game,selected)
+		if not trip.is_empty() and trip.reason.is_empty():
+			MapOverlay.ferry_route(markers,trip.from if trip.crossing else trip.to,trip.to if trip.crossing else trip.from)
 		var door=game.Winch.paper_control(game,selected)
 		if not door.is_empty():scenery.Storybook.preview_door(markers,door,map_height)
 		var crossings=game.Winch.controls(game,selected)
@@ -4029,8 +4035,11 @@ func perform_courier_action():
 func ferry_action(escort_id=""):
 	if busy or selected==null or not action_save_ready():return
 	var rider=selected
+	var before_sight=game.Fog.sight(game) if game.Fog.active(game) else null
 	var trip=game.Ferries.travel(game,rider,escort_id)
 	if trip.is_empty() or not checkpoint_action("field_ferry"):return
+	show_action_light_preview([],"FerryLightPreview")
+	show_action_light_preview([],"FerryFogPreview")
 	var skiff=FerryVisuals.boat(world,trip.site)
 	busy=true;skip_combat=false
 	if is_instance_valid(skiff):
@@ -4056,6 +4065,7 @@ func ferry_action(escort_id=""):
 		cursor_tile=trip.to if trip.crossing else trip.from;cursor_visible=true
 		highlight();terrain_card.inspect(game,cursor_tile)
 		map_navigation.keep_visible(map_position(cursor_tile),action_occlusion())
+		if before_sight!=null and trip.crossing:show_scouting_feedback(before_sight)
 
 func release_engine_anchor():
 	if busy or selected==null or not action_save_ready():return

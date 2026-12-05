@@ -90,6 +90,8 @@ Enable **Carry nearby civilians** on the ferry to let an ally take one active es
 
 A ferry can also appear on an atlas battlefield. In an opening story consequence, choose a ferry under **Ferry ready at deployment** to tie its availability to a previous battlefield outcome. The Council War Table’s ferry checks whether the Lantern Quay manifest was delivered.
 
+The bindery punt in the Drowned Archive uses an earlier tile event under **Ferry ready at deployment**. Opening the petitioners’ gate at Charter Steps moors it at (7, 15). The service bridge uses a separate tile event, so breaking the deck keeps the punt available.
+
 Enable **Offer a forward approach** on an opening battlefield consequence to give the player an alternate formation. Name the approach and set one or two clear tiles. When the condition applies, the player can choose the named approach in **Positions**. It moves the last numbered slots while keeping the same deployment limit. Neri reaching shelter at Needle Weir unlocks **Carters’ yard** at the Bent Mile. Anwen reaching shelter at Charter Steps unlocks **Readers’ stair** in the Drowned Archive, and Kes reaching the bindery there unlocks **North saddle** at the Council War Table.
 
 Set **Far-bank light radius** on a storybook ink road to reveal the landing and its surroundings after the crossing is painted. Set it to zero to light only the crossing and landing. **Turns of far-bank light** gives the wider light a deadline independent of the crossing. Enter zero to keep the wider light as long as the road is open. Enable fog support on the battlefield and **Fog and scouting** in Rules. The north well in **The Unbound Cover** lights its bank for one turn, while the south well keeps its light.

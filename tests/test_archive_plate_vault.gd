@@ -5,6 +5,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
 const Tactics=preload("res://scripts/tactics.gd")
+const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():call_deferred("run")
 
@@ -65,6 +66,7 @@ func run():
  print("PASS: the Archive keeps its old aisles, deep crossing, Charter Steps gangway, physical vault, and the copper proof carried into the closing scene")
  verify_counterproof(draft,edition)
  verify_commanders(draft,edition)
+ await verify_bindery_punt()
  await verify_legacy_archive(draft)
  quit()
 
@@ -161,6 +163,58 @@ func verify_commanders(draft,edition: Dictionary):
  assert(game.commander_tiles()==[Vector2i(14,4),Vector2i(12,17)])
  assert(game.valid_save(game.save_data("battle")))
  print("PASS: both Archive commanders must fall, in either order, with fog-safe markers, validated saves and phase recall")
+
+func verify_bindery_punt():
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-bindery-punt-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var edition=app.roads_between_campaign()
+ var game=Rules.new(edition.content);app.game=game;app.story=edition.story
+ assert(Debug.start(game,"archive_bindery_punt",69517))
+ app.preferences.values.auto_end=false
+ var from=Vector2i(7,15);var to=Vector2i(9,15);var deck=Vector2i(8,17)
+ var sable=game.at(from);var mara=game.at(Vector2i(7,17));var sweep=game.at(Vector2i(11,16))
+ var site=game.Ferries.available_sites(game,game.info())[0]
+ assert(site.id=="bindery_punt" and game.Ferries.dock(game,site)==from)
+ var key=site.ferry.launch.token
+ assert(Draft.Outcomes.lines(edition.story,game.chapter,"opening",game.story_seen).any(func(line):return line.text.contains("peg with a white head")))
+ game.story_seen.erase(key)
+ assert(game.Ferries.order(game,sable).is_empty() and game.Ferries.available_sites(game,game.info()).is_empty())
+ game.story_seen.append(key)
+ game.trials.flags.field_ferries=false
+ assert(game.Ferries.order(game,sable).is_empty())
+ game.trials.flags.field_ferries=true
+ var west=Vector2i(7,16)
+ var crossing_cost=game.reachable(sweep,{},50)[west]
+ assert(game.Barriers.strike(game,mara,"service_bridge").left==0 and game.terrain(deck)=="~")
+ var detour=game.reachable(sweep,{},50)
+ assert(detour[west]>crossing_cost and game.terrain(Vector2i(8,15))=="~")
+ assert(not game.Fog.known(game,game.pos(sweep)) and game.Fog.known(game,to))
+ assert(game.movement_path(sable,to).is_empty() and game.Ferries.order(game,sable).reason.is_empty())
+ var sight=game.Fog.movement_sight_preview(game,sable,to,game.Fog.sight(game))
+ assert(game.pos(sweep) in sight.lit)
+
+ app.make_map();app.show_battle();app.click_tile(from)
+ var sail=app.side.find_child("FieldFerry",true,false)
+ assert(sail!=null and not sail.disabled and app.markers.has_node("FerryRoutePreview"))
+ assert(sail.tooltip_text.contains("%d newly scouted"%sight.lit.size()))
+ var saved=game.save_data("battle").duplicate(true)
+ sail.grab_focus()
+ assert(app.markers.has_node("FerryLightPreview") and not app.unit_nodes[sweep.id].visible)
+ assert(game.save_data("battle")==saved)
+ sail.pressed.emit()
+ var imported=Rules.new(edition.content)
+ assert(imported.load_game(app.save_path)=="battle" and imported.at(to).id=="recruit_sable")
+ assert(imported.terrain(deck)=="~" and imported.Ferries.dock(imported,site)==to)
+ var deadline=Time.get_ticks_msec()+5500
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  if app.screen=="dialogue":app.advance_dialogue()
+ assert(not app.busy and app.unit_nodes[sweep.id].visible and game.at(to).acted)
+ assert(app.markers.has_node("ScoutingDiscoveries") and not app.markers.has_node("FerryLightPreview"))
+ assert(game.rewind.use(game) and game.Ferries.dock(game,site)==from and game.terrain(deck)=="=")
+ await Shutdown.dispose(app)
+ print("PASS: the earned bindery punt, cut deck and longer enemy route, hover sight without revealing the sweep, saved ferry landing, new sight and phase recall")
 
 func verify_legacy_archive(draft):
  var app=load("res://main.tscn").instantiate()
