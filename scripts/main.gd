@@ -1116,6 +1116,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures=["3cac5bfc9e6574429d0f9c03e4de100fc9091b9ae36e2c295b9242e9287fb0f9","e659167a0d55fafc0255122d2033881c0adbf1174e069bb6fec89ec8ecadbf1b","f9e25ede1e2f5176d3b952b756ae6a01addf2f45ab702a71cf405172c2c5ac60","c90da3a6dc41384d68c40bf7c723567d421cb1c3ab98e684f56f7e49f534a806","5e8a947d239d18f2b827880d20a7a520746d03d220e72c2ec7a2c0c5e475d471","b4de730ae19d8705e3f62726c750902d1c2b6e95dd8cbf4dd1f81db5d5833f79","67a79f6ded4899cdf1a4daa46e5e32b1e233cfb8312a73c0e27c05830b4c7762","1f312781cd391fc38651dc7ad06ad5f22011493870d2a14b7d7f8a39256a09e4","779eb31657b1ba6eefdff19350bff5e0c545ee51ebbe9cfc2f977110cb03fbb6","e7bb2c275353b4fdb7c0d505bc7d28cef4506a9a9914350f7f651fa2cab751cf","e7096a7006b36e5fa84d13e8aa131ff27f862c97a0cb0468d98c58810f56f139","f4bc19244405ff0c2a20832c9212210739d9a85e478dcdf54feffecf2633b235","06fdfdfc5151fb7854aab6ad69b9b6e948e34b23b697e8bb146a0aecba604b48","6624f90ce6f340f08b4e8b758b409b492b2eadd18db92706e08c96f1492fbaa3","2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010","70ae4184ed2790242407706ad6024745815aa938f80c64a283405f7ffdc2e38b","22821499f27eb3f1fc6962dc379f34d639ab99cc5638e584bcdd10164208de62","3df693150f6c03747e26779560064ad2639da132968085826f44092b528751b4","45611f25de2c09f715f8c49e056693d571555448abf3301408f173aac1480579","645171e8868346151bc03a93380a350554d3e24c98e5d04cd8817a6bed80f276","3389e52b97bc010f41d9d1e2d0a9b9e7dc075a8281e24804a88e0c7e0d637125","cd2f4dab61135fa1fde28ff3ffa7effd8d290d6e9bfc583183494cf2ff1f6069","ce9afbbac1eb1aa4bef5774503cb826b95f6d3cada787e5288fd234f520b8388","7c2507dddef96a5fc9d5ef32830af1e613f4e66b43f8027982d0588519dd9e5c","54c37ff0b80f1fe449b1359ada9dfa423fb04fdc413ddee40b49346aa8d085bb","20d769f5824abb258b3b7353717775eb6f25c2bc9f5a959d3ece8f02238541fa","bb0e88105f2613f9823508157db16fcab9128629a1a482c6058f8a12a41a0a24","4bacfc3a55ad2c3116c8ef82e1790375c8a38ad4791b03b2b0df454c4bd0b7b5","c9e2a4728a2cfb6d87f957080bddb5d3b91b8afdfc816080369eef62e8e81a26","fbd5dd7455584e6614e5d437cd4c3f4df174981b95fdebaef2c3eafc5ecc325a","63fb5eff687c3e3c284a62f85b5f2e3f7092211798cd4b8ab532f7088c842cc6","64dec18bef5d9504e98d447b443bea1bf3a962da743effbeaefd9b2f64864c18","973912f09a126ebb52e6b9afa95c06d68ac245052323513e653f123374ad8562","2721d8dba425a43038f067a98cc0d208a6524aa47a5b0fdb9b72dd8284adef8e"]
 		roads_between_template.content.prior_charter_signatures.push_front("45f78d93425cda4691563e8a68dce544f21d7d79a47e0dcce443923b6d451e15")
 		roads_between_template.content.prior_charter_signatures.push_front("755f20f73e832d55769e0313432e1509cce3af7d1ca8e3eef30541e071496230")
+		roads_between_template.content.prior_charter_signatures.push_front("692640bba34b5cc955f061eca2bb79c615c98c97ee309b6043ecafea7357de63")
 		roads_between_template.content.prior_charter_signatures.push_front("d630b328fd992792e5e47179d0628f48971e35148e9ec72ad4ce607c17a924f3")
 		roads_between_template.content.prior_charter_signatures.push_front("0109722e507cad9cd5e39e43a9e5ed893e6bb82cabd5761f0a44144b3a923b76")
 		roads_between_template.content.prior_charter_signatures.push_front("3ce032097e7caf8d9fe4771579d063b0622a35e1fcf3261baeeb9e7de70f7e91")
@@ -2188,7 +2189,7 @@ func update_battle_phase_plate():
 	battle_header.set_phase(phase_text,game.phase=="enemy",save_failed)
 
 func update_side(presentation_sight=null):
-	if screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,terrain_card.tile,selected)
+	if presentation_sight==null and screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,terrain_card.tile,selected)
 	if is_instance_valid(objective_label):objective_label.text=battle_objective_text(presentation_sight)
 	tracked_threats.prune(game)
 	var had_forecast=is_instance_valid(forecast_panel)
@@ -4689,7 +4690,8 @@ func present_commander_challenge(challenge: Dictionary,on_map: bool):
 
 func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties=true,prior_sight=null,prepared: Dictionary={}):
 	if events.is_empty():release_prepared_fighters(prepared);return
-	var group_cast=events[0].get("group_cast",false)
+	var solo_art: String=events[0].get("solo_staff","")
+	var lantern_cast=solo_art==game.StaffArts.LANTERN_ART
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
 	var retreat: Dictionary=events[0].get("mounted_retreat",{})
 	var origins=exchange_origins(events)
@@ -4708,15 +4710,15 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	# A patient who stays carried is represented by the carrier on the map.
 	var target_sprite_id=b.get("carried_by","")
 	if target_sprite_id.is_empty():target_sprite_id=b.id
-	var focal_units=[a.id] if group_cast else [a.id,target_sprite_id]
+	var focal_units=[a.id] if not solo_art.is_empty() else [a.id,target_sprite_id]
 	var combat_sprites: Array = []
-	var pairings=[[a,b,a.id]] if group_cast else [[a,b,a.id],[b,a,target_sprite_id]]
+	var pairings=[[a,b,a.id]] if not solo_art.is_empty() else [[a,b,a.id],[b,a,target_sprite_id]]
 	for pair in pairings:
 		var sprite_id=pair[2]
 		var visual=unit_nodes.get(sprite_id)
 		if visual!=null:
 			combat_sprites.append(visual)
-			if not group_cast:
+			if solo_art.is_empty():
 				visual.face_toward(game.pos(pair[1]),game.pos(pair[0]));map_facings[sprite_id]=visual.player.facing
 	skip_combat=false;music_mix(true)
 	var tactical_view=map_navigation.capture_view()
@@ -4724,7 +4726,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var approach_extent=map_viewport.get_visible_rect().size
 	var home_viewport=approach_extent if map_navigation.at_home() else Vector2.ZERO
 	var focus=(map_position(game.pos(a))+map_position(game.pos(b)))*.5
-	markers.hide()
+	if lantern_cast:
+		for mark in markers.get_children():
+			if mark.name not in game.Fog.MAP_LAYERS:mark.hide()
+	else:markers.hide()
 	# Keep the exchange readable while the lower camera lets scenery cover bystanders.
 	var bystanders=prepare_tactical_cut(focal_units,0.0)
 	var tactical_controls={}
@@ -4757,7 +4762,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var close_map_view=map_navigation.capture_view()
 	if skip_combat:
 		release_prepared_fighters(prepared)
-		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units)
+		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,{},prior_sight if lantern_cast else null)
 		return
 	var map_x_a=camera.unproject_position(map_position(game.pos(a))).x
 	var map_x_b=camera.unproject_position(map_position(game.pos(b))).x
@@ -4771,11 +4776,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	field_audio.select(FieldAudio.location_track(arena_context))
 	scenery.battle_landscape(stage,Vector3(35,0,0),arena_context)
 	scenery.transfer_environment_motion(world,stage,arena_context.environment)
-	world.hide();pieces.hide()
-	if group_cast:
-		await present_group_invocation(a,arena_context,veil)
+	world.hide();pieces.hide();markers.hide()
+	if not solo_art.is_empty():
+		await present_solo_invocation(a,arena_context,veil,solo_art)
 		await suspend_combat_arena(veil,arena_context,old_lighting,[])
-		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,{},null,{},initial_hp)
+		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,{},prior_sight,{},initial_hp)
 		return
 	var staff_exchange=events[0].has("healing")
 	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
@@ -5191,7 +5196,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	banner.dismiss(.12);caption.hide()
 	await suspend_combat_arena(veil,arena_context,old_lighting,[actor,defender])
 	banner.queue_free();caption.queue_free()
-	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,origins,prior_sight,map_defeat)
+	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,origins,prior_sight if not origins.is_empty() else null,map_defeat)
 	if not lunge_origins.is_empty():await present_lunge(lunge_origins)
 	if not retreat.is_empty():await present_enemy_retreat(retreat,prior_sight)
 	if show_casualties:await present_casualties(events)
@@ -5209,7 +5214,7 @@ func suspend_combat_arena(veil,arena_context: Dictionary,old_lighting: Dictionar
 	restore_lighting(old_lighting)
 	veil.set_horizon(old_lighting.horizon)
 
-func present_group_invocation(caster: Dictionary,arena_context: Dictionary,veil):
+func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,art: String):
 	var actor=make_fighter(caster,Vector3(35,0,0))
 	actor.rotation.y=PI-.14
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor],true)
@@ -5220,12 +5225,16 @@ func present_group_invocation(caster: Dictionary,arena_context: Dictionary,veil)
 	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position(actor.global_position+Vector3.UP)).finished
 	veil.hide()
 	if skip_combat:return
-	var authored=actor is ImportedFighter and actor.select_staff_motion(false,false,false,true)
+	var lantern=art==game.StaffArts.LANTERN_ART
+	var clip=ImportedFighter.CharterStaff.LANTERN if lantern else ImportedFighter.CharterStaff.GATHER
+	var authored=actor is ImportedFighter and actor.select_staff_clip(clip)
 	if not await combat_wait(actor.pose("cast_windup",.36)):return
 	if not await combat_wait(actor.pose("cast",.20)):return
 	var flash=CombatHeal.new();stage.add_child(flash)
 	var hue=fighters.EquipmentVisuals.staff_core(caster.item)
-	if not await combat_wait(flash.play_staff_flash(actor.socket_position("projectile"),hue)):return
+	var flare=flash.play_staff_flash(actor.socket_position("projectile"),hue)
+	if lantern:flash.name="KindleLightFlash";play_sfx("magic")
+	if not await combat_wait(flare):return
 	if authored:await combat_wait(actor.pose("cast_recover",.38))
 	else:await combat_wait(actor.pose("idle",.20))
 
@@ -5266,7 +5275,7 @@ func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_vi
 	music_mix(false)
 	field_audio.select(tactical_field_ambience())
 	var show_relocation=not origins.is_empty() and not skip_combat
-	refresh_pieces(prior_sight if show_relocation else null)
+	refresh_pieces(prior_sight if not skip_combat else null)
 	if not skip_combat and not previous_map_hp.is_empty():
 		for unit in game.units:
 			if not previous_map_hp.has(unit.id):continue
@@ -5280,6 +5289,9 @@ func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_vi
 				figure.position=map_position(origins[id]);figure.show()
 	var bystanders=prepare_tactical_cut(focal_units,1.0)
 	world.show();pieces.show()
+	if prior_sight!=null and origins.is_empty():
+		if skip_combat:highlight()
+		markers.show()
 	var return_viewport=get_viewport().get_visible_rect().size
 	if home_viewport!=Vector2.ZERO and return_viewport!=home_viewport:
 		camera.fov=tactical_view.fov
@@ -6365,6 +6377,8 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if unit.weapon=="staff":actions=[["Ready","idle"],["Healing preparation","cast_windup"],["Heal","cast"]]
 	if preview_actor is ImportedFighter and preview_actor.has_ward_motion():actions.append(["Ward","cast_ward"])
 	if preview_actor is ImportedFighter and preview_actor.has_gather_motion():actions.append(["Gather light","cast_group"])
+	if preview_actor is ImportedFighter and unit.get("item","")==game.StaffArts.LANTERN_ITEM and preview_actor.player.has_animation(ImportedFighter.CharterStaff.LANTERN):
+		actions.append([game.StaffArts.LANTERN_ART,"cast_lantern"])
 	if unit.weapon in ["sword","axe","lance","bow","magic"] and (not preview_actor is ImportedFighter or preview_actor.poses.has("critical_strike")):actions.insert(4,["Critical cast" if unit.weapon=="magic" else "Critical shot" if unit.weapon=="bow" else "Critical attack","critical_strike"])
 	if preview_actor is ImportedFighter and preview_actor.poses.has("nock"):actions.insert(5,["Nock and shoot","nock"])
 	if preview_actor is ImportedFighter and preview_actor.poses.has("critical_edge_release"):
@@ -6374,7 +6388,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	actions.append_array([["Guard","guard"],["Hit reaction","hit"],["Critical reaction","critical_hit"],["Defeated","down"],["Revival","revive"],["Finishing flourish","victory_flourish"],["Finish","victory"]])
 	if preview_actor is ImportedFighter:actions=actions.filter(func(entry):return entry[1]!="victory_flourish" or preview_actor.poses.has(entry[1]))
 	if not model_spec.is_empty():
-		actions=actions.filter(func(entry):return preview_actor.poses.has(entry[1]) or entry[1] in ["revive","cast_ward","cast_group"] or (model_spec.get("styled",false) and entry[1] in ["critical_windup","critical_hit"]))
+		actions=actions.filter(func(entry):return preview_actor.poses.has(entry[1]) or entry[1] in ["revive","cast_ward","cast_group","cast_lantern"] or (model_spec.get("styled",false) and entry[1] in ["critical_windup","critical_hit"]))
 	if not model_spec.is_empty() or (preview_actor is ImportedFighter and preview_actor.poses.has("evade_recover")):
 		actions.append(["Evasion","evade"])
 	var choice=OptionButton.new();choice.name="PreviewAction";choice.custom_minimum_size.y=42
@@ -7666,7 +7680,7 @@ func cast_group_staff():
 	var previous_hp={}
 	for row in rows:previous_hp[row.unit.id]=row.before
 	var close_up=can_show_exchange(caster,caster)
-	if close_up:await cinematic(caster,caster,[{"group_cast":true}],previous_hp,{},false)
+	if close_up:await cinematic(caster,caster,[{"solo_staff":game.GroupStaff.ART}],previous_hp,{},false)
 	if not skip_combat:
 		await frame_map_action([caster]+rows.map(func(row):return row.unit),map_cue_padding("+12"))
 	var actor=unit_nodes.get(caster.id)
@@ -7711,18 +7725,23 @@ func cast_aimed_staff():
 	for overlay_name in ["LanternTargets","LanternPreviewArea","MapCursor"]:
 		var overlay=markers.get_node_or_null(overlay_name)
 		if overlay!=null:overlay.hide()
-	update_side()
-	await frame_map_action([caster,{"x":tile.x,"y":tile.y}])
+	update_side(before_sight)
+	var close_up=not mirror and ImportedFighter.CharterStaff.LANTERNS.has(CharterArt.identity(caster)) and debug_warden in selected_model_builders() and can_show_exchange(caster,caster)
+	if close_up:await cinematic(caster,caster,[{"solo_staff":art}],{},{},false,before_sight)
+	if not skip_combat:await frame_map_action([caster,{"x":tile.x,"y":tile.y}])
 	var actor=unit_nodes.get(caster.id)
 	if is_instance_valid(actor) and not skip_combat:
-		actor.act_toward(tile,game.pos(caster));map_facings[caster.id]=actor.player.facing
-		await wait_for_map_contact(actor)
+		if not close_up:
+			actor.act_toward(tile,game.pos(caster));map_facings[caster.id]=actor.player.facing
+			await wait_for_map_contact(actor)
 		if not skip_combat:
 			var light=preload("res://scripts/map_heal.gd").new();pieces.add_child(light)
 			var point=map_position(tile)
 			play_sfx("heal")
 			var tint=game.Decoy.TINT if mirror else game.Fog.STAFF_LIGHT
-			await light.cast(map_release_point(actor),point+Vector3.UP*.44,point,true,tint,art).finished
+			var bloom=light.cast(map_release_point(actor),point+Vector3.UP*.44,point,not close_up,tint,art)
+			await combat_wait(bloom)
+			if is_instance_valid(light):light.queue_free()
 	cursor_visible=true;cursor_tile=tile
 	refresh_pieces();show_battle()
 	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])

@@ -199,6 +199,9 @@ func select_staff_motion(binding: bool,reviving=false,warding=false,gathering=fa
  var clip=CharterStaff.REVIVAL if reviving else CharterStaff.BINDING if binding else CharterStaff.CLIP
  if warding:clip=CharterStaff.WARD
  if gathering:clip=CharterStaff.GATHER
+ return select_staff_clip(clip)
+
+func select_staff_clip(clip: String) -> bool:
  if not player.has_animation(clip):return false
  poses.merge(CharterStaff.poses(clip),true)
  return true

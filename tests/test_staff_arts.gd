@@ -46,6 +46,7 @@ func run():
  await verify_latch_staff()
  await verify_rivet_staff()
  await verify_lantern_staff()
+ await verify_charter_lanterns()
  await verify_mirror_staff()
  await verify_tether_staff()
  await verify_ally_transfers()
@@ -585,6 +586,73 @@ func verify_lantern_staff():
  game.start_battle();assert(game.staff_lights.is_empty())
  await Shutdown.dispose(app)
  print("PASS: Kindle light previews unknown ground without revealing units, spends and saves one staff use before its stationary cast, and clears the light at the next player phase")
+
+func verify_charter_lanterns():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-charter-lanterns-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ app.preferences.values.combat="player";app.preferences.values.character_models="revised"
+ app.preferences.values.auto_end=false
+ assert(Drills.start(game,"charter_lanterns",73))
+ var gestures=[]
+ for id in ["recruit_meret","recruit_linnet"]:
+  for promotion in ["","luminary","wayfarer"]:
+   var form=member(game,id).merged({"promotion":promotion},true)
+   var actor=app.make_fighter(form,Vector3.ZERO)
+   assert(actor is Imported and actor.select_staff_clip(StaffMotion.LANTERN))
+   var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+   var hand=rig.find_bone("hand_l")
+   var boots=["foot_l","foot_r"].map(func(bone):return rig.find_bone(bone))
+   actor.player.play(StaffMotion.LANTERN);actor.player.seek(0,true)
+   var home=rig.get_bone_global_pose(hand).origin
+   var feet=boots.map(func(boot):return rig.get_bone_global_pose(boot).origin)
+   for sample in range(12):
+    actor.player.seek(StaffMotion.FINISH*sample/11.0,true);actor.refresh_skeleton()
+    for index in boots.size():assert(rig.get_bone_global_pose(boots[index]).origin.distance_to(feet[index])<.005)
+   assert(rig.get_bone_global_pose(hand).origin.distance_to(home)<.005)
+   actor.player.seek(StaffMotion.RELEASED,true);actor.refresh_skeleton()
+   var release=rig.get_bone_global_pose(hand).origin
+   assert(release.distance_to(home)>.22)
+   if promotion.is_empty():gestures.append(release)
+   actor.queue_free();await process_frame
+ assert(gestures[0].distance_to(gestures[1])>.18)
+
+ for attempt in [["recruit_meret",Vector2i(8,4),false],["recruit_linnet",Vector2i(9,4),true]]:
+  assert(Drills.start(game,"charter_lanterns",73))
+  var caster=member(game,attempt[0]);var aim: Vector2i=attempt[1];var skip: bool=attempt[2]
+  var hidden=game.living("enemy").filter(func(unit):return unit.name=="Gallery bow")[0]
+  assert(not game.Fog.known(game,game.pos(hidden)))
+  app.make_map();app.show_battle();app.click_tile(game.pos(caster))
+  app.side.find_child("OpenLanternStaff",true,false).pressed.emit()
+  app.click_tile(aim);app.activate_map_cursor()
+  var saved=Rules.new(canon.content)
+  assert(saved.load_game(app.save_path)=="battle" and saved.staff_lights==[aim])
+  assert(saved.Wear.remaining(saved,member(saved,caster.id),saved.item_for(caster))==2)
+  var flash_seen=false;var seal_seen=false;var deadline=Time.get_ticks_msec()+7000
+  while app.busy and Time.get_ticks_msec()<deadline:
+   await process_frame
+   if app.busy and app.world.visible:
+    assert(app.markers.get_node("UnscoutedGround").is_visible_in_tree())
+   var flash=app.stage.get_node_or_null("KindleLightFlash/StaffInvocation")
+   if flash!=null:
+    var actors=app.stage.get_children().filter(func(node):return node is Imported)
+    assert(actors.size()==1 and actors[0].poses.cast.clip==StaffMotion.LANTERN)
+    assert(flash.global_position.is_equal_approx(actors[0].socket_position("projectile")))
+    assert(not app.unit_nodes[hidden.id].visible)
+    flash_seen=true
+    if skip:app.skip_combat=true
+   if observed_seal(app,game.StaffArts.LANTERN_ART,aim):
+    seal_seen=true
+    assert(not app.unit_nodes[hidden.id].visible and not app.pieces.has_node("MapHeal/StaffInvocation"))
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  assert(not app.busy and app.world.visible and not app.stage.visible)
+  assert(flash_seen and seal_seen!=skip and app.unit_nodes[hidden.id].visible)
+  assert(app.markers.has_node("StaffLights") and not app.stage.has_node("KindleLightFlash"))
+  assert(game.rewind.use(game) and game.staff_lights.is_empty() and not game.Fog.known(game,game.pos(hidden)))
+ await Shutdown.dispose(app)
+ print("PASS: both Charter Lantern gestures, all six outfits, planted feet, staff-crown light, fog held through the map cue, one saved use, Skip and phase recall")
 
 func verify_mirror_staff():
  var app=load("res://main.tscn").instantiate()

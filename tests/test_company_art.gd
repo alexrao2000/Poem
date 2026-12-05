@@ -591,7 +591,7 @@ func check_tem_recoil(actor,rig: Skeleton3D):
   await actor.pose("hit_recover",.012).finished
   assert(is_zero_approx(bow.cant) and not arrow.visible and rig.get_bone_global_pose(hips).origin.distance_to(ready)<.002)
   await actor.pose("idle",.012).finished
-  assert(arrow.visible and not bow.projectile_spent)
+  assert(not arrow.visible and bow.can_nock(),"Tem returns to ready with an empty bow and an arrow available in his quiver")
  actor.rotation.y=0
 
 func check_jory_strike(actor,rig: Skeleton3D,critical=false):

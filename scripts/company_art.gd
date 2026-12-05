@@ -33,6 +33,7 @@ var face: ShaderMaterial
 var closed=false
 var passing_cut=false
 var staff_motion_id=""
+var staff_lantern=false
 var sable_motion=false
 var tem_motion=false
 var jory_motion=false
@@ -175,7 +176,9 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  arden_uses_estoc=arden_motion and not cut
  arden_uses_lamplight=arden_motion and unit.get("item","")=="lamplight_blade"
  passing_cut=cut and not arden_motion
- if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):staff_motion_id=id
+ if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):
+  staff_motion_id=id
+  staff_lantern=unit.get("item","")=="lantern_staff"
  sable_motion=id=="recruit_sable" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
  tem_motion=id=="recruit_tem" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
  jory_motion=id=="recruit_jory" and unit.get("weapon","")=="lance" and model.has_node("Mount")
@@ -185,7 +188,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rig.add_child(motion)
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
- if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.WARD,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE,WardenRecovery.CLIP]
+ if not staff_motion_id.is_empty():motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.WARD,StaffMotion.LANTERN,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE,WardenRecovery.CLIP]
  if sable_motion:motion.authored_clips=[SableMotion.GUARD,SableMotion.RECOIL,SableMotion.CRITICAL_RECOIL,SableMotion.EVADE,SableMotion.THRUST,SableMotion.THROW,SableMotion.CRITICAL_THROW,SableMotion.CRITICAL,SableMotion.FINISH]
  if tem_motion:
   rig.get_node("WeaponHand/Bow").fit_quiver(rig)
@@ -205,7 +208,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  motion.player=player
  var floor_error=FallFit.apply(player,fall_key)
  if not floor_error.is_empty():return floor_error
- if not staff_motion_id.is_empty():return StaffMotion.configure(player,rig,staff_motion_id)
+ if not staff_motion_id.is_empty():return StaffMotion.configure(player,rig,staff_motion_id,staff_lantern)
  if sable_motion:return SableMotion.configure(player,rig,uses_javelin())
  if tem_motion:return TemMotion.configure(player,rig)
  if jory_motion:return JoryMotion.configure(player,rig,uses_javelin())

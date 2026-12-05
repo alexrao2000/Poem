@@ -7,9 +7,12 @@ func count_cues(value,faces,counts: Dictionary):
 	if value is Array:
 		for entry in value:count_cues(entry,faces,counts)
 	elif value is Dictionary:
-		if value.has("expression") and value.get("speaker","") in Faces.CharterArt.cast:
-			assert(faces.dialogue_expressions[value.speaker].has(value.expression))
-			counts[value.speaker]=int(counts.get(value.speaker,0))+1
+		var speaker=value.get("speaker",value.get("recruit",""))
+		if value.has("expression") and speaker in Faces.CharterArt.cast:
+			assert(faces.dialogue_expressions[speaker].has(value.expression),"%s has no %s portrait"%[speaker,value.expression])
+			var used: Dictionary=counts.get(speaker,{})
+			used[value.expression]=true
+			counts[speaker]=used
 		for entry in value.values():count_cues(entry,faces,counts)
 
 func _initialize():call_deferred("run")
@@ -17,12 +20,13 @@ func run():
 	var faces=Faces.new();var draft=Draft.new();draft.load_roads_between_template()
 	var cues={}
 	count_cues(draft.data.chapters,faces,cues);count_cues(draft.data.bonds,faces,cues)
-	assert(cues.size()==6 and cues.values().all(func(n):return n==4))
+	assert(cues.size()==6)
 	for id in Faces.CharterArt.cast:
 		var plain=faces.get_dialogue_portrait(id)
 		var table=faces.dialogue_expressions[id]
 		assert(table.size()==2)
 		for key in table:
+			assert(cues[id].has(key),"%s never uses their %s portrait"%[id,key])
 			var frame=faces.get_dialogue_portrait(id,key)
 			assert(frame!=plain and frame.region.size==Vector2(724,724))
 			var sheet=frame.atlas.get_image()
@@ -47,5 +51,5 @@ func run():
 	assert(lines[0].expression=="relieved" and lines[0].requires==["lyra"])
 	assert(editor.parse_dialogue(field.text.replace("Ada went back?","She is here."),lines)[0].expression=="relieved")
 	editor.queue_free();await process_frame
-	print("PASS: twelve painted expressions, transparent sheet gutters, twenty-four campaign and friendship cues, expression selection and dialogue text round trip")
+	print("PASS: twelve painted expressions used in campaign dialogue, transparent sheet gutters, expression selection and dialogue text round trip")
 	quit()

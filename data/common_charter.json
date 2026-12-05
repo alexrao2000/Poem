@@ -911,7 +911,7 @@
           {"id": "return_manifest", "members": ["recruit_sable", "recruit_jory"], "lines": [
             {"speaker": "recruit_jory", "text": "The pilots want a return manifest before they untie. They left me a column for officers and one for cargo."},
             {"speaker": "recruit_sable", "text": "At Lowwater I counted a sail as cargo. A girl came out from under it when we reached the landing. She’d been sent off two boats because her name wasn’t on the levy roll."},
-            {"speaker": "recruit_jory", "expression": "somber", "text": "Give me the back of the sheet. I’ll ask who’s coming home before I ask what they’re carrying."}
+            {"speaker": "recruit_jory", "expression": "concerned", "text": "Give me the back of the sheet. I’ll ask who’s coming home before I ask what they’re carrying."}
           ]}
         ],
         "tactical_brief": "Hold the lamp while the east piers come under attack. The pilots honor one sealed order. Spend it at the chain desk to turn back the South quay boarder, or at the outer post to recall the Outer cutter crew. The kiln’s delivery book delays the Contract swords from enemy phase three to five and sends them around to the east gangway.",
@@ -1826,7 +1826,7 @@
           {"id": "stretcher_plank", "members": ["recruit_meret", "recruit_linnet"], "lines": [
             {"speaker": "recruit_linnet", "text": "The mill asked for bandages on the east bank. Last month I carried a man the length of the race because we couldn’t get his litter round the winch."},
             {"speaker": "recruit_meret", "text": "Look where the cart lane comes down to the water. Could you get a board over there? It needs to take the two of us and somebody who can’t stand."},
-            {"speaker": "recruit_linnet", "expression": "resolute", "text": "The wheelwright has a beam drying under the shed. I’ll send her the width of the litter. She can tell us where to set our feet."}
+            {"speaker": "recruit_linnet", "expression": "somber", "text": "The wheelwright has a beam drying under the shed. I’ll send her the width of the litter. She can tell us where to set our feet."}
           ]}
         ],
         "tactical_brief": "Hold the writing room for eight enemy phases, or give all three readings and hold through an enemy phase. With Field ferries and Escort civilians on, an ally at the annex skiff can take Nessa around the guarded footbridge. Cover her last steps to the annex. Two bridges and the north road reach the compositor’s yard. With Raids on supply posts on, secure the spare type before enemy phase five.",
