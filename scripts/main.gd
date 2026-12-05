@@ -5301,7 +5301,23 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			actor.pose("idle",.12);who.pose("idle",.12)
 			director.subjects.erase(who)
 			director.support_active=false;caption.hide()
-	if not finished_exchange:
+	if not lunge_origins.is_empty() and not skip_combat:
+		banner.dismiss(.16)
+		caption.show_line("LUNGE","finish")
+		director.crossing_active=true
+		var lane_view=director.shot(actor.position,defender.position,"lunge",false,mounted,.20)
+		if await combat_wait(lane_view):
+			var crossing=CombatSupportMotion.lunge(stage,actor,defender,mounted)
+			if await combat_wait(crossing):
+				for id in lunge_origins:
+					var visual=unit_nodes.get(id)
+					if is_instance_valid(visual):
+						var former: Vector2i=lunge_origins[id]
+						var landing: Vector2i=lunge_origins[b.id if id==a.id else a.id]
+						visual.face_toward(former,landing)
+						map_facings[id]=visual.player.facing
+				await combat_pause(.18)
+	elif not finished_exchange:
 		director.shot(actor.position,defender.position,"wide",ranged,mounted,.2)
 		if not skip_combat:
 			var exposed_name=events[-1].get("exposed_name","")
@@ -5314,8 +5330,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	banner.dismiss(.12);caption.hide()
 	await suspend_combat_arena(veil,arena_context,old_lighting,[actor,defender])
 	banner.queue_free();caption.queue_free()
-	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,origins,prior_sight if not origins.is_empty() else null,map_defeat)
-	if not lunge_origins.is_empty():await present_lunge(lunge_origins)
+	var map_origins=origins if lunge_origins.is_empty() else {}
+	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,map_origins,prior_sight if not map_origins.is_empty() else null,map_defeat)
+	if not lunge_origins.is_empty() and not skip_combat:show_notice("Lunge · Fighters exchanged squares.")
 	if not retreat.is_empty():await present_enemy_retreat(retreat,prior_sight)
 	if show_casualties:await present_casualties(events)
 	announce_broken_gear(events)

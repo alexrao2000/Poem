@@ -24,6 +24,8 @@ Adjacent support strikes keep the lead, supporter and defender in the same shot.
 
 A partner guard has its own camera angle. The partner steps across the attack lane and braces before the enemy releases. The camera keeps the attacker, the guard and the protected ally in view. At Mill Gate, the Mill watch’s spear touches Sable’s raised shield, then she steps clear for Lyra’s follow-up.
 
+A successful Lunge finishes with a raised shot of both fighters. The defender starts to give ground, then the attacker passes in a separate lane. Riders use a wider pass and keep their ground-driven gait. The health plates clear after the final strike, and the tactical view returns on the exchanged squares. Quick Map shows the same exchange with sprites.
+
 From the project root, run the capture script in graphical Godot. Optional names after the output directory select a subset of the starters.
 
 ```sh

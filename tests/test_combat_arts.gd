@@ -4,6 +4,7 @@ const Forecast=preload("res://scripts/battle_forecast.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Experiments=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
+const CombatDirector=preload("res://scripts/combat_camera.gd")
 func _initialize():call_deferred("run")
 
 func run():
@@ -222,5 +223,46 @@ func check_lunge():
   await process_frame
  assert(not app.busy and saw_slide and app.unit_nodes[sable.id].position.is_equal_approx(app.map_position(stair)))
  assert(game.can_attack(game.at(Vector2i(11,3)),guard))
+ var result=JSON.parse_string(JSON.stringify(game.save_data("battle")))
+ for skip in [false,true]:
+  assert(game.restore_save(start)=="battle")
+  game.rng.seed=winning_seed
+  await check_lunge_cut(app,game,approach,stair,skip)
+  var observed=JSON.parse_string(JSON.stringify(game.save_data("battle")))
+  assert(observed==result,"Different saved fields: %s"%[result.keys().filter(func(key):return observed.get(key)!=result[key])])
  await Shutdown.dispose(app)
  print("PASS: Lunge trades the stair squares after a damaging exchange, preserves rolls and wear, supports enemy cover-seeking, saves before movement and rewinds the positions")
+
+func check_lunge_cut(app,game,approach: Vector2i,stair: Vector2i,skip: bool):
+ app.preferences.values.combat="all"
+ app.preferences.values.character_models="revised"
+ app.make_map();app.show_battle()
+ var attacker_id=game.at(approach).id;var defender_id=game.at(stair).id
+ app.click_tile(approach);app.click_tile(stair)
+ app.side.get_node("ChooseLunge").pressed.emit()
+ app.player_attack()
+ var crossed=false;var lanes=false;var skipped=false;var screen_side=0.0
+ var until=Time.get_ticks_msec()+16000
+ while app.busy and Time.get_ticks_msec()<until:
+  var directors=app.stage.get_children().filter(func(node):return node is CombatDirector)
+  var caption=app.ui.get_node_or_null("CombatCaption")
+  if app.stage.visible and not directors.is_empty() and directors[0].crossing_active and caption!=null and caption.visible:
+   var pair=directors[0].subjects
+   var lead: Node3D=pair[0];var other: Node3D=pair[1]
+   if is_zero_approx(screen_side):screen_side=signf(other.position.x-lead.position.x)
+   assert(caption.text=="LUNGE")
+   var viewport=app.camera.get_viewport().get_visible_rect()
+   for fighter in pair:
+    assert(viewport.has_point(app.camera.unproject_position(fighter.position+Vector3.UP*.95)))
+   if lead.position.z>.18 and other.position.z<-.18:
+    assert(lead.position.distance_to(other.position)>1.0)
+    lanes=true
+    if skip and not skipped:app.request_combat_skip();skipped=true
+   if screen_side*(lead.position.x-other.position.x)>.40:crossed=true
+  if app.world.visible and is_instance_valid(app.battle_hint):
+   assert(not app.battle_hint.text.contains("Skip lunge"))
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  await process_frame
+ assert(not app.busy and lanes and (skipped if skip else crossed))
+ assert(app.unit_nodes[attacker_id].position.is_equal_approx(app.map_position(stair)))
+ assert(app.unit_nodes[defender_id].position.is_equal_approx(app.map_position(approach)))

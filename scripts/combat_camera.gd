@@ -37,6 +37,7 @@ var mounted_pair=false
 var staff_exchange=false
 var support_active=false
 var guard_active=false
+var crossing_active=false
 var subject_coverage=Vector2.ONE
 
 func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false):
@@ -118,6 +119,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  if support_active:return support_frame(attacker,defender,phase,mounted)
  if phase in ["charge_approach","charge_windup","charge_impact"]:
   return charge_frame(attacker,defender,phase)
+ if phase=="lunge":
+  var aim=(attacker+defender)*.5+Vector3.UP*(1.18 if mounted else .90)
+  var radius=maxf(6.10 if mounted else 4.65,attacker.distance_to(defender)*1.35)
+  return {"anchor":aim+Vector3(signf(defender.x-attacker.x)*radius*.21,1.38 if mounted else 1.20,radius),"focus":aim,"lens":44.0}
  if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
   return staff_frame(attacker,defender,phase,mounted)
@@ -458,12 +463,13 @@ static func anchor_for_view(shot_anchor: Vector3, shot_focus: Vector3, viewport_
  return shot_focus+(shot_anchor-shot_focus)*(viewport_size.y*MIN_SHOT_ASPECT/viewport_size.x)
 
 func fit_combat_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
- var keep_group=support_active or guard_active
+ var keep_group=support_active or guard_active or crossing_active
  if not (keep_archery_pair or staff_exchange or keep_group) or viewport_size.x<=0 or viewport_size.y<=0:return shot_anchor
  var axes=Basis.looking_at(focus-shot_anchor,Vector3.UP)
  var horizontal=tan(deg_to_rad(lens*.5))*viewport_size.aspect()*PAIR_SAFE_WIDTH
  var left=axes.z-axes.x/horizontal;var right=axes.z+axes.x/horizontal
  var extent=Vector3(1.49,1.48,.47) if mounted_pair else Vector3(.88,1.04,.40)
+ if crossing_active and mounted_pair:extent.z=1.38
  if staff_exchange:extent=Vector3(1.49,1.48,.67) if mounted_pair else Vector3(1.05,1.13,.66)
  var pullback=0.0
  for index in subjects.size():
