@@ -8,7 +8,23 @@
   },
   "first_level": {
     "outro": "The clasp comes loose. The Binder tears out the last leaf and takes the company with it.",
-    "tactical_brief": "Farther north, the engraver’s well lights the upper bank for two turns. Look for the longbow before crossing. Draw a door through the lower wall to reach the crooked well. The Rubric guard can erase the straight north road. Beyond the fold, two wells share blue ink. The index has its own supply."
+    "tactical_brief": "The engraver’s road lights the upper bank for two turns. The Rubric guard can erase the straight north road. Draw a door to reach the crooked well, or scout the binding shelter to paint a covered route south. Beyond the fold, two wells share blue ink. The index has its own supply."
+  },
+  "binding_well": {
+    "id": "binding_ink",
+    "position": [13, 18],
+    "floodgate": {
+      "direction": "east",
+      "length": 3,
+      "ink_pigment": "Copper",
+      "sheltered": true,
+      "scout_landing": true,
+      "light_radius": 3
+    },
+    "lines": [
+      {"speaker": "narrator", "text": "The brush follows the light across the river. Copper folds rise beside the shelter. Behind its chimney, something shifts in the wash."},
+      {"speaker": "lyra", "text": "Keep low on the road. We can restock at the shelter once we clear the bank."}
+    ]
   },
   "engravers_well": {
     "id": "engravers_well",

@@ -61,6 +61,11 @@ const FOLIO_ENGRAVER={"id":"folio_engravers_well","title":"The engraver’s shor
  "rules":"The Unwritten Road · Oren is at the engraver’s well. The Upper margin watch is out of sight across the river.",
  "steps":"Preview Draw an ink road, then paint it to reveal the longbow. Cross while the ink holds, or leave the road empty for two turns to watch it disappear. Press I to read the last sighting."}
 const ENGRAVER_PLACEMENT={"lyra":Vector2i(12,3),"oren":Vector2i(13,4),"sera":Vector2i(13,5),"ivo":Vector2i(12,5)}
+const FOLIO_BINDING_LIGHT={"id":"folio_binding_light","title":"Light across the binding","chapter":0,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","scouting_reports","tactical_rewind"],
+ "rules":"The Binder’s Folio · Oren has a brush, but he needs a scout to show him where the stroke should land.",
+ "steps":"Select Oren to inspect the well. Move Sera to (13, 17), or have Ivo raise his lantern. Then select Oren and draw the road to the binding shelter. The guard comes into view when the road reaches the far bank."}
+const BINDING_PLACEMENT={"lyra":Vector2i(12,19),"oren":Vector2i(13,18),"sera":Vector2i(12,16),"ivo":Vector2i(12,18)}
 const FOLIO_BLUE_INK={"id":"folio_blue_ink","title":"The last blue ink","chapter":0,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","tactical_rewind"],
  "rules":"The Unwritten Road · Both blue wells feed from the same supply. Drawing at one closes the other for the rest of the battle.",
@@ -278,6 +283,7 @@ static func choices(game) -> Array:
   if has_crooked_well(game):setups.append(FOLIO_CROOKED)
   if has_paper_door(game):setups.append(FOLIO_DOOR)
   if has_engravers_well(game):setups.append(FOLIO_ENGRAVER)
+  if has_binding_well(game):setups.append(FOLIO_BINDING_LIGHT)
   if has_shared_ink(game):setups.append(FOLIO_BLUE_INK)
   if has_margin_engraver(game):setups.append(FOLIO_ESCORT)
   if has_fading_ink(game):setups.append(FOLIO_FADE)
@@ -358,6 +364,15 @@ static func has_engravers_well(game) -> bool:
  return level.site_scenes.any(func(site):
   var gate=site.get("floodgate",{})
   return site.id=="engravers_well" and game.Winch.point(site.position)==ENGRAVER_PLACEMENT.oren and gate.get("ink_turns",0)==2 and gate.get("light_radius",0)>=4)
+
+static func has_binding_well(game) -> bool:
+ var level: Dictionary=game.authored_chapters[0]
+ if level.get("field_setting","")!="storybook" or level.deployment!=4:return false
+ if not BINDING_PLACEMENT.keys().all(func(id):return game.recruit_templates.get(id,{}).get("join",99)==0):return false
+ var bounds=Rect2i(Vector2i.ZERO,Vector2i(level.map[0].length(),level.map.size()))
+ if not BINDING_PLACEMENT.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ return level.site_scenes.any(func(site):
+  return site.id=="binding_ink" and game.Winch.point(site.position)==BINDING_PLACEMENT.oren and site.get("floodgate",{}).get(game.Winch.SCOUT_LANDING,false))
 
 static func has_shared_ink(game) -> bool:
  if not has_crooked_well(game):return false
@@ -454,7 +469,7 @@ static func has_rewrite_well(game) -> bool:
  return level.site_scenes.any(func(site):return site.id=="blotted_line" and game.Winch.rewritable(level,site))
 
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_PAIRED_DOOR,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_PAIRED_DOOR,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if id==FOLIO_OPENING_FORK.id and not has_opening_ink_fork(game):return false
  if id==FOLIO_REWRITE.id and not has_rewrite_well(game):return false
  if matches.is_empty():return false
@@ -462,6 +477,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_CROOKED.id and not has_crooked_well(game):return false
  if id==FOLIO_DOOR.id and not has_paper_door(game):return false
  if id==FOLIO_ENGRAVER.id and not has_engravers_well(game):return false
+ if id==FOLIO_BINDING_LIGHT.id and not has_binding_well(game):return false
  if id==FOLIO_BLUE_INK.id and not has_shared_ink(game):return false
  if id==FOLIO_FORK.id and not has_forked_ink(game):return false
  if id==FOLIO_TIDE.id and not has_ink_tide(game):return false
@@ -1061,7 +1077,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    if order.ready and not game.equip(member,order.item):return false
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
- if setup in FOLIO_SETUPS or id in [FOLIO_RUNNER.id,FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
+ if setup in FOLIO_SETUPS or id in [FOLIO_RUNNER.id,FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BINDING_LIGHT.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
  if id in [FOLIO_COVER.id,FOLIO_PAIRED_DOOR.id]:game.deployed.assign(COVER_COMPANY.keys())
  if id=="needle_catwalk_fog":game.deployed.assign(NEEDLE_SCOUTS.keys())
  if id=="lantern_staff":
@@ -1353,9 +1369,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=positions.get(unit.id,positions.get(unit.name,game.pos(unit)))
    unit.x=tile.x;unit.y=tile.y
   game.rewind.begin_phase(game)
- elif id==FOLIO_ENGRAVER.id:
+ elif id in [FOLIO_ENGRAVER.id,FOLIO_BINDING_LIGHT.id]:
+  var positions=ENGRAVER_PLACEMENT if id==FOLIO_ENGRAVER.id else BINDING_PLACEMENT
   for unit in game.living("player"):
-   var tile=ENGRAVER_PLACEMENT[unit.id];unit.x=tile.x;unit.y=tile.y
+   var tile=positions[unit.id];unit.x=tile.x;unit.y=tile.y
   game.rewind.begin_phase(game)
  elif id==FOLIO_BLUE_INK.id:
   for unit in game.living("player"):

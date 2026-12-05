@@ -2098,6 +2098,14 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
     bend.name="EditorInkRoadBend"
     bend.tooltip_text="Adds one sideways tile halfway across the river, measured from the direction of the stroke."
     field_label(panel,"Road shape",bend)
+    var scout=CheckButton.new();scout.name="EditorInkScoutLanding";scout.text="Scout landing before painting"
+    scout.button_pressed=gate.get(Draft.Rules.Winch.SCOUT_LANDING,false)
+    scout.tooltip_text="When fog is active, the company must see the destination bank to paint a road toward it."
+    scout.toggled.connect(func(enabled):
+     if enabled:gate[Draft.Rules.Winch.SCOUT_LANDING]=true
+     else:gate.erase(Draft.Rules.Winch.SCOUT_LANDING)
+     changed())
+    panel.add_child(scout)
     var light=spin(gate.get("light_radius",0),0,Draft.Rules.Fog.SIGNAL_MAX,func(value):
      if value==0:
       gate.erase("light_radius")

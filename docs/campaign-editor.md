@@ -94,6 +94,8 @@ Enable **Offer a forward approach** on an opening battlefield consequence to giv
 
 Set **Far-bank light radius** on a storybook ink road to reveal the landing and its surroundings after the crossing is painted. Set it to zero to light only the crossing and landing. **Turns of far-bank light** gives the wider light a deadline independent of the crossing. Enter zero to keep the wider light as long as the road is open. Enable fog support on the battlefield and **Fog and scouting** in Rules. The north well in **The Unbound Cover** lights its bank for one turn, while the south well keeps its light.
 
+Enable **Scout landing before painting** to keep the road unavailable while fog hides its destination. Either bank can supply the sight needed for a two-sided well. The condition uses shared sight from allies and light sources, and applies while **Fog and scouting** is on. The binding well on the first Folio map uses it.
+
 Enable **Fold paper cover along the road** on an inkwell to give grounded units on the painted span Cover 2 and Avoid +10. Both armies gain the protection and use the span at the usual movement cost.
 
 Set **Turns before ink fades** to make a painted crossing temporary. Zero keeps the ink in place. The span and its light disappear at the start of the specified player turn if the road is clear. Units, downed allies, civilians, and an undelivered dispatch can hold the span open until the next turn. Any ally can redraw it at the well. The north nib in chapter two of **The Binder’s Folio** gives the company two turns of light.

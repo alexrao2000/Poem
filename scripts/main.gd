@@ -1284,6 +1284,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.battle_revisions=folio.folio_opening_revisions(binders_folio_template.content.chapters[0],true)
 		binders_folio_template.content.prior_charter_signatures.push_front("bf01cbf1564c769a49a5ada940536b4c135702a7f152c25663770bac18c007b0")
 		binders_folio_template.content.prior_charter_signatures.push_front("8bb52604a8560179193be6f44f956c5e7b7fd80429af7133d68904aa5ecc7d7b")
+		binders_folio_template.content.prior_charter_signatures.push_front("a6b61f1b3d1ec6b725a8a5d41c79ebf012b899e9f612d779ba0102a92aac70e5")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -3744,7 +3745,7 @@ func add_crossing_command(floodgate: Dictionary):
 	var ink=game.info().get("field_setting","")==scenery.Storybook.SETTING
 	var repaint=game.site_scene_token(floodgate) in game.story_seen
 	var linked=floodgate.floodgate.has("raises")
-	var problem=game.Winch.opening_problem(game,floodgate)
+	var problem=game.Winch.opening_problem(game,floodgate,game.pos(selected))
 	var branching=ink and not game.Winch.branches_at(game.info(),floodgate).is_empty()
 	var rewrite=game.Winch.rewrite_source(game,floodgate)
 	var label=("Redraw ink road" if repaint else "Draw an ink road") if ink else "Switch the decks" if linked else "Lower the floodgate deck"
@@ -3752,6 +3753,10 @@ func add_crossing_command(floodgate: Dictionary):
 	if not rewrite.is_empty():label="Redirect ink "+floodgate.floodgate.direction
 	var lever=button_in(side,label,lower_floodgate.bind(floodgate.id),busy or not problem.is_empty())
 	lever.name="PaintInk_"+floodgate.id if branching else "LowerFloodgate"
+	if problem==game.Winch.LANDING_IN_FOG:
+		lever.text="Scout landing first" if not branching else "Scout "+floodgate.floodgate.direction+" landing"
+		lever.tooltip_text=problem
+		return
 	lever.tooltip_text="Spend this action to lay a %d-tile crossing. Both armies can use it."%game.Winch.water_span(floodgate).size()
 	if linked:lever.tooltip_text+="\nLifts the copper-marked crossing." if problem.is_empty() else "\n"+problem
 	if floodgate.floodgate.has("ink_supply"):

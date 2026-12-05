@@ -225,7 +225,8 @@ func inspect(game,point: Vector2i,selected=null):
    var label=site.floodgate.direction.capitalize()
    var traits=PackedStringArray()
    if site.floodgate.get("sheltered",false):traits.append("Cover")
-   if limited:
+   if limited and game.Winch.landing_in_fog(game,site,point):traits.append("Scout landing first")
+   elif limited:
     var reveal=game.Fog.ink_road_preview(game,site,bounds,seen)
     traits.append("%d newly scouted"%reveal.size())
    if not traits.is_empty():dialogue.text+="\n%s · %s"%[label," · ".join(traits)]
@@ -241,10 +242,13 @@ func inspect(game,point: Vector2i,selected=null):
    var obstruction=game.Winch.raising_problem(game,crossing)
    dialogue.text+="\n"+("Lifts the copper-marked deck" if obstruction.is_empty() else obstruction)
   if folio and not game.Winch.rewrite_source(game,crossing).is_empty():
-   var obstruction=game.Winch.opening_problem(game,crossing)
+   var obstruction=game.Winch.opening_problem(game,crossing,point)
    dialogue.text="Redirect ink "+gate.direction+" · Costs one action\n"+("Closes the current road" if obstruction.is_empty() else obstruction)
+  var landing_in_fog=game.Winch.landing_in_fog(game,crossing,point)
   var ink_radius=int(gate.get("light_radius",0))
-  if limited and folio and not ink_spent:
+  if landing_in_fog and game.Winch.rewrite_source(game,crossing).is_empty():
+   dialogue.text+="\n"+game.Winch.LANDING_IN_FOG
+  if limited and folio and not ink_spent and not landing_in_fog:
    signal_preview=game.Fog.ink_road_preview(game,crossing,bounds,seen)
    var reach="Lights both banks" if game.Winch.has_return_well(crossing) else "Lights far bank" if ink_radius>0 else "Lights road and landing"
    var count=signal_preview.size()
@@ -253,7 +257,7 @@ func inspect(game,point: Vector2i,selected=null):
   if limited and folio and gate.has("light_turns"):dialogue.text+="\nExtra light fades on turn %d"%(game.turn+int(gate.light_turns))
   if folio and gate.get("sheltered",false):dialogue.text+="\nCover for grounded units"
   if gate.has("ink_supply"):
-   if ink_spent:dialogue.text=game.Winch.opening_problem(game,crossing)
+   if ink_spent:dialogue.text=game.Winch.opening_problem(game,crossing,point)
    elif game.site_scene_token(crossing) not in game.story_seen:dialogue.text+="\n"+gate.ink_supply+" · One road from these wells"
  dialogue.visible=not events.is_empty() or not gates.is_empty() or not reflector.is_empty() or not paper_passage.is_empty()
  if known:

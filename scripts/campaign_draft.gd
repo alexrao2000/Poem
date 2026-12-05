@@ -381,6 +381,7 @@ func load_binders_folio_template():
  first.level.site_scenes.append(folio.crooked_well)
  first.level.site_scenes.append(folio.paper_door)
  first.level.site_scenes.append(folio.engravers_well)
+ first.level.site_scenes.append(folio.binding_well)
  first.level.site_scenes.append_array(folio.shared_wells)
  add_folio_opening_crossing(first.level,opening_crossing)
  first.level.tactical_brief=opening_crossing.fork_brief+" "+first.level.tactical_brief
@@ -925,6 +926,7 @@ func site_scenes_valid(scenes) -> bool:
    if gate.has("ink_turns") and not integer(gate.ink_turns,1,Rules.Winch.MAX_INK_TURNS):return false
    if not gate.get("return_well",false) is bool:return false
    if not gate.get("sheltered",false) is bool:return false
+   if not gate.get(Rules.Winch.SCOUT_LANDING,false) is bool:return false
    if not gate.get(Rules.Winch.REWRITE,false) is bool:return false
    if gate.has("ink_supply") and (not valid_text(gate.ink_supply,40) or gate.ink_supply.strip_edges().is_empty()):return false
    if gate.has("ink_pigment") and gate.ink_pigment not in Rules.Winch.INK_PIGMENTS:return false
@@ -1327,6 +1329,8 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    var control=Rules.Winch.point(site.position)
    if site.floodgate.has("light_radius") and (not folio or not Rules.Fog.supports_fog(level)):
     return "Far-bank light needs a storybook battlefield with fog support."
+   if site.floodgate.get(Rules.Winch.SCOUT_LANDING,false) and (not folio or not Rules.Fog.supports_fog(level)):
+    return "Scouted landings need a storybook battlefield with fog support."
    if site.floodgate.has("ink_turns") and not folio:return "Only storybook ink roads can fade."
    if site.floodgate.has("jog") and not folio:return "Only storybook ink roads can bend."
    if site.floodgate.has("ink_pigment") and not folio:return "Only storybook ink roads use a pigment."

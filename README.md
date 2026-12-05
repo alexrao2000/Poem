@@ -147,6 +147,8 @@ Enable **Paper runners** under **Battlefield rules** to fold a scout out of the 
 
 The engraver’s well at (13, 4) on the first page gives the company a route above the Red ink keeper. Painting from the well reveals the Upper margin watch and keeps the landing lit for two turns. If sight falls away, the field map keeps the watch’s last reported position. The mark beside the well turns up again on the next page. Try **The engraver’s shortcut** in Debug to start with Oren beside the brush.
 
+At the southern binding well (13, 18), take a Ranger to the riverbank or raise a lantern to bring the landing into sight. Another unit can then paint a covered copper road to the binding shelter. Its light exposes the nearby Gutter guard, and the shelter refills tonics. **Light across the binding** in Debug starts with Oren at the well.
+
 On the first page, the two blue wells share one supply. Use the upper well to reveal the clasp approach for two turns, or the lower well to lay a permanent road below the index. The first road painted commits the ink to that well. If the upper road fades, it can be redrawn at the same well. The index well still has its own ink. **The last blue ink** in Debug starts with an ally at each blue well.
 
 On the first page, scout below the paper wall to find the middle inkwell. Inspect the paper-door well to see the dashed passage and its landing. Hover over **Draw a door** or give it keyboard focus to check the ground it will uncover. Enemies there stay hidden until the wall folds. Past the door, the middle inkwell paints a four-tile bend and lights the sheltered far bank. Enable Debug mode and choose **The crooked line** to try the bend with Oren already at its well.

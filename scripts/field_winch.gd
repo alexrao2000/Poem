@@ -14,6 +14,8 @@ const RAISED_PREFIX="deck_raised_"
 const RAISED_ANGLE=1.39
 const TWO_SIDED_DOOR="two_sided_door"
 const REWRITE="rewrite_ink"
+const SCOUT_LANDING="scout_landing"
+const LANDING_IN_FOG="Scout the landing with a Ranger or lantern before painting."
 
 static func point(coords: Array) -> Vector2i:
  return Vector2i(coords[0],coords[1])
@@ -176,13 +178,20 @@ static func ink_spent_elsewhere(game,site: Dictionary) -> bool:
  return game.info().get("site_scenes",[]).any(func(other):
   return other.id!=site.id and other.get("floodgate",{}).get("ink_supply","")==supply and game.site_scene_token(other) in game.story_seen)
 
-static func opening_problem(game,site: Dictionary) -> String:
- var source=rewrite_source(game,site)
- if not source.is_empty():return crossing_clearance(game,water_span(source),true)
+static func landing_in_fog(game,site: Dictionary,from: Vector2i) -> bool:
+ if not site.floodgate.get(SCOUT_LANDING,false) or not game.Fog.active(game):return false
+ var bank=far_bank(site)
+ var landing=point(site.position) if from==bank else bank
+ return not game.Fog.known(game,landing)
+
+static func opening_problem(game,site: Dictionary,from: Vector2i) -> String:
  if ink_spent_elsewhere(game,site):
   if branches_at(game.info(),site).any(func(branch):return game.site_scene_token(branch) in game.story_seen):
    return "This well’s ink has already been used on the other road."
   return "%s went to another well."%site.floodgate.ink_supply
+ if landing_in_fog(game,site,from):return LANDING_IN_FOG
+ var source=rewrite_source(game,site)
+ if not source.is_empty():return crossing_clearance(game,water_span(source),true)
  return raising_problem(game,site)
 
 static func branches_at(level: Dictionary,site: Dictionary) -> Array:
@@ -332,7 +341,7 @@ static func controls(game,unit: Dictionary) -> Array:
 
 static func lower(game,unit: Dictionary,route_id="") -> Dictionary:
  var site=control(game,unit,route_id)
- if site.is_empty() or not opening_problem(game,site).is_empty():return {}
+ if site.is_empty() or not opening_problem(game,site,game.pos(unit)).is_empty():return {}
  var source=rewrite_source(game,site)
  if not source.is_empty():
   close_ink_road(game,source)
