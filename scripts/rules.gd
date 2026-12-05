@@ -877,6 +877,10 @@ func movement_path(unit: Dictionary,destination: Vector2i,probe=false) -> Array:
 	var occupant=at(destination)
 	if destination!=start and occupant!=null:
 		if not probe or friendly(occupant,unit) or Fog.known(self,destination):return []
+	return path_from_costs(unit,destination,costs)
+
+func path_from_costs(unit: Dictionary,destination: Vector2i,costs: Dictionary) -> Array:
+	var start=pos(unit)
 	var path=[destination];var point=destination
 	while point!=start:
 		var cost=travel_cost(unit,terrain(point))
@@ -914,7 +918,7 @@ func field_move(unit: Dictionary,destination: Vector2i) -> Dictionary:
 			break
 	var cost=0
 	for point in path.slice(1):cost+=travel_cost(unit,terrain(point))
-	commit_movement(unit,path.back(),cost)
+	commit_movement(unit,path.back(),cost,Skills.mount_can_charge(self,unit) and Skills.straight_run(path))
 	if stopped:unit.acted=true
 	var march={"path":path,"stopped":stopped}
 	if not passed.is_empty():march.passed=passed
@@ -934,17 +938,20 @@ func move_unit(u: Dictionary,destination: Vector2i) -> bool:
 	if destination!=pos(u) and at(destination)!=null:return false
 	var costs=reachable(u)
 	if not costs.has(destination):return false
-	commit_movement(u,destination,costs[destination])
+	var charge_run=Skills.mount_can_charge(self,u) and Skills.straight_run(path_from_costs(u,destination,costs))
+	commit_movement(u,destination,costs[destination],charge_run)
 	return true
 
-func commit_movement(u: Dictionary,destination: Vector2i,cost: int) -> void:
+func commit_movement(u: Dictionary,destination: Vector2i,cost: int,charge_run: bool) -> void:
 	if trials.flags.canto and u.team=="player" and Riding.mounted(u):u.ride_cost=cost
+	if charge_run:u.charge_run=true
+	else:u.erase("charge_run")
 	u.move_origin=[u.x,u.y];u.x=destination.x;u.y=destination.y;u.moved=true
 	DeathDoor.synchronize(self,u)
 
 func undo_move(u: Dictionary) -> bool:
 	if action_saves or not can_act(u) or not u.has("move_origin"):return false
-	u.erase("ride_cost");u.x=u.move_origin[0];u.y=u.move_origin[1];u.moved=false;u.erase("move_origin")
+	u.erase("ride_cost");u.erase("charge_run");u.x=u.move_origin[0];u.y=u.move_origin[1];u.moved=false;u.erase("move_origin")
 	DeathDoor.synchronize(self,u)
 	return true
 
@@ -1052,7 +1059,7 @@ func begin_hostile_phase():
 	bring_in_enemy_waves()
 	for u in living("enemy"):
 		Wear.draw_spare(self,u)
-		u.erase("assisted_strike");u.acted=Press.part(u) or reserve_waiting(u);u.moved=false;u.erase("move_origin")
+		u.erase("assisted_strike");u.erase("charge_run");u.acted=Press.part(u) or reserve_waiting(u);u.moved=false;u.erase("move_origin")
 
 func can_attack(a: Dictionary,b: Dictionary,discord=false) -> bool:
 	if Press.part(a):return false
@@ -1071,7 +1078,7 @@ func combat_defense(unit: Dictionary,magical: bool) -> int:
 	if unit.get("field_lesson","")=="ward":ward+=4
 	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
 
-func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,discord=false,use_encircle=false,strike_range=-1,vengeance=-1) -> Dictionary:
+func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,discord=false,use_encircle=false,strike_range=-1,vengeance=-1,followup_shift=0) -> Dictionary:
 	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a) else {}
 	var cost=int(art.get("cost",0))
 	if vengeance<0:
@@ -1111,7 +1118,10 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 		var affordable=maxi(0,(int(a.hp)-cost-1)/cast_cost)
 		available=affordable if available<0 else mini(available,affordable)
 	var opening=group if available<0 else mini(group,available)
-	var faster=attack_speed(a)-attack_speed(b)>=4
+	var charge=0
+	if effective_range==1 and strike_range<0 and not use_art and not use_encircle and a.team!=b.team and Skills.charge_target(self,a)==pos(b):
+		charge=Skills.CHARGE_SPEED
+	var faster=attack_speed(a)-attack_speed(b)+charge+followup_shift>=4
 	var stand_fast=not faster and a.team!=phase and a.job=="Knight" and not a.get("moved",false) and a.hp*2>a.max_hp and Skills.known(self,a,"stand_fast") and can_attack(a,b)
 	var defender=b if a.team==phase else a
 	var measured_guard=a.team!=b.team and (a.team==phase or b.team==phase) and Skills.measured_guard_ready(self,defender)
@@ -1132,6 +1142,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if magic_edge:form.edge_spell=edge_spell
 	if far_guard:form.far_guard=true
 	if vengeance>0:form.vengeance=vengeance
+	if charge>0:form.charge_speed=charge
 	if commanded:form.command_hit=Command.HIT
 	if distance_to_target>int(item.max_range) and distance_to_target==long_sight_range(a):
 		form.long_sight=distance_to_target
@@ -1156,6 +1167,9 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if b.team=="enemy" and not Press.part(b) and not discord and not form.has("support") and not form.has("encircle") and Skills.second_wind_ready(self,a):
 		form.second_wind=true
 	return form
+
+func counter_forecast(lead: Dictionary,defender: Dictionary,attack: Dictionary,discord=false) -> Dictionary:
+	return forecast(defender,lead,false,not discord,discord,false,-1,-1,-int(attack.get("charge_speed",0)))
 
 func weapon_hit_probability(hit: int) -> float:
 	hit=clampi(hit,0,100)
@@ -1224,7 +1238,7 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 		for ally in Encircle.flankers(self,a,b):wait_unit(ally)
 	var art=CombatArts.for_unit(self,a) if use_art else {}
 	a.hp-=f.art_cost
-	var exchange_forecast={a.id:f.duplicate(true),b.id:forecast(b,a,false,not discord,discord)}
+	var exchange_forecast={a.id:f.duplicate(true),b.id:counter_forecast(a,b,f,discord)}
 	exchange_forecast[a.id].available=true;exchange_forecast[b.id].available=f.counter
 	exchange_forecast[a.id].max_hp=a.max_hp;exchange_forecast[b.id].max_hp=b.max_hp
 	var result=[]
@@ -1237,6 +1251,7 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	for swing in f.opening_hits:
 		if not can_attack(a,b,discord):break
 		var hit=strike(a,b,f if use_art or use_encircle else {},vengeance)
+		if swing==0 and f.has("charge_speed"):hit.cavalry_charge=true
 		if use_encircle:hit.encircle=f.encircle
 		if use_art:
 			hit.combat_art=art.name;hit.art_cost=f.art_cost
@@ -1249,7 +1264,7 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	if not first_draw and not broken and can_attack(b,a,discord):result.append(strike(b,a))
 	if a.hp>0 and b.hp>0:
 		if not quick:result.append_array(resolve_followups(a,b,f.followup_hits,discord,false,vengeance))
-		var defensive_followup=exchange_forecast[b.id].get("stand_fast",false) or (not f.double and attack_speed(b)-attack_speed(a)>=4)
+		var defensive_followup=exchange_forecast[b.id].get("stand_fast",false) or (not f.double and attack_speed(b)-attack_speed(a)-int(f.get("charge_speed",0))>=4)
 		if not broken and not f.has("measured_guard") and defensive_followup and can_attack(b,a,discord):result.append(strike(b,a))
 	if f.get("exposes_guard",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.damage>0):
 		b.exposed=true
@@ -1441,7 +1456,7 @@ func next_player_turn() -> Array:
 			u.erase(FieldGuard.ORDER)
 			u.erase("field_rally")
 			u.erase("second_wind_from")
-		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
+		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("charge_run");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
 		var recovery=defensive_terrain(u,pos(u)).heal
 		if u.hp>0 and recovery>0 and not Press.part(u):u.hp=mini(u.max_hp,u.hp+recovery)
 	faded_ink_roads=Winch.fade_ink_roads(self)
@@ -2032,6 +2047,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 			if not unit.move_origin is Array or unit.move_origin.size()!=2:return false
 			for coordinate in unit.move_origin:
 				if not (coordinate is int or coordinate is float) or not is_finite(float(coordinate)) or coordinate<0 or coordinate>100:return false
+		if unit.has("charge_run") and (not unit.charge_run is bool or not unit.charge_run or unit.job!="Rider" or not unit.get("moved",false)):return false
 	return true
 
 func load_game(path: String) -> String:

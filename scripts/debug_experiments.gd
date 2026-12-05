@@ -21,6 +21,7 @@ const CHARTER_WARDS={"lyra":Vector2i(19,12),"oren":Vector2i(19,16),"recruit_mere
 const CHARTER_TRANSFERS={"lyra":Vector2i(6,16),"recruit_sable":Vector2i(7,15),"recruit_meret":Vector2i(7,16),"recruit_linnet":Vector2i(7,17)}
 const MILL_GATHER={"lyra":Vector2i(2,6),"oren":Vector2i(1,5),"recruit_meret":Vector2i(2,5),"recruit_linnet":Vector2i(2,4)}
 const MILL_VENGEANCE={"lyra":Vector2i(7,6),"mara":Vector2i(8,7),"ivo":Vector2i(7,7),"recruit_arden":Vector2i(7,8)}
+const MILL_CHARGE={"lyra":Vector2i(4,5),"recruit_jory":Vector2i(5,6),"recruit_linnet":Vector2i(5,5),"recruit_sable":Vector2i(4,6)}
 const FOLIO_COMPANY={"lyra":Vector2i(8,10),"oren":Vector2i(9,8),"sera":Vector2i(6,8),"ivo":Vector2i(5,10)}
 const GREYWOOD_RAIN={"id":"greywood_rain_sight","title":"When the creek disappears","chapter":2,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","forecast_rain","scouting_reports","tactical_rewind"],
@@ -189,6 +190,7 @@ const SETUPS=[
  {"id":"mill_measured_guard","title":"Hold the mill road","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["measured_guard","consecutive","durability","tactical_rewind"],"rules":"The Mill watch is holding his ground. Tem can fire both opening arrows, and the watch can still answer once. Farther south, the Grain cart rider is poised to attack Sable.","steps":"Select Tem and inspect the Mill watch two tiles east. End the player phase with Sable in place to see her hold the road. Toggle Measured guard off to compare both exchanges."},
  {"id":"mill_far_guard","title":"Hold beneath the roof","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["far_guard","durability","tactical_rewind"],"rules":"Bastion Sable is two tiles from both the Roof marksman and the Wheel house guard. Her shield softens either counter if she holds her ground.","steps":"Attack either foe with Sable’s javelin. Recall the phase, move two tiles west, and preview the same foe to see how moving changes their damage."},
  {"id":"mill_vengeance","title":"A cut before the bandage","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["vengeance","durability","tactical_rewind"],"rules":"Mara is at half HP and the wounded Mill watch is one tile east. Ivo can treat her from the road behind her.","steps":"Select Mara and inspect the watch. Recall the phase after attacking, then have Ivo heal Mara and compare her forecast. Aid now makes her safer, but the watch gets a chance to answer."},
+ {"id":"mill_cavalry_charge","title":"Three strides on the mill road","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["cavalry_charge","tactical_rewind"],"rules":"Jory and the Mill watch are evenly matched for attack speed. Jory has a straight run of three squares up the mill road.","steps":"Ride three tiles east to (8, 6), then attack the watch directly ahead. Recall the phase and approach his south flank at (9, 7) to compare the same lance without a follow-up."},
  {"id":"mill_interpose","title":"Stand beside Tem","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["interpose","durability","tactical_rewind"],"rules":"The Grain cart rider can reach Tem with his javelin. Sable is one tile south, ready to cover him.","steps":"Select Sable, then Assist an ally and Interpose for Tem. End the player phase to see Sable take the first hit on her shield. Restart the setup and end the phase without posting Sable to compare."},
  {"id":"mill_quick_volley","title":"Before the spear comes back","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["quick_volley","consecutive","durability","tactical_rewind"],"rules":"Tem is wounded. He has time to loose his follow-up arrows before the Mill watch can answer with a spear.","steps":"Select Tem and target the Mill watch two tiles east. If all four arrows land, they finish the watch before the reply. Recall before ending the phase and turn Quick volley off to compare the order."},
  {"id":"scribe_ferry_annex","title":"One more boat","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The late ferry clerk is one step from the annex. Bram is close enough to guard her, and the warrant runner is waiting on the other side.","steps":"End the phase with Bram beside Nessa to see her reach shelter. In a fresh copy, move Bram away before ending the phase and see what the warrant runner does."},
@@ -786,6 +788,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not MILL_VENGEANCE.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if game.recruit_templates.mara.job!="Corsair" or game.recruit_templates.ivo.job!="Warden":return false
   if not level.enemies.any(func(enemy):return enemy.name=="Mill watch" and game.Winch.point(enemy.position)==Vector2i(9,7)):return false
+ if id=="mill_cavalry_charge":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Mill Gate" or level.deployment<MILL_CHARGE.size():return false
+  if not MILL_CHARGE.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if game.recruit_templates.recruit_jory.job!="Rider" or not level.enemies.any(func(foe):return foe.name=="Mill watch" and game.Winch.point(foe.position)==Vector2i(9,7)):return false
  if id in ["mill_measured_guard","mill_quick_volley","mill_interpose"]:
   var level=game.content.chapters[setup.chapter]
   var company=MILL_INTERPOSE_COMPANY if id=="mill_interpose" else MILL_GUARD_COMPANY
@@ -1319,6 +1326,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   if mara.level<12:game.award_xp(mara,(12-int(mara.level))*100-int(mara.xp))
   var ivo=game.roster.filter(func(unit):return unit.id=="ivo")[0]
   if not game.equip(ivo,"mend_staff"):return false
+ if id=="mill_cavalry_charge":
+  game.deployed.assign(MILL_CHARGE.keys())
+  var jory=game.roster.filter(func(unit):return unit.id=="recruit_jory")[0]
+  if not game.equip(jory,"iron_lance"):return false
  if id in ["scribe_ferry_annex","scribe_escort_hold","scribe_annex_skiff"]:game.deployed=["lyra","bram","recruit_tem","recruit_meret"]
  if id=="scribe_press_yard":game.deployed=["lyra","recruit_tem","recruit_linnet","recruit_sable"]
  if id=="scribe_stretcher_plank":game.deployed=["lyra","recruit_meret","recruit_linnet","oren"]
@@ -2183,6 +2194,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   var watch=game.at(Vector2i(9,7))
   mara.hp=int(mara.max_hp)/2
   watch.hp=mini(watch.max_hp,int(game.forecast(mara,watch,false,false,false,false,-1,0).damage)+4)
+  game.rewind.begin_phase(game)
+ elif id=="mill_cavalry_charge":
+  for unit in game.living("player"):
+   var tile: Vector2i=MILL_CHARGE[unit.id];unit.x=tile.x;unit.y=tile.y
+  var jory=game.at(MILL_CHARGE.recruit_jory)
+  var watch=game.at(Vector2i(9,7))
+  watch.x=9;watch.y=6
+  watch.speed=game.attack_speed(jory)+int(game.item_for(watch).weight)
+  var one_hit=int(game.forecast(jory,watch).damage)
+  watch.hp=mini(watch.max_hp,one_hit+maxi(1,one_hit/2))
   game.rewind.begin_phase(game)
  elif id=="mill_interpose":
   for unit in game.living("player"):

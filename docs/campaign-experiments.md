@@ -457,7 +457,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, Interpose, transfer partners and patients, adjacent support strikes, covering withdrawal, capture with surrender terms | — |
-| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, Measured guard, Quick volley, Vengeance, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
+| Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, Measured guard, Quick volley, Vengeance, Cavalry charge, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
 | Map pressure | Timed defenses, divided standards, staggered enemy reserves, interceptable reinforcements, signal-linked allied arrivals, independent local patrols, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
@@ -503,6 +503,12 @@ Try **Hold beneath the roof** in Debug at Mill Gate. Sable can throw a javelin a
 Enable **Quick volley** in Campaign rules or teach it to a Ranger with **Assign combat skills**. A Ranger who initiates at half HP or below shoots any earned follow-up arrows before the ordinary counter. Adjacent support strikes still follow the opening arrows. **First draw** takes priority and **Measured guard** can prevent the follow-up. Weapon uses and the normal speed requirement still apply. Both armies can use the skill.
 
 Try **Before the spear comes back** in Debug at Mill Gate. Tem’s Ash recurve fires two opening arrows. With Quick volley on, the follow-up comes next and can finish the watch before the spear comes back. Recall before ending the phase and turn the rule off to put the counter between the two volleys.
+
+## Cavalry charge
+
+Enable **Cavalry charge** for both armies or prepare it on an individual Rider with **Assign combat skills**. Ride at least three tiles in one straight line and start an adjacent lance attack against the foe directly ahead. The move and attack forecast mark a qualifying charge. It adds four speed for deciding both fighters’ follow-ups. Accuracy, damage per strike, and eligibility for an ordinary counter use their usual rules. Javelin throws, combat arts, and Encircle use their own timing. A detour, a forced relocation, or a move made on foot spends the chance for that approach.
+
+Try **Three strides on the mill road** in Debug. At seed 1, Jory can ride directly toward the Mill watch from the west. He lands an opening thrust, takes a counter, then defeats the watch with his follow-up. Approach from the south and the two fighters exchange one hit each. The watch still has 5 HP. Both branches leave Jory at 50 HP. Recall the phase to compare the approaches.
 
 ## Command range
 

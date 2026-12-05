@@ -3,9 +3,12 @@ extends RefCounted
 ## their original skills, and a second source never doubles an effect.
 const LONG_SIGHT_HIT_PENALTY=20
 const VENGEANCE_MAX=8
+const CHARGE_SPEED=4
+const CHARGE_RUN=3
 const BOOK={
  "wrath":{"name":"Wrath","text":"Gain 20 critical points at half HP or below."},
  "vengeance":{"name":"Vengeance","text":"Begin an ordinary axe attack at half HP or below to add one attack per three missing HP, up to eight.","job":"Corsair","weapon":"axe"},
+ "cavalry_charge":{"name":"Cavalry charge","text":"Ride at least three straight tiles, then start an adjacent lance attack directly ahead. Gain four speed for determining follow-ups.","job":"Rider","weapon":"lance"},
  "sol":{"name":"Sol","text":"Critical weapon hits restore half the HP actually taken from the foe."},
  "pavise":{"name":"Pavise","text":"A Knight who holds position halves incoming sword, axe and lance damage.","job":"Knight"},
  "far_guard":{"name":"Far guard","text":"Hold position as a Bastion to halve bow and magic damage from two or more tiles away.","promotions":["bastion"]},
@@ -63,6 +66,25 @@ static func vengeance_bonus(game,unit: Dictionary) -> int:
  if unit.team!=game.phase or unit.hp<=0 or unit.hp*2>unit.max_hp:return 0
  if not eligible(unit,"vengeance") or not known(game,unit,"vengeance"):return 0
  return mini(VENGEANCE_MAX,int(unit.max_hp-unit.hp)/3)
+
+static func mount_can_charge(game,unit: Dictionary) -> bool:
+ return eligible(unit,"cavalry_charge") and known(game,unit,"cavalry_charge") and game.Riding.mounted(unit) and not unit.get("airborne",false)
+
+static func straight_run(path: Array) -> bool:
+ if path.size()<=CHARGE_RUN:return false
+ var delta: Vector2i=path.back()-path.front()
+ return (delta.x==0 or delta.y==0) and absi(delta.x)+absi(delta.y)==path.size()-1
+
+static func charge_target(game,unit: Dictionary) -> Vector2i:
+ if not mount_can_charge(game,unit) or not game.can_act(unit):return Vector2i(-1,-1)
+ if not unit.get("charge_run",false) or not unit.has("move_origin"):return Vector2i(-1,-1)
+ var landing: Vector2i=game.pos(unit)
+ return charge_ahead(game.Winch.point(unit.move_origin),landing)
+
+static func charge_ahead(origin: Vector2i,landing: Vector2i) -> Vector2i:
+ var run=landing-origin
+ if (run.x!=0 and run.y!=0) or absi(run.x)+absi(run.y)<CHARGE_RUN:return Vector2i(-1,-1)
+ return landing+Vector2i(signi(run.x),signi(run.y))
 
 static func measured_guard_ready(game,unit: Dictionary) -> bool:
  return eligible(unit,"measured_guard") and known(game,unit,"measured_guard") and unit.hp>0 \

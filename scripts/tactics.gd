@@ -159,7 +159,7 @@ func exchange_value(game,attacker: Dictionary,defender: Dictionary,forecast: Dic
  var expected=expected_damage(forecast)
  var risk=0.0
  if forecast.counter:
-  var counter=game.forecast(defender,attacker)
+  var counter=game.counter_forecast(attacker,defender,forecast)
   risk=expected_damage(counter)
   var opening_risk=0.0
   if forecast.get("first_draw",false) and not counter.first_guard:
@@ -257,9 +257,13 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
    if destination!=here:return {"position":destination,"action":"wait","target":"","alert":true}
  var best=idle;var best_score=-INF
  var try_arts=unit.team=="enemy" and game.CombatArts.ready(game,unit)
+ var try_charge=game.Skills.mount_can_charge(game,unit) and not unit.get("moved",false)
  var probe=unit.duplicate(true)
  for p in free:
   probe.x=p.x;probe.y=p.y
+  if try_charge:
+   probe.move_origin=[here.x,here.y]
+   probe.charge_run=game.Skills.straight_run(game.path_from_costs(unit,p,options))
   for foe in foes:
    if not game.can_attack(probe,foe):continue
    var forecast=game.forecast(probe,foe)

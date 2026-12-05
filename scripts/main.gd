@@ -2311,7 +2311,7 @@ func update_side(presentation_sight=null):
 			versus.autowrap_mode=TextServer.AUTOWRAP_OFF;versus.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;versus.tooltip_text=versus.text
 			var prize=game.GearDrops.item_for(game,target)
 			if not prize.is_empty():label_in(side,"Packed gear · "+prize.name,15,GOLD).name="ForecastPackedGear"
-			var counter=game.forecast(target,selected)
+			var counter=game.counter_forecast(selected,target,f)
 			if f.elevation!=0:
 				var incline="Downhill · +%d hit · +%d damage"%[Rules.RIDGE_HIT,Rules.RIDGE_DAMAGE] if f.elevation>0 else "Uphill · −%d hit"%Rules.RIDGE_HIT
 				label_in(side,incline,15,GOLD).name="ElevationForecast"
@@ -2588,6 +2588,11 @@ func update_side(presentation_sight=null):
 		if vengeance>0:
 			conditions.append("Vengeance +%d"%vengeance)
 			condition_help.append("The next ordinary axe attack gains this much attack if you start it at your current HP.")
+		if target==null and game.Skills.mount_can_charge(game,selected) and game.can_act(selected):
+			var charge_note="Cavalry charge ready" if game.Skills.charge_target(game,selected).x>=0 else "Charge from a straight run" if not selected.moved else ""
+			if not charge_note.is_empty():
+				conditions.append(charge_note)
+				condition_help.append("Ride three straight tiles and strike the adjacent foe directly ahead. Gain four speed for follow-ups.")
 		var rally=game.Rallies.active_order(game,selected)
 		if not rally.is_empty():
 			conditions.append("%s · %s +%d"%[rally.name,rally.stat,rally.amount])
@@ -4953,6 +4958,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif event.get("first_draw",false):caption.show_line("FIRST DRAW · "+unit.name,"revival")
 		elif event.get("quick_volley",false):caption.show_line("QUICK VOLLEY · "+unit.name,"finish")
 		elif event.has("vengeance"):caption.show_line("VENGEANCE · "+unit.name,"finish")
+		elif event.get("cavalry_charge",false):caption.show_line("CAVALRY CHARGE · "+unit.name,"finish")
 		elif event.has("long_sight"):caption.show_line("LONG SIGHT","finish")
 		elif magic_edge:caption.show_line("LAMPLIGHT EDGE","finish")
 		var blocked=event.hit and event.damage<=0
@@ -5128,7 +5134,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("last_ward",false) or guard_break or far_guard or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or event.has("vengeance") or event.has("long_sight") or magic_edge:caption.hide()
+		if event.get("last_ward",false) or guard_break or far_guard or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or event.has("vengeance") or event.get("cavalry_charge",false) or event.has("long_sight") or magic_edge:caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -6893,7 +6899,14 @@ func preview_route(destination: Vector2i):
 			var landings=game.Winch.landings_losing_sight(game,seen,scouting.shadow)
 			terrain_card.set_scouting_preview(scouting.lit.size(),scouting.shadow.size(),uncertain,landings)
 	if game.Command.leads(game,selected):game.Command.draw(route_preview,game,selected,destination,map_height,true)
-	if card_ready:terrain_card.set_command_preview(game.Command.move_note(game,selected,destination,uncertain))
+	var note=game.Command.move_note(game,selected,destination,uncertain)
+	if not uncertain and selection_can_move() and game.Skills.mount_can_charge(game,selected) and game.Skills.straight_run(path):
+		var ahead=game.Skills.charge_ahead(path.front(),destination)
+		var foe=game.at(ahead) if game.Fog.known(game,ahead) else null
+		if foe!=null and not game.friendly(selected,foe) and game.in_weapon_range(selected,1):
+			MapOverlay.tiles(route_preview,[ahead],Color(.87,.60,.29,.58),.047,"CavalryChargeTarget",map_height)
+			note="Charge "+foe.name+" · +4 speed for follow-ups"
+	if card_ready:terrain_card.set_command_preview(note)
 
 func apply_audio_preferences():
 	interface_audio.player.volume_db=preferences.volume_db("effects")
@@ -8533,6 +8546,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("first_draw",false):cue_text="First draw · "+cue_text
 		if event.get("quick_volley",false):cue_text="Quick volley · "+cue_text
 		if event.has("vengeance"):cue_text="Vengeance · "+cue_text
+		if event.get("cavalry_charge",false):cue_text="Cavalry charge · "+cue_text
 		if event.has("long_sight"):cue_text="Long sight · "+cue_text
 		if event.has("edge_spell"):cue_text="Magic edge · "+cue_text
 		if event.get("far_guard",false):cue_text="Far guard · "+cue_text

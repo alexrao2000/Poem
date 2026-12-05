@@ -146,7 +146,7 @@ class Card extends Control:
 func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,use_art=false,use_encircle=false):
  name="BattleForecast";mouse_filter=Control.MOUSE_FILTER_IGNORE
  parent.add_child(self);set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- var attack=rules.forecast(a,b,use_art,true,false,use_encircle);var counter=rules.forecast(b,a)
+ var attack=rules.forecast(a,b,use_art,true,false,use_encircle);var counter=rules.counter_forecast(a,b,attack)
  for index in range(2):
   var unit=a if index==0 else b;var result=attack if index==0 else counter
   var available=index==0 or attack.counter
@@ -216,6 +216,11 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
    if note_text==rules.class_name_for(unit):
     note_text="Vengeance +%d"%result.vengeance;note_color=Color("8d4942")
    var explanation="Vengeance adds %d attack at the HP shown here. The bonus holds through the exchange."%result.vengeance
+   card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
+  if available and result.has("charge_speed"):
+   if note_text==rules.class_name_for(unit):
+    note_text="Cavalry charge";note_color=Color("375f4b")
+   var explanation="Cavalry charge adds %d speed for deciding both fighters’ follow-ups."%result.charge_speed
    card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   var incoming=counter if index==0 else attack
   if incoming.get("far_guard",false) and (index==1 or attack.counter):

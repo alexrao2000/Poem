@@ -99,7 +99,7 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
 
 static func refresh(ally: Dictionary):
  ally.acted=false;ally.moved=false
- for key in ["move_origin","ride_cost","canto_steps",FieldGuard.ORDER]:ally.erase(key)
+ for key in ["move_origin","ride_cost","canto_steps","charge_run",FieldGuard.ORDER]:ally.erase(key)
 
 static func chorus(game,singer: Dictionary) -> Array:
  if not game.trials.flags.rally_song or singer not in game.units or singer.team!="player" or singer.job!="Warden" or not game.can_act(singer):return []
