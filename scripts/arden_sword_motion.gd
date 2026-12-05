@@ -9,6 +9,8 @@ extends RefCounted
 ## forward with his free hand.
 ## The estoc has its own forward step. The fitted point controls the weapon
 ## hand while the stance and free hand recover behind it.
+## When stepping aside with the estoc, Arden withdraws the point into a low
+## outside guard before bringing it forward again.
 
 const Pose=preload("res://scripts/skeletal_pose.gd")
 const Rotation=preload("res://scripts/skeletal_contact.gd")
@@ -21,6 +23,7 @@ const EVADE="ArdenOutsideStep"
 const FINISH="ArdenClearTheRoad"
 const ESTOC="ArdenMeasuredThrust"
 const ESTOC_CRITICAL="ArdenDeepThrust"
+const ESTOC_EVADE="ArdenWithdrawThePoint"
 const LAMPLIGHT="ArdenLamplightSweep"
 const SET=.34
 const CONTACT=.50
@@ -131,6 +134,17 @@ const ESTOC_CRITICAL_KEYS=[
  [1.04,Vector3(.015,-.031,-.011),Vector3(.015,-.032,.026),.28,Vector2(.23,0)],
  [ESTOC_RETURN,Vector3.ZERO,Vector3.ZERO,0.0,Vector2.ZERO],
 ]
+# The wrist coordinates are offsets from the fitted estoc carry on each outfit.
+const ESTOC_EVADE_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+ [.065,Vector3(-.017,-.032,-.021),Vector3(.041,-.18,.031),Vector3(-.027,-.025,-.071),Vector3(-.27,.22,.94),.29],
+ [.152,Vector3(-.091,-.086,-.092),Vector3(.07,-.47,.104),Vector3(-.085,-.093,-.149),Vector3(-.59,.10,.80),.78],
+ [EVADE_CLEAR,Vector3(-.162,-.102,-.126),Vector3(.11,-.63,.171),Vector3(-.112,-.151,-.177),Vector3(-.77,.04,.64),1.0],
+ [.338,Vector3(-.145,-.096,-.109),Vector3(.088,-.53,.146),Vector3(-.094,-.127,-.143),Vector3(-.68,.08,.73),.90],
+ [.46,Vector3(-.089,-.065,-.067),Vector3(.07,-.32,.086),Vector3(-.067,-.061,-.075),Vector3(-.39,.18,.91),.62],
+ [.605,Vector3(-.023,-.027,-.018),Vector3(.031,-.09,.032),Vector3(-.016,-.012,-.016),Vector3(-.12,.28,.953),.25],
+ [EVADE_RESET,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
+]
 const LAMPLIGHT_KEYS=[
  [0.0,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,0.0],
  [.16,Vector3(-.022,-.032,-.027),Vector3(.07,-.14,-.07),Vector3(-.30,1.08,-.04),Vector3(.54,.75,.14),.59],
@@ -155,6 +169,8 @@ static func poses(estoc=false) -> Dictionary:
  var common={
   "critical_stagger":{"clip":STAGGER,"from":0.0,"to":STAGGER_CATCH,"duration":STAGGER_CATCH,"camera":"sword_recoil"},
   "critical_hit_recover":{"clip":STAGGER,"from":STAGGER_CATCH,"to":STAGGER_RESET,"duration":STAGGER_RESET-STAGGER_CATCH},
+  "evade":{"clip":ESTOC_EVADE if estoc else EVADE,"from":0.0,"to":EVADE_CLEAR},
+  "evade_recover":{"clip":ESTOC_EVADE if estoc else EVADE,"from":EVADE_CLEAR,"to":EVADE_RESET,"duration":.32},
   "victory_flourish":{"clip":FINISH,"from":0.0,"to":FINISH_DURATION,"duration":FINISH_DURATION,"camera":"sword_signal"},
  }
  if estoc:
@@ -171,8 +187,6 @@ static func poses(estoc=false) -> Dictionary:
   "strike":strike,"critical_strike":{"clip":CRITICAL,"from":SET,"to":CONTACT},
   "recover":recover,"critical_recover":{"clip":CRITICAL,"from":CONTACT,"to":RESET,"duration":.50},
   "guard":{"clip":CLIP,"from":0.0,"to":SET},
-  "evade":{"clip":EVADE,"from":0.0,"to":EVADE_CLEAR},
-  "evade_recover":{"clip":EVADE,"from":EVADE_CLEAR,"to":EVADE_RESET,"duration":.32},
   "braced_hit":{"clip":RECOIL,"from":0.0,"to":RECOIL_PEAK,"duration":.16},
   "hit_recover":{"clip":RECOIL,"from":RECOIL_PEAK,"to":RECOIL_RESET,"duration":.24}})
 
@@ -192,7 +206,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,estoc=false,lampli
  var axis=(grip.transform*blade.transform).basis*(blade.get_node("TrailTip").position-blade.get_node("TrailInner").position)
  var library=player.get_animation_library("")
  var variants=[[FINISH,FINISH_KEYS],[STAGGER,STAGGER_KEYS]]
- if estoc:variants.append_array([[ESTOC,ESTOC_KEYS],[ESTOC_CRITICAL,ESTOC_CRITICAL_KEYS]])
+ if estoc:variants.append_array([[ESTOC,ESTOC_KEYS],[ESTOC_CRITICAL,ESTOC_CRITICAL_KEYS],[ESTOC_EVADE,ESTOC_EVADE_KEYS]])
  else:variants.append_array([[CLIP,KEYS],[CRITICAL,CRITICAL_KEYS],[RECOIL,RECOIL_KEYS],[EVADE,EVADE_KEYS]])
  if lamplight:variants.append([LAMPLIGHT,LAMPLIGHT_KEYS])
  for variant in variants:
@@ -224,7 +238,8 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
   tracks.append([index,track,bone,type])
  Pose.sample(idle,tracks,rig,0.0)
  var fitted_ready={}
- if animation==STAGGER and rig.has_node("EstocArm"):
+ var estoc_evade=animation==ESTOC_EVADE
+ if estoc_evade or (animation==STAGGER and rig.has_node("EstocArm")):
   var arm=arms[1]
   var carry=EstocHold.carry_at(Pose.global_pose(rig,arm[0]).origin)
   Pose.place_chain(rig,arm,carry.origin,EstocHold.CARRY_POLE)
@@ -240,7 +255,10 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
  var left_rest=left.origin-Pose.global_pose(rig,arms[0][0]).origin
  var free_hand_target=Vector3(.18,-.13,.35) if animation==FINISH else Vector3(.18,-.22,.22) if estoc else Vector3(.11,-.30,.19)
  if animation==STAGGER:free_hand_target=Vector3(-.087,-.27,.235)
+ if estoc_evade:free_hand_target=Vector3(.24,-.19,-.12)
  var right=Pose.global_pose(rig,arms[1][2])
+ if estoc_evade:
+  keys=keys.map(func(key):return [key[0],key[1],key[2],right.origin+key[3],key[4],key[5]])
  var elbow_at_rest=[]
  for arm in arms:
   var shoulder=Pose.global_pose(rig,arm[0]).origin
@@ -265,6 +283,7 @@ static func bake(idle: Animation,rig: Skeleton3D,pelvis: int,chest: int,legs: Ar
     var foot=feet[index]
     var target: Transform3D=foot[0]
     if animation==EVADE and index==1:target.origin+=outside_step(time)
+    if estoc_evade and index==1:target.origin+=estoc_evasion_step(time)
     if animation==STAGGER and index==1:target.origin+=recovery_step(time)
     if estoc and index==1:target.origin+=estoc_step(time,animation==ESTOC_CRITICAL)
     Pose.place_foot(rig,legs[index],target,foot[1],foot[2])
@@ -298,6 +317,12 @@ static func outside_step(time: float) -> Vector3:
  var inward=smoothstep(.39,.69,time)
  var lift=sin(PI*outward)+sin(PI*inward)
  return Vector3(-.24,0,-.107)*(outward-inward)+Vector3.UP*.096*lift
+
+static func estoc_evasion_step(time: float) -> Vector3:
+ var outward=smoothstep(.034,.204,time)
+ var inward=smoothstep(.35,.66,time)
+ var lift=sin(PI*outward)+sin(PI*inward)
+ return Vector3(-.265,0,-.162)*(outward-inward)+Vector3.UP*.078*lift
 
 static func recovery_step(time: float) -> Vector3:
  var retreat=smoothstep(.04,.245,time)

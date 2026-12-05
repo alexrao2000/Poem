@@ -86,14 +86,16 @@ func run():
 			app.show_battle_menu()
 			var link=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0]
 			link.pressed.emit();assert(app.screen=="debug_encounters")
-	for critical in [false,true]:
+	for training in ["","standard_bearer","dawnblade"]:
+		var critical=training=="dawnblade"
 		choose(app.ui.find_child("EncounterRecruit",true,false),"recruit_arden")
-		choose(app.ui.find_child("EncounterTraining",true,false),"dawnblade" if critical else "")
+		choose(app.ui.find_child("EncounterTraining",true,false),training)
 		choose(app.ui.find_child("EncounterEquipment",true,false),"estoc")
 		choose(app.ui.find_child("EncounterBattlefield",true,false),22)
 		app.ui.find_child("StageRecruitEncounter",true,false).pressed.emit()
+		await check_escort_evasion(app,app.selected,app.game.at(app.cursor_tile),training)
 		if not critical:await check_arden_recoil(app,app.selected,app.game.at(app.cursor_tile),"",true)
-		await check_arden_estoc_exchange(app,app.game.at(app.cursor_tile),critical,critical)
+		if training!="standard_bearer":await check_arden_estoc_exchange(app,app.game.at(app.cursor_tile),critical,critical)
 		if not critical:
 			app.show_battle_menu()
 			app.ui.find_children("*","Button",true,false).filter(func(button):return button.text=="Combat encounters")[0].pressed.emit()
@@ -557,16 +559,18 @@ func check_rider_exchange(app,foe: Dictionary,critical: bool):
 
 func check_escort_evasion(app,unit: Dictionary,foe: Dictionary,training: String):
 	var swordsman=unit.id=="recruit_arden"
+	var estoc=swordsman and unit.item=="estoc"
 	var arrow=training=="standard_bearer" or unit.id=="recruit_linnet"
 	var skip=training=="dawnblade" or (unit.id=="recruit_linnet" and training=="wayfarer")
 	var clip=ArdenMotion.EVADE if swordsman else StaffMotion.EVADE
+	if estoc:clip=ArdenMotion.ESTOC_EVADE
 	var assailant=foe.merged({"job":"Ranger" if arrow else "Knight","weapon":"bow" if arrow else "lance",
 		"item":"longbow" if arrow else "iron_lance","x":unit.x-2 if arrow else unit.x+1,"y":unit.y},true)
 	var missed={"actor":assailant.id,"target":unit.id,"damage":0,"remaining":unit.hp,"hit":false,"crit":false}
 	var counter={"actor":unit.id,"target":assailant.id,"damage":3,"remaining":assailant.hp-3,"hit":true,"crit":false}
 	var before=app.game.save_data("battle").duplicate(true)
 	var sample={"feet":[],"torso":Quaternion.IDENTITY,"grip_gap":0.0,"step":false,"lift":false,"clear":false,
-		"ready":false,"miss":false,"detail":false,"flight":false,"counter":false}
+		"ready":false,"miss":false,"detail":false,"flight":false,"counter":false,"blade":Vector3.ZERO,"withdrawn":false}
 	var observe=func():
 		if not app.stage.visible:return
 		var subjects=app.stage.get_children().filter(func(node):return node is Imported and node.model.get_meta("company_art","")==unit.id)
@@ -576,8 +580,14 @@ func check_escort_evasion(app,unit: Dictionary,foe: Dictionary,training: String)
 		var feet=["foot_l","foot_r"].map(func(bone):return rig.get_bone_global_pose(rig.find_bone(bone)).origin)
 		var torso=rig.get_bone_global_pose(rig.find_bone("spine_02")).basis.get_rotation_quaternion()
 		var grip_gap=actor.equipment.get_node("Weapon").global_position.distance_to(rig.get_node("WeaponHand").global_position) if swordsman else 0.0
+		var blade=Vector3.ZERO
+		if estoc:
+			var tip=actor.equipment.get_node("Weapon/TrailTip").global_position
+			var inner=actor.equipment.get_node("Weapon/TrailInner").global_position
+			blade=(tip-inner).normalized()
 		if actor.pose_name=="idle" and not sample.clear:
 			sample.feet=feet;sample.torso=torso;sample.grip_gap=grip_gap
+			sample.blade=blade
 		if app.stage.get_node_or_null("CombatProjectile")!=null:sample.flight=true
 		if actor.pose_name in ["evade","evade_recover"]:
 			assert(actor.player.assigned_animation==clip and is_zero_approx(actor.position.z))
@@ -586,6 +596,7 @@ func check_escort_evasion(app,unit: Dictionary,foe: Dictionary,training: String)
 				sample.step=sample.step or feet[1].distance_to(sample.feet[1])>.18
 				sample.lift=sample.lift or feet[1].y-sample.feet[1].y>.042
 				assert(actor.equipment.get_node("Weapon").visible and absf(grip_gap-sample.grip_gap)<.006)
+				if estoc:sample.withdrawn=sample.withdrawn or blade.angle_to(sample.blade)>.5
 			else:
 				assert(feet[1].distance_to(sample.feet[1])<.035)
 				assert(actor.socket_position("projectile").y-actor.global_position.y>.8)
@@ -594,7 +605,8 @@ func check_escort_evasion(app,unit: Dictionary,foe: Dictionary,training: String)
 				assert(view.has_point(app.camera.unproject_position(actor.socket_position("gaze"))))
 				sample.clear=true
 				if skip:app.skip_combat=true
-			if actor.pose_name=="evade_recover" and feet[1].distance_to(sample.feet[1])<.035:sample.ready=true
+			if actor.pose_name=="evade_recover" and feet[1].distance_to(sample.feet[1])<.035:
+				if not estoc or blade.angle_to(sample.blade)<.15:sample.ready=true
 			var impact=app.stage.get_node_or_null("CombatImpact")
 			if impact!=null and impact.amount.text=="MISS":
 				sample.miss=true
@@ -608,6 +620,7 @@ func check_escort_evasion(app,unit: Dictionary,foe: Dictionary,training: String)
 	assert(sample.clear and sample.ready!=skip and sample.counter==(swordsman and not arrow and not skip),str(sample))
 	assert(sample.flight==arrow and (sample.miss or skip) and (sample.detail or arrow or skip))
 	if swordsman:assert(sample.step and sample.lift)
+	if estoc:assert(sample.withdrawn,str(sample))
 	assert(app.game.save_data("battle")==before and app.world.visible and not app.stage.visible)
 	print("PASS: ",unit.name," ",training," uses a fitted evasion and returns to the same battle")
 
