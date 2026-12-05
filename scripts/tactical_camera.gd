@@ -66,15 +66,16 @@ func stop():
  dragging=false
  if is_instance_valid(camera):zoom_goal=camera.size
 
-func approach_combat(focus: Vector3,duration=.42,subjects: Array=[]) -> Tween:
+func approach_combat(focus: Vector3,duration=.42,subjects: Array=[],view_heading=Vector3.ZERO,angle=38.0) -> Tween:
  stop()
  # Orbit around a moving look point, keeping the pair centered as the map
  # angle descends. A single owner also makes interruption/restoration exact.
  var rotation=camera.rotation
  var distance=eye_offset.length()
  var start_focus=camera.position-camera.basis.z*distance
- var heading=Vector3(eye_offset.x,0,eye_offset.z).normalized().rotated(Vector3.UP,.10)
- var destination=(heading*cos(deg_to_rad(38))+Vector3.UP*sin(deg_to_rad(38)))*distance
+ var heading=Vector3(eye_offset.x,0,eye_offset.z).normalized().rotated(Vector3.UP,.10) if view_heading==Vector3.ZERO else view_heading
+ var pitch=deg_to_rad(angle)
+ var destination=(heading*cos(pitch)+Vector3.UP*sin(pitch))*distance
  var final_rotation=Basis.looking_at(-destination,Vector3.UP).get_euler()
  var size_goal=COMBAT_SIZE
  var offscreen=false

@@ -44,6 +44,7 @@ func run():
  await verify_group_staff()
  await verify_group_staff_cutaway()
  await verify_latch_staff()
+ await verify_charter_latch()
  await verify_rivet_staff()
  await verify_lantern_staff()
  await verify_charter_lanterns()
@@ -565,6 +566,80 @@ func verify_latch_staff():
  assert(not app.save_failed and resumed.load_game(save_path)=="battle" and resumed.terrain(gate)=="p")
  await Shutdown.dispose(app)
  print("PASS: Release latch opens the selected gate at range, saves wear and the shared passage before playback, preserves the story, and restores the lock on retry")
+
+func verify_charter_latch():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-charter-latch-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ app.preferences.values.character_models="revised";app.preferences.values.auto_end=false
+ assert(Drills.start(game,"charter_transfers",73))
+ for id in ["recruit_meret","recruit_linnet"]:
+  for promotion in ["","luminary","wayfarer"]:
+   var form=member(game,id).merged({"item":game.StaffArts.LATCH_ITEM,"promotion":promotion},true)
+   var actor=app.make_fighter(form,Vector3.ZERO)
+   assert(actor is Imported and actor.select_staff_clip(StaffMotion.LATCH))
+   var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+   var wrist=rig.find_bone("hand_l")
+   var boots=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+   actor.player.play(StaffMotion.LATCH);actor.player.seek(0,true);actor.refresh_skeleton()
+   var rest=rig.get_bone_global_pose(wrist).origin
+   var feet=boots.map(func(boot):return rig.get_bone_global_pose(boot).origin)
+   for time in [StaffMotion.PREPARED,StaffMotion.RELEASED,StaffMotion.FINISH]:
+    actor.player.seek(time,true);actor.refresh_skeleton()
+    var hand=rig.get_bone_global_pose(wrist).origin
+    for index in boots.size():assert(feet[index].distance_to(rig.get_bone_global_pose(boots[index]).origin)<.005)
+    if time==StaffMotion.PREPARED:assert(hand.distance_to(rest)>.14)
+    elif time==StaffMotion.RELEASED:assert((hand.y>1.15)==(id=="recruit_linnet"))
+    else:assert(hand.distance_to(rest)<.005)
+   actor.queue_free();await process_frame
+ for mode in ["all","map","skip"]:
+  app.preferences.values.combat="map" if mode=="map" else "all"
+  assert(Drills.start(game,"steps_procession_gate",137))
+  app.make_map();app.show_battle()
+  var caster=member(game,"recruit_linnet")
+  var sites=game.StaffArts.latch_targets(game,caster)
+  assert(sites.size()==1)
+  var site=sites[0];var gate=game.Winch.point(site.opens_tile)
+  assert(game.terrain(gate)=="#" and game.distance(caster,{"x":gate.x,"y":gate.y})==3)
+  var field_size=app.camera.size
+  app.click_tile(game.pos(caster));app.side.get_node("OpenLatchStaff").pressed.emit()
+  var command=app.ui.find_child("OpenGate_"+site.id,true,false)
+  command.pressed.emit()
+  var saved=Rules.new(canon.content)
+  assert(saved.load_game(app.save_path)=="battle" and saved.terrain(gate)=="p")
+  assert(member(saved,caster.id).acted and member(saved,caster.id).weapon_uses[caster.item]==0)
+  var cast_seen=false;var seal_seen=false
+  var deadline=Time.get_ticks_msec()+8000
+  while app.busy and Time.get_ticks_msec()<deadline:
+   await process_frame
+   var flash=app.stage.get_node_or_null("LatchStaffFlash/StaffInvocation")
+   if flash!=null:
+    var actors=app.stage.get_children().filter(func(node):return node is Imported)
+    assert(actors.size()==1 and actors[0].poses.cast.clip==StaffMotion.LATCH)
+    assert(flash.global_position.is_equal_approx(actors[0].socket_position("projectile")))
+    var frame=app.camera.get_viewport().get_visible_rect().grow(-10)
+    for name in ["gaze","projectile"]:
+     assert(frame.has_point(app.camera.unproject_position(actors[0].socket_position(name))))
+    cast_seen=true
+    if mode=="skip":app.skip_combat=true
+   if app.world.visible:
+    var marked=observed_seal(app,game.StaffArts.LATCH_ART,gate)
+    if marked:
+     var panel=app.world.get_node("CouncilSideGate_"+site.id)
+     assert(not panel.get_meta("gate_open"))
+     assert(app.pieces.has_node("MapHeal/StaffInvocation")== (mode=="map"))
+     assert(app.camera.size<field_size*.55 if cast_seen else is_equal_approx(app.camera.size,field_size))
+     if cast_seen:assert(absf(app.camera.basis.z.dot(panel.global_basis.z.normalized()))>.8)
+    seal_seen=seal_seen or marked
+   if app.screen=="dialogue":app.finish_dialogue()
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  assert(not app.busy and not app.stage.visible and cast_seen==(mode!="map") and seal_seen==(mode!="skip"))
+  assert(is_equal_approx(app.camera.size,field_size))
+  assert(app.world.get_node("CouncilSideGate_"+site.id).get_meta("gate_open"))
+ await Shutdown.dispose(app)
+ print("PASS: Meret and Linnet open the latch with distinct gestures on all six outfits. The procession gate saves before playback and opens after the cast, in Quick Map, and on Skip.")
 
 func verify_rivet_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""

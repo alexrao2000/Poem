@@ -4786,7 +4786,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if events.is_empty():release_prepared_fighters(prepared);return
 	var solo_art: String=events[0].get("solo_staff","")
 	var staff_transfer=events[0].get("staff_transfer",false)
-	var fog_only=solo_art==game.StaffArts.LANTERN_ART or staff_transfer
+	var fog_only=solo_art in [game.StaffArts.LANTERN_ART,game.StaffArts.LATCH_ART] or staff_transfer
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
 	var retreat: Dictionary=events[0].get("mounted_retreat",{})
 	var origins=exchange_origins(events)
@@ -5334,7 +5334,8 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	actor.rotation.y=PI-.14
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor],true)
 	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor],arena_context.field_setting)
-	director.cut_to_group_staff(actor.position)
+	if art==game.StaffArts.LATCH_ART:director.cut_to_latch_staff(actor.position)
+	else:director.cut_to_group_staff(actor.position)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if not skip_combat:music_mix(true)
@@ -5350,6 +5351,7 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	var flare=flash.play_staff_flash(actor.socket_position("projectile"),hue)
 	if art==game.StaffArts.LANTERN_ART:flash.name="KindleLightFlash";play_sfx("magic")
 	elif art in ["Warp","Recall"]:flash.name="TransferStaffFlash";play_sfx("magic")
+	elif art==game.StaffArts.LATCH_ART:flash.name="LatchStaffFlash";play_sfx("magic")
 	if not await combat_wait(flare):return
 	if authored:await combat_wait(actor.pose("cast_recover",.38))
 	else:await combat_wait(actor.pose("idle",.20))
@@ -7937,25 +7939,46 @@ func show_latch_staff():
 func cast_latch_staff(site: Dictionary):
 	if busy or selected==null or not action_save_ready():return
 	var caster=selected;var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
+	var art=game.StaffArts.LATCH_ART
+	var sight=game.Fog.sight(game) if game.Fog.active(game) else null
 	var result=game.release_latch(caster,site)
 	if result.is_empty():return
-	busy=true;show_battle()
+	busy=true;skip_combat=false;show_battle(sight)
 	if not checkpoint_action("staff_release_latch"):
 		rebuild_terrain_map();show_battle();return
 	var gate=game.Winch.point(result.opened)
-	await frame_map_action([caster,{"x":gate.x,"y":gate.y}])
+	var close_up=ImportedFighter.CharterStaff.GESTURES.has(CharterArt.identity(caster)) and debug_warden in selected_model_builders() and can_show_exchange(caster,caster)
+	if close_up:await cinematic(caster,caster,[{"solo_staff":art}],{},{},false,sight)
+	var side_gate=scenery.CharterSteps.passage_node(world,site)
+	var gate_wide={}
+	if not skip_combat:
+		if close_up and side_gate!=null:
+			gate_wide=map_navigation.capture_view()
+			var facing=side_gate.global_basis.z.normalized()
+			if facing.dot(map_position(game.pos(caster))-side_gate.global_position)<0:facing=-facing
+			var gate_focus=side_gate.global_position+Vector3.UP*.64
+			await combat_wait(map_navigation.approach_combat(gate_focus,.30,[],facing.rotated(Vector3.UP,.25),27.0))
+		else:await frame_map_action([caster,{"x":gate.x,"y":gate.y}])
 	var actor=unit_nodes.get(caster.id)
-	if is_instance_valid(actor):
+	if is_instance_valid(actor) and not close_up and not skip_combat:
 		actor.act_toward(gate,game.pos(caster));map_facings[caster.id]=actor.player.facing
 		await wait_for_map_contact(actor)
+	if not skip_combat:
 		var light=preload("res://scripts/map_heal.gd").new();pieces.add_child(light)
 		var color=fighters.EquipmentVisuals.staff_core(game.StaffArts.LATCH_ITEM)
 		var mark=map_position(gate)
-		play_sfx("magic")
-		await light.cast(map_release_point(actor),mark+Vector3.UP*.48,mark,true,color,game.StaffArts.LATCH_ART).finished
-		play_sfx("guard")
-	var side_gate=scenery.CharterSteps.passage_node(world,site)
-	if side_gate!=null:await scenery.CharterSteps.swing_open(side_gate)
+		var staff_flash=is_instance_valid(actor) and not close_up
+		if staff_flash:play_sfx("magic")
+		var origin=map_release_point(actor) if staff_flash else mark
+		if await combat_wait(light.cast(origin,mark+Vector3.UP*.48,mark,staff_flash,color,art)):play_sfx("guard")
+		if is_instance_valid(light):light.queue_free()
+	if side_gate!=null and not skip_combat:await scenery.CharterSteps.swing_open(side_gate)
+	if not gate_wide.is_empty():
+		var gate_view=map_navigation.capture_view()
+		if not skip_combat:await combat_pause(.20)
+		var pullback=map_navigation.return_from_combat(gate_view,gate_wide,.25)
+		if not await combat_wait(pullback):map_navigation.apply_return(1.0,gate_view,gate_wide)
+	skip_combat=false
 	rebuild_terrain_map()
 	if not site.lines.is_empty():
 		var read=[false]
@@ -7963,7 +7986,7 @@ func cast_latch_staff(site: Dictionary):
 		while not read[0]:await get_tree().process_frame
 	show_battle();show_notice(result.get("reserve_warning","Gate opened. Both armies can pass."))
 	await show_progress(before,bonds,caster.id)
-	busy=false;finish_action()
+	busy=false;finish_action(sight)
 
 func cast_staff_art(recipient: Dictionary,tile: Vector2i,gear_id=""):
 	if busy or selected==null or not action_save_ready():return

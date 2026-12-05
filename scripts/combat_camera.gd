@@ -377,6 +377,12 @@ func cut_to_group_staff(caster: Vector3):
  lens=43.0
  apply_frame()
 
+func cut_to_latch_staff(caster: Vector3):
+ focus=caster+Vector3(-.04,1.19,0)
+ anchor=focus+Vector3(.87,.39,3.58)
+ lens=42.0
+ apply_frame()
+
 func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,duration=.24,weapon="",critical=false) -> Tween:
  if movement and movement.is_valid():movement.kill()
  var frame=frame_for(attacker,defender,phase,ranged,mounted,weapon,critical)
