@@ -94,6 +94,7 @@ const Retraining=preload("res://scripts/class_transfer.gd")
 const Families=preload("res://scripts/family_traditions.gd")
 const Skills=preload("res://scripts/camp_skills.gd")
 const FieldAssists=preload("res://scripts/field_assists.gd")
+const FieldGuard=preload("res://scripts/field_guard.gd")
 const Flood=preload("res://scripts/flood_surge.gd")
 var rewind=preload("res://scripts/tactical_rewind.gd").new()
 var last_surge: Dictionary={}
@@ -1076,7 +1077,8 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	var damage=maxi(1,attack_power(a)+opening_bonus+downhill+int(item.might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover-edge_penalty)
 	if Press.part(b) and a.weapon==Press.PARTS[b.press_role].weak:damage+=Press.WEAK_BONUS
 	if not magic_edge and not Press.part(b) and Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
-	var guard_ready=Pair.ready_guard(self,b)!=null
+	var covering=FieldGuard.against(self,a,b)
+	var guard_ready=Pair.ready_guard(self,b)!=null or not covering.is_empty()
 	var group=2 if art.is_empty() and trials.flags.consecutive and a.team==phase and item.get("consecutive",false) else 1
 	var available=Wear.remaining(self,a,item) if trials.flags.durability else -1
 	var cast_cost=casting_cost(item)
@@ -1101,6 +1103,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
 	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a,discord)}
 	if cast_cost>0:form.cast_cost=cast_cost
+	if not covering.is_empty():form.interpose={"name":covering.name,"cost":FieldGuard.cost(covering)}
 	if magic_edge:form.edge_spell=edge_spell
 	if commanded:form.command_hit=Command.HIT
 	if distance_to_target>int(item.max_range) and distance_to_target==long_sight_range(a):
@@ -1148,8 +1151,15 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	var crit = hit and rng.randi_range(0,99)<f.crit
 	var damage = mini(int(b.hp),int(f.damage)*(3 if crit else 1)) if hit else 0
 	var guard=Pair.ready_guard(self,b) if hit else null
+	var guard_cost=0
 	if guard!=null:
 		damage=0;crit=false;Pair.spend_guard(guard)
+	elif damage>0:
+		var knight=FieldGuard.against(self,a,b)
+		if not knight.is_empty():
+			guard=knight;guard_cost=FieldGuard.cost(knight)
+			knight.hp-=guard_cost;knight.erase(FieldGuard.ORDER)
+			damage=0;crit=false
 	var ward=damage>=b.hp and Skills.last_ward_ready(self,b)
 	if ward:
 		damage=int(b.hp)-1;b.last_ward_spent=true
@@ -1166,6 +1176,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	if ward:event.last_ward=true
 	if poisoned:event.venom=true
 	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name
+	if guard_cost>0:event.interpose_cost=guard_cost;event.guard_hp=guard.hp
 	if restored>0:event.sol=restored
 	if cast_cost>0:event.cast_cost=cast_cost;event.cast_hp=a.hp-restored
 	if cast_cost>0 or restored>0:event.attacker_hp=a.hp
@@ -1347,6 +1358,7 @@ func finish_chapter(road: int=-1) -> bool:
 
 func advance_chapter():
 	Civilians.settle(self)
+	for unit in units+evacuated:unit.erase(FieldGuard.ORDER)
 	units=units.filter(func(unit):return unit.team!=Watch.TEAM and not Paper.is_runner(unit))
 	if phase==Watch.TEAM:phase="player"
 	civilian_tiles.clear();dispatch={}
@@ -1395,6 +1407,7 @@ func next_player_turn() -> Array:
 		if u.team=="enemy":Conditions.clear(u);u.erase("pinned");u.erase("arrival_pause")
 		if u.team=="player":
 			Wear.draw_spare(self,u);u.erase("assisted_strike")
+			u.erase(FieldGuard.ORDER)
 			u.erase("field_rally")
 			u.erase("second_wind_from")
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
@@ -1835,7 +1848,7 @@ func valid_current_save(data) -> bool:
 			if ids[unit.id].get("fallen",false) and unit.hp>0:return false
 		if unit.x<0 or unit.y<0:return false
 		if not old_authored_camp and (unit.x>=bounds[0].length() or unit.y>=bounds.size()):return false
-	if not valid_commander_formation(data,content.chapters[int(data.chapter)]):return false
+	if not FieldGuard.valid_links(self,data) or not valid_commander_formation(data,content.chapters[int(data.chapter)]):return false
 	if data.phase==Watch.TEAM and not data.units.any(func(unit):return unit.team==Watch.TEAM):return false
 	if not Courier.valid(self,data) or not valid_enemy_waves(data,combat_ids) or not Surrender.valid(self,data,combat_ids):return false
 	if not Raids.valid(self,data) or not SupplyPosts.valid(self,data) or not Evac.valid_history(self,data):return false
@@ -1914,7 +1927,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
 	if unit.has("co_commander"):
 		if not in_battle or unit.get("team")!="enemy" or not unit.co_commander is bool or not unit.co_commander or not unit.get("boss",false):return false
-	if not Rallies.valid(unit,in_battle):return false
+	if not Rallies.valid(unit,in_battle) or not FieldGuard.valid_order(unit,in_battle):return false
 	if not Riding.valid(unit,in_battle):return false
 	if unit.has("arrival_pause") and (not in_battle or unit.get("team")!="enemy" or not unit.arrival_pause is bool or not unit.arrival_pause or not unit.get("acted",false) or unit.get("boss",false)):return false
 	if not in_battle and (unit.has("press_role") or unit.has("parley_id") or unit.has("escaped_via")):return false

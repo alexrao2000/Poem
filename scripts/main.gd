@@ -2588,6 +2588,16 @@ func update_side(presentation_sight=null):
 			conditions.append("Lesson given");condition_help.append("Can teach again next battle.")
 		if selected.get("warded",false) and game.trials.flags.staff_arts:
 			conditions.append("Ward · RES +5");condition_help.append("Ward ends at the start of the next player phase.")
+		var field_guard=game.FieldGuard.ready(game,selected)
+		if not field_guard.is_empty():
+			conditions.append("Guarded by "+field_guard.name)
+			condition_help.append("%s will pay %d HP to block the first enemy hit while adjacent."%[field_guard.name,game.FieldGuard.cost(field_guard)])
+		if game.trials.flags.interpose and selected.has(game.FieldGuard.ORDER):
+			var wards=game.living("player").filter(func(ally):return ally.id==selected[game.FieldGuard.ORDER])
+			if not wards.is_empty():
+				var watching=game.FieldGuard.ready(game,wards[0])==selected
+				conditions.append("Protecting "+wards[0].name if watching else "Guard out of reach")
+				condition_help.append("Interpose costs %d HP when it blocks a hit and ends at the next player phase."%game.FieldGuard.cost(selected))
 		if selected.get("resolve_until",0)>=game.turn:
 			var bonus=int(game.trials.sacrifice_tuning.attack)
 			conditions.append("ATK +%d"%bonus)
@@ -2914,6 +2924,9 @@ func highlight(presentation_sight=null):
 		var pen=game.Civilians.position(game,site)
 		if game.Fog.known(game,pen):MapOverlay.tiles(markers,[pen],Color(.92,.61,.25,.69),.047,"CivilianHoldingPen",map_height)
 	if selected!=null and not busy:
+		var covering=game.FieldGuard.ready(game,selected)
+		if not covering.is_empty():
+			MapOverlay.tiles(markers,[game.pos(covering)],Color(.94,.71,.33,.56),.051,"InterposeGuard",map_height)
 		var refuges=game.Civilians.guide_orders(game,selected).map(func(site):return game.Civilians.point(site.escort.refuge.position))
 		var scouted=refuges.filter(func(tile):return game.Fog.known(game,tile))
 		if not scouted.is_empty():MapOverlay.tiles(markers,scouted,Color(.98,.71,.35,.62),.049,"CivilianRefuge",map_height)
@@ -4873,7 +4886,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				guard_entry=whom.position+Vector3(-front*.76,0,1.68 if shot_mounted else 1.38)
 				var landing=whom.position+Vector3(front*(1.30 if shot_mounted else 1.07),0,.52)
 				interception=make_fighter(guard,guard_entry)
-				interception.name="PartnerGuard"
+				interception.name="InterposeGuard" if event.has("interpose_cost") else "PartnerGuard"
 				interception.rotation.y=whom.rotation.y
 				interception.face_opponent(who)
 				bind_combat_steps(interception,guard,contact_terrain,arena_context.environment)
@@ -5001,6 +5014,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.has("sol") and not assisting:
 			displayed_hp[event.actor]=event.attacker_hp;banner.set_health(event.actor,event.attacker_hp)
 		show_impact(contact_point,event,spell,receiver.global_position)
+		if event.has("interpose_cost"):caption.show_line("%s · Interpose −%d HP"%[event.guard_name,int(event.interpose_cost)],"revival")
 		if event.get("last_ward",false):caption.show_line("LAST WARD · "+(b.name if attacking_side else a.name),"revival")
 		elif guard_break:caption.show_line("GUARD BROKEN · "+(b.name if attacking_side else a.name),"finish")
 		elif event.get("venom",false):caption.show_line("VENOM · "+(b.name if attacking_side else a.name),"finish")
@@ -7922,14 +7936,20 @@ func show_field_pack():
 
 func show_field_assists():
 	if selected==null or not game.can_act(selected):return
-	screen="field_assists";reset_ui()
-	var frame=menu_panel(720);var panel=scrolling_column(frame)
-	label_in(panel,selected.name+" · Assist an ally",32,GOLD)
+	var assists=[]
+	var height=152.0
 	for ally in game.living("player"):
-		var commands=FieldAssists.choices(game,selected,ally)
-		if commands.is_empty():continue
+		var choices=FieldAssists.choices(game,selected,ally)
+		if choices.is_empty():continue
+		assists.append({"ally":ally,"commands":choices})
+		height+=38+50*choices.size()
+	screen="field_assists";reset_ui()
+	var frame=menu_panel(720,false,minf(600,height));var panel=scrolling_column(frame)
+	label_in(panel,selected.name+" · Assist an ally",32,GOLD)
+	for entry in assists:
+		var ally=entry.ally
 		label_in(panel,ally.name+" · "+game.class_name_for(ally),22,GOLD)
-		for command in commands:
+		for command in entry.commands:
 			if command=="smite":
 				button_in(panel,"Smite",show_smite_forecast.bind(ally)).name="PlanSmite_"+ally.id
 				continue
@@ -7951,9 +7971,13 @@ func show_field_assists():
 					var destination=game.pos(ally)*2-game.pos(selected)
 					description=" to (%d, %d)"%[destination.x,destination.y]
 				"swap":description=" positions"
+				"interpose":description=" · %d HP if hit"%game.FieldGuard.cost(selected)
 				"refresh":description=" · act again"
 				"supply":description=" · %d → %d"%[ally.potions,ally.potions+1]
-			button_in(panel,FieldAssists.LABELS[command]+description,func():perform_field_assist(ally,command))
+			var action=button_in(panel,FieldAssists.LABELS[command]+description,func():perform_field_assist(ally,command))
+			if command=="interpose":
+				action.name="Interpose_"+ally.id
+				action.tooltip_text="Spend one action to cover %s. The first enemy hit costs the Knight HP. Stay adjacent through the enemy phase."%ally.name
 	button_in(frame,"Return to battle",show_battle)
 
 func perform_field_assist(ally: Dictionary,command: String):
@@ -8335,6 +8359,13 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if not attackers.is_empty():attackers[0]=at_exchange_start(attackers[0],origins)
 		var actor=unit_nodes.get(event.actor);var victim=unit_nodes.get(event.target)
 		var cue_text="GUARD" if event.has("guard_id") else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
+		var covering={}
+		var contact_actor=victim
+		if event.has("interpose_cost"):
+			for member in game.units:
+				if member.id==event.guard_id:covering=member;break
+			contact_actor=unit_nodes.get(event.guard_id,victim)
+			cue_text="%s · Interpose −%d HP"%[event.guard_name,int(event.interpose_cost)]
 		if event.get("exchange_forecast",{}).get(unit.id,{}).get("measured_guard","")==unit.id:cue_text="Measured guard · "+cue_text
 		if event.get("weapon_break",false):cue_text="GUARD BROKEN · "+cue_text
 		if event.has("emplacement"):cue_text="%s · %s"%[event.emplacement,cue_text]
@@ -8348,30 +8379,35 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.has("edge_spell"):cue_text="Magic edge · "+cue_text
 		if event.get("last_ward",false):cue_text="Last ward · "+cue_text
 		if event.has("cast_cost"):cue_text+=" · Cast −%d HP"%int(event.cast_cost)
-		await frame_map_action([unit]+attackers,map_cue_padding(cue_text))
+		var contact_unit=unit if covering.is_empty() else covering
+		var framing=[unit]+attackers
+		if not covering.is_empty():framing.append(covering)
+		await frame_map_action(framing,map_cue_padding(cue_text))
 		var reaction: Tween
 		if victim!=null and not attackers.is_empty():
 			victim.face_toward(game.pos(attackers[0]),game.pos(unit));map_facings[event.target]=victim.player.facing
 		if actor!=null and not attackers.is_empty():
-			actor.act_toward(game.pos(unit),game.pos(attackers[0]));map_facings[event.actor]=actor.player.facing
+			actor.act_toward(game.pos(contact_unit),game.pos(attackers[0]));map_facings[event.actor]=actor.player.facing
 			await wait_for_map_contact(actor)
 		if victim!=null and not attackers.is_empty() and not event.hit:
 			reaction=victim.evade_from(game.pos(attackers[0]),game.pos(unit))
 		var flight: Tween
-		if actor!=null and victim!=null and not attackers.is_empty():
+		if actor!=null and contact_actor!=null and not attackers.is_empty():
 			var attacker=attackers[0]
 			if event.has("emplacement"):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
-				flight=shot.fly(map_contact_point(actor),map_contact_point(victim),"magic","gale")
+				flight=shot.fly(map_contact_point(actor),map_contact_point(contact_actor),"magic","gale")
 			elif event.has("edge_spell") or attack_uses_projectile(attacker.weapon,game.distance(attacker,unit)):
 				var shot=preload("res://scripts/map_projectile.gd").new();pieces.add_child(shot)
-				flight=shot.fly(map_release_point(actor),map_contact_point(victim),"magic" if event.has("edge_spell") else attacker.weapon,combat_spell_visual(attacker,event),fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
+				flight=shot.fly(map_release_point(actor),map_contact_point(contact_actor),"magic" if event.has("edge_spell") else attacker.weapon,combat_spell_visual(attacker,event),fighters.EquipmentVisuals.profiles.get(attacker.get("item",""),{}),not event.hit)
 		if flight!=null:await flight.finished
 		var wounded=event.hit and event.damage>0 and event.remaining<=0 and game.DeathDoor.downed(unit)
-		if victim!=null and event.hit:
+		if contact_actor!=null and event.hit:
 			var contact=preload("res://scripts/map_impact.gd").new();pieces.add_child(contact)
 			var spell=combat_spell_visual(attackers[0],event) if not attackers.is_empty() else ""
-			contact.contact(map_contact_point(victim),camera,event,"gale" if event.has("emplacement") else spell)
+			contact.contact(map_contact_point(contact_actor),camera,event,"gale" if event.has("emplacement") else spell)
+		if not covering.is_empty() and contact_actor!=null:
+			contact_actor.hp_ratio=float(event.guard_hp)/covering.max_hp;contact_actor.refresh_health()
 		if victim!=null:
 			if wounded:victim.fall_wounded(unit.bleed_turns)
 			else:victim.react(event.hit and event.damage>0,int(event.remaining))
@@ -8384,7 +8420,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		var text_label=Label.new();ui.add_child(text_label)
 		text_label.text=cue_text
 		text_label.add_theme_font_size_override("font_size",28);text_label.add_theme_color_override("font_color",Color("ffe5a1"));text_label.add_theme_color_override("font_outline_color",Color("30353a"));text_label.add_theme_constant_override("outline_size",5)
-		text_label.position=camera.unproject_position(map_position(game.pos(unit))+Vector3.UP*1.1)-Vector2(text_label.get_minimum_size().x*.5,20);text_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		text_label.position=camera.unproject_position(map_position(game.pos(contact_unit))+Vector3.UP*1.1)-Vector2(text_label.get_minimum_size().x*.5,20);text_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		if not event.hit:play_sfx("swing")
 		else:play_combat_contact(attackers[0] if not attackers.is_empty() else {},event)
 		var fade=create_tween().set_parallel(true);fade.tween_property(text_label,"position:y",text_label.position.y-24,.24);fade.tween_property(text_label,"modulate:a",0.0,.24)

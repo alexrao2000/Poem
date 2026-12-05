@@ -188,6 +188,8 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
   if available and result.get("first_guard",false):
    note_text="First hit guarded"
    card.tooltip_text="The paired defender blocks Encircle." if result.has("encircle") else "The paired defender blocks the first hit. A second hit can deal normal damage."
+   if result.has("interpose"):
+    card.tooltip_text="%s pays %d HP to block the first enemy hit."%[result.interpose.name,result.interpose.cost]
   elif index==1 and attack.get("break_on_hit",false) and available and not attack.get("first_draw",false):
    note_text="Broken on hit" if attack.has("encircle") else "If no Break" if attack.get("opening_hits",1)>1 else "If opener misses"
   elif index==0 and result.get("break_on_hit",false) and attack.counter:

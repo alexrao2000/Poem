@@ -1,6 +1,7 @@
 extends RefCounted
 ## Adjacent ally actions. Displacing a carrier also displaces their passenger.
-const LABELS={"teach_lesson":"Teach","give_passenger":"Hand over","take_passenger":"Take over","pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","smite":"Smite","withdraw":"Covering withdrawal","refresh":"Dance","supply":"Give tonic"}
+const FieldGuard=preload("res://scripts/field_guard.gd")
+const LABELS={"teach_lesson":"Teach","give_passenger":"Hand over","take_passenger":"Take over","pair":"Pair up","dispatch":"Pass dispatch","shove":"Shove","swap":"Swap","smite":"Smite","withdraw":"Covering withdrawal","interpose":"Interpose","refresh":"Dance","supply":"Give tonic"}
 const SMITE_CLASSES=["Knight","Corsair"]
 
 static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
@@ -20,6 +21,7 @@ static func choices(game,actor: Dictionary,ally: Dictionary) -> Array[String]:
   if game.travel_cost(ally,game.terrain(game.pos(actor)))>0 and game.travel_cost(actor,game.terrain(game.pos(ally)))>0:commands.append("swap")
  if not smite_path(game,actor,ally).is_empty():commands.append("smite")
  if not withdrawal(game,actor,ally).is_empty():commands.append("withdraw")
+ if FieldGuard.can_post(game,actor,ally):commands.append("interpose")
  if game.trials.flags.dance and actor.job=="Duelist" and ally.job!="Duelist" and ally.acted:commands.append("refresh")
  if game.trials.flags.trade_tonics and actor.potions>0 and ally.potions<2:commands.append("supply")
  return commands
@@ -86,6 +88,7 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
    place(game,actor,start*2-end)
    place(game,ally,start)
    actor.moved=true
+  "interpose":actor[FieldGuard.ORDER]=ally.id
   "refresh":
    refresh(ally)
   "supply":
@@ -96,7 +99,7 @@ static func apply(game,actor: Dictionary,ally: Dictionary,command: String) -> bo
 
 static func refresh(ally: Dictionary):
  ally.acted=false;ally.moved=false
- for key in ["move_origin","ride_cost","canto_steps"]:ally.erase(key)
+ for key in ["move_origin","ride_cost","canto_steps",FieldGuard.ORDER]:ally.erase(key)
 
 static func chorus(game,singer: Dictionary) -> Array:
  if not game.trials.flags.rally_song or singer not in game.units or singer.team!="player" or singer.job!="Warden" or not game.can_act(singer):return []

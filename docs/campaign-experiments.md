@@ -453,7 +453,7 @@ This list tracks independently playable experiments for Poem. Checking an item m
 
 | Area | Playable now | Experiments still to build |
 | --- | --- | --- |
-| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, transfer partners and patients, adjacent support strikes, covering withdrawal, capture with surrender terms | — |
+| Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, Interpose, transfer partners and patients, adjacent support strikes, covering withdrawal, capture with surrender terms | — |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, Measured guard, Quick volley, proficiency, forging, brave attacks, five HP-cost combat arts, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
 | Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
@@ -468,6 +468,10 @@ Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion 
 From Chapter 6 the arsenal offers the Hookguard sword, Forkhead lance, and Bearded axe. Each reverses advantage, disadvantage, and weapon break against the other melee weapon families. If both sides use a reversal weapon, the usual triangle applies. Try them early in **Debug → Stage a combat encounter**, or assign them to a recruit or enemy in the campaign editor.
 
 Enable **Pair up** and **Partner guard** to give a paired lead the **Brace together** command. The supporting recruit physically steps in during 3D combat. The next hit deals zero damage, including a critical. A miss preserves the guard. The brace expires at the start of the next player phase. The guard also appears in forecasts and quick map battles.
+
+Enable **Interpose** under Campaign rules. Select a grounded Knight, choose **Assist an ally**, and post them next to a grounded ally without a pair-up partner. The first enemy strike that lands in combat is blocked while they remain adjacent. A miss leaves the order ready. The Knight spends one fifth of their maximum HP, rounded up, only when they block. Eligible Knights must have more HP than the cost. The order expires at the next player phase.
+
+Try **Stand beside Tem** in Debug at Mill Gate. With combat seed 2, Sable takes the first javelin on her shield for 12 HP and Tem survives the follow-up with 1 HP. Ending the phase without posting Sable puts Tem at death’s door.
 
 **Weapon triangle break** works for both armies. When the initiating fighter lands a damaging strike at triangle advantage, the opponent loses their counter and follow-up for that exchange. A missed or intercepted opener leaves the opponent able to retaliate. The forecast names this condition before you commit.
 

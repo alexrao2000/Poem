@@ -11,6 +11,7 @@ static func downed(unit: Dictionary) -> bool:
 
 static func fall(game,unit: Dictionary):
  if unit.team!="player" or game.Paper.is_runner(unit):return
+ game.FieldGuard.clear(game,unit)
  if unit.get("paired",false):unit.erase("paired");unit.erase("braced");unit.erase("guard_marks");unit.erase("carried_by")
  game.Courier.drop_on_fall(game,unit)
  release_passenger(game,unit)

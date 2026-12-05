@@ -49,6 +49,7 @@ static func depart(game,unit: Dictionary,leave_wounded=false) -> bool:
  var party=[unit];var passenger=game.DeathDoor.passenger(game,unit)
  if passenger!=null:party.append(passenger)
  for member in party:
+  game.FieldGuard.clear(game,member)
   member.acted=true;member.moved=true;member.escaped_via=gate.id
   member.erase("move_origin");member.erase("canto_steps")
   game.units.erase(member);game.evacuated.append(member)

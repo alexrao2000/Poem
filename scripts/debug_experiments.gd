@@ -120,6 +120,7 @@ const FOLIO_PAIRED_DOOR={"id":"folio_paired_door","title":"A brush on each side"
  "steps":"Select Oren and preview Draw a door. The shortcut opens for both armies and reveals the Compositor. Use Phase recall to close the fold and clear the new chart entries."}
 const PAIRED_DOOR_COMPANY={"lyra":Vector2i(21,12),"oren":Vector2i(22,12),"sera":Vector2i(21,13),"ivo":Vector2i(23,13)}
 const MILL_GUARD_COMPANY={"lyra":Vector2i(6,6),"recruit_meret":Vector2i(7,6),"recruit_tem":Vector2i(7,7),"recruit_sable":Vector2i(11,13)}
+const MILL_INTERPOSE_COMPANY={"lyra":Vector2i(7,18),"recruit_meret":Vector2i(8,18),"recruit_tem":Vector2i(11,13),"recruit_sable":Vector2i(11,14)}
 const NEEDLE_SCOUTS={"lyra":Vector2i(6,4),"oren":Vector2i(7,2),"sera":Vector2i(6,2),"ivo":Vector2i(6,3)}
 const SETUPS=[
  {"id":"valley_abbey_horn","title":"The call from the abbey","chapter":11,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"The companies have split across the Valley War Table. The Northern road lancers will arrive this enemy phase.","steps":"Have Bram wait at the Abbey horn to recall the lancers. Sera has a three-tile shot at the Causeway bow, and Oren can reach the harbor pilots for their route into the Sun Engine."},
@@ -176,6 +177,7 @@ const SETUPS=[
  {"id":"mill_second_wind","title":"Ride for the leases","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","second_wind","canto","durability","tactical_rewind"],"rules":"Outrider Jory can clear the wounded Mill watch and ride again. The east deck is down and the tally detail arrives this enemy phase.","steps":"Move Jory five tiles east to the winch and attack the Mill watch one tile north. After Second wind, ride across to the leases and wait to stop the tally detail. Use Phase recall and turn the rule off to compare his shorter mounted retreat."},
  {"id":"mill_lamplight","title":"The edge of the lamplight","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","weapon_break","pavise","tactical_rewind"],"rules":"Arden carries the Lamplight blade. At two tiles its edge tests the Mill watch’s resistance. Up close it has the usual sword matchup and must get past his shield.","steps":"Select Arden and target the Mill watch two tiles east. Recall the phase and move Arden one tile closer to compare the ordinary cut. The watch can answer from either square."},
  {"id":"mill_measured_guard","title":"Hold the mill road","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["measured_guard","consecutive","durability","tactical_rewind"],"rules":"The Mill watch is holding his ground. Tem can fire both opening arrows, and the watch can still answer once. Farther south, the Grain cart rider is poised to attack Sable.","steps":"Select Tem and inspect the Mill watch two tiles east. End the player phase with Sable in place to see her hold the road. Toggle Measured guard off to compare both exchanges."},
+ {"id":"mill_interpose","title":"Stand beside Tem","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["interpose","durability","tactical_rewind"],"rules":"The Grain cart rider can reach Tem with his javelin. Sable is one tile south, ready to cover him.","steps":"Select Sable, then Assist an ally and Interpose for Tem. End the player phase to see Sable take the first hit on her shield. Restart the setup and end the phase without posting Sable to compare."},
  {"id":"mill_quick_volley","title":"Before the spear comes back","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["quick_volley","consecutive","durability","tactical_rewind"],"rules":"Tem is wounded. He has time to loose his follow-up arrows before the Mill watch can answer with a spear.","steps":"Select Tem and target the Mill watch two tiles east. If all four arrows land, they finish the watch before the reply. Recall before ending the phase and turn Quick volley off to compare the order."},
  {"id":"scribe_ferry_annex","title":"One more boat","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The late ferry clerk is one step from the annex. Bram is close enough to guard her, and the warrant runner is waiting on the other side.","steps":"End the phase with Bram beside Nessa to see her reach shelter. In a fresh copy, move Bram away before ending the phase and see what the warrant runner does."},
  {"id":"scribe_annex_skiff","title":"The skiff before the bell","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","field_ferries","tactical_rewind"],"rules":"Three enemy phases remain. Bram is at the annex skiff. Nessa is one square south, and the warrant runner is on the far bank.","steps":"Select Bram and choose Ferry with Nessa. Guard her last three steps to the annex. If she gets there, the Outlying levy patrol arrives two phases later at Mill Gate."},
@@ -736,13 +738,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="mill_second_wind" and not level.enemies.any(func(unit):return unit.name=="Mill watch"):return false
   if id=="mill_lamplight" and not level.enemies.any(func(unit):
    return unit.name=="Mill watch" and game.Winch.point(unit.position)==Vector2i(9,7) and unit.item=="javelin"):return false
- if id in ["mill_measured_guard","mill_quick_volley"]:
+ if id in ["mill_measured_guard","mill_quick_volley","mill_interpose"]:
   var level=game.content.chapters[setup.chapter]
-  if level.place!="Mill Gate" or level.deployment<MILL_GUARD_COMPANY.size():return false
+  var company=MILL_INTERPOSE_COMPANY if id=="mill_interpose" else MILL_GUARD_COMPANY
+  if level.place!="Mill Gate" or level.deployment<company.size():return false
   var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
-  if not MILL_GUARD_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
-  if not MILL_GUARD_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
-  if level.enemies.any(func(enemy):return game.Winch.point(enemy.position) in MILL_GUARD_COMPANY.values()):return false
+  if not company.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not company.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+  if level.enemies.any(func(enemy):return game.Winch.point(enemy.position) in company.values()):return false
   if not level.enemies.any(func(unit):return unit.name=="Mill watch" and unit.job=="Knight" and unit.item=="javelin" and game.Winch.point(unit.position)==Vector2i(9,7)):return false
   if not level.enemies.any(func(unit):return unit.name=="Grain cart rider" and unit.item=="javelin" and game.Winch.point(unit.position)==Vector2i(13,13)):return false
  if id in ["scribe_ferry_annex","scribe_escort_hold","scribe_annex_skiff","scribe_press_yard","scribe_stretcher_plank"]:
@@ -1209,8 +1212,8 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","recruit_jory","recruit_meret","recruit_arden"]
   var arden=game.roster.filter(func(unit):return unit.id=="recruit_arden")[0]
   if not game.equip(arden,"lamplight_blade"):return false
- if id in ["mill_measured_guard","mill_quick_volley"]:
-  game.deployed.assign(MILL_GUARD_COMPANY.keys())
+ if id in ["mill_measured_guard","mill_quick_volley","mill_interpose"]:
+  game.deployed.assign(MILL_INTERPOSE_COMPANY.keys() if id=="mill_interpose" else MILL_GUARD_COMPANY.keys())
   var tem=game.roster.filter(func(unit):return unit.id=="recruit_tem")[0]
   if not game.equip(tem,"recurve"):return false
  if id=="mill_second_wind":
@@ -2029,6 +2032,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+  game.rewind.begin_phase(game)
+ elif id=="mill_interpose":
+  for unit in game.living("player"):
+   var tile=MILL_INTERPOSE_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+  for unit in game.living("enemy"):unit.ai="guard"
+  var tem=game.at(MILL_INTERPOSE_COMPANY.recruit_tem)
+  var rider=game.at(Vector2i(13,13))
+  rider.speed=maxi(rider.speed,tem.speed+8)
+  tem.hp=mini(tem.max_hp,int(game.forecast(rider,tem).damage)+1)
   game.rewind.begin_phase(game)
  elif id in ["mill_measured_guard","mill_quick_volley"]:
   for unit in game.living("player"):
