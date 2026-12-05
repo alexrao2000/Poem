@@ -526,7 +526,7 @@ func add_field_map():
 	field_map.tile_pressed.connect(func(tile: Vector2i):
 		if screen!="battle" or busy or target!=null:return
 		map_navigation.center_ground_point(map_position(tile))
-		if field_map.ink_paths.has(tile) or field_map.sites.get(tile)=="dry_well":preview_route(tile)
+		if field_map.ink_paths.has(tile) or field_map.sites.get(tile) in ["dry_well","ink_press"]:preview_route(tile)
 		elif game.scouted_ground.has(tile) or field_map.reports.has(tile) or tile in game.Fog.relay_points(game) or tile in field_map.reserve_approaches:terrain_card.inspect(game,tile,selected))
 	field_map.refresh(game)
 
@@ -2774,7 +2774,7 @@ func update_side(presentation_sight=null):
 			if foe.has("parley_id"):button_in(side,"Locate "+foe.name,func():focus_map_point(game.pos(foe)),busy or game.phase!="player")
 		if not game.Parley.ally_talks(game).is_empty():
 			button_in(side,"Find conversation [H]",focus_next_conversation,busy).name="FindAllyTalk"
-		if not game.Fog.visible_sites(game).is_empty() or not game.Fog.visible_return_wells(game).is_empty() or not game.Ferries.marks(game).is_empty() or not game.ReserveOrders.diverted_approaches(game).is_empty():
+		if not game.Fog.visible_sites(game).is_empty() or not game.Fog.visible_return_wells(game).is_empty() or not game.Fog.visible_wet_press_banks(game).is_empty() or not game.Ferries.marks(game).is_empty() or not game.ReserveOrders.diverted_approaches(game).is_empty():
 			button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player").name="NextSite"
 		if not patients.is_empty():
 			var rescue=button_in(side,"Next downed ally [K]",focus_next_downed,busy or game.phase!="player")
@@ -3072,6 +3072,7 @@ func highlight(presentation_sight=null):
 		elif events.get(tile)!="recruit" and scene.get("refill_tonics",false):events[tile]="tonic"
 		elif not events.has(tile):events[tile]="dialogue"
 	for bank in game.Fog.visible_return_wells(game):events[bank]="floodgate"
+	for bank in game.Fog.visible_wet_press_banks(game,presentation_sight):events[bank]="ink_press"
 	if game.Withdrawal.pending(game):
 		var exit=game.Withdrawal.exit_tile(game)
 		if game.Fog.known(game,exit):MapOverlay.tiles(markers,[exit],Color(.77,.32,.22,.58),.046,"CommanderWithdrawalExit",map_height)
@@ -4070,13 +4071,13 @@ func add_phase_light_command():
 	if banks.is_empty():banks.append(shadow[shadow.size()>>1])
 	var title="Bank light fades next turn" if not preview.dimming.is_empty() else "Light fades next turn"
 	if not preview.due.is_empty():
-		title="Ink holds while occupied" if spans.is_empty() else "Ink dries next turn"
+		title="Ink holds while occupied" if spans.is_empty() else "Ink fades next turn"
 	var review=button_in(side,title,func():
 		focus_next_map_point(banks)
 		side.get_node("ReviewFieldLight").grab_focus())
 	review.name="ReviewFieldLight"
 	var legend: PackedStringArray=[]
-	if not spans.is_empty():legend.append("Ink dries in amber")
+	if not spans.is_empty():legend.append("Road fades in amber")
 	if not shadow.is_empty():legend.append("Fog returns in violet")
 	if not preview.dimming.is_empty():legend.append("The dimming roads stay open")
 	if legend.is_empty():legend.append("The crossing stays open while occupied")
@@ -8835,6 +8836,8 @@ func focus_next_site():
 		var point=Vector2i(scene.position[0],scene.position[1])
 		if point not in sites:sites.append(point)
 	for point in game.Fog.visible_return_wells(game):
+		if point not in sites:sites.append(point)
+	for point in game.Fog.visible_wet_press_banks(game):
 		if point not in sites:sites.append(point)
 	for point in game.Ferries.marks(game):
 		if point not in sites:sites.append(point)

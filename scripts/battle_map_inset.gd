@@ -14,7 +14,7 @@ const OBJECTIVE=Color("ffd278")
 const INK_STROKE=Color("ffe6a4")
 const SITE_COLORS={"visit":Color("cbd2ab"),"crossing":Color("88d8d1"),
  "signal":Color("e8bb66"),"lit_signal":Color("fff1ad"),"holding":Color("f0aa68"),
- "ink_well":Color("d6beec"),"dry_well":Color("9f95a3"),"paper_door":Color("f5cf9b")}
+ "ink_well":Color("d6beec"),"dry_well":Color("9f95a3"),"paper_door":Color("f5cf9b"),"ink_press":Color("96ded4")}
 
 var navigation
 var dimensions=Vector2i.ZERO
@@ -82,10 +82,10 @@ func refresh(game):
  ink_paths.clear()
  remembered_ink.clear()
  if limited and folio:
-  var landmarks=game.Winch.ink_landmarks(level)
+  var landmarks=game.Winch.ink_landmarks(game)
   for tile in landmarks:
    if game.scouted_ground.has(tile) and not seen.has(tile):remembered_ink[tile]=landmarks[tile]
- if not remembered_ink.is_empty():tooltip_text+="\nHollow squares mark ink wells and door brushes outside current sight."
+ if not remembered_ink.is_empty():tooltip_text+="\nHollow squares mark ink tools outside current sight."
  for event in level.get("site_scenes",[]):
   var tile=Vector2i(event.position[0],event.position[1])
   if limited and not seen.has(tile):continue
@@ -122,7 +122,18 @@ func refresh(game):
    var span=game.Winch.water_span(event)
    span.reverse()
    ink_paths[bank]=[[bank]+span+[game.Winch.point(event.position)]]
- if not ink_paths.is_empty():tooltip_text+="\nPoint at a violet well or gold paper door to trace its path."
+  for press in game.Winch.press_sites(game):
+   var bank=game.Winch.far_bank(press)
+   if limited and not seen.has(bank):continue
+   var drawn=game.Winch.deck_open(game.chapter,press,game.story_seen)
+   if drawn or not sites.has(bank):sites[bank]="ink_press"
+   if drawn:
+    var span=game.Winch.water_span(press)
+    span.reverse()
+    if not ink_paths.has(bank):ink_paths[bank]=[]
+    ink_paths[bank].append([bank]+span+[game.Winch.point(press.position)])
+ if not ink_paths.is_empty():tooltip_text+="\nPoint at an ink tool to trace its path."
+ if "ink_press" in sites.values() or "ink_press" in remembered_ink.values():tooltip_text+=" Teal marks an ink press."
  for site in game.Civilians.detained(game):
   var tile=game.Civilians.position(game,site)
   if not limited or seen.has(tile):sites[tile]="holding"
@@ -163,6 +174,12 @@ func tile_at(point: Vector2) -> Vector2i:
  var area=chart_rect()
  if not area.has_point(point):return Vector2i(-1,-1)
  return Vector2i(((point-area.position)*Vector2(dimensions)/area.size).floor())
+
+func _get_tooltip(point: Vector2) -> String:
+ var tile=tile_at(point)
+ if sites.get(tile)=="ink_press":return "Ink press · Click to inspect the landing"
+ if remembered_ink.get(tile)=="ink_press":return "Ink press · Last surveyed position"
+ return tooltip_text
 
 func clear_hover():
  hover_tile=Vector2i(-1,-1)

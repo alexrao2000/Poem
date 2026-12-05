@@ -90,8 +90,9 @@ static func far_bank(site: Dictionary) -> Vector2i:
 static func has_return_well(site: Dictionary) -> bool:
  return site.get("floodgate",{}).get("return_well",false)
 
-static func ink_landmarks(level: Dictionary) -> Dictionary:
+static func ink_landmarks(game) -> Dictionary:
  var landmarks={}
+ var level: Dictionary=game.info()
  if level.get("field_setting","")!="storybook":return landmarks
  for site in level.get("site_scenes",[]):
   if site.has("floodgate"):
@@ -100,6 +101,9 @@ static func ink_landmarks(level: Dictionary) -> Dictionary:
   elif paper_door(level,site):
    landmarks[point(site.position)]="paper_door"
    if site.get(TWO_SIDED_DOOR,false):landmarks[door_end(site)]="paper_door"
+ for site in press_sites(game):
+  var bank=far_bank(site)
+  if not landmarks.has(bank):landmarks[bank]="ink_press"
  return landmarks
 
 static func return_wells_at(game,tile: Vector2i) -> Array:
@@ -134,10 +138,12 @@ static func pressed_token(index: int,site: Dictionary) -> String:
 static func ink_pressed(index: int,site: Dictionary,seen: Array) -> bool:
  return pressed_token(index,site) in seen
 
-static func presses_at(game,tile: Vector2i) -> Array:
+static func press_sites(game) -> Array:
  if not game.trials.flags.engineering or game.info().get("field_setting","")!="storybook":return []
- return game.info().get("site_scenes",[]).filter(func(site):
-  return site.get("floodgate",{}).get(PRESS,false) and far_bank(site)==tile)
+ return game.info().get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).get(PRESS,false))
+
+static func presses_at(game,tile: Vector2i) -> Array:
+ return press_sites(game).filter(func(site):return far_bank(site)==tile)
 
 static func press_controls(game,unit: Dictionary) -> Array:
  if game.phase!="player" or unit.team!="player" or not game.can_act(unit) or unit.get("airborne",false) or game.at(game.pos(unit))!=unit:return []

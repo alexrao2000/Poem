@@ -446,6 +446,14 @@ static func visible_return_wells(game) -> Array:
  var seen=sight(game)
  return banks.filter(func(tile):return seen.has(tile))
 
+static func visible_wet_press_banks(game,presentation_sight=null) -> Array:
+ if game.ink_deadlines.is_empty():return []
+ var active_presses=game.Winch.press_sites(game).filter(func(site):return game.ink_deadlines.has(site.id))
+ var banks=active_presses.map(game.Winch.far_bank)
+ if banks.is_empty() or not active(game):return banks
+ var seen=sight(game) if presentation_sight==null else presentation_sight
+ return banks.filter(func(tile):return seen.has(tile))
+
 static func discoveries(game,previous: Dictionary) -> Dictionary:
  var found={"enemies":{},"sites":{}}
  if not active(game):return found
