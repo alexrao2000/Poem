@@ -26,6 +26,18 @@ static func build(parent: Node3D,game,scenery):
   scenery.cylinder(order,Vector3(.039,.073,.024),.011,.034,SEAL)
   var cart=Node3D.new();cart.name="Cart";piece.add_child(cart);cart.rotation.y=.31
   build_cart(cart,scenery)
+  if site.has(game.ReserveOrders.BLOCK_DECK):
+   var deck=game.Winch.point(site[game.ReserveOrders.BLOCK_DECK])
+   var blocked=Node3D.new();blocked.name="Blockade";piece.add_child(blocked)
+   blocked.position=Vector3(deck.x,.034,deck.y)-piece.position
+   blocked.rotation.y=PI*.5 if deck.x==int(site.position[0]) else 0.0
+   scenery.block(blocked,Vector3(0,.016,0),Vector3(.79,.035,.78),OAK)
+   scenery.block(blocked,Vector3(0,.044,0),Vector3(.68,.019,.67),SEAL.darkened(.30))
+   for position in [-.17,.18]:
+    var wagon=Node3D.new();blocked.add_child(wagon);wagon.position.x=position
+    wagon.rotation.y=.18 if position<0 else -.24
+    wagon.scale=Vector3.ONE*1.5
+    build_cart(wagon,scenery)
  refresh(parent,game)
 
 static func build_cart(cart: Node3D,scenery):
@@ -117,13 +129,18 @@ static func refresh(parent: Node3D,game):
  var group=parent.get_node_or_null("WarTableOrders")
  if group==null:return
  for piece in group.get_children():
-  var state: String=game.ReserveOrders.state(game,piece.get_meta("site"))
+  var site: Dictionary=piece.get_meta("site")
+  var state: String=game.ReserveOrders.state(game,site)
+  var blockade=piece.get_node_or_null("Blockade")
+  var is_blockaded=blockade!=null and game.ReserveOrders.blockade_token(game.chapter,site) in game.story_seen
   piece.get_node("Order").visible=state=="available"
-  piece.get_node("Cart").visible=state=="delivered"
+  piece.get_node("Cart").visible=state=="delivered" and not is_blockaded
+  if blockade!=null:blockade.visible=is_blockaded
   piece.visible=state=="available" or state=="delivered"
 
 static func land_cart(parent: Node3D,site: Dictionary):
- var cart=parent.get_node_or_null("WarTableOrders/%s/Cart"%site.id) as Node3D
+ var cart=parent.get_node_or_null("WarTableOrders/%s/Blockade"%site.id) as Node3D
+ if cart==null or not cart.visible:cart=parent.get_node_or_null("WarTableOrders/%s/Cart"%site.id) as Node3D
  if cart==null:return
  var rest=cart.position
  cart.position=rest+Vector3.UP*.34
@@ -137,7 +154,11 @@ static func tile_caption(game,point: Vector2i) -> String:
   var order: String=site.shared_order.strip_edges().trim_prefix("the ")
   order=order.left(1).to_upper()+order.substr(1)
   match game.ReserveOrders.state(game,site):
-   "delivered":return order+" delivered"
+   "delivered":
+    if site.has(game.ReserveOrders.BLOCK_DECK) and game.ReserveOrders.blockade_token(game.chapter,site) in game.story_seen:
+     var deck=site[game.ReserveOrders.BLOCK_DECK]
+     return "Crossing (%d, %d) blockaded"%deck
+    return order+" delivered"
    "assigned_elsewhere":
     var destination: int=game.ReserveOrders.committed_site(game,site).get("revisit_chapter",-1)
     return order+(" sent to "+game.content.chapters[destination].place if destination>=0 else " used elsewhere")

@@ -26,6 +26,7 @@ func run():
 		assert(abs(target.x-chosen.position[0])+abs(target.y-chosen.position[1])<=unit.move*deadline)
 		unit.x=chosen.position[0];unit.y=chosen.position[1];unit.acted=true
 		assert(game.complete_site_scene(chosen).intercepted==chosen.stop_reserve)
+		assert(game.terrain(Vector2i(21,19))==("~" if id=="mill_blockade" else "="))
 		assert(other not in game.available_site_scenes() and game.complete_site_scene(other).is_empty())
 		assert(game.enemy_waves.any(func(wave):return wave.unit.name==other.stop_reserve))
 		var saved=game.save_data("battle").duplicate(true);var resumed=Rules.new(compiled.content)
@@ -43,6 +44,7 @@ func run():
 	await verify_forward_approach(draft,compiled,index)
 	await verify_approach_choice(draft,index)
 	await verify_cart(compiled,index)
+	await verify_blockade(compiled,index)
 	print("PASS: both linked routes on the final table, deadlines, exclusive interceptions, chapter retry, suspended saves, divergent closing, campaign authoring and visible order pieces")
 	quit()
 
@@ -267,6 +269,67 @@ func verify_cart(compiled: Dictionary,index: int):
 
 func present_order(app,presented: Array):
 	presented[0]=await app.present_site_scenes()
+
+func verify_blockade(compiled: Dictionary,index: int):
+	var app=load("res://main.tscn").instantiate()
+	app.settings_path="";app.save_path="/private/tmp/poem-blockade-%d.json"%Time.get_ticks_usec()
+	root.add_child(app);await process_frame
+	var game=Rules.new(compiled.content)
+	assert(Debug.start(game,"council_terraces",80127))
+	app.game=game;app.story=compiled.story;app.make_map();app.show_battle()
+	var deck=Vector2i(21,19)
+	var bank=Vector2i(21,17)
+	var order=game.info().site_scenes.filter(func(site):return site.id=="mill_blockade")[0]
+	var token=game.ReserveOrders.blockade_token(index,order)
+	var jory=game.at(Vector2i(20,20))
+	assert(game.move_unit(jory,Vector2i(21,20)))
+	assert(game.reachable(jory,{},60)[bank]==3)
+	var blocking=game.at(Vector2i(25,21))
+	blocking.x=deck.x;blocking.y=deck.y
+	assert(game.wait_unit(jory) and order not in game.pending_site_scenes())
+	assert(game.complete_site_scene(order).is_empty() and game.terrain(deck)=="=")
+	app.terrain_card.inspect(game,game.pos(jory))
+	assert("Clear the bridge" in app.terrain_card.dialogue.text)
+	blocking.x=25;blocking.y=21
+	var forged=game.save_data("battle").duplicate(true)
+	forged.story_seen.append(token)
+	assert(not game.valid_save(forged))
+	var presented=[false]
+	present_order(app,presented)
+	while app.screen=="dialogue":
+		app.advance_dialogue()
+		await process_frame
+	while not presented[0]:await process_frame
+	assert(token in game.story_seen and game.terrain(deck)=="~" and game.terrain_profile(deck).name=="Wagon blockade")
+	assert(game.reachable(jory,{},60)[bank]==11 and not game.reachable(jory,{},60).has(deck))
+	var enemy=jory.duplicate();enemy.team="enemy"
+	assert(not game.reachable(enemy,{},60).has(deck))
+	enemy.airborne=true
+	assert(game.reachable(enemy,{},60).has(deck))
+	assert(app.world.get_node("WarTableOrders/mill_blockade/Blockade").is_visible_in_tree())
+	assert("Wagon blockade" in app.battle_atlas_tile_summary(deck,[]))
+	assert(game.enemy_waves.any(func(wave):return wave.unit.name=="Ash road reserve"))
+	assert(not game.enemy_waves.any(func(wave):return wave.unit.name==order.stop_reserve))
+	var resumed=Rules.new(compiled.content)
+	assert(resumed.load_game(app.save_path)=="battle" and resumed.terrain(deck)=="~")
+	assert(resumed.rewind.use(resumed) and resumed.terrain(deck)=="=" and token not in resumed.story_seen)
+	assert(resumed.enemy_waves.any(func(wave):return wave.unit.name==order.stop_reserve))
+	var copy=Draft.new();copy.load_roads_between_template()
+	var custom=Draft.new();assert(custom.decode(copy.encode()).is_empty())
+	var chapter=custom.data.chapters[index].level
+	var site=chapter.site_scenes.filter(func(entry):return entry.id==order.id)[0]
+	assert(Rules.Winch.point(site.block_deck)==deck and custom.playtest_problem().is_empty(),custom.playtest_problem())
+	app.campaign_draft=custom;app.campaign_editor_chapter=index;app.show_campaign_editor("title")
+	var editor=app.campaign_editor
+	await editor.open_tile_event(Vector2i(21,20))
+	assert(editor.find_child("EditorBlockadeDeck",true,false).button_pressed)
+	var x=editor.find_child("EditorBlockadeDeck0",true,false)
+	x.value=23
+	assert(Rules.Winch.point(site.block_deck)==Vector2i(23,19) and custom.playtest_problem().contains("beside the blockade order"))
+	x.value=21
+	assert(Rules.Winch.point(site.block_deck)==deck and custom.playtest_problem().is_empty())
+	await Shutdown.dispose(app)
+	print("PASS: the mill order waits for an empty deck, closes ground routes to both armies, holds on save, and reopens on phase recall")
 
 func verify_arena(app,game,tile: Vector2i,setting: String,fixture: String,delivered: bool):
 	var settings: bool=app.scenery.batching_enabled;app.scenery.batching_enabled=false

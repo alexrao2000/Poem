@@ -1213,6 +1213,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("2a64d11468f6d0ccf73a22e3a0041ea97fe353a2f37b31c7e1a16267bce7259c")
 		roads_between_template.content.prior_charter_signatures.push_front("97491f1d4c3e45340ce3ad2b6818691973d5f59bebd1a322bb5a9c51f842c088")
 		roads_between_template.content.prior_charter_signatures.push_front("cf5c3703b154586fab0e3124f9f47b570f96495702d413acecc6e0b0ffc47d8f")
+		roads_between_template.content.prior_charter_signatures.push_front("4b7f51ee48a68d65d8bc6122a4669d8b7e10dca51ed383cd85eaa066a8a0407b")
 		roads_between_template.content.prior_charter_signatures.push_front("1298fc23e1b0a12bc274dddb0091cdde14db85fbb8f46b4d2a415076bf9763b5")
 		roads_between_template.content.prior_charter_signatures.push_front("055a09c994815f76abb42967cc934a53bf0732c7c39b8be389f9aababaa2fcd1")
 		roads_between_template.content.prior_charter_signatures.push_front("c245590337412424cd4da69e5d05755c9c9bd6e0b67e82986a4ad0cbc869dde8")
@@ -2129,6 +2130,7 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 		if game.Flood.is_ink(game.info()):notices.append("The blotting fold catches the ink. The landings stay dry.")
 		else:notices.append("Pressure released. The vent tiles are safe." if game.Flood.is_steam(game.info()) else "Water diverted. The marked tiles will stay dry.")
 	if effects.has("intercepted"):notices.append(effects.intercepted+" cannot reach this battle.")
+	if effects.has("blockaded"):notices.append("The crossing is closed to ground units on both sides.")
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
 	if effects.has("reserve_warning"):notices.append(effects.reserve_warning+".")
@@ -3027,6 +3029,9 @@ func highlight(presentation_sight=null):
 		elif scene.has("floodgate"):events[tile]="floodgate"
 		elif scene.has("shared_order"):
 			if game.info().get("presentation","")!="valley_table":events[tile]="warrant"
+			if scene.has(game.ReserveOrders.BLOCK_DECK) and selected!=null and game.pos(selected)==tile:
+				var deck=game.Winch.point(scene[game.ReserveOrders.BLOCK_DECK])
+				MapOverlay.tiles(markers,[deck],Color(.92,.50,.28,.72),.040,"WagonDeckPreview",map_height)
 		elif scene.has("supply_post"):
 			events[tile]="supply_post"
 		elif scene.has("chest"):events[tile]="chest"

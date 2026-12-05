@@ -2847,7 +2847,7 @@
         "route_position": [0.854167, 0.09375],
         "route_note": "The old survey marks three routes to the council and a dry stair cut beneath the east terraces.",
         "intro": "Vey has closed the charter roads by force. Hold the abbey junction and the council post through an enemy phase so the towns can sign together.",
-        "tactical_brief": "Hold the abbey and council standards through the counterattack. Vey guards the paved road until you raise the council flag. Then she leaves the road to retake the steps. The north saddle passes the signal company, and Mill Gate reaches the east stair. Reach the bell order before the Terrace levy assembles. Anwen’s testimony can delay that levy. Use the wagon train to stand down the Ash road riders by phase 4 or block the Southern levy by phase 7.",
+        "tactical_brief": "Hold the abbey and council standards through the counterattack. Vey leaves the paving to retake the council steps once you raise its flag. Reach the eastern bell before the Terrace levy assembles. Anwen’s testimony can buy time. Send the wagons to the granary by phase 4 to stand down the Ash road riders, or block the Southern levy by phase 7 at Mill Gate. A blockade closes the mill crossing to both armies. Get your company across first or take a different bridge.",
         "outro": "The charter is signed in the open square. Each town keeps a copy, and no single seal can close the roads again. Above the river, morning comes on its own.",
         "map": [
           "........hhhhhh.................hhhhhhh....",
@@ -2951,8 +2951,10 @@
             "shared_order": "the wagon warrant",
             "stop_reserve": "Southern levy company",
             "position": [21, 20],
+            "block_deck": [21, 19],
             "lines": [
-              {"speaker": "narrator", "text": "They get the first cart sideways. Arden’s old shift knew the trick of unhitching a team in the dark. The teams go home, the axles stay on the bridge, and the southern levy has nowhere to cross."}
+              {"speaker": "narrator", "text": "A miller walks the horses back before they pull the first cart sideways. The last people across are a boy and his grandmother. They step onto the bank as the axle settles against the rail."},
+              {"speaker": "lyra", "text": "Keep the horses here. If they want the mill road, they can walk around like the rest of us."}
             ]
           },
           {

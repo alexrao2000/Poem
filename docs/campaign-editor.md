@@ -66,6 +66,8 @@ In **Encounters**, use **Arrive when opened** on a reserve to link it to a bridg
 
 Enable **Also arrive on the scheduled enemy phase** and set **Arrival turn** if the reserve should march on its own when the crossing stays shut. Opening the crossing early brings it forward and gives the company one enemy phase before it can act. A reserve that marches on its own follows the campaign’s usual assembly rule. The Unlocked Mill uses this for the East tally detail.
 
+On a war table, make two **Tile events** stop different reserves and give both the same **Shared order**. Either visit spends the order. Enable **Close a bridge when this order is delivered** on an event and place the deck marker on an adjacent bridge tile. Keep an alternate route to each objective. The cart crew waits until the marked deck is empty. The Council War Table shows how to put the choice beside an existing crossing.
+
 Use **Allied reserves** in **Encounters** to set a recruit, player phase, and landing square. Choose **Wait for tile scene** if an action on the map should give the signal. Adding an order enables the **Allied reserves** rule in the draft. A recruit must have joined by this chapter and sit out the opening formation. An occupied landing delays the arrival until the next clear player phase.
 
 For an independent defender, assign a local company to a secondary standard in an opening battlefield consequence under **Story**. Choose its **Watch class** and enable **Local watch patrols** under **Rules**. The company fields a green unit when the consequence’s condition is met. It acts before the enemy phase and shares its sight with the player.

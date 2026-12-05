@@ -2250,6 +2250,24 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   else:scene.shared_order=value.strip_edges()
   changed())
  order.name="EditorSharedOrder";field_label(panel,"Shared order",order)
+ if layout.presentation=="valley_table":
+  var deck_field=Draft.Rules.ReserveOrders.BLOCK_DECK
+  var blockade=CheckButton.new();blockade.name="EditorBlockadeDeck"
+  blockade.text="Close a bridge when this order is delivered"
+  blockade.tooltip_text="Choose an adjacent bridge deck. An empty deck closes to both armies’ ground units."
+  blockade.button_pressed=scene.has(deck_field);panel.add_child(blockade)
+  blockade.toggled.connect(func(enabled):
+   if enabled:scene[deck_field]=scene.position.duplicate()
+   else:scene.erase(deck_field)
+   build_tile_dialogue(panel,layout);refresh_floodgate_drawing();changed())
+  if scene.has(deck_field):
+   var deck_row=row(panel)
+   for axis in 2:
+    var limit=layout.map[0].length() if axis==0 else layout.map.size()
+    var coordinate=spin(scene[deck_field][axis],0,limit-1,func(value):
+     scene[deck_field][axis]=int(value);refresh_floodgate_drawing();changed())
+    coordinate.name="EditorBlockadeDeck"+str(axis)
+    field_label(deck_row,"Deck X" if axis==0 else "Deck Y",coordinate)
  var recruit_names={"":"No recruit"}
  for person in draft.data.recruits:
   if person.id==scene.get("recruit","") or person.chapter.is_empty() or draft.index_for(person.chapter)>selected:

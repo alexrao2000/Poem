@@ -182,6 +182,7 @@ func _init(campaign: Dictionary={}):
 		if level.get("field_setting","")=="storybook":
 			story_limit+=level.get("site_scenes",[]).filter(func(site):return site.has("floodgate")).size()
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).has("raises")).size()
+		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.has(ReserveOrders.BLOCK_DECK)).size()
 		story_limit+=level.get("ally_talks",[]).size()
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("escort",{}).has("refuge")).size()
 		story_limit+=2*Civilians.holding_sites(level).size()
@@ -321,6 +322,7 @@ func site_visitor(scene: Dictionary):
 	if scene.has(Anchors.FIELD):return null
 	if Winch.paper_door(info(),scene):return null
 	if scene.has("chest") or scene.has("barrier") or scene.has("siege") or scene.has("floodgate") or scene.has("armory"):return null
+	if not ReserveOrders.deck_clear(self,scene):return null
 	var unit=at(Vector2i(scene.position[0],scene.position[1]))
 	if phase!="player" or unit==null or unit.team!="player" or unit.hp<=0 or Paper.is_runner(unit) or Canto.eligible(self,unit):return null
 	if scene.has(Fog.REFLECTOR) and unit.get("airborne",false):return null
@@ -345,6 +347,7 @@ func release_latch(caster: Dictionary,scene: Dictionary) -> Dictionary:
 	return record_site_scene(scene,caster)
 
 func record_site_scene(scene: Dictionary,visitor: Dictionary) -> Dictionary:
+	if scene.has(ReserveOrders.BLOCK_DECK) and (not unread_site_scene(scene) or not ReserveOrders.deck_clear(self,scene)):return {}
 	if scene.get("signal_light",false) and Fog.signal_snuffed(self,scene):
 		story_seen.erase(Fog.snuff_token(chapter,scene))
 		return {"lit":true,"relit":true}
@@ -357,6 +360,9 @@ func record_site_scene(scene: Dictionary,visitor: Dictionary) -> Dictionary:
 	if not scene.get("stop_reserve","").is_empty() and enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve):
 		enemy_waves=enemy_waves.filter(func(wave):return wave.unit.name!=scene.stop_reserve)
 		result.intercepted=scene.stop_reserve
+		if scene.has(ReserveOrders.BLOCK_DECK):
+			story_seen.append(ReserveOrders.blockade_token(chapter,scene))
+			result.blockaded=scene[ReserveOrders.BLOCK_DECK].duplicate()
 	var warning=site_reserve_warning(scene)
 	if not warning.is_empty():result.reserve_warning=warning
 	if scene.get("refill_tonics",false) and visitor.potions<2 and not Paper.is_runner(visitor):
@@ -731,7 +737,7 @@ func reserve_waiting(unit: Dictionary) -> bool:
 	return unit.get("arrival_pause",false)
 
 func wave_tile(anchor: Vector2i,occupied: Dictionary) -> Vector2i:
-	if not occupied.has(anchor) and not is_defense_tile(anchor):return anchor
+	if not occupied.has(anchor) and not is_defense_tile(anchor) and not ReserveOrders.bridge_blockaded(info(),anchor,chapter,story_seen):return anchor
 	var best=Vector2i(-1,-1)
 	var distance=INF
 	var dimensions=board_size()
@@ -749,7 +755,7 @@ func terrain(p: Vector2i) -> String:
 
 static func field_terrain(level: Dictionary,tile: Vector2i,index: int,seen: Array) -> String:
 	var base=level.map[tile.y][tile.x]
-	if base=="=" and (Winch.deck_lifted(level,tile,index,seen) or Barriers.collapsed(level,tile,index,seen)):return "~"
+	if base=="=" and (ReserveOrders.bridge_blockaded(level,tile,index,seen) or Winch.deck_lifted(level,tile,index,seen) or Barriers.collapsed(level,tile,index,seen)):return "~"
 	if base=="~":
 		for site in level.get("site_scenes",[]):
 			if site.has("floodgate") and Winch.deck_open(index,site,seen) and Winch.spans_tile(site,tile):return "="
@@ -769,6 +775,8 @@ func pos(u: Dictionary) -> Vector2i:
 func terrain_profile(p: Vector2i) -> Dictionary:
 	var symbol=terrain(p)
 	if symbol=="=" and Winch.sheltered_road_at(self,p):return SHELTERED_INK
+	if symbol=="~" and info().get("presentation","")=="valley_table" and ReserveOrders.bridge_blockaded(info(),p,chapter,story_seen):
+		return {"name":"Wagon blockade","move":0,"cover":0,"avoid":0,"heal":0}
 	return TERRAIN_PROFILES.get(symbol,TERRAIN_PROFILES["."])
 
 func high_ground(tile: Vector2i) -> bool:

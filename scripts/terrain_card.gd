@@ -99,7 +99,7 @@ func inspect(game,point: Vector2i,selected=null):
  var symbol: String=game.terrain(point) if known else game.scouted_ground.get(point,game.info().map[point.y][point.x])
  var terrain: Dictionary=game.terrain_profile(point) if known else game.TERRAIN_PROFILES.get(symbol,game.TERRAIN_PROFILES["."])
  var folio=game.info().get("field_setting","")=="storybook"
- icon.texture=Icons.get_icon(symbol)
+ icon.texture=Icons.get_icon("#" if terrain.name=="Wagon blockade" else symbol)
  heading.text=terrain.name.to_upper()
  if folio and symbol=="~":heading.text="INK POOL"
  if folio and symbol=="=" and terrain.cover==0:heading.text="INK ROAD"
@@ -183,6 +183,10 @@ func inspect(game,point: Vector2i,selected=null):
     arrival="Before the next enemy phase" if game.reserve_site_triggered(wave) else "Before the %s or enemy phase %d"%[trigger,wave.turn]
    dialogue.text="Stop "+reserve+"\n"+arrival
    if deadline[0].has("shared_order"):dialogue.text+="\nSpend "+deadline[0].shared_order
+   var deck_field=game.ReserveOrders.BLOCK_DECK
+   if deadline[0].has(deck_field):
+    var deck=deadline[0][deck_field]
+    dialogue.text+="\nCloses bridge (%d, %d)"%deck if game.ReserveOrders.deck_clear(game,deadline[0]) else "\nClear the bridge (%d, %d) first"%deck
  var signals=events.filter(func(scene):return scene.get("signal_light",false))
  if limited and not signals.is_empty():
   var radius=int(signals.map(game.Fog.signal_radius).max())

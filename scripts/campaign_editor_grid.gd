@@ -165,6 +165,7 @@ func _draw():
  for site in Rules.Civilians.holding_sites(level):
   draw_token(site.escort.holding.position,"!",Color("8c5928"))
  for site in level.get("site_scenes",[]):
+  if site.has(Rules.ReserveOrders.BLOCK_DECK):draw_token(site[Rules.ReserveOrders.BLOCK_DECK],"×",Color("8c4542"))
   if not site.has("floodgate"):continue
   var control=Rules.Winch.point(site.position)
   if Rules.Winch.has_return_well(site):

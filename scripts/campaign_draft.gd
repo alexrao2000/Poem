@@ -868,6 +868,7 @@ func site_scenes_valid(scenes) -> bool:
    if not valid_text(ferry.get("name"),40) or ferry.name.strip_edges().is_empty():return false
    if not ferry.get("escort",false) is bool:return false
   if scene.has("shared_order") and (not valid_text(scene.shared_order,40) or scene.shared_order.strip_edges().is_empty()):return false
+  if scene.has(Rules.ReserveOrders.BLOCK_DECK) and not point_valid(scene[Rules.ReserveOrders.BLOCK_DECK]):return false
   if scene.has("reading_prop") and (not scene.has("reading") or scene.reading_prop not in preload("res://scripts/reading_desks.gd").PLACES):return false
   if scene.has("reading") and (not valid_text(scene.reading,40) or scene.reading.strip_edges().is_empty()):return false
   if scene.has("escort"):
@@ -1244,7 +1245,11 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
  var ink_escorts=[]
  var ink_supplies={}
  var holding_tiles={}
+ var blockaded_decks={}
  for site in level.get("site_scenes",[]):
+  if site.has(Rules.ReserveOrders.BLOCK_DECK):
+   var blockade_problem=order_blockade_problem(level,site,permanent_tiles,blockaded_decks)
+   if not blockade_problem.is_empty():return blockade_problem
   if site.get(Rules.Fog.CONTESTABLE,false) and not site in Rules.Fog.opening_signal_sites(level):
    return "Give a contestable lamp its own signal site."
   if site.has(Rules.Fog.REFLECTOR):
@@ -1812,6 +1817,25 @@ func route_between(level: Dictionary,goal: Vector2i,origins: Array,decks: Dictio
    if not visited.has(next) and (decks.has(next) or walkable(level,[next.x,next.y])):
     visited[next]=true;frontier.append(next)
  return false
+
+func order_blockade_problem(level: Dictionary,site: Dictionary,fixed_tiles: Array,blockades: Dictionary) -> String:
+ var deck=Rules.Winch.point(site[Rules.ReserveOrders.BLOCK_DECK])
+ var offset=(deck-Rules.Winch.point(site.position)).abs()
+ var incompatible=["opens_tile","floodgate","barrier","escort","chest","armory","siege","reading","supply_post",Rules.Ferries.FIELD,Rules.Anchors.FIELD]
+ if level.presentation!="valley_table" or not site.has("shared_order") or incompatible.any(func(key):return site.has(key)) or site.get("signal_light",false):
+  return "Give the blockade its own shared order on a war-table chapter."
+ if not walkable(level,[deck.x,deck.y]) or level.map[deck.y][deck.x]!="=" or offset.x+offset.y!=1:
+  return "Choose a bridge deck beside the blockade order."
+ if deck in fixed_tiles or blockades.has(deck):return "Keep the blockade deck free of other sites, placements and orders."
+ blockades[deck]=true
+ var diverted=level.duplicate()
+ diverted.map=level.map.duplicate()
+ var row: String=diverted.map[deck.y]
+ diverted.map[deck.y]=row.left(deck.x)+"~"+row.substr(deck.x+1)
+ var origins=level.deployment_positions.map(Rules.Winch.point)
+ if Rules.marked_objective_tiles(level).any(func(tile):return not route_between(diverted,tile,origins)):
+  return "Leave another route from deployment to each objective after the blockade."
+ return ""
 
 func playtest_problem(selected=-1) -> String:
  var issue=structural_problem(data)

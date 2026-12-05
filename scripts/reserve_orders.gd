@@ -1,6 +1,21 @@
 extends RefCounted
 ## Several interception sites can draw on the same signed order. Visiting
 ## one commits the order for the chapter, even after suspending a battle.
+const BLOCK_DECK="block_deck"
+const BLOCK_PREFIX="deck_blockaded_"
+
+static func blockade_token(index: int,scene: Dictionary) -> String:
+	return "%s%d_%s"%[BLOCK_PREFIX,index,scene.id]
+
+static func bridge_blockaded(level: Dictionary,tile: Vector2i,index: int,history: Array) -> bool:
+	for scene in level.get("site_scenes",[]):
+		if scene.has(BLOCK_DECK) and tile==Vector2i(int(scene[BLOCK_DECK][0]),int(scene[BLOCK_DECK][1])):
+			if blockade_token(index,scene) in history:return true
+	return false
+
+static func deck_clear(game,scene: Dictionary) -> bool:
+	return not scene.has(BLOCK_DECK) or game.at(game.Winch.point(scene[BLOCK_DECK]))==null
+
 static func spent(game,scene: Dictionary) -> bool:
 	return not committed_site(game,scene).is_empty()
 
@@ -27,12 +42,16 @@ static func valid_orders(level: Dictionary) -> bool:
 	return groups.values().all(func(group):return group.size()>=2)
 
 static func valid_history(chapters: Array,history: Array) -> bool:
+	var blockades={}
 	for index in chapters.size():
 		var committed={}
 		for site in chapters[index].get("site_scenes",[]):
 			if not site.has("shared_order") or "site_scene_%d_%s"%[index,site.id] not in history:continue
 			if committed.has(site.shared_order):return false
 			committed[site.shared_order]=true
+			if site.has(BLOCK_DECK):blockades[blockade_token(index,site)]=true
+	for entry in history:
+		if entry.begins_with(BLOCK_PREFIX) and (not blockades.has(entry) or history.count(entry)!=1):return false
 	return true
 
 static func add_alternate_arrival(level: Dictionary,beat: Dictionary,token: String):
