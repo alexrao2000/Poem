@@ -2583,6 +2583,10 @@ func update_side(presentation_sight=null):
 		if game.Skills.eligible(selected,"far_guard") and game.Skills.known(game,selected,"far_guard"):
 			conditions.append("Far guard ready" if game.Skills.far_guard_ready(game,selected) else "Far guard inactive")
 			condition_help.append("Halves bow and magic damage from two or more tiles away while this Bastion holds position.")
+		var vengeance=game.Skills.vengeance_bonus(game,selected)
+		if vengeance>0:
+			conditions.append("Vengeance +%d"%vengeance)
+			condition_help.append("The next ordinary axe attack gains this much attack if you start it at your current HP.")
 		var rally=game.Rallies.active_order(game,selected)
 		if not rally.is_empty():
 			conditions.append("%s · %s +%d"%[rally.name,rally.stat,rally.amount])
@@ -4944,6 +4948,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif event.has("encircle"):caption.show_line("ENCIRCLE","finish")
 		elif event.get("first_draw",false):caption.show_line("FIRST DRAW · "+unit.name,"revival")
 		elif event.get("quick_volley",false):caption.show_line("QUICK VOLLEY · "+unit.name,"finish")
+		elif event.has("vengeance"):caption.show_line("VENGEANCE · "+unit.name,"finish")
 		elif event.has("long_sight"):caption.show_line("LONG SIGHT","finish")
 		elif magic_edge:caption.show_line("LAMPLIGHT EDGE","finish")
 		var blocked=event.hit and event.damage<=0
@@ -5119,7 +5124,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("last_ward",false) or guard_break or far_guard or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or event.has("long_sight") or magic_edge:caption.hide()
+		if event.get("last_ward",false) or guard_break or far_guard or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or event.has("vengeance") or event.has("long_sight") or magic_edge:caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -8516,6 +8521,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
 		if event.get("first_draw",false):cue_text="First draw · "+cue_text
 		if event.get("quick_volley",false):cue_text="Quick volley · "+cue_text
+		if event.has("vengeance"):cue_text="Vengeance · "+cue_text
 		if event.has("long_sight"):cue_text="Long sight · "+cue_text
 		if event.has("edge_spell"):cue_text="Magic edge · "+cue_text
 		if event.get("far_guard",false):cue_text="Far guard · "+cue_text

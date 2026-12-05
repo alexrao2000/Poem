@@ -1070,9 +1070,11 @@ func combat_defense(unit: Dictionary,magical: bool) -> int:
 	if unit.get("field_lesson","")=="ward":ward+=4
 	return resistance_for(unit)+Pair.bonus(self,unit,"RES")+ward+Press.armor(self,unit)+Rallies.bonus(self,unit,"RES")
 
-func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,discord=false,use_encircle=false,strike_range=-1) -> Dictionary:
+func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,discord=false,use_encircle=false,strike_range=-1,vengeance=-1) -> Dictionary:
 	var art=CombatArts.for_unit(self,a) if use_art and CombatArts.ready(self,a) else {}
 	var cost=int(art.get("cost",0))
+	if vengeance<0:
+		vengeance=Skills.vengeance_bonus(self,a) if not use_art and not use_encircle and a.team!=b.team else 0
 	var support_attack=supports.nearby_rank(self,a);var support_defense=supports.nearby_rank(self,b)
 	var advantage = 0
 	var beats = {"sword":"axe","axe":"lance","lance":"sword"}
@@ -1094,7 +1096,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	var effective=effectiveness(a,b)
 	var opening_bonus=3 if a.get("field_lesson","")=="opening" and a.team==phase else 0
 	var edge_penalty=2 if magic_edge else 0
-	var damage=maxi(1,attack_power(a)+opening_bonus+downhill+int(item.might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover-edge_penalty)
+	var damage=maxi(1,attack_power(a)+opening_bonus+vengeance+downhill+int(item.might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover-edge_penalty)
 	if Press.part(b) and a.weapon==Press.PARTS[b.press_role].weak:damage+=Press.WEAK_BONUS
 	if not magic_edge and not Press.part(b) and Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
 	var far_guard=damage>1 and effective_range>=2 and (magical or a.weapon=="bow") and Skills.far_guard_ready(self,b)
@@ -1128,6 +1130,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if not covering.is_empty():form.interpose={"name":covering.name,"cost":FieldGuard.cost(covering)}
 	if magic_edge:form.edge_spell=edge_spell
 	if far_guard:form.far_guard=true
+	if vengeance>0:form.vengeance=vengeance
 	if commanded:form.command_hit=Command.HIT
 	if distance_to_target>int(item.max_range) and distance_to_target==long_sight_range(a):
 		form.long_sight=distance_to_target
@@ -1165,10 +1168,10 @@ func roll_weapon_hit(hit: int) -> bool:
 	if trials.flags.single_roll_hits:return first<hit
 	return (first+rng.randi_range(0,99))/2<hit
 
-func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
+func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> Dictionary:
 	var cast_cost=casting_cost(item_for(a))
 	if cast_cost>0 and a.hp<=cast_cost:return {}
-	var f=forecast(a,b,false,false) if opening.is_empty() else opening
+	var f=forecast(a,b,false,false,false,false,-1,vengeance) if opening.is_empty() else opening
 	a.hp-=cast_cost
 	var hit = roll_weapon_hit(int(f.hit))
 	var crit = hit and rng.randi_range(0,99)<f.crit
@@ -1198,6 +1201,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={}) -> Dictionary:
 	if f.has("long_sight"):event.long_sight=f.long_sight
 	if ward:event.last_ward=true
 	if damage>0 and f.get("far_guard",false):event.far_guard=true
+	if damage>0 and f.has("vengeance"):event.vengeance=f.vengeance
 	if poisoned:event.venom=true
 	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name
 	if guard_cost>0:event.interpose_cost=guard_cost;event.guard_hp=guard.hp
@@ -1213,6 +1217,7 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	if use_art and not CombatArts.ready(self,a):return []
 	if use_lunge and (use_art or use_encircle or not Lunge.available(self,a,b)):return []
 	var f=forecast(a,b,use_art,not discord,discord,use_encircle)
+	var vengeance=int(f.get("vengeance",0))
 	if use_encircle and not f.has("encircle"):return []
 	if use_encircle:
 		for ally in Encircle.flankers(self,a,b):wait_unit(ally)
@@ -1230,7 +1235,7 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	var broken=false
 	for swing in f.opening_hits:
 		if not can_attack(a,b,discord):break
-		var hit=strike(a,b,f if use_art or use_encircle else {})
+		var hit=strike(a,b,f if use_art or use_encircle else {},vengeance)
 		if use_encircle:hit.encircle=f.encircle
 		if use_art:
 			hit.combat_art=art.name;hit.art_cost=f.art_cost
@@ -1239,10 +1244,10 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 			hit.weapon_break=true;broken=true
 	if f.has("support") and b.hp>0 and a.hp>0 and (not first_draw or result.size()>1):result.append(SupportStrikes.resolve(self,f.support,b))
 	var quick=f.get("quick_volley",false)
-	if quick:result.append_array(resolve_followups(a,b,f.followup_hits,discord,true))
+	if quick:result.append_array(resolve_followups(a,b,f.followup_hits,discord,true,vengeance))
 	if not first_draw and not broken and can_attack(b,a,discord):result.append(strike(b,a))
 	if a.hp>0 and b.hp>0:
-		if not quick:result.append_array(resolve_followups(a,b,f.followup_hits,discord))
+		if not quick:result.append_array(resolve_followups(a,b,f.followup_hits,discord,false,vengeance))
 		var defensive_followup=exchange_forecast[b.id].get("stand_fast",false) or (not f.double and attack_speed(b)-attack_speed(a)>=4)
 		if not broken and not f.has("measured_guard") and defensive_followup and can_attack(b,a,discord):result.append(strike(b,a))
 	if f.get("exposes_guard",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.damage>0):
@@ -1270,11 +1275,11 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	result[0].exchange_forecast=exchange_forecast
 	return result
 
-func resolve_followups(a: Dictionary,b: Dictionary,count: int,discord: bool,quick=false) -> Array:
+func resolve_followups(a: Dictionary,b: Dictionary,count: int,discord: bool,quick=false,vengeance=-1) -> Array:
 	var result=[]
 	for swing in count:
 		if not can_attack(a,b,discord):break
-		var hit=strike(a,b)
+		var hit=strike(a,b,{},vengeance)
 		if quick and swing==0:hit.quick_volley=true
 		result.append(hit)
 	return result

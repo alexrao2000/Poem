@@ -2,8 +2,10 @@ extends RefCounted
 ## Optional teaching slots on the company record. Whole-army trials still grant
 ## their original skills, and a second source never doubles an effect.
 const LONG_SIGHT_HIT_PENALTY=20
+const VENGEANCE_MAX=8
 const BOOK={
  "wrath":{"name":"Wrath","text":"Gain 20 critical points at half HP or below."},
+ "vengeance":{"name":"Vengeance","text":"Begin an ordinary axe attack at half HP or below to add one attack per three missing HP, up to eight.","job":"Corsair","weapon":"axe"},
  "sol":{"name":"Sol","text":"Critical weapon hits restore half the HP actually taken from the foe."},
  "pavise":{"name":"Pavise","text":"A Knight who holds position halves incoming sword, axe and lance damage.","job":"Knight"},
  "far_guard":{"name":"Far guard","text":"Hold position as a Bastion to halve bow and magic damage from two or more tiles away.","promotions":["bastion"]},
@@ -56,6 +58,11 @@ static func passable_guard(unit: Dictionary,guard) -> bool:
 
 static func last_ward_ready(game,unit: Dictionary) -> bool:
  return unit.hp>1 and not unit.get("last_ward_spent",false) and eligible(unit,"last_ward") and known(game,unit,"last_ward")
+
+static func vengeance_bonus(game,unit: Dictionary) -> int:
+ if unit.team!=game.phase or unit.hp<=0 or unit.hp*2>unit.max_hp:return 0
+ if not eligible(unit,"vengeance") or not known(game,unit,"vengeance"):return 0
+ return mini(VENGEANCE_MAX,int(unit.max_hp-unit.hp)/3)
 
 static func measured_guard_ready(game,unit: Dictionary) -> bool:
  return eligible(unit,"measured_guard") and known(game,unit,"measured_guard") and unit.hp>0 \

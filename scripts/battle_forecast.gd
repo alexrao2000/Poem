@@ -212,6 +212,11 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
     note_text="Measured guard";note_color=Color("375f4b")
    var explanation="Both fighters lose their follow-up strikes. Opening consecutive strikes still apply."
    card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
+  if available and result.has("vengeance"):
+   if note_text==rules.class_name_for(unit):
+    note_text="Vengeance +%d"%result.vengeance;note_color=Color("8d4942")
+   var explanation="Vengeance adds %d attack at the HP shown here. The bonus holds through the exchange."%result.vengeance
+   card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   var incoming=counter if index==0 else attack
   if incoming.get("far_guard",false) and (index==1 or attack.counter):
    if note_text in ["No counter",rules.class_name_for(unit)]:
