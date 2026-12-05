@@ -1371,6 +1371,20 @@ func build_outcomes(panel: VBoxContainer,record: Dictionary):
      cache.name="OutcomeCache"+str(index)
      for number in cache.item_count:cache.set_item_text(number,names[cache.get_item_metadata(number)])
      field_label(panel,"Stock chest at deployment",cache)
+    var prisoners=Draft.Rules.Civilians.holding_sites(record.level)
+    if not prisoners.is_empty() or beat.has("prisoner"):
+     var names={"":"None"}
+     for site in prisoners:names[site.id]=site.escort.name
+     var current=beat.get("prisoner","")
+     if not names.has(current):names[current]="Missing civilian"
+     var detention=choice(names.keys(),current,func(value):
+      if value.is_empty():beat.erase("prisoner")
+      else:beat.prisoner=value
+      changed())
+     detention.name="OutcomePrisoner"+str(index)
+     detention.tooltip_text="This civilian starts in their holding pen when the earlier event matches. Free them and escort them to shelter."
+     for number in detention.item_count:detention.set_item_text(number,names[detention.get_item_metadata(number)])
+     field_label(panel,"Prisoner held at deployment",detention)
     build_reserve_route(panel,record,beat,index)
     if record.level.has("flood") or beat.has("hazard_turn"):
      var hazard=spin(beat.get("hazard_turn",0),0,99,func(value):

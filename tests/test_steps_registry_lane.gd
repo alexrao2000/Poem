@@ -115,6 +115,7 @@ func verify_readers_stair(draft,edition: Dictionary,guarded,unguarded):
   assert(battle.finish_chapter() and battle.chapter==archive)
  var approach=guarded.forward_approach(guarded.info(),guarded.story_seen)
  assert(approach.name=="Readers’ stair" and unguarded.forward_approach(unguarded.info(),unguarded.story_seen).is_empty())
+ await verify_archive_prisoner(draft,edition,guarded,unguarded)
  var final_chapter=draft.index_for("council_roads")
  for battle in [guarded,unguarded]:
   var lines=Draft.Outcomes.lines(edition.story,final_chapter,"closing",battle.story_seen)
@@ -167,3 +168,90 @@ func verify_readers_stair(draft,edition: Dictionary,guarded,unguarded):
  await Shutdown.dispose(app)
  for path in [save_path,save_path+".bak"]:DirAccess.remove_absolute(path)
  print("PASS: Anwen unlocks the Archive split, Nell can secure the copper before the raid without breaching the partition, and the battle transfer, recall, editor and closing preserve the route")
+
+func verify_archive_prisoner(draft,edition: Dictionary,sheltered,detained):
+ var archive=draft.index_for("archive");var finale=draft.index_for("council_roads")
+ var pen=Vector2i(13,17);var stair=Vector2i(13,20)
+ for branch in [sheltered,detained]:
+  branch.start_battle()
+  assert(branch.Civilians.detained(branch).size()==(1 if branch==detained else 0))
+  assert(branch.Civilians.active(branch).all(func(site):return site.id!="anwen_vault"))
+ assert(detained.Civilians.position(detained,detained.Civilians.detained(detained)[0])==pen)
+ detained.trials.flags.civilians=false;detained.start_battle()
+ assert(detained.Civilians.detained(detained).is_empty() and detained.Civilians.held(archive,"anwen_vault") not in detained.story_seen)
+
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"archive_anwen",Rules.DEFAULT_COMBAT_SEED))
+ var prisoner=game.Civilians.detained(game)[0]
+ var taken=game.Civilians.taken(archive,prisoner.id);var held=game.Civilians.held(archive,prisoner.id)
+ var released=game.Civilians.freed(archive,prisoner.id);var rescued=game.site_scene_token(prisoner)
+ var opening=game.save_data("battle").duplicate(true)
+ var imported=Rules.new(edition.content)
+ assert(imported.import_code(game.export_code("battle"))=="battle" and imported.Civilians.detained(imported).size()==1)
+ var broken_history=opening.duplicate(true)
+ broken_history.story_seen.erase(Rules.Outcomes.token(archive-1,"@detained_procession_reader"))
+ assert(not imported.valid_save(broken_history))
+
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-archive-anwen-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ app.game=game;app.story=edition.story;app.preferences.values.auto_end=false
+ app.make_map();app.show_battle()
+ assert(app.pieces.has_node("Civilian_anwen_vault"))
+ var saved_era=Rules.new(app.roads_between_campaign().content)
+ var last_release=opening.duplicate(true)
+ last_release.erase("rewind")
+ last_release.campaign_id="e561d165e34c120e7df180e6259c693eaa081133684ea7289e2976e34b28f863"
+ last_release.story_seen.erase(taken);last_release.story_seen.erase(held)
+ assert(saved_era.restore_save(last_release)=="battle" and saved_era.Civilians.detained(saved_era).is_empty())
+ assert(saved_era.Civilians.active(saved_era).all(func(site):return site.id!=prisoner.id))
+
+ var sentry=game.at(Vector2i(12,17));var tem=game.at(Vector2i(12,19))
+ assert(game.can_attack(tem,sentry) and not game.combat(tem,sentry).is_empty())
+ assert(sentry.hp==0 and game.result().is_empty())
+ app.refresh_pieces()
+ app.click_tile(pen)
+ assert(app.side.find_children("*","Button",true,false).any(func(button):return button.text=="Free Anwen"))
+ await app.free_civilian(prisoner)
+ assert(released in game.story_seen and held not in game.story_seen and taken not in game.story_seen)
+ assert(app.pieces.has_node("OpenedPen_anwen_vault") and game.at(pen).acted)
+ assert(imported.load_game(app.save_path)=="battle" and imported.Civilians.position(imported,prisoner)==pen)
+ assert(imported.rewind.use(imported) and imported.Civilians.is_held(imported,prisoner) and not imported.at(pen).acted)
+ for step in range(1,4):
+  game.begin_enemy_phase()
+  var arrival=game.next_player_turn().filter(func(update):return update.id==prisoner.id)[0]
+  assert(arrival.to==Vector2i(pen.x,pen.y+step) and arrival.status==("safe" if step==3 else "moving"))
+ assert(rescued in game.story_seen and game.result().is_empty() and game.finish_chapter())
+ var lines=Draft.Outcomes.lines(edition.story,finale,"opening",game.story_seen)
+ assert(lines.any(func(line):return line.text.contains("eleventh bell")))
+ var early=Rules.new(edition.content);assert(early.restore_save(opening)=="battle" and early.finish_chapter())
+ for branch in [game,early]:
+  assert(branch.chapter==finale)
+  branch.start_battle()
+  var levy=branch.enemy_waves.filter(func(wave):return wave.unit.name=="Terrace levy")[0]
+  assert(levy.turn==(11 if branch==game else 9) and levy.phase=="enemy")
+  assert(not Draft.Outcomes.lines(edition.story,finale,"opening",branch.story_seen).is_empty())
+  branch.turn=9;branch.begin_enemy_phase()
+  assert(branch.living("enemy").any(func(foe):return foe.name=="Terrace levy")== (branch==early))
+  if branch==game:
+   branch.next_player_turn()
+   branch.turn=11;branch.begin_enemy_phase()
+   assert(branch.living("enemy").any(func(foe):return foe.name=="Terrace levy"))
+
+ var editor=preload("res://scripts/campaign_editor.gd").new();editor.draft=draft;editor.selected=archive
+ var panel=VBoxContainer.new();root.add_child(panel)
+ var chapter=draft.data.chapters[archive]
+ editor.build_outcomes(panel,chapter)
+ var beat_index=chapter.outcomes.find_custom(func(beat):return beat.get("prisoner","")==prisoner.id)
+ var pick=panel.find_child("OutcomePrisoner"+str(beat_index),true,false)
+ assert(pick.get_item_metadata(pick.selected)==prisoner.id)
+ var option=pick.selected
+ pick.item_selected.emit(0);assert(not chapter.outcomes[beat_index].has("prisoner"))
+ pick.item_selected.emit(option);assert(chapter.outcomes[beat_index].prisoner==prisoner.id)
+ var copied=Draft.new();assert(copied.decode(draft.encode()).is_empty() and copied.playtest_problem().is_empty())
+ assert(copied.compile().content.chapters[archive].site_scenes.any(func(site):return site.id==prisoner.id and site.opening_detention==prisoner.opening_detention))
+ editor.free();panel.free()
+ var save_path: String=app.save_path
+ await Shutdown.dispose(app)
+ for path in [save_path,save_path+".bak"]:DirAccess.remove_absolute(path)
+ print("PASS: Anwen reaches the Archive pen only from detention, the release and escort survive reload and phase recall, and shelter delays the Terrace levy from phase 9 to 11")

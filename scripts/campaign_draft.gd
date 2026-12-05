@@ -661,6 +661,7 @@ func structural_problem(document) -> String:
    if beat is Dictionary and beat.has("ferry") and not valid_text(beat.ferry,32):return "Choose a ferry to launch at deployment."
    if beat is Dictionary and beat.has("signal") and not valid_text(beat.signal,32):return "Choose a signal to light at deployment."
    if beat is Dictionary and beat.has("cache") and not valid_text(beat.cache,32):return "Choose a chest to stock at deployment."
+   if beat is Dictionary and beat.has("prisoner") and not valid_text(beat.prisoner,32):return "Choose a civilian to start in a holding pen."
    if beat is Dictionary and not beat.get("truce",false) is bool:return "Choose whether this outcome offers a commander’s ceasefire."
    if beat is Dictionary and beat.has("hazard_turn") and not integer(beat.hazard_turn,1,99):return "Set the alternate first hazard phase from 1 to 99."
    if beat is Dictionary and beat.has("reserve_route"):
@@ -1611,6 +1612,7 @@ func route_link_problem(index: int) -> String:
  var launches={}
  var opening_signals={}
  var deliveries={}
+ var detentions={}
  var diversions={}
  var approach_conditions=[]
  var has_truce=false
@@ -1618,6 +1620,7 @@ func route_link_problem(index: int) -> String:
  var ferries=Rules.Ferries.sites(chapter.level).map(func(site):return site.id)
  var signals=Rules.Fog.opening_signal_sites(chapter.level).map(func(site):return site.id)
  var chests=Rules.Treasure.chests(chapter.level).map(func(site):return site.id)
+ var prisoners=Rules.Civilians.holding_sites(chapter.level).map(func(site):return site.id)
  var available_bridges=bridge_spans(index) if chapter.get("outcomes",[]).any(func(beat):return beat.has("bridge")) else []
  for beat in data.chapters[index].get("outcomes",[]):
   var source=index_for(beat.chapter)
@@ -1643,6 +1646,10 @@ func route_link_problem(index: int) -> String:
    if beat.at!="opening" or beat.cache not in chests:return "Choose an existing chest for the opening consequence."
    if deliveries.has(beat.cache):return "Give each chest one delivery condition."
    deliveries[beat.cache]=true
+  if beat.has("prisoner"):
+   if beat.at!="opening" or beat.prisoner not in prisoners:return "Choose a civilian with a holding pen for the opening consequence."
+   if detentions.has(beat.prisoner):return "Give each prisoner one opening condition."
+   detentions[beat.prisoner]=true
   if beat.has("reserve_route"):
    var route=beat.reserve_route
    var eligible=timed_reserves(chapter.level).filter(func(entry):return entry.name==route.name)
@@ -1914,6 +1921,9 @@ func compile(include_save_signature=true) -> Dictionary:
     if beat.has("cache"):
      for site in Rules.Treasure.chests(level):
       if site.id==beat.cache:site.chest.delivery={"token":outcome_token,"seen":beat.seen}
+    if beat.has("prisoner"):
+     for site in Rules.Civilians.holding_sites(level):
+      if site.id==beat.prisoner:site.opening_detention={"token":outcome_token,"seen":beat.seen}
     if beat.has("reserve_route"):Rules.ReserveOrders.add_alternate_arrival(level,beat,outcome_token)
     if beat.has("hazard_turn"):Rules.Flood.add_alternate_opening(level,beat,outcome_token)
     if beat.has("approach"):Outcomes.add_forward_approach(level,beat,outcome_token)

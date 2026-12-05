@@ -2581,6 +2581,19 @@
             ]
           },
           {
+            "id": "anwen_vault",
+            "position": [13, 18],
+            "escort": {
+              "name": "Anwen",
+              "shelter": [13, 20],
+              "holding": {"name": "the plate vault pen", "position": [13, 17]}
+            },
+            "lines": [
+              {"speaker": "narrator", "text": "At the bindery stair, Anwen asks for the blank side of her receipt. She writes down the bell under which the Ward took her, then adds the names of two men it called up while they were in the pen with her."},
+              {"speaker": "lyra", "text": "Bring it to the council yourself. If they want either man, they can explain where he was when the order was signed."}
+            ]
+          },
+          {
             "id": "plate_proof",
             "position": [12, 18],
             "lines": [
@@ -2704,8 +2717,10 @@
           {"speaker": "narrator", "text": "Through the grille, a stair passes behind the stack partition. There’s room for two people at the top. Anwen used to wait there while the printers folded the petitions."},
           {"speaker": "lyra", "text": "Show two of ours the footing. They can reach the copper case while the rest of us cross the main intake."}
         ]},
-        {"at": "opening", "chapter": "steps", "event": "@detained_procession_reader", "seen": true, "lines": [
-          {"speaker": "narrator", "text": "A reader’s sleeve catches on the archive latch. It still has the pin that held Anwen’s petition. The ward clerk brings it back with a receipt for the cloth."}
+        {"at": "opening", "chapter": "steps", "event": "@detained_procession_reader", "seen": true, "prisoner": "anwen_vault", "lines": [
+          {"speaker": "narrator", "text": "A reader’s sleeve catches on the archive latch. It still has the pin that held Anwen’s petition. The Ward clerk brings it back with a receipt for the cloth."},
+          {"speaker": "narrator", "text": "The receipt names the plate vault pen. From there a dry aisle leads south to the bindery stair. A printer waits at its foot with the key on a length of twine."},
+          {"speaker": "lyra", "text": "Get Anwen down that aisle before we take the Archive. She can tell us who else was held there."}
         ]},
         {
           "at": "opening", "chapter": "steps", "event": "petitioners_gate", "seen": true,
@@ -2832,7 +2847,7 @@
         "route_position": [0.854167, 0.09375],
         "route_note": "The old survey marks three routes to the council and a dry stair cut beneath the east terraces.",
         "intro": "Vey has closed the charter roads by force. Hold the abbey junction and the council post through an enemy phase so the towns can sign together.",
-        "tactical_brief": "Hold the abbey and council standards through the counterattack. Vey guards the paved road until you raise the council flag. Then she leaves the road to retake the steps. The north saddle passes the signal company, and Mill Gate reaches the east stair. Read the bell order before enemy phase 9 to turn back the Terrace levy. Use the wagon train to stand down the Ash road riders by phase 4 or block the Southern levy by phase 7.",
+        "tactical_brief": "Hold the abbey and council standards through the counterattack. Vey guards the paved road until you raise the council flag. Then she leaves the road to retake the steps. The north saddle passes the signal company, and Mill Gate reaches the east stair. Reach the bell order before the Terrace levy assembles. Anwen’s testimony can delay that levy. Use the wagon train to stand down the Ash road riders by phase 4 or block the Southern levy by phase 7.",
         "outro": "The charter is signed in the open square. Each town keeps a copy, and no single seal can close the roads again. Above the river, morning comes on its own.",
         "map": [
           "........hhhhhh.................hhhhhhh....",
@@ -2965,6 +2980,10 @@
         ]},
         {"at": "opening", "chapter": "archive", "event": "counterproof_box", "seen": true, "bridge": [25, 18], "lines": [
           {"speaker": "narrator", "text": "The survey still has bare copper where the mill stream should cross. A wheelwright taps the bottom with a pole from her boat. The old stones hold. Before the company arrives, she wedges two planks between them."}
+        ]},
+        {"at": "opening", "chapter": "archive", "event": "anwen_vault", "seen": true, "reserve_route": {"name": "Terrace levy", "position": [41, 14], "turn": 11}, "lines": [
+          {"speaker": "narrator", "text": "Anwen finds both names on the Terrace levy order. She puts her receipt down across the seal. The captain reads the date, sends his runner back to the clerk, and tells his company to wait at the stair."},
+          {"speaker": "lyra", "text": "They’ve given us until the eleventh bell. Leave the receipt on the table. There should be time to read the rest of the names."}
         ]},
         {"at": "opening", "chapter": "archive", "event": "plate_proof", "seen": true, "bridge": [[12, 18], [12, 19]], "lines": [
           {"speaker": "narrator", "text": "At Reed, a carter lays the copper proof on the bank and feels for the beam sockets with his thumb. By dawn the cart bridge is back over the west channel."},

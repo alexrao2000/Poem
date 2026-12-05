@@ -46,6 +46,18 @@ static func ferry_to(game,site: Dictionary,landing: Vector2i):
 static func holding_sites(level: Dictionary) -> Array:
  return level.get("site_scenes",[]).filter(func(site):return site.get("escort",{}).has("holding"))
 
+static func begin_detentions(game):
+ if not game.trials.flags.civilians:return
+ for site in holding_sites(game.info()):
+  if not site.has("opening_detention") or not detention_matches(site,game.story_seen):continue
+  game.story_seen.append(taken(game.chapter,site.id))
+  game.story_seen.append(held(game.chapter,site.id))
+
+static func detention_matches(site: Dictionary,seen: Array) -> bool:
+ if not site.has("opening_detention"):return true
+ var condition: Dictionary=site.opening_detention
+ return (condition.token in seen)==condition.seen
+
 static func is_held(game,site: Dictionary) -> bool:
  return held(game.chapter,site.id) in game.story_seen
 
@@ -59,7 +71,8 @@ static func outside_shelter(game) -> Array:
 static func active(game) -> Array:
  if not game.trials.flags.civilians:return []
  return game.info().get("site_scenes",[]).filter(func(site):
-  return site.has("escort") and game.site_scene_token(site) not in game.story_seen and taken(game.chapter,site.id) not in game.story_seen and sheltered_elsewhere(game.chapter,site.id) not in game.story_seen)
+  if not site.has("escort") or (site.has("opening_detention") and freed(game.chapter,site.id) not in game.story_seen):return false
+  return game.site_scene_token(site) not in game.story_seen and taken(game.chapter,site.id) not in game.story_seen and sheltered_elsewhere(game.chapter,site.id) not in game.story_seen)
 
 static func position(game,site: Dictionary) -> Vector2i:
  if is_held(game,site):return point(site.escort.holding.position)
@@ -178,6 +191,9 @@ static func valid_detentions(chapters: Array,chapter: int,stage: String,seen: Ar
  for index in range(chapter+1):
   for site in holding_sites(chapters[index]):
    var mark=held(index,site.id)
+   if not detention_matches(site,seen):
+    if taken(index,site.id) in seen or "site_scene_%d_%s"%[index,site.id] in seen:return false
+    continue
    allowed[freed(index,site.id)]=true
    if index==chapter and stage=="battle" and taken(index,site.id) in seen:
     var arrived="site_scene_%d_%s"%[index,site.id] in seen or sheltered_elsewhere(index,site.id) in seen
@@ -209,5 +225,6 @@ static func valid(game,data: Dictionary) -> bool:
   var coords=tiles[id]
   if not coords is Array or coords.size()!=2 or not game.trials.integer(coords[1],0,level.map.size()-1) or not game.trials.integer(coords[0],0,level.map[0].length()-1):return false
   var seen=data.get("story_seen",[])
+  if sites[0].has("opening_detention") and freed(int(data.chapter),id) not in seen:return false
   if game.field_terrain(level,point(coords),int(data.chapter),seen) in ["#","~"] or "site_scene_%d_%s"%[int(data.chapter),id] in seen or taken(int(data.chapter),id) in seen or sheltered_elsewhere(int(data.chapter),id) in seen:return false
  return true

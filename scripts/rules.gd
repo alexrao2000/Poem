@@ -579,6 +579,7 @@ func start_battle():
 	for site in Fog.signals_ready_at_deployment(self,info()):story_seen.append(site_scene_token(site))
 	ensure_leader()
 	trials.capture_section(self)
+	Civilians.begin_detentions(self)
 	battle_supports=supports.state.duplicate(true)
 	units.clear()
 	enemy_waves.clear()

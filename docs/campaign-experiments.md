@@ -808,6 +808,8 @@ After the enemy finishes acting, each civilian walks one square toward shelter a
 
 If the Ward detains Pella at Kiln Court, it takes her to the tally pen beside the delivery book at (10, 7). Move an ally onto that tile and choose **Free Pella**. She resumes walking toward the cooling shed. Cover her all the way to shelter before defeating Quartermaster Olt. Her testimony delays the Late escort at the House of Measures from enemy phase four to phase six. Try **The tally pen** in Debug.
 
+If the Ward detains Anwen at Charter Steps, she starts the Drowned Archive in the plate vault pen at (13, 17). Free her with a standing ally and guard her for three enemy phases as she walks south to (13, 20). Reach shelter before defeating the second commander to get her testimony to the council. The Terrace levy waits until enemy phase eleven, giving you two more turns to reach the bell. Sheltering Anwen back at Charter Steps still earns the Readers’ stair approach to the Archive. Try **The receipt from the pen** in Debug.
+
 Winning the map early leaves their journey unresolved. Getting them to shelter or letting them be detained changes the later scene at the scales or the final assembly. In the editor, enable **Escort a civilian to shelter** on a dedicated tile scene, set their name and shelter coordinates, and write their arrival dialogue. The story editor offers both outcomes to later chapters.
 
 ## Partner and patient handoffs
