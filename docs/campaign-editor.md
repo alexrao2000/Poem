@@ -132,6 +132,8 @@ On a **Storybook** map, an escort can cross a painted road when **Field engineer
 
 In a civilian tile event, enable **Allow a second refuge** and choose its name and map square. A nearby ally can spend an action to redirect the civilian. Both destinations must be reachable. The Story tab can use **Sheltered at alternate refuge** for the new outcome. The original **Sheltered** condition applies to the primary shelter.
 
+Use **Dialogue at the second refuge** for the scene that plays when the civilian reaches that square. The tile event’s original dialogue plays on arrival at the primary shelter.
+
 Enable **Allow rescue after detention** to set a holding pen for a civilian. Place it on its own reachable square with a path to shelter. The Battle grid marks it with **!**. An ally can spend an action on the pen to free the captive. **Freed from detention**, **Sheltered**, and **Detained** can each drive story consequences. Kiln Court uses them for Pella and the hearing at the House of Measures.
 
 For a flooded settlement, choose **Village** as the environment and **Lowwater Camp** under **Map scenery**. The evacuation shelter follows the objective marker. A skiff and short mooring appear beside it when the board has a nearby stretch of unobstructed shore. Draw water to the north or south edge to continue the channel beyond the playable grid.

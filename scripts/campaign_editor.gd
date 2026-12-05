@@ -1899,6 +1899,11 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
      var tile=spin(refuge.position[axis],0,limit-1,func(value):refuge.position[axis]=int(value);changed())
      tile.name="EditorRefuge"+str(axis)
      field_label(coordinates,"Refuge X" if axis==0 else "Refuge Y",tile)
+    heading(panel,"Dialogue at the second refuge",16)
+    dialogue_editor(panel,"EditorRefugeLines",100,func():return refuge.get("lines",[]),func(lines):
+     if lines.is_empty():refuge.erase("lines")
+     else:refuge.lines=lines
+     changed())
    var holding=CheckButton.new();holding.name="EditorEscortHolding"
    holding.text="Allow rescue after detention";holding.button_pressed=scene.escort.has("holding");panel.add_child(holding)
    holding.toggled.connect(func(enabled):

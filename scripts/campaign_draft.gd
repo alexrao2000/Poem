@@ -157,6 +157,7 @@ func recruit_in_use(id: String) -> bool:
   if chapter.get("outcomes",[]).any(func(beat):return dialogue_uses(beat.lines,id)):return true
   for scene in chapter.get("phase_scenes",[])+chapter.level.get("site_scenes",[]):
    if scene.get("recruit","")==id or dialogue_uses(scene.lines,id):return true
+   if dialogue_uses(scene.get("escort",{}).get("refuge",{}).get("lines",[]),id):return true
   for scene in chapter.get("section_scenes",{}).values():
    if dialogue_uses(scene.lines,id):return true
  return false
@@ -880,6 +881,7 @@ func site_scenes_valid(scenes) -> bool:
    if escort.has("refuge"):
     var refuge=escort.refuge
     if not refuge is Dictionary or not valid_text(refuge.get("name"),40) or refuge.name.strip_edges().is_empty() or not point_valid(refuge.get("position")):return false
+    if not dialogue_valid(refuge.get("lines",[])):return false
    if escort.has("holding"):
     var pen=escort.holding
     if not pen is Dictionary or not point_valid(pen.get("position")) or not valid_text(pen.get("name"),40) or pen.name.strip_edges().is_empty():return false

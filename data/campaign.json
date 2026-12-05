@@ -809,7 +809,7 @@
         {"position": [31, 18], "name": "Lock-road collector", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 9, "arrival_phase": "enemy"}
       ],
       "hard_enemies": [{"position": [23, 8], "name": "Mill stair relief", "job": "Rider", "ai": "pursue", "item": "light_lance", "arrival_turn": 4, "arrival_phase": "enemy"}],
-      "tactical_brief": "Take the northern bridge to Renn, or send a group down the towpath toward the flour wagons. In fog, light the toll lamp just beyond the bridge to see Renn's position. The millrace winch bypasses the bow on the north bridge. Reach the toll copyhouse before enemy phase nine to recall the Lock-road collector. If Pell reached the ferry slip, Ropewright’s lane under Positions starts two fighters beside the lower deck.",
+      "tactical_brief": "Take the northern bridge to Renn, or escort the flour wagons from the towpath. Guide them to the nearby drying shed for a warning at Greywood, or cover the longer road to the mill to earn a landing. Light the toll lamp to see Renn in fog. The millrace winch bypasses the bow. Read the toll copyhouse order before enemy phase nine to recall the Lock-road collector. Pell’s Ropewright’s lane can start two fighters beside the lower deck.",
       "site_scenes": [
         {
           "id": "reed_toll_lamp",
@@ -835,7 +835,18 @@
         {
           "id": "flour_wagons",
           "position": [23, 8],
-          "escort": {"name": "Flour wagons", "shelter": [22, 15]},
+          "escort": {
+            "name": "Flour wagons",
+            "shelter": [22, 15],
+            "refuge": {
+              "name": "the drying shed",
+              "position": [23, 10],
+              "lines": [
+                {"speaker": "narrator", "text": "The drivers pull the wagons beneath the hanging cloth. One unhooks a mule and slips a strip of white sacking under its collar. The charcoal boys will know to send the night crew by the long road."},
+                {"speaker": "lyra", "text": "Leave the flour here until the chain comes down. We came for the families first."}
+              ]
+            }
+          },
           "lines": [
             {"speaker": "mara", "expression": "relieved", "text": "Two flour wagons. Both families. I counted twice before I told you.", "when_absent": [{"speaker": "lyra", "text": "Both families have reached the mill. Tell the boat crew we found the missing wagons."}]},
             {"speaker": "tarin", "expression": "reflective", "text": "Renn kept tally of the goods. I almost missed that he never listed the people."}
@@ -882,6 +893,7 @@
             2.5
           ]
         },
+        {"kind": "house", "position": [24.4, 9.55]},
         {"kind": "house", "position": [23.5, 16.5], "footprint": [23, 16, 2, 2]},
         {"kind": "house", "position": [29.5, 13.5], "footprint": [29, 13, 2, 2]}
       ]
@@ -1025,7 +1037,7 @@
       "hard_enemies": [
         {"position": [28, 18], "name": "Kilnbank rider", "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"}
       ],
-      "tactical_brief": "Hold for six enemy phases. Keep a company on the southern track for Eda and the turn-two lantern patrol. Two crossings reach the eastern creek, where a bow watches the upper boards. Read the order in the lamp shelter before enemy phase five to turn back the Kiln relief. If the Cinderford medicine reached the ferryman, his family opens and lights a third crossing.",
+      "tactical_brief": "Hold for six enemy phases. Keep a company on the southern track for Eda and the lantern patrol. A bow watches the eastern creek. Read the lamp shelter’s order before the Kiln relief arrives. If the flour wagons reached the mill, choose Millers’ landing in Positions to reach that lamp sooner. A warning from the drying shed delays the relief to enemy phase six. Cinderford’s medicine can open and light a third crossing.",
       "site_scenes": [
         {
           "id": "kiln_lamp",

@@ -162,10 +162,12 @@ static func advance(game) -> Array:
   elif next==here:status="waiting"
   if status in ["safe","taken","held"]:game.civilian_tiles.erase(site.id)
   else:game.civilian_tiles[site.id]=[next.x,next.y]
-  var text=site.escort.name+" reached "+(site.escort.refuge.name if alternate else "shelter")+"." if status=="safe" else site.escort.name+" was detained." if status=="taken" else ""
+  var text=site.escort.name+" reached "+(site.escort.refuge.name if alternate else "shelter")+"." if status=="safe" else site.escort.name+" fell into enemy hands." if status=="taken" else ""
   if status=="held":text="%s was taken to %s."%[site.escort.name,site.escort.holding.name]
   if not text.is_empty():game.trials.log_event(text)
-  updates.append({"id":site.id,"lines":site.lines if status=="safe" and not alternate else [],"name":site.escort.name,"status":status,"from":here,"to":here if status in ["taken","held"] else next,"notice":text})
+  var lines=[]
+  if status=="safe":lines=site.escort.refuge.get("lines",[]) if alternate else site.lines
+  updates.append({"id":site.id,"lines":lines,"name":site.escort.name,"status":status,"from":here,"to":here if status in ["taken","held"] else next,"notice":text})
  return updates
 
 static func valid_ferry_history(chapters: Array,chapter: int,stage: String,seen: Array,tiles: Dictionary) -> bool:

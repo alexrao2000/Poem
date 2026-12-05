@@ -3110,6 +3110,15 @@ func run():
  var crossing_chapter=template.index_for(source_key)
  var chapters=app.campaign_editor.find_child("EditorChapter",true,false)
  chapters.select(crossing_chapter);chapters.item_selected.emit(crossing_chapter)
+ await app.campaign_editor.open_tile_event(Vector2i(23,8))
+ var refuge_lines=app.campaign_editor.find_child("EditorRefugeLines",true,false)
+ assert(refuge_lines.is_visible_in_tree() and refuge_lines.text.contains("sacking"))
+ var opening_lines=refuge_lines.text
+ refuge_lines.text+="\nnarrator | The last wagon pulls under the cloth."
+ refuge_lines.text_changed.emit()
+ var wagon_site=template.data.chapters[crossing_chapter].level.site_scenes.filter(func(site):return site.id=="flour_wagons")[0]
+ assert(wagon_site.escort.refuge.lines[-1].text=="The last wagon pulls under the cloth." and template.playtest_problem().is_empty())
+ refuge_lines.text=opening_lines;refuge_lines.text_changed.emit()
  var routes=app.campaign_editor.find_child("CampaignEditorTabs",true,false)
  routes.current_tab=routes.get_tab_idx_from_control(app.campaign_editor.find_child("Route",true,false))
  await process_frame
@@ -3122,7 +3131,7 @@ func run():
  assert(not linked_copy.encode().contains("revisit_chapter"))
  var valley_key=template.data.chapters[11].key
  var greywood=linked_copy.data.chapters[linked_copy.index_for("chapter_03")]
- greywood.outcomes=greywood.outcomes.filter(func(beat):return beat.event!="millrace_orders")
+ greywood.outcomes=greywood.outcomes.filter(func(beat):return beat.chapter!=source_key)
  while linked_copy.index_for(source_key)<linked_copy.index_for(valley_key):
   linked_copy.move_chapter(linked_copy.index_for(source_key),1)
  assert(linked_copy.playtest_problem().contains("earlier chapter"))

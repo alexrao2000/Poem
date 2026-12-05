@@ -9,6 +9,7 @@ const COUNTERMARCH_COMPANY={"lyra":Vector2i(37,4),"recruit_jory":Vector2i(36,7),
 const VALLEY_COMPANY={"lyra":Vector2i(17,12),"bram":Vector2i(14,6),"sera":Vector2i(17,9),"oren":Vector2i(24,15)}
 const STAIR_COMPANY={"lyra":Vector2i(9,4),"recruit_arden":Vector2i(9,2),"recruit_sable":Vector2i(10,3),"recruit_linnet":Vector2i(10,4)}
 const LUNGE_COMPANY={"lyra":Vector2i(7,2),"recruit_arden":Vector2i(11,3),"recruit_sable":Vector2i(10,3),"recruit_linnet":Vector2i(10,4)}
+const WAGON_COMPANY={"lyra":Vector2i(10,4),"mara":Vector2i(21,10),"sera":Vector2i(22,11),"tarin":Vector2i(21,13)}
 const SHUTTER_COMPANY={"lyra":Vector2i(3,2),"recruit_arden":Vector2i(5,2),"recruit_sable":Vector2i(7,15),"recruit_linnet":Vector2i(9,15)}
 const ARCHIVE_FRONTS={"lyra":Vector2i(12,4),"recruit_arden":Vector2i(13,4),"recruit_linnet":Vector2i(9,16),"recruit_tem":Vector2i(9,17)}
 const ARCHIVE_CROSSING={"lyra":Vector2i(6,18),"mara":Vector2i(7,17),"recruit_linnet":Vector2i(7,16),"recruit_tem":Vector2i(8,17)}
@@ -245,6 +246,7 @@ const SETUPS=[
  {"id":"greywood_plank_lamp","title":"A lamp for the ferryman’s boy","chapter":2,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog"],"rules":"The ferry family laid two boards and lit the east bank after receiving medicine at Cinderford. The Creek watch above the landing is visible from across the water.","steps":"Send Oren east across the new crossing. Keep him clear of the Creek watch’s longbow range, or bring a second fighter across to challenge the bow."},
  {"id":"reed_south_approach","title":"Below the toll chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra reaches the winch below the toll chain. The old deck is upright. Tarin is one square behind her.","steps":"Have Lyra lower the floodgate deck. Move Tarin across the two new bridge tiles and challenge the Towpath guard on the far bank."},
  {"id":"reed_flour_wagons","title":"The mill stair landing","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The ferry slate opened the landing. A watch stands beside the wagons, and Lyra is next to them.","steps":"End the player phase with Lyra beside the wagons. End the next phase to see them reach shelter. Start again, move Lyra west along the path and end the phase to see the detention."},
+ {"id":"reed_two_wagon_roads","title":"Two roads for the flour","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"The wagons reached the fork. Mara can guide them into the drying shed or cover the longer road to the mill.","steps":"Select Mara and choose Guide to the drying shed, then end the phase. Recall the phase and let the wagons take the mill road instead. Keep an ally near the wagons until they arrive, then claim Renn’s standard to see what changes at Greywood."},
  {"id":"reed_millrace_orders","title":"An order for the charcoal road","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","tactical_rewind"],"rules":"Lyra is at the millrace winch. Sera is one tile north and can reach the copyhouse as soon as the deck comes down. The Lock-road collector arrives this enemy phase.","steps":"Lower the deck with Lyra. Send Sera to the copyhouse and finish her action to recall the collector. The false order sends the Greywood Lantern patrol to the charcoal road two phases late. Recall the phase to try missing the deadline."},
  {"id":"reed_toll_lamp","title":"A light at the tollhouse","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","tactical_rewind"],"rules":"Lyra is at the unlit toll lamp beyond the north bridge. Renn and the steps lie in fog to the east.","steps":"Select Lyra and wait to light the lamp. Sera can see the stairs and move through the newly scouted ground. Recall the phase to close the shutters again."},
  {"id":"reed_command_range","title":"Orders under the chain","chapter":1,"permadeath":false,"action_saves":true,"death_door":true,"flags":["command_range","tactical_rewind"],"rules":"Renn calls the crossing guard’s steps from the tollhouse. Tarin can hear Renn but is just out of reach of Lyra’s orders. Oren has reached the tollhouse door.","steps":"Check Tarin’s attack on the guard one tile east. Move Lyra one tile east to bring Tarin into command range. Have Oren defeat Renn one tile north to take away the guard’s bonus. Compare Tarin’s forecast after each move."},
@@ -992,12 +994,19 @@ static func start(game,id: String,seed_value: int) -> bool:
   elif size!=Vector2i(30,22) or not level.get("site_scenes",[]).any(func(site):return site.id=="kiln_lamp" and site.get("signal_light",false)):return false
   if id=="greywood_plank_lamp" and not level.get("opening_signals",{}).has(id):return false
  if id==GREYWOOD_RAIN.id and not has_greywood_rain(game):return false
- if id in ["reed_south_approach","reed_flour_wagons","reed_millrace_orders","reed_toll_lamp","reed_command_range"]:
+ if id in ["reed_south_approach","reed_flour_wagons","reed_two_wagon_roads","reed_millrace_orders","reed_toll_lamp","reed_command_range"]:
   var level=game.authored_chapters[setup.chapter]
   if level.place!="Reed Crossing" or level.deployment<4 or game.recruit_templates.get("tarin",{}).get("join",99)>setup.chapter:return false
   var size=Vector2i(level.map[0].length(),level.map.size())
   if size not in [Vector2i(25,18),Vector2i(32,22)]:return false
   if id=="reed_south_approach" and not level.get("site_scenes",[]).any(func(site):return site.id=="lower_towpath_deck" and site.has("floodgate")):return false
+  if id=="reed_two_wagon_roads":
+   var bounds=Rect2i(0,0,size.x,size.y)
+   if not WAGON_COMPANY.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+   if not WAGON_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+   if level.enemies.any(func(enemy):return game.Winch.point(enemy.position) in WAGON_COMPANY.values()):return false
+   if not level.get("site_scenes",[]).any(func(site):
+    return site.id=="flour_wagons" and game.Winch.point(site.get("escort",{}).get("refuge",{}).get("position",[-1,-1]))==Vector2i(23,10)):return false
   if id=="reed_millrace_orders":
    if not ["mara","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
    if size!=Vector2i(32,22) or not level.site_scenes.any(func(site):return site.id=="millrace_orders" and site.get("stop_reserve","")=="Lock-road collector"):return false
@@ -1415,7 +1424,7 @@ static func start(game,id: String,seed_value: int) -> bool:
     member.item="longbow"
     game.normalize_equipment(member)
  if id=="reed_south_approach":game.deployed=["lyra","oren","ivo","tarin"]
- if id=="reed_flour_wagons":
+ if id in ["reed_flour_wagons","reed_two_wagon_roads"]:
   game.deployed=["lyra","mara","sera","tarin"]
   game.story_seen.append(game.Outcomes.token(0,"ferry_slate"))
  if id=="reed_millrace_orders":game.deployed=["lyra","mara","sera","tarin"]
@@ -1853,6 +1862,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+ elif id=="reed_two_wagon_roads":
+  game.turn=3
+  game.civilian_tiles["flour_wagons"]=[22,10]
+  for member in game.living("player"):
+   var tile=WAGON_COMPANY[member.id];member.x=tile.x;member.y=tile.y
+  game.scouted_ground.clear();game.scouting_reports.clear()
+  game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
  elif id=="reed_millrace_orders":
   var placements={"lyra":Vector2i(25,12),"sera":Vector2i(25,11),"mara":Vector2i(24,12),"tarin":Vector2i(11,4)}
   game.turn=8;game.phase="enemy";game.bring_in_enemy_waves();game.phase="player";game.turn=9

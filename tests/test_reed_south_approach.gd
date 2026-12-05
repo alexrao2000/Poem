@@ -54,6 +54,7 @@ func run():
  assert(game.terrain(near)=="~" and game.Outcomes.lines(edition.story,1,"closing",game.story_seen).size()==outcome.size()-1)
  world.queue_free();await process_frame
  verify_wagons(game,edition)
+ await verify_wagon_routes(draft,edition)
  verify_millrace(edition)
  verify_toll_lamp(edition)
  print("PASS: expanded Reed Crossing, lower deck, permanent causeway, carried ferry-slate bridge, saved wagon journey and both wagon outcomes")
@@ -107,6 +108,73 @@ func verify_wagons(game,edition):
  assert(game.next_player_turn()[0].status=="taken")
  var detained=game.Outcomes.lines(edition.story,1,"closing",game.story_seen)
  assert(detained[-1].speaker=="lyra" and "wheel marks" in detained[-1].text)
+
+func verify_wagon_routes(draft: Object,edition: Dictionary):
+ var imported=Draft.new()
+ assert(imported.decode(draft.encode()).is_empty() and imported.playtest_problem().is_empty())
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ root.add_child(app);await process_frame
+ var campaign=app.roads_between_campaign()
+ var legacy=Rules.new(campaign.content)
+ assert(Debug.start(legacy,"reed_flour_wagons",78119))
+ var prior="97fbaeb0501a9d67dfd32286cae493cb27d38a375b910938558a6202068fa523"
+ var old=legacy.save_data("battle").duplicate(true);old.campaign_id=prior
+ assert(legacy.restore_save(old)=="battle" and legacy.Civilians.position(legacy,legacy.Civilians.active(legacy)[0])==Vector2i(22,13))
+ await preload("res://tests/helpers/game_shutdown.gd").dispose(app)
+ var opening=Rules.new(edition.content)
+ assert(Debug.start(opening,"reed_two_wagon_roads",78119))
+ var checkpoint=opening.export_code("battle")
+ var trip_lengths=[]
+ for short_road in [true,false]:
+  var game=Rules.new(edition.content)
+  assert(game.import_code(checkpoint)=="battle")
+  var wagons=game.Civilians.active(game)[0]
+  var mara=unit(game,"mara")
+  var stop=Vector2i(23,10) if short_road else Vector2i(22,15)
+  var expected=game.Outcomes.token(1,"@refuge_flour_wagons" if short_road else "flour_wagons")
+  var opposite=game.Outcomes.token(1,"flour_wagons" if short_road else "@refuge_flour_wagons")
+  assert(wagons in game.Civilians.guide_orders(game,mara))
+  if short_road:
+   assert(game.Civilians.guide(game,mara,wagons) and mara.acted)
+   assert(game.Civilians.destination(game,wagons)==stop)
+   assert(game.rewind.use(game) and game.Civilians.destination(game,wagons)==Vector2i(22,15))
+   assert(game.Civilians.guide(game,unit(game,"mara"),wagons))
+  var arrives={}
+  var phases=0
+  while not game.Civilians.active(game).is_empty() and phases<12:
+   game.begin_enemy_phase()
+   arrives=game.next_player_turn()[0]
+   phases+=1
+  trip_lengths.append(phases)
+  assert(arrives.status=="safe" and arrives.to==stop and expected in game.story_seen and opposite not in game.story_seen)
+  assert(not arrives.lines.is_empty() and ("sacking" in arrives.lines[0].text if short_road else arrives.lines[0].speaker=="mara"))
+  var restored=Rules.new(edition.content)
+  assert(restored.import_code(game.export_code("battle"))=="battle" and expected in restored.story_seen)
+  unit(restored,"enemy_0").hp=0
+  var leader=unit(restored,"lyra")
+  leader.x=12;leader.y=4
+  assert(restored.result()=="victory" and restored.finish_chapter() and restored.chapter==2)
+  var choice=restored.forward_approach(restored.info(),restored.story_seen)
+  assert(choice.is_empty()==short_road)
+  if not short_road:
+   assert(choice.name=="Millers’ landing")
+   restored.forward_deployment=true;restored.forward_approach_token=choice.token
+  var council=restored.export_code("camp")
+  assert(restored.import_code(council)=="camp")
+  restored.start_battle()
+  var relief=restored.enemy_waves.filter(func(wave):return wave.unit.name=="Kiln relief")[0]
+  assert(relief.turn==(6 if short_road else 5))
+  assert(restored.pos(relief.unit)==(Vector2i(29,17) if short_road else Vector2i(28,15)))
+  if not short_road:
+   var company=restored.living("player")
+   for point in [Vector2i(21,9),Vector2i(22,9)]:assert(company.any(func(member):return restored.pos(member)==point))
+   var lamp=Vector2i(22,8)
+   var ally=restored.at(Vector2i(22,9))
+   assert(restored.movement_path(ally,lamp)==[Vector2i(22,9),lamp])
+   assert(restored.move_unit(ally,lamp) and restored.wait_unit(ally))
+   assert(restored.complete_site_scene(restored.pending_site_scenes()[0]).intercepted=="Kiln relief")
+ assert(trip_lengths[0]==1 and trip_lengths[1]>trip_lengths[0])
+ print("PASS: the drying shed is one phase from the fork, saves its own scene and delays the Kiln relief. The longer mill route earns two forward slots and a first-turn lamp approach.")
 
 func verify_millrace(edition: Dictionary):
  var game=Rules.new(edition.content)

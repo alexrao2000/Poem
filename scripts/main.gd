@@ -1259,6 +1259,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("16435ca1aa2cdbbfa2830a436b8c23e5b79d036274b81d2dfcdd3c6b011f722a")
 		roads_between_template.content.prior_charter_signatures.push_front("e561d165e34c120e7df180e6259c693eaa081133684ea7289e2976e34b28f863")
 		roads_between_template.content.prior_charter_signatures.push_front("ce441d232a7b29e2a947af990000676ef17520ecfb877b90be3845ab55f68064")
+		roads_between_template.content.prior_charter_signatures.push_front("97fbaeb0501a9d67dfd32286cae493cb27d38a375b910938558a6202068fa523")
 		var beacon_index=draft.index_for("beacon")
 		var beacon=roads_between_template.content.chapters[beacon_index]
 		var earlier_road=beacon.map.duplicate()
@@ -4301,7 +4302,7 @@ func guide_civilian(site: Dictionary):
 	if busy or selected==null or not action_save_ready() or not game.Civilians.guide(game,selected,site):return
 	if not checkpoint_action("guide_civilian"):return
 	play_sfx("select")
-	show_notice("%s is taking shelter in %s."%[site.escort.name,site.escort.refuge.name])
+	show_notice("%s · Heading for %s."%[site.escort.name,site.escort.refuge.name])
 	await finish_action()
 
 func free_civilian(site: Dictionary):

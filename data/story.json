@@ -195,6 +195,9 @@
         {"at": "closing", "event": "flour_wagons", "seen": true, "lines": [
           {"speaker": "mara", "expression": "reflective", "text": "I owe them a barrel of flour. One of the mothers made me promise I would bring it back when they open their bakery again.", "when_absent": [{"speaker": "lyra", "text": "The millers will lend flour until the families can open their ovens. Leave them the name of someone to ask."}]}
         ]},
+        {"at": "closing", "event": "@refuge_flour_wagons", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The last driver comes out of the shed with flour in every seam of her coat. The families are still asleep. She asks Mara to open the river before anyone comes to count the sacks."}
+        ]},
         {"at": "closing", "event": "@detained_flour_wagons", "seen": true, "lines": [
           {"speaker": "lyra", "expression": "concerned", "text": "We found their wagons at the mill, empty. Take the wheel marks off the slate and ask at every tollhouse until someone remembers the families."}
         ]}
@@ -281,6 +284,18 @@
         }
       ],
       "outcomes": [
+        {"at": "opening", "chapter": "chapter_02", "event": "flour_wagons", "seen": true,
+          "approach": {"name": "Millers’ landing", "positions": [[21, 9], [22, 9]]},
+          "lines": [
+            {"speaker": "narrator", "text": "The millers punt sacks past the bridge watch before dawn. The driver leaves two seats under the tarpaulin. She says two people can get off at the landing without the boat scraping bottom."},
+            {"speaker": "lyra", "text": "Put someone there who can get to the lamp. The rest of us stay with Eda. The wagons still need that wheel."}
+          ]},
+        {"at": "opening", "chapter": "chapter_02", "event": "@refuge_flour_wagons", "seen": true,
+          "reserve_route": {"name": "Kiln relief", "position": [29, 17], "turn": 6},
+          "lines": [
+            {"speaker": "narrator", "text": "A charcoal boy brings in a mule with white sacking under the collar. He has sent the kiln crew to the old ford to wait for their flour. They will take the long bank up when the wagons fail to arrive."},
+            {"speaker": "lyra", "text": "That gives Eda one more bell. If you can reach the lamp before then, put it in the low window and send the whole crew home."}
+          ]},
         {"at": "opening", "chapter": "chapter_02", "event": "millrace_orders", "seen": true,
           "reserve_route": {"name": "Lantern patrol", "position": [14, 12], "turn": 4},
           "lines": [
