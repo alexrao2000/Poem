@@ -5081,7 +5081,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var reload_time=float(who.poses.nock.duration)
 			director.shot(who.position,whom.position,"bow_nock",true,shot_mounted,.23,camera_weapon)
 			if not await combat_wait(who.pose("nock",reload_time)):break
-		var close_critical_draw=event.crit and unit.weapon=="bow" and director.company_fighter_at(who.position,"recruit_tem","bow")!=null
+		var tem_bow=unit.weapon=="bow" and director.company_fighter_at(who.position,"recruit_tem","bow")!=null
+		var close_critical_draw=event.crit and tem_bow
+		var sighted_draw=event.has("long_sight") and tem_bow and not event.crit and not director.guard_active and not director.support_active
 		var descending_cut=event.crit and not is_ranged and not shot_mounted and unit.weapon=="sword" and director.arden_critical_at(who.position)
 		var estoc_thrust=not is_ranged and not shot_mounted and unit.weapon=="sword" and director.arden_thrust_at(who.position)
 		var shield_drive=event.crit and not is_ranged and unit.weapon=="lance" and director.sable_critical_at(who.position)
@@ -5090,7 +5092,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var edge_pose=magic_edge and who is ImportedFighter and who.poses.has("edge_release")
 		var critical_edge=edge_pose and event.crit and who.poses.has("critical_edge_release")
 		var edge_close_up=critical_edge and not shot_mounted and not director.guard_active and not director.support_active
-		director.shot(who.position,whom.position,"charge_windup" if charge and not event.crit else "windup",is_ranged,shot_mounted,.25 if charge else .28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive or edge_close_up)
+		var windup_shot="bow_long_sight" if sighted_draw else "charge_windup" if charge and not event.crit else "windup"
+		director.shot(who.position,whom.position,windup_shot,is_ranged,shot_mounted,.25 if charge else .28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive or edge_close_up)
 		var preparation="charge_windup" if charge_motion else "edge_windup" if edge_pose else "throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
@@ -5103,6 +5106,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if skip_combat:
 			if is_instance_valid(gathering):gathering.queue_free()
 			break
+		if sighted_draw and not await combat_pause(.16):break
 		if event.crit:
 			await critical_cutin(unit,direction<0)
 			if skip_combat:
@@ -5140,6 +5144,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if is_ranged:
 			var release=who.socket_position("trail_tip" if magic_edge else "projectile")
 			var source=who.projectile_source() if who.has_method("projectile_source") else null
+			if sighted_draw:director.cut_to_projectile_lane(who.position,whom.position,shot_mounted,camera_weapon)
 			if who.has_method("release_projectile"):who.release_projectile()
 			if is_instance_valid(gathering):gathering.release()
 			play_sfx("release_gale" if magic_edge else combat_release_sound(unit))

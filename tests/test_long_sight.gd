@@ -69,22 +69,30 @@ func run():
  app.click_tile(LOOKOUT)
  var cue=app.side.get_node("LongSightForecast")
  assert(cue.text.contains("4 tiles") and cue.text.contains("−20 Hit"))
- var samples={"flight":false,"lane":false}
+ var samples={"sighted":false,"flight":false}
  var watch=func():
   if not app.stage.visible:return
+  var actors=app.stage.get_children().filter(func(node):return node.has_method("socket_position") and node.kind=="bow")
+  var directors=app.stage.get_children().filter(func(node):return node is Camera)
+  if actors.size()!=2 or directors.is_empty():return
+  var director=directors[0]
+  var frame_bounds=app.camera.get_viewport().get_visible_rect().grow(-8)
+  if director.subject_coverage.is_equal_approx(Vector2(1,0)) and actors[0].pose_name=="windup" and actors[0].equipment.draw>.98:
+   for socket in ["gaze","projectile"]:
+    assert(frame_bounds.has_point(app.camera.unproject_position(actors[0].socket_position(socket))))
+   samples.sighted=true
   var flight=app.stage.get_node_or_null("CombatProjectile")
   if flight==null:return
   assert(flight.kind=="bow")
   assert(flight.origin.distance_to(flight.destination)>8.5)
-  var actor=app.stage.get_children().filter(func(node):return node.has_method("socket_position") and node.kind=="bow")
-  if actor.size()==2:
-   assert(is_equal_approx(actor[0].global_position.distance_to(actor[1].global_position),2*Camera.archery_spacing(4)))
-   samples.lane=true
+  assert(director.subject_coverage.is_equal_approx(Vector2.ONE))
+  for point in [flight.origin,flight.destination]:assert(frame_bounds.has_point(app.camera.unproject_position(point)))
+  assert(is_equal_approx(actors[0].global_position.distance_to(actors[1].global_position),2*Camera.archery_spacing(4)))
   samples.flight=true
  process_frame.connect(watch)
  await app.player_attack()
  process_frame.disconnect(watch)
- assert(samples.flight and samples.lane and app.world.visible and not app.stage.visible)
+ assert(samples.sighted and samples.flight and app.world.visible and not app.stage.visible)
  assert(tem.acted and tem.hp==health and game.Wear.remaining(game,tem,game.item_for(tem))==uses-forecast.hit_count)
  assert(game.rewind.use(game) and game.long_sight_range(game.at(BEND))==4)
  await Shutdown.dispose(app)

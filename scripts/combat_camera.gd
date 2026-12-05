@@ -176,6 +176,10 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var direction=signf(defender.x-attacker.x)
   var aim=attacker+Vector3(-direction*.12,1.01,0)
   return {"anchor":aim+Vector3(-direction*2.04,.45,3.42),"focus":aim,"lens":42.0}
+ if phase=="bow_long_sight":
+  var direction=signf(defender.x-attacker.x)
+  var aim=attacker+Vector3(direction*.28,1.26,0)
+  return {"anchor":aim+Vector3(direction*1.37,.35,3.42),"focus":aim,"lens":41.0}
  if not ranged and not mounted and phase in ["windup","release","impact"] and arden_thrust_at(attacker):
   var direction=1.0 if defender.x>=attacker.x else -1.0
   var aim=attacker.lerp(defender,.32 if phase=="windup" else .56)+Vector3.UP*.97
@@ -388,7 +392,7 @@ func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted
    next_coverage=Vector2.ZERO
    for index in mini(2,subjects.size()):
     if is_instance_valid(subjects[index]) and subjects[index].position.is_equal_approx(defender):next_coverage[index]=1.0
-  if phase=="bow_nock" or (critical and phase=="windup"):
+  if phase in ["bow_nock","bow_long_sight"] or (critical and phase=="windup"):
    var shooter: Node3D
    if weapon=="bow":shooter=company_fighter_at(attacker,"recruit_tem","bow")
    elif ranged and weapon=="lance":shooter=jory_critical_thrower_at(attacker)
