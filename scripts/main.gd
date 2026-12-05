@@ -4705,7 +4705,8 @@ func present_commander_challenge(challenge: Dictionary,on_map: bool):
 func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties=true,prior_sight=null,prepared: Dictionary={}):
 	if events.is_empty():release_prepared_fighters(prepared);return
 	var solo_art: String=events[0].get("solo_staff","")
-	var lantern_cast=solo_art==game.StaffArts.LANTERN_ART
+	var staff_transfer=events[0].get("staff_transfer",false)
+	var fog_only=solo_art==game.StaffArts.LANTERN_ART or staff_transfer
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
 	var retreat: Dictionary=events[0].get("mounted_retreat",{})
 	var origins=exchange_origins(events)
@@ -4724,7 +4725,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	# A patient who stays carried is represented by the carrier on the map.
 	var target_sprite_id=b.get("carried_by","")
 	if target_sprite_id.is_empty():target_sprite_id=b.id
-	var focal_units=[a.id] if not solo_art.is_empty() else [a.id,target_sprite_id]
+	var focal_units=[a.id] if not solo_art.is_empty() and not staff_transfer else [a.id,target_sprite_id]
 	var combat_sprites: Array = []
 	var pairings=[[a,b,a.id]] if not solo_art.is_empty() else [[a,b,a.id],[b,a,target_sprite_id]]
 	for pair in pairings:
@@ -4740,7 +4741,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var approach_extent=map_viewport.get_visible_rect().size
 	var home_viewport=approach_extent if map_navigation.at_home() else Vector2.ZERO
 	var focus=(map_position(game.pos(a))+map_position(game.pos(b)))*.5
-	if lantern_cast:
+	if fog_only:
 		for mark in markers.get_children():
 			if mark.name not in game.Fog.MAP_LAYERS:mark.hide()
 	else:markers.hide()
@@ -4776,7 +4777,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var close_map_view=map_navigation.capture_view()
 	if skip_combat:
 		release_prepared_fighters(prepared)
-		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,{},prior_sight if lantern_cast else null)
+		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,{},prior_sight if fog_only else null)
 		return
 	var map_x_a=camera.unproject_position(map_position(game.pos(a))).x
 	var map_x_b=camera.unproject_position(map_position(game.pos(b))).x
@@ -4794,7 +4795,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if not solo_art.is_empty():
 		await present_solo_invocation(a,arena_context,veil,solo_art)
 		await suspend_combat_arena(veil,arena_context,old_lighting,[])
-		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,{},prior_sight,{},initial_hp)
+		var departure={b.id:game.pos(b)} if staff_transfer and not skip_combat else {}
+		if staff_transfer and prior_sight!=null and not skip_combat:markers.show()
+		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,departure,prior_sight,{},initial_hp)
 		return
 	var staff_exchange=events[0].has("healing")
 	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
@@ -5240,15 +5243,15 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position(actor.global_position+Vector3.UP)).finished
 	veil.hide()
 	if skip_combat:return
-	var lantern=art==game.StaffArts.LANTERN_ART
-	var clip=ImportedFighter.CharterStaff.LANTERN if lantern else ImportedFighter.CharterStaff.GATHER
+	var clip: String=ImportedFighter.CharterStaff.EQUIPPED_CASTS.get(caster.item,ImportedFighter.CharterStaff.GATHER)
 	var authored=actor is ImportedFighter and actor.select_staff_clip(clip)
 	if not await combat_wait(actor.pose("cast_windup",.36)):return
 	if not await combat_wait(actor.pose("cast",.20)):return
 	var flash=CombatHeal.new();stage.add_child(flash)
 	var hue=fighters.EquipmentVisuals.staff_core(caster.item)
 	var flare=flash.play_staff_flash(actor.socket_position("projectile"),hue)
-	if lantern:flash.name="KindleLightFlash";play_sfx("magic")
+	if art==game.StaffArts.LANTERN_ART:flash.name="KindleLightFlash";play_sfx("magic")
+	elif art in ["Warp","Recall"]:flash.name="TransferStaffFlash";play_sfx("magic")
 	if not await combat_wait(flare):return
 	if authored:await combat_wait(actor.pose("cast_recover",.38))
 	else:await combat_wait(actor.pose("idle",.20))
@@ -6392,8 +6395,10 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if unit.weapon=="staff":actions=[["Ready","idle"],["Healing preparation","cast_windup"],["Heal","cast"]]
 	if preview_actor is ImportedFighter and preview_actor.has_ward_motion():actions.append(["Ward","cast_ward"])
 	if preview_actor is ImportedFighter and preview_actor.has_gather_motion():actions.append(["Gather light","cast_group"])
-	if preview_actor is ImportedFighter and unit.get("item","")==game.StaffArts.LANTERN_ITEM and preview_actor.player.has_animation(ImportedFighter.CharterStaff.LANTERN):
-		actions.append([game.StaffArts.LANTERN_ART,"cast_lantern"])
+	var equipped_cast: String=ImportedFighter.CharterStaff.EQUIPPED_CASTS.get(unit.get("item",""),"")
+	if preview_actor is ImportedFighter and not equipped_cast.is_empty() and preview_actor.player.has_animation(equipped_cast):
+		var invocation: String=game.StaffArts.NAMES.get(unit.item,game.StaffArts.LANTERN_ART)
+		actions.append([invocation,"cast_equipped"])
 	if unit.weapon in ["sword","axe","lance","bow","magic"] and (not preview_actor is ImportedFighter or preview_actor.poses.has("critical_strike")):actions.insert(4,["Critical cast" if unit.weapon=="magic" else "Critical shot" if unit.weapon=="bow" else "Critical attack","critical_strike"])
 	if preview_actor is ImportedFighter and preview_actor.poses.has("nock"):actions.insert(5,["Nock and shoot","nock"])
 	if preview_actor is ImportedFighter and preview_actor.poses.has("critical_edge_release"):
@@ -6403,14 +6408,14 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	actions.append_array([["Guard","guard"],["Hit reaction","hit"],["Critical reaction","critical_hit"],["Defeated","down"],["Revival","revive"],["Finishing flourish","victory_flourish"],["Finish","victory"]])
 	if preview_actor is ImportedFighter:actions=actions.filter(func(entry):return entry[1]!="victory_flourish" or preview_actor.poses.has(entry[1]))
 	if not model_spec.is_empty():
-		actions=actions.filter(func(entry):return preview_actor.poses.has(entry[1]) or entry[1] in ["revive","cast_ward","cast_group","cast_lantern"] or (model_spec.get("styled",false) and entry[1] in ["critical_windup","critical_hit"]))
+		actions=actions.filter(func(entry):return preview_actor.poses.has(entry[1]) or entry[1] in ["revive","cast_ward","cast_group","cast_equipped"] or (model_spec.get("styled",false) and entry[1] in ["critical_windup","critical_hit"]))
 	if not model_spec.is_empty() or (preview_actor is ImportedFighter and preview_actor.poses.has("evade_recover")):
 		actions.append(["Evasion","evade"])
 	var choice=OptionButton.new();choice.name="PreviewAction";choice.custom_minimum_size.y=42
 	for entry in actions:
 		choice.add_item(entry[0]);choice.set_item_metadata(choice.item_count-1,entry[1])
 	panel.add_child(choice)
-	var action_player=preload("res://scripts/preview_action.gd").new();action_player.name="PreviewActionPlayer";stage.add_child(action_player);action_player.configure(preview_actor)
+	var action_player=preload("res://scripts/preview_action.gd").new();action_player.name="PreviewActionPlayer";stage.add_child(action_player);action_player.configure(preview_actor,equipped_cast)
 	var framing=preload("res://scripts/preview_camera.gd").new();framing.name="PreviewCamera";stage.add_child(framing)
 	var play_action=func(action: String):
 		if action!="idle" and close_up.button_pressed:
@@ -7863,7 +7868,12 @@ func cast_staff_art(recipient: Dictionary,tile: Vector2i,gear_id=""):
 	if sight!=null and invocation.landed:objective_label.text=previous_objective
 	if not checkpoint_action("staff_"+art.to_lower().replace(" ","_")):return
 	if relocates:
-		if invocation.landed:await present_staff_transfer(caster,previous,recipient,art)
+		if invocation.landed:
+			var figure=unit_nodes.get(recipient.id)
+			if is_instance_valid(figure):figure.position=map_position(game.pos(previous))
+			var close_up=art in ["Warp","Recall"] and ImportedFighter.CharterStaff.GESTURES.has(CharterArt.identity(caster)) and debug_warden in selected_model_builders() and can_show_exchange(caster,previous)
+			if close_up:await cinematic(caster,previous,[{"solo_staff":art,"staff_transfer":true}],{},{},false,sight)
+			if not skip_combat:await present_staff_transfer(caster,previous,recipient,art,not close_up)
 		else:
 			play_sfx("guard");await map_heal_feedback(caster,previous,0,false,CombatHeal.RESISTED)
 	else:await staff_healing(caster,previous,0,before,art if invocation.landed else CombatHeal.RESISTED)
@@ -7877,14 +7887,14 @@ func cast_staff_art(recipient: Dictionary,tile: Vector2i,gear_id=""):
 		var repair=invocation.repair
 		show_notice("%s restored %d uses to %s."%[caster.name,repair.after-repair.before,repair.item.name])
 
-func present_staff_transfer(caster: Dictionary,previous: Dictionary,recipient: Dictionary,art: String):
+func present_staff_transfer(caster: Dictionary,previous: Dictionary,recipient: Dictionary,art: String,cast_on_map: bool):
 	var actor=unit_nodes.get(caster.id)
 	var traveler=unit_nodes.get(recipient.id)
 	var start=map_position(game.pos(previous))
 	var finish=map_position(game.pos(recipient))
 	await frame_map_action([caster,previous,recipient],map_cue_padding(art))
 	if skip_combat:return
-	if is_instance_valid(actor):
+	if cast_on_map and is_instance_valid(actor):
 		var toward=game.pos(recipient) if art=="Warp" else game.pos(previous)
 		actor.act_toward(toward,game.pos(caster));map_facings[caster.id]=actor.player.facing
 		await wait_for_map_contact(actor)
@@ -7892,11 +7902,11 @@ func present_staff_transfer(caster: Dictionary,previous: Dictionary,recipient: D
 	var tip=map_release_point(actor) if is_instance_valid(actor) else map_position(game.pos(caster))+camera.global_basis.y*.55
 	var hue=fighters.EquipmentVisuals.staff_core(game.item_for(caster).id)
 	var transfer=MapStaffTransfer.new();pieces.add_child(transfer)
-	var motion=transfer.play(art,tip,start,finish,traveler,hue)
+	var motion=transfer.play(art,tip,start,finish,traveler,hue,cast_on_map)
 	var cue=map_recovery_label(recipient,art,26)
 	cue.name="MapStaffTransferCue";cue.add_theme_color_override("font_color",hue.lightened(.38))
 	motion.parallel().tween_property(cue,"modulate:a",0.0,.26).set_delay(.68)
-	play_sfx("magic")
+	play_sfx("magic" if cast_on_map else "heal")
 	await combat_wait(motion)
 	cue.queue_free();transfer.queue_free()
 	if is_instance_valid(actor):actor.finish_move()

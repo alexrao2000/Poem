@@ -50,6 +50,7 @@ func run():
  await verify_mirror_staff()
  await verify_tether_staff()
  await verify_ally_transfers()
+ await verify_charter_transfers()
  print("PASS: Recall and Warp preserve the recipient’s action, Ward protects against magic for one enemy phase, staff wear saves exactly and the original healing remains usable")
  quit()
 
@@ -290,6 +291,93 @@ func verify_ally_transfers():
   assert(skipped if skip else paired and vanished and arrived)
  await Shutdown.dispose(app)
  print("PASS: Recall and Warp show both tiles, vanish and reappear without a duplicate, keep fog on the old sight until arrival, and settle the saved destination when skipped")
+
+func verify_charter_transfers():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-charter-transfers-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ app.preferences.values.character_models="revised";app.preferences.values.combat="all";app.preferences.values.auto_end=false
+ assert(Drills.start(game,"charter_transfers",73))
+ for item in ["horizon_staff","waymark_staff"]:
+  var clip: String=StaffMotion.EQUIPPED_CASTS[item]
+  var signatures=[]
+  for id in ["recruit_meret","recruit_linnet"]:
+   for promotion in ["","luminary","wayfarer"]:
+    var form=member(game,id).merged({"item":item,"promotion":promotion},true)
+    var actor=app.make_fighter(form,Vector3.ZERO)
+    assert(actor is Imported and actor.select_staff_clip(clip))
+    var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+    var hand=rig.find_bone("hand_l")
+    var boots=["foot_l","foot_r"].map(func(bone):return rig.find_bone(bone))
+    actor.player.play(clip);actor.player.seek(0,true);actor.refresh_skeleton()
+    var home=rig.get_bone_global_pose(hand).origin
+    var feet=boots.map(func(boot):return rig.get_bone_global_pose(boot).origin)
+    for sample in range(12):
+     actor.player.seek(StaffMotion.FINISH*sample/11.0,true);actor.refresh_skeleton()
+     for index in boots.size():assert(rig.get_bone_global_pose(boots[index]).origin.distance_to(feet[index])<.005)
+    assert(rig.get_bone_global_pose(hand).origin.distance_to(home)<.005)
+    actor.player.seek(StaffMotion.PREPARED,true);actor.refresh_skeleton()
+    var ready=rig.get_bone_global_pose(hand).origin
+    actor.player.seek(StaffMotion.RELEASED,true);actor.refresh_skeleton()
+    var release=rig.get_bone_global_pose(hand).origin
+    assert(release.distance_to(home)>.17 and absf(release.z-ready.z)>.11)
+    assert((release.z>ready.z)==(clip==StaffMotion.WARP))
+    if promotion.is_empty():signatures.append(release)
+    actor.queue_free();await process_frame
+  assert(signatures[0].distance_to(signatures[1])>.13)
+
+ var from=Vector2i(7,15);var landing=Vector2i(9,16);var home=Vector2i(7,18)
+ for mode in ["all","map","skip"]:
+  assert(Drills.start(game,"charter_transfers",73))
+  app.preferences.values.combat="map" if mode=="map" else "all"
+  app.make_map();app.show_battle()
+  var sable=member(game,"recruit_sable")
+  var warp=member(game,"recruit_meret");var recall=member(game,"recruit_linnet")
+  assert(game.terrain(Vector2i(8,16))=="~")
+  for step in [[warp,from,landing,StaffMotion.WARP,"Warp"],[recall,landing,home,StaffMotion.RECALL,"Recall"]]:
+   var caster: Dictionary=step[0];var destination: Vector2i=step[2]
+   var sight=game.Fog.sight(game)
+   var wear=game.Wear.remaining(game,caster,game.item_for(caster))
+   assert(game.pos(sable)==step[1] and destination in game.StaffArts.destinations(game,caster,sable))
+   app.click_tile(game.pos(caster));app.side.find_child("OpenStaffInvocation",true,false).pressed.emit()
+   var command=app.ui.find_children("*","Button",true,false).filter(func(button):return button.text==step[4]+" Sable")[0]
+   command.pressed.emit();assert(app.drop_mode)
+   app.click_tile(destination)
+   var saved=Rules.new(canon.content)
+   assert(saved.load_game(app.save_path)=="battle" and saved.pos(member(saved,sable.id))==destination)
+   assert(saved.Wear.remaining(saved,member(saved,caster.id),saved.item_for(caster))==wear-1)
+   var cast_seen=false;var departure_seen=false;var arrival_seen=false
+   var deadline=Time.get_ticks_msec()+8500
+   while app.busy and Time.get_ticks_msec()<deadline:
+    await process_frame
+    var flash=app.stage.get_node_or_null("TransferStaffFlash/StaffInvocation")
+    if flash!=null:
+     var actors=app.stage.get_children().filter(func(node):return node is Imported)
+     assert(actors.size()==1 and actors[0].poses.cast.clip==step[3])
+     assert(flash.global_position.is_equal_approx(actors[0].socket_position("projectile")))
+     cast_seen=true
+     if mode=="skip":app.skip_combat=true
+    var transfer=app.pieces.get_node_or_null("MapStaffTransfer")
+    if transfer is Transfer:
+     assert(app.world.visible and not app.stage.visible)
+     assert((transfer.staff_light!=null)==(mode=="map"))
+     assert(app.markers.get_meta(game.Fog.MAP_STATE)[4]==sight)
+     var point=app.unit_nodes[sable.id].position
+     departure_seen=departure_seen or (transfer.departure.visible and point.is_equal_approx(app.map_position(step[1])))
+     arrival_seen=arrival_seen or (transfer.landing.visible and point.is_equal_approx(app.map_position(destination)))
+    elif app.busy and app.world.visible and mode!="skip" and not departure_seen:
+     assert(app.unit_nodes[sable.id].position.is_equal_approx(app.map_position(step[1])))
+    if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+   assert(not app.busy and not app.stage.visible and cast_seen==(mode!="map"))
+   assert(departure_seen==(mode!="skip") and arrival_seen==departure_seen)
+   assert(app.unit_nodes[sable.id].position.is_equal_approx(app.map_position(destination)))
+   assert(game.pos(sable)==destination and not sable.acted)
+  assert(game.rewind.use(game) and game.pos(member(game,sable.id))==from)
+  assert(not member(game,warp.id).acted and not member(game,recall.id).acted)
+ await Shutdown.dispose(app)
+ print("PASS: distinct Charter Warp and Recall on all six outfits, no duplicate cast or premature visibility, same saved destinations in close-up, Quick Map, Skip and phase recall")
 
 func verify_group_staff():
  var app=load("res://main.tscn").instantiate();app.settings_path=""

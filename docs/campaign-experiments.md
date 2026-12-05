@@ -550,7 +550,7 @@ In Debug, open **Hold together at Cinderford** and forecast Oren’s attack on t
 
 ## Staff invocations
 
-Choose **Debug → Choose an experiment setup → Three staves at the gate**. The original healing action stays on the map. Each of these staves also has an independent command when **Staff invocations** is enabled.
+Choose **Debug → Choose an experiment setup → Three staves at the gate**. Each staff retains its ordinary healing spell and gains a separate command when **Staff invocations** is enabled.
 
 | Staff | Command | Effect |
 | --- | --- | --- |
@@ -562,7 +562,9 @@ Choose **Debug → Choose an experiment setup → Three staves at the gate**. Th
 | Mirror | Raise decoy | Place a stand-in within three tiles to draw one attack from an enemy pursuer. |
 | Tether | Draw in | Pull a visible rank-and-file enemy two or three tiles away to an open square beside the caster. |
 
-The caster spends their action, gains 15 experience and spends one use if durability is enabled. A relocated ally retains their action state, their paired companion and any dispatch. Choose the arrival square on the battle map. Recall and Warp show both squares as the ally disappears and reappears. Draw in pulls its target along a blue tether. All three play on the tactical map even with combat cutaways enabled. New sight appears when the transfer lands.
+The caster spends their action, gains 15 experience and spends one use if durability is enabled. A relocated ally retains their action state, their paired companion and any dispatch. Choose the arrival square on the battle map. Recall and Warp show both squares as the ally disappears and reappears. Draw in pulls its target along a blue tether. New sight appears when the transfer lands.
+
+In **Across the flooded stacks**, use Meret’s Warp to send Sable to the vault shutter at (9, 16). Have Sable wait there to light the stairs. Linnet can Recall her to (7, 18) even after she has acted. The shutter stays lit. With revised models and 3D battles turned on, both Wardens cast in close-up before the transfer plays on the map. Quick Map plays the full cast on the board.
 
 The three-use Mirror staff is available at **West Beacon**, through the convoy if **Supply convoy and trading** is on. It still heals at one tile. **Raise decoy** places a false sentry on empty, scouted ground. An ordinary pursuer that can get within weapon range spends its attack and one weapon use to break the image. Commanders and enemies following a reachable objective or raid order keep their orders. One decoy can stand at a time. Units can pass through its tile, and any remaining decoy fades at the start of the next player phase. Try **A false sentry at West Beacon** in Debug to compare a decoy with healing Lyra.
 

@@ -11,8 +11,9 @@ var current: Tween
 var pending=[]
 var playing=false
 var selected_action="idle"
+var equipped_cast=""
 
-func configure(subject: Node3D):actor=subject;process_priority=-1
+func configure(subject: Node3D,staff_clip=""):actor=subject;equipped_cast=staff_clip;process_priority=-1
 
 func play(key: String):
  stop();selected_action=key
@@ -29,9 +30,9 @@ func play(key: String):
   actor.equipment.refill_quiver()
   actor.release_projectile()
   pending=[["idle",.16],["nock",actor.poses.nock.duration],["windup",.26],["strike",.16],["recover",.28]]
- elif key in ["cast","cast_ward","cast_group","cast_lantern"]:
+ elif key in ["cast","cast_ward","cast_group","cast_equipped"]:
   if actor is Imported:
-   if key=="cast_lantern":actor.select_staff_clip(Imported.CharterStaff.LANTERN)
+   if key=="cast_equipped":actor.select_staff_clip(equipped_cast)
    else:actor.select_staff_motion(false,false,key=="cast_ward",key=="cast_group")
   pending=[["cast_windup",.28],["cast",.18]]
   if actor is Imported and actor.poses.has("cast_recover"):

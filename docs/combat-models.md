@@ -26,6 +26,8 @@ With a Commons staff, Meret opens **Gather light** from a low palm and sweeps he
 
 With a Lantern staff, Meret cups an open hand below the new light. Linnet raises their hand and turns it outward to uncover the lantern. The close-up holds each gesture through the flare at the staff crown. The targeted ground stays under fog until the gold seal opens on the tactical map. Equip a Lantern staff in the model viewer to replay **Kindle light** on Warden, Luminary and Wayfarer. **Two lights in the gallery** in Debug puts both Wardens at the Drowned Archive.
 
+Meret opens **Warp** from her waist. Linnet lifts their hand before sweeping it forward. Both reach out and draw the hand inward for **Recall**, with Meret gathering low and Linnet bringing the hand across their collar. The staff lights during the close-up. The ally stays at the departure tile until the map seals open. Equip Horizon or Waymark to replay either motion on Warden, Luminary and Wayfarer in the model viewer.
+
 Meret ducks behind her forearm when an attack misses. Linnet pulls their free hand in and turns side-on. Both keep their feet planted and their staves in hand, then return to ready. **Evasion** in the model viewer plays each motion through recovery.
 
 When they survive a critical blow from a physical weapon, Meret lowers into a deeper brace and holds her ribs with both feet down. Linnet turns and catches their weight with a back step, then draws that foot under them. Both keep their staves in hand. The camera moves closer after impact and widens once they recover. **Critical reaction** in the model viewer shows the full motion on Warden, Luminary and Wayfarer outfits.

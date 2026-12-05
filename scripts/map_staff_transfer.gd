@@ -20,12 +20,12 @@ var staff_light: MeshInstance3D
 var lights: Array[MeshInstance3D]=[]
 var thread: Array[MeshInstance3D]=[]
 
-func play(form: String,tip: Vector3,start: Vector3,finish: Vector3,visual: Node3D,tint: Color) -> Tween:
+func play(form: String,tip: Vector3,start: Vector3,finish: Vector3,visual: Node3D,tint: Color,show_staff_light=true) -> Tween:
  name="MapStaffTransfer"
  art=form;staff_tip=tip;origin=start;destination=finish;recipient=visual;color=tint
  departure=ink("DepartureSeal",Seals.for_invocation(form),origin+Vector3.UP*.08)
  landing=ink("ArrivalSeal",Seals.for_invocation(form),destination+Vector3.UP*.08)
- staff_light=light("StaffLight",staff_tip,.50)
+ if show_staff_light:staff_light=light("StaffLight",staff_tip,.50)
  lights=[light("DepartureLight",origin,.76),light("ArrivalLight",destination,.95)]
  if art==Arts.TETHER_ART:
   var cylinder=CylinderMesh.new();cylinder.top_radius=.027;cylinder.bottom_radius=.027
@@ -52,7 +52,7 @@ func animate(time: float):
   departure.rotation.y=turn;landing.rotation.y=-turn
  tint_mesh(departure,wake*(1.0-smoothstep(.48,.79,time))*.94)
  tint_mesh(landing,landing_open*finish*.95)
- tint_mesh(staff_light,wake*(1.0-smoothstep(.28,.60,time))*.85)
+ if staff_light!=null:tint_mesh(staff_light,wake*(1.0-smoothstep(.28,.60,time))*.85)
  var shimmer=smoothstep(.09,.40,time)*(1.0-smoothstep(.44,.66,time))
  var flare=smoothstep(.37,.62,time)*finish
  lights[0].global_position=origin+Vector3.UP*(.24+.46*time)

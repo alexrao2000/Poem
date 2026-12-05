@@ -13,6 +13,9 @@ const REVIVAL="CharterStaffRevival"
 const WARD="CharterStaffWard"
 const GATHER="CharterStaffGatherLight"
 const LANTERN="CharterStaffKindleLight"
+const WARP="CharterStaffOpenTheWay"
+const RECALL="CharterStaffCallHome"
+const EQUIPPED_CASTS={"lantern_staff":LANTERN,"horizon_staff":WARP,"waymark_staff":RECALL}
 const RECOIL="CharterStaffRecoil"
 const CRITICAL_RECOIL="CharterStaffStagger"
 const EVADE="CharterStaffEvasion"
@@ -157,6 +160,50 @@ const LINNET_LANTERN=[
 ]
 const LANTERNS={"recruit_meret":MERET_LANTERN,"recruit_linnet":LINNET_LANTERN}
 
+# Warp opens outward, from Meret's waist or Linnet's raised shoulder.
+# Recall reaches into the lane, then draws the hand back toward the heart.
+const MERET_WARP=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.16,Vector3(-.09,-.33,.20),Vector3(-.38,-.13,.92),Vector3(.09,.98,.17),Vector3(.11,-.15,.037),.67],
+ [PREPARED,Vector3(-.12,-.26,.24),Vector3(-.40,.29,.87),Vector3(.06,.94,-.31),Vector3(.105,-.22,.054),.94],
+ [RELEASED,Vector3(.16,-.19,.442),Vector3(.31,.03,.95),Vector3(.05,.98,-.03),Vector3(.102,.078,-.055),1.0],
+ [.72,Vector3(.19,-.21,.399),Vector3(.36,-.12,.92),Vector3(-.13,.97,.17),Vector3(.083,.10,-.055),.96],
+ [.93,Vector3(.126,-.33,.23),Vector3(.27,-.44,.85),Vector3(-.26,.79,.46),Vector3(.03,.033,-.015),.62],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const LINNET_WARP=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.15,Vector3(.16,-.09,.216),Vector3(.31,.80,.52),Vector3(.29,-.52,.78),Vector3(-.02,.12,-.05),.75],
+ [PREPARED,Vector3(.15,.20,.198),Vector3(.29,.952,.09),Vector3(-.36,.15,.92),Vector3(-.13,.16,-.088),1.0],
+ [RELEASED,Vector3(.085,.005,.408),Vector3(-.21,.47,.86),Vector3(.05,-.86,.50),Vector3(.086,.032,.028),1.0],
+ [.72,Vector3(.021,-.066,.36),Vector3(-.30,.39,.87),Vector3(-.08,-.92,.40),Vector3(.087,.001,.034),.94],
+ [.94,Vector3(.05,-.27,.239),Vector3(-.16,-.25,.95),Vector3(-.37,-.87,.28),Vector3(.045,.011,.014),.57],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const MERET_RECALL=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.15,Vector3(.13,-.27,.25),Vector3(.35,-.22,.91),Vector3(.08,.98,.17),Vector3(.10,.085,-.031),.74],
+ [PREPARED,Vector3(.105,-.22,.423),Vector3(.14,.11,.985),Vector3(-.025,.993,-.109),Vector3(.15,.042,-.034),1.0],
+ [RELEASED,Vector3(-.10,-.12,.215),Vector3(-.42,.77,.48),Vector3(.45,.63,-.61),Vector3(-.034,-.14,.056),.76],
+ [.70,Vector3(-.145,-.164,.20),Vector3(-.57,.79,.25),Vector3(.44,.58,-.68),Vector3(-.036,-.155,.052),.72],
+ [.90,Vector3(-.055,-.26,.147),Vector3(-.12,.61,.78),Vector3(.51,.52,-.66),Vector3(.018,-.055,.013),.57],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const LINNET_RECALL=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.16,Vector3(.21,-.18,.27),Vector3(.41,.49,.765),Vector3(-.32,.85,-.37),Vector3(.065,.11,-.041),.77],
+ [PREPARED,Vector3(.24,-.062,.368),Vector3(.54,.36,.76),Vector3(-.30,.93,-.25),Vector3(.048,.17,-.07),1.0],
+ [RELEASED,Vector3(-.18,.066,.228),Vector3(-.59,.78,.18),Vector3(-.33,-.04,-.94),Vector3(-.082,-.21,.065),.89],
+ [.73,Vector3(-.17,-.016,.222),Vector3(-.56,.81,.15),Vector3(-.21,-.21,-.95),Vector3(-.061,-.161,.065),.80],
+ [.92,Vector3(-.03,-.177,.163),Vector3(-.33,.82,.46),Vector3(-.30,-.42,-.85),Vector3(.013,-.036,.023),.56],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const EQUIPPED_GESTURES={
+ LANTERN:LANTERNS,
+ WARP:{"recruit_meret":MERET_WARP,"recruit_linnet":LINNET_WARP},
+ RECALL:{"recruit_meret":MERET_RECALL,"recruit_linnet":LINNET_RECALL},
+}
+
 # Recoil keys add a hip shift after the hand opening. Meret folds over her
 # ribs. Linnet turns away and raises her open hand to shoulder height.
 const MERET_RECOIL=[
@@ -230,7 +277,7 @@ static func poses(clip=CLIP) -> Dictionary:
   "critical_hit_recover":{"clip":CRITICAL_RECOIL,"from":STAGGER_PEAK,"to":STAGGER_END,"duration":.46},
  }
 
-static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String,with_lantern=false) -> String:
+static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String,equipped_clip: String) -> String:
  var ready=player.get_animation("Idle")
  var opened=player.get_animation("Spell_Simple_Shoot")
  var arm=ARM.map(func(bone):return rig.find_bone(bone))
@@ -252,7 +299,8 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String,with_la
  var stagger=author_clip(ready,opened,rig,arm,chest,neck,STAGGERS[id],hips,legs)
  var evade=author_clip(ready,opened,rig,arm,chest,neck,EVASIONS[id],hips,legs)
  var variants=[[CLIP,prayer],[BINDING,binding],[REVIVAL,revival],[WARD,ward],[GATHER,gathering],[RECOIL,recoil],[CRITICAL_RECOIL,stagger],[EVADE,evade]]
- if with_lantern:variants.append([LANTERN,author_clip(ready,opened,rig,arm,chest,neck,LANTERNS[id])])
+ if not equipped_clip.is_empty():
+  variants.append([equipped_clip,author_clip(ready,opened,rig,arm,chest,neck,EQUIPPED_GESTURES[equipped_clip][id])])
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
  var library=player.get_animation_library("")
