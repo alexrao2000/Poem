@@ -342,7 +342,7 @@ Reed Crossing, Greywood, and Glass Harbor have their own quiet battlefield ambie
 
 ## Development
 
-Run commands below from the repository root. Python 3 is required for the test runner and packaging tools. Node.js runs browser-storage and exported-loader checks; playing the game does not require it. NumPy supports optional audio/texture generation, and Pillow is also needed for texture generation.
+Run commands below from the repository root. Python 3 is required for the test runner and packaging tools. Node.js runs browser checks. FFmpeg packages the lossless soundtrack for the Web build. NumPy supports optional audio and texture generation, and Pillow is also needed for texture generation.
 
 The [project configuration](project.godot) selects the Compatibility renderer for browser parity and a 1440 × 900 logical viewport. Keep gameplay rules independent of presentation.
 
@@ -465,7 +465,7 @@ python3 scripts/pack_web.py
 godot --headless --log-file "$PWD/build/logs/native.log" --path . --export-release macOS
 ```
 
-Run [pack_web.py](scripts/pack_web.py) after every Web export. It compresses the WASM engine for browser-side decompression through `DecompressionStream` and converts the exported loading image to lossless WebP. It also adds the loading panel from [its markup](web/loading-panel.html) and [styles](web/loading.css), retaining Godot's startup callbacks. The files can be served by an ordinary static server. Individual exports do not run the test suites or create `build/Poem-Web.zip`.
+Run [pack_web.py](scripts/pack_web.py) after every Web export. It compresses the WASM engine for browser-side decompression through `DecompressionStream` and converts the exported loading image to lossless WebP. It also adds the loading panel and builds lossless score pairs. The browser downloads each pair when its theme is first played and schedules both stems on a shared audio clock. The files can be served by an ordinary static server. Individual exports do not run the test suites or create `build/Poem-Web.zip`. [Loading markup](web/loading-panel.html) · [Loading styles](web/loading.css)
 
 ## Assets and credits
 

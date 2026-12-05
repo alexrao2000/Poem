@@ -18,6 +18,26 @@ assert.match(splashTag[0], /\bsrc="index\.splash\.webp"/);
 const splash = fs.readFileSync(path.join(path.dirname(htmlPath), 'index.splash.webp'));
 assert.equal(splash.toString('ascii', 0, 4), 'RIFF');
 assert.equal(splash.toString('ascii', 8, 12), 'WEBP');
+const scoreScript = html.match(/<script src="(index\.score\.js)\?v=([0-9a-f]{16})"><\/script>/);
+assert(scoreScript && scoreScript.index < html.indexOf('<script src="index.js">'));
+assert(fs.existsSync(path.join(path.dirname(htmlPath), scoreScript[1])));
+const {profiles} = require('../assets/audio/themes.json');
+for (const theme of profiles) {
+  for (const arrangement of ['calm', 'ablaze']) {
+    const stem = path.join(path.dirname(htmlPath), `index.score-${theme.id}-${arrangement}.flac`);
+    const header = Buffer.alloc(26);
+    const file = fs.openSync(stem, 'r');
+    try {
+      assert.equal(fs.readSync(file, header, 0, header.length, 0), header.length);
+      assert.equal(header.toString('ascii', 0, 4), 'fLaC');
+      assert.equal(header.readUIntBE(18, 3) >> 4, theme.sample_rate);
+      assert.equal(1 + ((header[20] >> 1) & 7), theme.channels);
+      assert.equal(Number(header.readBigUInt64BE(18) & ((1n << 36n) - 1n)), theme.frames);
+    } finally {
+      fs.closeSync(file);
+    }
+  }
+}
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 const loaders = scripts.filter(source => source.includes('const GODOT_CONFIG'));
 assert.equal(loaders.length, 1);
@@ -91,7 +111,7 @@ async function run() {
   assert.equal(unsupported.calls.starts, 0, 'Missing browser features do not attempt game startup');
   assert.equal(unsupported.nodes.get('status').dataset.poemMode, 'notice');
   assert(unsupported.nodes.get('status-notice').children.some(child => child.text?.includes('WebGL2')));
-  console.log('PASS: exported loading controls, accessible labels, known/unknown progress, startup-only dismissal, retained canvas/focus and safe failed/unsupported startup notices (DOM/engine doubles, not browser rendering)');
+  console.log('PASS: exported loading controls, accessible labels, startup-only dismissal, safe fallback, and exact packaged FLAC loops for every score pair');
 }
 
 run().catch(error => { console.error(error); process.exitCode = 1; });

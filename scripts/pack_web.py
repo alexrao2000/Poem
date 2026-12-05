@@ -4,9 +4,39 @@ Run after every Godot Web export.
 """
 from pathlib import Path
 import gzip
+import hashlib
+import json
 import os
 import subprocess
-from web_loading import decorate_loader
+import wave
+from web_loading import decorate_loader, replace_once
+
+
+def pack_score(project, root):
+    """Keep lossless stems separate so a battle loads only its own theme."""
+    source = (project / 'web/score.js').read_bytes()
+    version = hashlib.sha256(source)
+    profiles = json.loads((project / 'assets/audio/themes.json').read_text())['profiles']
+    for profile in profiles:
+        for arrangement, stem in profile['arrangements'].items():
+            wav_path = project / stem['path'].removeprefix('res://')
+            with wave.open(str(wav_path)) as wav:
+                if (wav.getnframes(), wav.getframerate(), wav.getnchannels()) != (
+                    profile['frames'], profile['sample_rate'], profile['channels'],
+                ):
+                    raise ValueError(f'Score loop format disagrees with themes.json: {wav_path}')
+            version.update(wav_path.read_bytes())
+            target = root / f"index.score-{profile['id']}-{arrangement}.flac"
+            temporary = target.with_suffix('.tmp')
+            subprocess.run([
+                os.environ.get('FFMPEG_BIN', 'ffmpeg'), '-v', 'error', '-nostdin', '-y',
+                '-i', str(wav_path), '-c:a', 'flac', '-f', 'flac', str(temporary),
+            ], check=True)
+            temporary.replace(target)
+    (root / 'index.score.js').write_bytes(source)
+    return version.hexdigest()[:16]
+
+
 project=Path(__file__).resolve().parents[1]
 root=project/'build/web'
 wasm=root/'index.wasm'
@@ -32,6 +62,12 @@ window.fetch = async function(input, init) {
 </script>'''
 if 'const originalFetch' not in s:s=s.replace('<script src="index.js"></script>',shim+'\n<script src="index.js"></script>')
 source=decorate_loader(s)
+version=pack_score(project, root)
+script=f'<script src="index.score.js?v={version}"></script>'
+if 'src="index.score.js?' in source:
+    source=replace_once(source, r'<script src="index\.score\.js\?v=[0-9a-f]+"></script>', script)
+else:
+    source=replace_once(source, r'<script src="index\.js"></script>', script+'\n<script src="index.js"></script>')
 splash=root/'index.png'
 cover=root/'index.splash.webp'
 if splash.is_file() or not cover.is_file():

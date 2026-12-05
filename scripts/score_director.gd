@@ -13,10 +13,20 @@ var fade: Tween
 var current_id=""
 var volume_db=-12.0
 var arrangement_blend=0.0
+var browser: JavaScriptObject
+var browser_error: JavaScriptObject
+var browser_playing=false
+var audition_paused=false
 
 func configure(volume=-12.0,opening: Dictionary={}):
  volume_db=volume;player=AudioStreamPlayer.new();player.name="CampaignScore"
  player.playback_type=AudioServer.PLAYBACK_TYPE_STREAM;add_child(player)
+ if OS.has_feature("web"):
+  var web_score=JavaScriptBridge.get_interface("poemWebScore")
+  if web_score:
+   browser_error=JavaScriptBridge.create_callback(func(_args):restore_native_score.call_deferred())
+   browser=web_score.create(browser_error)
+   browser.volume(db_to_linear(volume_db))
  select_profile(profiles[0] if opening.is_empty() else opening)
 
 func profile_for(chapter: int,theme_id: String="") -> Dictionary:
@@ -46,6 +56,38 @@ func apply_arrangement(blend: float):
  var gains=arrangement_gains(arrangement_blend)
  for index in 2:score.set_sync_stream_volume(index,linear_to_db(maxf(SILENT_GAIN,gains[index])))
 
+func use_browser_mix(target: float,duration: float) -> bool:
+ if not browser:return false
+ if target!=arrangement_blend:
+  apply_arrangement(target)
+  browser.mix(target,duration)
+ return true
+
+func is_playing() -> bool:
+ return browser_playing if browser else player.playing
+
+func play():
+ if browser:
+  if browser_playing:browser.stop()
+  browser_playing=true;browser.play();return
+ player.play()
+
+func set_audition_paused(value: bool):
+ audition_paused=value
+ if browser:
+  if value:browser.pause()
+  else:browser.resume()
+ elif browser_error:
+  # The browser transport may have failed while the audition was open.
+  player.stream_paused=value
+
+func restore_native_score():
+ if not browser:return
+ browser=null
+ if browser_playing:
+  player.play();player.stream_paused=audition_paused
+ browser_playing=false
+
 func cancel_fade():
  if fade and fade.is_valid():fade.kill()
  if is_instance_valid(outgoing):
@@ -62,6 +104,7 @@ func select_profile(profile: Dictionary) -> bool:
   player=AudioStreamPlayer.new();player.name="CampaignScore"
   player.playback_type=AudioServer.PLAYBACK_TYPE_STREAM;add_child(player)
  score=make_pair(profile);arrangement_blend=0.0;current_id=profile.id;player.stream=score;player.volume_db=volume_db
+ if browser:browser.select(current_id,int(profile.sample_rate),int(profile.frames))
  if playing:
   player.volume_db=-80;player.play()
   var old=outgoing
@@ -76,12 +119,16 @@ func select_profile(profile: Dictionary) -> bool:
 
 func set_volume(value: float):
  volume_db=value;cancel_fade();player.volume_db=value
+ if browser:browser.volume(db_to_linear(value))
 
 func stop():
  cancel_fade()
+ if browser:browser.stop()
+ browser_playing=false
  if is_instance_valid(player):player.stop()
 
 func _exit_tree():
  if fade and fade.is_valid():fade.kill()
+ if browser:browser.stop()
  for voice in [outgoing,player]:
   if is_instance_valid(voice):voice.stop()

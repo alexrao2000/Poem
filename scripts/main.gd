@@ -304,6 +304,8 @@ func select_score_theme():
 
 func music_mix(battle: bool):
 	var target_mix=1.0 if battle else 0.0
+	if score_director.use_browser_mix(target_mix,ScoreDirector.ARRANGEMENT_FADE_SECONDS):
+		music_target=target_mix;return
 	if music_transition and music_transition.is_valid() and music_transition.is_running() and music_target==target_mix:return
 	if music_transition and music_transition.is_valid():music_transition.kill()
 	music_target=target_mix
@@ -759,7 +761,7 @@ func show_campaign_rules(initial_chronicle=""):
 		game.new_campaign(draft.permadeath)
 		assign_run_id()
 		for setting in CampaignSettings.SWITCHES:CampaignSettings.set_enabled(game,setting.key,draft[setting.key])
-		music.play();show_camp()))
+		score_director.play();show_camp()))
 	button_in(frame,"Return to title",show_title)
 
 func assign_run_id():
@@ -1356,7 +1358,7 @@ func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_
 	CampaignDraftModel.prepare_playtest(game,compiled.settings,start,seed_value,pressure,return_to!="route")
 	if return_to=="route":carry_valley_company(campaign_preview.game)
 	if return_to=="title":
-		assign_run_id();music.play()
+		assign_run_id();select_score_theme();score_director.play()
 	else:persist_campaign("camp")
 	show_camp()
 
@@ -6203,7 +6205,8 @@ func change_prepared_skill(unit: Dictionary,key: String):
 func load_campaign():
 	var saved=game.load_game(campaign_save_path())
 	if saved=="":show_notice("No readable campaign save was found on this device.");return
-	if not music.playing:music.play()
+	if not score_director.is_playing():
+		select_score_theme();score_director.play()
 	if saved=="ending":show_ending()
 	elif saved=="battle":await resume_saved_battle()
 	else:show_camp()
@@ -6671,7 +6674,8 @@ func import_pasted_save():
 	if saved=="":show_notice("This code is incomplete or invalid. Your campaign has not changed.");return
 	if receiving!=game:enter_campaign_preview(receiving,compiled.story,title_campaign_path(compiled),"title")
 	var persisted=persist_campaign(saved,false,"import")
-	if not music.playing:music.play()
+	if not score_director.is_playing():
+		select_score_theme();score_director.play()
 	if saved=="ending":show_ending()
 	elif saved=="battle":await resume_saved_battle()
 	else:show_camp()
