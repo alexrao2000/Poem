@@ -102,6 +102,8 @@ Enable **Scout landing before painting** to keep the road unavailable while fog 
 
 Enable **Fold paper cover along the road** on an inkwell to give grounded units on the painted span Cover 2 and Avoid +10. Both armies gain the protection and use the span at the usual movement cost.
 
+For a separate well, use **Reveal well after reading** to choose a dialogue-only tile event in the same battle. Finish an allied action on that clue to unlock the well. It appears on the map and chart once the company has sight of its tile. Put the clue where the company can reach it before painting. The link survives draft transfer, and phase recall restores the clue to its earlier state.
+
 Set **Turns before ink fades** to make a painted crossing temporary. Zero keeps the ink in place. The span and its light disappear at the start of the specified player turn if the road is clear. Units, downed allies, civilians, and an undelivered dispatch can hold the span open until the next turn. Any ally can redraw it at the well. The north nib in chapter two of **The Binder’s Folio** gives the company two turns of light.
 
 Enable **Paint from either bank** on a storybook ink road to put a matching well on its landing. Leave that tile free of other tile events. Both wells open the same span and share its ink supply and expiry. The crossing’s light radius applies around both banks. The editor marks the return well with a **W**.

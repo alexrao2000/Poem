@@ -172,6 +172,8 @@ func inspect(game,point: Vector2i,selected=null):
   dialogue.text=" · ".join(benefits) if benefits.size()>1 else "Recruit on action"
  var readings=events.filter(func(site):return site.has("reading"))
  if not readings.is_empty():dialogue.text=readings[0].reading+" · Read on action"
+ if game.trials.flags.engineering and events.any(func(site):return game.Winch.reveals_ink(game.info(),site)):
+  dialogue.text="Clue to an ink well · Read on action"
  var deadline=events.filter(func(scene):return not scene.get("stop_reserve","").is_empty())
  if not deadline.is_empty():
   var reserve=deadline[0].stop_reserve

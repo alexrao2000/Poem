@@ -89,12 +89,16 @@ static func build(scenery,parent: Node3D,game):
     var dry=Winch.ink_spent_elsewhere(game,site) and not Winch.branches_at(game.info(),site).any(func(branch):return not Winch.ink_spent_elsewhere(game,branch))
     var well_color=Color("614c49") if dry else pigment
     fixture=inkwell(scenery,parent,Vector3(tile.x-.27,.024,tile.y-.21),.55,well_color)
+    if site.has(Winch.DISCOVER_FROM):
+     fixture.name="ConcealedWell_"+site.id
+     fixture.set_meta("ink_clue",site[Winch.DISCOVER_FROM])
     placed_wells[tile]=true
    if Winch.has_return_well(site):
     var bank=Winch.far_bank(site)
     var return_well=inkwell(scenery,parent,Vector3(bank.x+.27,.024,bank.y-.21),.55,pigment)
     return_well.name="ReturnInkWell_"+site.id
     return_well.set_meta("scouting_tile",bank)
+    if site.has(Winch.DISCOVER_FROM):return_well.set_meta("ink_clue",site[Winch.DISCOVER_FROM])
    var pressed=Winch.ink_pressed(game.chapter,site,game.story_seen)
    if site.floodgate.get(Winch.PRESS,false) and game.trials.flags.engineering:
     ink_press(scenery,parent,game,site,pressed)
@@ -213,7 +217,9 @@ static func refresh_sites(parent: Node3D,game,presentation_sight=null):
  var seen=presentation_sight if presentation_sight!=null else game.Fog.sight(game) if limited else {}
  for fixture in parent.get_children():
   if fixture.has_meta("scouting_tile"):
-   fixture.visible=not limited or seen.has(fixture.get_meta("scouting_tile"))
+   var clue=fixture.get_meta("ink_clue","")
+   var discovered=clue.is_empty() or game.site_scene_token({"id":clue}) in game.story_seen
+   fixture.visible=discovered and (not limited or seen.has(fixture.get_meta("scouting_tile")))
 
 static func marginal_note(scenery,parent: Node3D,tile: Vector2i,id: String,height: float) -> Node3D:
  var mount=Node3D.new();mount.name="MarginalNote_"+id;parent.add_child(mount)
@@ -246,6 +252,7 @@ static func ink_press(scenery,parent: Node3D,game,site: Dictionary,pressed: bool
  press.position=Vector3(bank.x+.25,Surface.height_at(game,bank),bank.y-.27)
  press.rotation.y=.23
  press.set_meta("scouting_tile",bank)
+ if site.has(Winch.DISCOVER_FROM):press.set_meta("ink_clue",site[Winch.DISCOVER_FROM])
  scenery.block(press,Vector3(0,.040,0),Vector3(.48,.08,.37),Color("825962"))
  scenery.block(press,Vector3(0,.088,0),Vector3(.40,.028,.31),Color("dbc296"))
  var leaf=Node3D.new();leaf.name="PressLeaf";press.add_child(leaf)

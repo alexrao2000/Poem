@@ -125,6 +125,11 @@ const FOLIO_PAIRED_DOOR={"id":"folio_paired_door","title":"A brush on each side"
  "rules":"The Unbound Cover · The company took the south copper road. Oren is at the brush behind the folded wall.",
  "steps":"Select Oren and preview Draw a door. The shortcut opens for both armies and reveals the Compositor. Use Phase recall to close the fold and clear the new chart entries."}
 const PAIRED_DOOR_COMPANY={"lyra":Vector2i(21,12),"oren":Vector2i(22,12),"sera":Vector2i(21,13),"ivo":Vector2i(23,13)}
+const FOLIO_RUBBING={"id":"folio_rubbing","title":"The road under the rubbing","chapter":2,
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","tactical_rewind"],
+ "rules":"The Unbound Cover · The south copper road is open. Ivo stands on the scribe’s rubbing.",
+ "steps":"Have Ivo wait to read the rubbing. Move Oren one square east to the well it reveals. Preview and paint the sheltered road. Recall the phase to hide the well again."}
+const RUBBING_COMPANY={"lyra":Vector2i(20,13),"oren":Vector2i(25,13),"sera":Vector2i(24,12),"ivo":Vector2i(23,12)}
 const MILL_GUARD_COMPANY={"lyra":Vector2i(6,6),"recruit_meret":Vector2i(7,6),"recruit_tem":Vector2i(7,7),"recruit_sable":Vector2i(11,13)}
 const FAR_GUARD_COMPANY={"lyra":Vector2i(6,6),"recruit_meret":Vector2i(7,5),"recruit_sable":Vector2i(10,2)}
 const MILL_INTERPOSE_COMPANY={"lyra":Vector2i(7,18),"recruit_meret":Vector2i(8,18),"recruit_tem":Vector2i(11,13),"recruit_sable":Vector2i(11,14)}
@@ -317,6 +322,7 @@ static func choices(game) -> Array:
   if has_ink_tide(game):setups.append(FOLIO_TIDE)
   if has_endpaper(game):setups.append(FOLIO_ENDPAPER)
   if has_cover(game):setups.push_front(FOLIO_COVER)
+  if has_rubbing(game):setups.push_front(FOLIO_RUBBING)
   if has_paired_door(game):setups.push_front(FOLIO_PAIRED_DOOR)
   if has_rewrite_well(game):setups.push_front(FOLIO_REWRITE)
   return setups
@@ -486,6 +492,15 @@ static func has_paired_door(game) -> bool:
  return level.get("site_scenes",[]).any(func(site):
   return site.id=="compositor_door" and site.get(game.Winch.TWO_SIDED_DOOR,false) and game.Winch.paper_door(level,site) and game.Winch.door_end(site)==PAIRED_DOOR_COMPANY.oren)
 
+static func has_rubbing(game) -> bool:
+ if not has_cover(game):return false
+ var level=game.authored_chapters[FOLIO_RUBBING.chapter]
+ var bounds=Rect2i(0,0,level.map[0].length(),level.map.size())
+ if not RUBBING_COMPANY.values().all(func(tile):return bounds.has_point(tile) and level.map[tile.y][tile.x] not in ["#","~"]):return false
+ var sites=level.get("site_scenes",[])
+ return sites.any(func(site):return site.id=="scribes_rubbing" and game.Winch.point(site.position)==RUBBING_COMPANY.ivo) and sites.any(func(site):
+  return site.id=="rubbing_well" and site.has("floodgate") and game.Winch.point(site.position)==RUBBING_COMPANY.oren+Vector2i.RIGHT and site.get(game.Winch.DISCOVER_FROM,"")=="scribes_rubbing")
+
 static func has_rewrite_well(game) -> bool:
  if not has_opening_ink_fork(game) or "oren" not in game.content.get("opening_company",[]):return false
  var level=game.authored_chapters[0]
@@ -493,7 +508,7 @@ static func has_rewrite_well(game) -> bool:
  return level.site_scenes.any(func(site):return site.id=="blotted_line" and game.Winch.rewritable(level,site))
 
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_PAIRED_DOOR,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_PAIRED_DOOR,FOLIO_RUBBING,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if id==FOLIO_OPENING_FORK.id and not has_opening_ink_fork(game):return false
  if id==FOLIO_REWRITE.id and not has_rewrite_well(game):return false
  if matches.is_empty():return false
@@ -507,6 +522,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_TIDE.id and not has_ink_tide(game):return false
  if id==FOLIO_ENDPAPER.id and not has_endpaper(game):return false
  if id==FOLIO_COVER.id and not has_cover(game):return false
+ if id==FOLIO_RUBBING.id and not has_rubbing(game):return false
  if id==FOLIO_PAIRED_DOOR.id and not has_paired_door(game):return false
  if id==FOLIO_RUNNER.id and not has_runner_well(game):return false
  if id in [FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id]:
@@ -1168,7 +1184,7 @@ static func start(game,id: String,seed_value: int) -> bool:
    member.weapon_uses={order.item:order.wear}
  if id=="beacon_scouting_ridge":game.deployed=["lyra","oren","ivo","recruit_tem"]
  if setup in FOLIO_SETUPS or id in [FOLIO_RUNNER.id,FOLIO_ESCORT.id,FOLIO_FADE.id,FOLIO_RETURN.id,FOLIO_FOLD_PASSAGE.id,FOLIO_FORK.id,FOLIO_TIDE.id,FOLIO_ENDPAPER.id,FOLIO_CROOKED.id,FOLIO_DOOR.id,FOLIO_ENGRAVER.id,FOLIO_BINDING_LIGHT.id,FOLIO_BLUE_INK.id]:game.deployed.assign(FOLIO_COMPANY.keys())
- if id in [FOLIO_COVER.id,FOLIO_PAIRED_DOOR.id]:game.deployed.assign(COVER_COMPANY.keys())
+ if id in [FOLIO_COVER.id,FOLIO_PAIRED_DOOR.id,FOLIO_RUBBING.id]:game.deployed.assign(COVER_COMPANY.keys())
  if id=="needle_catwalk_fog":game.deployed.assign(NEEDLE_SCOUTS.keys())
  if id=="lantern_staff":
   game.deployed=["lyra","oren","sera","ivo"]
@@ -1565,10 +1581,11 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=COVER_COMPANY[unit.id]
    unit.x=tile.x;unit.y=tile.y
   game.rewind.begin_phase(game)
- elif id==FOLIO_PAIRED_DOOR.id:
+ elif id in [FOLIO_PAIRED_DOOR.id,FOLIO_RUBBING.id]:
   game.story_seen.append(game.site_scene_token({"id":"cover_south_well"}))
+  var placements=RUBBING_COMPANY if id==FOLIO_RUBBING.id else PAIRED_DOOR_COMPANY
   for unit in game.living("player"):
-   var tile=PAIRED_DOOR_COMPANY[unit.id]
+   var tile=placements[unit.id]
    unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):
    if enemy.name=="Compositor":enemy.x=22;enemy.y=9

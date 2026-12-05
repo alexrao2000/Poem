@@ -857,6 +857,9 @@ func site_scenes_valid(scenes) -> bool:
   if not scene is Dictionary or not valid_text(scene.get("id"),32) or not scene.id.is_valid_identifier() or identities.has(scene.id):
    return false
   if not point_valid(scene.get("position")) or not dialogue_valid(scene.get("lines")):return false
+  if scene.has(Rules.Winch.DISCOVER_FROM):
+   var clue=scene[Rules.Winch.DISCOVER_FROM]
+   if not valid_text(clue,32) or not clue.is_valid_identifier():return false
   if not scene.get("refill_tonics",false) is bool or not valid_text(scene.get("stop_reserve",""),80):return false
   if scene.has(Rules.Anchors.FIELD):
    var anchor=scene.engine_anchor
@@ -1332,6 +1335,11 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    if exclusive.any(func(key):return site.has(key)) or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():
     return "Give the field armory its own tile scene."
    if level.site_scenes.any(func(other):return other.id!=site.id and other.position==site.position):return "Give the field armory its own tile."
+  if site.has(Rules.Winch.DISCOVER_FROM):
+   if not folio or not site.has("floodgate") or site.floodgate.has("ink_supply"):
+    return "Use a separate storybook well for a concealed road."
+   if not Rules.Winch.ink_clues(level,site).any(func(clue):return clue.id==site[Rules.Winch.DISCOVER_FROM]):
+    return "Choose a dialogue-only tile event on a different tile to reveal the well."
   if site.has("floodgate"):
    if level.presentation=="valley_table" or site.has("route_key") or site.has("opens_tile") or site.has("barrier") or site.has("siege") or site.has("escort") or site.has("chest") or site.has("reading") or site.has("recruit") or site.has("shared_order") or site.get("signal_light",false) or site.get("refill_tonics",false) or not site.get("stop_reserve","").is_empty():return "Give the floodgate its own site on a battlefield map."
    var control=Rules.Winch.point(site.position)
@@ -1421,6 +1429,10 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
     return "Connect both banks of the alternatives that share an ink supply."
  if not ink_roads.is_empty() or not paper_doors.is_empty() or not ink_exits.is_empty() or not ink_escorts.is_empty():
   var reachable=ink_route_tiles(level,ink_roads,true)
+  for clue in ink_requirements(level).values():
+   if reachable.has(clue):continue
+   targets.append({"tile":clue,"kind":"ink_clue"})
+   return "Connect the clue at %d, %d to deployment without its concealed road."%[clue.x,clue.y]
   var isolated=ink_roads.keys().filter(func(well):return not reachable.has(well))
   if not isolated.is_empty():
    for well in isolated:targets.append({"tile":well,"kind":"ink_well"})
@@ -1779,16 +1791,37 @@ func ink_well_access(level: Dictionary) -> Dictionary:
    access[bank]="blocked"
  var initial=ink_route_tiles(level,{})
  var reachable=ink_route_tiles(level,roads,true)
+ var requirements=ink_requirements(level)
  for well in roads:
+  if requirements.has(well) and not reachable.has(requirements[well]):continue
   if initial.has(well):access[well]="opening"
   elif reachable.has(well):access[well]="linked"
  return access
+
+func ink_requirements(level: Dictionary) -> Dictionary:
+ var events={}
+ var requirements={}
+ for site in level.get("site_scenes",[]):events[site.id]=Rules.Winch.point(site.position)
+ for site in level.get("site_scenes",[]):
+  if not site.has("floodgate") or not site.has(Rules.Winch.DISCOVER_FROM):continue
+  var clue=events.get(site[Rules.Winch.DISCOVER_FROM],Vector2i(-1,-1))
+  requirements[events[site.id]]=clue
+  if Rules.Winch.has_return_well(site):requirements[Rules.Winch.far_bank(site)]=clue
+ return requirements
 
 func ink_route_tiles(level: Dictionary,ink_roads: Dictionary,include_paper_doors=false) -> Dictionary:
  var frontier=level.deployment_positions.map(Rules.Winch.point)
  var visited={}
  for tile in frontier:visited[tile]=true
  var pending=ink_roads.duplicate()
+ var requirements={}
+ var revealed_by={}
+ if not pending.is_empty():
+  requirements=ink_requirements(level)
+  for well in requirements:
+   var clue=requirements[well]
+   if not revealed_by.has(clue):revealed_by[clue]=[]
+   revealed_by[clue].append(well)
  if include_paper_doors:
   for site in level.get("site_scenes",[]):
    if not Rules.Winch.paper_door(level,site) or not walkable(level,site.position):continue
@@ -1799,10 +1832,12 @@ func ink_route_tiles(level: Dictionary,ink_roads: Dictionary,include_paper_doors
     pending[other]=pending.get(other,[])+[Rules.Winch.point(site.opens_tile)]
  while not frontier.is_empty():
   var point=frontier.pop_back()
-  if pending.has(point):
-   for deck in pending[point]:
-    visited[deck]=true;frontier.append(deck)
-   pending.erase(point)
+  for well in [point]+revealed_by.get(point,[]):
+   if not pending.has(well) or not visited.has(well):continue
+   if requirements.has(well) and not visited.has(requirements[well]):continue
+   for deck in pending[well]:
+    if not visited.has(deck):visited[deck]=true;frontier.append(deck)
+   pending.erase(well)
   for direction in Tactics.DIRECTIONS:
    var next=point+direction
    if not visited.has(next) and walkable(level,[next.x,next.y]):

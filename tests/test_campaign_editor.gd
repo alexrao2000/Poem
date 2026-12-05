@@ -1848,6 +1848,7 @@ func verify_starting_sight(app):
  assert(editor.grid.ink_access.is_empty() and tome.encode()==unaltered)
  verify_crossing_reserve_editor(editor,tome)
  await verify_tile_event_brush(editor,tome)
+ await verify_ink_clue_editor(editor,tome)
  await verify_readiness_tile(editor,tome)
  app.campaign_draft=original_draft
  app.close_campaign_editor()
@@ -1954,6 +1955,25 @@ func verify_tile_event_brush(editor,tome):
  assert(not locate.disabled)
  assert(editor.level().site_scenes.pop_back().position==[10,10] and tome.encode()==before)
  print("PASS: the tile-event map tool opens an existing event, jumps back to its square, and adds a new event at the chosen tile")
+
+func verify_ink_clue_editor(editor,tome):
+ var before=tome.encode()
+ var level=editor.level()
+ var clue={"id":"brush_note","position":[11,10],"lines":[{"speaker":"narrator","text":"The old well is hidden in the margin."}]}
+ level.site_scenes.append(clue)
+ await editor.open_tile_event(Vector2i(13,8))
+ var picker=editor.find_child("EditorInkClue",true,false)
+ assert(picker.is_visible_in_tree() and picker.selected==0)
+ var assigned=int(range(picker.item_count).filter(func(index):return picker.get_item_metadata(index)==clue.id)[0])
+ picker.select(assigned);picker.item_selected.emit(assigned)
+ var site=level.site_scenes.filter(func(entry):return Draft.Rules.Winch.point(entry.position)==Vector2i(13,8))[0]
+ assert(site[Rules.Winch.DISCOVER_FROM]==clue.id and editor.find_child("EditorTileScene",true,false).text.begins_with("Concealed"))
+ var share=Draft.new();assert(share.decode(tome.encode()).is_empty())
+ assert(share.playtest_problem().is_empty())
+ picker.select(0);picker.item_selected.emit(0)
+ level.site_scenes.pop_back()
+ assert(tome.encode()==before)
+ print("PASS: the campaign editor assigns and removes a clue from an ink well, and linked drafts transfer.")
 
 func verify_authored_signal_radius(editor,tome):
  var signal_index=editor.level().site_scenes.find_custom(func(site):return site.id=="margin_lantern")

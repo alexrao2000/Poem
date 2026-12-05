@@ -1826,7 +1826,9 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  heading(panel,command if scene.has("floodgate") else "Triggers when a standing ally finishes an action on the tile.",15)
  action(actions,"Remove tile scene",func():
   confirm_remove_battle_scene(scenes,index,"tile",build_tile_dialogue.bind(panel,layout),func(removed):
-   if removed.id==Draft.Rules.Flood.stop_scene(layout):layout.flood.erase("stop_scene")))
+   if removed.id==Draft.Rules.Flood.stop_scene(layout):layout.flood.erase("stop_scene")
+   for well in scenes:
+    if well.get(Draft.Rules.Winch.DISCOVER_FROM,"")==removed.id:well.erase(Draft.Rules.Winch.DISCOVER_FROM)))
  var picker=OptionButton.new();picker.name="EditorTileScene";picker.custom_minimum_size.y=42
  for stored in scenes:picker.add_item(tile_scene_label(stored))
  picker.select(index);picker.item_selected.connect(func(value):selected_site_scene=value;build_tile_dialogue(panel,layout));panel.add_child(picker)
@@ -2110,7 +2112,8 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
   floodgate.button_pressed=scene.has("floodgate");panel.add_child(floodgate)
   floodgate.toggled.connect(func(enabled):
    if enabled:scene.floodgate={"direction":"east","length":Draft.Rules.Winch.MIN_SPAN}
-   else:scene.erase("floodgate")
+   else:
+    scene.erase("floodgate");scene.erase(Draft.Rules.Winch.DISCOVER_FROM)
    build_tile_dialogue(panel,layout);refresh_floodgate_drawing();changed())
   if scene.has("floodgate"):
    var gate=scene.floodgate
@@ -2122,6 +2125,22 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    length.name="EditorFloodgateLength"
    field_label(panel,"Forward tiles" if ink else "Water tiles to span",length)
    if ink:
+    var clue_key=Draft.Rules.Winch.DISCOVER_FROM
+    var clues=Draft.Rules.Winch.ink_clues(layout,scene)
+    var clue_ids=[""]+clues.map(func(clue):return clue.id)
+    var assigned_clue=scene.get(clue_key,"")
+    if assigned_clue not in clue_ids:clue_ids.append(assigned_clue)
+    var conceal=choice(clue_ids,assigned_clue,func(value):
+     if value.is_empty():scene.erase(clue_key)
+     else:scene[clue_key]=value
+     picker.set_item_text(index,tile_scene_label(scene));changed())
+    conceal.name="EditorInkClue"
+    conceal.clip_text=true;conceal.fit_to_longest_item=false
+    conceal.set_item_text(0,"Always available")
+    for clue_index in clues.size():
+     conceal.set_item_text(clue_index+1,tile_scene_label(clues[clue_index]))
+    conceal.tooltip_text="Choose a dialogue tile the player must read before the well appears."
+    field_label(panel,"Reveal well after reading",conceal)
     var shapes={"Straight":0,"Bend left":-1,"Bend right":1}
     var bend=choice(shapes.keys(),shapes.find_key(int(gate.get("jog",0))),func(value):
      if shapes[value]==0:gate.erase("jog")
@@ -2351,7 +2370,7 @@ func tile_scene_label(scene: Dictionary) -> String:
  elif scene.get(Draft.Rules.Fog.CONTESTABLE,false):kind="Contestable lamp"
  elif scene.get("signal_light",false):kind="Signal lamp"
  elif scene.has("floodgate") and level().get("field_setting","")=="storybook":
-  kind="Ink road"
+  kind="Concealed ink road" if scene.has(Draft.Rules.Winch.DISCOVER_FROM) else "Ink road"
   if not Draft.Rules.Winch.branches_at(level(),scene).is_empty():kind+=" "+scene.floodgate.direction
  return "%s %d, %d"%[kind,point[0],point[1]]
 

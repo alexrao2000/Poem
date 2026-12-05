@@ -13,7 +13,7 @@
     "route_note": "The light at the knife slit leads to the inside of the cover. Three strips of paper are all that remain between the company and the room.",
     "intro": "The cut leads behind the cover. One charge of ink can lay a road to either bank of the guard’s island. Cross and break the Binder’s clasp.",
     "outro": "Lyra breaks the clasp. The people the Binder held inside can finish their own stories.",
-    "tactical_brief": "The west wells share one charge. The north road lights the watch until the next player turn. The south road is longer, but its light holds under the trees. A brush at either end of the middle strip’s wall opens a shortcut. Read the loose names below the clasp before defeating the Binder.",
+    "tactical_brief": "The west wells share one charge. The north road lights the watch until the next player turn. The south road is longer, but its light holds under the trees. A brush at either end of the wall opens a shortcut. Look for a paper rubbing on its south side. Read the loose names below the clasp before defeating the Binder.",
     "objective": "boss",
     "objective_position": [
       35,
@@ -169,6 +169,24 @@
             "speaker": "lyra",
             "text": "There's the other well. We can change banks here. Leave someone at the door while we draw the next crossing."
           }
+        ]
+      },
+      {
+        "id": "scribes_rubbing",
+        "position": [23, 12],
+        "lines": [
+          {"speaker": "narrator", "text": "The rubbing shows a road that used to run beneath the wall. Someone has written the word Exit backward in the margin so it will read correctly when pressed."},
+          {"speaker": "lyra", "text": "There’s a well under this mark, three squares east and one south. Let’s see if he left any ink in it."}
+        ]
+      },
+      {
+        "id": "rubbing_well",
+        "position": [26, 13],
+        "discover_from": "scribes_rubbing",
+        "floodgate": {"direction": "east", "length": 4, "ink_pigment": "Blue", "sheltered": true, "light_radius": 4},
+        "lines": [
+          {"speaker": "narrator", "text": "Blue ink runs along the old indent. Two strips of paper rise at the edges and shelter the road."},
+          {"speaker": "lyra", "text": "Keep low until we clear the bank. Leave the road for anyone coming after us."}
         ]
       },
       {
@@ -454,6 +472,15 @@
           "speaker": "narrator",
           "text": "The company waits at the inn with an extra cup at every table. They’ll learn the names as the people come through."
         }
+      ]
+    },
+    {
+      "at": "closing",
+      "chapter": "chapter_03",
+      "event": "rubbing_well",
+      "seen": true,
+      "lines": [
+        {"speaker": "narrator", "text": "A traveller climbs out of the book long after the company has gone to bed. She leaves a blue smear on the table and asks the innkeeper how far it is to the coast."}
       ]
     }
   ]

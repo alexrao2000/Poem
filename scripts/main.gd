@@ -1343,6 +1343,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("8bb52604a8560179193be6f44f956c5e7b7fd80429af7133d68904aa5ecc7d7b")
 		binders_folio_template.content.prior_charter_signatures.push_front("a6b61f1b3d1ec6b725a8a5d41c79ebf012b899e9f612d779ba0102a92aac70e5")
 		binders_folio_template.content.prior_charter_signatures.push_front("2bdb6438a020ceabc471d4588fa3136ecbc59ddf7b0a439ec12f849af1b4c6f9")
+		binders_folio_template.content.prior_charter_signatures.push_front("2bd79b330b5ee35cfc7db0103cbc79d3b14aa609526604efd8250815c9f8c5a8")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()
@@ -2163,6 +2164,8 @@ func present_battle_scene(scene: Dictionary,token: String,reason: String,site=fa
 	if effects.has("resupplied"):notices.append(effects.resupplied+" replenished their field tonics.")
 	if effects.has("recruited"):notices.append(effects.recruited+" joined the company.")
 	if effects.has("reserve_warning"):notices.append(effects.reserve_warning+".")
+	if site and game.trials.flags.engineering and game.Winch.reveals_ink(game.info(),scene):
+		notices.append("The clue uncovers an ink well.")
 	if site and scene.has("supply_post") and game.SupplyPosts.state(game,scene)=="secured":notices.append("Secured %s."%scene.supply_post.name)
 	if effects.has("lit"):show_scouting_feedback(before_sight," ".join(notices))
 	elif not notices.is_empty():show_notice(" ".join(notices))

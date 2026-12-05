@@ -17,6 +17,7 @@ const REWRITE="rewrite_ink"
 const SCOUT_LANDING="scout_landing"
 const PRESS="press_ink"
 const PRESSED_PREFIX="ink_pressed_"
+const DISCOVER_FROM="discover_from"
 const LANDING_IN_FOG="Scout the landing with a Ranger or lantern before painting."
 
 static func point(coords: Array) -> Vector2i:
@@ -90,11 +91,22 @@ static func far_bank(site: Dictionary) -> Vector2i:
 static func has_return_well(site: Dictionary) -> bool:
  return site.get("floodgate",{}).get("return_well",false)
 
+static func ink_discovered(game,site: Dictionary) -> bool:
+ return not site.has(DISCOVER_FROM) or game.site_scene_token({"id":site[DISCOVER_FROM]}) in game.story_seen
+
+static func reveals_ink(level: Dictionary,site: Dictionary) -> bool:
+ return level.get("site_scenes",[]).any(func(well):return well.get(DISCOVER_FROM,"")==site.id)
+
+static func ink_clues(level: Dictionary,well: Dictionary) -> Array:
+ return level.get("site_scenes",[]).filter(func(clue):
+  return clue.id!=well.id and point(clue.position)!=point(well.position) and not clue.lines.is_empty() and clue.keys().all(func(field):return field in ["id","position","lines"]))
+
 static func ink_landmarks(game) -> Dictionary:
  var landmarks={}
  var level: Dictionary=game.info()
  if level.get("field_setting","")!="storybook":return landmarks
  for site in level.get("site_scenes",[]):
+  if not ink_discovered(game,site):continue
   if site.has("floodgate"):
    landmarks[point(site.position)]="ink_well"
    if has_return_well(site):landmarks[far_bank(site)]="ink_well"
@@ -140,7 +152,7 @@ static func ink_pressed(index: int,site: Dictionary,seen: Array) -> bool:
 
 static func press_sites(game) -> Array:
  if not game.trials.flags.engineering or game.info().get("field_setting","")!="storybook":return []
- return game.info().get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).get(PRESS,false))
+ return game.info().get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).get(PRESS,false) and ink_discovered(game,site))
 
 static func presses_at(game,tile: Vector2i) -> Array:
  return press_sites(game).filter(func(site):return far_bank(site)==tile)
@@ -309,7 +321,7 @@ static func enemy_erasers_active(game) -> bool:
  return game.trials.flags.enemy_ink_erasers and game.trials.flags.engineering and game.info().get("field_setting","")=="storybook"
 
 static func eraser_warning(game,site: Dictionary) -> String:
- if not enemy_erasers_active(game):return ""
+ if not enemy_erasers_active(game) or not ink_discovered(game,site):return ""
  var name=site.floodgate.get("eraser","")
  if name.is_empty():return ""
  if not game.living("enemy").any(func(foe):return foe.name==name) and not game.enemy_waves.any(func(wave):return wave.unit.name==name):return ""
@@ -352,6 +364,7 @@ static func valid_history(chapters: Array,seen: Array) -> bool:
   var spent={}
   for site in level.get("site_scenes",[]):
    if not site.has("floodgate") or "site_scene_%d_%s"%[index,site.id] not in seen:continue
+   if site.has(DISCOVER_FROM) and "site_scene_%d_%s"%[index,site[DISCOVER_FROM]] not in seen:return false
    var supply=site.floodgate.get("ink_supply","")
    if not supply.is_empty() and (not rewritable(level,site) or deck_open(index,site,seen)):
     if spent.has(supply):return false

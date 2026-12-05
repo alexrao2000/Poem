@@ -293,6 +293,7 @@ func site_recruit(scene: Dictionary) -> Dictionary:
 	return {}
 
 func unread_site_scene(scene: Dictionary) -> bool:
+	if not Winch.ink_discovered(self,scene):return false
 	if scene.has(Ferries.FIELD):return false
 	if scene.id==Flood.stop_scene(info()) and Flood.is_steam(info()) and not Flood.enabled(self,info()):return false
 	if ReserveOrders.spent(self,scene):return false

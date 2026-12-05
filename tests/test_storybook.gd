@@ -1295,6 +1295,7 @@ func check_title_entry(compiled: Dictionary):
  await check_door_passage_preview(app)
  await check_receding_wash(app)
  await check_ink_press(app)
+ await check_rubbing_road(app)
  await check_ink_blotting(app,compiled)
  await check_folio_experiment(app,compiled)
  await check_binder(app)
@@ -1682,6 +1683,76 @@ func check_ink_press(app):
  assert(saved.at(Vector2i(13,3)).id==pressman.id and saved.ink_deadlines[site.id]==3)
  app.field_map_enabled=false
  print("PASS: the far-bank ink press trades sight for a durable crossing, previews fog, checkpoints before it closes, and restores wet ink on recall or repaint")
+
+func check_rubbing_road(app):
+ var draft=Draft.new();draft.load_binders_folio_template()
+ var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty())
+ var level=copy.data.chapters[2].level
+ var authored=level.site_scenes.filter(func(site):return site.id=="rubbing_well")[0]
+ assert(Rules.Winch.ink_clues(level,authored).any(func(site):return site.id=="scribes_rubbing"))
+ authored[Rules.Winch.DISCOVER_FROM]="missing_clue"
+ assert(copy.battle_problem(level).contains("dialogue-only"))
+ authored[Rules.Winch.DISCOVER_FROM]="scribes_rubbing"
+ level.site_scenes=level.site_scenes.filter(func(entry):return entry.id not in ["clasp_well","loose_leaf_well"])
+ var stranded=level.site_scenes.filter(func(entry):return entry.id=="scribes_rubbing")[0]
+ stranded.position=[31,13]
+ assert(copy.battle_problem(level).contains("without its concealed road"))
+ assert(copy.ink_well_access(level)[Vector2i(26,13)]=="blocked")
+ var compiled=app.title_chronicles()["The Binder’s Folio"]
+ var game=Rules.new(compiled.content)
+ assert(Debug.FOLIO_RUBBING in Debug.choices(game) and Debug.start(game,Debug.FOLIO_RUBBING.id,64289))
+ var clue=Vector2i(23,12);var well=Vector2i(26,13);var landing=Vector2i(31,13)
+ var watch=Vector2i(34,14);var site=game.info().site_scenes.filter(func(entry):return entry.id=="rubbing_well")[0]
+ var fixture="ConcealedWell_rubbing_well"
+ var before=game.save_data("battle").duplicate(true)
+ var previous="2bd79b330b5ee35cfc7db0103cbc79d3b14aa609526604efd8250815c9f8c5a8"
+ before.campaign_id=previous;before.rewind.opening.campaign_id=previous
+ assert(game.restore_save(before)=="battle")
+ app.field_map_enabled=true
+ app.game=game;app.make_map(false);app.show_battle();await process_frame
+ assert(game.Fog.known(game,well) and not game.Fog.known(game,watch))
+ assert(not app.world.get_node(fixture).visible and not app.field_map.sites.has(well))
+ assert(game.site_events_at(well).is_empty() and not game.Winch.ink_landmarks(game).has(well))
+ var probe=Rules.new(compiled.content)
+ assert(probe.import_code(game.export_code("battle"))=="battle")
+ probe.trials.flags.fog=false
+ var porter=probe.at(well+Vector2i.LEFT)
+ assert(probe.move_unit(porter,well) and probe.Winch.lower(probe,porter).is_empty() and not porter.acted)
+ app.click_tile(clue)
+ assert(app.terrain_card.dialogue.text.contains("Clue to an ink well"))
+ app.wait_action()
+ await process_frame
+ assert(app.screen=="dialogue")
+ app.finish_dialogue()
+ while app.busy:await process_frame
+ assert(app.world.get_node(fixture).visible and app.field_map.sites.get(well)=="ink_well")
+ assert(not game.Fog.known(game,landing) and not game.Fog.known(game,watch))
+ var map_path=[well]+game.Winch.water_span(site)+[landing]
+ assert(app.field_map.ink_paths[well]==[map_path])
+ assert(probe.import_code(game.export_code("battle"))=="battle" and probe.site_events_at(well)==[site])
+ app.click_tile(well+Vector2i.LEFT)
+ app.click_tile(well)
+ while app.busy:await process_frame
+ var draw=app.side.find_children("*","Button",true,false).filter(func(button):return button.text.begins_with("Draw an ink road"))[0]
+ draw.mouse_entered.emit()
+ assert(app.markers.has_node("InkRoadPreview") and not app.unit_nodes[game.at(watch).id].visible)
+ draw.mouse_exited.emit()
+ draw.pressed.emit()
+ while app.busy:
+  await process_frame
+  if app.screen=="dialogue":app.finish_dialogue()
+  else:app.skip_combat=true
+ assert(game.Fog.known(game,watch) and app.unit_nodes[game.at(watch).id].visible)
+ assert(game.Winch.water_span(site).all(func(tile):return game.terrain(tile)=="=" and game.Winch.sheltered_road_at(game,tile)))
+ assert(game.reachable(game.at(watch),game.occupied_tiles(),20).has(Vector2i(29,13)))
+ assert(probe.import_code(game.export_code("battle"))=="battle" and probe.Fog.known(probe,watch))
+ var forged=probe.save_data("battle").duplicate(true)
+ forged.story_seen.erase(probe.site_scene_token({"id":"scribes_rubbing"}))
+ assert(not probe.valid_save(forged))
+ assert(probe.rewind.use(probe) and probe.terrain(Vector2i(29,13))=="~" and probe.site_events_at(well).is_empty())
+ assert(compiled.story.chapters[2].outcomes.any(func(beat):
+  return beat.at=="closing" and beat.seen and beat.token==game.site_scene_token(site) and beat.lines[0].text.contains("blue smear")))
+ print("PASS: reading the clue reveals the well and chart route, both armies can use the new cover, and recall hides it. The editor catches an unreachable clue.")
 
 func check_ink_blotting(app,compiled: Dictionary):
  var game=Rules.new(compiled.content)
