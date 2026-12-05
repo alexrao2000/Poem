@@ -116,10 +116,13 @@ func configure_stride(spec: Dictionary) -> String:
  return ""
 
 func _process(_delta):
- if pose_name=="advance" and stride_length>0 and is_visible_in_tree():update_locomotion()
+ if is_advancing() and stride_length>0 and is_visible_in_tree():update_locomotion()
+
+func is_advancing() -> bool:
+ return pose_name in ["advance","charge_advance"]
 
 func update_locomotion():
- if pose_name!="advance" or stride_length<=0:return
+ if not is_advancing() or stride_length<=0:return
  var displacement=global_position-travel_previous;displacement.y=0
  travel_previous=global_position
  if displacement.length_squared()>.00000001:travel_direction=displacement.normalized()
@@ -129,7 +132,7 @@ func nominal_stride_speed() -> float:
  return stride_length*model.scale.z/(poses.advance.to-poses.advance.from) if stride_length>0 else 0.0
 
 func advance_stride(travelled: float):
- if pose_name!="advance" or stride_length<=0 or not is_finite(travelled):return
+ if not is_advancing() or stride_length<=0 or not is_finite(travelled):return
  var world_length=stride_length*model.global_basis.z.length()
  # A discontinuous relocation is not a string of footfalls.
  if absf(travelled)>world_length*2:return
@@ -137,7 +140,7 @@ func advance_stride(travelled: float):
  var crossings=0
  for phase in stride_contacts:crossings+=absi(floori(next_phase-phase)-floori(stride_phase-phase))
  stride_phase=fposmod(next_phase,1.0)
- var mapping=poses.advance
+ var mapping=poses[pose_name]
  # Manual seeks alone leave a paused crossfade pinned to its outgoing pose.
  # Advance its blend clock by the clip-time equivalent of actual ground travel.
  player.advance(absf(travelled/world_length)*(mapping.to-mapping.from))
@@ -215,10 +218,12 @@ func has_gather_motion() -> bool:
 func pose(key: String,duration=.18) -> Tween:
  if pose_tween and pose_tween.is_valid():pose_tween.kill()
  pose_name=key
- if key=="advance":travel_previous=global_position;stride_phase=0.0
+ var advancing=is_advancing()
+ if advancing:travel_previous=global_position;stride_phase=0.0
  var reversing=key=="revive" and not poses.has(key)
  var source_pose="down" if reversing else key
  var reaction="hit" if key in ["shield_hit","braced_hit"] else "guard" if key in ["shield_recover","hit_recover"] else "down" if key=="revive" else source_pose
+ if advancing:reaction="advance"
  var grip_pose=source_pose if kind=="bow" or (kind=="lance" and key in ["braced_hit","hit_recover"]) else reaction
  grip_pose=poses.get(source_pose,{}).get("grip_pose",grip_pose)
  for listener in pose_listeners:listener.combat_pose(grip_pose if listener==equipment else reaction)
@@ -233,14 +238,14 @@ func pose(key: String,duration=.18) -> Tween:
    if candidate is String and candidate!=source_pose and poses.has(candidate):animation_key=candidate
  var mapping=poses.get(animation_key,poses[fallback])
  var animation=player.get_animation(mapping.clip)
- var looping=key in ["idle","advance"]
+ var looping=key=="idle" or advancing
  animation.loop_mode=Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
  var seconds=maxf(float(duration),.001)
  var speed=1.0 if looping else (mapping.to-mapping.from)/seconds
  if portrait_art!=null:portrait_art.begin_motion(key,mapping,reversing)
  player.play_section(mapping.clip,mapping.from,mapping.to,0.0 if key=="revive" else minf(.06,seconds*.25),-speed if reversing else speed,reversing)
  player.seek(mapping.to if reversing else mapping.from,true,true)
- if key=="advance" and stride_length>0:player.pause()
+ if advancing and stride_length>0:player.pause()
  else:refresh_skeleton()
  pose_tween=create_tween()
  if contact!=null:

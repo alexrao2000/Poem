@@ -116,6 +116,8 @@ static func studied_frame(attacker: Vector3,defender: Vector3,phase: String,pole
 func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,weapon="",critical=false) -> Dictionary:
  if guard_active:return guard_frame(attacker,defender,phase,mounted)
  if support_active:return support_frame(attacker,defender,phase,mounted)
+ if phase in ["charge_approach","charge_windup","charge_impact"]:
+  return charge_frame(attacker,defender,phase)
  if staff_exchange and phase=="gesture":return staff_detail(attacker,defender,false)
  if staff_exchange or phase in ["invoke","blessing"]:
   return staff_frame(attacker,defender,phase,mounted)
@@ -292,6 +294,14 @@ static func mounted_throw_frame(attacker: Vector3,defender: Vector3,phase: Strin
  var radius=6.18 if phase=="windup" else 6.64
  var aim=attacker.lerp(defender,center)+Vector3.UP*1.42
  return {"anchor":aim+Vector3(direction*sin(angle)*radius,.60,cos(angle)*radius),"focus":aim,"lens":44.0}
+
+static func charge_frame(attacker: Vector3,defender: Vector3,phase: String) -> Dictionary:
+ var direction=signf(defender.x-attacker.x)
+ var lead=.31 if phase=="charge_approach" else .43 if phase=="charge_windup" else .54
+ var aim=attacker.lerp(defender,lead)+Vector3.UP*1.28
+ var along=2.25 if phase=="charge_approach" else 1.60 if phase=="charge_windup" else .75
+ var depth=5.50 if phase=="charge_approach" else 4.95
+ return {"anchor":aim+Vector3(direction*along,.30,depth),"focus":aim,"lens":44.0}
 
 static func support_frame(attacker: Vector3,defender: Vector3,phase: String,mounted: bool) -> Dictionary:
  var direction=1.0 if defender.x>=attacker.x else -1.0

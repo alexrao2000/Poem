@@ -5,6 +5,8 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
+const Rider=preload("res://scripts/imported_rider.gd")
+const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
 const START=Vector2i(5,6)
 const STRAIGHT=Vector2i(8,6)
 const FLANK=Vector2i(9,7)
@@ -23,6 +25,8 @@ func run():
  verify_orders(game)
  verify_enemy_plan(game)
  await verify_battle(app,game,STRAIGHT,"all")
+ await verify_battle(app,game,STRAIGHT,"all",true)
+ await verify_battle(app,game,FLANK,"all")
  await verify_battle(app,game,STRAIGHT,"map")
  await verify_battle(app,game,FLANK,"map")
  await Shutdown.dispose(app)
@@ -116,7 +120,7 @@ func verify_enemy_plan(game):
  var events=game.combat(rider,jory)
  assert(events[0].cavalry_charge and events[-1].actor==rider.id)
 
-func verify_battle(app,game,landing: Vector2i,view: String):
+func verify_battle(app,game,landing: Vector2i,view: String,skip_run=false):
  assert(Debug.start(game,"mill_cavalry_charge",SEED))
  var charged=landing==STRAIGHT
  app.preferences.values.combat=view;app.preferences.values.auto_end=false
@@ -136,11 +140,46 @@ func verify_battle(app,game,landing: Vector2i,view: String):
  var restored=Rules.new(game.content)
  assert(restored.load_game(app.save_path)=="battle" and restored.at(landing).hp==50)
  var cue=false;var arena=false
+ var charge_start=Vector3.ZERO
+ var travelled=0.0
+ var hooves_moving=false
+ var lowers_lance=false
+ var blade_contact=false
+ var pair_framed=false
+ var seats_again=false
+ var skipped=false
  deadline=Time.get_ticks_msec()+16000
  while app.busy and Time.get_ticks_msec()<deadline:
   await process_frame
   arena=arena or app.stage.visible
   cue=cue or app.ui.find_children("*","Label",true,false).any(func(label):return label.text.to_upper().begins_with("CAVALRY CHARGE ·"))
+  if app.stage.visible:
+   var riders=app.stage.get_children().filter(func(node):return node is Rider and node.model.get_meta("company_art","")=="recruit_jory")
+   if not riders.is_empty():
+    var actor=riders[0]
+    if charge_start==Vector3.ZERO:charge_start=actor.position
+    if actor.pose_name=="charge_advance":
+     assert(actor.player.assigned_animation==JoryMotion.CHARGE_APPROACH)
+     travelled=maxf(travelled,actor.position.distance_to(charge_start))
+     hooves_moving=hooves_moving or not is_zero_approx(actor.mount.clock)
+     if skip_run and hooves_moving and not skipped:
+      app.ui.get_node("CombatPlayback/SkipCombat").pressed.emit()
+      skipped=true
+    if actor.pose_name=="charge_windup" and actor.equipment.couch>.55:
+     lowers_lance=actor.player.assigned_animation==JoryMotion.CHARGE and actor.mount.brace.y<-.075
+    if actor.pose_name=="charge_strike" and app.stage.has_node("CombatImpact"):
+     blade_contact=actor.socket_position("trail_tip").distance_to(actor.equipment.arms.aim_point)<.01
+     var frame=app.camera.get_viewport().get_visible_rect().grow(-8)
+     var points=[actor.socket_position("gaze"),actor.mount.bones.HorseHead.global_position,
+      actor.equipment.arms.aim_point,actor.ground_contact_position()]
+     pair_framed=points.all(func(point):return frame.has_point(app.camera.unproject_position(point))) and absf(app.camera.fov-44.0)<.1
+    if actor.pose_name=="charge_recover" and actor.mount.brace.length()<.015:seats_again=true
   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
  assert(not app.busy and watch.hp==(0 if charged else 5) and cue==charged and arena==(view=="all"))
+ if skip_run:
+  assert(skipped and hooves_moving and not blade_contact and app.world.visible and not app.stage.visible)
+ elif charged and view=="all":
+  assert(travelled>2.75 and hooves_moving and lowers_lance and blade_contact and pair_framed and seats_again,
+   str([travelled,hooves_moving,lowers_lance,blade_contact,pair_framed,seats_again]))
+ else:assert(not hooves_moving and not lowers_lance and not blade_contact)
  assert(game.rewind.use(game) and game.at(START).hp==63 and game.at(WATCH).hp==16)

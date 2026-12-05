@@ -8,6 +8,8 @@ extends RefCounted
 const Hand=preload("res://scripts/authored_hand_pose.gd")
 const APPROACH="JoryGatheredTrot"
 const THRUST="JoryMountedThrust"
+const CHARGE_APPROACH="JoryLowInTheSaddle"
+const CHARGE="JoryMillRoadCharge"
 const CRITICAL="JoryCouchedLance"
 const THROW="JoryMountedThrow"
 const CRITICAL_THROW="JorySaddleDraw"
@@ -18,6 +20,9 @@ const FINISH="JorySettleTheReins"
 const SET=.36
 const CONTACT=.52
 const BALANCE=.89
+const CHARGE_SET=.24
+const CHARGE_CONTACT=.39
+const CHARGE_BALANCE=.74
 const CRITICAL_SET=.51
 const CRITICAL_CONTACT=.69
 const CRITICAL_BALANCE=1.16
@@ -37,6 +42,8 @@ const SETTLE=.76
 const CHEST=NodePath("Armature/Skeleton3D:spine_02")
 const GRIP="Armature/Skeleton3D/WeaponHand/Grip:"
 const TRAVEL_LEAN=Vector3(.122,.048,-.062)
+const CHARGE_LEAN=Vector3(.205,.018,-.054)
+const CHARGE_CARRY=Vector3(.28,0,0)
 const KEYS=[
  [0.0,Vector3.ZERO,TRAVEL_LEAN,Vector2.ZERO],
  [.08,Vector3.ZERO,Vector3(.095,-.028,-.018),Vector2(.16,0)],
@@ -45,6 +52,14 @@ const KEYS=[
  [CONTACT,Vector3(-.053,-.068,-.096),Vector3(.158,.065,-.069),Vector2(1,1)],
  [.65,Vector3(-.026,-.045,-.050),Vector3(.094,.10,-.052),Vector2(.64,.82)],
  [BALANCE,Vector3.ZERO,Vector3.ZERO,Vector2.ZERO],
+]
+const CHARGE_KEYS=[
+ [0.0,Vector3.ZERO,CHARGE_LEAN,CHARGE_CARRY],
+ [.09,Vector3(.015,-.036,-.044),Vector3(.195,-.066,-.043),Vector3(.56,0,.24)],
+ [CHARGE_SET,Vector3(-.067,-.094,-.081),Vector3(.265,-.144,-.055),Vector3(1,0,.72)],
+ [CHARGE_CONTACT,Vector3(.038,-.089,-.108),Vector3(.322,.081,-.098),Vector3(1,1,0)],
+ [.52,Vector3(.035,-.058,-.043),Vector3(.214,.096,-.062),Vector3(.81,.77,0)],
+ [CHARGE_BALANCE,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO],
 ]
 const CRITICAL_KEYS=[
  [0.0,Vector3.ZERO,TRAVEL_LEAN,Vector3.ZERO],
@@ -114,7 +129,11 @@ const FINISH_KEYS=[
 static func poses(javelin: bool) -> Dictionary:
  var hit={"clip":THRUST,"from":SET,"to":CONTACT}
  var result={"advance":{"clip":APPROACH},
+  "charge_advance":{"clip":CHARGE_APPROACH,"grip_pose":"advance"},
   "windup":{"clip":THRUST,"from":0.0,"to":SET,"duration":.38},
+  "charge_windup":{"clip":CHARGE,"from":0.0,"to":CHARGE_SET,"duration":CHARGE_SET,"grip_pose":"windup"},
+  "charge_strike":{"clip":CHARGE,"from":CHARGE_SET,"to":CHARGE_CONTACT,"duration":.15,"grip_pose":"strike"},
+  "charge_recover":{"clip":CHARGE,"from":CHARGE_CONTACT,"to":CHARGE_BALANCE,"duration":.35,"grip_pose":"recover"},
   "critical_windup":{"clip":CRITICAL,"from":0.0,"to":CRITICAL_SET,"duration":.62},
   "critical_strike":{"clip":CRITICAL,"from":CRITICAL_SET,"to":CRITICAL_CONTACT},
   "critical_recover":{"clip":CRITICAL,"from":CRITICAL_CONTACT,"to":CRITICAL_BALANCE,"duration":.43},
@@ -149,6 +168,14 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,javelin: bool) -> 
  var thrust=seated_clip(source,original,KEYS,["lift","thrust"])
  if library.add_animation(APPROACH,moving)!=OK or library.add_animation(THRUST,thrust)!=OK:
   return "Could not install Jory’s mounted lance motion."
+ var run=seated_clip(source,original,[
+  [0.0,Vector3.ZERO,CHARGE_LEAN,CHARGE_CARRY],
+  [.30,Vector3.ZERO,Vector3(.239,.001,-.045),CHARGE_CARRY],
+  [.60,Vector3.ZERO,CHARGE_LEAN,CHARGE_CARRY],
+ ],["lift","thrust","couch"])
+ if library.add_animation(CHARGE_APPROACH,run)!=OK:return "Could not install Jory’s low saddle approach."
+ if library.add_animation(CHARGE,seated_clip(source,original,CHARGE_KEYS,["lift","thrust","couch"]))!=OK:
+  return "Could not install Jory’s charge."
  var couched=seated_clip(source,original,CRITICAL_KEYS,["lift","thrust","couch"])
  if library.add_animation(CRITICAL,couched)!=OK:return "Could not install Jory’s couched lance."
  var duck=seated_clip(source,original,EVADE_KEYS,["lift","thrust"])

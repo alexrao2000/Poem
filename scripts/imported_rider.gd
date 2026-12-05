@@ -14,10 +14,10 @@ func configure(scene: Node3D,spec: Dictionary) -> String:
 func pose(key: String,duration=.18) -> Tween:
  # Start the support blend first so it settles before the public pose
  # completion signal advances combat to the next action.
- if is_instance_valid(mount):mount.begin_pose(key,duration)
+ if is_instance_valid(mount):mount.begin_pose("advance" if key=="charge_advance" else key,duration)
  return super(key,duration)
 func advance_stride(travelled: float):
- if pose_name!="advance" or not is_finite(travelled):return
+ if not is_advancing() or not is_finite(travelled):return
  var length=stride_length*model.global_basis.z.length()
  if absf(travelled)>length*2:return
  mount.set_clock(fposmod(stride_phase+travelled/length,1.0)*TAU)

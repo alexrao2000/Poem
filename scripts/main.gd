@@ -4811,7 +4811,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if events.any(func(event):return event.has("edge_spell") and not event.get("support_strike",false)):spacing=2.5
 	if not staff_exchange and events.any(func(event):return not event.get("support_strike",false) and (a if event.actor==a.id else b).weapon=="bow"):
 		spacing=CombatCamera.archery_spacing(game.distance(a,b))
-	var actor=place_combat_fighter(a,Vector3(35-opening_direction*spacing,0,0),prepared)
+	var opening_charge=events[0].get("cavalry_charge",false)
+	var runway=2.20 if opening_charge else 0.0
+	var actor=place_combat_fighter(a,Vector3(35-opening_direction*(spacing+runway),0,0),prepared)
 	var defender=place_combat_fighter(b,Vector3(35+opening_direction*spacing,0,0),prepared)
 	release_prepared_fighters(prepared)
 	actor.rotation.y=-opening_direction*PI/2;defender.rotation.y=opening_direction*PI/2
@@ -4976,6 +4978,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var range_tiles=int(event.get("support_range",game.distance(a,b)))
 		var is_ranged=magic_edge or attack_uses_projectile(unit.weapon,range_tiles)
 		var throwing=is_ranged and unit.weapon in ["lance","axe"]
+		var charge=event.get("cavalry_charge",false) and not is_ranged
+		var charge_motion=charge and not event.crit and who is ImportedFighter and who.poses.has("charge_windup")
 		var interception: Node3D
 		var guard_entry=Vector3.ZERO
 		if event.has("guard_id"):
@@ -5013,10 +5017,15 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if not is_ranged:
 			var distance_to_close=absf(receiver.position.x-who.position.x)-who.approach_spacing(unit.get("item",""))
 			if absf(distance_to_close)>.08:
-				who.pose("advance",.2)
+				var full_run=charge and distance_to_close>0.0
+				var charged_advance=full_run and who is ImportedFighter and who.poses.has("charge_advance")
+				who.pose("charge_advance" if charged_advance else "advance",.14 if full_run else .2)
 				var travel_duration=Fighters.Actor.approach_duration(distance_to_close)
 				var strike_spot=base+Vector3(direction*distance_to_close,0,0)
-				if studied_duel:
+				if full_run:
+					travel_duration=clampf(distance_to_close/5.4,.20,.88)
+					director.shot(strike_spot,whom.position,"charge_approach",false,true,travel_duration,unit.weapon)
+				elif studied_duel:
 					if passing_cut:travel_duration*=.87
 					director.shot(strike_spot,whom.position,"approach",false,false,travel_duration)
 				elif director.guard_active:
@@ -5044,8 +5053,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var edge_pose=magic_edge and who is ImportedFighter and who.poses.has("edge_release")
 		var critical_edge=edge_pose and event.crit and who.poses.has("critical_edge_release")
 		var edge_close_up=critical_edge and not shot_mounted and not director.guard_active and not director.support_active
-		director.shot(who.position,whom.position,"windup",is_ranged,shot_mounted,.28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive or edge_close_up)
-		var preparation="edge_windup" if edge_pose else "throw_windup" if throwing else "windup"
+		director.shot(who.position,whom.position,"charge_windup" if charge and not event.crit else "windup",is_ranged,shot_mounted,.25 if charge else .28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive or edge_close_up)
+		var preparation="charge_windup" if charge_motion else "edge_windup" if edge_pose else "throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
 		if who is ImportedFighter:windup_duration=float(who.poses.get(preparation,{}).get("duration",windup_duration))
@@ -5074,12 +5083,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			elif critical_edge:blade_trail.material.albedo_color=CombatSpell.palette(spell).accent
 		var strike_duration=.16 if passing_cut or descending_cut or shield_drive or couched_lance else .12
 		if estoc_thrust:strike_duration=who.poses["critical_strike" if event.crit else "strike"].duration
-		var release_pose="critical_edge_release" if critical_edge else "edge_release" if edge_pose else "critical_throw" if overhand_drive else "throw" if throwing else "strike"
-		if edge_pose:strike_duration=who.poses[release_pose].duration
+		var release_pose="charge_strike" if charge_motion else "critical_edge_release" if critical_edge else "edge_release" if edge_pose else "critical_throw" if overhand_drive else "throw" if throwing else "strike"
+		if edge_pose or charge_motion:strike_duration=who.poses[release_pose].duration
 		if overhand_drive:strike_duration=who.poses.critical_throw.duration
 		var close_dodge=not event.hit and has_authored_dodge(whom) and whom.kind in ["sword","staff","lance"]
 		var defender_detail=not is_ranged and not shot_mounted and (shield_recoil or close_dodge)
 		if defender_detail:director.shot(who.position,whom.position,"defender_detail",false,false,strike_duration,unit.weapon)
+		elif charge and not event.crit:director.shot(who.position,whom.position,"charge_impact",false,true,strike_duration,unit.weapon)
 		elif passing_cut or descending_cut or estoc_thrust:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
 		if not await combat_wait(who.pose(release_pose,strike_duration)):
@@ -5102,7 +5112,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not await projectile(release,contact_point,"magic" if magic_edge else unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
 		if critical_stagger:
 			director.shot(who.position,whom.position,whom.poses.critical_stagger.get("camera","warden_recoil"),is_ranged,shot_mounted,.23,unit.weapon)
-		elif not defender_detail:director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,camera_weapon)
+		elif not defender_detail and (not charge or event.crit):director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,camera_weapon)
 		if event.hit:
 			if shield_contact:
 				play_sfx("guard")
@@ -5141,8 +5151,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			recover_duration=float(who.poses.get(recovery,{}).get("duration",recover_duration))
 			if event.crit and not throwing:
 				recover_duration=float(who.poses.get("critical_recover",{}).get("duration",recover_duration))
-		var recovery_pose="critical_edge_recover" if critical_edge else "edge_recover" if edge_pose else "critical_throw_recover" if overhand_drive else "recover"
-		if edge_pose:recover_duration=who.poses[recovery_pose].duration
+		var recovery_pose="charge_recover" if charge_motion else "critical_edge_recover" if critical_edge else "edge_recover" if edge_pose else "critical_throw_recover" if overhand_drive else "recover"
+		if edge_pose or charge_motion:recover_duration=who.poses[recovery_pose].duration
 		if overhand_drive:recover_duration=who.poses.critical_throw_recover.duration
 		var recover=who.pose(recovery_pose,recover_duration)
 		if is_instance_valid(interception):
