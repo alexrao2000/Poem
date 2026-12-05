@@ -4631,6 +4631,7 @@ func present_commander_challenge(challenge: Dictionary,on_map: bool):
 
 func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties=true,prior_sight=null,prepared: Dictionary={}):
 	if events.is_empty():release_prepared_fighters(prepared);return
+	var group_cast=events[0].get("group_cast",false)
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
 	var retreat: Dictionary=events[0].get("mounted_retreat",{})
 	var origins=exchange_origins(events)
@@ -4649,14 +4650,16 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	# A patient who stays carried is represented by the carrier on the map.
 	var target_sprite_id=b.get("carried_by","")
 	if target_sprite_id.is_empty():target_sprite_id=b.id
-	var focal_units=[a.id,target_sprite_id]
+	var focal_units=[a.id] if group_cast else [a.id,target_sprite_id]
 	var combat_sprites: Array = []
-	for pair in [[a,b,a.id],[b,a,target_sprite_id]]:
+	var pairings=[[a,b,a.id]] if group_cast else [[a,b,a.id],[b,a,target_sprite_id]]
+	for pair in pairings:
 		var sprite_id=pair[2]
 		var visual=unit_nodes.get(sprite_id)
 		if visual!=null:
 			combat_sprites.append(visual)
-			visual.face_toward(game.pos(pair[1]),game.pos(pair[0]));map_facings[sprite_id]=visual.player.facing
+			if not group_cast:
+				visual.face_toward(game.pos(pair[1]),game.pos(pair[0]));map_facings[sprite_id]=visual.player.facing
 	skip_combat=false;music_mix(true)
 	var tactical_view=map_navigation.capture_view()
 	var map_viewport=camera.get_viewport()
@@ -4711,6 +4714,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	scenery.battle_landscape(stage,Vector3(35,0,0),arena_context)
 	scenery.transfer_environment_motion(world,stage,arena_context.environment)
 	world.hide();pieces.hide()
+	if group_cast:
+		await present_group_invocation(a,arena_context,veil)
+		await suspend_combat_arena(veil,arena_context,old_lighting,[])
+		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,{},null,{},initial_hp)
+		return
 	var staff_exchange=events[0].has("healing")
 	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
 	var spacing=2.0 if ranged else 1.6
@@ -5118,23 +5126,45 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 
 	if dodge and dodge.is_valid():dodge.kill()
 	banner.dismiss(.12);caption.hide()
-	veil.show();await veil.conceal(.12,false).finished
-	scenery.transfer_environment_motion(stage,world,arena_context.environment)
+	await suspend_combat_arena(veil,arena_context,old_lighting,[actor,defender])
 	banner.queue_free();caption.queue_free()
-	director.stop();director.queue_free()
-	stage.visible=false
-	# Release transient effects before suspending their clocks, including trails
-	# interrupted by Skip. The next encounter rebuilds its scenery regardless.
-	for child in stage.get_children():
-		if child not in [actor,defender]:stage.remove_child(child);child.queue_free()
-	stage.process_mode=Node.PROCESS_MODE_DISABLED
-	restore_lighting(old_lighting)
-	veil.set_horizon(old_lighting.horizon)
 	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,origins,prior_sight,map_defeat)
 	if not lunge_origins.is_empty():await present_lunge(lunge_origins)
 	if not retreat.is_empty():await present_enemy_retreat(retreat,prior_sight)
 	if show_casualties:await present_casualties(events)
 	announce_broken_gear(events)
+
+func suspend_combat_arena(veil,arena_context: Dictionary,old_lighting: Dictionary,keepers: Array):
+	veil.show();await veil.conceal(.12,false).finished
+	scenery.transfer_environment_motion(stage,world,arena_context.environment)
+	stage.visible=false
+	# Release transient effects before suspending their clocks, including trails
+	# interrupted by Skip. The next encounter rebuilds its scenery regardless.
+	for child in stage.get_children():
+		if child not in keepers:stage.remove_child(child);child.queue_free()
+	stage.process_mode=Node.PROCESS_MODE_DISABLED
+	restore_lighting(old_lighting)
+	veil.set_horizon(old_lighting.horizon)
+
+func present_group_invocation(caster: Dictionary,arena_context: Dictionary,veil):
+	var actor=make_fighter(caster,Vector3(35,0,0))
+	actor.rotation.y=PI-.14
+	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor],true)
+	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor],arena_context.field_setting)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	director.cut_to_group_staff(actor.position)
+	await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,func():return camera.unproject_position(actor.global_position+Vector3.UP)).finished
+	veil.hide()
+	if skip_combat:return
+	var authored=actor is ImportedFighter and actor.select_staff_motion(false,false,false,true)
+	if not await combat_wait(actor.pose("cast_windup",.36)):return
+	if not await combat_wait(actor.pose("cast",.20)):return
+	var flash=CombatHeal.new();stage.add_child(flash)
+	var hue=fighters.EquipmentVisuals.staff_core(caster.item)
+	if not await combat_wait(flash.play_staff_flash(actor.socket_position("projectile"),hue)):return
+	if authored:await combat_wait(actor.pose("cast_recover",.38))
+	else:await combat_wait(actor.pose("idle",.20))
 
 func bind_combat_steps(combatant,unit: Dictionary,terrain: String,setting: String):
 	if not combatant.has_signal("travel_contact"):return
@@ -5169,11 +5199,17 @@ func build_map_defeat(unit: Dictionary,view_basis: Basis,center: Vector3) -> Nod
 	figure.settle_defeat(view_basis,side)
 	return figure
 
-func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,origins: Dictionary={},prior_sight=null,map_defeat: Dictionary={}):
+func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,origins: Dictionary={},prior_sight=null,map_defeat: Dictionary={},previous_map_hp: Dictionary={}):
 	music_mix(false)
 	field_audio.select(tactical_field_ambience())
 	var show_relocation=not origins.is_empty() and not skip_combat
 	refresh_pieces(prior_sight if show_relocation else null)
+	if not skip_combat and not previous_map_hp.is_empty():
+		for unit in game.units:
+			if not previous_map_hp.has(unit.id):continue
+			var figure=unit_nodes.get(unit.id)
+			if is_instance_valid(figure):
+				figure.recover_health(float(previous_map_hp[unit.id])/maxi(1,int(unit.max_hp)),false)
 	if show_relocation:
 		for id in origins:
 			var figure=unit_nodes.get(id)
@@ -6265,6 +6301,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if unit.weapon=="magic":actions=[["Ready","idle"],["Casting preparation","windup"],["Critical preparation","critical_windup"],["Cast","strike"],["Recovery","recover"]]
 	if unit.weapon=="staff":actions=[["Ready","idle"],["Healing preparation","cast_windup"],["Heal","cast"]]
 	if preview_actor is ImportedFighter and preview_actor.has_ward_motion():actions.append(["Ward","cast_ward"])
+	if preview_actor is ImportedFighter and preview_actor.has_gather_motion():actions.append(["Gather light","cast_group"])
 	if unit.weapon in ["sword","axe","lance","bow","magic"] and (not preview_actor is ImportedFighter or preview_actor.poses.has("critical_strike")):actions.insert(4,["Critical cast" if unit.weapon=="magic" else "Critical shot" if unit.weapon=="bow" else "Critical attack","critical_strike"])
 	if preview_actor is ImportedFighter and preview_actor.poses.has("nock"):actions.insert(5,["Nock and shoot","nock"])
 	if unit.weapon in ["lance","axe"] and int(game.item_for(unit).max_range)>1:actions.append_array([["Throw preparation","throw_windup"],["Critical throw preparation","critical_throw_windup"],["Throw","throw"],["Critical throw","critical_throw"],["Throw recovery","throw_recover"]])
@@ -6272,7 +6309,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	actions.append_array([["Guard","guard"],["Hit reaction","hit"],["Critical reaction","critical_hit"],["Defeated","down"],["Revival","revive"],["Finishing flourish","victory_flourish"],["Finish","victory"]])
 	if preview_actor is ImportedFighter:actions=actions.filter(func(entry):return entry[1]!="victory_flourish" or preview_actor.poses.has(entry[1]))
 	if not model_spec.is_empty():
-		actions=actions.filter(func(entry):return preview_actor.poses.has(entry[1]) or entry[1] in ["revive","cast_ward"] or (model_spec.get("styled",false) and entry[1] in ["critical_windup","critical_hit"]))
+		actions=actions.filter(func(entry):return preview_actor.poses.has(entry[1]) or entry[1] in ["revive","cast_ward","cast_group"] or (model_spec.get("styled",false) and entry[1] in ["critical_windup","critical_hit"]))
 	if not model_spec.is_empty() or (preview_actor is ImportedFighter and preview_actor.poses.has("evade_recover")):
 		actions.append(["Evasion","evade"])
 	var choice=OptionButton.new();choice.name="PreviewAction";choice.custom_minimum_size.y=42
@@ -7560,17 +7597,22 @@ func cast_group_staff():
 	if rows.is_empty():return
 	busy=true;show_battle()
 	if not checkpoint_action("staff_gather_light"):return
+	skip_combat=false
 	var previous_hp={}
 	for row in rows:previous_hp[row.unit.id]=row.before
-	await frame_map_action([caster]+rows.map(func(row):return row.unit),map_cue_padding("+12"))
+	var close_up=can_show_exchange(caster,caster)
+	if close_up:await cinematic(caster,caster,[{"group_cast":true}],previous_hp,{},false)
+	if not skip_combat:
+		await frame_map_action([caster]+rows.map(func(row):return row.unit),map_cue_padding("+12"))
 	var actor=unit_nodes.get(caster.id)
-	if is_instance_valid(actor):
+	if not close_up and is_instance_valid(actor):
 		actor.player.play("act","",true)
 		await wait_for_map_contact(actor)
 	for row in rows:
 		var patient=unit_nodes.get(row.unit.id)
 		if is_instance_valid(patient):patient.recover_health(float(row.after)/maxi(1,int(row.unit.max_hp)),false)
-	await show_terrain_recovery(previous_hp,fighters.EquipmentVisuals.staff_core(game.GroupStaff.ITEM),game.GroupStaff.ART)
+	if not skip_combat:
+		await show_terrain_recovery(previous_hp,fighters.EquipmentVisuals.staff_core(game.GroupStaff.ITEM),game.GroupStaff.ART)
 	if is_instance_valid(actor):actor.finish_move()
 	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])
 	await show_progress(before,bonds,caster.id)

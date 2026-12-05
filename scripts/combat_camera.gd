@@ -353,6 +353,12 @@ func cut_to_archery_lane(attacker: Vector3,defender: Vector3,mounted: bool):
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens
  apply_frame()
 
+func cut_to_group_staff(caster: Vector3):
+ focus=caster+Vector3.UP*1.02
+ anchor=focus+Vector3(1.24,.47,3.78)
+ lens=43.0
+ apply_frame()
+
 func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,duration=.24,weapon="",critical=false) -> Tween:
  if movement and movement.is_valid():movement.kill()
  var frame=frame_for(attacker,defender,phase,ranged,mounted,weapon,critical)

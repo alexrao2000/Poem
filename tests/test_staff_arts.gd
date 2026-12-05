@@ -42,6 +42,7 @@ func run():
  verify_fog_warp()
  await verify_charter_wards()
  await verify_group_staff()
+ await verify_group_staff_cutaway()
  await verify_latch_staff()
  await verify_rivet_staff()
  await verify_lantern_staff()
@@ -311,7 +312,7 @@ func verify_group_staff():
  game.trials.flags.staff_arts=false
  assert(game.GroupStaff.forecast(game,caster).is_empty() and game.can_heal(caster,lyra))
  game.trials.flags.staff_arts=true
- app.preferences.values.auto_end=false;app.make_map();app.show_battle()
+ app.preferences.values.auto_end=false;app.preferences.values.combat="map";app.make_map();app.show_battle()
  var visual=app.make_fighter(caster,Vector3(35,0,0))
  assert(visual is Imported and visual.model.get_meta("company_art","")=="ivo")
  visual.queue_free()
@@ -334,6 +335,75 @@ func verify_group_staff():
  assert(not app.busy and maximum==2 and two_seals and not app.stage.visible)
  await Shutdown.dispose(app)
  print("PASS: Gather light previews eligible standing allies, clips health gains, spends two uses and one action, saves before the shared map cue, and keeps the revised Warden rig")
+
+func verify_group_staff_cutaway():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-gather-cutaway-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ app.preferences.values.auto_end=false;app.preferences.values.combat="player";app.preferences.values.character_models="revised"
+ assert(Drills.start(game,"mill_gather",73))
+ var release_points=[]
+ for id in ["recruit_meret","recruit_linnet"]:
+  for promotion in ["","luminary","wayfarer"]:
+   var form=member(game,id).merged({"promotion":promotion},true)
+   var actor=app.make_fighter(form,Vector3.ZERO)
+   assert(actor is Imported and actor.has_gather_motion() and actor.select_staff_motion(false,false,false,true))
+   var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+   var wrist=rig.find_bone("hand_l")
+   var boots=["foot_l","foot_r"].map(func(bone):return rig.find_bone(bone))
+   actor.player.play(StaffMotion.GATHER);actor.player.seek(0,true)
+   var rest=rig.get_bone_global_pose(wrist).origin
+   var planted=boots.map(func(boot):return rig.get_bone_global_pose(boot).origin)
+   actor.player.seek(StaffMotion.RELEASED,true)
+   var hand=rig.get_bone_global_pose(wrist).origin
+   assert(hand.distance_to(rest)>.22)
+   if promotion.is_empty():release_points.append(hand)
+   for index in boots.size():assert(rig.get_bone_global_pose(boots[index]).origin.distance_to(planted[index])<.005)
+   actor.player.seek(StaffMotion.FINISH,true)
+   assert(rest.distance_to(rig.get_bone_global_pose(wrist).origin)<.005)
+   actor.queue_free();await process_frame
+ assert(release_points[0].distance_to(release_points[1])>.12)
+ for attempt in [["recruit_meret",false],["recruit_linnet",false],["recruit_meret",true]]:
+  assert(Drills.start(game,"mill_gather",73))
+  var caster=member(game,attempt[0]);var lyra=member(game,"lyra");var oren=member(game,"oren")
+  var rng=game.rng.state;var xp=caster.xp
+  var rows=game.GroupStaff.forecast(game,caster)
+  assert(rows.size()==2)
+  app.make_map();app.show_battle()
+  app.click_tile(game.pos(caster));app.cast_group_staff()
+  var restored=Rules.new(canon.content)
+  assert(restored.load_game(app.save_path)=="battle" and member(restored,caster.id).acted)
+  assert(member(restored,caster.id).weapon_uses[caster.item]==0 and member(restored,"lyra").hp==rows[0].after and member(restored,"oren").hp==rows[1].after)
+  var cast_shown=false;var flash_shown=false;var seals_shown=false;var old_health_shown=false
+  var deadline=Time.get_ticks_msec()+7000
+  while app.busy and Time.get_ticks_msec()<deadline:
+   await process_frame
+   if app.stage.visible and not app.world.visible:
+    var actors=app.stage.get_children().filter(func(child):return child is Imported)
+    assert(actors.size()==1 and actors[0].model.get_meta("company_art","")==caster.id)
+    var actor=actors[0]
+    cast_shown=cast_shown or (actor.pose_name=="cast" and actor.poses.cast.clip==StaffMotion.GATHER)
+    var flash=app.stage.get_node_or_null("GatherLightFlash/StaffInvocation")
+    if flash!=null:
+     flash_shown=true
+     assert(flash.global_position.is_equal_approx(actor.socket_position("projectile")))
+     assert(not app.stage.has_node("GatherLightFlash/RecoverySeal"))
+     if attempt[1]:app.skip_combat=true
+   elif flash_shown and app.world.visible:
+    old_health_shown=old_health_shown or is_equal_approx(app.unit_nodes[lyra.id].hp_ratio,float(rows[0].before)/lyra.max_hp)
+    seals_shown=seals_shown or (observed_seal(app,game.GroupStaff.ART,game.pos(lyra)) and observed_seal(app,game.GroupStaff.ART,game.pos(oren)))
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  assert(not app.busy and app.world.visible and not app.stage.visible and not app.stage.has_node("GatherLightFlash"))
+  assert(cast_shown and flash_shown and (not seals_shown if attempt[1] else old_health_shown and seals_shown))
+  assert(game.rng.state==rng and caster.xp==xp+30 and caster.acted)
+  assert(is_equal_approx(app.unit_nodes[lyra.id].hp_ratio,float(lyra.hp)/lyra.max_hp))
+  assert(game.rewind.use(game))
+  assert(game.pos(member(game,caster.id))==Drills.MILL_GATHER[caster.id] and member(game,"lyra").hp==rows[0].before)
+  assert(member(game,caster.id).weapon_uses[caster.item]==2 and not member(game,caster.id).acted)
+ await Shutdown.dispose(app)
+ print("PASS: Meret and Linnet cast Gather light alone, then both seals open on the tactical map. Skip settles the same saved healing and costs")
 
 func verify_compact_forecast(app,command: Button):
  var panel=app.ui.find_child("StaffForecast",true,false)

@@ -66,6 +66,16 @@ func light(size_value: float,color: Color) -> MeshInstance3D:
  add_child(mesh)
  return mesh
 
+func play_staff_flash(point: Vector3,hue: Color) -> Tween:
+ name="GatherLightFlash"
+ source_spark=light(.76,hue)
+ source_spark.name="StaffInvocation";source_spark.global_position=point
+ paint_staff_flash(0)
+ motion=create_tween()
+ motion.tween_method(paint_staff_flash,0.0,1.0,INVOCATION_TIME)
+ motion.finished.connect(queue_free)
+ return motion
+
 func prepare(from: Vector3,to: Vector3,ground: Vector3,has_staff: bool,hue: Color,invocation=""):
  origin=from;destination=to;ground_point=ground;crystal=hue
  if has_staff:
@@ -119,11 +129,13 @@ func play(from: Vector3,to: Vector3,ground: Vector3,healing: int,hue=RECOVERY_TI
  motion.finished.connect(queue_free)
  return motion
 
+func paint_staff_flash(progress: float):
+ var spark=sin(PI*clampf(progress*1.43,0,1))
+ source_spark.scale=Vector3.ONE*(.30+.84*progress)
+ source_spark.material_override.albedo_color.a=spark*.94
+
 func invoke(progress: float):
- if source_spark!=null:
-  var spark=sin(PI*clampf(progress*1.43,0,1))
-  source_spark.scale=Vector3.ONE*(.30+.84*progress)
-  source_spark.material_override.albedo_color.a=spark*.94
+ if source_spark!=null:paint_staff_flash(progress)
  var reveal=smoothstep(.24,1.0,progress)
  paint_seal(.65+.35*reveal,.74*reveal,crystal.lerp(PALE_TINT,.45*reveal))
 

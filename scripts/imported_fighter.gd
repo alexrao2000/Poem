@@ -195,15 +195,19 @@ func finish_flourish(duration=.22) -> Tween:
  if not poses.has("victory_flourish"):return null
  return pose("victory_flourish",float(poses.victory_flourish.get("duration",duration)))
 
-func select_staff_motion(binding: bool,reviving=false,warding=false) -> bool:
+func select_staff_motion(binding: bool,reviving=false,warding=false,gathering=false) -> bool:
  var clip=CharterStaff.REVIVAL if reviving else CharterStaff.BINDING if binding else CharterStaff.CLIP
  if warding:clip=CharterStaff.WARD
+ if gathering:clip=CharterStaff.GATHER
  if not player.has_animation(clip):return false
  poses.merge(CharterStaff.poses(clip),true)
  return true
 
 func has_ward_motion() -> bool:
  return player.has_animation(CharterStaff.WARD)
+
+func has_gather_motion() -> bool:
+ return player.has_animation(CharterStaff.GATHER)
 
 func pose(key: String,duration=.18) -> Tween:
  if pose_tween and pose_tween.is_valid():pose_tween.kill()

@@ -22,6 +22,8 @@ Hostile staff casts use a separate motion on each Warden and both advanced outfi
 
 With a Solace staff, Meret presses an upright palm toward the ally for **Ward**. Linnet traces an arch and draws the hand across to close it. The camera cuts to the recipient as the shield seal rises, and Quick Map shows the same blue seal at tile scale. **Ward** in the model viewer plays each gesture on Warden, Luminary and Wayfarer. Try both casts in **Two wards at Scribe’s Close** in Debug.
 
+With a Commons staff, Meret opens **Gather light** from a low palm and sweeps her hand outward. Linnet traces a loop in front of their chest and lifts their open hand. The close-up holds on the caster and staff. The tactical view returns for the seals and health gains at every recipient, including allies behind the caster. **Gather light** in the model viewer replays the gesture on all three Warden outfits.
+
 Meret ducks behind her forearm when an attack misses. Linnet pulls their free hand in and turns side-on. Both keep their feet planted and their staves in hand, then return to ready. **Evasion** in the model viewer plays each motion through recovery.
 
 When they survive a critical blow from a physical weapon, Meret lowers into a deeper brace and holds her ribs with both feet down. Linnet turns and catches their weight with a back step, then draws that foot under them. Both keep their staves in hand. The camera moves closer after impact and widens once they recover. **Critical reaction** in the model viewer shows the full motion on Warden, Luminary and Wayfarer outfits.

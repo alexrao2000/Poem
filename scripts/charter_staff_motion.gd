@@ -11,6 +11,7 @@ const CLIP="CharterStaffPrayer"
 const BINDING="CharterStaffBinding"
 const REVIVAL="CharterStaffRevival"
 const WARD="CharterStaffWard"
+const GATHER="CharterStaffGatherLight"
 const RECOIL="CharterStaffRecoil"
 const CRITICAL_RECOIL="CharterStaffStagger"
 const EVADE="CharterStaffEvasion"
@@ -107,6 +108,31 @@ const LINNET_WARD=[
 ]
 const WARDS={"recruit_meret":MERET_WARD,"recruit_linnet":LINNET_WARD}
 
+# Meret opens the blessing from a low palm. Linnet draws a loop at
+# their chest before turning the open hand out toward the field.
+const MERET_GATHER=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.15,Vector3(-.10,-.29,.21),Vector3(-.26,-.30,.89),Vector3(.02,.98,.25),Vector3(.13,-.12,.025),.69],
+ [PREPARED,Vector3(-.075,-.31,.33),Vector3(-.27,-.26,.94),Vector3(-.09,.96,.24),Vector3(.16,-.18,.035),.94],
+ [.46,Vector3(.10,-.25,.396),Vector3(.43,-.14,.88),Vector3(.16,.98,.06),Vector3(.10,-.06,-.03),1.0],
+ [RELEASED,Vector3(.28,-.165,.356),Vector3(.72,.24,.65),Vector3(.30,-.36,.88),Vector3(.035,.11,-.075),1.0],
+ [.69,Vector3(.26,-.19,.325),Vector3(.71,.20,.67),Vector3(.38,-.34,.84),Vector3(.024,.077,-.055),.94],
+ [.88,Vector3(.14,-.33,.23),Vector3(.43,-.41,.82),Vector3(.51,-.54,.70),Vector3(.053,.025,-.025),.67],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const LINNET_GATHER=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.12,Vector3(.155,-.19,.275),Vector3(.41,.47,.77),Vector3(-.12,-.81,.58),Vector3(.068,.12,-.052),.75],
+ [.22,Vector3(.18,.014,.29),Vector3(.22,.82,.53),Vector3(.14,-.47,.90),Vector3(-.022,.147,-.067),.9],
+ [PREPARED,Vector3(-.102,.032,.285),Vector3(-.53,.69,.47),Vector3(.17,-.36,.96),Vector3(-.052,-.045,.041),.94],
+ [.45,Vector3(-.115,-.16,.295),Vector3(-.27,.09,.97),Vector3(.03,.98,-.10),Vector3(.065,-.10,.031),.89],
+ [RELEASED,Vector3(.14,.13,.38),Vector3(.30,.87,.39),Vector3(.33,-.49,.86),Vector3(-.09,.12,-.07),1.0],
+ [.71,Vector3(.16,.047,.32),Vector3(.43,.78,.55),Vector3(.30,-.66,.70),Vector3(-.04,.10,-.05),.95],
+ [.91,Vector3(.14,-.21,.21),Vector3(.31,.10,.93),Vector3(.28,-.87,.44),Vector3(.03,.058,-.026),.73],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const GATHERINGS={"recruit_meret":MERET_GATHER,"recruit_linnet":LINNET_GATHER}
+
 # Recoil keys add a hip shift after the hand opening. Meret folds over her
 # ribs. Linnet turns away and raises her open hand to shoulder height.
 const MERET_RECOIL=[
@@ -197,13 +223,14 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,id: String) -> Str
  var binding=author_clip(ready,opened,rig,arm,chest,neck,BINDINGS[id])
  var revival=author_clip(ready,opened,rig,arm,chest,neck,REVIVALS[id])
  var ward=author_clip(ready,opened,rig,arm,chest,neck,WARDS[id])
+ var gathering=author_clip(ready,opened,rig,arm,chest,neck,GATHERINGS[id])
  var recoil=author_clip(ready,opened,rig,arm,chest,neck,RECOILS[id],hips,legs)
  var stagger=author_clip(ready,opened,rig,arm,chest,neck,STAGGERS[id],hips,legs)
  var evade=author_clip(ready,opened,rig,arm,chest,neck,EVASIONS[id],hips,legs)
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
  var library=player.get_animation_library("")
- for variant in [[CLIP,prayer],[BINDING,binding],[REVIVAL,revival],[WARD,ward],[RECOIL,recoil],[CRITICAL_RECOIL,stagger],[EVADE,evade]]:
+ for variant in [[CLIP,prayer],[BINDING,binding],[REVIVAL,revival],[WARD,ward],[GATHER,gathering],[RECOIL,recoil],[CRITICAL_RECOIL,stagger],[EVADE,evade]]:
   if library.add_animation(variant[0],variant[1])!=OK:return "Could not add the Charter staff clip: "+variant[0]
  return ""
 

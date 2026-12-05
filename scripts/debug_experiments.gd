@@ -16,6 +16,7 @@ const ARCHIVE_WITHDRAWAL={"lyra":Vector2i(6,18),"mara":Vector2i(7,16),"recruit_s
 const CHARTER_TRIAGE={"lyra":Vector2i(15,10),"sera":Vector2i(19,12),"oren":Vector2i(19,16),"recruit_meret":Vector2i(18,12),"recruit_linnet":Vector2i(21,16)}
 const CHARTER_RECOVERY={"lyra":Vector2i(15,10),"ivo":Vector2i(18,12),"esme":Vector2i(21,16),"recruit_meret":Vector2i(19,12),"recruit_linnet":Vector2i(19,16)}
 const CHARTER_WARDS={"lyra":Vector2i(19,12),"oren":Vector2i(19,16),"recruit_meret":Vector2i(18,12),"recruit_linnet":Vector2i(20,16)}
+const MILL_GATHER={"lyra":Vector2i(2,6),"oren":Vector2i(1,5),"recruit_meret":Vector2i(2,5),"recruit_linnet":Vector2i(2,4)}
 const FOLIO_COMPANY={"lyra":Vector2i(8,10),"oren":Vector2i(9,8),"sera":Vector2i(6,8),"ivo":Vector2i(5,10)}
 const GREYWOOD_RAIN={"id":"greywood_rain_sight","title":"When the creek disappears","chapter":2,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","forecast_rain","scouting_reports","tactical_rewind"],
@@ -261,6 +262,7 @@ const SETUPS=[
  {"id":"charter_recovery","title":"Back on their feet","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","tactical_rewind"],"rules":"Meret is down beside Ivo. Linnet is in the lane two tiles west of Esme, who holds a Beacon staff.","steps":"Have Ivo revive Meret one tile east and Esme revive Linnet two tiles west. Use 3D battles and revised models to see how each Warden gets back up."},
  {"id":"charter_wards","title":"Two wards at Scribe’s Close","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","tactical_rewind"],"rules":"Meret and Linnet carry Solace staves on opposite sides of the market. Their wards grant five resistance through the enemy phase.","steps":"Select Meret, open Staff invocation, and choose Ward Lyra. Then have Linnet ward Oren. Use 3D battles and revised models to see both gestures."},
  {"id":"commons_staff","title":"The mill yard infirmary","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has two uses left on the Commons staff. Lyra and Oren are wounded by the cartway. Sera is wounded near the south crossing.","steps":"Select Ivo and preview Gather light. Spend both uses at the cartway, heal a single ally instead, or move south until all three are within three tiles of Ivo."},
+ {"id":"mill_gather","title":"A blessing for the mill yard","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","tactical_rewind"],"rules":"Meret and Linnet both carry a Commons staff. Either can heal the wounded by the cartway. With 3D battles on, the cast cuts to the Warden before the seals appear on the map.","steps":"Select Meret or Linnet and cast Gather light. Recall the phase to play the other blessing."},
  {"id":"latch_staff","title":"The petitioners’ gate","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","engineering","durability"],"rules":"Ivo begins two tiles from the petitioners’ gate, with one use left on the Latch staff. Lyra stands near the southern wall.","steps":"Select Ivo and use Release latch. Try reaching the upper flight through the new gap with Lyra. Restart and send Lyra to work the winch so Ivo can use the staff to heal her."},
  {"id":"rivet_staff","title":"One rivet in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability","convoy"],"rules":"Ivo has one use left on the Rivet staff. Lyra’s sword is worn, Sera’s longbow has broken, and Lyra is wounded.","steps":"Select Ivo and choose Mend gear. Compare using his charge to repair Lyra’s equipped sword, restoring Sera’s longbow in her field pack, or treating Lyra instead."},
  {"id":"bitterreed","title":"A Bitterreed at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":false,"flags":["field_venom","durability"],"rules":"Sera carries a Bitterreed bow on the west causeway. Oren begins poisoned. Ivo carries a Mending staff.","steps":"Inspect Oren’s countdown. Have Ivo use Restore before ending the phase, or leave the venom active to see it take effect. Target the knight with Sera to see how the bow changes the forecast."},
@@ -945,6 +947,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="rescue_load" and (game.content.chapters[setup.chapter].title!="Stone Remembers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="tether_staff" and (game.content.chapters[setup.chapter].title!="Three Witnesses" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden" or game.recruit_templates.get("recruit_tem",{}).get("join",99)>setup.chapter):return false
  if id=="commons_staff" and (game.content.chapters[setup.chapter].title!="The Unlocked Mill" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="mill_gather":
+  var level=game.content.chapters[setup.chapter]
+  if level.title!="The Unlocked Mill" or level.deployment<MILL_GATHER.size():return false
+  if not MILL_GATHER.keys().all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
  if id=="latch_staff" and (game.content.chapters[setup.chapter].title!="Room for Every Banner" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rivet_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="lantern_staff" and (game.content.chapters[setup.chapter].title!="Three Fires in the Dark" or game.content.chapters[setup.chapter].get("field_setting")!="night_beacon" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
@@ -1066,6 +1072,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
    if member.id=="ivo" and game.equip(member,game.GroupStaff.ITEM):member.weapon_uses={game.GroupStaff.ITEM:2}
+ if id=="mill_gather":
+  game.deployed.assign(MILL_GATHER.keys())
+  for member in game.roster:
+   if member.id not in ["recruit_meret","recruit_linnet"]:continue
+   if not game.equip(member,game.GroupStaff.ITEM):return false
+   member.weapon_uses={game.GroupStaff.ITEM:2}
  if id=="latch_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -1330,6 +1342,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var point=positions[member.id];member.x=point.x;member.y=point.y
    if member.id!="ivo":member.hp=member.max_hp-(3 if member.id=="oren" else 8)
+ elif id=="mill_gather":
+  for member in game.living("player"):
+   var point=MILL_GATHER[member.id];member.x=point.x;member.y=point.y
+   if member.id in ["lyra","oren"]:member.hp=member.max_hp-9
+  game.rewind.begin_phase(game)
  elif id=="latch_staff":
   for member in game.living("player"):
    if member.id=="ivo":member.x=6;member.y=6
