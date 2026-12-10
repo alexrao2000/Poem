@@ -38,6 +38,11 @@ func run():
    assert(floor.material_override.get_shader_parameter("ash_paving"))
    assert(wall.get_shader_parameter("skyline")==scenery.Workrooms.KILN_SKYLINE)
    assert(Backdrop.location_texture(game.info(),index,"opening")==scenery.Workrooms.KILN)
+   var handcart=room.get_node("KilnBrickHandcart")
+   var wheels=handcart.find_children("SpokedWheel*","MeshInstance3D",false,false)
+   assert(wheels.size()==2 and handcart.has_node("ParkingLeg"))
+   for wheel in wheels:assert(is_equal_approx(wheel.position.y,.251*wheel.scale.x))
+   assert(handcart.find_children("LoadBrick*","MeshInstance3D",false,false).size()==12)
   arena.free()
   var later=25 if archive else 18
   var section="opening" if archive else "closing"

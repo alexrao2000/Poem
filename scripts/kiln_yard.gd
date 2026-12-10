@@ -4,6 +4,7 @@ const MASONRY=[Color("785847"),Color("865f4d"),Color("926957"),Color("865e4b"),C
 const OAK=Color("655544")
 const Fortification=preload("res://scripts/fortification.gd")
 const ArenaRidges=preload("res://scripts/arena_ridges.gd")
+const CartWheel=preload("res://scripts/cart_wheel.gd")
 const OVEN_PROFILE=[Vector2(1.34,.06),Vector2(1.44,1.06),Vector2(1.51,1.65),
  Vector2(1.31,2.39),Vector2(.97,3.02),Vector2(.59,3.67),Vector2(.58,4.04),
  Vector2(.69,4.04),Vector2(.69,4.19),Vector2(.44,4.19),Vector2(.43,3.66)]
@@ -71,6 +72,43 @@ static func yardside(scenery,parent,board: Vector2i):
   scenery.cart(parent,position)
  for n in 3:
   scenery.barrel(parent,Vector3(board.x+.08+n*.40,-.04,board.y*.68+posmod(n,2)*.23),.64)
+
+static func arena_brick_stacks(scenery,parent: Node3D):
+ for pile in 3:
+  for layer in 3:
+   for column in 3:
+    var offset=Vector3(-6.4+pile*1.57+column*.45+(layer%2)*.12,.116+layer*.222,-4.0-pile*.39)
+    var brick=scenery.block(parent,offset,Vector3(.43,.215,.45),MASONRY[posmod(pile+layer+column,5)])
+    brick.rotation.y=(posmod(pile*3+layer+column,5)-2)*.021
+
+static func brick_handcart(scenery,parent: Node3D,at: Vector3):
+ var cart=Node3D.new()
+ cart.name="KilnBrickHandcart";parent.add_child(cart);cart.position=at;cart.rotation.y=-.42
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var iron=scenery.material(Color("494440"))
+ for n in 5:
+  scenery.block(cart,Vector3(0,.38,(n-2)*.244),Vector3(.91,.070,.232),oak).name="DeckBoard"
+ var wheel_scale=1.31
+ var axle_height=.251*wheel_scale
+ scenery.block(cart,Vector3(0,axle_height,.10),Vector3(1.18,.065,.065),oak).name="Axle"
+ for side in [-1,1]:
+  var wheel=scenery.mesh(cart,CartWheel.mesh(),Vector3(side*.55,axle_height,.10),Vector3.ONE*wheel_scale,CartWheel.material())
+  wheel.name="SpokedWheel";wheel.rotation.z=PI/2
+  var hub=scenery.cylinder(cart,Vector3(side*.603,axle_height,.10),.10,.082,OAK)
+  hub.name="WheelHub";hub.rotation.z=PI/2
+  scenery.block(cart,Vector3(side*.663,axle_height,.10),Vector3(.022,.092,.021),iron).name="AxlePin"
+  for depth in [-.51,.51]:scenery.block(cart,Vector3(side*.442,.555,depth),Vector3(.074,.40,.076),oak).name="RailPost"
+  for height in [.48,.67]:
+   scenery.block(cart,Vector3(side*.446,height,0),Vector3(.053,.084,1.21),oak).name="SideRail"
+  scenery.timber_span(cart,Vector3(side*.26,.34,-.41),Vector3(side*.39,.46,1.43),Vector2(.062,.070),oak).name="Drawshaft"
+ scenery.block(cart,Vector3(0,.50,-.575),Vector3(.88,.14,.051),oak).name="Tailboard"
+ scenery.timber_span(cart,Vector3(0,.38,.52),Vector3(0,.025,.73),Vector2(.078,.064),oak).name="ParkingLeg"
+ for layer in 2:
+  for row in [-1,1]:
+   for column in [-1,0,1]:
+    var brick=scenery.block(cart,Vector3(column*.221+(layer-.5)*.029,.471+layer*.111,row*.157-.062),
+     Vector3(.210,.108,.282),MASONRY[posmod(column+2*row+layer,5)])
+    brick.name="LoadBrick";brick.rotation.y=row*(column+layer)*.037
 
 static func loading_ovens(scenery,parent):
  ArenaRidges.build(parent,Vector3.ZERO,"road")
