@@ -1119,6 +1119,7 @@ func map_structure_problem(level: Dictionary) -> String:
  if not site_scenes_valid(level.get("site_scenes",[])):return "A chapter has invalid tile dialogue."
  if not level.get("deployment_positions") is Array or level.deployment_positions.size()>MAX_DEPLOYMENTS or not level.deployment_positions.all(point_valid):
   return "A battle supports up to %d deployment tiles."%MAX_DEPLOYMENTS
+ var conduct_keys={}
  for key in ["enemies","hard_enemies"]:
   if not level.get(key) is Array or level[key].size()>MAX_ENEMY_PLACEMENTS:return "A battle supports up to 24 placements in each enemy group."
   for index in level[key].size():
@@ -1126,6 +1127,13 @@ func map_structure_problem(level: Dictionary) -> String:
    if not enemy is Dictionary or not templates.classes.has(enemy.get("job")) or not point_valid(enemy.get("position")):
     return "An enemy needs a class and a tile."
    if enemy.get("ai","pursue") not in STRATEGIES or not valid_text(enemy.get("name",""),80):return "An enemy has an invalid strategy or name."
+   if enemy.has(Rules.Surrender.PASS_KEY):
+    var conduct=enemy[Rules.Surrender.PASS_KEY]
+    if not valid_text(conduct,32) or not conduct.is_valid_identifier() or conduct_keys.has(conduct):
+     return "Use a unique safe conduct key of up to 32 letters, digits or underscores. Start with a letter or underscore."
+    if enemy.has("parley") or (key=="enemies" and (index==0 or enemy.get("co_commander",false))):
+     return "A named safe conduct event needs a regular enemy without a recruitment conversation."
+    conduct_keys[conduct]=true
    if enemy.has("patrol_route"):
     if enemy.get("ai")!="sentry" or enemy.job=="Warden" or (key=="enemies" and (index==0 or enemy.get("co_commander",false))):
      return "Give a patrol route to an armed sentry outside the command."

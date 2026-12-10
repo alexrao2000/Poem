@@ -4,6 +4,8 @@ extends RefCounted
 const PASS="pass"
 const ARMS="arms"
 const TRUCE="truce"
+const NAMED_PASS="@safe_conduct_"
+const PASS_KEY="safe_conduct_event"
 
 static func supports_truce(level: Dictionary) -> bool:
  var formation=level.get("enemies",[])
@@ -81,10 +83,28 @@ static func accept(game,actor: Dictionary,foe: Dictionary,terms: String) -> bool
  game.supports.earn(game,actor)
  var token=story_token(game.chapter,terms)
  if token not in game.story_seen:game.story_seen.append(token)
+ if terms==PASS:record_named_pass(game,foe.id)
  return true
 
 static func story_token(chapter: int,terms: String) -> String:
  return "surrender_%d_%s"%[chapter,terms]
+
+static func named_pass_token(chapter: int,key: String) -> String:
+ return story_token(chapter,PASS)+"_"+key
+
+static func named_passes(level: Dictionary) -> Dictionary:
+ var tags={}
+ for foe in level.get("enemies",[])+level.get("hard_enemies",[]):
+  if foe.has(PASS_KEY):tags[foe[PASS_KEY]]=foe.get("name",foe[PASS_KEY].capitalize())
+ return tags
+
+static func record_named_pass(game,foe_id: String):
+ var level=game.info()
+ var formation=level.enemies+level.get("hard_enemies",[])
+ var position=index_of(foe_id,formation)
+ if position<0 or not formation[position].has(PASS_KEY):return
+ var token=named_pass_token(game.chapter,formation[position][PASS_KEY])
+ if token not in game.story_seen:game.story_seen.append(token)
 
 static func settle(game):
  if game.surrenders.is_empty():return
@@ -107,8 +127,14 @@ static func valid(game,data: Dictionary,active: Dictionary) -> bool:
  var seen=data.get("story_seen",[])
  var has_truce=story_token(int(data.chapter),TRUCE) in seen
  if data.stage=="battle" and has_truce!=(receipts.get("enemy_0",{})=={"terms":TRUCE}):return false
- if receipts.is_empty():return true
  var formation=level.enemies+level.get("hard_enemies",[])
+ if data.stage=="battle":
+  for index in formation.size():
+   var key=formation[index].get(PASS_KEY,"")
+   if key.is_empty() or named_pass_token(int(data.chapter),key) not in seen:continue
+   var receipt=receipts.get("enemy_%d"%index)
+   if not receipt is Dictionary or receipt.get("terms")!=PASS:return false
+ if receipts.is_empty():return true
  if data.stage!="battle" or receipts.size()>formation.size()-int(not has_truce):return false
  var reports_seen=[]
  for id in receipts:

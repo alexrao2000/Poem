@@ -674,7 +674,7 @@
           {"position": [12, 5], "job": "Arcanist", "ai": "guard", "name": "Quartermaster Olt", "item": "thunder"},
           {"position": [9, 1], "job": "Ranger", "ai": "sentry", "name": "Granary roof bow", "item": "longbow"},
           {"position": [6, 5], "job": "Knight", "ai": "guard", "name": "Kiln door guard", "item": "pike"},
-          {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "vesper_staff"},
+          {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "vesper_staff", "safe_conduct_event": "granary_surgeon"},
           {"position": [14, 8], "job": "Corsair", "ai": "pursue", "name": "Night watch", "item": "great_axe", "arrival_turn": 4, "arrival_phase": "enemy"},
           {"position": [16, 10], "job": "Ranger", "ai": "guard", "name": "Ash-bank watch", "item": "longbow"},
           {"position": [29, 16], "job": "Knight", "ai": "guard", "name": "Drying floor guard", "item": "javelin"}
@@ -784,6 +784,10 @@
         ]},
         {"at": "closing", "chapter": "kiln", "event": "impounded_warrants", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The potter puts the warrants on a cooling rack and reads the scraped names out to the first bread queue. When she gets to her mother’s, somebody at the end answers for her."}
+        ]},
+        {"at": "closing", "chapter": "kiln", "event": "@safe_conduct_granary_surgeon", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The surgeon lays her pass on the cooling rack. On the back she has written four names. Olt put them down as fit for the road. Two can’t stand without a chair."},
+          {"speaker": "recruit_meret", "text": "Show me which two. I have boards in the wagon for stretchers.", "when_absent": [{"speaker": "lyra", "text": "Show me which two. We’ll take the boards off the flour wagon."}]}
         ]},
         {"at": "opening", "chapter": "bent_mile", "event": "@left_wounded", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the kiln the drover asks why the last cart came in empty. She wipes the route onto a slate and marks the place where they had to leave the wounded."},
@@ -1050,6 +1054,10 @@
           {"speaker": "narrator", "text": "The wash tender’s apron hangs over a rail at Lantern Quay. He has sewn his relief slip onto it, so the stevedores know where to look for the rest of his shift."},
           {"speaker": "narrator", "text": "The pilot's wife recognizes the apron. Her crew lay the missing board across the lower walk and ask the tender to wait beside their boat."}
         ]},
+        {"at": "opening", "chapter": "kiln", "event": "@safe_conduct_granary_surgeon", "seen": true, "reserve_route": {"name": "Road patrol", "position": [0, 4], "turn": 5}, "lines": [
+          {"speaker": "narrator", "text": "The surgeon from the kiln has set her bag beside the salt shed. She stops the road patrol at the gate and asks the riders to carry the two people who can’t climb the gangplank."},
+          {"speaker": "narrator", "text": "The patrol captain gives her the reins. He tells the quay watch to expect his riders after the fifth bell."}
+        ]},
         {
           "at": "opening",
           "chapter": "needle",
@@ -1132,7 +1140,7 @@
           "turn": 4,
           "phase": "player",
           "lines": [
-            {"speaker": "lyra", "text": "The levy riders have come around behind us. Move someone to the road."}
+            {"speaker": "lyra", "text": "The road behind us is still open. Post someone there before the levy riders come through."}
           ]
         }
       ]

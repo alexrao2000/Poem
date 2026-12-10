@@ -187,6 +187,7 @@ func _init(campaign: Dictionary={}):
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("floodgate",{}).has("raises")).size()
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.has(ReserveOrders.BLOCK_DECK)).size()
 		story_limit+=level.get("ally_talks",[]).size()
+		story_limit+=Surrender.named_passes(level).size()
 		story_limit+=level.get("site_scenes",[]).filter(func(site):return site.get("escort",{}).has("refuge")).size()
 		story_limit+=2*Civilians.holding_sites(level).size()
 		if not Ferries.escort_sites(level).is_empty():
@@ -565,6 +566,7 @@ func start_battle():
 	Raids.reset_transit(self)
 	bell_uses.clear();wall_damage.clear();surrenders.clear()
 	for terms in [Surrender.PASS,Surrender.ARMS,Surrender.TRUCE]:story_seen.erase(Surrender.story_token(chapter,terms))
+	for key in Surrender.named_passes(info()):story_seen.erase(Surrender.named_pass_token(chapter,key))
 	if info().get("track_commander_fate",false):
 		for event in Outcomes.COMMANDER_EVENTS:story_seen.erase(Outcomes.token(chapter,event))
 	civilian_tiles.clear();evacuated.clear()
@@ -1694,7 +1696,7 @@ func layout_data() -> Array:
 	# summons use the same saved wave and equipment is saved on each unit.
 	var placement=info().enemies.duplicate(true)
 	for entry in placement:
-		for key in ["item","parley","wing_mount","summon_caster","packed_gear","patrol_route"]:entry.erase(key)
+		for key in ["item","parley","wing_mount","summon_caster","packed_gear","patrol_route",Surrender.PASS_KEY]:entry.erase(key)
 	var result=[info().map,info().deployment_positions,placement,info().objective_position]
 	var standards=info().get("extra_standards",[])
 	if not standards.is_empty():result.append(standards)
@@ -2203,6 +2205,8 @@ func restore_save(data) -> String:
 	supports.state=data.get("supports",{})
 	battle_supports=data.get("battle_supports",{}).duplicate(true)
 	chapter=int(data.chapter);turn=int(data.turn);phase=data.phase;roster=data.roster;units=data.units;deployed=data.deployed;completed=data.completed;rng.state=int(data.rng)
+	for id in surrenders:
+		if surrenders[id].terms==Surrender.PASS:Surrender.record_named_pass(self,id)
 	formation_order=data.get("formation_order",[])
 	forward_deployment=data.get("forward_deployment",false)
 	forward_approach_token=data.get("forward_approach_token","")

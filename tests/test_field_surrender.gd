@@ -66,8 +66,71 @@ func run():
  assert(game.surrenders.is_empty() and game.convoy.is_empty())
  await check_commands(edition.content)
  await check_ceasefire(edition)
+ check_named_pass(draft,edition)
  print("PASS: supported capture, immunity, one-third threshold, no death, reserve disclosure, story, chest keys, victory-only weapon recovery, retry and battle/camp save migration")
  quit()
+
+func check_named_pass(draft,edition: Dictionary):
+ const CHAPTER=16
+ const KEY="granary_surgeon"
+ const OLD_CAMPAIGN="62416e63685e79b578a78df201a711d7b431aa2142bb066bf68557d639300b84"
+ var content=edition.content.duplicate(true)
+ content.prior_charter_signatures=[OLD_CAMPAIGN]
+ var level=draft.data.chapters[CHAPTER].level
+ var surgeon_entry=level.enemies[3]
+ var other_entry=level.enemies[2]
+ var event=Rules.Surrender.NAMED_PASS+KEY
+ var token=Rules.Outcomes.token(CHAPTER,event)
+ assert(surgeon_entry[Rules.Surrender.PASS_KEY]==KEY)
+ assert(Rules.Outcomes.branches(draft.data,CHAPTER+1,"opening").any(func(branch):
+  return branch.event==event and "Granary surgeon" in branch.label))
+ other_entry[Rules.Surrender.PASS_KEY]=KEY
+ assert("unique safe conduct key" in draft.playtest_problem())
+ other_entry.erase(Rules.Surrender.PASS_KEY)
+ level.enemies[0][Rules.Surrender.PASS_KEY]="olt"
+ assert("regular enemy" in draft.playtest_problem())
+ level.enemies[0].erase(Rules.Surrender.PASS_KEY)
+
+ for terms in [Rules.Surrender.PASS,Rules.Surrender.ARMS,"other_pass"]:
+  var game=Rules.new(content)
+  assert(Debug.start(game,"kiln_surgeon_pass",583143))
+  var surgeon=game.at(Vector2i(12,4))
+  var sparing=terms==Rules.Surrender.PASS
+  var foe=game.at(Vector2i(6,5)) if terms=="other_pass" else surgeon
+  var actor=surround(game,foe) if terms=="other_pass" else game.at(Vector2i(13,4))
+  assert(game.Surrender.accept(game,actor,foe,Rules.Surrender.PASS if terms=="other_pass" else terms))
+  assert((token in game.story_seen)==sparing)
+  assert(Rules.Outcomes.lines(edition.story,CHAPTER,"closing",game.story_seen).any(func(line):return "cooling rack" in line.text)==sparing)
+  var saved=game.save_data("battle").duplicate(true)
+  var restored=Rules.new(content)
+  if sparing:
+   saved.story_seen.erase(token)
+   saved.campaign_id=OLD_CAMPAIGN
+   saved.rewind.opening.campaign_id=OLD_CAMPAIGN
+   assert(restored.restore_save(saved)=="battle" and token in restored.story_seen)
+   assert(restored.rewind.use(restored) and token not in restored.story_seen and restored.at(Vector2i(12,4)).id=="enemy_3")
+   restored.start_battle()
+   assert(token not in restored.story_seen)
+  else:
+   saved.story_seen.append(token)
+   assert(not restored.valid_save(saved))
+
+  var olt=game.at(Vector2i(12,5))
+  if terms=="other_pass":olt.hp=0
+  else:game.combat(game.at(Vector2i(13,5)),olt)
+  assert(game.result()=="victory" and game.finish_chapter())
+  assert(game.chapter==CHAPTER+1)
+  assert(restored.import_code(game.export_code("camp"))=="camp")
+  var opening=Rules.Outcomes.lines(edition.story,restored.chapter,"opening",restored.story_seen)
+  assert(opening.any(func(line):return "salt shed" in line.text)==sparing)
+  restored.start_battle()
+  var wave=restored.enemy_waves.filter(func(entry):return entry.unit.name=="Road patrol")[0]
+  assert(wave.turn==(5 if sparing else 4) and restored.pos(wave.unit)==Vector2i(0,4))
+  restored.turn=4;restored.phase="enemy";restored.bring_in_enemy_waves()
+  assert((restored.at(Vector2i(0,4))==null)==sparing)
+  restored.turn=5;restored.bring_in_enemy_waves()
+  assert(restored.at(Vector2i(0,4)).name=="Road patrol")
+ print("PASS: named safe conduct authoring, active save migration, Phase Recall, and the surgeon’s two different arrival turns at Lantern Quay")
 
 func check_commands(content):
  var app=load("res://main.tscn").instantiate()

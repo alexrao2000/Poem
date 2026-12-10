@@ -65,6 +65,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
  if level.has("march_fork"):ids.append_array(preload("res://scripts/campaign_forks.gd").EVENTS)
  if level.has("dispatch"):ids.append(DISPATCH)
  if level.get("enemies",[]).size()+level.get("hard_enemies",[]).size()>1:ids.append_array(["@safe_conduct","@impound_arms"])
+ for key in Surrender.named_passes(level):ids.append(Surrender.NAMED_PASS+key)
  if not level.get("enemies",[]).is_empty() and level.get("objective") in ["seize","defend","survive"]:
   ids.append_array(COMMANDER_EVENTS)
  if Surrender.supports_truce(level):ids.append(COMMANDER_TRUCE)
@@ -86,6 +87,7 @@ static func token(index: int,event: String) -> String:
  if event==COMMANDER_TRUCE:return Surrender.story_token(index,Surrender.TRUCE)
  if event==Withdrawal.EVENT:return Withdrawal.token(index)
  if event in ["@safe_conduct","@impound_arms"]:return Surrender.story_token(index,Surrender.PASS if event=="@safe_conduct" else Surrender.ARMS)
+ if event.begins_with(Surrender.NAMED_PASS):return Surrender.named_pass_token(index,event.trim_prefix(Surrender.NAMED_PASS))
  if event in COMMANDER_EVENTS:return "victory_%d_%s"%[index,event.trim_prefix("@")]
  if event.begins_with("@detained_"):return "civilian_taken_%d_%s"%[index,event.trim_prefix("@detained_")]
  if event.begins_with(Civilians.FREED_EVENT):return Civilians.freed(index,event.trim_prefix(Civilians.FREED_EVENT))
@@ -108,6 +110,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
  var result=[]
  for source in range(index+(1 if kind=="closing" else 0)):
   var chapter=document.chapters[source]
+  var named_passes=Surrender.named_passes(chapter.level)
   for event in events(chapter.level,chapter.get("exchanges",[])):
    if source==index and event in preload("res://scripts/campaign_forks.gd").EVENTS:continue
    var title="Delivered "+chapter.level.dispatch.name if event==DISPATCH else str(event).replace("_"," ").capitalize()
@@ -146,6 +149,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if event==GearDrops.EVENT:title="Recovered enemy gear"
    if event=="@press_broken":title="Broke all three press sections"
    if event=="@safe_conduct":title="Granted safe conduct"
+   if event.begins_with(Surrender.NAMED_PASS):title="Granted safe conduct to "+named_passes[event.trim_prefix(Surrender.NAMED_PASS)]
    if event=="@impound_arms":title="Impounded surrendered arms"
    if event==COMMANDER_SURVIVES:title="Commander survived the victory"
    if event==COMMANDER_FALLS:title="Commander fell before victory"

@@ -829,6 +829,7 @@ func build_encounters():
    if enabled:
     enemy.co_commander=true
     enemy.erase("patrol_route")
+    enemy.erase(Draft.Rules.Surrender.PASS_KEY)
    else:enemy.erase("co_commander")
    grid.queue_redraw();changed();build_encounters())
  if primary and layout.presentation!="valley_table":
@@ -846,6 +847,15 @@ func build_encounters():
    field_label(fields,"Anchor network",network)
  if primary:build_commander_withdrawal(layout,enemy)
  if not is_commander:build_field_talk(encounter_panel,enemy)
+ if not is_commander and not enemy.has("parley"):
+  var pass_key=Draft.Rules.Surrender.PASS_KEY
+  var conduct=line_edit(enemy.get(pass_key,""),"Optional story key",32,func(value):
+   if value.is_empty():enemy.erase(pass_key)
+   else:enemy[pass_key]=value
+   changed())
+  conduct.name="EditorSafeConductEvent"
+  conduct.tooltip_text="Add an event that Story can use when the company grants this foe safe conduct."
+  field_label(fields,"Safe conduct event",conduct)
  var group=layout.hard_enemies if hard_only else layout.enemies
  var other=layout.enemies if hard_only else layout.hard_enemies
  var membership=CheckButton.new();membership.name="EditorEnemyHardOnly";membership.text="Hard only"
@@ -961,6 +971,7 @@ func build_encounters():
    previous.co_commander=true
    if previous.get("name","").strip_edges().is_empty():previous.name="Garrison commander"
   enemy.erase("patrol_route")
+  enemy.erase(Draft.Rules.Surrender.PASS_KEY)
   layout.enemies.remove_at(enemy_index);layout.enemies.push_front(enemy)
   selected_enemy=0;grid.queue_redraw();changed();build_encounters(),primary or hard_only).name="EditorMakeCommander"
  sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector)
@@ -1208,7 +1219,9 @@ func build_field_talk(panel: Control,enemy: Dictionary):
   if person.job==enemy.job and person.id!="lyra" and (person.chapter.is_empty() or draft.index_for(person.chapter)>selected):people[person.id]=person.name
  var recruit=choice(people.keys(),enemy.get("parley",{}).get("recruit",""),func(id):
   if id.is_empty():enemy.erase("parley")
-  else:enemy.parley={"recruit":id,"speaker":"lyra","lines":enemy.get("parley",{}).get("lines",[])}
+  else:
+   enemy.parley={"recruit":id,"speaker":"lyra","lines":enemy.get("parley",{}).get("lines",[])}
+   enemy.erase(Draft.Rules.Surrender.PASS_KEY)
   changed();build_encounters())
  recruit.name="FieldTalkRecruit"
  for index in recruit.item_count:recruit.set_item_text(index,people[recruit.get_item_metadata(index)])

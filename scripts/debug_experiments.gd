@@ -238,6 +238,7 @@ const SETUPS=[
  {"id":"quay_hooded_lamp","title":"A light for the ferry","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","field_ferries","courier","contested_signals","scouting_reports","tactical_rewind"],"rules":"The kiln’s oil keeps the hooded lamp lit. It shows the Upper slip bow on the north gangway. Jory has the pilots’ manifest at the ferry and still needs sight of the far berth.","steps":"Select Meret at the lamp. Hover over Light the far ferry berth to preview which tiles enter or leave sight. Turn the hood, then have Jory take the quay ferry with the manifest."},
  {"id":"kiln_ash_yard","title":"A shot across the loading yard","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["high_ground"],"rules":"Sera and the Ash-bank watch both have bows that reach three tiles. The watch has the high ground.","steps":"Inspect the three-tile exchange. Then move Sera onto the ash bank and compare the forecast when the two archers share the same height."},
  {"id":"kiln_renewal","title":"The two dressings","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["renewal","tactical_rewind"],"rules":"Meret has stopped beside the delivery book to wrap her burned hand. The Granary surgeon is wounded too, and Sera has the room in her sights.","steps":"Select Sera and target the surgeon two tiles west. Cancel the forecast and end the phase to see the surgeon dress their wound. Meret recovers on the company’s next phase. Then compare Sera’s forecast against the surgeon’s new health."},
+ {"id":"kiln_surgeon_pass","title":"The surgeon’s pass","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["surrender","convoy","renewal","tactical_rewind"],"rules":"Meret and Sable have cornered the wounded Granary surgeon. The surgeon will recover if you give her time. Olt is one blow from defeat.","steps":"Select Meret and offer terms to the surgeon one tile west. Grant safe conduct, then have Lyra defeat Olt and continue to Lantern Quay. Use the opening save to compare what happens if you impound the staff."},
  {"id":"kiln_drive_back","title":"Make room at the kiln","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["combat_arts","civilians","durability","tactical_rewind"],"rules":"Sable has a Kiln pike. The guard is between Meret and Pella. Drive Back costs 4 HP and moves a surviving foe if the blow deals damage and both fighters are still standing.","steps":"Select Sable and target the Kiln door guard. Choose Drive Back to mark his landing in amber. Once he gives ground, send Meret into the open lane."},
  {"id":"kiln_tally_pen","title":"The tally pen","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"The Ward took Pella while the company was on the loading road. Meret has reached her pen by the delivery book.","steps":"Select Meret and choose Free Pella. Keep an ally near Pella on the road back to the cooling shed before you defeat Quartermaster Olt."},
  {"id":"kiln_firing_floor","title":"The wash tender’s apron","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["steam_vents","hard_campaign"],"rules":"The warrants earned a plank over the wash channel. Sable and the drying floor guard are standing over grates due to discharge this phase.","steps":"Send Meret over the plank and have her wait at the valve to divert the steam. Replay with the valve untouched to compare the damage to both armies."},
@@ -960,14 +961,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Lantern Quay" or level.deployment<4 or not level.has("dispatch"):return false
   if not ["lyra","recruit_sable","recruit_meret","recruit_jory"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not game.Fog.reflectors(level).any(func(site):return site.id=="quay_hooded_lamp" and game.Winch.point(site.position)==Vector2i(18,8)):return false
- if id in ["kiln_ash_yard","kiln_renewal","kiln_firing_floor","kiln_impounded_warrants","kiln_tally_pen"]:
+ if id in ["kiln_ash_yard","kiln_renewal","kiln_surgeon_pass","kiln_firing_floor","kiln_impounded_warrants","kiln_tally_pen"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Kiln Court" or level.deployment<4:return false
   if id=="kiln_ash_yard" and (not level.enemies.any(func(enemy):return enemy.get("name","")=="Ash-bank watch") or not level.has("ridges")):return false
-  if id=="kiln_renewal":
+  if id in ["kiln_renewal","kiln_surgeon_pass"]:
    if not ["lyra","sera","recruit_meret","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
    if not level.enemies.any(func(enemy):
     return enemy.name=="Granary surgeon" and enemy.job=="Warden" and game.Winch.point(enemy.position)==Vector2i(12,4)):return false
+  if id=="kiln_surgeon_pass" and (not level.enemies.any(func(enemy):return enemy.get(game.Surrender.PASS_KEY)=="granary_surgeon") or level.enemies[0].get("name","")!="Quartermaster Olt"):return false
   if id=="kiln_tally_pen" and not game.Civilians.holding_sites(level).any(func(site):return site.id=="pella" and game.Winch.point(site.escort.holding.position)==Vector2i(10,7)):return false
   if id=="kiln_firing_floor":
    if level.map.size()!=23 or level.map[0].length()!=36 or not game.Flood.is_steam(level):return false
@@ -1473,7 +1475,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","mara","sera","ivo"]
   for member in game.roster:
    if member.id=="sera" and not game.equip(member,"longbow"):return false
- if id in ["kiln_tally_pen","kiln_renewal"]:game.deployed=["lyra","recruit_sable","sera","recruit_meret"]
+ if id in ["kiln_tally_pen","kiln_renewal","kiln_surgeon_pass"]:game.deployed=["lyra","recruit_sable","sera","recruit_meret"]
  if id=="kiln_renewal":
   var sera=game.roster.filter(func(unit):return unit.id=="sera")[0]
   if sera.level<12:game.award_xp(sera,(12-int(sera.level))*100-int(sera.xp))
@@ -2617,6 +2619,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   var surgeon=game.at(Vector2i(12,4))
   surgeon.hp=6
   surgeon.held_tonics=0
+  game.rewind.begin_phase(game)
+ elif id=="kiln_surgeon_pass":
+  var placements={"lyra":Vector2i(13,5),"recruit_sable":Vector2i(12,3),"sera":Vector2i(14,4),"recruit_meret":Vector2i(13,4)}
+  for ally in game.living("player"):game.FieldAssists.place(game,ally,placements[ally.id])
+  for foe in game.living("enemy"):foe.ai="guard"
+  var surgeon=game.at(Vector2i(12,4))
+  surgeon.hp=game.Surrender.limit(surgeon)
+  surgeon.held_tonics=0
+  game.at(Vector2i(12,5)).hp=1
   game.rewind.begin_phase(game)
  elif id=="kiln_ash_yard":
   var placements={"lyra":Vector2i(13,11),"mara":Vector2i(12,10),"sera":Vector2i(13,10),"ivo":Vector2i(12,11)}

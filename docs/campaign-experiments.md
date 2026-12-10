@@ -412,6 +412,8 @@ Enable **Field surrender**. Inspect a soldier to see the HP threshold. At one-th
 
 At the Bent Mile, the terms offered change whom Lyra meets at the kiln. In the campaign editor, a later opening or closing can respond to **Granted safe conduct** or **Impounded surrendered arms** in an earlier chapter.
 
+In **The surgeon’s pass** at Kiln Court, Meret can grant the Granary surgeon safe conduct. The surgeon asks the Lantern Quay Road patrol to carry two patients, delaying its arrival from enemy phase four to five. Impounding her Vesper staff instead adds it to the convoy on victory. The Debug setup opens with the surgeon already at the surrender threshold. With **Renewal** on, waiting gives her time to recover.
+
 In **The Roads We Keep**, the Drowned Archive’s muster roll opens a ceasefire with Dame Vey. Enable **Field surrender**, hold both standards, and put a ready ally beside her. **Offer ceasefire** spends that ally’s action and lets Vey withdraw at any health. The remaining companies can still contest both flags, and the Hard-mode capital relief still arrives. If the company holds through the enemy phase, Vey attends the signing and answers one of the people listed on the roll. Try **The roll at the rail** in Debug.
 
 ## Raids on supply posts
