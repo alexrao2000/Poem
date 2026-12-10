@@ -153,7 +153,7 @@ On the first page, the two blue wells share one supply. Use the upper well to re
 
 On the first page, scout below the paper wall to find the middle inkwell. Inspect the paper-door well to see the dashed passage and its landing. Hover over **Draw a door** or give it keyboard focus to check the ground it will uncover. Enemies there stay hidden until the wall folds. Past the door, the middle inkwell paints a four-tile bend and lights the sheltered far bank. Enable Debug mode and choose **The crooked line** to try the bend with Oren already at its well.
 
-Before ending a phase, hover over or focus **Ink dries next turn** to see the crossings due to close and the ground that would fall back into fog. Keeping someone on a drying span holds it open. On **The Last Margin**, the paired inkwells on the north crossing let a unit paint it back from either bank.
+Before ending a phase, hover over or focus **Ink fades next turn** to see closing crossings in amber and returning fog in violet. An occupied span stays open and appears in teal. The review button names a visible holder when it can and moves the cursor to their tile. On **The Last Margin**, the paired inkwells on the north crossing let a unit paint it back from either bank.
 
 In the linked Folio, an ink tide reaches the northern landings on enemy phase five and every three phases after that. It costs exposed fighters up to 7 HP, and the southern route for Elsi stays dry. Finish an action at the blotting fold beside the first northern well to stop the tide. **Before the ink rises** in Debug starts with Sera at the fold.
 

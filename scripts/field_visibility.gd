@@ -340,11 +340,35 @@ static func phase_light_preview(game) -> Dictionary:
  var due=game.Winch.ink_roads_due(game,game.turn+1)
  var fading=due.filter(func(site):return game.Winch.ink_can_fade(game,site))
  var dimming=bank_lights_due(game,game.turn+1).filter(func(site):return site not in fading)
+ var limited=active(game)
+ var sees_changes=limited and (not fading.is_empty() or not dimming.is_empty() or not game.staff_lights.is_empty() or game.units.any(func(unit):return unit.get("lantern_raised",false)))
+ var current=sight(game) if limited and (not due.is_empty() or sees_changes) else {}
+ var holds=[]
+ for site in due:
+  if site in fading:continue
+  var span=game.Winch.water_span(site)
+  var clear_tiles=span.filter(func(tile):return not limited or current.has(tile))
+  var blockers=ink_road_blockers(game,clear_tiles)
+  if not blockers.is_empty():holds.append({"site":site,"tiles":clear_tiles,"blockers":blockers})
  var shadow: Array=[]
- if active(game) and (not fading.is_empty() or not dimming.is_empty() or not game.staff_lights.is_empty() or game.units.any(func(unit):return unit.get("lantern_raised",false))):
+ if sees_changes:
   var remaining=sight(game,null,false,fading)
-  shadow=sight(game).keys().filter(func(tile):return not remaining.has(tile))
- return {"due":due,"fading":fading,"dimming":dimming,"shadow":shadow}
+  shadow=current.keys().filter(func(tile):return not remaining.has(tile))
+ return {"due":due,"fading":fading,"dimming":dimming,"shadow":shadow,"holds":holds}
+
+static func ink_road_blockers(game,visible_span: Array) -> Dictionary:
+ var blockers={}
+ for tile in visible_span:
+  var unit=game.at(tile)
+  if unit!=null:blockers[tile]=unit.name
+ for site in game.info().get("site_scenes",[]):
+  if not site.has("escort") or not game.civilian_tiles.has(site.id):continue
+  var tile=game.Civilians.position(game,site)
+  if tile in visible_span and not blockers.has(tile):blockers[tile]=site.escort.name
+ if game.info().has("dispatch") and not game.dispatch.get("delivered",false):
+  var tile=game.Courier.position(game)
+  if tile in visible_span and not blockers.has(tile):blockers[tile]=game.info().dispatch.name.capitalize()
+ return blockers
 
 static func bank_lights_due(game,turn: int) -> Array:
  if game.bank_light_deadlines.is_empty() or not active(game):return []

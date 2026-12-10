@@ -4188,6 +4188,14 @@ func add_phase_light_command():
 	if preview.due.is_empty() and preview.shadow.is_empty() and preview.dimming.is_empty():return
 	var banks: Array[Vector2i]=[]
 	var spans: Array[Vector2i]=[]
+	var held_spans: Array[Vector2i]=[]
+	var holders=PackedStringArray()
+	for held in preview.holds:
+		for tile in held.tiles:
+			if tile not in held_spans:held_spans.append(tile)
+		for tile in held.blockers:
+			if tile not in banks:banks.append(tile)
+			if held.blockers[tile] not in holders:holders.append(held.blockers[tile])
 	for site in preview.due:
 		banks.append(game.Winch.far_bank(site))
 		if site in preview.fading:spans.append_array(game.Winch.water_span(site))
@@ -4196,13 +4204,18 @@ func add_phase_light_command():
 	if banks.is_empty():banks.append(shadow[shadow.size()>>1])
 	var title="Bank light fades next turn" if not preview.dimming.is_empty() else "Light fades next turn"
 	if not preview.due.is_empty():
-		title="Ink holds while occupied" if spans.is_empty() else "Ink fades next turn"
+		if not spans.is_empty():title="Ink fades next turn"
+		elif holders.is_empty():title="Review drying ink"
+		elif holders.size()==1 and holders[0].length()<=8:title=holders[0]+" holds the crossing"
+		else:title="Ink holds while occupied"
 	var review=button_in(side,title,func():
 		focus_next_map_point(banks)
 		side.get_node("ReviewFieldLight").grab_focus())
 	review.name="ReviewFieldLight"
+	if not holders.is_empty():review.tooltip_text="Holding the ink open · "+", ".join(holders)
 	var legend: PackedStringArray=[]
 	if not spans.is_empty():legend.append("Road fades in amber")
+	if not held_spans.is_empty():legend.append("Held open in teal")
 	if not shadow.is_empty():legend.append("Fog returns in violet")
 	if not preview.dimming.is_empty():legend.append("The dimming roads stay open")
 	if legend.is_empty():legend.append("The crossing stays open while occupied")
@@ -4212,6 +4225,7 @@ func add_phase_light_command():
 	bind_map_command_preview(review,func(visible: bool):
 		show_action_light_preview(shadow if visible else [],"FadingLightPreview",game.Fog.RETURNING_FOG)
 		show_action_light_preview(spans if visible else [],"FadingInkPreview",Color(.93,.47,.22,.48))
+		show_action_light_preview(held_spans if visible else [],"HeldInkPreview",Color(.32,.79,.70,.53))
 		if not is_instance_valid(battle_hint):return
 		if visible and battle_hint.text!=caption:
 			previous_hint[0]=battle_hint.text
