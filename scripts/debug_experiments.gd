@@ -281,6 +281,7 @@ const SETUPS=[
  {"id":"charter_lanterns","title":"Two lights in the gallery","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","staff_arts","durability","tactical_rewind"],"rules":"Meret and Linnet carry Lantern staves into the Drowned Archive. The bowman is still out of sight across the intake.","steps":"Have Meret kindle (8, 4) to reveal the Gallery bow. Recall the phase and have Linnet kindle (9, 4) to compare the two gestures and the ground they reveal."},
  {"id":"charter_transfers","title":"Across the flooded stacks","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","staff_arts","durability","tactical_rewind"],"rules":"Meret’s Horizon staff can send Sable across the intake. Linnet has a Waymark staff to bring Sable back. The vault shutter overlooks the examiner’s stairs.","steps":"Use Meret’s Warp on Sable and land on (9, 16). Have Sable wait there to light the shutter. Then use Linnet’s Recall and choose (7, 18) to bring Sable back while the lamp stays lit."},
  {"id":"mirror_staff","title":"A false sentry at West Beacon","chapter":20,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","staff_arts","durability","tactical_rewind"],"rules":"Ivo holds the Mirror staff beside a wounded Lyra. The Torchrush crew is coming down the ridge.","steps":"Select Ivo and raise a decoy on (9, 4), then end the phase. The crew spends an attack breaking it. Use Phase recall before ending the phase to change the cast, or restart the setup to compare the full enemy turn with and without a decoy."},
+ {"id":"charter_mirror","title":"A sentry made of light","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","staff_arts","durability","tactical_rewind"],"rules":"Meret and Linnet carry Mirror staves. Lyra is wounded on the archive bridge and the Low stair sweep is coming up the gallery.","steps":"Choose Meret or Linnet, then raise a decoy at (8, 4). End the phase to draw the sweep’s attack. Use Phase recall before ending the phase to try the other Warden."},
  {"id":"beacon_scouting_ridge","title":"One step up the ridge","chapter":20,"permadeath":false,"action_saves":false,"death_door":true,"flags":["fog","high_ground"],"rules":"Tem has reached the foot of the ridge. Picket Chief Linn is six tiles from the crest.","steps":"Move Tem one square east onto the ridge to reveal the chief. Undo to move back down, or raise Tem’s lantern to look farther beyond the crest."},
  {"id":"discord_staff","title":"False colors in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Discord staff. The upper gallery reader has a bowman beside him.", "steps":"Cast Discord on the upper gallery reader. End the player phase and watch whom he attacks. Keep your own company back so the gallery bow stays the closest target."},
  {"id":"charter_binding","title":"Two signs in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability","tactical_rewind"],"rules":"Meret carries Vigil beside the gallery bridge. Linnet is across the bridge with Discord.","steps":"Use Meret’s Freeze on the upper gallery reader or heal Lyra with the same staff. Across the bridge, use Linnet’s Discord on the gallery bow."},
@@ -1057,12 +1058,13 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="latch_staff" and (game.content.chapters[setup.chapter].title!="Room for Every Banner" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rivet_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="lantern_staff" and (game.content.chapters[setup.chapter].title!="Three Fires in the Dark" or game.content.chapters[setup.chapter].get("field_setting")!="night_beacon" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
- if id in ["charter_lanterns","charter_transfers"]:
+ if id in ["charter_lanterns","charter_transfers","charter_mirror"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or not game.Fog.supports_fog(level) or level.deployment<4:return false
   var wardens=["recruit_meret","recruit_linnet"]
   if not wardens.all(func(person):return game.recruit_templates.get(person,{}).get("job","")=="Warden" and game.recruit_templates[person].join<=setup.chapter):return false
   if id=="charter_transfers" and game.recruit_templates.get("recruit_sable",{}).get("join",99)>setup.chapter:return false
+  if id=="charter_mirror" and not level.enemies.any(func(unit):return unit.name=="Low stair sweep"):return false
  if id=="mirror_staff":
   var level=game.content.chapters[setup.chapter]
   if level.title!="Three Fires in the Dark" or level.deployment<4 or level.map.size()<6 or level.map[3].length()<16:return false
@@ -1221,10 +1223,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   var staves={"recruit_meret":"horizon_staff","recruit_linnet":"waymark_staff"}
   for member in game.roster:
    if staves.has(member.id) and not game.equip(member,staves[member.id]):return false
- if id=="mirror_staff":
-  game.deployed=["lyra","oren","sera","ivo"]
+ if id in ["mirror_staff","charter_mirror"]:
+  var casters=["ivo"] if id=="mirror_staff" else ["recruit_meret","recruit_linnet"]
+  game.deployed=["lyra","oren","sera","ivo"] if id=="mirror_staff" else ["lyra","oren","recruit_meret","recruit_linnet"]
   for member in game.roster:
-   if member.id=="ivo" and not game.equip(member,game.StaffArts.MIRROR_ITEM):return false
+   if member.id in casters and not game.equip(member,game.StaffArts.MIRROR_ITEM):return false
  if id=="discord_staff":
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
@@ -1642,6 +1645,16 @@ static func start(game,id: String,seed_value: int) -> bool:
  elif id=="charter_transfers":
   for member in game.living("player"):
    var point: Vector2i=CHARTER_TRANSFERS[member.id];member.x=point.x;member.y=point.y
+  game.rewind.begin_phase(game)
+ elif id=="charter_mirror":
+  var tiles={"lyra":Vector2i(7,4),"oren":Vector2i(6,3),"recruit_meret":Vector2i(6,4),"recruit_linnet":Vector2i(5,4)}
+  for member in game.living("player"):game.FieldAssists.place(game,member,tiles[member.id])
+  var lyra=game.at(tiles.lyra);lyra.hp=lyra.max_hp-7
+  game.turn=4;game.bring_in_enemy_waves()
+  var sweep=game.living("enemy").filter(func(unit):return unit.name=="Low stair sweep")
+  if sweep.size()!=1:return false
+  game.FieldAssists.place(game,sweep[0],Vector2i(10,4))
+  game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
  elif id=="mirror_staff":
   var positions={"lyra":Vector2i(7,5),"ivo":Vector2i(7,4),"sera":Vector2i(6,4),"oren":Vector2i(6,5),

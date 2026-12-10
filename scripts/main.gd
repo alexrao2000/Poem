@@ -564,7 +564,7 @@ func make_map(change_score=true,presentation_sight=null):
 	game.Armory.fixtures(scenery,world,game)
 	refresh_pieces(presentation_sight)
 
-func refresh_pieces(presentation_sight=null):
+func refresh_pieces(presentation_sight=null,hide_decoy=false):
 	var limited=game.Fog.active(game)
 	var seen=presentation_sight if presentation_sight!=null else game.Fog.sight(game) if limited else {}
 	var previous=unit_nodes.duplicate()
@@ -646,7 +646,7 @@ func refresh_pieces(presentation_sight=null):
 			var pen=preload("res://scripts/civilian_marker.gd").new()
 			pen.name="OpenedPen_"+site.id;pieces.add_child(pen);pen.position=map_position(point)
 			pen.build_pen(true)
-	if game.field_decoy!=game.Decoy.EMPTY and (not limited or seen.has(game.field_decoy)):
+	if not hide_decoy and game.field_decoy!=game.Decoy.EMPTY and (not limited or seen.has(game.field_decoy)):
 		game.Decoy.figure(pieces,map_position(game.field_decoy),map_catalog)
 
 func show_title():
@@ -4810,7 +4810,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if events.is_empty():release_prepared_fighters(prepared);return
 	var solo_art: String=events[0].get("solo_staff","")
 	var staff_transfer=events[0].get("staff_transfer",false)
-	var fog_only=solo_art in [game.StaffArts.LANTERN_ART,game.StaffArts.LATCH_ART,game.StaffArts.TETHER_ART] or staff_transfer
+	var mirror_cast=solo_art==game.StaffArts.MIRROR_ART
+	var fog_only=solo_art in [game.StaffArts.LANTERN_ART,game.StaffArts.LATCH_ART,game.StaffArts.TETHER_ART] or staff_transfer or mirror_cast
 	var lunge_origins: Dictionary=events[0].get("lunge_origins",{})
 	var driven_back: Dictionary=events[0].get("driven_back",{})
 	var retreat: Dictionary=events[0].get("mounted_retreat",{})
@@ -4901,7 +4902,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		await suspend_combat_arena(veil,arena_context,old_lighting,[])
 		var departure={b.id:game.pos(b)} if staff_transfer and not skip_combat else {}
 		if staff_transfer and prior_sight!=null and not skip_combat:markers.show()
-		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,departure,prior_sight,{},initial_hp)
+		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,departure,prior_sight,{},initial_hp,mirror_cast)
 		return
 	var staff_exchange=events[0].has("healing")
 	var ranged=staff_exchange or game.distance(a,b)>1 or a.weapon in ["bow","magic"] or b.weapon in ["bow","magic"]
@@ -5406,6 +5407,7 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	if art==game.StaffArts.LANTERN_ART:flash.name="KindleLightFlash";play_sfx("magic")
 	elif game.StaffArts.relocates(art):flash.name="TransferStaffFlash";play_sfx("magic")
 	elif art==game.StaffArts.LATCH_ART:flash.name="LatchStaffFlash";play_sfx("magic")
+	elif art==game.StaffArts.MIRROR_ART:flash.name="MirrorStaffFlash";play_sfx("magic")
 	if not await combat_wait(flare):return
 	if authored:await combat_wait(actor.pose("cast_recover",.38))
 	else:await combat_wait(actor.pose("idle",.20))
@@ -5443,11 +5445,11 @@ func build_map_defeat(unit: Dictionary,view_basis: Basis,center: Vector3) -> Nod
 	figure.settle_defeat(view_basis,side)
 	return figure
 
-func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,origins: Dictionary={},prior_sight=null,map_defeat: Dictionary={},previous_map_hp: Dictionary={}):
+func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_view: Dictionary,tactical_controls: Dictionary,focus: Vector3,home_viewport: Vector2,focal_units: Array,origins: Dictionary={},prior_sight=null,map_defeat: Dictionary={},previous_map_hp: Dictionary={},hide_decoy=false):
 	music_mix(false)
 	field_audio.select(tactical_field_ambience())
 	var show_relocation=not origins.is_empty() and not skip_combat
-	refresh_pieces(prior_sight if not skip_combat else null)
+	refresh_pieces(prior_sight if not skip_combat else null,hide_decoy and not skip_combat)
 	if not skip_combat and not previous_map_hp.is_empty():
 		for unit in game.units:
 			if not previous_map_hp.has(unit.id):continue
@@ -7918,9 +7920,14 @@ func cast_aimed_staff():
 		var overlay=markers.get_node_or_null(overlay_name)
 		if overlay!=null:overlay.hide()
 	update_side(before_sight)
-	var close_up=not mirror and ImportedFighter.CharterStaff.LANTERNS.has(CharterArt.identity(caster)) and debug_warden in selected_model_builders() and can_show_exchange(caster,caster)
+	var close_up=ImportedFighter.CharterStaff.GESTURES.has(CharterArt.identity(caster)) and debug_warden in selected_model_builders() and can_show_exchange(caster,caster)
 	if close_up:await cinematic(caster,caster,[{"solo_staff":art}],{},{},false,before_sight)
-	if not skip_combat:await frame_map_action([caster,{"x":tile.x,"y":tile.y}])
+	var wide_view={}
+	if not skip_combat:
+		if mirror and close_up:
+			wide_view=map_navigation.capture_view()
+			await combat_wait(map_navigation.approach_combat(map_position(tile)+Vector3.UP*.44,.30,[],Vector3.ZERO,58.0))
+		else:await frame_map_action([caster,{"x":tile.x,"y":tile.y}])
 	var actor=unit_nodes.get(caster.id)
 	if is_instance_valid(actor) and not skip_combat:
 		if not close_up:
@@ -7929,11 +7936,23 @@ func cast_aimed_staff():
 		if not skip_combat:
 			var light=preload("res://scripts/map_heal.gd").new();pieces.add_child(light)
 			var point=map_position(tile)
-			play_sfx("heal")
+			play_sfx("magic" if mirror else "heal")
 			var tint=game.Decoy.TINT if mirror else game.Fog.STAFF_LIGHT
 			var bloom=light.cast(map_release_point(actor),point+Vector3.UP*.44,point,not close_up,tint,art)
+			var rise: Tween
+			if mirror:
+				var reflection=game.Decoy.figure(pieces,point,map_catalog)
+				rise=game.Decoy.rise(reflection)
+				rise.pause()
+				light.arrived.connect(rise.play,CONNECT_ONE_SHOT)
 			await combat_wait(bloom)
+			if rise!=null and not skip_combat:await combat_wait(rise)
 			if is_instance_valid(light):light.queue_free()
+	if not wide_view.is_empty():
+		if not skip_combat:await combat_pause(.20)
+		var reveal_view=map_navigation.capture_view()
+		var pullback=map_navigation.return_from_combat(reveal_view,wide_view,.26)
+		if not await combat_wait(pullback):map_navigation.apply_return(1.0,reveal_view,wide_view)
 	cursor_visible=true;cursor_tile=tile
 	refresh_pieces();show_battle()
 	if not game.Wear.usable(game,caster):announce_broken_gear([{"broken":game.item_for(caster).name}])

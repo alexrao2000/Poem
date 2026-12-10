@@ -49,6 +49,7 @@ func run():
  await verify_lantern_staff()
  await verify_charter_lanterns()
  await verify_mirror_staff()
+ await verify_charter_mirror()
  await verify_tether_staff()
  await verify_charter_tether()
  await verify_ally_transfers()
@@ -960,3 +961,70 @@ func verify_mirror_staff():
  assert(resume.Wear.remaining(resume,enemy,resume.item_for(enemy))==enemy_wear-1)
  await Shutdown.dispose(app)
  print("PASS: Raise decoy aims at scouted ground, preserves ordinary healing, saves its use and illusion before playback, diverts one legal strike, and expires or recalls cleanly")
+
+func verify_charter_mirror():
+ var app=load("res://main.tscn").instantiate();app.settings_path=""
+ app.save_path="/private/tmp/poem-charter-mirror-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var canon=app.roads_between_campaign()
+ var game=Rules.new(canon.content);app.game=game;app.story=canon.story
+ app.preferences.values.character_models="revised";app.preferences.values.auto_end=false
+ var art=game.StaffArts
+ var tile=Vector2i(8,4)
+ assert(Drills.start(game,"charter_mirror",73) and art.preview_name(art.MIRROR_ITEM)==art.MIRROR_ART)
+ for id in ["recruit_meret","recruit_linnet"]:
+  for promotion in ["","luminary","wayfarer"]:
+   var actor=app.make_fighter(member(game,id).merged({"promotion":promotion},true),Vector3.ZERO)
+   assert(actor is Imported and actor.select_staff_clip(StaffMotion.MIRROR))
+   var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+   var wrist=rig.find_bone("hand_l")
+   var boots=[rig.find_bone("foot_l"),rig.find_bone("foot_r")]
+   actor.player.play(StaffMotion.MIRROR);actor.player.seek(0,true);actor.refresh_skeleton()
+   var feet=boots.map(func(boot):return rig.get_bone_global_pose(boot).origin)
+   actor.player.seek(StaffMotion.PREPARED,true);actor.refresh_skeleton()
+   var prepared=rig.get_bone_global_pose(wrist).origin
+   actor.player.seek(StaffMotion.RELEASED,true);actor.refresh_skeleton()
+   var released=rig.get_bone_global_pose(wrist).origin
+   assert((released.y>prepared.y)==(id=="recruit_meret") and released.distance_to(prepared)>.14)
+   for index in boots.size():assert(feet[index].distance_to(rig.get_bone_global_pose(boots[index]).origin)<.005)
+   actor.queue_free();await process_frame
+ var filmed={}
+ for mode in ["meret","linnet","map","skip"]:
+  assert(Drills.start(game,"charter_mirror",73))
+  var caster=member(game,"recruit_linnet" if mode=="linnet" else "recruit_meret")
+  var wear=game.Wear.remaining(game,caster,game.item_for(caster))
+  app.preferences.values.combat="map" if mode=="map" else "all"
+  app.make_map();app.show_battle()
+  var wide_size=app.camera.size
+  app.click_tile(game.pos(caster))
+  app.side.get_node("OpenMirrorStaff").pressed.emit()
+  app.click_tile(tile);app.side.get_node("ConfirmMirrorStaff").pressed.emit()
+  var saved=Rules.new(canon.content)
+  assert(saved.load_game(app.save_path)=="battle" and saved.field_decoy==tile)
+  assert(member(saved,caster.id).acted and member(saved,caster.id).weapon_uses[caster.item]==wear-1)
+  assert(not app.pieces.has_node("MirrorDecoy"))
+  var cast_seen=false;var rising=false
+  var deadline=Time.get_ticks_msec()+9000
+  while app.busy and Time.get_ticks_msec()<deadline:
+   await process_frame
+   if app.stage.has_node("MirrorStaffFlash/StaffInvocation"):
+    var actors=app.stage.get_children().filter(func(node):return node is Imported)
+    assert(actors.size()==1 and actors[0].poses.cast.clip==StaffMotion.MIRROR)
+    assert(not app.pieces.has_node("MirrorDecoy"))
+    cast_seen=true
+    if mode=="skip":app.skip_combat=true
+   var reflection=app.pieces.get_node_or_null("MirrorDecoy")
+   if is_instance_valid(reflection) and reflection.scale.y>.12 and reflection.scale.y<.95:
+    assert(observed_seal(app,art.MIRROR_ART,tile))
+    if mode!="map":assert(app.camera.size<wide_size*.5)
+    rising=true
+   if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+  assert(not app.busy and not app.stage.visible and is_equal_approx(app.camera.size,wide_size))
+  assert(cast_seen==(mode!="map") and rising==(mode!="skip"))
+  var standing=app.pieces.get_node("MirrorDecoy")
+  assert(standing.position.is_equal_approx(app.map_position(tile)) and standing.scale.is_equal_approx(Vector3.ONE))
+  var result=JSON.parse_string(JSON.stringify(game.save_data("battle")))
+  if mode=="meret":filmed=result
+  elif mode in ["map","skip"]:assert(result==filmed)
+ await Shutdown.dispose(app)
+ print("PASS: both Charter Mirror gestures plant their feet across all outfits. The map reflection follows the seal and Skip preserves the same saved decoy.")

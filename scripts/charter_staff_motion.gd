@@ -17,7 +17,8 @@ const WARP="CharterStaffOpenTheWay"
 const RECALL="CharterStaffCallHome"
 const LATCH="CharterStaffReleaseLatch"
 const TETHER="CharterStaffDrawIn"
-const EQUIPPED_CASTS={"lantern_staff":LANTERN,"horizon_staff":WARP,"waymark_staff":RECALL,"latch_staff":LATCH,"tether_staff":TETHER}
+const MIRROR="CharterStaffRaiseDecoy"
+const EQUIPPED_CASTS={"lantern_staff":LANTERN,"horizon_staff":WARP,"waymark_staff":RECALL,"latch_staff":LATCH,"tether_staff":TETHER,"mirror_staff":MIRROR}
 const RECOIL="CharterStaffRecoil"
 const CRITICAL_RECOIL="CharterStaffStagger"
 const EVADE="CharterStaffEvasion"
@@ -244,12 +245,33 @@ const LINNET_TETHER=[
  [.92,Vector3(.17,-.077,.155),Vector3(.21,.78,.58),Vector3(.33,.51,-.79),Vector3(-.042,.084,-.068),.65],
  [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
 ]
+const MERET_MIRROR=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.15,Vector3(-.08,-.27,.19),Vector3(-.15,-.31,.93),Vector3(.03,.97,.33),Vector3(.08,-.09,.025),.61],
+ [PREPARED,Vector3(-.12,-.21,.30),Vector3(-.62,.12,.77),Vector3(.03,.98,-.20),Vector3(.11,-.17,.06),.94],
+ [.45,Vector3(-.012,-.166,.365),Vector3(-.02,.61,.79),Vector3(.06,.63,-.78),Vector3(.13,-.09,.015),1.0],
+ [RELEASED,Vector3(.15,-.12,.366),Vector3(.22,.91,.35),Vector3(.29,-.39,.91),Vector3(.135,-.025,-.064),1.0],
+ [.69,Vector3(.163,-.15,.330),Vector3(.30,.91,.26),Vector3(.20,-.33,.92),Vector3(.104,-.015,-.049),.98],
+ [.89,Vector3(.134,-.27,.211),Vector3(.42,.47,.77),Vector3(.37,-.91,.15),Vector3(.06,-.005,-.028),.60],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
+const LINNET_MIRROR=[
+ [0.0,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+ [.15,Vector3(.105,-.09,.22),Vector3(.35,.81,.45),Vector3(.01,.47,-.87),Vector3(-.015,.069,-.024),.58],
+ [PREPARED,Vector3(.237,.145,.205),Vector3(.54,.81,.21),Vector3(-.04,.27,-.96),Vector3(-.12,.19,-.075),.98],
+ [.45,Vector3(.238,.073,.29),Vector3(.64,.49,.58),Vector3(-.13,.71,-.68),Vector3(-.048,.14,-.083),1.0],
+ [RELEASED,Vector3(.17,-.17,.38),Vector3(.60,-.28,.75),Vector3(.19,-.89,-.43),Vector3(.09,.13,-.08),1.0],
+ [.70,Vector3(.107,-.197,.34),Vector3(.48,-.31,.82),Vector3(.07,-.93,-.36),Vector3(.066,.093,-.056),.94],
+ [.89,Vector3(.064,-.29,.216),Vector3(.12,-.39,.91),Vector3(.06,-.85,.47),Vector3(.03,.050,-.02),.57],
+ [FINISH,Vector3.ZERO,Vector3.DOWN,Vector3.LEFT,Vector3.ZERO,0.0],
+]
 const EQUIPPED_GESTURES={
  LANTERN:LANTERNS,
  WARP:{"recruit_meret":MERET_WARP,"recruit_linnet":LINNET_WARP},
  RECALL:{"recruit_meret":MERET_RECALL,"recruit_linnet":LINNET_RECALL},
  LATCH:{"recruit_meret":MERET_LATCH,"recruit_linnet":LINNET_LATCH},
  TETHER:{"recruit_meret":MERET_TETHER,"recruit_linnet":LINNET_TETHER},
+ MIRROR:{"recruit_meret":MERET_MIRROR,"recruit_linnet":LINNET_MIRROR},
 }
 
 # Recoil keys add a hip shift after the hand opening. Meret folds over her

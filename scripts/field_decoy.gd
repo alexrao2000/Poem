@@ -88,9 +88,22 @@ static func figure(parent: Node3D,position: Vector3,catalog) -> Node3D:
  base.mesh=circle;base.material_override=glass;base.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  root.add_child(base);base.position.y=.051
  var signpost=Label3D.new()
+ signpost.name="Caption"
  signpost.text="DECOY";signpost.font_size=26;signpost.pixel_size=.008
  signpost.modulate=TINT;signpost.outline_modulate=Color("233d48");signpost.outline_size=9
  signpost.billboard=BaseMaterial3D.BILLBOARD_ENABLED;signpost.position.y=1.12
  signpost.no_depth_test=true;signpost.render_priority=3
  root.add_child(signpost)
  return root
+
+static func rise(reflection: Node3D) -> Tween:
+ var image: Sprite3D=reflection.get_node("Reflection")
+ var label: Label3D=reflection.get_node("Caption")
+ reflection.scale=Vector3(.68,.08,.68)
+ image.modulate.a=0.0
+ label.hide()
+ var motion=reflection.create_tween().set_parallel(true)
+ motion.tween_property(reflection,"scale",Vector3.ONE,.39).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+ motion.tween_property(image,"modulate:a",.77,.32)
+ motion.tween_callback(label.show).set_delay(.28)
+ return motion

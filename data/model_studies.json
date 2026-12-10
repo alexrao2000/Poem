@@ -706,6 +706,7 @@
       "lantern_staff",
       "discord_staff",
       "rivet_staff",
+      "mirror_staff",
       "tether_staff"
     ],
     "stride": {
@@ -817,6 +818,7 @@
       "lantern_staff",
       "discord_staff",
       "rivet_staff",
+      "mirror_staff",
       "tether_staff"
     ],
     "stride": {
@@ -2234,6 +2236,7 @@
       "lantern_staff",
       "discord_staff",
       "rivet_staff",
+      "mirror_staff",
       "tether_staff"
     ],
     "stride": {
