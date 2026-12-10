@@ -11,6 +11,7 @@ var board=Vector2i(14,10)
 var eye_offset=Vector3.ZERO
 var zoom_goal=16.0
 var home_view: Dictionary
+var company_view: Dictionary
 var motion: Tween
 var dragging=false
 var drag_anchor=Vector3.ZERO
@@ -19,6 +20,7 @@ func configure(value: Camera3D,dimensions: Vector2i):
  stop();camera=value;board=dimensions;zoom_goal=camera.size
  eye_offset=camera.position-Vector3((board.x-1)*.5,0,(board.y-1)*.5)
  home_view=capture_view()
+ company_view={}
 
 static func needs_map_clearance(size: Vector2) -> bool:
  return size.x<maxf(NARROW_MAP_WIDTH,size.y*NARROW_MAP_ASPECT)
@@ -60,6 +62,9 @@ static func board_bounds(view: Camera3D,corners: Array) -> Rect2:
 
 func at_home() -> bool:
  return not home_view.is_empty() and not dragging and (not motion or not motion.is_running()) and capture_view()==home_view
+
+func at_company() -> bool:
+ return not company_view.is_empty() and not dragging and (not motion or not motion.is_running()) and capture_view()==company_view
 
 func stop():
  if motion and motion.is_valid():motion.kill()
@@ -220,7 +225,7 @@ func keep_visible(point: Vector3,occlusion=Rect2()):
  # extra space past one edge to keep the tile clear of the command panel.
  if source!=null and target!=null:camera.position+=source-target
 
-func focus_subjects(subjects: Array,frame: Rect2,preferred_size=0.0):
+func focus_subjects(subjects: Array,frame: Rect2,preferred_size=0.0,duration=.22,as_company=false):
  if subjects.is_empty() or not frame.has_area():return
  stop()
  var before=capture_view()
@@ -234,10 +239,18 @@ func focus_subjects(subjects: Array,frame: Rect2,preferred_size=0.0):
  var destination=ground_at(frame.get_center())
  if source!=null and destination!=null:camera.position+=source-destination
  var after=capture_view()
+ if as_company:
+  # Widely separated detachments can already fill the whole overview.
+  if after.size>=home_view.size*.93:after=home_view
+  company_view=after
+ if duration<=0:
+  apply_return(1.0,after,after)
+  zoom_goal=camera.size
+  return
  apply_return(1.0,before,before)
  zoom_goal=after.size
  motion=camera.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
- motion.tween_method(apply_return.bind(before,after),0.0,1.0,.22)
+ motion.tween_method(apply_return.bind(before,after),0.0,1.0,duration)
 
 func center_ground_point(point: Vector3):
  stop()

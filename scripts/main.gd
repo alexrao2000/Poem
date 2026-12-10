@@ -487,7 +487,11 @@ func map_camera() -> Dictionary:
 
 func refit_home_after_resize():
 	var viewport_size=get_viewport().get_visible_rect().size
-	if map_home_extent!=Vector2.ZERO and viewport_size!=map_home_extent and map_navigation.at_home():map_camera()
+	if map_home_extent==Vector2.ZERO or viewport_size==map_home_extent:return
+	if map_navigation.at_home():map_camera()
+	elif map_navigation.at_company():
+		map_camera()
+		focus_map_company(0.0)
 
 func fit_home_forecast():
 	if not is_instance_valid(forecast_panel) or selected==null or target==null:return
@@ -516,6 +520,20 @@ func focus_map_unit():
 			subjects.append(defender);frame=opening
 	map_navigation.focus_subjects(subjects,frame)
 
+func focus_map_company(duration=.22):
+	var subjects=[]
+	for unit in game.standing_company():
+		var actor=unit_nodes.get(unit.id)
+		if is_instance_valid(actor) and actor.visible:subjects.append(actor)
+	if subjects.is_empty():return
+	var frame=map_navigation.safe_rect().grow(-22)
+	if is_instance_valid(terrain_card) and frame.intersects(terrain_card.get_rect()):
+		var clearance=minf(frame.size.y*.45,terrain_card.get_rect().end.y+20-frame.position.y)
+		frame.position.y+=clearance;frame.size.y-=clearance
+	map_navigation.focus_subjects(subjects,frame,0.0,duration,true)
+	if duration>0:
+		map_navigation.motion.finished.connect(refit_home_after_resize,CONNECT_ONE_SHOT)
+
 func add_field_map():
 	var panel=PanelContainer.new();panel.name="FieldMap";ui.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -539,7 +557,7 @@ func toggle_field_map():
 		ui.remove_child(panel);panel.queue_free();field_map=null
 
 func resize_map_home():
-	if screen=="battle" and not busy and map_navigation.at_home():map_camera()
+	if screen=="battle" and not busy:refit_home_after_resize()
 	elif screen=="editor_reveal_preview" and not busy:map_camera()
 
 func make_map(change_score=true,presentation_sight=null):
@@ -2054,9 +2072,11 @@ func battle_objective_text(presentation_sight=null) -> String:
 func deploy_company():
 	game.start_battle();make_map();show_battle();busy=true;update_side();persist_campaign("battle")
 	if game.info().get("presentation","")=="valley_table":await reveal_valley_battle()
+	elif game.board_size().x*game.board_size().y>=600:focus_map_company(0.0)
 	await announce_chapter()
 	await announce_phase("player")
 	await present_phase_scenes()
+	refit_home_after_resize()
 	busy=false;update_side()
 
 func reveal_valley_battle(follow_home=true):
@@ -2944,6 +2964,7 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 	button_in(commands,"Return to battle",close_battle_menu).grab_focus()
 	var view_row=HBoxContainer.new();view_row.add_theme_constant_override("separation",8);commands.add_child(view_row)
 	var focus=button_in(view_row,"Focus unit [F]",func():close_battle_menu();focus_map_unit());focus.name="FocusMapUnit"
+	var company=button_in(view_row,"Company [Shift+F]",func():close_battle_menu();focus_map_company());company.name="FocusMapCompany"
 	var overview=button_in(view_row,"Overview [Home]",func():close_battle_menu();map_camera());overview.name="MapOverview"
 	var inset=button_in(view_row,("Hide map" if field_map_enabled else "Field map")+" [I]",func():close_battle_menu();toggle_field_map());inset.name="ToggleFieldMap"
 	for command in [focus,overview,inset]:command.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -3238,7 +3259,10 @@ func _input(event):
 		if event.keycode==KEY_V and not event.echo and terrain_card.show_survey:
 			open_battle_atlas("OpenBattleAtlas");get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_HOME:map_camera();get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_F and not event.echo:focus_map_unit();get_viewport().set_input_as_handled();return
+		if event.keycode==KEY_F and not event.echo:
+			if event.shift_pressed:focus_map_company()
+			else:focus_map_unit()
+			get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_I and not event.echo:toggle_field_map();get_viewport().set_input_as_handled();return
 		if event.keycode in [KEY_EQUAL,KEY_PLUS,KEY_MINUS]:
 			var anchor=camera.unproject_position(map_position(cursor_tile)) if cursor_visible else Vector2((ui.size.x-325)*.5,ui.size.y*.5)

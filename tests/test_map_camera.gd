@@ -465,11 +465,62 @@ func verify_lone_objectives(app):
  assert(app.terrain_card.standard.visible and app.terrain_card.standard.text==commander.name+" · Commander")
  print("PASS: the single Crown standard and the scouted Pale Weir commander are reachable from the map without revealing the commander in fog")
 
+func verify_company_framing():
+ var viewport=SubViewport.new()
+ viewport.size=Vector2i(1280,720);viewport.render_target_update_mode=SubViewport.UPDATE_DISABLED
+ root.add_child(viewport)
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-company-framing-%d.json"%Time.get_ticks_usec()
+ viewport.add_child(app);await process_frame
+ app.game=app.game.get_script().new(app.roads_between_campaign().content)
+ app.game.chapter=19
+ app.game.trials.flags.fog=true
+ app.deploy_company()
+ var deadline=Time.get_ticks_msec()+6000
+ while app.busy and Time.get_ticks_msec()<deadline:
+  if app.chapter_card_active:app.chapter_card_skip=true
+  if app.phase_banner_active:app.phase_skip=true
+  if app.screen=="dialogue":app.finish_dialogue()
+  await process_frame
+ assert(app.screen=="battle" and not app.busy)
+ var navigation=app.map_navigation
+ var snapshot=app.game.save_data("battle").duplicate(true)
+ var rng=app.game.rng.state
+ var figures=app.game.standing_company().map(func(unit):return app.unit_nodes[unit.id])
+ var opening=app.camera.size
+ assert(navigation.at_company() and opening<navigation.home_view.size*.75)
+ assert(figures.all(func(figure):return navigation.safe_rect().encloses(figure.screen_bounds(app.camera))))
+
+ viewport.size=Vector2i(720,960)
+ await process_frame
+ assert(navigation.at_company() and app.map_home_extent==Vector2(720,960))
+ var terrain=app.terrain_card.get_rect()
+ assert(figures.all(func(figure):
+  var bounds=figure.screen_bounds(app.camera)
+  return navigation.safe_rect().encloses(bounds) and not terrain.intersects(bounds)))
+ var input=InputEventKey.new();input.pressed=true;input.keycode=KEY_HOME
+ app._input(input)
+ assert(navigation.at_home() and app.camera.size>opening)
+ app.show_battle_menu()
+ assert(app.ui.find_child("FocusMapCompany",true,false).text=="Company [Shift+F]")
+ app.ui.find_child("FocusMapCompany",true,false).pressed.emit()
+ await navigation.motion.finished
+ assert(navigation.at_company() and not navigation.at_home())
+ var manual=app.camera.position+Vector3(1,0,0)
+ app.camera.position=manual
+ viewport.size=Vector2i(1180,780)
+ await process_frame
+ assert(app.camera.position==manual and not navigation.at_company())
+ assert(app.game.save_data("battle")==snapshot and app.game.rng.state==rng)
+ await Shutdown.dispose(app);viewport.queue_free();await process_frame
+ print("PASS: large deployments frame the company, resize within the tactical plates, and switch cleanly between company, Home and manual views")
+
 func run():
  await fitted_map_home()
  await resized_combat_return()
  await visible_combat_zoom()
  await offscreen_combat_zoom()
+ await verify_company_framing()
  var app=load("res://main.tscn").instantiate();app.settings_path="";app.save_path="/private/tmp/poem-map-camera.json"
  root.add_child(app);await process_frame
  verify_transition_palette(app)
