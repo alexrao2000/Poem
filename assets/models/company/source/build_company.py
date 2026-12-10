@@ -636,13 +636,15 @@ def edrin_uniform(art, neck, chest, depth, waist, spine):
             tip=sash(t+side*.029,u+.17,.004)
             lock(art,[stem,belly,tip],.0038,.0017,"Thread",spine,1.06)
 
-def surveyor_mantle(art,neck,chest,depth,spine,cloth="Hood",pin=True,room=0.0):
+def surveyor_mantle(art,neck,chest,depth,spine,cloth="Hood",pin=True,room=0.0,braid=False):
     def fabric(t,a):
         drape=max(0,math.cos(a-.27))
-        fold=.006*math.cos(10*a+8*t)*math.sin(t*math.pi)
-        return Vector((lerp(.068,chest*1.24,t)*math.sin(a),
+        fold=(.014 if braid else .006)*math.cos(10*a+8*t)*math.sin(t*math.pi)
+        shoulder=chest*(1.31 if braid else 1.24)
+        drop=.157 if braid else .102
+        return Vector((lerp(.068,shoulder,t)*math.sin(a),
                        neck.y-(lerp(.066,depth*1.20,t)+fold+room*t*drape)*math.cos(a),
-                       neck.z+.032-t*(.102+.10*drape)+.013*math.sin(a*3)*t))
+                       neck.z+.032-t*(drop+.10*drape)+.013*math.sin(a*3)*t))
     wrap=[]
     for i in range(19):
         t=i/18
@@ -654,6 +656,22 @@ def surveyor_mantle(art,neck,chest,depth,spine,cloth="Hood",pin=True,room=0.0):
             row.append((p,spine(p),(j/60,t),pigment))
         wrap.append(row)
     art.rings(wrap,lambda i,j:"SurveySeam" if i in (15,17) else cloth,reverse=True)
+    if braid:
+        def raised(t,a):
+            lift=Vector((.004*math.sin(a),-.004*math.cos(a),.002))
+            return fabric(t,a)+lift
+        for t in (.78,.945):
+            trim=[]
+            for i in range(73):
+                a=TAU*i/72
+                trim.append(raised(t+.016*math.cos(a*4),a))
+            lock(art,trim,.0026,.0022,"Thread",spine)
+        for side in (-1,1):
+            center=side*1.45
+            for reach,spread in [(.13,.12),(.10,.19)]:
+                points=[raised(.54+rise*reach,center+offset*spread)
+                        for rise,offset in [(-1,0),(0,-1),(1,0),(0,1),(-1,0)]]
+                lock(art,points,.0024,.0019,"Thread",spine)
     if not pin:return
 
     center=fabric(.82,.26)+Vector((0,-.020,0))
@@ -721,7 +739,7 @@ def ceremonial_robes(art,neck,chest,depth,waist,spine,identity):
                  .0020,.0016,"Thread",spine,.95)
 
 def ward_clerk_layers(art,neck,chest,depth,spine,herald):
-    surveyor_mantle(art,neck,chest,depth,spine,"Mantle",herald)
+    surveyor_mantle(art,neck,chest,depth,spine,"Mantle",herald,.018 if not herald else 0.0,braid=not herald)
     collar=[((0,neck.y-.006,neck.z+z),w,d) for z,w,d in
             [(-.043,.080,.075),(-.031,.082,.075),(.008,.074,.066),
              (.043,.073,.065),(.057,.078,.069)]]
@@ -734,18 +752,25 @@ def ward_clerk_layers(art,neck,chest,depth,spine,herald):
                  .012,.003,"Thread",spine,.93)
         return
     for side in (-1,1):
-        x=chest*.52*side
+        x=chest*.49*side
         z=neck.z-.340+.027*side
-        y=-depth*1.09
+        y=-depth*1.32
         tube(art,[((x,y,z+offset),w,d) for offset,w,d in
-                  [(-.083,.047,.029),(-.068,.056,.036),(.033,.050,.037),(.042,.046,.034)]],
+                  [(-.092,.052,.026),(-.071,.061,.034),(.032,.058,.036),(.044,.052,.031)]],
              lambda i,j:"Thread" if i==2 else "Leather",spine,sides=18)
         for j in range(3):
-            letter=x+(.017*j-.018)
-            tube(art,[((letter,y-.013,z+h),.012,.004) for h in (.030,.068+j*.008)],
+            letter=x+(.022*j-.022)
+            tube(art,[((letter,y-.014,z+h),.013,.004) for h in (.030,.072+j*.009)],
                  "Linen",spine,sides=10)
-        lock(art,[(x-.039,y-.039,z+.018),(x,y-.047,z+.001),(x+.039,y-.039,z+.018)],
-             .011,.003,"Trim",spine)
+        lock(art,[(x-.052,y-.033,z+.020),(x,y-.041,z+.002),(x+.052,y-.033,z+.020)],
+             .012,.003,"Trim",spine)
+        lock(art,[(x-.044,y-.035,z-.053),(x,y-.040,z-.068),(x+.044,y-.035,z-.053)],
+             .0027,.0024,"Thread",spine)
+        clasp=Vector((x,y-.043,z+.009))
+        lock(art,[clasp,clasp+Vector((-.001,0,-.042))],.0048,.0031,"Thread",spine)
+        tube(art,[(clasp+Vector((0,.006,zoff)),width,depth) for zoff,width,depth in
+                  [(-.010,.006,.006),(0,.014,.009),(.010,.006,.006)]],
+             "ScarfStripe",spine,sides=16)
 
 def picket_fur(art,neck,chest,depth,spine):
     surveyor_mantle(art,neck,chest,depth,spine,"Trim",False)
@@ -1753,6 +1778,7 @@ def make_outfit(bone,entry,gender):
             if identity=="recruit_arden":return "Leather" if i>=8 else "Quilt"
             if identity in {"recruit_tem","recruit_linnet"}:return "Linen"
             if identity=="recruit_sable" and i in (5, 6, 7):return "Linen"
+            if identity=="olt" and i in (8,9):return "Thread" if i==9 else "Trim"
             if i==4:return "Cloth" if identity=="recruit_jory" else "Trim"
             if i>5 and exposed:return "Skin"
             return "Quilt" if i<4 and "quilt" in entry else "Cloth"
@@ -1858,7 +1884,7 @@ def make_outfit(bone,entry,gender):
         linnet_reader_layers(art,neck,chest,depth,waist,spine)
     elif identity=="recruit_arden":
         arden_padded_jack(art,neck,waist,torso,spine)
-    else:
+    elif identity!="olt":
         tube(art,[((0,neck.y,neck.z-.022),.075,.070),
                   ((0,neck.y,neck.z+.006),.067,.062),
                   ((0,neck.y+.006,neck.z+collar_height),.060,.054),
@@ -2343,6 +2369,7 @@ def generate(entry):
     if identity=="recruit_arden":palette.update({"Hair":"594034","Cloth":"865044","Quilt":"586784","Leather":"5d3d35","SashSeam":"ad7f62"})
     if identity=="recruit_jory":palette.update({"Cloth":"354761","Trim":"bd8c37","Leather":"624432"})
     if identity=="cale":palette["SurveySeam"]="414531"
+    if identity=="olt":palette.update({"Cloth":"704153","Trim":"535c71","Mantle":"67748a","SurveySeam":"515d74","Thread":"baa074","Leather":"593d35","ScarfStripe":"95473e"})
     if identity=="ash":palette["SurveySeam"]="633857"
     if identity=="imperial_arcanist":palette.update({"Hood":"523a53","SurveySeam":"744e68","Thread":"c79d6d"})
     if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f"})

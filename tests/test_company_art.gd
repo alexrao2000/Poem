@@ -62,7 +62,9 @@ func run():
   var unit=samples[commander.job].duplicate(true)
   unit.name=title;unit.boss=true;unit.id="commander_"+commander.id
   await inspect(app,unit,commander.id,false)
- assert(looks_seen.size()==53 and Company.cache.size()<=Company.CAPACITY)
+ var olt=samples.Arcanist.merged({"name":"Quartermaster Olt","boss":true,"id":"enemy_0","item":"thunder"},true)
+ await inspect(app,olt,"olt",false)
+ assert(looks_seen.size()==54 and Company.cache.size()<=Company.CAPACITY)
  assert(finished_surfaces>400 and painted_hair>=80 and shaded_ears>=100 and Company.finishes.size()<=14)
  assert(app.game.save_data("camp")==progress and app.game.rng.state==rng)
  app.preferences.values.character_models="current"
@@ -70,7 +72,7 @@ func run():
  assert(not plain is Imported,"The existing presentation choice remains available")
  plain.queue_free()
  await Shutdown.dispose(app)
- print("PASS: 32 recruits, ",gifts," promotions, 8 class enemies, 12 commanders, ",phases," posed weapon and skin samples, ",adjusted," checked motion phases, ",finished_surfaces," finished surfaces including ",painted_hair," hair bindings, ",shaded_ears," consistent ear materials, private blink and fallback")
+ print("PASS: 32 recruits, ",gifts," promotions, 8 class enemies, 13 commanders, ",phases," posed weapon and skin samples, ",adjusted," checked motion phases, ",finished_surfaces," finished surfaces including ",painted_hair," hair bindings, ",shaded_ears," consistent ear materials, private blink and fallback")
  quit()
 
 func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
@@ -111,6 +113,15 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  if id in ["recruit_tem","recruit_arden"] and unit.get("promotion","").is_empty():
   assert(not layer.identity.cloak.anchor.visible,"The fitted base outfit supplies the visible shoulder layers")
   if is_instance_valid(layer.identity.mantle):assert(not layer.identity.mantle.anchor.visible)
+ if id=="olt":
+  assert(not layer.identity.cloak.anchor.visible)
+  if is_instance_valid(layer.identity.mantle):assert(not layer.identity.mantle.anchor.visible)
+  var costume=rig.get_node("CompanyCostume")
+  var materials=range(costume.mesh.get_surface_count()).map(func(slot):return costume.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert("Mantle" in materials and "Thread" in materials and "Linen" in materials)
+  for key in ["cast","cast_recover","down"]:
+   await actor.pose(key,.01).finished
+   assert(actor.socket_position("gaze").is_finite() and costume.visible and costume.skin!=null)
  var appearances=rig.get_children().filter(func(part):return part is MeshInstance3D and part.visible)
  assert(appearances.size()>=1)
  var skin_materials=[]

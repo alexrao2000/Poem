@@ -134,6 +134,9 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
   var fittings=rig.get_node_or_null("PortraitCostume")
   if fittings!=null:fittings.hide()
+ if id=="olt":
+  identity.cloak.anchor.hide()
+  if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
  if id in ["dame_vey","edrin","pell","brann","renn","kest","mal","flint","regent_guard"]:rig.get_node("KnightCuirass").hide()
  if id in ["dame_vey","mal"]:rig.get_node("KnightFauld").hide()
  if id=="recruit_jory" and unit.job=="Rider" and str(unit.get("promotion","")).is_empty() and is_instance_valid(identity.armor):
