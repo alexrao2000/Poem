@@ -1875,7 +1875,7 @@
           "arrival_phase": "enemy"
         }
       ],
-      "tactical_brief": "Hold the western exit for six enemy phases. One signed recall can stop the South road patrol before enemy phase three or the Ravine patrol before phase four. The ravine camp can keep a copy of the embassy order. With Courier objectives enabled, the lower switchbacks and the east ridge both lead to the receiving station.",
+      "tactical_brief": "Hold the western exit for six enemy phases. One signed recall can stop the South road patrol before enemy phase three or the Ravine patrol before phase four. Recovering the harbor flour opens the Flour cart track under Positions. Its last two slots start near the ravine post. The ravine camp can keep a copy of the embassy order. With Courier objectives enabled, the lower switchbacks and the east ridge both lead to the receiving station.",
       "fog_enabled": true,
       "dispatch": {"name": "embassy packet", "destination": [20, 14]},
       "ridges": [[16, 11], [17, 11], [18, 11], [16, 10]],

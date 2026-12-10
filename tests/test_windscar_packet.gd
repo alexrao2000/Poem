@@ -82,6 +82,53 @@ func check_road_camp(game,story: Dictionary,scenery):
  assert(saved.living("enemy").any(func(enemy):return enemy.name=="Switchback outrider" and saved.pos(enemy)==Vector2i(27,12)))
  field.queue_free()
 
+func check_flour_track(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"harbor_sling_bridge",Rules.DEFAULT_COMBAT_SEED))
+ var freight=game.Outcomes.token(5,"bonded_freight")
+ var cargo=Vector2i(24,16)
+ var dax=unit(game,"dax")
+ assert(game.move_unit(dax,cargo) and game.wait_unit(dax))
+ var stop=game.pending_site_scenes()[0]
+ assert(stop.id=="bonded_freight" and freight not in game.story_seen)
+ game.complete_site_scene(stop)
+ assert(freight in game.story_seen)
+ game.advance_chapter()
+ assert(game.chapter==6 and game.forward_approach(game.info(),game.story_seen).name=="Flour cart track")
+ var lines=game.Outcomes.lines(edition.story,6,"opening",game.story_seen)
+ assert(lines.any(func(line):return "reach the ravine post" in line.text))
+ game.story_seen.erase(freight)
+ assert(game.forward_approach(game.info(),game.story_seen).is_empty())
+ assert(game.Outcomes.lines(edition.story,6,"opening",game.story_seen).any(func(line):return "count their bread" in line.text))
+
+ assert(Debug.start(game,"windscar_flour_track",Rules.DEFAULT_COMBAT_SEED))
+ var stay=Rules.new(edition.content)
+ assert(stay.import_code(game.export_code("camp"))=="camp")
+ assert(stay.deployment_tiles()==stay.info().deployment_positions)
+ stay.start_battle()
+ var recall_tile=Vector2i(6,10)
+ assert(not stay.Fog.known(stay,recall_tile) and not stay.reachable(unit(stay,"bram")).has(recall_tile))
+
+ game.forward_deployment=true
+ game.start_battle()
+ assert(game.deployment_approach().name=="Flour cart track")
+ assert(game.at(Vector2i(5,11)).id=="sera" and game.at(Vector2i(6,11)).id=="bram")
+ assert(game.pos(unit(game,"lyra"))==stay.pos(unit(stay,"lyra")))
+ assert(game.Fog.known(game,recall_tile) and game.reachable(unit(game,"bram"))[recall_tile]==2)
+ var bram=unit(game,"bram")
+ assert(game.move_unit(bram,recall_tile) and game.wait_unit(bram))
+ var order=game.pending_site_scenes()[0]
+ assert(order.id=="ravine_recall" and game.complete_site_scene(order).intercepted=="Ravine patrol")
+ var saved=Rules.new(edition.content)
+ assert(saved.import_code(game.export_code("battle"))=="battle" and saved.deployment_approach().name=="Flour cart track")
+ assert(saved.pos(unit(saved,"bram"))==recall_tile)
+ assert(saved.enemy_waves.map(func(wave):return wave.unit.name).has("South road patrol"))
+ assert(not saved.enemy_waves.any(func(wave):return wave.unit.name=="Ravine patrol"))
+ assert(saved.rewind.use(saved) and saved.pos(unit(saved,"bram"))==Vector2i(6,11) and saved.unread_site_scene(order))
+ game.turn=7;assert(game.finish_chapter() and game.chapter==7)
+ assert(game.forward_approach(game.info(),game.story_seen).name=="Cistern stair")
+ print("PASS: claiming the Glass Harbor flour earns an optional split deployment. Its scout can spend the recall on turn one, pass the warning to Old Aqueduct and restore the original phase.")
+
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
  assert(draft.playtest_problem().is_empty())
@@ -121,6 +168,7 @@ func run():
  assert(Vector2(station.position.x,station.position.z).distance_to(Vector2(destination))<.5)
  assert(field.get_node("DispatchOffice").position.z<game.objective_position().y)
  check_road_camp(game,edition.story,scenery)
+ check_flour_track(edition)
  check_recall(Rules.new(edition.content),edition.story,false)
  check_recall(Rules.new(),JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")),true)
  field.queue_free();await process_frame

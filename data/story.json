@@ -602,7 +602,7 @@
           {"speaker": "dax", "expression": "reassuring", "text": "I gave the porters the tide book. The first boat is putting in without paying twice.", "when_absent": [{"speaker": "lyra", "text": "The porters have the tide book. Leave the coffer open for the first crew to put in."}]}
         ]},
         {"at": "closing", "event": "bonded_freight", "seen": true, "lines": [
-          {"speaker": "dax", "expression": "reassuring", "text": "The road camp took the marked barrels. The families get their flour back when they reach Windscar.", "when_absent": [{"speaker": "lyra", "text": "The flour is already on the road. Take the harbor receipts with us to Windscar."}]}
+          {"speaker": "dax", "expression": "reassuring", "text": "The carters took the marked barrels. They know an old track into Windscar, too narrow for a company. Ask about it when you see the empty carts.", "when_absent": [{"speaker": "lyra", "text": "The flour is already on the road. The carters say we can follow their old track when the empty carts come back."}]}
         ]}
       ],
       "closing": [
@@ -727,8 +727,12 @@
         }
       ],
       "outcomes": [
-        {"at": "opening", "chapter": "chapter_06", "event": "bonded_freight", "seen": true, "lines": [
-          {"speaker": "una", "expression": "reassuring", "text": "The harbor flour arrived this morning. The road camp fed the interpreters and the families who showed them through the pass.", "when_absent": [{"speaker": "lyra", "text": "The harbor flour made it to the road camp. The families there are looking after the interpreters."}]}
+        {"at": "opening", "chapter": "chapter_06", "event": "bonded_freight", "seen": true, "approach": {"name": "Flour cart track", "positions": [[5, 11], [6, 11]]}, "lines": [
+          {"speaker": "una", "expression": "reassuring", "text": "The harbor flour arrived this morning. The road camp fed the interpreters and the families who showed them through the pass.", "when_absent": [{"speaker": "lyra", "text": "The harbor flour made it to the road camp. The families there are looking after the interpreters."}]},
+          {"speaker": "narrator", "text": "The carter braces her empty wagon across a rut. Two people can pass behind it and reach the ravine post before Kest’s men come up from the south."}
+        ]},
+        {"at": "opening", "chapter": "chapter_06", "event": "bonded_freight", "seen": false, "lines": [
+          {"speaker": "narrator", "text": "The guides count their bread out for the interpreters. A carter asks them how long the grain can last. The youngest guide unties his sack and adds it to the pile."}
         ]},
         {"at": "closing", "event": "@dispatch", "seen": true, "lines": [
           {"speaker": "silas", "expression": "reflective", "text": "I sent the signed order along the low road. The courier left the names on the outside of the packet so every village could see whom it was carrying.", "when_absent": [{"speaker": "lyra", "text": "The receiving station has the signed orders. Tell the next rider to read the names at every village on the road."}]}

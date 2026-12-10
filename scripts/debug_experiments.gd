@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const CARTERS_COMPANY=["lyra","oren","sera","ivo","recruit_sable","recruit_meret"]
+const FLOUR_TRACK_COMPANY=["lyra","oren","ivo","una","sera","bram"]
 const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"recruit_sable":Vector2i(19,7),
  "recruit_tem":Vector2i(35,8),"recruit_arden":Vector2i(39,13),"recruit_linnet":Vector2i(25,21)}
 const COUNCIL_FERRY_COMPANY={"lyra":Vector2i(27,21),"recruit_jory":Vector2i(29,21),"recruit_sable":Vector2i(28,21),"recruit_linnet":Vector2i(30,16)}
@@ -238,6 +239,7 @@ const SETUPS=[
  {"id":"cinderford_smite","title":"Across the ferry cut","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["smite","tactical_rewind"],"rules":"Oren and Sera have reached a narrow stretch of the ferry cut. The Ropewalk bow watches the far bank.","steps":"Select Oren, choose Assist an ally, then preview Smite on Sera. After confirming the landing, select Sera and shoot the Ropewalk bow two tiles east. Recall the phase to restore the crossing and the shot."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"windscar_road_camp","title":"The guides’ copy","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","high_ground"],"rules":"Lyra has reached the guides’ camp below the ridge. The Ravine patrol and Switchback outrider arrive at the end of this player phase.","steps":"Have Lyra wait at the camp to recover a tonic and leave a copy of the order. Keep Sera outside the arriving patrol’s reach or cover the southern approach with Bram."},
+ {"id":"windscar_flour_track","title":"The road the carters kept","chapter":6,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","tactical_rewind"],"rules":"The Glass Harbor flour reached the road camp. The carters can take the last two deployment slots up a narrow track near the ravine recall post.","steps":"Open Positions, choose Flour cart track and deploy. Move Bram one tile north to the ravine post and spend Kest’s recall there. Watch for the South road patrol on enemy phase three."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
  {"id":"hallow_attendance_roll","title":"What the roll leaves out","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","tactical_rewind"],"rules":"Rook is at the gallery wicket and Esme is one tile from the attendance roll. Opening the wicket early alerts the Tithe guard.","steps":"Have Rook wait at the wicket, bring Sera through, and have Esme read the roll. Recall before ending the phase to close the wicket again, or end the phase to see the guard assemble."},
  {"id":"outer_harbor_coffer","title":"The tide book at Glass Harbor","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure"],"rules":"Nell has reached the outer pier beside the cargo coffer. The crane watch guards the approach with a Longbow. Sera holds the far end of the crosswalk.","steps":"Pick the cargo coffer with Nell, or steal the crane watch’s key first. Examine the longbow’s three-tile reach on the approach."},
@@ -973,6 +975,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="windscar_road_camp":
    if level.map.size()!=20 or level.map[0].length()!=30:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="embassy_road_camp" and site.get("refill_tonics",false)):return false
+ if id=="windscar_flour_track":
+  var level=game.content.chapters[setup.chapter]
+  var freight=game.Outcomes.token(setup.chapter-1,"bonded_freight")
+  if level.place!="Windscar Pass" or level.deployment!=FLOUR_TRACK_COMPANY.size():return false
+  if not FLOUR_TRACK_COMPANY.all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
+  var approach=game.forward_approach(level,[freight])
+  if approach.is_empty() or approach.positions.map(game.Winch.point)!=[Vector2i(5,11),Vector2i(6,11)]:return false
  if id in ["hallow_granary_screen","hallow_attendance_roll"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Hallow Abbey" or level.map.size()!=19 or level.map[0].length()!=26 or level.deployment<4 or game.recruit_templates.get("esme",{}).get("join",99)>setup.chapter:return false
@@ -1144,6 +1153,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="archive_readers_stair":
   game.deployed=["lyra","recruit_sable","recruit_arden","recruit_linnet","nell","recruit_tem"]
   game.story_seen.append(game.Outcomes.token(game.chapter-1,"procession_reader"))
+  return game.set_formation_order(game.deployed)
+ if id=="windscar_flour_track":
+  game.deployed.assign(FLOUR_TRACK_COMPANY)
+  game.story_seen.append(game.Outcomes.token(game.chapter-1,"bonded_freight"))
   return game.set_formation_order(game.deployed)
  if id=="bent_carters_yard":
   game.deployed.assign(CARTERS_COMPANY)
