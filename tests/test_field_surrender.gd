@@ -179,6 +179,17 @@ func check_commands(content):
  assert(terms_scroll.get_global_rect().encloses(pass_button.get_global_rect()))
  assert(terms_scroll.get_global_rect().encloses(impound.get_global_rect()))
  root.size=previous_size;root.content_scale_size=previous_scale
+ impound.pressed.emit()
+ while app.busy:await process_frame
+ var victory=app.game
+ var olt=victory.at(Vector2i(12,5))
+ victory.combat(victory.at(Vector2i(13,5)),olt)
+ assert(victory.result()=="victory")
+ var before=victory.save_data("battle").duplicate(true)
+ app.show_battle_result("victory")
+ var lines=app.ui.find_children("*","Label",true,false).map(func(label):return label.text)
+ assert("Surrendered arms · Granary surgeon" in lines and "For the convoy · Vesper staff" in lines)
+ assert(victory.save_data("battle")==before)
  await preload("helpers/game_shutdown.gd").dispose(app)
  await process_frame
 

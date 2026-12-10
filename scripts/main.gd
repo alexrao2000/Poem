@@ -5906,63 +5906,92 @@ func show_march_fork():
 		if road==0:first=depart
 	first.grab_focus()
 
-func show_battle_result(outcome: String):
-	screen="result";reset_ui()
-	var frame=menu_panel(1000)
-	var v=scrolling_column(frame)
-	if outcome=="victory":
-		label_in(v,"CHAPTER COMPLETE",18,GOLD);label_in(v,game.info().title,38)
-		label_in(v,game.info().outro,24)
-		for site in game.Civilians.detained(game):
-			label_in(v,"%s remains in %s."%[site.escort.name,site.escort.holding.name],18,GOLD)
-		if game.Fog.relay_ready(game):label_in(v,"Signal relay complete",18,GOLD).name="SignalRelayComplete"
-		var gear=game.GearDrops.field_rewards(game)
+func draw_victory_record(panel: VBoxContainer):
+	var level=game.info()
+	var banner=PanelContainer.new();banner.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,20,12));panel.add_child(banner)
+	var heading=VBoxContainer.new();heading.add_theme_constant_override("separation",4);banner.add_child(heading)
+	var chapter_label=label_in(heading,"Chapter %02d Complete"%(game.chapter+1),20,InterfaceSkin.GOLD)
+	chapter_label.add_theme_font_override("font",InterfaceSkin.small_caps())
+	label_in(heading,level.title,38,InterfaceSkin.LIGHT)
+	var turns=game.standard_hold_turn if game.standard_hold_turn>0 else game.turn
+	if level.objective=="defend":turns=mini(turns,int(level.turn_limit))
+	var turn_count="%d %s"%[turns,"turn" if turns==1 else "turns"]
+	var allies=game.standing_company().size()
+	var defeated=game.units.filter(func(unit):return unit.team=="enemy" and unit.hp<=0).size()
+	var company_count="%d evacuated"%game.evacuated.size() if game.Evac.completed(game) else "%d %s standing"%[allies,"ally" if allies==1 else "allies"]
+	label_in(heading,"%s  ·  %s  ·  %d %s defeated"%[turn_count,company_count,defeated,"foe" if defeated==1 else "foes"],18,InterfaceSkin.LIGHT)
+	var outro=label_in(panel,level.outro,24)
+	outro.add_theme_font_override("font",InterfaceSkin.reading_font())
+
+	var detained=game.Civilians.detained(game)
+	var relay=game.Fog.relay_ready(game)
+	var gear=game.GearDrops.field_rewards(game)
+	var experience=game.victory_experience() if campaign_preview.get("return","") not in ["chapter","route"] else 0
+	if not detained.is_empty() or relay or not gear.is_empty() or experience>0 or not game.surrenders.is_empty():
+		var outcomes=VBoxContainer.new();outcomes.add_theme_constant_override("separation",4);panel.add_child(outcomes)
+		var record=label_in(outcomes,"Battlefield outcomes",20,GOLD)
+		record.add_theme_font_override("font",InterfaceSkin.small_caps())
+		for site in detained:
+			label_in(outcomes,"%s remains in %s."%[site.escort.name,site.escort.holding.name],18,Color("783f39"))
+		if relay:label_in(outcomes,"Signal relay complete",18,GOLD).name="SignalRelayComplete"
 		if not gear.is_empty():
 			var names=gear.map(func(copy):return game.Supply.item_label(game,copy))
-			label_in(v,"Recovered for the convoy · "+", ".join(names),18,GOLD).name="RecoveredEnemyGear"
-		var turns=game.standard_hold_turn if game.standard_hold_turn>0 else game.turn
-		if game.info().objective=="defend":turns=mini(turns,int(game.info().turn_limit))
-		var turn_count="%d %s"%[turns,"turn" if turns==1 else "turns"]
-		var allies=game.standing_company().size()
-		var defeated=game.units.filter(func(u):return u.team=="enemy" and u.hp<=0).size()
-		var company_count="%d evacuated"%game.evacuated.size() if game.Evac.completed(game) else "%d %s standing"%[allies,"ally" if allies==1 else "allies"]
-		label_in(v,"%s  ·  %s  ·  %d %s defeated"%[turn_count,company_count,defeated,"foe" if defeated==1 else "foes"],18,GOLD)
-		if campaign_preview.get("return","") not in ["chapter","route"]:
-			var experience=game.victory_experience()
-			if experience>0:label_in(v,"Camp experience earned · %d XP"%experience,18,GOLD).name="CampExperienceAward"
-		if not game.surrenders.is_empty():
-			var recovered=[]
-			for receipt in game.surrenders.values():
-				if receipt.has("kit"):recovered.append(game.Supply.item_label(game,receipt.kit))
-			label_in(v,"Surrendered alive · %d"%game.surrenders.size(),18,GOLD)
-			if not recovered.is_empty():label_in(v,"For the convoy · "+", ".join(recovered),16)
-		var summary=GridContainer.new();summary.columns=2;summary.add_theme_constant_override("h_separation",24);summary.add_theme_constant_override("v_separation",8);v.add_child(summary)
-		var next_chapter=game.chapter+1
-		for unit in game.units+game.evacuated:
-			if unit.team!="player" or game.Paper.is_runner(unit):continue
-			var row=HBoxContainer.new();row.size_flags_horizontal=Control.SIZE_EXPAND_FILL;summary.add_child(row)
-			var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(unit);portrait.custom_minimum_size=Vector2(55,55);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(portrait)
-			var downed=game.DeathDoor.downed(unit)
-			var lost=unit.hp<=0 and not downed and game.permadeath
-			var status="Rescued after battle" if downed else "With the company at victory"
-			if not downed and next_chapter<game.content.chapters.size():status="Ready for the next march"
-			if unit.hp<=0 and not downed:status="Fallen — permanently lost" if lost else "Recovering at camp"
-			if unit.has("escaped_via"):status="Carried to safety" if downed else "Evacuated safely"
-			if not lost and next_chapter<game.content.chapters.size():
-				var condition=game.trials.deployment_condition(game,unit,next_chapter)
-				if condition.recovering:
-					var recovery="Next deployment · %d HP, %d tonic"%[condition.hp,condition.tonics]
-					status=status+"\n"+recovery if downed or unit.has("escaped_via") else recovery
-			if unit.has("left_behind"):status="Left behind\n"+status
-			label_in(row,"%s · Lv %d\n%s"%[unit.name,unit.level,status],16).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			label_in(outcomes,"Recovered for the convoy · "+", ".join(names),18,GOLD).name="RecoveredEnemyGear"
+		if experience>0:label_in(outcomes,"Camp experience earned · %d XP"%experience,18,GOLD).name="CampExperienceAward"
+		for id in game.surrenders:
+			var receipt=game.surrenders[id]
+			var truce=receipt.terms==game.Surrender.TRUCE
+			var foe=level.enemies[0] if truce else game.Surrender.authored_enemy(level,id)
+			var foe_name: String=foe.get("name","").strip_edges()
+			if foe_name.is_empty():foe_name=foe.get("job","Soldier")
+			var terms="Ceasefire" if truce else "Safe conduct" if receipt.terms==game.Surrender.PASS else "Surrendered arms"
+			label_in(outcomes,terms+" · "+foe_name,18,GOLD)
+			if receipt.has("kit"):
+				var kit=receipt.kit
+				var item=game.Supply.stock_item(game,kit.id)
+				weapon_label(outcomes,item.get("kind",""),"For the convoy · "+game.Supply.item_label(game,kit),17,kit.id)
+
+	panel.add_child(InterfaceSkin.Divider.new())
+	var company=label_in(panel,"Company at victory",20,GOLD)
+	company.add_theme_font_override("font",InterfaceSkin.small_caps())
+	var summary=GridContainer.new();summary.columns=2
+	summary.add_theme_constant_override("h_separation",24);summary.add_theme_constant_override("v_separation",8)
+	panel.add_child(summary)
+	var next_chapter=game.chapter+1
+	for unit in game.units+game.evacuated:
+		if unit.team!="player" or game.Paper.is_runner(unit):continue
+		var row=HBoxContainer.new();row.size_flags_horizontal=Control.SIZE_EXPAND_FILL;summary.add_child(row)
+		var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(unit);portrait.custom_minimum_size=Vector2(55,55)
+		portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;row.add_child(portrait)
+		var downed=game.DeathDoor.downed(unit)
+		var lost=unit.hp<=0 and not downed and game.permadeath
+		var status="Rescued after battle" if downed else "With the company at victory"
+		if not downed and next_chapter<game.content.chapters.size():status="Ready for the next march"
+		if unit.hp<=0 and not downed:status="Fallen — permanently lost" if lost else "Recovering at camp"
+		if unit.has("escaped_via"):status="Carried to safety" if downed else "Evacuated safely"
+		if not lost and next_chapter<game.content.chapters.size():
+			var condition=game.trials.deployment_condition(game,unit,next_chapter)
+			if condition.recovering:
+				var recovery="Next deployment · %d HP, %d tonic"%[condition.hp,condition.tonics]
+				status=status+"\n"+recovery if downed or unit.has("escaped_via") else recovery
+		if unit.has("left_behind"):status="Left behind\n"+status
+		var ink=Color("783f39") if lost or unit.has("left_behind") else GOLD if unit.hp<=0 else Color("443e36")
+		label_in(row,"%s · Lv %d\n%s"%[unit.name,unit.level,status],16,ink).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+
+func show_battle_result(outcome: String):
+	screen="result";reset_ui()
+	var frame=menu_panel(1000,false,690.0 if outcome=="victory" else INF)
+	var v=scrolling_column(frame)
+	if outcome=="victory":
+		draw_victory_record(v)
 		var single_battle=campaign_preview.get("return","")=="chapter"
-		button_in(frame,"Return to editor" if single_battle else "Continue the chronicle",func():
+		InterfaceSkin.primary(button_in(frame,"Return to editor" if single_battle else "Continue the chronicle",func():
 			if not action_save_ready():return
 			var onward=func():
 				if single_battle or campaign_preview.get("return","")=="route":close_campaign_preview();return
 				if game.Forks.offered(game):show_march_fork()
 				else:finish_march()
-			show_dialogue(chapter_dialogue(game.chapter,"closing"),onward,"closing"))
+			show_dialogue(chapter_dialogue(game.chapter,"closing"),onward,"closing")))
 	else:
 		label_in(v,"THE STANDARD FALLS",38,GOLD)
 		if game.Withdrawal.lost(game):label_in(v,"The commander escaped through "+game.Withdrawal.order(game).name+".",24).name="DefeatCommanderEscaped"
