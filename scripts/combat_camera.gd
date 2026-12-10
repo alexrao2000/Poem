@@ -229,16 +229,21 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  for subject in subjects:
   if is_instance_valid(subject) and subject.has_method("camera_padding_for"):padding=maxf(padding,subject.camera_padding_for(phase))
  frame.anchor=frame.focus+(frame.anchor-frame.focus)*padding
- var sighted_archer=false
- if weapon=="bow" or (ranged and phase=="wide"):
-  sighted_archer=company_fighter_at(attacker,"recruit_tem","bow")!=null
- if (weapon=="bow" and phase in ["windup","release","impact"]) or (sighted_archer and phase=="wide"):
+ var bow_entry=ranged and phase=="wide" and archers_in_scene and subjects.any(func(subject):
+  return is_instance_valid(subject) and subject.visible and subject.get("kind")=="bow" and subject.position.is_equal_approx(attacker))
+ if (weapon=="bow" and phase in ["windup","release","impact"]) or bow_entry:
+  var sighted_archer=company_fighter_at(attacker,"recruit_tem","bow")!=null
   var archer_on_left=defender.x>=attacker.x
   var along=1.0 if archer_on_left else -1.0
   var lane=attacker.distance_to(defender)
-  var center=.37 if phase=="windup" else .54 if phase=="release" else .61
   var radius=maxf(6.65 if mounted else 5.95,lane*(1.17 if phase!="impact" else 1.12))
-  var angle=.78 if phase=="windup" else .63
+  # Begin on the archer's side, then open the lane as the arrow leaves.
+  var center=.61
+  var angle=.22
+  match phase:
+   "wide":center=.42;angle=-.44
+   "windup":center=.32;angle=-.56
+   "release":center=.51;angle=-.16
   if sighted_archer:
    if critical and phase=="windup":
     var detail=attacker+Vector3(along*.13,.98,0)

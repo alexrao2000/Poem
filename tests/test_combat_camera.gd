@@ -394,6 +394,10 @@ func verify_bow_orbits():
          assert(clearance>24.0,"Archery framing reserves both body silhouettes during the full orbit")
          minimum=minf(minimum,clearance)
        samples+=1
+      if phase=="windup" and pair[2]=="bow":
+       var shooter_height=view.unproject_position(pair[0].position).y-view.unproject_position(pair[0].position+Vector3.UP*1.8).y
+       var target_height=view.unproject_position(pair[1].position).y-view.unproject_position(pair[1].position+Vector3.UP*1.8).y
+       assert(shooter_height>target_height*1.15,"The ordinary draw favors the archer while keeping the target in the lane")
     for pair in [[left,right],[right,left]]:
      var receiver: Node3D=pair[1]
      var shot=director.shot(pair[0].position,receiver.position,"release",true,mounted,.32,"bow")
