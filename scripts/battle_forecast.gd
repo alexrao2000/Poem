@@ -86,12 +86,13 @@ class OrderStrip extends Control:
    if i<planned.size()-1:
     var arrow=text_node("→",Color("685b43"));arrow.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;arrows.append(arrow)
   resized.connect(arrange);arrange()
- func ordinary_hit_fall(a: Dictionary,b: Dictionary,attack: Dictionary,counter: Dictionary) -> String:
+ func ordinary_hit_fall(a: Dictionary,b: Dictionary,attack: Dictionary,counter: Dictionary) -> Dictionary:
   var hp={a.id:int(a.hp)-int(attack.get("art_cost",0)),b.id:int(b.hp)}
   var protected={a.id:counter.get("first_guard",false),b.id:attack.get("first_guard",false)}
   var wards={a.id:counter.get("last_ward",false),b.id:attack.get("last_ward",false)}
   var lead_struck=false
-  for actor in order:
+  for index in order.size():
+   var actor=order[index]
    var target=a.id if actor==b.id else b.id
    var form=attack if actor==a.id else counter if actor==b.id else attack.support
    var cost=int(form.get("cast_cost",0))
@@ -104,8 +105,14 @@ class OrderStrip extends Control:
    if wards[target] and hp[target]>1 and int(form.damage)>=hp[target]:
     wards[target]=false;hp[target]=1
    else:hp[target]-=int(form.damage)
-   if hp[target]<=0:return target
-  return ""
+   if hp[target]<=0:return {"target":target,"strike":index+1}
+  return {}
+ func mark_deciding_strike(number: int):
+  var chip=chips[number-1]
+  var style=chip.get_theme_stylebox("normal") as StyleBoxFlat
+  style.border_color=Color("f1d38c")
+  style.set_border_width_all(2)
+  chip.add_theme_color_override("font_color",Color("ffe6ac"))
  func arrange():
   if caption==null:return
   var compact=size.x<COMPACT_WIDTH-ORDER_RESERVE
@@ -283,13 +290,14 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
  strike_order.configure(a,b,attack,counter);strike_order.visible=rules.can_attack(a,b)
  if strike_order.visible:
   var fallen=strike_order.ordinary_hit_fall(a,b,attack,counter)
+  if not fallen.is_empty():strike_order.mark_deciding_strike(fallen.strike)
   for record in records:
    var lead=record.unit==a.id
    var fighter=a if lead else b
    var strike=attack if lead else counter
    var fatal_backfire=(lead or attack.counter) and strike.get("backfire_hp",0)>=fighter.hp-int(strike.art_cost) and not rules.Skills.last_ward_ready(rules,fighter)
-   if record.unit==fallen or fatal_backfire:
-    var suffix=" on backfire" if fatal_backfire else " if hits land"
+   if record.unit==fallen.get("target") or fatal_backfire:
+    var suffix=" on backfire" if fatal_backfire else " on %d if all hit"%fallen.strike
     var consequence="Falls"
     match rules.forecast_fall(fighter):
      &"defeat":consequence="Defeat"

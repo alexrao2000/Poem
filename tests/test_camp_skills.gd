@@ -129,7 +129,7 @@ func check_last_ward(content: Dictionary):
  attack=game.forecast(bow,meret);response=game.forecast(meret,bow)
  assert(attack.double and attack.hit==100)
  order=Forecast.OrderStrip.new();order.configure(bow,meret,attack,response)
- assert(order.ordinary_hit_fall(bow,meret,attack,response)==meret.id)
+ assert(order.ordinary_hit_fall(bow,meret,attack,response)=={"target":meret.id,"strike":2})
  order.free()
  events=game.combat(bow,meret)
  assert(events.size()==2 and events[0].last_ward and events[0].remaining==1 and events[1].remaining==0)

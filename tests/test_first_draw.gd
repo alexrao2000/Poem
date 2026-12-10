@@ -23,7 +23,7 @@ func run():
  assert(attack.first_draw and counter.damage>=a.hp and not game.forecast(company(game,"sera"),b).has("first_draw"))
  var order=Forecast.OrderStrip.new()
  order.configure(a,b,attack,counter)
- assert(order.order.front()==b.id and order.order[1]==a.id and order.ordinary_hit_fall(a,b,attack,counter)==a.id)
+ assert(order.order.front()==b.id and order.order[1]==a.id and order.ordinary_hit_fall(a,b,attack,counter)=={"target":a.id,"strike":1})
  order.free()
  var wary_score=Tactics.new().exchange_value(game,a,b,attack)
  game.trials.flags.first_draw=false

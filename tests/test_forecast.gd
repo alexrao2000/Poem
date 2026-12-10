@@ -180,12 +180,12 @@ func verify_fall_warning():
  game.units=[a,b,game.living("player")[1]]
  var cases=[
   {"name":"healthy pair","expected":"","lead":0},
-  {"name":"counter reaches zero","expected":a.id,"lead":0,"ally_hits":1},
-  {"name":"counter opens death’s door","expected":a.id,"lead":0,"ally_hits":1,"death_door":true,"notice":"Downed if hits land"},
-  {"name":"first strike ends exchange","expected":b.id,"lead":0,"ally_hits":1,"foe_hits":1},
-  {"name":"enemy falls with death’s door enabled","expected":b.id,"lead":0,"foe_hits":1,"death_door":true},
-  {"name":"player follow-up reaches zero","expected":b.id,"lead":4,"foe_hits":2},
-  {"name":"enemy follow-up reaches zero","expected":a.id,"lead":-4,"ally_hits":2},
+  {"name":"counter reaches zero","expected":a.id,"lead":0,"ally_hits":1,"strike":2},
+  {"name":"counter opens death’s door","expected":a.id,"lead":0,"ally_hits":1,"death_door":true,"strike":2,"consequence":"Downed"},
+  {"name":"first strike ends exchange","expected":b.id,"lead":0,"ally_hits":1,"foe_hits":1,"strike":1},
+  {"name":"enemy falls with death’s door enabled","expected":b.id,"lead":0,"foe_hits":1,"death_door":true,"strike":1},
+  {"name":"player follow-up reaches zero","expected":b.id,"lead":4,"foe_hits":2,"strike":3},
+  {"name":"enemy follow-up reaches zero","expected":a.id,"lead":-4,"ally_hits":2,"strike":3},
   {"name":"only a critical could reach zero","expected":"","lead":0,"foe_hits":2},
   {"name":"staff cannot counter","expected":"","lead":0,"ally_hits":1,"staff":true},
   {"name":"out of range","expected":"","lead":0,"foe_hits":1,"distance":2},
@@ -203,16 +203,19 @@ func verify_fall_warning():
   if sample.has("foe_hits"):b.hp=attack.damage*sample.foe_hits
   var before=game.save_data("battle").duplicate(true);var rng=game.rng.state
   var panel=Forecast.new();panel.configure(host,game,a,b,[null,null])
+  for index in panel.strike_order.chips.size():
+   var frame=panel.strike_order.chips[index].get_theme_stylebox("normal") as StyleBoxFlat
+   assert((frame.border_width_top>0)==(sample.get("strike",-1)==index+1),sample.name)
   for dimensions in [Vector2(720,640),Vector2(768,900),Vector2(840,640),Vector2(1024,640),Vector2(1280,720),Vector2(1440,900)]:
    host.size=dimensions;await process_frame
    for record in panel.records:
     assert((record.fall!=null)==(record.unit==sample.expected),sample.name)
     if record.fall==null:continue
     var notice=record.fall
-    assert(notice.text==sample.get("notice","Falls if hits land") and notice.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+    assert(notice.text=="%s on %d if all hit"%[sample.get("consequence","Falls"),sample.strike] and notice.mouse_filter==Control.MOUSE_FILTER_IGNORE)
     assert(Rect2(Vector2.ZERO,record.card.size).encloses(notice.get_rect()))
     assert(not notice.get_rect().intersects(record.note.get_rect()) and not notice.get_rect().intersects(record.meter.get_rect()))
-    assert(notice.get_theme_font("font").get_string_size(notice.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x<=notice.size.x)
+    assert(notice.get_theme_font("font").get_string_size(notice.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x<=notice.size.x,notice.text)
   assert(game.save_data("battle")==before and game.rng.state==rng)
   panel.free()
  host.free()
@@ -220,17 +223,17 @@ func verify_fall_warning():
 
 func verify_experiment_fall_results():
  var cases=[
-  {"notice":"Defeat if hits land","lyra":true,"permadeath":true},
-  {"notice":"Defeat if hits land","lyra":true,"flag":"reset_pressure"},
-  {"notice":"Downed if hits land","lyra":true,"permadeath":true,"death_door":true},
-  {"notice":"Lost if hits land","permadeath":true,"action_saves":true},
-  {"notice":"Lost if hits land","permadeath":true,"flag":"section_restarts"},
-  {"notice":"Lost if hits land","permadeath":true,"flag":"death_legacies"},
-  {"notice":"Falls if hits land","permadeath":true},
-  {"notice":"Falls if hits land","action_saves":true},
-  {"notice":"Defeat if hits land","last":true,"death_door":true},
-  {"notice":"Defeat if hits land","last":true,"death_door":true,"passenger_hp":0},
-  {"notice":"Downed if hits land","last":true,"death_door":true,"passenger_hp":8},
+  {"consequence":"Defeat","lyra":true,"permadeath":true},
+  {"consequence":"Defeat","lyra":true,"flag":"reset_pressure"},
+  {"consequence":"Downed","lyra":true,"permadeath":true,"death_door":true},
+  {"consequence":"Lost","permadeath":true,"action_saves":true},
+  {"consequence":"Lost","permadeath":true,"flag":"section_restarts"},
+  {"consequence":"Lost","permadeath":true,"flag":"death_legacies"},
+  {"consequence":"Falls","permadeath":true},
+  {"consequence":"Falls","action_saves":true},
+  {"consequence":"Defeat","last":true,"death_door":true},
+  {"consequence":"Defeat","last":true,"death_door":true,"passenger_hp":0},
+  {"consequence":"Downed","last":true,"death_door":true,"passenger_hp":8},
  ]
  var host=Control.new();root.add_child(host)
  for sample in cases:
@@ -255,15 +258,15 @@ func verify_experiment_fall_results():
   for dimensions in [Vector2(720,640),Vector2(1440,900)]:
    host.size=dimensions;await process_frame;await process_frame
    var notice=panel.records[0].fall
-   assert(notice!=null and notice.text==sample.notice and panel.records[1].fall==null,sample.notice)
-   assert(notice.get_theme_font("font").get_string_size(notice.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x<=notice.size.x)
+   assert(notice!=null and notice.text==sample.consequence+" on 2 if all hit" and panel.records[1].fall==null,sample.consequence)
+   assert(notice.get_theme_font("font").get_string_size(notice.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x<=notice.size.x,notice.text)
   assert(game.save_data("battle")==before and game.rng.state==rng)
   panel.free()
   var exchange=game.combat(a,b)
   assert(exchange.size()==2 and exchange[-1].remaining==0)
-  assert((game.result()=="defeat")==sample.notice.begins_with("Defeat"))
-  assert((a.id in game.lost_ids())==sample.notice.begins_with("Lost"))
-  if sample.notice.begins_with("Downed"):assert(game.DeathDoor.downed(a))
+  assert((game.result()=="defeat")==(sample.consequence=="Defeat"))
+  assert((a.id in game.lost_ids())==(sample.consequence=="Lost"))
+  if sample.consequence=="Downed":assert(game.DeathDoor.downed(a))
   if sample.get("passenger_hp",0)>0:assert(not passenger.has("carried_by") and passenger in game.living("player"))
  host.free()
  print("PASS: 11 live forecast-to-fall outcomes and 22 layouts cover immediate loss, leader defeat, rescue, released passengers and unchanged forecast RNG")
