@@ -221,6 +221,7 @@ const SETUPS=[
  {"id":"pale_settling_basin","title":"At the turn of the watch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering"],"rules":"Lyra has reached the maintenance winch. Bram is waiting on the island. Switching decks saves six tiles to the east bank and lifts the old towpath crossing.","steps":"Have Lyra switch the decks. Send Bram across the two planks and challenge the Lower lock surveyor on the far bank."},
  {"id":"pale_counterdeck","title":"Two decks, one chain","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","tactical_rewind"],"rules":"Pale Weir · Sable is on the towpath deck. The settling winch is linked to both crossings.","steps":"Select Lyra at the winch to see the two spans. Move Sable one square west and wait. Switch the decks with Lyra, then send Bram across the new route. Recall the phase to restore the towpath."},
  {"id":"pale_shutter_alarm","title":"An open shutter","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","hard_campaign","tactical_rewind"],"rules":"The Middle lock lamp shows the sluice mage, but the Ward recognizes the signal. The Stone road escort assembles early if the shutter opens.","steps":"Have Lyra wait on the Middle lock lamp. End the phase to see the escort muster near Sable. Replay and leave the shutter closed to keep the regular arrival on enemy phase three."},
+ {"id":"pale_lower_patrol","title":"The surveyor makes his rounds","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","scouting_reports","tactical_rewind"],"rules":"Sera can see the Lower lock surveyor from the towpath. His rounds take him out of sight. Bram can reach the stone road by the bridge to the north.","steps":"End the phase and check the empty bank. Scout east along the northern bridge or stay on the towpath and wait for the surveyor to return. Phase Recall restores the current phase’s opening position."},
  {"id":"pale_gauge_keeper","title":"The mark at the feeder channel","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign","tactical_rewind"],"rules":"The pilots’ manifest earned the feeder beam. Marta can cross it to take her reading at the gauge house. The Stone road escort arrives above her approach on enemy phase three.","steps":"Move Tem or Sable to cover Marta on the far bank. Hold a unit on or beside her path until she reaches the gauge house. The surveyor is still the primary objective."},
  {"id":"pale_tailrace_brake","title":"Half a tooth before the white scratch","chapter":19,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","hard_campaign","tactical_rewind"],"rules":"Bram and Sera are on the low causeway. The incoming current flows east. Meret has reached the spillway brake.","steps":"Move Meret one tile south and have her wait to set the brake. End the phase to keep the crossing dry. Restart this setup and leave the brake untouched to see who the water carries."},
  {"id":"measures_south_court","title":"The erased names","chapter":18,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Lyra holds the west scales. Meret has reached the east gallery, and Jory is close to the bailiff in the southern court.","steps":"Move Meret to the clerk’s table and wait to collect a copy of the watch list. Send Jory across the south court to challenge the bailiff."},
@@ -888,12 +889,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="West Beacon" or level.deployment<4 or level.map.size()!=25 or level.map[0].length()!=37:return false
   if not ["lyra","ivo","recruit_tem","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.enemies.any(func(foe):return foe.name=="Ladder lookout" and foe.item=="longbow" and game.Winch.point(foe.position)==Vector2i(34,13)):return false
- if id in ["pale_settling_basin","pale_counterdeck","pale_tailrace_brake","pale_gauge_keeper","pale_shutter_alarm"]:
+ if id in ["pale_settling_basin","pale_counterdeck","pale_tailrace_brake","pale_gauge_keeper","pale_shutter_alarm","pale_lower_patrol"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Pale Weir" or level.deployment<4:return false
   var support="recruit_sable" if id in ["pale_settling_basin","pale_counterdeck"] else "recruit_meret"
   if not ["lyra","bram","sera",support].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="pale_settling_basin" and not level.get("site_scenes",[]).any(func(site):return site.id=="settling_gate" and site.has("floodgate")):return false
+  if id=="pale_lower_patrol" and not level.enemies.any(func(enemy):
+   return enemy.get("name")=="Lower lock surveyor" and enemy.get("patrol_route",[]).map(game.Winch.point)==[Vector2i(11,13),Vector2i(14,13),Vector2i(13,9),Vector2i(11,10)]):return false
   if id=="pale_counterdeck" and not level.get("site_scenes",[]).any(func(site):
    return site.id=="settling_gate" and site.get("floodgate",{}).has("raises") and game.Winch.point(site.floodgate.raises)==Vector2i(9,15)):return false
   if id=="pale_gauge_keeper":
@@ -1431,9 +1434,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","recruit_meret","recruit_tem","recruit_sable"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-2,game.Outcomes.DISPATCH))
  if id=="pale_shutter_alarm":game.deployed=["lyra","bram","recruit_meret","recruit_sable"]
- if id=="pale_tailrace_brake":
+ if id in ["pale_tailrace_brake","pale_lower_patrol"]:
   game.deployed=["lyra","bram","sera","recruit_meret"]
-  game.story_seen.append(game.Outcomes.token(18,"yard_armory"))
+  if id=="pale_tailrace_brake":game.story_seen.append(game.Outcomes.token(18,"yard_armory"))
  if id=="measures_south_court":game.deployed=["lyra","recruit_jory","sera","recruit_meret"]
  if id=="measures_records_stair":game.deployed=["lyra","recruit_sable","recruit_jory","sera"]
  if id=="measures_delivery_yard":
@@ -2465,6 +2468,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.turn=2
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.rewind.begin_phase(game)
+ elif id=="pale_lower_patrol":
+  var placements={"lyra":Vector2i(7,13),"bram":Vector2i(6,7),"sera":Vector2i(7,12),"recruit_meret":Vector2i(6,14)}
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.scouted_ground.clear()
+  game.scouting_reports.clear()
+  game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
  elif id=="pale_tailrace_brake":
   var placements={"lyra":Vector2i(21,13),"bram":Vector2i(24,15),"sera":Vector2i(27,15),"recruit_meret":Vector2i(27,16)}

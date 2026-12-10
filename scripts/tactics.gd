@@ -224,6 +224,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  if not ink_road.is_empty():
   return {"position":game.Winch.far_bank(ink_road),"action":"erase_ink","target":"","alert":true,"ink_site":ink_road}
  var foes=game.opponents(unit)
+ var patrolling=unit.get("ai")=="sentry" and unit.has("patrol_route")
  if unit.team=="player":
   var goals=game.capture_tiles()
   if game.commander_standard_active():
@@ -244,7 +245,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
    return {"position":here,"action":"tonic","target":"","alert":true}
  if unit.team=="enemy" and unit.hp<unit.max_hp*.4 and unit.get("held_tonics",0)>0:
   return {"position":here,"action":"tonic","target":"","alert":true}
- if foes.is_empty():return idle
+ if foes.is_empty() and not patrolling:return idle
  if unit.team=="enemy" and unit.weapon=="staff":
   var aid=plan_healer(game,unit,free,foes)
   if aid.action=="wait" and game.trials.flags.siege_bells:
@@ -289,6 +290,7 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
   var siege=game.Bells.best_order(game,unit,free,options,best_score)
   if not siege.is_empty():return siege
  if best.action=="attack":return best
+ if patrolling:return plan_patrol(game,unit,free,occupants,flood_risk,idle)
  if unit.team=="enemy" and unit.get("ai","")=="pursue":
   if game.trials.flags.barriers:
    var goals=[objective] if can_pursue_objective else foes.map(game.pos)
@@ -312,6 +314,23 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  if unit.get("ai","")=="sentry" and not unit.get("alerted",false) and pursuit.cost>3:return idle
  if pursuit.cost==INF:return idle
  return {"position":pursuit.position,"action":"wait","target":"","alert":true}
+
+func plan_patrol(game,unit: Dictionary,free: Array,occupants: Dictionary,flood_risk: Dictionary,order: Dictionary) -> Dictionary:
+ var route=unit.patrol_route
+ var next=int(unit.patrol_next)
+ var target=game.Winch.point(route[next])
+ if target==game.pos(unit):
+  next=(next+1)%route.size()
+  target=game.Winch.point(route[next])
+ var field=_reverse_field(game,unit,[target],occupants)
+ var remaining=field.get(order.position,INF)+flood_risk.get(order.position,0)
+ for tile in free:
+  var cost=field.get(tile,INF)+flood_risk.get(tile,0)
+  if cost<remaining:
+   order.position=tile
+   remaining=cost
+ order.patrol_next=(next+1)%route.size() if order.position==target else next
+ return order
 
 func plan_withdrawal(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary,idle: Dictionary) -> Dictionary:
  var exit=game.Withdrawal.exit_tile(game)
@@ -481,6 +500,7 @@ func retreat_after_attack(game,rider: Dictionary,budget: int,events: Array):
 func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
  var retreat=game.Canto.enemy_budget(game,unit,choice.position) if choice.action=="attack" else 0
  if choice.position!=game.pos(unit) and not game.move_unit(unit,choice.position):return []
+ if choice.has("patrol_next"):unit.patrol_next=choice.patrol_next
  unit.alerted=choice.get("alert",false) or unit.get("alerted",false)
  var candidates=game.units.filter(func(other):return other.id==choice.target)
  var target=candidates[0] if not candidates.is_empty() else null

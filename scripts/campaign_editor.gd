@@ -774,7 +774,9 @@ func build_encounters():
  encounter_panel.add_child(fields)
  var job=choice(draft.templates.classes.keys(),enemy.job,func(value):
   if enemy.job==value:return
-  enemy.job=value;enemy.erase("item");enemy.erase("wing_mount");changed();build_encounters())
+  enemy.job=value;enemy.erase("item");enemy.erase("wing_mount")
+  if value=="Warden":enemy.erase("patrol_route")
+  changed();build_encounters())
  field_label(fields,"Class",job)
  if enemy.job=="Rider":
   var wing=CheckButton.new();wing.name="EditorReedwing";wing.text="Reedwing patrol";wing.button_pressed=enemy.get("wing_mount",false)
@@ -783,9 +785,14 @@ func build_encounters():
    else:enemy.erase("wing_mount")
    changed())
   field_label(fields,"Mount",wing)
- var strategy=choice(Draft.STRATEGIES,enemy.get("ai","pursue"),func(value):enemy.ai=value;changed())
+ var strategy=choice(Draft.STRATEGIES,enemy.get("ai","pursue"),func(value):
+  enemy.ai=value
+  if value!="sentry":enemy.erase("patrol_route")
+  changed();build_encounters())
  strategy.set_item_text(Draft.STRATEGIES.find("retake"),"Retake primary standard")
  field_label(fields,"Strategy",strategy)
+ if selected_enemy>0 and not enemy.get("co_commander",false) and enemy.get("ai")=="sentry" and enemy.job!="Warden":
+  build_patrol_controls(layout,enemy)
  var gear=draft.gear_for(enemy.job)
  var equipment_ids=[""]+gear.map(func(item):return item.id)
  var gear_choice=choice(equipment_ids,enemy.get("item",""),func(value):
@@ -819,7 +826,9 @@ func build_encounters():
   commander.button_pressed=enemy.get("co_commander",false)
   field_label(fields,"Battle role",commander)
   commander.toggled.connect(func(enabled):
-   if enabled:enemy.co_commander=true
+   if enabled:
+    enemy.co_commander=true
+    enemy.erase("patrol_route")
    else:enemy.erase("co_commander")
    grid.queue_redraw();changed();build_encounters())
  if primary and layout.presentation!="valley_table":
@@ -951,9 +960,45 @@ func build_encounters():
    var previous=layout.enemies[0]
    previous.co_commander=true
    if previous.get("name","").strip_edges().is_empty():previous.name="Garrison commander"
+  enemy.erase("patrol_route")
   layout.enemies.remove_at(enemy_index);layout.enemies.push_front(enemy)
   selected_enemy=0;grid.queue_redraw();changed();build_encounters(),primary or hard_only).name="EditorMakeCommander"
  sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector)
+
+func build_patrol_controls(layout: Dictionary,enemy: Dictionary):
+ var form=VBoxContainer.new()
+ encounter_panel.add_child(form)
+ var route=enemy.get("patrol_route",[])
+ var origin=Draft.Rules.Winch.point(enemy.position if route.is_empty() else route.back())
+ var available=[]
+ for direction in Draft.Tactics.DIRECTIONS:
+  var next=origin+direction
+  var candidate=[next.x,next.y]
+  if Draft.walkable(layout,candidate) and not route.any(func(stop):return Draft.Rules.Winch.point(stop)==next):
+   available.append(candidate)
+ var commands=row(form)
+ if route.size()<Draft.Rules.MAX_PATROL_STOPS:
+  action(commands,"Add patrol route" if route.is_empty() else "Add waypoint",func():
+   if route.is_empty():enemy.patrol_route=[enemy.position.duplicate(),available[0]]
+   else:route.append(available[0] if not available.is_empty() else route.back().duplicate())
+   changed();build_encounters(),route.is_empty() and available.is_empty()).name="EditorAddPatrolWaypoint"
+ if route.is_empty():return
+ action(commands,"Remove last waypoint" if route.size()>2 else "Clear patrol route",func():
+  if route.size()>2:route.pop_back()
+  else:enemy.erase("patrol_route")
+  changed();build_encounters()).name="EditorRemovePatrolWaypoint"
+ heading(form,"The sentry circles these tiles in order when it has no attack.",15)
+ for index in route.size():
+  var stop=route[index]
+  var coordinates=row(form)
+  heading(coordinates,"Waypoint %d"%(index+1),16,false).size_flags_vertical=SIZE_SHRINK_CENTER
+  for axis in 2:
+   var maximum=layout.map[0].length()-1 if axis==0 else layout.map.size()-1
+   var value=spin(int(stop[axis]),0,maximum,func(number):stop[axis]=int(number);changed())
+   value.prefix="X " if axis==0 else "Y "
+   value.custom_minimum_size.x=122
+   value.name="EditorPatrolWaypoint%d%s"%[index,["X","Y"][axis]]
+   coordinates.add_child(value)
 
 func build_commander_withdrawal(layout: Dictionary,commander: Dictionary):
  var order=layout.get("commander_withdrawal",{})

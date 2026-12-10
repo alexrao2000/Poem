@@ -22,6 +22,7 @@ const DEFAULT_COMBAT_SEED=472019
 const STAT_CAPS={"max_hp":999,"pow":255,"defense":255,"resistance":255,"speed":255,"move":20}
 const DEFAULT_ITEMS={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
 const ENEMY_STRATEGIES=["pursue","sentry","guard","retake"]
+const MAX_PATROL_STOPS=6
 const Winch=preload("res://scripts/field_winch.gd")
 const Anchors=preload("res://scripts/engine_anchors.gd")
 const Ferries=preload("res://scripts/field_ferries.gd")
@@ -644,6 +645,9 @@ func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	if index>0 and entry.get("co_commander",false):enemy.co_commander=true
 	enemy.boss=index==0 or enemy.get("co_commander",false)
 	enemy.ai=entry.get("ai","pursue");enemy.alerted=false
+	if entry.has("patrol_route"):
+		enemy.patrol_route=entry.patrol_route.duplicate(true)
+		enemy.patrol_next=0
 	if trials.flags.reset_pressure and not enemy.boss and entry.has("raider"):enemy.raider=entry.raider
 	enemy.x=int(entry.position[0]);enemy.y=int(entry.position[1])
 	enemy.item=entry.get("item",DEFAULT_ITEMS[enemy.weapon])
@@ -1632,7 +1636,8 @@ func layout_data() -> Array:
 	# The layout signature protects positions and ordinary schedules. Optional
 	# summons use the same saved wave and equipment is saved on each unit.
 	var placement=info().enemies.duplicate(true)
-	for entry in placement:entry.erase("item");entry.erase("parley");entry.erase("wing_mount");entry.erase("summon_caster");entry.erase("packed_gear")
+	for entry in placement:
+		for key in ["item","parley","wing_mount","summon_caster","packed_gear","patrol_route"]:entry.erase(key)
 	var result=[info().map,info().deployment_positions,placement,info().objective_position]
 	var standards=info().get("extra_standards",[])
 	if not standards.is_empty():result.append(standards)
@@ -2024,8 +2029,23 @@ func valid_enemy_waves(data: Dictionary,combat_ids: Dictionary) -> bool:
 func matches_appearance(unit: Dictionary,original: Dictionary) -> bool:
 	return unit.get("art_id","")==original.get("art_id","") and unit.get("art_job","")==original.get("art_job","") and unit.get("appearance_id","")==original.get("appearance_id","")
 
+static func valid_patrol(route) -> bool:
+	if not route is Array or route.size()<2 or route.size()>MAX_PATROL_STOPS:return false
+	var stops={}
+	for point in route:
+		if not point is Array or point.size()!=2:return false
+		for coordinate in point:
+			if not (coordinate is float or coordinate is int) or not is_finite(float(coordinate)) or coordinate<0 or coordinate>99 or coordinate!=int(coordinate):return false
+		var tile=Winch.point(point)
+		if stops.has(tile):return false
+		stops[tile]=true
+	return true
+
 func valid_unit(unit,in_battle: bool) -> bool:
 	if not unit is Dictionary:return false
+	if unit.has("patrol_route") or unit.has("patrol_next"):
+		if not in_battle or unit.get("team")!="enemy" or unit.get("boss",false):return false
+		if not valid_patrol(unit.get("patrol_route")) or not trials.integer(unit.get("patrol_next"),0,unit.patrol_route.size()-1):return false
 	if unit.has("co_commander"):
 		if not in_battle or unit.get("team")!="enemy" or not unit.co_commander is bool or not unit.co_commander or not unit.get("boss",false):return false
 	if not Rallies.valid(unit,in_battle) or not FieldGuard.valid_order(unit,in_battle):return false

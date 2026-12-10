@@ -30,6 +30,8 @@ The map workspace combines a terrain brush with controls for deployment tiles, e
 
 For a defeat-commander objective, select a named enemy in **Encounters** and turn on **Co-commander** to require their defeat as well. Co-commanders start on the board in every difficulty. The first commander still controls chapter-specific dialogue and mechanisms such as the command press. The field map marks each commander in sight, and **G** cycles between them.
 
+Select an armed non-commander in **Encounters**, choose **Sentry**, and use **Add patrol route**. Enter two to six distinct waypoints on connected land. The sentry circles through them in order when no attack is available. Waypoints are visible to the author in the encounter form. In battle, normal scouting rules apply to the moving sentry.
+
 In Battle, open **Lighting** and enable **Override environment lighting** to choose the sun, upper sky, horizon, key strength, fill strength, and arena haze. **Preview arena** shows the authored palette at the selected tile. Draft export includes these settings. A world map battle uses its own palette on the war table and inherits a region’s palette when a duel takes place in that region’s arena.
 
 In Battle, choose **Schedule rain** to set the first wet turn and the number of turns it lasts. Enable **Forecast rain** in the campaign rules. During the storm, plain tiles cost two movement for grounded fighters. Paved paths remain open at their usual cost. On fog maps, **Rain shortens scouting range** takes one tile off each unit’s sight for the duration. Permanent signals and staff light keep their normal reach.

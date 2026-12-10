@@ -1414,7 +1414,7 @@
         "route_position": [0.6875, 0.34375],
         "route_note": "A deep settling pool divides the tailrace from the surveyed part of the canal.",
         "intro": "The Granite Ward means to close the upstream locks. Drive off the surveyor before he can put the crews back on the levy roll.",
-        "tactical_brief": "In fog, light the Middle lock lamp to scout the sluice mage. On Hard, the Ward sees that signal and calls the Stone road escort onto the field at the next enemy phase. Leave the shutter closed and the escort arrives on enemy phase three. The scales ledger opens the northern causeway and lights its lamp without calling the escort early. With Escort civilians on, cover Marta on her way to the gauge house. The pilots’ manifest earns her a shorter crossing. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, the tailrace carries fighters one tile east after enemy phase four and every two phases after. Set the spillway brake to hold the crossing in place.",
+        "tactical_brief": "In fog, light the Middle lock lamp to scout the sluice mage. On Hard, the Ward sees that signal and calls the Stone road escort onto the field at the next enemy phase. Leave the shutter closed and the escort arrives on enemy phase three. The scales ledger opens the northern causeway and lights its lamp without calling the escort early. The lower surveyor circles between the settling towpath and the stone road. With Escort civilians on, scout the eastern bank before sending Marta to the gauge house. The pilots’ manifest earns her a shorter crossing. With Gates and drawbridges on, the settling winch lowers a direct crossing and lifts the old towpath deck. Clear that deck first. With Flood surges on, the tailrace carries fighters one tile east after enemy phase four and every two phases after. Set the spillway brake to hold the crossing in place.",
         "outro": "The flood gates stay open. The lock crews agree to relay written testimony by signal fire.",
         "map": [
           ".....~..hh........fff#..~~..........",
@@ -1462,7 +1462,7 @@
           {"position": [12, 5], "job": "Arcanist", "ai": "sentry", "name": "Sluice spark", "item": "ember"},
           {"position": [12, 6], "job": "Knight", "ai": "guard", "name": "Winch guard", "item": "pike"},
           {"position": [0, 1], "job": "Corsair", "ai": "pursue", "name": "Canal foreman", "item": "great_axe", "arrival_turn": 3, "arrival_phase": "enemy"},
-          {"position": [11, 13], "job": "Arcanist", "ai": "sentry", "name": "Lower lock surveyor", "item": "ember"},
+          {"position": [11, 13], "job": "Arcanist", "ai": "sentry", "name": "Lower lock surveyor", "item": "ember", "patrol_route": [[11, 13], [14, 13], [13, 9], [11, 10]]},
           {"position": [30, 15], "job": "Ranger", "ai": "sentry", "name": "Tailrace lookout", "item": "longbow"}
         ],
         "hard_enemies": [

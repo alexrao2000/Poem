@@ -4,6 +4,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
+const Tactics=preload("res://scripts/tactics.gd")
 
 func _initialize():call_deferred("run")
 
@@ -63,7 +64,66 @@ func run():
  verify_gauge_escort(draft,edition)
  verify_lock_lamps(draft,edition)
  verify_shutter_alarm(draft,edition)
+ verify_lower_patrol(draft,edition)
  quit()
+
+func verify_lower_patrol(draft,edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"pale_lower_patrol",472019))
+ var tactics=Tactics.new()
+ var id="enemy_5"
+ var start=Vector2i(11,13)
+ var route=[Vector2i(14,13),Vector2i(13,9),Vector2i(11,10),start]
+ assert(game.at(start).id==id and game.Fog.known(game,start))
+ var opening=game.export_code("battle")
+ for target in route:
+  game.begin_enemy_phase()
+  var surveyor=game.living("enemy").filter(func(unit):return unit.id==id)[0]
+  var order=tactics.plan(game,surveyor)
+  assert(order.position==target and order.action=="wait")
+  assert(game.movement_path(surveyor,target).all(func(tile):return game.travel_cost(surveyor,game.terrain(tile))>0))
+  tactics.apply_plan(game,surveyor,order)
+  assert(game.pos(surveyor)==target and surveyor.acted)
+  game.next_player_turn()
+  var resumed=Rules.new(edition.content)
+  assert(resumed.import_code(game.export_code("battle"))=="battle")
+  assert(resumed.at(target).patrol_next==surveyor.patrol_next)
+  assert(resumed.Fog.known(resumed,target)==(target==start))
+  assert(resumed.scouting_reports.has(id)==(target==start))
+  if game.turn==2:
+   assert(resumed.wait_unit(resumed.at(Vector2i(7,13))))
+   assert(resumed.rewind.use(resumed) and resumed.at(target).patrol_next==surveyor.patrol_next)
+  game=resumed
+ assert(game.turn==5 and game.scouting_reports[id]==[11,13,5])
+
+ var interruption=Rules.new(edition.content)
+ assert(interruption.import_code(opening)=="battle")
+ var lyra=interruption.at(Vector2i(7,13))
+ lyra.x=8;lyra.y=13
+ interruption.begin_enemy_phase()
+ var surveyor=interruption.at(start)
+ var attack=tactics.plan(interruption,surveyor)
+ assert(attack.action=="attack" and attack.target==lyra.id)
+ assert(not tactics.apply_plan(interruption,surveyor,attack).is_empty() and surveyor.patrol_next==0)
+ interruption.next_player_turn()
+ lyra.x=2;lyra.y=2
+ for ally in interruption.living("player"):
+  if ally.id=="sera":ally.x=2;ally.y=3
+  if ally.id=="recruit_meret":ally.x=2;ally.y=4
+ interruption.begin_enemy_phase()
+ assert(tactics.plan(interruption,surveyor).action=="wait")
+ assert(tactics.plan(interruption,surveyor).has("patrol_next"))
+
+ var restored=Draft.new()
+ assert(restored.decode(draft.encode()).is_empty())
+ var level=restored.data.chapters[game.chapter].level
+ assert(level.enemies[5].patrol_route.map(Rules.Winch.point)==[start,route[0],route[1],route[2]])
+ assert(restored.playtest_problem().is_empty())
+ level.enemies[5].patrol_route[1]=[9,11]
+ assert(restored.playtest_problem().contains("land route"))
+ level.enemies[5].patrol_route[1]=level.enemies[5].patrol_route[0].duplicate()
+ assert(restored.playtest_problem().contains("different waypoints"))
+ print("PASS: the lower surveyor loops through fog, attacks when in reach, resumes his rounds, and preserves his place through save and recall")
 
 func verify_shutter_alarm(draft,edition: Dictionary):
  var game=Rules.new(edition.content)

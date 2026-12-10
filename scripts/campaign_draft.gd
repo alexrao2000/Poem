@@ -1126,6 +1126,11 @@ func map_structure_problem(level: Dictionary) -> String:
    if not enemy is Dictionary or not templates.classes.has(enemy.get("job")) or not point_valid(enemy.get("position")):
     return "An enemy needs a class and a tile."
    if enemy.get("ai","pursue") not in STRATEGIES or not valid_text(enemy.get("name",""),80):return "An enemy has an invalid strategy or name."
+   if enemy.has("patrol_route"):
+    if enemy.get("ai")!="sentry" or enemy.job=="Warden" or (key=="enemies" and (index==0 or enemy.get("co_commander",false))):
+     return "Give a patrol route to an armed sentry outside the command."
+    if not Rules.valid_patrol(enemy.patrol_route):
+     return "Give the patrol two to six different waypoints."
    if enemy.get("ai","")=="retake" and (level.objective!="seize" or enemy.job=="Warden"):
     return "Give the retake order to an armed enemy on a seize map."
    if enemy.has("parley"):
@@ -1493,6 +1498,11 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   var point=Vector2i(position[0],position[1])
   if occupied.has(point):return "Two deployments or enemies share tile %d, %d."%position
   occupied[point]=true
+ for enemy in level.enemies+level.hard_enemies:
+  var origin=Rules.Winch.point(enemy.position)
+  for stop in enemy.get("patrol_route",[]):
+   if not walkable(level,stop) or not route_between(level,Rules.Winch.point(stop),[origin]):
+    return "%s needs a land route to patrol waypoint %d, %d."%[enemy.get("name","The sentry"),stop[0],stop[1]]
  if level.has("press_facing"):
   var footprint=Rules.Press.tiles(level)
   for key in Rules.Press.PARTS:

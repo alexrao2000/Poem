@@ -921,6 +921,26 @@ func verify_enemy_group_switch(app):
  assert(editor.level().enemies.size()==normal_count and editor.level().hard_enemies[-1]==hard_copy)
  assert(editor.draft.playtest_problem().is_empty())
 
+func verify_patrol_controls(app):
+ var editor=app.campaign_editor
+ var selector=editor.find_child("EditorEncounter",true,false)
+ selector.select(1);selector.item_selected.emit(1)
+ var enemy=editor.level().enemies[1]
+ var prior=enemy.get("ai","pursue")
+ enemy.ai="sentry"
+ editor.build_encounters()
+ editor.find_child("EditorAddPatrolWaypoint",true,false).pressed.emit()
+ assert(enemy.patrol_route.size()==2 and Rules.valid_patrol(enemy.patrol_route))
+ var waypoint=editor.find_child("EditorPatrolWaypoint1X",true,false)
+ assert(waypoint.custom_minimum_size.x>=122 and waypoint.get_parent().get_child(0).autowrap_mode==TextServer.AUTOWRAP_OFF)
+ waypoint.value=(int(waypoint.value)+1)%editor.level().map[0].length()
+ assert(enemy.patrol_route[1][0]==int(waypoint.value))
+ editor.find_child("EditorRemovePatrolWaypoint",true,false).pressed.emit()
+ assert(not enemy.has("patrol_route"))
+ enemy.ai=prior
+ editor.build_encounters()
+ print("PASS: the campaign editor adds, edits and clears a sentry route")
+
 func verify_editor_score_preview(app):
  var editor=app.campaign_editor
  var tabs=editor.find_child("CampaignEditorTabs",true,false)
@@ -3315,6 +3335,7 @@ func run():
  await verify_custom_atlas(app,scratch)
  await verify_moving_placements(app)
  await verify_enemy_group_switch(app)
+ verify_patrol_controls(app)
  await verify_multiple_standards(app)
  await verify_editor_score_preview(app)
  await verify_terrain_rows(app)

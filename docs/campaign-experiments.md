@@ -680,6 +680,8 @@ At **Needle Weir**, finish an action at the western catwalk shutter to reveal th
 
 At **Pale Weir**, finish an action at the Middle lock lamp to reveal the sluice mage and the surveyor. On Hard, the Ward recognizes that signal and the Stone road escort assembles on the next enemy phase. The escort waits on early arrival. With the shutter closed or fog off, it arrives on enemy phase three. Bringing the scales ledger from the House of Measures opens the northern causeway and lights its lamp without alerting the escort. Try **An open shutter** in Debug to compare the two arrivals from turn two.
 
+The Lower lock surveyor takes a four-stop circuit between the towpath and the stone road. He can leave it to attack and resumes from his pending waypoint when no attack is available. In **The surveyor makes his rounds** in Debug, Sera sees him from the towpath on turns one and five. With **Scouting reports** enabled, clearing an empty tile removes the old sighting. **Campaign Editor → Encounters** lets you give an armed sentry up to six distinct waypoints connected by land.
+
 Try **Two lights in the gallery** in Debug to scout the Drowned Archive with a Lantern staff. Aim Meret at (8, 4) or Linnet at (9, 4). With 3D battles and revised models enabled, both show a personal casting gesture before the target seal opens. The spell spends one use and lights its area through the enemy phase.
 
 To author this choice, create a signal lamp under **Story → Tile events**. In **Encounters**, select that lamp for **Arrive on field trigger** and set the scheduled enemy phase. The landing marker appears once the signal has been given and the company has sight of the approach.
