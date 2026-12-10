@@ -4,6 +4,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const ActionRange=preload("res://scripts/action_range.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Settings=preload("res://scripts/campaign_settings.gd")
 const Imported=preload("res://scripts/imported_fighter.gd")
 const CharterStaff=preload("res://scripts/charter_staff_motion.gd")
 const Camera=preload("res://scripts/combat_camera.gd")
@@ -39,11 +40,105 @@ func run():
  aide.item="mend_staff";game.normalize_equipment(aide);staff.frozen=true
  assert(game.StaffArts.name_for(game,aide)=="Restore" and game.StaffArts.invoke(game,aide,staff,game.pos(staff)))
  assert(not staff.has("frozen") and not staff.has("silenced") and game.StaffArts.name_for(game,staff)=="Freeze")
+ verify_wither(content)
+ await verify_wither_playback(content)
  await verify_sleep()
  await verify_discord()
  await verify_charter_binding(content)
- print("PASS: all five status invocations, visible hit odds, one saved roll per hostile cast, resisted effects, finite charges, Restore and Warm Granary save compatibility")
+ print("PASS: status invocations, visible hit odds, one saved roll per hostile cast, resisted effects, finite charges, Restore and Warm Granary save compatibility")
  quit()
+
+func verify_wither(content: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"bane_of_the_archive",42))
+ var caster=game.at(Vector2i(6,4));var reader=game.at(Vector2i(8,4))
+ var linnet=game.at(Vector2i(6,3));var lyra=game.at(Vector2i(5,3))
+ var usual=lyra.unwithered_hp;var capped=lyra.max_hp
+ assert(lyra.hp==capped and game.Conditions.wither_limit(usual)==capped)
+ var boss=game.living("enemy").filter(func(unit):return unit.get("boss",false))[0]
+ var boss_tile=game.pos(boss);boss.x=6;boss.y=5
+ assert(game.StaffArts.destinations(game,caster,boss).is_empty())
+ boss.x=boss_tile.x;boss.y=boss_tile.y
+ reader.x=10
+ assert(game.StaffArts.destinations(game,caster,reader).is_empty())
+ reader.x=9
+ assert(game.StaffArts.destinations(game,caster,reader)==[Vector2i(9,4)])
+ reader.x=8
+ var original=reader.max_hp;var rng_state=game.rng.state
+ var invocation=game.StaffArts.resolve(game,caster,reader,game.pos(reader))
+ assert(invocation.landed and invocation.limit_before==original and invocation.health_before==original)
+ assert(reader.hp==game.Conditions.wither_limit(original) and reader.hp==reader.max_hp)
+ assert(game.rng.state==rng_state and game.Wear.remaining(game,caster,game.item_for(caster))==2)
+ caster.acted=false
+ assert(game.StaffArts.destinations(game,caster,reader).is_empty())
+ var affliction=game.save_data("battle").duplicate(true)
+ var copy=Rules.new(content)
+ assert(copy.restore_save(affliction)=="battle")
+ assert(copy.at(Vector2i(8,4)).unwithered_hp==original)
+ assert(copy.rewind.use(copy) and copy.at(Vector2i(8,4)).max_hp==original)
+ assert(copy.at(Vector2i(5,3)).max_hp==capped)
+ assert(game.StaffArts.resolve(game,linnet,lyra,game.pos(lyra)).limit_before==capped)
+ assert(lyra.hp==capped and lyra.max_hp==usual and not lyra.has("unwithered_hp"))
+ game.begin_enemy_phase()
+ var medic=game.living("enemy").filter(func(unit):return unit.job=="Warden")[0]
+ medic.item="wane_staff";game.normalize_equipment(medic);medic.x=5;medic.y=2
+ var tactics=Tactics.new()
+ var answer=tactics.plan_healer(game,medic,[game.pos(medic)],[lyra])
+ assert(answer.art=="Wither" and answer.target==lyra.id)
+ tactics.apply_plan(game,medic,answer)
+ game.next_player_turn()
+ assert(lyra.max_hp==capped and reader.max_hp<original)
+ var progress=game.progress_snapshot()
+ game.award_xp(lyra,100)
+ assert(game.progress_since(progress)[0].gains.max_hp==2)
+ assert(lyra.max_hp==game.Conditions.wither_limit(usual+2))
+ assert(game.finish_chapter())
+ assert(game.roster.filter(func(unit):return unit.id=="lyra")[0].max_hp==usual+2)
+ assert(lyra.max_hp==usual+2 and not lyra.has("unwithered_hp"))
+ assert(copy.restore_save(affliction)=="battle")
+ Settings.set_enabled(copy,"status_staves",false)
+ assert(copy.at(Vector2i(8,4)).max_hp==original and copy.at(Vector2i(5,3)).max_hp==usual)
+ assert(copy.rewind.opening.units.all(func(unit):return not unit.has("unwithered_hp")))
+ print("PASS: Wither has a three-tile range, spends one charge, cannot stack or bind commanders, survives a save, supports recall and enemy use, and preserves lasting HP growth")
+
+func verify_wither_playback(content: Dictionary):
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-wither-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ app.preferences.values.combat="all";app.preferences.values.auto_end=false
+ var game=Rules.new(content);app.game=game
+ assert(Debug.start(game,"bane_of_the_archive",42))
+ var caster=game.at(Vector2i(6,4));var reader=game.at(Vector2i(8,4))
+ var original=int(reader.max_hp);var limit=game.Conditions.wither_limit(original)
+ app.make_map();app.show_battle();app.click_tile(game.pos(caster))
+ app.cast_staff_art(reader,game.pos(reader))
+ var before=false;var after=false
+ var deadline=Time.get_ticks_msec()+9000
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  var hud=app.ui.get_node_or_null("CombatHUD")
+  if is_instance_valid(hud):
+   var meter=hud.records[reader.id].meter
+   if meter.maximum==original:before=before or meter.value==original
+   if meter.maximum==limit:after=after or meter.value==limit
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+ assert(not app.busy and before and after and reader.hp==limit)
+ assert(app.unit_nodes[reader.id].get_node("StaffCondition").text=="WITHER")
+ app.preferences.values.combat="map"
+ var linnet=game.at(Vector2i(6,3));var lyra=game.at(Vector2i(5,3))
+ var wounded=int(lyra.hp);var restored=int(lyra.unwithered_hp)
+ app.click_tile(game.pos(linnet));app.cast_staff_art(lyra,game.pos(lyra))
+ var cue=false
+ deadline=Time.get_ticks_msec()+5000
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  var marker=app.ui.find_child("MapRecoveryCue",true,false)
+  if is_instance_valid(marker):cue=cue or marker.text=="Restore · %d max HP"%restored
+  if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
+ assert(not app.busy and cue and lyra.hp==wounded and lyra.max_hp==restored)
+ assert(not app.unit_nodes[lyra.id].has_node("StaffCondition"))
+ await Shutdown.dispose(app)
+ print("PASS: 3D Wither changes HP and maximum on contact. Quick Map Restore displays the usual maximum without healing")
 
 func verify_charter_binding(content: Dictionary):
  var app=load("res://main.tscn").instantiate()

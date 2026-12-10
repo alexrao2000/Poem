@@ -887,6 +887,8 @@ The Warm Granary’s surgeon carries a Vesper staff and can threaten either appr
 
 The company can equip the Discord staff at the Drowned Archive. Cast **Discord** on a rank-and-file enemy within two tiles. On the next enemy phase, that unit attacks the closest fighter they can reach, favoring their own side when distances tie. The defender can counter. Commanders and staff users are immune to the cast, and **Restore** removes it early. Try **False colors in the archive** to make the upper gallery reader turn on the bowman. *The Sacred Stones* includes a status that makes units attack nearby fighters from either army. [Nintendo’s original manual](https://www.nintendo.co.jp/3ds/ambassador/pdf/man_pajj.pdf#page=29)
 
+The **Wane staff** also becomes available at the Drowned Archive. Both armies can use **Wither** against a rank-and-file opponent within three tiles. Maximum HP drops to three quarters of its usual value, rounded down with a minimum of one. The preview shows the resulting ceiling. A second cast cannot stack the effect. Restore or the end of the battle brings back the usual maximum, and current HP stays where it was. Try **The Wane staff** in Debug to cast Wither on the gallery reader and use Restore on Lyra. *Fates* uses a related effect for its Hexing Rod. [Fire Emblem Fates rods](https://serenesforest.net/fire-emblem-fates/inventory/rods/)
+
 Turn on **Staff accuracy** to compare guaranteed status effects with a displayed hit chance. Caster power raises the chance and the target’s resistance lowers it, including the protection from Ward. A resisted cast uses the action and one staff charge when durability is on. Healing, Restore and support invocations still resolve directly.
 
 ## Venom weapons

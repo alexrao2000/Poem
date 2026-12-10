@@ -705,6 +705,7 @@
       "latch_staff",
       "lantern_staff",
       "discord_staff",
+      "wane_staff",
       "rivet_staff",
       "mirror_staff",
       "tether_staff"
@@ -817,6 +818,7 @@
       "latch_staff",
       "lantern_staff",
       "discord_staff",
+      "wane_staff",
       "rivet_staff",
       "mirror_staff",
       "tether_staff"
@@ -2235,6 +2237,7 @@
       "latch_staff",
       "lantern_staff",
       "discord_staff",
+      "wane_staff",
       "rivet_staff",
       "mirror_staff",
       "tether_staff"

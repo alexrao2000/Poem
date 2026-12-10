@@ -541,6 +541,21 @@
     "description": "Heals an adjacent ally. With Status staves enabled, cast Discord from up to two tiles away to turn a rank-and-file foe against the nearest reachable fighter for one phase."
   },
   {
+    "id": "wane_staff",
+    "name": "Wane staff",
+    "kind": "staff",
+    "might": 0,
+    "hit": 0,
+    "crit": 0,
+    "weight": 2,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 24,
+    "heal": 9,
+    "uses": 3,
+    "description": "Heals an adjacent ally. With Status staves enabled, Wither lowers a rank-and-file foe’s maximum HP within three tiles."
+  },
+  {
     "id": "tether_staff",
     "name": "Tether staff",
     "kind": "staff",

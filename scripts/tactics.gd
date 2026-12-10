@@ -446,6 +446,7 @@ func plan_healer(game,unit: Dictionary,free: Array,foes: Array) -> Dictionary:
     if not game.Conditions.can_cast(game,probe,ally,art):continue
     var priority=game.attack_power(ally)+int(ally.move) if art in ["Freeze","Sleep"] else int(ally.pow)
     if art=="Silence" and ally.weapon=="staff":priority+=12
+    if art==game.Conditions.WITHER:priority=int(ally.max_hp)-game.Conditions.wither_limit(int(ally.max_hp))
     var chance=game.Conditions.accuracy(game,probe,ally,art)/100.0
     var score=priority*chance-game.pos(unit).distance_to(tile)*.10
     if score>best_priority:best_priority=score;best={"position":tile,"action":"invoke","target":ally.id,"art":art,"alert":true}

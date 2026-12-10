@@ -627,20 +627,22 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 		var frozen=game.Conditions.has(game,u,"frozen")
 		var asleep=game.Conditions.has(game,u,"asleep")
 		var disoriented=game.Conditions.has(game,u,"disoriented")
+		var withered=u.has("unwithered_hp")
 		var venom=game.Conditions.venom_turns(game,u)
 		var exposed=game.Conditions.exposure(game,u)>0
-		if silenced or frozen or asleep or disoriented or venom>0 or exposed:
+		if silenced or frozen or asleep or disoriented or withered or venom>0 or exposed:
 			var seal=Label3D.new();seal.name="StaffCondition"
 			var marks=PackedStringArray()
 			if silenced:marks.append("SEAL")
 			if frozen:marks.append("ICE")
 			if asleep:marks.append("SLEEP")
 			if disoriented:marks.append("DISCORD")
+			if withered:marks.append("WITHER")
 			if venom>0:marks.append("VENOM %d"%venom)
 			if exposed:marks.append("EXPOSED")
 			seal.text=" / ".join(marks)
 			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
-			var tint_art="Discord" if disoriented else "Sleep" if asleep else "Silence" if silenced else "Freeze"
+			var tint_art=game.Conditions.WITHER if withered else "Discord" if disoriented else "Sleep" if asleep else "Silence" if silenced else "Freeze"
 			seal.modulate=Color("eba4ec") if venom>0 else Color("f6b877") if exposed else CombatHeal.invocation_tint(tint_art).lightened(.24)
 			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
@@ -2720,6 +2722,9 @@ func update_side(presentation_sight=null):
 		if game.Conditions.has(game,selected,"disoriented"):
 			conditions.append("Discord")
 			condition_help.append("This fighter seeks the nearest reachable target on their next phase. Restore clears Discord.")
+		if selected.has("unwithered_hp"):
+			conditions.append("Withered · %d max HP"%selected.max_hp)
+			condition_help.append("The usual %d maximum HP returns with Restore or at the end of this battle."%selected.unwithered_hp)
 		if game.reserve_waiting(selected):
 			conditions.append("Arriving · waits this turn")
 			condition_help.append("Acts from the following enemy phase. Can counter if attacked.")
@@ -4477,7 +4482,7 @@ func end_turn(resuming=false):
 			await staff_healing(e,chosen,int(chosen.hp-initial_hp[chosen.id]),before)
 		elif chosen!=null and choice.has("invocation") and (not night or seen.has(game.pos(chosen))):
 			var invocation=choice.invocation
-			await staff_healing(e,chosen,0,before,invocation.art if invocation.landed else CombatHeal.RESISTED)
+			await staff_healing(e,chosen,0,before,invocation.art if invocation.landed else CombatHeal.RESISTED,{},invocation)
 		elif choice.action=="siege" and chosen!=null and not events.is_empty():
 			await present_siege_bell(events)
 		elif chosen!=null and not events.is_empty():
@@ -4779,25 +4784,27 @@ func make_fighter(u,position,parent: Node3D=null) -> Node3D:
 		if actor!=null:return actor
 	return fighters.build(destination,visual,position)
 
-func staff_healing(healer,recipient,amount: int,before: Dictionary={},art="",exchange: Dictionary={}):
+func staff_healing(healer,recipient,amount: int,before: Dictionary={},art="",exchange: Dictionary={},invocation: Dictionary={}):
 	var revived=amount>0 and recipient.hp==amount
 	var patient=unit_nodes.get(recipient.id)
 	# A newly placed patient starts in the wounded pose until treatment arrives.
 	if revived and patient!=null and not patient.downed:patient.show_wounded_pose()
-	if not preferences.show_cinematic(healer.team):
+	if not can_show_exchange(healer,recipient):
 		if not exchange.is_empty():
 			skip_combat=false;await present_commander_challenge(exchange,true)
 		play_sfx("guard" if art==CombatHeal.RESISTED else "heal")
-		await map_heal_feedback(healer,recipient,amount,revived,art)
+		await map_heal_feedback(healer,recipient,amount,revived,art,true,invocation)
 		if not game.Wear.usable(game,healer):announce_broken_gear([{"broken":game.item_for(healer).name}])
 		return
-	var old_max=before.get(healer.id,{}).get("max_hp",healer.max_hp)
+	var previous=before.get(healer.id,{})
+	var old_max=previous.get("battle_max_hp",previous.get("max_hp",healer.max_hp))
 	var old_hp=healer.hp-(healer.max_hp-old_max)
-	var limits={healer.id:old_max,recipient.id:recipient.max_hp}
+	var limits={healer.id:old_max,recipient.id:invocation.get("limit_before",recipient.max_hp)}
 	var event={"actor":healer.id,"target":recipient.id,"healing":amount,"health_limits":limits,"revived":revived}
+	if invocation.has("limit_before"):event.health_limit_after=recipient.max_hp
 	if not art.is_empty():event.staff_art=art
 	if not game.Wear.usable(game,healer):event.broken=game.item_for(healer).name
-	await cinematic(healer,recipient,[event],{healer.id:old_hp,recipient.id:recipient.hp-amount},exchange)
+	await cinematic(healer,recipient,[event],{healer.id:old_hp,recipient.id:invocation.get("health_before",recipient.hp-amount)},exchange)
 
 func commander_challenge(attacker: Dictionary,defender,events: Array) -> Dictionary:
 	if defender==null or events.is_empty() or (events[0].has("healing") or events[0].has("emplacement")):return {}
@@ -5003,11 +5010,12 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			for strike_event in events:
 				if strike_event.target==unit.id:hp+=strike_event.get("damage",0)-strike_event.get("healing",0)
 				if strike_event.actor==unit.id:hp+=strike_event.get("cast_cost",0)+strike_event.get("art_cost",0)-strike_event.get("sol",0)
-		displayed_hp[unit.id]=mini(hp,unit.max_hp)
 		var opponent=b if unit.id==a.id else a
 		var snapshot=events[0].get("exchange_forecast",{}).get(unit.id,{})
+		var opening_limit=events[0].get("health_limits",{}).get(unit.id,snapshot.get("max_hp",unit.max_hp))
+		displayed_hp[unit.id]=mini(hp,opening_limit)
 		var triangle=0 if staff_exchange else snapshot.triangle if not snapshot.is_empty() else game.forecast(unit,opponent).triangle
-		entries.append({"unit":unit,"hp":displayed_hp[unit.id],"portrait":portraits.get_unit_portrait(unit),"class_name":game.class_name_for(unit),"weapon":game.item_for(unit).name,"weapon_id":game.item_for(unit).id,"triangle":triangle,"forecast":snapshot,"health_max":events[0].get("health_limits",{}).get(unit.id,snapshot.get("max_hp",unit.max_hp))})
+		entries.append({"unit":unit,"hp":displayed_hp[unit.id],"portrait":portraits.get_unit_portrait(unit),"class_name":game.class_name_for(unit),"weapon":game.item_for(unit).name,"weapon_id":game.item_for(unit).id,"triangle":triangle,"forecast":snapshot,"health_max":opening_limit})
 	var banner=CombatHUD.new();banner.configure(ui,entries);banner.reveal()
 	var caption=CombatCaption.new();caption.configure(ui)
 
@@ -5064,6 +5072,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var crystal=fighters.EquipmentVisuals.staff_core(unit.get("item",""))
 			var healing_motion=recovery.play(who.socket_position("projectile"),recovery_point,whom.global_position,event.healing,crystal,invocation)
 			if warding:recovery.amount.text="+%d RES"%game.StaffArts.WARD_RESISTANCE
+			if event.has("health_limit_after"):recovery.amount.text="%d MAX HP"%event.health_limit_after
 			if detail or authored_rise:
 				recovery.arrived.connect(func():
 					director.cut_to_staff_seal(who.position,whom.position,rise_time if revived else 0.0,authored_rise)
@@ -5078,7 +5087,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var recipient=b if who==actor else a
 			play_sfx("guard" if invocation==CombatHeal.RESISTED else "heal")
 			displayed_hp[event.target]=mini(recipient.max_hp,displayed_hp[event.target]+event.healing)
-			banner.set_health(event.target,int(displayed_hp[event.target]))
+			banner.set_health(event.target,int(displayed_hp[event.target]),false,event.get("health_limit_after",0))
 			if event.has("staff_art") and not warding:caption.show_line(event.staff_art+" · "+recipient.name,"revival")
 			var rise: Tween
 			if revived:
@@ -7917,7 +7926,11 @@ func show_staff_arts():
 		var tiles=game.StaffArts.destinations(game,selected,recipient)
 		if tiles.is_empty():continue
 		var chance=game.Conditions.accuracy(game,selected,recipient,art)
-		var description=art+" "+recipient.name+(" · %d%%"%chance if chance<100 else "")
+		var description=art+" "+recipient.name
+		if art==game.Conditions.WITHER or (art=="Restore" and recipient.has("unwithered_hp")):
+			var limit=game.Conditions.wither_limit(recipient.max_hp) if art==game.Conditions.WITHER else int(recipient.unwithered_hp)
+			description="%s · %d → %d max HP"%[recipient.name,recipient.max_hp,limit]
+		if chance<100:description+=" · %d%%"%chance
 		var command=button_in(panel,description,func():
 			if not game.StaffArts.relocates(art):cast_staff_art(recipient,tiles[0]);return
 			staff_recipient=recipient;drop_mode=true;target=null;cursor_visible=true;cursor_tile=tiles[0]
@@ -8177,7 +8190,7 @@ func cast_staff_art(recipient: Dictionary,tile: Vector2i,gear_id=""):
 			if invocation.landed:await present_staff_transfer(caster,previous,recipient,art,not close_up)
 			else:
 				play_sfx("guard");await map_heal_feedback(caster,previous,0,false,CombatHeal.RESISTED,not close_up)
-	else:await staff_healing(caster,previous,0,before,art if invocation.landed else CombatHeal.RESISTED)
+	else:await staff_healing(caster,recipient,0,before,art if invocation.landed else CombatHeal.RESISTED,{},invocation)
 	refresh_pieces()
 	if relocates:
 		skip_combat=false;show_battle()
@@ -8963,11 +8976,14 @@ func show_terrain_recovery(previous_hp: Dictionary,crystal=CombatHeal.RECOVERY_T
 	for effect in effects:
 		if is_instance_valid(effect):effect.queue_free()
 
-func map_heal_feedback(healer,recipient,amount: int,revived=false,art="",cast_on_map=true):
+func map_heal_feedback(healer,recipient,amount: int,revived=false,art="",cast_on_map=true,invocation: Dictionary={}):
 	var cue_text=art if not art.is_empty() else ("Revived · +" if revived else "+")+str(amount)
+	if invocation.has("limit_before"):cue_text+=" · %d max HP"%recipient.max_hp
 	var actor=unit_nodes.get(healer.id);var patient=unit_nodes.get(recipient.id)
 	if patient!=null:
-		patient.hp_ratio=clampf(float(recipient.hp-amount)/maxf(1,recipient.max_hp),0,1);patient.refresh_health()
+		var old_hp=invocation.get("health_before",recipient.hp-amount)
+		var old_limit=invocation.get("limit_before",recipient.max_hp)
+		patient.hp_ratio=clampf(float(old_hp)/maxf(1,old_limit),0,1);patient.refresh_health()
 	await frame_map_action([healer,recipient],map_cue_padding(cue_text))
 	if actor!=null and cast_on_map:
 		if healer.id!=recipient.id:actor.act_toward(game.pos(recipient),game.pos(healer))

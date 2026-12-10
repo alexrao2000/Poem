@@ -30,7 +30,7 @@ const SWITCHES=[
  {"key":"convoy","name":"Supply convoy and trading","text":"The company receives one spare of each new specialty weapon or staff. Carry three per recruit. Trade with adjacent allies in battle. The fighter giving the order spends their action."},
  {"key":"field_armories","name":"Field armories","text":"With Supply convoy enabled, visit an armory during battle. The visitor buys one item with forge ingots and spends their action. The gear goes into their pack."},
  {"key":"fatigue","name":"Campaign fatigue","text":"Each weapon strike adds one fatigue and each staff action adds two. Recruits at their limit must sit out a chapter. Resting clears fatigue. Lyra can always lead."},
- {"key":"status_staves","name":"Status staves and cures","text":"Silence seals casters, Freeze roots fighters and Sleep prevents actions. The company can cast Discord to turn an enemy toward the nearest reachable fighter. Restore cures these effects."},
+ {"key":"status_staves","name":"Status staves and cures","text":"Use staves to silence, freeze or sleep opponents. Discord confuses a rank-and-file foe. Wither lowers maximum HP. Restore cures these effects."},
  {"key":"staff_accuracy","name":"Staff accuracy","text":"Hostile invocations can be resisted. Caster power raises their displayed hit chance. The target’s resistance and Ward reduce it. Resistance still spends the action and a use when durability is on."},
  {"key":"field_venom","name":"Venom weapons","text":"A Bitterreed bow inflicts venom on a damaging hit. Victims lose up to four HP after each of their next two phases. A Mending staff can cure them with Restore. Both armies can use venom."},
  {"key":"exposing_strikes","name":"Exposing strikes","text":"An initiating Dueling blade fighter who lands a damaging hit gives a surviving target −3 defense after the exchange. The effect lasts through the target’s next phase. A Mending staff can clear it with Restore."},
@@ -148,6 +148,8 @@ static func set_enabled(game,key: String,value: bool):
  if not condition.is_empty() and not value:
   for unit in game.units+game.evacuated:unit.erase(condition)
   for unit in game.rewind.opening.get("units",[]):unit.erase(condition)
+ if key=="status_staves" and not value:
+  for unit in game.units+game.evacuated+game.rewind.opening.get("units",[]):game.Conditions.clear_wither(unit)
 
 static func snapshot(game) -> Dictionary:
  var values={"permadeath":game.permadeath}

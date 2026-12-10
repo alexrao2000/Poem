@@ -1402,6 +1402,9 @@ func growth_rates(unit: Dictionary) -> Dictionary:
 
 func raise_stat(unit: Dictionary,key: String,amount: int) -> int:
 	var before=int(unit.get(key,resistance_for(unit) if key=="resistance" else 0))
+	if key=="max_hp" and unit.has("unwithered_hp"):
+		Conditions.apply_wither(unit,mini(STAT_CAPS.max_hp,Conditions.natural_max_hp(unit)+maxi(0,amount)))
+		return int(unit.max_hp)-before
 	unit[key]=mini(STAT_CAPS[key],before+maxi(0,amount))
 	return int(unit[key])-before
 
@@ -1470,7 +1473,8 @@ func finish_chapter(road: int=-1) -> bool:
 		if u.team!="player": continue
 		for r in roster:
 			if r.id==u.id:
-				for key in ["level","xp","max_hp","pow","defense","resistance","speed","item","reach"]:r[key]=u[key]
+				for key in ["level","xp","pow","defense","resistance","speed","item","reach"]:r[key]=u[key]
+				r.max_hp=u.get("unwithered_hp",u.max_hp)
 				for key in ["weapon_uses","forge_levels","pack"]:
 					if u.has(key):r[key]=u[key].duplicate()
 				if u.has("weapon_exp"):r.weapon_exp=u.weapon_exp
@@ -1481,7 +1485,9 @@ func finish_chapter(road: int=-1) -> bool:
 
 func advance_chapter():
 	Civilians.settle(self)
-	for unit in units+evacuated:unit.erase(FieldGuard.ORDER)
+	for unit in units+evacuated:
+		unit.erase(FieldGuard.ORDER)
+		Conditions.clear_wither(unit)
 	units=units.filter(func(unit):return unit.team!=Watch.TEAM and not Paper.is_runner(unit))
 	if phase==Watch.TEAM:phase="player"
 	civilian_tiles.clear();dispatch={}
@@ -2101,7 +2107,7 @@ func valid_unit(unit,in_battle: bool) -> bool:
 	if unit.has("warded") and (not in_battle or not unit.warded is bool or not unit.warded or unit.get("team")!="player"):return false
 	if unit.has("guard_marks") and (not in_battle or unit.get("team")!="player" or not unit.get("paired",false) or not trials.integer(unit.guard_marks,1,Pair.GUARD_MARKS)):return false
 	if unit.has("fatigue") and (unit.get("team","player")!="player" or unit.get("id")=="lyra" or not trials.integer(unit.fatigue,0,999)):return false
-	if not Conditions.valid(unit,in_battle) or not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
+	if not Conditions.valid(unit,in_battle,STAT_CAPS.max_hp) or not DeathDoor.valid(unit,rescue_window) or (not in_battle and unit.has("paired")):return false
 	for key in ["id","name","job","weapon","color"]:
 		if not unit.get(key) is String:return false
 	if unit.name.length()>80 or not Color.html_is_valid(unit.color):return false
@@ -2233,7 +2239,9 @@ func progress_snapshot() -> Dictionary:
 	for unit in living("player"):
 		snapshot[unit.id]={}
 		if trials.flags.proficiency:snapshot[unit.id].weapon_rank=Workshop.rank(unit)
-		for key in ["level","xp","max_hp","pow","defense","resistance","speed"]:snapshot[unit.id][key]=int(unit[key])
+		for key in ["level","xp","pow","defense","resistance","speed"]:snapshot[unit.id][key]=int(unit[key])
+		snapshot[unit.id].max_hp=Conditions.natural_max_hp(unit)
+		if unit.has("unwithered_hp"):snapshot[unit.id].battle_max_hp=int(unit.max_hp)
 	return snapshot
 
 func progress_since(snapshot: Dictionary) -> Array:
@@ -2244,7 +2252,8 @@ func progress_since(snapshot: Dictionary) -> Array:
 		var gain=(int(unit.level)-before.level)*100+int(unit.xp)-before.xp
 		if gain<=0:continue
 		var record={"unit":unit,"xp_gain":gain,"before":before,"gains":{}}
-		for key in ["max_hp","pow","defense","resistance","speed"]:record.gains[key]=int(unit[key])-before[key]
+		for key in ["pow","defense","resistance","speed"]:record.gains[key]=int(unit[key])-before[key]
+		record.gains.max_hp=Conditions.natural_max_hp(unit)-before.max_hp
 		changes.append(record)
 	return changes
 

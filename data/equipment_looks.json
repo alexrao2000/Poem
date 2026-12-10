@@ -304,6 +304,15 @@
     "grip": "544859",
     "accent": "c9a986"
   },
+  "wane_staff": {
+    "kind": "staff",
+    "core": "c090a0",
+    "rings": 2,
+    "crown": "clasp",
+    "steel": "aaa4b5",
+    "grip": "4d3849",
+    "accent": "bfa17a"
+  },
   "tether_staff": {
     "kind": "staff",
     "core": "b6d2f2",

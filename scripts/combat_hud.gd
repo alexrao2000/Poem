@@ -230,7 +230,12 @@ func mark_break(id: String):
  record.job.add_theme_color_override("font_color",Color("f5d9a7"))
  record.job.show()
 
-func set_health(id: String,amount: int,instant=false):
+func set_health(id: String,amount: int,instant=false,maximum=0):
  if not records.has(id):return
- var record=records[id];record.meter.change_to(amount,instant)
+ var record=records[id]
+ if maximum>0 and maximum!=record.meter.maximum:
+  record.meter.maximum=maximum
+  instant=true
+  arrange()
+ record.meter.change_to(amount,instant)
  record.portrait.modulate=Color("8c8790") if amount<=0 else Color.WHITE

@@ -294,6 +294,7 @@ const SETUPS=[
  {"id":"beacon_scouting_ridge","title":"One step up the ridge","chapter":20,"permadeath":false,"action_saves":false,"death_door":true,"flags":["fog","high_ground"],"rules":"Tem has reached the foot of the ridge. Picket Chief Linn is six tiles from the crest.","steps":"Move Tem one square east onto the ridge to reveal the chief. Undo to move back down, or raise Tem’s lantern to look farther beyond the crest."},
  {"id":"discord_staff","title":"False colors in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability"],"rules":"Ivo carries a Discord staff. The upper gallery reader has a bowman beside him.", "steps":"Cast Discord on the upper gallery reader. End the player phase and watch whom he attacks. Keep your own company back so the gallery bow stays the closest target."},
  {"id":"charter_binding","title":"Two signs in the archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability","tactical_rewind"],"rules":"Meret carries Vigil beside the gallery bridge. Linnet is across the bridge with Discord.","steps":"Use Meret’s Freeze on the upper gallery reader or heal Lyra with the same staff. Across the bridge, use Linnet’s Discord on the gallery bow."},
+ {"id":"bane_of_the_archive","title":"The Wane staff","chapter":24,"permadeath":false,"action_saves":true,"death_door":false,"flags":["status_staves","durability","tactical_rewind"],"rules":"Meret can lower the upper gallery reader’s maximum HP. Lyra is already Withered.","steps":"Cast Wither on the reader with Meret. Cast Restore on Lyra with Linnet to lift her cap. Healing can fill the new space."},
  {"id":"last_ward","title":"One breath in the gallery","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["last_ward","tactical_rewind"],"rules":"Meret has 4 HP. The Gallery bow can take one shot at her across the intake. Linnet is one tile away, just outside the bow’s reach.","steps":"End the player phase and watch Meret’s Last ward catch a lethal arrow. Heal her with Linnet on the next turn and move her out of range. Restart the setup with the same seed and switch Last ward off to compare."},
  {"id":"charter_triage","title":"Two patients at Scribe’s Close","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","tactical_rewind"],"rules":"Sera fell by the bridge and Oren is down in the lane south of it. Meret and Linnet can reach them from where they stand.","steps":"Have Meret revive Sera one square east, then have Linnet revive Oren two squares west. Enable 3D battles and revised models to see their revival gestures."},
  {"id":"charter_recovery","title":"Back on their feet","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","tactical_rewind"],"rules":"Meret is down beside Ivo. Linnet is in the lane two tiles west of Esme, who holds a Beacon staff.","steps":"Have Ivo revive Meret one tile east and Esme revive Linnet two tiles west. Use 3D battles and revised models to see how each Warden gets back up."},
@@ -1107,7 +1108,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if game.recruit_templates.get("recruit_tem",{}).get("job","")!="Ranger":return false
   if not level.get("ridges",[]).any(func(point):return game.Winch.point(point)==Vector2i(8,3)):return false
  if id=="discord_staff" and (game.content.chapters[setup.chapter].title!="Beneath the Flood Line" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
- if id in ["charter_binding","last_ward"]:
+ if id in ["charter_binding","bane_of_the_archive","last_ward"]:
   var level=game.content.chapters[setup.chapter]
   if level.title!="Beneath the Flood Line" or level.deployment<4 or level.map.size()<5 or level.map[4].length()<11:return false
   if not ["Upper gallery reader","Gallery bow"].all(func(name):return level.enemies.any(func(foe):return foe.name==name)):return false
@@ -1269,8 +1270,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.roster:
    if member.id in game.deployed and member.level<14:game.award_xp(member,100*(14-int(member.level))-int(member.xp))
    if member.id=="ivo" and not game.equip(member,"discord_staff"):return false
- if id=="charter_binding":
+ if id in ["charter_binding","bane_of_the_archive"]:
   var staves={"recruit_meret":"vigil_staff","recruit_linnet":"discord_staff"}
+  if id=="bane_of_the_archive":staves={"recruit_meret":"wane_staff","recruit_linnet":"mend_staff"}
   game.deployed=["lyra","recruit_arden","recruit_meret","recruit_linnet"]
   for member in game.roster:
    if staves.has(member.id) and not game.equip(member,staves[member.id]):return false
@@ -1718,6 +1720,13 @@ static func start(game,id: String,seed_value: int) -> bool:
    var point=placements.get(unit.id,placements.get(unit.name,game.pos(unit)))
    unit.x=point.x;unit.y=point.y
    if unit.id=="lyra":unit.hp=unit.max_hp-8
+  game.rewind.begin_phase(game)
+ elif id=="bane_of_the_archive":
+  var placements={"lyra":Vector2i(5,3),"recruit_arden":Vector2i(5,4),"recruit_meret":Vector2i(6,4),"recruit_linnet":Vector2i(6,3),"Upper gallery reader":Vector2i(8,4)}
+  for unit in game.units:
+   var point=placements.get(unit.id,placements.get(unit.name,game.pos(unit)))
+   unit.x=point.x;unit.y=point.y
+   if unit.id=="lyra":game.Conditions.apply(unit,game.Conditions.WITHER)
   game.rewind.begin_phase(game)
  elif id=="last_ward":
   var placements={"lyra":Vector2i(4,3),"recruit_arden":Vector2i(5,3),"recruit_meret":Vector2i(6,4),"recruit_linnet":Vector2i(5,4),"Gallery bow":Vector2i(9,4)}

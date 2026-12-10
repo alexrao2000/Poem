@@ -103,14 +103,20 @@ static func resolve(game,actor: Dictionary,recipient: Dictionary,tile: Vector2i,
  if tile not in destinations(game,actor,recipient):return {}
  var chance=game.Conditions.accuracy(game,actor,recipient,art)
  var landed=chance>=100 or game.rng.randi_range(0,99)<chance
+ var invocation={"art":art,"landed":landed,"chance":chance}
  if landed:
+  var old_limit=recipient.max_hp
+  var old_health=recipient.hp
   if art in game.Conditions.HELP:game.Conditions.apply(recipient,art)
   elif art=="Ward":recipient.warded=true
   else:
    recipient.x=tile.x;recipient.y=tile.y;recipient.erase("move_origin")
    game.DeathDoor.synchronize(game,recipient)
+  if recipient.max_hp!=old_limit:
+   invocation.health_before=int(old_health)
+   invocation.limit_before=int(old_limit)
  finish_cast(game,actor)
- return {"art":art,"landed":landed,"chance":chance}
+ return invocation
 
 static func finish_cast(game,actor: Dictionary,experience=15,uses=1):
  actor.acted=true
