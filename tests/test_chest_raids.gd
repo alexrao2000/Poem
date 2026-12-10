@@ -170,6 +170,7 @@ func check_retry_orders(draft,compiled: Dictionary):
   var chest=game.Raids.sites(game.info())[0]
   var shed=game.SupplyPosts.sites(game.info())[0]
   assert(game.Raids.raid_turn(game,chest)==4 and game.SupplyPosts.raid_turn(game,shed)==3)
+  assert(game.ReserveOrders.site_deadline(game,shed)<game.ReserveOrders.site_deadline(game,chest))
   named(game,"Lyra").hp=0
   assert(game.result()=="defeat")
   var before=game.save_data("battle").duplicate(true)
@@ -184,6 +185,7 @@ func check_retry_orders(draft,compiled: Dictionary):
   var pickup=game.Raids.destination(game,chest)
   assert(game.pos(porter)==pickup and game.Raids.state(game,chest).is_empty())
   assert(game.Raids.raid_turn(game,chest)==3 and game.SupplyPosts.raid_turn(game,shed)==3)
+  assert(game.ReserveOrders.site_deadline(game,shed)==game.ReserveOrders.site_deadline(game,chest))
   assert(porter.held_tonics==1 and not porter.acted)
   game.begin_enemy_phase();assert(game.Raids.execute(game,porter).is_empty())
   game.next_player_turn();game.begin_enemy_phase();assert(game.Raids.execute(game,porter).is_empty())

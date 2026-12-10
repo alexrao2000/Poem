@@ -2804,7 +2804,9 @@ func update_side(presentation_sight=null):
 		if not game.Parley.ally_talks(game).is_empty():
 			button_in(side,"Find conversation [H]",focus_next_conversation,busy).name="FindAllyTalk"
 		if not game.Fog.visible_sites(game).is_empty() or not game.Fog.visible_return_wells(game).is_empty() or not game.Fog.visible_wet_press_banks(game).is_empty() or not game.Ferries.marks(game).is_empty() or not game.ReserveOrders.diverted_approaches(game).is_empty():
-			button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player").name="NextSite"
+			var next_site=button_in(side,"Next site [J]",focus_next_site,busy or game.phase!="player")
+			next_site.name="NextSite"
+			next_site.tooltip_text="Cycle through visible sites, starting with the earliest reinforcement or raid deadline."
 		if not patients.is_empty():
 			var rescue=button_in(side,"Next downed ally [K]",focus_next_downed,busy or game.phase!="player")
 			rescue.name="NextDownedAlly";rescue.tooltip_text="Cycle through downed allies, starting with those closest to bleeding out."
@@ -9023,10 +9025,15 @@ func focus_dispatch():
 	focus_next_map_point([dispatch_focus_tile()])
 
 func focus_next_site():
-	var sites: Array[Vector2i]=[]
+	var deadlines={}
 	for scene in game.Fog.visible_sites(game):
-		var point=Vector2i(scene.position[0],scene.position[1])
-		if point not in sites:sites.append(point)
+		var point=game.Winch.point(scene.position)
+		deadlines[point]=minf(deadlines.get(point,INF),game.ReserveOrders.site_deadline(game,scene))
+	var authored=deadlines.keys()
+	var sites: Array[Vector2i]=[]
+	sites.assign(authored)
+	sites.sort_custom(func(first,second):
+		return authored.find(first)<authored.find(second) if deadlines[first]==deadlines[second] else deadlines[first]<deadlines[second])
 	for point in game.Fog.visible_return_wells(game):
 		if point not in sites:sites.append(point)
 	for point in game.Fog.visible_wet_press_banks(game):
@@ -9036,7 +9043,7 @@ func focus_next_site():
 	for point in game.ReserveOrders.diverted_approaches(game):
 		if point not in sites:sites.append(point)
 	if game.Courier.pending(game) and not game.dispatch_is_objective():
-		var point=game.Courier.destination(game) if game.dispatch.has("carrier") else game.Courier.position(game)
+		var point=dispatch_focus_tile()
 		if point not in sites:sites.append(point)
 	focus_next_map_point(sites)
 

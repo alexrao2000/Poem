@@ -103,3 +103,23 @@ static func diverted_approaches(game) -> Dictionary:
 
 static func arrival_text(schedule: Dictionary) -> String:
 	return "%s phase %d"%[schedule.phase.capitalize(),schedule.turn]
+
+static func site_deadline(game,scene: Dictionary) -> float:
+	var next_enemy: int=2*game.turn+1
+	if scene.has("supply_post") and game.SupplyPosts.pending(game,scene) and game.SupplyPosts.threat_available(game,scene):
+		return maxf(next_enemy,2*game.SupplyPosts.raid_turn(game,scene)+1)
+	if game.trials.flags.treasure and game.trials.flags.chest_raids and scene.get("chest",{}).has("raid") and game.Raids.pending(game,scene):
+		var keeper=scene.chest.keeper
+		if game.living("enemy").any(func(foe):return foe.name==keeper) or game.enemy_waves.any(func(wave):return wave.unit.name==keeper):
+			return maxf(next_enemy,2*game.Raids.raid_turn(game,scene)+1)
+	var reserve=scene.get("stop_reserve","")
+	if reserve.is_empty():return INF
+	for wave in game.enemy_waves:
+		if wave.unit.name!=reserve:continue
+		if game.reserve_site_triggered(wave):return next_enemy
+		if wave.get("arrive_on_defense",false):
+			var holding=not game.dispatch_is_objective() and game.capture_tiles().all(game.ally_holds_standard)
+			return next_enemy if holding else INF
+		if wave.has("arrival_site") and not wave.get("arrival_on_schedule",false):return INF
+		return maxf(next_enemy,2*wave.turn+int(wave.phase=="enemy"))
+	return INF

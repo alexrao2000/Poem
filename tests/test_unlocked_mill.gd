@@ -45,6 +45,7 @@ func run():
 	assert(resumed.load_game(app.save_path)=="battle" and resumed.site_scene_token(plan.bell) in resumed.story_seen)
 	game.start_battle();app.make_map();assert(not app.world.get_node("MillShiftBell/DockReleaseCloth").visible)
 	verify_stretcher(app,game,draft)
+	verify_site_priority(app,compiled,draft)
 	await verify_late_lease(app,compiled,draft)
 	await Shutdown.dispose(app)
 	print("PASS: The Unlocked Mill uses its original bridge layout, turns the same wheel across both views, marks the dock crew’s saved release, and reopens the previous edition")
@@ -52,6 +53,36 @@ func run():
 
 func read_bell(app,presented: Array):
 	presented[0]=await app.present_site_scenes()
+
+func verify_site_priority(app,compiled: Dictionary,draft):
+	var game=Rules.new(compiled.content)
+	game.chapter=draft.index_for("mill")
+	game.trials.flags.engineering=true
+	game.start_battle()
+	var bell=Vector2i(8,2)
+	var lease=Vector2i(27,11)
+	var winch=Vector2i(22,11)
+	game.turn=4
+	var visitor=game.living("player")[0]
+	visitor.x=winch.x;visitor.y=winch.y
+	app.game=game;app.story=compiled.story
+	app.make_map();app.show_battle()
+	var before=game.save_data("battle").duplicate(true)
+	app.cursor_visible=false
+	app.side.get_node("NextSite").pressed.emit()
+	assert(app.cursor_tile==bell and game.save_data("battle")==before)
+	assert(game.Winch.lower(game,visitor).id=="east_mill_winch")
+	app.make_map();app.show_battle();app.cursor_visible=false
+	var key=InputEventKey.new();key.pressed=true;key.keycode=KEY_J
+	app._input(key)
+	assert(app.cursor_tile==lease and app.terrain_card.dialogue.text.contains("Before the next enemy phase"))
+	app._input(key)
+	assert(app.cursor_tile==bell)
+	game.begin_enemy_phase();game.next_player_turn()
+	app.make_map();app.show_battle();app.cursor_visible=false
+	app._input(key)
+	assert(app.cursor_tile==bell)
+	print("PASS: Next site preserves authored ties, finds the leases first when the deck calls the detail early, and returns to the shift bell after it marches")
 
 func verify_late_lease(app,compiled: Dictionary,draft):
 	var game=Rules.new(compiled.content)
