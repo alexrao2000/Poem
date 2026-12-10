@@ -674,7 +674,7 @@
           {"position": [12, 5], "job": "Arcanist", "ai": "guard", "name": "Quartermaster Olt", "item": "thunder"},
           {"position": [9, 1], "job": "Ranger", "ai": "sentry", "name": "Granary roof bow", "item": "longbow"},
           {"position": [6, 5], "job": "Knight", "ai": "guard", "name": "Kiln door guard", "item": "pike"},
-          {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "vesper_staff", "safe_conduct_event": "granary_surgeon"},
+          {"position": [12, 4], "job": "Warden", "ai": "sentry", "name": "Granary surgeon", "item": "vesper_staff", "safe_conduct_event": "granary_surgeon", "surrender_line": "Write me a pass for Lantern Quay. I have two patients who can’t reach the boats on their own."},
           {"position": [14, 8], "job": "Corsair", "ai": "pursue", "name": "Night watch", "item": "great_axe", "arrival_turn": 4, "arrival_phase": "enemy"},
           {"position": [16, 10], "job": "Ranger", "ai": "guard", "name": "Ash-bank watch", "item": "longbow"},
           {"position": [29, 16], "job": "Knight", "ai": "guard", "name": "Drying floor guard", "item": "javelin"}

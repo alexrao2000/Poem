@@ -830,6 +830,7 @@ func build_encounters():
     enemy.co_commander=true
     enemy.erase("patrol_route")
     enemy.erase(Draft.Rules.Surrender.PASS_KEY)
+    enemy.erase(Draft.Rules.Surrender.TERMS_LINE)
    else:enemy.erase("co_commander")
    grid.queue_redraw();changed();build_encounters())
  if primary and layout.presentation!="valley_table":
@@ -856,6 +857,13 @@ func build_encounters():
   conduct.name="EditorSafeConductEvent"
   conduct.tooltip_text="Add an event that Story can use when the company grants this foe safe conduct."
   field_label(fields,"Safe conduct event",conduct)
+  var line_key=Draft.Rules.Surrender.TERMS_LINE
+  var opening=line_edit(enemy.get(line_key,""),"Optional line when offered terms",Draft.Rules.Surrender.MAX_TERMS_LINE,func(value):
+   if value.strip_edges().is_empty():enemy.erase(line_key)
+   else:enemy[line_key]=value
+   changed())
+  opening.name="EditorSurrenderLine"
+  field_label(fields,"Surrender dialogue",opening)
  var group=layout.hard_enemies if hard_only else layout.enemies
  var other=layout.enemies if hard_only else layout.hard_enemies
  var membership=CheckButton.new();membership.name="EditorEnemyHardOnly";membership.text="Hard only"
@@ -972,6 +980,7 @@ func build_encounters():
    if previous.get("name","").strip_edges().is_empty():previous.name="Garrison commander"
   enemy.erase("patrol_route")
   enemy.erase(Draft.Rules.Surrender.PASS_KEY)
+  enemy.erase(Draft.Rules.Surrender.TERMS_LINE)
   layout.enemies.remove_at(enemy_index);layout.enemies.push_front(enemy)
   selected_enemy=0;grid.queue_redraw();changed();build_encounters(),primary or hard_only).name="EditorMakeCommander"
  sync_encounter_arrival(enemy,enemy_index,layout.enemies.size(),selector)
@@ -1222,6 +1231,7 @@ func build_field_talk(panel: Control,enemy: Dictionary):
   else:
    enemy.parley={"recruit":id,"speaker":"lyra","lines":enemy.get("parley",{}).get("lines",[])}
    enemy.erase(Draft.Rules.Surrender.PASS_KEY)
+   enemy.erase(Draft.Rules.Surrender.TERMS_LINE)
   changed();build_encounters())
  recruit.name="FieldTalkRecruit"
  for index in recruit.item_count:recruit.set_item_text(index,people[recruit.get_item_metadata(index)])

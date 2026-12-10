@@ -6,6 +6,8 @@ const ARMS="arms"
 const TRUCE="truce"
 const NAMED_PASS="@safe_conduct_"
 const PASS_KEY="safe_conduct_event"
+const TERMS_LINE="surrender_line"
+const MAX_TERMS_LINE=180
 
 static func supports_truce(level: Dictionary) -> bool:
  var formation=level.get("enemies",[])
@@ -98,12 +100,15 @@ static func named_passes(level: Dictionary) -> Dictionary:
   if foe.has(PASS_KEY):tags[foe[PASS_KEY]]=foe.get("name",foe[PASS_KEY].capitalize())
  return tags
 
-static func record_named_pass(game,foe_id: String):
- var level=game.info()
+static func authored_enemy(level: Dictionary,foe_id: String) -> Dictionary:
  var formation=level.enemies+level.get("hard_enemies",[])
  var position=index_of(foe_id,formation)
- if position<0 or not formation[position].has(PASS_KEY):return
- var token=named_pass_token(game.chapter,formation[position][PASS_KEY])
+ return formation[position] if position>=0 else {}
+
+static func record_named_pass(game,foe_id: String):
+ var foe=authored_enemy(game.info(),foe_id)
+ if not foe.has(PASS_KEY):return
+ var token=named_pass_token(game.chapter,foe[PASS_KEY])
  if token not in game.story_seen:game.story_seen.append(token)
 
 static func settle(game):

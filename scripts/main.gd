@@ -1308,6 +1308,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("3c77acf73039b9e220c1c5234f3d6edb5f991ba513fb075ee167eeffa8659fd4")
 		roads_between_template.content.prior_charter_signatures.push_front("91b59d979fc84c791b7f6d713c8380d02438b86b1b913f88ca1ae8d622798c59")
 		roads_between_template.content.prior_charter_signatures.push_front("62416e63685e79b578a78df201a711d7b431aa2142bb066bf68557d639300b84")
+		roads_between_template.content.prior_charter_signatures.push_front("d0b5a8c3a42bbb37e426a6b69e04ff8067e88f34a3bac9bed50301f1bf261880")
 		var beacon_index=draft.index_for("beacon")
 		var beacon=roads_between_template.content.chapters[beacon_index]
 		var earlier_road=beacon.map.duplicate()
@@ -3838,23 +3839,41 @@ func show_surrender(foe: Dictionary,ceasefire=false):
 	var eligible=game.Surrender.can_truce(game,selected,foe) if ceasefire else game.Surrender.can_accept(game,selected,foe)
 	if not eligible:return
 	screen="surrender";reset_ui()
-	var frame=menu_panel(690);var list=scrolling_column(frame)
+	var quote: String="" if ceasefire else game.Surrender.authored_enemy(game.info(),foe.id).get(game.Surrender.TERMS_LINE,"")
+	var can_impound=not ceasefire and game.Surrender.can_impound(game,foe)
+	var carries_keys=not ceasefire and not game.Treasure.held_keys(game,foe).is_empty()
+	var height=348.0 if ceasefire else 338.0+120.0*int(can_impound)+64.0*int(not quote.is_empty())+28.0*int(carries_keys)
+	var frame=menu_panel(704,false,height)
+	var list=scrolling_column(frame)
+	var crest=PanelContainer.new();crest.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,14,8));list.add_child(crest)
+	var identity=HBoxContainer.new();identity.add_theme_constant_override("separation",16);crest.add_child(identity)
+	var face=TextureRect.new();face.texture=portraits.get_unit_portrait(foe)
+	face.custom_minimum_size=Vector2(96,108);face.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;face.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	identity.add_child(face)
+	var details=VBoxContainer.new();details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	details.alignment=BoxContainer.ALIGNMENT_CENTER;details.add_theme_constant_override("separation",4);identity.add_child(details)
+	var kind=label_in(details,"Enemy ceasefire" if ceasefire else "Surrender terms",18,InterfaceSkin.GOLD)
+	kind.add_theme_font_override("font",InterfaceSkin.small_caps())
+	label_in(details,foe.name,32,InterfaceSkin.LIGHT).name="SurrenderName"
+	label_in(details,"%s · %d/%d HP"%[game.class_name_for(foe),foe.hp,foe.max_hp],16,InterfaceSkin.LIGHT)
+	if not quote.is_empty():
+		var voice=label_in(list,"“%s”"%quote,22)
+		voice.name="SurrenderVoice";voice.add_theme_font_override("font",InterfaceSkin.reading_font())
+	list.add_child(InterfaceSkin.Divider.new())
 	if ceasefire:
-		label_in(list,"Ceasefire with "+foe.name,32,GOLD)
-		label_in(list,"%s spends their action. %s leaves the field alive. Hold every standard through the next enemy phase to win."%[selected.name,foe.name],19)
+		label_in(list,"%s spends this action. %s leaves alive. Hold every standard through the next enemy phase to win."%[selected.name,foe.name],18)
 		InterfaceSkin.primary(button_in(list,"Accept the ceasefire",accept_surrender.bind(foe,game.Surrender.TRUCE))).name="AcceptCeasefire"
-		button_in(frame,"Return to battle",show_battle)
-		return
-	label_in(list,"Terms for "+foe.name,32,GOLD)
-	label_in(list,"%s spends their action. The prisoner leaves the field alive and hands over any chest keys."%selected.name,19)
-	var reserve=game.Surrender.next_report(game)
-	var hint="The soldier can mark an approaching reserve on your map." if not reserve.is_empty() else "There are no further reserves to report."
-	label_in(list,hint,17)
-	button_in(list,"Grant safe conduct",accept_surrender.bind(foe,game.Surrender.PASS))
-	if game.Surrender.can_impound(game,foe):
-		var kit=game.Supply.item_label(game,game.Supply.record(foe,foe.item))
-		label_in(list,"The wagon will collect the weapon if the company wins.",17)
-		button_in(list,"Impound "+kit,accept_surrender.bind(foe,game.Surrender.ARMS))
+	else:
+		label_in(list,"%s spends this action. The prisoner leaves alive."%selected.name,18)
+		if carries_keys:label_in(list,"The prisoner hands over the chest keys they carry.",16,GOLD)
+		var hint="Marks one approaching reserve on the map." if not game.Surrender.next_report(game).is_empty() else "No further reserves to report."
+		label_in(list,hint,16,GOLD)
+		button_in(list,"Grant safe conduct",accept_surrender.bind(foe,game.Surrender.PASS)).name="GrantSafeConduct"
+		if can_impound:
+			var kit=game.Supply.item_label(game,game.Supply.record(foe,foe.item))
+			label_in(list,"The convoy collects the item on victory.",16,GOLD)
+			button_in(list,"Impound "+kit,accept_surrender.bind(foe,game.Surrender.ARMS)).name="ImpoundArms"
 	button_in(frame,"Return to battle",show_battle)
 
 func accept_surrender(foe: Dictionary,terms: String):

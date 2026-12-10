@@ -79,6 +79,7 @@ func check_named_pass(draft,edition: Dictionary):
  var level=draft.data.chapters[CHAPTER].level
  var surgeon_entry=level.enemies[3]
  var other_entry=level.enemies[2]
+ var quote: String=surgeon_entry[Rules.Surrender.TERMS_LINE]
  var event=Rules.Surrender.NAMED_PASS+KEY
  var token=Rules.Outcomes.token(CHAPTER,event)
  assert(surgeon_entry[Rules.Surrender.PASS_KEY]==KEY)
@@ -90,6 +91,10 @@ func check_named_pass(draft,edition: Dictionary):
  level.enemies[0][Rules.Surrender.PASS_KEY]="olt"
  assert("regular enemy" in draft.playtest_problem())
  level.enemies[0].erase(Rules.Surrender.PASS_KEY)
+ surgeon_entry[Rules.Surrender.TERMS_LINE]=quote+"\n"
+ assert("one line" in draft.playtest_problem())
+ surgeon_entry[Rules.Surrender.TERMS_LINE]=quote
+ assert(edition.content.chapters[CHAPTER].enemies[3][Rules.Surrender.TERMS_LINE]==quote)
 
  for terms in [Rules.Surrender.PASS,Rules.Surrender.ARMS,"other_pass"]:
   var game=Rules.new(content)
@@ -156,6 +161,24 @@ func check_commands(content):
  var report=app.ui.find_children("*","Button",true,false).filter(func(b):return b.text==app.game.Surrender.report_line(wave))
  assert(report.size()==1);report[0].pressed.emit()
  assert(app.screen=="battle" and app.cursor_tile==app.game.pos(wave.unit))
+ app.game=Rules.new(content)
+ assert(Debug.start(app.game,"kiln_surgeon_pass",583143))
+ foe=app.game.at(Vector2i(12,4));app.selected=app.game.at(Vector2i(13,4))
+ app.show_surrender(foe)
+ await process_frame
+ var voice=app.ui.find_child("SurrenderVoice",true,false)
+ assert("Lantern Quay" in voice.text)
+ var pass_button=app.ui.find_child("GrantSafeConduct",true,false)
+ var impound=app.ui.find_child("ImpoundArms",true,false)
+ assert(pass_button.text=="Grant safe conduct" and impound.text=="Impound Vesper staff")
+ var previous_size=root.size;var previous_scale=root.content_scale_size
+ root.size=Vector2i(720,640);root.content_scale_size=root.size
+ await process_frame
+ await process_frame
+ var terms_scroll=app.ui.find_children("*","ScrollContainer",true,false)[0]
+ assert(terms_scroll.get_global_rect().encloses(pass_button.get_global_rect()))
+ assert(terms_scroll.get_global_rect().encloses(impound.get_global_rect()))
+ root.size=previous_size;root.content_scale_size=previous_scale
  await preload("helpers/game_shutdown.gd").dispose(app)
  await process_frame
 

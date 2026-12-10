@@ -1127,11 +1127,16 @@ func map_structure_problem(level: Dictionary) -> String:
    if not enemy is Dictionary or not templates.classes.has(enemy.get("job")) or not point_valid(enemy.get("position")):
     return "An enemy needs a class and a tile."
    if enemy.get("ai","pursue") not in STRATEGIES or not valid_text(enemy.get("name",""),80):return "An enemy has an invalid strategy or name."
+   var regular=not enemy.has("parley") and not (key=="enemies" and (index==0 or enemy.get("co_commander",false)))
+   if enemy.has(Rules.Surrender.TERMS_LINE):
+    var line=enemy[Rules.Surrender.TERMS_LINE]
+    if not regular or not valid_text(line,Rules.Surrender.MAX_TERMS_LINE) or line.strip_edges().is_empty() or "\n" in line or "\r" in line:
+     return "Give a regular enemy one line of up to 180 characters for surrender terms."
    if enemy.has(Rules.Surrender.PASS_KEY):
     var conduct=enemy[Rules.Surrender.PASS_KEY]
     if not valid_text(conduct,32) or not conduct.is_valid_identifier() or conduct_keys.has(conduct):
      return "Use a unique safe conduct key of up to 32 letters, digits or underscores. Start with a letter or underscore."
-    if enemy.has("parley") or (key=="enemies" and (index==0 or enemy.get("co_commander",false))):
+    if not regular:
      return "A named safe conduct event needs a regular enemy without a recruitment conversation."
     conduct_keys[conduct]=true
    if enemy.has("patrol_route"):
