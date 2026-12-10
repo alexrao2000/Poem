@@ -313,6 +313,54 @@ static func archive_span(scenery,parent: Node3D,game,tile: Vector2i,at: Vector3)
    scenery.block(span,Vector3(x,height+.25,z),Vector3(.075,.023,.078),BRASS)
   scenery.block(span,Vector3(0,height+.213,z),Vector3(.94,.035,.035),IRON)
 
+static func crossing_context(game,first: Vector2i,second: Vector2i,axis: Vector2) -> Dictionary:
+ var midpoint=Vector2(first+second)*.5
+ var tiles=[first,second]
+ if first.x==second.x or first.y==second.y:
+  var direction=(second-first).sign()
+  for step in range(1,absi(second.x-first.x)+absi(second.y-first.y)):
+   tiles.append(first+direction*step)
+ var chosen=Vector2i(-1,-1)
+ var nearest=INF
+ for tile in tiles:
+  if game.terrain(tile)!="=":continue
+  var distance=midpoint.distance_squared_to(Vector2(tile))
+  if distance>=nearest:continue
+  chosen=tile
+  nearest=distance
+ if chosen.x<0:return {}
+ return {"tile":chosen,"x":clampf((Vector2(chosen)-midpoint).dot(axis)*1.6,-4.25,4.25)}
+
+static func gallery_crossing(scenery,room: Node3D,x: float):
+ var half_channel=1.79
+ var stone=Fortification.wall_paint(Color("726f62"))
+ var wet_stone=Fortification.wall_paint(Color("454e4d"))
+ var channel=Node3D.new();channel.name="UpperGalleryCrossing";room.add_child(channel)
+ channel.position.x=x
+ var current=scenery.water_material("archive").duplicate()
+ current.set_shader_parameter("flow_direction",Vector2(0,1))
+ current.set_shader_parameter("crest_strength",.39)
+ scenery.mesh(channel,scenery.plane_shape(Vector2(2*half_channel,60)),Vector3(0,-.44,0),Vector3.ONE,current).name="IntakeWater"
+ for side in [-1,1]:
+  var edge=x+side*half_channel
+  var outer=side*30.0
+  scenery.ground(room,Vector3((edge+outer)*.5,-.015,0),Vector2(absf(outer-edge),60),3,floor_material()).name="GalleryBank"
+  scenery.block(channel,Vector3(side*(half_channel+.12),-.27,0),Vector3(.24,.55,60),wet_stone).name="IntakeWall"
+  scenery.block(channel,Vector3(side*(half_channel+.20),-.055,0),Vector3(.25,.11,60),stone)
+ var planks=scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
+ for n in 15:
+  var plank=scenery.block(channel,Vector3((n-7)*.266,-.047,0),Vector3(.259,.094,3.28),planks)
+  plank.name="GalleryPlank"
+ for z in [-1.55,1.55]:
+  scenery.block(channel,Vector3(0,-.14,z),Vector3(4.16,.23,.13),FRAME)
+  for end in [-1,1]:
+   scenery.block(channel,Vector3(end*1.80,-.029,z),Vector3(.23,.058,.15),IRON)
+ for post in [-1.81,0.0,1.81]:
+  scenery.block(channel,Vector3(post,.27,-1.53),Vector3(.105,.54,.105),FRAME)
+  scenery.block(channel,Vector3(post,.545,-1.53),Vector3(.13,.028,.13),BRASS)
+ scenery.block(channel,Vector3(0,.43,-1.53),Vector3(3.89,.081,.08),FRAME)
+ scenery.block(channel,Vector3(0,.22,-1.53),Vector3(3.89,.032,.05),IRON)
+
 static func archive_rolls(game) -> Array:
  return game.info().get("site_scenes",[]).filter(func(site):return not site.get("stop_reserve","").is_empty())
 
@@ -381,7 +429,9 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
  if not light.is_empty():archive_lamp(scenery,room,Vector3(light.side*3.1,.015,-3.2),1.45,light.lit)
  var loading_yard=not archive and context.get("kiln_loading_yard",false)
  var surface: Material=floor_material() if archive else scenery.ground_material(1,true,true)
- scenery.ground(room,Vector3(0,-.015,0),Vector2(60,60),3,surface).name="WorkroomFloor"
+ var crossing=context.get("archive_crossing",{})
+ if crossing.is_empty():scenery.ground(room,Vector3(0,-.015,0),Vector2(60,60),3,surface).name="WorkroomFloor"
+ else:gallery_crossing(scenery,room,crossing.x)
  var stack=context.get("archive_counterproof",{})
  if archive and not stack.is_empty():
   stacks_arena(scenery,room,stack,terrain)
@@ -399,19 +449,25 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
   var backdrop=scenery.mesh(room,view,Vector3(0,10.9,0),Vector3.ONE,painted)
   backdrop.name="PaintedLongView";backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  if archive:
-  press(scenery,room,Vector3(-7.2,.01,-5.5),1.38)
-  for n in 4:type_case(scenery,room,Vector3(2.7+n*1.32,0,-4.7+n*.08),1.45)
-  var water=scenery.mesh(room,scenery.plane_shape(Vector2(18,.92)),Vector3(-1,.002,-4.75),Vector3.ONE,scenery.water_material("archive"));water.name="FloodedAisle"
+  var crossing_x=crossing.get("x",0.0)
+  press(scenery,room,Vector3(minf(-7.2,crossing_x-3.2),.01,-5.5),1.38)
+  var cases_x=maxf(2.7,crossing_x+2.47)
+  for n in 4:type_case(scenery,room,Vector3(cases_x+n*1.32,0,-4.7+n*.08),1.45)
   var stone=Fortification.wall_paint(Color("74736a"))
-  for z in [-5.24,-4.26]:scenery.block(room,Vector3(-1,.09,z),Vector3(18.12,.22,.17),stone).name="ArchiveFloodCurb"
-  for x in [-11,-5.3,1.45,8.6,13.5]:archive_pier(scenery,room,Vector3(x,0,-8.7),1.30)
+  if crossing.is_empty():
+   var water=scenery.mesh(room,scenery.plane_shape(Vector2(18,.92)),Vector3(-1,.002,-4.75),Vector3.ONE,scenery.water_material("archive"));water.name="FloodedAisle"
+   for z in [-5.24,-4.26]:scenery.block(room,Vector3(-1,.09,z),Vector3(18.12,.22,.17),stone).name="ArchiveFloodCurb"
+  for x in [-11,-5.3,1.45,8.6,13.5]:
+   var support_x=x
+   if not crossing.is_empty():support_x=crossing_x+signf(x-crossing_x)*maxf(absf(x-crossing_x),2.25)
+   archive_pier(scenery,room,Vector3(support_x,0,-8.7),1.30)
   scenery.block(room,Vector3(1.3,5.38,-8.7),Vector3(26.1,.37,.82),stone).name="ArchiveGalleryBeam"
   for side in [-1,1]:
    for depth in [-7.4,-2.7]:side_bay(scenery,room,Vector3(side*sqrt(17.1*17.1-depth*depth),0,depth))
   var roll=context.get("archive_roll",{})
   if not roll.is_empty():muster_desk(scenery,room,Vector3(roll.x,.015,-3.78),1.53,roll.id,roll.read)
   bindery_stove(scenery,room,Vector3(-6.0,.01,-6.65),1.35)
-  if terrain=="=":
+  if terrain=="=" and crossing.is_empty():
    for n in 17:scenery.block(room,Vector3((n-8)*.78,.008,0),Vector3(.75,.022,2.35),WOOD.lightened(.025*posmod(n,4)))
    scenery.block(room,Vector3(0,.24,-1.30),Vector3(13.7,.12,.14),FRAME)
    for x in [-6.3,-3.15,0,3.15,6.3]:scenery.block(room,Vector3(x,.14,-1.30),Vector3(.13,.28,.15),IRON)

@@ -50,10 +50,35 @@ func run():
   var absent=Survivors.resolve(lines,[speaker])
   assert(absent.any(mentions_witness) and not absent.any(func(line):return line.speaker==speaker))
  verify_delivery_book(built,scenery)
+ verify_gallery_crossing(built.content,scenery)
  await verify_archive_roll(copy)
  await verify_measures(copy,scenery)
  print("PASS: both authored rooms keep their backdrop paintings and separate floors, the archive has four inward-facing side bays, and cutoffs, saved decisions and survivor scenes resolve")
  quit()
+
+func verify_gallery_crossing(content,scenery):
+ var game=Rules.new(content)
+ game.chapter=24
+ var first={"x":6,"y":4};var other={"x":8,"y":4}
+ var context=scenery.combat_context(game,first,other)
+ assert(context.archive_crossing.tile==Vector2i(7,4) and context.archive_crossing.x==0.0)
+ var arena=Node3D.new();root.add_child(arena)
+ scenery.battle_landscape(arena,Vector3.ZERO,context)
+ var room=arena.get_node("DrownedArchive")
+ var crossing=room.get_node("UpperGalleryCrossing")
+ assert(crossing.get_node("IntakeWater").position.y<-.4)
+ assert(crossing.find_children("GalleryPlank*","MeshInstance3D",false,false).size()==15)
+ assert(not room.has_node("WorkroomFloor") and not room.has_node("FloodedAisle"))
+ assert(room.find_children("GalleryBank*","MeshInstance3D",false,false).size()==2)
+ assert(room.has_node("PaintedLongView") and room.has_node("PrintingPress"))
+ arena.free()
+ other.x=7
+ assert(is_equal_approx(scenery.combat_context(game,first,other).archive_crossing.x,.8))
+ assert(is_equal_approx(scenery.combat_context(game,first,other,-1).archive_crossing.x,-.8))
+ other.x=5
+ assert(scenery.combat_context(game,first,other).archive_crossing.is_empty())
+ assert(Scenery.Workrooms.crossing_context(game,Vector2i(6,5),Vector2i(8,5),Vector2.RIGHT).is_empty())
+ print("PASS: Archive combat uses an open crossing in its lane, splits the floor for visible water, mirrors an off-center deck, and leaves same-bank exchanges on the old floor")
 
 func verify_archive_roll(draft):
  var app=load("res://main.tscn").instantiate()
@@ -153,9 +178,10 @@ func verify_delivery_book(built: Dictionary,scenery):
  var resumed=Rules.new(built.content)
  assert(resumed.restore_save(game.save_data("battle"))=="battle")
  var branches=Draft.Outcomes.lines(built.story,17,"opening",resumed.story_seen)
- assert(branches.any(func(line):return "delivery book under his coat" in line.text))
- assert(Survivors.resolve(branches,["recruit_meret"]).any(func(line):return "whichever captain puts in" in line.text))
- assert(not Draft.Outcomes.lines(built.story,17,"opening",pending.story_seen).any(func(line):return "delivery book under his coat" in line.text))
+ var mentions_book=func(line):return "delivery book on a cask" in line.text
+ assert(branches.any(mentions_book))
+ assert(Survivors.resolve(branches,["recruit_meret"]).any(func(line):return "The deckhands make a copy for every boat" in line.text))
+ assert(not Draft.Outcomes.lines(built.story,17,"opening",pending.story_seen).any(mentions_book))
  assert(resumed.restore_save(pending)=="battle")
  resumed.turn=4;resumed.begin_enemy_phase()
  assert(resumed.living("enemy").any(func(unit):return unit.name=="Night watch"))
