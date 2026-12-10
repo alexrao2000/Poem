@@ -22,6 +22,7 @@ var stroke_active=false
 var paint_on_drag=true
 var connect_terrain_strokes=false
 var marked_placement=Vector2i(-1,-1)
+var patrol_points: Array
 var site_tiles: Array
 var linked_standards: Array[Vector2i]
 var show_reveal_origin=false
@@ -212,6 +213,8 @@ func _draw():
  if show_reveal_origin:
   var center=rect.position+(Vector2(Valley.reveal_origin(level))+Vector2.ONE*.5)*cell
   draw_arc(center,cell*.43,0,TAU,24,Color("cbf1da"),2,true)
+ for index in patrol_points.size():
+  draw_token(patrol_points[index],str(index+1),Color("2d625b"))
  if marked_placement.x>=0:
   var selection=Rect2(rect.position+Vector2(marked_placement)*cell,Vector2.ONE*cell).grow(-2)
   draw_rect(selection,Color(.90,.65,.24,.24))

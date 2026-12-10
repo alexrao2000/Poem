@@ -933,13 +933,46 @@ func verify_patrol_controls(app):
  assert(enemy.patrol_route.size()==2 and Rules.valid_patrol(enemy.patrol_route))
  var waypoint=editor.find_child("EditorPatrolWaypoint1X",true,false)
  assert(waypoint.custom_minimum_size.x>=122 and waypoint.get_parent().get_child(0).autowrap_mode==TextServer.AUTOWRAP_OFF)
+ var previous_x=waypoint.value
  waypoint.value=(int(waypoint.value)+1)%editor.level().map[0].length()
  assert(enemy.patrol_route[1][0]==int(waypoint.value))
+ waypoint.value=previous_x
+ var initial=enemy.patrol_route.duplicate(true)
+ for confirm in [false,true]:
+  editor.find_child("EditorPatrolMap",true,false).pressed.emit()
+  await process_frame
+  var dialog=editor.find_child("EditorPatrolMapDialog",true,false)
+  var board=dialog.find_child("EditorPatrolGrid",true,false)
+  assert(board.visible and board.patrol_points==initial and board.board_rect().has_area())
+  var first=Rules.Winch.point(initial[0])
+  var second=Rules.Winch.point(initial[1])
+  var candidates=Tactics.DIRECTIONS.map(func(direction):return first+direction).filter(func(tile):
+   return tile!=second and Draft.walkable(editor.level(),[tile.x,tile.y]))
+  assert(not candidates.is_empty())
+  var point=candidates[0]
+  board.tile_edited.emit(point,false)
+  assert(board.patrol_points.size()==3 and enemy.patrol_route==initial)
+  board.cursor=point
+  var erase=InputEventKey.new();erase.keycode=KEY_BACKSPACE;erase.pressed=true
+  board._gui_input(erase)
+  assert(board.patrol_points==initial)
+  board.tile_edited.emit(second,false)
+  assert(board.marked_placement==second)
+  board.tile_edited.emit(point,false)
+  assert(Rules.Winch.point(board.patrol_points[1])==point and enemy.patrol_route==initial)
+  assert(not dialog.get_ok_button().disabled)
+  if confirm:
+   dialog.confirmed.emit()
+   assert(Rules.Winch.point(enemy.patrol_route[1])==point)
+  else:
+   dialog.canceled.emit()
+   assert(enemy.patrol_route==initial)
+  await process_frame
  editor.find_child("EditorRemovePatrolWaypoint",true,false).pressed.emit()
  assert(not enemy.has("patrol_route"))
  enemy.ai=prior
  editor.build_encounters()
- print("PASS: the campaign editor adds, edits and clears a sentry route")
+ print("PASS: the campaign editor adds, moves and removes numbered stops, and applies or cancels changes independently of the coordinate fields")
 
 func verify_editor_score_preview(app):
  var editor=app.campaign_editor
@@ -3335,7 +3368,7 @@ func run():
  await verify_custom_atlas(app,scratch)
  await verify_moving_placements(app)
  await verify_enemy_group_switch(app)
- verify_patrol_controls(app)
+ await verify_patrol_controls(app)
  await verify_multiple_standards(app)
  await verify_editor_score_preview(app)
  await verify_terrain_rows(app)

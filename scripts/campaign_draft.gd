@@ -1499,16 +1499,23 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
   if occupied.has(point):return "Two deployments or enemies share tile %d, %d."%position
   occupied[point]=true
  for enemy in level.enemies+level.hard_enemies:
-  var origin=Rules.Winch.point(enemy.position)
-  for stop in enemy.get("patrol_route",[]):
-   if not walkable(level,stop) or not route_between(level,Rules.Winch.point(stop),[origin]):
-    return "%s needs a land route to patrol waypoint %d, %d."%[enemy.get("name","The sentry"),stop[0],stop[1]]
+  if not enemy.has("patrol_route"):continue
+  var issue=patrol_path_problem(level,enemy,enemy.patrol_route)
+  if not issue.is_empty():return issue
  if level.has("press_facing"):
   var footprint=Rules.Press.tiles(level)
   for key in Rules.Press.PARTS:
    var tile=footprint[key]
    if not walkable(level,[tile.x,tile.y]) or occupied.has(tile) or not route_from_deployment(level,tile):
     return "Give the press three reachable, unoccupied tiles beside the commander."
+ return ""
+
+func patrol_path_problem(level: Dictionary,enemy: Dictionary,route: Array) -> String:
+ var origin=Rules.Winch.point(enemy.position)
+ for stop in route:
+  if not walkable(level,stop) or not route_between(level,Rules.Winch.point(stop),[origin]):
+   var name=enemy.get("name","")
+   return "%s needs a land route to patrol waypoint %d, %d."%["The sentry" if name.is_empty() else name,stop[0],stop[1]]
  return ""
 
 func valley_marks(index: int) -> Dictionary:

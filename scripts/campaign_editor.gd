@@ -983,6 +983,7 @@ func build_patrol_controls(layout: Dictionary,enemy: Dictionary):
    else:route.append(available[0] if not available.is_empty() else route.back().duplicate())
    changed();build_encounters(),route.is_empty() and available.is_empty()).name="EditorAddPatrolWaypoint"
  if route.is_empty():return
+ action(commands,"Edit on map",show_patrol_map.bind(layout,enemy)).name="EditorPatrolMap"
  action(commands,"Remove last waypoint" if route.size()>2 else "Clear patrol route",func():
   if route.size()>2:route.pop_back()
   else:enemy.erase("patrol_route")
@@ -999,6 +1000,69 @@ func build_patrol_controls(layout: Dictionary,enemy: Dictionary):
    value.custom_minimum_size.x=122
    value.name="EditorPatrolWaypoint%d%s"%[index,["X","Y"][axis]]
    coordinates.add_child(value)
+
+func show_patrol_map(layout: Dictionary,enemy: Dictionary):
+ var dialog=AcceptDialog.new()
+ dialog.name="EditorPatrolMapDialog"
+ var name=enemy.get("name","")
+ dialog.title="Patrol waypoints" if name.is_empty() else name+" · Patrol waypoints"
+ dialog.ok_button_text="Apply waypoints"
+ add_child(dialog)
+ dialog.add_cancel_button("Cancel").name="EditorCancelPatrolMap"
+ dialog.canceled.connect(dialog.queue_free)
+ var panel=VBoxContainer.new()
+ panel.custom_minimum_size.x=570
+ panel.add_theme_constant_override("separation",8)
+ dialog.add_child(panel)
+ heading(panel,"Select a numbered tile to move it, or choose another tile to add a waypoint. Right-click or Backspace removes one.",16)
+ var controls=row(panel)
+ var board=Grid.new()
+ board.name="EditorPatrolGrid"
+ action(controls,"Zoom out",func():board.change_zoom(-1))
+ action(controls,"Fit map",board.fit_map)
+ action(controls,"Zoom in",func():board.change_zoom(1))
+ panel.add_child(board)
+ board.configure(layout,draft.valley_marks(selected),draft.route_texture())
+ board.paint_on_drag=false
+ board.cursor=Draft.Rules.Winch.point(enemy.position)
+ var pending=enemy.patrol_route.duplicate(true)
+ board.patrol_points=pending
+ var feedback=heading(panel,"",15)
+ feedback.name="EditorPatrolStatus"
+ var check=func(message=""):
+  var issue=draft.patrol_path_problem(layout,enemy,pending)
+  dialog.get_ok_button().disabled=not issue.is_empty()
+  feedback.text=issue if not issue.is_empty() else message
+  board.queue_redraw()
+ var moving=[-1]
+ board.placement_canceled.connect(func():
+  moving[0]=-1;board.marked_placement=Vector2i(-1,-1);check.call())
+ board.tile_edited.connect(func(point,erase):
+  var index=pending.find_custom(func(stop):return Draft.Rules.Winch.point(stop)==point)
+  if erase:
+   if index<0:return
+   if pending.size()==2:check.call("Keep at least two waypoints. Select one to move it.");return
+   pending.remove_at(index)
+  elif index>=0:
+   moving[0]=index if moving[0]!=index else -1
+   board.marked_placement=point if moving[0]>=0 else Vector2i(-1,-1)
+   check.call("Choose a different tile for waypoint %d."%(index+1) if moving[0]>=0 else "")
+   return
+  else:
+   if not Draft.walkable(layout,[point.x,point.y]):check.call("Choose a land tile.");return
+   if moving[0]>=0:pending[moving[0]]=[point.x,point.y]
+   elif pending.size()<Draft.Rules.MAX_PATROL_STOPS:pending.append([point.x,point.y])
+   else:check.call("The route has six waypoints. Select one to move it.");return
+  moving[0]=-1;board.marked_placement=Vector2i(-1,-1)
+  check.call())
+ dialog.confirmed.connect(func():
+  if pending!=enemy.patrol_route:
+   enemy.patrol_route=pending
+   changed();build_encounters()
+  dialog.queue_free())
+ popup_editor_dialog(dialog,Vector2i(650,500))
+ check.call()
+ board.grab_focus()
 
 func build_commander_withdrawal(layout: Dictionary,commander: Dictionary):
  var order=layout.get("commander_withdrawal",{})
