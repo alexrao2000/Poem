@@ -249,7 +249,7 @@ func setup_audio():
 	add_child(field_audio)
 	score_director=ScoreDirector.new();add_child(score_director);score_director.configure(preferences.volume_db("music"),campaign_score_profile(game.chapter))
 	music=score_director.player;score=score_director.score
-	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold"]:
+	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold","victory"]:
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
 	for family in ["sword","axe","lance","bow","ember","gale","thunder"]:
 		sfx_streams["release_"+family]=load("res://assets/audio/release_"+family+".wav")
@@ -5833,10 +5833,12 @@ func check_result(present_victory=true) -> bool:
 	if outcome=="":return false
 	persist_campaign("battle")
 	if outcome=="victory":
+		var fresh_victory=present_victory and screen=="battle"
 		if game.Readings.choice_available(game) and await choose_reading_order():return false
 		if game.info().get("presentation","")=="valley_table":
-			if present_victory and screen=="battle":await close_valley_battle()
+			if fresh_victory:await close_valley_battle()
 		else:await play_crossing_chain_release()
+		if fresh_victory:play_sfx("victory")
 	show_battle_result(outcome)
 	return true
 

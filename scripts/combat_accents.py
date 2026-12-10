@@ -51,6 +51,36 @@ def approach(sample_rate=22050):
     return ((.31 - .13 * progress) * low_air + (.055 + .21 * progress) * high_air + sweep) * envelope
 
 
+def victory(sample_rate=22050):
+    """A field drum and a brushed cymbal cadence over the continuing music."""
+    duration = 1.36
+    time = np.arange(round(duration * sample_rate)) / sample_rate
+    mix = np.zeros_like(time)
+    noise = np.random.default_rng(17891).normal(size=len(time))
+    body = np.convolve(noise, [.09, .24, .34, .24, .09], mode="same")
+    edge = noise - body
+    for onset, strength in [(0.025, .7), (.23, .43), (.36, .55), (.56, 1.0)]:
+        age = np.maximum(time - onset, 0)
+        attack = 1 - np.exp(-age * 560)
+        pitch = 56 * age + 1.8 * (1 - np.exp(-age * 26))
+        skin = .28 * np.sin(2 * np.pi * pitch) * np.exp(-age * 14)
+        rim = (.066 * body + .021 * edge) * np.exp(-age * 46)
+        mix += (skin + rim) * strength * attack
+
+    age = np.maximum(time - .53, 0)
+    brush = (.035 * body + .029 * edge) * (1 - np.exp(-age * 29)) * np.exp(-age * 5.1)
+    shimmer = sum(
+        gain * np.sin(2 * np.pi * frequency * age) * np.exp(-age * decay)
+        for frequency, gain, decay in [(947, .037, 11), (1613, .028, 13), (2687, .017, 14), (4249, .009, 19)]
+    )
+    mix += brush + shimmer * (1 - np.exp(-age * 90))
+    dry = mix.copy()
+    for delay, gain in [(.036, .18), (.083, .10)]:
+        offset = round(delay * sample_rate)
+        mix[offset:] += dry[:-offset] * gain
+    return mix * np.clip((duration - time) / .17, 0, 1) * (.47 / np.max(np.abs(mix)))
+
+
 def legacy_vigil(voice, sample_rate):
     sound = np.zeros(round(1.52 * sample_rate))
     # A descending harp line settles on a low string note.
@@ -70,7 +100,7 @@ def legacy_vigil(voice, sample_rate):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    effects = {"guard": guard, "cutin": cutin, "levelup": levelup, "approach": approach}
+    effects = {"guard": guard, "cutin": cutin, "levelup": levelup, "approach": approach, "victory": victory}
     parser.add_argument("--effect", choices=[*effects, "all"], default="all")
     args = parser.parse_args()
     for name, generate in effects.items():

@@ -49,9 +49,32 @@ func run():
  verify_live_decoder_mix(app.score_director)
  await verify_unscaled_mix(app)
  await verify_skipped_score(app)
+ await verify_victory_cue(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: fifteen exact Calm/Ablaze pairs, 12 main chapter mappings plus the Valley, compensated arrangement curve and seamless reversal, continuous combat mixing, bounded theme crossfades, mute/interruption and independent effects")
  quit()
+
+func verify_victory_cue(app):
+ var cue=app.sfx_streams.victory
+ assert(cue is AudioStreamWAV and cue.mix_rate==22050 and cue.loop_mode==AudioStreamWAV.LOOP_DISABLED)
+ assert(is_equal_approx(cue.get_length(),1.36))
+ var game=app.game
+ game.new_campaign(false);game.start_battle()
+ app.make_map();app.show_battle()
+ var pair=app.score
+ for player in app.sfx_players:
+  player.stop()
+  player.stream=null
+ var count=func():return app.sfx_players.filter(func(player):return player.stream==cue).size()
+ assert(not await app.check_result() and count.call()==0)
+ for foe in game.living("enemy"):foe.hp=0
+ assert(game.result()=="victory" and await app.check_result(false))
+ assert(app.screen=="result" and count.call()==0)
+ app.show_battle()
+ assert(await app.check_result() and count.call()==1)
+ assert(app.screen=="result" and app.score==pair)
+ assert(await app.check_result() and count.call()==1)
+ print("PASS: the chapter cue plays once after an ordinary win, leaves the active arrangement pair in place, and stays silent on resume or revisiting the result")
 
 func verify_themes(app):
  var director=app.score_director
