@@ -66,7 +66,7 @@ static func map(scenery,parent: Node3D,game,plan: Dictionary,water_level: float)
 	if not plan.lease.is_empty():
 		var site=plan.lease;var tile=Vector2i(site.position[0],site.position[1])
 		var base=position(tile,Surface.height_at(game,tile))+Vector3(.29,0,-.33)
-		lease_board(scenery,parent,base,.62,game.site_scene_token(site) in game.story_seen)
+		lease_board(scenery,parent,base,.62,game.site_scene_seen(site))
 	if plan.ferry_plank.x>=0:
 		var base=position(plan.ferry_plank,Surface.BRIDGE_HEIGHT)+Vector3(.42,0,.36)
 		scenery.block(parent,base+Vector3.UP*.22,Vector3(.075,.44,.075),Color("513e33")).name="NessaTallyPost"
@@ -152,7 +152,7 @@ static func arena_context(game,midpoint: Vector2,axis: Vector2) -> Dictionary:
 		if offset.length()<6.2:
 			var side=offset.dot(axis)
 			context.lease_x=clampf(side,-2.1,2.1)+(-4.0 if side<0 else 4.0)
-			context.lease_read=game.site_scene_token(site) in game.story_seen
+			context.lease_read=game.site_scene_seen(site)
 	return context
 
 static func arena_race(scenery,parent: Node3D,center: Vector3,paint: Material,deck_clearance=0.0):
@@ -253,7 +253,7 @@ static func refresh(world: Node3D,game,site: Dictionary):
 	var mark: Node3D
 	if site.id=="east_lease_roll":mark=world.get_node_or_null("EastLeaseBoard/SharedRentMark")
 	elif site==places(game).bell:mark=world.get_node_or_null("MillShiftBell/DockReleaseCloth")
-	if mark!=null:mark.visible=game.site_scene_token(site) in game.story_seen
+	if mark!=null:mark.visible=game.site_scene_seen(site)
 
 static func transfer(source: Node3D,destination: Node3D):
 	for path in ["MillWaterwheel","StretcherCrossing/StretcherMark"]:

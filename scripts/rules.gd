@@ -285,6 +285,12 @@ func pending_phase_scenes() -> Array:
 func site_scene_token(scene: Dictionary,chapter_index=-1) -> String:
 	return "site_scene_%d_%s"%[chapter if chapter_index<0 else chapter_index,scene.id]
 
+func site_scene_seen(scene: Dictionary) -> bool:
+	return site_scene_token(scene) in story_seen or ReserveOrders.late_token(chapter,scene.id) in story_seen
+
+func site_scene_lines(scene: Dictionary) -> Array:
+	return scene[ReserveOrders.LATE_DIALOGUE] if ReserveOrders.late_visit_available(self,scene) else scene.lines
+
 func site_recruit(scene: Dictionary) -> Dictionary:
 	var id=scene.get("recruit","")
 	if id.is_empty():return {}
@@ -303,7 +309,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has(Fog.REFLECTOR) and not Fog.active(self):return false
 	if Fog.active(self) and scene.get("signal_light",false) and Fog.signal_snuffed(self,scene):return true
 	if scene.has("floodgate") and Winch.blot_token(chapter,scene) in story_seen:return trials.flags.engineering
-	if scene.has("escort") or site_scene_token(scene) in story_seen:return false
+	if scene.has("escort") or site_scene_seen(scene):return false
 	if scene.has(Anchors.FIELD):return trials.flags.engine_anchors
 	if scene.has("barrier"):return trials.flags.barriers
 	if scene.has("chest"):return trials.flags.treasure and Treasure.stocked(scene,story_seen) and Raids.state(self,scene).is_empty()
@@ -311,7 +317,7 @@ func unread_site_scene(scene: Dictionary) -> bool:
 	if scene.has("opens_tile") and not trials.flags.engineering:return false
 	if scene.has("opens_tile") or (scene.get("signal_light",false) and Fog.active(self)):return true
 	if not scene.get("stop_reserve","").is_empty():
-		return enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve)
+		return enemy_waves.any(func(wave):return wave.unit.name==scene.stop_reserve) or ReserveOrders.late_visit_available(self,scene)
 	return not scene.lines.is_empty() or scene.get("refill_tonics",false) or not site_recruit(scene).is_empty() or scene.id==Flood.stop_scene(info())
 
 func available_site_scenes() -> Array:
@@ -350,6 +356,9 @@ func release_latch(caster: Dictionary,scene: Dictionary) -> Dictionary:
 
 func record_site_scene(scene: Dictionary,visitor: Dictionary) -> Dictionary:
 	if scene.has(ReserveOrders.BLOCK_DECK) and (not unread_site_scene(scene) or not ReserveOrders.deck_clear(self,scene)):return {}
+	if ReserveOrders.late_visit_available(self,scene):
+		story_seen.append(ReserveOrders.late_token(chapter,scene.id))
+		return {"visited_late":true}
 	if scene.get("signal_light",false) and Fog.signal_snuffed(self,scene):
 		story_seen.erase(Fog.snuff_token(chapter,scene))
 		return {"lit":true,"relit":true}
@@ -1843,7 +1852,7 @@ func valid_current_save(data) -> bool:
 	if data.units.size()>64 or data.get("story_seen",[]).size()>story_limit:return false
 	for flag in data.get("story_seen",[]):
 		if not flag is String or flag.length()>64:return false
-	if not ReserveOrders.valid_history(content.chapters,data.get("story_seen",[])):return false
+	if not ReserveOrders.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Forks.valid_history(content.chapters,int(data.chapter),data.get("story_seen",[])):return false
 	if not Outcomes.valid_commander_history(content.chapters,data.get("story_seen",[])):return false
 	if not Withdrawal.valid_history(self,data):return false

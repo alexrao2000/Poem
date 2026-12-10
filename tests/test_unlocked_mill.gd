@@ -3,8 +3,10 @@ extends SceneTree
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Mill=preload("res://scripts/unlocked_mill.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const OLD_EDITION="63dd32f5661c3f75d8bcd2cef207ac265a1acc449de50038146e2fed0533768f"
+const BEFORE_LATE_LEASES="ba534a81d6a716d540bad73aeebc30234038cae8cf592fbccf9c713a05e69e22"
 
 func _initialize():call_deferred("run")
 
@@ -43,12 +45,68 @@ func run():
 	assert(resumed.load_game(app.save_path)=="battle" and resumed.site_scene_token(plan.bell) in resumed.story_seen)
 	game.start_battle();app.make_map();assert(not app.world.get_node("MillShiftBell/DockReleaseCloth").visible)
 	verify_stretcher(app,game,draft)
+	await verify_late_lease(app,compiled,draft)
 	await Shutdown.dispose(app)
 	print("PASS: The Unlocked Mill uses its original bridge layout, turns the same wheel across both views, marks the dock crew’s saved release, and reopens the previous edition")
 	quit()
 
 func read_bell(app,presented: Array):
 	presented[0]=await app.present_site_scenes()
+
+func verify_late_lease(app,compiled: Dictionary,draft):
+	var game=Rules.new(compiled.content)
+	var mill=draft.index_for("mill")
+	var steps=draft.index_for("steps")
+	assert(Debug.start(game,"mill_east_lease",71213))
+	var lease=game.info().site_scenes.filter(func(site):return site.id=="east_lease_roll")[0]
+	var roll=game.Winch.point(lease.position)
+	var on_time=game.site_scene_token(lease)
+	var late=game.ReserveOrders.late_token(mill,lease.id)
+	assert(game.site_scene_lines(lease)==lease.lines)
+	assert(game.Winch.lower(game,game.at(Vector2i(22,11))).id=="east_mill_winch")
+	game.begin_enemy_phase()
+	assert(game.units.any(func(unit):return unit.name=="East tally detail"))
+	game.next_player_turn()
+	var old=game.save_data("battle",false).duplicate(true);old.campaign_id=BEFORE_LATE_LEASES
+	assert(game.restore_save(old)=="battle" and game.site_scene_lines(lease)==lease.late_lines)
+	game.rewind.begin_phase(game)
+	var jory=game.living("player").filter(func(unit):return unit.id=="recruit_jory")[0]
+	assert(game.move_unit(jory,roll) and game.wait_unit(jory))
+	assert(lease in game.pending_site_scenes() and not game.site_scene_seen(lease))
+	app.game=game;app.story=compiled.story
+	app.make_map();app.show_battle()
+	var board=app.world.get_node("EastLeaseBoard/SharedRentMark")
+	assert(not board.visible)
+	var presented=[false];read_bell(app,presented)
+	while app.screen!="dialogue":await process_frame
+	app.finish_dialogue()
+	while not presented[0]:await process_frame
+	assert(board.visible and late in game.story_seen and on_time not in game.story_seen)
+	assert(game.complete_site_scene(lease).is_empty())
+	var warband=game.living("enemy")
+	assert(warband.any(func(unit):return unit.name=="East tally detail"))
+	var transferred=game.export_code("battle")
+	var invalid=game.save_data("battle",false).duplicate(true);invalid.story_seen.append(on_time)
+	assert(not game.valid_save(invalid))
+	assert(game.rewind.use(game) and lease in game.available_site_scenes() and late not in game.story_seen)
+	assert(game.import_code(transferred)=="battle" and game.site_scene_seen(lease) and lease not in game.available_site_scenes())
+	for enemy in game.living("enemy"):enemy.hp=0
+	game.enemy_waves.clear()
+	assert(game.finish_chapter() and game.chapter==steps)
+	assert(Draft.Outcomes.lines(compiled.story,steps,"opening",game.story_seen).any(func(line):return "registry lane" in line.text))
+	game.start_battle()
+	var relief=game.enemy_waves.filter(func(wave):return wave.unit.name=="Watch relief")[0]
+	var granite=game.enemy_waves.filter(func(wave):return wave.unit.name=="Granite reserve")[0]
+	assert(relief.turn==3 and game.pos(relief.unit)==Vector2i(2,7))
+	assert(granite.turn==5 and game.pos(granite.unit)==Vector2i(18,16))
+	assert(game.ReserveOrders.diverted_approaches(game).has(Vector2i(18,16)))
+	assert(game.import_code(game.export_code("battle"))=="battle")
+	var decode_problem: String=draft.decode(draft.encode())
+	assert(decode_problem.is_empty(),decode_problem)
+	var validation_problem: String=draft.playtest_problem()
+	assert(validation_problem.is_empty(),validation_problem)
+	assert(Draft.Outcomes.branches(draft.data,steps,"opening").any(func(branch):return branch.event==game.ReserveOrders.LATE_EVENT+lease.id))
+	print("PASS: late Mill lease dialogue keeps the deployed tally detail in play, marks the board, survives transfer, rewinds, and moves the Granite reserve at Charter Steps")
 
 func verify_arenas(app,wheel,game,rung: bool):
 	var previous=app.scenery.batching_enabled;app.scenery.batching_enabled=false

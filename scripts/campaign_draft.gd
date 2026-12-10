@@ -156,7 +156,7 @@ func recruit_in_use(id: String) -> bool:
    if id in talk.members or dialogue_uses(talk.lines,id):return true
   if chapter.get("outcomes",[]).any(func(beat):return dialogue_uses(beat.lines,id)):return true
   for scene in chapter.get("phase_scenes",[])+chapter.level.get("site_scenes",[]):
-   if scene.get("recruit","")==id or dialogue_uses(scene.lines,id):return true
+   if scene.get("recruit","")==id or dialogue_uses(scene.lines,id) or dialogue_uses(scene.get(Rules.ReserveOrders.LATE_DIALOGUE,[]),id):return true
    if dialogue_uses(scene.get("escort",{}).get("refuge",{}).get("lines",[]),id):return true
   for scene in chapter.get("section_scenes",{}).values():
    if dialogue_uses(scene.lines,id):return true
@@ -862,6 +862,7 @@ func site_scenes_valid(scenes) -> bool:
    var clue=scene[Rules.Winch.DISCOVER_FROM]
    if not valid_text(clue,32) or not clue.is_valid_identifier():return false
   if not scene.get("refill_tonics",false) is bool or not valid_text(scene.get("stop_reserve",""),80):return false
+  if not dialogue_valid(scene.get(Rules.ReserveOrders.LATE_DIALOGUE,[])):return false
   if scene.has(Rules.Anchors.FIELD):
    var anchor=scene.engine_anchor
    if not anchor is Dictionary or not valid_text(anchor.get("network"),32) or not anchor.network.is_valid_identifier():return false
@@ -1416,6 +1417,10 @@ func battle_problem(level: Dictionary,targets: Array[Dictionary]=[]) -> String:
    elif site.get(Rules.Winch.TWO_SIDED_DOOR,false):return "Drawing from either side requires a paper door."
    elif not walkable(level,site.position) or not route_from_deployment(level,latch):return "Connect the winch to a deployment tile."
    opened[gate]=true
+  if not site.get(Rules.ReserveOrders.LATE_DIALOGUE,[]).is_empty():
+   var incompatible=["armory","barrier","chest","escort","floodgate","opens_tile","reading","recruit","shared_order","siege","supply_post",Rules.Anchors.FIELD,Rules.Ferries.FIELD,Rules.Fog.REFLECTOR,Rules.ReserveOrders.BLOCK_DECK]
+   if site.get("stop_reserve","").is_empty() or incompatible.any(func(key):return site.has(key)) or site.get("signal_light",false) or site.get("refill_tonics",false) or site.id==Rules.Flood.stop_scene(level):
+    return "Give the late dialogue its own reserve interception site."
   if not site.get("stop_reserve","").is_empty():
    var reserves=(level.enemies+level.hard_enemies).filter(func(enemy):return Rules.delayed_enemy(enemy) and enemy.get("name","")==site.stop_reserve)
    if reserves.size()!=1:return "A reserve interception needs a unique named reinforcement."

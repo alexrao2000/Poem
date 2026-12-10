@@ -190,6 +190,8 @@ func inspect(game,point: Vector2i,selected=null):
    if deadline[0].has(deck_field):
     var deck=deadline[0][deck_field]
     dialogue.text+="\nCloses bridge (%d, %d)"%deck if game.ReserveOrders.deck_clear(game,deadline[0]) else "\nClear the bridge (%d, %d) first"%deck
+  elif game.ReserveOrders.late_visit_available(game,deadline[0]):
+   dialogue.text=reserve+" has arrived\nRead on action"
  var signals=events.filter(func(scene):return scene.get("signal_light",false))
  if limited and not signals.is_empty():
   var radius=int(signals.map(game.Fog.signal_radius).max())

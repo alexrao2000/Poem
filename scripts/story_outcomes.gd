@@ -8,6 +8,7 @@ const COMMANDER_TRUCE="@commander_truce"
 const SIGNAL_RELAY="@signal_relay"
 const RAISED_DECK="@deck_raised_"
 const Readings=preload("res://scripts/public_readings.gd")
+const ReserveOrders=preload("res://scripts/reserve_orders.gd")
 const GearDrops=preload("res://scripts/recovered_gear.gd")
 const Civilians=preload("res://scripts/civilian_escort.gd")
 const Surrender=preload("res://scripts/field_surrender.gd")
@@ -42,6 +43,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
   if not talk.lines.is_empty():ids.append("@ally_talk_"+talk.id)
  for site in level.get("site_scenes",[]):
   if site.get("floodgate",{}).has("raises"):ids.append(RAISED_DECK+site.id)
+  if not site.get(ReserveOrders.LATE_DIALOGUE,[]).is_empty():ids.append(ReserveOrders.LATE_EVENT+site.id)
   if site.has("escort"):
    ids.append("@detained_"+site.id)
    if site.escort.has("holding"):ids.append(Civilians.FREED_EVENT+site.id)
@@ -71,6 +73,7 @@ static func events(level: Dictionary,exchanges: Array=[]) -> Array:
 
 static func token(index: int,event: String) -> String:
  if event.begins_with(RAISED_DECK):return preload("res://scripts/field_winch.gd").raised_token(index,event.trim_prefix(RAISED_DECK))
+ if event.begins_with(ReserveOrders.LATE_EVENT):return ReserveOrders.late_token(index,event.trim_prefix(ReserveOrders.LATE_EVENT))
  if event.begins_with("@exchange_"):return "exchange_%d_%s"%[index,event.trim_prefix("@exchange_")]
  if event==Readings.EVENT:return Readings.token(index)
  if event==Readings.MARCH:return Readings.order_token(index,false)
@@ -109,6 +112,7 @@ static func branches(document: Dictionary,index: int,kind: String) -> Array:
    if source==index and event in preload("res://scripts/campaign_forks.gd").EVENTS:continue
    var title="Delivered "+chapter.level.dispatch.name if event==DISPATCH else str(event).replace("_"," ").capitalize()
    if str(event).begins_with(RAISED_DECK):title="Switched the decks · "+event.trim_prefix(RAISED_DECK).replace("_"," ").capitalize()
+   if str(event).begins_with(ReserveOrders.LATE_EVENT):title="Visited after arrival · "+event.trim_prefix(ReserveOrders.LATE_EVENT).replace("_"," ").capitalize()
    if str(event).begins_with("@escape_"):title="Last unit escaped via "+str(event).trim_prefix("@escape_").replace("_"," ").capitalize()
    if event==preload("res://scripts/field_evacuation.gd").LEFT_WOUNDED_EVENT:title="Withdrew with wounded left behind"
    if str(event).begins_with("@detained_"):title="Detained · "+str(event).trim_prefix("@detained_").replace("_"," ").capitalize()

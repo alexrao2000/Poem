@@ -2277,9 +2277,13 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  var reserves=[""]
  for foe in layout.enemies+layout.hard_enemies:
   if Draft.Rules.delayed_enemy(foe) and not foe.get("name","").is_empty():reserves.append(foe.name)
+ var late_field=Draft.Rules.ReserveOrders.LATE_DIALOGUE
+ var late_panel=VBoxContainer.new()
+ late_panel.visible=scene.has("stop_reserve") or scene.has(late_field)
  var intercept=choice(reserves,scene.get("stop_reserve",""),func(value):
   if value.is_empty():scene.erase("stop_reserve")
   else:scene.stop_reserve=value
+  late_panel.visible=scene.has("stop_reserve") or scene.has(late_field)
   changed())
  intercept.set_item_text(0,"None")
  field_label(panel,"Stop a reinforcement on visit",intercept)
@@ -2319,6 +2323,12 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
  field_label(row(panel),"Recruit on visit",recruit)
  var revisit=draft.earlier_route_index(selected,scene.get("route_key",""))
  dialogue_editor(panel,"EditorTileSceneLines",132,func():return scene.lines,func(lines):scene.lines=lines;changed(),"opening",revisit)
+ heading(late_panel,"Dialogue after the reserve arrives",17)
+ dialogue_editor(late_panel,"EditorLateReserveLines",132,func():return scene.get(late_field,[]),func(lines):
+  if lines.is_empty():scene.erase(late_field)
+  else:scene[late_field]=lines
+  changed(),"opening",revisit)
+ panel.add_child(late_panel)
 
 func refresh_floodgate_drawing():
  if is_instance_valid(grid):grid.queue_redraw()

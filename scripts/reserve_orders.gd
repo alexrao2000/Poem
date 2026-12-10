@@ -3,9 +3,26 @@ extends RefCounted
 ## one commits the order for the chapter, even after suspending a battle.
 const BLOCK_DECK="block_deck"
 const BLOCK_PREFIX="deck_blockaded_"
+const LATE_DIALOGUE="late_lines"
+const LATE_EVENT="@late_visit_"
+const LATE_PREFIX="reserve_late_visit_"
 
 static func blockade_token(index: int,scene: Dictionary) -> String:
 	return "%s%d_%s"%[BLOCK_PREFIX,index,scene.id]
+
+static func late_token(index: int,id: String) -> String:
+	return "%s%d_%s"%[LATE_PREFIX,index,id]
+
+static func late_visit_available(game,scene: Dictionary) -> bool:
+	if scene.get(LATE_DIALOGUE,[]).is_empty():return false
+	var level=game.info()
+	var formation=level.enemies+level.get("hard_enemies",[])
+	var index=formation.find_custom(func(entry):return entry.get("name","")==scene.stop_reserve and game.delayed_enemy(entry))
+	if index<0:return false
+	var id="enemy_%d"%index
+	if game.surrenders.has(id) or game.units.any(func(unit):return unit.id==id):return true
+	var recruit=formation[index].get("parley",{}).get("recruit","")
+	return not recruit.is_empty() and "parley_%d_%s"%[game.chapter,recruit] in game.story_seen
 
 static func bridge_blockaded(level: Dictionary,tile: Vector2i,index: int,history: Array) -> bool:
 	for scene in level.get("site_scenes",[]):
@@ -41,17 +58,22 @@ static func valid_orders(level: Dictionary) -> bool:
 		others.append(site);groups[site.shared_order]=others
 	return groups.values().all(func(group):return group.size()>=2)
 
-static func valid_history(chapters: Array,history: Array) -> bool:
+static func valid_history(chapters: Array,chapter: int,history: Array) -> bool:
 	var blockades={}
+	var late_visits={}
 	for index in chapters.size():
 		var committed={}
 		for site in chapters[index].get("site_scenes",[]):
-			if not site.has("shared_order") or "site_scene_%d_%s"%[index,site.id] not in history:continue
+			var visited="site_scene_%d_%s"%[index,site.id] in history
+			if not visited and index<=chapter and not site.get(LATE_DIALOGUE,[]).is_empty():
+				late_visits[late_token(index,site.id)]=true
+			if not site.has("shared_order") or not visited:continue
 			if committed.has(site.shared_order):return false
 			committed[site.shared_order]=true
 			if site.has(BLOCK_DECK):blockades[blockade_token(index,site)]=true
 	for entry in history:
 		if entry.begins_with(BLOCK_PREFIX) and (not blockades.has(entry) or history.count(entry)!=1):return false
+		if entry.begins_with(LATE_PREFIX) and (not late_visits.has(entry) or history.count(entry)!=1):return false
 	return true
 
 static func add_alternate_arrival(level: Dictionary,beat: Dictionary,token: String):

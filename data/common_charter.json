@@ -2136,7 +2136,7 @@
             {"speaker": "recruit_tem", "text": "Then take it to the clerk under your own name. I can walk up the stairs with you."}
           ]}
         ],
-        "tactical_brief": "Reach the shift bell before the dock crew arrives on enemy phase five. The south road reaches the wheel shed armory. Nessa opens a southern plank if she reached shelter at Scribe’s Close. With Gates and drawbridges on, the east winch opens a shortcut. The East tally detail arrives as soon as that enemy phase, or on enemy phase five if the deck stays up. Reach the lease roll before the detail deploys to turn it back.",
+        "tactical_brief": "Reach the shift bell before the dock crew arrives on enemy phase five. The south road reaches the wheel shed armory. Nessa opens a southern plank if she reached shelter at Scribe’s Close. The east winch opens a shortcut with Gates and drawbridges on. The East tally detail arrives that enemy phase, or on phase five if the deck stays up. Read the lease roll first to turn them back. If they have marched, the roll can still be copied for the council.",
         "outro": "The millstones begin to turn. The millers post the charter beside the flour tally and send a copy upriver.",
         "map": [
           "...~~~~...........ff....~............",
@@ -2200,6 +2200,10 @@
             "lines": [
               {"speaker": "narrator", "text": "The posted leases set a second rent on the same stones. The millers hand each man in the tally detail a lease with his mother’s name on the back. The detail stops on the road and compares them."},
               {"speaker": "recruit_jory", "text": "Mine kept her receipt folded inside her shoe. Send someone to look for her. It won’t be on any of these hooks.", "when_absent": [{"speaker": "lyra", "text": "Leave the second set nailed up. Let the people who paid it see who can read their names."}]}
+            ],
+            "late_lines": [
+              {"speaker": "narrator", "text": "Boot prints cross the flour by the lease board. The tally detail tore down the first sheet. A miller lifts the bottom rail and slides out the copy she made before shift."},
+              {"speaker": "recruit_jory", "text": "That’s my mother’s mark, under a levy she already paid. I can carry this to the registry. Give me something to wrap it in.", "when_absent": [{"speaker": "lyra", "text": "Wrap it in a sack before we cross again. I want the registry to see every name."}]}
             ]
           }
         ],
@@ -2433,6 +2437,10 @@
           {"speaker": "narrator", "text": "A woman takes her rent receipt out of her shoe on the council steps. She had thought she was paying for a different stone from the miller beside her. They ask the door clerk if two names can go on one complaint."},
           {"speaker": "narrator", "text": "The clerk carries both receipts down to the Watch relief. Their captain has orders to guard the mill’s levy. He sends a runner back to ask whose levy it is, then tells the relief to wait in the lower street."},
           {"speaker": "recruit_arden", "text": "That buys us two turns. Clear the lower stair before he gets his answer.", "when_absent": [{"speaker": "lyra", "text": "We have two more turns before they come up the lower street. Use them to clear the stair."}]}
+        ]},
+        {"at": "opening", "chapter": "mill", "event": "@late_visit_east_lease_roll", "seen": true, "reserve_route": {"name": "Granite reserve", "position": [18, 16], "turn": 5}, "lines": [
+          {"speaker": "narrator", "text": "At the eastern registry, a clerk spreads the flour-stained copy under two ink pots. She knows one of the names. It is her own. She sends for somebody from the Granite reserve to explain why she appears twice."},
+          {"speaker": "lyra", "text": "They’ll come through the registry lane instead of the lower street. Leave someone east if we mean to get the reader out."}
         ]},
         {"at": "opening", "chapter": "mill", "event": "@ally_talk_watch_signature", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The clerk sets the old watch order where the queue can see it. Beside the guard’s signature he rules a second line for the name of the person left waiting outside."},
