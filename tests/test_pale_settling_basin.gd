@@ -65,6 +65,8 @@ func run():
  verify_lock_lamps(draft,edition)
  verify_shutter_alarm(draft,edition)
  verify_lower_patrol(draft,edition)
+ verify_guard_line(edition)
+ verify_hidden_guard_line(edition)
  quit()
 
 func verify_lower_patrol(draft,edition: Dictionary):
@@ -124,6 +126,75 @@ func verify_lower_patrol(draft,edition: Dictionary):
  level.enemies[5].patrol_route[1]=level.enemies[5].patrol_route[0].duplicate()
  assert(restored.playtest_problem().contains("different waypoints"))
  print("PASS: the lower surveyor loops through fog, attacks when in reach, resumes his rounds, and preserves his place through save and recall")
+
+func verify_guard_line(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"pale_hold_line",472019))
+ var bram=game.at(Vector2i(11,8))
+ var landing=Vector2i(11,6)
+ var beyond=Vector2i(13,4)
+ var guard=game.at(Vector2i(12,6))
+ assert(game.visible_guard_lines(bram)[landing]==guard.name)
+ assert(game.reachable(bram).has(landing) and not game.reachable(bram).has(beyond))
+ for target in game.reachable(bram):
+  var path=game.movement_path(bram,target)
+  if game.at(target)==null:assert(not path.is_empty())
+  assert(path.slice(1,-1).all(func(tile):return not game.visible_guard_lines(bram).has(tile)))
+ game.trials.flags.hold_the_line=false
+ assert(game.reachable(bram).has(beyond) and game.visible_guard_lines(bram).is_empty())
+ game.trials.flags.hold_the_line=true
+ var flier=bram.duplicate();flier.airborne=true
+ assert(game.reachable(flier).has(beyond))
+ var duelist=bram.duplicate();duelist.job="Duelist"
+ game.trials.flags.slip_through=true
+ assert(game.visible_guard_lines(duelist).is_empty() and game.reachable(duelist).has(beyond))
+ game.trials.flags.slip_through=false
+ assert(game.move_unit(bram,landing) and game.can_attack(bram,guard) and bram.ride_cost==game.movement_allowance(bram))
+ assert(game.reachable(bram).has(Vector2i(11,5)),"A fresh movement allowance can leave a line already occupied")
+ var restored=Rules.new(edition.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ bram=restored.at(landing);guard=restored.at(Vector2i(12,6))
+ assert(not restored.combat(bram,guard).is_empty() and bram.hp>0 and not restored.Canto.eligible(restored,bram))
+ assert(restored.rewind.use(restored) and restored.at(Vector2i(11,8)).id=="bram")
+
+ var enemy=restored.at(Vector2i(12,6))
+ var sable=restored.at(Vector2i(11,9))
+ restored.begin_enemy_phase()
+ var entrant=sable.duplicate()
+ entrant.x=11;entrant.y=7
+ assert(restored.visible_guard_lines(enemy)[Vector2i(11,8)]==sable.name)
+ assert(not restored.visible_guard_lines(entrant).has(Vector2i(11,8)),"Own company can cross the line")
+ print("PASS: both armies project the line, ordinary moves end at the landing, and mounted retreat, fliers, Slip through, saving and recall follow the rule")
+
+func verify_hidden_guard_line(edition: Dictionary):
+ var game=Rules.new(edition.content.duplicate(true))
+ assert(Debug.start(game,"pale_hold_line",472019))
+ game.trials.flags.fog=true;game.trials.flags.fog_probe=true
+ var bram=game.at(Vector2i(11,8))
+ var guard=game.at(Vector2i(12,6))
+ var lyra=game.at(Vector2i(8,8))
+ game.units=[lyra,bram,guard]
+ bram.x=3;bram.y=5
+ lyra.x=2;lyra.y=5
+ guard.x=7;guard.y=6
+ var map=game.info().map
+ var width=map[0].length()
+ for row in map.size():map[row]="#".repeat(width)
+ map[5]=".".repeat(width)
+ map[6]="#".repeat(7)+"."+"#".repeat(width-8)
+ var stop=Vector2i(7,5)
+ var beyond=Vector2i(8,5)
+ assert(not game.Fog.known(game,game.pos(guard)) and game.visible_guard_lines(bram).is_empty())
+ assert(game.movement_path(bram,beyond,true).back()==beyond)
+ var march=game.field_move(bram,beyond)
+ assert(march.path.back()==stop and march.held_by==guard.name and not march.stopped)
+ assert(game.Fog.known(game,game.pos(guard)) and not bram.acted and game.can_attack(bram,guard))
+
+ bram.x=3;bram.y=5;bram.acted=true;bram.moved=false;bram.canto_steps=6
+ lyra.x=10
+ assert(game.visible_guard_lines(bram).is_empty() and game.Canto.destinations(game,bram).has(beyond))
+ assert(game.Canto.finish(game,bram,beyond) and game.pos(bram)==stop and not bram.has("canto_steps"))
+ print("PASS: a hidden Knight does not appear in movement previews, halts the advance at the adjacent square, and leaves the attack available")
 
 func verify_shutter_alarm(draft,edition: Dictionary):
  var game=Rules.new(edition.content)

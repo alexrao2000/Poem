@@ -2652,6 +2652,9 @@ func update_side(presentation_sight=null):
 		if game.Skills.can_slip_through(game,selected):
 			conditions.append("Slip through")
 			condition_help.append("Can pass ordinary foes in sight. Ends movement on open ground.")
+		if game.Skills.holds_line(game,selected):
+			conditions.append("Hold the line")
+			condition_help.append("Grounded foes stop when they enter an adjacent square. Flyers and lone Duelists using Slip through can cross.")
 		if game.Skills.eligible(selected,"last_ward") and game.Skills.known(game,selected,"last_ward"):
 			conditions.append("Last ward spent" if selected.get("last_ward_spent",false) else "Last ward ready" if selected.hp>1 else "Last ward needs 2 HP")
 			condition_help.append("Once per battle, a lethal weapon hit leaves this Warden at 1 HP. Requires at least 2 HP before the hit.")
@@ -3179,6 +3182,9 @@ func highlight(presentation_sight=null):
 			paint.render_priority=1
 			trail.material_override=paint
 	MapOverlay.tiles(markers,move_tiles,Color(.18,.49,.85,.30),.032,"MovementRange",map_height)
+	if selection_can_move():
+		var guard_lines=game.visible_guard_lines(selected)
+		MapOverlay.guard_stops(markers,move_tiles.filter(func(point):return point!=game.pos(selected) and guard_lines.has(point)),map_height)
 	var healing=selected.weapon=="staff"
 	var reach=ActionRange.tiles(game,selected,range_map)
 	for point in range_map:reach.erase(point)
@@ -3453,6 +3459,7 @@ func click_tile(p: Vector2i,unit_id=""):
 		else:
 			refresh_pieces();highlight();update_side()
 			show_scouting_feedback(before_sight)
+			if march.has("held_by"):show_notice("%s held the line. %s can still act."%[march.held_by,selected.name])
 
 func rebuild_terrain_map(keep_inspection=false,presentation_sight=null):
 	var view=map_navigation.capture_view()
@@ -4302,6 +4309,7 @@ func mounted_retreat(tile: Vector2i):
 	var path=game.movement_path(rider,tile)
 	if path.is_empty() or not game.Canto.finish(game,rider,tile):return
 	if not checkpoint_action("canto"):return
+	if game.pos(rider)!=tile:path.resize(path.find(game.pos(rider))+1)
 	await present_friendly_movement(rider,path)
 	finish_action(before_sight)
 

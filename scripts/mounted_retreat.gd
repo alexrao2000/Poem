@@ -27,6 +27,15 @@ static func free_destinations(game,rider: Dictionary,budget: int) -> Dictionary:
 
 static func finish(game,rider: Dictionary,tile: Vector2i) -> bool:
  if not destinations(game,rider).has(tile):return false
+ if game.Fog.active(game) and game.checks_guard_lines(rider):
+  var occupied=game.occupied_tiles()
+  var lines=game.guard_lines(rider,occupied)
+  var path=game.movement_path(rider,tile)
+  for index in range(1,path.size()-1):
+   if not lines.has(path[index]):continue
+   while index>0 and occupied.has(path[index]):index-=1
+   tile=path[index]
+   break
  ride_to(game,rider,tile)
  return true
 
@@ -37,6 +46,7 @@ static func ride_to(game,rider: Dictionary,tile: Vector2i):
 static func enemy_budget(game,rider: Dictionary,attack_from: Vector2i) -> int:
  if game.phase!="enemy" or not enemy_can_retreat(game,rider) or rider.get("moved",false) or game.Conditions.has(game,rider,"disoriented"):return 0
  var allowance=game.movement_allowance(rider)
+ if attack_from!=game.pos(rider) and game.visible_guard_lines(rider).has(attack_from):return 0
  return allowance if attack_from==game.pos(rider) else allowance-int(game.reachable(rider).get(attack_from,allowance))
 
 static func enemy_can_retreat(game,rider: Dictionary) -> bool:

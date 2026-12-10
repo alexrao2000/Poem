@@ -855,6 +855,27 @@ func travel_cost(unit: Dictionary,tile: String) -> int:
 		if Riding.mounted(unit) and tile in ["f","h"]:return 3
 	return TERRAIN_PROFILES.get(tile,TERRAIN_PROFILES["."]).move
 
+func checks_guard_lines(unit: Dictionary) -> bool:
+	return (trials.flags.hold_the_line or trials.flags.skill_assignment or trials.flags.family_traditions) \
+		and not unit.get("airborne",false) and not Skills.can_slip_through(self,unit)
+
+func guard_lines(unit: Dictionary,occupied: Dictionary,visible=null) -> Dictionary:
+	var lines={}
+	if not checks_guard_lines(unit):return lines
+	for tile in occupied:
+		if visible!=null and not visible.has(tile):continue
+		var guard=occupied[tile]
+		if friendly(unit,guard) or not Skills.holds_line(self,guard):continue
+		for step in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+			var stop=tile+step
+			if (visible==null or visible.has(stop)) and not lines.has(stop):lines[stop]=guard.name
+	return lines
+
+func visible_guard_lines(unit: Dictionary) -> Dictionary:
+	if not checks_guard_lines(unit):return {}
+	var limited=unit.team=="player" and Fog.active(self)
+	return guard_lines(unit,occupied_tiles(),Fog.sight(self) if limited else null)
+
 func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false,include_transit=false) -> Dictionary:
 	if occupied==null:occupied=occupied_tiles()
 	var limited=u.team=="player" and Fog.active(self)
@@ -866,12 +887,14 @@ func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false,include_
 	var step_costs = {}
 	var slipping=Skills.can_slip_through(self,u)
 	var transit={}
+	var guard_stops=guard_lines(u,occupied,visible if limited else null)
 	var allowance = movement_allowance(u) if budget<0 else budget
 	var queue = [start]
 	var next = 0
 	while next < queue.size():
 		var p = queue[next]
 		next += 1
+		if p!=start and guard_stops.has(p):continue
 		for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
 			var q: Vector2i = p+d
 			var step_cost: int = step_costs.get(q,-1)
@@ -907,12 +930,14 @@ func movement_path(unit: Dictionary,destination: Vector2i,probe=false) -> Array:
 
 func path_from_costs(unit: Dictionary,destination: Vector2i,costs: Dictionary) -> Array:
 	var start=pos(unit)
+	var guard_stops=visible_guard_lines(unit)
 	var path=[destination];var point=destination
 	while point!=start:
 		var cost=travel_cost(unit,terrain(point))
 		var previous=point
 		for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
 			var neighbor=point+direction
+			if neighbor!=start and guard_stops.has(neighbor):continue
 			if costs.has(neighbor) and costs[neighbor]+cost==costs[point]:previous=neighbor;break
 		if previous==point:return []
 		path.push_front(previous);point=previous
@@ -931,22 +956,28 @@ func field_move(unit: Dictionary,destination: Vector2i) -> Dictionary:
 	var path=movement_path(unit,destination,probe)
 	if path.is_empty():return {}
 	var stopped=false
+	var held_by=""
 	var passed=slip_crossings(unit,path)
-	if probe:
+	if probe or (Fog.active(self) and checks_guard_lines(unit)):
 		var occupied=occupied_tiles()
+		var guard_stops=guard_lines(unit,occupied)
 		for index in range(1,path.size()):
-			var contact=occupied.get(path[index])
-			if contact==null or friendly(contact,unit) or path[index] in passed:continue
-			path=path.slice(0,index)
+			var tile=path[index]
+			var contact=occupied.get(tile)
+			stopped=probe and contact!=null and not friendly(contact,unit) and tile not in passed
+			if not stopped:
+				held_by=guard_stops.get(tile,"") if index<path.size()-1 else ""
+				if held_by.is_empty():continue
+			path=path.slice(0,index+int(not stopped))
 			while path.size()>1 and occupied.has(path.back()):path.pop_back()
 			passed=passed.filter(func(tile):return tile in path)
-			stopped=true
 			break
 	var cost=0
 	for point in path.slice(1):cost+=travel_cost(unit,terrain(point))
 	commit_movement(unit,path.back(),cost,Skills.mount_can_charge(self,unit) and Skills.straight_run(path))
 	if stopped:unit.acted=true
 	var march={"path":path,"stopped":stopped}
+	if not held_by.is_empty():march.held_by=held_by
 	if not passed.is_empty():march.passed=passed
 	return march
 
@@ -964,12 +995,20 @@ func move_unit(u: Dictionary,destination: Vector2i) -> bool:
 	if destination!=pos(u) and at(destination)!=null:return false
 	var costs=reachable(u)
 	if not costs.has(destination):return false
-	var charge_run=Skills.mount_can_charge(self,u) and Skills.straight_run(path_from_costs(u,destination,costs))
+	var charging=Skills.mount_can_charge(self,u)
+	var check_hidden=u.team=="player" and Fog.active(self) and checks_guard_lines(u)
+	var path=path_from_costs(u,destination,costs) if charging or check_hidden else []
+	if check_hidden:
+		var guard_stops=guard_lines(u,occupied_tiles())
+		if path.slice(1,-1).any(func(point):return guard_stops.has(point)):return false
+	var charge_run=charging and Skills.straight_run(path)
 	commit_movement(u,destination,costs[destination],charge_run)
 	return true
 
 func commit_movement(u: Dictionary,destination: Vector2i,cost: int,charge_run: bool) -> void:
-	if trials.flags.canto and u.team=="player" and Riding.mounted(u):u.ride_cost=cost
+	if trials.flags.canto and u.team=="player" and Riding.mounted(u):
+		var halted=destination!=pos(u) and guard_lines(u,occupied_tiles()).has(destination)
+		u.ride_cost=movement_allowance(u) if halted else cost
 	if charge_run:u.charge_run=true
 	else:u.erase("charge_run")
 	u.move_origin=[u.x,u.y];u.x=destination.x;u.y=destination.y;u.moved=true

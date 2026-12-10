@@ -67,6 +67,19 @@ static func flood_marks(parent: Node3D,points: Array,imminent: bool,elevation: C
     start=end
  return finish(parent,surface,"FloodMarks")
 
+static func guard_stops(parent: Node3D,points: Array,elevation: Callable):
+ if points.is_empty():return
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var shadow=Color("68403b")
+ var gold=Color("ffdd9b")
+ for point in points:
+  var height=float(elevation.call(point))+.069
+  for offset in [Vector2(-.32,-.29),Vector2(.32,-.29),Vector2(-.32,.29),Vector2(.32,.29)]:
+   var center=Vector2(point)+offset
+   rectangle(surface,center,Vector2(.091,.042),height,shadow)
+   rectangle(surface,center,Vector2(.071,.022),height+.001,gold)
+ return finish(parent,surface,"GuardLineStops")
+
 static func drive_landing(parent: Node3D,origin: Vector2i,landing: Vector2i,elevation: Callable):
  var direction=Vector2(landing-origin)
  var center=Vector2(landing)

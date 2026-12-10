@@ -128,6 +128,9 @@ func inspect(game,point: Vector2i,selected=null):
   if selected!=null and game.Fog.can_probe(game,selected):detail.text+="\nMovement can be interrupted"
  if limited and point in game.staff_lights:detail.text+="\nStaff light · Until next player phase"
  if known and point==game.field_decoy:detail.text+="\nDecoy · Draws one pursuer’s attack"
+ if known and move_cost>0 and selected!=null and selected.team=="player" and point!=game.pos(selected):
+  var guard=game.visible_guard_lines(selected).get(point,"")
+  if not guard.is_empty():detail.text+="\n%s · Movement ends here"%guard
  var ink_tide=game.Flood.is_ink(game.info())
  if (known or not ink_tide) and (selected==null or not selected.get("airborne",false)) and game.Flood.active(game) and point in game.Flood.points(game.info().flood):
   var region="Steam vent" if game.Flood.is_steam(game.info()) else "Ink-stained ground" if ink_tide else "Floodplain"

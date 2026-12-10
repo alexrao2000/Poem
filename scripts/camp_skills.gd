@@ -18,6 +18,7 @@ const BOOK={
  "quick_volley":{"name":"Quick volley","text":"When a Ranger initiates at half HP or below, their follow-up arrows come before the ordinary counter.","job":"Ranger","weapon":"bow"},
  "second_wind":{"name":"Second wind","text":"Once per player phase, defeat a foe on a solo attack to move and act again.","promotions":["sword_dancer","outrider","pathfinder"]},
  "long_sight":{"name":"Long sight","text":"Hold position on your turn to shoot one tile farther with a bow. The extended shot has 20 less accuracy.","promotions":["sharpshooter"]},
+ "hold_the_line":{"name":"Hold the line","text":"Grounded foes end movement when they enter an adjacent square. Flyers and lone Duelists using Slip through can cross.","job":"Knight"},
  "slip_through":{"name":"Slip through","text":"Move through visible ordinary foes while traveling alone. Finish on an open tile.","job":"Duelist"},
  "last_ward":{"name":"Last ward","text":"Once per battle, survive a lethal weapon hit at 1 HP. Requires at least 2 HP before the hit.","job":"Warden","weapon":"staff"},
  "steady_hand":{"name":"Steady hand","text":"Gain eight points of weapon accuracy."},
@@ -58,6 +59,11 @@ static func can_slip_through(game,unit: Dictionary) -> bool:
 
 static func passable_guard(unit: Dictionary,guard) -> bool:
  return guard!=null and guard.team!=unit.team and guard.hp>0 and not guard.get("boss",false) and not guard.has("press_role")
+
+static func holds_line(game,guard: Dictionary) -> bool:
+ return eligible(guard,"hold_the_line") and known(game,guard,"hold_the_line") and guard.hp>0 \
+  and not guard.get("airborne",false) and guard.get("carried_by","").is_empty() and not game.Press.part(guard) \
+  and not game.reserve_waiting(guard) and not game.Conditions.has(game,guard,"asleep") and not game.Conditions.has(game,guard,"disoriented")
 
 static func last_ward_ready(game,unit: Dictionary) -> bool:
  return unit.hp>1 and not unit.get("last_ward_spent",false) and eligible(unit,"last_ward") and known(game,unit,"last_ward")
