@@ -65,11 +65,85 @@ func run():
  map.free();arena.free()
  print("PASS: the Archive keeps its old aisles, deep crossing, Charter Steps gangway, physical vault, and the copper proof carried into the closing scene")
  verify_counterproof(draft,edition)
+ verify_infirmary(edition)
+ await verify_hidden_infirmary_cast(edition)
  verify_commanders(draft,edition)
  await verify_bindery_punt()
  verify_service_surge(draft,edition)
  await verify_legacy_archive(draft)
  quit()
+
+func verify_infirmary(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ game.chapter=24;game.start_battle()
+ assert(game.site_events_at(Vector2i(29,14)).is_empty())
+ assert(Debug.start(game,"archive_infirmary",42))
+ var ledger=game.site_events_at(Vector2i(29,14))[0]
+ var nell=game.at(Vector2i(28,14))
+ var waiting=game.enemy_waves.filter(func(wave):return wave.unit.name==ledger.stop_reserve)[0]
+ assert(waiting.turn==4 and waiting.unit.item=="wane_staff")
+ assert(game.move_unit(nell,Vector2i(29,14)) and game.wait_unit(nell))
+ assert(game.complete_site_scene(ledger).intercepted==waiting.unit.name)
+ assert(not game.enemy_waves.has(waiting))
+ var closing=Draft.Outcomes.lines(edition.story,24,"closing",game.story_seen)
+ assert(closing.any(func(line):return "three people who still need a bed" in line.text))
+ var copy=Rules.new(edition.content)
+ assert(copy.import_code(game.export_code("battle"))=="battle" and not copy.enemy_waves.any(func(wave):return wave.unit.name==ledger.stop_reserve))
+ assert(copy.rewind.use(copy) and copy.enemy_waves.any(func(wave):return wave.unit.name==ledger.stop_reserve))
+ var unread=copy.save_data("battle").duplicate(true)
+ var planner=Tactics.new()
+ copy.begin_enemy_phase()
+ for enemy in copy.Winch.enemy_order(copy):
+  if copy.can_act(enemy):planner.apply_plan(copy,enemy,planner.plan(copy,enemy))
+ assert(copy.at(Vector2i(28,14)).has("unwithered_hp"))
+ assert(copy.restore_save(unread)=="battle")
+ game=copy;nell=game.at(Vector2i(28,14))
+ var chest=game.Treasure.unopened(game).filter(func(site):return site.id=="counterproof_box")[0]
+ assert(game.move_unit(nell,Vector2i(29,16)) and game.Treasure.open_chest(game,nell,chest))
+ game.begin_enemy_phase()
+ var medic=game.living("enemy").filter(func(foe):return foe.name==ledger.stop_reserve)[0]
+ var decision=planner.plan(game,medic)
+ assert(decision.action=="invoke" and decision.art=="Wither" and decision.target==nell.id)
+ planner.apply_plan(game,medic,decision)
+ assert(nell.has("unwithered_hp") and game.Wear.remaining(game,medic,game.item_for(medic))==2)
+ game.next_player_turn()
+ assert(game.site_events_at(Vector2i(29,14)).is_empty())
+ var meret=game.at(Vector2i(27,13))
+ assert(game.move_unit(meret,Vector2i(29,14)))
+ var remaining_hp=nell.hp
+ assert(game.StaffArts.invoke(game,meret,nell,game.pos(nell)))
+ assert(nell.hp==remaining_hp and nell.max_hp>remaining_hp)
+ print("PASS: the fourth bell brings Wither to the stacks if the ledger is unread. Reading it recalls the Warden and carries the testimony, and Nell can still reach the copper case before the courier")
+
+func verify_hidden_infirmary_cast(edition: Dictionary):
+ var app=load("res://main.tscn").instantiate()
+ app.settings_path="";app.save_path="/private/tmp/poem-hidden-infirmary-%d.json"%Time.get_ticks_usec()
+ root.add_child(app);await process_frame
+ var game=Rules.new(edition.content.duplicate(true))
+ app.game=game;app.story=edition.story
+ app.preferences.values.combat="all"
+ app.preferences.values.auto_end=false
+ assert(Debug.start(game,"archive_infirmary",42))
+ game.units=game.units.filter(func(unit):return unit.name!="Copper courier")
+ var wave=game.enemy_waves.filter(func(entry):return entry.unit.name=="Stack infirmarian")[0]
+ var nell=game.at(Vector2i(28,14))
+ var chest=game.Treasure.unopened(game).filter(func(site):return site.id=="counterproof_box")[0]
+ assert(game.move_unit(nell,Vector2i(29,16)) and game.Treasure.open_chest(game,nell,chest))
+ game.trials.flags.fog=true
+ game.info().fog_range=2
+ app.make_map();app.show_battle();app.end_turn()
+ var cue=false
+ var deadline=Time.get_ticks_msec()+12000
+ while app.busy and Time.get_ticks_msec()<deadline:
+  await process_frame
+  var label=app.ui.find_child("MapRecoveryCue",true,false)
+  if not is_instance_valid(label) or not label.text.begins_with("Wither"):continue
+  cue=true
+  var figure=app.unit_nodes[wave.unit.id]
+  assert(not app.stage.visible and not figure.visible)
+ assert(not app.busy and cue and nell.has("unwithered_hp") and not game.Fog.known(game,game.pos(wave.unit)))
+ await Shutdown.dispose(app)
+ print("PASS: an enemy Wane cast from fog shows Wither on Nell without framing or revealing the caster")
 
 func verify_counterproof(draft,edition: Dictionary):
  var held=Rules.new(edition.content)
@@ -273,6 +347,16 @@ func verify_legacy_archive(draft):
  assert(dry.layout_signature()==dry_layout and resumed.import_code(dry.export_code("battle"))=="battle")
  assert(resumed.trials.flags.flood_surges and not resumed.Flood.active(resumed))
  resumed.new_campaign();resumed.chapter=index;resumed.start_battle()
+ var before_infirmary=current.duplicate(true)
+ before_infirmary.authoring_signature="91b59d979fc84c791b7f6d713c8380d02438b86b1b913f88ca1ae8d622798c59"
+ var former=before_infirmary.chapters[index]
+ former.hard_enemies=former.hard_enemies.filter(func(unit):return unit.name!="Stack infirmarian")
+ former.site_scenes=former.site_scenes.filter(func(scene):return scene.id!="infirmary_ledger")
+ var pending=Rules.new(before_infirmary);pending.chapter=index;pending.trials.flags.hard_campaign=true;pending.start_battle()
+ assert(resumed.import_code(pending.export_code("battle"))=="battle" and resumed.layout_signature()==pending.layout_signature())
+ assert(not resumed.enemy_waves.any(func(wave):return wave.unit.name=="Stack infirmarian"))
+ resumed.start_battle()
+ assert(resumed.enemy_waves.any(func(wave):return wave.unit.name=="Stack infirmarian"))
  assert(resumed.board_size()==Vector2i(38,26) and resumed.standing_commanders().size()==2)
  var solo=current.duplicate(true)
  var solo_layout="f22d317f7b5eebee8b62e2c7925d12f63b8784e0a2534fa311e7013f861567d8"

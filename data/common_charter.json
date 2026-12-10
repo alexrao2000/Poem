@@ -2564,7 +2564,7 @@
         "route_position": [0.729167, 0.59375],
         "route_note": "The old intake runs past the drawn survey and the drowned shelves of the east stack hall.",
         "intro": "Brann holds the gallery while the plate vault examiner gathers the original survey for the Ward. Defeat both commanders before the survey leaves the Archive.",
-        "tactical_brief": "Take the upper bridge to Brann or the lower service bridge to the examiner. With Breakable walls on, cut the empty service bridge to make pursuers turn south. With Field ferries on, opening the petitioners’ gate earns a bindery punt at (7, 15). It crosses above the cut and reaches the vault shutter. With Escort civilians on, Kes can dry his letters at the bindery or take the baby straight to the lamp room. A signed watch roll opens a shorter gangway. Open the shutter lamps in fog. Read the muster roll before enemy phase three to recall the sweep. Reach the return latch if the press is deployed. With Chest raids on, breach the east partition before the courier moves on phase five. With Flood surges on, high water can sweep fighters south off the service road. The millstone bridge stays dry.",
+        "tactical_brief": "Take the upper bridge to Brann or the lower service bridge to the examiner. With Breakable walls on, cut the empty service bridge to make pursuers turn south. With Field ferries on, opening the petitioners’ gate earns a bindery punt at (7, 15). It crosses above the cut and reaches the vault shutter. With Escort civilians on, Kes can dry his letters at the bindery or take the baby straight to the lamp room. A signed watch roll opens a shorter gangway. Open the shutter lamps in fog. Read the muster roll before enemy phase three to recall the sweep. Reach the return latch if the press is deployed. With Chest raids on, breach the east partition before the courier moves on phase five. With Flood surges on, high water can sweep fighters south off the service road. The millstone bridge stays dry. With Harder enemy forces on, read the east infirmary ledger at (29, 14) before enemy phase four to keep its Warden away from the copper case.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
         "flood": {"first": 4, "interval": 3, "damage": 6, "tiles": [[6, 17], [7, 17], [8, 17], [9, 17], [10, 17]], "current": "south"},
         "site_scenes": [
@@ -2695,6 +2695,16 @@
             ]
           },
           {
+            "id": "infirmary_ledger",
+            "position": [29, 14],
+            "stop_reserve": "Stack infirmarian",
+            "lines": [
+              {"speaker": "narrator", "text": "{visitor} finds two copies of the same list. In one, thirty-two people are waiting for medicine. On the copy headed FOR DUTY, every one of them was cleared at dawn."},
+              {"speaker": "lyra", "text": "Take the first list to the infirmarian. Ask him to bring his staff to the beds."},
+              {"speaker": "narrator", "text": "He puts the march order back under the inkpot and takes the medicine down himself."}
+            ]
+          },
+          {
             "id": "service_bridge",
             "position": [8, 17],
             "barrier": {"name": "Service bridge", "strength": 2, "collapse": true},
@@ -2756,7 +2766,8 @@
         ],
         "hard_enemies": [
           {"position": [13, 9], "job": "Duelist", "ai": "pursue", "name": "Ward map escort", "item": "dueling_sword", "arrival_turn": 5, "arrival_phase": "enemy"},
-          {"position": [34, 20], "job": "Knight", "ai": "pursue", "name": "Stack stair watch", "item": "javelin", "arrival_turn": 6, "arrival_phase": "enemy"}
+          {"position": [34, 20], "job": "Knight", "ai": "pursue", "name": "Stack stair watch", "item": "javelin", "arrival_turn": 6, "arrival_phase": "enemy"},
+          {"position": [33, 15], "job": "Warden", "ai": "sentry", "name": "Stack infirmarian", "item": "wane_staff", "arrival_turn": 4, "arrival_phase": "enemy"}
         ],
         "route_terrain": "h",
         "route_arena": true
@@ -2804,6 +2815,13 @@
         {
           "at": "closing", "chapter": "archive", "event": "plate_proof", "seen": true,
           "lines": [{"speaker": "narrator", "text": "The clerk lays the copper proof over the survey. At Reed the nick matches the width of the cart. Lyra marks where a rider could cross and finds room for the rest of the company on the other bank."}]
+        },
+        {
+          "at": "closing", "chapter": "archive", "event": "infirmary_ledger", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The infirmarian catches up with Lyra on the stair. His copy now has a time against each dose. At the bottom he has written the names of three people who still need a bed."},
+            {"speaker": "lyra", "text": "We can find them beds. Keep the first list as well. Bring both to the council."}
+          ]
         }
       ],
       "opening": [

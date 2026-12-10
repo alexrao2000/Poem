@@ -180,6 +180,7 @@ const SETUPS=[
  {"id":"archive_bindery_punt","title":"A boat above the broken bridge","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","field_ferries","fog","tactical_rewind"],"rules":"The man from the petitioners’ slate has left his punt at the lower intake. The Low stair sweep is waiting in the fog. Mara has reached the empty service bridge.","steps":"Have Mara strike the service bridge to cut it. Select Sable at the west berth. Point to Cross on the bindery punt to preview sight from the other bank, then take the boat. Recall the phase to restore the deck and the west mooring."},
  {"id":"archive_service_surge","title":"The fourth bell under the Archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","fog","tactical_rewind"],"rules":"High water will cross the service road after this enemy phase. Lyra and Sable are on the marked approaches. The millstone crossing farther south is dry.","steps":"End the phase to see who the water moves. Run the setup again and move both fighters south, off the warning marks, to keep their footing."},
  {"id":"archive_counterproof","title":"The river under the copper","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","treasure","chest_raids","hard_campaign"],"rules":"The original type is safe. The Copper courier can reach the proof case this phase. Mara has a throwing axe, and Nell is beside the partition.","steps":"Breach the stack partition with Mara. Move Nell through the opening and pick the case. Replay and give the courier time to take it and run for the east doors."},
+ {"id":"archive_infirmary","title":"The second list","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","treasure","chest_raids","status_staves","durability","tactical_rewind"],"rules":"Nell has come up the Readers’ stair. The Stack infirmarian arrives with a Wane staff this phase. The copper courier takes the case next phase.","steps":"Move Nell one square east and have her wait at the ledger to turn the infirmarian back. Leave her one tile short and end the phase to see Wither. For a third route, send her south to pick the copper case before the courier."},
  {"id":"archive_readers_stair","title":"The stair the readers kept","chapter":24,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","barriers","treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"Anwen reached shelter at Charter Steps. Her stair brings two allies behind the stack partition while the company crosses the main intake.","steps":"Open Positions, choose Readers’ stair, and apply the formation. Nell and Tem are in slots five and six. Move Nell beside the copper case and pick it before the courier takes it on enemy phase five."},
  {"id":"archive_anwen","title":"The receipt from the pen","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"The Ward took Anwen at Charter Steps. Sable has reached her pen at the plate vault. Tem has a clear shot at the wounded examiner.","steps":"Shoot the examiner with Tem, then use Free Anwen with Sable. Cover the aisle as Anwen walks to the bindery stair at (13, 20). Keep Brann alive until she reaches shelter or the battle will end before she can testify."},
  {"id":"archive_shutters","title":"Light below the flood line","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"The gallery and the plate vault are dark. Arden has reached the upper shutter. Linnet is across the first intake near the low lamp, and Sable is on the opposite bank.","steps":"Move Arden east and have him wait at the gallery lamp to uncover the bowman. Move Linnet south and wait to reveal the vault examiner. Sable can cross the service bridge to join Linnet."},
@@ -713,17 +714,19 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
   if not ["lyra","bram","recruit_sable","recruit_meret"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.enemies.any(func(enemy):return enemy.name=="Wagon outrider" and enemy.job=="Rider"):return false
- if id in ["archive_plate_vault","archive_counterproof"]:
+ if id in ["archive_plate_vault","archive_counterproof","archive_infirmary"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or level.deployment<4:return false
   var staged=["lyra","ivo","recruit_arden","recruit_tem"] if id=="archive_plate_vault" else ["lyra","mara","nell","recruit_tem"]
+  if id=="archive_infirmary":staged=["lyra","mara","nell","recruit_meret"]
   if not staged.all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="archive_plate_vault" and not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(setup.chapter-1,"east_watch_roll")):return false
-  if id=="archive_counterproof":
+  if id!="archive_plate_vault":
    if level.map.size()!=26 or level.map[0].length()!=38:return false
    var sites=level.get("site_scenes",[])
    if not sites.any(func(site):return site.id=="stack_partition" and site.has("barrier")):return false
    if not sites.any(func(site):return site.id=="counterproof_box" and site.has("chest")):return false
+   if id=="archive_infirmary" and not sites.any(func(site):return site.id=="infirmary_ledger" and site.get("stop_reserve","")=="Stack infirmarian"):return false
  if id=="archive_bindery_punt":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or level.deployment<ARCHIVE_PUNT.size():return false
@@ -1371,6 +1374,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.site_scene_token({"id":"type_case"}))
   for member in game.roster:
    if member.id=="mara" and not game.equip(member,"casting_axe"):return false
+ if id=="archive_infirmary":
+  game.deployed=["lyra","mara","nell","recruit_meret"]
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"procession_reader"))
+  game.story_seen.append(game.site_scene_token({"id":"type_case"}))
+  for member in game.roster:
+   if member.id=="recruit_meret" and not game.equip(member,"mend_staff"):return false
  if id in ["archive_shutters","archive_shutter_watch"]:game.deployed=SHUTTER_COMPANY.keys()
  if id=="archive_two_fronts":game.deployed=ARCHIVE_FRONTS.keys()
  if id=="archive_cut_bridge":game.deployed=ARCHIVE_CROSSING.keys()
@@ -2222,6 +2231,16 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
   for enemy in game.living("enemy"):
    if enemy.name!="Copper courier":enemy.ai="guard"
+ elif id=="archive_infirmary":
+  var placements={"lyra":Vector2i(10,4),"mara":Vector2i(5,4),"nell":Vector2i(28,14),"recruit_meret":Vector2i(27,13)}
+  game.turn=4
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  for unit in game.living("player"):
+   var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+   if unit.id=="nell":game.award_xp(unit,1400)
+  for enemy in game.living("enemy"):
+   if enemy.name!="Copper courier":enemy.ai="guard"
+  game.rewind.begin_phase(game)
  elif id in ["archive_shutters","archive_shutter_watch"]:
   var placements=SHUTTER_COMPANY.duplicate()
   if id=="archive_shutter_watch":

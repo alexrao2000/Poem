@@ -1306,6 +1306,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("ce441d232a7b29e2a947af990000676ef17520ecfb877b90be3845ab55f68064")
 		roads_between_template.content.prior_charter_signatures.push_front("97fbaeb0501a9d67dfd32286cae493cb27d38a375b910938558a6202068fa523")
 		roads_between_template.content.prior_charter_signatures.push_front("3c77acf73039b9e220c1c5234f3d6edb5f991ba513fb075ee167eeffa8659fd4")
+		roads_between_template.content.prior_charter_signatures.push_front("91b59d979fc84c791b7f6d713c8380d02438b86b1b913f88ca1ae8d622798c59")
 		var beacon_index=draft.index_for("beacon")
 		var beacon=roads_between_template.content.chapters[beacon_index]
 		var earlier_road=beacon.map.duplicate()
@@ -4480,6 +4481,11 @@ func end_turn(resuming=false):
 			if friendly_exchange and (not seen.has(game.pos(e)) or not seen.has(game.pos(chosen))):
 				refresh_pieces();continue
 			if choice.action!="breach" and not choice.has("hit_decoy") and not choice.get("ink_erased",false) and not choice.get("escaped_commander",false) and not seen.has(attack_tile) and (chosen==null or chosen.team=="enemy" or events.is_empty()):
+				if chosen!=null and chosen.team!="enemy" and seen.has(game.pos(chosen)) and choice.has("invocation"):
+					var invocation=choice.invocation
+					var art=invocation.art if invocation.landed else CombatHeal.RESISTED
+					play_sfx("heal" if invocation.landed else "guard")
+					await map_heal_feedback(chosen,chosen,0,false,art,false,invocation)
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path,false,passed)

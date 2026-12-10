@@ -392,6 +392,10 @@ static func muster_desk(scenery,parent: Node3D,at: Vector3,scale_value: float,id
  for page in [-1,1]:
   for row in 5:scenery.block(desk,Vector3(-.075+page*.103,.714,-.083+row*.062),Vector3(.132-(row%3)*.018,.003,.008),FRAME).rotation.y=.082
  scenery.cylinder(desk,Vector3(.26,.716,-.115),.075,.045,IRON,.031)
+ if id=="infirmary_ledger":
+  var bottle=Color("547c75")
+  scenery.cylinder(desk,Vector3(-.31,.770,-.16),.17,.065,bottle,.052).name="MedicineBottle"
+  scenery.cylinder(desk,Vector3(-.31,.875,-.16),.043,.033,BRASS)
  var seal=Node3D.new();seal.name="SignedCopies";desk.add_child(seal)
  seal.set_meta("dynamic",true);seal.visible=read
  seal.position=Vector3(.26,.72,.13)

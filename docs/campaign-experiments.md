@@ -891,6 +891,8 @@ The company can equip the Discord staff at the Drowned Archive. Cast **Discord**
 
 The **Wane staff** also becomes available at the Drowned Archive. Both armies can use **Wither** against a rank-and-file opponent within three tiles. Maximum HP drops to three quarters of its usual value, rounded down with a minimum of one. The preview shows the resulting ceiling. A second cast cannot stack the effect. Restore or the end of the battle brings back the usual maximum, and current HP stays where it was. Try **The Wane staff** in Debug to cast Wither on the gallery reader and use Restore on Lyra. *Fates* uses a related effect for its Hexing Rod. [Fire Emblem Fates rods](https://serenesforest.net/fire-emblem-fates/inventory/rods/)
 
+With **Harder enemy forces** on, the Stack infirmarian brings a Wane staff to the Archive’s east stacks on enemy phase four. Finish an action at the infirmary ledger at (29, 14) before that phase to send him back to the beds. The copper courier moves on phase five if Chest raids are on. Try **The second list** in Debug to read the ledger, rush the copper case, or send one fighter to each. A cast from fog marks the recipient on the map while the caster stays hidden.
+
 Turn on **Staff accuracy** to compare guaranteed status effects with a displayed hit chance. Caster power raises the chance and the target’s resistance lowers it, including the protection from Ward. A resisted cast uses the action and one staff charge when durability is on. Healing, Restore and support invocations still resolve directly.
 
 ## Venom weapons
