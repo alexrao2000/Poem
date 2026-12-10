@@ -69,7 +69,7 @@ func run():
  app.click_tile(LOOKOUT)
  var cue=app.side.get_node("LongSightForecast")
  assert(cue.text.contains("4 tiles") and cue.text.contains("−20 Hit"))
- var samples={"sighted":false,"flight":false}
+ var samples={"sighted":false,"flight":false,"impact":false}
  var watch=func():
   if not app.stage.visible:return
   var actors=app.stage.get_children().filter(func(node):return node.has_method("socket_position") and node.kind=="bow")
@@ -82,7 +82,10 @@ func run():
     assert(frame_bounds.has_point(app.camera.unproject_position(actors[0].socket_position(socket))))
    samples.sighted=true
   var flight=app.stage.get_node_or_null("CombatProjectile")
-  if flight==null:return
+  if flight==null:
+   if samples.flight and director.subject_coverage.is_equal_approx(Vector2(0,1)) and director.focus.distance_to(actors[1].position)<1.8:
+    samples.impact=true
+   return
   assert(flight.kind=="bow")
   assert(flight.origin.distance_to(flight.destination)>8.5)
   assert(director.subject_coverage.is_equal_approx(Vector2.ONE))
@@ -92,7 +95,7 @@ func run():
  process_frame.connect(watch)
  await app.player_attack()
  process_frame.disconnect(watch)
- assert(samples.sighted and samples.flight and app.world.visible and not app.stage.visible)
+ assert(samples.sighted and samples.flight and samples.impact and app.world.visible and not app.stage.visible)
  assert(tem.acted and tem.hp==health and game.Wear.remaining(game,tem,game.item_for(tem))==uses-forecast.hit_count)
  assert(game.rewind.use(game) and game.long_sight_range(game.at(BEND))==4)
  await Shutdown.dispose(app)

@@ -16,7 +16,7 @@ Staff users raise the staff and gather their free hand. A flash at the crystal i
 
 Meret and Linnet’s ordinary treatments open on both fighters, move in on the caster’s gesture, and cut to the patient at the instant the seal opens. The two angles stay on the same side of the action and fit both horizontal placements and narrower windows.
 
-Bow shots stage the archer and target farther apart in the arena. The camera starts with the draw, follows the visible arrow and favors the target at impact. The longer lane grows for three-tile shots. Equipment range on the tactical map still comes from the equipped bow.
+Bow shots stage the archer and target farther apart in the arena, with wider lanes at three and four tiles. Both fighters stay in frame through the arrow’s flight. When an ordinary hit lands, the camera moves in on the recipient’s reaction and opens up again for the next arrow. Misses keep the wide view so the dodge and the arrow’s path stay visible. Guards, assists and authored critical reactions use their own framing. Equipment range on the tactical map comes from the equipped bow.
 
 A decisive hit returns to the fallen unit’s map square. The finishing shot holds both fighters as the fallen one begins to fade. The map opens on the same square and holds briefly as the settled sprite disappears, then returns to the player’s previous view. Rescuable allies keep their wounded sprite and countdown. The Binder keeps his ink escape.
 

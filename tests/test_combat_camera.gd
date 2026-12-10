@@ -389,10 +389,28 @@ func verify_bow_orbits():
          assert(clearance>24.0,"Archery framing reserves both body silhouettes during the full orbit")
          minimum=minf(minimum,clearance)
        samples+=1
+    for pair in [[left,right],[right,left]]:
+     var receiver: Node3D=pair[1]
+     var shot=director.shot(pair[0].position,receiver.position,"release",true,mounted,.32,"bow")
+     shot.pause();shot.custom_step(.32);director.apply_frame()
+     var head=receiver.position+Vector3.UP*(2.68 if mounted else 1.80)
+     var wide_height=view.unproject_position(receiver.position).y-view.unproject_position(head).y
+     shot=director.shot(pair[0].position,receiver.position,"bow_impact",true,mounted,.19,"bow")
+     shot.pause()
+     for step in 20:
+      shot.custom_step(0.0 if step==0 else .01);director.apply_frame()
+      var top=view.unproject_position(head)
+      var feet=view.unproject_position(receiver.position)
+      assert(top.x>24 and top.x<size.x-24 and top.y>24 and feet.y<size.y*.87)
+      assert(view.position.z>0)
+     var close_height=view.unproject_position(receiver.position).y-view.unproject_position(head).y
+     assert(close_height>=wide_height*1.18,"Arrival scale %s at %s tiles, mounted %s, viewport %s"%[close_height/wide_height,tiles,mounted,size])
+     assert(director.subject_coverage==(Vector2(0,1) if receiver==right else Vector2(1,0)))
     director.shot(left.position,right.position,"finish",true,mounted,.3,"bow")
     assert(not director.keep_archery_pair)
  director.stop();viewport.free()
  print("PASS: %d continuous ranged frames with archers, including two/three/four-tile lanes, magical follow-up, mounted clearance and %0.1f px minimum horizontal margin"%[samples,minimum])
+ print("PASS: landed bow hits move in on either receiver, including a rider and a narrow viewport, after the full release shot")
 
 func verify_staff_shots():
  var viewport=SubViewport.new();root.add_child(viewport)

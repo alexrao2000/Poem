@@ -5238,6 +5238,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not await projectile(release,contact_point,"magic" if magic_edge else unit.weapon,spell,fighters.equipment_profile(unit),not event.hit,source,flight_time):break
 		if critical_stagger:
 			director.shot(who.position,whom.position,whom.poses.critical_stagger.get("camera","warden_recoil"),is_ranged,shot_mounted,.23,unit.weapon)
+		elif unit.weapon=="bow" and event.hit and not blocked and not director.guard_active and not director.support_active:
+			director.shot(who.position,whom.position,"bow_impact",true,shot_mounted,.19,"bow")
 		elif not defender_detail and (not charge or event.crit):director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,camera_weapon)
 		if event.hit:
 			if shield_contact:
