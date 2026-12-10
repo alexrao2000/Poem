@@ -376,6 +376,8 @@ At **Old Aqueduct** in Chapter 8, the lower walk surges after enemy phases three
 
 At **Pale Weir**, the tailrace can carry exposed grounded fighters one clear tile east after enemy phase four and again every two phases. Arrowheads mark the direction. Flying and carried units take no damage. A paired unit travels with its carrier, and an occupied or impassable landing stops the move. Finish an action at the spillway brake to stop both the current and the HP loss. Try **Half a tooth before the white scratch** in Debug.
 
+At the **Drowned Archive**, five marked tiles on the service road flood after enemy phases four and seven. A surge costs up to 6 HP and can push either army one square south onto a clear landing. The millstone bridge at (8, 20) stays dry, and the bindery punt lands above the surge. If you opened the petitioners’ gate at Charter Steps, the ferryman holds back the first surge until enemy phase six. Try **The fourth bell under the Archive** in Debug for a position just before the first surge.
+
 In the campaign editor, enable **Mark a floodplain**, set the first phase, interval and HP loss, and paint passable tiles with the **Floodplain** brush. Right-click or Backspace erases a square. Assign a tile scene under **Stop surges after** to let its completion divert the water for the current attempt. The same hazard applies to both armies.
 
 ## Siege bells

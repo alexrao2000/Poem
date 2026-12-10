@@ -2556,8 +2556,9 @@
         "route_position": [0.729167, 0.59375],
         "route_note": "The old intake runs past the drawn survey and the drowned shelves of the east stack hall.",
         "intro": "Brann holds the gallery while the plate vault examiner gathers the original survey for the Ward. Defeat both commanders before the survey leaves the Archive.",
-        "tactical_brief": "Take the upper bridge to Brann or the lower service bridge to the examiner. With Breakable walls on, cut the empty service bridge to make pursuers turn south. With Field ferries on, opening the petitioners’ gate earns a bindery punt at (7, 15). It crosses above the cut and reaches the vault shutter. With Escort civilians on, Kes can dry his letters at the bindery or take the baby straight to the lamp room. A signed watch roll opens a shorter gangway. Open the shutter lamps in fog. Read the muster roll before enemy phase three to recall the sweep. Reach the return latch if the press is deployed. With Chest raids on, breach the east partition before the courier moves on phase five.",
+        "tactical_brief": "Take the upper bridge to Brann or the lower service bridge to the examiner. With Breakable walls on, cut the empty service bridge to make pursuers turn south. With Field ferries on, opening the petitioners’ gate earns a bindery punt at (7, 15). It crosses above the cut and reaches the vault shutter. With Escort civilians on, Kes can dry his letters at the bindery or take the baby straight to the lamp room. A signed watch roll opens a shorter gangway. Open the shutter lamps in fog. Read the muster roll before enemy phase three to recall the sweep. Reach the return latch if the press is deployed. With Chest raids on, breach the east partition before the courier moves on phase five. With Flood surges on, high water can sweep fighters south off the service road. The millstone bridge stays dry.",
         "outro": "The plates show who built each road and crossing. Every town has rights drawn into the same survey.",
+        "flood": {"first": 4, "interval": 3, "damage": 6, "tiles": [[6, 17], [7, 17], [8, 17], [9, 17], [10, 17]], "current": "south"},
         "site_scenes": [
           {
             "id": "type_case",
@@ -2766,16 +2767,19 @@
         {
           "at": "opening", "chapter": "steps", "event": "petitioners_gate", "seen": true,
           "ferry": "bindery_punt",
+          "hazard_turn": 6,
           "lines": [
             {"speaker":"narrator","text":"The first name from the gate attendant’s slate belongs to a Lowwater ferryman. In the archive his household takes up two lines. One for a bed and one for a blanket."},
             {"speaker":"lyra","text":"He’ll know the other families. Leave space on his copy for the addresses."},
-            {"speaker":"narrator","text":"The ferryman folds the copy into his hat. He’s been running blankets to the bindery in a punt. The west mooring is a peg with a white head. Pull the rope before you stand on the bank, he says. The watch counts everyone who uses the service bridge."}
+            {"speaker":"narrator","text":"The ferryman folds the copy into his hat. He’s been running blankets to the bindery in a punt. The west mooring is a peg with a white head. Pull the rope before you stand on the bank, he says. The watch counts everyone who uses the service bridge."},
+            {"speaker":"narrator","text":"He takes the sluice key off the same rope. He has left the upper gate half shut. The fourth bell will sound before the water gets through. The service bridge should hold until the sixth."}
           ]
         },
         {
           "at": "opening", "chapter": "steps", "event": "petitioners_gate", "seen": false,
           "lines": [
-            {"speaker":"narrator","text":"The clerk has sent the page with the empty space in it. The gate attendant tucked a Lowwater address into the fold. She asks for two copies, in case the first gets wet."}
+            {"speaker":"narrator","text":"The clerk has sent the page with the empty space in it. The gate attendant tucked a Lowwater address into the fold. She asks for two copies, in case the first gets wet."},
+            {"speaker":"narrator","text":"Someone has chalked a line at knee height on the service bridge post. Beside it are four short marks. The ferryman’s peg is bare."}
           ]
         },
         {

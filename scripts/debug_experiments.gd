@@ -16,6 +16,7 @@ const SHUTTER_COMPANY={"lyra":Vector2i(3,2),"recruit_arden":Vector2i(5,2),"recru
 const ARCHIVE_FRONTS={"lyra":Vector2i(12,4),"recruit_arden":Vector2i(13,4),"recruit_linnet":Vector2i(9,16),"recruit_tem":Vector2i(9,17)}
 const ARCHIVE_CROSSING={"lyra":Vector2i(6,18),"mara":Vector2i(7,17),"recruit_linnet":Vector2i(7,16),"recruit_tem":Vector2i(8,17)}
 const ARCHIVE_PUNT={"lyra":Vector2i(6,16),"mara":Vector2i(7,17),"recruit_linnet":Vector2i(7,16),"recruit_sable":Vector2i(7,15)}
+const ARCHIVE_INTAKE={"lyra":Vector2i(7,17),"recruit_sable":Vector2i(9,17),"recruit_meret":Vector2i(6,18),"recruit_tem":Vector2i(10,20)}
 const ARCHIVE_ANWEN={"lyra":Vector2i(10,16),"recruit_sable":Vector2i(13,17),"recruit_linnet":Vector2i(14,19),"recruit_tem":Vector2i(12,19)}
 const ARCHIVE_WITHDRAWAL={"lyra":Vector2i(6,18),"mara":Vector2i(7,16),"recruit_sable":Vector2i(7,17),"recruit_arden":Vector2i(8,17),"recruit_tem":Vector2i(9,17)}
 const CHARTER_TRIAGE={"lyra":Vector2i(15,10),"sera":Vector2i(19,12),"oren":Vector2i(19,16),"recruit_meret":Vector2i(18,12),"recruit_linnet":Vector2i(21,16)}
@@ -175,6 +176,7 @@ const SETUPS=[
  {"id":"bent_skirmisher","title":"A javelin on the wagon road","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["enemy_canto","class_terrain","status_staves","tactical_rewind"],"rules":"The Wagon outrider can throw and spend the rest of his move to get beyond the company’s weapons. Meret carries a Vigil staff.","steps":"End the player phase to see the outrider attack and ride away. Try again with Enemy mounted retreat off. You can also advance Meret and use Freeze to keep the outrider on his square."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
  {"id":"archive_bindery_punt","title":"A boat above the broken bridge","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","field_ferries","fog","tactical_rewind"],"rules":"The man from the petitioners’ slate has left his punt at the lower intake. The Low stair sweep is waiting in the fog. Mara has reached the empty service bridge.","steps":"Have Mara strike the service bridge to cut it. Select Sable at the west berth. Point to Cross on the bindery punt to preview sight from the other bank, then take the boat. Recall the phase to restore the deck and the west mooring."},
+ {"id":"archive_service_surge","title":"The fourth bell under the Archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","fog","tactical_rewind"],"rules":"High water will cross the service road after this enemy phase. Lyra and Sable are on the marked approaches. The millstone crossing farther south is dry.","steps":"End the phase to see who the water moves. Run the setup again and move both fighters south, off the warning marks, to keep their footing."},
  {"id":"archive_counterproof","title":"The river under the copper","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","treasure","chest_raids","hard_campaign"],"rules":"The original type is safe. The Copper courier can reach the proof case this phase. Mara has a throwing axe, and Nell is beside the partition.","steps":"Breach the stack partition with Mara. Move Nell through the opening and pick the case. Replay and give the courier time to take it and run for the east doors."},
  {"id":"archive_readers_stair","title":"The stair the readers kept","chapter":24,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","barriers","treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"Anwen reached shelter at Charter Steps. Her stair brings two allies behind the stack partition while the company crosses the main intake.","steps":"Open Positions, choose Readers’ stair, and apply the formation. Nell and Tem are in slots five and six. Move Nell beside the copper case and pick it before the courier takes it on enemy phase five."},
  {"id":"archive_anwen","title":"The receipt from the pen","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"The Ward took Anwen at Charter Steps. Sable has reached her pen at the plate vault. Tem has a clear shot at the wounded examiner.","steps":"Shoot the examiner with Tem, then use Free Anwen with Sable. Cover the aisle as Anwen walks to the bindery stair at (13, 20). Keep Brann alive until she reaches shelter or the battle will end before she can testify."},
@@ -717,6 +719,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ARCHIVE_PUNT.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   var gate=game.Outcomes.token(setup.chapter-1,"petitioners_gate")
   if not game.Ferries.sites(level).any(func(site):return site.id=="bindery_punt" and site.ferry.get("launch",{}).get("token","")==gate):return false
+ if id=="archive_service_surge":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Drowned Archive" or level.deployment<ARCHIVE_INTAKE.size() or level.map.size()!=26 or level.map[0].length()!=38:return false
+  if not ARCHIVE_INTAKE.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if level.get("flood",{}).get("first",0)!=4 or game.Flood.current(level)!=Vector2i.DOWN:return false
+  var flooded=game.Flood.points(level.flood)
+  if ARCHIVE_INTAKE.lyra not in flooded or ARCHIVE_INTAKE.recruit_sable not in flooded:return false
  if id=="archive_anwen":
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or level.deployment<ARCHIVE_ANWEN.size():return false
@@ -1334,6 +1343,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="archive_bindery_punt":
   game.deployed.assign(ARCHIVE_PUNT.keys())
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"petitioners_gate"))
+ if id=="archive_service_surge":game.deployed.assign(ARCHIVE_INTAKE.keys())
  if id=="archive_anwen":
   game.deployed.assign(ARCHIVE_ANWEN.keys())
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"@detained_procession_reader"))
@@ -2140,6 +2150,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile=ARCHIVE_PUNT[member.id];member.x=tile.x;member.y=tile.y
   for foe in game.living("enemy"):
    if foe.name=="Low stair sweep":foe.x=11;foe.y=16;foe.acted=false
+  game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
+ elif id=="archive_service_surge":
+  game.turn=4
+  game.enemy_waves=game.enemy_waves.filter(func(wave):return wave.turn>=game.turn)
+  for member in game.living("player"):game.FieldAssists.place(game,member,ARCHIVE_INTAKE[member.id])
   game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
  elif id=="archive_anwen":

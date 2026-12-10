@@ -67,6 +67,7 @@ func run():
  verify_counterproof(draft,edition)
  verify_commanders(draft,edition)
  await verify_bindery_punt()
+ verify_service_surge(draft,edition)
  await verify_legacy_archive(draft)
  quit()
 
@@ -216,6 +217,32 @@ func verify_bindery_punt():
  await Shutdown.dispose(app)
  print("PASS: the earned bindery punt, cut deck and longer enemy route, hover sight without revealing the sweep, saved ferry landing, new sight and phase recall")
 
+func verify_service_surge(draft,edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"archive_service_surge",73))
+ var index=draft.index_for("archive")
+ assert(game.chapter==index and game.Flood.imminent(game))
+ assert(game.Flood.current(game.info())==Vector2i.DOWN)
+ var lyra=game.at(Vector2i(7,17));var sable=game.at(Vector2i(9,17));var tem=game.at(Vector2i(10,20))
+ var hp=[lyra.hp,sable.hp,tem.hp]
+ var flooded=game.Flood.points(game.info().flood)
+ assert(Vector2i(8,17) in flooded and Vector2i(8,20) not in flooded and Vector2i(9,15) not in flooded)
+ game.begin_enemy_phase();game.next_player_turn()
+ assert(game.last_surge.losses=={lyra.id:6,sable.id:6})
+ assert(game.pos(lyra)==Vector2i(7,18) and game.pos(sable)==Vector2i(9,18))
+ assert(lyra.hp==hp[0]-6 and sable.hp==hp[1]-6 and tem.hp==hp[2])
+ assert(game.Flood.due_phase(game)==7)
+ var copy=Draft.new()
+ assert(copy.decode(draft.encode()).is_empty() and copy.playtest_problem().is_empty())
+ var delayed=Rules.new(copy.compile().content)
+ delayed.chapter=index
+ delayed.story_seen.append(delayed.Outcomes.token(index-1,"petitioners_gate"))
+ delayed.trials.flags.flood_surges=true;delayed.start_battle();delayed.turn=4
+ assert(delayed.Flood.due_phase(delayed)==6 and not delayed.Flood.imminent(delayed))
+ delayed.trials.flags.flood_surges=false
+ assert(not delayed.Flood.active(delayed))
+ print("PASS: the service-road surge carries grounded fighters south, leaves the ferry landing and millstone bridge dry, and the petitioners’ gate delays the first high water")
+
 func verify_legacy_archive(draft):
  var app=load("res://main.tscn").instantiate()
  app.settings_path=""
@@ -225,6 +252,7 @@ func verify_legacy_archive(draft):
  var index=draft.index_for("archive")
  var previous="53222886ce5916309474faa98e0754ad1dc0329140ca9856f46d4032f63a2911"
  older.chapters[index]=older.chapters[index].merged(older.battle_revisions[previous].fields,true)
+ for field in older.battle_revisions[previous].remove:older.chapters[index].erase(field)
  older.authoring_signature="35dd54fc9fd79ad4b1cf884b2101d706666839857aa64ae716e215c757d7f133"
  var before=Rules.new(older)
  before.chapter=index;before.trials.flags.treasure=true;before.trials.flags.chest_raids=true
@@ -237,11 +265,19 @@ func verify_legacy_archive(draft):
  var resumed=Rules.new(current)
  assert(resumed.import_code(before.export_code("battle"))=="battle" and resumed.board_size()==Vector2i(16,22))
  assert(resumed.Raids.state(resumed,site)=="carried" and resumed.Raids.destination(resumed,site)==Vector2i(15,10))
+ var before_surge=current.duplicate(true)
+ var dry_layout="87ae5bd266910b2b102896dbdb1ae48300e990b970dd915c260fd92dd1f300ff"
+ for field in before_surge.battle_revisions[dry_layout].remove:before_surge.chapters[index].erase(field)
+ before_surge.authoring_signature="6429668e5924ddc6c101ef60df4d3f5bb093aa1c71c3a3868824df31486a2090"
+ var dry=Rules.new(before_surge);dry.chapter=index;dry.trials.flags.flood_surges=true;dry.start_battle()
+ assert(dry.layout_signature()==dry_layout and resumed.import_code(dry.export_code("battle"))=="battle")
+ assert(resumed.trials.flags.flood_surges and not resumed.Flood.active(resumed))
  resumed.new_campaign();resumed.chapter=index;resumed.start_battle()
  assert(resumed.board_size()==Vector2i(38,26) and resumed.standing_commanders().size()==2)
  var solo=current.duplicate(true)
  var solo_layout="f22d317f7b5eebee8b62e2c7925d12f63b8784e0a2534fa311e7013f861567d8"
  solo.chapters[index]=solo.chapters[index].merged(solo.battle_revisions[solo_layout].fields,true)
+ for field in solo.battle_revisions[solo_layout].remove:solo.chapters[index].erase(field)
  solo.authoring_signature="03b5d2592d5e20aeb5b85c1306e5e6be841cb038c46e4802b495330ca49b65ca"
  var solo_game=Rules.new(solo)
  solo_game.chapter=index;solo_game.trials.flags.fog=true;solo_game.trials.flags.hard_campaign=true;solo_game.start_battle()
@@ -299,6 +335,7 @@ func verify_shutters(app,content: Dictionary,index: int):
  var legacy=content.duplicate(true)
  var prior=legacy.battle_revisions["52797c1c14f3e5738f92e64b32ed31729776fb1e9c75b9cf5a5dc5f1568d5c8b"]
  legacy.chapters[index]=legacy.chapters[index].merged(prior.fields,true)
+ for field in prior.remove:legacy.chapters[index].erase(field)
  legacy.authoring_signature="d23f4ea984cf31543f06731992e71b6a9815406e91602216c1f0da3e32c45aa3"
  var old=Rules.new(legacy);old.chapter=index;old.trials.flags.fog=true;old.start_battle()
  assert(resumed.import_code(old.export_code("battle"))=="battle" and not resumed.Fog.active(resumed))
