@@ -2774,18 +2774,9 @@ func update_side(presentation_sight=null):
 		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
 		add_allied_reserve_orders()
 		if not game.Surrender.reports(game).is_empty():button_in(side,"Reserve reports",show_reserve_reports,busy)
-		if game.Evac.active(game):
-			button_in(side,"Next exit [G]",focus_next_standard,busy or game.phase!="player").name="NextExit"
-		elif game.dispatch_is_objective():
-			button_in(side,"Locate dispatch [G]",focus_next_standard,busy or game.phase!="player").name="InspectDispatch"
-		elif game.info().objective=="defend":
-			button_in(side,"Inspect defense [G]",focus_next_standard,busy or game.phase!="player").name="InspectDefense"
-		elif game.capture_tiles().size()>1:
-			button_in(side,"Next standard [G]",focus_next_standard,busy or game.phase!="player").name="NextStandard"
-		elif not game.commander_tiles().is_empty():
-			button_in(side,"Find commander [G]",focus_next_standard,busy or game.phase!="player").name="NextCommander"
-		elif not game.Fog.relay_points(game).is_empty():
-			button_in(side,"Next relay signal [G]",focus_next_standard,busy or game.phase!="player").name="NextRelaySignal"
+		var objective=objective_navigation()
+		if not objective.is_empty():
+			button_in(side,objective.label+" [G]",focus_next_standard,busy or game.phase!="player").name=objective.control
 		if game.Withdrawal.pending(game):
 			var exit=game.Withdrawal.exit_tile(game)
 			var retreat=game.Withdrawal.order(game)
@@ -3252,8 +3243,8 @@ func _input(event):
 			toggle_tracked_threat();get_viewport().set_input_as_handled();return
 		if event.keycode in [KEY_X,KEY_Y] and not event.echo and cycle_attack_weapon(1 if event.keycode==KEY_X else -1):
 			get_viewport().set_input_as_handled();return
-		if event.keycode==KEY_G and not event.echo and (game.Evac.active(game) or game.dispatch_is_objective() or game.info().objective=="defend" or game.capture_tiles().size()>1 or not game.commander_tiles().is_empty() or not game.Fog.relay_points(game).is_empty()):
-			focus_next_standard();get_viewport().set_input_as_handled();return
+		if event.keycode==KEY_G and not event.echo and focus_next_standard():
+			get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_J and not event.echo:
 			focus_next_site();get_viewport().set_input_as_handled();return
 		if event.keycode==KEY_H and not event.echo and not game.Parley.ally_talks(game).is_empty():
@@ -8998,20 +8989,38 @@ func cycle_ready_ally(direction: int):
 	click_tile(cursor_tile)
 	map_navigation.keep_visible(map_position(cursor_tile),terrain_card.get_global_rect() if is_instance_valid(terrain_card) else Rect2())
 
-func focus_next_standard():
-	if game.Evac.active(game):focus_next_map_point(game.Evac.points(game));return
-	if game.dispatch_is_objective():focus_dispatch();return
+func objective_navigation() -> Dictionary:
+	if game.Evac.active(game):
+		return {"control":"NextExit","label":"Next exit","tiles":game.Evac.points(game)}
+	if game.dispatch_is_objective():
+		if not game.Courier.pending(game):return {}
+		var dispatch: Array[Vector2i]=[dispatch_focus_tile()]
+		return {"control":"InspectDispatch","label":"Locate dispatch","tiles":dispatch}
+	var standards=game.capture_tiles()
+	if not standards.is_empty():
+		return {"control":"NextStandard","label":"Next standard" if standards.size()>1 else "Locate standard","tiles":standards}
+	if game.info().objective=="defend":
+		return {"control":"InspectDefense","label":"Inspect defense","tiles":game.mission_tiles()}
 	var commanders=game.commander_tiles()
-	if not commanders.is_empty():focus_next_map_point(commanders);return
+	if not commanders.is_empty():
+		return {"control":"NextCommander","label":"Find commander","tiles":commanders}
 	var relay=game.Fog.relay_points(game)
-	if not relay.is_empty():focus_next_map_point(relay);return
-	var goals=game.mission_tiles()
-	if game.info().objective=="defend" or goals.size()>1:focus_next_map_point(goals)
+	if not relay.is_empty():
+		return {"control":"NextRelaySignal","label":"Next relay signal","tiles":relay}
+	return {}
+
+func focus_next_standard() -> bool:
+	var objective=objective_navigation()
+	if objective.is_empty():return false
+	focus_next_map_point(objective.tiles)
+	return true
+
+func dispatch_focus_tile() -> Vector2i:
+	return game.Courier.destination(game) if game.dispatch.has("carrier") else game.Courier.position(game)
 
 func focus_dispatch():
 	if not game.Courier.pending(game):return
-	var tile=game.Courier.destination(game) if game.dispatch.has("carrier") else game.Courier.position(game)
-	focus_next_map_point([tile])
+	focus_next_map_point([dispatch_focus_tile()])
 
 func focus_next_site():
 	var sites: Array[Vector2i]=[]

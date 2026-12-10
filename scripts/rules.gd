@@ -661,15 +661,18 @@ static func eligible_co_commander(entry: Dictionary) -> bool:
 static func commander_count(level: Dictionary) -> int:
 	return 1+level.get("enemies",[]).slice(1).filter(func(entry):return entry.get("co_commander",false)).size()
 
+func commander_is_objective() -> bool:
+	return info().objective=="boss" and not Evac.active(self) and not dispatch_is_objective()
+
 func multi_commander_objective() -> bool:
-	return info().objective=="boss" and not Evac.active(self) and not dispatch_is_objective() and commander_count(info())>1
+	return commander_is_objective() and commander_count(info())>1
 
 func standing_commanders() -> Array:
 	return living("enemy").filter(func(unit):return unit.get("boss",false))
 
 func commander_tiles() -> Array[Vector2i]:
 	var tiles: Array[Vector2i]=[]
-	if multi_commander_objective():
+	if commander_is_objective():
 		tiles.assign(Fog.enemies(self).filter(func(unit):return unit.get("boss",false)).map(pos))
 	return tiles
 

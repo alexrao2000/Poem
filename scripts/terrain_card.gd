@@ -156,8 +156,11 @@ func inspect(game,point: Vector2i,selected=null):
    detail.text+="\n%s is held here"%site.escort.name
  place.visible=not place.text.is_empty()
  var defense=game.is_defense_tile(point)
- standard.visible=defense or game.primary_requires_leader(point) or (show_survey and point in game.capture_tiles())
- if standard.visible and not known:standard.text="Position unscouted"
+ var occupant=game.at(point) if known and game.commander_is_objective() else null
+ var commander=occupant!=null and occupant.team=="enemy" and occupant.get("boss",false)
+ standard.visible=defense or point in game.capture_tiles() or commander
+ if commander:standard.text=occupant.name+" · Commander"
+ elif standard.visible and not known:standard.text="Position unscouted" if defense else "Standard · Unscouted"
  elif standard.visible:
   standard.text=standard_text(game,point,defense)
  var events=game.site_events_at(point) if known else []

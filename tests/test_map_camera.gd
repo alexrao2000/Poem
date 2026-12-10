@@ -431,6 +431,40 @@ func verify_resized_longbow_approach(app,viewport: SubViewport):
   app.debug_session.end(app.game)
  print("PASS: both a resize during the zoom and a resize during the framed beat keep the longbow pair inside the aperture")
 
+func verify_lone_objectives(app):
+ var game=app.game.get_script().new(app.roads_between_campaign().content)
+ app.game=game
+ var key=InputEventKey.new();key.keycode=KEY_G;key.pressed=true
+ game.chapter=game.content.chapters.find_custom(func(level):return level.place=="Crown Approach")
+ game.start_battle();app.make_map();app.show_battle()
+ if app.field_map==null:app.toggle_field_map()
+ var standard=game.capture_tiles()[0]
+ assert(game.capture_tiles().size()==1 and app.side.get_node("NextStandard").text=="Locate standard [G]")
+ var ready=game.save_data("battle").duplicate(true)
+ app._input(key)
+ assert(app.cursor_tile==standard and app.terrain_card.tile==standard and app.field_map.objectives.has(standard))
+ assert(app.terrain_card.standard.visible and app.terrain_card.standard.text.begins_with("Standard"))
+ assert(game.save_data("battle")==ready)
+ game.chapter=game.content.chapters.find_custom(func(level):return level.place=="Pale Weir")
+ game.trials.flags.fog=true
+ game.start_battle();app.make_map();app.show_battle()
+ if app.field_map==null:app.toggle_field_map()
+ var commander=game.standing_commanders()[0]
+ var tile=game.pos(commander)
+ assert(game.standing_commanders().size()==1 and not game.Fog.known(game,tile))
+ assert(not app.side.has_node("NextCommander") and not app.field_map.objectives.has(tile))
+ assert(not app.focus_next_standard())
+ var scout=game.living("player")[0]
+ scout.x=tile.x-1;scout.y=tile.y
+ app.refresh_pieces();app.show_battle()
+ if app.field_map==null:app.toggle_field_map()
+ assert(game.Fog.known(game,tile) and app.field_map.objectives.has(tile))
+ ready=game.save_data("battle").duplicate(true)
+ app.side.get_node("NextCommander").pressed.emit()
+ assert(app.cursor_tile==tile and app.terrain_card.tile==tile and game.save_data("battle")==ready)
+ assert(app.terrain_card.standard.visible and app.terrain_card.standard.text==commander.name+" · Commander")
+ print("PASS: the single Crown standard and the scouted Pale Weir commander are reachable from the map without revealing the commander in fog")
+
 func run():
  await fitted_map_home()
  await resized_combat_return()
@@ -558,6 +592,7 @@ func run():
  await create_timer(.2).timeout
  assert(camera.transform.is_equal_approx(prior) and is_equal_approx(camera.size,size),"Interrupted map zoom cannot overwrite arena or restored view")
  assert(app.game.rng.state==rng,"Camera gestures never consume gameplay randomness")
+ verify_lone_objectives(app)
  for player in app.sfx_players:player.stop()
  app.music.stop();await create_timer(.15).timeout
  await Shutdown.dispose(app);await process_frame

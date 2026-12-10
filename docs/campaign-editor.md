@@ -158,7 +158,9 @@ Use Copy placement to repeat an enemy or deployment position on empty passable t
 
 Place up to twelve deployment tiles per battle. The war council and section rallies use that chapter’s capacity. The Positions screen previews the authored map and its prepared enemies. Select two numbered tiles or two names in the list to swap their positions.
 
-For a seize battle, use Extra standard in Battle to add more objectives. Win by holding every standard at once with standing allies. Right-click or press Backspace to remove an extra standard. The Battle grid, Positions screen, and war table show all required tiles. During battle, the objective shows how many are held. Choose Next standard or press G to cycle through their positions. Check campaign flags standards cut off from deployment.
+For a seize battle, use Extra standard in Battle to add more objectives. Win by holding every standard at once with standing allies. Right-click or press Backspace to remove an extra standard. The Battle grid, Positions screen, and war table show all required tiles. During battle, the objective shows how many are held. Press **G** to locate a single standard or cycle through several. Check campaign flags standards cut off from deployment.
+
+In a commander battle, **Find commander [G]** jumps to a commander in sight and cycles through them when more than one is visible. The field chart marks the same positions. A commander hidden by fog keeps their position concealed until scouted.
 
 Turn on Hold standards through an enemy phase to require a defense after your allies capture the objectives. End the player phase with a standing ally on every standard. If a standard falls, retake it and defend again. Action saves keep the current defense if you leave during the enemy phase.
 
