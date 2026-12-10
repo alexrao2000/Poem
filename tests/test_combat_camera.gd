@@ -131,6 +131,11 @@ func run():
  assert(veil.progress==Transition.FRAMED_APERTURE,"The framed map sprites have a clear beat before the full cover")
  framed.custom_step(Transition.FRAMED_HOLD_SECONDS*.25+Transition.APPROACH_COVER_SECONDS+.001)
  assert(veil.progress==1 and veil.cover_alpha()==1)
+ var open_frame=veil.conceal_framed(true);open_frame.pause()
+ open_frame.custom_step(Transition.APPROACH_SECONDS+Transition.FRAMED_HOLD_SECONDS+1.0)
+ assert(veil.progress==Transition.FRAMED_APERTURE,"A browser awaiting the first arena render leaves the map readable")
+ await veil.close_map_frame()
+ assert(veil.cover_alpha()==1,"Closing the held frame makes the reveal start from full cover")
  print("PASS: the framed combat approach holds the aperture before the arena swap")
  verify_focused_reveal(host,veil)
  host.queue_free();await process_frame

@@ -18,6 +18,8 @@ var progress=0.0:
 var focal_source: Callable
 var subject_bounds_source: Callable
 var motion: Tween
+var map_snapshot: SubViewport
+var map_frame: TextureRect
 var streaks=true
 var revealing=false
 var ink=INK
@@ -45,12 +47,53 @@ func conceal(duration=.42,with_streaks=true) -> Tween:
  motion.tween_property(self,"progress",1.0,duration)
  return motion
 
-func conceal_framed() -> Tween:
+func conceal_framed(hold_open=false) -> Tween:
  begin_conceal(true)
  motion.tween_property(self,"progress",FRAMED_APERTURE,APPROACH_SECONDS)
  motion.tween_interval(FRAMED_HOLD_SECONDS)
- motion.tween_property(self,"progress",1.0,APPROACH_COVER_SECONDS)
+ if not hold_open:motion.tween_property(self,"progress",1.0,APPROACH_COVER_SECONDS)
  return motion
+
+func keep_map_frame(camera: Camera3D):
+ # Render the finished tactical shot once into a shared-world viewport. Its
+ # texture stays on the canvas while the main camera draws the first arena frame.
+ var view=camera.get_viewport()
+ var still=SubViewport.new()
+ still.name="TacticalCombatFrame"
+ still.size=Vector2i(view.get_texture().get_size()).max(Vector2i(2,2))
+ still.world_3d=camera.get_world_3d()
+ still.positional_shadow_atlas_size=view.positional_shadow_atlas_size
+ still.render_target_update_mode=SubViewport.UPDATE_ONCE
+ still.gui_disable_input=true
+ add_child(still)
+ var shot=camera.duplicate(0) as Camera3D
+ still.add_child(shot)
+ shot.global_transform=camera.global_transform
+ shot.make_current()
+ var pivot=projected_focus()/size.max(Vector2.ONE)
+ var bounds: Rect2=subject_bounds_source.call() if subject_bounds_source.is_valid() else Rect2()
+ var captured_size=size.max(Vector2.ONE)
+ # Camera ownership changes during the hold, so continue to frame the map pair.
+ focal_source=func():return pivot*size
+ subject_bounds_source=func():return Rect2(bounds.position/captured_size*size,bounds.size/captured_size*size)
+ map_snapshot=still
+ await RenderingServer.frame_post_draw
+ map_frame=TextureRect.new()
+ map_frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ map_frame.texture=still.get_texture()
+ map_frame.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+ map_frame.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+ add_child(map_frame)
+ map_frame.z_as_relative=false
+ map_frame.z_index=0
+ map_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func close_map_frame():
+ motion=create_tween()
+ motion.tween_property(self,"progress",1.0,APPROACH_COVER_SECONDS)
+ await motion.finished
+ if is_instance_valid(map_frame):map_frame.hide();map_frame.queue_free();map_frame=null
+ if is_instance_valid(map_snapshot):map_snapshot.queue_free();map_snapshot=null
 
 func begin_conceal(with_streaks: bool):
  if motion and motion.is_valid():motion.kill()
