@@ -25,6 +25,10 @@ A three-tile longbow shot opens a wider arena lane than a two-tile shot. The arr
 
 The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
 
+### Kiln Court’s outer yard
+
+The [1774 × 887 skyline](../assets/art/kiln-court-skyline.webp) is an original matte painting made with built-in image generation on December 10, 2026. The arena wraps the painted sheds, brick kiln and low walls around the physical brick stacks and carts. The eye-height projection keeps the yard in view as the bow camera turns down the shooting lane. [Generation prompt](kiln-court-skyline-prompt.txt)
+
 ### The Bent Mile
 
 [The Bent Mile toll road](../assets/art/bent-mile-road.webp) is an original 1672 × 941 illustration made with built-in image generation on December 1, 2026. The raised, red-lashed toll bar frames the road. Flour wagons and the open weighing shed also appear on the battlefield and in close-up combat.

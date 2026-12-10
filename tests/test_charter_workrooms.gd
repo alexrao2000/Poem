@@ -25,16 +25,19 @@ func run():
   var arena=Node3D.new();root.add_child(arena);scenery.battle_landscape(arena,Vector3.ZERO,context)
   var room=arena.get_node("DrownedArchive" if archive else "KilnCourt")
   var wall=room.get_node("PaintedLongView").material_override
-  assert(wall.get_shader_parameter("painting")==Backdrop.location_texture(game.info(),index,"opening"))
   var floor=room.get_node("WorkroomFloor")
   assert(floor.position.y<0.0 and floor.material_override.shader!=wall.shader)
   if archive:
+   assert(wall.get_shader_parameter("painting")==Backdrop.location_texture(game.info(),index,"opening"))
    assert(room.has_node("PrintingPress") and room.has_node("FloodedAisle"))
    var bays=room.find_children("ArchiveSideBay*","Node3D",false,false)
    assert(bays.size()==4)
    for bay in bays:
     assert(bay.position.length()>16.0 and bay.basis.z.dot(-bay.position.normalized())>.99 and bay.has_node("MasonryArch"))
-  else:assert(floor.material_override.get_shader_parameter("ash_paving"))
+  else:
+   assert(floor.material_override.get_shader_parameter("ash_paving"))
+   assert(wall.get_shader_parameter("skyline")==scenery.Workrooms.KILN_SKYLINE)
+   assert(Backdrop.location_texture(game.info(),index,"opening")==scenery.Workrooms.KILN)
   arena.free()
   var later=25 if archive else 18
   var section="opening" if archive else "closing"

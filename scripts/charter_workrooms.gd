@@ -1,6 +1,7 @@
 extends RefCounted
 ## Painted long views sit behind physical props and the actors' playable floor.
 const KILN=preload("res://assets/art/kiln-court.webp")
+const KILN_SKYLINE=preload("res://assets/art/kiln-court-skyline.webp")
 const ARCHIVE=preload("res://assets/art/drowned-archive.webp")
 const EAST_STACKS=preload("res://assets/art/archive-east-stacks.webp")
 const EAST_STACKS_LIGHT={"sun":"c9d7d9","energy":.55,"ambient":.50,"top":"435355","horizon":"7c7364","haze":.14}
@@ -278,7 +279,7 @@ static func plate_vault(scenery,room: Node3D,terrain: String,context: Dictionary
  if terrain=="=":scenery.arena_deck(room,Vector3.ZERO)
 
 static func stacks_arena(scenery,room: Node3D,stack: Dictionary,terrain: String):
- var backdrop=painted_long_view(scenery,room,EAST_STACKS,true)
+ var backdrop=archive_long_view(scenery,room,EAST_STACKS)
  backdrop.name="StackHallPaintedView"
  backdrop.material_override.set_shader_parameter("painting_direction",Vector2(0,-1))
  backdrop.material_override.set_shader_parameter("painting_span",Vector2(2.16,1.08))
@@ -437,10 +438,18 @@ static func archive_pier(scenery,parent: Node3D,at: Vector3,scale_value: float,s
  for height in [.49,1.09,3.61]:scenery.block(pier,Vector3(0,height,0),Vector3(.66,.089,.55),trim)
  scenery.block(pier,Vector3(0,3.88,0),Vector3(.94,.41,.68),trim)
 
-static func painted_long_view(scenery,room: Node3D,art: Texture2D,archive: bool) -> MeshInstance3D:
+static func archive_long_view(scenery,room: Node3D,art: Texture2D) -> MeshInstance3D:
  var paint=ShaderMaterial.new();paint.shader=preload("res://assets/shaders/workroom-paint.gdshader")
  paint.set_shader_parameter("painting",art)
- paint.set_shader_parameter("archive",archive)
+ paint.set_shader_parameter("archive",true)
+ return mount_painted_view(scenery,room,paint)
+
+static func kiln_long_view(scenery,room: Node3D):
+ var paint=ShaderMaterial.new();paint.shader=preload("res://assets/shaders/kiln-skyline.gdshader")
+ paint.set_shader_parameter("skyline",KILN_SKYLINE)
+ mount_painted_view(scenery,room,paint)
+
+static func mount_painted_view(scenery,room: Node3D,paint: ShaderMaterial) -> MeshInstance3D:
  paint.set_shader_parameter("arena_center",room.global_position)
  var view=CylinderMesh.new();view.top_radius=18;view.bottom_radius=18;view.height=23;view.radial_segments=48;view.cap_top=false;view.cap_bottom=false
  var backdrop=scenery.mesh(room,view,Vector3(0,10.9,0),Vector3.ONE,paint)
@@ -465,8 +474,9 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
  if archive and not vault.is_empty():
   plate_vault(scenery,room,terrain,vault)
   return
- if loading_yard:KilnYard.loading_ovens(scenery,room)
- else:painted_long_view(scenery,room,ARCHIVE if archive else KILN,archive)
+ if archive:archive_long_view(scenery,room,ARCHIVE)
+ elif loading_yard:KilnYard.loading_ovens(scenery,room)
+ else:kiln_long_view(scenery,room)
  if archive:
   var crossing_x=crossing.get("x",0.0)
   press(scenery,room,Vector3(minf(-7.2,crossing_x-3.2),.01,-5.5),1.38)
