@@ -103,6 +103,7 @@ func run():
  assert(camera.transform==stopped,"Stopped director cannot overwrite tactical camera restoration")
  director.queue_free();camera.queue_free();await process_frame
  verify_mixed_weapon_pair()
+ verify_adjacent_caster_pair()
  await verify_roster_framing()
  verify_bow_orbits()
  verify_shield_throw()
@@ -180,6 +181,43 @@ func verify_mixed_weapon_pair():
       samples+=1
  viewport.free()
  print("PASS: %s mixed blade and polearm shots at two viewport sizes, both attack orders and unchanged ranged and mounted frames"%samples)
+
+func verify_adjacent_caster_pair():
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var camera=Camera3D.new();viewport.add_child(camera);camera.current=true
+ var director=Director.new();viewport.add_child(director)
+ var sword=WeaponFigure.new();viewport.add_child(sword);sword.model=sword;sword.kind="sword"
+ sword.set_meta("company_art","lyra");sword.set_meta("passing_cut",true)
+ var caster=WeaponFigure.new();viewport.add_child(caster);caster.model=caster;caster.kind="magic"
+ for side in [-1,1]:
+  var blade=Vector3(35+2.0*side,0,0)
+  var opponent=Vector3(35-2.0*side,0,0)
+  var contact=opponent+Vector3(1.28*side,0,0)
+  director.configure(camera,[sword,caster],false,false)
+  var distant=director.frame_for(blade,opponent,"wide",true)
+  var spell=director.frame_for(opponent,contact,"release",true,false,"magic")
+  var mounted=director.frame_for(blade,opponent,"wide",true,true)
+  assert(not director.follows_studied_duel(false,false))
+  director.configure(camera,[sword,caster],false,true)
+  var adjacent=director.frame_for(blade,opponent,"wide",true)
+  assert(adjacent!=distant and (adjacent.anchor.x-adjacent.focus.x)*side<0)
+  assert(director.follows_studied_duel(false,false))
+  assert(not director.follows_studied_duel(true,false))
+  assert(director.frame_for(opponent,contact,"release",true,false,"magic")==spell)
+  assert(director.frame_for(blade,opponent,"wide",true,true)==mounted)
+  for size in [Vector2i(1440,900),Vector2i(720,640),Vector2i(720,960)]:
+   viewport.size=size
+   for phase in ["wide","approach","windup","release","impact"]:
+    var actor=blade if phase=="wide" else contact
+    var frame=director.frame_for(actor,opponent,phase,phase=="wide")
+    assert(frame.anchor.z>0 and (frame.anchor.x-frame.focus.x)*side<0)
+    camera.position=Director.anchor_for_view(frame.anchor,frame.focus,Vector2(size))
+    camera.look_at(frame.focus);camera.fov=frame.lens
+    var clear=Rect2(10,25,size.x-20,size.y-100)
+    for point in [actor,opponent,actor+Vector3.UP*2.18,opponent+Vector3.UP*2.18]:
+     assert(clear.has_point(camera.unproject_position(point)),"An adjacent sword exchange keeps both fighters in view")
+ viewport.free()
+ print("PASS: the adjacent sword and caster exchange shows the sword side in either direction while preserving the distant spell and mounted shots")
 
 func verify_shield_throw():
  var viewport=SubViewport.new();root.add_child(viewport)

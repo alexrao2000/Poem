@@ -29,6 +29,7 @@ var impact_motion: Tween
 var subjects=[]
 var close_melee_pair=false
 var mixed_melee_pair=false
+var adjacent_sword_and_caster=false
 var studied_sword: Node3D
 var company_models=false
 var archers_in_scene=false
@@ -40,7 +41,7 @@ var guard_active=false
 var crossing_active=false
 var subject_coverage=Vector2.ONE
 
-func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false):
+func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent_on_map=false):
  staff_exchange=is_staff_exchange
  subject_coverage=Vector2.ONE
  subjects=actors.duplicate()
@@ -55,6 +56,7 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false):
   var model=actor.get("model") if is_instance_valid(actor) else null
   if model is Node3D and model.get_meta("passing_cut",false):studied_sword=actor
   if model is Node3D and model.has_meta("company_art"):company_models=true
+ adjacent_sword_and_caster=adjacent_on_map and is_instance_valid(studied_sword) and kinds.size()==2 and ("magic" in kinds or "staff" in kinds)
  camera=value;anchor=camera.position;focus=camera.position-camera.basis.z;lens=camera.fov
  camera.projection=Camera3D.PROJECTION_PERSPECTIVE;camera.h_offset=0;camera.v_offset=0
 
@@ -81,7 +83,8 @@ static func frame_pair(attacker: Vector3,defender: Vector3,phase: String,ranged:
  return {"anchor":aim+Vector3(sin(.57)*distance,.85,cos(.57)*distance),"focus":aim,"lens":fov}
 
 func follows_studied_duel(ranged: bool,mounted: bool) -> bool:
- return (company_models or is_instance_valid(studied_sword)) and close_melee_pair and not ranged and not mounted
+ if ranged or mounted:return false
+ return adjacent_sword_and_caster or (close_melee_pair and (company_models or is_instance_valid(studied_sword)))
 
 static func studied_frame(attacker: Vector3,defender: Vector3,phase: String,polearm=false) -> Dictionary:
  # Stay on the same side of the line when the scout takes his turn. Moving
@@ -206,6 +209,8 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var aim=attacker.lerp(defender,.18)+Vector3.UP*1.29
   var direction=1.0 if defender.x>=attacker.x else -1.0
   return {"anchor":aim+Vector3(direction*2.10,.47,4.68),"focus":aim,"lens":43.0}
+ if adjacent_sword_and_caster and phase=="wide" and not mounted:
+  return studied_frame(attacker,defender,phase)
  if follows_studied_duel(ranged,mounted) and phase!="finish":
   return studied_frame(attacker,defender,phase)
  if company_models and mixed_melee_pair and not ranged and not mounted and phase!="finish":

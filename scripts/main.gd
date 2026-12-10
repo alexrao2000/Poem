@@ -5047,7 +5047,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if actor.has_method("face_opponent"):actor.face_opponent(defender)
 	if defender.has_method("face_opponent"):defender.face_opponent(actor)
 	if events[0].get("revived",false):defender.pose("down",.01)
-	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender],staff_exchange)
+	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender],staff_exchange,game.distance(a,b)==1)
 	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor,defender],arena_context.field_setting)
 	var mounted=game.Riding.mounted(a) or game.Riding.mounted(b)
 	# Hold the opening shot under the veil while the renderer prepares it.
