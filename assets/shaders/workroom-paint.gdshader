@@ -4,6 +4,8 @@ render_mode cull_disabled;
 uniform sampler2D painting : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 arena_center;
 uniform bool archive = false;
+uniform vec2 painting_direction = vec2(-0.35, -1.0);
+uniform vec2 painting_span = vec2(1.74, 0.87);
 varying vec3 room_position;
 
 void vertex() {
@@ -32,13 +34,13 @@ vec3 masonry(vec3 point) {
 void fragment() {
 	// The illustration is a single forward view. Side and ceiling surfaces use
 	// masonry in room coordinates, so the frame never stretches edge pixels.
-	vec2 direction = normalize(vec2(-0.35, -1.0));
+	vec2 direction = normalize(painting_direction);
 	vec2 right = vec2(-direction.y, direction.x);
 	vec2 relative = room_position.xz + direction * 5.9;
 	float view_depth = dot(relative, direction);
 	float depth = max(3.2, view_depth);
-	float u = 0.5 + dot(relative, right) / (depth * 1.74);
-	float v = 0.55 - (room_position.y - 1.62) / (depth * 0.87);
+	float u = 0.5 + dot(relative, right) / (depth * painting_span.x);
+	float v = 0.55 - (room_position.y - 1.62) / (depth * painting_span.y);
 	float inside_u = smoothstep(0.01, 0.115, u) * (1.0 - smoothstep(0.885, 0.99, u));
 	float inside_v = smoothstep(0.02, 0.15, v) * (1.0 - smoothstep(0.86, 0.98, v));
 	float opening = inside_u * inside_v * smoothstep(3.2, 9.0, view_depth);

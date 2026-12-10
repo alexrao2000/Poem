@@ -92,6 +92,8 @@ Weathered retaining stone lines the millrace, with narrower coping stones along 
 
 The archive’s oak bridges cross still water between the old print desks. Stone foundations surround the lifted floor. The bindery stove marks Kes’s shelter, and the muster desk keeps sealed copies after the company reads the roll. Nearby fights show the desk, the printing press, and the gallery piers in front of the [original archive painting](../assets/art/drowned-archive.webp).
 
+The [east stack hall](../assets/art/archive-east-stacks.webp) has its own 1774 × 887 painting, made with built-in image generation. The combat camera moves past 3D arches, a water channel and two hanging lamps in front of the painted paper racks. The engraving bench still follows the copper case’s location. [Generation prompt](archive-east-stacks-prompt.txt)
+
 ### Opening company study
 
 Revised models for Lyra, Oren, Sera, and Ivo paint their eyes and expressions directly onto a denser sculpted head. The face still blinks, narrows for critical attacks, reacts to hits, and closes on defeat. Each recruit has individual head and eye proportions. The new faces also carry through their revised promotions.

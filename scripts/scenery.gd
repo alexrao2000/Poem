@@ -954,6 +954,7 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.archive_roll=Workrooms.archive_context(game,midpoint,axis)
   context.archive_plate_vault=Workrooms.plate_context(game,midpoint,axis)
   context.archive_counterproof=Workrooms.stack_context(game,midpoint,axis)
+  if not context.archive_counterproof.is_empty():context.lighting=Workrooms.EAST_STACKS_LIGHT.merged(context.lighting,true)
   if context.archive_plate_vault.is_empty() and context.archive_counterproof.is_empty():
    context.archive_crossing=Workrooms.crossing_context(game,game.pos(a),point,axis)
   if game.Fog.active(game):context.archive_signal=NightSignal.combat_station(game,game.info(),midpoint,axis,false)

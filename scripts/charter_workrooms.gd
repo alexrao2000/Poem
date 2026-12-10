@@ -2,6 +2,8 @@ extends RefCounted
 ## Painted long views sit behind physical props and the actors' playable floor.
 const KILN=preload("res://assets/art/kiln-court.webp")
 const ARCHIVE=preload("res://assets/art/drowned-archive.webp")
+const EAST_STACKS=preload("res://assets/art/archive-east-stacks.webp")
+const EAST_STACKS_LIGHT={"sun":"c9d7d9","energy":.55,"ambient":.50,"top":"435355","horizon":"7c7364","haze":.14}
 const KilnYard=preload("res://scripts/kiln_yard.gd")
 const MapSurface=preload("res://scripts/map_surface.gd")
 const Fortification=preload("res://scripts/fortification.gd")
@@ -276,24 +278,33 @@ static func plate_vault(scenery,room: Node3D,terrain: String,context: Dictionary
  if terrain=="=":scenery.arena_deck(room,Vector3.ZERO)
 
 static func stacks_arena(scenery,room: Node3D,stack: Dictionary,terrain: String):
- var stone=Fortification.wall_paint(Color("77786e"))
- scenery.block(room,Vector3(0,3.1,-13.6),Vector3(44,6.2,.43),stone).name="StackHallRearWall"
- scenery.block(room,Vector3(0,6.62,-2.6),Vector3(44,.46,24.4),stone).name="StackHallCeiling"
- for side in [-1,1]:
-  scenery.block(room,Vector3(side*21.7,3.1,-2.5),Vector3(.42,6.2,24),stone)
-  for bay in 3:
-   side_bay(scenery,room,Vector3(side*(3.65+bay*5.25),0,-11.5+bay*.18))
- var channel=scenery.mesh(room,scenery.plane_shape(Vector2(40,2.20)),Vector3(0,.002,-8.1),Vector3.ONE,scenery.water_material("archive"))
+ var backdrop=painted_long_view(scenery,room,EAST_STACKS,true)
+ backdrop.name="StackHallPaintedView"
+ backdrop.material_override.set_shader_parameter("painting_direction",Vector2(0,-1))
+ backdrop.material_override.set_shader_parameter("painting_span",Vector2(2.16,1.08))
+ var stone_color=Color("666252")
+ var stone=Fortification.wall_paint(stone_color)
+ var piers=[-14.7,-7.8,-.9,6.0,12.9]
+ for x in piers:archive_pier(scenery,room,Vector3(x,0,-10.6),1.03,stone_color,Color("877a64"))
+ for bay in range(piers.size()-1):
+  var arch=scenery.arch_span(room,Vector3((piers[bay]+piers[bay+1])*.5,3.45,-10.6),3.02,.44,.68)
+  arch.material_override=stone;arch.name="StackHallArch%d"%bay
+ for side in [-1,1]:side_bay(scenery,room,Vector3(side*13.4,0,-9.9))
+ var channel=scenery.mesh(room,scenery.plane_shape(Vector2(38,2.8)),Vector3(0,.003,-6.55),Vector3.ONE,scenery.water_material("archive"))
  channel.name="StackHallIntake"
- for depth in [-9.22,-7.0]:
-  scenery.block(room,Vector3(0,.061,depth),Vector3(40.4,.20,.23),stone)
- for x in [-8.5,8.5]:
-  scenery.bridge(room,Vector3(x,0,-8.1),true).scale=Vector3(2.47,1.05,1.58)
-  var glow=OmniLight3D.new();glow.name="StackHallLamp";room.add_child(glow,true);glow.position=Vector3(x,2.75,-6.1)
-  glow.light_color=Color("ffd8a0");glow.light_energy=1.20;glow.omni_range=9.5
-  scenery.cylinder(room,glow.position+Vector3.UP*.37,.74,.045,IRON)
-  scenery.cylinder(room,glow.position,.29,.13,BRASS,.084)
- engraving_bench(scenery,room,Vector3(stack.bench_x,.015,-4.8),1.73)
+ for depth in [-7.99,-5.12]:scenery.block(room,Vector3(0,.062,depth),Vector3(38.3,.20,.24),stone)
+ for x in [-8.0,8.0]:
+  scenery.bridge(room,Vector3(x,-.025,-6.55),true).scale=Vector3(3.15,1.05,1.59)
+ var wick=StandardMaterial3D.new()
+ wick.albedo_color=Color("ffda9f");wick.emission_enabled=true;wick.emission=Color("ffb457")
+ for x in [-5.35,6.2]:
+  var glow=OmniLight3D.new();glow.name="StackHallLamp";room.add_child(glow,true)
+  glow.position=Vector3(x,3.05,-4.6)
+  glow.light_color=Color("ffd6a3");glow.light_energy=1.24;glow.omni_range=10.4
+  scenery.cylinder(room,glow.position+Vector3.UP*1.6,3.2,.022,IRON)
+  scenery.cylinder(room,glow.position-Vector3.UP*.15,.19,.18,BRASS,.12)
+  scenery.cylinder(room,glow.position,.16,.059,PAPER,.025).material_override=wick
+ engraving_bench(scenery,room,Vector3(stack.bench_x,.015,-4.17),1.73)
  if terrain=="=":scenery.arena_deck(room,Vector3.ZERO)
 
 static func archive_span(scenery,parent: Node3D,game,tile: Vector2i,at: Vector3):
@@ -416,15 +427,25 @@ static func bindery_stove(scenery,parent: Node3D,at: Vector3,scale_value: float)
  scenery.block(stove,Vector3(.38,.216,.026),Vector3(.29,.077,.31),Color("856b51"))
  scenery.block(stove,Vector3(.38,.16,.026),Vector3(.32,.039,.32),FRAME)
 
-static func archive_pier(scenery,parent: Node3D,at: Vector3,scale_value: float):
+static func archive_pier(scenery,parent: Node3D,at: Vector3,scale_value: float,stone_color=Color("85847f"),trim_color=Color("a9a49a")):
  var pier=Node3D.new();pier.name="ArchivePier";parent.add_child(pier,true)
  pier.position=at;pier.scale=Vector3.ONE*scale_value
- var stone=Fortification.wall_paint(Color("85847f"))
- var trim=Fortification.wall_paint(Color("a9a49a"))
+ var stone=Fortification.wall_paint(stone_color)
+ var trim=Fortification.wall_paint(trim_color)
  scenery.block(pier,Vector3(0,.20,0),Vector3(.79,.40,.68),stone)
  scenery.block(pier,Vector3(0,2.03,0),Vector3(.53,3.35,.45),stone)
  for height in [.49,1.09,3.61]:scenery.block(pier,Vector3(0,height,0),Vector3(.66,.089,.55),trim)
  scenery.block(pier,Vector3(0,3.88,0),Vector3(.94,.41,.68),trim)
+
+static func painted_long_view(scenery,room: Node3D,art: Texture2D,archive: bool) -> MeshInstance3D:
+ var paint=ShaderMaterial.new();paint.shader=preload("res://assets/shaders/workroom-paint.gdshader")
+ paint.set_shader_parameter("painting",art)
+ paint.set_shader_parameter("archive",archive)
+ paint.set_shader_parameter("arena_center",room.global_position)
+ var view=CylinderMesh.new();view.top_radius=18;view.bottom_radius=18;view.height=23;view.radial_segments=48;view.cap_top=false;view.cap_bottom=false
+ var backdrop=scenery.mesh(room,view,Vector3(0,10.9,0),Vector3.ONE,paint)
+ backdrop.name="PaintedLongView";backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ return backdrop
 
 static func arena(scenery,parent,center: Vector3,setting: String,terrain: String,context: Dictionary):
  var archive=setting=="print_room"
@@ -445,13 +466,7 @@ static func arena(scenery,parent,center: Vector3,setting: String,terrain: String
   plate_vault(scenery,room,terrain,vault)
   return
  if loading_yard:KilnYard.loading_ovens(scenery,room)
- else:
-  var painted=ShaderMaterial.new();painted.shader=preload("res://assets/shaders/workroom-paint.gdshader")
-  painted.set_shader_parameter("painting",ARCHIVE if archive else KILN)
-  painted.set_shader_parameter("archive",archive);painted.set_shader_parameter("arena_center",center)
-  var view=CylinderMesh.new();view.top_radius=18;view.bottom_radius=18;view.height=23;view.radial_segments=48;view.cap_top=false;view.cap_bottom=false
-  var backdrop=scenery.mesh(room,view,Vector3(0,10.9,0),Vector3.ONE,painted)
-  backdrop.name="PaintedLongView";backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ else:painted_long_view(scenery,room,ARCHIVE if archive else KILN,archive)
  if archive:
   var crossing_x=crossing.get("x",0.0)
   press(scenery,room,Vector3(minf(-7.2,crossing_x-3.2),.01,-5.5),1.38)
