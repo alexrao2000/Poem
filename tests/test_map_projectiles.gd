@@ -37,7 +37,10 @@ func verify_shared_geometry(host: Node3D):
     "A map projectile can change depth without affecting the 3D projectile")
   if sample[0]=="bow":
    assert(models[2].mesh==models[3].mesh and models[3].mesh==models[4].mesh)
-   assert(arena.arrow_trace!=null and tactical.arrow_trace==null)
+   assert(arena.flight_trace!=null and tactical.flight_trace==null)
+  if sample[0]=="lance":
+   assert(arena.flight_trace!=null and arena.lance_glint!=null)
+   assert(tactical.flight_trace==null and tactical.lance_glint==null)
   arena.free();tactical.free()
  print("PASS: arrows, casting axes, spell pieces and shafts share geometry across both modes with independent materials and fitted spear tips")
 
@@ -49,7 +52,7 @@ func verify_arrow_trace(host: Node3D):
    var shot=Projectile.new();host.add_child(shot)
    var from=Vector3(3,.7,-4)
    shot.launch(from,from+target,"bow",1,"",{},miss).kill()
-   var trace=shot.arrow_trace
+   var trace=shot.flight_trace
    var material=trace.material_override as ShaderMaterial
    assert(not trace.visible and trace.global_transform==Transform3D(Basis.IDENTITY,shot.origin))
    assert(trace.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
@@ -73,6 +76,44 @@ func verify_arrow_trace(host: Node3D):
    assert(not trace.visible)
    shot.free()
  print("PASS: %d arrow trace samples use one strip, stay behind the tip along the real path, and vanish at hit or miss completion"%trace_samples)
+
+func verify_lance_trace():
+ for id in ["oren","bram"]:
+  var unit=app.game.roster.filter(func(candidate):return candidate.id==id)[0].duplicate(true)
+  unit.team="player";unit.item="javelin"
+  for facing in [-1,1]:
+   var actor=app.make_fighter(unit,Vector3(35,0,0))
+   actor.rotation.y=-facing*PI/2.0
+   var source=actor.projectile_source()
+   assert(is_instance_valid(source))
+   var shaft=source.get_node("LanceShaft")
+   var rear=(shaft.transform*shaft.get_aabb()).end.z
+   var leading=source.get_node("TrailTip").global_position
+   var tail_distance=source.to_global(Vector3(0,0,rear)).distance_to(leading)
+   for miss in [false,true]:
+    var shot=Projectile.new();app.stage.add_child(shot)
+    var target=leading+Vector3(facing*4.8,-.32,.2)
+    shot.launch(actor.socket_position("projectile"),target,"lance",1.0,"",{},miss,source).kill()
+    var trace=shot.flight_trace;var material=trace.material_override
+    var glint=shot.lance_glint;var light=glint.material_override
+    assert(shot.origin.distance_to(leading)<.0001 and is_equal_approx(tail_distance,shot.trace_tail))
+    assert(not trace.visible and light.albedo_color.a==0)
+    var distance=shot.origin.distance_to(target)
+    var samples=[.55,.78,.91]
+    if miss:samples.append(lerpf(1.0,shot.travel_end,.5))
+    for time in samples:
+     shot.progress=time;shot._process(0)
+     var span: Vector2=material.get_shader_parameter("span")
+     assert(trace.visible and material.get_shader_parameter("opacity")>0 and light.albedo_color.a>0)
+     assert(is_equal_approx((time-span.y)*distance,tail_distance))
+     assert((span.y-span.x)*distance<=Projectile.LANCE_TRACE_LENGTH+.0001)
+     assert(trace.custom_aabb.has_point(trace.to_local(shot.point_at(span.y))))
+     assert(is_equal_approx(glint.global_position.distance_to(shot.global_position),.022))
+    shot.progress=shot.travel_end;shot._process(0)
+    assert(not trace.visible and light.albedo_color.a==0)
+    shot.free()
+   actor.free()
+ print("PASS: foot and mounted javelins carry a glint on the tip and a streak behind the fitted shaft, with both cues fading after hits and misses")
 
 func verify_fitted_axe():
  app.preferences.values.character_models="revised"
@@ -192,6 +233,7 @@ func run():
  app.preferences.values.combat="map";app.preferences.values.auto_end=false
  app.make_map()
  verify_fitted_axe()
+ verify_lance_trace()
  var index=0
  for sample in [["sera","longbow"],["oren","javelin"],["bram","javelin"],["mara","casting_axe"],["tarin","ember"],["tarin","gale"],["tarin","thunder"]]:
   viewport.size=[Vector2i(1024,640),Vector2i(1280,720),Vector2i(1440,900)][index%3];index+=1

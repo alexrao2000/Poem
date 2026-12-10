@@ -331,6 +331,8 @@ Javelins have three additional private windup/throw/recovery clips. The right ar
 
 `ImportedFighter` permits equipment to select its recovery clip and provide the actual held projectile. For the revised javelin, `CombatProjectile` snapshots the held weapon's geometry, private materials, scale and roll, positioning its real leading tip at the flight origin. Its initial aimed elevation matches the flight arc tangent. Misses continue beyond the contact point; the snapshot survives actor cleanup. Existing projectile builders remain available to ordinary fighters and other weapon types. Source viewers expose preparation, throw and throw-recovery actions alongside melee actions.
 
+During 3D combat, a brief glint follows the leading tip and a tapered streak follows the rear of the shaft along the flight arc. Fitted javelins use the held shaft's measured length. The cues fade as the spear reaches the hit or finishes its missed flight. Quick Map uses the tactical projectile.
+
 
 ## Rider source studies
 

@@ -8,9 +8,14 @@ extends Node3D
 const Spell=preload("res://scripts/combat_spell.gd")
 const WeaponBlades=preload("res://scripts/weapon_blades.gd")
 const ARROW_LENGTH=.72
-const ARROW_TRACE=preload("res://assets/shaders/arrow-trace.gdshader")
+const LANCE_SHAFT_LENGTH=1.3
+const LANCE_TIP_LENGTH=.12
+const FLIGHT_TRACE=preload("res://assets/shaders/arrow-trace.gdshader")
 const ARROW_TRACE_LENGTH=1.30
 const ARROW_TRACE_WIDTH=.043
+const LANCE_TRACE_LENGTH=1.05
+const LANCE_TRACE_WIDTH=.055
+const LANCE_GLINT_COLOR=Color("e1f1eb")
 const AXE_PIVOT=Vector3(0,0,-.29)
 const AXE_TURNS=1.0
 const SPELL_BODY_OPACITY=.75
@@ -30,7 +35,8 @@ static var axe_head: ArrayMesh
 static var axe_shaft: CylinderMesh
 static var spell_core: SphereMesh
 static var spell_halo: QuadMesh
-static var arrow_strip: ArrayMesh
+static var trace_strip: ArrayMesh
+static var lance_glint_mesh: QuadMesh
 var origin=Vector3.ZERO
 var destination=Vector3.ZERO
 var arc=0.0
@@ -39,8 +45,10 @@ var travel_end=1.0
 var kind="bow"
 var spell=""
 var body: Node3D
-var arrow_trace: MeshInstance3D
-var arrow_distance=0.0
+var flight_trace: MeshInstance3D
+var trace_distance=0.0
+var trace_tail=0.0
+var lance_glint: MeshInstance3D
 var wake: MeshInstance3D
 var wake_color=Color.WHITE
 var wake_shape=DEFAULT_WAKE
@@ -51,12 +59,13 @@ var axe_tip=Vector3.ZERO
 var axe_release_basis=Basis.IDENTITY
 var axe_has_release_basis=false
 
-func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",appearance={},miss=false,source: Node3D=null,size=1.0,show_arrow_trace=true) -> Tween:
+func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",appearance={},miss=false,source: Node3D=null,size=1.0,show_flight_trace=true) -> Tween:
  name="CombatProjectile";origin=from;destination=to;kind=weapon;spell=spell_id
  visual_scale=maxf(.01,size)
  global_basis=Basis.IDENTITY
  var bow_arc=lerpf(.14,.43,smoothstep(4.5,8.7,from.distance_to(to)))
  arc=(bow_arc if kind=="bow" else .31 if kind=="axe" else .08 if kind=="lance" else .04)*visual_scale
+ trace_tail=(ARROW_LENGTH if kind=="bow" else LANCE_SHAFT_LENGTH+LANCE_TIP_LENGTH)*visual_scale
  body=Node3D.new();body.name="FlightBody";body.scale=Vector3.ONE*visual_scale;add_child(body)
  if kind=="axe":
   if is_instance_valid(source) and source.has_node("TrailTip"):
@@ -76,6 +85,10 @@ func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",ap
   var copy=source.duplicate(0);copy.name="HeldSpear";body.add_child(copy);copy.show()
   copy.transform=Transform3D(Basis.from_scale(scale_value),-tip*scale_value)
   origin=source.to_global(tip);launch_up=source.global_basis.y.normalized()
+  var shaft=source.get_node_or_null("LanceShaft") as MeshInstance3D
+  if shaft!=null:
+   var shaft_box=shaft.transform*shaft.get_aabb()
+   trace_tail=(shaft_box.end.z-tip.z)*scale_value.z*visual_scale
  elif kind in ["bow","lance"]:
   var reach=physical_geometry(body,kind,appearance)
   for part in body.get_children():part.position.z+=reach
@@ -120,7 +133,9 @@ func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",ap
   wake.material_override=surface;wake.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(wake)
  var tangent=destination-origin-Vector3.UP*PI*arc
  travel_end=1.0+minf(.35,.9/maxf(tangent.length(),.001)) if miss else 1.0
- if kind=="bow" and show_arrow_trace:build_arrow_trace()
+ if show_flight_trace and kind in ["bow","lance"]:
+  build_flight_trace()
+  if kind=="lance":build_lance_glint()
  _process(0)
  motion=create_tween();motion.tween_property(self,"progress",travel_end,duration*travel_end).set_trans(Tween.TRANS_LINEAR)
  motion.tween_callback(func():_process(0);queue_free())
@@ -128,7 +143,7 @@ func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",ap
 
 static func physical_geometry(parent: Node3D,weapon: String,appearance={}) -> float:
  var is_arrow=weapon=="bow"
- var length=ARROW_LENGTH if is_arrow else 1.3
+ var length=ARROW_LENGTH if is_arrow else LANCE_SHAFT_LENGTH
  var shaft_index=int(not is_arrow)
  var shaft=shaft_meshes[shaft_index]
  if shaft==null:
@@ -141,7 +156,7 @@ static func physical_geometry(parent: Node3D,weapon: String,appearance={}) -> fl
   if arrow_tip==null:arrow_tip=WeaponBlades.spear(-length*.5+.10,-length*.5,-length*.5-.075,.04)
   tip_mesh=arrow_tip
  else:
-  tip_mesh=WeaponBlades.spear(-length*.5+.10,-length*.5,-length*.5-.12,float(appearance.get("width",.065)))
+  tip_mesh=WeaponBlades.spear(-length*.5+.10,-length*.5,-length*.5-LANCE_TIP_LENGTH,float(appearance.get("width",.065)))
  var tip=piece(parent,tip_mesh,Color(appearance.get("steel","d5dce1")) if weapon=="lance" else Color("d5dce1"));tip.name="Tip"
  if is_arrow:
   if feather_mesh==null:
@@ -190,7 +205,11 @@ func _process(_dt):
  if kind=="magic" and spell=="gale":body.rotate_object_local(Vector3.FORWARD,progress*TAU*2)
  if kind=="magic" and spell==Spell.INK_THUNDER:body.rotate_object_local(Vector3.FORWARD,progress*TAU*.75)
  if kind=="magic" and spell==Spell.LAMPLIGHT:body.rotate_object_local(Vector3.FORWARD,lerpf(-.40,.38,progress))
- if arrow_trace!=null:update_arrow_trace()
+ if flight_trace!=null:update_flight_trace()
+ if lance_glint!=null:
+  var glint_alpha=.56*smoothstep(.03,.26,progress)*(1.0-smoothstep(.78,travel_end,progress))
+  lance_glint.global_position=global_position+direction.normalized()*.022*visual_scale
+  lance_glint.material_override.albedo_color.a=glint_alpha
  if wake!=null:
   update_wake(direction.normalized())
   if travel_end>1.0:
@@ -199,42 +218,56 @@ func _process(_dt):
    for part in body.get_children():
     part.material_override.albedo_color.a=(SPELL_GLOW_OPACITY if part.name=="SpellGlow" else SPELL_BODY_OPACITY)*opacity
 
-func build_arrow_trace():
- if arrow_strip==null:
+func build_flight_trace():
+ if trace_strip==null:
   var strip=SurfaceTool.new()
   strip.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
   for step in 13:
    for side in [0.0,1.0]:
     var uv=Vector2(step/12.0,side)
     strip.set_uv(uv);strip.add_vertex(Vector3(uv.x,uv.y,0))
-  arrow_strip=strip.commit()
+  trace_strip=strip.commit()
  var travel=destination-origin
- arrow_distance=maxf(travel.length(),.001)
+ trace_distance=maxf(travel.length(),.001)
  var surface=ShaderMaterial.new()
- surface.shader=ARROW_TRACE
+ surface.shader=FLIGHT_TRACE
  surface.set_shader_parameter("travel",travel)
  surface.set_shader_parameter("arc",arc)
- surface.set_shader_parameter("half_width",ARROW_TRACE_WIDTH*visual_scale)
- arrow_trace=MeshInstance3D.new()
- arrow_trace.name="ArrowTrace"
- arrow_trace.mesh=arrow_strip
- arrow_trace.material_override=surface
- arrow_trace.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- arrow_trace.top_level=true
- add_child(arrow_trace)
- arrow_trace.global_transform=Transform3D(Basis.IDENTITY,origin)
+ surface.set_shader_parameter("half_width",(ARROW_TRACE_WIDTH if kind=="bow" else LANCE_TRACE_WIDTH)*visual_scale)
+ if kind=="lance":surface.set_shader_parameter("tint",LANCE_GLINT_COLOR)
+ flight_trace=MeshInstance3D.new()
+ flight_trace.name="ArrowTrace" if kind=="bow" else "LanceTrace"
+ flight_trace.mesh=trace_strip
+ flight_trace.material_override=surface
+ flight_trace.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ flight_trace.top_level=true
+ add_child(flight_trace)
+ flight_trace.global_transform=Transform3D(Basis.IDENTITY,origin)
  var bounds=AABB(Vector3.ZERO,Vector3.ZERO).expand(travel).expand(point_at(travel_end)-origin)
- arrow_trace.custom_aabb=bounds.merge(AABB(bounds.position+Vector3.UP*arc,bounds.size)).grow(.12*visual_scale)
+ flight_trace.custom_aabb=bounds.merge(AABB(bounds.position+Vector3.UP*arc,bounds.size)).grow(.12*visual_scale)
 
-func update_arrow_trace():
- var head=progress-ARROW_LENGTH*visual_scale/arrow_distance
- arrow_trace.visible=head>0 and progress<travel_end
- if not arrow_trace.visible:return
- var span=Vector2(maxf(0.0,head-ARROW_TRACE_LENGTH*visual_scale/arrow_distance),head)
+func update_flight_trace():
+ var head=progress-trace_tail/trace_distance
+ flight_trace.visible=head>0 and progress<travel_end
+ if not flight_trace.visible:return
+ var length=ARROW_TRACE_LENGTH if kind=="bow" else LANCE_TRACE_LENGTH
+ var span=Vector2(maxf(0.0,head-length*visual_scale/trace_distance),head)
  var fade_start=.92 if travel_end==1.0 else lerpf(1.0,travel_end,.25)
- var opacity=.73*smoothstep(0.0,.29*visual_scale,head*arrow_distance)*(1.0-smoothstep(fade_start,travel_end,progress))
- arrow_trace.material_override.set_shader_parameter("span",span)
- arrow_trace.material_override.set_shader_parameter("opacity",opacity)
+ var strength=.73 if kind=="bow" else .60
+ var opacity=strength*smoothstep(0.0,.29*visual_scale,head*trace_distance)*(1.0-smoothstep(fade_start,travel_end,progress))
+ flight_trace.material_override.set_shader_parameter("span",span)
+ flight_trace.material_override.set_shader_parameter("opacity",opacity)
+
+func build_lance_glint():
+ if lance_glint_mesh==null:
+  lance_glint_mesh=QuadMesh.new();lance_glint_mesh.size=Vector2.ONE*.245
+ lance_glint=piece(self,lance_glint_mesh,LANCE_GLINT_COLOR,true)
+ lance_glint.name="LanceGlint"
+ lance_glint.scale=Vector3.ONE*visual_scale
+ var material=lance_glint.material_override
+ material.albedo_texture=preload("res://scripts/combat_impact.gd").radial_texture()
+ material.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED;material.billboard_keep_scale=true
+ material.depth_draw_mode=BaseMaterial3D.DEPTH_DRAW_DISABLED
 
 func update_wake(direction: Vector3):
  var span=minf(progress,wake_shape.span)
