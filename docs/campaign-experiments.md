@@ -464,13 +464,19 @@ This list tracks independently playable experiments for Poem. Checking an item m
 | --- | --- | --- |
 | Formations | Pair up, switch lead, separate, nearby support ranks, rescue and drop, partner guard, Interpose, transfer partners and patients, adjacent support strikes, covering withdrawal, capture with surrender terms | — |
 | Weapon combat | Triangle, weight, doubling, effectiveness, criticals, durability, field spares, camp repair, weapon triangle break, First draw, Measured guard, Quick volley, Vengeance, Cavalry charge, proficiency, forging, brave attacks, HP-cost combat arts, Drive Back, enemy commander arts, Lunge attacks, and the Lamplight blade | — |
-| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
+| Classes and commands | Two promotion branches per class, Wrath, Sol, Pavise, Last ward, Renewal, dance, the Millwheel Round refresh song, swap, shove, Slip through, mounted Canto, stealing, personal skill slots and starting assignments, flying routes, anti-air bows and one pre-promotion transfer into any of the eight classes | — |
 | Field logistics | Tonics and handoffs, legacy shop, healing staves, Recall, Ward, Warp, group healing, Mirror decoys, dispatch relay, death’s door, keys and chests, Silence, Freeze, Venom, Restore, campaign fatigue, supply convoy, field equipment trades, battlefield armories, camp supply combination | — |
 | Map pressure | Timed defenses, divided standards, staggered enemy reserves, interceptable reinforcements, signal-linked allied arrivals, independent local patrols, sentry circuits, Hold the line, winches, night fog and scouting, escape and evacuation, neutral civilian escorts, breakable walls, shared siege bells, forecast rain and flood surges, enemy chest raids, raids on supply posts | — |
 | Campaign | Chapter sections, reserve recruits, tile recruitment, enemy recruitment by conversation, support endings, battlefield-dependent story scenes and allied standards, persistent deaths, tactical world atlas, optional battles, campaign route choices and limited tactical rewinds | — |
 | Army systems | Large-scale atlas battles with deployments and standards, command range, assignable battalions with three area gambits, four-square command presses with breakable armor, five temporary partner techniques, family notebooks with skill and practice inheritance | — |
 
 Nintendo describes weapon break and tactical rewinds in *Engage*, and battalion gambits in *Three Houses*. Poem’s versions use its own cast, settings and balance. [Engage overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Engage-2267157.html) · [Three Houses overview](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-games/Fire-Emblem-Three-Houses-1175482.html)
+
+## Renewal
+
+With **Renewal** on, standing, uncarried Wardens on either side recover one fifth of their current maximum HP, rounded down, when play passes to their side. Player units enter the battle at their deployment health. Renewal restores health up to the active maximum, including under Wither. It spends no action, staff charge or tonic. The company can also prepare it individually under **Assign combat skills**.
+
+Try **The two dressings** in Debug at Kiln Court. Sera can defeat the Granary surgeon with one ordinary hit at six HP. Let the enemy phase begin and the surgeon recovers to sixteen. Sera now needs her follow-up, while Meret recovers from fourteen to twenty-four on the company’s next phase.
 
 ## Guard and break
 

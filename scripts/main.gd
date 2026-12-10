@@ -2688,6 +2688,9 @@ func update_side(presentation_sight=null):
 		if game.Skills.eligible(selected,"last_ward") and game.Skills.known(game,selected,"last_ward"):
 			conditions.append("Last ward spent" if selected.get("last_ward_spent",false) else "Last ward ready" if selected.hp>1 else "Last ward needs 2 HP")
 			condition_help.append("Once per battle, a lethal weapon hit leaves this Warden at 1 HP. Requires at least 2 HP before the hit.")
+		if game.Skills.renewal_available(game,selected):
+			conditions.append("Renewal")
+			condition_help.append("Recovers one fifth of maximum HP at the start of their own phase while standing and uncarried.")
 		if game.Skills.eligible(selected,"far_guard") and game.Skills.known(game,selected,"far_guard"):
 			conditions.append("Far guard ready" if game.Skills.far_guard_ready(game,selected) else "Far guard inactive")
 			condition_help.append("Halves bow and magic damage from two or more tiles away while this Bastion holds position.")
@@ -4575,7 +4578,7 @@ func end_turn(resuming=false):
 		if not phase_skip:await frame_map_action(game.last_ally_arrivals)
 		var arrivals=", ".join(game.last_ally_arrivals.map(func(unit):return unit.name))
 		show_notice("Allied relief · "+arrivals+" reached the landing.",2.8).name="AlliedReservesArrived"
-	await show_terrain_recovery(recovery_before)
+	await show_terrain_recovery(recovery_before,CombatHeal.RECOVERY_TINT,"",game.last_renewals)
 	show_venom_losses()
 	if not game.faded_ink_roads.is_empty():
 		show_notice("The ink road faded. Draw it again at the well." if game.faded_ink_roads.size()==1 else "The ink roads faded. Draw them again at the wells.",3.2)
@@ -4587,7 +4590,7 @@ func end_turn(resuming=false):
 func present_enemy_opening(pending: Array,after_watch=false):
 	var reserves=arrived_reserves(pending)
 	var arriving: Array[Node3D]=[]
-	if after_watch or not reserves.is_empty():refresh_pieces();highlight()
+	if after_watch or not reserves.is_empty() or not game.last_renewals.is_empty():refresh_pieces();highlight()
 	if not reserves.is_empty():
 		if game.info().get("presentation","")=="valley_table":
 			for wave in reserves:
@@ -4597,6 +4600,8 @@ func present_enemy_opening(pending: Array,after_watch=false):
 	update_side();await announce_phase("enemy")
 	if not arriving.is_empty():await present_table_reserves(arriving)
 	if not reserves.is_empty():await present_reserve_arrivals(reserves)
+	if not phase_skip and not game.last_renewals.is_empty():
+		await show_terrain_recovery({},CombatHeal.RECOVERY_TINT,"",game.last_renewals)
 	show_venom_losses()
 
 func play_local_watch() -> bool:
@@ -8981,21 +8986,24 @@ func map_recovery_label(recipient,cue_text: String,font_size: int) -> Label:
 	label.position=camera.unproject_position(map_position(game.pos(recipient))+Vector3.UP*1.1)-Vector2(label.get_minimum_size().x*.5,20)
 	return label
 
-func show_terrain_recovery(previous_hp: Dictionary,crystal=CombatHeal.RECOVERY_TINT,art=""):
+func show_terrain_recovery(previous_hp: Dictionary,crystal=CombatHeal.RECOVERY_TINT,art="",renewals: Dictionary={}):
 	var safe=map_navigation.safe_rect()
 	var rows={}
 	var labels: Array[Label]=[]
 	var effects: Array[Node3D]=[]
 	for unit in game.units:
 		var gain=int(unit.hp)-int(previous_hp.get(unit.id,unit.hp))
-		if gain<=0 or (unit.team=="enemy" and not game.Fog.known(game,game.pos(unit))):continue
+		var renewal=int(renewals.get(unit.id,0))
+		if maxi(gain,renewal)<=0 or (unit.team=="enemy" and not game.Fog.known(game,game.pos(unit))):continue
 		var tile=game.pos(unit)
 		var ground=map_position(tile)
 		var anchor=camera.unproject_position(ground+Vector3.UP*1.1)
 		var row=int(rows.get(tile,0))
 		if not safe.grow(-28).has_point(anchor-Vector2(0,row*23)):continue
-		var label=map_recovery_label(unit,"+"+str(gain),20)
-		label.name="TerrainRecoveryCue";label.set_meta("unit_id",unit.id)
+		var cue="Renewal +%d"%renewal if renewal>0 else "+%d"%gain
+		var label=map_recovery_label(unit,cue,20)
+		label.name="RenewalCue" if renewal>0 else "TerrainRecoveryCue"
+		label.set_meta("unit_id",unit.id)
 		label.position.y-=row*23
 		rows[tile]=row+1;labels.append(label)
 		if row==0:

@@ -101,6 +101,7 @@ const Flood=preload("res://scripts/flood_surge.gd")
 var rewind=preload("res://scripts/tactical_rewind.gd").new()
 var last_surge: Dictionary={}
 var last_venom: Dictionary={}
+var last_renewals: Dictionary={}
 var bell_uses: Dictionary={}
 const Bells=preload("res://scripts/tide_bells.gd")
 var wall_damage: Dictionary={}
@@ -560,6 +561,7 @@ func start_battle():
 	ink_deadlines.clear();bank_light_deadlines.clear();faded_ink_roads.clear()
 	last_surge.clear()
 	last_venom.clear()
+	last_renewals.clear()
 	Raids.reset_transit(self)
 	bell_uses.clear();wall_damage.clear();surrenders.clear()
 	for terms in [Surrender.PASS,Surrender.ARMS,Surrender.TRUCE]:story_seen.erase(Surrender.story_token(chapter,terms))
@@ -1125,6 +1127,7 @@ func begin_hostile_phase():
 	for u in living("enemy"):
 		Wear.draw_spare(self,u)
 		u.erase("assisted_strike");u.erase("charge_run");u.acted=Press.part(u) or reserve_waiting(u);u.moved=false;u.erase("move_origin")
+	apply_phase_renewal()
 
 func can_attack(a: Dictionary,b: Dictionary,discord=false) -> bool:
 	if Press.part(a):return false
@@ -1543,12 +1546,21 @@ func next_player_turn() -> Array:
 		u.erase("lantern_raised");u.erase("ride_cost");u.erase("canto_steps");u.erase("charge_run");u.erase("braced");u.erase("warded");u.erase("field_lesson");u.acted=DeathDoor.downed(u) or Press.part(u);u.moved=false;u.erase("move_origin")
 		var recovery=defensive_terrain(u,pos(u)).heal
 		if u.hp>0 and recovery>0 and not Press.part(u):u.hp=mini(u.max_hp,u.hp+recovery)
+	apply_phase_renewal()
 	faded_ink_roads=Winch.fade_ink_roads(self)
 	bring_in_enemy_waves()
 	last_ally_arrivals=AllyReserves.arrive(self)
 	Fog.record_scouting(self)
 	rewind.begin_phase(self)
 	return civilian_updates
+
+func apply_phase_renewal():
+	last_renewals.clear()
+	for unit in living(phase):
+		var healed=Skills.renewal_recovery(self,unit)
+		if healed<=0:continue
+		unit.hp+=healed
+		last_renewals[unit.id]=healed
 
 func commit_casualties() -> Dictionary:
 	Press.settle(self)
@@ -2173,6 +2185,7 @@ func restore_save(data) -> String:
 	rewind.from_data(data.get("rewind",{}))
 	last_ally_arrivals.clear()
 	last_venom.clear()
+	last_renewals.clear()
 	ink_deadlines=data.get("ink_deadlines",{})
 	bank_light_deadlines=data.get("bank_light_deadlines",{})
 	faded_ink_roads.clear()

@@ -21,6 +21,7 @@ const BOOK={
  "hold_the_line":{"name":"Hold the line","text":"Grounded foes end movement when they enter an adjacent square. Flyers and lone Duelists using Slip through can cross.","job":"Knight"},
  "slip_through":{"name":"Slip through","text":"Move through visible ordinary foes while traveling alone. Finish on an open tile.","job":"Duelist"},
  "last_ward":{"name":"Last ward","text":"Once per battle, survive a lethal weapon hit at 1 HP. Requires at least 2 HP before the hit.","job":"Warden","weapon":"staff"},
+ "renewal":{"name":"Renewal","text":"At the start of their own phase, an uncarried Warden heals one fifth of their maximum HP, rounded down.","job":"Warden","weapon":"staff"},
  "steady_hand":{"name":"Steady hand","text":"Gain eight points of weapon accuracy."},
  "light_step":{"name":"Light step","text":"Gain ten avoid on ground with no terrain avoid bonus.","any":true},
  "field_dressing":{"name":"Field dressing","text":"Restore three extra HP on each staff heal.","weapon":"staff"}
@@ -52,6 +53,13 @@ static func long_sight_ready(game,unit: Dictionary) -> bool:
  var held_position=not unit.get("moved",false) or game.Winch.point(unit.get("move_origin",[-1,-1]))==game.pos(unit)
  return game.phase=="player" and unit.team=="player" and unit.weapon=="bow" and held_position \
   and eligible(unit,"long_sight") and known(game,unit,"long_sight") and game.can_act(unit)
+
+static func renewal_available(game,unit: Dictionary) -> bool:
+ return eligible(unit,"renewal") and known(game,unit,"renewal")
+
+static func renewal_recovery(game,unit: Dictionary) -> int:
+ if not renewal_available(game,unit) or game.reserve_waiting(unit) or game.Press.part(unit):return 0
+ return mini(int(unit.max_hp)-int(unit.hp),floori(float(unit.max_hp)/5.0))
 
 static func can_slip_through(game,unit: Dictionary) -> bool:
  return eligible(unit,"slip_through") and known(game,unit,"slip_through") and unit.get("carried_by","").is_empty() \
