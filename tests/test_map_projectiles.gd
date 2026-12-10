@@ -35,9 +35,44 @@ func verify_shared_geometry(host: Node3D):
     assert(first.mesh==second.mesh,"Fixed shapes are shared between the two presentation modes")
    assert(first.material_override!=second.material_override and not first.material_override.no_depth_test and second.material_override.no_depth_test,
     "A map projectile can change depth without affecting the 3D projectile")
-  if sample[0]=="bow":assert(models[2].mesh==models[3].mesh and models[3].mesh==models[4].mesh)
+  if sample[0]=="bow":
+   assert(models[2].mesh==models[3].mesh and models[3].mesh==models[4].mesh)
+   assert(arena.arrow_trace!=null and tactical.arrow_trace==null)
   arena.free();tactical.free()
  print("PASS: arrows, casting axes, spell pieces and shafts share geometry across both modes with independent materials and fitted spear tips")
+
+func verify_arrow_trace(host: Node3D):
+ var strip: Mesh
+ var trace_samples=0
+ for target in [Vector3(7,1.4,0),Vector3(-9,2.7,0),Vector3(.5,-.4,9.2)]:
+  for miss in [false,true]:
+   var shot=Projectile.new();host.add_child(shot)
+   var from=Vector3(3,.7,-4)
+   shot.launch(from,from+target,"bow",1,"",{},miss).kill()
+   var trace=shot.arrow_trace
+   var material=trace.material_override as ShaderMaterial
+   assert(not trace.visible and trace.global_transform==Transform3D(Basis.IDENTITY,shot.origin))
+   assert(trace.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+   if strip==null:strip=trace.mesh
+   assert(trace.mesh==strip and trace.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()==26)
+   assert(material.get_shader_parameter("travel")==shot.destination-shot.origin and material.get_shader_parameter("arc")==shot.arc)
+   var distance=shot.origin.distance_to(shot.destination)
+   var checks=[.25,.50,.80]
+   if miss:checks.append(lerpf(1.0,shot.travel_end,.65))
+   for time in checks:
+    shot.progress=time;shot._process(0)
+    var span: Vector2=material.get_shader_parameter("span")
+    assert(trace.visible and material.get_shader_parameter("opacity")>0 and span.x>=0 and span.x<span.y)
+    assert((span.y-span.x)*distance<=Projectile.ARROW_TRACE_LENGTH+.0001)
+    assert(is_equal_approx((time-span.y)*distance,Projectile.ARROW_LENGTH))
+    for at in [span.x,span.y,(span.x+span.y)*.5]:
+     assert(trace.custom_aabb.has_point(trace.to_local(shot.point_at(at))))
+    assert(trace.mesh==strip and trace.global_position==shot.origin)
+    trace_samples+=1
+   shot.progress=shot.travel_end;shot._process(0)
+   assert(not trace.visible)
+   shot.free()
+ print("PASS: %d arrow trace samples use one strip, stay behind the tip along the real path, and vanish at hit or miss completion"%trace_samples)
 
 func verify_fitted_axe():
  app.preferences.values.character_models="revised"
@@ -95,6 +130,7 @@ func watch(node):
 func run():
  var host=Node3D.new();root.add_child(host);host.position=Vector3(3,.2,-4);host.rotation.y=.3;host.scale=Vector3.ONE*1.3
  verify_shared_geometry(host)
+ verify_arrow_trace(host)
  var view=Camera3D.new();host.add_child(view);view.rotation=Vector3(-.7,.3,0)
  for spell in ["","ember","gale","thunder"]:
   for damage in [0,3]:

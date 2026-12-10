@@ -6,7 +6,7 @@ const FLIGHT_TIME=.12
 const SPRITE_SCALE=.55
 
 func fly(from: Vector3,to: Vector3,weapon: String,spell_id="",appearance={},miss=false) -> Tween:
- var flight=launch(from,to,weapon,FLIGHT_TIME,spell_id,appearance,miss,null,SPRITE_SCALE)
+ var flight=launch(from,to,weapon,FLIGHT_TIME,spell_id,appearance,miss,null,SPRITE_SCALE,false)
  name="MapProjectile";flight.set_speed_scale(travel_end)
  for mesh in find_children("*","MeshInstance3D",true,false):
   mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

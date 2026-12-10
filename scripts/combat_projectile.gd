@@ -8,6 +8,9 @@ extends Node3D
 const Spell=preload("res://scripts/combat_spell.gd")
 const WeaponBlades=preload("res://scripts/weapon_blades.gd")
 const ARROW_LENGTH=.72
+const ARROW_TRACE=preload("res://assets/shaders/arrow-trace.gdshader")
+const ARROW_TRACE_LENGTH=1.30
+const ARROW_TRACE_WIDTH=.043
 const AXE_PIVOT=Vector3(0,0,-.29)
 const AXE_TURNS=1.0
 const SPELL_BODY_OPACITY=.75
@@ -27,6 +30,7 @@ static var axe_head: ArrayMesh
 static var axe_shaft: CylinderMesh
 static var spell_core: SphereMesh
 static var spell_halo: QuadMesh
+static var arrow_strip: ArrayMesh
 var origin=Vector3.ZERO
 var destination=Vector3.ZERO
 var arc=0.0
@@ -35,6 +39,8 @@ var travel_end=1.0
 var kind="bow"
 var spell=""
 var body: Node3D
+var arrow_trace: MeshInstance3D
+var arrow_distance=0.0
 var wake: MeshInstance3D
 var wake_color=Color.WHITE
 var wake_shape=DEFAULT_WAKE
@@ -45,7 +51,7 @@ var axe_tip=Vector3.ZERO
 var axe_release_basis=Basis.IDENTITY
 var axe_has_release_basis=false
 
-func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",appearance={},miss=false,source: Node3D=null,size=1.0) -> Tween:
+func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",appearance={},miss=false,source: Node3D=null,size=1.0,show_arrow_trace=true) -> Tween:
  name="CombatProjectile";origin=from;destination=to;kind=weapon;spell=spell_id
  visual_scale=maxf(.01,size)
  global_basis=Basis.IDENTITY
@@ -114,6 +120,7 @@ func launch(from: Vector3,to: Vector3,weapon: String,duration=.23,spell_id="",ap
   wake.material_override=surface;wake.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(wake)
  var tangent=destination-origin-Vector3.UP*PI*arc
  travel_end=1.0+minf(.35,.9/maxf(tangent.length(),.001)) if miss else 1.0
+ if kind=="bow" and show_arrow_trace:build_arrow_trace()
  _process(0)
  motion=create_tween();motion.tween_property(self,"progress",travel_end,duration*travel_end).set_trans(Tween.TRANS_LINEAR)
  motion.tween_callback(func():_process(0);queue_free())
@@ -183,6 +190,7 @@ func _process(_dt):
  if kind=="magic" and spell=="gale":body.rotate_object_local(Vector3.FORWARD,progress*TAU*2)
  if kind=="magic" and spell==Spell.INK_THUNDER:body.rotate_object_local(Vector3.FORWARD,progress*TAU*.75)
  if kind=="magic" and spell==Spell.LAMPLIGHT:body.rotate_object_local(Vector3.FORWARD,lerpf(-.40,.38,progress))
+ if arrow_trace!=null:update_arrow_trace()
  if wake!=null:
   update_wake(direction.normalized())
   if travel_end>1.0:
@@ -190,6 +198,43 @@ func _process(_dt):
    wake.material_override.albedo_color.a=opacity
    for part in body.get_children():
     part.material_override.albedo_color.a=(SPELL_GLOW_OPACITY if part.name=="SpellGlow" else SPELL_BODY_OPACITY)*opacity
+
+func build_arrow_trace():
+ if arrow_strip==null:
+  var strip=SurfaceTool.new()
+  strip.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+  for step in 13:
+   for side in [0.0,1.0]:
+    var uv=Vector2(step/12.0,side)
+    strip.set_uv(uv);strip.add_vertex(Vector3(uv.x,uv.y,0))
+  arrow_strip=strip.commit()
+ var travel=destination-origin
+ arrow_distance=maxf(travel.length(),.001)
+ var surface=ShaderMaterial.new()
+ surface.shader=ARROW_TRACE
+ surface.set_shader_parameter("travel",travel)
+ surface.set_shader_parameter("arc",arc)
+ surface.set_shader_parameter("half_width",ARROW_TRACE_WIDTH*visual_scale)
+ arrow_trace=MeshInstance3D.new()
+ arrow_trace.name="ArrowTrace"
+ arrow_trace.mesh=arrow_strip
+ arrow_trace.material_override=surface
+ arrow_trace.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ arrow_trace.top_level=true
+ add_child(arrow_trace)
+ arrow_trace.global_transform=Transform3D(Basis.IDENTITY,origin)
+ var bounds=AABB(Vector3.ZERO,Vector3.ZERO).expand(travel).expand(point_at(travel_end)-origin)
+ arrow_trace.custom_aabb=bounds.merge(AABB(bounds.position+Vector3.UP*arc,bounds.size)).grow(.12*visual_scale)
+
+func update_arrow_trace():
+ var head=progress-ARROW_LENGTH*visual_scale/arrow_distance
+ arrow_trace.visible=head>0 and progress<travel_end
+ if not arrow_trace.visible:return
+ var span=Vector2(maxf(0.0,head-ARROW_TRACE_LENGTH*visual_scale/arrow_distance),head)
+ var fade_start=.92 if travel_end==1.0 else lerpf(1.0,travel_end,.25)
+ var opacity=.73*smoothstep(0.0,.29*visual_scale,head*arrow_distance)*(1.0-smoothstep(fade_start,travel_end,progress))
+ arrow_trace.material_override.set_shader_parameter("span",span)
+ arrow_trace.material_override.set_shader_parameter("opacity",opacity)
 
 func update_wake(direction: Vector3):
  var span=minf(progress,wake_shape.span)
