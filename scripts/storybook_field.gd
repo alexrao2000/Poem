@@ -20,6 +20,7 @@ const LAMP_GOLD=Color("ffdc8e")
 const SHUTTER_ANGLE=1.05
 const COURT_OFFSET=.9
 const DOOR_LEAN=-.38
+const INK_FADE_TIME=.64
 const WASH={"p":Color("cfb383"),"#":Color("59506a"),"f":Color("aeb28a"),"h":Color("b4a18b"),"+":Color("d8b678"),"o":Color("b78061"),"=":Color("be7160")}
 const BANKS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
 
@@ -735,14 +736,21 @@ static func blot_crossing(scenery,parent: Node3D,site: Dictionary,from_far: bool
  if motion.is_running():motion.kill()
  parent.remove_child(pad);pad.queue_free()
 
-static func fade_crossings(parent: Node3D,span: Array,skip_requested: Callable):
+static func fade_crossings(parent: Node3D,sites: Array,skip_requested: Callable):
  if skip_requested.call():return
- var fade=parent.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
- for tile in span:
-  var stroke=parent.get_node_or_null(ink_name(tile)+"/Stroke")
-  if stroke==null:continue
-  fade.tween_property(stroke,"scale:z",.02,.56)
-  fade.tween_property(stroke,"position:y",-.035,.56)
+ var fade=parent.create_tween().set_parallel(true)
+ for site in sites:
+  var strokes=ink_strokes(parent,site)
+  if strokes.is_empty():continue
+  var length: float=strokes.reduce(func(total,stroke):return total+stroke.get_meta("length"),0.0)
+  var elapsed=0.0
+  strokes.reverse()
+  for stroke in strokes:
+   var duration=INK_FADE_TIME*float(stroke.get_meta("length"))/length
+   fade.tween_property(stroke,"scale:x",.001,duration).set_delay(elapsed)
+   fade.tween_property(stroke,"scale:z",.56,duration).set_delay(elapsed)
+   fade.tween_property(stroke,"position:y",stroke.position.y-.026,duration).set_delay(elapsed)
+   elapsed+=duration
  while fade.is_running() and not skip_requested.call():await parent.get_tree().process_frame
  if fade.is_running():fade.kill()
 

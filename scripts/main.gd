@@ -4566,7 +4566,7 @@ func present_fading_ink():
 	battle_hint.text="Tab · Skip fading ink";arrange_battle_hint()
 	var span: Array=sites.reduce(func(tiles,site):return tiles+game.Winch.water_span(site),[])
 	await frame_map_action(span.map(func(tile):return {"x":tile.x,"y":tile.y}))
-	await scenery.Storybook.fade_crossings(world,span,func():return skip_combat)
+	await scenery.Storybook.fade_crossings(world,sites,func():return skip_combat)
 	rebuild_terrain_map(true)
 	skip_combat=false
 

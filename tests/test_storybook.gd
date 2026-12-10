@@ -482,9 +482,28 @@ func check_crooked_road():
  await Book.draw_crossing(renderer,field,well,note)
  assert(sound.size()==span.size() and sound[2].z>sound[1].z)
  assert(strokes.all(func(stroke):return is_equal_approx(stroke.scale.x,1.0)))
+ var origins=strokes.map(func(stroke):return stroke.position)
+ var sampled_turns={}
+ var sample_retreat=func():
+  for index in strokes.size():
+   var stroke=strokes[index]
+   if stroke.scale.x>.01 and stroke.scale.x<.99 and stroke.name=="TurnStroke":
+    sampled_turns[index]=true
+   if index>0:assert(strokes[index-1].scale.x+.002>=stroke.scale.x)
+   assert(stroke.position.distance_to(origins[index])<=.027)
+  return false
+ await Book.fade_crossings(field,[well],sample_retreat)
+ assert(sampled_turns.size()==2 and strokes.all(func(stroke):return stroke.scale.x<.005))
+ for index in strokes.size():
+  strokes[index].transform=Transform3D(Basis(Vector3.UP,strokes[index].rotation.y),origins[index])
+ await Book.fade_crossings(field,[well],func():return strokes[-1].scale.x<.8)
+ assert(strokes[-1].scale.x<.8 and is_equal_approx(strokes[0].scale.x,1.0))
+ for index in strokes.size():
+  strokes[index].transform=Transform3D(Basis(Vector3.UP,strokes[index].rotation.y),origins[index])
  await Book.blot_crossing(renderer,field,well,true,func():pass,func():return false)
  assert(strokes.all(func(stroke):return stroke.scale.x<.005))
  field.free()
+ print("PASS: fading ink retreats through both bends in order and can be skipped before reaching the well")
  assert(game.move_unit(scout,span[-1]) and game.wait_unit(scout))
  assert(game.Winch.blot_problem(game,well).contains("still on the crossing"))
  assert(game.import_code(game.export_code("battle"))=="battle")
