@@ -883,6 +883,8 @@ Enable **Status staves and cures** for hostile invocations and cures. The Beacon
 
 Choose the invocation on the command panel and select its target. The caster spends one action and one staff use when durability is enabled. Enemy healers give an injured ally priority over binding a foe. The target’s inspection panel shows the active conditions.
 
+Press **R** on the tactical map to see blue seals where a visible enemy can move and cast a hostile staff. Inspect a marked tile for the invocation names. Select a single enemy and press **T** to keep its range visible while selecting allies. The display follows current sight and usable movement. Silence still targets magic and staff users, and commanders are immune to Wither.
+
 The Warm Granary’s surgeon carries a Vesper staff and can threaten either approach to the quartermaster’s yard. Keep a Warden in range to wake the first fighter sent in. In the Drowned Archive the gallery medic carries a Vigil staff. Try **Debug → Choose an experiment setup → Sleep at Crown Approach** to compare a guard’s forecast before and after Sleep.
 
 The company can equip the Discord staff at the Drowned Archive. Cast **Discord** on a rank-and-file enemy within two tiles. On the next enemy phase, that unit attacks the closest fighter they can reach, favoring their own side when distances tie. The defender can counter. Commanders and staff users are immune to the cast, and **Restore** removes it early. Try **False colors in the archive** to make the upper gallery reader turn on the bowman. *The Sacred Stones* includes a status that makes units attack nearby fighters from either army. [Nintendo’s original manual](https://www.nintendo.co.jp/3ds/ambassador/pdf/man_pajj.pdf#page=29)

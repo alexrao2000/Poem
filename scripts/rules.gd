@@ -876,11 +876,11 @@ func visible_guard_lines(unit: Dictionary) -> Dictionary:
 	var limited=unit.team=="player" and Fog.active(self)
 	return guard_lines(unit,occupied_tiles(),Fog.sight(self) if limited else null)
 
-func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false,include_transit=false) -> Dictionary:
+func reachable(u: Dictionary, occupied=null, budget: int=-1,probe=false,include_transit=false,known_ground=null) -> Dictionary:
 	if occupied==null:occupied=occupied_tiles()
-	var limited=u.team=="player" and Fog.active(self)
+	var limited=known_ground!=null or (u.team=="player" and Fog.active(self))
 	var open_fog=limited and probe
-	var visible=Fog.sight(self) if limited else {}
+	var visible=known_ground if known_ground!=null else Fog.sight(self) if limited else {}
 	var start = pos(u)
 	var costs = {start:0}
 	if u.has("press_role") or u.get("pinned",false) or Conditions.immobile(self,u):return costs

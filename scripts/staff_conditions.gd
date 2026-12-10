@@ -1,6 +1,7 @@
 extends RefCounted
 const WITHER="Wither"
 const FORMS={"beacon_staff":"Silence","vigil_staff":"Freeze","vesper_staff":"Sleep","discord_staff":"Discord","wane_staff":WITHER,"mend_staff":"Restore"}
+const RANGES={"Silence":3,"Freeze":2,"Sleep":2,"Discord":2,WITHER:3,"Restore":2}
 const BASE_ACCURACY={"Silence":73,"Freeze":82,"Sleep":64,"Discord":61,WITHER:68,"Draw in":76}
 const VENOM_DAMAGE=4
 const VENOM_PHASES=2
@@ -73,7 +74,7 @@ static func can_cast(game,actor: Dictionary,recipient: Dictionary,art: String) -
  if art!="Restore" and not game.trials.flags.status_staves:return false
  if game.Press.part(recipient) or recipient.hp<=0 or recipient.id==actor.id or not recipient.get("carried_by","").is_empty():return false
  var distance=game.distance(actor,recipient)
- if distance<1 or distance>(3 if art in ["Silence",WITHER] else 2):return false
+ if distance<1 or distance>int(RANGES[art]):return false
  if art=="Restore":
   return actor.team==recipient.team and (immobile(game,recipient) or has(game,recipient,"silenced") or has(game,recipient,"disoriented") or recipient.has("unwithered_hp") or venom_turns(game,recipient)>0 or exposure(game,recipient)>0)
  if actor.team==recipient.team or (actor.team=="player" and not game.Fog.known(game,game.pos(recipient))):return false

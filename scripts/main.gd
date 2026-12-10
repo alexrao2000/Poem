@@ -2373,13 +2373,19 @@ func update_side(presentation_sight=null):
 			if game.Lunge.enemy_may_lunge(game,selected):
 				label_in(side,"Can lunge for cover or a defended tile.",15,GOLD).name="EnemyLungeIntent"
 			if selected.has("held_tonics"):label_in(side,"Held tonics: %d%s"%[selected.held_tonics," · Raider" if selected.get("raider",false) else ""],16,GOLD)
-			if not game.Press.part(selected):label_in(side,("Can crew a siege bell. Red tiles include its reach." if not game.Bells.active(game).is_empty() else "Staff support: cannot attack. Red and purple overlays show attack reach.") if selected.weapon=="staff" else "Red: possible attacks after moving. Other units can block the route.",16)
+			if not game.Press.part(selected):
+				var art=tactics.hostile_staff_art(game,selected)
+				var range_note="Red: possible attacks after moving. Other units can block the route."
+				if selected.weapon=="staff":
+					range_note="Can crew a siege bell. Red tiles include its reach." if not game.Bells.active(game).is_empty() else "Heals nearby enemies."
+					if not art.is_empty():range_note="%s · range %d. Blue seals show where it can reach after moving."%[art,game.Conditions.RANGES[art]]
+				label_in(side,range_note,16)
 			var ranges=HBoxContainer.new();ranges.add_theme_constant_override("separation",6);side.add_child(ranges)
 			var all_ranges=button_in(ranges,"All [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
-			all_ranges.size_flags_horizontal=Control.SIZE_EXPAND_FILL;all_ranges.tooltip_text="Show every enemy’s attack reach in red. Tracked enemies stay purple."
+			all_ranges.size_flags_horizontal=Control.SIZE_EXPAND_FILL;all_ranges.tooltip_text="Show visible enemies’ weapon reach in red and hostile staff reach with blue seals."
 			var track=button_in(ranges,"Track [T]: "+("on" if tracked_threats.contains(selected) else "off"),toggle_tracked_threat,busy)
 			track.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			track.name="TrackEnemyRange";track.tooltip_text="Keep this enemy’s reach visible in purple while choosing allies. Updates with movement and disappears when the enemy falls or a new attempt starts."
+			track.name="TrackEnemyRange";track.tooltip_text="Keep this enemy’s range on the map while choosing allies. Purple marks weapons. Blue seals mark hostile staves."
 		if target!=null:
 			var form=game.CombatArts.for_unit(game,selected)
 			if not game.CombatArts.ready(game,selected):attack_with_art=false
@@ -2800,8 +2806,9 @@ func update_side(presentation_sight=null):
 		var allies=game.living("player").size()+game.living(game.Watch.TEAM).size();var enemies=game.Fog.enemies(game).size()
 		label_in(side,"%d %s  ·  %d %s%s"%[allies,"ally" if allies==1 else "allies",enemies,"enemy" if enemies==1 else "enemies"," in sight" if game.Fog.active(game) else ""],18)
 		if not tracked_threats.units.is_empty():
-			label_in(side,"Purple: %d tracked %s."%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"],17,Color("6f6c5e"))
-		button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
+			label_in(side,"%d tracked %s"%[tracked_threats.units.size(),"foe" if tracked_threats.units.size()==1 else "foes"],17,Color("6f6c5e"))
+		var ranges=button_in(side,"Enemy ranges [R]: "+("on" if show_danger else "off"),toggle_danger,busy)
+		ranges.tooltip_text="Red and purple mark weapons. Blue seals mark hostile staves."
 		add_allied_reserve_orders()
 		if not game.Surrender.reports(game).is_empty():button_in(side,"Reserve reports",show_reserve_reports,busy)
 		var objective=objective_navigation()
@@ -2882,7 +2889,8 @@ func update_side(presentation_sight=null):
 		battle_hint.text="Arrows: cursor · Enter: select · Q/E: allies · M: menu"
 		if selected!=null:
 			battle_hint.text="Blue: move · Orange: reach · Enter: act · Esc: undo"
-			if selected.team=="enemy":battle_hint.text="Red: foe reach · Purple: tracked · T: track · R: all"
+			if selected.team=="enemy":
+				battle_hint.text="Blue staff seals · T track · R all" if not tactics.hostile_staff_art(game,selected).is_empty() else "Red reach · Purple tracked · T track · R all"
 			elif selected.team==game.Watch.TEAM:battle_hint.text="Acts during the local ally phase · Esc: deselect"
 			elif game.Paper.is_runner(selected):battle_hint.text="Blue: move · Use an inkwell to draw · Esc: deselect"
 			elif selected.weapon=="staff":
@@ -2968,12 +2976,13 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 	label_in(commands,"Battle menu"+(" / DEBUG" if debug_session.active else ""),40,GOLD)
 	label_in(commands,"Turn %d · %s"%[game.turn,game.info().title],17)
 	button_in(commands,"Return to battle",close_battle_menu).grab_focus()
-	var view_row=HBoxContainer.new();view_row.add_theme_constant_override("separation",8);commands.add_child(view_row)
-	var focus=button_in(view_row,"Focus unit [F]",func():close_battle_menu();focus_map_unit());focus.name="FocusMapUnit"
-	var company=button_in(view_row,"Company [Shift+F]",func():close_battle_menu();focus_map_company());company.name="FocusMapCompany"
-	var overview=button_in(view_row,"Overview [Home]",func():close_battle_menu();map_camera());overview.name="MapOverview"
-	var inset=button_in(view_row,("Hide map" if field_map_enabled else "Field map")+" [I]",func():close_battle_menu();toggle_field_map());inset.name="ToggleFieldMap"
-	for command in [focus,overview,inset]:command.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var views=GridContainer.new();views.columns=2;commands.add_child(views)
+	views.add_theme_constant_override("h_separation",8);views.add_theme_constant_override("v_separation",8)
+	var focus=button_in(views,"Focus unit [F]",func():close_battle_menu();focus_map_unit());focus.name="FocusMapUnit"
+	var company=button_in(views,"Company [Shift+F]",func():close_battle_menu();focus_map_company());company.name="FocusMapCompany"
+	var overview=button_in(views,"Overview [Home]",func():close_battle_menu();map_camera());overview.name="MapOverview"
+	var inset=button_in(views,("Hide map" if field_map_enabled else "Field map")+" [I]",func():close_battle_menu();toggle_field_map());inset.name="ToggleFieldMap"
+	for command in [focus,company,overview,inset]:command.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var save_row=HBoxContainer.new();commands.add_child(save_row)
 	button_in(save_row,"Save",func():close_battle_menu();save_with_feedback("battle")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if game.trials.flags.tactical_rewind:
@@ -3002,10 +3011,14 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 		button.focus_next=button.get_path_to(buttons[(i+1)%buttons.size()]);button.focus_neighbor_bottom=button.focus_next
 		button.focus_previous=button.get_path_to(buttons[(i-1+buttons.size())%buttons.size()]);button.focus_neighbor_top=button.focus_previous
 		button.focus_neighbor_left=NodePath(".");button.focus_neighbor_right=NodePath(".")
-	focus.focus_neighbor_right=focus.get_path_to(overview)
-	overview.focus_neighbor_left=overview.get_path_to(focus)
+	focus.focus_neighbor_right=focus.get_path_to(company)
+	company.focus_neighbor_left=company.get_path_to(focus)
 	overview.focus_neighbor_right=overview.get_path_to(inset)
 	inset.focus_neighbor_left=inset.get_path_to(overview)
+	focus.focus_neighbor_bottom=focus.get_path_to(overview)
+	overview.focus_neighbor_top=overview.get_path_to(focus)
+	company.focus_neighbor_bottom=company.get_path_to(inset)
+	inset.focus_neighbor_top=inset.get_path_to(company)
 	if encounter_button!=null:
 		option_button.focus_neighbor_right=option_button.get_path_to(encounter_button)
 		encounter_button.focus_neighbor_left=encounter_button.get_path_to(option_button)
@@ -3071,7 +3084,9 @@ func highlight(presentation_sight=null):
 		if n.name in game.Fog.MAP_LAYERS:continue
 		markers.remove_child(n);n.queue_free()
 	game.Fog.draw(markers,game,map_height,world,presentation_sight)
-	if presentation_sight!=null:return
+	if presentation_sight!=null:
+		if is_instance_valid(terrain_card):terrain_card.set_staff_reach({})
+		return
 	var relief_tiles=game.AllyReserves.pending(game).filter(func(entry):return game.Fog.known(game,entry.tile)).map(func(entry):return entry.tile)
 	MapOverlay.tiles(markers,relief_tiles,Color(.30,.66,.51,.56),.029,"AlliedLanding",map_height)
 	if selected!=null and not busy and game.trials.flags.command_range:
@@ -3182,6 +3197,18 @@ func highlight(presentation_sight=null):
 	for point in tracked:danger.erase(point)
 	MapOverlay.tiles(markers,danger.keys(),Color(.69,.21,.31,.24),.025,"DangerRange",map_height)
 	MapOverlay.tiles(markers,tracked.keys(),Color(.58,.32,.76,.28),.028,"TrackedRange",map_height)
+	var staff_reach={}
+	if game.phase=="player" and game.trials.flags.status_staves and (show_danger or not tracked_threats.units.is_empty() or (selected!=null and selected.team=="enemy")):
+		var seen=game.Fog.sight(game) if game.Fog.active(game) else null
+		for enemy in game.Fog.enemies(game,seen):
+			if not show_danger and not is_same(enemy,selected) and not tracked_threats.contains(enemy):continue
+			var threats=tactics.staff_threatened_tiles(game,enemy,seen)
+			for point in threats:
+				var art=threats[point]
+				if not staff_reach.has(point):staff_reach[point]=[]
+				if art not in staff_reach[point]:staff_reach[point].append(art)
+	MapOverlay.staff_threats(markers,staff_reach.keys(),map_height)
+	if is_instance_valid(terrain_card):terrain_card.set_staff_reach(staff_reach)
 	if cursor_visible:draw_map_cursor()
 	if selected!=null and game.Canto.eligible(game,selected):
 		MapOverlay.tiles(markers,game.Canto.destinations(game,selected).keys(),Color(.20,.63,.87,.47),.041,"CantoRange",map_height)

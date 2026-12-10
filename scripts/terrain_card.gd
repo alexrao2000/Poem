@@ -16,6 +16,8 @@ var survey: Label
 var scouting: Label
 var returning_fog: Label
 var command: Label
+var staff_warning: Label
+var staff_reach: Dictionary={}
 var show_survey=false
 var places: Dictionary={}
 var tile=Vector2i(-1,-1)
@@ -56,12 +58,27 @@ func configure(parent: Control):
  command=Label.new();command.name="TerrainCommandPreview";command.hide()
  command.add_theme_font_size_override("font_size",13);command.add_theme_color_override("font_color",Color("35655b"))
  column.add_child(command)
- for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,command]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ staff_warning=Label.new();staff_warning.name="TerrainStaffWarning";staff_warning.hide()
+ staff_warning.add_theme_font_size_override("font_size",13);staff_warning.add_theme_color_override("font_color",Color("315775"))
+ column.add_child(staff_warning)
+ for label in [heading,values,detail,place,standard,dialogue,survey,scouting,returning_fog,command,staff_warning]:label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func set_command_preview(message: String):
  var changed=command.text!=message
  command.text=message
  command.visible=not message.is_empty()
+ if changed:reset_size()
+
+func set_staff_reach(ranges: Dictionary):
+ staff_reach=ranges
+ update_staff_warning()
+
+func update_staff_warning():
+ var forms=staff_reach.get(tile,[])
+ var message="" if forms.is_empty() else "Staff reach · "+", ".join(forms)
+ var changed=staff_warning.text!=message
+ staff_warning.text=message
+ staff_warning.visible=not message.is_empty()
  if changed:reset_size()
 
 func set_scouting_preview(lit: int,shadow=0,uncertain=false,landings=0):
@@ -87,6 +104,7 @@ static func standard_text(game,point: Vector2i,defense=false) -> String:
 
 func inspect(game,point: Vector2i,selected=null):
  tile=point
+ update_staff_warning()
  set_scouting_preview(0)
  set_command_preview("")
  signal_preview.clear()

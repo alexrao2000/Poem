@@ -38,6 +38,35 @@ func threatened_tiles(game,unit: Dictionary,occupants_override=null) -> Dictiona
    if not result.has(target) and terrain!="#" and (terrain!="~" or water):result[target]=true
  return result
 
+func hostile_staff_art(game,unit: Dictionary) -> String:
+ var art=game.StaffArts.name_for(game,unit)
+ return art if art in game.Conditions.RANGES and art not in ["Restore","Discord"] else ""
+
+func staff_threatened_tiles(game,unit: Dictionary,seen=null) -> Dictionary:
+ var result={}
+ if unit.team!="enemy" or unit.hp<=0 or not unit.get("carried_by","").is_empty() or game.reserve_waiting(unit) or game.Conditions.has(game,unit,"asleep"):return result
+ var art=hostile_staff_art(game,unit)
+ if art.is_empty() or not game.Wear.usable(game,unit):return result
+ var start=game.pos(unit)
+ if seen==null and game.Fog.active(game):seen=game.Fog.sight(game)
+ if seen!=null and not seen.has(start):return result
+ var occupants=game.occupied_tiles()
+ if seen!=null:
+  for tile in occupants.keys():
+   if not seen.has(tile):occupants.erase(tile)
+ var origins={start:0} if anchored(game,unit) else game.reachable(unit,occupants,-1,false,false,seen)
+ var reach=int(game.Conditions.RANGES[art])
+ var steps=ActionRange.offsets(1,reach,reach)
+ var water_targets=game.Flight.water_targets(game)
+ for origin in origins:
+  if origin!=start and occupants.has(origin):continue
+  for step in steps:
+   var target=origin+step
+   if result.has(target) or (seen!=null and not seen.has(target)):continue
+   var terrain=game.terrain(target)
+   if terrain!="#" and (terrain!="~" or water_targets):result[target]=art
+ return result
+
 func phase_aid_choices(game,patients: Array,only_ally="") -> Dictionary:
  # Check real rescue and revive rules after each hypothetical move. A separate
  # board keeps shared tiles, carried units, and the live selection untouched.

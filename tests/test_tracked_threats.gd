@@ -2,6 +2,7 @@ extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Tracked=preload("res://scripts/tracked_threats.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func covered(mesh,point: Vector2i) -> bool:
@@ -84,6 +85,52 @@ func run():
   inspect_overlay(app)
   app.game.start_battle();app.make_map();app.show_battle()
   assert(app.tracked_threats.units.is_empty() and app.markers.get_node_or_null("TrackedRange")==null)
+ verify_staff_range(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: independent tracked threat areas, actual pointer/keyboard controls, held-key/busy/menu guards, movement/undo updates, exact overlay coverage, death/retry cleanup, raised ground and 36 commander layouts without campaign/RNG changes")
  quit()
+
+func verify_staff_range(app):
+ var chronicle=app.roads_between_campaign()
+ var game=Rules.new(chronicle.content);app.game=game;app.story=chronicle.story
+ assert(Debug.start(game,"bane_of_the_archive",42))
+ var medic=game.living("enemy").filter(func(unit):return unit.job=="Warden")[0]
+ medic.x=9;medic.y=4;medic.item="wane_staff";medic.ai="guard"
+ game.normalize_equipment(medic)
+ var near=Vector2i(6,4);var far=Vector2i(5,4)
+ var before=game.save_data("battle").duplicate(true)
+ var projected=app.tactics.staff_threatened_tiles(game,medic)
+ assert(projected.get(near)=="Wither" and not projected.has(far))
+ assert(app.tactics.threatened_tiles(game,medic).is_empty())
+ app.make_map();app.show_battle()
+ app.toggle_danger()
+ assert(app.show_danger and app.markers.has_node("StaffThreatRange"))
+ app.preview_route(near)
+ assert(app.terrain_card.staff_warning.text=="Staff reach · Wither")
+ app.preview_route(far)
+ assert(not app.terrain_card.staff_warning.visible)
+ app.toggle_danger()
+ assert(not app.markers.has_node("StaffThreatRange"))
+ app.click_tile(game.pos(medic));app.toggle_tracked_threat();app.cancel_selection()
+ assert(app.tracked_threats.contains(medic) and app.markers.has_node("StaffThreatRange"))
+ assert(game.save_data("battle")==before)
+ medic.ai="sentry"
+ var open=app.tactics.staff_threatened_tiles(game,medic)
+ assert(open.has(far))
+ var gap={Vector2i(9,4):true,Vector2i(5,4):true}
+ assert(app.tactics.staff_threatened_tiles(game,medic,gap).is_empty(),"Preview cannot reach a known tile by walking through unscouted ground")
+ medic.acted=true;medic.frozen=true
+ assert(not app.tactics.staff_threatened_tiles(game,medic).has(far),"Freeze removes movement while preserving in-place cast range")
+ assert(app.tactics.staff_threatened_tiles(game,medic).has(near))
+ medic.asleep=true
+ assert(app.tactics.staff_threatened_tiles(game,medic).is_empty())
+ medic.erase("asleep")
+ game.Wear.spend(game,medic,3)
+ assert(app.tactics.staff_threatened_tiles(game,medic).is_empty())
+ medic.weapon_uses.clear()
+ game.trials.flags.fog=true
+ medic.x=12;medic.y=6
+ assert(not game.Fog.known(game,game.pos(medic)))
+ app.highlight();assert(not app.markers.has_node("StaffThreatRange") and not app.tracked_threats.contains(medic))
+ assert(app.tactics.staff_threatened_tiles(game,medic).is_empty())
+ print("PASS: staff seals support All and Track, respect casting range, blocked paths, immobilization and wear, expose no unseen casters, and leave the campaign untouched")

@@ -80,6 +80,22 @@ static func guard_stops(parent: Node3D,points: Array,elevation: Callable):
    rectangle(surface,center,Vector2(.071,.022),height+.001,gold)
  return finish(parent,surface,"GuardLineStops")
 
+static func staff_threats(parent: Node3D,points: Array,elevation: Callable):
+ if points.is_empty():return
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var edge=Color("26425a")
+ var pale=Color("a1edf6")
+ for point in points:
+  var mark=Vector3(point.x+.23,float(elevation.call(point))+.061,point.y+.23)
+  var corners=[Vector3.FORWARD,Vector3.RIGHT,Vector3.BACK,Vector3.LEFT]
+  for index in corners.size():
+   var a=mark+corners[index]*.16
+   var b=mark+corners[(index+1)%corners.size()]*.16
+   ribbon(surface,a,b,.035,0,edge)
+   ribbon(surface,a,b,.018,.002,pale)
+  rectangle(surface,Vector2(mark.x,mark.z),Vector2(.026,.026),mark.y+.003,pale)
+ return finish(parent,surface,"StaffThreatRange")
+
 static func drive_landing(parent: Node3D,origin: Vector2i,landing: Vector2i,elevation: Callable):
  var direction=Vector2(landing-origin)
  var center=Vector2(landing)
