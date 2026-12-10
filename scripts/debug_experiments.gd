@@ -131,9 +131,9 @@ const FOLIO_PAIRED_DOOR={"id":"folio_paired_door","title":"A brush on each side"
  "steps":"Select Oren and preview Draw a door. The shortcut opens for both armies and reveals the Compositor. Use Phase recall to close the fold and clear the new chart entries."}
 const PAIRED_DOOR_COMPANY={"lyra":Vector2i(21,12),"oren":Vector2i(22,12),"sera":Vector2i(21,13),"ivo":Vector2i(23,13)}
 const FOLIO_RUBBING={"id":"folio_rubbing","title":"The road under the rubbing","chapter":2,
- "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","tactical_rewind"],
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","tactical_rewind"],
  "rules":"The Unbound Cover · The south copper road is open. Ivo stands on the scribe’s rubbing.",
- "steps":"Have Ivo wait to read the rubbing. Move Oren one square east to the well it reveals. Preview and paint the sheltered road. Recall the phase to hide the well again."}
+ "steps":"Have Ivo wait to read the rubbing. Move Oren one square east to the well it reveals and paint the sheltered road. End the phase to see the Yard watcher leave the light. Recall before ending the phase to hide the well again."}
 const RUBBING_COMPANY={"lyra":Vector2i(20,13),"oren":Vector2i(25,13),"sera":Vector2i(24,12),"ivo":Vector2i(23,12)}
 const MILL_GUARD_COMPANY={"lyra":Vector2i(6,6),"recruit_meret":Vector2i(7,6),"recruit_tem":Vector2i(7,7),"recruit_sable":Vector2i(11,13)}
 const FAR_GUARD_COMPANY={"lyra":Vector2i(6,6),"recruit_meret":Vector2i(7,5),"recruit_sable":Vector2i(10,2)}

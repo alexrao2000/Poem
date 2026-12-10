@@ -3,6 +3,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Book=preload("res://scripts/storybook_field.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Tactics=preload("res://scripts/tactics.gd")
 const FieldChart=preload("res://scripts/battle_map_inset.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Vertices=preload("helpers/authored_vertices.gd")
@@ -1772,6 +1773,46 @@ func check_rubbing_road(app):
  assert(compiled.story.chapters[2].outcomes.any(func(beat):
   return beat.at=="closing" and beat.seen and beat.token==game.site_scene_token(site) and beat.lines[0].text.contains("blue smear")))
  print("PASS: reading the clue reveals the well and chart route, both armies can use the new cover, and recall hides it. The editor catches an unreachable clue.")
+ verify_yard_rounds(compiled,game.export_code("battle"))
+
+func verify_yard_rounds(edition: Dictionary,opening: String):
+ var game=Rules.new(edition.content)
+ assert(game.import_code(opening)=="battle")
+ var tactics=Tactics.new()
+ var watch=game.at(Vector2i(34,14))
+ var road=Vector2i(28,13)
+ assert(game.Fog.known(game,game.pos(watch)) and game.Winch.sheltered_road_at(game,road))
+ var stops=[Vector2i(34,10),Vector2i(31,10),Vector2i(31,13)]
+ for index in stops.size():
+  game.begin_enemy_phase()
+  var order=tactics.plan(game,watch)
+  assert(order.position==stops[index] and order.action=="wait")
+  tactics.apply_plan(game,watch,order)
+  game.next_player_turn()
+  assert(game.Fog.known(game,game.pos(watch))==(index>0))
+  var restored=Rules.new(edition.content)
+  assert(restored.import_code(game.export_code("battle"))=="battle")
+  assert(restored.at(stops[index]).patrol_next==watch.patrol_next)
+ game.begin_enemy_phase()
+ var order=tactics.plan(game,watch)
+ assert(order.action=="attack" and order.position==road and order.target=="oren")
+ assert(not tactics.apply_plan(game,watch,order).is_empty() and watch.patrol_next==4)
+
+ for held in [false,true]:
+  assert(game.import_code(opening)=="battle")
+  game.trials.flags.contested_signals=true
+  var lamp=game.info().site_scenes.filter(func(scene):return scene.id=="cover_lamp")[0]
+  var guard=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+  guard.x=33;guard.y=16
+  assert(game.wait_unit(guard) and game.complete_site_scene(lamp).lit)
+  if not held:guard.x=31
+  game.begin_enemy_phase()
+  watch=game.at(Vector2i(34,14))
+  order=tactics.plan(game,watch)
+  assert((order.action=="snuff_signal")== (not held))
+  tactics.apply_plan(game,watch,order)
+  assert(game.Fog.signal_lit(game,lamp)==held and game.Winch.sheltered_road_at(game,road))
+ print("PASS: the Yard watcher leaves the blue road’s light, returns to its landing and attacks from the painted span. A held lamp stays lit.")
 
 func check_ink_blotting(app,compiled: Dictionary):
  var game=Rules.new(compiled.content)

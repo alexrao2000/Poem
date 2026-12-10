@@ -13,7 +13,7 @@
     "route_note": "The light at the knife slit leads to the inside of the cover. Three strips of paper are all that remain between the company and the room.",
     "intro": "The cut leads behind the cover. One charge of ink can lay a road to either bank of the guard’s island. Cross and break the Binder’s clasp.",
     "outro": "Lyra breaks the clasp. The people the Binder held inside can finish their own stories.",
-    "tactical_brief": "The west wells share one charge. The north road lights the watch until the next player turn. The south road is longer, but its light holds under the trees. A brush at either end of the wall opens a shortcut. Look for a paper rubbing on its south side. Read the loose names below the clasp before defeating the Binder.",
+    "tactical_brief": "The west wells share one charge. The north road lights the watch until the next player turn. The south road is longer, but its light holds under the trees. A brush at either end of the wall opens a shortcut. Look for a paper rubbing on its south side. The Yard watcher walks between the upper fold and the lamp. Read the loose names below the clasp before defeating the Binder.",
     "objective": "boss",
     "objective_position": [
       35,
@@ -186,7 +186,7 @@
         "floodgate": {"direction": "east", "length": 4, "ink_pigment": "Blue", "sheltered": true, "light_radius": 4},
         "lines": [
           {"speaker": "narrator", "text": "Blue ink runs along the old indent. Two strips of paper rise at the edges and shelter the road."},
-          {"speaker": "lyra", "text": "Keep low until we clear the bank. Leave the road for anyone coming after us."}
+          {"speaker": "lyra", "text": "Keep low and watch the archer’s rounds. Leave the road for anyone coming after us."}
         ]
       },
       {
@@ -196,6 +196,7 @@
           16
         ],
         "signal_light": true,
+        "signal_contestable": true,
         "signal_range": 6,
         "lines": [
           {
@@ -321,7 +322,8 @@
         ],
         "job": "Ranger",
         "item": "scout_bow",
-        "ai": "sentry"
+        "ai": "sentry",
+        "patrol_route": [[34, 14], [34, 10], [31, 10], [31, 13], [33, 16]]
       },
       {
         "name": "Loose-leaf keeper",

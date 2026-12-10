@@ -114,7 +114,9 @@ static func reflector_preview(game,site: Dictionary) -> Dictionary:
 
 static func contested(game,unit: Dictionary) -> Array:
  if not game.trials.flags.contested_signals or not active(game) or game.phase!="enemy":return []
- if unit.team!="enemy" or unit.weapon=="staff" or unit.get("boss",false) or unit.get("ai","")!="pursue":return []
+ if unit.team!="enemy" or unit.weapon=="staff" or unit.get("boss",false):return []
+ var strategy=unit.get("ai","")
+ if strategy!="pursue" and not (strategy=="sentry" and unit.has("patrol_route")):return []
  if not game.can_act(unit):return []
  return contestable_sites(game.info()).filter(func(site):return signal_lit(game,site))
 
