@@ -22,6 +22,7 @@ const ITEM_TEXTURES={
  "hatchet":preload("res://assets/ui/items/hatchet.svg"),
  "casting_axe":preload("res://assets/ui/items/casting_axe.svg"),
  "great_axe":preload("res://assets/ui/items/great_axe.svg"),
+ "faultline_axe":preload("res://assets/ui/items/faultline_axe.svg"),
  "scout_bow":preload("res://assets/ui/items/scout_bow.svg"),
  "recurve":preload("res://assets/ui/items/recurve.svg"),
  "longbow":preload("res://assets/ui/items/longbow.svg"),

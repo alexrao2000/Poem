@@ -10,6 +10,7 @@ static func partner_shot(game,lead: Dictionary,foe: Dictionary) -> Dictionary:
   if not game.in_weapon_range(helper,distance):distance=game.distance(lead,foe)
   if not game.in_weapon_range(helper,distance):continue
   var form=game.forecast(helper,foe,false,false,false,false,distance,0)
+  if form.has("backfire"):continue
   var hit=int(form.hit)+(game.Skills.LONG_SIGHT_HIT_PENALTY if form.has("long_sight") else 0)
   var damage=maxi(1,int(form.damage)/2);var score=damage*hit
   if score<=best_score:continue

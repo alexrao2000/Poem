@@ -203,6 +203,7 @@ const SETUPS=[
  {"id":"mill_measured_guard","title":"Hold the mill road","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["measured_guard","consecutive","durability","tactical_rewind"],"rules":"The Mill watch is holding his ground. Tem can fire both opening arrows, and the watch can still answer once. Farther south, the Grain cart rider is poised to attack Sable.","steps":"Select Tem and inspect the Mill watch two tiles east. End the player phase with Sable in place to see her hold the road. Toggle Measured guard off to compare both exchanges."},
  {"id":"mill_far_guard","title":"Hold beneath the roof","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["far_guard","durability","tactical_rewind"],"rules":"Bastion Sable is two tiles from both the Roof marksman and the Wheel house guard. Her shield softens either counter if she holds her ground.","steps":"Attack either foe with Sable’s javelin. Recall the phase, move two tiles west, and preview the same foe to see how moving changes their damage."},
  {"id":"mill_vengeance","title":"A cut before the bandage","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["vengeance","durability","tactical_rewind"],"rules":"Mara is at half HP and the wounded Mill watch is one tile east. Ivo can treat her from the road behind her.","steps":"Select Mara and inspect the watch. Recall the phase after attacking, then have Ivo heal Mara and compare her forecast. Aid now makes her safer, but the watch gets a chance to answer."},
+ {"id":"mill_faultline","title":"A crack under the edge","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["durability","tactical_rewind"],"rules":"The Faultline axe can finish the wounded Mill watch in one hit. Mara has 11 HP and a backfire can take 12.","steps":"Select Mara and attack the watch one tile east. Use Phase recall to try the same roll after Ivo treats her. Change the seed to see a different roll."},
  {"id":"mill_cavalry_charge","title":"Three strides on the mill road","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["cavalry_charge","tactical_rewind"],"rules":"Jory and the Mill watch are evenly matched for attack speed. Jory has a straight run of three squares up the mill road.","steps":"Ride three tiles east to (8, 6), then attack the watch directly ahead. Recall the phase and approach his south flank at (9, 7) to compare the same lance without a follow-up."},
  {"id":"mill_interpose","title":"Stand beside Tem","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["interpose","durability","tactical_rewind"],"rules":"The Grain cart rider can reach Tem with his javelin. Sable is one tile south, ready to cover him.","steps":"Select Sable, then Assist an ally and Interpose for Tem. End the player phase to see Sable take the first hit on her shield. Restart the setup and end the phase without posting Sable to compare."},
  {"id":"mill_quick_volley","title":"Before the spear comes back","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["quick_volley","consecutive","durability","tactical_rewind"],"rules":"Tem is wounded. He has time to loose his follow-up arrows before the Mill watch can answer with a spear.","steps":"Select Tem and target the Mill watch two tiles east. If all four arrows land, they finish the watch before the reply. Recall before ending the phase and turn Quick volley off to compare the order."},
@@ -824,7 +825,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.enemies.any(func(enemy):return game.Winch.point(enemy.position) in FAR_GUARD_COMPANY.values()):return false
   if not level.enemies.any(func(enemy):return enemy.name=="Roof marksman" and game.Winch.point(enemy.position)==Vector2i(9,1)):return false
   if not level.enemies.any(func(enemy):return enemy.name=="Wheel house guard" and game.Winch.point(enemy.position)==Vector2i(9,3)):return false
- if id=="mill_vengeance":
+ if id in ["mill_vengeance","mill_faultline"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Mill Gate" or level.deployment<MILL_VENGEANCE.size():return false
   if not MILL_VENGEANCE.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
@@ -1403,12 +1404,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   var level=game.promotion_options(sable).filter(func(path):return path.id=="bastion")[0].min_level
   if sable.level<level:game.award_xp(sable,(int(level)-int(sable.level))*100-int(sable.xp))
   if not game.promote(sable,"bastion") or not game.equip(sable,"javelin"):return false
- if id=="mill_vengeance":
+ if id in ["mill_vengeance","mill_faultline"]:
   game.deployed.assign(MILL_VENGEANCE.keys())
   var mara=game.roster.filter(func(unit):return unit.id=="mara")[0]
   if mara.level<12:game.award_xp(mara,(12-int(mara.level))*100-int(mara.xp))
   var ivo=game.roster.filter(func(unit):return unit.id=="ivo")[0]
-  if not game.equip(ivo,"mend_staff"):return false
+  if not game.equip(ivo,"solace_staff" if id=="mill_faultline" else "mend_staff"):return false
+  if id=="mill_faultline" and not game.equip(mara,"faultline_axe"):return false
  if id=="mill_cavalry_charge":
   game.deployed.assign(MILL_CHARGE.keys())
   var jory=game.roster.filter(func(unit):return unit.id=="recruit_jory")[0]
@@ -2312,13 +2314,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   for unit in game.living("player"):
    var tile=FAR_GUARD_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
   game.rewind.begin_phase(game)
- elif id=="mill_vengeance":
+ elif id in ["mill_vengeance","mill_faultline"]:
   for unit in game.living("player"):
    var tile=MILL_VENGEANCE[unit.id];unit.x=tile.x;unit.y=tile.y
   var mara=game.at(MILL_VENGEANCE.mara)
   var watch=game.at(Vector2i(9,7))
-  mara.hp=int(mara.max_hp)/2
-  watch.hp=mini(watch.max_hp,int(game.forecast(mara,watch,false,false,false,false,-1,0).damage)+4)
+  var faultline=id=="mill_faultline"
+  mara.hp=11 if faultline else int(mara.max_hp)/2
+  watch.hp=mini(watch.max_hp,int(game.forecast(mara,watch,false,false,false,false,-1,0).damage)+(0 if faultline else 4))
   game.rewind.begin_phase(game)
  elif id=="mill_cavalry_charge":
   for unit in game.living("player"):

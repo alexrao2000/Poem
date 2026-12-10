@@ -2313,6 +2313,8 @@ func update_side(presentation_sight=null):
 			var cast_cost=game.casting_cost(item)
 			if cast_cost>0:
 				label_in(side,"Spell cost · %d HP per cast"%cast_cost if selected.hp>cast_cost else "Too weak to cast · needs %d HP"%[cast_cost+1],15,GOLD).name="SpellExertion"
+			if item.has("backfire") and target==null:
+				label_in(side,"%d%% backfire on hit · −%d HP"%[item.backfire,item.backfire_hp],15,GOLD).name="WeaponBackfireRisk"
 		if selected.team=="enemy":
 			var anchor_attack=game.Anchors.bonus(game,selected)
 			if anchor_attack>0:
@@ -5191,6 +5193,27 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if skip_combat:
 			if is_instance_valid(gathering):gathering.queue_free()
 			break
+		if event.has("backfire_target"):
+			var recoil_shot="mounted_recoil" if game.Riding.mounted(unit) else "sword_recoil"
+			director.shot(whom.position,who.position,recoil_shot,false,game.Riding.mounted(unit),.16)
+			play_sfx("guard")
+			who.pose("hit",.12)
+			show_impact(who.socket_position("impact"),event,"",who.global_position)
+			displayed_hp[event.actor]=event.remaining
+			banner.set_health(event.actor,int(event.remaining))
+			caption.show_line("BACKFIRE · LAST WARD" if event.get("last_ward",false) else "BACKFIRE","finish")
+			if not await combat_pause(.30):break
+			if event.remaining<=0:
+				finished_exchange=true
+				if not await combat_wait(who.pose("down",.30)):break
+				var rescuable=game.DeathDoor.downed(unit)
+				if rescuable:caption.show_line(unit.name+" · NEEDS RESCUE","rescue")
+				elif show_casualties and can_show_map_defeat(unit,prior_sight):map_defeat=unit
+				await combat_pause(.37)
+				break
+			caption.hide()
+			if not await combat_wait(who.pose("idle",.19)):break
+			continue
 		if sighted_draw and not await combat_pause(.16):break
 		if event.crit:
 			await critical_cutin(unit,direction<0)
@@ -8769,6 +8792,13 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if not attackers.is_empty():attackers[0]=at_exchange_start(attackers[0],origins)
 		var actor=unit_nodes.get(event.actor);var victim=unit_nodes.get(event.target)
 		var cue_text="GUARD" if event.has("guard_id") else "MISS" if not event.hit else "NO DAMAGE" if event.damage<=0 else ("CRIT " if event.crit else "")+str(int(event.damage))
+		var backfire_target={}
+		if event.has("backfire_target"):
+			for member in game.units:
+				if member.id==event.backfire_target:
+					backfire_target=at_exchange_start(member,origins)
+					break
+			cue_text="Backfire · −%d HP"%event.damage
 		var covering={}
 		var contact_actor=victim
 		if event.has("interpose_cost"):
@@ -8795,12 +8825,14 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		var contact_unit=unit if covering.is_empty() else covering
 		var framing=[unit]+attackers
 		if not covering.is_empty():framing.append(covering)
+		if not backfire_target.is_empty():framing.append(backfire_target)
 		await frame_map_action(framing,map_cue_padding(cue_text))
 		var reaction: Tween
-		if victim!=null and not attackers.is_empty():
+		if victim!=null and not attackers.is_empty() and not event.has("backfire_target"):
 			victim.face_toward(game.pos(attackers[0]),game.pos(unit));map_facings[event.target]=victim.player.facing
 		if actor!=null and not attackers.is_empty():
-			actor.act_toward(game.pos(contact_unit),game.pos(attackers[0]));map_facings[event.actor]=actor.player.facing
+			var aimed_at=contact_unit if backfire_target.is_empty() else backfire_target
+			actor.act_toward(game.pos(aimed_at),game.pos(attackers[0]));map_facings[event.actor]=actor.player.facing
 			await wait_for_map_contact(actor)
 		if victim!=null and not attackers.is_empty() and not event.hit:
 			reaction=victim.evade_from(game.pos(attackers[0]),game.pos(unit))
@@ -8825,7 +8857,9 @@ func map_combat_feedback(events: Array,prior_sight=null):
 			if wounded:victim.fall_wounded(unit.bleed_turns)
 			else:victim.react(event.hit and event.damage>0,int(event.remaining))
 			victim.hp_ratio=clampf(float(event.remaining)/maxf(1,unit.max_hp),0,1);victim.refresh_health()
-			if event.hit and event.damage>0 and not attackers.is_empty():reaction=victim.recoil_from(game.pos(attackers[0]),game.pos(unit),event.crit)
+			if event.hit and event.damage>0 and not attackers.is_empty():
+				var recoil_source=attackers[0] if backfire_target.is_empty() else backfire_target
+				reaction=victim.recoil_from(game.pos(recoil_source),game.pos(unit),event.crit)
 			if event.hit and event.damage>0 and event.remaining<=0 and not wounded:victim.fade_defeat()
 		if event.has("attacker_hp") and actor!=null and not attackers.is_empty():
 			actor.hp_ratio=float(event.attacker_hp)/attackers[0].max_hp;actor.refresh_health()
@@ -8835,7 +8869,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		text_label.add_theme_font_size_override("font_size",28);text_label.add_theme_color_override("font_color",Color("ffe5a1"));text_label.add_theme_color_override("font_outline_color",Color("30353a"));text_label.add_theme_constant_override("outline_size",5)
 		text_label.position=camera.unproject_position(map_position(game.pos(contact_unit))+Vector3.UP*1.1)-Vector2(text_label.get_minimum_size().x*.5,20);text_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		if not event.hit:play_sfx("swing")
-		elif event.get("far_guard",false):play_sfx("guard")
+		elif event.get("far_guard",false) or event.has("backfire_target"):play_sfx("guard")
 		else:play_combat_contact(attackers[0] if not attackers.is_empty() else {},event)
 		var fade=create_tween().set_parallel(true);fade.tween_property(text_label,"position:y",text_label.position.y-24,.24);fade.tween_property(text_label,"modulate:a",0.0,.24)
 		await fade.finished

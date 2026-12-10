@@ -586,6 +586,23 @@
     "description": "Two side prongs trap an axe haft. Reverses the weapon triangle against axes and swords. Two reversal weapons cancel out."
   },
   {
+    "id": "faultline_axe",
+    "name": "Faultline axe",
+    "kind": "axe",
+    "might": 13,
+    "hit": -15,
+    "crit": 0,
+    "weight": 3,
+    "min_range": 1,
+    "max_range": 1,
+    "unlock": 22,
+    "heal": 0,
+    "uses": 12,
+    "backfire": 20,
+    "backfire_hp": 12,
+    "description": "When a strike would hit a combatant, the cracked edge has a 20% chance to deal 12 damage to its wielder instead. Too unstable for support strikes."
+  },
+  {
     "id": "bearded_axe",
     "name": "Bearded axe",
     "kind": "axe",

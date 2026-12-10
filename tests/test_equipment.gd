@@ -1,6 +1,8 @@
 extends SceneTree
 const Shutdown=preload("helpers/game_shutdown.gd")
 const Rules=preload("res://scripts/rules.gd")
+const Draft=preload("res://scripts/campaign_draft.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Icons=preload("res://scripts/weapon_icons.gd")
 const Comparison=preload("res://scripts/equipment_comparison.gd")
@@ -50,9 +52,48 @@ func compare_staves():
   patient.x=2+example[1].back()
   assert(game.heal(warden,patient) and patient.hp==mini(patient.max_hp,1+example[2]))
 
+func check_faultline():
+ var draft=Draft.new();draft.load_roads_between_template()
+ var game=Rules.new(draft.compile().content)
+ assert(Debug.start(game,"mill_faultline",Rules.DEFAULT_COMBAT_SEED))
+ var opening=game.export_code("battle")
+ var west=Vector2i(8,7);var east=Vector2i(9,7)
+ var mara=game.at(west);var watch=game.at(east)
+ var forecast=game.forecast(mara,watch)
+ assert(forecast.backfire==20 and forecast.backfire_hp==12 and forecast.damage==watch.hp)
+ var before=watch.hp
+ var events=game.combat(mara,watch)
+ assert(events.size()==1 and events[0].backfire_target==watch.id and events[0].target==mara.id)
+ assert(events[0].damage==11 and not events[0].crit and watch.hp==before)
+ assert(game.DeathDoor.downed(mara) and game.Wear.remaining(game,mara,game.item_for(mara))==11)
+ assert(game.rewind.use(game))
+ mara=game.at(west)
+ assert(mara.hp==11 and game.Wear.remaining(game,mara,game.item_for(mara))==12)
+ assert(game.import_code(opening)=="battle")
+ mara=game.at(west);watch=game.at(east)
+ assert(game.heal(game.at(Vector2i(7,7)),mara))
+ var healed=mara.hp
+ events=game.combat(mara,watch)
+ assert(events[0].remaining==healed-12 and events[0].backfire_target==watch.id)
+ assert(events.size()>1 and events[1].actor==watch.id and mara.hp>0)
+ assert(game.import_code(opening)=="battle")
+ mara=game.at(west);watch=game.at(east)
+ game.rng.seed=1
+ events=game.combat(mara,watch)
+ assert(events.size()==1 and events[0].target==watch.id and watch.hp==0 and mara.hp==11 and game.Wear.remaining(game,mara,game.item_for(mara))==11)
+ assert(game.import_code(opening)=="battle")
+ mara=game.at(west);watch=game.at(east)
+ game.permadeath=true;game.death_door=false
+ game.trials.flags.death_legacies=true
+ events=game.combat(mara,watch)
+ assert(events[0].casualty_effects.legacy_credit and game.roster.any(func(unit):return unit.id==mara.id and unit.get("fallen",false)))
+ assert(game.import_code(game.export_code("battle"))=="battle")
+ print("PASS: Faultline axe puts damage on the wielder, preserves the target, spends wear, allows counters after a survived backfire, and uses ordinary rescue, recall and permadeath")
+
 func run():
  compare_catalog()
  compare_staves()
+ check_faultline()
  var g=Rules.new();var sword=g.roster[0];var bow=g.roster[2]
  assert(g.item_for(sword).might==3 and g.attack_speed(sword)==sword.speed,"Defaults retain original combat values")
  assert(not g.equip(sword,"longbow"),"Cannot equip another weapon class")

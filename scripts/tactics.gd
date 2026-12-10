@@ -142,7 +142,7 @@ func _pursuit(game,unit: Dictionary,foes: Array,free: Array,options: Dictionary,
  return {"position":destination,"cost":nearest}
 
 static func expected_damage(form: Dictionary) -> float:
- var p=form.hit*.01
+ var p=form.hit*.01*(1.0-form.get("backfire",0)*.01)
  var count=int(form.hit_count)
  var hits=p*count
  if form.first_guard:hits-=1-pow(1-p,count)
@@ -163,18 +163,23 @@ func exchange_value(game,attacker: Dictionary,defender: Dictionary,forecast: Dic
   risk=expected_damage(counter)
   var opening_risk=0.0
   if forecast.get("first_draw",false) and not counter.first_guard:
-   var chance=game.weapon_hit_probability(int(counter.hit))
+   var chance=game.weapon_hit_probability(int(counter.hit))*(1.0-counter.get("backfire",0)*.01)
    opening_risk=counter.damage*chance
    var available_hp=attacker.hp-forecast.art_cost-forecast.get("cast_cost",0)
    if counter.damage>=available_hp:expected*=1.0-chance
    elif counter.damage*3>=available_hp:expected*=1.0-chance*counter.crit*.01
   if forecast.break_on_hit:
-   var chance=forecast.hit*.01
+   var chance=forecast.hit*.01*(1.0-forecast.get("backfire",0)*.01)
    var no_break=pow(1-chance,forecast.opening_hits)
    if forecast.first_guard:no_break+=forecast.opening_hits*chance*pow(1-chance,forecast.opening_hits-1)
    risk=opening_risk+maxf(0.0,risk-opening_risk)*no_break
  var useful_damage=minf(expected,defender.hp) if attacker.get("boss",false) and game.trials.flags.commander_arts else expected
  var cost=forecast.art_cost+forecast.get("cast_cost",0)*forecast.hit_count
+ if forecast.has("backfire"):
+  var backfire=game.weapon_hit_probability(int(forecast.hit))*forecast.backfire*.01
+  cost+=forecast.backfire_hp*backfire*forecast.hit_count
+  if forecast.backfire_hp>=attacker.hp-forecast.art_cost:
+   cost+=50.0*(1.0-pow(1.0-backfire,forecast.hit_count))
  var value=useful_damage*3-risk*.8-cost
  var ward_holds=forecast.get("last_ward",false) and forecast.hit_count+int(forecast.has("support"))==1
  if expected>=defender.hp and not ward_holds:value+=30

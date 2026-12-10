@@ -1157,6 +1157,9 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if terrain_stats.avoid==0 and Skills.known(self,b,"light_step"):skill_hit-=10
 	var form={"art_cost":cost,"opening_hits":opening,"followup_hits":followup,"hit_count":opening+followup,"first_guard":guard_ready,"break_on_hit":trials.flags.weapon_break and advantage>0 and (not guard_ready or opening>1),"triangle":advantage,"elevation":elevation,"effective":effective>1,"damage":damage,"hit":clampi(85+skill_hit+elevation*RIDGE_HIT+int(art.get("hit",0))+(attack_speed(a)-attack_speed(b))*2+int(item.hit)+Workshop.accuracy(self,a)+promotion_bonus(a,"hit")+(support_attack-support_defense)*5+advantage*15-terrain_stats.avoid,25,100),"crit":clampi(wrath+int(art.get("crit",0))+int(a.speed)/2+int(item.crit)+promotion_bonus(a,"crit"),0,50),"double":followup>0,"counter":can_attack(b,a,discord)}
 	if cast_cost>0:form.cast_cost=cast_cost
+	if item.has("backfire"):
+		form.backfire=int(item.backfire)
+		form.backfire_hp=int(item.backfire_hp)
 	if not covering.is_empty():form.interpose={"name":covering.name,"cost":FieldGuard.cost(covering)}
 	if magic_edge:form.edge_spell=edge_spell
 	if far_guard:form.far_guard=true
@@ -1209,13 +1212,17 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 	var f=forecast(a,b,false,false,false,false,-1,vengeance) if opening.is_empty() else opening
 	a.hp-=cast_cost
 	var hit = roll_weapon_hit(int(f.hit))
-	var crit = hit and rng.randi_range(0,99)<f.crit
-	var damage = mini(int(b.hp),int(f.damage)*(3 if crit else 1)) if hit else 0
-	var guard=Pair.ready_guard(self,b) if hit else null
+	var backfired=hit and f.has("backfire") and rng.randi_range(0,99)<f.backfire
+	var intended_target=b.id
+	if backfired:b=a
+	var crit = hit and not backfired and rng.randi_range(0,99)<f.crit
+	var power=int(f.backfire_hp) if backfired else int(f.damage)*(3 if crit else 1)
+	var damage = mini(int(b.hp),power) if hit else 0
+	var guard=Pair.ready_guard(self,b) if hit and not backfired else null
 	var guard_cost=0
 	if guard!=null:
 		damage=0;crit=false;Pair.spend_guard(guard)
-	elif damage>0:
+	elif damage>0 and not backfired:
 		var knight=FieldGuard.against(self,a,b)
 		if not knight.is_empty():
 			guard=knight;guard_cost=FieldGuard.cost(knight)
@@ -1225,18 +1232,19 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 	if ward:
 		damage=int(b.hp)-1;b.last_ward_spent=true
 	b.hp -= damage
-	var poisoned=damage>0 and b.hp>0 and Conditions.applies_venom(self,item_for(a),b)
+	var poisoned=damage>0 and not backfired and b.hp>0 and Conditions.applies_venom(self,item_for(a),b)
 	if poisoned:b.venom_turns=Conditions.VENOM_PHASES
 	Wear.spend(self,a);Workshop.practice(self,a);Fatigue.exert(self,a,1)
 	var restored=mini(int(a.max_hp-a.hp),damage/2) if Skills.known(self,a,"sol") and crit else 0
 	a.hp+=restored
 	if b.hp<=0:DeathDoor.fall(self,b)
 	var event={"actor":a.id,"target":b.id,"damage":damage,"crit":crit,"hit":hit,"remaining":b.hp}
+	if backfired:event.backfire_target=intended_target
 	if f.has("edge_spell"):event.edge_spell=f.edge_spell
 	if f.has("long_sight"):event.long_sight=f.long_sight
 	if ward:event.last_ward=true
-	if damage>0 and f.get("far_guard",false):event.far_guard=true
-	if damage>0 and f.has("vengeance"):event.vengeance=f.vengeance
+	if damage>0 and not backfired and f.get("far_guard",false):event.far_guard=true
+	if damage>0 and not backfired and f.has("vengeance"):event.vengeance=f.vengeance
 	if poisoned:event.venom=true
 	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name
 	if guard_cost>0:event.interpose_cost=guard_cost;event.guard_hp=guard.hp
@@ -1276,7 +1284,7 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 		if use_art:
 			hit.combat_art=art.name;hit.art_cost=f.art_cost
 		result.append(hit)
-		if f.break_on_hit and not broken and hit.damage>0 and b.hp>0:
+		if f.break_on_hit and not broken and hit.target==b.id and hit.damage>0 and b.hp>0:
 			hit.weapon_break=true;broken=true
 	if f.has("support") and b.hp>0 and a.hp>0 and (not first_draw or result.size()>1):result.append(SupportStrikes.resolve(self,f.support,b))
 	var quick=f.get("quick_volley",false)
@@ -1286,7 +1294,7 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 		if not quick:result.append_array(resolve_followups(a,b,f.followup_hits,discord,false,vengeance))
 		var defensive_followup=exchange_forecast[b.id].get("stand_fast",false) or (not f.double and attack_speed(b)-attack_speed(a)-int(f.get("charge_speed",0))>=4)
 		if not broken and not f.has("measured_guard") and defensive_followup and can_attack(b,a,discord):result.append(strike(b,a))
-	if f.get("exposes_guard",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.damage>0):
+	if f.get("exposes_guard",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.target==b.id and event.damage>0):
 		b.exposed=true
 		result[-1].exposed_name=b.name
 	a.acted = true

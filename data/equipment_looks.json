@@ -329,6 +329,14 @@
     "grip": "344b48",
     "accent": "c89f61"
   },
+  "faultline_axe": {
+    "kind": "axe",
+    "shape": "bearded",
+    "width": 1.17,
+    "steel": "6f7980",
+    "grip": "593d37",
+    "accent": "bd684f"
+  },
   "bearded_axe": {
     "kind": "axe",
     "shape": "bearded",

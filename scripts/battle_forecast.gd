@@ -245,6 +245,11 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
    if note_text==rules.class_name_for(unit):note_text="Magic edge · tests RES";note_color=Color("375f4b")
    var explanation="At two tiles the edge tests resistance, loses 2 might and 12 hit, and ignores the weapon triangle."
    card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
+  if available and result.has("backfire"):
+   note_text="Backfire %d%% · −%d HP"%[result.backfire,result.backfire_hp]
+   note_color=Color("8d4942")
+   var explanation="Each hit can turn back on the wielder and cost %d HP. The opponent takes no damage on a backfire."%result.backfire_hp
+   card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   var command_hint=""
   if available and result.has("command_hit"):
    command_hint="Command range adds %d Hit before caps."%result.command_hit
@@ -279,12 +284,18 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
  if strike_order.visible:
   var fallen=strike_order.ordinary_hit_fall(a,b,attack,counter)
   for record in records:
-   if record.unit==fallen:
-    var notice="Falls if hits land"
-    match rules.forecast_fall(a if a.id==fallen else b):
-     &"defeat":notice="Defeat if hits land"
-     &"downed":notice="Downed if hits land"
-     &"permanent":notice="Lost if hits land"
+   var lead=record.unit==a.id
+   var fighter=a if lead else b
+   var strike=attack if lead else counter
+   var fatal_backfire=(lead or attack.counter) and strike.get("backfire_hp",0)>=fighter.hp-int(strike.art_cost) and not rules.Skills.last_ward_ready(rules,fighter)
+   if record.unit==fallen or fatal_backfire:
+    var suffix=" on backfire" if fatal_backfire else " if hits land"
+    var consequence="Falls"
+    match rules.forecast_fall(fighter):
+     &"defeat":consequence="Defeat"
+     &"downed":consequence="Downed"
+     &"permanent":consequence="Lost"
+    var notice=consequence+suffix
     record.fall=label(record.card,notice,14,Color("8b3a40"))
     record.fall.name="FallForecast"
     record.fall.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT

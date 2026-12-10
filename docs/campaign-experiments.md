@@ -821,6 +821,12 @@ With **Spell exertion** enabled, the Gale folio costs 1 HP per cast, Ember costs
 
 The attack forecast shows the price and how many strikes the caster can afford at current HP. Damage before a counter or follow-up can prevent it. **Draw the Ember** adds its 4 HP cost to the equipped folio’s price. In **The cost of thunder** in Debug, Tarin has enough HP for one spell. Have Ivo heal him first to see a second cast in the same forecast.
 
+## Faultline axe
+
+The Faultline axe becomes available at Mill Gate. Each strike that would hit a combatant has a 20% chance to turn back and deal up to 12 HP to the wielder. A backfire spends one weapon use with durability enabled. If both fighters are still standing, counters and follow-ups go ahead. The forecast flags backfire and the risk of a fall. The axe is too unstable for covering strikes from an adjacent ally.
+
+Try **A crack under the edge** in Debug. Mara starts with 11 HP and can fell the Mill watch in one clean hit. With seed 472019, the first strike puts her at death’s door. Recall the phase and heal her with Ivo to survive the same backfire. With seed 1, the axe holds and the watch falls. The experiment draws on Fire Emblem’s Devil Axe. [Devil Axe mechanics](https://fireemblemwiki.org/wiki/Devil_Axe)
+
 ## Escort civilians
 
 At the Drowned Archive, select a standing ally within one tile of Kes and choose **Guide to the lamp room**. The command spends the ally’s action. Kes takes the baby one square south at the end of the enemy phase if the way is clear. Keeping the original route to the bindery lets him dry the letters that reveal the north saddle for the finale. The Council opening remembers either safe arrival. Try **One door for Kes** in Debug.
