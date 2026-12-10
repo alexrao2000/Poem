@@ -311,6 +311,25 @@ func verify_tailrace(draft,edition: Dictionary):
  wet.story_seen.erase(receipt)
  assert(wet.terrain(north)=="~")
  wet.story_seen.append(receipt)
+ var open_state=wet.save_data("battle").duplicate(true)
+ var landings=wet.Flood.forecast_landings(wet).map(func(move):return {"id":move.unit.id,"from":move.from,"to":move.to})
+ assert(wet.save_data("battle")==open_state)
+ assert(landings==[
+  {"id":"sera","from":Vector2i(27,15),"to":Vector2i(28,15)},
+  {"id":"bram","from":Vector2i(24,15),"to":Vector2i(25,15)},
+ ])
+ var scout_sight={Vector2i(24,15):true,Vector2i(27,15):true,Vector2i(28,15):true}
+ var visible=wet.Flood.drift_plan(wet,wet.Flood.points(level.flood),Vector2i.RIGHT,scout_sight)
+ assert(visible.size()==1 and visible[0].unit.id=="sera")
+ var queue=Rules.new(edition.content)
+ assert(queue.restore_save(open_state)=="battle")
+ queue.FieldAssists.place(queue,queue.at(Vector2i(27,15)),Vector2i(25,15))
+ var adjacent=queue.Flood.forecast_landings(queue)
+ assert(adjacent.size()==2 and adjacent[0].to==Vector2i(26,15) and adjacent[1].to==Vector2i(25,15))
+ var flyer=queue.at(Vector2i(27,16))
+ flyer.airborne=true
+ queue.FieldAssists.place(queue,flyer,Vector2i(26,15))
+ assert(queue.Flood.forecast_landings(queue).is_empty())
  for lane in [15,22,-1]:
   var route=level.duplicate(true)
   for y in route.map.size():
@@ -329,6 +348,7 @@ func verify_tailrace(draft,edition: Dictionary):
  assert(dry.wait_unit(meret) and dry.complete_site_scene(brake).diverted)
  landscape.CharterLandscape.refresh_brake(map,dry)
  assert(is_equal_approx(handle.rotation.z,-.75) and not dry.Flood.active(dry))
+ assert(dry.Flood.forecast_landings(dry).is_empty())
  var sera=dry.at(Vector2i(27,15))
  var lookout=dry.at(Vector2i(30,15))
  var arena=Node3D.new();root.add_child(arena)
@@ -344,10 +364,7 @@ func verify_tailrace(draft,edition: Dictionary):
  for game in [wet,resumed]:
   game.begin_enemy_phase();game.next_player_turn()
  assert(wet.last_surge.losses=={"bram":8,"sera":8} and wet.at(Vector2i(25,15)).hp==bram_hp-8)
- assert(wet.last_surge.shifts==[
-  {"id":"sera","from":Vector2i(27,15),"to":Vector2i(28,15)},
-  {"id":"bram","from":Vector2i(24,15),"to":Vector2i(25,15)},
- ])
+ assert(wet.last_surge.shifts==landings)
  var swept=Rules.new(edition.content)
  assert(swept.import_code(wet.export_code("battle"))=="battle" and swept.at(Vector2i(28,15)).id=="sera")
  assert(swept.at(Vector2i(25,15)).id=="bram" and swept.last_surge.is_empty())

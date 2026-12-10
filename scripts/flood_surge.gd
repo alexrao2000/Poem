@@ -90,7 +90,7 @@ static func risk(game,unit: Dictionary) -> Dictionary:
    costs[tile]=cost+(1.4 if drift else 0.0)
  return costs
 
-static func drift(game,tiles: Array[Vector2i],step: Vector2i) -> Array:
+static func drift_plan(game,tiles: Array[Vector2i],step: Vector2i,visible=null) -> Array:
  if step==Vector2i.ZERO:return []
  var counts={}
  var candidates=[]
@@ -99,10 +99,12 @@ static func drift(game,tiles: Array[Vector2i],step: Vector2i) -> Array:
  for unit in game.units:
   if not unit.get("carried_by","").is_empty() or (unit.hp<=0 and not game.DeathDoor.downed(unit)):continue
   var spot: Vector2i=game.pos(unit)
+  if visible!=null and not visible.has(spot):continue
   counts[spot]=counts.get(spot,0)+1
   if wet.has(spot) and can_drift(game,unit):candidates.append(unit)
  for escort in game.Civilians.outside_shelter(game):
   var spot=game.Civilians.position(game,escort)
+  if visible!=null and not visible.has(spot):continue
   counts[spot]=counts.get(spot,0)+1
  # A clear landing opens space for the upstream fighter. Each move is
  # based on the initial occupants, so no fighter drifts twice.
@@ -114,12 +116,27 @@ static func drift(game,tiles: Array[Vector2i],step: Vector2i) -> Array:
  for fighter in candidates:
   var origin: Vector2i=game.pos(fighter)
   var landing=origin+step
+  if visible!=null and not visible.has(landing):continue
   if counts.get(landing,0)>0 or game.travel_cost(fighter,game.terrain(landing))<=0:continue
   counts[origin]-=1
   counts[landing]=1
-  fighter.x=landing.x;fighter.y=landing.y
+  shifts.append({"unit":fighter,"from":origin,"to":landing})
+ return shifts
+
+static func forecast_landings(game) -> Array:
+ if not imminent(game):return []
+ var step=current(game.info())
+ if step==Vector2i.ZERO:return []
+ var visible=game.Fog.sight(game) if game.Fog.active(game) else null
+ return drift_plan(game,points(game.info().flood),step,visible).filter(func(shift):return shift.unit.team=="player")
+
+static func drift(game,tiles: Array[Vector2i],step: Vector2i) -> Array:
+ var shifts=[]
+ for move in drift_plan(game,tiles,step):
+  var fighter=move.unit
+  fighter.x=move.to.x;fighter.y=move.to.y
   game.DeathDoor.synchronize(game,fighter)
-  shifts.append({"id":fighter.id,"from":origin,"to":landing})
+  shifts.append({"id":fighter.id,"from":move.from,"to":move.to})
  return shifts
 
 static func apply(game) -> Dictionary:

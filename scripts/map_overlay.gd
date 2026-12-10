@@ -97,17 +97,25 @@ static func staff_threats(parent: Node3D,points: Array,elevation: Callable):
  return finish(parent,surface,"StaffThreatRange")
 
 static func drive_landing(parent: Node3D,origin: Vector2i,landing: Vector2i,elevation: Callable):
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ landing_mark(surface,origin,landing,float(elevation.call(landing))+.093,Color("783d24"),Color("ffe19b"),Color("673b20"))
+ return finish(parent,surface,"DriveBackLanding")
+
+static func current_landings(parent: Node3D,shifts: Array,elevation: Callable):
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for move in shifts:
+  landing_mark(surface,move.from,move.to,float(elevation.call(move.to))+.103,Color("173e4b"),Color("a6f7e5"),Color("173e4b"))
+ return finish(parent,surface,"CurrentLandings")
+
+static func landing_mark(surface: SurfaceTool,origin: Vector2i,landing: Vector2i,height: float,border: Color,fill: Color,ink_color: Color):
  var direction=Vector2(landing-origin)
  var center=Vector2(landing)
  var head=center+direction*.09
  var tail=center-direction*.32
- var height=float(elevation.call(landing))+.093
- var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
- rectangle(surface,center,Vector2.ONE*.46,height,Color("783d24"))
- rectangle(surface,center,Vector2.ONE*.39,height+.001,Color("ffe19b"))
- ribbon(surface,Vector3(tail.x,height,tail.y),Vector3(head.x,height,head.y),.094,.003,Color("673b20"))
- arrow(surface,head,direction,.225,height+.004,Color("673b20"))
- return finish(parent,surface,"DriveBackLanding")
+ rectangle(surface,center,Vector2.ONE*.46,height,border)
+ rectangle(surface,center,Vector2.ONE*.39,height+.001,fill)
+ ribbon(surface,Vector3(tail.x,height,tail.y),Vector3(head.x,height,head.y),.094,.003,ink_color)
+ arrow(surface,head,direction,.225,height+.004,ink_color)
 
 static func ferry_route(parent: Node3D,origin: Vector2i,destination: Vector2i):
  var course=Vector2(destination-origin).normalized()

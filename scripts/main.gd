@@ -2874,7 +2874,18 @@ func update_side(presentation_sight=null):
 		warning.tooltip_text=game.Flood.forecast(game)+". Locate the marked tiles. Exposed fighters lose up to %d HP."%hazard.damage
 		var current=hazard.get("current","")
 		if not current.is_empty():
-			warning.tooltip_text+=" A clear landing lets the water carry a grounded fighter one tile %s."%current
+			warning.tooltip_text+="\nThe current can carry grounded fighters one tile %s."%current
+			var landings=game.Flood.forecast_landings(game) if not busy and game.phase=="player" else []
+			if not landings.is_empty():
+				var reports=landings.map(func(move):return "%s to (%d, %d)"%[move.unit.name,move.to.x,move.to.y])
+				warning.tooltip_text+="\nIf positions hold\n"+"\n".join(reports)
+				bind_map_command_preview(warning,func(visible: bool):
+					if not is_instance_valid(markers):return
+					var preview=markers.get_node_or_null("CurrentLandings")
+					if visible and preview==null:MapOverlay.current_landings(markers,landings,map_height)
+					elif not visible and preview!=null:
+						markers.remove_child(preview)
+						preview.queue_free())
 		var stop=game.Flood.stop_position(game.info())
 		if selected==null and stop.x>=0 and game.Fog.known(game,stop):
 			button_in(side,"Locate "+game.Flood.stop_scene(game.info()).capitalize(),focus_map_point.bind(stop),busy).name="LocateFloodControl"
