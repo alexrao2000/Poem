@@ -998,6 +998,20 @@ func verify_charter_mirror():
   var wide_size=app.camera.size
   app.click_tile(game.pos(caster))
   app.side.get_node("OpenMirrorStaff").pressed.emit()
+  var prepared: Node3D
+  if mode!="skip":
+   for frame in 15:await process_frame
+   prepared=app.forecast_fighters.get(caster.id)
+   assert((prepared is Imported)==(mode!="map"))
+  if mode=="meret":
+   var canceled=prepared
+   app.cancel_scout_staff()
+   assert(app.forecast_fighters.is_empty() and canceled.is_queued_for_deletion())
+   assert(game.field_decoy==game.Decoy.EMPTY and not caster.acted)
+   app.side.get_node("OpenMirrorStaff").pressed.emit()
+   for frame in 15:await process_frame
+   prepared=app.forecast_fighters.get(caster.id)
+   assert(not is_instance_valid(canceled) and prepared is Imported)
   app.click_tile(tile);app.side.get_node("ConfirmMirrorStaff").pressed.emit()
   var saved=Rules.new(canon.content)
   assert(saved.load_game(app.save_path)=="battle" and saved.field_decoy==tile)
@@ -1010,6 +1024,7 @@ func verify_charter_mirror():
    if app.stage.has_node("MirrorStaffFlash/StaffInvocation"):
     var actors=app.stage.get_children().filter(func(node):return node is Imported)
     assert(actors.size()==1 and actors[0].poses.cast.clip==StaffMotion.MIRROR)
+    if is_instance_valid(prepared):assert(actors[0]==prepared)
     assert(not app.pieces.has_node("MirrorDecoy"))
     cast_seen=true
     if mode=="skip":app.skip_combat=true

@@ -2365,7 +2365,7 @@ func update_side(presentation_sight=null):
 			for unit in [selected,target]:
 				var face=portraits.get_forecast_portrait(unit);faces.append(face if face!=null else map_catalog.preview_sprite(unit))
 			forecast_panel=BattleForecast.new();forecast_panel.configure(ui,game,selected,target,faces,attack_with_art,attack_with_encircle)
-			prepare_forecast_fighters(selected,target)
+			if can_show_exchange(selected,target):prepare_forecast_fighters([selected,target])
 			forecast_panel.resized.connect(resize_map_home)
 			var target_id=target.id
 			forecast_panel.track_target(func():
@@ -2460,6 +2460,7 @@ func update_side(presentation_sight=null):
 				label_in(side,detail,17,GOLD).name="LanternPreview"
 				InterfaceSkin.primary(button_in(side,"Confirm light",cast_aimed_staff,busy or not valid)).name="ConfirmLanternStaff"
 			button_in(side,"Cancel folding" if folding_runner else "Cancel invocation",cancel_scout_staff,busy)
+			if not folding_runner and can_show_aimed_staff(selected):prepare_forecast_fighters([selected])
 		elif drop_mode:
 			label_in(side,"Choose a gold tile for "+staff_recipient.name+"." if not staff_recipient.is_empty() else "Choose an adjacent gold tile to put your ally down.",17,GOLD)
 			if not staff_recipient.is_empty() and game.StaffArts.name_for(game,selected)==game.StaffArts.TETHER_ART:
@@ -3375,6 +3376,7 @@ func pick_map_unit(point: Vector2):
 	return picked
 
 func cancel_selection():
+	clear_forecast_fighters()
 	staff_recipient={};drop_mode=false
 	scout_targets.clear();folding_runner=false
 	var moved_back=selected!=null and origin!=null and game.undo_move(selected)
@@ -4236,10 +4238,7 @@ func player_attack():
 	var enemy_issued_orders=game.Command.leads(game,b)
 	var use_lunge=attack_with_lunge
 	var old_sight=game.Fog.sight(game) if use_lunge and game.Fog.active(game) else null
-	var prepared={}
-	if forecast_match==[a,b]:
-		prepared=forecast_fighters
-		forecast_fighters={}
+	var prepared=take_forecast_fighters([a,b])
 	busy=true
 	target=null;attack_with_art=false
 	update_side()
@@ -4687,11 +4686,10 @@ func model_identity(unit: Dictionary) -> Dictionary:
 	if unit.has("parley_id"):visual.team="player"
 	return visual
 
-func prepare_forecast_fighters(attacker: Dictionary,defender: Dictionary):
-	if busy or not can_show_exchange(attacker,defender):return
-	if forecast_match==[attacker,defender]:return
+func prepare_forecast_fighters(units: Array):
+	if busy or forecast_match==units:return
 	clear_forecast_fighters()
-	forecast_match=[attacker.duplicate(true),defender.duplicate(true)]
+	forecast_match=units.duplicate(true)
 	var preparation=forecast_preparation
 	# Let the forecast draw first. A short delay filters out quick target changes.
 	await get_tree().create_timer(.16).timeout
@@ -4706,6 +4704,14 @@ func clear_forecast_fighters():
 	forecast_preparation+=1
 	forecast_match=[]
 	release_prepared_fighters(forecast_fighters)
+
+func take_forecast_fighters(units: Array) -> Dictionary:
+	var prepared={}
+	if forecast_match==units:
+		prepared=forecast_fighters
+		forecast_fighters={}
+	clear_forecast_fighters()
+	return prepared
 
 func release_prepared_fighters(prepared: Dictionary):
 	for fighter in prepared.values():
@@ -4899,7 +4905,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	scenery.transfer_environment_motion(world,stage,arena_context.environment)
 	world.hide();pieces.hide();markers.hide()
 	if not solo_art.is_empty():
-		await present_solo_invocation(a,arena_context,veil,solo_art)
+		await present_solo_invocation(a,arena_context,veil,solo_art,prepared)
 		await suspend_combat_arena(veil,arena_context,old_lighting,[])
 		var departure={b.id:game.pos(b)} if staff_transfer and not skip_combat else {}
 		if staff_transfer and prior_sight!=null and not skip_combat:markers.show()
@@ -5385,8 +5391,9 @@ func suspend_combat_arena(veil,arena_context: Dictionary,old_lighting: Dictionar
 	restore_lighting(old_lighting)
 	veil.set_horizon(old_lighting.horizon)
 
-func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,art: String):
-	var actor=make_fighter(caster,Vector3(35,0,0))
+func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,art: String,prepared: Dictionary):
+	var actor=place_combat_fighter(caster,Vector3(35,0,0),prepared)
+	release_prepared_fighters(prepared)
 	actor.rotation.y=PI-.14
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor],true)
 	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor],arena_context.field_setting)
@@ -7903,6 +7910,9 @@ func aim_field_staff(targets: Dictionary,fold=false):
 func cancel_scout_staff():
 	scout_targets.clear();folding_runner=false;show_battle()
 
+func can_show_aimed_staff(caster: Dictionary) -> bool:
+	return can_show_exchange(caster,caster) and ImportedFighter.CharterStaff.GESTURES.has(CharterArt.identity(caster)) and debug_warden in selected_model_builders()
+
 func cast_aimed_staff():
 	if busy or selected==null or not scout_targets.has(cursor_tile) or not action_save_ready():return
 	if folding_runner:
@@ -7913,16 +7923,20 @@ func cast_aimed_staff():
 	var mirror=art==game.StaffArts.MIRROR_ART
 	var before_sight=game.Fog.sight(game)
 	var before=game.progress_snapshot();var bonds=game.supports.state.duplicate(true)
+	var prepared=take_forecast_fighters([caster])
 	var changed=game.Decoy.raise(game,caster,tile) if mirror else game.StaffArts.kindle(game,caster,tile)
-	if not changed:return
+	if not changed:
+		release_prepared_fighters(prepared);return
 	busy=true;skip_combat=false;scout_targets.clear();cursor_visible=false
-	if not checkpoint_action("staff_raise_decoy" if mirror else "staff_kindle_light"):return
+	if not checkpoint_action("staff_raise_decoy" if mirror else "staff_kindle_light"):
+		release_prepared_fighters(prepared);return
 	for overlay_name in ["LanternTargets","LanternPreviewArea","MapCursor"]:
 		var overlay=markers.get_node_or_null(overlay_name)
 		if overlay!=null:overlay.hide()
 	update_side(before_sight)
-	var close_up=ImportedFighter.CharterStaff.GESTURES.has(CharterArt.identity(caster)) and debug_warden in selected_model_builders() and can_show_exchange(caster,caster)
-	if close_up:await cinematic(caster,caster,[{"solo_staff":art}],{},{},false,before_sight)
+	var close_up=can_show_aimed_staff(caster)
+	if close_up:await cinematic(caster,caster,[{"solo_staff":art}],{},{},false,before_sight,prepared)
+	else:release_prepared_fighters(prepared)
 	var wide_view={}
 	if not skip_combat:
 		if mirror and close_up:
