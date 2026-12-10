@@ -2095,7 +2095,7 @@ static func point_valid(value) -> bool:
 func supply_post_problem(level: Dictionary,site: Dictionary) -> String:
  var post=site.supply_post
  var spot=Rules.SupplyPosts.point(site)
- if level.presentation=="valley_table" or not walkable(level,site.position) or not route_from_deployment(level,spot):return "Connect the supply post to the deployment area on a battlefield map."
+ if not walkable(level,site.position) or not route_from_deployment(level,spot):return "Connect the supply post to the deployment area."
  if ["chest","escort","siege","barrier","reading","floodgate","opens_tile","signal_light","recruit","stop_reserve","shared_order","route_key"].any(func(kind):return site.has(kind)):
   return "Give the supply post its own tile scene."
  if level.site_scenes.any(func(other):return other.id!=site.id and Rules.SupplyPosts.point(other)==spot):return "Give the supply post its own tile."

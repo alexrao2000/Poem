@@ -1632,6 +1632,9 @@ func layout_data() -> Array:
 		result.append({"opening_hazard":info().opening_hazard,"schedule":info().flood})
 	var escort_ferries=Ferries.escort_sites(info())
 	if not escort_ferries.is_empty():result.append({"escort_ferries":escort_ferries})
+	if info().get("presentation","")=="valley_table":
+		var posts=SupplyPosts.sites(info())
+		if not posts.is_empty():result.append({"supply_posts":posts.map(func(site):return [site.id,site.position,site.supply_post.raider,site.supply_post.turn])})
 	return result
 
 func layout_signature() -> String:

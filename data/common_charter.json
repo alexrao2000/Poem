@@ -2960,6 +2960,16 @@
         "reveal_position": [6, 19],
         "site_scenes": [
           {
+            "id": "abbey_medicine",
+            "position": [18, 7],
+            "refill_tonics": true,
+            "supply_post": {"name": "Abbey medicine", "raider": "North signal company", "turn": 3},
+            "lines": [
+              {"speaker": "narrator", "text": "Behind the abbey wall, the night nurse has stacked her bottles in a crate lined with a school slate. The children’s sums are still on it. She checks {visitor}’s bag and sets the crate aside for the runners."},
+              {"speaker": "recruit_meret", "text": "When you bring the wounded, ask how much they have taken. Some were given a dose at the ferry before they could tell us their names.", "when_absent": [{"speaker": "narrator", "text": "The nurse asks the runners to write down every dose. Some of the wounded were treated at the ferry before anyone learned their names."}]}
+            ]
+          },
+          {
             "id": "terrace_bell",
             "position": [39, 12],
             "stop_reserve": "Terrace levy",
@@ -3039,6 +3049,14 @@
         {"at": "opening", "chapter": "archive", "event": "@raid_counterproof_box", "seen": true, "reserve_route": {"name": "East terrace outriders", "position": [31, 21]}, "lines": [
           {"speaker": "narrator", "text": "The wheelwright waits in her boat beside the blank on the survey. She cannot see the stepping stones through the next tide. The charter companies have to carry their weight over the old bridges."},
           {"speaker": "lyra", "text": "The Ward took the plate with the towpath on it. If their riders come down from the terrace, watch the south bank of the mill stream. They can reach the landing from there."}
+        ]},
+        {"at": "closing", "chapter": "council_roads", "event": "abbey_medicine", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The nurse washes off the slate and writes the hours of the doses on it. An archer from the signal company asks which queue is his."},
+          {"speaker": "lyra", "text": "The one by the water trough. Tell her when you last had a drink."}
+        ]},
+        {"at": "closing", "chapter": "council_roads", "event": "@post_raided_abbey_medicine", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The nurse finds her crate empty. She has enough boiled water to clean the next dressing. She sends two people back along the road for the medicine."},
+          {"speaker": "lyra", "text": "I’ll go with them. Put the kettle back on."}
         ]},
         {
           "at": "closing", "chapter": "council_roads", "event": "terrace_bell", "seen": true,

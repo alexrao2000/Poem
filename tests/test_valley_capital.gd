@@ -102,6 +102,7 @@ func verify_countermarch(edition: Dictionary):
  var legacy=edition.content.duplicate(true)
  legacy.authoring_signature="0b6397c2994956c00f5a46052ec2b8815fbf17981140fa900ccd4c8c7a5620ae"
  legacy.chapters[25].enemies[0].ai="guard"
+ legacy.chapters[25].site_scenes=legacy.chapters[25].site_scenes.filter(func(site):return site.id!="abbey_medicine")
  var old=Rules.new(legacy);Draft.prepare_playtest(old,edition.settings,25,69517,0);old.start_battle()
  var migrated=Rules.new(edition.content)
  assert(migrated.import_code(old.export_code("battle"))=="battle")
@@ -115,7 +116,7 @@ func verify_diverted_outriders(app,edition: Dictionary):
  var copy=Draft.new();assert(copy.decode(draft.encode()).is_empty() and copy.playtest_problem().is_empty())
  var chapter=copy.index_for("council_roads")
  var beats=copy.data.chapters[chapter].outcomes
- var beat=beats.filter(func(entry):return entry.has("reserve_route"))[0]
+ var beat=beats.filter(func(entry):return entry.event=="@raid_counterproof_box")[0]
  var route=beat.reserve_route
  var raid=Rules.Outcomes.token(chapter-1,"@raid_counterproof_box")
  var anchor=Vector2i(31,21);var default_anchor=Vector2i(40,10)
@@ -162,6 +163,7 @@ func verify_diverted_outriders(app,edition: Dictionary):
  var previous=edition.content.duplicate(true)
  previous.authoring_signature="2fff24639ad9650d09428b5d31fb2788c0203d9d0b03d2c0085af280fe88a3dd"
  previous.chapters[chapter].erase("reserve_routes")
+ previous.chapters[chapter].site_scenes=previous.chapters[chapter].site_scenes.filter(func(site):return site.id!="abbey_medicine")
  var old=Rules.new(previous);Draft.prepare_playtest(old,edition.settings,chapter,22727,0)
  old.trials.flags.hard_campaign=true;old.story_seen.append(raid);old.start_battle()
  var migrated=Rules.new(edition.content)

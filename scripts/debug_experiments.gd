@@ -5,6 +5,7 @@ const FLOUR_TRACK_COMPANY=["lyra","oren","ivo","una","sera","bram"]
 const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"recruit_sable":Vector2i(19,7),
  "recruit_tem":Vector2i(35,8),"recruit_arden":Vector2i(39,13),"recruit_linnet":Vector2i(25,21)}
 const COUNCIL_FERRY_COMPANY={"lyra":Vector2i(27,21),"recruit_jory":Vector2i(29,21),"recruit_sable":Vector2i(28,21),"recruit_linnet":Vector2i(30,16)}
+const COUNCIL_MEDICINE_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(30,16),"recruit_meret":Vector2i(17,7),"recruit_tem":Vector2i(16,7)}
 const COUNCIL_TOWPATH_COMPANY={"lyra":Vector2i(28,16),"recruit_jory":Vector2i(29,21),"recruit_sable":Vector2i(30,21),"recruit_linnet":Vector2i(28,21)}
 const COUNTERMARCH_COMPANY={"lyra":Vector2i(37,4),"recruit_jory":Vector2i(36,7),"recruit_sable":Vector2i(19,7),"recruit_linnet":Vector2i(39,5)}
 const VALLEY_COMPANY={"lyra":Vector2i(17,12),"bram":Vector2i(14,6),"sera":Vector2i(17,9),"oren":Vector2i(24,15)}
@@ -145,6 +146,7 @@ const SETUPS=[
  {"id":"council_pilots_ferry","title":"The names on the boat","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","tactical_rewind"],"rules":"The Lantern Quay pilots brought their boat to the south berth after the company delivered the manifest. Jory is waiting at the ropes.","steps":"Select Jory to see the route and cross on the pilots’ ferry. The boat stays at the north berth. Sable can move onto the south berth and call it back, or use Phase recall to restore the crossing."},
  {"id":"council_stolen_towpath","title":"The riders below the mill","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","hard_campaign","reserve_pause","tactical_rewind"],"rules":"The Ward stole the counterproof. The outriders are following its towpath to the south bank this enemy phase. The ferry is waiting at the mill stream.","steps":"Inspect the approach marks east of Sable. Send Jory across on the ferry or keep him beside her. Use Phase recall before ending the phase to compare the two positions."},
  {"id":"council_north_saddle","title":"The road Kes brought back","chapter":25,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","tactical_rewind"],"rules":"Kes reached the bindery in the Drowned Archive. His letters led him to a sheltered track west of the abbey standard.","steps":"Open Positions and turn on North saddle. Swap any ally into slots five and six. Apply the formation and deploy to send those slots ahead on the abbey road."},
+ {"id":"council_abbey_medicine","title":"Two bottles before the bell","chapter":25,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","tactical_rewind"],"rules":"Meret has reached the abbey road. Her tonic bag is empty and the North signal company is close enough to seize the medicine this phase.","steps":"Move Meret one tile east and finish her action to secure the medicine. Start the setup again and end the phase with the post empty to see the raid."},
  {"id":"council_two_approaches","title":"Two ways into the council","chapter":25,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","field_ferries","tactical_rewind"],"rules":"Kes and the Lantern Quay pilots found two routes onto the Council War Table. The mill garrison watches the pilots’ landing, and the signal company holds the abbey road.","steps":"Open Positions. Compare Main road, North saddle and Pilots’ landing. Switch on All enemy reach to inspect slots five and six before you apply and deploy."},
  {"id":"aqueduct_sluice","title":"Turn the old sluice","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"High water is due after this enemy phase. Lyra and Petra are on the marked lower walk. Bram is two tiles from the sluice.","steps":"Have Bram finish an action on the upper sluice at (7, 1). Watch the warning markers clear. Restart the setup and end the phase without reaching the control to see the surge."},
  {"id":"aqueduct_cistern","title":"The cistern above the water","chapter":7,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges"],"rules":"Petra stands on the low southern bridge. The surge arrives after this enemy phase. Sera is on the dry gallery.","steps":"Have Bram turn the upper sluice to protect Petra, or end the phase and compare Petra’s and Sera’s HP. Have Sera finish an action at the cistern tally to recover the old gatekeeper’s list."},
@@ -581,6 +583,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if id=="council_two_approaches":
    var pilot_token=level.get("additional_approaches",[]).filter(func(route):return route.name=="Pilots’ landing")
    if pilot_token.size()!=1:return false
+ if id=="council_abbey_medicine":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Council War Table" or level.map.size()!=28 or level.map[0].length()!=42 or level.deployment<COUNCIL_MEDICINE_COMPANY.size():return false
+  if not COUNCIL_MEDICINE_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not game.SupplyPosts.sites(level).any(func(site):return site.id=="abbey_medicine" and game.SupplyPosts.point(site)==Vector2i(18,7) and site.supply_post.raider=="North signal company"):return false
  if id in ["council_pilots_ferry","council_stolen_towpath"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Council War Table" or level.deployment<COUNCIL_FERRY_COMPANY.size():return false
@@ -1321,6 +1328,9 @@ static func start(game,id: String,seed_value: int) -> bool:
   var ferry=game.Ferries.sites(game.info()).filter(func(site):return site.id=="pilots_ferry")[0]
   game.story_seen.append(ferry.ferry.launch.token)
   if id=="council_stolen_towpath":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"@raid_counterproof_box"))
+ if id=="council_abbey_medicine":
+  game.deployed.assign(COUNCIL_MEDICINE_COMPANY.keys())
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"kes"))
  if id in ["council_countermarch","council_ceasefire"]:
   game.deployed=COUNTERMARCH_COMPANY.keys()
   if id=="council_ceasefire":game.story_seen.append(game.info().commander_truce.token)
@@ -2173,6 +2183,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.turn=3
   for unit in game.living("player"):
    var tile=COUNCIL_COMPANY[unit.id];unit.x=tile.x;unit.y=tile.y
+  game.rewind.begin_phase(game)
+ elif id=="council_abbey_medicine":
+  game.turn=3
+  for member in game.living("player"):
+   game.FieldAssists.place(game,member,COUNCIL_MEDICINE_COMPANY[member.id])
+   if member.id=="recruit_meret":member.potions=0
+  for foe in game.living("enemy"):
+   if foe.name=="North signal company":game.FieldAssists.place(game,foe,Vector2i(21,6))
   game.rewind.begin_phase(game)
  elif id=="council_pilots_ferry":
   for unit in game.living("player"):

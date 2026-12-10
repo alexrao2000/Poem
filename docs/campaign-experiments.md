@@ -420,6 +420,8 @@ Enable **Raids on supply posts** before deploying at the Bent Mile. The Foraging
 
 At the war council the briefing names the raider and their first possible phase. On the map select **Next site** or press **J** to find the post. The terrain card shows its status. Authors can assign a raider and start phase in **Story → Tile events** and link either result in **Battlefield consequences**. Fire Emblem’s original manual describes the pressure from thieves approaching villages. [Nintendo’s original Fire Emblem overview](https://www.nintendo.com/jp/famicom/software/fmc-fe1/index.html)
 
+On the **Council War Table**, the North signal company turns toward the abbey medicine from enemy phase three. The **North saddle** puts two allies within six movement points of the post at (18, 7), two squares west of the abbey standard. Finish an action there to save the medicine and replenish the visitor’s tonics. The closing scene follows whoever reaches the crate first. Try **Two bottles before the bell** in Debug. The campaign editor supports the same supply post on any tactical atlas.
+
 ## Reinforcements wait on arrival
 
 With **Reinforcements wait on arrival** enabled, new enemy reserves wait at their entry squares through their arrival turn. They can counter if attacked. They join the danger overlay once they can move, attack or raid. A suspended battle keeps a reserve’s pause, even if you turn the switch off after it arrives.

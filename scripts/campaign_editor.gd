@@ -2038,7 +2038,7 @@ func build_tile_dialogue(panel: VBoxContainer,layout: Dictionary):
    coord.name="EditorFerryBerth"+str(axis)
    field_label(coordinates,"Far berth X" if axis==0 else "Far berth Y",coord)
  var raiders=Draft.Rules.SupplyPosts.candidates(layout)
- if layout.presentation!="valley_table" and (not raiders.is_empty() or scene.has("supply_post")):
+ if not raiders.is_empty() or scene.has("supply_post"):
   var supply=CheckButton.new();supply.name="EditorSupplyPost";supply.text="Place a supply post under threat"
   supply.button_pressed=scene.has("supply_post");panel.add_child(supply)
   supply.toggled.connect(func(enabled):

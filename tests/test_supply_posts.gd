@@ -6,6 +6,8 @@ const Tactics=preload("res://scripts/tactics.gd")
 const Settings=preload("res://scripts/campaign_settings.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const PREVIOUS="13a35f35615a2d036f8ea4591d3ac85e4057bf35717adc265f41ec5104f9772f"
+const BEFORE_ABBEY_POST="91f418d72328745453b7df9d3fb9fe7bf30d21536406bb1465fa02fba55efbe3"
+const BEFORE_ABBEY_LAYOUT="7bb48f48120f19bcfe356c9c35cf3cb93a3163939203ea8eb3ac748200652cf1"
 
 func _initialize():call_deferred("run")
 
@@ -86,6 +88,7 @@ func run():
  assert(copy.compile().content.chapters[index].site_scenes[1].supply_post.turn==4)
  verify_retry_orders(canon.content,draft.index_for("witness"))
  verify_retimed_raider(draft,index)
+ verify_abbey_medicine(canon,draft.index_for("council_roads"),editor)
  panel.free();await Shutdown.dispose(app)
  print("PASS: supply post raids honor the experiment, plan and commit a real enemy move, persist the first outcome, branch the next opening, and round trip editor changes")
  quit()
@@ -125,3 +128,67 @@ func verify_retimed_raider(draft,index: int):
  game.next_player_turn();game.begin_enemy_phase()
  assert(Tactics.new().plan(game,raider).action=="supply_raid")
  print("PASS: supply raids respect an authored alternate reserve turn and wait on arrival in the council and real battle")
+
+func verify_abbey_medicine(canon: Dictionary,index: int,editor):
+ var content=canon.content
+ var post_id="abbey_medicine"
+ var take=preload("res://scripts/debug_experiments.gd")
+ var camp=Rules.new(content);assert(take.start(camp,"council_north_saddle",73))
+ var stock=Vector2i(18,7)
+ var route=camp.forward_approach(camp.info(),camp.story_seen)
+ assert(route.name=="North saddle")
+ camp.forward_deployment=true;camp.forward_approach_token=route.token
+ camp.trials.flags.supply_raids=true;camp.start_battle()
+ var scout=camp.at(Vector2i(13,7))
+ assert(scout!=null and camp.reachable(scout,{},60)[stock]==5)
+ assert(Settings.preparation_lines(camp).any(func(line):return line.contains("Abbey medicine")))
+
+ var game=Rules.new(content)
+ assert(take.start(game,"council_abbey_medicine",73))
+ var post=game.SupplyPosts.sites(game.info())[0]
+ var meret=game.at(Vector2i(17,7))
+ assert(post.id==post_id and game.SupplyPosts.point(post)==stock and meret.potions==0)
+ var start=game.export_code("battle")
+ assert(game.move_unit(meret,stock) and game.wait_unit(meret))
+ assert(game.complete_site_scene(post).resupplied==meret.name and meret.potions==2)
+ var closing=Draft.Outcomes.lines(canon.story,index,"closing",game.story_seen)
+ assert(closing.any(func(line):return "hours of the doses" in line.text))
+ assert(not closing.any(func(line):return "crate empty" in line.text))
+ var resumed=Rules.new(content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle" and resumed.at(stock).potions==2)
+ assert(resumed.rewind.use(resumed) and resumed.SupplyPosts.state(resumed,post)=="pending")
+ assert(game.import_code(start)=="battle")
+ game.begin_enemy_phase()
+ var raider=game.at(Vector2i(21,6))
+ var planner=Tactics.new()
+ var order=planner.plan(game,raider)
+ assert(order.action=="supply_raid" and order.position==stock)
+ planner.apply_plan(game,raider,order)
+ assert(game.SupplyPosts.state(game,post)=="raided")
+ closing=Draft.Outcomes.lines(canon.story,index,"closing",game.story_seen)
+ assert(closing.any(func(line):return "crate empty" in line.text))
+ assert(not closing.any(func(line):return "hours of the doses" in line.text))
+ assert(resumed.import_code(game.export_code("battle"))=="battle" and resumed.SupplyPosts.state(resumed,post)=="raided")
+
+ var previous=content.duplicate(true)
+ previous.authoring_signature=BEFORE_ABBEY_POST
+ previous.chapters[index]=previous.chapters[index].merged(previous.battle_revisions[BEFORE_ABBEY_LAYOUT].fields,true)
+ var dry=battles(previous,index,true)
+ assert(dry.layout_signature()==BEFORE_ABBEY_LAYOUT and resumed.import_code(dry.export_code("battle"))=="battle")
+ assert(resumed.SupplyPosts.sites(resumed.info()).is_empty() and resumed.trials.flags.supply_raids)
+ resumed.new_campaign();resumed.chapter=index;resumed.start_battle()
+ assert(resumed.SupplyPosts.sites(resumed.info()).size()==1)
+ editor.selected=index;editor.selected_site_scene=0
+ var panel=VBoxContainer.new();root.add_child(panel)
+ var layout=editor.draft.data.chapters[index].level
+ editor.build_tile_dialogue(panel,layout)
+ var enabled=panel.find_child("EditorSupplyPost",true,false)
+ assert(enabled!=null and enabled.button_pressed)
+ enabled.button_pressed=false
+ assert(not layout.site_scenes[0].has("supply_post"))
+ panel.find_child("EditorSupplyPost",true,false).button_pressed=true
+ assert(layout.site_scenes[0].supply_post.raider=="North signal company")
+ var imported=Draft.new()
+ assert(imported.decode(editor.draft.encode()).is_empty() and imported.playtest_problem(index).is_empty())
+ panel.free()
+ print("PASS: the North saddle reaches the medicine on the Council War Table, both owners shape the closing, the outcomes save and recall, and earlier active finales keep their original sites")
