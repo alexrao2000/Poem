@@ -1068,6 +1068,15 @@ func roads_between_campaign() -> Dictionary:
 				"With Escort civilians on, you can stay to cover Nessa at the ferry annex after the record is secure.")}
 		for signature in [before_skiff]+Rules.PRIOR_BATTLE_LAYOUTS.get(before_skiff,[]):
 			roads_between_template.content.battle_revisions[signature]={"chapter":witness_index,"fields":without_skiff}
+		var quay_index=draft.index_for("quay")
+		var quay=roads_between_template.content.chapters[quay_index]
+		var without_quay_lamp=quay.enemies.duplicate(true)
+		for enemy in without_quay_lamp:
+			if enemy.name=="Upper slip bow":enemy.position=[30,5]
+		roads_between_template.content.battle_revisions["1bf9ec707bed4e8aa40042b2a0d576e3b43f239a9b44f1b2cf79c6034bd4c9e1"]={
+			"chapter":quay_index,"fields":{"enemies":without_quay_lamp,"fog_enabled":false,"opening_signals":{},
+				"site_scenes":quay.site_scenes.filter(func(site):return site.id!="quay_hooded_lamp"),
+				"tactical_brief":quay.tactical_brief.get_slice(" In fog,",0)}}
 		var reed_index: int=reed_legacy.chapter
 		var crown_index=draft.index_for("chapter_11")
 		var old_crown=Rules.new().content.chapters[crown_index]
@@ -1139,6 +1148,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("c14926619e3555df5a6ff8d76e26ae2e8007e0d2bcadab24b0a5a52568ad2aad")
 		roads_between_template.content.prior_charter_signatures.push_front("48299741725218b0b0e332239ba50f1d0f66fd20709ae0585069ca2820fefe76")
 		roads_between_template.content.prior_charter_signatures.push_front("d7f69bcce199bd6b38e3f29cbd2acdafd40cd4767cd566e1f5126745694b1530")
+		roads_between_template.content.prior_charter_signatures.push_front("1b856384b029a8d8b4cc8fa6d45e4506192e44b9d1706a2d6e6e3553fc2553d9")
 		roads_between_template.content.prior_charter_signatures.push_front("3cb0ffd295b5d3cecc1b9058a18ab219218fffdf9a37e41df3c07ce51ebfe162")
 		roads_between_template.content.prior_charter_signatures.push_front("0849374725fba01ddd50dcaef73b9f4111efa3c2ecfdc629edbd58d182d57414")
 		roads_between_template.content.prior_charter_signatures.push_front("c82371ae691c929dfcff9f3fcd9ad93f0b0667867959744fc847ca0ec7822fd8")
@@ -2528,6 +2538,7 @@ func update_side(presentation_sight=null):
 				var label="Cross on "+ferry.site.ferry.name if ferry.crossing else "Call "+ferry.site.ferry.name
 				var sail=InterfaceSkin.primary(button_in(side,label,ferry_action,busy or not ferry.reason.is_empty()))
 				sail.name="FieldFerry";sail.tooltip_text=ferry.reason if not ferry.reason.is_empty() else "Spends one action. The boat stays at the arrival berth."
+				if not ferry.reason.is_empty():label_in(side,ferry.reason,15,GOLD).name="FerryObstacle"
 				if not sail.disabled and ferry.crossing and game.Fog.active(game):
 					var change=game.Fog.movement_sight_preview(game,selected,ferry.to,game.Fog.sight(game))
 					sail.tooltip_text+="\nGold: %d newly scouted tiles. Violet: %d returning to fog."%[change.lit.size(),change.shadow.size()]

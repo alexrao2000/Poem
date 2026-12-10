@@ -902,6 +902,7 @@
         "place": "Lantern Quay",
         "environment": "harbor",
         "field_setting": "lantern_quay",
+        "fog_enabled": true,
         "score_theme": "glass_harbor",
         "presentation": "battlefield",
         "route_position": [0.395833, 0.78125],
@@ -914,7 +915,7 @@
             {"speaker": "recruit_jory", "expression": "concerned", "text": "Give me the back of the sheet. I’ll ask who’s coming home before I ask what they’re carrying."}
           ]}
         ],
-        "tactical_brief": "Hold the lamp while the east piers come under attack. The pilots honor one sealed order. Spend it at the chain desk to turn back the South quay boarder, or at the outer post to recall the Outer cutter crew. The kiln’s delivery book delays the Contract swords from enemy phase three to five and sends them around to the east gangway.",
+        "tactical_brief": "Hold the lamp while the east piers come under attack. The pilots honor one sealed order. Spend it at the chain desk to turn back the South quay boarder, or at the outer post to recall the Outer cutter crew. The kiln’s delivery book delays the Contract swords from enemy phase three to five and sends them around to the east gangway. In fog, the hooded lamp scouts the north gangway or the far ferry berth. Turn it toward the berth before crossing. The delivery book also gets the hooded lamp lit before deployment.",
         "outro": "Four captains cut their pennants loose. They agree to carry witnesses up the coast.",
         "map": [
           "~~~~~~......~~~~ppp~~~~~~~~~~~~~~~~~",
@@ -986,6 +987,23 @@
             ]
           },
           {
+            "id": "quay_hooded_lamp",
+            "position": [18, 8],
+            "signal_light": true,
+            "signal_range": 5,
+            "signal_contestable": true,
+            "signal_reflector": {
+              "rest": [22, 5],
+              "turned": [27, 10],
+              "rest_name": "north gangway",
+              "turned_name": "far ferry berth"
+            },
+            "lines": [
+              {"speaker": "narrator", "text": "The ferryman lifts a copper hood over the flame. From the open water it still looks like one light on the quay. From the deck you can pick out the nails in the gangway."},
+              {"speaker": "lyra", "text": "Show us the planks first. When the ferry’s loaded, turn the light down onto its landing."}
+            ]
+          },
+          {
             "id": "outer_quay_ferry",
             "position": [19, 8],
             "ferry": {"name": "quay ferry", "other_berth": [27, 8]},
@@ -1017,7 +1035,7 @@
           {"position": [8, 8], "job": "Duelist", "ai": "pursue", "name": "Contract swords", "item": "dueling_sword", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [4, 9], "job": "Corsair", "ai": "pursue", "name": "South quay boarder", "item": "great_axe", "arrival_turn": 6, "arrival_phase": "enemy"},
           {"position": [18, 11], "job": "Rider", "ai": "pursue", "name": "Breakwater runner", "item": "light_lance"},
-          {"position": [30, 5], "job": "Ranger", "ai": "sentry", "name": "Upper slip bow", "item": "longbow"},
+          {"position": [25, 5], "job": "Ranger", "ai": "sentry", "name": "Upper slip bow", "item": "longbow"},
           {"position": [27, 9], "job": "Corsair", "ai": "pursue", "name": "Outer cutter crew", "item": "casting_axe", "arrival_turn": 5, "arrival_phase": "enemy"}
         ],
         "hard_enemies": [
@@ -1055,10 +1073,12 @@
         {
           "at": "opening", "chapter": "kiln", "event": "kiln_deliveries", "seen": true,
           "reserve_route": {"name": "Contract swords", "position": [21, 5], "turn": 5},
+          "signal": "quay_hooded_lamp",
           "lines": [
             {"speaker": "narrator", "text": "The night captain opens the kiln’s delivery book on a cask. Someone has put the hired swords down as loaders. The skippers look at the list, then at the scabbards waiting by the gangplank."},
             {"speaker": "recruit_meret", "text": "Those sacks have names on them. Make a copy for every boat. If a sack goes missing, the family can ask the next captain for it.", "when_absent": [{"speaker": "narrator", "text": "The deckhands make a copy for every boat. If a sack goes missing, the family can ask the next captain for it."}]},
-            {"speaker": "narrator", "text": "The grain barge casts off with the sacks. The hired swords pay a ferryman to take them round to the east gangway. He holds up five fingers. His punt won’t be back before the fifth bell."}
+            {"speaker": "narrator", "text": "The grain barge casts off with the sacks. The hired swords pay a ferryman to take them round to the east gangway. He holds up five fingers. His punt won’t be back before the fifth bell."},
+            {"speaker": "narrator", "text": "The ferryman gives his spare oil to the deck watch. They light the hooded lamp and aim it at the planks where the swords are due."}
           ]
         },
         {

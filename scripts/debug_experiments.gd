@@ -226,6 +226,7 @@ const SETUPS=[
  {"id":"quay_ferry","title":"The knot at the outer berth","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_ferries","tactical_rewind"],"rules":"Jory is at the near berth. The ferry is ready to cross the water to the outer moorings. Sable is on the far pier.","steps":"Have Jory cross on the quay ferry. The ferry stays on the outer pier. Move Oren onto the near berth and call it back, or use Phase recall to restore the departure."},
  {"id":"quay_guard_break","title":"A spear at the chain","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["weapon_break","tactical_rewind"],"rules":"The Contract swords have reached the inner berth. Sable can use her spear’s advantage to break their guard and prevent a counter.","steps":"Select Sable and attack the Contract swords one tile east. Try again with Weapon triangle break off to compare the same exchange."},
  {"id":"quay_manifest","title":"Names on the pilots’ manifest","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","field_ferries","tactical_rewind"],"rules":"Jory stands at the pilots’ manifest. Lyra has the quay lamp. Holding the lamp is still the objective.","steps":"Collect the manifest, then bring it to the green receiving station at the outer mooring. The ferry shortcuts the water. Sable can cover the landing or take the manifest from Jory. Finish the defense to hear the witnesses at the weighhouse."},
+ {"id":"quay_hooded_lamp","title":"A light for the ferry","chapter":17,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","field_ferries","courier","contested_signals","scouting_reports","tactical_rewind"],"rules":"The kiln’s oil keeps the hooded lamp lit. It shows the Upper slip bow on the north gangway. Jory has the pilots’ manifest at the ferry and still needs sight of the far berth.","steps":"Select Meret at the lamp. Hover over Light the far ferry berth to preview which tiles enter or leave sight. Turn the hood, then have Jory take the quay ferry with the manifest."},
  {"id":"kiln_ash_yard","title":"A shot across the loading yard","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["high_ground"],"rules":"Sera and the Ash-bank watch both have bows that reach three tiles. The watch has the high ground.","steps":"Inspect the three-tile exchange. Then move Sera onto the ash bank and compare the forecast when the two archers share the same height."},
  {"id":"kiln_drive_back","title":"Make room at the kiln","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["combat_arts","civilians","durability","tactical_rewind"],"rules":"Sable has a Kiln pike. The guard is between Meret and Pella. Drive Back costs 4 HP and moves a surviving foe if the blow deals damage and both fighters are still standing.","steps":"Select Sable and target the Kiln door guard. Choose Drive Back to mark his landing in amber. Once he gives ground, send Meret into the open lane."},
  {"id":"kiln_tally_pen","title":"The tally pen","chapter":16,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"The Ward took Pella while the company was on the loading road. Meret has reached her pen by the delivery book.","steps":"Select Meret and choose Free Pella. Keep an ally near Pella on the road back to the cooling shed before you defeat Quartermaster Olt."},
@@ -923,6 +924,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ferries.any(func(site):return site.id=="outer_quay_ferry" and game.Ferries.berths(site)==[Vector2i(19,8),Vector2i(27,8)]):return false
   if not ["lyra","oren","recruit_jory","recruit_sable"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="quay_manifest" and (not level.get("dispatch",{}).get("optional",false) or game.Courier.pickup(level)!=Vector2i(17,8)):return false
+ if id=="quay_hooded_lamp":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Lantern Quay" or level.deployment<4 or not level.has("dispatch"):return false
+  if not ["lyra","recruit_sable","recruit_meret","recruit_jory"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not game.Fog.reflectors(level).any(func(site):return site.id=="quay_hooded_lamp" and game.Winch.point(site.position)==Vector2i(18,8)):return false
  if id in ["kiln_ash_yard","kiln_firing_floor","kiln_impounded_warrants","kiln_tally_pen"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Kiln Court" or level.deployment<4:return false
@@ -1398,6 +1404,9 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id in ["lantern_outer_berths","quay_pilots_seal","quay_grain_barge"]:game.deployed=["lyra","oren","sera","recruit_meret"]
  if id=="quay_pilots_seal":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"wash_valve"))
  if id=="quay_grain_barge":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"kiln_deliveries"))
+ if id=="quay_hooded_lamp":
+  game.deployed=["lyra","recruit_sable","recruit_meret","recruit_jory"]
+  game.story_seen.append(game.Outcomes.token(setup.chapter-1,"kiln_deliveries"))
  if id in ["quay_ferry","quay_manifest","quay_guard_break"]:game.deployed=["lyra","oren","recruit_jory","recruit_sable"]
  if id=="kiln_ash_yard":
   game.deployed=["lyra","mara","sera","ivo"]
@@ -2450,6 +2459,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,4),"oren":Vector2i(18,8),"recruit_jory":Vector2i(19,8),"recruit_sable":Vector2i(27,10)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="quay_hooded_lamp":
+  var placements={"lyra":Vector2i(6,4),"recruit_sable":Vector2i(17,9),"recruit_meret":Vector2i(18,8),"recruit_jory":Vector2i(19,8)}
+  game.turn=4
+  for member in game.living("player"):
+   var tile: Vector2i=placements[member.id]
+   game.FieldAssists.place(game,member,tile)
+   if member.id=="recruit_jory":game.dispatch={"carrier":member.id}
+  game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
  elif id=="quay_manifest":
   var placements={"lyra":Vector2i(6,4),"oren":Vector2i(10,7),"recruit_jory":Vector2i(17,8),"recruit_sable":Vector2i(27,11)}
   for unit in game.living("player"):

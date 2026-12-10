@@ -1,6 +1,8 @@
 # Poem — development handoff
 
-## Active checkpoint · 2026-12-04
+## Active checkpoint · 2026-12-10
+
+- **A light for the ferry** adds fog to the 36 × 23 Lantern Quay. Import [Jory at the berth](build/review/quay-lamp/jory-at-the-berth.txt) or choose the named Debug setup. Select Meret at (18, 8) and hover over **Light the far ferry berth**. The [preview](build/review/quay-lamp/light-preview.png) marks 55 newly visible tiles in gold and 43 returning to fog in violet. Turning the lamp hides the north lookout and lets Jory cross with the pilots’ manifest. Recovering the delivery book in Chapter 17 lights the lamp before deployment. With **Contested signal lamps** enabled, an enemy can put it out. The [browser replay](build/review/quay-lamp/light-the-ferry.mp4) skips the boarding dialogue and ends with Jory on the far pier. The [arrival save](build/review/quay-lamp/pilots-manifest-across.txt) keeps the manifest with Jory. Verified manual lighting, an enemy putting the lamp out, Phase Recall, an older active Quay transfer, the campaign editor round trip, and both local builds.
 
 - **Make room at the kiln** gives Sable the Kiln pike and **Drive Back**. Import [Sable at the door](build/review/drive-back/sable-at-the-kiln.txt) or choose the named Debug setup. Target the Kiln door guard and [preview the amber arrow](build/review/drive-back/forecast.png). Confirm to spend 4 HP and drive the guard from (6, 5) to (5, 5) once counters are done. [The replay](build/review/drive-back/open-the-kiln-door.mp4) follows the map through the two strikes and back. [The open-door save](build/review/drive-back/delivery-door-open.txt) lets Meret enter the cleared lane. A miss, a blocked landing or a fallen fighter leaves the guard where he stood. The ordinary pike art stays **Set the Point**. Verified terrain and occupant restrictions, ordinary attacks, camp equipment, missed and fatal exchanges, saves, Phase Recall, Quick Map, Skip and both local builds.
 

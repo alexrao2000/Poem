@@ -28,6 +28,7 @@ func run():
  app.settings_path="";app.save_path="/private/tmp/poem-lantern-quay-%d.json"%Time.get_ticks_usec()
  root.add_child(app);await process_frame
  var canon=app.roads_between_campaign()
+ check_previous_quay(canon)
  var old=Rules.new(canon.content);old.chapter=17;old.start_battle()
  var earlier=old.save_data("battle").duplicate(true)
  earlier.campaign_id="c997835906065125298de246fc1c75dfffd3935b3d68c7a1df7d26855c469f48"
@@ -84,6 +85,8 @@ func run():
  app.show_dialogue(content.story.chapters[17].opening,func():pass)
  await process_frame
  assert(app.ui.find_child("DialogueBackdrop",true,false).artwork==painting)
+ app.finish_dialogue()
+ await check_hooded_lamp(app,canon)
  await Shutdown.dispose(app)
  print("PASS: Lantern Quay uses the dusk painting and lighting, the flame phase and aligned water reflections carry into the arena, and older battles reopen")
  quit()
@@ -125,3 +128,85 @@ func check_ferry(content: Dictionary):
  copy.start_battle()
  assert(copy.Ferries.dock(copy,site)==near and not copy.site_scene_token(site) in copy.story_seen)
  print("PASS: a quay ferry respects blocked berths, saves docking, recalls empty, carries patients, rewinds and carries the crossing into the next chapter's story")
+
+func check_previous_quay(canon: Dictionary):
+ const PRIOR_LAYOUT="1bf9ec707bed4e8aa40042b2a0d576e3b43f239a9b44f1b2cf79c6034bd4c9e1"
+ const PRIOR_CHRONICLE="1b856384b029a8d8b4cc8fa6d45e4506192e44b9d1706a2d6e6e3553fc2553d9"
+ var content=canon.content.duplicate(true)
+ var revision=content.battle_revisions[PRIOR_LAYOUT]
+ content.chapters[17].merge(revision.fields,true)
+ content.authoring_signature=PRIOR_CHRONICLE
+ var old=Rules.new(content);old.chapter=17;old.trials.flags.fog=true;old.start_battle()
+ assert(old.layout_signature()==PRIOR_LAYOUT and not old.Fog.active(old))
+ var resumed=Rules.new(canon.content)
+ assert(resumed.import_code(old.export_code("battle"))=="battle")
+ assert(resumed.layout_signature()==PRIOR_LAYOUT and not resumed.Fog.active(resumed))
+ assert(resumed.at(Vector2i(30,5)).name=="Upper slip bow" and resumed.at(Vector2i(25,5))==null)
+ var fresh=Rules.new(canon.content);fresh.chapter=17;fresh.trials.flags.fog=true;fresh.start_battle()
+ assert(fresh.Fog.active(fresh) and fresh.at(Vector2i(25,5)).name=="Upper slip bow")
+
+func check_hooded_lamp(app,canon: Dictionary):
+ const LAMP=Vector2i(18,8)
+ const NEAR=Vector2i(19,8)
+ const FAR=Vector2i(27,8)
+ const BOW=Vector2i(25,5)
+ var game=Rules.new(canon.content)
+ assert(Debug.start(game,"quay_hooded_lamp",69517))
+ var lamp=game.Fog.reflector_control(game,game.at(LAMP))
+ var rider=game.at(NEAR)
+ assert(game.Fog.signal_lit(game,lamp) and game.Fog.known(game,BOW) and not game.Fog.known(game,FAR))
+ assert(game.Ferries.order(game,rider).reason=="Scout the far berth first.")
+ assert(game.Ferries.travel(game,rider).is_empty() and not rider.acted)
+ var before=game.save_data("battle").duplicate(true)
+ var change=game.Fog.reflector_preview(game,lamp)
+ assert(BOW in change.shadow and FAR in change.lit and game.save_data("battle")==before)
+ app.game=game;app.story=canon.story
+ app.make_map();app.show_battle()
+ var fog=app.markers.get_node("UnscoutedGround")
+ assert(fog.material_override.shader==game.Fog.QUAY_FOG)
+ assert(fog.material_override.get_shader_parameter("board_size")==Vector2(game.board_size()))
+ var fog_colors=Array(fog.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR])
+ assert(fog_colors.any(func(color):return color.r>.99) and fog_colors.any(func(color):return color.r<.1))
+ app.click_tile(NEAR)
+ assert(app.side.get_node("FieldFerry").disabled)
+ assert(app.side.get_node("FerryObstacle").text=="Scout the far berth first.")
+ app.click_tile(LAMP)
+ var control=app.side.get_node("TurnSignalReflector")
+ assert(control.text=="Light the far ferry berth")
+ control.mouse_entered.emit()
+ assert(app.markers.has_node("ReflectorLightPreview") and app.markers.has_node("ReflectorFogPreview"))
+ var head=app.world.get_meta("reflector_heads")[lamp.id]
+ var initial_angle=head.rotation.y
+ assert(game.save_data("battle")==before)
+ control.pressed.emit()
+ var checkpoint=Rules.new(canon.content)
+ assert(checkpoint.load_game(app.campaign_save_path())=="battle")
+ assert(checkpoint.Fog.turned(checkpoint,lamp) and checkpoint.at(LAMP).acted)
+ var deadline=Time.get_ticks_msec()+6000
+ while app.busy and Time.get_ticks_msec()<deadline:await process_frame
+ assert(not app.busy and not is_equal_approx(head.rotation.y,initial_angle))
+ assert(game.Fog.known(game,FAR) and not game.Fog.known(game,BOW))
+ app.click_tile(NEAR)
+ var crossing=app.side.get_node("FieldFerry")
+ assert(not crossing.disabled and not app.side.has_node("FerryObstacle"))
+ crossing.pressed.emit()
+ deadline=Time.get_ticks_msec()+9000
+ while (app.busy or app.screen=="dialogue") and Time.get_ticks_msec()<deadline:
+  if app.screen=="dialogue":app.finish_dialogue()
+  await process_frame
+ assert(not app.busy and app.screen=="battle" and game.pos(rider)==FAR and game.Courier.carrying(game,rider))
+ assert(checkpoint.import_code(game.export_code("battle"))=="battle" and checkpoint.Courier.carrying(checkpoint,checkpoint.at(FAR)))
+ assert(checkpoint.rewind.use(checkpoint) and checkpoint.at(NEAR).id==rider.id)
+ assert(checkpoint.Fog.known(checkpoint,BOW) and not checkpoint.Fog.turned(checkpoint,lamp))
+ game.story_seen.erase(game.Outcomes.token(16,"kiln_deliveries"))
+ game.start_battle()
+ assert(not game.Fog.signal_lit(game,lamp))
+ var keeper=game.living("player").filter(func(unit):return unit.id=="recruit_meret")[0]
+ game.FieldAssists.place(game,keeper,LAMP)
+ assert(game.wait_unit(keeper) and game.complete_site_scene(lamp).lit and game.Fog.known(game,BOW))
+ game.FieldAssists.place(game,keeper,NEAR)
+ var boarder=game.living("enemy").filter(func(unit):return unit.name=="Breakwater runner")[0]
+ game.begin_enemy_phase()
+ game.FieldAssists.place(game,boarder,LAMP)
+ assert(game.Fog.snuff(game,boarder) and not game.Fog.signal_lit(game,lamp) and not game.Fog.known(game,BOW))
+ print("PASS: the Quay lamp trades the visible north watch for a scouted ferry berth, carries the manifest across, and respects manual light, snuffing, save, recall and older transfers")

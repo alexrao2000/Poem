@@ -6,6 +6,7 @@ extends RefCounted
 const Overlay=preload("res://scripts/map_overlay.gd")
 const FOLIO_WASH=preload("res://assets/shaders/storybook-fog.gdshader")
 const RIDGE_FOG=preload("res://assets/shaders/ridge-fog.gdshader")
+const QUAY_FOG=preload("res://assets/shaders/quay-fog.gdshader")
 const NightSignal=preload("res://scripts/night_signal.gd")
 const STAFF_RADIUS=3
 const HAND_BONUS=3
@@ -518,13 +519,14 @@ static func draw_light_preview(parent: Node3D,tiles: Array,marker_name: String,h
  paint.render_priority=1
  light.material_override=paint
 
-static func shade_tile(surface: SurfaceTool,tile: Vector2i,visible: Dictionary,height_at: Callable,charted=false):
+static func shade_tile(surface: SurfaceTool,tile: Vector2i,visible: Dictionary,height_at: Callable,charted=false,harbor_water=false):
  var edge=false
  for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
   if visible.has(tile+direction):
    edge=true
    break
  var ink=Color("101c34");ink.a=.38 if charted else .51 if edge else .70
+ if harbor_water:ink.r=1.0
  Overlay.rectangle(surface,Vector2(tile),Vector2(.501,.501),height_at.call(tile)+.021,ink)
 
 static func receding_ink(parent: Node3D,before: Dictionary,after: Dictionary,origin: Vector2i,height_at: Callable) -> Tween:
@@ -565,6 +567,7 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
   parent.remove_child(node);node.queue_free()
  if not limited:return
  var bounds=game.board_size()
+ var setting=game.info().get("field_setting","")
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  var shaded=false
  for y in bounds.y:
@@ -572,10 +575,10 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
    var tile=Vector2i(x,y)
    if visible.has(tile):continue
    shaded=true
-   shade_tile(surface,tile,visible,height_at,not current.has(tile) and game.scouted_ground.has(tile))
+   var harbor_water=setting=="lantern_quay" and game.terrain(tile)=="~"
+   shade_tile(surface,tile,visible,height_at,not current.has(tile) and game.scouted_ground.has(tile),harbor_water)
  if shaded:
   var fog=Overlay.finish(parent,surface,"UnscoutedGround")
-  var setting=game.info().get("field_setting","")
   if setting=="storybook":
    if folio_wash==null:
     folio_wash=ShaderMaterial.new()
@@ -586,6 +589,10 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
     ridge_fog=ShaderMaterial.new()
     ridge_fog.shader=RIDGE_FOG
    fog.material_override=ridge_fog
+  elif setting=="lantern_quay":
+   var mist=ShaderMaterial.new();mist.shader=QUAY_FOG
+   mist.set_shader_parameter("board_size",Vector2(bounds))
+   fog.material_override=mist
  if game.staff_lights.is_empty():return
  var lights=SurfaceTool.new();lights.begin(Mesh.PRIMITIVE_TRIANGLES)
  for tile in game.staff_lights:
