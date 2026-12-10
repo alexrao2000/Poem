@@ -518,6 +518,8 @@ func run():
  var a=app.game.units[0];var b=app.game.living("enemy")[0];a.x=8;a.y=4;b.x=9;b.y=4
  app.refresh_pieces()
  var subjects=[app.unit_nodes[a.id],app.unit_nodes[b.id]]
+ var map_cues=[]
+ subjects[0].player.cue.connect(func(cue):map_cues.append(cue))
  var frame=camera.get_viewport().get_visible_rect()
  assert(not frame.encloses(nav.combat_bounds(subjects)),"The actual exchange starts from a camera panned away from its participants")
  var handoff=[false];var restored=[false];var checked_tint=[false];var visible_before_cut=[false]
@@ -536,6 +538,10 @@ func run():
     assert(veil.subject_bounds_source.call()==nav.combat_bounds(subjects))
     streaks_seen[0]=check_opening_streaks(app,veil,subjects,Vector2i(frame.size))>0
     if veil.progress==Transition.FRAMED_APERTURE and frame.grow(-17).encloses(nav.combat_bounds(subjects)):
+     var sprite=subjects[0].player
+     assert(sprite.complete and sprite.frame_index() not in sprite.asset.clips.idle[sprite.facing].frames)
+     if sprite.state=="act":
+      assert(sprite.clip().cues.all(func(cue):return cue.name!="contact" or int(cue.frame_index)>sprite.index))
      held_pair[0]=true
   if app.stage.visible:handoff[0]=true
   elif handoff[0] and not restored[0]:
@@ -547,6 +553,7 @@ func run():
  process_frame.disconnect(observe_return)
  assert(restored[0] and checked_tint[0] and visible_before_cut[0] and streaks_seen[0],"Real cinematic finds the offscreen units, frames them with streaks, and restores the player's view")
  assert(held_pair[0],"The actual cinematic holds both enlarged sprites in the aperture before cutting to 3D")
+ assert(map_cues.is_empty() and app.unit_nodes[a.id].player.state=="idle")
  check_details(app,true)
  await create_timer(.2).timeout
  assert(camera.transform.is_equal_approx(prior) and is_equal_approx(camera.size,size),"Interrupted map zoom cannot overwrite arena or restored view")

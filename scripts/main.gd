@@ -4891,7 +4891,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var chart_ink=ValleyBattle.grid_material(world)
 	play_sfx("folio-fold" if folio_cut else "valley-approach" if chart_ink!=null else "approach")
 	var push_time=CombatTransition.APPROACH_SECONDS
+	var opener=unit_nodes.get(events[0].actor) if solo_art.is_empty() and not events[0].has("healing") else null
+	var ready_pose=opener.cut_ready_pose() if opener!=null else {}
+	if not ready_pose.is_empty():opener.pose_cut_ready(1.0,ready_pose)
 	var push=map_navigation.approach_combat(focus,push_time,combat_sprites)
+	if not ready_pose.is_empty():
+		opener.rest_pose()
+		push.parallel().tween_method(opener.pose_cut_ready.bind(ready_pose),0.0,1.0,push_time)
 	push.parallel().tween_method(dim_bystanders.bind(bystanders),0.0,1.0,push_time)
 	if chart_ink!=null:
 		chart_ink.set_shader_parameter("combat_focus",Vector2(focus.x,focus.z))
@@ -4902,6 +4908,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if map_viewport.get_visible_rect().size!=approach_extent:refit_approach.call()
 	if veil.motion.is_running():await veil.motion.finished
 	map_viewport.size_changed.disconnect(refit_approach)
+	if not ready_pose.is_empty():opener.rest_pose()
 	var close_map_view=map_navigation.capture_view()
 	if skip_combat:
 		release_prepared_fighters(prepared)

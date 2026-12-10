@@ -12,6 +12,8 @@ Poem’s eight Debug starters were recorded through the actual tactical selectio
 
 The roster pass keeps the fitted contact poses and adds separate class movement for preparation, release, recovery and reactions. Individual fighters and promotions vary their stance and commitment. The motion follows animation progress while stepping and pauses with the fighters during hit-stop.
 
+As the tactical camera pushes in, the first striker moves into a ready pose on the map. Recruits with a distinct preparation frame use it. Older sprite sheets use their planted step. The pose holds through the aperture before the cut. The weapon release and damage play in the arena.
+
 Staff users raise the staff and gather their free hand. A flash at the crystal is followed by a seal and rising light around the recipient. The health display starts rising when the seal opens. Both battle views show the same floor mark for each invocation. Discord draws broken rings under its target, Kindle light puts a sunburst on the chosen square, and Gather light opens three petals under each patient. Ordinary treatment and revival use the recovery circle.
 
 Meret and Linnet’s ordinary treatments open on both fighters, move in on the caster’s gesture, and cut to the patient at the instant the seal opens. The two angles stay on the same side of the action and fit both horizontal placements and narrower windows.

@@ -379,6 +379,30 @@ func finish_move():
 func act_toward(point: Vector2i,origin: Vector2i):
  player.play("act",Player.facing_for_step(point-origin),true);update_frame()
 
+func cut_ready_pose() -> Dictionary:
+ if downed or departing:return {}
+ var action=player.asset.clips.act[player.facing]
+ var idle=player.asset.clips.idle[player.facing].frames
+ for cue in action.get("cues",[]):
+  if cue.name!="contact":continue
+  for index in range(int(cue.frame_index)-1,-1,-1):
+   if action.frames[index] not in idle:return {"clip":"act","index":index}
+  break
+ # Some older atlases reuse idle until impact. Use their planted stride.
+ var stride=player.asset.clips.move[player.facing].frames
+ for index in stride.size():
+  if stride[index] not in idle:return {"clip":"move","index":index}
+ return {}
+
+func pose_cut_ready(progress: float,ready: Dictionary):
+ if progress<.34 or (player.state==ready.clip and player.index==ready.index and player.complete):return
+ # The arena owns contact. Sample the sprite frames without emitting cues.
+ player.state=ready.clip
+ player.index=ready.index
+ player.elapsed_ms=0.0
+ player.complete=true
+ update_frame()
+
 func react(hit: bool,remaining: int):
  if hit:player.play("defeated" if remaining<=0 else "hurt","",true)
  update_frame()
