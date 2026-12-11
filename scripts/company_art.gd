@@ -324,7 +324,14 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if ranger_recovery:return FighterRecovery.install(player,rig,"sera",poses)
  if not bow_preparation.is_empty():return rig.get_node("WeaponHand/Bow").install_preparation(player,poses,bow_preparation)
  if not mounted_preparation.is_empty():return rig.get_node("WeaponHand/Grip").install_mounted_preparation(player,poses,mounted_preparation)
- if not axe_preparation.is_empty():return rig.get_node("WeaponHand/Grip").install_preparation(player,poses.windup,axe_preparation)
+ if not axe_preparation.is_empty():
+  var axe=rig.get_node("WeaponHand/Grip")
+  var error=axe.install_preparation(player,poses.windup,axe_preparation)
+  if not error.is_empty() or axe_preparation!="hale" or axe.equipped=="casting_axe":return error
+  var finish=axe.finish_arm
+  error=finish.install_hale_finish(player,poses)
+  if error.is_empty():motion.authored_clips.append(finish.HALE_FINISH)
+  return error
  return FighterRecovery.install(player,rig,staff_motion_id,poses) if not staff_motion_id.is_empty() else ""
 
 static func fall_curve_key(id: String,promotion: String,dismounted=false) -> String:
