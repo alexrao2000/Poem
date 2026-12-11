@@ -792,6 +792,92 @@ def arden_beard(art, skull, fixed):
                  .0038,.0032,"Hair",fixed,.88+.025*index)
 
 
+def rook_waves(art, skull, fixed):
+    """Fit the low side part and short, silvered temple hair."""
+    for index in range(19):
+        t = index / 18
+        angle = lerp(-1.36, 1.27, t)
+        end = .198 - .019 * math.cos(angle*1.4) + .008 * math.sin(index*1.35)
+        fork = .30 * math.sin(angle + .70)
+        route = [
+            skull(.231+.008*math.sin(t*math.pi),.58+angle*.36,.012),
+            skull(.229-.026*abs(angle)/1.4,angle*.54+.28,.024),
+            skull(.211+.008*math.sin(t*3.7),angle-.09,.028),
+            skull(end+.014,angle-.12+fork,.020),
+            skull(end,angle+.025+fork,.011),
+        ]
+        lock(art,route,.0108+.0022*math.cos(t*6),.0067,"Hair",fixed,
+             .85+.16*math.sin(index*2.17)**2)
+        fine = [p+Vector((0,-.0024,.0045)) for p in route[1:-1]]
+        lock(art,fine,.0027,.0018,"Hair",fixed,.98+.13*math.sin(index*1.69)**2)
+
+    for direction in [-1,1]:
+        for index in range(13):
+            t=index/12
+            angle=direction*lerp(1.29,2.62,t)
+            height=lerp(.152,.080,t)+.006*math.cos(index*2.1)
+            path=[
+                skull(height+.055,angle-direction*.18,.013),
+                skull(height+.037,angle-direction*.12,.015),
+                skull(height+.018,angle+direction*.11,.011),
+                skull(height,angle+direction*.21,.008),
+            ]
+            shade="SilverHair" if index%4!=3 and t<.90 else "Hair"
+            lock(art,path,.0069,.0038,shade,fixed,.78+.16*math.cos(index*1.82)**2)
+    for index in range(12):
+        angle=lerp(2.05,4.26,index/11)
+        crest = .231-.019*abs(math.sin(angle))
+        path=[
+            skull(crest,angle-.31,.013),
+            skull(.181,angle-.055,.020),
+            skull(.126+.013*math.cos(index*1.5),angle+.11,.015),
+            skull(.082+.009*math.sin(index*2.1),angle+.18,.009),
+        ]
+        lock(art,path,.0125,.0068,"Hair",fixed,.82+.12*math.cos(index*1.13)**2)
+
+
+def rook_short_beard(art, skull, fixed):
+    def beard_point(t, angle, relief=0.0):
+        cheek = smooth(.54,1.67,abs(angle))
+        roots = .049 + .097*cheek + .0022*math.cos(angle*28)
+        bottom = .011 + .037*cheek
+        z=lerp(bottom,roots,t)
+        texture=.0013*math.sin(angle*38+t*12)
+        taper=math.sin(math.pi*t)**.80 * (.008+.0045*(1-cheek))
+        p=skull(z,angle,.0025+taper+texture+relief)
+        p.z-=.011*(1-t)**1.7*(1-cheek)
+        p.y-=.006*(1-t)*(1-cheek)
+        return p
+
+    face=[]
+    for row in range(21):
+        t=row/20
+        band=[]
+        for index in range(71):
+            u=index/70
+            angle=lerp(-1.84,1.84,u)
+            p=beard_point(t,angle)
+            fiber=math.sin(angle*42+t*10)
+            tone=.74+.17*math.cos(angle*13-5*t)**2+.12*fiber
+            band.append((p,fixed(p),(u,t),tone))
+        face.append(band)
+    art.rings(face,"SilverHair",False)
+    for index in range(36):
+        angle=lerp(-1.72,1.72,index/35)
+        for start in [.12,.51]:
+            sweep=[beard_point(start+.32*t,angle+.035*math.sin(t*3.7+index),.0021)
+                   for t in (0,.25,.50,.75,1)]
+            shade="Hair" if index%4==2 else "SilverHair"
+            lock(art,sweep,.0019,.0012,shade,fixed,.78+.18*math.cos(index*2.70)**2,density=1)
+    for side in [-1,1]:
+        for strand in range(5):
+            z=.0022*strand
+            path=[skull(.075+z,side*.06,.0049),
+                  skull(.077+z,side*.27,.0065),
+                  skull(.067+z,side*.54,.0079),
+                  skull(.054+z,side*.79,.0063)]
+            lock(art,path,.0025,.0018,"Hair" if strand<2 else "SilverHair",fixed,.85+.025*strand)
+
 def dax_harbor_beard(art, skull, fixed):
     """Fit a short, square beard and a full moustache to the painted face."""
     def beard_point(progress, angle, lift=0.0):
@@ -912,6 +998,137 @@ def vey_armor(art, neck, chest, depth, waist, spine):
             row.append((p, pose, (j/64, t), dye))
         folds.append(row)
     art.rings(folds, lambda i, j: "ScarfStripe" if i in (10, 14) else "Linen", reverse=True)
+
+def rook_abbey_armor(art, neck, chest, depth, waist, spine, collar_weight):
+    """Work a rounded old breastplate under the Abbey scarf and its reliquary clasp."""
+    outline=[
+        (waist-.033,.84,.98),(waist-.020,.92,1.06),(waist+.024,.90,1.11),
+        (waist+.079,.94,1.18),(lerp(waist,neck.z,.52),1.02,1.23),
+        (lerp(waist,neck.z,.72),1.06,1.25),(neck.z-.090,.99,1.13),(neck.z-.066,.76,.94),
+    ]
+
+    def plate(z, angle, extra=0.0):
+        width, length=plate_dimensions(outline,z)
+        front=max(0,math.cos(angle))
+        crease=.015*front**5 + .008*math.cos(3*angle)*(z-waist)
+        dent=.0035*math.sin(12*angle+z*79)+.002*math.cos(29*angle-z*83)
+        return Vector(((chest*width+extra)*math.sin(angle),
+                       .022-(length*depth+crease+extra+dent)*math.cos(angle),z))
+
+    armor=[]
+    for row,(z,_,_) in enumerate(outline):
+        ring=[]
+        for index in range(72):
+            u=index/72
+            angle=u*TAU
+            p=plate(z,angle)
+            scratches=(.5+.5*math.sin(53*angle-z*43))**8
+            color=.84+.16*math.sin(4.7*angle+z*18)**2+.042*math.cos(29*angle+z*85)
+            ring.append((p,spine(p),(u,row/7),color-.064*scratches))
+        armor.append(ring)
+    art.rings(armor,lambda i,j:"Thread" if i in (0,6) else "Steel")
+
+    for seam in [waist+.055,waist+.102]:
+        rib=[plate(seam+.036*(1-math.cos(angle)),angle,.0044)
+             for angle in (lerp(-1.49,1.49,i/38) for i in range(39))]
+        lock(art,rib,.0038,.0030,"Faceplate",spine,.91,density=1)
+    for z,angle,rate in [(waist+.141,.22,-.26),(waist+.174,-.41,.24),(waist+.201,.68,.14),(waist+.088,-.66,-.12)]:
+        scratch=[plate(z+.021*t,angle+rate*t,.0037) for t in (0,.21,.46,.74,1)]
+        lock(art,scratch,.0017,.0012,"Faceplate",spine,.83)
+
+    collar=[]
+    for row in range(16):
+        t=row/15
+        ring=[]
+        for index in range(62):
+            angle=TAU*index/62
+            width=lerp(.062,.090,t)+.0032*math.cos(angle*6+t*11)
+            length=lerp(.058,.086,t)+.0026*math.cos(angle*8+t*7)
+            front=max(0,math.cos(angle))
+            p=Vector((width*math.sin(angle),neck.y-length*math.cos(angle),
+                      neck.z+.044-t*(.071+.024*front)+.005*math.sin(3*angle+t*15)))
+            ring.append((p,collar_weight(p),(index/62,t),.82+.17*math.sin(angle*4+t*12)**2))
+        collar.append(ring)
+    art.rings(collar,"Trim",reverse=True)
+
+    scarf=[]
+    for row in range(27):
+        t=row/26
+        band=[]
+        for index in range(78):
+            u=index/78
+            angle = u*TAU
+            front = max(0,math.cos(angle))
+            end=1+.33*math.sin(angle-.47)
+            ripple=.0063*math.sin(t*17.8+angle*3.2)+.0023*math.cos(angle*17-t*5)
+            width=lerp(.093,.143+.051*abs(math.sin(angle)),t)+ripple
+            length=lerp(.089,depth*(1.36+.18*front),t)+ripple
+            z=neck.z-.012-t*(.102+.116*front)*end+.018*math.cos(angle*2)
+            p=Vector((width*math.sin(angle),neck.y-length*math.cos(angle),z))
+            if z>=outline[0][0]:
+                plate_z=min(z,outline[-1][0])
+                overlap=1-smooth(outline[-1][0]+.004,outline[-1][0]+.064,z)
+                radius=chest*plate_dimensions(outline,plate_z)[0]
+                if abs(p.x)<radius:
+                    where=math.asin(p.x/radius)
+                    if math.cos(angle)>=0:
+                        p.y=lerp(p.y,min(p.y,plate(plate_z,where,.023).y),overlap)
+                    else:
+                        p.y=lerp(p.y,max(p.y,plate(plate_z,math.pi-where,.023).y),overlap)
+            shading=.84+.15*math.cos(t*16+angle*3)+.06*math.cos(angle*27-t*13)
+            band.append((p,spine(p),(u,t),shading))
+        scarf.append(band)
+    art.rings(scarf,lambda i,j:"ScarfStripe" if i in (1,23,25) else "Mantle",reverse=True)
+
+    tail=[]
+    for i in range(21):
+        t=i/20
+        row=[]
+        for j in range(13):
+            u=j/12
+            angle=lerp(.79,1.30,u)-.24*t
+            seam=scarf[24][round(lerp(.79,1.30,u)*78/TAU)][0]+Vector((0,-.005,0))
+            z=lerp(seam.z,neck.z-.369+.040*u,t)
+            tucked=plate(z,angle,.025+.005*math.sin(u*8+t*7))
+            p=seam.lerp(tucked,smooth(0,.34,t))
+            row.append((p,spine(p),(u,t),.85+.14*math.cos(u*7+t*6)))
+        tail.append(row)
+    art.rings(tail,lambda i,j:"ScarfStripe" if i==19 or j in (0,11) else "Mantle",False,reverse=True)
+
+    strap=[]
+    for i in range(20):
+        t=i/19
+        row=[]
+        for j in range(9):
+            u=j/8
+            angle=lerp(-.58,-.92,t)+(u-.5)*.255
+            p=plate(lerp(neck.z-.144,waist-.017,t),angle,.023+.007*math.sin(math.pi*u))
+            row.append((p,spine(p),(u,t),.82+.19*math.cos(u*3)**2))
+        strap.append(row)
+    art.rings(strap,lambda i,j:"SurveySeam" if j in (0,7) else "Leather",False)
+    for row in (8,15):
+        corners=[strap[row-1][0][0],strap[row-1][-1][0],strap[row+1][-1][0],strap[row+1][0][0]]
+        raised=[p+Vector((0,-.008,0)) for p in corners]
+        lock(art,raised+[raised[0]],.0038,.0030,"Thread",spine)
+
+    for angle,disk_radius,lobes in [(-.55,.035,6),(.91,.022,4)]:
+        index=round((angle%TAU)*78/TAU)
+        center=scarf[21][index][0]+Vector((0,-.012,-.009))
+        disc=[]
+        for offset,radius in [(0,.015),(.004,disk_radius),(.010,disk_radius*.98),(.014,disk_radius*.79),(.017,.003)]:
+            row=[]
+            for i in range(24):
+                a=i*TAU/24
+                scallop=1+.082*math.cos(a*lobes)
+                p=center+Vector((radius*math.cos(a)*scallop,-offset,radius*math.sin(a)*scallop))
+                row.append((p,spine(p),(i/24,offset/.017),.87+.12*math.cos(a)))
+            disc.append(row)
+        art.rings(disc,lambda i,j:"PewterThread" if i in (1,3) else "Thread",reverse=True)
+        stamp=center+Vector((0,-.019,0))
+        for j in range(lobes):
+            a=j*TAU/lobes
+            end=stamp+Vector((disk_radius*.71*math.sin(a),.004,disk_radius*.71*math.cos(a)))
+            lock(art,[stamp, stamp.lerp(end,.62)+Vector((.001,-.003,0)),end],.0028,.0018,"PewterThread",spine)
 
 def oren_bridge_armor(art, neck, chest, depth, waist, spine):
     """Worked steel and a deep blue collar shaped from Oren's portrait."""
@@ -3486,7 +3703,7 @@ def make_outfit(bone,entry,gender):
             tube(art,band,lambda i,j:"Thread" if i in (0,3) or j%4==0 else "Linen",sleeve,plane="x",sides=24)
         if identity=="recruit_sable":
             sable_shoulder(art,a,b,shoulder_rx,sleeve,side)
-        if identity=="oren_bridge":
+        if identity in {"oren_bridge","rook_abbey"}:
             oren_shoulder(art,a,b,shoulder_rx,sleeve,side)
         if identity=="recruit_meret" and side=="l":
             wrap=tube_segment(a,b,[(t,shoulder_rx*r,shoulder_rx*(r-.04)) for t,r in [(.25,1.03),(.28,1.034),(.37,.994),(.41,.97)]])
@@ -3608,6 +3825,8 @@ def make_outfit(bone,entry,gender):
         bram_riding_clothes(art,neck,chest,depth,waist,spine,collar_weight)
     elif identity=="sera_road":
         sera_road_clothes(art,neck,chest,depth,spine,collar_weight)
+    elif identity=="rook_abbey":
+        rook_abbey_armor(art,neck,chest,depth,waist,spine,collar_weight)
     elif identity=="oren_bridge":
         oren_bridge_armor(art,neck,chest,depth,waist,spine)
     elif identity=="ivo_infirmary":
@@ -3703,6 +3922,7 @@ def make_head(bone,entry,gender):
     nell=entry["id"]=="nell"
     esme=entry["id"]=="esme"
     dax=entry["id"]=="dax"
+    rook=entry["id"]=="rook"
     vela=entry["id"]=="vela"
     una=entry["id"]=="una"
     cassian=entry["id"]=="cassian"
@@ -3788,6 +4008,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.183,.029,.20,0
         if cassian:
             hairline,volume,part,strands=.181,.027,-.12,0
+        if rook:
+            hairline,volume,part,strands=.190,.010,.015,0
         def hair_edge(a):
             return lerp(.067,hairline,smooth(-.40,.95,math.cos(a)))+.040*math.sin(a*1.7)*part
         for i in range(16):
@@ -3821,11 +4043,12 @@ def make_head(bone,entry,gender):
                     dye=.88+.09*wave+.16*math.cos(a*6-t*5)
                 row.append((p,fixed(p),(j/64,t),dye))
             cap.append(row)
-        if arden or ivo or nell or esme or vela or una or cassian:
+        if arden or ivo or nell or esme or vela or una or cassian or rook:
             center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo or nell or esme or vela or una or cassian else .006))
             cap.append([(center.lerp(p,.47),fixed(center),uv,dye) for p,_,uv,dye in cap[-1]])
             cap.append([(center,fixed(center),uv,.91) for _,_,uv,_ in cap[-1]])
         art.rings(cap,"Hair")
+        if rook:rook_waves(art,skull,fixed)
         for i in range(strands):
             t=i/(strands-1)
             a=lerp(-1.44,1.44,t)
@@ -3952,7 +4175,8 @@ def make_head(bone,entry,gender):
                     strand.append(skull(min(height,.242),angle,(.015+.007*math.sin(t*math.pi))*strand_scale))
                 lock(art,strand,.0086*strand_scale,.009*strand_scale,"Hair",fixed,.77+.084*((index+tier*2)%5))
     beard=entry.get("beard_style","")
-    if dax:dax_harbor_beard(art,skull,fixed)
+    if rook:rook_short_beard(art,skull,fixed)
+    elif dax:dax_harbor_beard(art,skull,fixed)
     elif beard in {"moustache","goatee","muttonchops"}:
         for side in (-1,1):
             for index in range(4):
@@ -4179,11 +4403,18 @@ def generate(entry):
     if identity=="vela":palette["SeaGlass"]="4e8790"
     if identity=="una":palette.update({"Pearl":"ece4c9","Hair":"643a2b"})
     if identity=="cassian":palette.update({"Hair":"c8ad7c","Ribbon":"29364d"})
+    if identity=="rook":palette.update({"Hair":"514942","SilverHair":"a0988e"})
     image=bpy.data.images.load(str(WORK/"faces"/f"{texture_id}.png"))
     image.name=identity+"_portrait_map"
     body=make_outfit(bone,entry,gender).object("CompanyCostume",armature,palette,image)
     head=make_head(bone,entry,gender).object("CompanyHead",armature,palette,image)
     fittings=[body,head]
+    if identity=="rook":
+        abbey_palette={**palette,"Cloth":"414a54","Trim":"4d4843","Mantle":"3c5677","ScarfStripe":"30476a",
+                       "Steel":"9a9da1","Faceplate":"666b72","Thread":"a99373","PewterThread":"b9b6a7",
+                       "SurveySeam":"93806c","Leather":"684e39","Pants":"4a4648","Boot":"454044"}
+        plate=make_outfit(bone,{**entry,"id":"rook_abbey"},gender)
+        fittings.append(plate.object("RookAbbeyArmor",armature,abbey_palette,image))
     if identity=="cassian":
         field_palette={**palette,"Cloth":"253651","Trim":"293750","Linen":"e1d7c3","Thread":"c6a36b",
                        "SashSeam":"b5a689","BrassShadow":"9f7544","Steel":"5c6571","Pants":"384252",

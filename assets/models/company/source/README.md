@@ -30,6 +30,8 @@ Sera’s unpromoted Ranger selects `SeraRoadClothes`, with a folded blue neckerc
 
 Oren’s unpromoted Knight selects `OrenBridgeArmor`. The skinned breastplate and overlapping pauldrons replace their generic armor, and the scarf folds around the collar and breastplate. His shield, cape, lance and lower armor use their established attachments. Both Knight promotions and class transfers select the standard company costume.
 
+Rook’s unpromoted Knight selects `RookAbbeyArmor`. The nicked breastplate, layered blue scarf and pewter clasps move with his torso while the overlapping upper plates move with his shoulders. The shield, lance and lower armor use their existing mounts. Both promotions keep their standard costumes and share the cropped waves, silver temples and short beard.
+
 Ivo’s unpromoted Warden selects `IvoInfirmaryClothes`. The shoulders carry his violet stole, and the leather strap ends at a pelvis-bound medicine pouch with a bottle and lavender. The outfit uses the existing robe hem and staff attachment. Luminary and Wayfarer use the standard company costume. All three revised outfits share his wavy fringe and nape curls, fitted to the existing head joint and face texture.
 
 Mara’s unpromoted Corsair selects `MaraRiverCoat`. The brass-edged coat collar, wrapped scarf and laced linen front follow her torso, and the fitted leather shoulders follow her arms through the axe swing. Stormbreaker and Trailguard use the standard company costume.

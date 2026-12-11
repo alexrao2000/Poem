@@ -82,6 +82,15 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  var layer=actor.model.get_node("CompanyPortraitArt")
  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
  assert(layer.face.get_shader_parameter("face_map") is Texture2D)
+ if id=="rook":
+  var base=unit.get("promotion","").is_empty()
+  var plate=rig.get_node("CompanyCostume").mesh
+  var plates=range(plate.get_surface_count()).map(func(slot):return plate.surface_get_material(slot).resource_name.get_slice(".",0))
+  var head=rig.get_node("CompanyHead").mesh
+  var hair=range(head.get_surface_count()).map(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert(("PewterThread" in plates)==base and "SilverHair" in hair and layer.identity.cloak.anchor.visible)
+  if base:
+   assert("ScarfStripe" in plates and not rig.get_node("KnightCuirass").visible and rig.get_node("KnightShield").visible)
  if id=="cassian":
   var base=unit.get("promotion","").is_empty()
   var uniform=rig.get_node("CompanyCostume").mesh
