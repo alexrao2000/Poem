@@ -56,7 +56,9 @@ func get_dialogue_portrait(id: String,expression="") -> Texture2D:
  var key="dialogue."+id+("."+expression if expressive else "")
  var cache=expression_textures if expressive else textures
  if cache.has(key):return cache[key]
- if not expressive and not dialogue_regions.has(id):return get_portrait(id)
+ if not expressive and not dialogue_regions.has(id):
+  var cutout=commander_cutout(id)
+  return cutout if cutout!=null else get_portrait(id)
  var entry=variants[expression] if expressive else dialogue_regions[id]
  var texture=AtlasTexture.new();texture.atlas=load(entry.path);texture.filter_clip=true
  texture.region=Rect2(entry.region[0],entry.region[1],entry.region[2],entry.region[3])
@@ -69,10 +71,15 @@ func get_unit_dialogue_portrait(unit: Dictionary,expression="") -> Texture2D:
 func get_forecast_portrait(unit: Dictionary) -> Texture2D:
  if unit.get("team","player")!="enemy":return get_unit_dialogue_portrait(unit)
  var commander=Commanders.portrait_profile(unit)
- if commander.is_empty() or not commander_forecasts.has(commander.id):return get_unit_portrait(unit)
- var key="forecast.commander."+commander.id
+ if commander.is_empty():return get_unit_portrait(unit)
+ var cutout=commander_cutout(commander.id)
+ return cutout if cutout!=null else get_unit_portrait(unit)
+
+func commander_cutout(id: String) -> Texture2D:
+ if not commander_forecasts.has(id):return null
+ var key="forecast.commander."+id
  if not textures.has(key):
-  var entry=commander_forecasts[commander.id]
+  var entry=commander_forecasts[id]
   var portrait=AtlasTexture.new();portrait.atlas=load(entry.path);portrait.filter_clip=true
   portrait.region=Rect2(entry.region[0],entry.region[1],entry.region[2],entry.region[3])
   portrait.set_meta("forecast_cutout",true);textures[key]=portrait

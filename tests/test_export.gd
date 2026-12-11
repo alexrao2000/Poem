@@ -108,7 +108,7 @@ func run():
   if chapter==23:edrin=painted.living("enemy")[0]
   var portrait=app.portraits.get_unit_portrait(painted.living("enemy")[0])
   assert(portrait is AtlasTexture and portrait.atlas.resource_path.contains("charter-commanders-"))
- assert(app.portraits.get_dialogue_portrait("dame_vey")==app.portraits.get_unit_portrait(painted.living("enemy")[0]))
+ assert(app.portraits.get_dialogue_portrait("dame_vey")==app.portraits.get_forecast_portrait(painted.living("enemy")[0]))
  for recruit in expanded.content.roster:
   if app.CharterArt.cast.has(recruit.id):
    assert(app.CharterArt.identity(recruit)==recruit.id)
