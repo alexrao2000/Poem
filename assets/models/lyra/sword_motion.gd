@@ -10,6 +10,7 @@ const ROT=Animation.TYPE_ROTATION_3D
 const POS=Animation.TYPE_POSITION_3D
 const SCL=Animation.TYPE_SCALE_3D
 const Pose=preload("res://scripts/skeletal_pose.gd")
+enum Preparation { STANDARD, CROSS_STEP, HIGH_GUARD }
 
 # Time, source sample, hip height, hip travel, chest turn and forward tilt.
 const KEYS=[
@@ -36,8 +37,10 @@ static func poses() -> Dictionary:
   "recover":{"clip":CLIP,"from":CONTACT,"to":FINISH}
  }
 
-static func configure(player: AnimationPlayer,rig: Skeleton3D,cross_step=false) -> String:
+static func configure(player: AnimationPlayer,rig: Skeleton3D,preparation: Preparation=Preparation.STANDARD) -> String:
  if not player.has_animation("Sword_Attack"):return "The passing cut needs the source armature’s sword clip."
+ var cross_step=preparation==Preparation.CROSS_STEP
+ var high_guard=preparation==Preparation.HIGH_GUARD
  var source=player.get_animation("Sword_Attack")
  var poses_before=[]
  for bone in rig.get_bone_count():poses_before.append(rig.get_bone_pose(bone))
@@ -59,7 +62,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,cross_step=false) 
  var free_arm=["upperarm_l","lowerarm_l","hand_l"].map(func(name_value):return rig.find_bone(name_value))
  var blade_arm=["upperarm_r","lowerarm_r","hand_r"].map(func(name_value):return rig.find_bone(name_value))
  var joints=[pelvis,chest];joints.append_array(free_arm)
- if cross_step:joints.append_array(blade_arm)
+ if preparation!=Preparation.STANDARD:joints.append_array(blade_arm)
  for chain in legs:joints.append_array(chain)
  if joints.has(-1):return "The passing cut needs the shared pelvis, spine and leg joints."
  Pose.sample(source,tracks,rig,0)
@@ -89,23 +92,25 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,cross_step=false) 
    var cross=smoothstep(.035,.235,time)*(1.0-smoothstep(WINDUP,.483,time)) if cross_step else 0.0
    var reset_cross=smoothstep(.56,.69,time)*(1.0-smoothstep(.76,.89,time)) if cross_step else 0.0
    shift+=Vector3(-.065*cross+.043*reset_cross,-.027*cross,-.027*cross)
+   var guard=smoothstep(.024,.175,time)*(1.0-smoothstep(.284,.470,time)) if high_guard else 0.0
+   shift+=Vector3(.035,-.037,.042)*guard
    rig.set_bone_pose_position(pelvis,rig.get_bone_pose_position(pelvis)+pelvis_parent*shift)
-   Pose.turn(rig,chest,Basis(Quaternion(Vector3.UP,values[3]-.38*cross+.13*reset_cross)*Quaternion(Vector3.RIGHT,values[4]-.15*cross)))
+   Pose.turn(rig,chest,Basis(Quaternion(Vector3.UP,values[3]-.38*cross+.13*reset_cross+.25*guard)*Quaternion(Vector3.RIGHT,values[4]-.15*cross+.10*guard)))
    var balance=smoothstep(.07,.29,time)*(1.0-smoothstep(.385,.46,time))
    if balance>0.0:
     var hand=Pose.global_pose(rig,free_arm[2])
     var shoulder=Pose.global_pose(rig,free_arm[0])
-    var wrist=shoulder.origin+Vector3(.18+.16*cross,-.19+.14*cross,.13-.23*cross)
+    var wrist=shoulder.origin+Vector3(.18+.16*cross-.14*guard,-.19+.14*cross+.052*guard,.13-.23*cross-.046*guard)
     Pose.place_chain(rig,free_arm,hand.origin.lerp(wrist,balance),Vector3(.8,-.8,-.30))
     Pose.align(rig,free_arm[2],hand.basis)
-   if cross>0.0:
+   if cross>0.0 or guard>0.0:
     var shoulder=Pose.global_pose(rig,blade_arm[0]).origin
     var elbow=Pose.global_pose(rig,blade_arm[1]).origin
     var hand=Pose.global_pose(rig,blade_arm[2])
-    # Lower the sword to the outside before bringing it back to the shared contact pose.
-    var wrist=hand.origin+Vector3(-.055,-.089,-.079)*cross
+    # Yuna lowers the blade outboard. Rhea closes the guard across her breastplate.
+    var wrist=hand.origin+Vector3(-.055,-.089,-.079)*cross+Vector3(.114,.104,.094)*guard
     Pose.place_chain(rig,blade_arm,wrist,elbow-shoulder)
-    Pose.align(rig,blade_arm[2],Basis(Quaternion(Vector3.FORWARD,-.46*cross))*hand.basis)
+    Pose.align(rig,blade_arm[2],Basis(Quaternion(Vector3.FORWARD,-.46*cross+.53*guard))*hand.basis)
    var step=smoothstep(.356,.472,time)
    var return_step=smoothstep(.735,.88,time)
    var stance: Transform3D=planted[0][0]
@@ -114,6 +119,8 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,cross_step=false) 
    stance.origin.x-=.076*cross-.071*reset_cross
    stance.origin.z-=.052*cross
    stance.origin.y+=.043*sin(PI*cross)+.037*sin(PI*reset_cross)
+   stance.origin.z+=.065*guard
+   stance.origin.y+=.030*sin(PI*guard)
    Pose.place_foot(rig,legs[0],stance,planted[0][1],planted[0][2])
    Pose.place_foot(rig,legs[1],planted[1][0],planted[1][1],planted[1][2])
   for entry in tracks:

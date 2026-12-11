@@ -152,6 +152,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(("RheaGold" in fabric)==base and layer.identity.cloak.anchor.visible)
   assert("CopperHair" in hair and "RheaGold" in hair)
   if base:assert("Steel" in fabric and "LinenSeam" in fabric and "Jewel" in fabric)
+  assert(actor.poses.windup.clip==Cut.CLIP and is_equal_approx(actor.poses.windup.duration,.42))
  if id=="sera":
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")

@@ -57,7 +57,7 @@ var identity
 var face: ShaderMaterial
 var closed=false
 var passing_cut=false
-var yuna_cut=false
+var sword_preparation=Cut.Preparation.STANDARD
 var staff_motion_id=""
 var ranger_recovery=false
 var equipped_staff_clip=""
@@ -224,7 +224,8 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  arden_uses_estoc=arden_motion and not cut
  arden_uses_lamplight=arden_motion and unit.get("item","")=="lamplight_blade"
  passing_cut=cut and not arden_motion
- yuna_cut=passing_cut and id=="yuna" and unit.get("job","")=="Duelist"
+ if passing_cut and id=="yuna" and unit.get("job","")=="Duelist":sword_preparation=Cut.Preparation.CROSS_STEP
+ if passing_cut and id=="rhea" and unit.get("job","")=="Vanguard":sword_preparation=Cut.Preparation.HIGH_GUARD
  ranger_recovery=id=="sera" and unit.get("weapon","")=="bow"
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):
   staff_motion_id=id
@@ -266,7 +267,7 @@ func configure_animations(player: AnimationPlayer) -> String:
  if tem_motion:return TemMotion.configure(player,rig)
  if jory_motion:return JoryMotion.configure(player,rig,uses_javelin())
  if arden_motion:return ArdenMotion.configure(player,rig,arden_uses_estoc,arden_uses_lamplight)
- return Cut.configure(player,rig,yuna_cut) if passing_cut else ""
+ return Cut.configure(player,rig,sword_preparation) if passing_cut else ""
 
 func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if motion.noor_casting:
@@ -295,7 +296,8 @@ func pose_overrides() -> Dictionary:
   return sword_poses
  if not passing_cut:return {}
  var poses=Cut.poses()
- if yuna_cut:poses.windup.duration=.43
+ if sword_preparation==Cut.Preparation.CROSS_STEP:poses.windup.duration=.43
+ if sword_preparation==Cut.Preparation.HIGH_GUARD:poses.windup.duration=.42
  poses.critical_recover={"clip":"Sword_Attack","from":.433,"to":1.5333333}
  return poses
 
