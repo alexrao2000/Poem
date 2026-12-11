@@ -1412,6 +1412,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("2bdb6438a020ceabc471d4588fa3136ecbc59ddf7b0a439ec12f849af1b4c6f9")
 		binders_folio_template.content.prior_charter_signatures.push_front("2bd79b330b5ee35cfc7db0103cbc79d3b14aa609526604efd8250815c9f8c5a8")
 		binders_folio_template.content.prior_charter_signatures.push_front("8426c481ae77484cf159c0d5436468fb994f234345ab97b1b073a4adaf1305ff")
+		binders_folio_template.content.prior_charter_signatures.push_front("0ef8ab1a54477d3528780df5eda3d6d11079803a6093b5b257ab73289860e07e")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()

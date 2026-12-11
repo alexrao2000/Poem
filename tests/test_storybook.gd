@@ -401,10 +401,44 @@ func check_endpaper():
  var old_lines=resumed.Outcomes.lines(built.story,2,"closing",resumed.story_seen)
  resumed.complete_site_scene(inscription)
  assert(resumed.Outcomes.lines(built.story,2,"closing",resumed.story_seen).size()==old_lines.size()+1)
+ check_endpaper_seam(built,resumed)
  var fresh=Rules.new(built.content)
  assert(fresh.import_code(game.export_code("battle"))=="battle" and fresh.rewind.use(fresh))
  assert(span.all(func(tile):return fresh.terrain(tile)=="~") and not fresh.Fog.known(fresh,ambusher))
  print("PASS: the endpaper bend lights the ambush and tucked note, opens a walkable flank, adds an optional ending and survives transfer and recall")
+
+func check_endpaper_seam(built,game):
+ var token=game.Outcomes.token(1,"endpaper_inscription")
+ var cover=built.content.chapters[2]
+ assert(game.forward_approaches(cover,[]).is_empty())
+ assert(game.forward_approaches(cover,[game.Outcomes.token(1,"margin_engraver")]).is_empty())
+ var narrow=game.Evac.points(game)[-1]
+ for ally in game.living("player"):
+  game.FieldAssists.place(game,ally,narrow)
+  ally.acted=false
+  assert(game.Evac.depart(game,ally))
+ assert(game.result()=="victory" and game.finish_chapter() and game.chapter==2)
+ assert(game.Outcomes.lines(built.story,2,"opening",game.story_seen).any(func(line):return "single thread hangs loose" in line.text))
+ var split=Rules.new(built.content)
+ assert(split.import_code(game.export_code("camp"))=="camp")
+ assert(split.deployment_tiles()==cover.deployment_positions)
+ var approach=split.forward_approach(split.info(),split.story_seen)
+ assert(approach.name=="Unstitched seam" and approach.token==token)
+ split.forward_deployment=true;split.forward_approach_token=token
+ split.start_battle()
+ assert(split.living("player").map(split.pos)==[Vector2i(10,10),Vector2i(10,11),Vector2i(23,15),Vector2i(24,15)])
+ assert(split.Fog.active(split) and not split.Fog.known(split,Vector2i(35,9)))
+ var sera=split.at(Vector2i(23,15))
+ assert(sera.id=="sera" and split.move_unit(sera,Vector2i(26,16)))
+ var leaf=split.Winch.control(split,sera)
+ assert(leaf.id=="loose_leaf_well" and split.Winch.lower(split,sera)==leaf)
+ assert(split.Fog.known(split,Vector2i(34,19)))
+ assert(split.Winch.water_span(leaf).all(func(tile):return split.terrain(tile)=="="))
+ assert(split.rewind.use(split) and split.at(Vector2i(23,15)).id=="sera")
+ assert(not split.Fog.known(split,Vector2i(34,19)) and split.Winch.water_span(leaf).all(func(tile):return split.terrain(tile)=="~"))
+ assert(Debug.FOLIO_SEAM in Debug.choices(split) and Debug.start(split,Debug.FOLIO_SEAM.id,90381))
+ assert(split.forward_approach(split.info(),split.story_seen).token==token and not split.forward_deployment)
+ print("PASS: reading the inscription and evacuating unlocks the optional middle-bank deployment, Sera paints the loose-leaf road, and recall returns both squads")
 
 func check_ink_tide():
  var draft=Draft.new();draft.load_binders_folio_template()

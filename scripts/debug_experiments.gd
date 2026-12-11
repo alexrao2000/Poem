@@ -118,13 +118,17 @@ const TIDE_COMPANY={"lyra":Vector2i(12,7),"oren":Vector2i(16,7),"sera":Vector2i(
 const FOLIO_ENDPAPER={"id":"folio_endpaper","title":"A way through the endpaper","chapter":1,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","evacuation","tactical_rewind"],
  "rules":"The Last Margin · Oren is at the endpaper well. The bend will light the far bank, where the Paper shearer has arrived.",
- "steps":"Select Oren and preview Draw an ink road. Paint the bend, defeat the Paper shearer and finish an action on the inscription at the landing. Its words follow the company out of the book."}
+ "steps":"Select Oren and preview Draw an ink road. Paint the bend, defeat the Paper shearer and finish an action on the inscription at the landing. After evacuation, look for Unstitched seam in Positions."}
 const ENDPAPER_COMPANY={"lyra":Vector2i(23,20),"oren":Vector2i(24,21),"sera":Vector2i(22,21),"ivo":Vector2i(23,22)}
 const FOLIO_COVER={"id":"folio_unbound_cover","title":"One road through the cover","chapter":2,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","tactical_rewind"],
  "rules":"The Unbound Cover · Oren has reached the north well. Lyra is at the south well. Both draw from one charge of copper ink.",
  "steps":"Draw with Oren to reveal the Copper watch. End the phase to see the far bank go dark while the road stays open. Send Sera across to scout it again, or restart to try Lyra’s steadier south road."}
 const COVER_COMPANY={"lyra":Vector2i(13,16),"oren":Vector2i(13,7),"sera":Vector2i(11,7),"ivo":Vector2i(12,15)}
+const FOLIO_SEAM={"id":"folio_endpaper_seam","title":"Leave a thread loose","chapter":2,"stage":"camp",
+ "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","engineering","tactical_rewind"],
+ "rules":"The Unbound Cover · The company copied the note on the endpaper. One thread is loose above the middle bank.",
+ "steps":"Open Positions and choose Unstitched seam. The last two allies start near the loose-leaf well. Send Sera to paint the next road while Lyra and Oren hold the west bank."}
 const FOLIO_PAIRED_DOOR={"id":"folio_paired_door","title":"A brush on each side","chapter":2,
  "permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","scouting_reports","engineering","tactical_rewind"],
  "rules":"The Unbound Cover · The company took the south copper road. Oren is at the brush behind the folded wall.",
@@ -348,6 +352,7 @@ static func choices(game) -> Array:
   if has_ink_tide(game):setups.append(FOLIO_TIDE)
   if has_endpaper(game):setups.append(FOLIO_ENDPAPER)
   if has_cover(game):setups.push_front(FOLIO_COVER)
+  if has_endpaper_seam(game):setups.push_front(FOLIO_SEAM)
   if has_rubbing(game):setups.push_front(FOLIO_RUBBING)
   if has_paired_door(game):setups.push_front(FOLIO_PAIRED_DOOR)
   if has_rewrite_well(game):setups.push_front(FOLIO_REWRITE)
@@ -533,8 +538,14 @@ static func has_rewrite_well(game) -> bool:
  if level.deployment_positions.any(func(tile):return game.Winch.point(tile)==Vector2i(7,10)):return false
  return level.site_scenes.any(func(site):return site.id=="blotted_line" and game.Winch.rewritable(level,site))
 
+static func has_endpaper_seam(game) -> bool:
+ if not has_endpaper(game) or not has_cover(game):return false
+ var token=game.Outcomes.token(FOLIO_ENDPAPER.chapter,"endpaper_inscription")
+ var approach=game.forward_approach(game.content.chapters[FOLIO_SEAM.chapter],[token],token)
+ return not approach.is_empty() and approach.positions.map(game.Winch.point)==[Vector2i(23,15),Vector2i(24,15)]
+
 static func start(game,id: String,seed_value: int) -> bool:
- var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_PAIRED_DOOR,FOLIO_RUBBING,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
+ var matches=(FOLIO_SETUPS+[FOLIO_OPENING_FORK,FOLIO_REWRITE,FOLIO_RUNNER,FOLIO_ESCORT,FOLIO_ERASER,FOLIO_FADE,FOLIO_RETURN,FOLIO_FOLD_PASSAGE,FOLIO_FORK,FOLIO_TIDE,FOLIO_ENDPAPER,FOLIO_COVER,FOLIO_SEAM,FOLIO_PAIRED_DOOR,FOLIO_RUBBING,FOLIO_CROOKED,FOLIO_DOOR,FOLIO_ENGRAVER,FOLIO_BINDING_LIGHT,FOLIO_BLUE_INK,GREYWOOD_RAIN]+SETUPS).filter(func(setup):return setup.id==id)
  if id==FOLIO_OPENING_FORK.id and not has_opening_ink_fork(game):return false
  if id==FOLIO_REWRITE.id and not has_rewrite_well(game):return false
  if matches.is_empty():return false
@@ -548,6 +559,7 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id==FOLIO_TIDE.id and not has_ink_tide(game):return false
  if id==FOLIO_ENDPAPER.id and not has_endpaper(game):return false
  if id==FOLIO_COVER.id and not has_cover(game):return false
+ if id==FOLIO_SEAM.id and not has_endpaper_seam(game):return false
  if id==FOLIO_RUBBING.id and not has_rubbing(game):return false
  if id==FOLIO_PAIRED_DOOR.id and not has_paired_door(game):return false
  if id==FOLIO_RUNNER.id and not has_runner_well(game):return false
@@ -1226,6 +1238,10 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="archive_readers_stair":
   game.deployed=["lyra","recruit_sable","recruit_arden","recruit_linnet","nell","recruit_tem"]
   game.story_seen.append(game.Outcomes.token(game.chapter-1,"procession_reader"))
+  return game.set_formation_order(game.deployed)
+ if id==FOLIO_SEAM.id:
+  game.deployed.assign(COVER_COMPANY.keys())
+  game.story_seen.append(game.Outcomes.token(FOLIO_ENDPAPER.chapter,"endpaper_inscription"))
   return game.set_formation_order(game.deployed)
  if id=="windscar_flour_track":
   game.deployed.assign(FLOUR_TRACK_COMPANY)

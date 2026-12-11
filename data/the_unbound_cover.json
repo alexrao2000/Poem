@@ -438,6 +438,17 @@
     {
       "at": "opening",
       "chapter": "chapter_02",
+      "event": "endpaper_inscription",
+      "seen": true,
+      "approach": {"name": "Unstitched seam", "positions": [[23, 15], [24, 15]]},
+      "lines": [
+        {"speaker": "narrator", "text": "The words from the endpaper are repeated on the underside of the stitching. At the line about the way home, a single thread hangs loose."},
+        {"speaker": "lyra", "text": "Two of us could climb through while the others hold the west bank. Take a brush. There’s a leaf with names on it across the next river."}
+      ]
+    },
+    {
+      "at": "opening",
+      "chapter": "chapter_02",
       "event": "margin_engraver",
       "seen": true,
       "signal": "cover_lamp",
