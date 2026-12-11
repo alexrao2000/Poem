@@ -936,6 +936,11 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var point=game.pos(b)
  var tile=game.terrain(point)
  var tabletop=game.info().get("presentation","")=="valley_table"
+ if tabletop:
+  var crossing=CharterLandscape.lock_crossing_context(game,game.pos(a),point,axis)
+  if not crossing.is_empty():
+   return {"chapter":game.chapter,"environment":"river","terrain":"=","field_setting":"canal",
+    "lighting":CharterLandscape.PALE_WEIR_LIGHT,"pale_lock_crossing":crossing}
  var earlier_site={}
  var nearby={}
  var terrace_bell={}
@@ -1604,6 +1609,10 @@ func battle_landscape(parent,center,context={}):
  parent.set_meta("environment",theme)
  var tile=context.get("terrain","p")
  parent.set_meta("terrain",tile)
+ if context.has("pale_lock_crossing"):
+  CharterLandscape.lock_crossing(self,parent,center,context.pale_lock_crossing)
+  if batching_enabled:batcher.combine(parent)
+  return theme
  var setting=context.get("field_setting","standard")
  var nearby_signal=context.get("field_signal",{})
  if not nearby_signal.is_empty():

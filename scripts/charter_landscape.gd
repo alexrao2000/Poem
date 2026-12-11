@@ -5,6 +5,7 @@ const Lantern=preload("res://scripts/trail_lanterns.gd")
 const CartWheel=preload("res://scripts/cart_wheel.gd")
 const PALE_WEIR_VALLEY=preload("res://assets/art/pale-weir-river-valley.webp")
 const PALE_WEIR_LIGHT={"sun":"e3eaeb","energy":.65,"ambient":.60,"top":"879fa5","horizon":"b9c9c3","haze":.46}
+const LOCK_SURVEY_SUFFIX="_survey_cupboard"
 const OAK=Color("71523c")
 const IRON=Color("495962")
 const BRICK=Color("a06246")
@@ -18,6 +19,98 @@ static func painted_weir(scenery,parent: Node3D,center: Vector3):
  paint.set_shader_parameter("horizon",.63)
  paint.set_shader_parameter("vertical_span",.92)
  scenery.painted_horizon(parent,center,paint,34.0,56.0,-2.3).name="PaleWeirRiverValley"
+
+static func lock_crossing_context(game,a: Vector2i,b: Vector2i,axis: Vector2) -> Dictionary:
+ if a==b or a.x!=b.x:return {}
+ var rows: Array[int]=[]
+ for crossing in game.info().get("promised_bridges",[]):
+  if not crossing.token.ends_with(LOCK_SURVEY_SUFFIX) or (crossing.token in game.story_seen)!=crossing.seen:continue
+  var tile=Vector2i(crossing.position[0],crossing.position[1])
+  if tile.x==a.x and game.terrain(tile)=="=" and tile.y not in rows:rows.append(tile.y)
+ if rows.size()!=3:return {}
+ rows.sort()
+ var north=rows[0]
+ var south=rows[2]
+ if south-north!=2:return {}
+ if maxi(a.y,b.y)<north or mini(a.y,b.y)>south:return {}
+ if mini(a.y,b.y)<north-1 or maxi(a.y,b.y)>south+1:return {}
+ var center_y=(north+south)*.5
+ var midpoint=(a.y+b.y)*.5
+ return {"offset":clampf((center_y-midpoint)*axis.y*1.45,-2.3,2.3),"north_side":-signi(axis.y)}
+
+static func lock_crossing(scenery,parent: Node3D,center: Vector3,crossing: Dictionary):
+ var bridge=Node3D.new()
+ bridge.name="PaleLockFootbridge"
+ bridge.position=center+Vector3(crossing.offset,0,0)
+ parent.add_child(bridge)
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var board=scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
+ var weathered_board: ShaderMaterial=board.duplicate()
+ weathered_board.set_shader_parameter("base_color",Color("7b6c5d"))
+ weathered_board.set_shader_parameter("paint_weight",.56)
+ var masonry=scenery.detail_material(3)
+ var stone=preload("res://scripts/fortification.gd")
+ var wet_stone=stone.wall_paint(Color("77796b"))
+ var rope=scenery.material(Color("af8d60"))
+ var bank_width=32.0
+ var water_level=-.78
+ scenery.ground(bridge,Vector3(0,water_level,-10),Vector2(17,91),0,scenery.water_material("river")).name="LockChannel"
+ for side in [-1,1]:
+  var inner_edge=side*6.25
+  var bank_center=Vector3(inner_edge+side*bank_width*.5,-.035,-9)
+  scenery.ground(bridge,bank_center,Vector2(bank_width,82),0).name="LockBank"
+  # Two courses of stone along the water, with the upper coping dry.
+  for row in range(-13,6):
+   if side==crossing.north_side and row==-2:continue
+   var z=row*1.72
+   var setback=.07*cos(row*1.86)
+   scenery.block(bridge,Vector3(inner_edge+side*(.19+setback),-.64,z),Vector3(.74,.40,1.69),wet_stone).name="LockRevetment"
+   scenery.block(bridge,Vector3(inner_edge+side*(.29+setback),-.24,z+.31),Vector3(.85,.47,1.69),masonry).name="LockCoping"
+   if absi(row)>1:
+    var base=Vector3(inner_edge-side*(.40+setback),water_level+.02,z-.37)
+    var rock=scenery.boulder(bridge,base,.39+(row+15)%3*.085,wet_stone)
+    rock.rotation.y=row*2.39
+    for stem in range(1+posmod(row,3)):
+     var reeds=base+Vector3(side*(.13+stem*.09),.22,.29-stem*.25)
+     scenery.ground_cover.plant(bridge,{"kind":2,"position":reeds,"height":.52+posmod(row+stem,4)*.09,"yaw":row*1.63-stem})
+    var grass=Vector3(inner_edge+side*(.63+posmod(row,4)*.33),-.03,z+.58)
+    scenery.ground_cover.plant(bridge,{"kind":0,"position":grass,"height":.24+posmod(row,3)*.08,"yaw":row*2.57})
+  scenery.ground(bridge,Vector3(inner_edge+side*6.0,-.023,0),Vector2(12.0,3.55),1).name="LockTowpath"
+ for step in range(5):
+  var width=1.72-step*.33
+  var side: int=crossing.north_side
+  var tread=Vector3(side*(6.42-width*.5),-.74+step*.145,-3.14)
+  scenery.block(bridge,tread,Vector3(width,.16,1.62),masonry).name="LockStairTread"
+ for footing in [-4.4,0.0,4.4]:
+  var at=Vector3(footing,0,0)
+  scenery.block(bridge,at+Vector3.DOWN*.69,Vector3(1.10,.49,3.82),wet_stone).name="LockFootingBase"
+  scenery.block(bridge,at+Vector3.DOWN*.37,Vector3(.91,.42,3.59),masonry).name="LockFooting"
+  scenery.block(bridge,at+Vector3.DOWN*.18,Vector3(1.08,.16,3.72),masonry).name="LockFootingCap"
+ for z in [-1.17,1.17]:
+  scenery.block(bridge,Vector3(0,-.145,z),Vector3(13.1,.21,.22),oak).name="LockStringer"
+ for index in range(37):
+  var x=(index-18)*.36
+  var paint=weathered_board if index%7 in [1,4] else board
+  var plank=scenery.block(bridge,Vector3(x,-.042,cos(index*1.63)*.06),Vector3(.354,.084,3.73+(index%4)*.055),paint)
+  plank.name="LockPlank";plank.rotation.y=cos(index*1.88)*.009
+  for z in [-1.15,1.15]:
+   scenery.block(bridge,Vector3(x,.002,z),Vector3(.043,.008,.039),IRON).name="LockPlankPeg"
+ var posts=[-6.22,-4.4,0.0,4.4,6.22]
+ for i in posts.size():
+  var post=Vector3(posts[i],0,-1.79)
+  scenery.block(bridge,post+Vector3.UP*.37,Vector3(.12,.83,.13),oak).name="LockRopePost"
+  for y in [.61,.66]:
+   scenery.cylinder(bridge,post+Vector3.UP*y,.028,.099,Color("af8d60")).name="LockRopeLashing"
+  if i==0:continue
+  var last=Vector3(posts[i-1],.64,post.z)
+  var end=post+Vector3.UP*.64
+  var previous=last
+  for span in range(1,7):
+   var fraction=span/6.0
+   var point=last.lerp(end,fraction)+Vector3.DOWN*(sin(PI*fraction)*end.distance_to(last)*.052)
+   scenery.timber_span(bridge,previous,point,Vector2(.033,.033),rope).name="LockRope"
+   previous=point
+ painted_weir(scenery,parent,center)
 
 static func build(scenery,parent,game):
  var board=game.board_size()
