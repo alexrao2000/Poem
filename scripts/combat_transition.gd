@@ -27,7 +27,7 @@ var ink=INK
 var cool_streak=COOL_STREAK
 var warm_streak=WARM_STREAK
 
-func configure(parent: Control,source=Callable(),horizon=Color.TRANSPARENT,subject_bounds=Callable(),folio=false):
+func configure(parent: Control,source=Callable(),horizon=Color.TRANSPARENT,subject_bounds=Callable(),folio=false,crossing: Dictionary={}):
  name="CombatTransition";mouse_filter=Control.MOUSE_FILTER_IGNORE;z_index=30
  parent.add_child(self);set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  focal_source=source
@@ -35,6 +35,8 @@ func configure(parent: Control,source=Callable(),horizon=Color.TRANSPARENT,subje
  if folio:
   var paper=ShaderMaterial.new()
   paper.shader=FOLIO_CUT;material=paper
+  paper.set_shader_parameter("crossing_pigment",crossing.get("pigment",Color(0,0,0,0)))
+  paper.set_shader_parameter("crossing_lit",crossing.get("lit",false))
  set_horizon(horizon)
 
 func set_horizon(horizon: Color):

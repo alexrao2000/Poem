@@ -6,6 +6,8 @@ uniform vec2 focus = vec2(0.5);
 uniform float subject_width = 0.24;
 uniform bool illustrated = false;
 uniform sampler2D frontispiece : source_color, filter_linear;
+uniform vec4 crossing_pigment : source_color = vec4(0.0);
+uniform bool crossing_lit = false;
 
 float paper_grain(vec2 cell) {
  vec2 point = fract(cell * vec2(0.1031, 0.11369));
@@ -51,10 +53,19 @@ vec4 combat_wipe(vec2 uv, float fibers) {
  vec3 paper = vec3(0.84, 0.73, 0.56) + (fibers - 0.5) * 0.08;
  paper += 0.020 * sin(uv.x * 34.0 - sin(uv.y * 5.0));
  vec3 ink = vec3(0.14, 0.16, 0.24);
+ ink = mix(ink, ink * 0.58 + crossing_pigment.rgb * 0.32, crossing_pigment.a);
  float wet_edge = 1.0 - smoothstep(0.007, 0.038, edge + sin(uv.y * 65.0) * 0.002);
  float ruling = 1.0 - smoothstep(0.0012, 0.0030, abs(edge - 0.054));
- vec3 page = mix(paper, vec3(0.66, 0.43, 0.24), ruling * 0.68);
+ vec3 edge_pigment = mix(vec3(0.66, 0.43, 0.24), crossing_pigment.rgb, crossing_pigment.a);
+ float bristles = (0.5 + 0.5 * sin(uv.y * 345.0 + fibers * 2.7)) * 0.020;
+ float stain = (1.0 - smoothstep(0.015, 0.13 + bristles, edge)) * crossing_pigment.a;
+ vec3 page = mix(paper, mix(paper, edge_pigment, 0.67), stain);
+ page = mix(page, edge_pigment, ruling * 0.68);
  page = mix(page, ink, wet_edge * 0.92);
+ if (crossing_lit) {
+  float gold_line = 1.0 - smoothstep(0.0010, 0.0048, abs(edge - 0.022 - bristles * 0.20));
+  page = mix(page, vec3(0.99, 0.80, 0.47), gold_line * 0.88 * sweep);
+ }
  page = mix(page, ink, smoothstep(0.84, 1.0, progress));
  return vec4(page, opacity);
 }

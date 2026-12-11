@@ -1982,11 +1982,15 @@ func check_combat_cut(app,compiled: Dictionary):
  var pair=app.score
  var state=game.save_data("battle").duplicate(true)
  var phases={"map":false,"arena":false,"return":false,"ablaze":false}
+ var ink=Book.arena_crossing(game,game.pos(watch),game.pos(swordsman))
+ assert(ink.id==north.id)
  var observe=func():
   if app.stage.visible and app.score_director.arrangement_blend>.95:phases.ablaze=true
   var veil=app.ui.get_node_or_null("CombatTransition")
   if veil==null or not veil.visible:return
   assert(veil.material is ShaderMaterial and veil.material.shader==app.CombatTransition.FOLIO_CUT)
+  assert(veil.material.get_shader_parameter("crossing_pigment")==ink.pigment)
+  assert(veil.material.get_shader_parameter("crossing_lit")==ink.lit)
   if app.stage.visible:
    assert(app.stage.has_node("ArenaInkRoad"))
    phases.arena=true
@@ -2001,7 +2005,7 @@ func check_combat_cut(app,compiled: Dictionary):
  assert(game.save_data("battle")==state)
  await create_timer(.5).timeout
  assert(app.score==pair and app.music.get_stream_playback()==decoder and is_zero_approx(app.score_director.arrangement_blend))
- print("PASS: the tome uses a full paper cut on the way into the shared ink-road arena and restores the same battle")
+ print("PASS: the tome carries the ink-road pigment and light into every stage of the paper cut, and restores the same battle")
 
 func check_prior_tome_saves(app):
  var draft=Draft.new();draft.load_storybook_template(false)

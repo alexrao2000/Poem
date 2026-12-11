@@ -5112,8 +5112,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	playback.skip_requested.connect(request_combat_skip)
 	var horizon=environment.sky.sky_material.sky_horizon_color
 	var folio_cut=game.info().get("field_setting","")==scenery.Storybook.SETTING
+	var crossing_ink=scenery.Storybook.arena_crossing(game,game.pos(b),game.pos(a)) if folio_cut else {}
 	var veil=CombatTransition.new();veil.configure(ui,func():return camera.unproject_position(focus),horizon,
-		func():return map_navigation.combat_bounds(combat_sprites) if not combat_sprites.is_empty() else Rect2(),folio_cut)
+		func():return map_navigation.combat_bounds(combat_sprites) if not combat_sprites.is_empty() else Rect2(),folio_cut,crossing_ink)
 	var match_arena=not folio_cut and solo_art.is_empty()
 	var preserve_map_frame=OS.has_feature("web") or (match_arena and DisplayServer.get_name()!="headless")
 	veil.conceal_framed(preserve_map_frame)
