@@ -870,6 +870,8 @@ At the Drowned Archive, select a standing ally within one tile of Kes and choose
 
 The Archive closing follows what happened to the letters. The bindery route supplies directions for a new flood notice and the North saddle. The lamp room saves one address for a single notice. If the Ward detains Kes, the printers put his name on a sheet for the hearing.
 
+The Council signing follows the same record. The shepherd adds his winter gate to the survey, or the lamp keeper collects the addresses that fill in the gaps between houses. If Kes was detained, Lyra brings the clinic’s intake slip to the signing and sends the first order to both Ward gates. Kes returns to the clinic after the order goes out.
+
 At Kiln Court, Pella is carrying seventeen clay buttons out of the granary. In the Drowned Archive, Kes is trying to reach the bindery. Switch on **Escort civilians** to put them on the field. Choose their name in the company command panel to locate them, then press it again to locate shelter. Their green diamond marks the person. They can share a military unit’s square.
 
 After the enemy finishes acting, each civilian walks one square toward shelter along a passable route. Hostile troops can block a road. If an armed foe is on or beside the civilian at the end of that phase, a standing ally must also be on or beside the civilian to keep them free. Pursuing foes can move to intercept a civilian when they have no attack. A staff user can protect a civilian. Enemy healers cannot detain one.

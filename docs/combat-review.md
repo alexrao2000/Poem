@@ -14,6 +14,12 @@ The roster pass keeps the fitted contact poses and adds separate class movement 
 
 As the tactical camera pushes in, the first striker moves into a ready pose on the map. Recruits with a distinct preparation frame use it. Older sprite sheets use their planted step. The pose holds through the aperture before the cut. The weapon release and damage play in the arena.
 
+### First browser exchange at the Drowned Archive
+
+The cold browser capture of Jory at the intake stair measured 3 ms to place scenery, 59–67 ms to batch it and 544–573 ms to draw the first arena frame on ANGLE Metal. A separate CPU trace counted 97 shader and program status calls taking at least 2 ms each in that frame. Godot’s WebGL Compatibility renderer compiles these variants on their first visible draw. [Godot 4.5 shader compilation guidance](https://docs.godotengine.org/en/4.5/tutorials/performance/pipeline_compilations.html#compatibility)
+
+An isolated warmup drew the actual room and pair offscreen while the save loaded. It reduced the exchange’s largest pause from 657 to 272 ms in the traced runs, and increased the longest map load pause from 2.2 to 3.9 seconds. A cold run with the arena’s directional shadows disabled took 3.37 seconds to draw the first arena frame. Both experiments stayed outside the release build.
+
 Staff users raise the staff and gather their free hand. A flash at the crystal is followed by a seal and rising light around the recipient. The health display starts rising when the seal opens. Both battle views show the same floor mark for each invocation. Discord draws broken rings under its target, Kindle light puts a sunburst on the chosen square, and Gather light opens three petals under each patient. Ordinary treatment and revival use the recovery circle.
 
 Meret and Linnet’s ordinary treatments open on both fighters, move in on the caster’s gesture, and cut to the patient at the instant the seal opens. The two angles stay on the same side of the action and fit both horizontal placements and narrower windows.

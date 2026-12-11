@@ -3285,8 +3285,9 @@
           "lines": [
             {
               "speaker": "narrator",
-              "text": "A soldier brings the baby to the first meeting. The person who carried her is still in custody. Linnet’s old clinic takes her in, and the first order signed under the charter asks the Ward to produce the apprentice."
-            }
+              "text": "A soldier brings the baby to Linnet’s old clinic. Kes is still in custody. The soldier tells the nurse he’s been moved twice since dawn. She writes his name and both addresses on the back of the intake slip."
+            },
+            {"speaker": "lyra", "text": "Bring the slip to the signing. I want both gates named on the order."}
           ]
         },
         {
@@ -3320,6 +3321,27 @@
           "lines": [
             {"speaker": "narrator", "text": "Vey folds her copy of the muster roll across the old crease. One of the men whose name is on it has come to the landing in his work clothes."},
             {"speaker": "dame_vey", "text": "Your captain put you down for the east stair. I've struck that order through. Will you show me how to sound the channel?"}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "archive", "event": "kes", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The shepherd from the north saddle turns the survey toward his chair. He puts a finger on the fold where Kes stopped to ask the way. In winter, he says, nobody can open the gate from below."},
+            {"speaker": "lyra", "text": "Draw in the gate you use. We’ll send your copy up with the first carrier."}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "archive", "event": "@refuge_kes", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The lamp keeper stands at the end of the table. The first address Kes saved is pinned to her apron. As people leave, they tuck slips into the pocket with the addresses of the houses between theirs."},
+            {"speaker": "lyra", "text": "Print a copy for the lamp room. If the names keep coming, leave some room under the last one."}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "archive", "event": "@detained_kes", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The first order under the signed charter names both Ward gates. Near dusk, a watchman brings Kes to the clinic. The nurse turns his intake slip over and writes the hour he came in."},
+            {"speaker": "narrator", "text": "The baby has a clean blanket now. Kes sits beside her with the old fold of cloth on his knees."}
           ]
         }
       ],

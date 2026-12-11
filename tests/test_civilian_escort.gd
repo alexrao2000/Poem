@@ -4,6 +4,7 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const BEFORE_ARCHIVE_LETTER="0238e97dc990a36e8d172d6470f6ec720c1d1eefcc039ea95b26581a09e24348"
+const BEFORE_COUNCIL_LETTER="87c81302e98f8e942d2a1f21f5260f45733a42bf0b55066c75103b6b982e335a"
 func _initialize():call_deferred("run")
 
 func run():
@@ -31,14 +32,19 @@ func run():
   var later={15:21,16:18,24:25}[index];var kind="opening" if index==24 else "closing"
   var aftermath=Draft.Outcomes.lines(built.story,later,kind,resumed.story_seen)
   assert(aftermath.any(func(line):return {15:"Fit to bake",16:"crescent button",24:"paper boats"}[index] in line.text))
-  if index==24:check_archive_letter(built.story,resumed.story_seen,"LEAVE THE CELLARS BY THE NORTH STAIR")
+  if index==24:
+   check_archive_letter(built.story,resumed.story_seen,"LEAVE THE CELLARS BY THE NORTH STAIR")
+   check_council_letter(built.story,resumed.story_seen,"Draw in the gate you use")
   assert(game.restore_save(initial)=="battle")
   foe=game.living("enemy")[1];foe.x=start.x;foe.y=start.y
   game.begin_enemy_phase();assert(game.next_player_turn()[0].status==("held" if site.escort.has("holding") else "taken"))
   assert(game.Civilians.taken(index,site.id) in game.story_seen and game.site_scene_token(site) not in game.story_seen)
   var detention=Draft.Outcomes.lines(built.story,later,kind,game.story_seen)
   assert(detention.any(func(line):return {15:"six pennies",16:"confiscated",24:"in custody"}[index] in line.text))
-  if index==24:check_archive_letter(built.story,game.story_seen,"His name is Kes.")
+  if index==24:
+   check_archive_letter(built.story,game.story_seen,"His name is Kes.")
+   check_council_letter(built.story,game.story_seen,"The first order under the signed charter")
+   assert(not detention.any(func(line):return "the signed charter" in line.text))
   game.start_battle();assert(game.Civilians.active(game).size()==1)
  var previous_edition="2b9d955c46adeebbd14c8becf1fc9c5c5421183b864eb49d35727449f2c40010"
  var previous_lane="e7f175a53f3cf78e079aea094c6694e9fcdfeaabaa5b47f9f919be45981267b2"
@@ -88,7 +94,7 @@ func check_refuge(built: Dictionary,campaign: Dictionary):
  assert(game.Civilians.destination(game,scene)==bindery and scene in game.Civilians.guide_orders(game,sable))
  assert(game.Civilians.guide_orders(game,game.at(Vector2i(2,1))).is_empty())
  var before=game.save_data("battle").duplicate(true)
- for edition in ["67178f25a67406dfb4df8d93cd3ecf9770eb13941039d7d91470d78d0fd8606f",BEFORE_ARCHIVE_LETTER]:
+ for edition in ["67178f25a67406dfb4df8d93cd3ecf9770eb13941039d7d91470d78d0fd8606f",BEFORE_ARCHIVE_LETTER,BEFORE_COUNCIL_LETTER]:
   var legacy=before.duplicate(true)
   for entry in [legacy,legacy.rewind.opening]:entry.campaign_id=edition
   assert(game.restore_save(legacy)=="battle" and game.Civilians.destination(game,scene)==bindery)
@@ -107,6 +113,8 @@ func check_refuge(built: Dictionary,campaign: Dictionary):
  var lines=Draft.Outcomes.lines(built.story,25,"opening",game.story_seen)
  assert(lines.any(func(line):return "first address comes away intact" in line.text))
  check_archive_letter(built.story,game.story_seen,"LEAVE BY THE LAMP ROOM")
+ check_council_letter(built.story,game.story_seen,"Print a copy for the lamp room")
+ check_council_letter(built.story,[],"")
  var contradictory=game.save_data("battle").duplicate(true)
  contradictory.story_seen.append(game.site_scene_token(scene))
  assert(not game.valid_save(contradictory))
@@ -126,3 +134,8 @@ func check_archive_letter(story: Dictionary,seen: Array,expected: String):
  assert(closing.any(func(line):return "little V from the quay" in line.text))
  for cue in ["LEAVE THE CELLARS BY THE NORTH STAIR","LEAVE BY THE LAMP ROOM","His name is Kes."]:
   assert(closing.any(func(line):return cue in line.text)==(cue==expected),"Archive closing should resolve one outcome for Kes: "+cue)
+
+func check_council_letter(story: Dictionary,seen: Array,expected: String):
+ var closing=Draft.Outcomes.lines(story,25,"closing",seen)
+ for cue in ["Draw in the gate you use","Print a copy for the lamp room","The first order under the signed charter"]:
+  assert(closing.any(func(line):return cue in line.text)==(cue==expected),"Council closing should resolve the recorded outcome for Kes: "+cue)
