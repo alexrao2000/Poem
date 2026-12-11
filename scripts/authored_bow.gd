@@ -8,7 +8,16 @@ const ARROW_TAIL=Vector3(0,0,Projectile.ARROW_LENGTH*.5)
 const PICK_UP=.26
 const CLEAR_QUIVER=.51
 const SEAT_ARROW=.82
-const ARI_DRAW="AriLowBowDraw"
+const PREPARATIONS={
+ "ari":{
+  "clip":"AriLowBowDraw","duration":.46,"raise":Vector2(.02,.73),"easing":1.0,"pull":Vector2(.32,.97),
+  "cant":-.36,"cant_in":Vector2(.025,.24),"cant_out":Vector2(.32,.83),
+ },
+ "faye":{
+  "clip":"FayeLiftsAndDraws","duration":.41,"raise":Vector2(.02,.65),"easing":.35,"pull":Vector2(.43,.98),
+  "cant":.12,"cant_in":Vector2(.20,.43),"cant_out":Vector2(.45,.88),
+ },
+}
 
 var equipped=""
 var finger_pad=Vector3(.015,.075,0)
@@ -104,7 +113,11 @@ func update_string():
  weapon.get_node("NockedArrow").position=nock-Vector3(0,0,preload("res://scripts/combat_projectile.gd").ARROW_LENGTH*.5)
  for i in range(2):
   var segment=weapon.get_node("BowStringTop" if i==0 else "BowStringBottom");var height=weapon.get_meta("bow_height",.45);var tip=Vector3(0,height if i==0 else -height,.22)
-  segment.position=(nock+tip)*.5;segment.quaternion=Quaternion(Vector3.UP,(tip-nock).normalized());segment.scale=Vector3(1,tip.distance_to(nock),1)
+  var thread=tip-nock
+  # The string stays in the YZ plane, even at very small draw distances.
+  segment.position=(nock+tip)*.5
+  segment.quaternion=Quaternion(Vector3.RIGHT,atan2(thread.z,thread.y))
+  segment.scale=Vector3(1,thread.length(),1)
 func configure_animations(player: AnimationPlayer) -> String:
  var result=preload("res://scripts/authored_hand_pose.gd").configure(player,get_parent().get_parent(),.2,.1,grip_rotations)
  if not result.error.is_empty():return result.error
@@ -152,8 +165,9 @@ func configure_animations(player: AnimationPlayer) -> String:
 func additional_poses() -> Dictionary:
  return {"victory_flourish":{"clip":"BowFinish","from":0.0,"to":.2},"critical_windup":{"clip":"BowDraw","from":0.0,"to":1.0},"critical_strike":{"clip":"BowRelease","from":0.0,"to":1.0}}
 
-func install_ari_draw(player: AnimationPlayer,poses: Dictionary) -> String:
- if not player.has_animation("BowDraw"):return "Ari’s bow preparation needs the ordinary draw."
+func install_preparation(player: AnimationPlayer,poses: Dictionary,id: String) -> String:
+ if not player.has_animation("BowDraw"):return "The bow preparation for "+id+" needs the ordinary draw."
+ var profile=PREPARATIONS[id]
  var draw_clip=player.get_animation("BowDraw").duplicate(true)
  var tracks={}
  for name_value in ["lift","draw","hand_draw","cant"]:
@@ -166,15 +180,15 @@ func install_ari_draw(player: AnimationPlayer,poses: Dictionary) -> String:
   tracks[name_value]=track
  for frame in range(61):
   var t=float(frame)/60.0
-  var raised=smoothstep(.02,.73,t)
-  var pulled=smoothstep(.32,.97,t)
-  var tilt=-.36*smoothstep(.025,.24,t)*(1.0-smoothstep(.32,.83,t))
+  var raised=lerpf(t,smoothstep(profile.raise.x,profile.raise.y,t),profile.easing)
+  var pulled=smoothstep(profile.pull.x,profile.pull.y,t)
+  var tilt=profile.cant*smoothstep(profile.cant_in.x,profile.cant_in.y,t)*(1.0-smoothstep(profile.cant_out.x,profile.cant_out.y,t))
   draw_clip.track_insert_key(tracks.lift,t,raised)
   draw_clip.track_insert_key(tracks.draw,t,pulled)
   draw_clip.track_insert_key(tracks.hand_draw,t,pulled)
   draw_clip.track_insert_key(tracks.cant,t,tilt)
- if player.get_animation_library("").add_animation(ARI_DRAW,draw_clip)!=OK:return "Could not install Ari’s bow preparation."
- poses.windup={"clip":ARI_DRAW,"from":0.0,"to":1.0,"duration":.46}
+ if player.get_animation_library("").add_animation(profile.clip,draw_clip)!=OK:return "Could not install the bow preparation for "+id+"."
+ poses.windup={"clip":profile.clip,"from":0.0,"to":1.0,"duration":profile.duration}
  return ""
 
 func animation_pose(key: String) -> String:return "critical_strike" if key=="strike" and critical_prepared else key

@@ -14,6 +14,7 @@ const StaffMotion=preload("res://scripts/charter_staff_motion.gd")
 const SpellAnticipation=preload("res://scripts/spell_anticipation.gd")
 const RiderLance=preload("res://scripts/authored_rider_lance.gd")
 const Axe=preload("res://scripts/authored_axe.gd")
+const Bow=preload("res://scripts/authored_bow.gd")
 const FighterRecovery=preload("res://scripts/fighter_recovery.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
@@ -63,7 +64,7 @@ var passing_cut=false
 var sword_preparation=Cut.Preparation.STANDARD
 var staff_motion_id=""
 var ranger_recovery=false
-var ari_draw=false
+var bow_preparation=""
 var field_treatment_id=""
 var cast_preparation=""
 var equipped_staff_clip=""
@@ -235,7 +236,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if passing_cut and id=="yuna" and unit.get("job","")=="Duelist":sword_preparation=Cut.Preparation.CROSS_STEP
  if passing_cut and id=="rhea" and unit.get("job","")=="Vanguard":sword_preparation=Cut.Preparation.HIGH_GUARD
  ranger_recovery=id=="sera" and unit.get("weapon","")=="bow"
- ari_draw=id=="ari" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
+ bow_preparation=id if Bow.PREPARATIONS.has(id) and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow" else ""
  field_treatment_id=id if StaffMotion.FIELD_TREATMENTS.has(id) and unit.get("weapon","")=="staff" and unit.get("item","")=="field_staff" else ""
  cast_preparation=id if SpellAnticipation.PREPARATIONS.has(id) and unit.get("job","")=="Arcanist" and unit.get("weapon","")=="magic" else ""
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):
@@ -290,7 +291,7 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
   poses.critical_windup.duration=.52
  if not cast_preparation.is_empty():return SpellAnticipation.install_preparation(player,rig,poses.windup,cast_preparation)
  if ranger_recovery:return FighterRecovery.install(player,rig,"sera",poses)
- if ari_draw:return rig.get_node("WeaponHand/Bow").install_ari_draw(player,poses)
+ if not bow_preparation.is_empty():return rig.get_node("WeaponHand/Bow").install_preparation(player,poses,bow_preparation)
  if not mounted_preparation.is_empty():return rig.get_node("WeaponHand/Grip").install_mounted_preparation(player,poses,mounted_preparation)
  if not axe_preparation.is_empty():return rig.get_node("WeaponHand/Grip").install_preparation(player,poses.windup,axe_preparation)
  return FighterRecovery.install(player,rig,staff_motion_id,poses) if not staff_motion_id.is_empty() else ""

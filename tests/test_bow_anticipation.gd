@@ -14,8 +14,11 @@ func run():
   for promotion in ["","sharpshooter","pathfinder"]:
    for item in ["scout_bow","recurve","longbow"]:
     var unit=source.duplicate(true);unit.team="player";unit.promotion=promotion;unit.item=item
-    var actor=models.build(world,unit,Vector3.ZERO);assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
+    var actor=models.build(world,unit,Vector3.ZERO,id=="faye");assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
     var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var bow=rig.get_node("WeaponHand/Bow");var weapon=bow.get_node("Weapon");var arrow=weapon.get_node("NockedArrow");var arms=bow.arms
+    if id=="faye":
+     assert(actor.poses.windup.clip=="FayeLiftsAndDraws" and actor.poses.windup.duration==.41)
+     assert(actor.poses.critical_windup.clip=="BowDraw" and actor.poses.strike.clip=="BowRelease")
     for side in [-1,1]:
      actor.rotation.y=-side*PI/2
      for height in [1.1,1.85]:
@@ -32,6 +35,8 @@ func run():
         for index in range(arms.chain.size()):rig.set_bone_pose_rotation(arms.chain[index],original[index])
         rig.force_update_all_bone_transforms()
         var nock=weapon.to_global(Vector3(0,0,.22+(.36 if critical else .30)*bow.draw))
+        if id=="faye" and key=="windup" and step==51:
+         assert(bow.lift>.43 and is_zero_approx(bow.draw) and bow.cant>.10,"Faye lifts and cants the bow before she pulls the string")
         for index in range(2):
          var string=weapon.get_node("BowStringTop" if index==0 else "BowStringBottom")
          assert(string.to_global(Vector3.DOWN*.5).distance_to(nock)<.00001,"Critical string segments meet the deeper nock")
