@@ -5485,6 +5485,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if who is ImportedFighter:windup_duration=float(who.poses.get(preparation,{}).get("duration",windup_duration))
 		var enemy_preparation=attacking_side and not event.crit and who is ImportedFighter and who.poses.get("windup",{}).get("camera","")=="ranged_preparation"
 		var close_preparation=unit.weapon in ["bow","magic"] and (unit.team=="player" or enemy_preparation) and who is ImportedFighter and who.model.has_meta("company_art") and who in director.subjects and not tem_bow and not director.guard_active and not director.support_active and not director.crossing_active
+		var open_longbow_lane=close_preparation and not event.crit and unit.weapon=="bow" and range_tiles>=3
 		if close_preparation:director.cut_to_ranged_preparation(who,whom.position,shot_mounted,windup_duration)
 		else:director.shot(who.position,whom.position,windup_shot,is_ranged,shot_mounted,.25 if charge else .28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive or edge_close_up)
 		var gathering: Node3D
@@ -5539,6 +5540,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if not blade_trail.follow(who,unit.weapon,event.crit):blade_trail.queue_free();blade_trail=null
 			elif critical_edge:blade_trail.material.albedo_color=CombatSpell.palette(spell).accent
 		var strike_duration=.16 if passing_cut or descending_cut or shield_drive or couched_lance else .12
+		if open_longbow_lane:strike_duration=.19
 		if estoc_thrust:strike_duration=who.poses["critical_strike" if event.crit else "strike"].duration
 		var release_pose="charge_strike" if charge_motion else "critical_edge_release" if critical_edge else "edge_release" if edge_pose else "critical_throw" if overhand_drive else "throw" if throwing else "strike"
 		if edge_pose or charge_motion:strike_duration=who.poses[release_pose].duration
@@ -5552,6 +5554,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif passing_cut or descending_cut or estoc_thrust:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
 		elif mounted_lance:director.shot(who.position,whom.position,"release",false,true,strike_duration,camera_weapon)
+		elif open_longbow_lane:
+			director.shot(who.position,whom.position,"wide",true,shot_mounted,strike_duration,camera_weapon)
 		if not await combat_wait(who.pose(release_pose,strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()
@@ -5563,7 +5567,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if is_ranged:
 			var release=who.socket_position("trail_tip" if magic_edge else "projectile")
 			var source=who.projectile_source() if who.has_method("projectile_source") else null
-			if sighted_draw or close_preparation:director.cut_to_projectile_lane(who.position,whom.position,shot_mounted,camera_weapon)
+			if sighted_draw or (close_preparation and not open_longbow_lane):
+				director.cut_to_projectile_lane(who.position,whom.position,shot_mounted,camera_weapon)
 			if who.has_method("release_projectile"):who.release_projectile()
 			if is_instance_valid(gathering):gathering.release()
 			play_sfx("release_gale" if magic_edge else combat_release_sound(unit))

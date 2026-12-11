@@ -572,7 +572,7 @@ func verify_ranged_preparation(weapon: String):
  left.kind=weapon;right.kind=weapon
  viewport.add_child(left);viewport.add_child(right)
  director.configure(view,[left,right])
- var distances=[2.0] if weapon=="magic" else [Director.archery_spacing(2),Director.archery_spacing(4)]
+ var distances=[2.0] if weapon=="magic" else [Director.archery_spacing(2),Director.archery_spacing(3),Director.archery_spacing(4)]
  for distance in distances:
   left.position.x=-distance;right.position.x=distance
   for size in [Vector2i(720,960),Vector2i(1024,640),Vector2i(1440,900)]:
@@ -595,7 +595,17 @@ func verify_ranged_preparation(weapon: String):
      assert(drawn>wide*(1.20 if weapon=="magic" else 1.45),
       "%s preparation scale %.3f at %s, mounted target %s"%[weapon,drawn/wide,size,mounted])
      assert(director.subject_coverage==(Vector2(1,0) if fighter==left else Vector2(0,1)))
-     director.cut_to_projectile_lane(fighter.position,target.position,mounted,weapon)
+     if weapon=="bow" and distance>=Director.archery_spacing(3):
+      var start=view.position
+      var flight_lane=director.shot(fighter.position,target.position,"wide",true,mounted,.19,weapon)
+      flight_lane.pause()
+      assert(view.position==start,"The distant shot pulls back from the held draw")
+      for step in range(19):
+       flight_lane.custom_step(.01);director.apply_frame()
+       assert(clear.has_point(view.unproject_position(head)))
+       assert(clear.has_point(view.unproject_position(fighter.position)))
+       assert(view.position.z>0,"The pullback stays on the same side of the action")
+     else:director.cut_to_projectile_lane(fighter.position,target.position,mounted,weapon)
      assert(director.subject_coverage==Vector2.ONE and view.position.z>0)
      assert(clear.has_point(view.unproject_position(head)))
      assert(clear.has_point(view.unproject_position(target.position+Vector3.UP*(2.68 if mounted else 1.8))))
