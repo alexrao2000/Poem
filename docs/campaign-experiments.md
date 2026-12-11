@@ -976,6 +976,8 @@ Meret and Mara’s **The Ferry Round** opens at Lantern Quay, continues at Scrib
 
 Sable and Tovin’s **A Gate Both Ways** follows the watch on a flood gate from Needle Weir to the House of Measures and Charter Steps. Once Tovin enlists through Death events & legacy supplies, deploy both recruits to earn the one, three and five points needed for the three scenes.
 
+Jory and Maelin’s **A Lamp Under the Eaves** begins with a patient transport at Lantern Quay. The two continue at Scribe’s Close and the Drowned Archive, with one, three and five bond points. Maelin must have joined through **Death events & legacy supplies**. Healing Jory can earn one point per turn and up to three per chapter.
+
 | Recruits | First conversation | Final conversation |
 | --- | --- | --- |
 | Sable and Oren | The Other Sleeve | Half the Bell |

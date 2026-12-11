@@ -12,14 +12,14 @@ func run():
 	var game=Rules.new(edition.content)
 	var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json"))
 	var friends=game.supports.entries.filter(func(bond):return bond.get("friendship",false))
-	assert(friends.size()==8)
+	assert(friends.size()==9)
 	game.chapter=25;game.start_battle()
-	for bond in friends.filter(func(relation):return relation.id!="a_gate_both_ways"):
+	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves"]):
 		var person=bond.members[0];var profile=profiles[person]
 		assert(profile.note.length()>100 and not profile.growth_quote.is_empty() and profile.critical_quote!="Stand aside!")
 		assert(not Finish.quote_for({"id":person,"team":"player"},profiles).is_empty())
 		var relationships=game.supports.for_unit(person)
-		assert(relationships.size()==(3 if person in ["recruit_meret","recruit_sable"] else 2))
+		assert(relationships.size()==(3 if person in ["recruit_meret","recruit_sable","recruit_jory"] else 2))
 		var primary=relationships.filter(func(record):return not record.get("friendship",false))[0]
 		for relation in [bond,primary]:
 			game.supports.state[relation.id]={"points":6,"rank":0,"chapter":25,"earned":0,"turn":0}
@@ -47,6 +47,14 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	assert(previous_draft.data.bonds.pop_back().id=="a_lamp_under_the_eaves")
+	assert(previous_draft.save_signature()=="2e5070559b3aed45c2383fe6c62eb17a1b5c83a3dd8b04f2a44109fe509c86ca")
+	var previous=Rules.new(previous_draft.compile().content)
+	previous.chapter=23;previous.start_battle()
+	previous.supports.state.a_gate_both_ways={"points":5,"rank":2,"chapter":23,"earned":2,"turn":2}
+	var newest=Rules.new(app.roads_between_campaign().content)
+	assert(newest.import_code(previous.export_code("battle"))=="battle")
+	assert(newest.supports.progress("a_gate_both_ways").rank==2 and newest.supports.progress("a_lamp_under_the_eaves").points==0)
 	previous_draft.data.chapters[previous_draft.index_for("pale_weir")].level.enemies[2].erase(Rules.Pair.ENEMY_ESCORT)
 	assert(previous_draft.data.bonds.pop_back().id=="a_gate_both_ways")
 	assert(previous_draft.save_signature()=="e2bb90a6c46089cfb4b854a757b0ed8796e8fa134cf6dbe6adf504a99acfc103")
@@ -71,6 +79,7 @@ func run():
 	app.show_supports(person)
 	assert(app.ui.find_children("*","Label",true,false).any(func(label):return "Oren" in label.text))
 	verify_gate_bond(app)
+	verify_maelin_bond(app)
 	app.show_campaign_editor("title")
 	var editor=app.campaign_editor;editor.draft=draft;editor.rebuild()
 	var count=draft.data.bonds.size()
@@ -78,7 +87,7 @@ func run():
 	add_button.pressed.emit();assert(draft.data.bonds.size()==count+1 and draft.data.bonds[-1].friendship)
 	assert(editor.find_child("EditorBondEnding",true,false)==null)
 	await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
-	print("PASS: eight friendship arcs and twenty-four conversations, including the flood gate after Tovin enlists, previous saves, independent epilogues, dossiers, critical framing and campaign authoring")
+	print("PASS: nine friendship arcs and twenty-seven conversations, ordinary staff treatment after Maelin enlists, previous saves, independent epilogues, dossiers, critical framing and campaign authoring")
 	quit()
 
 func verify_gate_bond(app):
@@ -110,3 +119,35 @@ func verify_gate_bond(app):
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var resumed=Rules.new(app.roads_between_campaign().content)
 	assert(resumed.import_code(game.export_code("camp"))=="camp" and resumed.supports.progress(gate.id).rank==3)
+
+func verify_maelin_bond(app):
+	var game=Rules.new(app.roads_between_campaign().content)
+	var bond=game.supports.entry_for("a_lamp_under_the_eaves")
+	assert(bond.members==["recruit_jory","maelin"] and bond.chapters==[17,21,24] and bond.ending.is_empty())
+	game.new_campaign(true)
+	game.trials.flags.death_legacies=true;game.death_door=false;game.action_saves=true
+	game.chapter=17
+	assert(not game.bond_available(bond),"Reaching the quay without Maelin cannot offer the friendship")
+	game.chapter=0;game.start_battle()
+	var ivo=game.living("player").filter(func(unit):return unit.id=="ivo")[0]
+	ivo.hp=0;game.commit_casualties()
+	assert(game.lost_ids()==["ivo"] and "maelin" in game.trials.volunteers)
+	for rank in 3:
+		game.chapter=bond.chapters[rank];game.deployed=["lyra","maelin","recruit_jory"];game.start_battle()
+		assert(game.bond_available(bond) and not game.supports.can_read(bond.id,game.chapter))
+		var maelin=game.living("player").filter(func(unit):return unit.id=="maelin")[0]
+		var jory=game.living("player").filter(func(unit):return unit.id=="recruit_jory")[0]
+		var origin=game.pos(maelin)
+		var tiles=[origin+Vector2i.LEFT,origin+Vector2i.RIGHT,origin+Vector2i.UP,origin+Vector2i.DOWN]
+		var tile=tiles.filter(func(point):return game.travel_cost(jory,game.terrain(point))>0 and (game.at(point)==null or game.at(point)==jory))[0]
+		game.FieldAssists.place(game,jory,tile)
+		for opportunity in (1 if rank==0 else 2):
+			if opportunity>0:game.next_player_turn()
+			jory.hp=jory.max_hp-4
+			assert(game.heal(maelin,jory))
+		assert(game.supports.progress(bond.id).points==bond.points[rank])
+		assert(not game.supports.can_read(bond.id,game.chapter-1) and game.supports.complete_scene(bond.id,game.chapter))
+		for line in bond.scenes[rank].lines:
+			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
+	var resumed=Rules.new(app.roads_between_campaign().content)
+	assert(resumed.import_code(game.export_code("camp"))=="camp" and resumed.supports.progress(bond.id).rank==3)
