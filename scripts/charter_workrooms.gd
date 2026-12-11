@@ -442,19 +442,12 @@ static func archive_long_view(scenery,room: Node3D,art: Texture2D) -> MeshInstan
  var paint=ShaderMaterial.new();paint.shader=preload("res://assets/shaders/workroom-paint.gdshader")
  paint.set_shader_parameter("painting",art)
  paint.set_shader_parameter("archive",true)
- return mount_painted_view(scenery,room,paint)
+ return scenery.painted_horizon(room,Vector3.ZERO,paint)
 
 static func kiln_long_view(scenery,room: Node3D):
- var paint=ShaderMaterial.new();paint.shader=preload("res://assets/shaders/kiln-skyline.gdshader")
+ var paint=ShaderMaterial.new();paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
  paint.set_shader_parameter("skyline",KILN_SKYLINE)
- mount_painted_view(scenery,room,paint)
-
-static func mount_painted_view(scenery,room: Node3D,paint: ShaderMaterial) -> MeshInstance3D:
- paint.set_shader_parameter("arena_center",room.global_position)
- var view=CylinderMesh.new();view.top_radius=18;view.bottom_radius=18;view.height=23;view.radial_segments=48;view.cap_top=false;view.cap_bottom=false
- var backdrop=scenery.mesh(room,view,Vector3(0,10.9,0),Vector3.ONE,paint)
- backdrop.name="PaintedLongView";backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- return backdrop
+ scenery.painted_horizon(room,Vector3.ZERO,paint)
 
 static func arena(scenery,parent,center: Vector3,setting: String,terrain: String,context: Dictionary):
  var archive=setting=="print_room"

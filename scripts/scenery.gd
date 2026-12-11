@@ -231,6 +231,15 @@ func ground_material(tile: int,rain_soaked=false,ash_paving=false) -> ShaderMate
 func mesh(parent: Node3D,shape: Mesh,p: Vector3,scale_value: Vector3,m: Material) -> MeshInstance3D:
  var n=MeshInstance3D.new();n.mesh=shape;n.position=p;n.scale=scale_value;n.material_override=m;parent.add_child(n);return n
 
+func painted_horizon(parent: Node3D,center: Vector3,paint: ShaderMaterial,radius=18.0,height=23.0,base=-.6) -> MeshInstance3D:
+ paint.set_shader_parameter("arena_center",parent.to_global(center))
+ var view=CylinderMesh.new()
+ view.top_radius=radius;view.bottom_radius=radius;view.height=height
+ view.radial_segments=48;view.cap_top=false;view.cap_bottom=false
+ var backdrop=mesh(parent,view,center+Vector3.UP*(base+height*.5),Vector3.ONE,paint)
+ backdrop.name="PaintedLongView";backdrop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ return backdrop
+
 func block(parent,p,size,paint):
  return mesh(parent,unit_block,p,size,paint if paint is Material else material(paint))
 
@@ -934,6 +943,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.measures_delivery_yard=not tabletop and delivery_site.x>=0 and midpoint.x>delivery_site.x-4 and midpoint.distance_to(Vector2(delivery_site))<=7.0
  if field_setting=="canal" and not tabletop:
   var settlement=CharterLandscape.settling_gate(game.info())
+  context.pale_weir=settlement.x>=0
+  if context.pale_weir:context.lighting=CharterLandscape.PALE_WEIR_LIGHT.merged(context.lighting,true)
   context.pale_settling_basin=settlement.x>=0 and midpoint.distance_to(Vector2(settlement))<=4.6
   var gauge=CharterLandscape.gauge_shelter(game.info())
   if gauge.x>=0 and midpoint.distance_to(Vector2(gauge))<=4.1:
@@ -1562,6 +1573,7 @@ func battle_landscape(parent,center,context={}):
  if theme=="harbor" and (harbor_quayside or wooden_floor):
   HarborBreakwater.build(self,parent,center+HarborBreakwater.ARENA_SITE+Vector3.UP*(water_level if wooden_floor else HARBOR_QUAY_LEVEL),1.0,0.0)
  if river:
+  if context.get("pale_weir",false):CharterLandscape.painted_weir(self,parent,center)
   var chain_near=-2.02 if wooden_floor else RiverBank.ARENA_NEAR_START+.50
   var chain_far=RiverBank.ARENA_FAR_START-.65
   if settling_basin:

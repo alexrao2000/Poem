@@ -3,11 +3,21 @@ extends RefCounted
 const MapSurface=preload("res://scripts/map_surface.gd")
 const Lantern=preload("res://scripts/trail_lanterns.gd")
 const CartWheel=preload("res://scripts/cart_wheel.gd")
+const PALE_WEIR_VALLEY=preload("res://assets/art/pale-weir-river-valley.webp")
+const PALE_WEIR_LIGHT={"sun":"e3eaeb","energy":.65,"ambient":.60,"top":"879fa5","horizon":"b9c9c3","haze":.46}
 const OAK=Color("71523c")
 const IRON=Color("495962")
 const BRICK=Color("a06246")
 const ASH=Color("403d35")
 const FEEDER_BEAM=Vector2i(9,10)
+
+static func painted_weir(scenery,parent: Node3D,center: Vector3):
+ var paint=ShaderMaterial.new()
+ paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+ paint.set_shader_parameter("skyline",PALE_WEIR_VALLEY)
+ paint.set_shader_parameter("horizon",.63)
+ paint.set_shader_parameter("vertical_span",.92)
+ scenery.painted_horizon(parent,center,paint,34.0,56.0,-2.3).name="PaleWeirRiverValley"
 
 static func build(scenery,parent,game):
  var board=game.board_size()
