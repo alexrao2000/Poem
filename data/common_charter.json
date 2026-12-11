@@ -2856,6 +2856,30 @@
             {"speaker": "narrator", "text": "The infirmarian catches up with Lyra on the stair. His copy now has a time against each dose. At the bottom he has written the names of three people who still need a bed."},
             {"speaker": "lyra", "text": "We can find them beds. Keep the first list as well. Bring both to the council."}
           ]
+        },
+        {
+          "at": "closing", "chapter": "archive", "event": "kes", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "Kes lays the dry letters on the composing table. Beside the addresses, the households have marked how far the water came up their stairs. One has drawn a shepherd’s fold above the abbey road."},
+            {"speaker": "recruit_tem", "text": "I thought you wanted the V back for Brann’s order.", "when_absent": [{"speaker": "narrator", "text": "The printer who carried the V from the quay puts it beside the dry letters."}]},
+            {"speaker": "narrator", "text": "The printer sets it into a new line. LEAVE THE CELLARS BY THE NORTH STAIR. Kes points out the dry steps to the first runner, then marks the shepherd’s fold on Lyra’s survey."}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "archive", "event": "@refuge_kes", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "Only one address separates from the wet letters. The lamp keeper reads the house number while Kes holds the baby against the dry side of his coat."},
+            {"speaker": "lyra", "text": "Make the number big enough to read across the lane. Tell them there’s a lamp at the safe door."},
+            {"speaker": "narrator", "text": "The printer fits the V into LEAVE BY THE LAMP ROOM. She pulls one copy and sends it to that house."}
+          ]
+        },
+        {
+          "at": "closing", "chapter": "archive", "event": "@detained_kes", "seen": true,
+          "lines": [
+            {"speaker": "narrator", "text": "The printer checks the register. The clinic has kept a bed for the baby. The last record of the person who carried her just says apprentice."},
+            {"speaker": "lyra", "text": "His name is Kes. Put it where the Ward will have to read it at the hearing."},
+            {"speaker": "narrator", "text": "The printer puts the loose V back in its drawer. She runs one sheet with his name and the last stair where he was seen."}
+          ]
         }
       ],
       "opening": [
@@ -2936,6 +2960,10 @@
         {
           "speaker": "narrator",
           "text": "The surveyors turn the plate round. Viewed from the landing, the old keyholes make a line through the whole valley."
+        },
+        {
+          "speaker": "narrator",
+          "text": "On the other table, the printer lays Brann’s proof face down. The little V from the quay is still loose beside it."
         }
       ]
     },

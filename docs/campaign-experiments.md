@@ -868,6 +868,8 @@ Try **A crack under the edge** in Debug. Mara starts with 11 HP and can fell the
 
 At the Drowned Archive, select a standing ally within one tile of Kes and choose **Guide to the lamp room**. The command spends the ally’s action. Kes takes the baby one square south at the end of the enemy phase if the way is clear. Keeping the original route to the bindery lets him dry the letters that reveal the north saddle for the finale. The Council opening remembers either safe arrival. Try **One door for Kes** in Debug.
 
+The Archive closing follows what happened to the letters. The bindery route supplies directions for a new flood notice and the North saddle. The lamp room saves one address for a single notice. If the Ward detains Kes, the printers put his name on a sheet for the hearing.
+
 At Kiln Court, Pella is carrying seventeen clay buttons out of the granary. In the Drowned Archive, Kes is trying to reach the bindery. Switch on **Escort civilians** to put them on the field. Choose their name in the company command panel to locate them, then press it again to locate shelter. Their green diamond marks the person. They can share a military unit’s square.
 
 After the enemy finishes acting, each civilian walks one square toward shelter along a passable route. Hostile troops can block a road. If an armed foe is on or beside the civilian at the end of that phase, a standing ally must also be on or beside the civilian to keep them free. Pursuing foes can move to intercept a civilian when they have no attack. A staff user can protect a civilian. Enemy healers cannot detain one.
