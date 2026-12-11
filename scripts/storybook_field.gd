@@ -523,6 +523,18 @@ static func road_pigment(site: Dictionary) -> Color:
  var default_color=SHARED_ROAD if site.floodgate.has("ink_supply") else ROAD
  return Winch.INK_PIGMENTS.get(site.floodgate.get("ink_pigment",""),default_color)
 
+static func arena_crossing(game,defender: Vector2i,attacker: Vector2i) -> Dictionary:
+ var sites=game.info().get("site_scenes",[])
+ for tile in [defender,attacker]:
+  if game.terrain(tile)!="=":continue
+  for site in sites:
+   if not site.has("floodgate") or not Winch.deck_open(game.chapter,site,game.story_seen) or not Winch.spans_tile(site,tile):continue
+   var gilded=int(site.floodgate.get("light_radius",0))>0 and not Winch.ink_pressed(game.chapter,site,game.story_seen)
+   var deadline=int(game.bank_light_deadlines.get(site.id,0))
+   return {"id":site.id,"pigment":road_pigment(site),"sheltered":site.floodgate.get("sheltered",false),
+    "gilded":gilded,"lit":gilded and (deadline==0 or game.turn<deadline)}
+ return {}
+
 static func ink_path(scenery,parent: Node3D,tile: Vector2i,marks: Array[Vector2],gilded: bool,pigment=ROAD,sheltered=false):
  var holder=Node3D.new();holder.name=ink_name(tile);parent.add_child(holder)
  holder.position=Vector3(tile.x,0,tile.y)
@@ -754,17 +766,17 @@ static func fade_crossings(parent: Node3D,sites: Array,skip_requested: Callable)
  while fade.is_running() and not skip_requested.call():await parent.get_tree().process_frame
  if fade.is_running():fade.kill()
 
-static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,sheltered=false):
+static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_side: float,crossing: Dictionary):
  var paper=page_material(Vector2(34,18),false)
  scenery.mesh(parent,scenery.plane_shape(Vector2(63,56)),center-Vector3.UP*.025,Vector3.ONE,paper).name="ArenaFolio"
  if ink_bridge:
   scenery.block(parent,center+Vector3(0,-.01,-7.2),Vector3(61,.022,12.3),INK).name="ArenaInkRiver"
- arena_lane(scenery,parent,center,ink_bridge)
- if sheltered:
+ arena_lane(scenery,parent,center,ink_bridge,crossing)
+ if crossing.get("sheltered",false):
   var folds=SurfaceTool.new();folds.begin(Mesh.PRIMITIVE_TRIANGLES)
   for index in 12:
    var foot=center+Vector3(-17.8+index*3.0,.009,-2.20)
-   shelter_fold(folds,foot,2.89,.86+(index%3)*.13,-1,Color("496c9a"))
+   shelter_fold(folds,foot,2.89,.86+(index%3)*.13,-1,crossing.pigment)
   ink_mesh(scenery,parent,folds,"ArenaPaperCover")
  var relief=SurfaceTool.new();relief.begin(Mesh.PRIMITIVE_TRIANGLES)
  for index in 8:
@@ -782,14 +794,18 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
   keep(scenery,parent,center+Vector3(5.6,0,-15.8),3.6)
  else:
   stronghold_court(scenery,parent,center,gate_side)
- inkwell(scenery,parent,center+Vector3(-5.7,0,-4.4),2.05)
+ inkwell(scenery,parent,center+Vector3(-5.7,0,-4.4),2.05,crossing.get("pigment",ROAD))
 
-static func arena_lane(scenery,parent: Node3D,center: Vector3,ink_bridge: bool):
+static func arena_lane(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,crossing: Dictionary):
  var material=ShaderMaterial.new();material.shader=Lane
  var dimensions=Vector2(36.0,4.8) if ink_bridge else Vector2(29.0,5.3)
+ var gilded=crossing.get("gilded",false)
  material.set_shader_parameter("dimensions",dimensions)
- material.set_shader_parameter("pigment",Color("a05b55") if ink_bridge else Color("bfa178"))
- material.set_shader_parameter("edging",Color("e6b772") if ink_bridge else Color("9a7255"))
+ material.set_shader_parameter("pigment",crossing.get("pigment",Color("a05b55") if ink_bridge else Color("bfa178")))
+ material.set_shader_parameter("edging",GOLD_INK if gilded else Color("e6b772") if ink_bridge else Color("9a7255"))
+ material.set_shader_parameter("ink_road",ink_bridge)
+ material.set_shader_parameter("gilded",gilded)
+ material.set_shader_parameter("lit",crossing.get("lit",false))
  var at=center+Vector3(0,.006,0 if ink_bridge else -1.10)
  var lane=scenery.mesh(parent,scenery.plane_shape(dimensions),at,Vector3.ONE,material)
  lane.name="ArenaInkRoad" if ink_bridge else "ArenaPaperLane"

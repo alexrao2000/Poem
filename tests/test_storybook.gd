@@ -84,8 +84,12 @@ func run():
  for index in sound_edges.size():assert(is_equal_approx(sound_edges[index],13.5+index))
  assert(is_equal_approx(world.get_node(Book.ink_name(Vector2i(15,8))+"/Stroke").scale.x,1))
  var arena=Node3D.new();root.add_child(arena)
- renderer.battle_landscape(arena,Vector3.ZERO,renderer.combat_context(resumed,{"x":15,"y":8},{"x":17,"y":8}))
+ var crossing=renderer.combat_context(resumed,{"x":15,"y":8},{"x":17,"y":8})
+ renderer.battle_landscape(arena,Vector3.ZERO,crossing)
  assert(arena.has_node("ArenaFolio") and arena.has_node("ArenaInkRoad") and not arena.has_node("PaperStronghold"))
+ var ink=arena.get_node("ArenaInkRoad").material_override
+ assert(ink.get_shader_parameter("pigment")==Book.road_pigment(north))
+ assert(not ink.get_shader_parameter("gilded") and not ink.get_shader_parameter("lit"))
  arena.free();world.free()
  for direction in [-1.0,1.0]:
   var context=renderer.combat_context(resumed,{"x":28,"y":6},{"x":29,"y":6},direction)
@@ -776,7 +780,8 @@ func verify_opening_crossing(linked: bool):
  assert(world.has_node(Book.ink_name(sheltered[0])+"/Stroke/PaperCover"))
  world.free()
  var context=renderer.combat_context(restored,enemy,defender)
- assert(context.ink_bridge and context.ink_shelter)
+ assert(context.ink_bridge and context.ink_crossing.sheltered)
+ assert(context.ink_crossing.id==grove.id and context.ink_crossing.pigment==Book.road_pigment(grove))
  var arena=Node3D.new();root.add_child(arena)
  renderer.battle_landscape(arena,Vector3.ZERO,context)
  assert(arena.has_node("ArenaPaperCover"))
@@ -900,6 +905,16 @@ func check_unbound_cover():
  assert(resumed.import_code(game.export_code("battle"))=="battle")
  assert(resumed.terrain(Vector2i(16,7))=="=" and resumed.Fog.known(resumed,watch))
  assert(int(resumed.bank_light_deadlines[northern_well.id])==2)
+ var scenery=preload("res://scripts/scenery.gd").new();scenery.batching_enabled=false
+ var first={"x":16,"y":7};var second={"x":20,"y":7}
+ var lit=scenery.combat_context(resumed,first,second).ink_crossing
+ assert(lit.id==northern_well.id and lit.pigment==game.Winch.INK_PIGMENTS.Copper and lit.gilded and lit.lit)
+ assert(scenery.combat_context(resumed,second,first,-1.0).ink_crossing==lit)
+ var arena=Node3D.new();root.add_child(arena)
+ scenery.battle_landscape(arena,Vector3.ZERO,scenery.combat_context(resumed,first,second))
+ var lane=arena.get_node("ArenaInkRoad").material_override
+ assert(lane.get_shader_parameter("gilded") and lane.get_shader_parameter("lit"))
+ arena.free()
  var timed=Rules.new(edition.content)
  assert(timed.import_code(game.export_code("battle"))=="battle")
  timed.Fog.record_scouting(timed)
@@ -914,12 +929,15 @@ func check_unbound_cover():
  assert(not timed.Fog.known(timed,watch) and timed.scouted_ground.has(watch) and timed.Fog.phase_light_preview(timed).dimming.is_empty())
  assert(timed.import_code(timed.export_code("battle"))=="battle" and not timed.Fog.known(timed,watch))
  assert(int(timed.bank_light_deadlines[northern_well.id])==2 and timed.Fog.bank_lights_due(timed,2)==[northern_well])
+ var dim=scenery.combat_context(timed,first,second).ink_crossing
+ assert(dim.gilded and not dim.lit and dim.pigment==lit.pigment)
  scout=timed.at(Vector2i(14,7))
  assert(timed.move_unit(scout,Vector2i(16,7)) and timed.Fog.known(timed,watch))
  var invalid=timed.save_data("battle",false)
  invalid.bank_light_deadlines[northern_well.id]=timed.turn+2
  assert(not timed.valid_save(invalid))
  assert(resumed.rewind.use(resumed) and resumed.terrain(Vector2i(16,7))=="~")
+ assert(not scenery.combat_context(resumed,first,second).ink_bridge)
  assert(resumed.bank_light_deadlines.is_empty())
  assert(resumed.Winch.lower(resumed,resumed.at(south)).id==southern_well.id)
  assert(resumed.bank_light_deadlines.is_empty())
