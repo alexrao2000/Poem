@@ -91,6 +91,15 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
    assert("Linen" in materials and "Thread" in materials and "Leather" in materials)
    assert(layer.identity.armor.anchors.all(func(anchor):return not anchor.visible))
   assert(actor.mount!=null and actor.mount.visible)
+ if id=="sera":
+  var base=unit.get("promotion","").is_empty()
+  var costume=rig.get_node("CompanyCostume")
+  var materials=range(costume.mesh.get_surface_count()).map(func(slot):return costume.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert(("Mantle" in materials)==base and layer.identity.cloak.anchor.visible!=base)
+  assert(rig.get_node("RangerClasp").visible!=base)
+  if base:
+   assert(not rig.get_node("PortraitCostume").visible)
+   assert("Linen" in materials and "ScarfStripe" in materials and "Fur" in materials)
  if id=="recruit_jory" and unit.get("promotion","").is_empty():
   assert(layer.identity.armor.anchors.size()==5 and layer.identity.armor.anchors.all(func(anchor):return not anchor.visible),"Jory’s fitted base coat supplies the visible rider outfit")
  if id=="recruit_sable" and unit.get("promotion","").is_empty():

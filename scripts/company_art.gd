@@ -23,6 +23,7 @@ const CLOTH=["Cloth","Trim","Pants","Linen","ScarfStripe","SashSeam","SurveySeam
 const LEATHER=["Leather","Boot","Oxblood leather","Dark leather"]
 const STEEL=["Steel","Faceplate","Blued steel"]
 const HAIR=["Hair","SilverHair","Auburn"]
+const BASE_OUTFITS={"bram":["Rider","BramRidingClothes"],"sera":["Ranger","SeraRoadClothes"]}
 const AIM_FOCUS={"Vanguard":.47,"Duelist":.58,"Knight":.40,"Corsair":.52,"Ranger":.66,"Arcanist":.38,"Warden":.28,"Rider":.51}
 
 static var looks: Dictionary={}
@@ -118,11 +119,13 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if id=="lyra" and not use_lyra:id="lyra_promotion"
  var parts=read_parts(id)
  if parts.is_empty():return false
- var bram_clothes=id=="bram" and unit.job=="Rider" and str(unit.get("promotion","")).is_empty() and parts.any(func(part):return part.name=="BramRidingClothes")
+ var alternate: Array=BASE_OUTFITS.get(id,[])
+ var alternate_name: String=alternate[1] if not alternate.is_empty() else ""
+ var use_alternate=not alternate.is_empty() and unit.job==alternate[0] and str(unit.get("promotion","")).is_empty() and parts.any(func(part):return part.name==alternate_name)
  var ready=[]
  for part in parts:
-  if part.name=="BramRidingClothes" and not bram_clothes:continue
-  if part.name=="CompanyCostume" and bram_clothes:continue
+  if part.name==alternate_name and not use_alternate:continue
+  if part.name=="CompanyCostume" and use_alternate:continue
   var skin=Skin.new()
   for joint in part.joints:
    var bone=rig.find_bone(joint)
@@ -132,18 +135,21 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  for child in rig.get_children():
   if child is MeshInstance3D and (str(child.name).contains("_Peasant_") or child.name=="PortraitNeck"):child.hide()
  identity.head.hide()
+ if use_lyra or use_alternate:
+  var fittings=rig.get_node_or_null("PortraitCostume")
+  if fittings!=null:fittings.hide()
  if use_lyra:
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
-  var fittings=rig.get_node_or_null("PortraitCostume")
-  if fittings!=null:fittings.hide()
  if id=="olt":
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
- if bram_clothes:
+ if use_alternate:
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
-  if is_instance_valid(identity.armor):
+  var clasp=rig.get_node_or_null("RangerClasp")
+  if clasp!=null:clasp.hide()
+  if id=="bram" and is_instance_valid(identity.armor):
    for plate in identity.armor.anchors:plate.hide()
  if id in ["dame_vey","edrin","pell","brann","renn","kest","mal","flint","regent_guard"]:rig.get_node("KnightCuirass").hide()
  if id in ["dame_vey","mal"]:rig.get_node("KnightFauld").hide()
@@ -162,7 +168,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  skin_shade.set_shader_parameter("skin_tint",Color(looks[id].skin))
  for entry in ready:
   var part=entry.part
-  var mesh=MeshInstance3D.new();mesh.name="CompanyCostume" if part.name=="BramRidingClothes" else part.name
+  var mesh=MeshInstance3D.new();mesh.name="CompanyCostume" if part.name==alternate_name else part.name
   mesh.mesh=part.mesh;mesh.skin=entry.skin;mesh.skeleton=NodePath("..")
   mesh.extra_cull_margin=.42
   for slot in part.costume:mesh.set_surface_override_material(slot,part.costume[slot])

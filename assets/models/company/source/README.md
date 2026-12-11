@@ -26,6 +26,8 @@ Godot extracts each embedded face texture on import. Keep the generated GLBs, fa
 
 Bram’s unpromoted Rider selects the `BramRidingClothes` mesh in his GLB. Its wool mantle and leather harness use the same hand, torso and shoulder joints as his original outfit. The GLB also includes the standard costume for promotions and class transfers.
 
+Sera’s unpromoted Ranger selects `SeraRoadClothes`, with a folded blue neckerchief, green hood, leather shoulder guards, and a feather hung from her brass compass. The old preview clasp is hidden under this fitting. Her promoted and transferred outfits use the standard costume, and the Ranger’s quiver, bow and draw motions use their existing sockets and joints.
+
 The horse uses a shared Blender sculpt for the shoulders, barrel, haunches and neck. Its local dimensions match the live saddle, head and leg joints, and the vertex colors provide shading under each rider’s coat palette. Rebuild it independently of rider outfits.
 
 Godot builds the animated head beside that sculpt. The cheek, muzzle, and lip share a single painted surface. The ears, low-profile eyes and bridle follow the head joint. Jory’s coat palette adds a forehead blaze, and the bit rings meet the existing rein sockets. The head and tack can be edited in `scripts/mount_head.gd` and `scripts/mount_visuals.gd`.
