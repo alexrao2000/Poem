@@ -696,6 +696,18 @@
       "boss": "Tollmaster Renn",
       "intro": "Mara’s boats cannot pass the chain towers. Take the eastern tollhouse before the river closes.",
       "outro": "The chains fall. Tarin finds the eclipse engine’s seal on a confiscated cargo manifest.",
+      "exchanges": [
+        {
+          "kind": "commander", "recruit": "mara", "expression": "resolute",
+          "line": "I hauled your daughter out of floodwater. Your toll book said I paid in rope. Open the chain, Renn.",
+          "reply": "I crossed out the fare because I could. Now a clerk from the capital watches the ink dry."
+        },
+        {
+          "kind": "commander", "recruit": "tarin", "expression": "concerned",
+          "line": "That seal used to get me a telescope. Since when does it let you take grain off a ferry?",
+          "reply": "It came with a list of boats. Yours is on it. Whoever draws your star charts wanted you stopped here."
+        }
+      ],
       "map": [
         ".ff..~~.f...f.f.h..ffh..#fhhff..",
         "...+.~~.......p..fhf.hff#f..ff.h",

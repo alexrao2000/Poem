@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules=preload("res://scripts/rules.gd")
+const Commanders=preload("res://scripts/commanders.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
@@ -15,6 +16,9 @@ func run():
  var draft=Draft.new();draft.load_roads_between_template()
  assert(draft.playtest_problem().is_empty())
  var edition=draft.compile()
+ var stock_story=JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+ verify_toll_story(Rules.new(),stock_story)
+ verify_toll_story(Rules.new(edition.content),edition.story)
  var game=Rules.new(edition.content)
  assert(Debug.start(game,"reed_south_approach",Rules.DEFAULT_COMBAT_SEED))
  assert(game.board_size()==Vector2i(32,22) and game.objective_position()==Vector2i(12,4))
@@ -59,6 +63,35 @@ func run():
  verify_toll_lamp(edition)
  print("PASS: expanded Reed Crossing, lower deck, permanent causeway, carried ferry-slate bridge, saved wagon journey and both wagon outcomes")
  quit()
+
+func verify_toll_story(game,story: Dictionary):
+ game.start_battle()
+ var opening=game.Outcomes.lines(story,1,"opening",game.story_seen)
+ var sera=unit(game,"sera")
+ var voss=unit(game,"enemy_0")
+ assert(Commanders.take_exchange(game,"commander",sera,voss).lines.size()==2)
+ var remembered=game.Outcomes.lines(story,1,"opening",game.story_seen)
+ assert(remembered.size()==opening.size()+1 and remembered[-1].speaker=="sera")
+ assert(remembered[-1].text.contains("as far as the chain") and remembered[-1].when_absent[0].speaker=="lyra")
+ game.chapter=1
+ game.deployed=["lyra","mara","tarin"]
+ game.start_battle()
+ var renn=unit(game,"enemy_0")
+ var mara=unit(game,"mara")
+ var tarin=unit(game,"tarin")
+ var closing=game.Outcomes.lines(story,1,"closing",game.story_seen)
+ var renn_challenge=Commanders.take_exchange(game,"commander",renn,tarin).lines
+ assert(renn_challenge[0].unit.id=="tarin" and renn_challenge[1].line.contains("star charts"))
+ assert(game.Outcomes.lines(story,1,"closing",game.story_seen)==closing)
+ var owed_fare=Commanders.take_exchange(game,"commander",mara,renn).lines
+ assert(owed_fare[0].unit.id=="mara" and owed_fare[0].line.contains("paid in rope"))
+ assert(owed_fare[1].unit.name=="Tollmaster Renn" and owed_fare[1].line.contains("clerk"))
+ assert(game.restore_save(game.save_data("battle"))=="battle")
+ var copied_record=game.Outcomes.lines(story,1,"closing",game.story_seen)
+ assert(copied_record.size()==closing.size()+2 and copied_record[-1].speaker=="mara")
+ assert(copied_record[-1].text.contains("every name aloud") and copied_record[-1].when_absent[0].speaker=="lyra")
+ assert(Commanders.take_exchange(game,"commander",mara,renn).is_empty())
+ print("PASS: Cinderford’s ferry warning and Renn’s personal exchanges carry to the correct Reed Crossing scenes")
 
 func verify_toll_lamp(edition: Dictionary):
  var game=Rules.new(edition.content)

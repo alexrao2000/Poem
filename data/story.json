@@ -189,6 +189,13 @@
           {"speaker": "narrator", "text": "Pell takes the towline out of a ring in the reeds. He used to deliver rope to both chain towers, before the upper guards stopped paying."},
           {"speaker": "mara", "text": "I can set two ashore at his lane while the crew checks the chain. Put someone there who can work that lower deck.", "when_absent": [{"speaker": "lyra", "text": "Take two of us through the reeds. The rest will draw the watch to the toll road."}]}
         ]},
+        {"at": "opening", "chapter": "chapter_01", "event": "@exchange_commander_sera", "seen": true, "lines": [
+          {"speaker": "sera", "expression": "concerned", "text": "Voss said the ferry wasn’t on his orders. I thought he was being kind. Now I think they meant to let our boats come as far as the chain.", "when_absent": [{"speaker": "lyra", "text": "Sera told me Voss had no orders about the ferry. Whoever sent him may have been counting on us reaching the chain."}]}
+        ]},
+        {"at": "closing", "event": "@exchange_commander_mara", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "In Renn’s old toll book one fare is crossed out and marked paid in rope. The capital clerk has ruled a new column in red. At the top he has written: Boats to be held, paid or unpaid."},
+          {"speaker": "mara", "expression": "reflective", "text": "Make a copy of that column. When we tie up at the mill, I’ll read every name aloud.", "when_absent": [{"speaker": "lyra", "text": "Make a copy of the new column. There are families along this river waiting for those boats."}]}
+        ]},
         {"at": "closing", "event": "lower_towpath_deck", "seen": true, "lines": [
           {"speaker": "mara", "expression": "relieved", "text": "The fishers have left their lantern beside ours. I gave them a copy of the counterweight key.", "when_absent": [{"speaker": "lyra", "text": "The fishers have claimed the lower deck. From now on they decide when it goes up."}]}
         ]},
