@@ -20,13 +20,14 @@ static func painted_weir(scenery,parent: Node3D,center: Vector3):
  paint.set_shader_parameter("vertical_span",.92)
  scenery.painted_horizon(parent,center,paint,34.0,56.0,-2.3).name="PaleWeirRiverValley"
 
-static func lock_crossing_context(game,a: Vector2i,b: Vector2i,axis: Vector2) -> Dictionary:
+static func lock_crossing_context(game,a: Vector2i,b: Vector2i,axis: Vector2,include_unopened=false) -> Dictionary:
  if a==b or a.x!=b.x:return {}
  var rows: Array[int]=[]
  for crossing in game.info().get("promised_bridges",[]):
-  if not crossing.token.ends_with(LOCK_SURVEY_SUFFIX) or (crossing.token in game.story_seen)!=crossing.seen:continue
+  if not crossing.token.ends_with(LOCK_SURVEY_SUFFIX):continue
+  if not include_unopened and (crossing.token in game.story_seen)!=crossing.seen:continue
   var tile=Vector2i(crossing.position[0],crossing.position[1])
-  if tile.x==a.x and game.terrain(tile)=="=" and tile.y not in rows:rows.append(tile.y)
+  if tile.x==a.x and (include_unopened or game.terrain(tile)=="=") and tile.y not in rows:rows.append(tile.y)
  if rows.size()!=3:return {}
  rows.sort()
  var north=rows[0]
@@ -36,22 +37,17 @@ static func lock_crossing_context(game,a: Vector2i,b: Vector2i,axis: Vector2) ->
  if mini(a.y,b.y)<north-1 or maxi(a.y,b.y)>south+1:return {}
  var center_y=(north+south)*.5
  var midpoint=(a.y+b.y)*.5
- return {"offset":clampf((center_y-midpoint)*axis.y*1.45,-2.3,2.3),"north_side":-signi(axis.y)}
+ var open=rows.all(func(y):return game.terrain(Vector2i(a.x,y))=="=")
+ return {"offset":clampf((center_y-midpoint)*axis.y*1.45,-2.3,2.3),"north_side":-signi(axis.y),"open":open}
 
 static func lock_crossing(scenery,parent: Node3D,center: Vector3,crossing: Dictionary):
  var bridge=Node3D.new()
- bridge.name="PaleLockFootbridge"
+ bridge.name="PaleLockFootbridge" if crossing.open else "PaleLockFootings"
  bridge.position=center+Vector3(crossing.offset,0,0)
  parent.add_child(bridge)
- var oak=scenery.building_material(scenery.BuildingFinish.OAK)
- var board=scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
- var weathered_board: ShaderMaterial=board.duplicate()
- weathered_board.set_shader_parameter("base_color",Color("7b6c5d"))
- weathered_board.set_shader_parameter("paint_weight",.56)
  var masonry=scenery.detail_material(3)
  var stone=preload("res://scripts/fortification.gd")
  var wet_stone=stone.wall_paint(Color("77796b"))
- var rope=scenery.material(Color("af8d60"))
  var bank_width=32.0
  var water_level=-.78
  scenery.ground(bridge,Vector3(0,water_level,-10),Vector2(17,91),0,scenery.water_material("river")).name="LockChannel"
@@ -86,6 +82,16 @@ static func lock_crossing(scenery,parent: Node3D,center: Vector3,crossing: Dicti
   scenery.block(bridge,at+Vector3.DOWN*.69,Vector3(1.10,.49,3.82),wet_stone).name="LockFootingBase"
   scenery.block(bridge,at+Vector3.DOWN*.37,Vector3(.91,.42,3.59),masonry).name="LockFooting"
   scenery.block(bridge,at+Vector3.DOWN*.18,Vector3(1.08,.16,3.72),masonry).name="LockFootingCap"
+ if crossing.open:lock_deck(scenery,bridge)
+ painted_weir(scenery,parent,center)
+
+static func lock_deck(scenery,bridge: Node3D):
+ var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+ var board=scenery.building_material(scenery.BuildingFinish.DECK_WOOD)
+ var weathered_board: ShaderMaterial=board.duplicate()
+ weathered_board.set_shader_parameter("base_color",Color("7b6c5d"))
+ weathered_board.set_shader_parameter("paint_weight",.56)
+ var rope=scenery.material(Color("af8d60"))
  for z in [-1.17,1.17]:
   scenery.block(bridge,Vector3(0,-.145,z),Vector3(13.1,.21,.22),oak).name="LockStringer"
  for index in range(37):
@@ -110,7 +116,6 @@ static func lock_crossing(scenery,parent: Node3D,center: Vector3,crossing: Dicti
    var point=last.lerp(end,fraction)+Vector3.DOWN*(sin(PI*fraction)*end.distance_to(last)*.052)
    scenery.timber_span(bridge,previous,point,Vector2(.033,.033),rope).name="LockRope"
    previous=point
- painted_weir(scenery,parent,center)
 
 static func build(scenery,parent,game):
  var board=game.board_size()

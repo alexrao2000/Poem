@@ -5,6 +5,7 @@ signal draft_selection_changed(key: String, chapter: int)
 signal score_preview_requested(theme_id: String)
 signal recruit_preview_requested(recruit: Dictionary)
 signal arena_preview_requested(chapter_index: int, tile: Vector2i, from_route: bool)
+signal crossing_preview_requested(chapter_index: int, outcome_index: int)
 signal reveal_preview_requested
 signal dialogue_preview_requested(lines: Array, kind: String, button: Button, losses: Array, revisit: int)
 const Draft=preload("res://scripts/campaign_draft.gd")
@@ -1422,7 +1423,7 @@ func show_story_links():
     if beat.has(key):effects.append(STORY_LINK_EFFECTS[key])
    if not beat.lines.is_empty():effects.append("Dialogue")
    var entry={"source":source,"target":target,"slot":slot,"event":beat.event,"name":name,
-    "at":beat.at,"seen":beat.seen,"effects":effects}
+    "at":beat.at,"seen":beat.seen,"effects":effects,"crossing":beat.has("bridge")}
    if target==selected:incoming.append(entry)
    else:outgoing.append(entry)
 
@@ -1485,6 +1486,10 @@ func story_link_group(panel: VBoxContainer,dialog: AcceptDialog,links: Array,inc
   if incoming and link.source>=0:
    action(controls,"Show source",func():
     jump_to_story_link.call_deferred(dialog,link.source,"EditorStoryLinks",link.event)).name="EditorOpenLinkSource_%d_%d"%[link.target,link.slot]
+  if link.crossing and link.source>=0:
+   action(controls,"Preview crossing",func():
+    dialog.hide();dialog.queue_free()
+    crossing_preview_requested.emit.call_deferred(link.target,link.slot)).name="EditorPreviewLinkedCrossing_%d_%d"%[link.target,link.slot]
 
 func jump_to_story_link(dialog: AcceptDialog,index: int,target_name: String,event: String=""):
  dialog.hide();dialog.queue_free()

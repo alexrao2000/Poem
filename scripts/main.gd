@@ -886,6 +886,7 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 	campaign_editor.score_preview_requested.connect(open_editor_score_preview)
 	campaign_editor.recruit_preview_requested.connect(open_editor_recruit_preview)
 	campaign_editor.arena_preview_requested.connect(open_editor_arena_preview)
+	campaign_editor.crossing_preview_requested.connect(open_editor_crossing_preview)
 	campaign_editor.reveal_preview_requested.connect(open_editor_reveal_preview)
 	campaign_editor.dialogue_preview_requested.connect(open_editor_dialogue_preview)
 	campaign_editor.draft_selection_changed.connect(func(key,index):
@@ -918,27 +919,66 @@ func open_editor_recruit_preview(unit: Dictionary):
 func open_editor_arena_preview(chapter_index: int,tile: Vector2i,from_route: bool):
 	if screen!="campaign_editor":return
 	var view_state=editor_preview_state("Route","EditorPreviewRouteArena") if from_route else editor_preview_state("Battle","EditorPreviewArena")
-	var return_to=campaign_editor_return
 	var compiled=campaign_draft.compile(false)
 	var preview_game=Rules.new(compiled.content)
 	preview_game.chapter=chapter_index
 	preview_game.trials.flags.fog=compiled.settings.get("fog",false)
 	var neighbor=tile+(Vector2i.LEFT if tile.x>0 else Vector2i.RIGHT)
-	var arena=scenery.combat_context(preview_game,{"x":neighbor.x,"y":neighbor.y},{"x":tile.x,"y":tile.y})
-	var terrain=preview_game.terrain_profile(tile)
-	var coordinate=ValleyBattle.survey_mark(tile) if preview_game.info().presentation=="valley_table" else "%d, %d"%[tile.x,tile.y]
-	var headings="%s · %s · %s"%[arena.environment.capitalize(),terrain.name,coordinate]
+	show_editor_arena_preview(preview_game,tile,neighbor,view_state)
+
+func open_editor_crossing_preview(chapter_index: int,outcome_index: int):
+	if screen!="campaign_editor":return
+	var issue=campaign_draft.structural_problem(campaign_draft.data)
+	if not issue.is_empty():show_notice(issue);return
+	var outcomes=campaign_draft.data.chapters[chapter_index].get("outcomes",[])
+	if outcome_index>=outcomes.size() or not outcomes[outcome_index].has("bridge"):return
+	var beat=outcomes[outcome_index]
+	var tiles=CampaignDraftModel.Outcomes.bridge_tiles(beat.bridge).map(Rules.Winch.point)
+	if tiles not in campaign_draft.bridge_spans(chapter_index):
+		show_notice("Choose a continuous bridge between two passable banks to preview this crossing.");return
+	var middle=tiles.size()/2
+	var tile: Vector2i=tiles[middle]
+	var neighbor: Vector2i=tiles[middle-1] if middle>0 else tile+(Vector2i.LEFT if tile.x>0 else Vector2i.RIGHT)
+	var compiled=campaign_draft.compile(false)
+	var preview_game=Rules.new(compiled.content)
+	preview_game.chapter=chapter_index
+	preview_game.trials.flags.fog=compiled.settings.get("fog",false)
+	var token=CampaignDraftModel.Outcomes.token(campaign_draft.index_for(beat.chapter),beat.event)
+	var view_state=editor_preview_state("Story","EditorStoryLinks")
+	show_editor_arena_preview(preview_game,tile,neighbor,view_state,{"token":token,"seen":beat.seen})
+
+func show_editor_arena_preview(preview_game,tile: Vector2i,neighbor: Vector2i,view_state: Dictionary,condition: Dictionary={}):
+	var return_to=campaign_editor_return
 	screen="arena_preview";preview_return=func():restore_editor_after_preview(return_to,view_state)
 	reset_ui()
-	prepare_stage_preview(arena)
-	field_audio.select(FieldAudio.location_track(arena))
-	var director=CombatCamera.new();director.name="ArenaPreviewCamera";stage.add_child(director)
-	director.configure(camera)
-	director.establish(Vector3(33.4,0,0),Vector3(36.6,0,0),false)
-	var caption=CombatCaption.new();caption.configure(ui);caption.show_line(headings,"finish")
-	var back=button_in(ui,"Return to editor [Esc]",close_model_view)
-	back.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	back.offset_left=-256;back.offset_top=-66;back.offset_right=-22;back.offset_bottom=-22
+	var caption=CombatCaption.new();caption.configure(ui)
+	var coordinate=ValleyBattle.survey_mark(tile) if preview_game.info().presentation=="valley_table" else "%d, %d"%[tile.x,tile.y]
+	var draw_arena=func(seen: bool):
+		if not condition.is_empty():preview_game.story_seen=[condition.token] if seen else []
+		var arena=scenery.combat_context(preview_game,{"x":neighbor.x,"y":neighbor.y},{"x":tile.x,"y":tile.y},1.0,not condition.is_empty())
+		var terrain=preview_game.terrain_profile(tile)
+		prepare_stage_preview(arena)
+		field_audio.select(FieldAudio.location_track(arena))
+		var director=CombatCamera.new();director.name="ArenaPreviewCamera";stage.add_child(director)
+		director.configure(camera)
+		director.establish(Vector3(33.4,0,0),Vector3(36.6,0,0),false)
+		var heading="%s · %s · %s"%[arena.environment.capitalize(),terrain.name,coordinate]
+		if not condition.is_empty():heading+=" · Event completed" if seen else " · Event missed"
+		caption.show_line(heading,"finish")
+	var controls=HBoxContainer.new();controls.add_theme_constant_override("separation",12)
+	ui.add_child(controls)
+	controls.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	controls.grow_horizontal=Control.GROW_DIRECTION_BEGIN
+	controls.grow_vertical=Control.GROW_DIRECTION_BEGIN
+	controls.position=ui.size-Vector2(22,22)
+	if not condition.is_empty():
+		var toggle=CheckButton.new();toggle.name="EditorCrossingEventCompleted"
+		toggle.text="Event completed";toggle.button_pressed=condition.seen
+		toggle.tooltip_text="Compare the two outcomes of this earlier event."
+		controls.add_child(toggle);toggle.toggled.connect(draw_arena)
+	draw_arena.call(condition.get("seen",false))
+	var back=button_in(controls,"Return to editor [Esc]",close_model_view)
+	back.name="EditorArenaReturn"
 	back.grab_focus()
 
 func open_editor_reveal_preview():

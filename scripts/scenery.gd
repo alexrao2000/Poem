@@ -926,7 +926,7 @@ func furnace(parent: Node3D,p: Vector3,scale_value=1.0,map_site=Vector2.INF):
  var fire=HearthFire.new();hearth.add_child(fire)
  fire.configure(Vector2(p.x,p.z) if map_site==Vector2.INF else map_site)
 
-func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
+func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) -> Dictionary:
  var midpoint=Vector2(a.x+b.x,a.y+b.y)*.5
  var axis=Vector2(b.x-a.x,b.y-a.y).normalized()
  if axis.is_zero_approx():axis=Vector2.RIGHT
@@ -937,9 +937,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var tile=game.terrain(point)
  var tabletop=game.info().get("presentation","")=="valley_table"
  if tabletop:
-  var crossing=CharterLandscape.lock_crossing_context(game,game.pos(a),point,axis)
+  var crossing=CharterLandscape.lock_crossing_context(game,game.pos(a),point,axis,show_unopened_crossing)
   if not crossing.is_empty():
-   return {"chapter":game.chapter,"environment":"river","terrain":"=","field_setting":"canal",
+   return {"chapter":game.chapter,"environment":"river","terrain":"=" if crossing.open else tile,"field_setting":"canal",
     "lighting":CharterLandscape.PALE_WEIR_LIGHT,"pale_lock_crossing":crossing}
  var earlier_site={}
  var nearby={}
