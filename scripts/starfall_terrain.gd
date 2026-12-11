@@ -29,16 +29,20 @@ static func garden_site(level: Dictionary,id: String) -> Dictionary:
   if site.id==id:return site
  return {}
 
+static func site_point(level: Dictionary,id: String) -> Vector2i:
+ var site=garden_site(level,id)
+ return NO_SITE if site.is_empty() else Vector2i(site.position[0],site.position[1])
+
 static func log_point(level: Dictionary) -> Vector2i:
- var log_site=garden_site(level,"mirror_log")
- return NO_SITE if log_site.is_empty() else Vector2i(log_site.position[0],log_site.position[1])
+ return site_point(level,"mirror_log")
 
 static func in_garden(tile: Vector2i,log_tile: Vector2i) -> bool:
  return log_tile!=NO_SITE and (tile.x>=log_tile.x-1 or tile.y>=log_tile.y+13)
 
-static func garden_grass(tile: Vector2i,log_tile: Vector2i,symbol: String) -> bool:
+static func garden_grass(tile: Vector2i,log_tile: Vector2i,symbol: String,register=NO_SITE) -> bool:
  if not in_garden(tile,log_tile) or symbol not in ["p",".","f"]:return false
  if symbol=="f":return true
+ if register!=NO_SITE and tile.x>=register.x-4 and absi(tile.y-register.y)<=1:return false
  var east_walk=abs(tile.x-log_tile.x-1)<=1 and tile.y<log_tile.y+14
  var crosswalk=tile.y in [log_tile.y,log_tile.y+4,log_tile.y+13] or (tile.y==log_tile.y+14 and tile.x<log_tile.x)
  return not east_walk and not crosswalk
@@ -184,6 +188,48 @@ static func mirror_desk(scenery,parent: Node3D,p: Vector3,scale_factor: float):
  for x in [-.235,.235]:
   scenery.cylinder(desk,Vector3(x,.62,-.083),.21,.072,BRONZE)
   scenery.cylinder(desk,Vector3(x,.747,-.083),.083,.047,WARM_GLASS)
+
+static func dispatch_gate(scenery,parent: Node3D,p: Vector3,opened: bool,size: float) -> Node3D:
+ var gate=grille(scenery,parent,p,opened,size)
+ gate.name="StarfallDispatchGate"
+ return gate
+
+static func dispatch_desk(scenery,parent: Node3D,p: Vector3,size: float) -> Node3D:
+ var desk=Node3D.new();desk.name="StarfallDispatchDesk";parent.add_child(desk,true)
+ desk.position=p;desk.scale=Vector3.ONE*size
+ var limestone=Masonry.wall_paint(GARDEN_STONE)
+ var wood=Color("5c3c31")
+ scenery.block(desk,Vector3(0,.04,0),Vector3(.87,.10,.63),limestone)
+ scenery.block(desk,Vector3(0,.33,.02),Vector3(.61,.55,.41),limestone)
+ scenery.block(desk,Vector3(0,.64,.04),Vector3(.82,.10,.56),Masonry.wall_paint(COPING))
+ var cabinet=Vector3(0,.86,-.16)
+ scenery.block(desk,cabinet,Vector3(.72,.37,.12),wood)
+ scenery.block(desk,cabinet+Vector3(0,.20,.05),Vector3(.78,.07,.25),wood)
+ for x in [-.32,-.106,.106,.32]:
+  scenery.block(desk,cabinet+Vector3(x,-.005,.12),Vector3(.024,.31,.17),wood)
+ scenery.block(desk,Vector3(-.07,.705,.16),Vector3(.31,.027,.22),Color("dfc492")).rotation.y=-.17
+ scenery.cylinder(desk,Vector3(.015,.725,.17),.017,.034,Color("8f3d42"))
+ scenery.cylinder(desk,Vector3(.27,.76,.11),.13,.055,BRONZE)
+ scenery.cylinder(desk,Vector3(.27,.846,.11),.058,.033,WARM_GLASS)
+ return desk
+
+static func dispatch_context(level: Dictionary,midpoint: Vector2,axis: Vector2,opened: bool) -> Dictionary:
+ var register=site_point(level,"dispatch_register")
+ var offset=Vector2(register)-midpoint
+ if register==NO_SITE or midpoint.x<register.x-4 or absf(offset.y)>3.8:return {}
+ return {"side":-1.0 if offset.dot(axis)<0.0 else 1.0,"opened":opened}
+
+static func dispatch_arena(scenery,parent: Node3D,center: Vector3,view: Dictionary):
+ var side=float(view.side)
+ scenery.ground(parent,center+Vector3(0,-.008,-9),Vector2(32,12),3).name="StarfallDispatchPaving"
+ for x in [-8.75,-6.25,-3.75,1.25,3.75,6.25,8.75]:
+  var p=center+Vector3(x*side,-.02,-5.65)
+  scenery.block(parent,p+Vector3(0,.36,0),Vector3(2.47,.73,.59),Masonry.wall_paint(GARDEN_STONE)).name="DispatchParapet"
+  scenery.block(parent,p+Vector3(0,.75,0),Vector3(2.46,.10,.72),Masonry.wall_paint(COPING))
+ dispatch_gate(scenery,parent,center+Vector3(-side*1.24,0,-5.65),view.opened,2.48)
+ dispatch_desk(scenery,parent,center+Vector3(side*3.55,0,-4.56),1.72)
+ for x in [-7.7,-5.15,5.8,8.1]:
+  scenery.tree(parent,center+Vector3(x,-.035,-8.0),roundi(x*29.0),"observatory")
 
 static func garden_arena(scenery,parent: Node3D,center: Vector3,view: Dictionary):
  var side=float(view.side)

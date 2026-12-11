@@ -22,6 +22,7 @@ static func control_image(game,padding=PADDING) -> Image:
 	var board=game.board_size();var theme=game.info().get("environment","village")
 	var setting=game.info().get("field_setting","")
 	var garden=Starfall.log_point(game.info())
+	var dispatch=Starfall.site_point(game.info(),"dispatch_register")
 	var control=Image.create(board.x+padding*2,board.y+padding*2,false,Image.FORMAT_RGBA8)
 	control.fill(WEIGHTS[0])
 	if padding>PADDING:
@@ -38,7 +39,7 @@ static func control_image(game,padding=PADDING) -> Image:
 			var surface=surface_for(symbol,theme)
 			if setting=="canal" and symbol==".":surface=0
 			if setting=="lowwater_camp" and theme=="village" and symbol in ["~","="]:surface=2
-			if Starfall.garden_grass(Vector2i(x,y),garden,symbol):surface=0
+			if Starfall.garden_grass(Vector2i(x,y),garden,symbol,dispatch):surface=0
 			control.set_pixel(x+padding,y+padding,Color(0,0,0,0) if surface<0 else WEIGHTS[surface])
 	return control
 

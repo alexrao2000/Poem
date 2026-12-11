@@ -1323,6 +1323,10 @@
           {"speaker": "rhea", "expression": "somber", "text": "Put his letter with the orders we found in the chamber. I want them read together. They were written by the same hand.", "when_absent": [{"speaker": "lyra", "text": "Rhea carried his letter into the chamber. Put it with the orders, where anyone can read them together."}]},
           {"speaker": "narrator", "text": "The clerk unfolds the letter. The paper has gone soft along the folds."}
         ]},
+        {"at": "closing", "chapter": "chapter_09", "event": "dispatch_register", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The first witness is a former post clerk. She sets a dispatch receipt beside the palace report. The palace’s seal is still visible on the back."},
+          {"speaker": "noor", "expression": "resolute", "text": "Start with Larch Hollow. My mother taught me how to write that address. Read the date they signed for it.", "when_absent": [{"speaker": "lyra", "text": "Start with Larch Hollow. Noor marked the address. Read the date they signed for it."}]}
+        ]},
         {"at": "closing", "event": "workshop_roll", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the door of the engine room, Noor waits until every worker who can walk has come out. She puts the old roll on the step so no one has to pass a soldier to read it."}
         ]},

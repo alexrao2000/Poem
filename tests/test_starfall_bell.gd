@@ -16,7 +16,7 @@ func run():
  var game=Rules.new(edition.content);game.chapter=8;game.start_battle()
  var level=game.info()
  var goal=game.objective_position()
- assert(game.board_size()==Vector2i(30,22) and goal==Vector2i(11,1) and level.objective=="boss")
+ assert(game.board_size()==Vector2i(36,22) and goal==Vector2i(11,1) and level.objective=="boss")
  var barred=level.duplicate(true)
  barred.map[4]="#".repeat(14)+level.map[4].substr(14)
  assert(draft.route_from_deployment(barred,goal),"Closing the old chamber doors leaves the new east stairs open")
@@ -57,6 +57,8 @@ func run():
  assert("first copy went to the valleys" in closing[-1].text)
  field.queue_free();await process_frame
  verify_outer_galleries(edition)
+ verify_dispatch({},JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")))
+ verify_dispatch(edition.content,edition.story)
  verify_apprentices({},JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json")))
  verify_apprentices(edition.content,edition.story)
  print("PASS: expanded Starfall court, calibration bell, east grille shortcut, mirror log and Reddeep opening, outer stair relief and portable save")
@@ -113,6 +115,52 @@ func verify_outer_galleries(edition):
  assert(relief.size()==1 and copy.pos(relief[0])==Vector2i(26,9))
  copy.chapter=9;copy.trials.flags.steam_vents=true;copy.start_battle()
  assert(copy.Flood.due_phase(copy)==6 and copy.terrain(Vector2i(25,16))=="=")
+
+func verify_dispatch(content: Dictionary,story: Dictionary):
+ var game=Rules.new(content)
+ assert(Debug.start(game,"starfall_dispatch",42019))
+ var lever=Vector2i(28,11)
+ var gate=Vector2i(29,11)
+ var register=Vector2i(33,12)
+ var galen=game.at(lever)
+ var sera=game.at(Vector2i(27,11))
+ var noor=game.at(Vector2i(31,15))
+ var bow=game.at(Vector2i(33,10))
+ var latch=game.site_events_at(lever)[0]
+ var docket=game.site_events_at(register)[0]
+ var ending=game.content.chapters.find_custom(func(chapter):return chapter.place=="The Sun Engine")
+ assert(galen.id=="galen" and noor.id=="noor" and sera.id=="sera" and bow.name=="Post-house bow")
+ assert(game.terrain(gate)=="#" and game.reachable(galen,{},12).get(register)==12)
+ assert(game.reachable(noor).get(register)==5,"The southern terrace still works before opening the gate")
+ game.trials.flags.engineering=false
+ assert(game.site_events_at(lever).is_empty() and docket in game.site_events_at(register))
+ game.trials.flags.engineering=true
+ assert(game.complete_site_scene(latch).is_empty())
+ assert(game.wait_unit(galen) and game.complete_site_scene(latch).opened==latch.opens_tile)
+ assert(game.terrain(gate)=="p" and game.reachable(galen,{},6).get(register)==6)
+ assert(game.move_unit(sera,Vector2i(31,11)) and game.can_attack(bow,sera),"The post-house longbow commands the shortcut")
+ assert(not game.can_attack(bow,noor),"The lower approach stays out of bow range")
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+ assert(field.get_node("StarfallDispatchGate").get_meta("opened") and field.has_node("StarfallDispatchDesk"))
+ var arena=Node3D.new();root.add_child(arena)
+ var context=scenery.combat_context(game,sera,bow)
+ assert(context.starfall_garden.dispatch.opened)
+ scenery.battle_landscape(arena,Vector3.ZERO,context)
+ assert(arena.has_node("StarfallValley") and arena.has_node("StarfallDispatchDesk") and arena.get_node("StarfallDispatchGate").get_meta("opened"))
+ arena.free();field.free()
+ assert(game.move_unit(noor,register) and game.wait_unit(noor))
+ assert(docket in game.pending_site_scenes())
+ game.complete_site_scene(docket)
+ var restored=Rules.new(content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ assert(restored.terrain(gate)=="p" and restored.site_scene_seen(docket) and restored.at(register).id=="noor")
+ var witnessed=restored.Outcomes.lines(story,ending,"closing",restored.story_seen)
+ assert(witnessed.any(func(line):return "My mother taught me" in line.text))
+ assert(Survivors.resolve(witnessed,["noor"]).any(func(line):return "Noor marked the address" in line.text))
+ assert(restored.rewind.use(restored) and restored.terrain(gate)=="#" and not restored.site_scene_seen(docket))
+ assert(not restored.Outcomes.lines(story,ending,"closing",restored.story_seen).any(func(line):return "Larch Hollow" in line.text))
+ print("PASS: Starfall dispatch gate cuts the trip from twelve to six tiles, lower route, bow coverage, arena fixtures, receipt, portable save and exact Phase Recall")
 
 func verify_apprentices(content: Dictionary,story: Dictionary):
  for heard in [false,true]:

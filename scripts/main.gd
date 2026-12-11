@@ -1258,6 +1258,9 @@ func roads_between_campaign() -> Dictionary:
 		Rules.register_glass_breakwater_revisions(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[harbor_index],harbor_index)
 		var aqueduct_index=draft.index_for("chapter_08")
 		Rules.register_aqueduct_overflow_revisions(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[aqueduct_index],aqueduct_index)
+		var starfall_index=draft.index_for("chapter_09")
+		Rules.register_starfall_dispatch_revisions(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[starfall_index],starfall_index)
+		roads_between_template.content.prior_charter_signatures.push_front("e17c891cc59ab594c7248aaa4ef00c77c5ba6f36bbf7d41a7653c0554ef11a07")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 		var reddeep_index=draft.index_for("chapter_10")
 		Rules.register_reddeep_yard_revisions(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[reddeep_index],reddeep_index)

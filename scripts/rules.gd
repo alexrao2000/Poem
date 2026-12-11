@@ -155,6 +155,7 @@ func _init(campaign: Dictionary={}):
 		register_kingsroad_wagon_barn_revision(content.battle_revisions,content.chapters[4],4)
 		register_glass_breakwater_revisions(content.battle_revisions,content.chapters[5],5)
 		register_aqueduct_overflow_revisions(content.battle_revisions,content.chapters[7],7)
+		register_starfall_dispatch_revisions(content.battle_revisions,content.chapters[8],8)
 		register_reddeep_yard_revisions(content.battle_revisions,content.chapters[9],9)
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
@@ -1833,6 +1834,18 @@ func chapters_for_save(data) -> Array:
 	for field in revision.get("remove",[]):earlier.erase(field)
 	chapters[revision.chapter]=earlier
 	return chapters
+
+static func register_starfall_dispatch_revisions(revisions: Dictionary,level: Dictionary,index: int):
+	var enemies=level.enemies.filter(func(entry):return entry.position[0]<30)
+	var earlier={"chapter":index,"fields":{
+		"map":level.map.map(func(row):return row.left(29)+"#"),
+		"enemies":enemies,"enemy_count":enemies.size(),
+		"site_scenes":level.site_scenes.filter(func(site):return site.id not in ["dispatch_gate","dispatch_register"]),
+		"tactical_brief":level.tactical_brief.get_slice(" The dispatch register",0),
+	}}
+	for signature in ["9e4275270376bad4065a98c1e9bf66dbf816831c3a128f19d00a14dde6ba197a","7962a75ba57612c88409b2d55022e715a06a15edfeab1aae4fd56b69ecbfc7ab"]:
+		revisions[signature]=earlier
+		for previous in PRIOR_BATTLE_LAYOUTS[signature]:revisions[previous]=earlier
 
 static func register_reddeep_yard_revisions(revisions: Dictionary,level: Dictionary,index: int):
 	var map=level.map.map(func(row):return row.left(30))

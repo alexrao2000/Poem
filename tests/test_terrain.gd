@@ -145,6 +145,7 @@ func run():
  for chapter in range(12):
   game.chapter=chapter;var state=game.rng.state;var board=game.board_size();var theme=game.info().environment
   var garden_log=StarfallTerrain.log_point(game.info())
+  var dispatch=StarfallTerrain.site_point(game.info(),"dispatch_register")
   var world=Node3D.new();root.add_child(world);scenery.landscape(world,game)
   var floors=world.get_children().filter(func(node):return node is MeshInstance3D and node.name.begins_with("MapGround"))
   assert(not floors.is_empty())
@@ -185,7 +186,7 @@ func run():
     else:
      assert(floor_cells.has(cell) and weights.r+weights.g+weights.b+weights.a==1,"Every land tile has one intact dominant ground painting")
      if symbol=="h":assert(weights.b==1,"Hills retain earth")
-     elif StarfallTerrain.garden_grass(cell,garden_log,symbol):assert(weights.r==1,"Garden lawns receive the grass painting")
+     elif StarfallTerrain.garden_grass(cell,garden_log,symbol,dispatch):assert(weights.r==1,"Garden lawns receive the grass painting")
      elif symbol=="p":assert(weights.a==1 if theme in ["observatory","engine","furnace"] else weights.g==1,"Roads retain their chapter's stone painting")
   assert(game.rng.state==state,"Ground painting does not consume campaign randomness")
   world.free()

@@ -470,6 +470,9 @@ func landscape(parent,game):
  var starfall_log=StarfallTerrain.log_point(game.info())
  var starfall_grille=StarfallTerrain.garden_site(game.info(),"east_grille")
  var grille_cell=game.Winch.point(starfall_grille.opens_tile) if starfall_grille.has("opens_tile") else StarfallTerrain.NO_SITE
+ var dispatch_register=StarfallTerrain.site_point(game.info(),"dispatch_register")
+ var dispatch_gate=StarfallTerrain.garden_site(game.info(),"dispatch_gate")
+ var dispatch_cell=game.Winch.point(dispatch_gate.opens_tile) if dispatch_gate.has("opens_tile") else StarfallTerrain.NO_SITE
  var washhouse_cell=Vector2i(-1,-1)
  if theme=="furnace" and game.info().get("place","")=="Reddeep":
   for site in game.info().get("site_scenes",[]):
@@ -544,6 +547,7 @@ func landscape(parent,game):
     var near_side=Vector3(sin(passage.yaw),0,cos(passage.yaw))
     CharterSteps.petition_bench(self,parent,p+near_side*.38+Vector3(near_side.z,0,-near_side.x)*.52,.37,passage.opened).name="CouncilGateBench_"+passage.id
    elif point==grille_cell:StarfallTerrain.grille(self,parent,p,t!="#")
+   elif point==dispatch_cell:StarfallTerrain.dispatch_gate(self,parent,p,t!="#",1.0).rotation.y=PI*.5
    elif point==washhouse_cell:ReddeepWorks.washhouse_gate(self,parent,p,t!="#")
    elif point==measures_wicket:MeasuresCourt.clerks_wicket(self,parent,p,t!="#")
    elif engineered_gates.has(point):
@@ -597,6 +601,7 @@ func landscape(parent,game):
      flag.configure(Vector2(.45,.32),Color("a54c47"),true,x*.71+y*.37)
    elif t=="+":sanctuary(parent,p)
    if point==starfall_log:StarfallTerrain.mirror_desk(self,parent,p+Vector3(.29,0,.27),.64)
+   if point==dispatch_register:StarfallTerrain.dispatch_desk(self,parent,p+Vector3(.18,0,.33),.80)
    if point in steam_tiles:steam_grate(parent,p+Vector3(0,.02,0))
  if game.Flood.is_steam(game.info()):
   var control=game.Flood.stop_position(game.info())
@@ -1075,6 +1080,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
    var side=offset.dot(axis)
    context.starfall_garden={"side":-1.0 if side<0.0 else 1.0,"near_log":offset.length_squared()<=32.0,
     "opened":not grille.is_empty() and game.site_scene_token(grille) in game.story_seen}
+   var dispatch_gate=StarfallTerrain.garden_site(game.info(),"dispatch_gate")
+   var dispatch=StarfallTerrain.dispatch_context(game.info(),midpoint,axis,not dispatch_gate.is_empty() and game.site_scene_seen(dispatch_gate))
+   if not dispatch.is_empty():context.starfall_garden.dispatch=dispatch
  if field_setting==UnlockedMill.SETTING:
   context.mill={"race":true,"wheel_x":-5.5} if tabletop else UnlockedMill.arena_context(game,midpoint,axis)
  if field_setting==CharterSteps.SETTING:
@@ -1832,7 +1840,9 @@ func battle_landscape(parent,center,context={}):
   Fortification.build_castle_wall(self,parent,center+Vector3(0,0,CrownApproach.GATE_DEPTH),context.get("raised_gate",false))
   if context.get("crown_approach",false):CrownApproach.build(self,parent,center)
  elif theme=="observatory" and context.has("starfall_garden"):
-  StarfallTerrain.garden_arena(self,parent,center,context.starfall_garden)
+  var garden=context.starfall_garden
+  if garden.has("dispatch"):StarfallTerrain.dispatch_arena(self,parent,center,garden.dispatch)
+  else:StarfallTerrain.garden_arena(self,parent,center,garden)
  elif theme=="observatory":
   for x in [-13,-9,-5.2,5.2,9,13]:
    cylinder(parent,center+Vector3(x,1.8,-5),3.6,.32,Color("9e9d8d")).name="ObservatoryColumnShaft"

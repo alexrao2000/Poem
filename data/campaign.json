@@ -2333,32 +2333,32 @@
         }
       ],
       "map": [
-        "pppppp#pppppppppppp###########",
-        "pp##pp#ppppopp###p#p####hhhhh#",
-        "ppppppppp+pppp#ppppppp##fffhh#",
-        "pppppp#ppppppp#pppp#ppppppffp#",
-        "###p######p######p##p###ppp#p#",
-        "pppppp#ppppppp#pppp#ppppppppp#",
-        "pppppp#ppppppp#pppp#pppp#pffp#",
-        "pppp+pppppppppp+ppppppppppffp#",
-        "pppppp#ppp##pp#p#p##ppppppp#p#",
-        "pppppp#ppppppppppp#ppp#pppppp#",
-        "#ppppp##ppppp##ppp#ppp#p#pppp#",
-        "#pppppppp#p#ppppp#ppp##pppppp#",
-        "##ppppppp#pp#ppp#pppp##hhpphp#",
-        "###phhhpppppp#pppppp##ppppppp#",
-        "#####phhpp######ppp####ppfhhp#",
-        "########p#######p#p####ppffhp#",
-        "####hhhhppppppp#pppppppppffh##",
-        "###hhpppphhppppppp#pppppffhh##",
-        "####hffppppppp#ppppppppppffh##",
-        "#####hhfffpppppphfhfpppppfhh##",
-        "#######hfffppppphhh#hffpphhh##",
-        "##############################"
+        "pppppp#pppppppppppp#################",
+        "pp##pp#ppppopp###p#p####hhhhh###hh##",
+        "ppppppppp+pppp#ppppppp##fffhh##pphh#",
+        "pppppp#ppppppp#pppp#ppppppffpppppph#",
+        "###p######p######p##p###ppp#p#p#pfp#",
+        "pppppp#ppppppp#pppp#ppppppppp#p#ppp#",
+        "pppppp#ppppppp#pppp#pppp#pffp#pppff#",
+        "pppp+pppppppppp+ppppppppppffp#phppp#",
+        "pppppp#ppp##pp#p#p##ppppppp#p###p#p#",
+        "pppppp#ppppppppppp#ppp#pppppp#fpppp#",
+        "#ppppp##ppppp##ppp#ppp#p#pppp#pppfp#",
+        "#pppppppp#p#ppppp#ppp##pppppp#pp#pp#",
+        "##ppppppp#pp#ppp#pppp##hhpphp#ppppp#",
+        "###phhhpppppp#pppppp##ppppppp#hppp##",
+        "#####phhpp######ppp####ppfhhp#f#ppp#",
+        "########p#######p#p####ppffhppppppp#",
+        "####hhhhppppppp#pppppppppffh##fp#pp#",
+        "###hhpppphhppppppp#pppppffhh##pp#pf#",
+        "####hffppppppp#ppppppppppffh##pp#fp#",
+        "#####hhfffpppppphfhfpppppfhh##pp#pp#",
+        "#######hfffppppphhh#hffpphhh##pppp##",
+        "####################################"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 11,
+      "enemy_count": 13,
       "environment": "observatory",
       "objective_position": [
         11,
@@ -2471,9 +2471,11 @@
           "job": "Ranger",
           "ai": "sentry",
           "item": "longbow"
-        }
+        },
+        {"name": "Dispatch guard", "position": [32, 10], "job": "Knight", "ai": "guard", "item": "pike"},
+        {"name": "Post-house bow", "position": [33, 10], "job": "Ranger", "ai": "sentry", "item": "longbow"}
       ],
-      "tactical_brief": "The library is the shortest route to Sen. The southern gardens reach the observatory’s outer terraces. With Gates and drawbridges enabled, raise the east grille to reach the mirror log directly. With Siege bells enabled, either army can fire from the calibration bell across the chamber wall.",
+      "tactical_brief": "The library is the shortest route to Sen. The southern gardens reach the observatory’s outer terraces. With Gates and drawbridges enabled, raise the east grille to reach the mirror log directly. With Siege bells enabled, either army can fire from the calibration bell across the chamber wall. The dispatch register lies past the gardens. Raise the dispatch gate for a shorter approach under the post-house bow, or follow the lower path around it.",
       "site_scenes": [
         {
           "id": "calibration_bell",
@@ -2499,6 +2501,22 @@
           "lines": [
             {"speaker": "noor", "expression": "somber", "text": "Here are the nights the mirror stayed warm. Sen signed them as lens calibrations. The column beside them gives the names and shift hours of the workers at Reddeep.", "when_absent": [{"speaker": "lyra", "text": "These entries record furnace shifts beside the dates of the calibration. Copy every worker’s name."}]},
             {"speaker": "galen", "expression": "resolute", "text": "Take the shift hours to the treatment stations. The people whose names are here should know when they can leave.", "when_absent": [{"speaker": "lyra", "text": "The treatment stations need the shift hours. Tell them when to expect the workers."}]}
+          ]
+        },
+        {
+          "id": "dispatch_gate",
+          "position": [28, 11],
+          "opens_tile": [29, 11],
+          "lines": [
+            {"speaker": "galen", "expression": "resolute", "text": "Wedge the wheel while I hold the gate. The post-house is just beyond it. Stay close to the wall until you see where the bow is.", "when_absent": [{"speaker": "lyra", "text": "Wedge the wheel. The post-house is just beyond it. Keep close to the wall until you see where the bow is."}]}
+          ]
+        },
+        {
+          "id": "dispatch_register",
+          "position": [33, 12],
+          "lines": [
+            {"speaker": "noor", "expression": "somber", "text": "I grew up in Larch Hollow. Here’s the receipt for their last dispatch. The post marked it delivered six days before the palace said our village had stopped writing.", "when_absent": [{"speaker": "lyra", "text": "Here’s the receipt for Larch Hollow’s last dispatch. The post marked it delivered six days before the palace said the village had stopped writing."}]},
+            {"speaker": "galen", "expression": "resolute", "text": "Take the sheet with the postmarks. The people who sent those letters have waited long enough for an answer.", "when_absent": [{"speaker": "lyra", "text": "Take the sheet with the postmarks. The people who sent those letters have waited long enough for an answer."}]}
           ]
         }
       ],
