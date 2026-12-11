@@ -12,6 +12,7 @@ const CapeFloor=preload("res://assets/models/lyra/cape_floor.gd")
 const Motion=preload("res://scripts/company_motion.gd")
 const StaffMotion=preload("res://scripts/charter_staff_motion.gd")
 const SpellAnticipation=preload("res://scripts/spell_anticipation.gd")
+const RiderLance=preload("res://scripts/authored_rider_lance.gd")
 const FighterRecovery=preload("res://scripts/fighter_recovery.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
@@ -241,7 +242,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  sable_motion=id=="recruit_sable" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
  tem_motion=id=="recruit_tem" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
  jory_motion=id=="recruit_jory" and unit.get("weapon","")=="lance" and model.has_node("Mount")
- mounted_preparation=id if id in ["elian","bram"] and unit.get("weapon","")=="lance" and model.has_node("Mount") else ""
+ mounted_preparation=id if RiderLance.PREPARATIONS.has(id) and unit.get("weapon","")=="lance" and model.has_node("Mount") else ""
  model.set_meta("passing_cut",passing_cut)
  motion=Motion.new();motion.name="CompanyMotion"
  var first_modifier=rig.get_children().find_custom(func(child):return child is SkeletonModifier3D)

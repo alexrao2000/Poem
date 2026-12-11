@@ -20,7 +20,9 @@ func solve() -> Array[Quaternion]:
   # forces a straight elbow when reaching an infantry-height opponent.
   var facing=rig.get_bone_global_pose(head).basis
   var lean=.68*smoothstep(0,1,lance.lift)-.12*lance.couch
-  aim(torso,Basis(Vector3.RIGHT,lean)*rig.get_bone_global_pose(torso).basis)
+  var guard=lance.outside_guard
+  var posture=Basis.from_euler(Vector3(lean-.12*guard,-.25*guard,-.12*guard))
+  aim(torso,posture*rig.get_bone_global_pose(torso).basis)
   aim(head,facing)
  chain=lance_chain;super()
  if mount!=null:
@@ -64,7 +66,12 @@ func target_pose() -> Transform3D:
    grip.origin+=Vector3(-.112,.032,-.079)*lance.recoil
    grip.basis=Basis.from_euler(Vector3(-.11,-.24,-.18)*lance.recoil)*grip.basis
    return clear_floor(grip)
-  if lance.couch<=0 or lance.throwing:return grip
+  if lance.throwing:return grip
+  if lance.outside_guard>0:
+   grip.origin+=Vector3(-.12,.012,-.13)*lance.outside_guard
+   grip.basis=Basis.from_euler(Vector3(-.08,-.25,.033)*lance.outside_guard)*grip.basis
+   return clear_floor(grip)
+  if lance.couch<=0:return grip
   grip.origin+=Vector3(-.074,-.066,-.063)*lance.couch
   grip.basis=Basis(Vector3.RIGHT,-.19*lance.couch)*grip.basis
   return clear_floor(grip)

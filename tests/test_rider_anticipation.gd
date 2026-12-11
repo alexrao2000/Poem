@@ -6,23 +6,22 @@ func _initialize():
 func run():
  var world=Node3D.new();root.add_child(world)
  var rules=load("res://scripts/rules.gd").new()
- var models=load("res://scripts/debug_source_models.gd").new(["rider_male"])
- for id in ["elian","bram"]:
+ var models=load("res://scripts/debug_source_models.gd").new(["rider_male","rider_female"])
+ for id in ["elian","bram","una"]:
   var rider=rules.roster.filter(func(member):return member.id==id)[0].duplicate(true)
   rider.team="player";rider.item="iron_lance"
   await verify_mounted_preparation(world,models,rider)
  world.queue_free();await process_frame
- print("PASS: Elian’s raised lance and Bram’s low preparation, reins and hoof contact through 732 poses, and the exact fitted carry and thrust endpoints")
+ print("PASS: Elian’s raise, Bram’s low preparation and Una’s outside guard, with reins and hoof contact through 1098 poses and exact carry and thrust endpoints")
  await super.run()
 
 func verify_mounted_preparation(world: Node3D,models,rider: Dictionary):
- var elian=rider.id=="elian"
  for promotion in ["","outrider","iron_lancer"]:
   rider.promotion=promotion
   var actor=models.build(world,rider,Vector3.ZERO,true)
   assert(actor!=null and models.models.issues.is_empty())
-  assert(actor.poses.windup.clip==(actor.equipment.ELIAN_PREPARATION if elian else actor.equipment.BRAM_PREPARATION))
-  assert(actor.poses.windup.duration==(.47 if elian else .42))
+  var preparation=actor.equipment.PREPARATIONS[rider.id]
+  assert(actor.poses.windup.clip==preparation.clip and actor.poses.windup.duration==preparation.duration)
   assert(actor.poses.critical_windup.clip=="LanceWindup")
   var mount=actor.mount;mount.set_process(false)
   await process_frame
@@ -35,6 +34,7 @@ func verify_mounted_preparation(world: Node3D,models,rider: Dictionary):
    var original=actual.duplicate();original.clip="LanceWindup"
    actor.poses.windup=original
    sample(actor,"windup",0.0);var carry=visible_tip.global_position
+   sample(actor,"windup",25.0/60.0);var original_outside=actor.to_local(visible_tip.global_position)
    sample(actor,"windup",.55);var natural_tip=visible_tip.global_position
    sample(actor,"windup",1.0);var ready=visible_tip.global_position
    actor.poses.windup=actual
@@ -45,9 +45,12 @@ func verify_mounted_preparation(world: Node3D,models,rider: Dictionary):
     var separation=tip.distance_to(previous_tip)
     if step>0:assert(separation<.21 and tip.y>.6,"Step %d, lance moved %.3f m, tip height %.3f m"%[step,separation,tip.y])
     if step==0:assert(tip.distance_to(carry)<.0001,"First frame matches carry")
-    if elian and step==18:assert(tip.y>carry.y+.19 and mount.brace.x>.08,"Elian raises the lance while the horse collects")
-    if not elian and step==33:
+    if rider.id=="elian" and step==18:assert(tip.y>carry.y+.19 and mount.brace.x>.08,"Elian raises the lance while the horse collects")
+    if rider.id=="bram" and step==33:
      assert(tip.y<natural_tip.y-.25 and mount.brace.x<-.06,"Bram brings the lance down early with his weight forward")
+    if rider.id=="una" and step==25:
+     var outside=actor.to_local(tip)
+     assert(absf(outside.x-original_outside.x)>.24 and mount.brace.x>.049,"Una draws the lance outside the shoulder as her horse collects")
     if step==60:assert(tip.distance_to(ready)<.0001 and mount.brace==Vector3.ZERO,"The last frame restores the shared lance pose")
     assert(absf(mount.ground_contact_position().y)<.001,"The planted horse retains ground contact")
     var pad=actor.socket_position("rein_grip")

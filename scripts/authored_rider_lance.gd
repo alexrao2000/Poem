@@ -2,10 +2,17 @@ extends "res://scripts/authored_lance.gd"
 ## Company riders bring the lance into the same fitted thrust from distinct preparations.
 const ELIAN_PREPARATION="ElianCollectsTheReins"
 const BRAM_PREPARATION="BramSetsThePoint"
+const UNA_PREPARATION="UnaOpensHerGuard"
+const PREPARATIONS={
+ "elian":{"clip":ELIAN_PREPARATION,"grip":"rider_finish","duration":.47},
+ "bram":{"clip":BRAM_PREPARATION,"grip":"couch","duration":.42},
+ "una":{"clip":UNA_PREPARATION,"grip":"outside_guard","duration":.49}
+}
 const GRIP_PATH="Armature/Skeleton3D/WeaponHand/Grip:"
 var rein_pad=Vector3.ZERO
 var slump=0.0
 var couch=0.0
+var outside_guard=0.0
 var recoil=0.0
 var rider_finish=0.0
 var rider_pose="idle"
@@ -49,36 +56,43 @@ func configure_animations(player: AnimationPlayer) -> String:
  return ""
 
 func install_mounted_preparation(player: AnimationPlayer,poses: Dictionary,id: String) -> String:
- var elian=id=="elian"
- var name_value=ELIAN_PREPARATION if elian else BRAM_PREPARATION
+ var preparation=PREPARATIONS[id]
+ var name_value: String=preparation.clip
  var source=player.get_animation(poses.windup.clip)
  var clip=source.duplicate(true)
  var lift_track=clip.find_track(NodePath(GRIP_PATH+"lift"),Animation.TYPE_VALUE)
  if lift_track<0:return name_value+" needs a lance lift track."
  for index in range(clip.track_get_key_count(lift_track)-1,-1,-1):clip.track_remove_key(lift_track,index)
  var grip_track=clip.add_track(Animation.TYPE_VALUE)
- clip.track_set_path(grip_track,NodePath(GRIP_PATH+("rider_finish" if elian else "couch")))
+ clip.track_set_path(grip_track,NodePath(GRIP_PATH+preparation.grip))
  var brace_track=clip.add_track(Animation.TYPE_VALUE)
  clip.track_set_path(brace_track,NodePath("../Mount:brace"))
  for frame in range(61):
   var phase=frame/60.0
   var time=lerpf(poses.windup.from,poses.windup.to,phase)
-  if elian:
-   var collection=smoothstep(0.0,.32,phase)*(1.0-smoothstep(.39,.86,phase))
-   var raise_weight=smoothstep(0.0,.29,phase)*(1.0-smoothstep(.33,.60,phase))
-   clip.track_insert_key(lift_track,time,smoothstep(.21,1.0,phase))
-   clip.track_insert_key(grip_track,time,raise_weight*.89)
-   clip.track_insert_key(brace_track,time,Vector3(.105,-.031,-.059)*collection)
-  else:
-   var settle=smoothstep(.09,.43,phase)*(1.0-smoothstep(.58,.94,phase))
-   var tuck=smoothstep(.10,.47,phase)*(1.0-smoothstep(.61,1.0,phase))
-   clip.track_insert_key(lift_track,time,smoothstep(.06,.68,phase))
-   clip.track_insert_key(grip_track,time,tuck*.87)
-   clip.track_insert_key(brace_track,time,Vector3(-.077,-.038,-.059)*settle)
+  match id:
+   "elian":
+    var collection=smoothstep(0.0,.32,phase)*(1.0-smoothstep(.39,.86,phase))
+    var raise_weight=smoothstep(0.0,.29,phase)*(1.0-smoothstep(.33,.60,phase))
+    clip.track_insert_key(lift_track,time,smoothstep(.21,1.0,phase))
+    clip.track_insert_key(grip_track,time,raise_weight*.89)
+    clip.track_insert_key(brace_track,time,Vector3(.105,-.031,-.059)*collection)
+   "bram":
+    var settle=smoothstep(.09,.43,phase)*(1.0-smoothstep(.58,.94,phase))
+    var tuck=smoothstep(.10,.47,phase)*(1.0-smoothstep(.61,1.0,phase))
+    clip.track_insert_key(lift_track,time,smoothstep(.06,.68,phase))
+    clip.track_insert_key(grip_track,time,tuck*.87)
+    clip.track_insert_key(brace_track,time,Vector3(-.077,-.038,-.059)*settle)
+   "una":
+    var draw=smoothstep(.08,.37,phase)*(1.0-smoothstep(.47,.93,phase))
+    var collection=smoothstep(.08,.32,phase)*(1.0-smoothstep(.42,.88,phase))
+    clip.track_insert_key(lift_track,time,smoothstep(.18,.92,phase))
+    clip.track_insert_key(grip_track,time,draw)
+    clip.track_insert_key(brace_track,time,Vector3(.065,-.024,.021)*collection)
  if player.get_animation_library("").add_animation(name_value,clip)!=OK:
   return "Could not install "+name_value+"."
  poses.windup.clip=name_value
- poses.windup.duration=.47 if elian else .42
+ poses.windup.duration=preparation.duration
  return ""
 
 func combat_pose(key: String):
@@ -86,3 +100,4 @@ func combat_pose(key: String):
  if key not in ["strike","recover"]:couch=0.0
  if key not in ["braced_hit","hit_recover"]:recoil=0.0
  if key!="victory_flourish":rider_finish=0.0
+ outside_guard=0.0
