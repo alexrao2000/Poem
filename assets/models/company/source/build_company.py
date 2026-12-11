@@ -2367,18 +2367,102 @@ def arden_padded_jack(art, neck, waist, torso, spine):
     art.rings(folded,lambda i,j:"Linen" if i==8 else "Leather",False)
 
 
+def bodice_front_y(torso, x, z, fallback):
+    for lower, upper in zip(torso, torso[1:]):
+        center, width, depth = lower
+        top, top_width, top_depth = upper
+        if z <= top[2]:
+            t = max(0, (z - center[2]) / (top[2] - center[2]))
+            radius = lerp(width, top_width, t)
+            angle = min(.98, abs(x) / radius)
+            return lerp(center[1], top[1], t) - lerp(depth, top_depth, t) * math.sqrt(1 - angle * angle)
+    return fallback
+
+
+def esme_abbey_clothes(art, neck, waist, chest, torso, spine, collar_weight):
+    """Drape Esme's ivory veil and woven stole around her abbey bell."""
+    def front(x, z, relief=.012):
+        return Vector((x,bodice_front_y(torso,x,z,neck.y-.054)-relief,z))
+
+    collar=[]
+    for index in range(12):
+        t=index/11
+        row=[]
+        for column in range(43):
+            u=column/42
+            a=lerp(.43,TAU-.43,u)
+            opening=abs(2*u-1)**6
+            point=Vector((lerp(.086,.061,t)*math.sin(a),
+                          neck.y-lerp(.085,.058,t)*math.cos(a),
+                          neck.z+lerp(-.064,.064,t)-.044*t*opening))
+            row.append((point,collar_weight(point),(u,t),.90+.12*math.sin(a*12+t*4)))
+        collar.append(row)
+    art.rings(collar,lambda i,j:"Thread" if i in (1,10) or j in (0,41) else "Linen",False)
+
+    veil=[]
+    for index in range(24):
+        t=index/23
+        row=[]
+        for column in range(25):
+            u=column/24
+            across=2*u-1
+            curve=math.sin(u*math.pi)
+            width=lerp(.105,chest*1.27,t)
+            x=across*width+.008*math.sin(t*4)
+            y=neck.y+lerp(.083,.141,t)-.045*abs(across)**1.8+.011*math.sin(u*TAU*3+t*4)
+            z=lerp(neck.z+.116,waist+.033,t)+.044*curve-.022*t*abs(across)
+            point=Vector((x,y,z))
+            loft=1-smooth(.02,.43,t)
+            pose={joint:weight*(1-loft) for joint,weight in spine(point).items()}
+            pose["Head"]=loft
+            row.append((point,pose,(u,t),.88+.16*math.cos(u*TAU*3+t*4)))
+        veil.append(row)
+    art.rings(veil,lambda i,j:"Thread" if j in (1,22) else "Mantle" if j in (0,23) else "Linen",False)
+
+    for side in (-1,1):
+        def stole_point(t,u,relief=.012):
+            x=side*(chest*lerp(.49,.65,t)+lerp(.046,.068,t)*(u-.5))
+            z=lerp(neck.z-.038,waist-.026,t)-.017*math.sin(t*math.pi)*u
+            return front(x,z,relief)
+        stole=[]
+        for index in range(20):
+            t=index/19
+            row=[]
+            for column in range(11):
+                u=column/10
+                point=stole_point(t,u,.013+.006*math.sin(u*math.pi))
+                row.append((point,spine(point),(u,t),.89+.11*math.cos(u*8+t*7)))
+            stole.append(row)
+        art.rings(stole,lambda i,j:"Thread" if j in (0,9) or i==18 else "Mantle",False,side>0)
+        for index in range(5):
+            t=.26+index*.123
+            center=.51+.081*math.sin(index*.86)
+            start=stole_point(t,center,.023)
+            end=stole_point(t+.087,.51+.081*math.sin((index+1)*.86),.023)
+            lock(art,[start,end],.0023,.0018,"Thread",spine)
+            for bias in [-.21,.21]:
+                tip=stole_point(t-.045,center+bias,.025)
+                stem=start.lerp(tip,.51)+Vector((0,-.002,.001))
+                lock(art,[start,stem,tip],.0041,.0022,"Thread",spine)
+
+    bell=front(.016,neck.z-.204,.025)
+    chain=[front(x,z,.022) for x,z in [(-.020,neck.z-.084),(-.014,neck.z-.106),
+                                      (.010,neck.z-.126),(.006,neck.z-.153),(.016,neck.z-.169)]]
+    lock(art,chain,.0047,.0034,"Thread",spine)
+    tube(art,[(bell+Vector((0,0,dz)),width,width*.87) for dz,width in
+              [(-.026,.010),(-.024,.024),(-.017,.025),(-.006,.015),(.012,.013),
+               (.022,.009),(.029,.004),(.035,.006)]],
+         lambda i,j:"Leather" if i==0 else "Thread",spine,sides=20)
+    clapper=bell+Vector((0,0,-.026))
+    lock(art,[clapper,clapper+Vector((.002,-.001,-.037))],.0037,.0028,"Thread",spine)
+    tube(art,[(clapper+Vector((.002,-.001,z)),width,width) for z,width in
+              [(-.043,.0021),(-.040,.0049),(-.034,.0051),(-.029,.0018)]],"Thread",spine,sides=10)
+
+
 def ivo_infirmary_clothes(art, neck, waist, chest, torso, spine, collar_weight):
     """Fit Ivo's linen collar, embroidered stole and traveling infirmary kit."""
-    def front(x, z):
-        for lower, upper in zip(torso, torso[1:]):
-            center, width, depth = lower
-            top, top_width, top_depth = upper
-            if z <= top[2]:
-                t = max(0, (z - center[2]) / (top[2] - center[2]))
-                radius = lerp(width, top_width, t)
-                angle = min(.98, abs(x) / radius)
-                return lerp(center[1], top[1], t) - lerp(depth, top_depth, t) * math.sqrt(1 - angle * angle)
-        return neck.y - .054
+    def front(x,z):
+        return bodice_front_y(torso,x,z,neck.y-.054)
 
     # A standing collar opens into a V in front. Each band has a gold edge.
     collar = []
@@ -2552,7 +2636,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -2592,6 +2676,10 @@ def make_outfit(bone,entry,gender):
             if i>5 and exposed:return "Skin"
             return "Quilt" if i<4 and "quilt" in entry else "Cloth"
         tube(art,arm,sleeve_material,sleeve,plane="x",sides=28 if "quilt" in entry else 20,fold=.0024)
+        if identity=="esme_abbey":
+            band=tube_segment(a,b,[(t,shoulder_rx*r,shoulder_rx*r*.93) for t,r in
+                [(.23,1.021),(.27,1.033),(.31,1.016),(.36,.99),(.39,.974)]])
+            tube(art,band,lambda i,j:"Thread" if i in (0,3) or j%4==0 else "Linen",sleeve,plane="x",sides=24)
         if identity=="recruit_sable":
             sable_shoulder(art,a,b,shoulder_rx,sleeve,side)
         if identity=="oren_bridge":
@@ -2703,6 +2791,8 @@ def make_outfit(bone,entry,gender):
         oren_bridge_armor(art,neck,chest,depth,waist,spine)
     elif identity=="ivo_infirmary":
         ivo_infirmary_clothes(art,neck,waist,chest,torso,spine,collar_weight)
+    elif identity=="esme_abbey":
+        esme_abbey_clothes(art,neck,waist,chest,torso,spine,collar_weight)
     elif identity=="mara_river":
         mara_captains_coat(art,neck,chest,depth,waist,spine,collar_weight)
     elif identity=="nell_courier":
@@ -3267,6 +3357,11 @@ def generate(entry):
                              "SurveySeam":"a78e63","Thread":"cbb17e","Linen":"e5d7bc","Leather":"755840"}
         coat=make_outfit(bone,{**entry,"id":"tarin_observatory"},gender)
         fittings.append(coat.object("TarinObservatoryCoat",armature,observatory_palette,image))
+    if identity=="esme":
+        abbey_palette={**palette,"Cloth":"eadcc3","Linen":"ebdfc8","Trim":"ddcba8","Mantle":"574584",
+                       "SurveySeam":"72609a","Thread":"c4a25e","Leather":"9c7856","Pants":"645675","Boot":"6a5250"}
+        habit=make_outfit(bone,{**entry,"id":"esme_abbey"},gender)
+        fittings.append(habit.object("EsmeAbbeyClothes",armature,abbey_palette,image))
     if identity=="nell":
         courier_palette={**palette,"Cloth":"4e4440","Quilt":"665246","Trim":"483e3c","Pants":"433d37",
                          "Mantle":"3e5c84","ScarfStripe":"2d4567","SurveySeam":"9b795c",

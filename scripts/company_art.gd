@@ -31,6 +31,7 @@ const BASE_OUTFITS={
  "mara":["Corsair","MaraRiverCoat"],
  "tarin":["Arcanist","TarinObservatoryCoat"],
  "nell":["Duelist","NellCourierCoat"],
+ "esme":["Warden","EsmeAbbeyClothes"],
 }
 const AIM_FOCUS={"Vanguard":.47,"Duelist":.58,"Knight":.40,"Corsair":.52,"Ranger":.66,"Arcanist":.38,"Warden":.28,"Rider":.51}
 
