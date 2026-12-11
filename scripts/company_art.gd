@@ -239,6 +239,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if passing_cut and id=="yuna" and unit.get("job","")=="Duelist":sword_preparation=Cut.Preparation.CROSS_STEP
  if passing_cut and id=="rhea" and unit.get("job","")=="Vanguard":sword_preparation=Cut.Preparation.HIGH_GUARD
  if passing_cut and id=="cassian" and unit.get("job","")=="Vanguard":sword_preparation=Cut.Preparation.CLOSE_GUARD
+ if passing_cut and id=="nell" and unit.get("job","")=="Duelist":sword_preparation=Cut.Preparation.LOW_FEINT
  ranger_recovery=id=="sera" and unit.get("weapon","")=="bow"
  bow_preparation=id if Bow.PREPARATIONS.has(id) and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow" else ""
  field_treatment_id=id if StaffMotion.FIELD_TREATMENTS.has(id) and unit.get("weapon","")=="staff" and unit.get("item","")=="field_staff" else ""
@@ -329,6 +330,7 @@ func pose_overrides() -> Dictionary:
  if sword_preparation==Cut.Preparation.CROSS_STEP:poses.windup.duration=.43
  if sword_preparation==Cut.Preparation.HIGH_GUARD:poses.windup.duration=.42
  if sword_preparation==Cut.Preparation.CLOSE_GUARD:poses.windup.duration=.46
+ if sword_preparation==Cut.Preparation.LOW_FEINT:poses.windup.duration=.38
  poses.critical_recover={"clip":"Sword_Attack","from":.433,"to":1.5333333}
  return poses
 

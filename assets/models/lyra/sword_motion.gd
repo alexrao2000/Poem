@@ -10,7 +10,7 @@ const ROT=Animation.TYPE_ROTATION_3D
 const POS=Animation.TYPE_POSITION_3D
 const SCL=Animation.TYPE_SCALE_3D
 const Pose=preload("res://scripts/skeletal_pose.gd")
-enum Preparation { STANDARD, CROSS_STEP, HIGH_GUARD, CLOSE_GUARD }
+enum Preparation { STANDARD, CROSS_STEP, HIGH_GUARD, CLOSE_GUARD, LOW_FEINT }
 
 # Time, source sample, hip height, hip travel, chest turn and forward tilt.
 const KEYS=[
@@ -42,6 +42,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,preparation: Prepa
  var cross_step=preparation==Preparation.CROSS_STEP
  var high_guard=preparation==Preparation.HIGH_GUARD
  var close_guard=preparation==Preparation.CLOSE_GUARD
+ var low_feint=preparation==Preparation.LOW_FEINT
  var source=player.get_animation("Sword_Attack")
  var poses_before=[]
  for bone in rig.get_bone_count():poses_before.append(rig.get_bone_pose(bone))
@@ -98,9 +99,12 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,preparation: Prepa
    # Cassian sits back with both feet planted, then drives through the same cut.
    var brace=smoothstep(.048,.215,time)*(1.0-smoothstep(.295,.456,time)) if close_guard else 0.0
    shift+=Vector3(-.026,-.056,-.071)*brace
+   # Nell slips her lead foot out as she drops the point below the guard.
+   var feint=smoothstep(.029,.193,time)*(1.0-smoothstep(.276,.441,time)) if low_feint else 0.0
+   shift+=Vector3(.082,-.048,-.041)*feint
    rig.set_bone_pose_position(pelvis,rig.get_bone_pose_position(pelvis)+pelvis_parent*shift)
-   var chest_turn=values[3]-.38*cross+.13*reset_cross+.25*guard-.20*brace
-   var chest_tilt=values[4]-.15*cross+.10*guard-.07*brace
+   var chest_turn=values[3]-.38*cross+.13*reset_cross+.25*guard-.20*brace+.28*feint
+   var chest_tilt=values[4]-.15*cross+.10*guard-.07*brace+.12*feint
    Pose.turn(rig,chest,Basis(Quaternion(Vector3.UP,chest_turn)*Quaternion(Vector3.RIGHT,chest_tilt)))
    var balance=smoothstep(.07,.29,time)*(1.0-smoothstep(.385,.46,time))
    if balance>0.0:
@@ -108,17 +112,21 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,preparation: Prepa
     var shoulder=Pose.global_pose(rig,free_arm[0])
     var wrist=shoulder.origin+Vector3(.18+.16*cross-.14*guard,-.19+.14*cross+.052*guard,.13-.23*cross-.046*guard)
     wrist+=Vector3(-.10,.066,-.13)*brace
+    wrist+=Vector3(.071,-.047,-.105)*feint
     Pose.place_chain(rig,free_arm,hand.origin.lerp(wrist,balance),Vector3(.8,-.8,-.30))
     Pose.align(rig,free_arm[2],hand.basis)
-   if cross>0.0 or guard>0.0 or brace>0.0:
+   if cross>0.0 or guard>0.0 or brace>0.0 or feint>0.0:
     var shoulder=Pose.global_pose(rig,blade_arm[0]).origin
     var elbow=Pose.global_pose(rig,blade_arm[1]).origin
     var hand=Pose.global_pose(rig,blade_arm[2])
     # Yuna lowers the blade outboard. Rhea closes the guard across her breastplate.
     var wrist=hand.origin+Vector3(-.055,-.089,-.079)*cross+Vector3(.114,.104,.094)*guard+Vector3(.044,.109,.035)*brace
+    wrist+=Vector3(-.089,-.147,.064)*feint
     Pose.place_chain(rig,blade_arm,wrist,elbow-shoulder)
-    var blade_roll=-.46*cross+.53*guard-.38*brace
-    Pose.align(rig,blade_arm[2],Basis(Quaternion(Vector3.UP,-.30*brace)*Quaternion(Vector3.FORWARD,blade_roll))*hand.basis)
+    var blade_turn=-.30*brace+.15*feint
+    var blade_roll=-.46*cross+.53*guard-.38*brace-.28*feint
+    var blade_pitch=.39*feint
+    Pose.align(rig,blade_arm[2],Basis(Quaternion(Vector3.UP,blade_turn)*Quaternion(Vector3.FORWARD,blade_roll)*Quaternion(Vector3.RIGHT,blade_pitch))*hand.basis)
    var step=smoothstep(.356,.472,time)
    var return_step=smoothstep(.735,.88,time)
    var stance: Transform3D=planted[0][0]
@@ -129,6 +137,9 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,preparation: Prepa
    stance.origin.y+=.043*sin(PI*cross)+.037*sin(PI*reset_cross)
    stance.origin.z+=.065*guard
    stance.origin.y+=.030*sin(PI*guard)
+   stance.origin.x+=.105*feint
+   stance.origin.z-=.038*feint
+   stance.origin.y+=.046*sin(PI*feint)
    Pose.place_foot(rig,legs[0],stance,planted[0][1],planted[0][2])
    Pose.place_foot(rig,legs[1],planted[1][0],planted[1][1],planted[1][2])
   for entry in tracks:
