@@ -325,7 +325,9 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
   poses.windup.duration=.44
   poses.critical_windup.duration=.52
  if not cast_preparation.is_empty():return SpellAnticipation.install_preparation(player,rig,poses.windup,cast_preparation)
- if ranger_recovery:return FighterRecovery.install(player,rig,"sera",poses)
+ if ranger_recovery:
+  var error=FighterRecovery.install(player,rig,"sera",poses)
+  if not error.is_empty():return error
  if not bow_preparation.is_empty():return rig.get_node("WeaponHand/Bow").install_preparation(player,poses,bow_preparation)
  if not mounted_preparation.is_empty():return rig.get_node("WeaponHand/Grip").install_mounted_preparation(player,poses,mounted_preparation)
  if not axe_preparation.is_empty():

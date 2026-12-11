@@ -15,8 +15,12 @@ func run():
   for promotion in ["","sharpshooter","pathfinder"]:
    for item in ["scout_bow","recurve","longbow"]:
     var unit=source.duplicate(true);unit.team="player";unit.promotion=promotion;unit.item=item
-    var actor=models.build(world,unit,Vector3.ZERO,id in ["faye","tovin"]);assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
+    var actor=models.build(world,unit,Vector3.ZERO,id in ["sera","faye","tovin"]);assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
     var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var bow=rig.get_node("WeaponHand/Bow");var weapon=bow.get_node("Weapon");var arrow=weapon.get_node("NockedArrow");var arms=bow.arms
+    if id=="sera":
+     assert(actor.poses.windup.clip=="SeraSetsTheBow" and actor.poses.windup.duration==.56)
+     assert(actor.poses.critical_windup.clip=="BowDraw" and actor.poses.strike.clip=="BowRelease")
+     assert(actor.poses.revive.clip=="SeraBracedRise")
     if id=="faye":
      assert(actor.poses.windup.clip=="FayeLiftsAndDraws" and actor.poses.windup.duration==.41)
      assert(actor.poses.critical_windup.clip=="BowDraw" and actor.poses.strike.clip=="BowRelease")
@@ -34,11 +38,15 @@ func run():
         for bone in arms.chain:rotations.append(rig.get_bone_pose_rotation(bone))
         if not previous.is_empty():
          for index in range(rotations.size()):
-          var angle=previous[index].angle_to(rotations[index]);worst_step=maxf(worst_step,angle);assert(angle<.13,"Critical joint continuity: %s %s %s height %s %s step %s %s angle %s"%[id,promotion,item,height,key,step,rig.get_bone_name(arms.chain[index]),angle])
+          var angle=previous[index].angle_to(rotations[index]);worst_step=maxf(worst_step,angle);assert(angle<.13,"Joint continuity: %s %s %s height %s %s step %s %s angle %s"%[id,promotion,item,height,key,step,rig.get_bone_name(arms.chain[index]),angle])
         previous=rotations
         for index in range(arms.chain.size()):rig.set_bone_pose_rotation(arms.chain[index],original[index])
         rig.force_update_all_bone_transforms()
         var nock=weapon.to_global(Vector3(0,0,.22+(.36 if critical else .30)*bow.draw))
+        if id=="sera" and key=="windup" and step==48:
+         assert(bow.lift>.43 and is_zero_approx(bow.draw) and bow.cant<-.226,"Sera raises the tilted bow before drawing the string")
+        if id=="sera" and key=="windup" and step==116:
+         assert(is_equal_approx(bow.draw,1.0) and is_zero_approx(bow.cant),"Sera steadies the bow at the end of the draw")
         if id=="faye" and key=="windup" and step==51:
          assert(bow.lift>.43 and is_zero_approx(bow.draw) and bow.cant>.10,"Faye lifts and cants the bow before she pulls the string")
         if id=="tovin" and key=="windup" and step==64:

@@ -10,6 +10,10 @@ const PICK_UP=.26
 const CLEAR_QUIVER=.51
 const SEAT_ARROW=.82
 const PREPARATIONS={
+ "sera":{
+  "clip":"SeraSetsTheBow","duration":.56,"raise":Vector2(.075,.72),"easing":1.0,"pull":Vector2(.43,.88),
+  "cant":-.25,"cant_in":Vector2(.06,.32),"cant_out":Vector2(.36,.76),
+ },
  "ari":{
   "clip":"AriLowBowDraw","duration":.46,"raise":Vector2(.02,.73),"easing":1.0,"pull":Vector2(.32,.97),
   "cant":-.36,"cant_in":Vector2(.025,.24),"cant_out":Vector2(.32,.83),
