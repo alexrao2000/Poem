@@ -659,7 +659,12 @@ func landscape(parent,game):
   KingsroadHoist.build(self,parent,KingsroadHoist.MAP_SITE,KingsroadHoist.MAP_SCALE,-.16)
   KingsroadHoist.build_landing(self,parent,KingsroadHoist.MAP_LANDING,KingsroadHoist.MAP_LANDING_SCALE)
   KingsroadHoist.build_map_register(self,parent,game)
- if theme=="aqueduct" and field_setting=="standard":AqueductWheel.new().build(self,parent,AqueductWheel.MAP_SITE,AqueductWheel.MAP_SCALE,-.28)
+ if theme=="aqueduct" and field_setting=="standard":
+  AqueductWheel.new().build(self,parent,AqueductWheel.MAP_SITE,AqueductWheel.MAP_SCALE,-.28)
+  var ledger=AqueductReservoir.overflow_ledger(game.info())
+  if not ledger.is_empty():
+   var tile=game.Winch.point(ledger.position)+Vector2i(0,-2)
+   AqueductReservoir.overflow_house(self,parent,Vector3(tile.x,MapSurface.height_at(game,tile),tile.y),.84)
  if field_setting==CharterSteps.SETTING:CharterSteps.map_hall(self,parent,game)
  if theme=="castle" and field_setting not in [MeasuresCourt.SETTING,CharterSteps.SETTING]:Fortification.build_map_gate(self,parent)
  if theme=="furnace" and field_setting=="standard":
@@ -1089,6 +1094,10 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if theme=="aqueduct" and not tabletop and field_setting=="standard" and source.get("place","")=="Old Aqueduct" and not context.get("scheduled_rain",false):
   context.aqueduct_headwaters=true
   context.lighting=AqueductReservoir.HEADWATER_LIGHT.merged(context.lighting,true)
+  var ledger=AqueductReservoir.overflow_ledger(source)
+  if not ledger.is_empty():
+   var offset=Vector2(game.Winch.point(ledger.position))-midpoint
+   if offset.length_squared()<=32.0:context.overflow_house_x=clampf(offset.dot(axis)*2.1+1.8,-5.2,5.2)
  if context.road_canal:
   context.road_hoist=field_setting!="bent_mile" and (road_bridge or midpoint.distance_to(Vector2(KingsroadHoist.MAP_SITE.x,KingsroadHoist.MAP_SITE.z))<=3.5)
   if road_bridge:context.road_bridge=true
@@ -1778,7 +1787,12 @@ func battle_landscape(parent,center,context={}):
   if context.has("greywood_lamp"):
    var lamp=context.greywood_lamp
    GreywoodShelter.kiln_lamp(self,parent,center+Vector3(lamp.x,0,-6.35),1.7,lamp.lowered)
- if theme=="aqueduct":aqueduct_gallery(parent,center,water_level,context.get("aqueduct_headwaters",false))
+ if theme=="aqueduct":
+  aqueduct_gallery(parent,center,water_level,context.get("aqueduct_headwaters",false))
+  if context.has("overflow_house_x"):
+   var foundation=center+Vector3(context.overflow_house_x,water_level-.09,-6.52)
+   block(parent,foundation+Vector3.UP*.11,Vector3(3.22,.30,1.98),detail_material(3)).name="OverflowGaugePlatform"
+   AqueductReservoir.overflow_house(self,parent,foundation+Vector3.UP*.26,1.76,-.06)
  if setting==ReadingDesks.SETTING:ReadingDesks.arena(self,parent,center,context.get("reading_desk",{}))
  if context.has("scribe_press_x"):
   ReadingDesks.press_shelter(self,parent,center+Vector3(context.scribe_press_x,.01,-5.16),1.4,.17)

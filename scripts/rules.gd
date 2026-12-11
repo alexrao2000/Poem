@@ -153,6 +153,7 @@ func _init(campaign: Dictionary={}):
 			"chapter":2,"fields":greywood_before_plank_lamp(content.chapters[2])}
 		register_hallow_infirmary_revisions(content.battle_revisions,content.chapters[3],3)
 		register_kingsroad_wagon_barn_revision(content.battle_revisions,content.chapters[4],4)
+		register_aqueduct_overflow_revisions(content.battle_revisions,content.chapters[7],7)
 		register_reddeep_yard_revisions(content.battle_revisions,content.chapters[9],9)
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
@@ -1883,6 +1884,21 @@ static func greywood_before_plank_lamp(level: Dictionary) -> Dictionary:
 	var sites=level.site_scenes.filter(func(site):return site.id!="greywood_plank_lamp")
 	var brief: String=level.tactical_brief.replace(" If the Cinderford medicine reached the ferryman, his family opens and lights a third crossing.","")
 	return {"map":map,"site_scenes":sites,"promised_bridges":[],"opening_signals":{},"tactical_brief":brief}
+
+static func register_aqueduct_overflow_revisions(revisions: Dictionary,level: Dictionary,index: int):
+	var map=level.map.map(func(row):return row.left(29))
+	map[8]=map[8].left(28)+"~"
+	map[16]=map[16].left(26)+"~~~"
+	var enemies=level.enemies.filter(func(entry):return entry.position[0]<29)
+	var flood=level.flood.duplicate(true)
+	flood.tiles=flood.tiles.filter(func(tile):return tile[0]<29)
+	var earlier={"chapter":index,"fields":{"map":map,"enemies":enemies,"enemy_count":enemies.size(),"flood":flood,
+		"site_scenes":level.site_scenes.filter(func(site):return site.position[0]<29),
+		"tactical_brief":level.tactical_brief.trim_suffix(" In the east basin, the winch trades the long deck for a shorter crossing onto flood-prone paving.")}}
+	for signature in ["d44ed4e3ba171145bd40ffd804dce6741f3da7ae32c1790cf198c0d8e729a023","6e9f2e8004f42104ae08391d80b9faad6ec3fcb33a596c8de0d2c11f756dab50"]:
+		revisions[signature]=earlier
+		for previous in PRIOR_BATTLE_LAYOUTS.get(signature,[]):
+			if not revisions.has(previous):revisions[previous]=earlier
 
 static func register_hallow_infirmary_revisions(revisions: Dictionary,level: Dictionary,index: int):
 	var before_court={"chapter":index,"fields":hallow_before_infirmary_court(level)}

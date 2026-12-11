@@ -14,6 +14,31 @@ const GRASS = [Vector2(.91,.045), Vector2(2.4,.19), Vector2(4.7,.42),
  Vector2(8.2,.60), Vector2(14.0,.42), Vector2(37.0,.22)]
 static var banks: Dictionary = {}
 
+static func overflow_ledger(level: Dictionary) -> Dictionary:
+ for site in level.get("site_scenes",[]):
+  if site.id=="basin_ledger":return site
+ return {}
+
+static func overflow_house(scenery,parent: Node3D,position: Vector3,scale_value: float,angle=0.0):
+ var house=Node3D.new();house.name="OverflowGaugeHouse";house.position=position
+ house.rotation.y=angle;house.scale=Vector3.ONE*scale_value;parent.add_child(house)
+ var stone=scenery.detail_material(3)
+ var brass=Color("ae8c59")
+ scenery.block(house,Vector3(0,.08,0),Vector3(1.62,.17,.94),stone).name="GaugeFooting"
+ scenery.block(house,Vector3(0,.59,-.33),Vector3(1.28,1.17,.20),stone).name="LedgerBackWall"
+ for side in [-1.0,1.0]:
+  scenery.block(house,Vector3(side*.59,.56,.01),Vector3(.22,1.01,.73),stone).name="GaugePier"
+  var roof=scenery.block(house,Vector3(side*.35,1.21,0),Vector3(.82,.105,1.02),Color("687578"))
+  roof.name="GaugeRoof";roof.rotation.z=-side*.28
+ scenery.block(house,Vector3(0,1.09,0),Vector3(1.37,.16,.86),stone).name="GaugeLintel"
+ scenery.block(house,Vector3(-.29,.40,.018),Vector3(.43,.49,.28),Color("635044")).name="LedgerCabinet"
+ scenery.block(house,Vector3(-.29,.66,.018),Vector3(.49,.074,.33),Color("826b52")).name="LedgerCabinetCap"
+ scenery.block(house,Vector3(-.16,.43,.171),Vector3(.032,.048,.027),brass).name="LedgerPull"
+ scenery.block(house,Vector3(.40,.59,.41),Vector3(.129,.77,.035),Color("677075")).name="DepthPlate"
+ for mark in range(7):
+  scenery.block(house,Vector3(.40,.305+mark*.09,.437),Vector3(.080 if mark%3==0 else .046,.017,.022),brass).name="DepthMark"
+ return house
+
 static func shore_gap(z: float,side: int) -> float:
  var phase = -.9 if side < 0 else 1.7
  return 1.93+.76*sin(z*.28+phase)+.38*sin(z*.69-phase)

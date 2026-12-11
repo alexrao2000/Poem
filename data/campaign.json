@@ -2051,7 +2051,7 @@
       "id": 7,
       "title": "Stone Remembers",
       "place": "Old Aqueduct",
-      "flood": {"first": 3, "interval": 3, "damage": 6, "tiles": [[6,4],[7,4],[8,4],[9,4],[6,5],[7,5],[7,10],[8,10],[9,10],[10,10],[11,10],[12,10],[10,17],[11,17],[12,17],[13,17],[18,18]], "stop_scene": "upper_sluice"},
+      "flood": {"first": 3, "interval": 3, "damage": 6, "tiles": [[6,4],[7,4],[8,4],[9,4],[6,5],[7,5],[7,10],[8,10],[9,10],[10,10],[11,10],[12,10],[10,17],[11,17],[12,17],[13,17],[18,18],[30,10],[31,10]], "stop_scene": "upper_sluice"},
       "route_note": "The aqueduct and Glass Harbor use the same line in the Crown survey. The old engineers checked their straightedge against those two marks.",
       "route_position": [0.71, 0.31],
       "score_theme": "aqueduct",
@@ -2060,32 +2060,32 @@
       "intro": "Petra knows a forgotten route across the aqueduct. Ari reports that the eastern gate is lightly guarded.",
       "outro": "Water returns to the valley. A hidden observatory reveals what the engine will consume.",
       "map": [
-        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-        "~ppp+pppppppp~~~~~~~~~~~~~hh~",
-        "~pppppppppppp~~~~~~~~~~~hhpp~",
-        "pppp~~~~~~pppppppp~~~~pppppp~",
-        "ppppp#ppppppoppppppppppppppp~",
-        "pppppppp#p+ppp#pp#ppppp#pp#p~",
-        "pppp~~~~~~pppppppppppppppppp~",
-        "pppppp~~~~pppppppppppppp+ppp~",
-        "ppppppp~~~~ppppppp#ppppppppp~",
-        "ppppppppp~~ppp#pppppp~==pppp~",
-        "~ppppp#pppppp#pppppp~~~pp#pp~",
-        "~~~pppp~~~~~~~pppppp~~~ppppp~",
-        "~~~pppp#~~~~~#pp+pp~~~ppp~~~~",
-        "~~~~~pppppppppppp~~~~~ppppp~~",
-        "~~~~~~=~~~~~~~===~~~~~~pppp~~",
-        "~~~~~~=~~~~~~~ppp~~~~ppppp~~~",
-        "~~~~~~pppppppppppp~ppppppp~~~",
-        "~~~~~~p###pppppppp~p#pppp~~~~",
-        "~~~~~~ppppppppppppppppppp~~~~",
-        "~~~~~~~~pppppppppp##ppp~~~~~~",
-        "~~~~~~~~~~~ppppp~~~~ppp~~~~~~",
-        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+        "~ppp+pppppppp~~~~~~~~~~~~~hh~~~~~~~~",
+        "~pppppppppppp~~~~~~~~~~~hhpp~~~~~~~~",
+        "pppp~~~~~~pppppppp~~~~pppppp~~~~pp~~",
+        "ppppp#ppppppoppppppppppppppp~~~pppp~",
+        "pppppppp#p+ppp#pp#ppppp#pp#p~~~p#pp~",
+        "pppp~~~~~~pppppppppppppppppp~~~pppp~",
+        "pppppp~~~~pppppppppppppp+ppp~~pp+pp~",
+        "ppppppp~~~~ppppppp#ppppppppp=pppppp~",
+        "ppppppppp~~ppp#pppppp~==pppp~pppppp~",
+        "~ppppp#pppppp#pppppp~~~pp#pp~pppppp~",
+        "~~~pppp~~~~~~~pppppp~~~ppppp~~~~~~=~",
+        "~~~pppp#~~~~~#pp+pp~~~ppp~~~~~~~~~=~",
+        "~~~~~pppppppppppp~~~~~ppppp~~~~~~~=~",
+        "~~~~~~=~~~~~~~===~~~~~~pppp~~~+pppp~",
+        "~~~~~~=~~~~~~~ppp~~~~ppppp~~~~pp#pp~",
+        "~~~~~~pppppppppppp~ppppppp===pppppp~",
+        "~~~~~~p###pppppppp~p#pppp~~~~pppppp~",
+        "~~~~~~ppppppppppppppppppp~~~~~ppppp~",
+        "~~~~~~~~pppppppppp##ppp~~~~~~~~ppp~~",
+        "~~~~~~~~~~~ppppp~~~~ppp~~~~~~~~~p~~~",
+        "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 10,
+      "enemy_count": 12,
       "environment": "aqueduct",
       "objective_position": [
         12,
@@ -2203,10 +2203,29 @@
           "job": "Knight",
           "ai": "sentry",
           "item": "javelin"
-        }
+        },
+        {"position": [32, 9], "name": "Overlook bow", "job": "Ranger", "ai": "sentry", "item": "longbow"},
+        {"position": [33, 16], "name": "Basin runner", "job": "Duelist", "ai": "guard", "item": "estoc"}
       ],
       "tactical_brief": "The central walk, low southern bridge and tailrace all flood. The upper sluice stops the surge. The guides’ boards from Windscar cross the tailrace gap. If you recalled the ravine patrol, the guides can also lead two allies down the cistern stair.",
       "site_scenes": [
+        {
+          "id": "overflow_winch",
+          "position": [30, 14],
+          "floodgate": {"direction": "north", "length": 3, "raises": [34, 13]},
+          "lines": [
+            {"speaker": "petra", "expression": "resolute", "text": "Both decks are on one chain. The upper landing is in the spill mark. If we take the short way, we need to be off the paving before the water comes.", "when_absent": [{"speaker": "lyra", "text": "The other deck is rising. Cross in pairs and get off the flooded paving before the sluice opens."}]}
+          ]
+        },
+        {
+          "id": "basin_ledger",
+          "position": [32, 7],
+          "refill_tonics": true,
+          "lines": [
+            {"speaker": "narrator", "text": "Inside the dry cabinet is a stoppered bottle and a stack of overflow reports. Someone stamped each date with the hour when water was diverted away from the mills."},
+            {"speaker": "petra", "expression": "somber", "text": "Take the originals. At Starfall they’ll have to answer for every hour, and the millers can count it for themselves.", "when_absent": [{"speaker": "lyra", "text": "Leave the cabinet open. If the millers come looking, they should know exactly what we took."}]}
+          ]
+        },
         {
           "id": "upper_sluice",
           "position": [7, 1],

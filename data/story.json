@@ -892,6 +892,9 @@
         ]},
         {"at": "closing", "event": "cistern_tally", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The mill keeper takes the cistern list home. She leaves her own name at the bottom and sends her daughter out with the first sacks."}
+        ]},
+        {"at": "closing", "event": "basin_ledger", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The basin keeper sets a clean page beside the last stamped report. Under the date she writes how many of the mills turned today. By dusk she has crossed out the first number twice."}
         ]}
       ]
     },
@@ -988,6 +991,9 @@
       "outcomes": [
         {"at": "opening", "chapter": "chapter_08", "event": "inspection_mark", "seen": true, "lines": [
           {"speaker": "noor", "expression": "reflective", "text": "Those hours match the nights the telescope stayed warm. I thought the instrument was overheating. They were testing the engine below us.", "when_absent": [{"speaker": "lyra", "text": "The gauge hours match the observatory’s warm nights. The Crown has used this place to test the engine before."}]}
+        ]},
+        {"at": "opening", "chapter": "chapter_08", "event": "basin_ledger", "seen": true, "lines": [
+          {"speaker": "noor", "expression": "somber", "text": "They charged the observatory for every hour in this book. Every hour charged to us was one the millers lost. I want both accounts read aloud before anyone seals the archive.", "when_absent": [{"speaker": "lyra", "text": "Read the millers’ hours beside the observatory’s. Leave the cabinet open until both copies have gone down the hill."}]}
         ]},
         {"at": "closing", "event": "calibration_bell", "seen": true, "lines": [
           {"speaker": "narrator", "text": "Noor copied the ledger onto ordinary paper. The first copy went to the valleys whose names were in it."}
