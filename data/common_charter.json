@@ -4294,6 +4294,49 @@
           ]
         }
       ]
+    },
+    {
+      "id": "the_width_of_the_road",
+      "members": ["petra", "recruit_arden"],
+      "chapters": ["mill", "steps", "council_roads"],
+      "points": [1, 3, 5],
+      "friendship": true,
+      "ending": "",
+      "scenes": [
+        {
+          "title": "The Gouge in the Stone",
+          "lines": [
+            {"speaker": "petra", "text": "Do you know who cut this notch in the parapet? From here it looks as if they wanted to mark the width."},
+            {"speaker": "recruit_arden", "text": "We put a bar there for the flour levy. A wagon had to stop with its back wheels still on the bridge."},
+            {"speaker": "petra", "text": "And if there were two wagons waiting behind it? I found three cracked stones under that arch."},
+            {"speaker": "recruit_arden", "text": "I was told to keep the carts in one line. From that notch I could see both roads."},
+            {"speaker": "petra", "text": "Hold this end of the rule. I need the distance from the notch to the first crack."},
+            {"speaker": "recruit_arden", "text": "There’s another notch on the other bank. I’ll show you where we made it."}
+          ]
+        },
+        {
+          "title": "Room to Pass",
+          "lines": [
+            {"speaker": "recruit_arden", "text": "There’s room beside the new parapet for a wagon to pull over. The steward wants a chain across it during the hearings.", "expression": "somber"},
+            {"speaker": "petra", "text": "I put a turnout on the aqueduct. The first week somebody brought a stool out to wait for her daughter. The second week the Ward moved a toll desk onto it."},
+            {"speaker": "recruit_arden", "text": "I can tell the steward who’d have to wait in the road if he puts up a chain. I used to collect their names."},
+            {"speaker": "petra", "text": "Ask the drivers to come with us. I want the steward to watch two loaded carts get by each other."},
+            {"speaker": "recruit_arden", "text": "Then ask Besa first. She used to send her son down to see if I was on duty before she loaded the flour."},
+            {"speaker": "petra", "text": "Tell her I’ll be the one standing in the road this time."}
+          ]
+        },
+        {
+          "title": "The Width of the Road",
+          "lines": [
+            {"speaker": "petra", "text": "Besa got her own cart through. Now she wants to see it done with the big market wagon and a handcart coming the other way."},
+            {"speaker": "recruit_arden", "text": "She asked me to bring the handcart. I thought she’d ask me to hold the horses. I’ve never driven straight through here without stopping somebody."},
+            {"speaker": "petra", "text": "Pass her at the wide part. You can see the outside wheel from there."},
+            {"speaker": "recruit_arden", "text": "Are you coming?", "expression": "resolute"},
+            {"speaker": "petra", "text": "I’ll follow with the stone gauge. If a wheel touches the rail, we’ll move the rail."},
+            {"speaker": "recruit_arden", "text": "All right. I’ll leave the old bar at the mill. It might do for the axle stand."}
+          ]
+        }
+      ]
     }
   ]
 }

@@ -12,14 +12,14 @@ func run():
 	var game=Rules.new(edition.content)
 	var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json"))
 	var friends=game.supports.entries.filter(func(bond):return bond.get("friendship",false))
-	assert(friends.size()==9)
+	assert(friends.size()==10)
 	game.chapter=25;game.start_battle()
-	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves"]):
+	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves","the_width_of_the_road"]):
 		var person=bond.members[0];var profile=profiles[person]
 		assert(profile.note.length()>100 and not profile.growth_quote.is_empty() and profile.critical_quote!="Stand aside!")
 		assert(not Finish.quote_for({"id":person,"team":"player"},profiles).is_empty())
 		var relationships=game.supports.for_unit(person)
-		assert(relationships.size()==(3 if person in ["recruit_meret","recruit_sable","recruit_jory"] else 2))
+		assert(relationships.size()==(3 if person in ["recruit_meret","recruit_sable","recruit_jory","recruit_arden"] else 2))
 		var primary=relationships.filter(func(record):return not record.get("friendship",false))[0]
 		for relation in [bond,primary]:
 			game.supports.state[relation.id]={"points":6,"rank":0,"chapter":25,"earned":0,"turn":0}
@@ -47,6 +47,14 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	assert(previous_draft.data.bonds.pop_back().id=="the_width_of_the_road")
+	assert(previous_draft.save_signature()=="c4e72b7cdb3283da030afaa9156fbc61ac7eab98c490e58781c8960f5fa65c41")
+	var previous_landing=Rules.new(previous_draft.compile().content)
+	previous_landing.chapter=21;previous_landing.start_battle()
+	previous_landing.supports.state.a_lamp_under_the_eaves={"points":3,"rank":2,"chapter":21,"earned":2,"turn":2}
+	var landing_copy=Rules.new(app.roads_between_campaign().content)
+	assert(landing_copy.import_code(previous_landing.export_code("battle"))=="battle")
+	assert(landing_copy.supports.progress("a_lamp_under_the_eaves").rank==2 and landing_copy.supports.progress("the_width_of_the_road").points==0)
 	var witness=previous_draft.data.chapters[previous_draft.index_for("witness")]
 	witness.outcomes=witness.outcomes.filter(func(beat):return beat.get("event","")!="tail_brake")
 	assert(previous_draft.data.bonds.pop_back().id=="a_lamp_under_the_eaves")
@@ -82,6 +90,7 @@ func run():
 	assert(app.ui.find_children("*","Label",true,false).any(func(label):return "Oren" in label.text))
 	verify_gate_bond(app)
 	verify_maelin_bond(app)
+	verify_petra_bond(app)
 	app.show_campaign_editor("title")
 	var editor=app.campaign_editor;editor.draft=draft;editor.rebuild()
 	var count=draft.data.bonds.size()
@@ -89,7 +98,7 @@ func run():
 	add_button.pressed.emit();assert(draft.data.bonds.size()==count+1 and draft.data.bonds[-1].friendship)
 	assert(editor.find_child("EditorBondEnding",true,false)==null)
 	await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
-	print("PASS: nine friendship arcs and twenty-seven conversations, ordinary staff treatment after Maelin enlists, previous saves, independent epilogues, dossiers, critical framing and campaign authoring")
+	print("PASS: ten friendship arcs and thirty conversations, ordinary tactical support for Petra and Arden, staff treatment after Maelin enlists, previous saves, independent epilogues, dossiers and campaign authoring")
 	quit()
 
 func verify_gate_bond(app):
@@ -121,6 +130,33 @@ func verify_gate_bond(app):
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var resumed=Rules.new(app.roads_between_campaign().content)
 	assert(resumed.import_code(game.export_code("camp"))=="camp" and resumed.supports.progress(gate.id).rank==3)
+
+func verify_petra_bond(app):
+	var content=app.roads_between_campaign().content
+	var game=Rules.new(content)
+	var bond=game.supports.entry_for("the_width_of_the_road")
+	assert(bond.members==["petra","recruit_arden"] and bond.chapters==[22,23,25] and bond.ending.is_empty())
+	assert(not game.bond_available(bond),"Arden must join before the company can read the friendship")
+	game.trials.flags.field_maneuvers=true
+	for rank in 3:
+		game.chapter=int(bond.chapters[rank]);game.deployed=["lyra","petra","recruit_arden"]
+		game.start_battle()
+		var petra=game.living("player").filter(func(unit):return unit.id=="petra")[0]
+		var arden=game.living("player").filter(func(unit):return unit.id=="recruit_arden")[0]
+		var origin=game.pos(petra)
+		var neighboring=[origin+Vector2i.LEFT,origin+Vector2i.RIGHT,origin+Vector2i.UP,origin+Vector2i.DOWN]
+		var tile=neighboring.filter(func(point):return game.travel_cost(arden,game.terrain(point))>0 and (game.at(point)==null or game.at(point)==arden))[0]
+		game.FieldAssists.place(game,arden,tile)
+		assert(game.bond_available(bond) and not game.supports.can_read(bond.id,game.chapter))
+		for action in (1 if rank==0 else 2):
+			if action>0:game.next_player_turn()
+			assert(game.FieldAssists.apply(game,petra,arden,"swap"))
+		assert(game.supports.progress(bond.id).points==bond.points[rank])
+		assert(not game.supports.can_read(bond.id,game.chapter-1) and game.supports.complete_scene(bond.id,game.chapter))
+		for line in bond.scenes[rank].lines:
+			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
+	var copy=Rules.new(content)
+	assert(copy.import_code(game.export_code("camp"))=="camp" and copy.supports.progress(bond.id).rank==3)
 
 func verify_maelin_bond(app):
 	var game=Rules.new(app.roads_between_campaign().content)

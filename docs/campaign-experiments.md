@@ -982,6 +982,8 @@ Sable and Tovin’s **A Gate Both Ways** follows the watch on a flood gate from 
 
 Jory and Maelin’s **A Lamp Under the Eaves** begins with a patient transport at Lantern Quay. The two continue at Scribe’s Close and the Drowned Archive, with one, three and five bond points. Maelin must have joined through **Death events & legacy supplies**. Healing Jory can earn one point per turn and up to three per chapter.
 
+Petra and Arden’s **The Width of the Road** starts at Mill Gate once Arden joins. They investigate cracks left by the flour levy and follow the dispute over a passing place through Charter Steps to the final council. The three scenes require one, three and five bond points. Fight within two tiles of your partner or use an assist such as **Swap** to build the bond.
+
 | Recruits | First conversation | Final conversation |
 | --- | --- | --- |
 | Sable and Oren | The Other Sleeve | Half the Bell |
@@ -990,6 +992,7 @@ Jory and Maelin’s **A Lamp Under the Eaves** begins with a patient transport a
 | Tem and Sera | Blind Bend | Two Bearings |
 | Linnet and Noor | Sixteen and a Half | Room on the Page |
 | Arden and Rhea | The Brass Hook | Off Duty |
+| Petra and Arden | The Gouge in the Stone | The Width of the Road |
 
 In the campaign editor, **Bonds → Add friendship** creates three conversations. Either member may have other friendships and one paired bond. Each pair has one set of scenes. **Add bond** creates a relationship that can also have a shared epilogue.
 
