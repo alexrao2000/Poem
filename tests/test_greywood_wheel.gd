@@ -53,6 +53,7 @@ func run():
  var shelters=field.find_children("GreywoodShelter*","Node3D",true,false)
  assert(shelters.size()==2)
  assert(shelters.any(func(shelter):return Vector2(shelter.position.x,shelter.position.z).distance_to(Vector2(goal))<1))
+ verify_woodland_creek(game,field)
 
  assert(game.restore_save(original)=="battle")
  game.begin_enemy_phase()
@@ -99,6 +100,28 @@ func verify_lantern_story(game,story: Dictionary):
  assert(afterwards.size()==closing.size()+1 and afterwards[-1].speaker=="nell")
  assert(afterwards[-1].text.contains("where the ruts stop") and afterwards[-1].when_absent[0].speaker=="lyra")
  print("PASS: the toll list reaches Greywood, both personal encounters work, and Nell’s closing decision survives a save")
+
+func verify_woodland_creek(game,field: Node3D):
+ var river=Scenery.RiverBank
+ var reaches=field.find_children("WoodlandCreekReach*","MeshInstance3D",false,false)
+ var banks=field.find_children("WoodlandCreekBank*","MeshInstance3D",false,false)
+ assert(reaches.size()==2 and banks.size()==4)
+ var outlets=river.outlets(game)
+ for index in reaches.size():
+  var reach=reaches[index]
+  var origin=reach.position
+  var direction=-1 if origin.z<0 else 1
+  var row=0 if direction<0 else game.board_size().y-1
+  var channel=river.edge_channels(game,row)[0]
+  assert(is_equal_approx(origin.z,row+direction*.5) and reach.material_override==field.get_node("MapWater").material_override)
+  var points=reach.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  var seam=Array(points).filter(func(point):return is_zero_approx(point.z))
+  assert(seam.size()==2)
+  assert(is_equal_approx(minf(seam[0].x,seam[1].x)+origin.x,channel.x-.5))
+  assert(is_equal_approx(maxf(seam[0].x,seam[1].x)+origin.x,channel.x+channel.y-.5))
+  var section=river.outlet_section(5.0,channel.y*.5,direction)
+  assert(not river.clear_of_outlets(outlets,origin+Vector3(section.x,0,direction*5.0)))
+ print("PASS: Greywood’s two stream outlets meet the full width and water material of the playable creek")
 
 func verify_fog_rim(content: Dictionary):
  var game=Rules.new(content);game.chapter=2;game.trials.flags.fog=true;game.start_battle()

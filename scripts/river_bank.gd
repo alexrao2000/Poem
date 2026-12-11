@@ -12,22 +12,72 @@ const ARENA_FAR_START=-15.0
 const ARENA_WATER_LEVEL=-.025
 const FOAM_DEPTH=.047
 const FOAM_HEIGHT_ABOVE_WATER=.0015
+const OUTLET_LENGTH=31.0
+const OUTLET_ROWS=24
 const Masonry=preload("res://scripts/fortification.gd")
 
 static var arena_strips: Dictionary={}
 static var arena_foam: Dictionary={}
 
-static func edge_channels(game,edge: int) -> Array[Vector2i]:
+static func edge_channels(game,edge: int,tiles=["~"]) -> Array[Vector2i]:
  var channels: Array[Vector2i]=[]
  var width=game.board_size().x
  var start=-1
  for x in range(width+1):
-  if x<width and game.terrain(Vector2i(x,edge))=="~":
+  if x<width and game.terrain(Vector2i(x,edge)) in tiles:
    if start<0:start=x
   elif start>=0:
    channels.append(Vector2i(start,x-start))
    start=-1
  return channels
+
+static func outlets(game,tiles=["~"]) -> Array:
+ var result=[]
+ var last_row=game.board_size().y-1
+ for direction in [-1,1]:
+  var edge=0 if direction<0 else last_row
+  for channel in edge_channels(game,edge,tiles):
+   result.append({"origin":Vector3(channel.x+(channel.y-1)*.5,0,edge+direction*.5),
+    "half_width":channel.y*.5,"direction":direction})
+ return result
+
+static func outlet_section(distance: float,half_width: float,direction: int) -> Vector2:
+ var blend=smoothstep(0,7,distance)
+ var bend=blend*(sin(distance*.25+direction)*2.3+sin(distance*.11)*1.4)
+ return Vector2(bend,half_width*(1.0+blend*.2*sin(distance*.41)))
+
+static func clear_of_outlets(mouths: Array,point: Vector3) -> bool:
+ for mouth in mouths:
+  var distance=(point.z-mouth.origin.z)*mouth.direction
+  if distance<0.0 or distance>OUTLET_LENGTH:continue
+  var section=outlet_section(distance,mouth.half_width,mouth.direction)
+  if absf(point.x-mouth.origin.x-section.x)<section.y+1.25:return false
+ return true
+
+static func extend_outlets(scenery,parent: Node3D,mouths: Array,water_level: float,water: Material,soil: Material,label: String):
+ for mouth in mouths:
+  for strip in [-1,0,1]:
+   var vertices=PackedVector3Array()
+   var uv=PackedVector2Array()
+   for row in OUTLET_ROWS+1:
+    var distance=OUTLET_LENGTH*float(row)/OUTLET_ROWS
+    var section=outlet_section(distance,mouth.half_width,mouth.direction)
+    var width=section.y
+    var depth=distance*mouth.direction
+    var edges=[Vector2(-width,water_level),Vector2(width,water_level)]
+    if strip!=0:
+     var bank=width*strip
+     var grade=smoothstep(0,2.1,distance)
+     edges=[Vector2(bank,-.149),Vector2(bank+strip*.27,lerpf(-.149,-.065,grade)),
+      Vector2(bank+strip*.63,lerpf(-.149,-.055,grade)),Vector2(bank+strip*1.07,-.149)]
+     if strip<0:edges.reverse()
+    for edge in edges:
+     vertices.append(Vector3(section.x+edge.x,edge.y,depth))
+     uv.append(Vector2(mouth.origin.x+section.x+edge.x,mouth.origin.z+depth))
+   var shape=grid_mesh(vertices,uv,1 if strip==0 else 3,OUTLET_ROWS,mouth.direction<0)
+   var reach=scenery.mesh(parent,shape,mouth.origin,Vector3.ONE,water if strip==0 else soil)
+   reach.name=label+("Reach" if strip==0 else "Bank")
+   reach.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 static func canal_outlet(scenery,parent: Node3D,origin: Vector3,direction: float,half_width: float,theme: String,length=10) -> MeshInstance3D:
  var water=SurfaceTool.new();water.begin(Mesh.PRIMITIVE_TRIANGLES)

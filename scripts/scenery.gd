@@ -493,6 +493,9 @@ func landscape(parent,game):
    var area=item.footprint
    for y in range(area[1],area[1]+area[3]):
     for x in range(area[0],area[0]+area[2]):building_cells[Vector2i(x,y)]=true
+ var woodland_outlets=RiverBank.outlets(game) if theme=="forest" and field_setting=="standard" else []
+ if not woodland_outlets.is_empty():
+  RiverBank.extend_outlets(self,parent,woodland_outlets,MAP_WATER_LEVEL,water_material(water_theme),ground_paint,"WoodlandCreek")
  if lowwater:
   LowwaterCamp.edge_reaches(self,parent,game,MAP_WATER_LEVEL)
  elif theme=="village" and mill.is_empty():
@@ -658,10 +661,12 @@ func landscape(parent,game):
   for i in range(22):
    var point=Vector3(-4+((i*7)%23)*far_spread,base,-3-(i%3)*1.3)
    if lowwater and not LowwaterCamp.clear_of_reach(game,point):continue
+   if not RiverBank.clear_of_outlets(woodland_outlets,point):continue
    tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater and mill.is_empty() else point,i*23,theme)
   for i in range(12):
    var point=Vector3(-3+((i*13)%21)*near_spread,base,board.y+2+i%3)
    if lowwater and not LowwaterCamp.clear_of_reach(game,point):continue
+   if not RiverBank.clear_of_outlets(woodland_outlets,point):continue
    tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater and mill.is_empty() else point,i*11,theme)
  elif theme=="mountain":
   var beacon_ridge=field_setting=="night_beacon"

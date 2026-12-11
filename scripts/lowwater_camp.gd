@@ -52,47 +52,8 @@ static func clear_of_reach(game,point: Vector3) -> bool:
  return true
 
 static func edge_reaches(scenery,parent: Node3D,game,water_level: float):
- var size=game.board_size()
- for direction in [-1,1]:
-  var row=0 if direction<0 else size.y-1
-  var start=-1
-  for x in size.x+1:
-   if x<size.x and game.terrain(Vector2i(x,row)) in ["~","="]:
-    if start<0:start=x
-    continue
-   if start<0:continue
-   var rim=-.5 if direction<0 else size.y-.5
-   var middle=(start+x-1)*.5
-   var half_width=(x-start)*.5
-   extend_reach(scenery,parent,Vector3(middle,0,rim),half_width,direction,water_level)
-   start=-1
-
-static func extend_reach(scenery,parent: Node3D,origin: Vector3,half_width: float,direction: int,water_level: float):
- const ROWS=24
- var length=31.0
- for strip in [-1,0,1]:
-  var vertices=PackedVector3Array()
-  var uv=PackedVector2Array()
-  for row in ROWS+1:
-   var distance=length*float(row)/ROWS
-   var blend=smoothstep(0,7,distance)
-   var bend=blend*(sin(distance*.25+direction)*2.3+sin(distance*.11)*1.4)
-   var width=half_width*(1.0+blend*.2*sin(distance*.41))
-   var depth=distance*direction
-   var edges=[Vector2(-width,water_level),Vector2(width,water_level)]
-   if strip!=0:
-    var edge=width*strip
-    var visible=smoothstep(0,2.1,distance)
-    edges=[Vector2(edge,-.149),Vector2(edge+strip*.27,lerpf(-.149,-.065,visible)),Vector2(edge+strip*.63,lerpf(-.149,-.055,visible)),Vector2(edge+strip*1.07,-.149)]
-    if strip<0:edges.reverse()
-   for edge in edges:
-    vertices.append(Vector3(bend+edge.x,edge.y,depth))
-    uv.append(Vector2(origin.x+bend+edge.x,origin.z+depth))
-  var mesh=RiverBank.grid_mesh(vertices,uv,1 if strip==0 else 3,ROWS,direction<0)
-  var paint=scenery.water_material("lowwater") if strip==0 else scenery.ground_material(2,true)
-  var reach=scenery.mesh(parent,mesh,origin,Vector3.ONE,paint)
-  reach.name="LowwaterReach" if strip==0 else "LowwaterBank"
-  reach.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ RiverBank.extend_outlets(scenery,parent,RiverBank.outlets(game,["~","="]),water_level,
+  scenery.water_material("lowwater"),scenery.ground_material(2,true),"Lowwater")
 
 static func marked_root(parent: Node3D,label: String,point: Vector3,scale_value: float,yaw: float) -> Node3D:
  var root=Node3D.new();root.name=label
