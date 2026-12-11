@@ -32,7 +32,9 @@ func run():
  var sequence=[enemy.id,rook.id,enemy.id,rook.id]
  assert(Array(panel.strike_order.order)==sequence and panel.records[1].note.text=="Stand fast")
  overlay.free()
- assert(game.combat(enemy,rook).map(func(hit):return hit.actor)==sequence)
+ var exchange=game.combat(enemy,rook)
+ assert(exchange.map(func(hit):return hit.actor)==sequence)
+ assert(exchange.map(func(hit):return hit.get("stand_fast",false))==[false,false,false,true],"Only the executed Stand fast counter gets the brace")
  assert(rook.hp*2<=rook.max_hp,"Eligibility is decided at the start of the exchange")
 
  for restricted in ["moving","wounded","off","out_of_range","low_uses","break","fast_knight"]:
@@ -56,10 +58,12 @@ func run():
   var count=hits.filter(func(hit):return hit.actor==rook.id).size()
   var expected=0 if restricted in ["out_of_range","break"] else 2 if restricted=="fast_knight" else 1
   assert(count==expected,restricted)
+  assert(not hits.any(func(hit):return hit.has("stand_fast")),restricted)
 
  field=line();game=field[0];enemy=field[1];rook=field[2];game.begin_enemy_phase()
  rook.hp=2;rook.max_hp=3;enemy.speed=60;enemy.pow=100
  assert(game.forecast(rook,enemy).stand_fast)
- assert(game.combat(enemy,rook).size()==1 and rook.hp==0,"The fall ends the planned counter sequence")
+ exchange=game.combat(enemy,rook)
+ assert(exchange.size()==1 and rook.hp==0 and not exchange[0].has("stand_fast"),"The fall ends the planned counter sequence")
  print("PASS: Stand fast is assignable to Knights, previews the defensive follow-up, and respects phase, health, movement, range, break, durability and casualties")
  quit()

@@ -5287,6 +5287,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var spell=combat_spell_visual(unit,event)
 		var magic_edge=event.has("edge_spell")
 		var camera_weapon=spell if magic_edge else unit.weapon
+		var stand_fast=event.get("stand_fast",false)
 		banner.mark_actor(unit.id)
 		if event.has("cast_cost"):
 			if not assisting:
@@ -5383,6 +5384,12 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 					await get_tree().process_frame
 				if skip_combat:break
 				if who.has_method("update_locomotion"):who.update_locomotion()
+		if stand_fast:
+			caption.show_line("STAND FAST · "+unit.name,"revival")
+			if not is_ranged and not shot_mounted:
+				director.shot(whom.position,who.position,"shield_recoil",false,false,.23,"lance")
+			if not await combat_wait(who.pose("guard",.24)):break
+			if not await combat_pause(.13):break
 		if not magic_edge and who.has_method("aim_at"):who.aim_at(receiver.socket_position(contact_socket))
 		if who is ImportedFighter and who.poses.has("nock") and who.equipment.can_nock():
 			var reload_time=float(who.poses.nock.duration)
@@ -5519,7 +5526,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("last_ward",false) or guard_break or far_guard or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or event.has("vengeance") or event.get("cavalry_charge",false) or event.has("long_sight") or magic_edge:caption.hide()
+		if event.get("last_ward",false) or guard_break or far_guard or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or stand_fast or event.has("vengeance") or event.get("cavalry_charge",false) or event.has("long_sight") or magic_edge:caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -9086,6 +9093,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("support_strike",false):cue_text=event.support_name+" · "+cue_text
 		if event.get("first_draw",false):cue_text="First draw · "+cue_text
 		if event.get("quick_volley",false):cue_text="Quick volley · "+cue_text
+		if event.get("stand_fast",false):cue_text="Stand fast · "+cue_text
 		if event.has("vengeance"):cue_text="Vengeance · "+cue_text
 		if event.get("cavalry_charge",false):cue_text="Cavalry charge · "+cue_text
 		if event.has("long_sight"):cue_text="Long sight · "+cue_text

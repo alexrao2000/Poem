@@ -1347,8 +1347,12 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	if not first_draw and not broken and can_attack(b,a,discord):result.append(strike(b,a))
 	if a.hp>0 and b.hp>0:
 		if not quick:result.append_array(resolve_followups(a,b,f.followup_hits,discord,false,vengeance))
-		var defensive_followup=exchange_forecast[b.id].get("stand_fast",false) or (not f.double and attack_speed(b)-attack_speed(a)-int(f.get("charge_speed",0))>=4)
-		if not broken and not f.has("measured_guard") and defensive_followup and can_attack(b,a,discord):result.append(strike(b,a))
+		var stand_fast=exchange_forecast[b.id].get("stand_fast",false)
+		var defensive_followup=stand_fast or (not f.double and attack_speed(b)-attack_speed(a)-int(f.get("charge_speed",0))>=4)
+		if not broken and not f.has("measured_guard") and defensive_followup and can_attack(b,a,discord):
+			var counter=strike(b,a)
+			if stand_fast:counter.stand_fast=true
+			result.append(counter)
 	if f.get("exposes_guard",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.target==b.id and event.damage>0):
 		b.exposed=true
 		result[-1].exposed_name=b.name
