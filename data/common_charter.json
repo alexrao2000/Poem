@@ -2565,6 +2565,7 @@
         "press_facing": "Southwest",
         "place": "Drowned Archive",
         "field_setting": "print_room",
+        "force_dismount": true,
         "fog_enabled": true,
         "environment": "observatory",
         "score_theme": "starfall",

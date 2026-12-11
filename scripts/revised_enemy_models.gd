@@ -8,6 +8,7 @@ const BODY_STUDIES={
  "knight_female":{"job":"Knight","scene":"res://assets/models/quaternius/study_enemy_knight_female.tscn"},
  "corsair_female":{"job":"Corsair","scene":"res://assets/models/quaternius/study_enemy_corsair_female.tscn"},
  "caster_male":{"job":"Arcanist","study":"caster","scene":"res://assets/models/quaternius/study_enemy_arcanist_male.tscn"},
+ "rider_foot":{"job":"Rider","study":"knight_male","scene":"res://assets/models/quaternius/study_enemy_rider_foot.tscn"},
 }
 var models=Fits.new("")
 var bodies={}
@@ -45,6 +46,7 @@ func build(parent: Node3D,unit: Dictionary,position: Vector3,portrait_art=false)
  return builder(unit,portrait_art).build(parent,unit,position,portrait_art)
 
 func builder(unit: Dictionary,portrait_art: bool):
+ if unit.get("dismounted",false):return bodies.rider_foot
  if portrait_art:
   var body=Commanders.profile(unit).get("appearance",{}).get("body_rig","")
   if bodies.has(body):return bodies[body]

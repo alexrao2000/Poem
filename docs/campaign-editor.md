@@ -38,6 +38,8 @@ In Battle, choose **Schedule rain** to set the first wet turn and the number of 
 
 In Battle, enable **Support fog of war** for a chapter that should use the campaign’s **Fog and scouting** rule. **Base sight** sets the chapter’s ordinary scouting radius from two to six tiles. The default is three, and Rangers always see two farther. **Starting sight** shows coverage from the opening deployment with fog active. Moving a deployment or changing **Base sight** immediately updates the preview.
 
+Use **Riders fight on foot** to mark an enclosed battlefield. With **Indoor dismount** enabled in Rules, both sides leave their horses outside and cannot remount on that map. This also applies to scheduled Rider reserves.
+
 Enable **Walls block scouting** in Rules to make blocked terrain cut off the company’s ground sight. **Starting sight** shows the shadows. Gates and breakable walls let ground scouts see farther once opened. **Signal coverage** shows the full area a signal reveals above the walls.
 
 In **Story → Tile events**, set a signal to light when a standing ally finishes an action on that tile. **Signal radius** sets how far it reveals for the rest of the battle, from two to nine tiles. Ordinary signals reach five tiles. Use `{visitor}` in the signal scene’s text to name the ally who lights it. Select a lamp under **Battle → Signal coverage** to highlight and count the tiles it will reveal.

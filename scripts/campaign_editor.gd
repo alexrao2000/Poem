@@ -200,6 +200,13 @@ func build_battle(panel: VBoxContainer):
   if enabled:layout.fog_enabled=true
   else:layout.erase("fog_enabled")
   changed())
+ var footing=CheckButton.new();footing.name="EditorIndoorDismount";footing.text="Riders fight on foot";footing.button_pressed=layout.get("force_dismount",false)
+ footing.tooltip_text="With Indoor dismount enabled, both armies leave their horses outside."
+ footing.visible=not war_table;panel.add_child(footing)
+ footing.toggled.connect(func(enabled):
+  if enabled:layout.force_dismount=true
+  else:layout.erase("force_dismount")
+  changed())
  var visibility=Draft.Rules.Fog
  base_sight=spin(int(layout.get("fog_range",visibility.DEFAULT_SIGHT)),visibility.MIN_SIGHT,visibility.MAX_SIGHT,func(value):
   if value==visibility.DEFAULT_SIGHT:layout.erase("fog_range")

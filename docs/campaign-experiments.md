@@ -654,6 +654,8 @@ In **Debug → Choose an experiment setup → The narrow pier**, Bram can ride o
 
 Enable **Dismount Riders** to trade a Rider’s action for a change of stance. On foot they lose two movement and Canto, use infantry terrain costs, and take ordinary damage from anti-cavalry weapons. Remount also spends an action. A Rider with a passenger or an airborne reedwing stays in the saddle. The stance survives a battle save and resets when the company deploys again.
 
+**Indoor dismount** applies the on-foot rules to both armies on marked battlefields. Spare horses wait outside the Drowned Archive, and grounded Riders stay on foot through reinforcement arrivals, saves and Phase Recall. Airborne reedwings keep flying. Turn the rule off to restore mounts in the current battle. A Rider who previously dismounted by choice can still remount with their usual command. In Debug, try **Leave the horses at the intake**, then attack the reader one tile west with Bram.
+
 ## Night fog and signal lamps
 
 Press **I** to open the field chart. Blank squares are unexplored. Dim terrain shows the last route the company surveyed, including bridges and doors as they looked at the time. Enemies and active sites appear only in current sight. If **Scouting reports** is on, a hollow amber diamond marks an enemy’s last known square. Terrain surveys follow battle saves and phase recall. A move you can still undo previews sight without committing it to the chart.

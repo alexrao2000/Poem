@@ -178,6 +178,7 @@ const SETUPS=[
  {"id":"bent_tonic_theft","title":"A hand in the medicine pouch","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","enemy_tonic_theft","tactical_rewind"],"rules":"The Southfold guard is faster than Oren. Nell has room for a tonic and is faster than the guard.","steps":"End the phase to let the guard steal from Oren. Move Nell next to the guard and choose Steal tonic before the guard drinks it."},
  {"id":"bent_skirmisher","title":"A javelin on the wagon road","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["enemy_canto","class_terrain","status_staves","tactical_rewind"],"rules":"The Wagon outrider can throw and spend the rest of his move to get beyond the company’s weapons. Meret carries a Vigil staff.","steps":"End the player phase to see the outrider attack and ride away. Try again with Enemy mounted retreat off. You can also advance Meret and use Freeze to keep the outrider on his square."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
+ {"id":"archive_indoor_riders","title":"Leave the horses at the intake","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["indoor_dismount","dismount","canto","tactical_rewind"],"rules":"The company left its horses above the Archive steps. Bram, Una and Jory fight on foot inside the galleries.","steps":"Select Bram and attack the reader one tile west. Inspect his movement and the return to the map. Turn Indoor dismount off under Options to try the same route mounted."},
  {"id":"archive_bindery_punt","title":"A boat above the broken bridge","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","field_ferries","fog","tactical_rewind"],"rules":"The man from the petitioners’ slate has left his punt at the lower intake. The Low stair sweep is waiting in the fog. Mara has reached the empty service bridge.","steps":"Have Mara strike the service bridge to cut it. Select Sable at the west berth. Point to Cross on the bindery punt to preview sight from the other bank, then take the boat. Recall the phase to restore the deck and the west mooring."},
  {"id":"archive_service_surge","title":"The fourth bell under the Archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["flood_surges","fog","tactical_rewind"],"rules":"High water will cross the service road after this enemy phase. Lyra and Sable are on the marked approaches. The millstone crossing farther south is dry.","steps":"End the phase to see who the water moves. Run the setup again and move both fighters south, off the warning marks, to keep their footing."},
  {"id":"archive_counterproof","title":"The river under the copper","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","treasure","chest_raids","hard_campaign"],"rules":"The original type is safe. The Copper courier can reach the proof case this phase. Mara has a throwing axe, and Nell is beside the partition.","steps":"Breach the stack partition with Mara. Move Nell through the opening and pick the case. Replay and give the courier time to take it and run for the east doors."},
@@ -718,6 +719,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
   if not ["lyra","bram","recruit_sable","recruit_meret"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.enemies.any(func(enemy):return enemy.name=="Wagon outrider" and enemy.job=="Rider"):return false
+ if id=="archive_indoor_riders":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Drowned Archive" or not level.get("force_dismount",false) or level.deployment<4:return false
+  if not ["bram","una","recruit_jory"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
  if id in ["archive_plate_vault","archive_counterproof","archive_infirmary"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or level.deployment<4:return false
@@ -1378,6 +1383,8 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="archive_plate_vault":
   game.deployed=["lyra","ivo","recruit_arden","recruit_tem"]
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"east_watch_roll"))
+ if id=="archive_indoor_riders":
+  game.deployed=["lyra","bram","una","recruit_jory"]
  if id=="archive_bindery_punt":
   game.deployed.assign(ARCHIVE_PUNT.keys())
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"petitioners_gate"))
@@ -2220,6 +2227,10 @@ static func start(game,id: String,seed_value: int) -> bool:
   var placements={"lyra":Vector2i(6,14),"ivo":Vector2i(6,15),"recruit_arden":Vector2i(7,15),"recruit_tem":Vector2i(7,14)}
   for unit in game.living("player"):
    var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
+ elif id=="archive_indoor_riders":
+  var placements={"lyra":Vector2i(5,2),"bram":Vector2i(9,1),"una":Vector2i(6,1),"recruit_jory":Vector2i(6,2)}
+  for unit in game.living("player"):game.FieldAssists.place(game,unit,placements[unit.id])
+  game.rewind.begin_phase(game)
  elif id=="archive_bindery_punt":
   game.turn=3;game.phase="enemy";game.bring_in_enemy_waves()
   game.turn=4;game.phase="player"

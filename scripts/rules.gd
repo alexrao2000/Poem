@@ -545,6 +545,7 @@ func battle_copy(recruit: Dictionary,tile: Vector2i) -> Dictionary:
 	unit.x=tile.x;unit.y=tile.y
 	unit.hp=unit.max_hp;unit.team="player"
 	Flight.deploy(self,unit,unit.get("wing_mount",false))
+	Riding.apply_field(unit,Riding.restricted(self))
 	unit.acted=false;unit.moved=false;unit.potions=2
 	Wear.draw_spare(self,unit)
 	return unit
@@ -657,6 +658,7 @@ func build_enemy(entry: Dictionary,index: int) -> Dictionary:
 	enemy.item=entry.get("item",DEFAULT_ITEMS[enemy.weapon])
 	normalize_equipment(enemy)
 	Flight.deploy(self,enemy,entry.get("wing_mount",false))
+	Riding.apply_field(enemy,Riding.restricted(self))
 	Parley.prepare(self,entry,enemy)
 	return enemy
 
@@ -1497,6 +1499,7 @@ func advance_chapter():
 	for unit in units+evacuated:
 		unit.erase(FieldGuard.ORDER)
 		Conditions.clear_wither(unit)
+		Riding.clear_indoor_stance(unit)
 	units=units.filter(func(unit):return unit.team!=Watch.TEAM and not Paper.is_runner(unit))
 	if phase==Watch.TEAM:phase="player"
 	civilian_tiles.clear();dispatch={}
@@ -2252,7 +2255,9 @@ func restore_save(data) -> String:
 	# Old layouts cannot safely resume units on redesigned walls or water.
 	if data.stage=="battle" and not matches_layout_signature(data.get("layout_signature","")):
 		units.clear();evacuated.clear();enemy_waves.clear();staff_lights.clear();field_decoy=Decoy.EMPTY;scouting_reports.clear();scouted_ground.clear();dispatch={};standard_hold_turn=0;phase="player";return "camp"
-	if data.stage=="battle" and not rewind.opening.is_empty():rewind.opening.layout_signature=layout_signature()
+	if data.stage=="battle":
+		Riding.refresh_field(self)
+		if not rewind.opening.is_empty():rewind.opening.layout_signature=layout_signature()
 	return data.stage
 
 func progress_snapshot() -> Dictionary:

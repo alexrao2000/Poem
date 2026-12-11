@@ -37,7 +37,7 @@ const STRATEGIES=Rules.ENEMY_STRATEGIES
 const ROUTE_TERRAIN=["p","=","f","h","o","+"]
 const RECRUIT_STATS={"hp":[1,900],"pow":[0,200],"defense":[0,200],"resistance":[0,200],"speed":[0,200],"move":[1,20]}
 const LEVEL_FIELDS=["title","place","intro","outro","tactical_brief","map","route_position","environment","score_theme",
- "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
+ "objective","objective_position","turn_limit","deployment_positions","enemies","hard_enemies","presentation","enemy_level","hard_bonuses","site_scenes","extra_standards","route_arena","hold_enemy_phase","reveal_position","dispatch","field_setting","exits","flood","rain","ridges","march_fork","press_facing","training_seals","camp_experience_award","lighting","fog_enabled","fog_range","force_dismount","ally_talks","anchor_network","ally_reserves","commander_withdrawal"]
 const MIN_BOARD=Vector2i(6,5)
 const MAX_BOARD=Vector2i(48,36)
 
@@ -1006,6 +1006,7 @@ func map_structure_problem(level: Dictionary) -> String:
   talk_ids[talk.id]=true;pairs[pair_id]=true
  if not level.get("hold_enemy_phase",false) is bool:return "Choose whether standards must be held through an enemy phase."
  if not level.get("fog_enabled",false) is bool:return "Choose whether this battlefield supports fog of war."
+ if not level.get("force_dismount",false) is bool:return "Choose whether Riders must fight on foot here."
  var fog=Rules.Fog
  if not integer(level.get("fog_range",fog.DEFAULT_SIGHT),fog.MIN_SIGHT,fog.MAX_SIGHT):return "Base sight must be between 2 and 6 tiles."
  if not integer(level.get("turn_limit"),1,99):return "The phase limit must be between 1 and 99."

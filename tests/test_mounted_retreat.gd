@@ -4,6 +4,7 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Tactics=preload("res://scripts/tactics.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Settings=preload("res://scripts/campaign_settings.gd")
 
 func _initialize():call_deferred("run")
 
@@ -52,6 +53,7 @@ func run():
  var throws=practice.combat(bram,raider)
  assert(throws.any(func(strike):return strike.actor==raider.id) and practice.Canto.destinations(practice,bram).has(Vector2i(4,3)))
  verify_enemy_retreat(draft)
+ verify_indoor_dismount(draft)
  await verify_dismount()
  print("PASS: Jory retains actual movement spent after attacking, can hold or retreat once, respects terrain and blockers, resumes across saves and never gains a second combat action")
  quit()
@@ -106,6 +108,53 @@ func verify_enemy_retreat(draft):
  var copy=Draft.new()
  assert(copy.decode(draft.encode()).is_empty() and copy.compile().settings.enemy_canto and not copy.compile().settings.canto)
  print("PASS: an enemy attack spends two movement points before withdrawing five, Freeze prevents the ride, both runs keep identical combat and RNG, and save and campaign-draft transfer preserve the rule")
+
+func verify_indoor_dismount(draft):
+ var fixture=Draft.new()
+ assert(fixture.decode(draft.encode()).is_empty())
+ var level=fixture.data.chapters[fixture.index_for("archive")].level
+ assert(level.force_dismount)
+ level.enemies.append({"position":[9,3],"name":"Intake rider","job":"Rider","ai":"pursue","item":"javelin"})
+ level.enemies.append({"position":[9,4],"name":"Archive relief rider","job":"Rider","ai":"pursue","item":"javelin","arrival_turn":3,"arrival_phase":"enemy"})
+ assert(fixture.playtest_problem().is_empty())
+ var content=fixture.compile().content
+ var game=Rules.new(content)
+ assert(Debug.start(game,"archive_indoor_riders",17))
+ var bram=game.at(Vector2i(9,1))
+ var una=game.at(Vector2i(6,1))
+ var enemy=game.at(Vector2i(9,3))
+ var relief=game.enemy_waves.filter(func(wave):return wave.unit.name=="Archive relief rider")[0]
+ var reader=game.at(Vector2i(8,1))
+ assert(bram.id=="bram" and game.can_attack(bram,reader))
+ assert(game.Riding.restricted(game) and Settings.preparation_lines(game).any(func(line):return "Horses wait outside" in line))
+ for unit in [bram,una,enemy,relief.unit]:
+  assert(not game.Riding.mounted(unit) and unit.dismounted_indoors)
+  assert(game.movement_allowance(unit)==unit.move-game.Riding.MOVEMENT_LOSS)
+ assert(not game.Riding.can_change(game,bram))
+ game.trials.flags.enemy_canto=true
+ assert(not game.Canto.enemy_can_retreat(game,enemy))
+ var anti_cavalry=enemy.merged({"weapon":"lance","item":"riders_bane"},true)
+ assert(game.effectiveness(anti_cavalry,bram)==1)
+ var restored=Rules.new(content)
+ assert(restored.import_code(game.export_code("battle"))=="battle" and restored.at(Vector2i(9,3)).dismounted_indoors)
+ assert(restored.wait_unit(restored.at(Vector2i(9,1))) and restored.rewind.use(restored))
+ assert(restored.at(Vector2i(9,1)).dismounted_indoors and not restored.at(Vector2i(9,1)).acted)
+ Settings.set_enabled(game,"indoor_dismount",false)
+ assert([bram,una,enemy,relief.unit].all(game.Riding.mounted))
+ assert(game.effectiveness(anti_cavalry,bram)==3 and game.Canto.enemy_can_retreat(game,enemy))
+ assert(game.Riding.change(game,una),"A voluntary dismount remains distinct from the room rule")
+ bram.ride_cost=1;bram.canto_steps=2;bram.acted=true
+ var rng=game.rng.state
+ Settings.set_enabled(game,"indoor_dismount",true)
+ assert(not bram.has("ride_cost") and not bram.has("canto_steps") and bram.acted)
+ Settings.set_enabled(game,"indoor_dismount",false)
+ assert(game.Riding.mounted(bram) and una.dismounted and not una.has("dismounted_indoors"))
+ assert(game.rng.state==rng and game.valid_save(game.save_data("battle")))
+ game.chapter=20
+ Settings.set_enabled(game,"indoor_dismount",true)
+ game.start_battle()
+ assert(game.living("player").filter(func(unit):return unit.job=="Rider").all(game.Riding.mounted))
+ print("PASS: both armies and reserves leave their mounts outside the Archive, with exact saves and recall, reversible footing and ordinary outdoor deployment")
 
 func verify_dismount():
  var app=load("res://main.tscn").instantiate()
@@ -169,6 +218,14 @@ func verify_dismount():
  assert(contacts.size()==2 and contacts[1].begins_with("hoof_"))
  game.start_battle()
  assert(game.living("player").all(func(unit):return not unit.has("dismounted")))
+ assert(Debug.start(game,"archive_indoor_riders",17))
+ var intake_rider=game.build_enemy({"job":"Rider","position":[9,3],"item":"javelin"},32)
+ assert(intake_rider.dismounted_indoors)
+ app.preferences.values.character_models="revised"
+ app.prepare_stage_preview({"environment":"observatory"})
+ var infantry=app.make_fighter(intake_rider,Vector3.ZERO)
+ assert(infantry.get_meta("source_model","").contains("study_enemy_rider_foot") and infantry.model.get_node_or_null("Mount")==null)
+ infantry.queue_free()
  await verify_retreat_presentation(app,compiled)
  await preload("helpers/game_shutdown.gd").dispose(app)
  print("PASS: Rider stance action, brush travel and anti-cavalry, fitted models on foot, active map sprite, suspended save, remount after disabling and fresh deployment")
