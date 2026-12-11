@@ -5173,7 +5173,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var refit_approach=map_navigation.refit_combat_approach.bind(focus,combat_sprites)
 	map_viewport.size_changed.connect(refit_approach)
 	if map_viewport.get_visible_rect().size!=approach_extent:refit_approach.call()
-	if preserve_map_frame and not skip_combat:await veil.keep_map_frame(camera,match_arena)
+	if preserve_map_frame and not skip_combat:await veil.keep_scene_frame(camera,match_arena)
 	if veil.motion.is_running():await veil.motion.finished
 	map_viewport.size_changed.disconnect(refit_approach)
 	var close_map_view=map_navigation.capture_view()
@@ -5235,7 +5235,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var reveal_height=1.25 if mounted else .95
 	if not skip_combat:music_mix(true)
 	var reveal_focus=func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP*reveal_height)
-	if matched_cut:await veil.reveal_through_map(reveal_focus)
+	if matched_cut:await veil.reveal_through_frame(reveal_focus)
 	else:await veil.reveal(CombatTransition.ARENA_REVEAL_SECONDS,reveal_focus).finished
 	veil.hide()
 	var displayed_hp={};var entries=[]
@@ -5723,7 +5723,15 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 
 	if dodge and dodge.is_valid():dodge.kill()
 	banner.dismiss(.12);caption.hide()
-	await suspend_combat_arena(veil,arena_context,old_lighting,[actor,defender])
+	var held_return=false
+	if not skip_combat and not folio_cut and map_defeat.is_empty() and origins.is_empty() and DisplayServer.get_name()!="headless":
+		veil.show()
+		veil.focal_source=func():return camera.unproject_position((actor.global_position+defender.global_position)*.5+Vector3.UP)
+		veil.subject_bounds_source=Callable()
+		await veil.keep_scene_frame(camera,true)
+		held_return=not skip_combat and veil.can_match_map_frame()
+		if not held_return:veil.discard_map_frame()
+	await suspend_combat_arena(veil,arena_context,old_lighting,[actor,defender],held_return)
 	banner.queue_free();caption.queue_free()
 	var map_origins=origins if lunge_origins.is_empty() and driven_back.is_empty() else {}
 	await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,map_origins,prior_sight if not map_origins.is_empty() else null,map_defeat)
@@ -5733,8 +5741,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if show_casualties:await present_casualties(events)
 	announce_broken_gear(events)
 
-func suspend_combat_arena(veil,arena_context: Dictionary,old_lighting: Dictionary,keepers: Array):
-	veil.show();await veil.conceal(.12,false).finished
+func suspend_combat_arena(veil,arena_context: Dictionary,old_lighting: Dictionary,keepers: Array,held_return=false):
+	veil.show()
+	if not held_return:await veil.conceal(.12,false).finished
 	scenery.transfer_environment_motion(stage,world,arena_context.environment)
 	stage.visible=false
 	# Release transient effects before suspending their clocks, including trails
@@ -5847,7 +5856,9 @@ func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_vi
 	var chart_ink=ValleyBattle.grid_material(world)
 	if chart_ink!=null:
 		pull.parallel().tween_method(func(value):chart_ink.set_shader_parameter("combat_strength",value),1.0,0.0,pull_time).set_delay(hold)
-	veil.reveal(hold if fallen_figure!=null else pull_time,func():return camera.unproject_position(focus))
+	var return_focus=func():return camera.unproject_position(focus)
+	if veil.can_match_map_frame():veil.reveal_through_frame(return_focus,pull_time)
+	else:veil.reveal(hold if fallen_figure!=null else pull_time,return_focus)
 	if fallen_figure==null:
 		await pull.finished
 		if veil.motion.is_running():await veil.motion.finished

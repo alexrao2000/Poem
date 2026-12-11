@@ -57,9 +57,9 @@ func conceal_framed(hold_open=false) -> Tween:
  if not hold_open:motion.tween_property(self,"progress",1.0,APPROACH_COVER_SECONDS)
  return motion
 
-func keep_map_frame(camera: Camera3D,match_arena: bool):
- # Render the finished tactical shot once into a shared-world viewport. Its
- # texture stays on the canvas while the main camera draws the first arena frame.
+func keep_scene_frame(camera: Camera3D,with_aperture: bool):
+ # Render the outgoing scene once. Its texture stays visible while the main
+ # camera draws the next scene underneath it.
  var view=camera.get_viewport()
  var still=SubViewport.new()
  still.name="TacticalCombatFrame"
@@ -90,8 +90,8 @@ func keep_map_frame(camera: Camera3D,match_arena: bool):
  map_frame.z_as_relative=false
  map_frame.z_index=0
  map_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- if match_arena:
-  # The opaque first map frame also compiles the aperture before we move it.
+ if with_aperture:
+  # The opaque first frame compiles the aperture before it opens.
   var aperture=ShaderMaterial.new()
   aperture.shader=COMBAT_APERTURE
   map_frame.material=aperture
@@ -105,16 +105,15 @@ func close_map_frame():
 func can_match_map_frame() -> bool:
  return is_instance_valid(map_frame) and map_frame.material is ShaderMaterial
 
-func reveal_through_map(source: Callable):
- # Open over the held map image once the first rendered arena frames exist.
- # Keep the centers aligned as the 3D camera settles behind the opening.
+func reveal_through_frame(source: Callable,duration=ARENA_REVEAL_SECONDS):
+ # Open the held image around the incoming scene's tracked focus.
  var start=projected_focus()/size.max(Vector2.ONE)
  var aperture=map_frame.material as ShaderMaterial
  aperture.set_shader_parameter("edge_color",cool_streak.lerp(warm_streak,.28))
  aperture.set_shader_parameter("focus",start)
  revealing=true;focal_source=source
  motion=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
- motion.tween_method(open_arena_aperture.bind(aperture,start,progress),0.0,1.0,ARENA_REVEAL_SECONDS)
+ motion.tween_method(open_arena_aperture.bind(aperture,start,progress),0.0,1.0,duration)
  await motion.finished
  discard_map_frame()
 
