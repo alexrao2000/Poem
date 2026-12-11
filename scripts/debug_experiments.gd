@@ -259,6 +259,7 @@ const SETUPS=[
  {"id":"cinderford_smite","title":"Across the ferry cut","chapter":0,"permadeath":false,"action_saves":true,"death_door":true,"flags":["smite","tactical_rewind"],"rules":"Oren and Sera have reached a narrow stretch of the ferry cut. The Ropewalk bow watches the far bank.","steps":"Select Oren, choose Assist an ally, then preview Smite on Sera. After confirming the landing, select Sera and shoot the Ropewalk bow two tiles east. Recall the phase to restore the crossing and the shot."},
  {"id":"windscar_packet","title":"The packet on the lower road","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","high_ground"],"rules":"Silas has carried the embassy packet to the last slope. Bram has enough movement to reach the receiving station. A longbow watches from the ridge.","steps":"Pass the packet from Silas to Bram. Follow the lower road to the station and deliver it. Inspect the ridge bow’s range before choosing your route."},
  {"id":"windscar_road_camp","title":"The guides’ copy","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","high_ground"],"rules":"Lyra has reached the guides’ camp below the ridge. The Ravine patrol and Switchback outrider arrive at the end of this player phase.","steps":"Have Lyra wait at the camp to recover a tonic and leave a copy of the order. Keep Sera outside the arriving patrol’s reach or cover the southern approach with Bram."},
+ {"id":"windscar_ravine_lamp","title":"Keep the ravine lamp burning","chapter":6,"permadeath":false,"action_saves":true,"death_door":true,"flags":["courier","fog","fog_walls","contested_signals","hard_campaign","high_ground","tactical_rewind"],"rules":"Vela is at the cold waylamp. Bram is carrying the embassy packet. A longbow watches the track beyond the rock, and a runner is coming to snuff the lamp.","steps":"Select Vela and choose Wait / secure position to light the waylamp. Hold the post until Bram is through. Leave it empty on a later phase to see the runner try to snuff it. Recall the opening phase to try the unlit route."},
  {"id":"windscar_flour_track","title":"The road the carters kept","chapter":6,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","fog","tactical_rewind"],"rules":"The Glass Harbor flour reached the road camp. The carters can take the last two deployment slots up a narrow track near the ravine recall post.","steps":"Open Positions, choose Flour cart track and deploy. Move Bram one tile north to the ravine post and spend Kest’s recall there. Watch for the South road patrol on enemy phase three."},
  {"id":"hallow_granary_screen","title":"Through the granary wall","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers"],"rules":"Mara has reached the south screen. Sera has a shot from behind her. Lyra is waiting to cross once it falls.","steps":"Have Mara strike the wall, then finish the breach with Sera. Send Lyra through the new opening toward Prior Ash."},
  {"id":"hallow_attendance_roll","title":"What the roll leaves out","chapter":3,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","tactical_rewind"],"rules":"Rook is at the gallery wicket and Esme is one tile from the attendance roll. Opening the wicket early alerts the Tithe guard.","steps":"Have Rook wait at the wicket, bring Sera through, and have Esme read the roll. Recall before ending the phase to close the wicket again, or end the phase to see the guard assemble."},
@@ -1052,8 +1053,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Windscar Pass" or level.deployment<4 or not level.has("dispatch"):return false
   if not ["silas","bram","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="windscar_road_camp":
-   if level.map.size()!=20 or level.map[0].length()!=30:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="embassy_road_camp" and site.get("refill_tonics",false)):return false
+ if id=="windscar_ravine_lamp":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Windscar Pass" or level.map.size()<27 or level.deployment<4 or not level.has("dispatch"):return false
+  if not ["silas","bram","vela"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  if not level.get("site_scenes",[]).any(func(site):return site.id=="ravine_waylamp" and site.get("signal_contestable",false) and game.Winch.point(site.position)==Vector2i(11,21)):return false
  if id=="windscar_flour_track":
   var level=game.content.chapters[setup.chapter]
   var freight=game.Outcomes.token(setup.chapter-1,"bonded_freight")
@@ -1576,6 +1581,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"@raid_east_toll_chest"))
  if id in ["windscar_packet","windscar_road_camp"]:game.deployed=["lyra","silas","bram","sera"]
  if id=="windscar_road_camp":game.story_seen.append(game.Outcomes.token(5,"bonded_freight"))
+ if id=="windscar_ravine_lamp":game.deployed=["lyra","silas","bram","vela"]
  if id=="hallow_granary_screen":game.deployed=["lyra","mara","sera","esme"]
  if id=="hallow_attendance_roll":game.deployed=["lyra","esme","sera","rook"]
  if id=="hallow_infirmary":game.deployed=["lyra","esme","rook","oren"]
@@ -1997,6 +2003,16 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
    if member.id=="lyra":member.potions=1
+ elif id=="windscar_ravine_lamp":
+  var placements={"lyra":Vector2i(9,20),"silas":Vector2i(11,20),"bram":Vector2i(10,20),"vela":Vector2i(11,21)}
+  for member in game.living("player"):
+   var tile=placements[member.id]
+   if game.at(tile)!=null or game.terrain_profile(tile).move<=0:return false
+   game.FieldAssists.place(game,member,tile)
+  game.turn=3;game.phase="enemy";game.bring_in_enemy_waves()
+  game.turn=4;game.phase="player";game.dispatch={"carrier":"bram"}
+  game.scouted_ground.clear();game.scouting_reports.clear();game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
  elif id=="hallow_granary_screen":
   var placements={"lyra":Vector2i(10,9),"mara":Vector2i(12,9),"sera":Vector2i(11,9),"esme":Vector2i(11,10)}
   for member in game.living("player"):

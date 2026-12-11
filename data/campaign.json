@@ -1892,11 +1892,18 @@
         "#####hhhppphhppphppppppphhhh##",
         "#####hppppppp##ppppppppppphh##",
         "#####hh#hpppppppphhhpppppphh##",
-        "########hhh####hhh##hhh#######"
+        "########hhh####hhh##hhh#######",
+        "#########pph##hphhppppp#fpfh##",
+        "########hfpp##fppppppppppfph##",
+        "########hppppppppfhpp##pppfh##",
+        "#########p#phfppppfppppppph###",
+        "##########phfpphp####ppfp#####",
+        "############hhppppppppfhh#####",
+        "##############################"
       ],
       "turn_limit": 6,
       "deployment": 6,
-      "enemy_count": 11,
+      "enemy_count": 12,
       "environment": "mountain",
       "objective_position": [
         1,
@@ -2025,12 +2032,13 @@
           "item": "casting_axe",
           "arrival_turn": 4,
           "arrival_phase": "enemy"
-        }
+        },
+        {"position": [17, 21], "name": "Sheep track bow", "job": "Ranger", "ai": "sentry", "item": "longbow"}
       ],
-      "tactical_brief": "Hold the western exit for six enemy phases. One signed recall can stop the South road patrol before enemy phase three or the Ravine patrol before phase four. Recovering the harbor flour opens the Flour cart track under Positions. Its last two slots start near the ravine post. The ravine camp can keep a copy of the embassy order. With Courier objectives enabled, the lower switchbacks and the east ridge both lead to the receiving station.",
+      "tactical_brief": "Hold the western exit for six enemy phases. One signed recall can stop the South road patrol before enemy phase three or the Ravine patrol before phase four. Recovering the harbor flour opens the Flour cart track under Positions. Its last two slots start near the ravine post. The ravine camp can keep a copy of the embassy order. With Courier objectives enabled, the lower switchbacks and the east ridge both lead to the receiving station. In fog, light the waylamp to find the archer covering the sheep track below the camp.",
       "fog_enabled": true,
       "dispatch": {"name": "embassy packet", "destination": [20, 14]},
-      "ridges": [[16, 11], [17, 11], [18, 11], [16, 10]],
+      "ridges": [[16, 11], [17, 11], [18, 11], [16, 10], [16, 21], [17, 21], [18, 21]],
       "site_scenes": [
         {
           "id": "embassy_road_camp",
@@ -2060,18 +2068,31 @@
             {"speaker": "narrator", "text": "A guide takes the recall down the sheep track. From below comes a brief shout, then boots heading away from the camp."},
             {"speaker": "lyra", "text": "Tell the guides the ravine is clear. Ask if their stair still goes down to the cistern."}
           ]
+        },
+        {
+          "id": "ravine_waylamp",
+          "position": [11, 21],
+          "name": "Ravine waylamp",
+          "signal_light": true,
+          "signal_range": 6,
+          "signal_contestable": true,
+          "lines": [
+            {"speaker": "vela", "expression": "resolute", "text": "The guides cut two notches in this post. That tells the wagons to take the lower track. Lift the glass. I want to see who’s waiting beyond the rock.", "when_absent": [{"speaker": "lyra", "text": "Two notches mean the lower track. Lift the glass. Let’s see who’s holding it."}]}
+          ]
         }
       ],
       "landmarks": [
         {"kind": "ruin", "position": [0, 2]},
         {"kind": "camp", "position": [10.37, 17.30]},
-        {"kind": "ruin", "position": [25.42, 8.39]}
+        {"kind": "ruin", "position": [25.42, 8.39]},
+        {"kind": "ruin", "position": [12.30, 21.07]}
       ],
       "hard_enemies": [
         {"position": [4, 4], "name": "West stair lancer", "job": "Knight", "ai": "pursue", "item": "light_lance", "arrival_turn": 3, "arrival_phase": "enemy"},
-        {"position": [27, 12], "name": "Switchback outrider", "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"}
+        {"position": [27, 12], "name": "Switchback outrider", "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 4, "arrival_phase": "enemy"},
+        {"position": [14, 22], "name": "Ravine lamp runner", "job": "Duelist", "ai": "pursue", "item": "dueling_sword", "arrival_turn": 4, "arrival_phase": "enemy"}
       ],
-      "hard_brief": "A lancer reaches the western shelf on enemy phase three. The Switchback outrider enters from the east a phase later. Keep reserves at both ends of the pass."
+      "hard_brief": "A lancer reaches the western shelf on enemy phase three. The Switchback outrider enters from the east a phase later. Keep reserves at both ends of the pass. The Ravine lamp runner also arrives on phase four and can snuff the waylamp with Contested signals on."
     },
     {
       "id": 7,

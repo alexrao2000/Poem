@@ -804,6 +804,9 @@
         {"at": "opening", "chapter": "chapter_06", "event": "breakwater_ferry", "seen": true, "lines": [
           {"speaker": "dax", "expression": "reassuring", "text": "A pilot tied my brother’s oar to the boat rack. He can ask for it back when he comes through. I’ve told her to charge him for the rope.", "when_absent": [{"speaker": "narrator", "text": "The pilot has put the worn oar in her rack. She ties a fresh length of rope to it, in case its owner comes back in the dark."}]}
         ]},
+        {"at": "opening", "chapter": "chapter_06", "event": "mole_watch_signal", "seen": true, "signal": "ravine_waylamp", "lines": [
+          {"speaker": "vela", "expression": "relieved", "text": "The carter saw Dax’s signal and lit the post below the ravine. It’s the lamp with two notches. Tell the wagon drivers to keep it on their right.", "when_absent": [{"speaker": "lyra", "text": "The carter answered the signal from the mole. Her lamp marks the low track by the sheepfold."}]}
+        ]},
         {"at": "closing", "event": "@exchange_commander_vela", "seen": true, "lines": [
           {"speaker": "vela", "expression": "resolute", "text": "Put in the lamp keeper’s account. He wrote down the time they came for his spare wick and the name of the soldier who carried it up the ravine.", "when_absent": [{"speaker": "lyra", "text": "Keep the lamp keeper’s account with Vela’s notes. She found the name of the soldier who carried the false light up the ravine."}]}
         ]},

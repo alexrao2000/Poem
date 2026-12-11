@@ -154,6 +154,7 @@ func _init(campaign: Dictionary={}):
 		register_hallow_infirmary_revisions(content.battle_revisions,content.chapters[3],3)
 		register_kingsroad_wagon_barn_revision(content.battle_revisions,content.chapters[4],4)
 		register_glass_breakwater_revisions(content.battle_revisions,content.chapters[5],5)
+		register_windscar_ravine_revisions(content.battle_revisions,content.chapters[6],6)
 		register_aqueduct_overflow_revisions(content.battle_revisions,content.chapters[7],7)
 		register_starfall_dispatch_revisions(content.battle_revisions,content.chapters[8],8)
 		register_reddeep_yard_revisions(content.battle_revisions,content.chapters[9],9)
@@ -1834,6 +1835,21 @@ func chapters_for_save(data) -> Array:
 	for field in revision.get("remove",[]):earlier.erase(field)
 	chapters[revision.chapter]=earlier
 	return chapters
+
+static func register_windscar_ravine_revisions(revisions: Dictionary,level: Dictionary,index: int):
+	var enemies=level.enemies.filter(func(entry):return entry.position[1]<20)
+	var earlier={"chapter":index,"fields":{
+		"map":level.map.slice(0,20),"enemies":enemies,"enemy_count":enemies.size(),
+		"hard_enemies":level.hard_enemies.filter(func(entry):return entry.position[1]<20),
+		"ridges":level.ridges.filter(func(point):return point[1]<20),
+		"landmarks":level.landmarks.filter(func(item):return item.position[1]<20),
+		"site_scenes":level.site_scenes.filter(func(site):return site.position[1]<20),
+		"tactical_brief":level.tactical_brief.get_slice(" In fog, light the waylamp",0),
+	},"remove":["opening_signals"]}
+	if level.has("hard_brief"):earlier.fields.hard_brief=level.hard_brief.get_slice(" The Ravine lamp runner",0)
+	for signature in ["928fcdb6f4d92c38cfa7da83e324187d12e65d1688ffcdb9c38d02f65d2f30e4","24d86e8fe79bcb37d45441678c1a72e5cf1e90623226f86bbbfe56372e87cc23"]:
+		revisions[signature]=earlier
+		for previous in PRIOR_BATTLE_LAYOUTS[signature]:revisions[previous]=earlier
 
 static func register_starfall_dispatch_revisions(revisions: Dictionary,level: Dictionary,index: int):
 	var enemies=level.enemies.filter(func(entry):return entry.position[0]<30)
