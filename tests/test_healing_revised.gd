@@ -16,13 +16,18 @@ func run():
   var warden=company.filter(func(member):return member.id==id)[0].duplicate(true)
   warden.team="player";warden.item="field_staff"
   await verify_field_treatment(world,models,warden)
+ var field_warden=company.filter(func(member):return member.id=="esme")[0].duplicate(true)
+ field_warden.id="field_warden";field_warden.team="enemy";field_warden.item="field_staff"
+ var enemy_models=preload("res://scripts/revised_enemy_models.gd").new()
+ await verify_field_treatment(world,enemy_models,field_warden,"imperial_warden",[""])
  world.queue_free();await process_frame
- print("PASS: 1536 fitted treatment poses, three outfits per Warden, both facings, an upright staff and exact planted feet and ready poses")
+ print("PASS: 1664 fitted treatment poses, four company Wardens and the Imperial Warden, both facings, an upright staff and exact planted feet and ready poses")
  await super.run()
 
-func verify_field_treatment(world: Node3D,models,warden: Dictionary):
- var clip: String=Staff.FIELD_TREATMENTS[warden.id].clip
- for promotion in ["","luminary","wayfarer"]:
+func verify_field_treatment(world: Node3D,models,warden: Dictionary,identity="",promotions=["","luminary","wayfarer"]):
+ var id=warden.id if identity.is_empty() else identity
+ var clip: String=Staff.FIELD_TREATMENTS[id].clip
+ for promotion in promotions:
   warden.promotion=promotion
   var actor=models.build(world,warden,Vector3(35,.37,0),true)
   assert(actor!=null and models.models.issues.is_empty())
@@ -44,12 +49,13 @@ func verify_field_treatment(world: Node3D,models,warden: Dictionary):
     actor.player.seek(time,true,true);actor.player.pause();actor.refresh_skeleton()
     var palm=rig.get_bone_global_pose(wrist)
     assert(palm.origin.distance_to(previous.origin)<.135,"The free wrist moves continuously through the preparation and release")
-    if warden.id=="ivo" and time==.36:assert(palm.origin.y>home.origin.y+.13,"Ivo raises the free hand to his collar")
+    if id=="ivo" and time==.36:assert(palm.origin.y>home.origin.y+.13,"Ivo raises the free hand to his collar")
     if time==.54:
      assert(palm.origin.z>home.origin.z+.13,"The low palm opens toward the patient")
-     if warden.id=="galen":assert(palm.basis.x.y<-.73,"Galen settles the seal with his palm facing the ground")
-     if warden.id=="esme":assert(palm.basis.x.z>.61,"Esme opens her palm toward the patient")
-     if warden.id=="maelin":
+     if id=="galen":assert(palm.basis.x.y<-.73,"Galen settles the seal with his palm facing the ground")
+     if id=="esme":assert(palm.basis.x.z>.61,"Esme opens her palm toward the patient")
+     if id=="imperial_warden":assert(palm.basis.x.y<-.55 and palm.basis.x.z>.42,"The Warden lowers her palm toward the patient")
+     if id=="maelin":
       assert(palm.basis.x.y>.90 and palm.origin.y<home.origin.y+.14,"Maelin holds her palm upward below the seal")
     if time==Staff.TREATMENT_END:assert(palm.is_equal_approx(home),"The warden settles exactly into the ready stance")
     for index in feet.size():assert(rig.get_bone_global_pose(feet[index]).is_equal_approx(planted[index]))

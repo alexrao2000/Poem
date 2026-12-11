@@ -5217,6 +5217,62 @@ def imperial_reader_mantle(art, neck, chest, depth, waist, torso, spine, collar_
              .0024,.0017,"Thread",clasp_weight,density=2)
 
 
+def imperial_warden_vestments(art, neck, chest, waist, torso, spine, collar_weight):
+    """Lay a folded ivory throat wrap over the chapel's red and gold stole."""
+    wrap = []
+    for index in range(19):
+        t = index/18
+        row = []
+        for column in range(48):
+            a = TAU*column/48
+            crease = math.cos((t*3.1+.16*math.sin(a-.2))*TAU)
+            radius = lerp(.084,.060,smooth(0,1,t))+.0035*crease
+            front = max(0,math.cos(a))
+            p = Vector((radius*math.sin(a),neck.y-(radius+.004*front)*math.cos(a),
+                        neck.z+lerp(-.062,.061,t)+.015*math.sin(a+.4)*(1-t)))
+            row.append((p,collar_weight(p),(column/48,t),.95+.10*crease))
+        wrap.append(row)
+    art.rings(wrap,lambda i,j:"LinenSeam" if i in (4,10,16) else "Linen")
+
+    def cloth_point(t, u, side, relief=0.0):
+        shoulder = chest*lerp(.46,.43,t)
+        width = lerp(.045,.060,t)
+        x = side*(shoulder+width*(u-.5)+.022*math.sin(math.pi*t))
+        z = lerp(neck.z-.068,waist-.007,t)-.025*u*(1-t)
+        fullness = .012+.006*math.sin(math.pi*u)+.003*math.sin(t*13+u*4)
+        y = bodice_front_y(torso,x,z,neck.y-.056)-fullness-relief
+        return Vector((x,y,z))
+
+    for side in (-1,1):
+        stole = []
+        for index in range(23):
+            t = index/22
+            row = []
+            for column in range(13):
+                u = column/12
+                p = cloth_point(t,u,side)
+                dye = .90+.12*math.sin(t*9+u*6)+.047*math.cos(u*17-t*6)
+                row.append((p,spine(p),(u,t),dye))
+            stole.append(row)
+        art.rings(stole,lambda i,j:"Thread" if j in (1,10) else "ScarfStripe" if j in (0,11) else "Trim",False,side>0)
+        for t in (.49,.66,.83):
+            diamond = [cloth_point(t+shift,u,side,.0025)
+                       for shift,u in [(-.036,.5),(0,.29),(.048,.5),(0,.71),(-.036,.5)]]
+            lock(art,diamond,.0020,.0013,"Thread",spine,density=1)
+
+        center = cloth_point(.25,.49,side,.018)
+        rings = []
+        for index,(radius,lift) in enumerate(((.001,.010),(.019,.011),(.026,.006),(.031,0.0))):
+            band = []
+            for column in range(32):
+                a = TAU*column/32
+                relief = .0035*math.cos(a*8) if index==1 else 0.0
+                p = center+Vector((radius*math.sin(a),-lift-relief,radius*math.cos(a)))
+                band.append((p,spine(p),(column/32,index/3),.91+.11*math.cos(a*8)))
+            rings.append(band)
+        art.rings(rings,lambda i,j:"BurnishedBrass" if i==1 else "Thread")
+
+
 def esme_abbey_clothes(art, neck, waist, chest, torso, spine, collar_weight):
     """Drape Esme's ivory veil and woven stole around her abbey bell."""
     def front(x, z, relief=.012):
@@ -5758,7 +5814,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Linen" if identity=="yuna_palace" and side<0 and j in range(2,10) else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","imperial_arcanist","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","imperial_arcanist","imperial_warden","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -5799,6 +5855,7 @@ def make_outfit(bone,entry,gender):
             if identity=="vela_lamp":return "Leather" if i>=8 else "Trim" if i==7 else "Linen"
             if identity=="noor_observatory":return "DressBinding" if i in (6,8) else "Cloth"
             if identity=="imperial_arcanist" and i>=7:return "Thread" if i==8 else "ScarfStripe"
+            if identity=="imperial_warden" and i>=7:return "Thread" if i==8 else "Trim"
             if identity=="ari_falconer":return "Leather" if i>=8 else "LinenSeam" if i==7 else "Linen"
             if identity=="sera_road":return "Trim" if i>=7 else "Quilt"
             if identity=="tarin_observatory":return "Trim" if i>=8 else "Linen"
@@ -5999,6 +6056,8 @@ def make_outfit(bone,entry,gender):
         noor_observatory_robes(art,neck,chest,depth,waist,spine)
     elif identity=="imperial_arcanist":
         imperial_reader_mantle(art,neck,chest,depth,waist,torso,spine,collar_weight)
+    elif identity=="imperial_warden":
+        imperial_warden_vestments(art,neck,chest,waist,torso,spine,collar_weight)
     elif identity=="vela_lamp":
         vela_lightkeeper_clothes(art,neck,chest,depth,waist,spine)
     elif identity=="hale_furnace":
@@ -6621,7 +6680,8 @@ def generate(entry):
     if identity=="ash":palette["SurveySeam"]="633857"
     if identity=="imperial_arcanist":palette.update({"Hood":"674964","SurveySeam":"936883","Thread":"d4ad77",
         "Mantle":"633e58","Trim":"553549","ScarfStripe":"805c6b","BurnishedBrass":"ac8258"})
-    if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f"})
+    if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f",
+        "Trim":"713c43","ScarfStripe":"9a6f65","Linen":"e7ddc8","LinenSeam":"c1b39d","BurnishedBrass":"ac8159"})
     if identity=="orr":palette.update({"Faceplate":"636974","Plume":"692837"})
     if identity=="vale":palette.update({"Hair":"332b2a","Faceplate":"3f3e48","SurveySeam":"6c6974"})
     if identity=="kest":palette.update({"Faceplate":"484750","Plume":"e2d4b9","KestBrass":"c49a62"})

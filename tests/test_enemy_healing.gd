@@ -54,7 +54,9 @@ func run():
    for node in app.stage.get_children():
     if node is Heal:saw_light=true
     if mode=="revised" and node is Imported and node.kind=="staff":
-     assert(node.model.get_meta("enemy_appearance")=="Warden","Enemy recovery uses the revised staff body");saw_revised=true
+     assert(node.model.get_meta("enemy_appearance")=="Warden","Enemy recovery uses the revised staff body")
+     assert(node.poses.cast.clip=="WardenTendsTheRanks","The actual enemy turn uses the Warden's grounded Field staff gesture")
+     saw_revised=true
    for node in app.ui.get_children():
     if node is Label and node.text=="+%d"%(patient.hp-old_hp):saw_cue=true
    if mode=="skip" and saw_light and not skipped:
