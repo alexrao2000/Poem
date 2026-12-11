@@ -962,7 +962,15 @@ func show_editor_arena_preview(preview_game,tile: Vector2i,neighbor: Vector2i,vi
 		var director=CombatCamera.new();director.name="ArenaPreviewCamera";stage.add_child(director)
 		director.configure(camera)
 		director.establish(Vector3(33.4,0,0),Vector3(36.6,0,0),false)
-		var heading="%s · %s · %s"%[arena.environment.capitalize(),terrain.name,coordinate]
+		var terrain_name: String=terrain.name
+		if arena.field_setting==scenery.Storybook.SETTING:
+			var symbol: String=preview_game.terrain(tile)
+			if symbol=="~":terrain_name="Ink pool"
+			elif symbol=="=":
+				var crossing: Dictionary=arena.get("ink_crossing",{})
+				terrain_name=crossing.get("name","")
+				if terrain_name.is_empty():terrain_name="Ink road"
+		var heading="%s · %s · %s"%[arena.environment.capitalize(),terrain_name,coordinate]
 		if not condition.is_empty():heading+=" · Event completed" if seen else " · Event missed"
 		caption.show_line(heading,"finish")
 	var controls=HBoxContainer.new();controls.add_theme_constant_override("separation",12)
@@ -1509,6 +1517,7 @@ func title_chronicles() -> Dictionary:
 		binders_folio_template.content.prior_charter_signatures.push_front("2bd79b330b5ee35cfc7db0103cbc79d3b14aa609526604efd8250815c9f8c5a8")
 		binders_folio_template.content.prior_charter_signatures.push_front("8426c481ae77484cf159c0d5436468fb994f234345ab97b1b073a4adaf1305ff")
 		binders_folio_template.content.prior_charter_signatures.push_front("0ef8ab1a54477d3528780df5eda3d6d11079803a6093b5b257ab73289860e07e")
+		binders_folio_template.content.prior_charter_signatures.push_front("62df6f94fd8adc86eafadf17852bab5587d7d1483d4b10d56f5039afad854cbc")
 		binders_folio_template.title_slot=".binders-folio"
 		binders_folio_template.title_briefing="The Binder traps the company inside an illustrated tome. Paint roads through three fogbound battles and break the clasp from inside."
 		binders_folio_template.featured_rules=tome_field_rules()

@@ -16,6 +16,8 @@ Choose **Preview crossing** on a linked bridge to see that square’s close-up a
 
 Choose **Play this state** to open the battle’s war council with that event completed or missed. Both outcomes use the same Rules and Playtest setup as **Play chapter**, with separate autosaves for each crossing state. Use **Return to editor** in camp or in the battle menu to resume the chapter and Story tab you were editing.
 
+On a **Storybook folio**, a crossing opened by an earlier chapter appears as a gilt ink road. Set **Crossing name** to write its name on the map and in its close-up arena. In **The Binder’s Folio**, painting the index crossing on the first page writes **Road of Names** across the narrow river in **The Last Margin**.
+
 Under **Story → Battlefield consequences**, give an opening bridge a **Crossing name** to show it on each tile of the open span. A named crossing on a war table also appears once in the battlefield’s landmark **Index**, which jumps to the middle of the span.
 
 Use Recruit on visit in Story’s Tile events to offer a reserve or a recruit scheduled for a later chapter. A standing ally recruits them by finishing an action on the tile. They join the company for the next deployment. The site can also play dialogue and replenish field tonics. In battle, choose Next site or press J to cycle through available tile events in sight.

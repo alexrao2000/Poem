@@ -285,6 +285,7 @@
       "event": "index_ink",
       "seen": true,
       "bridge": [14, 10],
+      "bridge_name": "Road of Names",
       "lines": [
         {
           "speaker": "narrator",

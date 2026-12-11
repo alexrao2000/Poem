@@ -33,6 +33,11 @@ static func add_promised_bridge(level: Dictionary,beat: Dictionary,source: Strin
   if not name.is_empty():crossing.name=name
   level.promised_bridges.append(crossing)
 
+static func promised_bridge_at(level: Dictionary,events_seen: Array,tile: Vector2i) -> Dictionary:
+ for crossing in level.get("promised_bridges",[]):
+  if Vector2i(crossing.position[0],crossing.position[1])==tile and (crossing.token in events_seen)==crossing.seen:return crossing
+ return {}
+
 static func add_forward_approach(level: Dictionary,beat: Dictionary,source: String):
  var approach=beat.approach.merged({"token":source,"seen":beat.seen}).duplicate(true)
  if not level.has("forward_approach"):

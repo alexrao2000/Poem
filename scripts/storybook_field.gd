@@ -10,6 +10,7 @@ const River=preload("res://assets/shaders/storybook-river.gdshader")
 const Surface=preload("res://scripts/map_surface.gd")
 const Winch=preload("res://scripts/field_winch.gd")
 const Overlay=preload("res://scripts/map_overlay.gd")
+const Lettering=preload("res://scripts/interface_skin.gd")
 const INK=Color("292e49")
 const GOLD=Color("c89c5b")
 const ROAD=Winch.INK_PIGMENTS.Crimson
@@ -130,10 +131,13 @@ static func build(scenery,parent: Node3D,game):
  for crossing in game.info().get("promised_bridges",[]):
   if (crossing.token in game.story_seen)!=crossing.seen:continue
   var tile=Winch.point(crossing.position)
-  if parent.has_node(ink_name(tile)):continue
-  var horizontal=tile.x>0 and tile.x+1<bounds.size.x and map[tile.y][tile.x-1] not in ["#","~"] and map[tile.y][tile.x+1] not in ["#","~"]
+  if parent.has_node(ink_name(tile)) or game.terrain(tile)!="=":continue
+  var horizontal=game.terrain(tile+Vector2i.LEFT) not in ["#","~"] and game.terrain(tile+Vector2i.RIGHT) not in ["#","~"]
   var along=Vector2.RIGHT if horizontal else Vector2.DOWN
   ink_path(scenery,parent,tile,[-along*.5,along*.5],true)
+  var road=parent.get_node(ink_name(tile))
+  var edge=Vector3(0,Surface.BRIDGE_HEIGHT+.023,.18) if horizontal else Vector3(-.18,Surface.BRIDGE_HEIGHT+.023,0)
+  ink_inscription(road,crossing.get("name",""),edge,.86,0.0 if horizontal else -PI*.5)
  refresh_tide_control(parent,game)
  refresh_sites(parent,game)
 
@@ -533,7 +537,21 @@ static func arena_crossing(game,defender: Vector2i,attacker: Vector2i) -> Dictio
    var deadline=int(game.bank_light_deadlines.get(site.id,0))
    return {"id":site.id,"pigment":road_pigment(site),"sheltered":site.floodgate.get("sheltered",false),
     "gilded":gilded,"lit":gilded and (deadline==0 or game.turn<deadline)}
+  var crossing=game.Outcomes.promised_bridge_at(game.info(),game.story_seen,tile)
+  if not crossing.is_empty():
+   return {"id":crossing.token,"pigment":ROAD,"gilded":true,"promised":true,"name":crossing.get("name","")}
  return {}
+
+static func ink_inscription(parent: Node3D,text: String,point: Vector3,width: float,heading=0.0):
+ if text.is_empty():return
+ var label=Label3D.new();label.name="InkInscription"
+ label.text=text;label.font=Lettering.reading_font()
+ label.font_size=42;label.outline_size=0
+ var line=label.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.font_size)
+ label.pixel_size=minf(width/maxf(1.0,line.x),width*.008)
+ label.modulate=GOLD_INK;label.double_sided=false
+ label.position=point;label.rotation=Vector3(-PI*.5,heading,0)
+ parent.add_child(label)
 
 static func ink_path(scenery,parent: Node3D,tile: Vector2i,marks: Array[Vector2],gilded: bool,pigment=ROAD,sheltered=false):
  var holder=Node3D.new();holder.name=ink_name(tile);parent.add_child(holder)
@@ -799,8 +817,11 @@ static func arena(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,gate_s
   keep(scenery,parent,center+Vector3(5.6,0,-15.8),3.6)
  else:
   stronghold_court(scenery,parent,center,gate_side)
- var well_position=Vector3(-5.7,.008,2.03) if ink_bridge else Vector3(-5.7,0,-4.4)
- inkwell(scenery,parent,center+well_position,2.05,crossing.get("pigment",ROAD))
+ if crossing.get("promised",false):
+  ink_inscription(parent,crossing.name,center+Vector3(0,.023,-1.40),5.6)
+ else:
+  var well_position=Vector3(-5.7,.008,2.03) if ink_bridge else Vector3(-5.7,0,-4.4)
+  inkwell(scenery,parent,center+well_position,2.05,crossing.get("pigment",ROAD))
 
 static func arena_lane(scenery,parent: Node3D,center: Vector3,ink_bridge: bool,crossing: Dictionary):
  var material=ShaderMaterial.new();material.shader=Lane
