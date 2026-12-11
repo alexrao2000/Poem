@@ -162,6 +162,15 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
    assert(not rig.get_node("KnightShoulderl").visible and not rig.get_node("KnightShoulderr").visible)
    assert(rig.get_node("KnightShield").visible and layer.identity.cloak.anchor.visible)
    assert(not rig.get_node("PortraitCostume").visible)
+ if id=="petra":
+  var base=unit.get("promotion","").is_empty()
+  var costume=rig.get_node("CompanyCostume")
+  var materials=range(costume.mesh.get_surface_count()).map(func(slot):return costume.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+  var head=rig.get_node("CompanyHead")
+  var hair=range(head.mesh.get_surface_count()).map(func(slot):return head.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert(("PewterThread" in materials)==base and rig.get_node("KnightCuirass").visible!=base)
+  assert("Jewel" in hair and "KestBrass" in hair and rig.get_node("KnightShield").visible)
+  if base:assert("LinenSeam" in materials and "Mantle" in materials and not rig.get_node("KnightShoulderl").visible and not rig.get_node("KnightShoulderr").visible)
  if id=="ivo":
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")

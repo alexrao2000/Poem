@@ -31,6 +31,7 @@ const BASE_OUTFITS={
  "faye":["Ranger","FayeWoodlandClothes"],
  "oren":["Knight","OrenBridgeArmor"],
  "rook":["Knight","RookAbbeyArmor"],
+ "petra":["Knight","PetraAqueductArmor"],
  "ivo":["Warden","IvoInfirmaryClothes"],
  "mara":["Corsair","MaraRiverCoat"],
  "dax":["Corsair","DaxQuayClothes"],
@@ -161,7 +162,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
  if use_alternate:
-  if id not in ["cassian","oren","rook","nell","vela","una"]:identity.cloak.anchor.hide()
+  if id not in ["cassian","oren","rook","petra","nell","vela","una"]:identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
   var clasp=rig.get_node_or_null("RangerClasp")
   if clasp!=null:clasp.hide()
@@ -169,7 +170,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   if stole!=null:stole.hide()
   if id in ["bram","una"] and is_instance_valid(identity.armor):
    for plate in identity.armor.anchors:plate.hide()
-  if id in ["oren","rook"] and is_instance_valid(identity.armor):
+  if id in ["oren","rook","petra"] and is_instance_valid(identity.armor):
    for plate in identity.armor.anchors:
     if plate.name=="KnightCuirass" or str(plate.name).begins_with("KnightShoulder"):plate.hide()
  if id in ["dame_vey","edrin","pell","brann","renn","kest","mal","flint","regent_guard"]:rig.get_node("KnightCuirass").hide()
