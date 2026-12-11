@@ -80,6 +80,14 @@ func verify_painted_valley(scenery,game,actor,foe,garden: bool):
  assert(slate.material_override.get_shader_parameter("slate_atlas")==scenery.atlas)
  assert(arena.get_node_or_null("ArenaRidge0")==null)
  assert(arena.has_node("GardenArcade")==garden and arena.has_node("ObservatoryColumnShaft")!=garden)
+ var arches=arena.find_children("ObservatoryArch*","MeshInstance3D",false,false)
+ var wings=arena.find_children("ObservatoryArcadeFooting*","MeshInstance3D",false,false)
+ assert(arches.size()==(0 if garden else 4) and wings.size()==(0 if garden else 2))
+ for arch in arches:
+  var bounds=arch.mesh.get_aabb()
+  var span=arch.position.x-center.x
+  assert(absf(span)-bounds.size.x*.5>=5.0,"The meridian stays open between the two wings")
+  assert(arch.position.z+bounds.end.z<center.z-5.0,"The arches stay behind both combatants")
  arena.free()
 
 func verify_outer_galleries(edition):

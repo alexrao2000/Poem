@@ -1865,10 +1865,7 @@ func battle_landscape(parent,center,context={}):
   if garden.has("dispatch"):StarfallTerrain.dispatch_arena(self,parent,center,garden.dispatch)
   else:StarfallTerrain.garden_arena(self,parent,center,garden)
  elif theme=="observatory":
-  for x in [-13,-9,-5.2,5.2,9,13]:
-   cylinder(parent,center+Vector3(x,1.8,-5),3.6,.32,Color("9e9d8d")).name="ObservatoryColumnShaft"
-   cylinder(parent,center+Vector3(x,.11,-5),.38,.5,Color("7f8178")).name="ObservatoryColumnBase"
-   cylinder(parent,center+Vector3(x,3.5,-5),.3,.48,Color("c2bea7")).name="ObservatoryColumnCapital"
+  StarfallTerrain.observatory_arcade(self,parent,center)
   observatory(parent,mechanism,true)
   var chart_side=-1.0 if mechanism.x>=center.x else 1.0
   StarfallChart.build(self,parent,mechanism+Vector3(chart_side*3.23,-.06,1.72),1.52)
