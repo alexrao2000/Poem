@@ -27,6 +27,11 @@ const FLOODPLAIN=9
 const RIDGE=10
 const TILE_EVENTS=11
 const GOLD=Color("896937")
+const STORY_LINK_EFFECTS={
+ "bridge":"Crossing","ferry":"Ferry","signal":"Signal lamp","cache":"Chest supplies",
+ "prisoner":"Detention","reserve_route":"Reserve orders","hazard_turn":"Hazard timing",
+ "approach":"Deployment approach","truce":"Ceasefire","guard":"Local company",
+}
 var draft: RefCounted
 var library: RefCounted
 var portrait_library: RefCounted
@@ -1336,6 +1341,7 @@ func encounter_name(enemy: Dictionary,index: int,standard_count: int) -> String:
 
 func build_story(panel: VBoxContainer):
  var record=chapter();var layout=level()
+ action(panel,"Linked chapters",show_story_links).name="EditorStoryLinks"
  for field in [["title","Chapter title"],["place","Location"]]:
   var key=field[0]
   heading(panel,field[1],17)
@@ -1392,6 +1398,113 @@ func build_story(panel: VBoxContainer):
   var relief=VBoxContainer.new();relief.add_theme_constant_override("separation",8);section_story.add_child(relief)
   build_section_relief(relief,record)
  build_section_story(section_story,record)
+
+func show_story_links():
+ var chapters=draft.data.chapters
+ var positions={}
+ for index in chapters.size():positions[chapters[index].key]=index
+ var source_names={}
+ for event in Draft.Outcomes.branches(draft.data,chapters.size()-1,"closing"):
+  var index=positions[event.chapter]
+  var prefix="%02d · %s · "%[index+1,chapters[index].level.place]
+  source_names[[event.chapter,event.event]]=event.label.trim_prefix(prefix)
+ var incoming=[]
+ var outgoing=[]
+ for target in chapters.size():
+  var outcomes=chapters[target].get("outcomes",[])
+  for slot in outcomes.size():
+   var beat=outcomes[slot]
+   var source=positions.get(beat.chapter,-1)
+   if source==target or (source!=selected and target!=selected):continue
+   var name=source_names.get([beat.chapter,beat.event],str(beat.event).trim_prefix("@").replace("_"," ").capitalize())
+   var effects=PackedStringArray()
+   for key in STORY_LINK_EFFECTS:
+    if beat.has(key):effects.append(STORY_LINK_EFFECTS[key])
+   if not beat.lines.is_empty():effects.append("Dialogue")
+   var entry={"source":source,"target":target,"slot":slot,"event":beat.event,"name":name,
+    "at":beat.at,"seen":beat.seen,"effects":effects}
+   if target==selected:incoming.append(entry)
+   else:outgoing.append(entry)
+
+ var dialog=AcceptDialog.new()
+ dialog.name="EditorLinkedChapters";dialog.title="Linked chapters"
+ add_child(dialog)
+ dialog.confirmed.connect(dialog.queue_free);dialog.canceled.connect(dialog.queue_free)
+ var scroll=ScrollContainer.new()
+ scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+ scroll.custom_minimum_size=Vector2(448,272)
+ dialog.add_child(scroll)
+ var layout=VBoxContainer.new()
+ layout.size_flags_horizontal=SIZE_EXPAND_FILL
+ layout.add_theme_constant_override("separation",8)
+ scroll.add_child(layout)
+ heading(layout,"%02d · %s"%[selected+1,level().title],22)
+ if incoming.is_empty() and outgoing.is_empty():
+  heading(layout,"No battlefield consequences link this chapter to another battle.",17)
+ else:
+  var controls=row(layout)
+  var cards=VBoxContainer.new()
+  var show_direction=func(inbound: bool):
+   for child in cards.get_children():cards.remove_child(child);child.queue_free()
+   story_link_group(cards,dialog,incoming if inbound else outgoing,inbound)
+  var earlier=action(controls,"Events used here",show_direction.bind(true))
+  earlier.name="EditorStoryLinkIncoming"
+  var later=action(controls,"Consequences elsewhere",show_direction.bind(false))
+  later.name="EditorStoryLinkOutgoing"
+  var directions=ButtonGroup.new()
+  for button in [earlier,later]:
+   button.toggle_mode=true
+   button.button_group=directions
+  layout.add_child(cards)
+  var default=earlier if not incoming.is_empty() else later
+  default.set_pressed_no_signal(true)
+  show_direction.call(default==earlier)
+ popup_editor_dialog(dialog,Vector2i(544,424))
+
+func story_link_group(panel: VBoxContainer,dialog: AcceptDialog,links: Array,incoming: bool):
+ if links.is_empty():
+  heading(panel,"This chapter has no consequences from other battles." if incoming else "This chapter has no consequences in other battles.",17)
+  return
+ panel.add_theme_constant_override("separation",12)
+ for link in links:
+  var card=VBoxContainer.new()
+  card.add_theme_constant_override("separation",4)
+  panel.add_child(card)
+  var counterpart=link.source if incoming else link.target
+  var title="Missing source chapter"
+  if counterpart>=0:title="%02d · %s"%[counterpart+1,draft.data.chapters[counterpart].level.title]
+  heading(card,title,18)
+  var condition="Completed" if link.seen else "Missed"
+  var phase="Opening" if link.at=="opening" else "Closing"
+  heading(card,"%s · %s · %s"%[link.name,condition,phase],16)
+  if not link.effects.is_empty():heading(card," · ".join(link.effects),15)
+  var controls=row(card)
+  var target="OutcomeSource%d"%link.slot
+  action(controls,"Edit consequence",func():
+   jump_to_story_link.call_deferred(dialog,link.target,target)).name="EditorOpenLinkedOutcome_%d_%d"%[link.target,link.slot]
+  if incoming and link.source>=0:
+   action(controls,"Show source",func():
+    jump_to_story_link.call_deferred(dialog,link.source,"EditorStoryLinks",link.event)).name="EditorOpenLinkSource_%d_%d"%[link.target,link.slot]
+
+func jump_to_story_link(dialog: AcceptDialog,index: int,target_name: String,event: String=""):
+ dialog.hide();dialog.queue_free()
+ active_tab=book.get_tab_idx_from_control(book.get_node("Story"))
+ select_chapter(index)
+ if not event.is_empty():
+  var sites=level().get("site_scenes",[])
+  var site=sites.find_custom(func(entry):return entry.id==event)
+  if site>=0:
+   selected_site_scene=site
+   build_tile_dialogue(tile_event_panel,level())
+   target_name="EditorTileScene"
+ var target=book.find_child(target_name,true,false) as Control
+ await get_tree().process_frame
+ if not is_instance_valid(target) or not target.is_visible_in_tree():return
+ var scroll=book.get_current_tab_control() as ScrollContainer
+ var anchor=tile_event_panel if target_name=="EditorTileScene" else target
+ var offset=anchor.get_global_rect().position.y-scroll.get_global_rect().position.y
+ scroll.scroll_vertical=maxi(0,roundi(scroll.scroll_vertical+offset)-8)
+ target.grab_focus()
 
 func build_encounter_dialogue(panel: VBoxContainer,record: Dictionary):
  for child in panel.get_children():panel.remove_child(child);child.queue_free()
