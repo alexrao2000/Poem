@@ -11,6 +11,35 @@ func _initialize():call_deferred("run")
 func unit(game,id: String) -> Dictionary:
  return game.units.filter(func(member):return member.id==id)[0]
 
+func check_split_docks(game,scenery):
+ var west={"x":18,"y":10};var east={"x":21,"y":10}
+ var campaign=game.save_data("battle").duplicate(true)
+ for actors in [[west,east],[east,west]]:
+  assert(scenery.combat_context(game,actors[0],actors[1]).split_pier)
+  assert(scenery.combat_context(game,actors[0],actors[1],-1).split_pier)
+ var stage=Node3D.new();root.add_child(stage)
+ var center=Vector3(35,0,0)
+ scenery.battle_landscape(stage,center,scenery.combat_context(game,west,east))
+ var channel=stage.get_node("HarborChannel")
+ var water=stage.get_node("ArenaWater")
+ assert(is_equal_approx(water.position.y,-.24))
+ for side in [-1,1]:
+  var pier=channel.get_node("LeftPier" if side<0 else "RightPier")
+  var boards=pier.find_children("ArenaDeck*","MeshInstance3D",true,false)
+  var flooring=AABB()
+  var first=true
+  for board in boards:
+   var envelope=board.global_transform*board.mesh.get_aabb()
+   assert(side*(envelope.get_center().x-center.x)>1.1)
+   flooring=envelope if first else flooring.merge(envelope)
+   first=false
+  for spacing in [2.0,2.5,3.65,4.47]:
+   assert(flooring.grow(.001).has_point(center+Vector3(side*spacing,0,0)))
+  assert(pier.has_node("DockEndBeam") and pier.has_node("DockEndPile"))
+ assert(not scenery.combat_context(game,{"x":16,"y":10},west).split_pier)
+ assert(game.save_data("battle")==campaign)
+ stage.free()
+
 func check_sling_bridge(game,story: Dictionary,scenery):
  assert(Debug.start(game,"harbor_sling_bridge",Rules.DEFAULT_COMBAT_SEED))
  var pending=game.save_data("battle").duplicate(true)
@@ -21,9 +50,15 @@ func check_sling_bridge(game,story: Dictionary,scenery):
  assert(game.Outcomes.lines(story,5,"opening",game.story_seen).any(func(line):return "sling bridge" in line.text))
  game.story_seen.erase(token)
  assert(game.terrain(gap)=="~" and game.movement_path(nell,landing).is_empty())
+ check_split_docks(game,scenery)
  var upper=unit(game,"lyra").duplicate(true);upper.x=23;upper.y=4
  assert(not game.movement_path(upper,Vector2i(24,7)).is_empty(),"The east pier stays connected through the warehouse road")
  game.story_seen.append(token)
+ var closed=scenery.combat_context(game,{"x":18,"y":10},{"x":21,"y":10})
+ assert(not closed.split_pier,"The earned sling bridge fills the gap in the combat arena as well")
+ var joined=Node3D.new();root.add_child(joined);scenery.battle_landscape(joined,Vector3(35,0,0),closed)
+ assert(not joined.has_node("HarborChannel") and joined.find_children("ArenaDeck*","MeshInstance3D",false,false).size()==42)
+ joined.free()
  var world=Node3D.new();root.add_child(world);scenery.landscape(world,game)
  assert(world.has_node("HarborPier_20_10") and Surface.height_at(game,gap)==Surface.BRIDGE_HEIGHT)
  var freight=world.get_node("BondedFreightBarrels")

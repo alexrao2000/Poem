@@ -991,6 +991,8 @@ func combat_context(game,a,b,screen_direction=1.0,show_unopened_crossing=false) 
   "field_setting":field_setting,
   "landmarks":candidates.slice(0,2),"road_canal":theme=="road" and (near_water or road_bridge),"harbor_quay":harbor_quayside}
  if theme=="harbor" and field_setting=="standard":context.harbor_estuary=true
+ if theme=="harbor" and not tabletop and tile=="=":
+  context.split_pier=harbor_channel_between(game,game.pos(a),point)
  if theme=="mountain" and PassEscarpment.has_approaches(earlier_site if tabletop else game.info()):context.windscar_saddle=true
  if theme=="mountain" and not tabletop and PassEscarpment.at_ravine(game.info(),midpoint):
   context.ravine_neighborhood=MapGround.arena_neighborhood(game,midpoint,axis)
@@ -1252,6 +1254,14 @@ func boat_sails(parent: Node3D) -> Dictionary:
    sails[node.get_meta("boat_site")]=node
  return sails
 
+func harbor_channel_between(game,start: Vector2i,finish: Vector2i) -> bool:
+ var delta=finish-start
+ if (delta.x!=0 and delta.y!=0) or game.terrain(start)!="=":return false
+ var step=delta.sign()
+ for distance in range(1,absi(delta.x)+absi(delta.y)):
+  if game.terrain(start+step*distance)=="~":return true
+ return false
+
 func nearby_channel(game,midpoint: Vector2,radius=2.0) -> bool:
  var nearest=Vector2i(midpoint.round())
  var reach=ceili(radius)
@@ -1302,19 +1312,33 @@ func arena_grove(parent: Node3D,sites: Array,theme: String):
  if arena_groves.size()>=ARENA_GROVE_CACHE_LIMIT:arena_groves.erase(arena_groves.keys()[0])
  arena_groves[key]=surfaces
 
-func arena_deck(parent: Node3D,center: Vector3):
+func arena_deck(parent: Node3D,center: Vector3,width=21.0):
  var deck=building_material(BuildingFinish.DECK_WOOD)
- for column in range(42):
-  var x=(column-20.5)*.5
-  block(parent,center+Vector3(x,-.025,0),Vector3(.49,.05,4.98),deck).name="ArenaDeck"
+ var boards=roundi(width/.5)
+ var pitch=width/boards
+ for column in range(boards):
+  var x=(column+.5)*pitch-width*.5
+  block(parent,center+Vector3(x,-.025,0),Vector3(pitch-.01,.05,4.98),deck).name="ArenaDeck"
  for z in [-1.86,1.86]:
-  block(parent,center+Vector3(0,-.095,z),Vector3(21,.14,.2),deck).name="DeckBeam"
- arena_railing(parent,center,-2.42,20.5)
+  block(parent,center+Vector3(0,-.095,z),Vector3(width,.14,.2),deck).name="DeckBeam"
+ var posts=ceili(width/2.0)
+ for post in range(posts):
+  var x=(width-1.0)*(float(post)/maxi(1,posts-1)-.5)
+  block(parent,center+Vector3(x,.54,-2.42),Vector3(.13,1.1,.13),Color("72624f")).name="ArenaRailPost"
+ block(parent,center+Vector3(0,.7,-2.42),Vector3(width-.5,.12,.10),Color("8e7c60")).name="ArenaRailing"
 
-func arena_railing(parent: Node3D,center: Vector3,depth: float,width: float):
- for x in range(-10,11,2):
-  block(parent,center+Vector3(x,.54,depth),Vector3(.13,1.1,.13),Color("72624f")).name="ArenaRailPost"
- block(parent,center+Vector3(0,.7,depth),Vector3(width,.12,.10),Color("8e7c60")).name="ArenaRailing"
+func arena_split_piers(parent: Node3D,center: Vector3):
+ var channel=Node3D.new();channel.name="HarborChannel";parent.add_child(channel)
+ channel.position=center
+ var deck=building_material(BuildingFinish.DECK_WOOD)
+ for side in [-1,1]:
+  var pier=Node3D.new();pier.name="LeftPier" if side<0 else "RightPier";channel.add_child(pier)
+  arena_deck(pier,Vector3(side*6.6,0,0),11.0)
+  block(pier,Vector3(side*1.2,-.12,0),Vector3(.22,.22,5.02),deck).name="DockEndBeam"
+  for depth in [-1.86,1.86]:
+   var post=Vector3(side*1.38,-.18,depth)
+   block(pier,post,Vector3(.30,.98,.30),detail_material(3)).name="DockEndPile"
+   block(pier,post+Vector3.UP*.45,Vector3(.33,.07,.33),Color("454742")).name="DockPileBand"
 
 func abbey_arcade(parent: Node3D,anchor: Vector3):
  var arcade=Node3D.new();arcade.name="AbbeyArcade";arcade.position=anchor
@@ -1649,6 +1673,7 @@ func battle_landscape(parent,center,context={}):
  var village_stream_direction=int(context.get("village_stream_direction",0)) if theme=="village" and not wooden_floor else 0
  var harbor_quayside=theme=="harbor" and not wooden_floor and context.get("harbor_quay",false)
  var harbor_estuary=context.get("harbor_estuary",false)
+ var split_pier=wooden_floor and context.get("split_pier",false)
  var kingsroad_valley=context.get("kingsroad_valley",false)
  var harbor_signal=context.get("harbor_signal",{})
  var harbor_mist=context.get("harbor_mist",false)
@@ -1706,7 +1731,7 @@ func battle_landscape(parent,center,context={}):
  var register=context.get("road_register",{})
  if not register.is_empty():
   KingsroadHoist.build_register(self,parent,center+Vector3(register.x,0,-3.69 if road_canal else -3.48),1.18,register.turned,register.id)
- var water_level=-.055 if wooden_floor else RiverBank.ARENA_WATER_LEVEL
+ var water_level=-.24 if split_pier else -.055 if wooden_floor else RiverBank.ARENA_WATER_LEVEL
  if not lowwater and not cinderford_bridge and (river or theme=="aqueduct" or (wooden_floor and not road_canal and not mill_race and not greywood_creek)):
   var water=water_material("harbor_mist" if harbor_mist else theme)
   if theme=="harbor" and setting=="lantern_quay":
@@ -1716,7 +1741,8 @@ func battle_landscape(parent,center,context={}):
   var water_depth=-12.0 if wooden_floor else -23.0 if river else -22.0
   var water_surface=mesh(parent,plane,center+Vector3(0,water_level,water_depth),Vector3.ONE,water);water_surface.name="ArenaWater"
   if not wooden_floor and theme=="aqueduct":aqueduct_parapet(parent,center)
- if wooden_floor:arena_deck(parent,center)
+ if split_pier:arena_split_piers(parent,center)
+ elif wooden_floor:arena_deck(parent,center)
  if context.get("pale_feeder_beam",false):
   for x in [-1.4,0.0,1.4]:CharterLandscape.feeder_beam(self,parent,center+Vector3(x,.018,-2.31),1.58)
  if context.has("pale_gauge_x"):

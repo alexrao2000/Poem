@@ -25,6 +25,8 @@ A three-tile longbow shot opens a wider arena lane than a two-tile shot. The arr
 
 If the window changes shape during the map cut, the held view keeps both sprites at the same scale. Ink fills any area the held image cannot cover without clipping a fighter. The aperture opens from the resized map image toward the live arena.
 
+In harbor fights across a straight channel, the close-up keeps the water between the two piers. Each deck has its own planks, end beams, and mooring piles. The freight orders can earn a sling bridge across the gap in Glass Harbor, and close-ups at that crossing then show a joined deck.
+
 The next visual priorities are broader arena dressing, individual attack and reaction clips beyond the shared class repertoire, and frame-rate measurement across browsers and devices.
 
 ### Mill Gate’s far bank
