@@ -269,6 +269,7 @@ const SETUPS=[
  {"id":"kingsroad_freight","title":"Both orders for the flour","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign"],"rules":"Bram is on the west bank of the weigh-yard. The East toll escort is due this enemy phase. Sera has a longbow and can challenge the bow covering the far landing.","steps":"Use Sera’s longbow from the opposite bank. Send Bram across the lower bridge and have him wait at the freight orders. Try leaving the orders unread to see the escort arrive."},
  {"id":"spell_exertion","title":"The cost of thunder","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["spell_exertion"],"rules":"Tarin has six HP and a Thunder folio. The road mage carries a lighter Gale folio. Ivo has reached Tarin’s shoulder.","steps":"Check Tarin’s forecast against the mage. It allows one cast at three HP. Try healing Tarin first to afford a second cast, or cast now and then inspect his reach."},
  {"id":"exposing_strikes","title":"An opening at Kingsroad","chapter":4,"permadeath":false,"action_saves":true,"death_door":true,"flags":["exposing_strikes","durability"],"rules":"Lyra has a Dueling blade and Sera has a clear shot at the javelin guard. Oren’s shield arm is exposed. Ivo has a Mending staff.","steps":"Check Sera’s damage first. Have Lyra land a hit before Sera fires. Then use Restore on Oren, or leave him exposed through the next enemy phase and his own turn."},
+ {"id":"disarming_blow","title":"Catch the guard’s weapon","chapter":5,"permadeath":false,"action_saves":true,"death_door":true,"flags":["disarming_blows","durability","tactical_rewind"],"rules":"Lyra carries a Hookguard sword. A damaging Disarming Blow disables the standing guard’s weapon after the exchange. Oren starts disarmed, and Ivo can use Restore.","steps":"Attack one tile east with Lyra and choose Disarming Blow in the forecast. Then move Oren out of danger or have Ivo restore his weapon before the phase ends."},
  {"id":"rescue_load","title":"The weight of the shield","chapter":7,"permadeath":true,"action_saves":true,"death_door":true,"flags":["rescue_load","dismount"],"rules":"Oren has one phase left on the south walk. Lyra and Bram can both help. Ivo waits near the north crossing while enemy sentries hold their posts.","steps":"Compare the load shown for Lyra and mounted Bram before lifting Oren. Next player phase, trace the shortest path to Ivo. Start again with Rescue loads off to compare the standard two-move cost."},
  {"id":"tether_staff","title":"Clear the ferry steps","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["staff_arts","durability"],"rules":"Ivo has borrowed a Tether staff. The east cloister guard can throw at the ferry steps. Tem is waiting with the ferry clause.","steps":"Draw the guard onto the square north of Ivo, then send Tem to read at the steps. Try the eastern arrival square to see which tiles the guard can still reach."},
  {"id":"second_colors","title":"A second set of colors","chapter":0,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["class_transfer","proficiency","skill_assignment"],"rules":"The crossing needs a mounted scout or a second staff. The four recruits at Cinderford can train for a different post.","steps":"Open a company record and choose Change class. Compare the new movement, defenses and weapon before committing. Deploy the recruit to use the new class. Restart the setup to try another posting."},
@@ -1091,6 +1092,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   if not ["bram","sera","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="freight_orders" and Vector2i(site.position[0],site.position[1])==Vector2i(24,12) and site.get("stop_reserve","")=="East toll escort"):return false
  if id=="exposing_strikes" and (game.content.chapters[setup.chapter].title!="An Unclaimed Crown" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
+ if id=="disarming_blow" and (game.content.chapters[setup.chapter].title!="Salt and Embers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
  if id=="rescue_load" and (game.content.chapters[setup.chapter].title!="Stone Remembers" or game.content.chapters[setup.chapter].deployment<4 or game.recruit_templates.get("bram",{}).get("join",99)>setup.chapter):return false
  if id=="tether_staff" and (game.content.chapters[setup.chapter].title!="Three Witnesses" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden" or game.recruit_templates.get("recruit_tem",{}).get("join",99)>setup.chapter):return false
  if id=="commons_staff" and (game.content.chapters[setup.chapter].title!="The Unlocked Mill" or game.recruit_templates.get("ivo",{}).get("job","")!="Warden"):return false
@@ -1525,11 +1527,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","ivo","tarin"]
   for member in game.roster:
    if member.id=="tarin" and not game.equip(member,"thunder"):return false
- if id in ["bitterreed","exposing_strikes"]:
+ if id in ["bitterreed","exposing_strikes","disarming_blow"]:
   game.deployed=["lyra","oren","sera","ivo"]
   for member in game.roster:
    if member.id=="sera" and id=="bitterreed":game.equip(member,"bitterreed_bow")
    elif member.id=="lyra" and id=="exposing_strikes":game.equip(member,"dueling_sword")
+   elif member.id=="lyra" and id=="disarming_blow":
+    if not game.equip(member,"hookguard_sword"):return false
    elif member.id=="ivo":game.equip(member,"mend_staff")
  if id in ["salt_wings","pier_canto"]:
   game.deployed=["lyra","bram","ivo"]
@@ -2023,6 +2027,15 @@ static func start(game,id: String,seed_value: int) -> bool:
   var guard=game.living("enemy").filter(func(unit):return game.pos(unit)==Vector2i(6,4))
   if guard.is_empty():return false
   guard[0].speed=1;guard[0].defense=8
+ elif id=="disarming_blow":
+  var positions={"lyra":Vector2i(5,4),"oren":Vector2i(5,3),"sera":Vector2i(4,4),"ivo":Vector2i(4,3)}
+  for member in game.living("player"):
+   member.x=positions[member.id].x;member.y=positions[member.id].y
+   if member.id=="oren":member.disarmed=true
+  var guards=game.living("enemy").filter(func(enemy):return not enemy.get("boss",false) and enemy.weapon in ["sword","lance","axe"])
+  if guards.is_empty():return false
+  var guard=guards[0]
+  guard.x=6;guard.y=4;guard.speed=1;guard.defense=4
  elif id=="aqueduct_cistern":
   var placements={"lyra":Vector2i(8,9),"petra":Vector2i(7,10),"bram":Vector2i(7,2),"sera":Vector2i(12,13)}
   game.turn=3

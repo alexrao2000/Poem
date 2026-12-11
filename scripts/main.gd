@@ -630,7 +630,8 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 		var withered=u.has("unwithered_hp")
 		var venom=game.Conditions.venom_turns(game,u)
 		var exposed=game.Conditions.exposure(game,u)>0
-		if silenced or frozen or asleep or disoriented or withered or venom>0 or exposed:
+		var disarmed=game.Conditions.disarmed(game,u)
+		if silenced or frozen or asleep or disoriented or withered or venom>0 or exposed or disarmed:
 			var seal=Label3D.new();seal.name="StaffCondition"
 			var marks=PackedStringArray()
 			if silenced:marks.append("SEAL")
@@ -640,10 +641,11 @@ func refresh_pieces(presentation_sight=null,hide_decoy=false):
 			if withered:marks.append("WITHER")
 			if venom>0:marks.append("VENOM %d"%venom)
 			if exposed:marks.append("EXPOSED")
+			if disarmed:marks.append("DISARMED")
 			seal.text=" / ".join(marks)
 			seal.font=InterfaceSkin.display();seal.font_size=28;seal.pixel_size=.0075
 			var tint_art=game.Conditions.WITHER if withered else "Discord" if disoriented else "Sleep" if asleep else "Silence" if silenced else "Freeze"
-			seal.modulate=Color("eba4ec") if venom>0 else Color("f6b877") if exposed else CombatHeal.invocation_tint(tint_art).lightened(.24)
+			seal.modulate=Color("eba4ec") if venom>0 else Color("f6b877") if exposed or disarmed else CombatHeal.invocation_tint(tint_art).lightened(.24)
 			seal.outline_modulate=Color("202835");seal.outline_size=9;seal.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			seal.position=Vector3(0,1.40,0);seal.no_depth_test=true;seal.render_priority=4;visual.add_child(seal)
 		var old_visual=previous.get(u.id)
@@ -2462,6 +2464,9 @@ func update_side(presentation_sight=null):
 				label_in(side,"%s · Exposed · DEF −%d"%[target.name,exposed_defense],15,Color("865020")).name="ExposureForecast"
 			elif f.get("exposes_guard",false):
 				label_in(side,"Damaging hit · −%d DEF after combat"%game.Conditions.EXPOSURE_DEFENSE,15,Color("865020")).name="ExposureForecast"
+			if f.has("disarm_on_hit"):
+				var disarm_text="Damaging hit · Disarm after the exchange" if f.disarm_on_hit else "Target already disarmed" if game.Conditions.disarmed(game,target) else "Target resists disarm"
+				label_in(side,disarm_text,15,GOLD).name="DisarmForecast"
 			if f.has("support"):
 				var text="%s assists · %d damage · %d%% hit"%[f.support.name,f.support.damage,f.support.hit]
 				if f.support.get("venom",false):text+=" · Venom"
@@ -2473,6 +2478,8 @@ func update_side(presentation_sight=null):
 				select_art.name="ChooseCombatArt";select_art.tooltip_text="One strike · %s might · %+d hit · %+d critical. Leave at least 1 HP."%[str(form.might),form.hit,form.crit]
 				if form.get("drive_back",false):
 					select_art.tooltip_text+=" A damaging blow pushes the foe one tile after counters if both fighters stand. Forfeits mounted retreat."
+				if form.get("disarm",false):
+					select_art.tooltip_text+=" A damaging hit disarms a surviving fighter after the exchange, through their next phase. Commanders and spell users keep their weapons."
 				if f.has("drive_landing"):
 					var drive_text="No clear landing · Strike only" if f.drive_landing==game.CombatArts.NO_LANDING else "Damaging blow · Drive foe to the amber tile"
 					label_in(side,drive_text,15,GOLD).name="DriveBackForecast"
@@ -2752,6 +2759,9 @@ func update_side(presentation_sight=null):
 		if exposure>0:
 			conditions.append("Exposed · DEF −%d"%exposure)
 			condition_help.append("Physical defense returns after this unit’s next friendly phase. Restore can clear the effect sooner.")
+		if game.Conditions.disarmed(game,selected):
+			conditions.append("Disarmed")
+			condition_help.append("Physical attacks and counters return after this unit’s next friendly phase. They can move. Restore can clear it sooner.")
 		if game.DeathDoor.downed(selected):
 			conditions.append("Downed · %d %s left"%[selected.bleed_turns,"phase" if selected.bleed_turns==1 else "phases"])
 			condition_help.append("Rescue or heal this ally. Bleeding continues at the end of each player phase; %d remain. Carrying pauses the countdown."%selected.bleed_turns)
@@ -4490,7 +4500,7 @@ func end_turn(resuming=false):
 		var bleeding=game.units.filter(func(unit):return game.DeathDoor.downed(unit)).map(func(unit):return unit.id)
 		var had_downed=game.units.any(func(unit):return game.DeathDoor.downed(unit))
 		var had_expiring_conditions=game.units.any(func(unit):
-			return unit.team=="player" and (game.Conditions.has(game,unit,"asleep") or game.Conditions.exposure(game,unit)>0))
+			return unit.team=="player" and (game.Conditions.has(game,unit,"asleep") or game.Conditions.exposure(game,unit)>0 or game.Conditions.disarmed(game,unit)))
 		var consequences=game.begin_enemy_phase()
 		if not checkpoint_action("local_phase" if game.phase==game.Watch.TEAM else "enemy_phase"):return
 		var losses=[]
@@ -5597,8 +5607,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		director.shot(actor.position,defender.position,"wide",ranged,mounted,.2)
 		if not skip_combat:
 			var exposed_name=events[-1].get("exposed_name","")
-			if not exposed_name.is_empty():
-				caption.show_line("%s · DEF −%d"%[exposed_name,game.Conditions.EXPOSURE_DEFENSE],"finish")
+			var disarmed_name=events[-1].get("disarmed_name","")
+			if not exposed_name.is_empty() or not disarmed_name.is_empty():
+				var outcome="%s · Disarmed"%disarmed_name if not disarmed_name.is_empty() else "%s · DEF −%d"%[exposed_name,game.Conditions.EXPOSURE_DEFENSE]
+				caption.show_line(outcome,"finish")
 				await combat_pause(.65)
 			else:await combat_pause(.18)
 
@@ -6652,6 +6664,8 @@ func show_equipment(unit):
 		if cast_cost>0:label_in(details,"−%d HP per cast"%cast_cost,17,GOLD)
 		if item.get("combat_art","")=="drive_back" and game.trials.flags.combat_arts:
 			label_in(details,"Drive Back · Spend 4 HP to shove a surviving foe one tile on a damaging hit.",17,GOLD)
+		if item.get("combat_art","")=="disarm" and game.trials.flags.disarming_blows:
+			label_in(details,"Disarming Blow · Spend 4 HP to disable a surviving foe’s physical weapon until their phase ends.",17,GOLD)
 		var invocation=game.StaffArts.item_art(game,item.id)
 		if not invocation.is_empty():label_in(details,"Field invocation · "+invocation,17,GOLD)
 		if game.trials.flags.durability:
@@ -9123,6 +9137,8 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		else:await present_combat_displacement(origins,events[0].has("driven_back"))
 	if not events.is_empty() and events[-1].has("exposed_name"):
 		show_notice("%s · DEF −%d"%[events[-1].exposed_name,game.Conditions.EXPOSURE_DEFENSE])
+	if not events.is_empty() and events[-1].has("disarmed_name"):
+		show_notice("%s · Disarmed"%events[-1].disarmed_name)
 
 func map_recovery_label(recipient,cue_text: String,font_size: int) -> Label:
 	var label=Label.new();label.text=cue_text

@@ -1068,7 +1068,7 @@ func casting_cost(item: Dictionary) -> int:
 	return int(item.get("cast_cost",0)) if trials.flags.spell_exertion else 0
 
 func weapon_ready(u: Dictionary,item: Dictionary) -> bool:
-	return not Paper.is_runner(u) and u.hp>casting_cost(item) and not Conditions.muted(self,u) and not Conditions.has(self,u,"asleep") and Wear.usable(self,u)
+	return not Paper.is_runner(u) and u.hp>casting_cost(item) and not Conditions.muted(self,u) and not Conditions.has(self,u,"asleep") and not Conditions.disarmed(self,u) and Wear.usable(self,u)
 
 func long_sight_range(u: Dictionary) -> int:
 	if not Skills.long_sight_ready(self,u):return 0
@@ -1240,6 +1240,7 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if b.team=="enemy" and not Press.part(b) and not discord and not form.has("support") and not form.has("encircle") and Skills.second_wind_ready(self,a):
 		form.second_wind=true
 	if art.get("drive_back",false):form.drive_landing=CombatArts.drive_landing(self,a,b)
+	if art.get("disarm",false):form.disarm_on_hit=Conditions.can_disarm(self,b)
 	return form
 
 func counter_forecast(lead: Dictionary,defender: Dictionary,attack: Dictionary,discord=false) -> Dictionary:
@@ -1348,6 +1349,9 @@ func combat(a: Dictionary,b: Dictionary,use_art=false,use_encircle=false,use_lun
 	if f.get("exposes_guard",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.target==b.id and event.damage>0):
 		b.exposed=true
 		result[-1].exposed_name=b.name
+	if f.get("disarm_on_hit",false) and b.hp>0 and result.any(func(event):return event.actor==a.id and event.target==b.id and event.damage>0):
+		b.disarmed=true
+		result[-1].disarmed_name=b.name
 	a.acted = true
 	if use_lunge:
 		var origins=Lunge.exchange(self,a,b,result)

@@ -43,8 +43,52 @@ func run():
  await check_encircle()
  await check_lunge()
  await check_drive_back()
+ check_disarming_blow()
  print("PASS: five weapon arts, HP and action costs, refusal of lethal payments, post-cost Wrath, ordinary counters, single use and honest forecasts across saved battles")
  quit()
+
+func check_disarming_blow():
+ var draft=Draft.new();draft.load_roads_between_template()
+ var content=draft.compile().content
+ var game=Rules.new(content)
+ assert(Experiments.start(game,"disarming_blow",69517))
+ var lyra=game.at(Vector2i(5,4));var guard=game.at(Vector2i(6,4));var oren=game.at(Vector2i(5,3));var ivo=game.at(Vector2i(4,3))
+ assert(lyra.item=="hookguard_sword" and not game.trials.flags.combat_arts and game.trials.flags.disarming_blows)
+ assert(not game.in_weapon_range(oren,1) and game.can_act(oren))
+ assert(game.StaffArts.name_for(game,ivo)=="Restore" and game.StaffArts.invoke(game,ivo,oren,game.pos(oren)))
+ assert(not game.Conditions.disarmed(game,oren) and game.in_weapon_range(oren,1) and ivo.acted)
+ var start=game.save_data("battle").duplicate(true)
+ var rng=game.rng.state
+ game.trials.flags.disarming_blows=false
+ assert(not game.CombatArts.ready(game,lyra) and game.combat(lyra,guard,true).is_empty() and game.rng.state==rng)
+ game.trials.flags.combat_arts=true
+ assert(game.CombatArts.for_unit(game,lyra).name=="Slip the Guard")
+ game.trials.flags.combat_arts=false;game.trials.flags.disarming_blows=true
+ var boss=guard.duplicate();boss.boss=true
+ var caster=guard.duplicate();caster.weapon="magic";caster.item="gale"
+ assert(not game.forecast(lyra,boss,true).disarm_on_hit and not game.forecast(lyra,caster,true).disarm_on_hit)
+ var forecast=game.forecast(lyra,guard,true)
+ assert(forecast.counter and forecast.disarm_on_hit and forecast.art_cost==4 and forecast.hit_count==1)
+ assert(game.save_data("battle")==start and game.rng.state==rng)
+ var sword=game.item_for(lyra);var remaining=game.Wear.remaining(game,lyra,sword)
+ var events=game.combat(lyra,guard,true)
+ assert(events[0].combat_art=="Disarming Blow" and events[0].damage>0 and events.any(func(event):return event.actor==guard.id))
+ assert(events[-1].disarmed_name==guard.name and game.Conditions.disarmed(game,guard) and game.Wear.remaining(game,lyra,sword)==remaining-1)
+ assert(not game.can_attack(guard,lyra) and not game.forecast(lyra,guard).counter)
+ var restored=Rules.new(content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ var loaded_guard=restored.at(Vector2i(6,4));var loaded_lyra=restored.at(Vector2i(5,4))
+ assert(restored.Conditions.disarmed(restored,loaded_guard))
+ restored.begin_enemy_phase()
+ assert(restored.can_act(loaded_guard) and not restored.can_attack(loaded_guard,loaded_lyra))
+ restored.next_player_turn()
+ assert(not loaded_guard.has("disarmed") and restored.can_attack(loaded_guard,loaded_lyra))
+ assert(game.restore_save(start)=="battle")
+ lyra=game.at(Vector2i(5,4));guard=game.at(Vector2i(6,4))
+ guard.hp=1
+ var knockout=game.combat(lyra,guard,true)
+ assert(knockout[0].hit and guard.hp==0 and not guard.has("disarmed"))
+ print("PASS: the independent Disarming blows switch pays one strike, keeps the current counter, saves the following weapon restriction, and supports Restore and phase expiry")
 
 func check_commander():
  var game=Rules.new()

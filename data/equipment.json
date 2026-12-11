@@ -583,6 +583,7 @@
     "unlock": 5,
     "heal": 0,
     "reverses_triangle": true,
+    "combat_art": "disarm",
     "description": "Its hooked guard catches a lance. Reverses the weapon triangle against lances and axes. Two reversal weapons cancel out."
   },
   {
