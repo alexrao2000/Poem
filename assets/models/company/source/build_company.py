@@ -559,6 +559,52 @@ def arden_beard(art, skull, fixed):
                  .0038,.0032,"Hair",fixed,.88+.025*index)
 
 
+def dax_harbor_beard(art, skull, fixed):
+    """Fit a short, square beard and a full moustache to the painted face."""
+    def beard_point(progress, angle, lift=0.0):
+        cheek = smooth(.45, 1.68, abs(angle))
+        high = .048 + .086*cheek + .0026*math.sin(angle*22)
+        z = lerp(.008+.031*cheek, high, progress)
+        bulk = .023*(math.sin(math.pi*progress)**.62)*(1-.64*cheek)
+        tuft = math.sin(angle*43+progress*8)*.0020
+        point = skull(z, angle, .0029+bulk+tuft+lift)
+        point.z -= .021*(1-progress)*(1-cheek)
+        point.y -= .015*(1-progress)*(1-cheek)
+        return point
+
+    rows = []
+    for index in range(21):
+        t = index/20
+        row = []
+        for segment in range(67):
+            u = segment/66
+            angle=lerp(-1.91, 1.91, u)
+            point=beard_point(t,angle)
+            tone=.74+.20*math.sin(angle*17-t*4)**2+.05*math.cos(angle*53+t*7)
+            row.append((point,fixed(point),(u,t),tone))
+        rows.append(row)
+    art.rings(rows,"Hair",False)
+    for index in range(27):
+        angle=lerp(-1.79,1.79,index/26)
+        for t in [.24,.57]:
+            curl=[]
+            for step in range(9):
+                u=step/8
+                arc=angle+.049*math.sin(u*TAU+index*.4)
+                curl.append(beard_point(t+.29*u,arc,.0031))
+            lock(art,curl,.0032,.0020,"Hair",fixed,.80+.15*math.sin(index*2.41)**2,density=1)
+
+    for side in (-1,1):
+        for index in range(6):
+            offset=.0022*index + .0012*math.sin(index*2.21+side*.73)
+            path=[skull(.076+offset,side*.07,.0075),
+                  skull(.079+offset,side*.23,.0110),
+                  skull(.073+offset,side*.47,.0108),
+                  skull(.058+offset,side*.67,.0092),
+                  skull(.052+offset,side*.85,.0070)]
+            lock(art,path,.0033,.0022,"Hair",fixed,.80+.11*math.cos(index*1.31+side)**2)
+
+
 def plate_dimensions(outline,z):
     for lower,upper in zip(outline,outline[1:]):
         if z<=upper[0]+.0001:
@@ -1518,6 +1564,90 @@ def mara_captains_coat(art, neck, chest, depth, waist, spine, collar_weight):
             lock(art,ring,.004,.003,"Thread",spine,density=1)
             lock(art,[button+Vector((-.007,-.009,-.004)),button+Vector((.008,-.009,.006))],
                  .0036,.003,"Thread",spine)
+
+def dax_quay_clothes(art, neck, chest, depth, waist, spine):
+    """Fit Dax’s work coat, broad weather scarf, cargo strap and hemp line."""
+    corsair_officer_coat(art, neck, chest, depth, waist, spine, "mara_river")
+    scarf = []
+    for index in range(22):
+        t = index / 21
+        row = []
+        for column in range(48):
+            u = column / 48
+            angle = TAU*u
+            front = max(0.0, math.cos(angle+.14))
+            sweep = (.005 + .011*front)*math.sin(t*18.1+angle*2.81)
+            width = lerp(chest*.62, chest*1.14, t)
+            roundness = lerp(.131, depth*(1.31+.22*front), t)
+            z = neck.z-.047-t*(.057+.123*front**2)+sweep+.022*math.sin(angle)*t
+            point = Vector((width*math.sin(angle)+.014*t*front,
+                            .016-(roundness+sweep)*math.cos(angle),z))
+            tone=.91+.10*math.sin(t*18.1+angle*2.81)+.056*math.cos(angle*5.3+t*4)
+            row.append((point,spine(point),(u,t),tone))
+        scarf.append(row)
+    art.rings(scarf,lambda i,j:"ScarfStripe" if i in (2,18,20) else "Mantle",reverse=True)
+
+    linen=[]
+    for index in range(14):
+        t=index/13
+        row=[]
+        for column in range(11):
+            u=column/10
+            x=lerp(.051,.026,t)*(2*u-1)
+            z=lerp(neck.z-.022,waist+.007,t)
+            y=lerp(-.083,-depth*.94,t)-.012*math.sin(u*math.pi)
+            point=Vector((x,y,z))
+            row.append((point,spine(point),(u,t),.95+.12*math.sin(u*11+t*3.7)))
+        linen.append(row)
+    art.rings(linen,lambda i,j:"Trim" if j in (0,9) else "Linen",False,True)
+
+    harness=[]
+    for index in range(27):
+        t=index/26
+        row=[]
+        for column in range(9):
+            u=column/8
+            z=lerp(neck.z-.061,waist-.037,t)-.019*(u-.5)
+            x=lerp(-chest*.65,chest*.49,t)+.057*(u-.5)
+            front=depth*(.96+.65*math.sin(math.pi*t)**.73)
+            point=Vector((x,.013-front-.006*math.cos((u-.5)*math.pi),z))
+            row.append((point,spine(point),(u,t),.93+.12*math.cos(u*6+t*2.4)))
+        harness.append(row)
+    art.rings(harness,lambda i,j:"SurveySeam" if j in (0,7) else "Leather",False,True)
+    for ring in [7,17]:
+        buckle=harness[ring][4][0]+Vector((0,-.012,0))
+        corners=[buckle+Vector((x,0,z)) for x,z in [(-.027,.015),(.014,.035),(.030,-.013),(-.011,-.031)]]
+        lock(art,[*corners,corners[0]],.005,.0042,"Thread",spine,density=4)
+        lock(art,[buckle+Vector((-.022,-.004,-.012)),buckle+Vector((.024,-.004,.012))],
+             .0037,.0032,"Thread",spine,density=7)
+
+    rope = [
+        Vector((-chest*.76,.096,neck.z-.088)),
+        Vector((-chest*.91,.010,neck.z-.077)),
+        Vector((-chest*.97,-.101,neck.z-.118)),
+        Vector((-chest*.91,-depth*1.18,neck.z-.222)),
+        Vector((-chest*.76,-depth*1.05,waist-.026)),
+        Vector((-chest*.68,-depth*.95,waist-.061)),
+    ]
+    for offset in [0,.024]:
+        run = curve([p+Vector((offset,offset*.13,0)) for p in rope],9)
+        lock(art,run,.0107,.0100,"Linen",spine,brightness=.91,density=1)
+        for strand in range(2):
+            ridge=[]
+            for index,p in enumerate(run):
+                previous=max(0,index-1)
+                next_index=min(len(run)-1,index+1)
+                tangent=(run[next_index]-run[previous]).normalized()
+                around=tangent.cross(Vector((1,0,0))).normalized()
+                turn=index*.95+strand*math.pi
+                ridge.append(p+(around*math.cos(turn)+tangent.cross(around)*math.sin(turn))*.0088)
+            lock(art,ridge,.0021,.0019,"SurveySeam",spine,.99,density=1)
+    knot=rope[3]+Vector((.013,-.012,.019))
+    for index in range(3):
+        loop=[knot+Vector((.018*math.cos(a)+index*.007,-.006*math.sin(a),.023*math.sin(a)))
+              for a in (TAU*j/16 for j in range(17))]
+        lock(art,loop,.0044,.004,"Linen",spine,density=1)
+
 
 def nell_courier_coat(art, neck, chest, depth, waist, spine, collar_weight, torso):
     """Fit the raised collar, folded blue scarf and courier harness from Nell's portrait."""
@@ -2666,6 +2796,7 @@ def make_outfit(bone,entry,gender):
     if job not in {"Warden","Arcanist","Rider"}:
         short={"Ranger":.126,"Corsair":.10,"Knight":.14,"Vanguard":.195,"Duelist":.22}[job]
         if identity=="mara_river":short=.219
+        if identity=="dax_quay":short=.163
         if identity=="nell_courier":short=.183
         for side in (-1,1):
             rows=[]
@@ -2681,7 +2812,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","dax_quay"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -2711,6 +2842,7 @@ def make_outfit(bone,entry,gender):
         exposed=job=="Corsair"
         def sleeve_material(i,j):
             if identity=="bram_riding":return "Leather" if i>=8 else "Linen"
+            if identity=="dax_quay":return "Leather" if i>=8 else "Trim" if i==7 else "Cloth"
             if identity=="sera_road":return "Trim" if i>=7 else "Quilt"
             if identity=="tarin_observatory":return "Trim" if i>=8 else "Linen"
             if identity=="recruit_arden":return "Leather" if i>=8 else "Quilt"
@@ -2838,6 +2970,8 @@ def make_outfit(bone,entry,gender):
         ivo_infirmary_clothes(art,neck,waist,chest,torso,spine,collar_weight)
     elif identity=="esme_abbey":
         esme_abbey_clothes(art,neck,waist,chest,torso,spine,collar_weight)
+    elif identity=="dax_quay":
+        dax_quay_clothes(art,neck,chest,depth,waist,spine)
     elif identity=="mara_river":
         mara_captains_coat(art,neck,chest,depth,waist,spine,collar_weight)
     elif identity=="nell_courier":
@@ -2922,10 +3056,14 @@ def make_head(bone,entry,gender):
     ivo=entry["id"]=="ivo"
     nell=entry["id"]=="nell"
     esme=entry["id"]=="esme"
+    dax=entry["id"]=="dax"
     if esme:hair_style="short"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
           (.187,.079,.064,.019),(.213,.056,.048,.020),(.235,.025,.027,.019),(.243,.003,.004,.018)]
+    if dax:
+        head=head[:7]+[(.187,.084,.071,.019),(.212,.067,.056,.021),
+                         (.231,.044,.040,.022),(.240,.022,.024,.021),(.243,.003,.004,.019)]
     fixed=lambda p:weights("Head","Head")
     def skull(z,a,extra=0):
         for lo,hi in zip(head,head[1:]):
@@ -3153,7 +3291,8 @@ def make_head(bone,entry,gender):
                     strand.append(skull(min(height,.242),angle,(.015+.007*math.sin(t*math.pi))*strand_scale))
                 lock(art,strand,.0086*strand_scale,.009*strand_scale,"Hair",fixed,.77+.084*((index+tier*2)%5))
     beard=entry.get("beard_style","")
-    if beard in {"moustache","goatee","muttonchops"}:
+    if dax:dax_harbor_beard(art,skull,fixed)
+    elif beard in {"moustache","goatee","muttonchops"}:
         for side in (-1,1):
             for index in range(4):
                 shift=.003*index
@@ -3418,6 +3557,12 @@ def generate(entry):
                        "SurveySeam":"72609a","Thread":"c4a25e","Leather":"9c7856","Pants":"645675","Boot":"6a5250"}
         habit=make_outfit(bone,{**entry,"id":"esme_abbey"},gender)
         fittings.append(habit.object("EsmeAbbeyClothes",armature,abbey_palette,image))
+    if identity=="dax":
+        quay_palette={**palette,"Cloth":"a57a39","Trim":"98713b","Mantle":"344867","ScarfStripe":"3f5474",
+                      "Linen":"ded0ad","Leather":"76553d","SurveySeam":"9b805b","Thread":"c9a36b",
+                      "Pants":"534c43","Boot":"574034"}
+        coat=make_outfit(bone,{**entry,"id":"dax_quay"},gender)
+        fittings.append(coat.object("DaxQuayClothes",armature,quay_palette,image))
     if identity=="nell":
         courier_palette={**palette,"Cloth":"4e4440","Quilt":"665246","Trim":"483e3c","Pants":"433d37",
                          "Mantle":"3e5c84","ScarfStripe":"2d4567","SurveySeam":"9b795c",

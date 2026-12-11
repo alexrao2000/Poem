@@ -137,7 +137,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
    assert("Lavender" in materials and "HerbStem" in materials and "Mantle" in materials and "Thread" in materials)
    assert(not rig.get_node("WardenStoleAnchor").visible)
    assert(rig.get_node("WeaponHand/Staff").equipped==unit.item)
- if id=="mara":
+ if id in ["mara","dax"]:
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")
   var materials=range(costume.mesh.get_surface_count()).map(func(slot):return costume.mesh.surface_get_material(slot).resource_name.get_slice(".",0))

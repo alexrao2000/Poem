@@ -29,6 +29,7 @@ const BASE_OUTFITS={
  "oren":["Knight","OrenBridgeArmor"],
  "ivo":["Warden","IvoInfirmaryClothes"],
  "mara":["Corsair","MaraRiverCoat"],
+ "dax":["Corsair","DaxQuayClothes"],
  "tarin":["Arcanist","TarinObservatoryCoat"],
  "nell":["Duelist","NellCourierCoat"],
  "esme":["Warden","EsmeAbbeyClothes"],
