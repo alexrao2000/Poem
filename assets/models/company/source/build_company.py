@@ -2852,6 +2852,46 @@ def lined_hood(art,point,pose,chapel=False,peak=.013):
             lock(art,[hood(.093,a-.055*side,.004),hood(.104,a,.005),hood(.153,a+.058*side,.004)],
                  .0020,.0012,"Thread",pose,.96)
 
+def gallery_ranger_hood(art, point, pose):
+    """Shape the windward brim and flare the hood across the nape."""
+    # Height, half-span, depth, center and start of the front opening.
+    sections=[
+        (-.126,.163,.105,.053,1.56),(-.099,.155,.126,.044,1.43),
+        (-.053,.139,.144,.030,1.28),(-.001,.120,.149,.024,1.16),
+        (.051,.126,.155,.018,1.00),(.102,.134,.159,.016,.90),
+        (.152,.133,.157,.016,.76),(.202,.122,.153,.018,.57),
+        (.244,.106,.148,.017,.32),(.271,.084,.131,.016,.14),
+        (.289,.052,.103,.017,.034),(.302,.025,.062,.014,0.0),
+        (.311,.003,.007,.017,0.0),
+    ]
+    cloth=[]
+    samples=(len(sections)-1)*3
+    for index in range(samples+1):
+        row=min(index//3,len(sections)-2)
+        fraction=index/3-row
+        z,width,depth,center,opening=(lerp(a,b,fraction) for a,b in zip(sections[row],sections[row+1]))
+        band=[]
+        for column in range(61):
+            u=column/60
+            a=lerp(opening,TAU-opening,u)
+            front=min(u,1-u)
+            taper=1-smooth(.248,.311,z)
+            ridge=math.sin(a*7.3+z*27)
+            fold=.007*ridge*taper*(.66+.34*math.cos(z*11))
+            brim=.016*(1-smooth(0,.084,front))*taper
+            p=point((width+fold)*math.sin(a),center-(depth+fold)*math.cos(a)-brim,
+                    z+.007*ridge*taper)
+            band.append((p,pose(p),(u,index/samples),.97+.15*ridge+.045*math.cos(z*43+a*17)))
+        cloth.append(band)
+    art.rings(cloth,lambda i,j:"Thread" if j in (1,58) and i>3 else
+              "SurveySeam" if j in (0,2,57,59) else "Hood",False)
+    for column,sign in ((3,1),(57,-1)):
+        for row in range(8,31,3):
+            marks=[cloth[row][column][0],cloth[row+1][column+2*sign][0],
+                   cloth[row+2][column+3*sign][0]]
+            stitches=[p+Vector((.003*sign,-.002,0)) for p in marks]
+            lock(art,stitches,.0019,.0015,"Thread",pose)
+
 def field_caster_hood(art,point,pose,veil):
     # The reader's padded facing turns out over the brow and cheek. Broad
     # folds rise from the shoulder and flatten as they reach the crown.
@@ -5293,6 +5333,110 @@ def gallery_ranger_scarf(art, neck, depth):
     art.rings(wrap,lambda i,j:"Trim" if i in (2,7,13) else "ScarfStripe")
 
 
+def gallery_ranger_harness(art, neck, chest, waist, torso, spine):
+    """Fit a split leather shoulder guard and a brass-fastened quiver strap."""
+    def strap(t, u, relief=0.0):
+        x = chest * lerp(.78, -.68, t) + .058*u
+        z = lerp(neck.z-.099, waist-.019, t) - .030*u
+        y = bodice_front_y(torso, x, z, neck.y-.070)
+        return Vector((x, y-.024-.007*math.cos(math.pi*u)-relief, z))
+
+    belt = []
+    for row in range(27):
+        t = row/26
+        section = []
+        for column in range(11):
+            u = column/10-.5
+            point = strap(t, u)
+            tone = .93+.10*math.cos(u*13+t*25)
+            section.append((point,spine(point),(u+.5,t),tone))
+        belt.append(section)
+    art.rings(belt,lambda i,j:"HarnessEdge" if j in (0,9) else "HarnessLeather",False,True)
+    for direction in (-1,1):
+        for row in range(4,25,2):
+            t=row/26
+            stitch=[strap(s,direction*.38,.003) for s in (t,t+.024)]
+            lock(art,stitch,.0016,.0017,"Thread",spine,density=1)
+
+    clasp=strap(.25,0,.013)
+    rings=[]
+    for radius,lift in ((.002,.009),(.019,.010),(.023,.015),(.030,.010),(.032,.002)):
+        ring=[]
+        for column in range(32):
+            a=TAU*column/32
+            point=clasp+Vector((radius*math.sin(a),-lift,radius*math.cos(a)))
+            ring.append((point,spine(point),(column/32,radius/.032),.91+.15*math.cos(a*8)))
+        rings.append(ring)
+    art.rings(rings,lambda i,j:"HarnessEdge" if i==0 else "BurnishedBrass",reverse=True)
+    for angle in (0,TAU/3,2*TAU/3):
+        inset=clasp+Vector((0,-.013,0))
+        tips=[inset+Vector((math.sin(a)*r,0,math.cos(a)*r))
+              for a,r in ((angle-.46,.014),(angle,.006),(angle+.46,.014))]
+        lock(art,tips,.0018,.0013,"Thread",spine)
+
+    def guard(t, a):
+        ripple=.004*math.cos(t*14+a*9)
+        x=(lerp(.096,chest*1.40,t)+ripple)*math.sin(a)
+        y=.025-(.073+.085*t+ripple)*math.cos(a)
+        z=neck.z-.030-(.149+.025*abs(math.sin(a)))*t
+        return Vector((x,y,z))
+
+    def guard_skin(point):
+        hold=.56*smooth(chest*.73,chest*1.36,abs(point.x))
+        pose={joint:value*(1-hold) for joint,value in spine(point).items()}
+        pose["upperarm_l" if point.x>0 else "upperarm_r"]=hold
+        return pose
+
+    for start,end in ((.50,2.48),(3.76,5.80)):
+        shoulder=[]
+        for index in range(19):
+            t=index/18
+            side=[]
+            for column in range(29):
+                u=column/28
+                a=lerp(start,end,u)
+                point=guard(t,a)
+                side.append((point,guard_skin(point),(u,t),.93+.16*math.cos(a*7+t*11)))
+            shoulder.append(side)
+        art.rings(shoulder,lambda i,j:"HarnessEdge" if i in (10,15) else
+                  "BurnishedBrass" if i==17 else "HarnessLeather",False,True)
+
+    def quiver_skin(_point):
+        return weights("spine_03","spine_03")
+
+    # Keep the arrow bundle above the shoulder, with its leather case tucked
+    # close to the back and angled away from the hood.
+    origin=Vector((-.150,.150,neck.z-.103))
+    upright=Vector((-.38,.08,1)).normalized()
+    across=Vector((upright.z,0,-upright.x)).normalized()
+    back=upright.cross(across)
+    case=[]
+    profile=[(-.289,.016,.012),(-.276,.039,.031),(-.250,.040,.032),
+             (.107,.049,.039),(.123,.056,.046),(.140,.056,.046),(.144,.044,.034),(.104,.041,.031)]
+    for distance,width,depth in profile:
+        ring=[]
+        for column in range(28):
+            a=TAU*column/28
+            point=origin+upright*distance+across*(width*math.cos(a))+back*(depth*math.sin(a))
+            ring.append((point,quiver_skin(point),(column/28,distance),.94+.12*math.cos(a*5)))
+        case.append(ring)
+    art.rings(case,lambda i,j:"BurnishedBrass" if i in (1,4) else
+              "HarnessEdge" if i in (5,6) else "HarnessLeather")
+
+    for x,y,length in ((-.020,-.011,.224),(.020,-.009,.245),(.006,.021,.266),(-.021,.017,.250)):
+        base=origin+across*x+back*y
+        shaft=lambda distance:base+upright*distance+across*(x*distance*.95)
+        lock(art,[shaft(.10),shaft(length)],.0038,.0038,"HarnessEdge",quiver_skin,density=2)
+        for a in (0,TAU/3,2*TAU/3):
+            vein=across*math.cos(a)+back*math.sin(a)
+            feather=[]
+            for t,width in ((0,.002),(.27,.014),(.67,.016),(1,.003)):
+                point=shaft(lerp(length-.070,length-.011,t))
+                feather.append([(point+vein*offset,quiver_skin(point),(t,offset),.84+.15*t)
+                                for offset in (.001,width)])
+            art.rings(feather,"Feather",False)
+
+
 def esme_abbey_clothes(art, neck, waist, chest, torso, spine, collar_weight):
     """Drape Esme's ivory veil and woven stole around her abbey bell."""
     def front(x, z, relief=.012):
@@ -6080,6 +6224,7 @@ def make_outfit(bone,entry,gender):
         imperial_warden_vestments(art,neck,chest,waist,torso,spine,collar_weight)
     elif identity=="imperial_ranger":
         gallery_ranger_scarf(art,neck,depth)
+        gallery_ranger_harness(art,neck,chest,waist,torso,spine)
     elif identity=="vela_lamp":
         vela_lightkeeper_clothes(art,neck,chest,depth,waist,spine)
     elif identity=="hale_furnace":
@@ -6585,7 +6730,7 @@ def make_head(bone,entry,gender):
     if entry["id"] in {"cale","ash","sen","vael"}:
         lined_hood(art,point,hair_pose,entry["id"]!="cale")
     elif entry["id"]=="imperial_ranger":
-        lined_hood(art,point,hair_pose,False,.026)
+        gallery_ranger_hood(art,point,hair_pose)
     elif entry["id"]=="the_binder":
         lined_hood(art,point,hair_pose,True,.047)
         for index in range(-3,4):
@@ -6706,8 +6851,9 @@ def generate(entry):
         "Mantle":"633e58","Trim":"553549","ScarfStripe":"805c6b","BurnishedBrass":"ac8258"})
     if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f",
         "Trim":"713c43","ScarfStripe":"9a6f65","Linen":"e7ddc8","LinenSeam":"c1b39d","BurnishedBrass":"ac8159"})
-    if identity=="imperial_ranger":palette.update({"Hood":"645b40","SurveySeam":"887853","Mask":"7c3d3c",
-        "ScarfStripe":"793e40","Trim":"633536","Thread":"c09e64"})
+    if identity=="imperial_ranger":palette.update({"Hood":"777052","SurveySeam":"91825d","Mask":"7c3d3c",
+        "ScarfStripe":"793e40","Trim":"633536","Thread":"c09e64","HarnessLeather":"866143",
+        "HarnessEdge":"52392a","BurnishedBrass":"b58b5a","Feather":"d6c8aa"})
     if identity=="orr":palette.update({"Faceplate":"636974","Plume":"692837"})
     if identity=="vale":palette.update({"Hair":"332b2a","Faceplate":"3f3e48","SurveySeam":"6c6974"})
     if identity=="kest":palette.update({"Faceplate":"484750","Plume":"e2d4b9","KestBrass":"c49a62"})
