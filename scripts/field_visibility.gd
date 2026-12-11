@@ -567,7 +567,9 @@ static func shade_tile(surface: SurfaceTool,tile: Vector2i,visible: Dictionary,h
  return ink.a
 
 static func uses_fog_rim(level: Dictionary) -> bool:
- return level.get("field_setting","standard") in ["","standard"] and level.get("environment","village") in ["forest","harbor","mountain","river","road","village"]
+ var setting=level.get("field_setting","standard")
+ if setting=="canal":return true
+ return setting in ["","standard"] and level.get("environment","village") in ["forest","harbor","mountain","river","road","village"]
 
 static func draw_fog_rim(parent: Node3D,edge_sight: Image):
  # Four strips follow the outside edge. The mask extends each edge tile's
