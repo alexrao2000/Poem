@@ -493,7 +493,10 @@ func landscape(parent,game):
   quay_signal=Vector3(goal.x+.32,MapSurface.height_at(game,goal),goal.y+.19)
   quay_water=HarborSignal.twilight_water(quay_signal,HarborSignal.MAP_SCALE)
  var outer_paint=ground_material(0) if theme=="abbey" else ground_paint
- if field_setting=="print_room":outer_paint=Fortification.wall_paint(Color("67675e"))
+ if field_setting=="print_room":
+  outer_paint=Fortification.wall_paint(Color("59594f")).duplicate()
+  outer_paint.set_shader_parameter("apron_center",center)
+  outer_paint.set_shader_parameter("apron_half_extent",Vector2(board)*.5+Vector2(1.0,1.4))
  if theme=="observatory" and field_setting!="print_room":
   StarfallTerrain.build_map(self,parent,Vector3(center.x,-.15,center.y),board)
  else:

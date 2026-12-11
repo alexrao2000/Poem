@@ -97,6 +97,8 @@ static func press(scenery,parent,point: Vector3,size: float):
 
 static func archive_map(scenery,parent,game):
  var board=game.board_size()
+ archive_rear_gallery(scenery,parent,board)
+ archive_spillway(scenery,parent,game)
  var foundation=Fortification.wall_paint(Color("716e62"))
  scenery.block(parent,Vector3((board.x-1)*.5,.09,-2.24),Vector3(board.x+1,.46,.43),foundation).name="ArchiveOuterFoundation"
  scenery.block(parent,Vector3(board.x+.95,.08,(board.y-1)*.5),Vector3(.38,.43,board.y+.76),foundation)
@@ -138,6 +140,65 @@ static func archive_map(scenery,parent,game):
    lamp.visible=seen.has(tile)
    lamps[tile]=lamp
  parent.set_meta("archive_lamps",lamps)
+
+static func archive_rear_gallery(scenery,parent,board: Vector2i):
+ var gallery=Node3D.new();gallery.name="ArchiveRearGallery";parent.add_child(gallery)
+ gallery.position.z=-2.94
+ var stone=Fortification.wall_paint(Color("79786e"))
+ var damp=Fortification.wall_paint(Color("575c53"))
+ var trim=Fortification.wall_paint(Color("827c6d"))
+ var count=maxi(1,roundi(board.x/5.4))
+ var pitch=float(board.x)/count
+ var radius=minf(1.82,pitch*.34)
+ var spring=1.53
+ var roof=spring+radius+.29
+ var middle=(board.x-1)*.5
+ scenery.block(gallery,Vector3(middle,roof*.49,-.70),Vector3(board.x+.38,roof*.98,.22),damp).name="ArchiveFarWall"
+ scenery.block(gallery,Vector3(middle,.03,-.28),Vector3(board.x+.38,.27,1.39),stone)
+ scenery.block(gallery,Vector3(middle,roof+.10,-.23),Vector3(board.x+.47,.25,1.52),trim).name="ArchiveGalleryCoping"
+ for index in count+1:
+  var x=-.50+index*pitch
+  scenery.block(gallery,Vector3(x,spring*.44,0),Vector3(.70,spring,.73),stone)
+  scenery.block(gallery,Vector3(x,spring-.16,.03),Vector3(.84,.21,.84),trim)
+ for index in count:
+  var x=-.50+(index+.5)*pitch
+  var opening=scenery.arch_span(gallery,Vector3(x,spring,0),radius,.29,.66)
+  opening.material_override=stone
+  for side in [-1,1]:
+   scenery.block(gallery,Vector3(x+side*(radius+.155),spring*.48,.0),Vector3(.31,spring,.66),stone)
+
+static func archive_spillway(scenery,parent,game):
+ var board=game.board_size()
+ var spill=Node3D.new();spill.name="ArchiveSpillway";parent.add_child(spill)
+ var water=scenery.water_material("archive")
+ var stone=Fortification.wall_paint(Color("686960"))
+ var cap=Fortification.wall_paint(Color("8c8775"))
+ var reach=3.5
+ var waterline=scenery.MAP_WATER_LEVEL
+ var rear=-2.70
+ var front=board.y-.5
+ var outer_west=-.5-reach
+ var outer_south=front+reach
+ var outer_east=board.x+.30
+ var mid_x=(outer_west+outer_east)*.5
+ var inlet=Vector2(reach,front-rear)
+ var outlet=Vector2(outer_east-outer_west,reach)
+ scenery.mesh(spill,scenery.plane_shape(inlet),Vector3(outer_west+reach*.5,waterline,(rear+front)*.5),Vector3.ONE,water).name="ArchiveWestWater"
+ scenery.mesh(spill,scenery.plane_shape(outlet),Vector3(mid_x,waterline,(front+outer_south)*.5),Vector3.ONE,water).name="ArchiveSouthWater"
+ scenery.block(spill,Vector3(outer_west,.03,(rear+outer_south)*.5),Vector3(.36,.36,outer_south-rear),stone).name="ArchiveWestRetainingWall"
+ scenery.block(spill,Vector3(mid_x,.03,outer_south),Vector3(outlet.x,.36,.36),stone).name="ArchiveSouthRetainingWall"
+ for south in [false,true]:
+  var span=board.x if south else board.y
+  var step=Vector3(1,0,0) if south else Vector3(0,0,1)
+  var edge=Vector3(0,.035,board.y-.39) if south else Vector3(-.61,.035,0)
+  var bounds=Vector3(.98,.23,.22) if south else Vector3(.22,.23,.98)
+  for index in span:
+   var tile=Vector2i(index,board.y-1) if south else Vector2i(0,index)
+   # Open channels carry straight through the wall to the outside water.
+   if game.terrain(tile) in ["~","="]:continue
+   var point=edge+step*index
+   scenery.block(spill,point,bounds,stone).name="ArchiveBank"
+   scenery.block(spill,point+Vector3.UP*.131,Vector3(bounds.x,.08,bounds.z),cap)
 
 static func readers_stair(scenery,parent,at: Vector3):
  var stair=Node3D.new();stair.name="ReadersStair";parent.add_child(stair)

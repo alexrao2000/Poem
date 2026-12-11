@@ -60,6 +60,7 @@ func run():
   assert(absent.any(mentions_witness) and not absent.any(func(line):return line.speaker==speaker))
  verify_delivery_book(built,scenery)
  verify_gallery_crossing(built.content,scenery)
+ verify_archive_exterior(built.content,scenery)
  await verify_archive_roll(copy)
  await verify_measures(copy,scenery)
  print("PASS: both authored rooms keep their backdrop paintings and separate floors, the archive has four inward-facing side bays, and cutoffs, saved decisions and survivor scenes resolve")
@@ -97,6 +98,37 @@ func verify_print_case_meshes():
   assert(raw[Mesh.ARRAY_INDEX]==baked[Mesh.ARRAY_INDEX] and raw[Mesh.ARRAY_TEX_UV]==baked[Mesh.ARRAY_TEX_UV])
  for stage in [original_scene,placed_scene,duplicate_scene]:stage.free()
  print("PASS: eight shared cabinet meshes preserve paint, placement, index order, positions, normals, tangents and UVs")
+
+func verify_archive_exterior(content,scenery):
+ var game=Rules.new(content);game.chapter=24;game.start_battle()
+ var before=game.save_data("battle").duplicate(true)
+ var board=game.board_size()
+ var world=Node3D.new();root.add_child(world)
+ scenery.landscape(world,game)
+ var aprons=world.get_children().filter(func(node):
+  if not node is MeshInstance3D or not node.material_override is ShaderMaterial:return false
+  var extent=node.material_override.get_shader_parameter("apron_half_extent")
+  return extent is Vector2 and extent!=Vector2.ZERO)
+ assert(aprons.size()==1 and aprons[0].material_override.get_shader_parameter("apron_center")==Vector2(board)*.5)
+ var gallery=world.get_node("ArchiveRearGallery")
+ assert(gallery.find_children("MasonryArch*","MeshInstance3D",false,false).size()==roundi(board.x/5.4))
+ assert(gallery.position.z<-2.5)
+ var spill=world.get_node("ArchiveSpillway")
+ var west=spill.get_node("ArchiveWestWater");var south=spill.get_node("ArchiveSouthWater")
+ assert(west.material_override==south.material_override)
+ assert(is_equal_approx(west.position.x+west.mesh.size.x*.5,-.5))
+ assert(is_equal_approx(west.position.z+west.mesh.size.y*.5,board.y-.5))
+ assert(is_equal_approx(south.position.z-south.mesh.size.y*.5,board.y-.5))
+ assert(west.position.y==south.position.y and is_equal_approx(west.position.y,Scenery.MAP_WATER_LEVEL))
+ var west_bank={};var south_bank={}
+ for bank in spill.find_children("ArchiveBank*","MeshInstance3D",false,false):
+  if bank.position.z>board.y-1:south_bank[roundi(bank.position.x)]=true
+  else:west_bank[roundi(bank.position.z)]=true
+ for index in board.y:assert(west_bank.has(index)==(game.terrain(Vector2i(0,index)) not in ["~","="]))
+ for index in board.x:assert(south_bank.has(index)==(game.terrain(Vector2i(index,board.y-1)) not in ["~","="]))
+ assert(game.save_data("battle")==before)
+ world.free()
+ print("PASS: the rear gallery stays beyond the battle, the spillway joins the existing waterline, and every edge channel stays open without changing the save")
 
 func verify_gallery_crossing(content,scenery):
  var game=Rules.new(content)
