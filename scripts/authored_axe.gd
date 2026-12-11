@@ -8,6 +8,14 @@ const PREPARATIONS={
    ["upperarm_r",Vector3.RIGHT,.25,Vector3.FORWARD,-.22],
   ],
  },
+ "hale":{
+  "clip":"HaleBracesTheHammer","duration":.47,"rising":Vector2(.11,.47),"release":.65,
+  "accents":[
+   ["spine_02",Vector3.UP,.05,Vector3.RIGHT,.24],
+   ["upperarm_r",Vector3.RIGHT,.09,Vector3.FORWARD,-.32],
+   ["lowerarm_r",Vector3.RIGHT,.21,Vector3.UP,-.14],
+  ],
+ },
  "mara":{
   "clip":"MaraRaisesTheAxe","duration":.40,"rising":Vector2(.04,.32),"release":.50,
   "accents":[

@@ -8,7 +8,7 @@ func run():
  var world=Node3D.new();root.add_child(world)
  var rules=load("res://scripts/rules.gd").new()
  var models=Models.new(study_ids)
- var people={"dax":["DaxDrawsTheAxe",.43],"mara":["MaraRaisesTheAxe",.40]}
+ var people={"dax":["DaxDrawsTheAxe",.43],"mara":["MaraRaisesTheAxe",.40],"hale":["HaleBracesTheHammer",.47]}
  for id in people:
   var unit=rules.roster.filter(func(person):return person.id==id)[0].duplicate(true)
   unit.team="player"
