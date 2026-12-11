@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-10
 
+- **Follow Glass Harbor’s coast past the piers** joins the last playable water tiles to two curved headlands with shingle, rocks and broken surf. [Compare the same harbor](build/review/harbor-coast/same-glass-harbor.jpg), [see it in fog](build/review/harbor-coast/coast-in-fog.png), or [check the compact layout](build/review/harbor-coast/coast-compact.png). The [clear harbor](build/review/harbor-coast/glass-harbor.txt) and [harbor in fog](build/review/harbor-coast/glass-harbor-in-fog.txt) are both portable saves. Verified the water seams, pier and bridge rules, signal lamps, ferry back at Lantern Quay, and both local packages.
+
 - **Follow the patient as they stand** raises the revival close-up from the opening seal to standing height with either a fitted rise or a reversed fall. [Watch Meret revive Sera and Linnet revive Oren](build/review/revival-camera/both-wardens.mp4). Import [the triage position](build/review/revival-camera/charter-triage.txt) to try both directions. Verified the low first frame, standing framing, normal healing, both directions, the saved HP and spent action, and both local packages.
 
 - **Braid Esme’s silver hair over her shoulder** fits her portrait’s loose silver locks, shoulder braid, and gold ear hoops to the original head and equipment rig. [See her portrait, generated mesh and actual cast](build/review/esme-braid/portrait-and-cast.jpg), or [watch her restore eight HP to Rook](build/review/esme-braid/silver-at-the-abbey.mp4). Import [the Abbey position](build/review/esme-braid/esme-at-the-abbey.txt) and heal Rook one tile south. Verified all three outfits, exact facial geometry and texture, the staff gesture, and both local packages.

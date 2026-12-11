@@ -73,6 +73,7 @@ func run():
  var rng=game.rng.state
  var scenery=Scenery.new();scenery.batching_enabled=false
  var world=Node3D.new();root.add_child(world);scenery.landscape(world,game)
+ verify_offshore_seams(world,game)
  game.Treasure.fixtures(scenery,world,game,func(tile):return Surface.height_at(game,tile))
  for coordinates in [Vector2i(4,10),Vector2i(8,10),Vector2i(12,10),Vector2i(17,10)]:
   var joint=world.get_node("HarborPier_%d_%d"%[coordinates.x,coordinates.y])
@@ -117,6 +118,24 @@ func run():
  print("PASS: six Glass Harbor piers with an orders-dependent sling bridge and a permanent northern route, marked freight in the map and arena, phase-five firewatch, tonic resupply and Windscar dialogue, plus both original coffer routes and exact portable saves")
  quit()
 
+func verify_offshore_seams(world: Node3D,game):
+ var active_water=world.get_node("MapWater")
+ var board=game.board_size()
+ var south=world.get_node("GlassHarborSeaSouth")
+ var east=world.get_node("GlassHarborSeaEast")
+ for sea in [south,east]:
+  assert(sea.material_override==active_water.material_override)
+  var points: PackedVector3Array=sea.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  assert(points.size()>60 and points[0].y==points[1].y)
+  assert(is_equal_approx(points[0].y,active_water.position.y))
+ for sample in [[south,Vector3(2.5,active_water.position.y,board.y-.5)],
+   [east,Vector3(board.x-.5,active_water.position.y,4.5)]]:
+  var points: PackedVector3Array=sample[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  assert(points.has(sample[1]))
+ assert(game.terrain(Vector2i(3,board.y-1))=="~" and game.terrain(Vector2i(board.x-1,5))=="~")
+ assert(world.has_node("GlassHarborHeadlandSouth") and world.has_node("GlassHarborShingleEast"))
+ print("PASS: the south and east headlands meet the same water height and material at the last playable tiles")
+
 func check_quay_lamps(game,scenery):
  assert(Debug.start(game,"harbor_quay_lamps",Rules.DEFAULT_COMBAT_SEED) and game.Fog.active(game))
  var dax=unit(game,"dax");var knight=game.at(Vector2i(9,3))
@@ -148,6 +167,7 @@ func verify_quay_lamp_scene(game,scenery,dax: Dictionary,knight: Dictionary,open
  assert(signals.size()==2 and signals[0].get_meta("signal_open")==opened and not signals[1].get_meta("signal_open"))
  assert(signals[0].get_node("SignalLens").material_override.emission_enabled==opened)
  assert(world.get_node("MapWater").material_override==scenery.water_material("harbor_mist"))
+ verify_offshore_seams(world,game)
  var context=scenery.combat_context(game,dax,knight)
  assert(context.harbor_signal.lit==opened and context.harbor_quay and context.harbor_mist)
  var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3(35,0,0),context)
