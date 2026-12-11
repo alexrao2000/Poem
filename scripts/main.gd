@@ -5302,6 +5302,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var base=who.position
 		var direction=signf(whom.position.x-base.x)
 		var studied_duel=not director.guard_active and director.follows_studied_duel(is_ranged,shot_mounted)
+		var mounted_lance=not director.guard_active and not director.support_active and not is_ranged and director.follows_lance_pair("approach",false,shot_mounted,camera_weapon)
 		var passing_cut=studied_duel and who==director.studied_sword and not event.crit
 		if not is_ranged:
 			var distance_to_close=absf(receiver.position.x-who.position.x)-who.approach_spacing(unit.get("item",""))
@@ -5317,6 +5318,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 				elif studied_duel:
 					if passing_cut:travel_duration*=.87
 					director.shot(strike_spot,whom.position,"approach",false,false,travel_duration)
+				elif mounted_lance:
+					director.shot(strike_spot,whom.position,"approach",false,true,travel_duration,camera_weapon)
 				elif director.guard_active:
 					director.shot(strike_spot,whom.position,"approach",false,shot_mounted,travel_duration)
 				var approach=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
@@ -5406,6 +5409,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif charge and not event.crit:director.shot(who.position,whom.position,"charge_impact",false,true,strike_duration,unit.weapon)
 		elif passing_cut or descending_cut or estoc_thrust:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)
+		elif mounted_lance:director.shot(who.position,whom.position,"release",false,true,strike_duration,camera_weapon)
 		if not await combat_wait(who.pose(release_pose,strike_duration)):
 			if is_instance_valid(blade_trail):blade_trail.queue_free()
 			if is_instance_valid(gathering):gathering.queue_free()

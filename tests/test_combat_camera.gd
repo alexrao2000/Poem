@@ -104,6 +104,7 @@ func run():
  director.queue_free();camera.queue_free();await process_frame
  verify_mixed_weapon_pair()
  verify_adjacent_caster_pair()
+ verify_adjacent_lance_pair()
  await verify_roster_framing()
  verify_bow_orbits()
  verify_shield_throw()
@@ -218,6 +219,42 @@ func verify_adjacent_caster_pair():
      assert(clear.has_point(camera.unproject_position(point)),"An adjacent sword exchange keeps both fighters in view")
  viewport.free()
  print("PASS: the adjacent sword and caster exchange shows the sword side in either direction while preserving the distant spell and mounted shots")
+
+func verify_adjacent_lance_pair():
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var camera=Camera3D.new();viewport.add_child(camera);camera.current=true
+ var director=Director.new();viewport.add_child(director)
+ var rider=Director.ImportedRider.new();viewport.add_child(rider)
+ rider.kind="lance";rider.model=rider;rider.set_meta("company_art","bram")
+ var caster=WeaponFigure.new();viewport.add_child(caster);caster.model=caster;caster.kind="magic"
+ for side in [-1,1]:
+  var start=Vector3(35-2*side,0,0)
+  caster.position=Vector3(35+2*side,0,0)
+  var contact=caster.position-Vector3(1.55*side,0,0)
+  director.configure(camera,[rider,caster],false,false)
+  var old_spell=director.frame_for(caster.position,contact,"windup",true,true,"magic")
+  var old_throw=director.frame_for(start,caster.position,"release",true,true,"lance")
+  director.configure(camera,[rider,caster],false,true)
+  assert(director.frame_for(start,caster.position,"release",true,true,"lance")==old_throw)
+  assert(director.frame_for(caster.position,contact,"windup",true,true,"magic")!=old_spell)
+  for size in [Vector2i(1440,900),Vector2i(720,640),Vector2i(720,960)]:
+   viewport.size=size
+   var safe=Rect2(12,10,size.x-24,size.y*.84)
+   for phase in ["wide","approach","windup","release","impact"]:
+    rider.position=start if phase in ["wide","approach"] else contact
+    var close=rider.position if phase=="wide" else contact
+    var entrance=director.shot(close,caster.position,phase,false,true,.03,"lance")
+    entrance.pause();entrance.custom_step(.04);director.apply_frame()
+    assert(director.anchor.z>0 and signf(director.anchor.x-director.focus.x)==side)
+    for point in [rider.position+Vector3.LEFT*1.2,rider.position+Vector3.RIGHT*1.2,
+     rider.position+Vector3.UP*2.69,caster.position,caster.position+Vector3.UP*1.8]:
+     assert(safe.has_point(camera.unproject_position(point)),"The approach keeps the horse, raised lance and opposing caster inside the frame")
+   var reply=director.shot(caster.position,contact,"release",true,true,.03,"magic")
+   reply.pause();reply.custom_step(.04);director.apply_frame()
+   assert(director.keep_lance_pair and director.anchor.z>0 and signf(director.anchor.x-director.focus.x)==-side)
+   assert(safe.has_point(camera.unproject_position(caster.position+Vector3.UP*1.8)))
+ viewport.free()
+ print("PASS: a mounted lance and adjacent caster stay framed in both orientations, including the reply and compact view")
 
 func verify_shield_throw():
  var viewport=SubViewport.new();root.add_child(viewport)

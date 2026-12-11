@@ -11,6 +11,7 @@ const POLEARMS=["lance","javelin"]
 const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
+const ImportedRider=preload("res://scripts/imported_rider.gd")
 const Spell=preload("res://scripts/combat_spell.gd")
 
 static func archery_spacing(tiles: int) -> float:
@@ -31,6 +32,8 @@ var close_melee_pair=false
 var mixed_melee_pair=false
 var adjacent_sword_and_caster=false
 var studied_sword: Node3D
+var lance_rider: Node3D
+var keep_lance_pair=false
 var company_models=false
 var archers_in_scene=false
 var keep_archery_pair=false
@@ -49,6 +52,7 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent
  close_melee_pair=not kinds.is_empty() and kinds.all(func(kind):return kind in SHORT_MELEE)
  mixed_melee_pair=kinds.size()==2 and kinds.any(func(kind):return kind in SHORT_MELEE) and kinds.any(func(kind):return kind in POLEARMS)
  studied_sword=null
+ lance_rider=null;keep_lance_pair=false
  company_models=false
  archers_in_scene=false;keep_archery_pair=false
  for actor in subjects:
@@ -56,6 +60,8 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent
   var model=actor.get("model") if is_instance_valid(actor) else null
   if model is Node3D and model.get_meta("passing_cut",false):studied_sword=actor
   if model is Node3D and model.has_meta("company_art"):company_models=true
+  if adjacent_on_map and not staff_exchange and kinds.size()==2 and ("magic" in kinds or "staff" in kinds):
+   if actor is ImportedRider and actor.kind=="lance" and model is Node3D and model.has_meta("company_art"):lance_rider=actor
  adjacent_sword_and_caster=adjacent_on_map and is_instance_valid(studied_sword) and kinds.size()==2 and ("magic" in kinds or "staff" in kinds)
  camera=value;anchor=camera.position;focus=camera.position-camera.basis.z;lens=camera.fov
  camera.projection=Camera3D.PROJECTION_PERSPECTIVE;camera.h_offset=0;camera.v_offset=0
@@ -85,6 +91,26 @@ static func frame_pair(attacker: Vector3,defender: Vector3,phase: String,ranged:
 func follows_studied_duel(ranged: bool,mounted: bool) -> bool:
  if ranged or mounted:return false
  return adjacent_sword_and_caster or (close_melee_pair and (company_models or is_instance_valid(studied_sword)))
+
+func follows_lance_pair(phase: String,ranged: bool,mounted: bool,weapon: String) -> bool:
+ if not mounted or not is_instance_valid(lance_rider):return false
+ if phase=="wide":return true
+ if phase not in ["approach","windup","release","impact"]:return false
+ return weapon=="magic" if ranged else weapon=="lance"
+
+static func lance_pair_frame(attacker: Vector3,defender: Vector3,phase: String,rider_attacks: bool) -> Dictionary:
+ var direction=1.0 if defender.x>=attacker.x else -1.0
+ var center=.41 if rider_attacks else .43
+ var angle=.43 if rider_attacks else .34
+ var radius=6.68
+ match phase:
+  "approach":center=.40;angle=.53;radius=6.25
+  "windup":center=.37;angle=.53 if rider_attacks else .43;radius=6.02
+  "release":center=.51;angle=.37 if rider_attacks else .28;radius=5.93
+  "impact":center=.56;angle=.29 if rider_attacks else .23;radius=6.01
+ radius=maxf(radius,attacker.distance_to(defender)*1.32)
+ var aim=attacker.lerp(defender,center)+Vector3.UP*1.22
+ return {"anchor":aim+Vector3(direction*sin(angle)*radius,.61,cos(angle)*radius),"focus":aim,"lens":45.0}
 
 static func studied_frame(attacker: Vector3,defender: Vector3,phase: String,polearm=false) -> Dictionary:
  # Stay on the same side of the line when the scout takes his turn. Moving
@@ -209,6 +235,9 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var aim=attacker.lerp(defender,.18)+Vector3.UP*1.29
   var direction=1.0 if defender.x>=attacker.x else -1.0
   return {"anchor":aim+Vector3(direction*2.10,.47,4.68),"focus":aim,"lens":43.0}
+ if follows_lance_pair(phase,ranged,mounted,weapon):
+  var rider_attacks=weapon=="lance" or (phase=="wide" and lance_rider.position.is_equal_approx(attacker))
+  return lance_pair_frame(attacker,defender,phase,rider_attacks)
  if adjacent_sword_and_caster and phase=="wide" and not mounted:
   return studied_frame(attacker,defender,phase)
  if follows_studied_duel(ranged,mounted) and phase!="finish":
@@ -406,6 +435,7 @@ func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted
  if movement and movement.is_valid():movement.kill()
  var frame=frame_for(attacker,defender,phase,ranged,mounted,weapon,critical)
  keep_archery_pair=ranged and (archers_in_scene or weapon=="bow") and phase!="finish"
+ keep_lance_pair=follows_lance_pair(phase,ranged,mounted,weapon)
  mounted_pair=mounted
  movement=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
  if keep_archery_pair or staff_exchange:
@@ -447,6 +477,7 @@ func establish(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false):
  if movement and movement.is_valid():movement.kill()
  var frame=frame_for(attacker,defender,"wide",ranged,mounted)
  keep_archery_pair=ranged and archers_in_scene
+ keep_lance_pair=follows_lance_pair("wide",ranged,mounted,"")
  mounted_pair=mounted
  subject_coverage=Vector2.ONE
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens;apply_frame()
@@ -478,7 +509,7 @@ static func anchor_for_view(shot_anchor: Vector3, shot_focus: Vector3, viewport_
 
 func fit_combat_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
  var keep_group=support_active or guard_active or crossing_active
- if not (keep_archery_pair or staff_exchange or keep_group) or viewport_size.x<=0 or viewport_size.y<=0:return shot_anchor
+ if not (keep_archery_pair or keep_lance_pair or staff_exchange or keep_group) or viewport_size.x<=0 or viewport_size.y<=0:return shot_anchor
  var axes=Basis.looking_at(focus-shot_anchor,Vector3.UP)
  var horizontal=tan(deg_to_rad(lens*.5))*viewport_size.aspect()*PAIR_SAFE_WIDTH
  var left=axes.z-axes.x/horizontal;var right=axes.z+axes.x/horizontal
