@@ -5,6 +5,8 @@ const Draft=preload("res://scripts/campaign_draft.gd")
 const Experiments=preload("res://scripts/debug_experiments.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 const CombatDirector=preload("res://scripts/combat_camera.gd")
+const ImportedFighter=preload("res://scripts/imported_fighter.gd")
+const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 func _initialize():call_deferred("run")
 
 func run():
@@ -369,6 +371,7 @@ func check_drive_back():
   assert(saved.load_game(app.campaign_save_path())=="battle" and saved.at(LANDING).id==foe.id)
   assert(saved.rewind.use(saved) and saved.at(DOOR).id==foe.id and saved.at(APPROACH).hp==actor.hp)
   var saw_shift=false;var requested_skip=false;var reached_cut=false;var cut_gap=0.0
+  var saw_thrust=false
   var deadline=Time.get_ticks_msec()+16000
   while app.busy and Time.get_ticks_msec()<deadline:
    if mode=="map" and app.battle_hint.text.contains("Skip shove"):
@@ -376,6 +379,10 @@ func check_drive_back():
     saw_shift=saw_shift or (visual.position.distance_to(app.map_position(DOOR))>.045 and visual.position.distance_to(app.map_position(LANDING))>.045)
    var directors=app.stage.get_children().filter(func(node):return node is CombatDirector)
    var caption=app.ui.get_node_or_null("CombatCaption")
+   if app.stage.visible and not directors.is_empty():
+    var lead=directors[0].subjects[0]
+    assert(lead is ImportedFighter and lead.equipment.equipped=="kiln_pike")
+    saw_thrust=saw_thrust or lead.player.assigned_animation==SableMotion.THRUST
    if app.stage.visible and not directors.is_empty() and directors[0].crossing_active and caption!=null and caption.visible:
     assert(caption.text=="DRIVE BACK")
     reached_cut=true
@@ -390,6 +397,7 @@ func check_drive_back():
    await process_frame
   assert(not app.busy and app.screen=="battle" and app.unit_nodes[foe.id].position.is_equal_approx(app.map_position(LANDING)))
   assert(reached_cut and requested_skip if mode=="skip" else saw_shift)
+  assert(saw_thrust==(mode!="map"))
   var result=JSON.parse_string(JSON.stringify(game.save_data("battle")))
   if mode=="map":quick_result=result
   else:assert(result==quick_result)

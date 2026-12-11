@@ -15,7 +15,7 @@ func run():
   var source=rules.roster.filter(func(value):return value.id==id)[0];var promotions=[""]
   promotions.append_array(rules.promotions.filter(func(value):return value.base==source.job).map(func(value):return value.id))
   for promotion in promotions:
-   for item in ["iron_lance","light_lance","pike","riders_bane"]:
+   for item in ["iron_lance","light_lance","pike","kiln_pike","riders_bane"]:
     var unit=source.duplicate(true);unit.team="player";unit.promotion=promotion;unit.item=item
     var actor=models.build(world,unit,Vector3.ZERO);assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
     if actor.get("mount")!=null:actor.mount.set_process(false)
@@ -60,7 +60,7 @@ func run():
        grip.combat_pose("critical_windup");grip.combat_pose(key);assert(not grip.critical_prepared,"Other actions clear critical melee preparation, including throws")
     actor.queue_free();await process_frame
  world.queue_free();await process_frame
- print("PASS: ",count," critical lance samples, nine base/promoted outfits, four weapons, two directions/heights, minimum draw ",smallest_draw," m, floor ",minimum," m, contact gap ",gap," m, joint step ",continuity," rad, fixed bones and action resets")
+ print("PASS: ",count," critical lance samples, nine base/promoted outfits, five weapons, two directions/heights, minimum draw ",smallest_draw," m, floor ",minimum," m, contact gap ",gap," m, joint step ",continuity," rad, fixed bones and action resets")
  quit()
 
 static func check_seating(actor,rig,cache):
