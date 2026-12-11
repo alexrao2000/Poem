@@ -48,7 +48,7 @@ static func wicket_tile(level: Dictionary) -> Vector2i:
   if site.id=="clerks_wicket" and site.has("opens_tile"):return Vector2i(site.opens_tile[0],site.opens_tile[1])
  return Vector2i(-1,-1)
 
-static func clerks_wicket(scenery,parent: Node3D,at: Vector3,opened: bool):
+static func clerks_wicket(scenery,parent: Node3D,at: Vector3,opened: bool) -> Node3D:
  var wicket=Node3D.new();wicket.name="ClerksWicket";parent.add_child(wicket)
  wicket.position=at
  var stone=Fortification.wall_paint(Color("a5a295"))
@@ -65,7 +65,23 @@ static func clerks_wicket(scenery,parent: Node3D,at: Vector3,opened: bool):
  if not opened:
   var cord=scenery.block(leaf,Vector3(.083,.37,-.78),Vector3(.025,.062,.28),PAPER)
   cord.rotation.x=.28
+  cord.name="StampedCord"
   scenery.cylinder(leaf,Vector3(.105,.32,-.71),.026,.065,Color("a25342")).rotation.z=PI*.5
+ return wicket
+
+static func arena_wicket(scenery,parent: Node3D,point: Vector3,opened: bool):
+ var gate=clerks_wicket(scenery,parent,point,opened)
+ gate.rotation.y=-PI*.5
+ gate.scale=Vector3.ONE*2.15
+ var stone=Fortification.wall_paint(Color("a5a295"))
+ var wall=Fortification.wall_paint(Color("858980"))
+ for side in [-1,1]:
+  var x=point.x+side*2.72
+  scenery.block(parent,Vector3(x,point.y+.53,point.z),Vector3(3.49,1.06,.62),wall).name="WicketBoundary"
+  scenery.block(parent,Vector3(x,point.y+1.10,point.z),Vector3(3.52,.15,.76),stone)
+  scenery.block(parent,Vector3(x,point.y+.10,point.z),Vector3(3.56,.20,.74),stone)
+ var threshold=scenery.block(parent,point+Vector3(0,.018,0),Vector3(1.65,.036,1.45),stone)
+ threshold.name="WicketThreshold"
 
 static func wall_alignment(game,point: Vector2i,delivery: Vector2i) -> Vector2i:
  var board=game.board_size()
@@ -203,6 +219,7 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
  var near_seals=context.get("near_counterseals",false)
  var south_court=context.get("measures_south_court",false)
  var delivery_yard=context.get("measures_delivery_yard",false)
+ var wicket=context.get("measures_wicket",{})
  var scale_distance=-10.1 if south_court else -8.4 if near_seals else -5.7
  var seal_distance=-9.1 if south_court or not near_seals else -5.7
  if delivery_yard:
@@ -211,8 +228,11 @@ static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary):
  else:
   office(scenery,parent,center+Vector3(-5.1,0,scale_distance),1.55,-.15,false)
   office(scenery,parent,center+Vector3(5.7,0,seal_distance),1.66,.18,true)
+ if not wicket.is_empty():
+  arena_wicket(scenery,parent,center+Vector3(wicket.x,0,-5.3),wicket.open)
  if south_court and not delivery_yard:
-  copying_desk(scenery,parent,center+Vector3(-2.4,0,-5.8),1.57,.12)
+  var desk=Vector3(-2.4,0,-5.8) if wicket.is_empty() else Vector3(-3.6,0,-8.3)
+  copying_desk(scenery,parent,center+desk,1.57,.12)
   var storage=preload("res://scripts/charter_workrooms.gd")
   for x in [-10.8,8.6,10.3]:
    storage.type_case(scenery,parent,center+Vector3(x,0,-10.4),1.46)

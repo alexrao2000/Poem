@@ -1030,6 +1030,10 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
   context.measures_south_court=not tabletop and record_site.x>=0 and (midpoint.distance_to(Vector2(record_site))<=3.7 or (midpoint.y>=11 and midpoint.x>=10))
   var delivery_site=MeasuresCourt.delivery_site(game.info())
   context.measures_delivery_yard=not tabletop and delivery_site.x>=0 and midpoint.x>delivery_site.x-4 and midpoint.distance_to(Vector2(delivery_site))<=7.0
+  var wicket=MeasuresCourt.wicket_tile(game.info())
+  var offset=Vector2(wicket)-midpoint
+  if not tabletop and wicket.x>=0 and offset.length_squared()<=12.25:
+   context.measures_wicket={"x":clampf(offset.dot(axis)*1.65,-4.5,4.5),"open":game.terrain(wicket)!="#"}
  if field_setting=="canal" and not tabletop:
   var settlement=CharterLandscape.settling_gate(game.info())
   context.pale_weir=settlement.x>=0

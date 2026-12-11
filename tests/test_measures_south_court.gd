@@ -59,7 +59,52 @@ func run():
  assert(resumed.result().is_empty())
  print("PASS: House of Measures has a southern approach to both standards and the receiving desk, still requires a full enemy phase, and keeps the clerk’s watch list through a save")
  verify_delivery_yard(edition,draft)
+ verify_combat_wicket(edition)
  quit()
+
+func verify_combat_wicket(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"measures_south_court",Rules.DEFAULT_COMBAT_SEED))
+ game.trials.flags.engineering=true;game.trials.flags.tactical_rewind=true
+ var scene=game.info().site_scenes.filter(func(site):return site.id=="clerks_wicket")[0]
+ var engineer=game.living("player").filter(func(unit):return unit.id=="recruit_meret")[0]
+ var a=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+ var b=game.living("enemy").filter(func(unit):return unit.name=="Delivery-yard bow")[0]
+ game.FieldAssists.place(game,engineer,Vector2i(22,9))
+ game.FieldAssists.place(game,a,Vector2i(23,9))
+ game.FieldAssists.place(game,b,Vector2i(25,9))
+ assert(game.can_attack(a,b))
+ game.rewind.begin_phase(game)
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var closed=scenery.combat_context(game,a,b)
+ assert(closed.measures_wicket.x<0 and not closed.measures_wicket.open)
+ verify_wicket_leaf(scenery,closed,false)
+ assert(game.wait_unit(engineer))
+ var opening=game.complete_site_scene(scene)
+ assert(opening.has("opened") and game.Winch.point(opening.opened)==Vector2i(21,9),str(opening))
+ var open=scenery.combat_context(game,a,b)
+ assert(open.measures_wicket.open and open.measures_wicket.x==closed.measures_wicket.x)
+ verify_wicket_leaf(scenery,open,true)
+ var reverse=scenery.combat_context(game,a,b,-1.0)
+ assert(reverse.measures_wicket.open and is_equal_approx(reverse.measures_wicket.x,-open.measures_wicket.x))
+ var resumed=Rules.new(edition.content)
+ assert(resumed.import_code(game.export_code("battle"))=="battle")
+ assert(scenery.combat_context(resumed,resumed.at(Vector2i(23,9)),resumed.at(Vector2i(25,9))).measures_wicket.open)
+ assert(resumed.rewind.use(resumed))
+ assert(not scenery.combat_context(resumed,resumed.at(Vector2i(23,9)),resumed.at(Vector2i(25,9))).measures_wicket.open)
+ assert(not scenery.combat_context(game,a,{"x":32,"y":9}).has("measures_wicket"))
+ print("PASS: the clerk’s wicket and its stamped cord follow the field state, save, Phase Recall and both camera directions")
+
+func verify_wicket_leaf(scenery,context: Dictionary,opened: bool):
+ var arena=Node3D.new();root.add_child(arena)
+ scenery.battle_landscape(arena,Vector3.ZERO,context)
+ var gate=arena.get_node("ClerksWicket")
+ assert(is_equal_approx(gate.position.x,context.measures_wicket.x))
+ assert(gate.position.z<-5.0 and arena.has_node("WicketThreshold"))
+ var leaf=gate.get_node("WicketLeaf")
+ assert(is_equal_approx(leaf.rotation.y,PI*.5 if opened else 0.0))
+ assert(leaf.has_node("StampedCord")!=opened)
+ arena.free()
 
 func verify_delivery_yard(edition: Dictionary,draft):
  var game=Rules.new(edition.content)
