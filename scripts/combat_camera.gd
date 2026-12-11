@@ -36,7 +36,7 @@ var lance_rider: Node3D
 var keep_lance_pair=false
 var company_models=false
 var archers_in_scene=false
-var keep_archery_pair=false
+var keep_ranged_pair=false
 var mounted_pair=false
 var staff_exchange=false
 var support_active=false
@@ -54,7 +54,7 @@ func configure(value: Camera3D,actors: Array=[],is_staff_exchange=false,adjacent
  studied_sword=null
  lance_rider=null;keep_lance_pair=false
  company_models=false
- archers_in_scene=false;keep_archery_pair=false
+ archers_in_scene=false;keep_ranged_pair=false
  for actor in subjects:
   if is_instance_valid(actor) and actor.get("kind")=="bow":archers_in_scene=true
   var model=actor.get("model") if is_instance_valid(actor) else null
@@ -414,21 +414,25 @@ func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0,authored
 
 func cut_to_projectile_lane(attacker: Vector3,defender: Vector3,mounted: bool,weapon: String):
  if movement and movement.is_valid():movement.kill()
- var frame=frame_for(attacker,defender,"release" if weapon==Spell.LAMPLIGHT else "wide",true,mounted,weapon)
+ var phase="release" if weapon in ["magic",Spell.LAMPLIGHT] else "wide"
+ var frame=frame_for(attacker,defender,phase,true,mounted,weapon)
+ mounted_pair=mounted
  subject_coverage=Vector2.ONE
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens
  apply_frame()
 
-func cut_to_bow_draw(archer: Node3D,target: Vector3,mounted: bool,duration: float):
+func cut_to_ranged_preparation(fighter: Node3D,target: Vector3,mounted: bool,duration: float):
  if movement and movement.is_valid():movement.kill()
- var direction=1.0 if target.x>=archer.position.x else -1.0
- focus=archer.position+Vector3(direction*.34,.93,0)
- var view=Vector3(direction*1.66,.44,3.35)
+ var direction=1.0 if target.x>=fighter.position.x else -1.0
+ var casting=fighter.get("kind")=="magic"
+ var aim=Vector3(direction*.28,.96,0) if casting else Vector3(direction*.34,.93,0)
+ var view=Vector3(direction*1.46,.46,3.48) if casting else Vector3(direction*1.66,.44,3.35)
+ focus=fighter.position+aim
  anchor=focus+view*1.09
  lens=44.0
- keep_archery_pair=true;keep_lance_pair=false;mounted_pair=mounted
+ keep_ranged_pair=true;keep_lance_pair=false;mounted_pair=mounted and not casting
  subject_coverage=Vector2.ZERO
- subject_coverage[subjects.find(archer)]=1.0
+ subject_coverage[subjects.find(fighter)]=1.0
  movement=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
  movement.tween_property(self,"anchor",focus+view,duration)
  apply_frame()
@@ -448,11 +452,12 @@ func cut_to_latch_staff(caster: Vector3):
 func shot(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mounted=false,duration=.24,weapon="",critical=false) -> Tween:
  if movement and movement.is_valid():movement.kill()
  var frame=frame_for(attacker,defender,phase,ranged,mounted,weapon,critical)
- keep_archery_pair=ranged and (archers_in_scene or weapon=="bow") and phase!="finish"
+ var follows_spell=weapon=="magic" and phase=="release" and keep_ranged_pair
+ keep_ranged_pair=ranged and (archers_in_scene or weapon=="bow" or follows_spell) and phase!="finish"
  keep_lance_pair=follows_lance_pair(phase,ranged,mounted,weapon)
  mounted_pair=mounted
  movement=create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
- if keep_archery_pair or staff_exchange:
+ if keep_ranged_pair or staff_exchange:
   var old_focus=focus;var old_view=anchor-focus;var new_view: Vector3=frame.anchor-frame.focus
   var old_lens=lens
   var old_coverage=subject_coverage
@@ -490,7 +495,7 @@ static func entrance_frame(frame: Dictionary,weight: float) -> Dictionary:
 func establish(attacker: Vector3,defender: Vector3,ranged: bool,mounted=false):
  if movement and movement.is_valid():movement.kill()
  var frame=frame_for(attacker,defender,"wide",ranged,mounted)
- keep_archery_pair=ranged and archers_in_scene
+ keep_ranged_pair=ranged and archers_in_scene
  keep_lance_pair=follows_lance_pair("wide",ranged,mounted,"")
  mounted_pair=mounted
  subject_coverage=Vector2.ONE
@@ -523,7 +528,7 @@ static func anchor_for_view(shot_anchor: Vector3, shot_focus: Vector3, viewport_
 
 func fit_combat_pair(shot_anchor: Vector3,viewport_size: Vector2) -> Vector3:
  var keep_group=support_active or guard_active or crossing_active
- if not (keep_archery_pair or keep_lance_pair or staff_exchange or keep_group) or viewport_size.x<=0 or viewport_size.y<=0:return shot_anchor
+ if not (keep_ranged_pair or keep_lance_pair or staff_exchange or keep_group) or viewport_size.x<=0 or viewport_size.y<=0:return shot_anchor
  var axes=Basis.looking_at(focus-shot_anchor,Vector3.UP)
  var horizontal=tan(deg_to_rad(lens*.5))*viewport_size.aspect()*PAIR_SAFE_WIDTH
  var left=axes.z-axes.x/horizontal;var right=axes.z+axes.x/horizontal

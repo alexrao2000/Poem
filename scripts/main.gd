@@ -5375,8 +5375,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if event.crit:preparation="critical_"+preparation
 		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
 		if who is ImportedFighter:windup_duration=float(who.poses.get(preparation,{}).get("duration",windup_duration))
-		var close_bow_draw=unit.weapon=="bow" and unit.team=="player" and who is ImportedFighter and who.model.has_meta("company_art") and who in director.subjects and not tem_bow and not director.guard_active and not director.support_active and not director.crossing_active
-		if close_bow_draw:director.cut_to_bow_draw(who,whom.position,shot_mounted,windup_duration)
+		var close_preparation=unit.weapon in ["bow","magic"] and unit.team=="player" and who is ImportedFighter and who.model.has_meta("company_art") and who in director.subjects and not tem_bow and not director.guard_active and not director.support_active and not director.crossing_active
+		if close_preparation:director.cut_to_ranged_preparation(who,whom.position,shot_mounted,windup_duration)
 		else:director.shot(who.position,whom.position,windup_shot,is_ranged,shot_mounted,.25 if charge else .28,camera_weapon,close_critical_draw or descending_cut or shield_drive or couched_lance or overhand_drive or edge_close_up)
 		var gathering: Node3D
 		if unit.weapon=="magic" or magic_edge:
@@ -5446,7 +5446,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if is_ranged:
 			var release=who.socket_position("trail_tip" if magic_edge else "projectile")
 			var source=who.projectile_source() if who.has_method("projectile_source") else null
-			if sighted_draw or close_bow_draw:director.cut_to_projectile_lane(who.position,whom.position,shot_mounted,camera_weapon)
+			if sighted_draw or close_preparation:director.cut_to_projectile_lane(who.position,whom.position,shot_mounted,camera_weapon)
 			if who.has_method("release_projectile"):who.release_projectile()
 			if is_instance_valid(gathering):gathering.release()
 			play_sfx("release_gale" if magic_edge else combat_release_sound(unit))

@@ -31,10 +31,18 @@ func observe(node):
   await process_frame
   assert(weapon_kind=="magic" and node.caster is Imported)
   assert(node.caster.player.assigned_animation==("CriticalSpellEnter" if flights==0 else "Spell_Simple_Enter"))
+  var director=app.stage.get_children().filter(func(child):return child is Director)[0]
+  var close_spell=mode!="counter"
+  assert(director.subject_coverage==(Vector2(1,0) if close_spell else Vector2.ONE))
+  var safe=root.get_visible_rect().grow(-12)
+  var folio=node.caster.model.get_node("Rig/Armature/Skeleton3D/BookHand/Folio")
   charges+=1
   while is_instance_valid(node) and not node.released and not node.is_queued_for_deletion():
    assert(node.global_position.distance_to(node.caster.socket_position("projectile"))<.001,"Gathering follows the animated casting palm throughout the windup")
    assert(node.seal.global_position.is_equal_approx(node.caster.global_position+Vector3.UP*.025),"The casting seal stays on the floor while the palm moves")
+   if close_spell:
+    for point in [node.caster.socket_position("gaze"),node.global_position,folio.global_position]:
+     assert(safe.has_point(app.camera.unproject_position(point)),"The preparation keeps the head, folio and gathered light inside the shot")
    charge_frames+=1
    await process_frame
   return
@@ -47,6 +55,8 @@ func observe(node):
   var folio=actor.model.get_node("Rig/Armature/Skeleton3D/BookHand/Folio")
   assert(folio.critical_prepared==(flights==0) and actor.player.assigned_animation==("CriticalSpellRelease" if flights==0 else "Spell_Simple_Shoot"))
   assert(node.origin.distance_to(actor.socket_position("projectile"))<.001,"Actual critical/ordinary spells launch from the fitted free palm")
+  var director=app.stage.get_children().filter(func(child):return child is Director)[0]
+  assert(director.subject_coverage==Vector2.ONE and director.camera.position.z>0.0)
  elif weapon_kind=="lance":
   assert(actor.model.get_node("Identity").gaze.modifier.active,"Actual javelin releases keep looking toward the opponent")
   var grip=actor.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Grip");var spear=actor.projectile_source()
