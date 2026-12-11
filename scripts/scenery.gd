@@ -47,6 +47,7 @@ const ABBEY_GROVE_SITES=[
  Vector2(1.65,-1.50),Vector2(4.65,-.85),Vector2(6.85,-1.50),Vector2(8.15,-.55),
 ]
 const KingsroadHoist=preload("res://scripts/kingsroad_hoist.gd")
+const KingsroadLandscape=preload("res://scripts/kingsroad_landscape.gd")
 const StarfallChart=preload("res://scripts/starfall_chart.gd")
 const KilnYard=preload("res://scripts/kiln_yard.gd")
 const Workrooms=preload("res://scripts/charter_workrooms.gd")
@@ -959,7 +960,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if wagon_delivery:context.wagon_delivery=true
  if not tabletop and game.Rain.active(game):context.scheduled_rain=true
  if not tabletop and game.Rain.shrouds_sight(game):context.downpour=true
- var authored=(earlier_site if tabletop else game.info()).get("lighting",{})
+ var source=earlier_site if tabletop else game.info()
+ var authored=source.get("lighting",{})
  context.lighting=authored if authored is Dictionary else {}
  if context.field_setting=="lantern_quay" and not tabletop:
   context.near_quay_beacon=midpoint.distance_to(Vector2(game.objective_position()))<=3.6
@@ -1058,6 +1060,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if theme=="forest" and not tabletop and field_setting=="standard" and game.info().get("place","")=="Greywood":
   context.greywood_horizon=true
   context.lighting=GreywoodShelter.RAIN_LIGHT.merged(context.lighting,true)
+ if theme=="road" and field_setting=="standard" and source.get("place","")=="Kingsroad" and not context.get("scheduled_rain",false):
+  context.kingsroad_valley=true
+  context.lighting=KingsroadLandscape.ARENA_LIGHT.merged(context.lighting,true)
  if context.road_canal:
   context.road_hoist=field_setting!="bent_mile" and (road_bridge or midpoint.distance_to(Vector2(KingsroadHoist.MAP_SITE.x,KingsroadHoist.MAP_SITE.z))<=3.5)
   if road_bridge:context.road_bridge=true
@@ -1553,6 +1558,7 @@ func battle_landscape(parent,center,context={}):
  var village_stream_direction=int(context.get("village_stream_direction",0)) if theme=="village" and not wooden_floor else 0
  var harbor_quayside=theme=="harbor" and not wooden_floor and context.get("harbor_quay",false)
  var harbor_estuary=context.get("harbor_estuary",false)
+ var kingsroad_valley=context.get("kingsroad_valley",false)
  var harbor_signal=context.get("harbor_signal",{})
  var harbor_mist=context.get("harbor_mist",false)
  var surface=1 if stretcher_crossing else maxi(0,MapGround.surface_for(tile,theme))
@@ -1690,7 +1696,7 @@ func battle_landscape(parent,center,context={}):
     var market_site=Vector3(3.90,0,-3.25) if village_stream_direction!=0 else Vector3(1.25,0,-4.05)
     if cinderford_bridge:market_site.x=CinderfordStream.bridge_bank(market_site.x)
     CinderfordMarket.build(self,parent,center+market_site,1.4)
-  elif not harbor_quayside and not harbor_estuary:
+  elif not harbor_quayside and not harbor_estuary and not kingsroad_valley:
    var sites=[]
    for i in range(28 if theme=="forest" or tile=="f" else 17):
     var site=Vector3(-20+(i*11)%41,base,tree_line-(i%4)*3)
@@ -1776,6 +1782,8 @@ func battle_landscape(parent,center,context={}):
   GreywoodShelter.painted_horizon(self,parent,center)
  elif harbor_estuary:
   HarborCoast.arena_horizon(self,parent,center)
+ elif kingsroad_valley:
+  KingsroadLandscape.arena(self,parent,center,road_canal)
  elif ArenaRidges.LANDSCAPES.has(theme):
   var painted_pass=context.get("windscar_saddle",false)
   if painted_pass:PassEscarpment.arena_horizon(self,parent,center)

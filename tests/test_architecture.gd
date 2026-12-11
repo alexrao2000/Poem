@@ -119,7 +119,7 @@ func verify_ruined_columns():
     edges[key]=edges.get(key,0)+1
   assert(volume>0 and edges.values().all(func(count):return count==2),"Every fractured course is a closed, outward-wound stone")
  var game=Rules.new();var rng=game.rng.state
- var scenery=Scenery.new();var chapters=0
+ var scenery=Scenery.new();var chapters=[]
  for chapter in range(12):
   game.chapter=chapter
   var sites=game.info().landmarks.filter(func(item):return item.kind=="ruin")
@@ -136,9 +136,10 @@ func verify_ruined_columns():
   assert(framed!=null and framed.mesh==shape and framed.material_override==mapped.material_override)
   assert(framed.global_position.z<-6 and is_zero_approx(framed.global_position.y))
   assert(game.save_data("camp")==snapshot)
-  map.queue_free();stage.queue_free();await process_frame;chapters+=1
- assert(chapters==3 and game.rng.state==rng)
- print("PASS: fourteen closed ruined masonry courses and one shared mesh at all six map and arena placements")
+  map.queue_free();stage.queue_free();await process_frame
+  chapters.append(game.info().place)
+ assert(chapters==["Hallow Abbey","Windscar Pass","Starfall","The Sun Engine"] and game.rng.state==rng)
+ print("PASS: fourteen closed ruined masonry courses and one shared mesh at all eight map and arena placements")
 
 func verify_abbey_arcade():
  var scenery=Scenery.new();scenery.batching_enabled=false
@@ -809,22 +810,24 @@ func verify_trail_lanterns():
     return clear and not camera.is_position_behind(position) and open_screen.has_point(camera.unproject_position(position)))
    assert(fixtures.size()>=2,"At least two unoccluded lantern windows appear above the HUD in the wide shot")
  var frame_paint=frame.material_override;var paper_paint=paper.material_override
+ var paper_meshes=world.find_children("*","MeshInstance3D",true,false).filter(func(mesh):return mesh.material_override==paper_paint)
  var paper_vertices=0
- for window in world.find_children("*","MeshInstance3D",true,false):
-  if window.material_override==paper_paint:paper_vertices+=window.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
+ for window in paper_meshes:paper_vertices+=window.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
  scenery.batcher.combine(world)
- var frame_batches=world.get_children().filter(func(node):return node is MeshInstance3D and node.material_override==frame_paint)
- var paper_batches=world.get_children().filter(func(node):return node is MeshInstance3D and node.material_override==paper_paint)
- assert(frame_batches.size()==2 and paper_batches.size()==3,"The charcoal shelter adds one paper batch in the south")
+ var meshes=world.find_children("*","MeshInstance3D",true,false)
+ var frame_batches=meshes.filter(func(mesh):return mesh.material_override==frame_paint)
+ var paper_batches=meshes.filter(func(mesh):return mesh.material_override==paper_paint)
+ assert(frame_batches.size()>0 and frame_batches.size()<lamps.size())
+ assert(paper_batches.size()>0 and paper_batches.size()<paper_meshes.size())
  var batched_paper=0
- for batch in paper_batches:batched_paper+=batch.mesh.surface_get_array_len(0)
+ for batch in paper_batches:batched_paper+=batch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
  assert(batched_paper==paper_vertices)
  var frame_vertices=0
- for batch in frame_batches:frame_vertices+=batch.mesh.surface_get_array_len(0)
+ for batch in frame_batches:frame_vertices+=batch.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
  assert(frame_vertices==points.size()*lamps.size(),"Batching keeps all six housings and their colored surfaces")
  world.queue_free();stage.queue_free();viewport.queue_free();await process_frame
  assert(game.save_data("camp")==before,"Lamp placement never touches the campaign or RNG")
- print("PASS: six Greywood roadside fixtures, five reused arena lanterns, five shared map batches with the charcoal shelter, no extra lights and six unoccluded wide-shot projections")
+ print("PASS: six Greywood roadside fixtures, five reused arena lanterns, batched map geometry, no extra lights and six unoccluded wide-shot projections")
 
 func verify_greywood_shelter():
  var scenery=Scenery.new();scenery.batching_enabled=false

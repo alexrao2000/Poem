@@ -94,6 +94,7 @@ func check_freight(game,story: Dictionary,scenery,field: Node3D,stage: Node3D):
  var context=scenery.combat_context(restored,unit(restored,"sera"),unit(restored,bow.id))
  assert(context.road_register.turned)
  scenery.battle_landscape(stage,Vector3(35,0,0),context)
+ check_valley(stage,context)
  assert(stage.has_node("KingsroadFreightRegister/FreightSlate"))
  assert(is_equal_approx(stage.get_node("KingsroadFreightRegister/TollSignal").rotation.y,PI*.5))
  assert(game.restore_save(pending)=="battle")
@@ -159,6 +160,7 @@ func run():
  var context=scenery.combat_context(restored,unit(restored,"bram"),unit(restored,"enemy_7"))
  assert(context.road_register.turned)
  var stage=Node3D.new();root.add_child(stage);scenery.battle_landscape(stage,Vector3(35,0,0),context)
+ check_valley(stage,context)
  assert(is_equal_approx(stage.get_node("KingsroadTollRegister/TollSignal").rotation.y,PI*.5))
  assert(scenery.combat_context(restored,unit(restored,"lyra"),unit(restored,"enemy_5")).road_register.is_empty())
 
@@ -175,3 +177,17 @@ func run():
  await process_frame
  print("PASS: 532 Kingsroad tile rays, both east bridges, reachable quay towpath, three-tile bow exchange at the weigh-yard, independent map and arena signals, two timed reserves, story carryover, editor roundtrip and portable saves")
  quit()
+
+func check_valley(stage: Node3D,context: Dictionary):
+ assert(context.kingsroad_valley and stage.find_children("ArenaRidge*","MeshInstance3D",false,false).is_empty())
+ var painting=stage.get_node("KingsroadRiverValley") as MeshInstance3D
+ var skyline=painting.material_override.get_shader_parameter("skyline") as Texture2D
+ assert(skyline.get_width()==2*skyline.get_height())
+ var pasture=stage.get_node("KingsroadPasture") as MeshInstance3D
+ assert(pasture.material_override.get_shader_parameter("skyline")==skyline)
+ var bounds=pasture.mesh.get_aabb()
+ assert(bounds.end.z<=-15.0 and bounds.position.z<=-47.0 and bounds.end.y>.8)
+ var normals=Array(pasture.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL])
+ assert(not normals.is_empty() and normals.all(func(normal):return normal.y>.85))
+ assert(stage.find_children("ArenaTree*","Node3D",false,false).size()==10)
+ assert(stage.has_node("KingsroadCanalWater")==context.road_canal)
