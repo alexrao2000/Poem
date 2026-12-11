@@ -12,14 +12,14 @@ func run():
 	var game=Rules.new(edition.content)
 	var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json"))
 	var friends=game.supports.entries.filter(func(bond):return bond.get("friendship",false))
-	assert(friends.size()==7)
+	assert(friends.size()==8)
 	game.chapter=25;game.start_battle()
-	for bond in friends:
+	for bond in friends.filter(func(relation):return relation.id!="a_gate_both_ways"):
 		var person=bond.members[0];var profile=profiles[person]
 		assert(profile.note.length()>100 and not profile.growth_quote.is_empty() and profile.critical_quote!="Stand aside!")
 		assert(not Finish.quote_for({"id":person,"team":"player"},profiles).is_empty())
 		var relationships=game.supports.for_unit(person)
-		assert(relationships.size()==(3 if person=="recruit_meret" else 2))
+		assert(relationships.size()==(3 if person in ["recruit_meret","recruit_sable"] else 2))
 		var primary=relationships.filter(func(record):return not record.get("friendship",false))[0]
 		for relation in [bond,primary]:
 			game.supports.state[relation.id]={"points":6,"rank":0,"chapter":25,"earned":0,"turn":0}
@@ -29,7 +29,7 @@ func run():
 		assert(game.bond_available(bond) and bond.ending.is_empty())
 	game.completed=true
 	var epilogues=game.supports.ending_pairs(game)
-	for friendship in friends:assert(not epilogues[friendship.members[0]].get("friendship",false))
+	for friendship in friends:assert(not epilogues.get(friendship.members[0],{}).get("friendship",false))
 	game.completed=false
 	var saved=JSON.parse_string(JSON.stringify(game.save_data("camp")))
 	assert(game.restore_save(saved)=="camp" and game.supports.progress(friends[2].id).rank==3)
@@ -47,6 +47,12 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	assert(previous_draft.data.bonds.pop_back().id=="a_gate_both_ways")
+	assert(previous_draft.save_signature()=="e2bb90a6c46089cfb4b854a757b0ed8796e8fa134cf6dbe6adf504a99acfc103")
+	var prior=Rules.new(previous_draft.compile().content)
+	prior.chapter=23;prior.start_battle()
+	var current=Rules.new(app.roads_between_campaign().content)
+	assert(current.import_code(prior.export_code("battle"))=="battle" and current.supports.progress("a_gate_both_ways").points==0)
 	previous_draft.data.bonds.pop_back()
 	assert(previous_draft.save_signature()=="4dd5fdf8a422c5bb6363c6463c888ecdd8444e31188fcf446a6c351b29cfc621")
 	var old_campaign=Rules.new(previous_draft.compile().content)
@@ -63,6 +69,7 @@ func run():
 	assert(center.distance_to(Vector2(.397,.166))<.002)
 	app.show_supports(person)
 	assert(app.ui.find_children("*","Label",true,false).any(func(label):return "Oren" in label.text))
+	verify_gate_bond(app)
 	app.show_campaign_editor("title")
 	var editor=app.campaign_editor;editor.draft=draft;editor.rebuild()
 	var count=draft.data.bonds.size()
@@ -70,5 +77,35 @@ func run():
 	add_button.pressed.emit();assert(draft.data.bonds.size()==count+1 and draft.data.bonds[-1].friendship)
 	assert(editor.find_child("EditorBondEnding",true,false)==null)
 	await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
-	print("PASS: seven friendship arcs and twenty-one conversations, ferry rank gates and portraits, previous saves, independent epilogues, dossiers, critical framing and campaign authoring")
+	print("PASS: eight friendship arcs and twenty-four conversations, including the flood gate after Tovin enlists, previous saves, independent epilogues, dossiers, critical framing and campaign authoring")
 	quit()
+
+func verify_gate_bond(app):
+	var game=Rules.new(app.roads_between_campaign().content)
+	var gate=game.supports.entry_for("a_gate_both_ways")
+	assert(gate.members==["recruit_sable","tovin"] and gate.chapters==[14,18,23] and gate.ending.is_empty())
+	assert(gate.points.map(func(points):return int(points))==[1,3,5] and not game.bond_available(gate))
+	game.new_campaign(true)
+	game.trials.flags.death_legacies=true;game.death_door=false;game.action_saves=true
+	game.start_battle()
+	var sera=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+	sera.hp=0;game.commit_casualties()
+	assert(game.lost_ids()==["sera"] and "tovin" in game.trials.volunteers)
+	for rank in 3:
+		game.chapter=gate.chapters[rank]
+		game.deployed=["lyra","tovin","recruit_sable"]
+		game.start_battle()
+		assert(game.bond_available(gate))
+		var tovin=game.living("player").filter(func(unit):return unit.id=="tovin")[0]
+		var sable=game.living("player").filter(func(unit):return unit.id=="recruit_sable")[0]
+		assert(game.distance(tovin,sable)<=2 and not game.supports.can_read(gate.id,game.chapter))
+		for opportunity in (1 if rank==0 else 2):
+			if opportunity>0:game.next_player_turn()
+			game.supports.earn(game,tovin)
+			game.supports.earn(game,sable)
+		assert(game.supports.progress(gate.id).points==gate.points[rank])
+		assert(not game.supports.can_read(gate.id,game.chapter-1) and game.supports.complete_scene(gate.id,game.chapter))
+		for line in gate.scenes[rank].lines:
+			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
+	var resumed=Rules.new(app.roads_between_campaign().content)
+	assert(resumed.import_code(game.export_code("camp"))=="camp" and resumed.supports.progress(gate.id).rank==3)
