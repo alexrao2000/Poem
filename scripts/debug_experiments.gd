@@ -20,6 +20,7 @@ const ARCHIVE_CROSSING={"lyra":Vector2i(6,18),"mara":Vector2i(7,17),"recruit_lin
 const ARCHIVE_PUNT={"lyra":Vector2i(6,16),"mara":Vector2i(7,17),"recruit_linnet":Vector2i(7,16),"recruit_sable":Vector2i(7,15)}
 const ARCHIVE_INTAKE={"lyra":Vector2i(7,17),"recruit_sable":Vector2i(9,17),"recruit_meret":Vector2i(6,18),"recruit_tem":Vector2i(10,20)}
 const ARCHIVE_ANWEN={"lyra":Vector2i(10,16),"recruit_sable":Vector2i(13,17),"recruit_linnet":Vector2i(14,19),"recruit_tem":Vector2i(12,19)}
+const ARCHIVE_MARTA={"lyra":Vector2i(27,21),"recruit_sable":Vector2i(28,20),"recruit_linnet":Vector2i(27,20),"recruit_tem":Vector2i(31,18)}
 const ARCHIVE_WITHDRAWAL={"lyra":Vector2i(6,18),"mara":Vector2i(7,16),"recruit_sable":Vector2i(7,17),"recruit_arden":Vector2i(8,17),"recruit_tem":Vector2i(9,17)}
 const CHARTER_TRIAGE={"lyra":Vector2i(15,10),"sera":Vector2i(19,12),"oren":Vector2i(19,16),"recruit_meret":Vector2i(18,12),"recruit_linnet":Vector2i(21,16)}
 const CHARTER_RECOVERY={"lyra":Vector2i(15,10),"ivo":Vector2i(18,12),"esme":Vector2i(21,16),"recruit_meret":Vector2i(19,12),"recruit_linnet":Vector2i(19,16)}
@@ -194,6 +195,7 @@ const SETUPS=[
  {"id":"archive_infirmary","title":"The second list","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["hard_campaign","treasure","chest_raids","status_staves","durability","tactical_rewind"],"rules":"Nell has come up the Readers’ stair. The Stack infirmarian arrives with a Wane staff this phase. The copper courier takes the case next phase.","steps":"Move Nell one square east and have her wait at the ledger to turn the infirmarian back. Leave her one tile short and end the phase to see Wither. For a third route, send her south to pick the copper case before the courier."},
  {"id":"archive_readers_stair","title":"The stair the readers kept","chapter":24,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","barriers","treasure","chest_raids","hard_campaign","tactical_rewind"],"rules":"Anwen reached shelter at Charter Steps. Her stair brings two allies behind the stack partition while the company crosses the main intake.","steps":"Open Positions, choose Readers’ stair, and apply the formation. Nell and Tem are in slots five and six. Move Nell beside the copper case and pick it before the courier takes it on enemy phase five."},
  {"id":"archive_anwen","title":"The receipt from the pen","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","tactical_rewind"],"rules":"The Ward took Anwen at Charter Steps. Sable has reached her pen at the plate vault. Tem has a clear shot at the wounded examiner.","steps":"Shoot the examiner with Tem, then use Free Anwen with Sable. Cover the aisle as Anwen walks to the bindery stair at (13, 20). Keep Brann alive until she reaches shelter or the battle will end before she can testify."},
+ {"id":"archive_marta","title":"The hour beside the reading","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","civilians","hard_campaign","tactical_rewind"],"rules":"Marta was detained at Pale Weir. Sable is one step south of the east intake pen. The printers can shelter Marta three tiles north.","steps":"Move Sable north and choose Free Marta. The Copper courier can reach Tem’s starting tile, so pull him back toward Linnet before ending the phase. Hold the aisle for three phases while Marta walks to the printers."},
  {"id":"archive_shutters","title":"Light below the flood line","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"The gallery and the plate vault are dark. Arden has reached the upper shutter. Linnet is across the first intake near the low lamp, and Sable is on the opposite bank.","steps":"Move Arden east and have him wait at the gallery lamp to uncover the bowman. Move Linnet south and wait to reveal the vault examiner. Sable can cross the service bridge to join Linnet."},
  {"id":"archive_shutter_watch","title":"Keep a hand on the shutter","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","contested_signals","tactical_rewind"],"rules":"Sable is holding the open vault shutter. The Low stair sweep is beside it. The lamp lights the examiner’s approach and the dry steps to the plates.","steps":"End the phase with Sable in place to hold the light. To see the fog return, take her back across the service bridge and end the phase. Clear the shutter and finish an allied action there to reopen it."},
  {"id":"archive_two_fronts","title":"Two fronts at the Archive","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["fog","fog_walls","tactical_rewind"],"rules":"Arden has reached Brann in the gallery, and Tem faces the examiner from the vault bridge. Both commanders are wounded.","steps":"Press G to move between the commanders in sight. Have Arden strike Brann and Tem shoot the examiner. Try either order and see when the Archive falls."},
@@ -804,6 +806,12 @@ static func start(game,id: String,seed_value: int) -> bool:
   var receipt=game.Outcomes.token(setup.chapter-1,"@detained_procession_reader")
   if not game.Civilians.holding_sites(level).any(func(site):return site.id=="anwen_vault" and site.get("opening_detention",{}).get("token","")==receipt):return false
   if not level.enemies.any(func(foe):return foe.get("co_commander",false) and game.Winch.point(foe.position)==Vector2i(12,17)):return false
+ if id=="archive_marta":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Drowned Archive" or level.deployment<ARCHIVE_MARTA.size():return false
+  if not ARCHIVE_MARTA.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
+  var token=game.Outcomes.token(setup.chapter-5,"@detained_feeder_gauge_house")
+  if not game.Civilians.holding_sites(level).any(func(site):return site.id=="marta_intake" and site.get("opening_detention",{}).get("token","")==token):return false
  if id in ["archive_shutters","archive_shutter_watch"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Drowned Archive" or level.deployment<SHUTTER_COMPANY.size():return false
@@ -1489,6 +1497,9 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="archive_anwen":
   game.deployed.assign(ARCHIVE_ANWEN.keys())
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"@detained_procession_reader"))
+ if id=="archive_marta":
+  game.deployed.assign(ARCHIVE_MARTA.keys())
+  game.story_seen.append(game.Outcomes.token(setup.chapter-5,"@detained_feeder_gauge_house"))
  if id=="archive_counterproof":
   game.deployed=["lyra","mara","nell","recruit_tem"]
   game.story_seen.append(game.site_scene_token({"id":"type_case"}))
@@ -2425,6 +2436,10 @@ static func start(game,id: String,seed_value: int) -> bool:
    var tile: Vector2i=ARCHIVE_ANWEN[member.id];member.x=tile.x;member.y=tile.y
   var examiner=game.at(Vector2i(12,17))
   examiner.hp=1
+  game.Fog.record_scouting(game)
+  game.rewind.begin_phase(game)
+ elif id=="archive_marta":
+  for member in game.living("player"):game.FieldAssists.place(game,member,ARCHIVE_MARTA[member.id])
   game.Fog.record_scouting(game)
   game.rewind.begin_phase(game)
  elif id=="valley_abbey_horn":

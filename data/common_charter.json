@@ -2668,6 +2668,20 @@
             ]
           },
           {
+            "id": "marta_intake",
+            "position": [27, 19],
+            "escort": {
+              "name": "Marta",
+              "shelter": [28, 16],
+              "holding": {"name": "the east intake pen", "position": [28, 19]}
+            },
+            "lines": [
+              {"speaker": "narrator", "text": "At the printers’ table Marta taps a reading on the Ward’s sheet. ‘That was the height at noon. They’ve put it beside the night bell.’ She counts back through the figures to see which bank they opened."},
+              {"speaker": "lyra", "text": "Put the hour back, in your hand. Can a runner carry your copy before the night carts set out?"},
+              {"speaker": "narrator", "text": "Marta folds the correction around a stick. If the runner drops it in the dark, she wants him to be able to feel for it in the grass."}
+            ]
+          },
+          {
             "id": "gallery_shutter",
             "position": [6, 2],
             "signal_light": true,
@@ -2798,6 +2812,10 @@
           {"speaker": "narrator", "text": "A reader’s sleeve catches on the archive latch. It still has the pin that held Anwen’s petition. The Ward clerk brings it back with a receipt for the cloth."},
           {"speaker": "narrator", "text": "The receipt names the plate vault pen. From there a dry aisle leads south to the bindery stair. A printer waits at its foot with the key on a length of twine."},
           {"speaker": "lyra", "text": "Get Anwen down that aisle before we take the Archive. She can tell us who else was held there."}
+        ]},
+        {"at": "opening", "chapter": "pale_weir", "event": "@detained_feeder_gauge_house", "seen": true, "prisoner": "marta_intake", "lines": [
+          {"speaker": "narrator", "text": "A laundry slip from the east intake pen lists Marta as ‘assistant, no name’. The washerwoman has written her name again on the inside of her cuff. She thinks the gauge keeper will recognize the hand."},
+          {"speaker": "lyra", "text": "The printers have a table three squares north of the pen. Get Marta that far. Tell the washerwoman she can wait by the door."}
         ]},
         {
           "at": "opening", "chapter": "steps", "event": "petitioners_gate", "seen": true,
@@ -3087,6 +3105,10 @@
         {"at": "opening", "chapter": "archive", "event": "anwen_vault", "seen": true, "reserve_route": {"name": "Terrace levy", "position": [41, 14], "turn": 11}, "lines": [
           {"speaker": "narrator", "text": "Anwen finds both names on the Terrace levy order. She puts her receipt down across the seal. The captain reads the date, sends his runner back to the clerk, and tells his company to wait at the stair."},
           {"speaker": "lyra", "text": "They’ve given us until the eleventh bell. Leave the receipt on the table. There should be time to read the rest of the names."}
+        ]},
+        {"at": "opening", "chapter": "archive", "event": "marta_intake", "seen": true, "reserve_route": {"name": "Granite surgeons", "position": [38, 6], "turn": 6}, "lines": [
+          {"speaker": "narrator", "text": "Marta’s correction reaches the surgeons before they put their first cart in the ford. The lead surgeon puts a pole down and finds water above the axle. He turns the chests back to the high road."},
+          {"speaker": "lyra", "text": "Give the bridge watch the same reading. If they’re all coming by the high road, it will be the sixth bell before the first cart gets here."}
         ]},
         {"at": "opening", "chapter": "archive", "event": "plate_proof", "seen": true, "bridge": [[12, 18], [12, 19]], "lines": [
           {"speaker": "narrator", "text": "At Reed, a carter lays the copper proof on the bank and feels for the beam sockets with his thumb. By dawn the cart bridge is back over the west channel."},

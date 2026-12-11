@@ -880,6 +880,8 @@ If the Ward detains Pella at Kiln Court, it takes her to the tally pen beside th
 
 If the Ward detains Anwen at Charter Steps, she starts the Drowned Archive in the plate vault pen at (13, 17). Free her with a standing ally and guard her for three enemy phases as she walks south to (13, 20). Reach shelter before defeating the second commander to get her testimony to the council. The Terrace levy waits until enemy phase eleven, giving you two more turns to reach the bell. Sheltering Anwen back at Charter Steps still earns the Readers’ stair approach to the Archive. Try **The receipt from the pen** in Debug.
 
+If the Ward detains Marta at Pale Weir, she starts the Drowned Archive in the east intake pen at (28, 19). Free her and cover the aisle three squares north to the printers. When she reaches shelter she corrects the Ward’s reading. With **Harder enemy forces** on, the Granite surgeons take the high road in the final chapter and arrive on enemy phase six instead of four. Marta and Anwen can both be held in the Archive, in separate pens. Try **The hour beside the reading** in Debug.
+
 Winning the map early leaves their journey unresolved. Getting them to shelter or letting them be detained changes the later scene at the scales or the final assembly. In the editor, enable **Escort a civilian to shelter** on a dedicated tile scene, set their name and shelter coordinates, and write their arrival dialogue. The story editor offers both outcomes to later chapters.
 
 ## Partner and patient handoffs

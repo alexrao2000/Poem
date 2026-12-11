@@ -47,6 +47,12 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	var archive=previous_draft.data.chapters[previous_draft.index_for("archive")]
+	archive.level.site_scenes=archive.level.site_scenes.filter(func(site):return site.id!="marta_intake")
+	archive.outcomes=archive.outcomes.filter(func(beat):return beat.get("prisoner","")!="marta_intake")
+	var council=previous_draft.data.chapters[previous_draft.index_for("council_roads")]
+	council.outcomes=council.outcomes.filter(func(beat):return beat.event!="marta_intake")
+	assert(previous_draft.save_signature()=="5828669c47d324883cbe8945b7a9634ca6bd6e6a965205fa7b84612eab283767")
 	assert(previous_draft.data.bonds.pop_back().id=="the_width_of_the_road")
 	assert(previous_draft.save_signature()=="c4e72b7cdb3283da030afaa9156fbc61ac7eab98c490e58781c8960f5fa65c41")
 	var previous_landing=Rules.new(previous_draft.compile().content)
