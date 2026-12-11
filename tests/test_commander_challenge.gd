@@ -1,5 +1,6 @@
 extends SceneTree
 const Commanders=preload("res://scripts/commanders.gd")
+const ArenaCamera=preload("res://scripts/combat_camera.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 
@@ -147,9 +148,9 @@ func verify_charter_exchanges(app,viewport):
   if authored.is_empty():continue
   var scene=authored[0]
   var heal=scene.kind=="heal"
-  var arena=scene.recruit in ["recruit_sable","recruit_linnet"]
+  var arena=scene.recruit in ["recruit_sable","recruit_linnet","rhea"]
   app.preferences.values.combat="all" if arena else "map"
-  viewport.size=Vector2i(1280,720) if arena else Vector2i(720,640)
+  viewport.size=Vector2i(1280,720) if arena and index!=12 else Vector2i(720,640)
   var setup=encounters.start_recruit(game,scene.recruit,"",309,"",index,not heal)
   assert(not setup.is_empty() and game.chapter==index)
   var actor=game.units.filter(func(unit):return unit.id==setup.actor)[0]
@@ -167,6 +168,7 @@ func verify_charter_exchanges(app,viewport):
   assert(app.stage.visible==arena and caption.find_child("Speaker",true,false).text==actor.name)
   assert(caption.find_child("ChallengeLine",true,false).text==scene.line)
   assert(caption.find_child("CommanderPortrait",true,false).texture==app.portraits.get_dialogue_portrait(actor.id,scene.expression))
+  if arena and not heal:assert_speaker_in_frame(app,0)
   if scene.recruit=="vela":
    await process_frame;await process_frame
    var speech=caption.find_child("ChallengeLine",true,false)
@@ -182,6 +184,7 @@ func verify_charter_exchanges(app,viewport):
    var card=app.ui.get_node_or_null("CommanderChallenge")
    if card!=null and card.find_child("ChallengeLine",true,false).text==scene.reply:
     assert(card.find_child("Speaker",true,false).text==other.name)
+    if not reply_seen and arena and not heal:assert_speaker_in_frame(app,1)
     reply_seen=true
    if is_instance_valid(app.reward_panel):app.reward_panel.request_continue()
    var loss=app.ui.get_node_or_null("CasualtyCard")
@@ -208,4 +211,16 @@ func verify_charter_exchanges(app,viewport):
  chapter.exchanges.append(chapter.exchanges[0].duplicate())
  assert(reopened.structural_problem(reopened.data).contains("one encounter per trigger"))
  editor.free();page.free()
+
+func assert_speaker_in_frame(app,index: int):
+ var directors=app.stage.get_children().filter(func(node):return node is ArenaCamera)
+ assert(directors.size()==1 and is_equal_approx(app.camera.fov,41.0))
+ var director=directors[0]
+ var voiced=director.subjects[index]
+ var partner=director.subjects[1-index]
+ var side=signf(partner.global_position.x-voiced.global_position.x)
+ assert(side*(director.anchor.x-director.focus.x)>0.0 and director.anchor.z>director.focus.z)
+ var eyes=app.camera.unproject_position(voiced.socket_position("gaze"))
+ var view=app.camera.get_viewport().get_visible_rect().size
+ assert(eyes.x>view.x*.18 and eyes.x<view.x*.82 and eyes.y>121.0 and eyes.y<view.y*.58)
  print("PASS: original Charter and regional dialogue in real combat and healing actions, expressive portraits, checkpoints before both captions, opponent initiation, linked story and editor authoring")

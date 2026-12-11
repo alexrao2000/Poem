@@ -5029,9 +5029,10 @@ func commander_caption(challenge: Dictionary,on_map: bool) -> Control:
 	fit.call()
 	return frame
 
-func present_commander_challenge(challenge: Dictionary,on_map: bool):
+func present_commander_challenge(challenge: Dictionary,on_map: bool,frame_speaker: Callable=Callable()):
 	for entry in challenge.get("lines",[challenge]):
 		if skip_combat:break
+		if frame_speaker.is_valid():frame_speaker.call(entry.unit.id)
 		var caption=commander_caption(entry,on_map)
 		var reading_time=clampf(.65+entry.line.length()*.03,1.45,5.45)
 		await combat_pause(reading_time)
@@ -5201,6 +5202,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var map_defeat={}
 	var dodge: Tween
 	if challenge.is_empty():await combat_pause(.18 if director.follows_studied_duel(ranged,mounted) else .3)
+	elif challenge.has("lines") and not staff_exchange:
+		await present_commander_challenge(challenge,false,func(speaker):
+			if speaker==a.id:director.cut_to_speaker(actor,defender)
+			else:director.cut_to_speaker(defender,actor))
+		if not skip_combat:director.establish(actor.position,defender.position,ranged,mounted)
 	else:await present_commander_challenge(challenge,false)
 	for event in events:
 		if skip_combat:break

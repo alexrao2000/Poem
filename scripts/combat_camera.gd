@@ -446,6 +446,19 @@ func cut_to_group_staff(caster: Vector3):
  lens=43.0
  apply_frame()
 
+func cut_to_speaker(speaker: Node3D,listener: Node3D):
+ if movement and movement.is_valid():movement.kill()
+ var toward_listener=1.0 if listener.global_position.x>=speaker.global_position.x else -1.0
+ var eyes: Vector3=speaker.global_position+Vector3.UP*1.62
+ if speaker.has_method("socket_position"):eyes=speaker.socket_position("gaze")
+ focus=eyes+Vector3(toward_listener*.31,-.38,0)
+ # Both portraits face into the frame. Both cameras stay in front of the combat axis.
+ anchor=focus+Vector3(toward_listener*2.12,.19,2.74)
+ lens=41.0
+ keep_ranged_pair=false
+ keep_lance_pair=false
+ apply_frame()
+
 func cut_to_latch_staff(caster: Vector3):
  focus=caster+Vector3(-.04,1.19,0)
  anchor=focus+Vector3(.87,.39,3.58)
