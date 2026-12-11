@@ -6434,8 +6434,14 @@ func show_dossier(unit):
 		button_in(info,"Practice bout",show_sparring.bind(unit)).name="OpenPracticeBout"
 	var condition=game.trials.deployment_condition(game,unit)
 	if game.trials.flags.fatigue and unit.id!="lyra":
-		var rest=" · Resting this chapter" if game.Fatigue.resting(game,unit) else ""
+		var resting=game.Fatigue.resting(game,unit)
+		var rest=" · Resting this chapter" if resting else ""
 		label_in(info,"Fatigue %d / %d%s"%[int(unit.get("fatigue",0)),game.Fatigue.limit(unit),rest],18,GOLD)
+		if resting and game.Fatigue.draughts_enabled(game) and not unit.get("fallen",false):
+			var available=game.Fatigue.draught_available(game)
+			var draught=button_in(info,"Use the section’s rest draught" if available else "Rest draught spent this section",use_rest_draught.bind(unit),not available)
+			draught.name="UseRestDraught"
+			draught.tooltip_text="Clears this recruit’s fatigue so they can deploy. The company shares one per section."
 	if condition.recovering:label_in(info,"RECOVERY · Next deployment starts at %d/%d HP with %d tonic. Healing can restore full health."%[condition.hp,unit.max_hp,condition.tonics],19,GOLD)
 	label_in(info,unit.bio if game.content.has("authoring_signature") else profile.get("biography",unit.bio),22)
 	label_in(info,"PERSONAL NOTE",16,GOLD);label_in(info,profile.get("note",""),20)
@@ -6465,6 +6471,12 @@ func show_dossier(unit):
 	button_in(actions,"View character",func():show_model_view(unit)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(actions,"Advanced training",func():show_promotions(unit),unit.get("fallen",false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(panel,"Return to war council",show_camp)
+
+func use_rest_draught(unit: Dictionary):
+	if screen!="dossier" or not game.Fatigue.use_draught(game,unit):return
+	show_dossier(unit)
+	if not persist_campaign("camp",false,"rest draught"):
+		show_notice("The draught was used. Save again at the war council to keep your new preparations.")
 
 func show_sparring(member: Dictionary):
 	if busy or not game.Sparring.available(game,member):return

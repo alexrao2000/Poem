@@ -8,6 +8,27 @@ static func limit(unit: Dictionary) -> int:
 static func resting(game,unit: Dictionary) -> bool:
  return game.trials.flags.fatigue and unit.id!="lyra" and int(unit.get("fatigue",0))>=limit(unit)
 
+static func draughts_enabled(game) -> bool:
+ return game.trials.flags.fatigue and game.trials.flags.rest_draughts
+
+static func draught_available(game) -> bool:
+ return draughts_enabled(game) and game.trials.section_start(game.chapter) not in game.rest_draughts_used
+
+static func use_draught(game,unit: Dictionary) -> bool:
+ if game.completed or not game.units.is_empty() or not draught_available(game) or not resting(game,unit):return false
+ if not game.available().any(func(recruit):return is_same(recruit,unit)):return false
+ game.rest_draughts_used.append(game.trials.section_start(game.chapter))
+ unit.erase("fatigue")
+ return true
+
+static func valid_draughts(game,used,chapter: int) -> bool:
+ if not used is Array or used.size()>game.trials.section_starts.size():return false
+ var previous=-1
+ for section in used:
+  if not game.trials.integer(section,previous+1,chapter) or not game.trials.section_starts.has(int(section)):return false
+  previous=int(section)
+ return true
+
 static func exert(game,unit: Dictionary,amount: int):
  if game.trials.flags.fatigue and unit.team=="player" and unit.id!="lyra":
   unit.fatigue=mini(999,int(unit.get("fatigue",0))+amount)

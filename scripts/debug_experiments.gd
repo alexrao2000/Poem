@@ -279,6 +279,7 @@ const SETUPS=[
  {"id":"training_seals","title":"Two seals at Kingsroad","chapter":4,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["limited_promotions"],"rules":"Lyra, Oren, Sera and Ivo reach level ten together. The company has two training seals.","steps":"Open each company record and compare Advanced training paths. Spend the two seals on different roles or save one for another recruit. Restart the setup to try another pair."},
  {"id":"growth_study","title":"Practice at Cinderford","chapter":0,"permadeath":false,"action_saves":true,"death_door":false,"flags":["variable_growth"],"rules":"Lyra, Sera and Ivo are one action from their next level. Each class has its own odds.","steps":"Have Ivo heal Lyra, then take Lyra and Sera across the ford to gain experience. Restart with the same seed to repeat the gains. Turn off Variable stat growths in Options to compare fixed gains."},
  {"id":"camp_experience","title":"Lessons at Kingsroad","chapter":4,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["camp_experience"],"rules":"The company has 150 XP set aside. Rook and Sera are close to another level.","steps":"Open a company record and spend camp experience on a recruit. Compare training several fighters near their next level with giving one fighter most of the pool. Restart the setup to try another allocation."},
+ {"id":"rest_draughts","title":"One draught before Kingsroad","chapter":4,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["fatigue","rest_draughts"],"rules":"Oren and Ivo are too fatigued to deploy. The company has one draught left for this section.","steps":"Open Oren’s or Ivo’s company record and use the rest draught. Return to the war council and put the recovered recruit in the formation. Restart this setup to compare the other choice."},
  {"id":"camp_sparring","title":"An ingot in the practice court","chapter":0,"stage":"camp","permadeath":true,"action_saves":true,"death_door":true,"flags":["camp_sparring","forging"],"rules":"The quartermaster lends weapons for one practice exchange. An open bout offers experience. The guild keeper takes a stake of one forge ingot.","steps":"Open Lyra, Oren or Sera’s record and choose Practice bout. Compare the two opponents and rewards. Restart this setup with a different seed, or choose another recruit."},
  {"id":"gate_notebook","title":"The gatekeeper’s notebook","chapter":3,"stage":"camp","permadeath":false,"action_saves":true,"death_door":false,"flags":["family_traditions","proficiency","skill_assignment"],"rules":"Rook arrives at the gate with his foster father’s old roster. Oren has earned twelve lance practice and prepared Steady hand.","steps":"Open Rook’s company record and read the family notebook. Choose a technique, then deploy him and inspect his inherited skill. Restart the setup to compare another choice."},
  {"id":"stand_fast","title":"Rook at the abbey gate","chapter":3,"permadeath":false,"action_saves":true,"death_door":false,"flags":["skill_assignment","durability"],"rules":"Rook has prepared Stand fast. He can counter twice above half health if he stays on his square and his lance has the reach and uses.","steps":"End the phase with Rook in place and watch his exchange with the sword guard. Restart, move Rook before ending the phase, or switch off Assign combat skills to compare."},
@@ -1191,6 +1192,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.camp_experience=150
   for member in game.available():
    if member.id in ["rook","sera"]:member.xp=70
+  game.story_seen.append("opening_"+str(game.chapter))
+  return true
+ if id=="rest_draughts":
+  var tired=game.available().filter(func(member):return member.id in ["oren","ivo"])
+  if tired.size()!=2:return false
+  for member in tired:member.fatigue=game.Fatigue.limit(member)
+  game.ensure_leader()
   game.story_seen.append("opening_"+str(game.chapter))
   return true
  if id=="camp_sparring":

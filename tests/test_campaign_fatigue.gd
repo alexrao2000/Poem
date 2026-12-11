@@ -1,6 +1,7 @@
 extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Card=preload("res://scripts/company_card.gd")
+const Debug=preload("res://scripts/debug_experiments.gd")
 func _initialize():call_deferred("run")
 
 func run():
@@ -32,4 +33,50 @@ func run():
  for u in old.units:u.erase("fatigue")
  assert(Rules.new().restore_save(old)=="battle")
  print("PASS: missed strikes, staff exertion, free leader deployment, uninterrupted turns, replacements, dossier access, full rest, suspended rules and old saves")
+ check_rest_draughts()
  quit()
+
+func check_rest_draughts():
+ var game=Rules.new()
+ assert(Debug.start(game,"rest_draughts",47013))
+ var oren=game.roster.filter(func(unit):return unit.id=="oren")[0]
+ var ivo=game.roster.filter(func(unit):return unit.id=="ivo")[0]
+ var section=game.trials.section_start(game.chapter)
+ assert(game.Fatigue.draught_available(game) and "oren" not in game.deployed and "ivo" not in game.deployed)
+ assert(not game.Fatigue.use_draught(game,oren.duplicate(true)))
+ game.trials.flags.fatigue=false
+ assert(not game.Fatigue.use_draught(game,oren))
+ game.trials.flags.fatigue=true
+ var older=game.save_data("camp").duplicate(true)
+ older.trials.flags.erase("rest_draughts")
+ var copy=Rules.new()
+ assert(copy.restore_save(older)=="camp" and not copy.Fatigue.draught_available(copy))
+ assert(game.Fatigue.use_draught(game,oren) and not game.Fatigue.resting(game,oren))
+ assert(game.Fatigue.resting(game,ivo) and not game.Fatigue.use_draught(game,ivo))
+ assert(copy.import_code(game.export_code("camp"))=="camp" and copy.rest_draughts_used==[section])
+ assert(not copy.Fatigue.draught_available(copy))
+ for invalid in [[section,section],[section+1],[true],"used"]:
+  var altered=game.save_data("camp").duplicate(true);altered.rest_draughts_used=invalid
+  assert(not copy.valid_save(altered),str(invalid))
+ copy.trials.flags.rest_draughts=false;copy.trials.flags.rest_draughts=true
+ assert(not copy.Fatigue.draught_available(copy))
+ copy.deployed=["lyra","oren","ivo"];copy.start_battle()
+ assert(copy.living("player").any(func(unit):return unit.id=="oren"))
+ assert(not copy.living("player").any(func(unit):return unit.id=="ivo"))
+ for ally in copy.living("player"):ally.hp=0
+ assert(copy.retry_battle() and not copy.Fatigue.draught_available(copy))
+ copy.chapter=copy.trials.section_end(copy.chapter,copy.content.chapters.size())+1
+ assert(copy.Fatigue.draught_available(copy))
+
+ assert(Debug.start(game,"rest_draughts",47013))
+ game.trials.flags.section_restarts=true;game.permadeath=true
+ game.trials.capture_section(game)
+ oren=game.roster.filter(func(unit):return unit.id=="oren")[0]
+ var fatigue_before=int(oren.fatigue)
+ assert(game.Fatigue.use_draught(game,oren))
+ game.start_battle()
+ game.living("player").filter(func(unit):return unit.id=="lyra")[0].hp=0
+ assert(game.retry_battle() and game.Fatigue.draught_available(game))
+ oren=game.roster.filter(func(unit):return unit.id=="oren")[0]
+ assert(oren.fatigue==fatigue_before and game.rest_draughts_used.is_empty())
+ print("PASS: one optional rest draught per section, legal deployment after treatment, exact transfer, normal retries, and paired restoration of fatigue and supply on a section restart")

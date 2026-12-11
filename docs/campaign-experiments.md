@@ -928,6 +928,8 @@ Each attempted weapon strike adds one fatigue, including counters, support strik
 
 When the army returns to camp, an exhausted recruit must sit out the next chapter. A ready reserve fills their place when one is available. You can still visit their dossier, equip them and read their supports. Sitting out one completed chapter clears all fatigue, even below the limit. Mid-battle saves retain fatigue already earned, including by recruits who have escaped the map. Turning the experiment off suspends fatigue gain, rest and deployment restrictions.
 
+Enable **Rest draughts** alongside **Campaign fatigue** to give the company one shared draught per section. Use it in an exhausted recruit’s company record to clear their fatigue, then choose whether to add them to the formation. Unused stock expires at the next section. An ordinary retry keeps the spent draught. A section restart restores fatigue and supplies from its rally point. Try **One draught before Kingsroad** in Debug to choose between Oren and Ivo.
+
 ### Tactical rewinds
 
 Enable **Tactical rewinds** before deployment to start with two recalls. After issuing an order, open the battle menu and choose **Recall phase** to spend one. The whole player phase starts again with its original positions, supplies, combat rolls and objective state. The opening position and remaining charges travel with suspended battles and transfer codes. A permanent loss closes the current phase, including its memorial and rewards. A fighter on death’s door can still be saved. Turning on the rule during battle first records the next player phase.
