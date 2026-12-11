@@ -65,15 +65,22 @@ func fit_map():
  pan=Vector2.ZERO
  queue_redraw()
 
-func change_zoom(step: int):
+func change_zoom(step: int, pointer:=Vector2.INF):
  var next=clampi(zoom_level+step,1,MAX_ZOOM)
- if next==zoom_level:return
+ if next==zoom_level or stroke_active:return
  if next==1:
   fit_map()
   return
+ var anchor=Vector2(cursor)+Vector2.ONE*.5
+ var destination=size*.5
+ if pointer.is_finite():
+  anchor=(pointer-board_rect().position)/cell_size()
+  destination=pointer
  zoom_level=next
- var center=Vector2(board_size())*.5
- pan=(center-Vector2(cursor)-Vector2(.5,.5))*cell_size()
+ var tile_size=cell_size()
+ var extent=Vector2(board_size())*tile_size
+ var limit=pan_limit(extent)
+ pan=(destination-anchor*tile_size-(size-extent)*.5).clamp(-limit,limit)
  queue_redraw()
 
 func pan_by(offset: Vector2):
@@ -238,6 +245,14 @@ func draw_token(position: Array,text: String,color: Color):
 func _gui_input(event: InputEvent):
  if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_MIDDLE:
   stroke_active=false;last_tile=Vector2i(-1,-1);accept_event()
+ elif event is InputEventMouseButton and event.shift_pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+  var point=tile_at(event.position)
+  if point.x<0:return
+  if event.pressed:
+   change_zoom(1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else -1,event.position)
+   point=tile_at(event.position)
+   if point.x>=0:tile_inspected.emit(point)
+  accept_event()
  elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
   last_tile=Vector2i(-1,-1);stroke_active=false
   if not event.pressed:return
@@ -255,6 +270,11 @@ func _gui_input(event: InputEvent):
    placement_canceled.emit();accept_event();return
   if event.keycode==KEY_Z and (event.ctrl_pressed or event.meta_pressed) and not event.echo:
    terrain_step_requested.emit(event.shift_pressed);accept_event();return
+  if event.keycode in [KEY_EQUAL,KEY_PLUS,KEY_KP_ADD,KEY_MINUS,KEY_KP_SUBTRACT,KEY_0,KEY_KP_0] and not (event.ctrl_pressed or event.meta_pressed or event.alt_pressed):
+   if not event.echo and not stroke_active:
+    if event.keycode in [KEY_0,KEY_KP_0]:fit_map()
+    else:change_zoom(-1 if event.keycode in [KEY_MINUS,KEY_KP_SUBTRACT] else 1)
+   accept_event();return
   var edges={KEY_LEFT:Vector2i.LEFT,KEY_RIGHT:Vector2i.RIGHT,KEY_UP:Vector2i.UP,KEY_DOWN:Vector2i.DOWN}
   if edges.has(event.keycode):
    cursor=(cursor+edges[event.keycode]).clamp(Vector2i.ZERO,board_size()-Vector2i.ONE)

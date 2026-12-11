@@ -52,6 +52,29 @@ func check_large_battle_grid():
  assert(Rect2(Vector2.ZERO,canvas.size).has_point(local) and canvas.tile_at(local)==far+Vector2i.LEFT)
  canvas.fit_map()
  assert(canvas.board_rect()==overview and canvas.zoom_level==1)
+
+ var release=InputEventMouseButton.new();release.button_index=MOUSE_BUTTON_LEFT
+ canvas._gui_input(release)
+ var anchor=Vector2(30.75,23.25)
+ var wheel=InputEventMouseButton.new();wheel.button_index=MOUSE_BUTTON_WHEEL_UP
+ wheel.position=overview.position+anchor*fitted_cell;wheel.pressed=true
+ canvas._gui_input(wheel)
+ assert(canvas.zoom_level==1,"Ordinary wheel input still scrolls the editor page.")
+ wheel.shift_pressed=true
+ canvas._gui_input(wheel)
+ assert(canvas.zoom_level==2)
+ var hovered=(wheel.position-canvas.board_rect().position)/canvas.cell_size()
+ assert(hovered.is_equal_approx(anchor),"The same fraction of the same tile stays under the pointer.")
+ assert(target[0]==far and canvas.cursor==far+Vector2i.LEFT,"Zooming neither paints nor moves the keyboard cursor.")
+ var shortcut=InputEventKey.new();shortcut.keycode=KEY_PLUS;shortcut.pressed=true
+ canvas._gui_input(shortcut)
+ assert(canvas.zoom_level==3)
+ shortcut.keycode=KEY_KP_SUBTRACT
+ canvas._gui_input(shortcut)
+ assert(canvas.zoom_level==2)
+ shortcut.keycode=KEY_0
+ canvas._gui_input(shortcut)
+ assert(canvas.zoom_level==1 and canvas.board_rect()==overview)
  canvas.free()
 
 func controls(app,text_value: String) -> Button:

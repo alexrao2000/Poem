@@ -149,6 +149,7 @@ func level() -> Dictionary:return chapter().level
 func build_battle(panel: VBoxContainer):
  var layout=level()
  var war_table=layout.presentation=="valley_table"
+ action(panel,"Go to map grid",func():focus_battle_tile(grid.cursor)).name="EditorGoToGrid"
  var parameters=GridContainer.new();parameters.columns=2
  parameters.add_theme_constant_override("h_separation",12);parameters.add_theme_constant_override("v_separation",8);panel.add_child(parameters)
  var hold=CheckButton.new();hold.name="EditorHoldStandard"
@@ -235,7 +236,7 @@ func build_battle(panel: VBoxContainer):
   draft.resize_map(layout,dimensions)
   grid.marks=draft.valley_marks(selected)
   grid.cursor=grid.cursor.clamp(Vector2i.ZERO,grid.board_size()-Vector2i.ONE)
-  grid.fit_map();update_terrain_history();changed())
+  grid.fit_map();grid.tile_inspected.emit(grid.cursor);update_terrain_history();changed())
  var tools=row(panel)
  var available=TOOLS.slice(0,REVEAL_ORIGIN)
  available.append(TOOLS[TILE_EVENTS])
@@ -271,12 +272,9 @@ func build_battle(panel: VBoxContainer):
  update_terrain_history()
  grid_help=heading(panel,"",15)
  placement_hint=heading(panel,"",15);placement_hint.name="EditorMovePlacementStatus"
+ grid=Grid.new();grid.name="EditorGrid"
  var view_controls=row(panel)
- var zoom_out=action(view_controls,"Zoom out",func():grid.change_zoom(-1))
- zoom_out.tooltip_text="Middle-drag the grid while zoomed in."
- action(view_controls,"Fit map",func():grid.fit_map())
- var zoom_in=action(view_controls,"Zoom in",func():grid.change_zoom(1))
- zoom_in.tooltip_text="Enlarge the tiles around the highlighted square. Middle-drag to pan."
+ add_grid_navigation(view_controls,grid)
  sight_preview_button=CheckButton.new()
  sight_preview_button.name="EditorStartingSight";sight_preview_button.text="Starting sight"
  sight_preview_button.tooltip_text="Preview the playtest company’s opening sight when fog is on."
@@ -305,7 +303,7 @@ func build_battle(panel: VBoxContainer):
  ink_access_count.size_flags_vertical=SIZE_SHRINK_CENTER
  ink_access_count.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  ink_access_button.toggled.connect(func(value):ink_access_enabled=value;refresh_ink_access())
- grid=Grid.new();grid.name="EditorGrid";panel.add_child(grid)
+ panel.add_child(grid)
  grid.configure(layout,draft.valley_marks(selected),draft.route_texture() if war_table else null)
  refresh_linked_standards()
  refresh_tile_scene_markers()
@@ -314,17 +312,21 @@ func build_battle(panel: VBoxContainer):
  grid.placement_canceled.connect(clear_placement_selection)
  grid.tile_edited.connect(edit_tile)
  grid.terrain_segment_edited.connect(paint_terrain_segment)
- if war_table:
-  var inspected=heading(panel,"",15)
-  inspected.name="EditorAtlasTile"
-  var show_tile=func(point):
-   var terrain_name=Draft.Rules.TERRAIN_PROFILES[grid.terrain_at(point)].name
-   var site=grid.marks.get(point,{}).get("place","")
-   inspected.text="%d, %d · %s"%[point.x,point.y,terrain_name]
-   if not site.is_empty():inspected.text+=" · "+site
-  grid.tile_inspected.connect(show_tile)
-  show_tile.call(grid.cursor)
+ var inspected=heading(panel,"",15)
+ inspected.name="EditorAtlasTile" if war_table else "EditorBattleTile"
+ var show_tile=func(point):
+  var terrain_name=Draft.Rules.TERRAIN_PROFILES[grid.terrain_at(point)].name
+  var site=grid.marks.get(point,{}).get("place","")
+  inspected.text="%d, %d · %s"%[point.x,point.y,terrain_name]
+  if not site.is_empty():inspected.text+=" · "+site
+ grid.tile_inspected.connect(show_tile)
+ show_tile.call(grid.cursor)
  show_brush_options()
+
+func add_grid_navigation(controls: HBoxContainer,board: Control):
+ action(controls,"Zoom out",func():board.change_zoom(-1)).tooltip_text="Press − on the grid to zoom out."
+ action(controls,"Fit map",board.fit_map).tooltip_text="Press 0 on the grid to show the whole map."
+ action(controls,"Zoom in",func():board.change_zoom(1)).tooltip_text="Press + on the grid, or hold Shift and scroll to zoom at the pointer. Middle-drag to pan."
 
 func build_flood_controls(panel: VBoxContainer,layout: Dictionary):
  if layout.presentation=="valley_table":return
@@ -1038,9 +1040,7 @@ func show_patrol_map(layout: Dictionary,enemy: Dictionary):
  var controls=row(panel)
  var board=Grid.new()
  board.name="EditorPatrolGrid"
- action(controls,"Zoom out",func():board.change_zoom(-1))
- action(controls,"Fit map",board.fit_map)
- action(controls,"Zoom in",func():board.change_zoom(1))
+ add_grid_navigation(controls,board)
  panel.add_child(board)
  board.configure(layout,draft.valley_marks(selected),draft.route_texture())
  board.paint_on_drag=false
