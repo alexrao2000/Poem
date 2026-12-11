@@ -5044,7 +5044,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	var approach_extent=map_viewport.get_visible_rect().size
 	var home_viewport=approach_extent if map_navigation.at_home() else Vector2.ZERO
 	var focus=(map_position(game.pos(a))+map_position(game.pos(b)))*.5
-	if fog_only:
+	if fog_only or game.Fog.active(game):
 		for mark in markers.get_children():
 			if mark.name not in game.Fog.MAP_LAYERS:mark.hide()
 	else:markers.hide()
@@ -5109,7 +5109,6 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		await present_solo_invocation(a,arena_context,veil,solo_art,prepared)
 		await suspend_combat_arena(veil,arena_context,old_lighting,[])
 		var departure={b.id:game.pos(b)} if staff_transfer and not skip_combat else {}
-		if staff_transfer and prior_sight!=null and not skip_combat:markers.show()
 		await return_to_tactical_map(veil,playback,close_map_view,tactical_view,tactical_controls,focus,home_viewport,focal_units,departure,prior_sight,{},initial_hp,mirror_cast)
 		return
 	var staff_exchange=events[0].has("healing")
@@ -5692,7 +5691,8 @@ func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_vi
 	music_mix(false)
 	field_audio.select(tactical_field_ambience())
 	var show_relocation=not origins.is_empty() and not skip_combat
-	refresh_pieces(prior_sight if not skip_combat else null,hide_decoy and not skip_combat)
+	var returned_sight=prior_sight if not skip_combat else null
+	refresh_pieces(returned_sight,hide_decoy and not skip_combat)
 	if not skip_combat and not previous_map_hp.is_empty():
 		for unit in game.units:
 			if not previous_map_hp.has(unit.id):continue
@@ -5705,10 +5705,10 @@ func return_to_tactical_map(veil,playback,close_map_view: Dictionary,tactical_vi
 			if is_instance_valid(figure):
 				figure.position=map_position(origins[id]);figure.show()
 	var bystanders=prepare_tactical_cut(focal_units,1.0)
-	world.show();pieces.show()
-	if prior_sight!=null and origins.is_empty():
-		if skip_combat:highlight()
+	if game.Fog.active(game):
+		game.Fog.draw(markers,game,map_height,world,returned_sight)
 		markers.show()
+	world.show();pieces.show()
 	var return_viewport=get_viewport().get_visible_rect().size
 	if home_viewport!=Vector2.ZERO and return_viewport!=home_viewport:
 		camera.fov=tactical_view.fov

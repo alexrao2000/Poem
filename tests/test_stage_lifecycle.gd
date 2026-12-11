@@ -68,6 +68,7 @@ func run():
  await app.cinematic(a,b,[{"actor":a.id,"target":b.id,"damage":1,"remaining":19,"hit":true,"crit":false}],{a.id:20,b.id:20})
  await verify_suspended(app)
  await verify_forecast_preparation(app)
+ await verify_fog_cut(app)
  await Shutdown.dispose(app);await process_frame
  print("PASS: four real encounters suspend hidden animation/skeleton work, resume after skip/victory, free replaced actors and reopen an animated outfit preview without changing campaign/RNG/speed");quit()
 
@@ -113,3 +114,38 @@ func verify_forecast_preparation(app):
   assert(app.forecast_stage.get_child_count()==0 and app.forecast_fighters.is_empty())
   if mode!="ready":assert(before.all(func(reference):return reference.get_ref()==null))
  print("PASS: attack previews prepare two suspended fighters, reuse them on Confirm, and release them on cancel or early Skip. Quick Map does no rig preparation.")
+
+func verify_fog_cut(app):
+ app.game.new_campaign();app.game.chapter=2;app.game.deployed=["lyra","nell"]
+ app.game.trials.flags.fog=true;app.game.start_battle()
+ var nell=app.game.living("player").filter(func(unit):return unit.id=="nell")[0]
+ var enemies=app.game.living("enemy")
+ var cale=enemies.filter(func(unit):return unit.boss)[0]
+ var hidden=enemies.filter(func(unit):return not unit.boss)[0]
+ nell.x=11;nell.y=4;cale.x=12;cale.y=4
+ hidden.x=app.game.board_size().x-1;hidden.y=app.game.board_size().y-1
+ var sight=app.game.Fog.sight(app.game)
+ assert(sight.has(app.game.pos(cale)) and not sight.has(app.game.pos(hidden)))
+ app.preferences.values.combat="all"
+ app.make_map();app.show_battle()
+ var save=app.game.save_data("battle").duplicate(true)
+ for mode in ["normal","skip"]:
+  var marker=Node3D.new();marker.name="TestMovementMarker";app.markers.add_child(marker)
+  var seen={"approach":false,"arena":false,"return":false,"skip":false}
+  var observe=func():
+   if not app.ui.has_node("CombatTransition"):return
+   if app.stage.visible:
+    seen.arena=true
+    assert(not app.markers.is_visible_in_tree())
+    if mode=="skip" and not seen.skip:seen.skip=true;app.skip_combat=true
+   elif app.world.visible:
+    seen["return" if seen.arena else "approach"]=true
+    assert(app.markers.get_node("UnscoutedGround").is_visible_in_tree())
+    assert(app.markers.get_node("UnscoutedRim").is_visible_in_tree())
+    assert(not marker.is_visible_in_tree() and not app.unit_nodes[hidden.id].is_visible_in_tree())
+  process_frame.connect(observe)
+  await app.cinematic(nell,cale,[{"actor":nell.id,"target":cale.id,"damage":1,"remaining":19,"hit":true,"crit":false}],{nell.id:20,cale.id:20},{},false,sight)
+  process_frame.disconnect(observe);marker.queue_free()
+  assert(seen.approach and seen.arena and seen["return"] and seen.skip==(mode=="skip"))
+  assert(app.game.save_data("battle")==save and app.game.Fog.sight(app.game)==sight)
+ print("PASS: Greywood keeps its fog and hides off-sight enemies during approach, return, and Skip, while movement ink stays out of combat")

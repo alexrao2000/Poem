@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-10
 
+- **Keep fog through the camera cut** holds the field’s scouting layer when the camera closes in on the map sprites and pulls back from the arena. [Compare the same moment on the return](build/review/fog-cut/same-camera-return.jpg) or [watch the complete exchange and map return](build/review/fog-cut/keep-the-fog.mp4). Import [Nell at the last lantern](build/review/fog-cut/nell-at-the-last-lantern.txt) and attack Cale one tile east. Verified the ordinary cut, Skip, delayed staff reveals and relocations, hidden enemies, scout saves and both local packages.
+
 - **Fit Nell’s courier clothes** gives her Duelist a folded blue scarf, a raised collar, two leather straps with brass buckles and the waymark from her portrait. [Compare the same Greywood stance](build/review/nell-coat/same-greywood-stance.jpg) or [watch her exchange with Cale](build/review/nell-coat/nell-at-the-crossing.mp4). Import [Nell beside Cale](build/review/nell-coat/nell-facing-cale.txt) and attack one tile east. Verified the sword exchange, the cloak in motion, both promotion outfits, and both local packages.
 
 - **Carry Greywood’s creek into the forest** gives both ends a curving channel and banks that match the playable water. [See the whole field](build/review/greywood-creek/whole-greywood.png) or [the compact browser view](build/review/greywood-creek/creek-compact.png). [The turn-four position](build/review/greywood-creek/lanterns-in-the-rain.txt) opens the same scene. Lowwater and Greywood now use the same outlet geometry. Verified the two bridge routes, original Lowwater outlets, fog and rain, and both local packages.
