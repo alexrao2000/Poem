@@ -412,6 +412,12 @@ func verify_starfall_terrain():
  var grille=field.get_node("StarfallEastGrille")
  assert(grille.position==Vector3(22,0,4) and grille.get_node("GrilleBars").position.y==0)
  assert(field.has_node("StarfallMirrorDesk") and field.has_node("GardenRetainingWall"))
+ var arcades=field.get_node("StarfallMeridianArcade")
+ var map_arches=arcades.find_children("ObservatoryArch*","MeshInstance3D",false,false)
+ assert(map_arches.size()==4 and is_equal_approx(arcades.position.x,11.0))
+ for part in arcades.get_children():
+  var bounds=part.global_transform*part.mesh.get_aabb()
+  assert(bounds.end.z<-.5,"The outside arcade stays beyond every board tile")
  var map_paint=scenery.MapGround.control_image(game)
  var padding=Vector2i.ONE*scenery.MapGround.PADDING
  assert(map_paint.get_pixelv(Vector2i(16,7)+padding).a==1.0)
@@ -431,6 +437,8 @@ func verify_starfall_terrain():
  assert(absf(terrace_edge-arena_bounds.end.z)<.35 and terrace.position.y>apron.position.y)
  assert(stage.find_children("StarfallScree*","MeshInstance3D",false,false).size()==7)
  assert(not context.has("starfall_garden") and stage.has_node("ObservatoryColumnShaft"))
+ var arena_arches=stage.find_children("ObservatoryArch*","MeshInstance3D",false,false)
+ for index in map_arches.size():assert(map_arches[index].mesh==arena_arches[index].mesh)
  var garden_stage=Node3D.new();root.add_child(garden_stage)
  var goal=Vector2i(23,3)
  var wing_context=scenery.combat_context(game,{"x":goal.x,"y":goal.y},{"x":24,"y":2})

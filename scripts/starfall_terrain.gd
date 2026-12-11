@@ -19,7 +19,8 @@ const BRONZE = Color("8c734e")
 const WARM_GLASS = Color("ffe0a1")
 const VALLEY = preload("res://assets/art/starfall-valley.webp")
 const ARCADE_COLUMNS = [5.15, 8.85, 12.55]
-const ARCADE_DEPTH = -5.85
+const ARENA_ARCADE_OFFSET = Vector3(0,0,-5.85)
+const MAP_ARCADE_SCALE = .48
 
 static var scree: ArrayMesh
 static var broken_slate: ArrayMesh
@@ -131,6 +132,14 @@ static func build_arena(scenery, parent: Node3D, center: Vector3, painted: bool)
    Vector3(-2.3,.33,-14.3),Vector3(7.7,.67,-12.4),Vector3(8.6,.47,-12.95),Vector3(14.2,.8,-10.35)]:
   place_rock(scenery, parent, center+Vector3(site.x,0,site.z), site.y)
 
+static func map_arcade(scenery, parent: Node3D, meridian: Vector3):
+ var terrace = Node3D.new()
+ terrace.name = "StarfallMeridianArcade"
+ terrace.position = meridian+Vector3(0,-.104,-.12)
+ terrace.scale = Vector3.ONE*MAP_ARCADE_SCALE
+ parent.add_child(terrace)
+ observatory_arcade(scenery,terrace,Vector3.ZERO)
+
 static func observatory_arcade(scenery, parent: Node3D, center: Vector3):
  # Two wings enclose the paved station and leave the meridian open to the valley.
  var stone = Masonry.wall_paint(Color("7d8089"))
@@ -138,11 +147,11 @@ static func observatory_arcade(scenery, parent: Node3D, center: Vector3):
  var slate = Masonry.wall_paint(Color("595f72"))
  for side in [-1.0,1.0]:
   var middle = side*ARCADE_COLUMNS[1]
-  var footing = center+Vector3(middle,.014,ARCADE_DEPTH-.58)
+  var footing = center+Vector3(middle,.014,-.58)
   scenery.block(parent,footing,Vector3(8.44,.22,1.84),slate).name = "ObservatoryArcadeFooting"
   scenery.block(parent,footing+Vector3(0,.13,.01),Vector3(8.20,.072,1.71),trim).name = "ObservatoryArcadeStep"
   for offset in ARCADE_COLUMNS:
-   var base = center+Vector3(side*offset,.18,ARCADE_DEPTH)
+   var base = center+Vector3(side*offset,.18,0)
    scenery.block(parent,base+Vector3.UP*.003,Vector3(.89,.51,.86),slate).name = "ObservatoryColumnBase"
    scenery.block(parent,base+Vector3.UP*.223,Vector3(.93,.071,.91),trim)
    scenery.block(parent,base+Vector3.UP*1.06,Vector3(.51,1.70,.53),stone).name = "ObservatoryColumnShaft"
@@ -153,7 +162,7 @@ static func observatory_arcade(scenery, parent: Node3D, center: Vector3):
   for index in range(ARCADE_COLUMNS.size()-1):
    var left = ARCADE_COLUMNS[index]
    var right = ARCADE_COLUMNS[index+1]
-   var bay = center+Vector3(side*(left+right)*.5,0,ARCADE_DEPTH)
+   var bay = center+Vector3(side*(left+right)*.5,0,0)
    var arch = scenery.arch_span(parent,bay+Vector3.UP*2.20,(right-left)*.5-.27,.29,.55)
    arch.material_override = trim
    arch.name = "ObservatoryArch"

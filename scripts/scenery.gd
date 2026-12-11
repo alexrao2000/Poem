@@ -626,6 +626,8 @@ func landscape(parent,game):
   var position=Vector3(site.x,0,site.y)
   var vented=theme=="village" and item.kind=="house"
   landmark(parent,position,item.kind,-1,Vector2.INF,vented)
+  if theme=="observatory" and item.kind=="observatory" and site.y<=-1.0:
+   StarfallTerrain.map_arcade(self,parent,position)
   if theme=="road" and item.kind=="tower":Fortification.kingsroad_standard(self,parent,position,site)
   if vented:vents.append(ChimneySmoke.vent(position,HOUSE_SCALE,site))
  if theme=="river":
@@ -1865,7 +1867,7 @@ func battle_landscape(parent,center,context={}):
   if garden.has("dispatch"):StarfallTerrain.dispatch_arena(self,parent,center,garden.dispatch)
   else:StarfallTerrain.garden_arena(self,parent,center,garden)
  elif theme=="observatory":
-  StarfallTerrain.observatory_arcade(self,parent,center)
+  StarfallTerrain.observatory_arcade(self,parent,center+StarfallTerrain.ARENA_ARCADE_OFFSET)
   observatory(parent,mechanism,true)
   var chart_side=-1.0 if mechanism.x>=center.x else 1.0
   StarfallChart.build(self,parent,mechanism+Vector3(chart_side*3.23,-.06,1.72),1.52)
