@@ -5443,7 +5443,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var edge_pose=magic_edge and who is ImportedFighter and who.poses.has("edge_release")
 		var critical_edge=edge_pose and event.crit and who.poses.has("critical_edge_release")
 		var edge_close_up=critical_edge and not shot_mounted and not director.guard_active and not director.support_active
-		var windup_shot="bow_long_sight" if sighted_draw else "charge_windup" if charge and not event.crit else "windup"
+		var lance_guard=not event.crit and not is_ranged and not shot_mounted and who is ImportedFighter and who.poses.windup.get("camera","")=="lance_guard"
+		var windup_shot="lance_guard" if lance_guard else "bow_long_sight" if sighted_draw else "charge_windup" if charge and not event.crit else "windup"
 		var preparation="charge_windup" if charge_motion else "edge_windup" if edge_pose else "throw_windup" if throwing else "windup"
 		if event.crit:preparation="critical_"+preparation
 		var windup_duration=.4 if event.crit else .34 if passing_cut else .28
@@ -5531,7 +5532,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			director.shot(who.position,whom.position,whom.poses.critical_stagger.get("camera","warden_recoil"),is_ranged,shot_mounted,.23,unit.weapon)
 		elif unit.weapon=="bow" and event.hit and not blocked and not director.guard_active and not director.support_active:
 			director.shot(who.position,whom.position,"bow_impact",true,shot_mounted,.19,"bow")
-		elif not defender_detail and (not charge or event.crit):director.shot(who.position,whom.position,"impact",is_ranged,shot_mounted,.16,camera_weapon)
+		elif not defender_detail and (not charge or event.crit):director.shot(who.position,whom.position,"lance_contact" if lance_guard else "impact",is_ranged,shot_mounted,.16,camera_weapon)
 		if event.hit:
 			if shield_contact:
 				play_sfx("guard")

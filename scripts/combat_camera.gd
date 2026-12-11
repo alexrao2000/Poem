@@ -158,6 +158,8 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
  if support_active:return support_frame(attacker,defender,phase,mounted)
  if phase in ["charge_approach","charge_windup","charge_impact"]:
   return charge_frame(attacker,defender,phase)
+ if phase in ["lance_guard","lance_contact"]:
+  return studied_frame(attacker,defender,"windup" if phase=="lance_guard" else "impact",true)
  if phase=="lunge":
   var aim=(attacker+defender)*.5+Vector3.UP*(1.18 if mounted else .90)
   var radius=maxf(6.10 if mounted else 4.65,attacker.distance_to(defender)*1.35)

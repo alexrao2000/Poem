@@ -30,7 +30,9 @@ func observe(node):
   await process_frame
   var attacker=node.followed.get_ref() if node is Trail else app.stage.get_children().filter(func(value):return value is Imported and value.pose_name=="throw")[0]
   assert(attacker is Imported and attacker.pose_name in ["strike","throw"])
-  assert(attacker.player.assigned_animation==("LanceThrow" if node is Projectile else "LanceStrike"),"Actual critical and normal attacks choose their own private source clips")
+  var clip="LanceThrow" if node is Projectile else "LanceStrike"
+  if node is Trail and not expected_critical and attacker.model.get_meta("company_art","")=="petra":clip="PetraSetsTheLowLance"
+  assert(attacker.player.assigned_animation==clip,"Actual critical and normal attacks choose their own private source clips")
   attacks+=1
   if mode=="skip_strike":app.skip_combat=true
   return

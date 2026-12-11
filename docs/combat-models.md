@@ -18,6 +18,8 @@ Cassian sits back on both boots and draws the blade toward his shoulder before t
 
 Oren brings his shield forward before setting the lance. He shifts through his front leg as the point reaches the target, then brings the shield and lance back into carry. Both boots stay planted through the thrust. Knight, Bastion and Sentinel use the motion for ordinary melee lance attacks.
 
+Petra lowers the shield beside her hip, levels her lance early and shifts forward through the thrust. The camera moves in on ordinary ground exchanges so the guard and point are visible together. Knight, Bastion and Sentinel use the preparation with their fitted spears, pikes and lances.
+
 Nell slips her lead foot outward and lowers the sword before stepping into her ordinary cut. Her rear boot stays planted until contact. Duelist, Sword Dancer and Oathkeeper use the same feint.
 
 Silas lowers his sword, checks the road past his opponent and returns to guard with both boots planted. The camera closes on Silas for the gesture before widening for the map return. Duelist, Sword Dancer and Oathkeeper use the same finish with each of his four swords, including the estoc. Select **Finishing flourish** in the model viewer to replay it.

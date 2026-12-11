@@ -16,6 +16,27 @@ const OREN_GUARD_KEYS=[
  [.86,Vector3(.002,-.032,.034),Vector3(.07,.02,0),Vector3(.090,-.30,.156),Vector3(.04,.19,.030),.39],
  [OREN_RETURN,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0]
 ]
+const PETRA_SET=.43
+const PETRA_CONTACT=.60
+const PETRA_RETURN=.93
+const PETRA_GUARD_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0],
+ [.13,Vector3(-.027,-.027,-.022),Vector3(.035,-.11,-.08),Vector3(.183,-.344,.133),Vector3(.044,.35,-.14),.52],
+ [.26,Vector3(-.048,-.056,-.035),Vector3(.10,-.20,-.13),Vector3(.215,-.373,.099),Vector3(.07,.51,-.18),.92],
+ [PETRA_SET,Vector3(-.044,-.061,-.017),Vector3(.12,-.16,-.11),Vector3(.201,-.368,.105),Vector3(.09,.45,-.17),.87],
+ [.51,Vector3(-.031,-.070,.046),Vector3(.16,-.045,-.07),Vector3(.168,-.338,.153),Vector3(.085,.38,-.14),.76],
+ [PETRA_CONTACT,Vector3(-.016,-.074,.093),Vector3(.20,.079,-.035),Vector3(.124,-.317,.185),Vector3(.077,.31,-.08),.68],
+ [.73,Vector3(-.025,-.049,.051),Vector3(.095,.03,-.06),Vector3(.147,-.34,.141),Vector3(.041,.30,-.07),.53],
+ [PETRA_RETURN,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0]
+]
+const GUARDS={
+ "oren":{"clip":OREN_GUARD,"body":OREN_GUARD_KEYS,"ready":OREN_SET,"contact":OREN_CONTACT,"end":OREN_RETURN,
+  "lift":[[0.0,0.0],[.124,.14],[.30,.63],[OREN_SET,1.0],[OREN_CONTACT,1.0],[.76,.79],[OREN_RETURN,0.0]],
+  "thrust":[[0.0,0.0],[OREN_SET,0.0],[.54,.56],[OREN_CONTACT,1.0],[.76,.53],[OREN_RETURN,0.0]]},
+ "petra":{"clip":"PetraSetsTheLowLance","body":PETRA_GUARD_KEYS,"ready":PETRA_SET,"contact":PETRA_CONTACT,"end":PETRA_RETURN,"camera":"lance_guard",
+  "lift":[[0.0,0.0],[.13,.43],[.26,.87],[PETRA_SET,1.0],[PETRA_CONTACT,1.0],[.73,.67],[PETRA_RETURN,0.0]],
+  "thrust":[[0.0,0.0],[PETRA_SET,0.0],[.51,.37],[PETRA_CONTACT,1.0],[.73,.43],[PETRA_RETURN,0.0]]}
+}
 var arms: SkeletonModifier3D
 var lift=0.0
 var thrust=0.0
@@ -93,7 +114,8 @@ func configure_animations(player: AnimationPlayer) -> String:
  preload("res://scripts/authored_fall_fit.gd").reset_other_clips(player)
  return ""
 
-func install_oren_guard(player: AnimationPlayer,poses: Dictionary) -> String:
+func install_guard(player: AnimationPlayer,poses: Dictionary,character: String) -> String:
+ var guard=GUARDS[character]
  var rig=get_parent().get_parent() as Skeleton3D
  var shield=rig.get_node_or_null("KnightShield/Plate") as Node3D
  var body=["pelvis","spine_02","neck_01","upperarm_l","lowerarm_l"].map(func(joint):return rig.find_bone(joint))
@@ -101,22 +123,23 @@ func install_oren_guard(player: AnimationPlayer,poses: Dictionary) -> String:
  for side in ["l","r"]:
   legs.append(["thigh","calf","foot","ball"].map(func(joint):return rig.find_bone(joint+"_"+side)))
  if shield==null or body.has(-1) or legs.any(func(leg):return leg.has(-1)):
-  return "Oren’s shield preparation needs the fitted Knight rig."
+  return "The shield preparation needs the fitted Knight rig."
  var source=player.get_animation("LanceIdle")
  var before=[]
  for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
- var preparation=ShieldMotion.bake(source,rig,shield.transform,body,legs,OREN_GUARD_KEYS)
+ var preparation=ShieldMotion.bake(source,rig,shield.transform,body,legs,guard.body)
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
- ShieldMotion.key_grip(preparation,"lift",[[0.0,0.0],[.124,.14],[.30,.63],[OREN_SET,1.0],[OREN_CONTACT,1.0],[.76,.79],[OREN_RETURN,0.0]])
- ShieldMotion.key_grip(preparation,"thrust",[[0.0,0.0],[OREN_SET,0.0],[.54,.56],[OREN_CONTACT,1.0],[.76,.53],[OREN_RETURN,0.0]])
- if player.get_animation_library("").add_animation(OREN_GUARD,preparation)!=OK:
-  return "Could not install Oren’s shield preparation."
+ ShieldMotion.key_grip(preparation,"lift",guard.lift)
+ ShieldMotion.key_grip(preparation,"thrust",guard.thrust)
+ if player.get_animation_library("").add_animation(guard.clip,preparation)!=OK:
+  return "Could not install the shield preparation."
  poses.critical_recover=poses.recover.duplicate()
  poses.critical_recover.duration=.16
- poses.windup={"clip":OREN_GUARD,"from":0.0,"to":OREN_SET,"duration":OREN_SET}
- poses.strike={"clip":OREN_GUARD,"from":OREN_SET,"to":OREN_CONTACT}
- poses.recover={"clip":OREN_GUARD,"from":OREN_CONTACT,"to":OREN_RETURN,"duration":.30}
+ poses.windup={"clip":guard.clip,"from":0.0,"to":guard.ready,"duration":guard.ready}
+ if guard.has("camera"):poses.windup.camera=guard.camera
+ poses.strike={"clip":guard.clip,"from":guard.ready,"to":guard.contact}
+ poses.recover={"clip":guard.clip,"from":guard.contact,"to":guard.end,"duration":.30}
  return ""
 
 func additional_poses() -> Dictionary:

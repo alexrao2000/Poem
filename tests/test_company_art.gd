@@ -100,7 +100,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(("BrassShadow" in fabric)==base and "Ribbon" in hair and layer.identity.cloak.anchor.visible)
   if base:assert("Linen" in fabric and "Steel" in fabric and not layer.identity.mantle.anchor.visible)
   check_sword_preparation(actor,rig,id)
- if id=="oren":check_oren_shield(actor,rig)
+ if id in ["oren","petra"]:check_knight_guard(actor,rig,id)
  if id=="nell":
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")
@@ -410,10 +410,12 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(layer.face.get_shader_parameter("battle_focus")==0.0)
  actor.queue_free();await process_frame
 
-func check_oren_shield(actor,rig: Skeleton3D):
+func check_knight_guard(actor,rig: Skeleton3D,id: String):
  var windup=actor.poses.windup
  var thrust=actor.poses.strike;var recovery=actor.poses.recover
- assert(windup.clip=="OrenLeadsWithTheShield" and is_equal_approx(windup.duration,.46))
+ var shows_shield=id=="oren"
+ assert(windup.clip==("OrenLeadsWithTheShield" if shows_shield else "PetraSetsTheLowLance"))
+ assert(is_equal_approx(windup.duration,.46 if shows_shield else .43))
  assert(thrust.clip==windup.clip and recovery.clip==windup.clip and windup.to==thrust.from and thrust.to==recovery.from)
  assert(actor.poses.critical_windup.clip=="LanceWindup" and actor.poses.critical_strike.clip=="LanceStrike" and actor.poses.critical_recover.clip=="LanceRecover")
  var plate=actor.socket_node("guard")
@@ -428,10 +430,12 @@ func check_oren_shield(actor,rig: Skeleton3D):
   for foot in feet.size():
    assert(rig.get_bone_global_pose(feet[foot]).origin.distance_to(support[foot].origin)<.001)
  actor.player.seek(.22,true,true);actor.refresh_skeleton()
- assert(rig.to_local(plate.global_position).z>ready.z+.30,"Oren sets the shield before extending the lance")
+ var shield_shift=rig.to_local(plate.global_position)-ready
+ if shows_shield:assert(shield_shift.z>.30,"Oren sets the shield before extending the lance")
+ else:assert(shield_shift.x>.075 and shield_shift.y<-.07,"Petra drops the shield outside her hip to clear the lance")
  var set_position=rig.get_bone_global_pose(pelvis).origin.z
  actor.player.seek(thrust.to,true,true);actor.refresh_skeleton()
- assert(rig.get_bone_global_pose(pelvis).origin.z>set_position+.065,"Oren shifts into the hit over the planted boots")
+ assert(rig.get_bone_global_pose(pelvis).origin.z>set_position+.065,"The Knight shifts into the hit over planted boots")
  actor.player.seek(recovery.to,true,true);actor.refresh_skeleton()
  assert(rig.to_local(plate.global_position).is_equal_approx(ready),"The shield returns to its fitted carry")
 
