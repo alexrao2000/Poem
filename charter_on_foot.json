@@ -1,0 +1,1990 @@
+{
+  "assets": [
+    {
+      "clips": {
+        "act": {
+          "east": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              20,
+              21,
+              16
+            ],
+            "loop": false
+          },
+          "north": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              28,
+              29,
+              24
+            ],
+            "loop": false
+          },
+          "south": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              4,
+              5,
+              0
+            ],
+            "loop": false
+          },
+          "west": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              12,
+              13,
+              8
+            ],
+            "loop": false
+          }
+        },
+        "defeated": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              23
+            ],
+            "loop": false
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              31
+            ],
+            "loop": false
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              7
+            ],
+            "loop": false
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              15
+            ],
+            "loop": false
+          }
+        },
+        "hurt": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              22
+            ],
+            "loop": false
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              30
+            ],
+            "loop": false
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              6
+            ],
+            "loop": false
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              14
+            ],
+            "loop": false
+          }
+        },
+        "idle": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              16,
+              17
+            ],
+            "loop": true
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              24,
+              25
+            ],
+            "loop": true
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              0,
+              1
+            ],
+            "loop": true
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              8,
+              9
+            ],
+            "loop": true
+          }
+        },
+        "move": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              18,
+              19
+            ],
+            "loop": true
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              26,
+              27
+            ],
+            "loop": true
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              2,
+              3
+            ],
+            "loop": true
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              10,
+              11
+            ],
+            "loop": true
+          }
+        }
+      },
+      "frames": [
+        {
+          "pivot_px": [
+            16,
+            82
+          ],
+          "rect": [
+            96,
+            66,
+            33,
+            85
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            82
+          ],
+          "rect": [
+            320,
+            66,
+            33,
+            85
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            73
+          ],
+          "rect": [
+            536,
+            75,
+            40,
+            75
+          ]
+        },
+        {
+          "pivot_px": [
+            23,
+            73
+          ],
+          "rect": [
+            761,
+            75,
+            39,
+            75
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            67
+          ],
+          "rect": [
+            991,
+            81,
+            31,
+            70
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            64
+          ],
+          "rect": [
+            1216,
+            84,
+            34,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            14,
+            71
+          ],
+          "rect": [
+            1442,
+            77,
+            31,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            90,
+            29
+          ],
+          "rect": [
+            1590,
+            119,
+            109,
+            31
+          ]
+        },
+        {
+          "pivot_px": [
+            50,
+            94
+          ],
+          "rect": [
+            62,
+            278,
+            74,
+            97
+          ]
+        },
+        {
+          "pivot_px": [
+            51,
+            94
+          ],
+          "rect": [
+            285,
+            278,
+            75,
+            97
+          ]
+        },
+        {
+          "pivot_px": [
+            64,
+            88
+          ],
+          "rect": [
+            496,
+            284,
+            97,
+            89
+          ]
+        },
+        {
+          "pivot_px": [
+            64,
+            87
+          ],
+          "rect": [
+            720,
+            285,
+            97,
+            88
+          ]
+        },
+        {
+          "pivot_px": [
+            70,
+            67
+          ],
+          "rect": [
+            938,
+            305,
+            96,
+            70
+          ]
+        },
+        {
+          "pivot_px": [
+            74,
+            65
+          ],
+          "rect": [
+            1158,
+            307,
+            97,
+            68
+          ]
+        },
+        {
+          "pivot_px": [
+            48,
+            81
+          ],
+          "rect": [
+            1408,
+            291,
+            72,
+            84
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            40
+          ],
+          "rect": [
+            1661,
+            332,
+            80,
+            43
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            89
+          ],
+          "rect": [
+            88,
+            507,
+            69,
+            91
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            89
+          ],
+          "rect": [
+            312,
+            507,
+            70,
+            91
+          ]
+        },
+        {
+          "pivot_px": [
+            35,
+            84
+          ],
+          "rect": [
+            525,
+            512,
+            95,
+            85
+          ]
+        },
+        {
+          "pivot_px": [
+            35,
+            83
+          ],
+          "rect": [
+            749,
+            513,
+            95,
+            84
+          ]
+        },
+        {
+          "pivot_px": [
+            27,
+            67
+          ],
+          "rect": [
+            981,
+            529,
+            97,
+            69
+          ]
+        },
+        {
+          "pivot_px": [
+            23,
+            65
+          ],
+          "rect": [
+            1209,
+            531,
+            96,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            25,
+            80
+          ],
+          "rect": [
+            1431,
+            516,
+            72,
+            82
+          ]
+        },
+        {
+          "pivot_px": [
+            83,
+            22
+          ],
+          "rect": [
+            1597,
+            574,
+            104,
+            33
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            109
+          ],
+          "rect": [
+            95,
+            711,
+            33,
+            112
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            110
+          ],
+          "rect": [
+            319,
+            710,
+            33,
+            113
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            109
+          ],
+          "rect": [
+            544,
+            711,
+            39,
+            110
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            109
+          ],
+          "rect": [
+            768,
+            711,
+            38,
+            110
+          ]
+        },
+        {
+          "pivot_px": [
+            14,
+            69
+          ],
+          "rect": [
+            994,
+            751,
+            31,
+            72
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            68
+          ],
+          "rect": [
+            1213,
+            752,
+            35,
+            71
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            99
+          ],
+          "rect": [
+            1439,
+            721,
+            31,
+            102
+          ]
+        },
+        {
+          "pivot_px": [
+            20,
+            17
+          ],
+          "rect": [
+            1660,
+            803,
+            109,
+            30
+          ]
+        }
+      ],
+      "id": "recruit.recruit_jory.foot",
+      "kind": "map_unit",
+      "logical_frame_px": [
+        64,
+        64
+      ],
+      "source_pixel_scale": 0.52,
+      "texture": "assets/sprites/charter-on-foot/recruit_jory_foot.png"
+    },
+    {
+      "clips": {
+        "act": {
+          "east": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              20,
+              21,
+              16
+            ],
+            "loop": false
+          },
+          "north": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              28,
+              29,
+              24
+            ],
+            "loop": false
+          },
+          "south": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              4,
+              5,
+              0
+            ],
+            "loop": false
+          },
+          "west": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              12,
+              13,
+              8
+            ],
+            "loop": false
+          }
+        },
+        "defeated": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              23
+            ],
+            "loop": false
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              31
+            ],
+            "loop": false
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              7
+            ],
+            "loop": false
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              15
+            ],
+            "loop": false
+          }
+        },
+        "hurt": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              22
+            ],
+            "loop": false
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              30
+            ],
+            "loop": false
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              6
+            ],
+            "loop": false
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              14
+            ],
+            "loop": false
+          }
+        },
+        "idle": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              16,
+              17
+            ],
+            "loop": true
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              24,
+              25
+            ],
+            "loop": true
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              0,
+              1
+            ],
+            "loop": true
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              8,
+              9
+            ],
+            "loop": true
+          }
+        },
+        "move": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              18,
+              19
+            ],
+            "loop": true
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              26,
+              27
+            ],
+            "loop": true
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              2,
+              3
+            ],
+            "loop": true
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              10,
+              11
+            ],
+            "loop": true
+          }
+        }
+      },
+      "frames": [
+        {
+          "pivot_px": [
+            18,
+            82
+          ],
+          "rect": [
+            94,
+            66,
+            35,
+            85
+          ]
+        },
+        {
+          "pivot_px": [
+            18,
+            82
+          ],
+          "rect": [
+            318,
+            66,
+            35,
+            85
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            73
+          ],
+          "rect": [
+            536,
+            75,
+            40,
+            75
+          ]
+        },
+        {
+          "pivot_px": [
+            23,
+            72
+          ],
+          "rect": [
+            761,
+            76,
+            39,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            20,
+            67
+          ],
+          "rect": [
+            988,
+            81,
+            35,
+            70
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            64
+          ],
+          "rect": [
+            1213,
+            84,
+            38,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            18,
+            71
+          ],
+          "rect": [
+            1438,
+            77,
+            35,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            90,
+            29
+          ],
+          "rect": [
+            1590,
+            119,
+            110,
+            31
+          ]
+        },
+        {
+          "pivot_px": [
+            50,
+            94
+          ],
+          "rect": [
+            62,
+            278,
+            75,
+            97
+          ]
+        },
+        {
+          "pivot_px": [
+            51,
+            94
+          ],
+          "rect": [
+            285,
+            278,
+            76,
+            97
+          ]
+        },
+        {
+          "pivot_px": [
+            65,
+            88
+          ],
+          "rect": [
+            495,
+            284,
+            98,
+            89
+          ]
+        },
+        {
+          "pivot_px": [
+            64,
+            87
+          ],
+          "rect": [
+            720,
+            285,
+            97,
+            88
+          ]
+        },
+        {
+          "pivot_px": [
+            70,
+            67
+          ],
+          "rect": [
+            938,
+            305,
+            96,
+            70
+          ]
+        },
+        {
+          "pivot_px": [
+            74,
+            65
+          ],
+          "rect": [
+            1158,
+            307,
+            97,
+            68
+          ]
+        },
+        {
+          "pivot_px": [
+            47,
+            81
+          ],
+          "rect": [
+            1409,
+            291,
+            71,
+            84
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            40
+          ],
+          "rect": [
+            1661,
+            332,
+            80,
+            43
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            89
+          ],
+          "rect": [
+            88,
+            507,
+            69,
+            91
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            90
+          ],
+          "rect": [
+            312,
+            506,
+            70,
+            92
+          ]
+        },
+        {
+          "pivot_px": [
+            35,
+            84
+          ],
+          "rect": [
+            525,
+            512,
+            95,
+            85
+          ]
+        },
+        {
+          "pivot_px": [
+            35,
+            83
+          ],
+          "rect": [
+            749,
+            513,
+            95,
+            84
+          ]
+        },
+        {
+          "pivot_px": [
+            27,
+            67
+          ],
+          "rect": [
+            981,
+            529,
+            97,
+            69
+          ]
+        },
+        {
+          "pivot_px": [
+            23,
+            65
+          ],
+          "rect": [
+            1209,
+            531,
+            96,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            81
+          ],
+          "rect": [
+            1432,
+            515,
+            72,
+            83
+          ]
+        },
+        {
+          "pivot_px": [
+            83,
+            24
+          ],
+          "rect": [
+            1597,
+            572,
+            104,
+            35
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            109
+          ],
+          "rect": [
+            95,
+            711,
+            35,
+            112
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            110
+          ],
+          "rect": [
+            319,
+            710,
+            35,
+            113
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            109
+          ],
+          "rect": [
+            544,
+            711,
+            39,
+            110
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            108
+          ],
+          "rect": [
+            768,
+            712,
+            38,
+            109
+          ]
+        },
+        {
+          "pivot_px": [
+            15,
+            69
+          ],
+          "rect": [
+            993,
+            751,
+            35,
+            72
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            68
+          ],
+          "rect": [
+            1213,
+            752,
+            38,
+            71
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            98
+          ],
+          "rect": [
+            1439,
+            722,
+            35,
+            101
+          ]
+        },
+        {
+          "pivot_px": [
+            20,
+            17
+          ],
+          "rect": [
+            1660,
+            803,
+            109,
+            31
+          ]
+        }
+      ],
+      "id": "recruit.recruit_jory.outrider.foot",
+      "kind": "map_unit",
+      "logical_frame_px": [
+        64,
+        64
+      ],
+      "source_pixel_scale": 0.52,
+      "texture": "assets/sprites/charter-on-foot/recruit_jory_outrider_foot.png"
+    },
+    {
+      "clips": {
+        "act": {
+          "east": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              20,
+              21,
+              16
+            ],
+            "loop": false
+          },
+          "north": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              28,
+              29,
+              24
+            ],
+            "loop": false
+          },
+          "south": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              4,
+              5,
+              0
+            ],
+            "loop": false
+          },
+          "west": {
+            "cues": [
+              {
+                "frame_index": 1,
+                "name": "contact"
+              }
+            ],
+            "duration_ms": [
+              145,
+              110,
+              135
+            ],
+            "frames": [
+              12,
+              13,
+              8
+            ],
+            "loop": false
+          }
+        },
+        "defeated": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              23
+            ],
+            "loop": false
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              31
+            ],
+            "loop": false
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              7
+            ],
+            "loop": false
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              330
+            ],
+            "frames": [
+              15
+            ],
+            "loop": false
+          }
+        },
+        "hurt": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              22
+            ],
+            "loop": false
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              30
+            ],
+            "loop": false
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              6
+            ],
+            "loop": false
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              220
+            ],
+            "frames": [
+              14
+            ],
+            "loop": false
+          }
+        },
+        "idle": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              16,
+              17
+            ],
+            "loop": true
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              24,
+              25
+            ],
+            "loop": true
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              0,
+              1
+            ],
+            "loop": true
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              360,
+              360
+            ],
+            "frames": [
+              8,
+              9
+            ],
+            "loop": true
+          }
+        },
+        "move": {
+          "east": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              18,
+              19
+            ],
+            "loop": true
+          },
+          "north": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              26,
+              27
+            ],
+            "loop": true
+          },
+          "south": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              2,
+              3
+            ],
+            "loop": true
+          },
+          "west": {
+            "cues": [],
+            "duration_ms": [
+              145,
+              152
+            ],
+            "frames": [
+              10,
+              11
+            ],
+            "loop": true
+          }
+        }
+      },
+      "frames": [
+        {
+          "pivot_px": [
+            18,
+            82
+          ],
+          "rect": [
+            94,
+            66,
+            36,
+            85
+          ]
+        },
+        {
+          "pivot_px": [
+            18,
+            82
+          ],
+          "rect": [
+            318,
+            66,
+            35,
+            85
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            73
+          ],
+          "rect": [
+            536,
+            75,
+            40,
+            75
+          ]
+        },
+        {
+          "pivot_px": [
+            23,
+            73
+          ],
+          "rect": [
+            761,
+            75,
+            39,
+            75
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            67
+          ],
+          "rect": [
+            989,
+            81,
+            36,
+            70
+          ]
+        },
+        {
+          "pivot_px": [
+            18,
+            64
+          ],
+          "rect": [
+            1214,
+            84,
+            37,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            71
+          ],
+          "rect": [
+            1440,
+            77,
+            34,
+            74
+          ]
+        },
+        {
+          "pivot_px": [
+            90,
+            29
+          ],
+          "rect": [
+            1590,
+            119,
+            110,
+            31
+          ]
+        },
+        {
+          "pivot_px": [
+            50,
+            94
+          ],
+          "rect": [
+            62,
+            278,
+            75,
+            97
+          ]
+        },
+        {
+          "pivot_px": [
+            50,
+            94
+          ],
+          "rect": [
+            286,
+            278,
+            75,
+            97
+          ]
+        },
+        {
+          "pivot_px": [
+            65,
+            88
+          ],
+          "rect": [
+            495,
+            284,
+            98,
+            89
+          ]
+        },
+        {
+          "pivot_px": [
+            64,
+            87
+          ],
+          "rect": [
+            720,
+            285,
+            97,
+            88
+          ]
+        },
+        {
+          "pivot_px": [
+            70,
+            67
+          ],
+          "rect": [
+            938,
+            305,
+            96,
+            70
+          ]
+        },
+        {
+          "pivot_px": [
+            74,
+            65
+          ],
+          "rect": [
+            1158,
+            307,
+            97,
+            68
+          ]
+        },
+        {
+          "pivot_px": [
+            48,
+            80
+          ],
+          "rect": [
+            1408,
+            292,
+            73,
+            83
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            40
+          ],
+          "rect": [
+            1661,
+            332,
+            80,
+            43
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            89
+          ],
+          "rect": [
+            88,
+            507,
+            69,
+            91
+          ]
+        },
+        {
+          "pivot_px": [
+            24,
+            89
+          ],
+          "rect": [
+            312,
+            507,
+            69,
+            91
+          ]
+        },
+        {
+          "pivot_px": [
+            35,
+            84
+          ],
+          "rect": [
+            525,
+            512,
+            95,
+            85
+          ]
+        },
+        {
+          "pivot_px": [
+            35,
+            84
+          ],
+          "rect": [
+            749,
+            512,
+            96,
+            85
+          ]
+        },
+        {
+          "pivot_px": [
+            27,
+            67
+          ],
+          "rect": [
+            981,
+            529,
+            97,
+            69
+          ]
+        },
+        {
+          "pivot_px": [
+            23,
+            65
+          ],
+          "rect": [
+            1209,
+            531,
+            96,
+            67
+          ]
+        },
+        {
+          "pivot_px": [
+            25,
+            79
+          ],
+          "rect": [
+            1431,
+            517,
+            72,
+            81
+          ]
+        },
+        {
+          "pivot_px": [
+            83,
+            22
+          ],
+          "rect": [
+            1597,
+            574,
+            104,
+            33
+          ]
+        },
+        {
+          "pivot_px": [
+            18,
+            109
+          ],
+          "rect": [
+            94,
+            711,
+            36,
+            112
+          ]
+        },
+        {
+          "pivot_px": [
+            17,
+            110
+          ],
+          "rect": [
+            319,
+            710,
+            35,
+            113
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            109
+          ],
+          "rect": [
+            544,
+            711,
+            38,
+            110
+          ]
+        },
+        {
+          "pivot_px": [
+            16,
+            109
+          ],
+          "rect": [
+            768,
+            711,
+            38,
+            110
+          ]
+        },
+        {
+          "pivot_px": [
+            18,
+            69
+          ],
+          "rect": [
+            990,
+            751,
+            37,
+            72
+          ]
+        },
+        {
+          "pivot_px": [
+            19,
+            68
+          ],
+          "rect": [
+            1213,
+            752,
+            37,
+            71
+          ]
+        },
+        {
+          "pivot_px": [
+            18,
+            98
+          ],
+          "rect": [
+            1438,
+            722,
+            33,
+            101
+          ]
+        },
+        {
+          "pivot_px": [
+            20,
+            17
+          ],
+          "rect": [
+            1660,
+            803,
+            109,
+            32
+          ]
+        }
+      ],
+      "id": "recruit.recruit_jory.iron_lancer.foot",
+      "kind": "map_unit",
+      "logical_frame_px": [
+        64,
+        64
+      ],
+      "source_pixel_scale": 0.52,
+      "texture": "assets/sprites/charter-on-foot/recruit_jory_iron_lancer_foot.png"
+    }
+  ],
+  "schema_version": 1,
+  "sources": {
+    "assets/sprites/charter-on-foot/recruit_jory_foot.png": "c35c1cea92f22b3c419f1abd1109857228e4c8bc6abfa70280c4c55a0b9d911b",
+    "assets/sprites/charter-on-foot/recruit_jory_iron_lancer_foot.png": "9721c56d9be21df0f0c97bfec88f5de72e485a968dfeb4c3d2673378df4712cc",
+    "assets/sprites/charter-on-foot/recruit_jory_outrider_foot.png": "c112a86dadec13973e173683b1d3962ed535233b88e15aa700c48a7df02ece6c"
+  }
+}

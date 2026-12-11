@@ -9,7 +9,7 @@ func _initialize():call_deferred("run")
 func run():
  var catalog=Catalog.new();assert(catalog.open("res://visuals/units.json") and catalog.recruit_errors.is_empty())
  var class_and_company=catalog.assets.keys().filter(func(id):return not id.begins_with("commander."))
- assert(class_and_company.size()==60,"The company, enemy army, and twelve Charter promotions extend eight base classes")
+ assert(class_and_company.size()==63,"The company and enemy army include Charter promotions and three on-foot Rider outfits")
  var game=Rules.new();var stage=Node3D.new();root.add_child(stage)
  var recruits=game.roster.duplicate()
  for legacy in game.content.legacy_recruits:
@@ -98,6 +98,7 @@ func run():
  assert(catalog.open("res://visuals/units.json") and catalog.recruit_errors.is_empty() and catalog.spent_textures.is_empty(),"Reopening resets supplemental errors and presentation cache")
  verify_hoof_shadows(catalog,stage,game)
  verify_charter_promotions(catalog,stage)
+ verify_jory_on_foot(catalog,stage)
  stage.queue_free();await process_frame
  print("PASS: 26 original recruit identities, 312 isolated poses, stable density/pivots, directional attacks, shared health bars and shadows, cached grayscale states, class/enemy fallbacks and supplemental validation")
  quit()
@@ -139,6 +140,35 @@ func verify_charter_promotions(catalog,stage: Node3D):
    actor.queue_free();count+=1
  assert(count==12)
  print("PASS: twelve promoted Charter uniforms with four facings, original ground anchors, ranged release points and base outfit fallback")
+
+func verify_jory_on_foot(catalog,stage: Node3D):
+ var draft=Draft.new();draft.load_roads_between_template()
+ var army=Rules.new(draft.compile(false).content)
+ var source=army.roster.filter(func(unit):return unit.id=="recruit_jory")[0]
+ var images=[]
+ for promotion in ["","outrider","iron_lancer"]:
+  var unit=source.merged({"team":"player","promotion":promotion,"dismounted":true,"acted":false},true)
+  var outfit="recruit.recruit_jory"+("."+promotion if not promotion.is_empty() else "")
+  var variant=outfit+".foot"
+  var actor=Unit.new();stage.add_child(actor);actor.configure(catalog,unit)
+  var asset=catalog.assets[variant]
+  assert(actor.visual_id==variant and asset.frames.size()==32)
+  var texture=catalog.textures[variant]
+  assert(texture not in images and texture!=catalog.textures[outfit])
+  images.append(texture)
+  for direction in ["south","west","east","north"]:
+   for state in ["idle","move","act","hurt","defeated"]:
+    actor.player.play(state,direction,true);actor.update_frame()
+    for index in actor.player.clip().frames:
+     var frame=asset.frames[int(index)]
+     assert(not frame.has("hoof_span_px") and frame.pivot_px[0]>=0 and frame.pivot_px[0]<frame.rect[2])
+     assert(frame.pivot_px[1]>=0 and frame.pivot_px[1]<frame.rect[3])
+     var art=catalog.frame_texture(variant,int(index)).get_image()
+     assert(art.get_used_rect().get_area()>100 and art.get_pixel(0,0).a==0)
+  unit.erase("dismounted")
+  assert(catalog.asset_id_for(unit)==outfit)
+  actor.queue_free()
+ print("PASS: three distinct on-foot Jory atlases with 96 anchored directional poses and the matching mounted fallback")
 
 func verify_hoof_shadows(catalog,stage: Node3D,game):
  var camera=Camera3D.new();stage.add_child(camera);camera.current=true

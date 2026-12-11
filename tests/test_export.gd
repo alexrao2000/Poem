@@ -169,6 +169,11 @@ func run():
   var foot=app.make_fighter(rider,Vector3.ZERO)
   assert(foot.get_meta("source_model","").contains("study_rider_foot_") and foot.model.get_meta("company_art","")==id)
   foot.queue_free()
+ for promotion in ["","outrider","iron_lancer"]:
+  var id="recruit.recruit_jory"+("."+promotion if not promotion.is_empty() else "")+".foot"
+  var unit={"id":"recruit_jory","job":"Rider","promotion":promotion,"team":"player","dismounted":true}
+  assert(app.map_catalog.asset_id_for(unit)==id and app.map_catalog.assets[id].frames.size()==32)
+  assert(app.map_catalog.frame_texture(id,5)!=null)
  fresh_lyra.queue_free();await process_frame
  app.preferences.values.character_models="current"
  assert(app.ui.get_node("TitleBackdrop").ART.get_width()==1536,"Release includes the original dawn title illustration")

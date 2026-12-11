@@ -28,6 +28,12 @@ func open(path: String) -> bool:
   if not add_supplement(promotion_path,"recruit.",promotion_errors):
    recruit_errors.append_array(promotion_errors)
    push_warning("Charter promotion sprites: "+"; ".join(promotion_errors))
+ var foot_path="res://charter_on_foot.json"
+ if FileAccess.file_exists(foot_path):
+  var foot_errors: Array[String]=[]
+  if not add_supplement(foot_path,"recruit.",foot_errors):
+   recruit_errors.append_array(foot_errors)
+   push_warning("Charter on-foot sprites: "+"; ".join(foot_errors))
  var enemy_path="res://enemy_visuals.json"
  if FileAccess.file_exists(enemy_path) and not add_enemies(enemy_path):
   push_warning("Using tinted enemy class sprites: "+"; ".join(enemy_errors))
@@ -103,6 +109,12 @@ func register_imported_sprite(unit: Dictionary) -> String:
 
 func asset_id_for(unit: Dictionary) -> String:
  if unit.get("dismounted",false):
+  if unit.get("team","player")=="player" and unit.get("job","")=="Rider":
+   var base="recruit."+unit.id
+   var promotion=str(unit.get("promotion",""))
+   var outfit=base+"."+promotion+".foot"
+   if not promotion.is_empty() and assets.has(outfit):return outfit
+   if assets.has(base+".foot"):return base+".foot"
   return preload("res://scripts/class_uniform_sprites.gd").register(self,unit.merged({"job":"Knight"},true))
  if unit.has("class_transfer") and unit.get("team","player")=="player":
   return preload("res://scripts/class_uniform_sprites.gd").register(self,unit)

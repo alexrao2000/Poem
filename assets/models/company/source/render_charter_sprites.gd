@@ -33,8 +33,10 @@ func run():
  var args=OS.get_cmdline_user_args()
  var index_only="--index-only" in args
  var advanced="--promotions" in args
+ var on_foot="--on-foot" in args
  if OS.has_feature("web"):
   advanced=JavaScriptBridge.eval("new URL(window.location.href).searchParams.get('wardrobe') !== 'base'")
+  on_foot=JavaScriptBridge.eval("new URL(window.location.href).searchParams.get('stance') === 'foot'")
   JavaScriptBridge.eval("window.poemSpriteOutput = {sheets:[], errors:[], finished:false, current:'loading'}")
   web_output=JavaScriptBridge.get_interface("poemSpriteOutput")
   var requested=JavaScriptBridge.eval("new URL(window.location.href).searchParams.get('officers')")
@@ -42,7 +44,7 @@ func run():
  elif DisplayServer.get_name()=="headless" and not index_only:
   push_error("The sprite studio needs a renderer. Use an offscreen web export or pass --index-only.")
   get_tree().quit(1);return
- var error=await render_company(index_only,advanced)
+ var error=await render_company(index_only,advanced,on_foot)
  if web_output!=null:
   if not error.is_empty():web_output.errors.push(error)
   web_output.finished=true
@@ -68,7 +70,7 @@ func index_pose(image: Image,origin: Vector2i,pivot: Vector2i,mounted: bool) -> 
   frame.hoof_span_px=[columns[roundi((columns.size()-1)*.03)],columns[roundi((columns.size()-1)*.97)]]
  return frame
 
-func index_clips(id: String) -> Dictionary:
+func index_clips(id: String,on_foot: bool) -> Dictionary:
  var clips={}
  for state in STATES:
   clips[state]={}
@@ -76,10 +78,12 @@ func index_clips(id: String) -> Dictionary:
    var indices=[]
    for index in STATES[state]:indices.append(row*POSES.size()+index)
    var durations=ACTION_TIMING[id] if state=="act" else STRIDE_TIMING[id] if state=="move" else DURATIONS[state]
+   if on_foot and state=="act":durations=[145,110,135]
+   if on_foot and state=="move":durations=[145,152]
    clips[state][DIRECTIONS[row]]={"frames":indices,"duration_ms":durations,"loop":state in ["idle","move"],"cues":[{"frame_index":1,"name":"contact"}] if state=="act" else []}
  return clips
 
-func render_company(index_only: bool,advanced: bool) -> String:
+func render_company(index_only: bool,advanced: bool,on_foot: bool) -> String:
  var draft=Draft.new();draft.load_roads_between_template()
  var game=Rules.new(draft.compile(false).content)
  app=load("res://main.tscn").instantiate()
@@ -94,6 +98,9 @@ func render_company(index_only: bool,advanced: bool) -> String:
  var catalog={"schema_version":1,"assets":[],"sources":{}}
  var catalog_path="res://charter_promotions.json" if advanced else "res://charter_visuals.json"
  var folder="assets/sprites/charter-promotions" if advanced else "assets/sprites"
+ if on_foot:
+  catalog_path="res://charter_on_foot.json"
+  folder="assets/sprites/charter-on-foot"
  var saved_sources={}
  if index_only:saved_sources=JSON.parse_string(FileAccess.get_file_as_string(catalog_path)).sources
  if web_output==null and not index_only:
@@ -101,14 +108,19 @@ func render_company(index_only: bool,advanced: bool) -> String:
  var outfits=[]
  for recruit in game.roster:
   if not app.CharterArt.cast.has(recruit.id):continue
-  var paths=game.promotion_options(recruit).map(func(path):return path.id) if advanced else [""]
+  if on_foot and recruit.job!="Rider":continue
+  var paths=game.promotion_options(recruit).map(func(path):return path.id) if advanced or on_foot else [""]
+  if on_foot:paths.push_front("")
   for path in paths:
-   outfits.append(recruit.merged({"team":"player","promotion":path},true))
+   var outfit=recruit.merged({"team":"player","promotion":path},true)
+   if on_foot:outfit.dismounted=true
+   outfits.append(outfit)
  for unit in outfits:
-  var key_name=unit.id+("_"+unit.promotion if advanced else "")
+  var promoted=not unit.promotion.is_empty()
+  var key_name=unit.id+("_"+unit.promotion if promoted else "")+("_foot" if on_foot else "")
   if not selected_sheets.is_empty() and key_name not in selected_sheets:continue
   var long_lance=unit.id=="recruit_sable"
-  cell=224 if advanced else KNIGHT_LANCE_CELL if long_lance else BASE_CELL
+  cell=224 if advanced or on_foot else KNIGHT_LANCE_CELL if long_lance else BASE_CELL
   studio.size=Vector2i.ONE*cell
   if web_output!=null:web_output.current=key_name
   var actor=app.make_fighter(unit,Vector3.ZERO)
@@ -116,7 +128,7 @@ func render_company(index_only: bool,advanced: bool) -> String:
   actor.reparent(studio,false)
   await get_tree().process_frame
   await get_tree().process_frame
-  var mounted=unit.job=="Rider"
+  var mounted=game.Riding.mounted(unit)
   lens.size=(4.55 if mounted else 3.35)*float(cell)/BASE_CELL
   var center=Vector3.UP*(1.35 if mounted else .99)
   lens.position=center+Vector3(0,2.4,8);lens.look_at(center)
@@ -153,7 +165,7 @@ func render_company(index_only: bool,advanced: bool) -> String:
      sheet.blit_rect(frame,Rect2i(0,0,cell,cell),origin)
     var bounds=frame.get_used_rect()
     if bounds.get_area()<64:return "Empty sprite for %s / %d / %s"%[key_name,row,pose]
-    if (advanced or long_lance) and not Rect2i(1,1,cell-2,cell-2).encloses(bounds):
+    if (advanced or on_foot or long_lance) and not Rect2i(1,1,cell-2,cell-2).encloses(bounds):
      return "Cropped map sprite for %s / %d / %s"%[key_name,row,pose]
     var ground=Vector2i(lens.unproject_position(Vector3.ZERO).round())
     var metadata=index_pose(frame,origin,ground,mounted)
@@ -161,8 +173,8 @@ func render_company(index_only: bool,advanced: bool) -> String:
      var socket=Vector2i(lens.unproject_position(actor.socket_position("projectile")).round())
      metadata.release_px=[socket.x-ground.x,socket.y-ground.y]
     frames.append(metadata)
-  var visual_id="recruit."+unit.id+("."+unit.promotion if advanced else "")
-  var asset={"id":visual_id,"kind":"map_unit","texture":path,"source_pixel_scale":.57 if mounted else .52,"logical_frame_px":[64,64],"frames":frames,"clips":index_clips(unit.id)}
+  var visual_id="recruit."+unit.id+("."+unit.promotion if promoted else "")+(".foot" if on_foot else "")
+  var asset={"id":visual_id,"kind":"map_unit","texture":path,"source_pixel_scale":.57 if mounted else .52,"logical_frame_px":[64,64],"frames":frames,"clips":index_clips(unit.id,on_foot)}
   if web_output!=null:
    var entry=JavaScriptBridge.create_object("Object")
    entry.id=key_name;entry.image=Marshalls.raw_to_base64(sheet.save_png_to_buffer())

@@ -181,7 +181,7 @@ func verify_dismount():
  assert(rider.dismounted and rider.acted and not game.Riding.can_change(game,rider))
  assert(game.movement_allowance(rider)==int(rider.move)-2 and game.travel_cost(rider,"f")==2)
  assert(game.effectiveness(lance,rider)==1 and not game.class_name_for(rider).is_empty())
- assert(app.map_catalog.asset_id_for(rider)=="uniform.recruit_jory.knight" and app.map_catalog.asset_id_for(rider)!=original)
+ assert(app.map_catalog.asset_id_for(rider)=="recruit.recruit_jory.foot" and app.map_catalog.asset_id_for(rider)!=original)
  var contacts=[]
  app.travel_audio.step_played.connect(func(family):contacts.append(family))
  app.map_step_feedback(rider,game.pos(rider),Vector2i.RIGHT,0)
