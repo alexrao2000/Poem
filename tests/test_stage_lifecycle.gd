@@ -137,6 +137,8 @@ func verify_fog_cut(app):
    if app.stage.visible:
     seen.arena=true
     assert(not app.markers.is_visible_in_tree())
+    var fill=app.stage.get_node("ArenaFigureFill")
+    assert(fill.light_energy>.25 and not fill.shadow_enabled and fill.light_cull_mask==(1<<19))
     if mode=="skip" and not seen.skip:seen.skip=true;app.skip_combat=true
    elif app.world.visible:
     seen["return" if seen.arena else "approach"]=true

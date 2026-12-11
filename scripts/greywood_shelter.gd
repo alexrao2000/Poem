@@ -4,6 +4,8 @@ extends RefCounted
 const Roof=preload("res://scripts/architecture.gd")
 const Lantern=preload("res://scripts/trail_lanterns.gd")
 const MapSurface=preload("res://scripts/map_surface.gd")
+const RAIN_HORIZON=preload("res://assets/art/greywood-rain-horizon.webp")
+const RAIN_LIGHT={"sun":"dae6ed","energy":.66,"ambient":.62,"top":"7b929e","horizon":"a2b3b5","haze":.36}
 const HALF_WIDTH=.66
 const HALF_LENGTH=.72
 const TOP=1.08
@@ -13,6 +15,14 @@ const HEM=Color("8a795c")
 const WOOD=Color("66513c")
 static var folded_canvas: ArrayMesh
 static var canvas_paint: StandardMaterial3D
+
+static func painted_horizon(scenery,parent: Node3D,center: Vector3):
+ var paint=ShaderMaterial.new()
+ paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+ paint.set_shader_parameter("skyline",RAIN_HORIZON)
+ paint.set_shader_parameter("horizon",.67)
+ paint.set_shader_parameter("vertical_span",.76)
+ scenery.painted_horizon(parent,center,paint,39.0,52.0,-2.9).name="GreywoodRainHorizon"
 
 static func lamp_site(level: Dictionary) -> Dictionary:
  for site in level.get("site_scenes",[]):

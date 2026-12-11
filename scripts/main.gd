@@ -5130,7 +5130,8 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 	if defender.has_method("face_opponent"):defender.face_opponent(actor)
 	if events[0].get("revived",false):defender.pose("down",.01)
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor,defender],staff_exchange,game.distance(a,b)==1)
-	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor,defender],arena_context.field_setting)
+	if director.company_models:
+		scenery.light_combatants(stage,arena_context.environment,[actor,defender],arena_context.field_setting,arena_context.get("greywood_horizon",false))
 	var mounted=game.Riding.mounted(a) or game.Riding.mounted(b)
 	# Hold the opening shot under the veil while the renderer prepares it.
 	var entrance=director.enter(actor.position,defender.position,ranged,mounted)
@@ -5629,7 +5630,8 @@ func present_solo_invocation(caster: Dictionary,arena_context: Dictionary,veil,a
 	release_prepared_fighters(prepared)
 	actor.rotation.y=PI-.14
 	var director=CombatCamera.new();stage.add_child(director);director.configure(camera,[actor],true)
-	if director.company_models:scenery.light_combatants(stage,arena_context.environment,[actor],arena_context.field_setting)
+	if director.company_models:
+		scenery.light_combatants(stage,arena_context.environment,[actor],arena_context.field_setting,arena_context.get("greywood_horizon",false))
 	if art==game.StaffArts.LATCH_ART:director.cut_to_latch_staff(actor.position)
 	else:director.cut_to_group_staff(actor.position)
 	await get_tree().process_frame

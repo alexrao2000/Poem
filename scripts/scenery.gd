@@ -1027,6 +1027,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  if theme=="river" and not tabletop and field_setting=="standard" and game.info().get("place","")=="Reed Crossing":
   context.reed_flats=true
   context.lighting=ReedTollhouse.FLATS_LIGHT.merged(context.lighting,true)
+ if theme=="forest" and not tabletop and field_setting=="standard" and game.info().get("place","")=="Greywood":
+  context.greywood_horizon=true
+  context.lighting=GreywoodShelter.RAIN_LIGHT.merged(context.lighting,true)
  if context.road_canal:
   context.road_hoist=field_setting!="bent_mile" and (road_bridge or midpoint.distance_to(Vector2(KingsroadHoist.MAP_SITE.x,KingsroadHoist.MAP_SITE.z))<=3.5)
   if road_bridge:context.road_bridge=true
@@ -1455,10 +1458,10 @@ func separate_village_houses(backdrop: Array) -> Array:
  farther.z=nearer.z-depth
  return [nearer,farther]
 
-func light_combatants(parent: Node3D,theme: String,actors: Array,setting=""):
- # A soft cross-light keeps dark silhouettes distinct from night scenery.
+func light_combatants(parent: Node3D,theme: String,actors: Array,setting="",under_canopy=false):
+ # A soft cross-light keeps silhouettes distinct in dark arenas and under the trees.
  # Other arena geometry stays under the chapter lighting.
- if theme not in ["observatory","furnace"] and setting!="night_beacon":return
+ if not under_canopy and theme not in ["observatory","furnace"] and setting!="night_beacon":return
  var figure_layer=1<<19
  for actor in actors:
   for part in actor.find_children("*","GeometryInstance3D",true,false):part.layers|=figure_layer
@@ -1468,6 +1471,10 @@ func light_combatants(parent: Node3D,theme: String,actors: Array,setting=""):
  fill.light_color=Color("ffce9c" if theme=="furnace" else "c0d9ff")
  fill.light_energy=.25
  fill.rotation_degrees=Vector3(-26,28,0)
+ if under_canopy:
+  fill.light_color=Color("ebf1f1")
+  fill.light_energy=.38
+  fill.rotation_degrees=Vector3(-19,15,0)
  parent.add_child(fill)
 
 func battle_landscape(parent,center,context={}):
@@ -1730,6 +1737,8 @@ func battle_landscape(parent,center,context={}):
   CinderfordStream.painted_valley(self,parent,center)
  elif context.get("reed_flats",false):
   ReedTollhouse.painted_flats(self,parent,center)
+ elif context.get("greywood_horizon",false):
+  GreywoodShelter.painted_horizon(self,parent,center)
  elif ArenaRidges.LANDSCAPES.has(theme):
   ArenaRidges.build(parent,center+Vector3.UP*.06 if continuous_floor else center,theme)
   if theme=="mountain":
