@@ -19,7 +19,7 @@ const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
 const FallFit=preload("res://scripts/authored_fall_fit.gd")
 const COMPANY_DIR="res://assets/models/company/"
 const CAPACITY=20
-const CLOTH=["Cloth","Trim","Pants","Linen","LinenSeam","ScarfStripe","SashSeam","SurveySeam","Quilt","Mantle","MantleFold","Hood","Mask","Indigo wool"]
+const CLOTH=["Cloth","Trim","Pants","Linen","LinenSeam","ScarfStripe","SashSeam","SurveySeam","Quilt","Mantle","MantleFold","Hood","Mask","Indigo wool","CoatFacing","WarmPiping"]
 const LEATHER=["Leather","Boot","Oxblood leather","Dark leather"]
 const STEEL=["Steel","Faceplate","Blued steel"]
 const HAIR=["Hair","SilverHair","Auburn"]
@@ -42,6 +42,7 @@ const BASE_OUTFITS={
  "noor":["Arcanist","NoorObservatoryRobes"],
  "nell":["Duelist","NellCourierCoat"],
  "yuna":["Duelist","YunaPalaceJacket"],
+ "silas":["Duelist","SilasWatchCoat"],
  "esme":["Warden","EsmeAbbeyClothes"],
 }
 const AIM_FOCUS={"Vanguard":.47,"Duelist":.58,"Knight":.40,"Corsair":.52,"Ranger":.66,"Arcanist":.38,"Warden":.28,"Rider":.51}
@@ -167,7 +168,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
  if use_alternate:
-  if id not in ["cassian","oren","rook","petra","galen","nell","vela","noor","una"]:identity.cloak.anchor.hide()
+  if id not in ["cassian","oren","rook","petra","galen","nell","silas","vela","noor","una"]:identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
   var clasp=rig.get_node_or_null("RangerClasp")
   if clasp!=null:clasp.hide()

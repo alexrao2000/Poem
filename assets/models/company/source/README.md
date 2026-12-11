@@ -62,6 +62,8 @@ Nell’s unpromoted Duelist selects `NellCourierCoat`, with a folded blue scarf,
 
 Yuna’s unpromoted Duelist selects `YunaPalaceJacket`. The brocade yoke and ivory panels follow the chest, the embroidered bands follow the shoulders, and the split coat follows the thighs. Sword Dancer and Oathkeeper use the standard company costume. All three share her high ponytail and tied gold cords, with the loose tail weighted to the upper spine.
 
+Silas’s unpromoted Duelist selects `SilasWatchCoat`. The standing collar frames his face, the blue scarf and rhombus clasp follow his chest, and the studded shoulders follow his arms. His cloak stays animated. Both Duelist promotions keep their standard costume and use the same swept hair, short beard and face map.
+
 Esme’s unpromoted Warden selects `EsmeAbbeyClothes`. The veil blends from the head to the upper spine. The embroidered stole and bell pendant follow the torso, and the brass sleeve bands follow the arms. Both Warden promotions use the standard company costume. Her silver braid falls over her right shoulder, with the loose end weighted to the upper spine. The crown band and earrings follow the head joint in all three outfits.
 
 The horse uses a shared Blender sculpt for the shoulders, barrel, haunches and neck. Its local dimensions match the live saddle, head and leg joints, and the vertex colors provide shading under each rider’s coat palette. Rebuild it independently of rider outfits.

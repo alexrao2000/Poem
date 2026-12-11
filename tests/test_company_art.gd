@@ -331,8 +331,15 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   assert(range(head.get_surface_count()).any(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0)=="PalaceGold"))
   if base:assert(not layer.identity.cloak.anchor.visible)
   assert(actor.poses.windup.clip==Cut.CLIP and is_equal_approx(actor.poses.windup.duration,.43))
+ if id=="silas":
+  var base=unit.get("promotion","").is_empty()
+  var costume=rig.get_node("CompanyCostume").mesh
+  var head=rig.get_node("CompanyHead").mesh
+  assert(range(costume.get_surface_count()).any(func(slot):return costume.surface_get_material(slot).resource_name.get_slice(".",0)=="CoatFacing")==base)
+  assert(range(head.get_surface_count()).any(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0)=="Stubble"))
+  if base:assert(layer.identity.cloak.anchor.visible)
  check_motion(actor,layer,id)
- if unit.job=="Corsair" or id=="yuna":check_fall(actor,id)
+ if unit.job=="Corsair" or id in ["yuna","silas"]:check_fall(actor,id)
  if verify_poses:
   if unit.weapon=="sword" and unit.item!="estoc":
    assert(actor.poses.windup.clip==(ArdenMotion.CLIP if id=="recruit_arden" else Cut.CLIP))
