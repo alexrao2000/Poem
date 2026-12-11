@@ -29,13 +29,31 @@ const PETRA_GUARD_KEYS=[
  [.73,Vector3(-.025,-.049,.051),Vector3(.095,.03,-.06),Vector3(.147,-.34,.141),Vector3(.041,.30,-.07),.53],
  [PETRA_RETURN,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0]
 ]
+const JORY_FOOT_SET=.45
+const JORY_FOOT_CONTACT=.63
+const JORY_FOOT_RETURN=.95
+const JORY_FOOT_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0],
+ [.11,Vector3(-.017,-.026,-.037),Vector3(.03,.15,-.06),Vector3(.09,-.33,.10),Vector3(.18,-.25,-.14),.22],
+ [.24,Vector3(-.035,-.049,-.063),Vector3(.07,.23,-.095),Vector3(.13,-.30,.19),Vector3(.12,-.37,-.18),.44],
+ [.35,Vector3(-.031,-.055,-.048),Vector3(.11,.18,-.074),Vector3(.145,-.29,.23),Vector3(.13,-.32,-.15),.51],
+ [JORY_FOOT_SET,Vector3(-.019,-.063,-.021),Vector3(.14,.04,-.043),Vector3(.152,-.29,.24),Vector3(.16,-.25,-.11),.53],
+ [.55,Vector3(.004,-.077,.044),Vector3(.22,-.04,-.016),Vector3(.162,-.31,.22),Vector3(.13,-.16,-.06),.61],
+ [JORY_FOOT_CONTACT,Vector3(.024,-.093,.102),Vector3(.24,-.11,.04),Vector3(.183,-.34,.17),Vector3(.08,-.14,.03),.63],
+ [.76,Vector3(.011,-.061,.072),Vector3(.16,-.075,.034),Vector3(.147,-.35,.14),Vector3(.10,-.16,.02),.42],
+ [.86,Vector3(.003,-.027,.030),Vector3(.06,-.04,.02),Vector3(.102,-.33,.13),Vector3(.04,-.08,.01),.19],
+ [JORY_FOOT_RETURN,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0]
+]
 const GUARDS={
  "oren":{"clip":OREN_GUARD,"body":OREN_GUARD_KEYS,"ready":OREN_SET,"contact":OREN_CONTACT,"end":OREN_RETURN,
   "lift":[[0.0,0.0],[.124,.14],[.30,.63],[OREN_SET,1.0],[OREN_CONTACT,1.0],[.76,.79],[OREN_RETURN,0.0]],
   "thrust":[[0.0,0.0],[OREN_SET,0.0],[.54,.56],[OREN_CONTACT,1.0],[.76,.53],[OREN_RETURN,0.0]]},
  "petra":{"clip":"PetraSetsTheLowLance","body":PETRA_GUARD_KEYS,"ready":PETRA_SET,"contact":PETRA_CONTACT,"end":PETRA_RETURN,"camera":"lance_guard",
   "lift":[[0.0,0.0],[.13,.43],[.26,.87],[PETRA_SET,1.0],[PETRA_CONTACT,1.0],[.73,.67],[PETRA_RETURN,0.0]],
-  "thrust":[[0.0,0.0],[PETRA_SET,0.0],[.51,.37],[PETRA_CONTACT,1.0],[.73,.43],[PETRA_RETURN,0.0]]}
+  "thrust":[[0.0,0.0],[PETRA_SET,0.0],[.51,.37],[PETRA_CONTACT,1.0],[.73,.43],[PETRA_RETURN,0.0]]},
+ "recruit_jory":{"clip":"JoryBracesOnFoot","body":JORY_FOOT_KEYS,"ready":JORY_FOOT_SET,"contact":JORY_FOOT_CONTACT,"end":JORY_FOOT_RETURN,"camera":"lance_guard",
+  "lift":[[0.0,0.0],[.13,.10],[.24,.27],[.35,.78],[JORY_FOOT_SET,1.0],[JORY_FOOT_CONTACT,1.0],[.79,.57],[JORY_FOOT_RETURN,0.0]],
+  "thrust":[[0.0,0.0],[JORY_FOOT_SET,0.0],[.55,.42],[JORY_FOOT_CONTACT,1.0],[.76,.48],[JORY_FOOT_RETURN,0.0]]}
 }
 const ROOK_BRACE="RookSetsHisShield"
 const ROOK_RECOIL="RookTakesTheBlow"
@@ -162,12 +180,12 @@ func bake_shield_clips(player: AnimationPlayer,curves: Dictionary) -> Dictionary
 func install_guard(player: AnimationPlayer,poses: Dictionary,character: String) -> String:
  var guard=GUARDS[character]
  var clips=bake_shield_clips(player,{guard.clip:guard.body})
- if clips.is_empty():return "The shield preparation needs the fitted Knight rig."
+ if clips.is_empty():return "The lance preparation needs the fitted foot rig."
  var preparation: Animation=clips[guard.clip]
  ShieldMotion.key_grip(preparation,"lift",guard.lift)
  ShieldMotion.key_grip(preparation,"thrust",guard.thrust)
  if player.get_animation_library("").add_animation(guard.clip,preparation)!=OK:
-  return "Could not install the shield preparation."
+  return "Could not install the lance preparation."
  poses.critical_recover=poses.recover.duplicate()
  poses.critical_recover.duration=.16
  poses.windup={"clip":guard.clip,"from":0.0,"to":guard.ready,"duration":guard.ready}

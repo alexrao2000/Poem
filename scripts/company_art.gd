@@ -78,7 +78,7 @@ var mounted_preparation=""
 var axe_preparation=""
 var arden_motion=false
 var yuna_sidestep=false
-var knight_preparation=""
+var foot_lance_preparation=""
 var rook_recoil=false
 var silas_finish=false
 var arden_uses_estoc=false
@@ -253,7 +253,9 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   staff_motion_id=id
   equipped_staff_clip=StaffMotion.EQUIPPED_CASTS.get(unit.get("item",""),"")
  sable_motion=id=="recruit_sable" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
- knight_preparation=id if id in ["oren","petra"] and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance" else ""
+ if unit.get("weapon","")=="lance":
+  if id in ["oren","petra"] and unit.get("job","")=="Knight":foot_lance_preparation=id
+  if id=="recruit_jory" and unit.get("job","")=="Rider" and unit.get("dismounted",false):foot_lance_preparation=id
  rook_recoil=id=="rook" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
  silas_finish=sword and id=="silas" and unit.get("job","")=="Duelist"
  tem_motion=id=="recruit_tem" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
@@ -307,9 +309,9 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
   var finish=rig.get_node("SwordFinish")
   motion.authored_clips.append(finish.SILAS_FINISH)
   return finish.install_silas_finish(player,poses)
- if not knight_preparation.is_empty():
+ if not foot_lance_preparation.is_empty():
   var lance=rig.get_node("WeaponHand/Grip")
-  var error=lance.install_guard(player,poses,knight_preparation)
+  var error=lance.install_guard(player,poses,foot_lance_preparation)
   if error.is_empty():motion.authored_clips.append(poses.windup.clip)
   return error
  if rook_recoil:

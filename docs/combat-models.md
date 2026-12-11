@@ -74,6 +74,8 @@ After a decisive shot, Tem rolls his bow low and looks down the lane with both f
 
 Jory leans into the mounted approach. As he lowers the lance, his horse drops its forequarters over four planted hooves. The saddle moves with the horse, and Jory settles upright as he lifts the lance to carry. His Rider outfit and both promotions use the approach, thrust, and recovery. At two tiles, the javelin uses its mounted throw.
 
+On foot, Jory draws the lance back as he loads his rear leg, then bends through the front knee to deliver the point. Both boots stay planted through the ordinary thrust and recovery. Rider, Outrider and Iron Lancer use the gesture after dismounting. The melee camera closes on the preparation when both fighters are on foot.
+
 For a critical javelin, Jory gathers the reins as his horse rocks back onto its hindquarters. He draws the spear overhead, drives forward from the saddle, then comes upright with his throwing hand empty. All four hooves stay planted. The camera closes on the preparation and widens for the projectile. Select **Critical throw** to see the full motion on Rider, Outrider, and Iron Lancer.
 
 After a decisive hit, Jory sits back as the horse settles on all four hooves. He raises a held lance before lowering it to carry, or brings his empty hand toward the reins after throwing a javelin. The left hand stays on the reins. The camera closes on the mounted finish and returns to the wider shot for the transition to the map. Rider, Outrider and Iron Lancer use the new motion. **Finishing flourish** in the model viewer previews the mounted lance finish.
