@@ -198,6 +198,11 @@ func frame_for(attacker: Vector3,defender: Vector3,phase: String,ranged: bool,mo
   var aim=attacker.lerp(defender,.66)+Vector3.UP*1.02
   var distance=maxf(3.95,attacker.distance_to(defender)*1.64)
   return {"anchor":aim+Vector3(-direction*.32*distance,.51,.95*distance),"focus":aim,"lens":44.0}
+ if phase=="defender_pivot":
+  var direction=signf(defender.x-attacker.x)
+  var aim=attacker.lerp(defender,.57)+Vector3.UP*.88
+  var distance=maxf(4.55,attacker.distance_to(defender)*1.80)
+  return {"anchor":aim+Vector3(-direction*.70*distance,1.24,.78*distance),"focus":aim,"lens":44.0}
  if phase=="warden_recoil":
   var direction=signf(defender.x-attacker.x)
   var aim=defender+Vector3(direction*.16,1.06,0)

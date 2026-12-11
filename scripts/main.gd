@@ -5492,7 +5492,11 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			if close_critical_draw or edge_close_up:director.cut_to_projectile_lane(who.position,whom.position,shot_mounted,camera_weapon)
 		if not is_ranged:play_sfx(combat_release_sound(unit))
 		var contact_point=receiver.socket_position(contact_socket)
-		if not magic_edge and who.has_method("aim_at"):who.aim_at(contact_point)
+		var strike_target=contact_point
+		if not event.hit and not is_ranged and has_authored_dodge(whom):
+			var miss_offset: Vector3=whom.poses.evade.get("miss_offset",Vector3.ZERO)
+			strike_target+=whom.model.global_basis*miss_offset
+		if not magic_edge and who.has_method("aim_at"):who.aim_at(strike_target)
 		if not event.hit and not is_ranged:dodge=combat_dodge(whom,false)
 		var blade_trail: Node3D
 		if not is_ranged or critical_edge:
@@ -5506,7 +5510,9 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if overhand_drive:strike_duration=who.poses.critical_throw.duration
 		var close_dodge=not event.hit and has_authored_dodge(whom) and whom.kind in ["sword","staff","lance"]
 		var defender_detail=not is_ranged and not shot_mounted and (shield_recoil or close_dodge)
-		if defender_detail:director.shot(who.position,whom.position,"defender_detail",false,false,strike_duration,unit.weapon)
+		if defender_detail:
+			var defender_shot=whom.poses.evade.get("camera","defender_detail") if close_dodge else "defender_detail"
+			director.shot(who.position,whom.position,defender_shot,false,false,strike_duration,unit.weapon)
 		elif charge and not event.crit:director.shot(who.position,whom.position,"charge_impact",false,true,strike_duration,unit.weapon)
 		elif passing_cut or descending_cut or estoc_thrust:director.shot(who.position,whom.position,"release",false,false,strike_duration)
 		elif shield_drive or couched_lance:director.shot(who.position,whom.position,"release",false,shot_mounted,strike_duration,unit.weapon)

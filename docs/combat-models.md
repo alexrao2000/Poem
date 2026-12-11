@@ -24,6 +24,8 @@ Rook sets the shield across his body before a surviving physical hit and rolls h
 
 Nell slips her lead foot outward and lowers the sword before stepping into her ordinary cut. Her rear boot stays planted until contact. Duelist, Sword Dancer and Oathkeeper use the same feint.
 
+Yuna pivots out of an incoming strike while her rear foot holds. She lets the weapon pass, brings her lead foot back and resets her blade before a possible reply. The melee camera rises to show the crossing blades and footwork. Duelist, Sword Dancer and Oathkeeper use the step with all six swords. Select **Evasion** in the model viewer to replay it.
+
 Silas lowers his sword, checks the road past his opponent and returns to guard with both boots planted. The camera closes on Silas for the gesture before widening for the map return. Duelist, Sword Dancer and Oathkeeper use the same finish with each of his four swords, including the estoc. Select **Finishing flourish** in the model viewer to replay it.
 
 Meret and Linnet have separate staff animations with their base and advanced outfits. Meret leans toward the patient and holds her free hand low with an open palm. Linnet raises their free hand and traces a short sign before bringing it back toward their chest. Both plant their feet and keep the staff in its supporting hand. They hold the final gesture until the recipient’s seal opens, then lower the free hand through the recovery. The model viewer’s Heal action plays the full sequence.

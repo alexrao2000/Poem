@@ -20,6 +20,7 @@ const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
 const JoryMotion=preload("res://scripts/jory_rider_motion.gd")
 const ArdenMotion=preload("res://scripts/arden_sword_motion.gd")
+const YunaSidestep=preload("res://scripts/yuna_sidestep.gd")
 const FallFit=preload("res://scripts/authored_fall_fit.gd")
 const COMPANY_DIR="res://assets/models/company/"
 const CAPACITY=20
@@ -76,6 +77,7 @@ var jory_motion=false
 var mounted_preparation=""
 var axe_preparation=""
 var arden_motion=false
+var yuna_sidestep=false
 var knight_preparation=""
 var rook_recoil=false
 var silas_finish=false
@@ -238,7 +240,8 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  arden_uses_estoc=arden_motion and not cut
  arden_uses_lamplight=arden_motion and unit.get("item","")=="lamplight_blade"
  passing_cut=cut and not arden_motion
- if passing_cut and id=="yuna" and unit.get("job","")=="Duelist":sword_preparation=Cut.Preparation.CROSS_STEP
+ yuna_sidestep=sword and id=="yuna" and unit.get("job","")=="Duelist"
+ if passing_cut and yuna_sidestep:sword_preparation=Cut.Preparation.CROSS_STEP
  if passing_cut and id=="rhea" and unit.get("job","")=="Vanguard":sword_preparation=Cut.Preparation.HIGH_GUARD
  if passing_cut and id=="cassian" and unit.get("job","")=="Vanguard":sword_preparation=Cut.Preparation.CLOSE_GUARD
  if passing_cut and id=="nell" and unit.get("job","")=="Duelist":sword_preparation=Cut.Preparation.LOW_FEINT
@@ -263,6 +266,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  rig.add_child(motion)
  if first_modifier>=0:rig.move_child(motion,first_modifier)
  motion.configure(rig,unit,"lyra" if id=="lyra_promotion" else id)
+ if yuna_sidestep:motion.authored_clips.append(YunaSidestep.CLIP)
  if not field_treatment_id.is_empty():motion.authored_clips.append(StaffMotion.FIELD_TREATMENTS[field_treatment_id].clip)
  if not staff_motion_id.is_empty():
   motion.authored_clips=[StaffMotion.CLIP,StaffMotion.BINDING,StaffMotion.REVIVAL,StaffMotion.WARD,StaffMotion.RECOIL,StaffMotion.CRITICAL_RECOIL,StaffMotion.EVADE,FighterRecovery.CLIP]
@@ -293,7 +297,10 @@ func configure_animations(player: AnimationPlayer) -> String:
  if tem_motion:return TemMotion.configure(player,rig)
  if jory_motion:return JoryMotion.configure(player,rig,uses_javelin())
  if arden_motion:return ArdenMotion.configure(player,rig,arden_uses_estoc,arden_uses_lamplight)
- return Cut.configure(player,rig,sword_preparation) if passing_cut else ""
+ if passing_cut:
+  var sword_error=Cut.configure(player,rig,sword_preparation)
+  if not sword_error.is_empty():return sword_error
+ return YunaSidestep.install(player,rig) if yuna_sidestep else ""
 
 func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if silas_finish:
@@ -339,8 +346,9 @@ func pose_overrides() -> Dictionary:
   var sword_poses=ArdenMotion.poses(arden_uses_estoc)
   if arden_uses_lamplight:sword_poses.merge(ArdenMotion.lamplight_poses())
   return sword_poses
- if not passing_cut:return {}
+ if not passing_cut:return YunaSidestep.poses() if yuna_sidestep else {}
  var poses=Cut.poses()
+ if yuna_sidestep:poses.merge(YunaSidestep.poses())
  if sword_preparation==Cut.Preparation.CROSS_STEP:poses.windup.duration=.43
  if sword_preparation==Cut.Preparation.HIGH_GUARD:poses.windup.duration=.42
  if sword_preparation==Cut.Preparation.CLOSE_GUARD:poses.windup.duration=.46
