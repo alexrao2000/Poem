@@ -158,7 +158,8 @@ func run():
   assert(wang is Texture2D and wang.get_size()==Vector2(576,1152),"Each chapter binds the padded natural-ground Wang atlas")
   assert(wang.get_image().has_mipmaps(),"Natural ground retains mipmaps for distant map views")
   var control=paint.get_shader_parameter("surface_weights").get_image()
-  assert(control.get_size()==board+Vector2i.ONE*4,"Control map includes grass padding around the board")
+  var padding=PassEscarpment.APPROACH_DEPTH if PassEscarpment.has_approaches(game.info()) else MapGround.PADDING
+  assert(control.get_size()==board+Vector2i.ONE*(padding*2),"Control map includes the field’s terrain padding")
   assert(control.get_pixel(0,0)==Color(1,0,0,0) and control.get_pixel(control.get_width()-1,control.get_height()-1)==Color(1,0,0,0),"Landscape beyond the board resolves to grass")
   var floor_cells={};var water_cells={}
   var shrine_cells={}
@@ -175,7 +176,7 @@ func run():
    water_cells[Vector2i(roundi(water.position.x),roundi(water.position.z))]=water.position.y
   for y in range(board.y):
    for x in range(board.x):
-    var cell=Vector2i(x,y);var symbol=game.terrain(cell);var weights=control.get_pixel(x+2,y+2)
+    var cell=Vector2i(x,y);var symbol=game.terrain(cell);var weights=control.get_pixel(x+padding,y+padding)
     assert(shrine_cells.has(cell)==(symbol=="+"),"Every sanctuary and only a sanctuary gets an inlaid crest")
     if symbol in ["~","="]:
      assert(not floor_cells.has(cell) and is_equal_approx(water_cells[cell],-.07),"Water and bridge cells have water below the deck, without grass sealing the opening")
@@ -424,7 +425,7 @@ func verify_pass_escarpment():
  assert(talus.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
  var arrays=map_slope.mesh.surface_get_arrays(0)
  var points=arrays[Mesh.ARRAY_VERTEX];var normals=arrays[Mesh.ARRAY_NORMAL]
- assert(points.size()==1344 and map_slope.material_override.vertex_color_use_as_albedo)
+ assert(points.size()==1344 and map_slope.material_override.get_shader_parameter("slate_atlas")==scenery.atlas)
  var seams={};var paint={}
  for i in range(0,points.size(),3):
   var cross=(points[i+1]-points[i]).cross(points[i+2]-points[i])

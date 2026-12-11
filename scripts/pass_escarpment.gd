@@ -1,6 +1,8 @@
 extends RefCounted
 ## Windscar Pass's near rock strata, shared by the board and close-up stage.
 
+const Banks=preload("res://scripts/river_bank.gd")
+const APPROACH_DEPTH=12
 const WIDTH=44.0
 const COLUMNS=32
 const DEPTHS=[0.0,1.3,2.0,3.4,4.0,6.4,8.5,10.5]
@@ -26,7 +28,9 @@ const TALUS_STONES=[
 static var shared_mesh: ArrayMesh
 static var beacon_mesh: ArrayMesh
 static var talus_mesh: ArrayMesh
+static var approach_meshes={}
 static var shared_material: StandardMaterial3D
+static var slate_material: ShaderMaterial
 
 static func vertex(column: int,row: int,beacon=false) -> Vector3:
  var x=(float(column)/(BEACON_COLUMNS if beacon else COLUMNS)-.5)*WIDTH
@@ -81,6 +85,13 @@ static func stone_paint() -> StandardMaterial3D:
   shared_material.roughness=.97
  return shared_material
 
+static func slate_finish(atlas: Texture2D) -> ShaderMaterial:
+ if slate_material==null:
+  slate_material=ShaderMaterial.new()
+  slate_material.shader=preload("res://assets/shaders/pass-slate.gdshader")
+  slate_material.set_shader_parameter("slate_atlas",atlas)
+ return slate_material
+
 static func add_talus(parent: Node3D,origin: Vector3,paint: Material=null):
  if talus_mesh==null:
   var tool=SurfaceTool.new();tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -120,3 +131,73 @@ static func height_at(slope: MeshInstance3D,position: Vector3) -> float:
  if u>=v:height=a*(1-u)+vertex(column+1,row,beacon).y*(u-v)+c*v
  else:height=a*(1-v)+c*u+vertex(column,row+1,beacon).y*(v-u)
  return slope.position.y+height*slope.scale.y
+
+static func has_approaches(level: Dictionary) -> bool:
+ return level.get("environment","")=="mountain" and level.get("field_setting","standard")=="standard"
+
+static func approach_distance(point: Vector2,board: Vector2i) -> float:
+ var outside=Vector2(-.5,-.5)-point
+ outside=outside.max(point-Vector2(board)+Vector2(.5,.5))
+ return maxf(outside.x,outside.y)
+
+static func exit_track(point: Vector2,exit_row: float) -> float:
+ if point.x>=-.5:return 0.0
+ var distance=-point.x-.5
+ var bend=exit_row+sin(distance*.36)*1.25+distance*.19
+ return (1.0-smoothstep(.32,1.28,absf(point.y-bend)))*smoothstep(0.0,.92,distance)
+
+static func approach_height(point: Vector2,board: Vector2i,exit_row: float) -> float:
+ var distance=approach_distance(point,board)
+ var rim=smoothstep(0.0,3.9,distance)*(1.0-smoothstep(7.0,APPROACH_DEPTH,distance))
+ var shelves=.50+.27*sin(point.x*.51+point.y*.24)+.15*cos(point.y*.76-point.x*.14)
+ var south=point.y>board.y-.5
+ var rise=(.54 if south else 1.15)*shelves+.09*sin(point.x*1.29+point.y*.89)
+ return lerpf(-.022,-.155,smoothstep(6.0,APPROACH_DEPTH,distance))+rim*rise*(1.0-.91*exit_track(point,exit_row))
+
+static func add_approaches(parent: Node3D,board: Vector2i,exit_row: int,paint: Material):
+ var key=Vector3i(board.x,board.y,exit_row)
+ if not approach_meshes.has(key):
+  var inner=Rect2(Vector2(-.5,-.5),Vector2(board))
+  var outer=inner.grow(APPROACH_DEPTH)
+  var areas=[
+   Rect2(outer.position,Vector2(APPROACH_DEPTH,outer.size.y)),
+   Rect2(Vector2(inner.end.x,outer.position.y),Vector2(APPROACH_DEPTH,outer.size.y)),
+   Rect2(Vector2(inner.position.x,outer.position.y),Vector2(inner.size.x,APPROACH_DEPTH)),
+   Rect2(Vector2(inner.position.x,inner.end.y),Vector2(inner.size.x,APPROACH_DEPTH)),
+  ]
+  var meshes: Array[ArrayMesh]=[]
+  for area in areas:
+   var columns=int(area.size.x)
+   var rows=int(area.size.y)
+   var vertices=PackedVector3Array()
+   var uv=PackedVector2Array()
+   for row in rows+1:
+    for column in columns+1:
+     var point=area.position+Vector2(column,row)
+     vertices.append(Vector3(point.x,approach_height(point,board,exit_row),point.y))
+     uv.append(point)
+   meshes.append(Banks.grid_mesh(vertices,uv,columns,rows))
+  if approach_meshes.size()>=6:approach_meshes.clear()
+  approach_meshes[key]=meshes
+ var approaches=Node3D.new()
+ approaches.name="PassApproaches"
+ parent.add_child(approaches)
+ for source in approach_meshes[key]:
+  var slope=MeshInstance3D.new()
+  slope.mesh=source
+  slope.material_override=paint
+  slope.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  slope.set_meta("static_batch",true)
+  approaches.add_child(slope)
+
+static func arena_scree(scenery,parent: Node3D,center: Vector3):
+ var paint=scenery.ground_material(1)
+ for cluster in [-10.5,7.5]:
+  for index in 8:
+   var x=cluster+float(index-3)*1.19+.32*sin(index*2.58)
+   var depth=-8.5-.91*cos(index*.66)-.52*sin(index*2.31)
+   var radius=.28+.95*pow(.5+.5*sin(index*1.47+cluster),1.35)
+   var rock=scenery.boulder(parent,center+Vector3(x,radius*.11,depth),radius,paint)
+   rock.name="WindscarScree_%s_%d"%["West" if cluster<0 else "East",index]
+   rock.scale=Vector3(radius*1.30,radius*.39,radius*.77)
+   rock.rotation=Vector3(.12*sin(index*1.19),index*.70,.14*cos(index*1.84))

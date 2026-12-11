@@ -671,11 +671,15 @@ func landscape(parent,game):
    tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater and mill.is_empty() else point,i*11,theme)
  elif theme=="mountain":
   var beacon_ridge=field_setting=="night_beacon"
+  var approach=PassEscarpment.has_approaches(game.info())
   var basalt=NightSignal.basalt_paint() if beacon_ridge else null
   var slope=PassEscarpment.build(parent,Vector3((board.x-1)*.5,-.15,-2.1),Vector3(.72,.66,.77),beacon_ridge)
   if beacon_ridge:slope.material_override=basalt
+  elif approach:slope.material_override=PassEscarpment.slate_finish(atlas)
   pass_beacons(parent,slope,false)
-  PassEscarpment.add_talus(parent,Vector3(center.x-.5,-.15,board.y+.10),basalt)
+  PassEscarpment.add_talus(parent,Vector3(center.x-.5,-.15,board.y+.10),slope.material_override)
+  if approach:
+   PassEscarpment.add_approaches(parent,board,game.objective_position().y,ground_paint)
   var ridge_offset=slope.position.x-6.5
   var beacon_centers=PASS_BEACON_SITES.values().map(func(sites):
    var point=slope.transform*Vector3(sites.field.x,0,sites.field.y)
@@ -1762,6 +1766,7 @@ func battle_landscape(parent,center,context={}):
     var basalt=NightSignal.basalt_paint()
     slope.material_override=basalt
     PassEscarpment.add_talus(parent,slope_origin+Vector3(.82,0,-.78),basalt)
+   elif setting=="standard":slope.material_override=PassEscarpment.slate_finish(atlas)
    pass_beacons(parent,slope,true)
    var station=context.get("night_signal",{})
    var shelter=Vector3.INF
@@ -1772,6 +1777,7 @@ func battle_landscape(parent,center,context={}):
    if not wickkeeper.is_empty():
     NightSignal.wickkeeper_shelter(self,parent,center+Vector3(wickkeeper.x,0,-9.30),1.74,wickkeeper.kind)
    if setting=="night_beacon":NightSignal.crags(self,parent,center,shelter)
+   elif setting=="standard":PassEscarpment.arena_scree(self,parent,center)
    else:
     for i in range(16):boulder(parent,center+Vector3(-12+(i*7)%25,.4,-4-i%3),1.0+i%3*.3)
    for i in range(8):

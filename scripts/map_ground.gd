@@ -7,6 +7,7 @@ const STONE=["abbey","aqueduct","observatory","furnace","castle","engine"]
 const CONTINUOUS_ARENAS=["village","forest","mountain","road","harbor"]
 const ARENA_CONTROL_RADIUS=Vector2i(16,6)
 const NEIGHBORHOOD_RADIUS=Vector2i(20,12)
+const PassEscarpment=preload("res://scripts/pass_escarpment.gd")
 const Starfall=preload("res://scripts/starfall_terrain.gd")
 const WEIGHTS=[Color(1,0,0,0),Color(0,1,0,0),Color(0,0,1,0),Color(0,0,0,1)]
 static var arena_controls: Dictionary={}
@@ -17,12 +18,20 @@ static func surface_for(symbol: String,theme: String) -> int:
 	if symbol=="h":return 2
 	return 3 if theme in STONE else 0
 
-static func control_image(game) -> Image:
+static func control_image(game,padding=PADDING) -> Image:
 	var board=game.board_size();var theme=game.info().get("environment","village")
 	var setting=game.info().get("field_setting","")
 	var garden=Starfall.log_point(game.info())
-	var control=Image.create(board.x+PADDING*2,board.y+PADDING*2,false,Image.FORMAT_RGBA8)
+	var control=Image.create(board.x+padding*2,board.y+padding*2,false,Image.FORMAT_RGBA8)
 	control.fill(WEIGHTS[0])
+	if padding>PADDING:
+		var field=Rect2i(Vector2i.ZERO,board)
+		var exit_row=game.objective_position().y
+		for y in range(-padding,board.y+padding):
+			for x in range(-padding,board.x+padding):
+				var tile=Vector2i(x,y)
+				if not field.has_point(tile):
+					control.set_pixel(x+padding,y+padding,pass_ground(tile,board,exit_row))
 	for y in range(board.y):
 		for x in range(board.x):
 			var symbol=game.terrain(Vector2i(x,y))
@@ -30,17 +39,27 @@ static func control_image(game) -> Image:
 			if setting=="canal" and symbol==".":surface=0
 			if setting=="lowwater_camp" and theme=="village" and symbol in ["~","="]:surface=2
 			if Starfall.garden_grass(Vector2i(x,y),garden,symbol):surface=0
-			control.set_pixel(x+PADDING,y+PADDING,Color(0,0,0,0) if surface<0 else WEIGHTS[surface])
+			control.set_pixel(x+padding,y+padding,Color(0,0,0,0) if surface<0 else WEIGHTS[surface])
 	return control
 
 static func material(game,atlas: Texture2D) -> ShaderMaterial:
-	var paint=blended_material(atlas,ImageTexture.create_from_image(control_image(game)),float(PADDING))
+	var padding=PassEscarpment.APPROACH_DEPTH if PassEscarpment.has_approaches(game.info()) else PADDING
+	var paint=blended_material(atlas,ImageTexture.create_from_image(control_image(game,padding)),float(padding))
 	var theme=game.info().get("environment","village")
 	if game.info().get("field_setting","")=="night_beacon":paint.set_shader_parameter("night_field",true)
 	var setting=game.info().get("field_setting","")
 	if game.Rain.active(game) or theme=="forest" or setting in ["charter_steps","measures_court","mill_gate"] or (theme=="village" and setting=="lowwater_camp") or (theme=="road" and setting=="bent_mile"):paint.set_shader_parameter("rain_soaked",true)
 	if theme=="furnace":paint.set_shader_parameter("ash_paving",true)
 	return paint
+
+static func pass_ground(point: Vector2i,board: Vector2i,exit_row: int) -> Color:
+	var distance=PassEscarpment.approach_distance(Vector2(point),board)
+	var fade=float(PassEscarpment.APPROACH_DEPTH)-1.0
+	var edge=smoothstep(.3,3.8,distance)*(1.0-smoothstep(8.0,fade,distance))
+	var scree=smoothstep(.28,.88,.48+.25*sin(point.x*.47+point.y*.31)+.19*sin(point.x*.19-point.y*.73))
+	var pasture=WEIGHTS[0].lerp(WEIGHTS[1],edge*scree*.51)
+	var track=PassEscarpment.exit_track(Vector2(point),exit_row)
+	return pasture.lerp(WEIGHTS[2],track*.84*(1.0-smoothstep(9.0,fade,-point.x)))
 
 static func arena_control_image(surface: int) -> Image:
 	var size=ARENA_CONTROL_RADIUS*2+Vector2i.ONE

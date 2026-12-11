@@ -164,6 +164,7 @@ func run():
 
  var field=Node3D.new();root.add_child(field)
  var scenery=Scenery.new();scenery.batching_enabled=false;scenery.landscape(field,game)
+ verify_approaches(field,game,scenery)
  var station=field.get_node("ReceivingStation")
  assert(Vector2(station.position.x,station.position.z).distance_to(Vector2(destination))<.5)
  assert(field.get_node("DispatchOffice").position.z<game.objective_position().y)
@@ -174,3 +175,40 @@ func run():
  field.queue_free();await process_frame
  print("PASS: 600-tile Windscar, original survival and courier goals, both eastern crossings, hidden road camp and portable tonic resupply, three timed additions, returned records at Old Aqueduct, ridge bow and saved packet relay")
  quit()
+
+func verify_approaches(field: Node3D,game,scenery):
+ var board: Vector2i=game.board_size()
+ var approaches=field.get_node("PassApproaches")
+ var margin=int(scenery.PassEscarpment.APPROACH_DEPTH)
+ var ground=approaches.get_child(0).material_override
+ var weights=ground.get_shader_parameter("surface_weights").get_image()
+ assert(weights.get_size()==board+Vector2i.ONE*margin*2)
+ var exit_row=game.objective_position().y
+ assert(weights.get_pixel(margin-4,margin+exit_row+2).b>.50)
+ assert(weights.get_pixel(margin-4,margin+exit_row+6).b<.05)
+ assert(approaches.get_child_count()==4)
+ var inner=Rect2(Vector2(-.5,-.5),Vector2(board)).grow(-.001)
+ var elevations={}
+ for band in approaches.get_children():
+  assert(band.material_override==ground)
+  var arrays=band.mesh.surface_get_arrays(0)
+  for normal in arrays[Mesh.ARRAY_NORMAL]:
+   assert(normal.y>.55)
+  for point in arrays[Mesh.ARRAY_VERTEX]:
+   var location=Vector2(point.x,point.z)
+   assert(not inner.has_point(location),"The slope cannot overlap a playable square")
+   assert(is_equal_approx(elevations.get(location,point.y),point.y),"All four bands agree on shared vertices")
+   elevations[location]=point.y
+ var center=Vector3(35,0,0)
+ var arena=Node3D.new();root.add_child(arena)
+ var context=scenery.combat_context(game,{"x":4,"y":1},{"x":6,"y":1})
+ scenery.battle_landscape(arena,center,context)
+ var rocks=arena.find_children("WindscarScree*","MeshInstance3D",false,false)
+ assert(rocks.size()==16 and not arena.has_node("PassApproaches"))
+ for rock in rocks:
+  var vertices=rock.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+  for vertex in vertices:
+   var point=rock.transform*vertex
+   assert(point.z<-6.15 and point.y<.75)
+ arena.queue_free()
+ print("PASS: four continuous Windscar approaches leave every playable square clear, the west track follows the exit and the arena scree clears the combat lane")
