@@ -1643,16 +1643,16 @@ def hale_miner_beard(art, skull, fixed):
             lock(art,band,.0031,.0028,"Hair",fixed,.88+.024*strand)
 
 
-def dax_harbor_beard(art, skull, fixed):
+def harbor_beard(art, skull, fixed, chin_length=.021, chin_volume=.023, strand_scale=1.0):
     """Fit a short, square beard and a full moustache to the painted face."""
     def beard_point(progress, angle, lift=0.0):
         cheek = smooth(.45, 1.68, abs(angle))
         high = .048 + .086*cheek + .0026*math.sin(angle*22)
         z = lerp(.008+.031*cheek, high, progress)
-        bulk = .023*(math.sin(math.pi*progress)**.62)*(1-.64*cheek)
+        bulk = chin_volume*(math.sin(math.pi*progress)**.62)*(1-.64*cheek)
         tuft = math.sin(angle*43+progress*8)*.0020
         point = skull(z, angle, .0029+bulk+tuft+lift)
-        point.z -= .021*(1-progress)*(1-cheek)
+        point.z -= chin_length*(1-progress)*(1-cheek)
         point.y -= .015*(1-progress)*(1-cheek)
         return point
 
@@ -1675,8 +1675,8 @@ def dax_harbor_beard(art, skull, fixed):
             for step in range(9):
                 u=step/8
                 arc=angle+.049*math.sin(u*TAU+index*.4)
-                curl.append(beard_point(t+.29*u,arc,.0031))
-            lock(art,curl,.0032,.0020,"Hair",fixed,.80+.15*math.sin(index*2.41)**2,density=1)
+                curl.append(beard_point(t+.29*u,arc,.0031*strand_scale))
+            lock(art,curl,.0032*strand_scale,.0020*strand_scale,"Hair",fixed,.80+.15*math.sin(index*2.41)**2,density=1)
 
     for side in (-1,1):
         for index in range(6):
@@ -1686,7 +1686,7 @@ def dax_harbor_beard(art, skull, fixed):
                   skull(.073+offset,side*.47,.0108),
                   skull(.058+offset,side*.67,.0092),
                   skull(.052+offset,side*.85,.0070)]
-            lock(art,path,.0033,.0022,"Hair",fixed,.80+.11*math.cos(index*1.31+side)**2)
+            lock(art,path,.0033*strand_scale,.0022*strand_scale,"Hair",fixed,.80+.11*math.cos(index*1.31+side)**2)
 
 
 def plate_dimensions(outline,z):
@@ -2927,6 +2927,55 @@ def imperial_duelist_mask(art, skull, fixed):
                      skull(.105 if height>.5 else .078, side*1.76, .019),
                      skull(.117 if height>.5 else .092, side*2.13, .017)]
             lock(art, strap, .0040, .0021, "EtchedLeatherMask", fixed)
+
+
+def imperial_corsair_hair(art, skull, point, fixed, hair_pose):
+    """Gather the deckhand’s rough waves into a low knot."""
+    for side in (-1,1):
+        for index in range(14):
+            spread=index/13
+            origin=side*lerp(.20,1.98,spread)
+            phase=index*1.87+side*.72
+            curve=[]
+            for n in range(17):
+                t=n/16
+                arc=lerp(origin,side*2.72,t)+.11*math.sin(t*math.pi*2+phase)*math.sin(t*math.pi)
+                z=lerp(.221-.084*spread,.167+.034*math.cos(phase),t)+.047*math.sin(t*math.pi)
+                d=.010+(.033+.006*math.sin(phase+t*6))*math.sin(t*math.pi)**.71
+                p=skull(min(z,.24),arc,d)
+                p.z+=max(0.0,z-.218)*.53
+                curve.append(p)
+            tone=.83+.23*math.cos(phase)**2
+            lock(art,curve,.0071+.0028*math.cos(phase*.76)**2,.0059,"Hair",fixed,tone,density=1)
+            fine=[p+Vector((.0016*side,-.0019,.0029)) for p in curve[2:-1]]
+            lock(art,fine,.0018,.0014,"Hair",fixed,tone*1.08,density=1)
+
+        for index in range(5):
+            a=side*lerp(.58,1.36,index/4)
+            length=.142-.046*(index/4)
+            lock(art,[skull(.214,a-side*.40,.023),
+                      skull(.184,a+side*.12,.040),
+                      skull(length+.015,a-side*.06,.025),
+                      skull(length,a-side*.15,.022)],
+                 .0078,.0056,"Hair",fixed,.84+.04*index)
+
+    for index in range(21):
+        a=TAU*index/21
+        s=math.sin(a);c=math.cos(a)
+        roots=[point(-.022+.031*c,.088,.162+.036*s),
+               point(-.030+.049*c,.115+.007*s,.158+.054*s),
+               point(-.042+.059*c,.149+.010*s,.144+.046*s),
+               point(-.042+.038*c,.171+.013*s,.112+.031*s),
+               point(-.051+.020*c,.156,.085+.016*s)]
+        lock(art,roots,.011+.004*math.cos(a*3)**2,.0071,"Hair",fixed,.78+.22*math.sin(a*2)**2)
+    for index in range(9):
+        s=(index-4)/4
+        phase=index*1.59
+        lock(art,[point(-.025+.063*s,.094,.164),
+                  point(-.022+.086*s,.121,.086),
+                  point(-.024+.092*s,.116,.022+.013*math.sin(phase)),
+                  point(-.019+.074*s,.089,-.044+.019*math.sin(phase))],
+             .0089,.0065,"Hair",hair_pose,.83+.15*math.cos(phase)**2)
 
 
 def imperial_duelist_hair(art, skull, point, fixed):
@@ -5667,6 +5716,71 @@ def imperial_duelist_clothes(art, neck, chest, depth, waist, torso, spine, colla
     lock(art,[belt(.41,-.30,.012),belt(.47,.05,.011),belt(.51,.33,.012)],.0028,.0019,"BurnishedBrass",spine)
 
 
+def imperial_corsair_layers(art, neck, chest, depth, waist, torso, spine, collar_weight):
+    """Fit the scarf and crossed axe straps over the shoulders."""
+    def scarf(t, angle, lift=0.0):
+        front=max(0,math.cos(angle+.38))
+        folds=.0084*math.sin(t*TAU*2.63-angle*1.85)+.0024*math.cos(angle*10.1+t*19.0)
+        edge=.014*math.sin(angle-.64)*(1-t)
+        spread=lerp(.074,chest*.89,t)+folds
+        x=spread*math.sin(angle)-.012*t
+        z=neck.z+lerp(.050,-.081,t)-.135*t*front**2+edge
+        y=lerp(neck.y,.023,t)-(lerp(.071,depth*1.24,t)+folds)*math.cos(angle)-lift
+        lining=bodice_front_y(torso,x,z,neck.y-.078)-.013-abs(folds)
+        y=lerp(y,min(y,lining),smooth(.24,.70,math.cos(angle)))
+        return Vector((x,y,z))
+
+    cloth=[]
+    for i in range(31):
+        t=i/30
+        row=[]
+        for j in range(64):
+            a=TAU*j/64
+            p=scarf(t,a)
+            dye=.91+.15*math.sin(t*TAU*2.63-a*1.85)+.052*math.cos(a*12+t*19)
+            row.append((p,collar_weight(p),(j/64,t),dye))
+        cloth.append(row)
+    art.rings(cloth,lambda i,j:"WrapHem" if i in (0,28) else "WrapWool",reverse=True)
+    for side in (-1,1):
+        border=[scarf(.92+.018*math.sin(a*5.6),a,.0022) for a in (side*i*.094 for i in range(36))]
+        lock(art,border,.0026,.0017,"WrapHem",collar_weight,density=1)
+
+    def strap_point(t,u,side,lift=0.0):
+        x=chest*side*lerp(.78,-.42,t)+u*.063
+        z=lerp(neck.z-.084,waist-.025,t)+side*.041*u
+        front=bodice_front_y(torso,x,z,neck.y-.072)
+        return Vector((x,front-.036-.017*math.sin(t*math.pi)-lift,z))
+
+    for side in (-1,1):
+        strap=[]
+        height=.48 if side<0 else .52
+        raised=0.0 if side<0 else .013
+        for i in range(24):
+            t=i/23
+            row=[]
+            for j in range(9):
+                u=j/8-.5
+                p=strap_point(t,u,side,raised)
+                row.append((p,spine(p),(u+.5,t),.91+.14*math.cos(u*4+t*2)+.036*math.cos(t*51)))
+            strap.append(row)
+        art.rings(strap,lambda i,j:"HarnessEdge" if j in (0,7) else "SwordLeather",wrapped=False,reverse=side<0)
+        buckle=[strap_point(t,u,side,raised+.009) for t,u in
+                ((height-.054,-.47),(height-.054,.47),(height+.054,.47),(height+.054,-.47),(height-.054,-.47))]
+        for start,end in zip(buckle,buckle[1:]):
+            lock(art,[start,start.lerp(end,.5),end],.0038,.0026,"BurnishedBrass",spine,density=1)
+
+    center=scarf(.48,-1.03,.023)
+    boss=[]
+    for radius,lift in ((.002,.012),(.012,.011),(.019,.010),(.025,.006),(.026,0.0)):
+        row=[]
+        for index in range(28):
+            a=TAU*index/28
+            p=center+Vector((radius*math.sin(a),-lift,radius*math.cos(a)))
+            row.append((p,spine(p),(index/28,radius/.026),.87+.16*math.cos(a*7)))
+        boss.append(row)
+    art.rings(boss,lambda i,j:"HarnessEdge" if i==2 else "BurnishedBrass",reverse=True)
+
+
 def gallery_ranger_scarf(art, neck, depth):
     """Fold the red face scarf down over the back of the collar."""
     wrap = []
@@ -6332,7 +6446,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Linen" if identity=="yuna_palace" and side<0 and j in range(2,10) else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","imperial_arcanist","imperial_warden","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","imperial_arcanist","imperial_warden","imperial_corsair","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -6580,6 +6694,8 @@ def make_outfit(bone,entry,gender):
         imperial_vanguard_wrap(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="imperial_duelist":
         imperial_duelist_clothes(art,neck,chest,depth,waist,torso,spine,collar_weight)
+    elif identity=="imperial_corsair":
+        imperial_corsair_layers(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="imperial_ranger":
         gallery_ranger_scarf(art,neck,depth)
         gallery_ranger_harness(art,neck,chest,waist,torso,spine)
@@ -6670,6 +6786,7 @@ def make_head(bone,entry,gender):
     if field_hood:hair_style="short"
     vanguard=entry["id"]=="imperial_vanguard"
     duelist=entry["id"]=="imperial_duelist"
+    corsair=entry["id"]=="imperial_corsair"
     jory=entry["id"]=="recruit_jory"
     sable=entry["id"]=="recruit_sable"
     meret=entry["id"]=="recruit_meret"
@@ -6772,6 +6889,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.177,.013,.21,0
         if duelist:
             hairline,volume,part,strands=.181,.016,-.13,0
+        if corsair:
+            hairline,volume,part,strands=.183,.012,.32,0
         if ivo:
             hairline,volume,part,strands=.180,.025,.17,0
         if maelin:
@@ -6849,6 +6968,7 @@ def make_head(bone,entry,gender):
         art.rings(cap,"Hair")
         if vanguard:imperial_vanguard_hair(art,skull,fixed)
         if duelist:imperial_duelist_hair(art,skull,point,fixed)
+        if corsair:imperial_corsair_hair(art,skull,point,fixed,hair_pose)
         if rook:rook_waves(art,skull,fixed)
         if tovin:tovin_survey_hair(art,skull,point,fixed,hair_edge,hair_pose)
         if hale:scalp_coils(art,skull,fixed,hair_edge,1.12,gray_temples=True)
@@ -7001,7 +7121,8 @@ def make_head(bone,entry,gender):
         galen_silver_hair(art,skull,point,fixed)
         galen_long_beard(art,skull,point,fixed,hair_pose)
     elif rook:rook_short_beard(art,skull,fixed)
-    elif dax:dax_harbor_beard(art,skull,fixed)
+    elif dax:harbor_beard(art,skull,fixed)
+    elif corsair:harbor_beard(art,skull,fixed,.034,.029,.66)
     elif hale:hale_miner_beard(art,skull,fixed)
     elif beard in {"moustache","goatee","muttonchops"}:
         for side in (-1,1):
@@ -7226,6 +7347,8 @@ def generate(entry):
         "ScarfStripe":"66373b","BurnishedBrass":"b49a69","Thread":"c3a875","Leather":"71513b","Steel":"535c70","Hair":"39312e"})
     if identity=="imperial_duelist":palette.update({"EtchedLeatherMask":"3e3533","MaskSeam":"4d403b","Hair":"392f2b","HairTie":"553932",
         "CollarFacing":"794340","BurnishedBrass":"a88455","WrapWool":"483f40","WrapHem":"5b5150","SwordLeather":"79553c"})
+    if identity=="imperial_corsair":palette.update({"Hair":"463730","WrapWool":"763a34","WrapHem":"59312c",
+        "BurnishedBrass":"b7965f","SwordLeather":"735137","HarnessEdge":"49382b"})
     if identity=="imperial_ranger":palette.update({"Hood":"777052","SurveySeam":"91825d","Mask":"7c3d3c",
         "ScarfStripe":"793e40","Trim":"633536","Thread":"c09e64","HarnessLeather":"866143",
         "HarnessEdge":"52392a","BurnishedBrass":"b58b5a","Feather":"d6c8aa"})

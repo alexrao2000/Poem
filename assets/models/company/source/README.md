@@ -113,6 +113,8 @@ The ordinary Imperial Vanguard wears a vented faceplate, a brass-edged cuirass a
 
 The ordinary Imperial Duelist wears an embossed leather face covering, tied hair, a standing red collar, and a wool wrap over the sword belt. Rebuild with `imperial_duelist` and its shipped face texture. If the silhouette changes, regenerate its fall track with `scripts/calibrate_authored_falls.gd -- OUTPUT.json --company Duelist imperial_duelist` and check the full pose against the floor.
 
+The ordinary Imperial Corsair wears a red scarf, crossed leather straps and a low hair knot. The loose hair at the neck follows the upper spine and the beard uses the existing head joint. Rebuild with `imperial_corsair` and its shipped face texture, then fit the fall curve for `--company Corsair imperial_corsair`.
+
 ```sh
 godot --path . res://assets/models/company/source/render_commander_sprites.tscn \
   -- "$PWD/build/review/commander-sprite-bake"
