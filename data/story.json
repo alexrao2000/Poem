@@ -1289,8 +1289,15 @@
         {"at": "opening", "chapter": "chapter_11", "event": "night_larder", "seen": true, "bridge": [25, 17], "lines": [
           {"speaker": "rhea", "expression": "resolute", "text": "The cooks drew three repairs on their wall. The first two hid a leak. The third was a way out. Leave the inner lift for the wounded and follow the painted pipe. A cook says they left the boards in place.", "when_absent": [{"speaker": "lyra", "text": "The cooks’ drawing shows the way out beside the painted pipe. Keep the inner lift clear for stretchers."}]}
         ]},
+        {"at": "opening", "chapter": "chapter_11", "event": "@exchange_commander_rhea", "seen": true, "approach": {"name": "Bakehouse stair", "positions": [[8, 1], [9, 1]]}, "lines": [
+          {"speaker": "rhea", "expression": "resolute", "text": "The guard told me where they carried their injured. The bakehouse stair comes out in the upper gallery. Send two people up and keep the steps clear for anyone coming down.", "when_absent": [{"speaker": "lyra", "text": "Rhea marked the stair the guard used to carry out his injured. Two of us can take it into the upper gallery. Keep the steps clear for anyone coming down."}]}
+        ]},
         {"at": "opening", "chapter": "chapter_10", "event": "furnace_anchor", "seen": true, "lines": [
           {"speaker": "noor", "text": "The furnace collar stayed open. There are only two bright needles now. One runs to the upper gallery. The other follows the condenser passage.", "when_absent": [{"speaker": "lyra", "text": "Look at the needles. The furnace feed is dead. We can reach the other two from the gallery and the condenser passage."}]}
+        ]},
+        {"at": "closing", "event": "@exchange_commander_rhea", "seen": true, "lines": [
+          {"speaker": "rhea", "expression": "somber", "text": "Put his letter with the orders we found in the chamber. I want them read together. They were written by the same hand.", "when_absent": [{"speaker": "lyra", "text": "Rhea carried his letter into the chamber. Put it with the orders, where anyone can read them together."}]},
+          {"speaker": "narrator", "text": "The clerk unfolds the letter. The paper has gone soft along the folds."}
         ]},
         {"at": "closing", "event": "workshop_roll", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the door of the engine room, Noor waits until every worker who can walk has come out. She puts the old roll on the step so no one has to pass a soldier to read it."}

@@ -1253,6 +1253,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("705e7478a89e5efa80d150575369d348486cd5104a267b26f36e3fc16aae9baf")
 		roads_between_template.content.prior_charter_signatures.push_front("7130a54dc6be400961732078479f15c97a982f560bdeca0c3536fa485836c0a9")
 		roads_between_template.content.prior_charter_signatures.push_front("f7722787eec5ad40605e2c5e63247b029376fbee343560d54dad6396f617d4d8")
+		roads_between_template.content.prior_charter_signatures.push_front("a61725a686ad40a0ad76d47c62683c95487852cd0789b86768c627e3f8d362e9")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 		var reddeep_index=draft.index_for("chapter_10")
 		Rules.register_reddeep_yard_revisions(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[reddeep_index],reddeep_index)

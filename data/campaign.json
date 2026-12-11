@@ -2722,6 +2722,13 @@
       "boss": "Lord Regent’s Guard",
       "intro": "Elian opens the outer defenses. Rhea brings an offer of surrender, but the inner guard refuses to stand down.",
       "outro": "The doors open. Rhea’s father waits beside a sun that no longer obeys him.",
+      "exchanges": [
+        {
+          "kind": "commander", "recruit": "rhea", "expression": "resolute",
+          "line": "The workers were told to use this gate when the bell rang. Open it and let me bring them out.",
+          "reply": "The gate stays shut. Try the bakehouse stair. We used to carry the injured down that way."
+        }
+      ],
       "map": [
         "pfffpppp#ppppppppppp############",
         "pppppfpppppppppp#ppppp###pppp###",
@@ -2927,6 +2934,13 @@
       "boss": "Regent Vael",
       "intro": "The engine feeds on every oath sworn to the crown. Break its keeper’s hold before the valley becomes its fuel.",
       "outro": "The artificial sun breaks into a thousand harmless lights. In the valley, morning arrives on its own. Lyra plants the broken standard beside the river. No throne is raised in its place.",
+      "exchanges": [
+        {
+          "kind": "commander", "recruit": "rhea", "expression": "somber",
+          "line": "I kept your letter. You told me to find a house where nobody knew my name. Did you think I would stay there?",
+          "reply": "I knew what I was asking them to do. I wanted you somewhere you wouldn’t have to see it."
+        }
+      ],
       "map": [
         "#################pppp###############",
         "##ppppphpppp##ppppppp######pppp#####",

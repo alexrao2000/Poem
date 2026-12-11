@@ -16,6 +16,8 @@ func run():
  verify_harbor_exchanges(Rules.new(built.content),built.story)
  verify_windscar_testimony(Rules.new(),stock_story)
  verify_windscar_testimony(Rules.new(built.content),built.story)
+ verify_bakehouse_stair(Rules.new(),stock_story,11)
+ verify_bakehouse_stair(Rules.new(built.content),built.story,12)
  var game=Rules.new(built.content);game.chapter=13;game.start_battle()
  var site=game.info().site_scenes.filter(func(scene):return scene.id=="ferry_painter")[0]
  var unit=game.living("player")[0];unit.x=site.position[0];unit.y=site.position[1];game.wait_unit(unit)
@@ -113,6 +115,31 @@ func verify_windscar_testimony(game,story: Dictionary):
  assert(accounts.size()==original.size()+2 and accounts[-1].speaker=="una")
  assert(accounts[-2].when_absent[0].speaker=="lyra" and accounts[-1].when_absent[0].speaker=="lyra")
  print("PASS: Vela and Una record separate accounts at Windscar, preserve the recall choice and bring both testimonies through a portable save")
+
+func verify_bakehouse_stair(game,story: Dictionary,engine: int):
+ var company=["lyra","ivo","elian","yuna","rhea","oren"]
+ game.chapter=10;game.deployed=company;game.start_battle()
+ var rhea=game.living("player").filter(func(unit):return unit.id=="rhea")[0]
+ var guard=game.living("enemy").filter(func(unit):return unit.boss)[0]
+ var token=Commanders.exchange_token(10,"commander","rhea")
+ assert(Rules.forward_approaches(game.content.chapters[engine],game.story_seen).is_empty())
+ assert("bakehouse stair" in Commanders.take_exchange(game,"commander",rhea,guard).lines[1].line)
+ assert(Commanders.take_exchange(game,"commander",guard,rhea).is_empty())
+ assert(game.import_code(game.export_code("battle"))=="battle" and token in game.story_seen)
+ game.chapter=engine
+ assert(Rules.forward_approaches(game.info(),game.story_seen)[0].name=="Bakehouse stair")
+ assert(game.set_formation_order(company))
+ game.forward_deployment=true;game.forward_approach_token=token
+ game.start_battle()
+ assert(game.at(Vector2i(1,3)).id=="lyra" and game.at(Vector2i(2,3)).id=="yuna")
+ assert(game.at(Vector2i(8,1)).id=="rhea" and game.at(Vector2i(9,1)).id=="oren")
+ var vael=game.living("enemy").filter(func(unit):return unit.boss)[0]
+ var ordinary=game.Outcomes.lines(story,engine,"closing",game.story_seen)
+ assert("your letter" in Commanders.take_exchange(game,"commander",game.at(Vector2i(8,1)),vael).lines[0].line)
+ var ending=game.Outcomes.lines(story,engine,"closing",game.story_seen)
+ assert(ending.size()==ordinary.size()+2 and "same hand" in ending[-2].text)
+ assert(ending[-2].when_absent[0].speaker=="lyra")
+ print("PASS: Rhea opens the Bakehouse stair through her first confrontation and the Sun Engine remembers her letter")
 
 func verify_promised_bridge(game,draft):
  game.start_battle()
