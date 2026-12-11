@@ -67,6 +67,7 @@ func run():
  field.queue_free();await process_frame
  print("PASS: expanded Greywood, southern patrol enters on turn two, two shelters, escort protected or detained, saved outcome and distinct closing scenes")
  verify_lamp(draft,edition)
+ verify_fog_rim(edition.content)
  await verify_old_escort()
  quit()
 
@@ -98,6 +99,42 @@ func verify_lantern_story(game,story: Dictionary):
  assert(afterwards.size()==closing.size()+1 and afterwards[-1].speaker=="nell")
  assert(afterwards[-1].text.contains("where the ruts stop") and afterwards[-1].when_absent[0].speaker=="lyra")
  print("PASS: the toll list reaches Greywood, both personal encounters work, and Nell’s closing decision survives a save")
+
+func verify_fog_rim(content: Dictionary):
+ var game=Rules.new(content);game.chapter=2;game.trials.flags.fog=true;game.start_battle()
+ var bounds=game.board_size()
+ var markers=Node3D.new();root.add_child(markers)
+ var height=func(tile):return Scenery.MapSurface.height_at(game,tile)
+ var opening=game.save_data("battle").duplicate(true)
+ var sight=game.Fog.sight(game)
+ var unseen_corner=Vector2i(bounds.x-1,bounds.y-1)
+ assert(not sight.has(unseen_corner))
+ game.Fog.draw(markers,game,height)
+ var rim=markers.get_node("UnscoutedRim")
+ var paint: ShaderMaterial=rim.material_override
+ var mask: Image=paint.get_shader_parameter("edge_sight").get_image()
+ assert(mask.get_size()==bounds and is_equal_approx(mask.get_pixelv(unseen_corner).r,178.0/255.0))
+ assert(mask.get_pixel(1,1).r==0.0 and game.save_data("battle")==opening)
+ var shown=sight.duplicate();shown[unseen_corner]=true
+ game.Fog.draw(markers,game,height,null,shown)
+ paint=markers.get_node("UnscoutedRim").material_override
+ mask=paint.get_shader_parameter("edge_sight").get_image()
+ assert(mask.get_pixelv(unseen_corner).r==0.0 and game.Fog.sight(game)==sight)
+ var border={}
+ for x in bounds.x:
+  border[Vector2i(x,0)]=true;border[Vector2i(x,bounds.y-1)]=true
+ for y in bounds.y:
+  border[Vector2i(0,y)]=true;border[Vector2i(bounds.x-1,y)]=true
+ game.Fog.draw(markers,game,height,null,border)
+ assert(markers.has_node("UnscoutedGround") and not markers.has_node("UnscoutedRim"))
+ game.trials.flags.fog=false
+ game.Fog.draw(markers,game,height)
+ assert(markers.get_child_count()==0)
+ for setting in ["storybook","night_beacon","lantern_quay","print_room"]:
+  assert(not game.Fog.uses_fog_rim({"field_setting":setting,"environment":"forest"}))
+ assert(not game.Fog.uses_fog_rim({"environment":"furnace"}))
+ markers.free()
+ print("PASS: the fog rim follows unseen edge tiles, leaves interior sight and saved state intact, and clears with sight or Fog off")
 
 func verify_lamp(draft,edition: Dictionary):
  var game=Rules.new(edition.content);game.chapter=2;game.deployed=["lyra","oren","bram","sera"]

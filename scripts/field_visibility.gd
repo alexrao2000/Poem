@@ -7,6 +7,7 @@ const Overlay=preload("res://scripts/map_overlay.gd")
 const FOLIO_WASH=preload("res://assets/shaders/storybook-fog.gdshader")
 const RIDGE_FOG=preload("res://assets/shaders/ridge-fog.gdshader")
 const QUAY_FOG=preload("res://assets/shaders/quay-fog.gdshader")
+const FIELD_FOG_RIM=preload("res://assets/shaders/field-fog-rim.gdshader")
 const NightSignal=preload("res://scripts/night_signal.gd")
 const STAFF_RADIUS=3
 const HAND_BONUS=3
@@ -19,7 +20,9 @@ const SIGNAL_MIN=2
 const SIGNAL_MAX=9
 const STAFF_LIGHT=Color("ffe3a3")
 const RETURNING_FOG=Color(.39,.25,.50,.46)
-const MAP_LAYERS=[&"UnscoutedGround",&"StaffLights"]
+const GROUND_INK=Color("101c34")
+const RIM_REACH=5.0
+const MAP_LAYERS=[&"UnscoutedGround",&"UnscoutedRim",&"StaffLights"]
 const MAP_STATE=&"field_visibility_state"
 const UNKNOWN_GROUND="?"
 const WASH_REVEAL=&"RecedingFog"
@@ -545,15 +548,38 @@ static func draw_light_preview(parent: Node3D,tiles: Array,marker_name: String,h
  paint.render_priority=1
  light.material_override=paint
 
-static func shade_tile(surface: SurfaceTool,tile: Vector2i,visible: Dictionary,height_at: Callable,charted=false,harbor_water=false):
+static func shade_tile(surface: SurfaceTool,tile: Vector2i,visible: Dictionary,height_at: Callable,charted=false,harbor_water=false) -> float:
  var edge=false
  for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
   if visible.has(tile+direction):
    edge=true
    break
- var ink=Color("101c34");ink.a=.38 if charted else .51 if edge else .70
+ var ink=GROUND_INK;ink.a=.38 if charted else .51 if edge else .70
  if harbor_water:ink.r=1.0
  Overlay.rectangle(surface,Vector2(tile),Vector2(.501,.501),height_at.call(tile)+.021,ink)
+ return ink.a
+
+static func uses_fog_rim(level: Dictionary) -> bool:
+ return level.get("field_setting","standard") in ["","standard"] and level.get("environment","village") in ["forest","harbor","mountain","river","road","village"]
+
+static func draw_fog_rim(parent: Node3D,edge_sight: Image):
+ # Four strips follow the outside edge. The mask extends each edge tile's
+ # existing fog opacity onto the scenery without covering any playable cell.
+ var board=Vector2(edge_sight.get_size())
+ var center=(board-Vector2.ONE)*.5
+ var half=board*.5
+ var reach=RIM_REACH*.5
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for side in [-1.0,1.0]:
+  Overlay.rectangle(surface,center+Vector2(side*(half.x+reach),0),Vector2(reach,half.y),.021,Color.WHITE)
+  Overlay.rectangle(surface,center+Vector2(0,side*(half.y+reach)),Vector2(half.x+RIM_REACH,reach),.021,Color.WHITE)
+ var rim=Overlay.finish(parent,surface,"UnscoutedRim")
+ var paint=ShaderMaterial.new();paint.shader=FIELD_FOG_RIM
+ paint.set_shader_parameter("ink",GROUND_INK)
+ paint.set_shader_parameter("edge_sight",ImageTexture.create_from_image(edge_sight))
+ paint.set_shader_parameter("board_size",board)
+ paint.set_shader_parameter("reach",RIM_REACH)
+ rim.material_override=paint
 
 static func receding_fog(parent: Node3D,before: Dictionary,after: Dictionary,origin: Vector2i,height_at: Callable,game=null,charted={}) -> Tween:
  var newly_seen=after.keys().filter(func(tile):return not before.has(tile))
@@ -604,6 +630,8 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
  if not limited:return
  var bounds=game.board_size()
  var setting=game.info().get("field_setting","")
+ var edge_sight: Image
+ var rim_allowed=uses_fog_rim(game.info())
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  var shaded=false
  for y in bounds.y:
@@ -612,7 +640,10 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
    if visible.has(tile):continue
    shaded=true
    var harbor_water=setting=="lantern_quay" and game.terrain(tile)=="~"
-   shade_tile(surface,tile,visible,height_at,not current.has(tile) and game.scouted_ground.has(tile),harbor_water)
+   var opacity=shade_tile(surface,tile,visible,height_at,not current.has(tile) and game.scouted_ground.has(tile),harbor_water)
+   if rim_allowed and (x==0 or y==0 or x==bounds.x-1 or y==bounds.y-1):
+    if edge_sight==null:edge_sight=Image.create_empty(bounds.x,bounds.y,false,Image.FORMAT_R8)
+    edge_sight.set_pixel(x,y,Color(opacity,0,0))
  if shaded:
   var fog=Overlay.finish(parent,surface,"UnscoutedGround")
   if setting=="storybook":
@@ -629,6 +660,7 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
    var mist=ShaderMaterial.new();mist.shader=QUAY_FOG
    mist.set_shader_parameter("board_size",Vector2(bounds))
    fog.material_override=mist
+ if edge_sight!=null:draw_fog_rim(parent,edge_sight)
  if game.staff_lights.is_empty():return
  var lights=SurfaceTool.new();lights.begin(Mesh.PRIMITIVE_TRIANGLES)
  for tile in game.staff_lights:
