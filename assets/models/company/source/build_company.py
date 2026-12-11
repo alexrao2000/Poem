@@ -1082,6 +1082,45 @@ def scalp_coils(art, skull, fixed, hair_edge, fullness=1.0, gray_temples=False):
                  .88 + .14 * math.sin(index * 1.91 + tier * 2.13) ** 2, density=1)
 
 
+def tovin_survey_hair(art, skull, point, fixed, hair_edge, hair_pose):
+    """Lift the curl cap with his knotted slate-colored survey band."""
+    scalp_coils(art, skull, fixed, hair_edge, 1.15)
+    band = []
+    for i in range(9):
+        t = i / 8
+        row = []
+        for j in range(64):
+            a = TAU * j / 64
+            z = .141 + .045 * max(0, math.cos(a)) + .036 * (t - .5)
+            z += .009 * math.sin(a - .45)
+            relief = .022 + .003 * math.sin(t * math.pi) + .0018 * math.cos(a * 12) * t
+            p = skull(z, a, relief)
+            row.append((p, fixed(p), (j / 64, t), .92 + .13 * math.sin(t * math.pi)))
+        band.append(row)
+    art.rings(band, lambda i,j: "BandSeam" if i in (0, 7) else "HairTie")
+
+    knot = point(-.064, .105, .136)
+    for side in (-1, 1):
+        end = []
+        for i in range(15):
+            t = i / 14
+            row = []
+            for j in range(7):
+                u = j / 6
+                width = .023 * math.sin(t * math.pi * .91) + .011
+                x = -.028 * t + side * (.052 * t + (u-.5) * width)
+                y = .012 * t + .008 * math.sin(t * TAU + u * 4)
+                z = -( .088 if side > 0 else .139) * t + .034 * u * t ** 3
+                p = knot + Vector((x,y,z))
+                row.append((p, hair_pose(p), (u,t), .86 + .19 * math.sin(u * math.pi)))
+            end.append(row)
+        art.rings(end, "HairTie", False, side > 0)
+        art.rings(end, "HairTie", False, side < 0)
+    tube(art, [(knot + Vector((0,0,z)), r, r*.69)
+               for z,r in [(-.018,.008),(-.014,.017),(0,.025),(.015,.017),(.018,.010)]],
+         "BandSeam", fixed, sides=16)
+
+
 def petra_engineer_hair(art, skull, point, fixed, hair_edge):
     """Set the soot goggles into loose copper curls above Petra's brow."""
     scalp_coils(art,skull,fixed,hair_edge,1.35)
@@ -5230,6 +5269,96 @@ def maelin_hospice_clothes(art, neck, chest, torso, spine):
     art.rings(plate, lambda i, j: ("BrassShadow", "Thread", "BrassShadow", "Jewel")[i])
 
 
+def tovin_survey_clothes(art, neck, waist, chest, torso, spine):
+    """Drape the Ranger's field collar, tied scarf and crossed leather harness."""
+    def front(x, z, relief):
+        return Vector((x, bodice_front_y(torso, x, z, neck.y - .053) - relief, z))
+
+    for side in (-1, 1):
+        lapel = []
+        for i in range(17):
+            t = i / 16
+            row = []
+            for j in range(13):
+                u = j / 12
+                x = side * lerp(.063, .029, t) + side * (.079 + .023 * t) * u
+                z = neck.z + lerp(.021, -.221, t) - .018 * u
+                p = front(x, z, .027 + .014 * math.sin(math.pi * u))
+                p.y += .037 * (1 - smooth(0, .46, t))
+                row.append((p, spine(p), (u,t), .88 + .16 * math.sin(u * math.pi)))
+            lapel.append(row)
+        art.rings(lapel, lambda i,j: "LinenSeam" if j==1 else "Linen" if j==0 else "Mantle", False, side>0)
+
+    neckerchief = []
+    for i in range(19):
+        t = i / 18
+        row = []
+        for j in range(48):
+            a = TAU * j / 48
+            face = max(0, math.cos(a))
+            ripple = .005 * math.cos(TAU * (2.25 * t + .16 * math.sin(a)))
+            x = math.sin(a) * (lerp(.064, .091, t) + ripple)
+            y = neck.y - math.cos(a) * (lerp(.059, .114, t) + ripple)
+            z = neck.z + lerp(.003, -.080 - .047 * face, t)
+            p = Vector((x,y,z))
+            row.append((p, spine(p), (j/48,t), .98 + ripple * 20))
+        neckerchief.append(row)
+    art.rings(neckerchief, lambda i,j: "ScarfStripe" if i in (4,12) else "MantleFold", reverse=True)
+
+    wrap = []
+    for i in range(15):
+        t = i / 14
+        row = []
+        for j in range(13):
+            u = j / 12
+            x = .006 + .034 * math.sin(t * 4) + (u-.5) * lerp(.029,.077,t)
+            z = neck.z - .101 - .190 * t - .026 * u * t ** 3
+            p = front(x,z,.043 + .017 * math.sin(u * math.pi) + .008 * math.sin(u*10 + t*6))
+            row.append((p,spine(p),(u,t),.89 + .16 * math.cos(u*12 + t*6)))
+        wrap.append(row)
+    art.rings(wrap, "MantleFold", False, True)
+    knot = front(.011, neck.z - .130, .056)
+    tube(art, [(knot + Vector((0,0,z)),r,r*.63) for z,r in
+               [(-.025,.012),(-.015,.025),(.006,.031),(.020,.021),(.025,.009)]],
+         "ScarfStripe", spine, sides=16, fold=.0018)
+
+    def strap(side, t, u):
+        x = chest * side * lerp(.76,-.66,t) + (u-.5) * .038
+        z = lerp(neck.z-.051,waist-.038,t)
+        return front(x,z,.024 + (.017 if side > 0 else 0)*math.sin(math.pi*t))
+
+    for side in (-1, 1):
+        harness = []
+        for i in range(25):
+            t = i / 24
+            row = []
+            for j in range(9):
+                u = j / 8
+                p = strap(side,t,u)
+                p.y -= .004 * math.sin(u * math.pi)
+                row.append((p,spine(p),(u,t),.97 + .09 * math.cos(u * 6 + t * 13)))
+            harness.append(row)
+        art.rings(harness, lambda i,j: "SurveySeam" if j in (1,6) else "Leather", False, True)
+        for t in (.18,.30,.42,.71,.83,.90):
+            stud=strap(side,t,.50)+Vector((0,-.006,0))
+            tube(art, [(stud+Vector((0,0,z)),r,r) for z,r in
+                       [(-.004,.003),(0,.006),(.004,.003)]], "Thread", spine, sides=8)
+    badge = strap(1,.34,.50) + Vector((0,-.011,0))
+    brooch = []
+    for i,(r,offset) in enumerate([(.024,.008),(.027,0),(.022,-.005),(.018,-.007),(.001,-.008)]):
+        row = []
+        for j in range(24):
+            a = TAU * j / 24
+            p = badge + Vector((r * math.cos(a),offset,r*.67 * math.sin(a)))
+            row.append((p,spine(p),(j/24,i/4),.92 + .14 * math.sin(a)))
+        brooch.append(row)
+    art.rings(brooch, lambda i,j:"Thread" if i<3 else "BrassShadow")
+    for sign in (-1, 1):
+        part = [badge+Vector((x,-.010,z*sign)) for x,z in
+                [(-.014,0),(.004,.008),(.014,0)]]
+        lock(art,part,.0032,.0024,"Thread",spine,density=2)
+
+
 def galen_garden_clothes(art, neck, waist, chest, torso, spine, collar_weight):
     """Wrap linen and the embroidered garden mantle over the Warden's robe."""
     def front(x,z,relief):
@@ -5531,7 +5660,7 @@ def make_outfit(bone,entry,gender):
                 rows.append(row)
             art.rings(rows,lambda i,j:"Thread" if i==7 or j==0 else "Linen" if identity=="yuna_palace" and side<0 and j in range(2,10) else "Cloth",False,side>0)
     # Carry straps curve with the actual cut of the breast and belt.
-    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer"}:
+    if job in {"Ranger","Corsair","Warden","Arcanist"} and identity not in {"cale","noll","durn","fennel","barrow","olt","vey_herald","recruit_linnet","sera_road","ivo_infirmary","mara_river","esme_abbey","maelin_hospice","dax_quay","vela_lamp","faye_woodland","galen_garden","noor_observatory","hale_furnace","ari_falconer","tovin_survey"}:
         cells=[]
         for j in range(17):
             t=j/16
@@ -5603,6 +5732,22 @@ def make_outfit(bone,entry,gender):
             band=tube_segment(a,b,[(t,shoulder_rx*r,shoulder_rx*r*.93) for t,r in
                 [(.23,1.021),(.27,1.033),(.31,1.016),(.36,.99),(.39,.974)]])
             tube(art,band,lambda i,j:"Thread" if i in (0,3) or j%4==0 else "Linen",sleeve,plane="x",sides=24)
+        if identity=="tovin_survey":
+            shoulder = []
+            for i in range(13):
+                t = i / 12
+                center = a.lerp(b, lerp(-.14, .49, t))
+                span = shoulder_rx * (.93 + .24 * math.sin(math.pi * t * .84))
+                row = []
+                for j in range(29):
+                    u = j / 28
+                    angle = lerp(.40, 3.70, u)
+                    radius = span + .004 * math.cos(u * TAU * 2) * t
+                    p = center + Vector((0, radius * math.cos(angle), radius * math.sin(angle)))
+                    row.append((p, sleeve(p), (u,t), .94 + .11 * math.sin(t * 6 + u * 12)))
+                shoulder.append(row)
+            art.rings(shoulder, lambda i,j: "SurveySeam" if i==10 or j in (0,27) else "Mantle",
+                      False, side=="r")
         if identity=="recruit_sable":
             sable_shoulder(art,a,b,shoulder_rx,sleeve,side)
         if identity in {"oren_bridge","rook_abbey","petra_aqueduct","elian_officer"}:
@@ -5733,6 +5878,8 @@ def make_outfit(bone,entry,gender):
         galen_garden_clothes(art,neck,waist,chest,torso,spine,collar_weight)
     elif identity=="faye_woodland":
         faye_woodland_clothes(art,neck,chest,depth,waist,spine,collar_weight)
+    elif identity=="tovin_survey":
+        tovin_survey_clothes(art,neck,waist,chest,torso,spine)
     elif identity=="ari_falconer":
         ari_falconer_clothes(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="sera_road":
@@ -5850,6 +5997,7 @@ def make_head(bone,entry,gender):
     ari=entry["id"]=="ari"
     esme=entry["id"]=="esme"
     maelin=entry["id"]=="maelin"
+    tovin=entry["id"]=="tovin"
     dax=entry["id"]=="dax"
     hale=entry["id"]=="hale"
     rook=entry["id"]=="rook"
@@ -5937,6 +6085,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.180,.025,.17,0
         if maelin:
             hairline,volume,part,strands=.179,.021,.27,0
+        if tovin:
+            hairline,volume,part,strands=.166,.021,.15,0
         if nell:
             hairline,volume,part,strands=.185,.027,.16,0
         if yuna:
@@ -6006,6 +6156,7 @@ def make_head(bone,entry,gender):
             cap.append([(center,fixed(center),uv,.91) for _,_,uv,_ in cap[-1]])
         art.rings(cap,"Hair")
         if rook:rook_waves(art,skull,fixed)
+        if tovin:tovin_survey_hair(art,skull,point,fixed,hair_edge,hair_pose)
         if hale:scalp_coils(art,skull,fixed,hair_edge,1.12,gray_temples=True)
         for i in range(strands):
             t=i/(strands-1)
@@ -6389,6 +6540,7 @@ def generate(entry):
     if identity=="vela":palette["SeaGlass"]="4e8790"
     if identity=="noor":palette.update({"Hair":"695477","AstrolabeBrass":"dcaf68","StarGlass":"6588c6"})
     if identity=="faye":palette.update({"Hair":"b18a55","HairTie":"496457","Leaf":"4d7256","LeafSpine":"91a07a","Feather":"eee3c9"})
+    if identity=="tovin":palette.update({"Hair":"332824","HairTie":"53536d","BandSeam":"7b768b"})
     if identity=="maelin":palette.update({"Hair":"47312b","HairTie":"9b4f3f"})
     if identity=="una":palette.update({"Pearl":"ece4c9","Hair":"643a2b"})
     if identity=="cassian":palette.update({"Hair":"c8ad7c","Ribbon":"29364d"})
@@ -6538,6 +6690,13 @@ def generate(entry):
                          "Pants":"62616f","Boot":"4b423a"}
         coat=make_outfit(bone,{**entry,"id":"elian_officer"},gender)
         fittings.append(coat.object("ElianOfficerArmor",armature,officer_palette,image))
+    if identity=="tovin":
+        survey_palette={**palette,"Cloth":"697855","Trim":"586745","Mantle":"718060",
+                        "MantleFold":"8d677b","ScarfStripe":"755468","Linen":"ceb27e",
+                        "LinenSeam":"a98758","SurveySeam":"927254","Leather":"75513e",
+                        "BrassShadow":"7a5e42","Thread":"c2a470","Pants":"4f4c45","Boot":"534034"}
+        clothes=make_outfit(bone,{**entry,"id":"tovin_survey"},gender)
+        fittings.append(clothes.object("TovinSurveyClothes",armature,survey_palette,image))
     if identity=="ari":
         falcon_palette={**palette,"Cloth":"5e7470","Leather":"815c44","Linen":"d8c9ab",
                         "Mantle":"547f82","MantleFold":"3f666d","SurveySeam":"8c725b",

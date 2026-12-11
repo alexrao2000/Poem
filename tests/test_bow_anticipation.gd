@@ -9,15 +9,19 @@ func sample(actor,key,fraction):
 func run():
  var world=Node3D.new();root.add_child(world);var rules=load("res://scripts/rules.gd").new();var models=load("res://scripts/debug_source_models.gd").new(["ranger_female","ranger_male"])
  var count=0;var lowest=INF;var finger_gap=0.0;var worst_step=0.0
- for id in ["sera","ari","faye"]:
-  var source=rules.roster.filter(func(value):return value.id==id)[0]
+ var sources=rules.roster+rules.content.legacy_recruits.map(func(record):return record.unit)
+ for id in ["sera","ari","faye","tovin"]:
+  var source=sources.filter(func(value):return value.id==id)[0]
   for promotion in ["","sharpshooter","pathfinder"]:
    for item in ["scout_bow","recurve","longbow"]:
     var unit=source.duplicate(true);unit.team="player";unit.promotion=promotion;unit.item=item
-    var actor=models.build(world,unit,Vector3.ZERO,id=="faye");assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
+    var actor=models.build(world,unit,Vector3.ZERO,id in ["faye","tovin"]);assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
     var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var bow=rig.get_node("WeaponHand/Bow");var weapon=bow.get_node("Weapon");var arrow=weapon.get_node("NockedArrow");var arms=bow.arms
     if id=="faye":
      assert(actor.poses.windup.clip=="FayeLiftsAndDraws" and actor.poses.windup.duration==.41)
+     assert(actor.poses.critical_windup.clip=="BowDraw" and actor.poses.strike.clip=="BowRelease")
+    if id=="tovin":
+     assert(actor.poses.windup.clip=="TovinSetsHisSight" and actor.poses.windup.duration==.52)
      assert(actor.poses.critical_windup.clip=="BowDraw" and actor.poses.strike.clip=="BowRelease")
     for side in [-1,1]:
      actor.rotation.y=-side*PI/2
@@ -37,6 +41,8 @@ func run():
         var nock=weapon.to_global(Vector3(0,0,.22+(.36 if critical else .30)*bow.draw))
         if id=="faye" and key=="windup" and step==51:
          assert(bow.lift>.43 and is_zero_approx(bow.draw) and bow.cant>.10,"Faye lifts and cants the bow before she pulls the string")
+        if id=="tovin" and key=="windup" and step==64:
+         assert(bow.draw>.25 and bow.lift<.75 and bow.cant<-.12,"Tovin draws into his sightline with the bow inclined")
         for index in range(2):
          var string=weapon.get_node("BowStringTop" if index==0 else "BowStringBottom")
          assert(string.to_global(Vector3.DOWN*.5).distance_to(nock)<.00001,"Critical string segments meet the deeper nock")
@@ -55,5 +61,5 @@ func run():
       actor.clear_aim();assert(not arms.has_aim)
     actor.queue_free();await process_frame
  world.queue_free();await process_frame
- print("PASS: ",count," critical" if critical else " ordinary", " bow draw/release/recovery samples, nine outfits, three bows, both directions/heights, connected fingertips gap ",finger_gap," m, floor ",lowest," m, maximum joint step ",worst_step," rad, aimed arrows, ordinary reset and clear aim")
+ print("PASS: ",count," critical" if critical else " ordinary", " bow draw/release/recovery samples, twelve outfits, three bows, both directions/heights, connected fingertips gap ",finger_gap," m, floor ",lowest," m, maximum joint step ",worst_step," rad, aimed arrows, ordinary reset and clear aim")
  quit()

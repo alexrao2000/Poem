@@ -36,6 +36,7 @@ const BASE_OUTFITS={
  "sera":["Ranger","SeraRoadClothes"],
  "ari":["Ranger","AriFalconerClothes"],
  "faye":["Ranger","FayeWoodlandClothes"],
+ "tovin":["Ranger","TovinSurveyClothes"],
  "oren":["Knight","OrenBridgeArmor"],
  "rook":["Knight","RookAbbeyArmor"],
  "petra":["Knight","PetraAqueductArmor"],

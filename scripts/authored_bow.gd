@@ -17,6 +17,10 @@ const PREPARATIONS={
   "clip":"FayeLiftsAndDraws","duration":.41,"raise":Vector2(.02,.65),"easing":.35,"pull":Vector2(.43,.98),
   "cant":.12,"cant_in":Vector2(.20,.43),"cant_out":Vector2(.45,.88),
  },
+ "tovin":{
+  "clip":"TovinSetsHisSight","duration":.52,"raise":Vector2(.06,.88),"easing":.60,"pull":Vector2(.16,.98),
+  "cant":-.16,"cant_in":Vector2(.10,.38),"cant_out":Vector2(.44,.95),
+ },
 }
 
 var equipped=""
