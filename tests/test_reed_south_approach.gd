@@ -61,8 +61,34 @@ func run():
  await verify_wagon_routes(draft,edition)
  verify_millrace(edition)
  verify_toll_lamp(edition)
+ verify_reed_flats(edition)
  print("PASS: expanded Reed Crossing, lower deck, permanent causeway, carried ferry-slate bridge, saved wagon journey and both wagon outcomes")
  quit()
+
+func verify_reed_flats(edition: Dictionary):
+ var game=Rules.new(edition.content)
+ game.chapter=1
+ var scenery=Scenery.new()
+ scenery.batching_enabled=false
+ var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+ assert(field.has_node("ReedTollhouse") and not field.has_node("ReedCrossingFlats"))
+ var samples=[
+  [{"x":11,"y":4},{"x":12,"y":4},false],
+  [{"x":5,"y":2},{"x":6,"y":2},true],
+ ]
+ for sample in samples:
+  var context=scenery.combat_context(game,sample[0],sample[1])
+  assert(context.reed_flats and context.lighting==Scenery.ReedTollhouse.FLATS_LIGHT)
+  var arena=Node3D.new();root.add_child(arena)
+  scenery.battle_landscape(arena,Vector3(35,0,0),context)
+  var flats=arena.get_node("ReedCrossingFlats")
+  assert(flats.material_override.get_shader_parameter("skyline")==Scenery.ReedTollhouse.FLATS)
+  assert(flats.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+  assert(arena.has_node("ReedTollhouse") and arena.has_node("ArenaWater"))
+  assert(arena.has_node("ArenaDeck")==sample[2] and not arena.has_node("ArenaRidge0"))
+  arena.free()
+ field.free()
+ print("PASS: Reed’s painted flats and morning lighting frame the tollhouse and north deck")
 
 func verify_toll_story(game,story: Dictionary):
  game.start_battle()

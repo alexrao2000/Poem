@@ -1019,6 +1019,9 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
    context.cinderford_valley=true
    context.lighting=CinderfordStream.VALLEY_LIGHT.merged(context.lighting,true)
   if village_streamside:context.village_stream_direction=int(signf(axis.y))
+ if theme=="river" and not tabletop and field_setting=="standard" and game.info().get("place","")=="Reed Crossing":
+  context.reed_flats=true
+  context.lighting=ReedTollhouse.FLATS_LIGHT.merged(context.lighting,true)
  if context.road_canal:
   context.road_hoist=field_setting!="bent_mile" and (road_bridge or midpoint.distance_to(Vector2(KingsroadHoist.MAP_SITE.x,KingsroadHoist.MAP_SITE.z))<=3.5)
   if road_bridge:context.road_bridge=true
@@ -1720,6 +1723,8 @@ func battle_landscape(parent,center,context={}):
   StarfallChart.build(self,parent,mechanism+Vector3(chart_side*3.23,-.06,1.72),1.52)
  if context.get("cinderford_valley",false):
   CinderfordStream.painted_valley(self,parent,center)
+ elif context.get("reed_flats",false):
+  ReedTollhouse.painted_flats(self,parent,center)
  elif ArenaRidges.LANDSCAPES.has(theme):
   ArenaRidges.build(parent,center+Vector3.UP*.06 if continuous_floor else center,theme)
   if theme=="mountain":

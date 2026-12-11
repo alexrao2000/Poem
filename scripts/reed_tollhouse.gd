@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Architecture=preload("res://scripts/architecture.gd")
+const FLATS=preload("res://assets/art/reed-crossing-flats.webp")
+const FLATS_LIGHT={"sun":"e6eced","energy":.65,"ambient":.59,"top":"889cac","horizon":"a7b7b5","haze":.43}
 const FRONT=.61
 const EAVE=1.71
 const ROOF_WIDTH=1.19
@@ -9,6 +11,14 @@ const ROOF_SCALE=Vector3(ROOF_WIDTH,1,.92)
 const ROOF_OFFSET=Vector3(0,RIDGE-Architecture.RIDGE+Architecture.THICKNESS,0)
 static var gables: ArrayMesh
 static var spandrels: ArrayMesh
+
+static func painted_flats(scenery,parent: Node3D,center: Vector3):
+ var paint=ShaderMaterial.new()
+ paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+ paint.set_shader_parameter("skyline",FLATS)
+ paint.set_shader_parameter("horizon",.60)
+ paint.set_shader_parameter("vertical_span",.86)
+ scenery.painted_horizon(parent,center,paint,37.0,52.0,-2.6).name="ReedCrossingFlats"
 
 static func build(scenery,parent: Node3D,site: Vector3,size: float):
  var house=Node3D.new();house.name="ReedTollhouse";house.position=site
