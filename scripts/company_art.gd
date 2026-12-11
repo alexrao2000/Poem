@@ -11,6 +11,7 @@ const Cut=preload("res://assets/models/lyra/sword_motion.gd")
 const CapeFloor=preload("res://assets/models/lyra/cape_floor.gd")
 const Motion=preload("res://scripts/company_motion.gd")
 const StaffMotion=preload("res://scripts/charter_staff_motion.gd")
+const SpellAnticipation=preload("res://scripts/spell_anticipation.gd")
 const FighterRecovery=preload("res://scripts/fighter_recovery.gd")
 const SableMotion=preload("res://scripts/sable_knight_motion.gd")
 const TemMotion=preload("res://scripts/tem_bow_motion.gd")
@@ -62,6 +63,7 @@ var staff_motion_id=""
 var ranger_recovery=false
 var ari_draw=false
 var ivo_treatment=false
+var vela_preparation=false
 var equipped_staff_clip=""
 var sable_motion=false
 var tem_motion=false
@@ -232,6 +234,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  ranger_recovery=id=="sera" and unit.get("weapon","")=="bow"
  ari_draw=id=="ari" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
  ivo_treatment=id=="ivo" and unit.get("weapon","")=="staff" and unit.get("item","")=="field_staff"
+ vela_preparation=id=="vela" and unit.get("job","")=="Arcanist" and unit.get("weapon","")=="magic"
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):
   staff_motion_id=id
   equipped_staff_clip=StaffMotion.EQUIPPED_CASTS.get(unit.get("item",""),"")
@@ -281,6 +284,7 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if motion.noor_casting:
   poses.windup.duration=.44
   poses.critical_windup.duration=.52
+ if vela_preparation:return SpellAnticipation.install_vela(player,rig,poses.windup)
  if ranger_recovery:return FighterRecovery.install(player,rig,"sera",poses)
  if ari_draw:return rig.get_node("WeaponHand/Bow").install_ari_draw(player,poses)
  if elian_preparation:return rig.get_node("WeaponHand/Grip").install_elian_preparation(player,poses)

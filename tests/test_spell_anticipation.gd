@@ -14,6 +14,7 @@ func run():
     var actor=models.build(world,unit,Vector3.ZERO,true);assert(actor!=null and models.models.issues.is_empty());await process_frame;actor.set_process(false)
     var rig=actor.model.get_node("Rig/Armature/Skeleton3D");var folio=rig.get_node("BookHand/Folio");var book=folio.get_node("Weapon");var arm=rig.find_bone("upperarm_l")
     if id=="noor":check_noor_preparation(actor,rig)
+    elif id=="vela":check_vela_preparation(actor,rig)
     else:assert(not actor.poses.windup.has("duration"),"Other Arcanists keep their standard timing")
     for side in [-1,1]:
      actor.rotation.y=-side*PI/2
@@ -47,6 +48,49 @@ func run():
  world.queue_free();await process_frame
  print("PASS: ",count," critical casting samples, nine outfits, three folios, both headings, unchanged source bones/book support, minimum palm lift ",minimum_lift," m, book floor ",lowest," m, maximum arm step ",maximum_step," rad and exact ordinary launch endpoint")
  quit()
+
+func check_vela_preparation(actor,rig):
+ var section=actor.poses.windup
+ assert(section.clip=="VelaTendsTheLight" and section.duration==.45)
+ var arm=[rig.find_bone("upperarm_l"),rig.find_bone("lowerarm_l"),rig.find_bone("hand_l")]
+ var minimum_fold=INF
+ var minimum_lift=INF
+ var maximum_step=0.0
+ var largest_change=""
+ var previous: Array[Quaternion]=[]
+ for side in [-1,1]:
+  actor.rotation.y=-side*PI/2
+  previous.clear()
+  for step in range(61):
+   var time=lerpf(section.from,section.to,step/60.0)
+   seek(actor,"Spell_Simple_Enter",time)
+   var source=[]
+   for bone in rig.get_bone_count():source.append(rig.get_bone_pose(bone))
+   var book_hand=rig.get_node("BookHand").transform
+   var casting_palm=actor.socket_position("projectile")
+   seek(actor,section.clip,time)
+   for bone in rig.get_bone_count():
+    var current=rig.get_bone_pose(bone)
+    assert(current.origin.is_equal_approx(source[bone].origin))
+    if not arm.has(bone) or step==0 or step==60:assert(current.basis.is_equal_approx(source[bone].basis))
+    else:assert(current.basis.get_scale().is_equal_approx(source[bone].basis.get_scale()))
+   assert(rig.get_node("BookHand").transform.is_equal_approx(book_hand))
+   var palm=actor.socket_position("projectile")
+   if step==18:minimum_fold=minf(minimum_fold,casting_palm.y-palm.y)
+   if step==39:minimum_lift=minf(minimum_lift,palm.y-casting_palm.y)
+   if step==0 or step==60:assert(palm.distance_to(casting_palm)<.00001)
+   for index in range(arm.size()):
+    var rotation=rig.get_bone_pose_rotation(arm[index])
+    if step==0:previous.append(rotation)
+    else:
+     var angle=previous[index].angle_to(rotation)
+     if angle>maximum_step:
+      maximum_step=angle
+      largest_change="%s frame %s" % [rig.get_bone_name(arm[index]),step]
+     previous[index]=rotation
+ assert(minimum_fold>.05,"Vela lowers the casting palm toward her folio: "+str(minimum_fold))
+ assert(minimum_lift>.08,"Vela visibly raises the casting palm: "+str(minimum_lift))
+ assert(maximum_step<.18,"Vela’s casting prep has a continuous arm path: %s rad at %s" % [maximum_step,largest_change])
 
 func check_noor_preparation(actor,rig):
  var motion=rig.get_node("CompanyMotion")

@@ -30,7 +30,7 @@ func observe(node):
  if node is Charge:
   await process_frame
   assert(weapon_kind=="magic" and node.caster is Imported)
-  assert(node.caster.player.assigned_animation==("CriticalSpellEnter" if flights==0 else "Spell_Simple_Enter"))
+  assert(node.caster.player.assigned_animation==("CriticalSpellEnter" if flights==0 else node.caster.poses.windup.clip))
   var director=app.stage.get_children().filter(func(child):return child is Director)[0]
   var close_spell=mode!="counter"
   assert(director.subject_coverage==(Vector2(1,0) if close_spell else Vector2.ONE))
