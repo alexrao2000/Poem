@@ -4088,6 +4088,121 @@
           ]
         }
       ]
+    },
+    {
+      "id": "the_ferry_round",
+      "members": [
+        "recruit_meret",
+        "mara"
+      ],
+      "chapters": [
+        "quay",
+        "witness",
+        "archive"
+      ],
+      "points": [
+        1,
+        3,
+        5
+      ],
+      "friendship": true,
+      "ending": "",
+      "scenes": [
+        {
+          "title": "The Load Line",
+          "lines": [
+            {
+              "speaker": "mara",
+              "text": "Leave the blue trunk where it is. I need to see how deep we sit with the cot aboard.",
+              "expression": "resolute"
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "There’ll be another trunk just as heavy. That one holds my medicines.",
+              "expression": "concerned"
+            },
+            {
+              "speaker": "mara",
+              "text": "We can take both. Leave the two sacks of ballast on the quay."
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "Can I leave them there till next week? I usually have to find a different boat every market day.",
+              "expression": "concerned"
+            },
+            {
+              "speaker": "mara",
+              "text": "Ask for me at the mooring. I’ll know what the blue trunk means.",
+              "expression": "amused"
+            }
+          ]
+        },
+        {
+          "title": "A Mark Beside the Fare",
+          "lines": [
+            {
+              "speaker": "mara",
+              "text": "That’s the book I kept at Reed Crossing. Renn’s clerk looked for a name before he looked at a boat."
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "This family has neither a fare nor a landing."
+            },
+            {
+              "speaker": "mara",
+              "text": "Four people beneath the sailcloth. The clerk asked where I put them ashore. I told him to go and count my masts twice.",
+              "expression": "resolute"
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "Will they be in danger if you bring this to the hearing?",
+              "expression": "concerned"
+            },
+            {
+              "speaker": "mara",
+              "text": "They might be if I add their names now. I can tell the witnesses what the clerk charged us.",
+              "expression": "concerned"
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "Leave the page as it is, then. I’ll sit with you when you read it."
+            }
+          ]
+        },
+        {
+          "title": "The Return Passage",
+          "lines": [
+            {
+              "speaker": "recruit_meret",
+              "text": "The printer’s making me a timetable. I told him market mornings, as long as the river’s down.",
+              "expression": "relieved"
+            },
+            {
+              "speaker": "mara",
+              "text": "I’m putting a board at the mooring. One that won’t shift under a cot."
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "What are you charging?"
+            },
+            {
+              "speaker": "mara",
+              "text": "The first boat’s free for anyone heading to your wagon. I can pay the crew till winter.",
+              "expression": "resolute"
+            },
+            {
+              "speaker": "recruit_meret",
+              "text": "Write down what it costs. I can ask the mills to share it.",
+              "expression": "relieved"
+            },
+            {
+              "speaker": "mara",
+              "text": "Two copies, then. I’ll keep one aboard.",
+              "expression": "amused"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

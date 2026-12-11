@@ -968,6 +968,8 @@ Campaign authors can select a commander in **Encounters** and set **Command pres
 
 Each of the six Common Charter recruits can build a three-rank friendship with an earlier companion. Keep the two within two tiles while fighting, healing or issuing orders. Open **Support conversations** in either recruit’s company record to read a ready scene. Nearby support bonuses use the strongest rank. Friendships and paired epilogues progress independently.
 
+Meret and Mara’s **The Ferry Round** opens at Lantern Quay, continues at Scribe’s Close, and concludes at the Drowned Archive. The first scene needs one bond point. The next two need three and five.
+
 | Recruits | First conversation | Final conversation |
 | --- | --- | --- |
 | Sable and Oren | The Other Sleeve | Half the Bell |
