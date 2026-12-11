@@ -86,6 +86,7 @@ func new_document(stock: bool) -> Dictionary:
    var opens_section=templates.section_starts.any(func(value):return int(value)==index)
    result.chapters.append({"key":"chapter_%02d"%(index+1),"source":index,"section":opens_section,
     "level":level,"opening":story.opening,"closing":story.closing})
+   if source.has("exchanges"):result.chapters[-1].exchanges=source.exchanges
    if story.has("outcomes"):
     var key=result.chapters[-1].key
     result.chapters[-1].outcomes=story.outcomes.map(func(beat):return beat.merged({"chapter":key}))

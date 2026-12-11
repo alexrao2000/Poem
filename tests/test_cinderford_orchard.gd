@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules=preload("res://scripts/rules.gd")
+const Commanders=preload("res://scripts/commanders.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
 const Scenery=preload("res://scripts/scenery.gd")
@@ -16,6 +17,8 @@ func run():
  var draft=Draft.new();draft.load_roads_between_template()
  assert(draft.playtest_problem().is_empty())
  var edition=draft.compile()
+ check_personal_encounters(Rules.new())
+ check_personal_encounters(Rules.new(edition.content))
  var game=Rules.new(edition.content)
  game.start_battle()
  assert(game.board_size()==Vector2i(30,20) and game.info().objective=="rout")
@@ -90,6 +93,29 @@ func run():
  print("PASS: Cinderford's four crossings, ferry visit, linked Reed opening, scheduled Hard rider, orchard raid plan, saved supplies and both orchard outcomes")
  check_ropewalk(edition)
  quit()
+
+func check_personal_encounters(game):
+ game.start_battle()
+ var oren=unit(game,"oren")
+ var sera=unit(game,"sera")
+ var captain=unit(game,"enemy_0")
+ var rng_before=game.rng.state
+ assert(Commanders.take_exchange(game,"commander",oren,unit(game,"enemy_1")).is_empty())
+ assert(game.story_seen.is_empty())
+ var bridge=Commanders.take_exchange(game,"commander",oren,captain).lines
+ assert(bridge.map(func(entry):return entry.unit.id)==["oren","enemy_0"])
+ assert(bridge[0].line.contains("last plank") and bridge[0].expression=="resolute")
+ assert(bridge[1].line.contains("search every wagon"))
+ assert(game.restore_save(game.save_data("battle"))=="battle")
+ assert(Commanders.take_exchange(game,"commander",oren,captain).is_empty())
+ var ferry=Commanders.take_exchange(game,"commander",captain,sera).lines
+ assert(ferry.map(func(entry):return entry.unit.id)==["sera","enemy_0"])
+ assert(ferry[0].line.contains("ferry track") and ferry[0].expression=="concerned")
+ assert(ferry[1].line.contains("ferry exists"))
+ assert(Commanders.take_exchange(game,"commander",unit(game,"lyra"),captain).is_empty())
+ assert(game.story_seen==["exchange_0_commander_oren","exchange_0_commander_sera"])
+ assert(game.rng.state==rng_before)
+ print("PASS: Cinderford commander exchanges in both attack directions and across a save")
 
 func check_valley_backdrop(scenery,world: Node3D,game):
  assert(not world.has_node("CinderfordRiverValley"))

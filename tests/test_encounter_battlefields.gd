@@ -90,6 +90,17 @@ func controls():
    var control=app.ui.find_child(name,true,false);var scroll=control.get_parent().get_parent();scroll.ensure_control_visible(control);await process_frame;await process_frame
    assert(scroll.get_global_rect().grow(1).encloses(control.get_global_rect()) and control.size.x>=control.get_minimum_size().x)
  assert(app.game.save_data("camp")==before and app.debug_session.trace.report()==trace and app.preferences.values==preferences and FileAccess.get_file_as_string(app.save_path)==disk and FileAccess.get_file_as_string(app.save_path+".debug")==debug_disk)
+ var captain=Rules.new()
+ captain.start_battle()
+ var reply={"unit":captain.at(Vector2i(12,4)),"line":"I remember. I have orders to search every wagon. Put your lance down, and I’ll start with that one."}
+ for on_map in [false,true]:
+  var caption=app.commander_caption(reply,on_map)
+  var line=caption.find_child("ChallengeLine",true,false)
+  for size in [Vector2(1440,900),Vector2(800,640),Vector2(1440,900)]:
+   app.ui.size=size;await process_frame;await process_frame
+   assert(line.text==reply.line and caption.get_global_rect().encloses(line.get_global_rect()))
+   assert(line.get_theme_font_size("font_size")==21 and line.get_line_count()>=2)
+  caption.free()
  var challenge_captions=0
  for chapter in 12:
   app.show_debug_encounters();await process_frame;await process_frame

@@ -439,6 +439,18 @@
       "boss": "Captain Voss",
       "intro": "The regent has ordered the river towns emptied. Lyra raises her broken standard at the first burning bridge.",
       "outro": "The villagers cross in silence. At dawn, a river captain offers a passage north.",
+      "exchanges": [
+        {
+          "kind": "commander", "recruit": "oren", "expression": "resolute",
+          "line": "You held the lamp when I laid the last plank. Move your men and let Ivo’s patients across.",
+          "reply": "I remember. I have orders to search every wagon. Put your lance down, and I’ll start with that one."
+        },
+        {
+          "kind": "commander", "recruit": "sera", "expression": "concerned",
+          "line": "The ferry track is still open. How long before you send someone down to close it?",
+          "reply": "Until someone brings me an order that knows the ferry exists."
+        }
+      ],
       "map": [
         "##.f.f.~...h..f.ffffhff#ffhff.",
         "##pp##p~.ff...ppf...f..#ffhff.",

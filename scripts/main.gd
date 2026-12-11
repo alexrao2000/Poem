@@ -1303,6 +1303,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("74456925e7e04b70987586ab539a55f2f122625753d3dc58786adcdd7d891bf9")
 		roads_between_template.content.prior_charter_signatures.push_front("16435ca1aa2cdbbfa2830a436b8c23e5b79d036274b81d2dfcdd3c6b011f722a")
 		roads_between_template.content.prior_charter_signatures.push_front("e561d165e34c120e7df180e6259c693eaa081133684ea7289e2976e34b28f863")
+		roads_between_template.content.prior_charter_signatures.push_front("6db926cc4eb1d6304db7b3434148b12b3c2215a1293695f135ffe2b923e79889")
 		roads_between_template.content.prior_charter_signatures.push_front("ce441d232a7b29e2a947af990000676ef17520ecfb877b90be3845ab55f68064")
 		roads_between_template.content.prior_charter_signatures.push_front("97fbaeb0501a9d67dfd32286cae493cb27d38a375b910938558a6202068fa523")
 		roads_between_template.content.prior_charter_signatures.push_front("3c77acf73039b9e220c1c5234f3d6edb5f991ba513fb075ee167eeffa8659fd4")
@@ -4941,9 +4942,9 @@ func staff_healing(healer,recipient,amount: int,before: Dictionary={},art="",exc
 
 func commander_challenge(attacker: Dictionary,defender,events: Array) -> Dictionary:
 	if defender==null or events.is_empty() or (events[0].has("healing") or events[0].has("emplacement")):return {}
-	var challenge=Commanders.take_challenge(attacker,defender,game.info().boss,game.story_seen)
 	var personal=Commanders.take_exchange(game,"commander",attacker,defender)
-	return challenge if personal.is_empty() else personal
+	if not personal.is_empty():return personal
+	return Commanders.take_challenge(attacker,defender,game.info().boss,game.story_seen)
 
 func commander_caption(challenge: Dictionary,on_map: bool) -> Control:
 	var host=ui
@@ -4958,7 +4959,7 @@ func commander_caption(challenge: Dictionary,on_map: bool) -> Control:
 	frame.offset_top=112 if on_map else 34
 	frame.offset_bottom=frame.offset_top
 	var card=PanelContainer.new()
-	var card_style=box(Color("312832ee"))
+	var card_style=InterfaceSkin.sheet(true,14,9)
 	card.add_theme_stylebox_override("panel",card_style)
 	card.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	frame.add_child(card)
@@ -4970,7 +4971,7 @@ func commander_caption(challenge: Dictionary,on_map: bool) -> Control:
 	portrait.name="CommanderPortrait"
 	var expression=challenge.get("expression","")
 	portrait.texture=portraits.get_unit_portrait(challenge.unit) if expression.is_empty() else portraits.get_dialogue_portrait(CharterArt.identity(challenge.unit),expression)
-	portrait.custom_minimum_size=Vector2(45,56)
+	portrait.custom_minimum_size=Vector2(56,68)
 	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -4979,10 +4980,14 @@ func commander_caption(challenge: Dictionary,on_map: bool) -> Control:
 	text.alignment=BoxContainer.ALIGNMENT_CENTER
 	text.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	row.add_child(text)
-	label_in(text,challenge.unit.name,15,Color("e9cf9c")).name="Speaker"
-	label_in(text,challenge.line,19,Color("faf2dd")).name="ChallengeLine"
+	text.add_theme_constant_override("separation",2)
+	var speaker=label_in(text,challenge.unit.name,20,InterfaceSkin.GOLD)
+	speaker.name="Speaker"
+	speaker.add_theme_font_override("font",InterfaceSkin.display())
+	var line=label_in(text,challenge.line,21,InterfaceSkin.LIGHT)
+	line.name="ChallengeLine"
 	var horizontal_insets=22+right_inset+card_style.get_minimum_size().x+portrait.custom_minimum_size.x+row.get_theme_constant("separation")
-	var fit=func():text.custom_minimum_size.x=clampf(host.size.x-horizontal_insets,1,322)
+	var fit=func():text.custom_minimum_size.x=clampf(host.size.x-horizontal_insets,1,416)
 	host.resized.connect(fit)
 	frame.tree_exiting.connect(func():
 		if is_instance_valid(host) and host.resized.is_connected(fit):host.resized.disconnect(fit))
@@ -4993,7 +4998,8 @@ func present_commander_challenge(challenge: Dictionary,on_map: bool):
 	for entry in challenge.get("lines",[challenge]):
 		if skip_combat:break
 		var caption=commander_caption(entry,on_map)
-		await combat_pause(clampf(.55+entry.line.length()*.018,1.45,2.75) if challenge.has("lines") else 1.45)
+		var reading_time=clampf(.65+entry.line.length()*.03,1.45,5.45)
+		await combat_pause(reading_time)
 		if is_instance_valid(caption):caption.free()
 
 func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties=true,prior_sight=null,prepared: Dictionary={}):
