@@ -22,9 +22,10 @@ const CAPACITY=20
 const CLOTH=["Cloth","Trim","Pants","Linen","LinenSeam","ScarfStripe","SashSeam","SurveySeam","Quilt","Mantle","MantleFold","Hood","Mask","Indigo wool","CoatFacing","WarmPiping"]
 const LEATHER=["Leather","Boot","Oxblood leather","Dark leather"]
 const STEEL=["Steel","Faceplate","Blued steel"]
-const HAIR=["Hair","SilverHair","Auburn"]
+const HAIR=["Hair","SilverHair","Auburn","CopperHair"]
 const BASE_OUTFITS={
  "cassian":["Vanguard","CassianFieldCoat"],
+ "rhea":["Vanguard","RheaOfficerJacket"],
  "bram":["Rider","BramRidingClothes"],
  "una":["Rider","UnaEmbassyCoat"],
  "elian":["Rider","ElianOfficerArmor"],
@@ -170,7 +171,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
  if use_alternate:
-  if id not in ["cassian","oren","rook","petra","galen","nell","silas","vela","noor","una","elian"]:identity.cloak.anchor.hide()
+  if id not in ["cassian","rhea","oren","rook","petra","galen","nell","silas","vela","noor","una","elian"]:identity.cloak.anchor.hide()
   if is_instance_valid(identity.mantle):identity.mantle.anchor.hide()
   var clasp=rig.get_node_or_null("RangerClasp")
   if clasp!=null:clasp.hide()

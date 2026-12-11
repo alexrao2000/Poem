@@ -90,8 +90,8 @@ class Mesh:
         mesh.color_attributes.new(name="Paint",type="FLOAT_COLOR",domain="CORNER")
         keys=list(dict.fromkeys(self.styles))
         for key in keys:
-            roughness={"Steel":.46,"Faceplate":.54,"KestBrass":.49,"AstrolabeBrass":.43,"PalaceGold":.48,"BurnishedBrass":.58,"OfficerGold":.47,"FalconBrass":.49,"StarGlass":.35,"Thread":.59,"Hair":.78,"Jewel":.42}.get(key,.90)
-            metal={"Steel":.38,"Faceplate":.26,"KestBrass":.39,"AstrolabeBrass":.30,"PalaceGold":.29,"BurnishedBrass":.27,"OfficerGold":.31,"FalconBrass":.28,"StarGlass":.10,"Thread":.27,"Jewel":.12}.get(key,0)
+            roughness={"Steel":.46,"Faceplate":.54,"KestBrass":.49,"AstrolabeBrass":.43,"PalaceGold":.48,"BurnishedBrass":.58,"OfficerGold":.47,"RheaGold":.45,"FalconBrass":.49,"StarGlass":.35,"Thread":.59,"Hair":.78,"Jewel":.42}.get(key,.90)
+            metal={"Steel":.38,"Faceplate":.26,"KestBrass":.39,"AstrolabeBrass":.30,"PalaceGold":.29,"BurnishedBrass":.27,"OfficerGold":.31,"RheaGold":.29,"FalconBrass":.28,"StarGlass":.10,"Thread":.27,"Jewel":.12}.get(key,0)
             mesh.materials.append(material(key,colors[key],image if key=="CompanyFace" else None,
                                            roughness,metal))
         slots={key:i for i,key in enumerate(keys)}
@@ -167,6 +167,59 @@ def lock(mesh,points,width,depth,shade,skin,brightness=1.0,density=4):
             row.append((point,skin(p),(i/8,t),pigment))
         rows.append(row)
     mesh.rings(rows,shade,reverse=True)
+
+def rhea_auburn_waves(art, skull, point, fixed, hair_pose):
+    """Sweep the crown off her brow and drape its longer curls over one shoulder."""
+    for side in (-1, 1):
+        for strand in range(15):
+            u=strand/14
+            angle=side*lerp(1.05,2.82,u)
+            start=.235-.029*u
+            fringe=[skull(start,-.25+side*.19*u,.014),
+                    skull(start-.008,-.24+side*(.47+.45*u),.030),
+                    skull(.206-.028*u,angle-side*.15,.029),
+                    skull(.158-.042*u,angle+side*.12,.028),
+                    skull(.120-.040*u,angle+side*.21,.022)]
+            shade=.87+.17*math.sin(strand*1.24+.32*side)**2
+            lock(art,fringe,.0116-.0021*u,.0080,"Hair",fixed,shade)
+            lock(art,[p+Vector((0,-.004,.0035)) for p in fringe[:-1]],.0027,.0018,
+                 "CopperHair",fixed,shade)
+
+    for side, count in [(-1,21),(1,28)]:
+        for strand in range(count):
+            u=strand/(count-1)
+            start_x=side*lerp(.064,.100,u)
+            root_y=lerp(.097,-.030,u)
+            phase=strand*.81+side*.44
+            forward=smooth(.21,.95,u)*(1 if side>0 else .39)
+            length=lerp(.208,.345,forward)+.020*math.cos(strand*1.64)
+            path=[]
+            for tick in range(20):
+                t=tick/19
+                belly=math.sin(math.pi*t)
+                wave=math.sin(phase+TAU*t*(1.23+.18*math.sin(strand)))
+                x=start_x+side*(.018*t+.038*belly+.009*wave*t)
+                y=root_y+.036*belly-.131*forward*t+.012*math.cos(phase+t*10.7)*t
+                z=.111-t*length+.010*belly*wave
+                path.append(point(x,y,z))
+            shade=.79+.19*math.sin(strand*.69)**2
+            lock(art,path,lerp(.0168,.0105,u),.0089,"Hair",hair_pose,shade,density=1)
+            highlight=[p+Vector((side*.004,-.005,.003)) for p in path[2:16]]
+            lock(art,highlight,.0036,.0023,"CopperHair",hair_pose,shade,density=1)
+    for side in (-1,1):
+        tendril=[point(side*x,y,z) for x,y,z in [
+            (.054,-.049,.215),(.083,-.058,.181),(.082,-.077,.135),(.071,-.086,.092),
+            (.084,-.086,.052),(.103,-.074,.037),(.110,-.058,.059)]]
+        lock(art,tendril,.0066,.0048,"Hair",fixed,.94)
+    pin=[skull(.181-.006*i,-.98-.065*i,.043) for i in range(9)]
+    lock(art,pin,.0024,.0020,"RheaGold",fixed,density=2)
+    for index in range(1,8):
+        point_on_pin=pin[index]
+        for side in (-1,1):
+            tip=point_on_pin+Vector((.004*side,-.004*side,.007))
+            lock(art,[point_on_pin,point_on_pin.lerp(tip,.52)+Vector((-.002,-.002,0)),tip],
+                 .0021,.0013,"RheaGold",fixed,density=2)
+
 
 def cassian_tied_hair(art, skull, point, fixed, hair_pose):
     """Sweep long waves around the part, then tie them at the nape."""
@@ -3600,6 +3653,127 @@ def jory_courier_coat(art, neck, chest, depth, waist, spine, collar_weight):
     lock(art, [(a+d)*.5, (b+c)*.5], .0049, .0041, "Thread", spine)
 
 
+def rhea_officer_jacket(art, neck, chest, depth, waist, torso, spine, collar_weight):
+    """Fit pressed silver over embroidered court blue and an ivory shoulder mantle."""
+    outline=[(waist-.034,.74,.94),(waist-.016,.82,1.04),(waist+.018,.86,1.09),
+             (lerp(waist,neck.z,.38),.94,1.14),(neck.z-.145,1.04,1.24),
+             (neck.z-.105,1.00,1.18),(neck.z-.076,.82,.95),(neck.z-.060,.67,.82)]
+
+    def plate(z,angle,relief=0):
+        width,reach=plate_dimensions(outline,z)
+        front=max(0,math.cos(angle))
+        ridge=.005*front**12*math.sin(math.pi*smooth(waist,neck.z-.080,z))
+        return Vector(((chest*width+relief)*math.sin(angle),
+                       .018-(reach*depth+ridge+relief)*math.cos(angle),z))
+
+    breastplate=[]
+    for row in range(31):
+        t=row/30
+        z=lerp(outline[0][0],outline[-1][0],t)
+        points=[]
+        for column in range(49):
+            u=column/48
+            angle=lerp(-1.41,1.41,u)
+            fall=.039*abs(math.sin(angle))**1.6*smooth(.60,1,t)
+            p=plate(z-fall,angle)
+            dye=.87+.15*math.cos(3.3*angle-.7)+.045*math.sin(25*angle+t*17)
+            points.append((p,spine(p),(u,t),dye))
+        breastplate.append(points)
+    art.rings(breastplate,lambda i,j:"RheaGold" if i in (0,29) or j in (0,47) else "Steel",False,True)
+    for side in (-1,1):
+        vine=[]
+        for index in range(27):
+            t=index/26
+            a=side*(.07+.98*t)
+            z=waist+.045+t*(neck.z-waist-.179)+.014*math.sin(t*math.pi)
+            vine.append(plate(z,a,.0058))
+        lock(art,vine,.0029,.0017,"RheaGold",spine,density=1)
+        for index in range(2,26,3):
+            t=index/26
+            a=side*(.07+.98*t)
+            z=vine[index].z
+            direction=-1 if index%2 else 1
+            leaf=[plate(z,a,.0066),plate(z+.011,a+side*direction*.059,.0101),
+                  plate(z+.022,a+side*direction*.123,.0072)]
+            lock(art,leaf,.0038,.0015,"RheaGold",spine,density=2)
+
+    def collar(t,a,relief=0):
+        opening=max(0,math.cos(a))
+        return Vector(((lerp(.075,.062,t)+relief)*math.sin(a),
+                       neck.y-(lerp(.072,.061,t)+relief)*math.cos(a),
+                       neck.z-.042+t*(.100-.022*opening**2)))
+
+    neckband=[]
+    for row in range(13):
+        t=row/12
+        cells=[]
+        for column in range(41):
+            u=column/40
+            a=lerp(.22,TAU-.22,u)
+            p=collar(t,a)
+            cells.append((p,collar_weight(p),(u,t),.88+.15*math.cos(a*5+t*3)))
+        neckband.append(cells)
+    art.rings(neckband,lambda i,j:"Linen" if i==11 else "RheaGold" if i in (0,10) or j in (0,39) else "Trim",False)
+
+    def shoulder_weight(p):
+        arm=.47*smooth(chest*.72,chest*1.17,abs(p.x))
+        pose={joint:weight*(1-arm) for joint,weight in spine(p).items()}
+        pose["upperarm_l" if p.x>0 else "upperarm_r"]=arm
+        return pose
+
+    def sash(u,v):
+        a=lerp(-2.50,.69,u)
+        wide=.072+.123*math.sin(math.pi*u)**.78
+        fold=.009*math.sin(v*TAU*1.61+u*6.7)*math.sin(math.pi*u)
+        radius=lerp(.063,chest*1.31,.75*math.sin(math.pi*u)+.23*v)
+        reach=lerp(.072,depth*1.48,smooth(.14,.90,u)*.87+v*.10)
+        x=(radius+.001+fold)*math.sin(a)+.030*v*math.sin(math.pi*u)
+        y=neck.y-(reach+fold+.009)*math.cos(a)
+        z=neck.z-.028-v*wide-.100*u+.023*math.sin(math.pi*u)
+        if math.cos(a)>0:
+            plate_z=max(outline[0][0],min(outline[-1][0],z))
+            width,_=plate_dimensions(outline,plate_z)
+            plate_angle=math.asin(max(-.98,min(.98,x/(chest*width))))
+            fabric_front=min(bodice_front_y(torso,x,z,neck.y-.06),plate(plate_z,plate_angle).y)
+            y=min(y,fabric_front-.026-fold)
+        return Vector((x,y,z))
+
+    mantle=[]
+    for row in range(37):
+        u=row/36
+        points=[]
+        for column in range(24):
+            v=column/23
+            p=sash(u,v)
+            dye=.91+.142*math.sin(v*TAU*1.61+u*6.7)+.044*math.sin(u*29+v*10)
+            points.append((p,shoulder_weight(p),(u,v),dye))
+        mantle.append(points)
+    art.rings(mantle,lambda i,j:"LinenSeam" if j in (0,20,22) else "Linen",False)
+    pin=sash(.86,.57)+Vector((0,-.027,0))
+    points=[pin+Vector((.029*math.sin(a*TAU/8),0,.030*math.cos(a*TAU/8)))*(1 if a%2==0 else .57)
+            for a in range(9)]
+    lock(art,points,.0051,.0032,"RheaGold",shoulder_weight,density=1)
+    tube(art,[(pin+Vector((0,offset,0)),w,w) for offset,w in [(-.013,.004),(-.007,.010),(-.002,.012),(.004,.008)]],
+         "Jewel",shoulder_weight,plane="y",sides=12)
+
+    for side in (-1,1):
+        base=neck.z-.101
+        span=chest*.95
+        for index in range(7):
+            t=index/6
+            branch_z=base-.016-.013*index
+            branch_x=side*span*(.83+.22*t)
+            def leaf_point(x,z,relief):
+                return Vector((x,bodice_front_y(torso,x,z,neck.y-.080)-relief,z))
+            stem=[leaf_point(branch_x+side*.014*q,branch_z-.024*q,.012) for q in (0,.33,.66,1)]
+            lock(art,stem,.0022,.0016,"Thread",shoulder_weight,density=2)
+            for direction in (-1,1):
+                origin=stem[1]
+                leaf=[origin,leaf_point(origin.x+direction*.010,origin.z+.008,.014),
+                      leaf_point(origin.x+direction*.016,origin.z+.014,.013)]
+                lock(art,leaf,.0037,.0016,"Thread",shoulder_weight,density=2)
+
+
 def cassian_field_coat(art, neck, chest, torso, spine, collar_weight):
     """Cut a high naval collar, diagonal ivory shoulder sash and gilt clasps."""
     collar = []
@@ -5235,6 +5409,7 @@ def make_outfit(bone,entry,gender):
         if identity=="nell_courier":short=.183
         if identity=="yuna_palace":short=.17
         if identity=="silas_watch":short=.20
+        if identity=="rhea_officer":short=.22
         if identity=="ari_falconer":short=.17
         for side in (-1,1):
             rows=[]
@@ -5286,6 +5461,7 @@ def make_outfit(bone,entry,gender):
             if identity=="hale_furnace":return "Leather" if i>=8 else "LinenSeam" if i==7 else "Linen"
             if identity=="yuna_palace":return "Linen" if i in (4,8) else "Cloth"
             if identity=="silas_watch":return "WarmPiping" if i in (3,8) else "CoatFacing" if i>=8 else "Cloth"
+            if identity=="rhea_officer":return "Linen" if i in (4,8) else "Trim" if i in (0,3) else "Cloth"
             if identity=="vela_lamp":return "Leather" if i>=8 else "Trim" if i==7 else "Linen"
             if identity=="noor_observatory":return "DressBinding" if i in (6,8) else "Cloth"
             if identity=="ari_falconer":return "Leather" if i>=8 else "LinenSeam" if i==7 else "Linen"
@@ -5303,6 +5479,19 @@ def make_outfit(bone,entry,gender):
             una_embassy_sleeve(art,a,b,shoulder_rx,sleeve)
         if identity=="yuna_palace":
             yuna_palace_sleeve(art,a,b,shoulder_rx,sleeve,side)
+        if identity=="rhea_officer":
+            def braid(t,angle,relief=0):
+                center=a.lerp(b,t)
+                radius=shoulder_rx*(.98-.24*t)+.008+relief
+                return center+Vector((0,radius*math.cos(angle),radius*.95*math.sin(angle)))
+            for lane in (.12,.23,.34):
+                stitch=[braid(lane+.030*math.sin(i*.53),lerp(1.40,3.56,i/22)) for i in range(23)]
+                lock(art,stitch,.0026,.0016,"RheaGold",sleeve,density=1)
+                for index in range(2,20,3):
+                    t=lane+.030*math.sin(index*.53)
+                    angle=lerp(1.40,3.56,index/22)
+                    leaf=[braid(t,angle),braid(t+.027,angle+.048,.002),braid(t+.065,angle+.144)]
+                    lock(art,leaf,.0038,.0016,"Thread",sleeve,density=2)
         if identity=="esme_abbey":
             band=tube_segment(a,b,[(t,shoulder_rx*r,shoulder_rx*r*.93) for t,r in
                 [(.23,1.021),(.27,1.033),(.31,1.016),(.36,.99),(.39,.974)]])
@@ -5425,6 +5614,8 @@ def make_outfit(bone,entry,gender):
         arden_padded_jack(art,neck,waist,torso,spine)
     elif identity=="cassian_field":
         cassian_field_coat(art,neck,chest,torso,spine,collar_weight)
+    elif identity=="rhea_officer":
+        rhea_officer_jacket(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="una_embassy":
         una_embassy_coat(art,neck,chest,depth,waist,torso,spine,collar_weight)
     elif identity=="elian_officer":
@@ -5559,7 +5750,9 @@ def make_head(bone,entry,gender):
     faye=entry["id"]=="faye"
     una=entry["id"]=="una"
     cassian=entry["id"]=="cassian"
+    rhea=entry["id"]=="rhea"
     if esme or vela or noor or faye or una or cassian or petra or hale or yuna or ari:hair_style="short"
+    if rhea:hair_style="short"
     if galen:hair_style="bald"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
@@ -5654,6 +5847,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.183,.029,.20,0
         if cassian:
             hairline,volume,part,strands=.181,.027,-.12,0
+        if rhea:
+            hairline,volume,part,strands=.181,.022,-.21,0
         if rook:
             hairline,volume,part,strands=.190,.010,.015,0
         if hale:
@@ -5683,7 +5878,7 @@ def make_head(bone,entry,gender):
                     wave=math.cos(13*a+7*t+1.15*math.sin(4*a-4*t))
                     p+=Vector((math.sin(a),-math.cos(a),.67))*(.0041*wave*math.sin(math.pi*t)**.62)
                     dye=.91+.12*wave+.067*math.cos(a*8+t*5)
-                if esme or vela or noor or faye or una or cassian or yuna or silas or elian:
+                if esme or vela or noor or faye or una or cassian or yuna or silas or elian or rhea:
                     wave=math.cos(a*16+t*6+math.sin(a*4-t*3))
                     p+=Vector((math.sin(a),-math.cos(a),.56))*(.0033*wave*math.sin(math.pi*t)**.60)
                     dye=.90+.11*wave+.059*math.cos(a*7+t*5)
@@ -5693,8 +5888,8 @@ def make_head(bone,entry,gender):
                     dye=.88+.09*wave+.16*math.cos(a*6-t*5)
                 row.append((p,fixed(p),(j/64,t),dye))
             cap.append(row)
-        if arden or ivo or nell or esme or vela or noor or una or cassian or rook or petra or hale or yuna or silas or elian or ari:
-            center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo or nell or esme or vela or noor or una or cassian else .021 if yuna or silas or elian else .012 if petra or ari else .006))
+        if arden or ivo or nell or esme or vela or noor or una or cassian or rook or petra or hale or yuna or silas or elian or ari or rhea:
+            center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo or nell or esme or vela or noor or una or cassian else .021 if yuna or silas or elian or rhea else .012 if petra or ari else .006))
             cap.append([(center.lerp(p,.47),fixed(center),uv,dye) for p,_,uv,dye in cap[-1]])
             cap.append([(center,fixed(center),uv,.91) for _,_,uv,_ in cap[-1]])
         art.rings(cap,"Hair")
@@ -5809,6 +6004,8 @@ def make_head(bone,entry,gender):
         una_embassy_hair(art,skull,point,fixed)
     elif cassian:
         cassian_tied_hair(art,skull,point,fixed,hair_pose)
+    elif rhea:
+        rhea_auburn_waves(art,skull,point,fixed,hair_pose)
     elif petra:
         petra_engineer_hair(art,skull,point,fixed,hair_edge)
     elif sable:
@@ -6072,6 +6269,7 @@ def generate(entry):
     if identity=="yuna":palette.update({"Hair":"3b3538","PalaceGold":"c6a267"})
     if identity=="silas":palette.update({"Hair":"4a4246","Stubble":"987e6d"})
     if identity=="elian":palette.update({"Hair":"bcb2a9","SilverHair":"e0d7cd"})
+    if identity=="rhea":palette.update({"Hair":"804a3b","CopperHair":"af7060","RheaGold":"d5ae66"})
     if identity=="ari":palette.update({"Hair":"4f382d","CurlGlint":"7f5942","Hood":"537b7f","LinenSeam":"b89e79"})
     if identity=="esme":palette["Hair"]="cbc7bf"
     if identity=="vela":palette["SeaGlass"]="4e8790"
@@ -6225,6 +6423,12 @@ def generate(entry):
                         "FlightFeather":"826048","Pants":"545756","Boot":"514435"}
         clothes=make_outfit(bone,{**entry,"id":"ari_falconer"},gender)
         fittings.append(clothes.object("AriFalconerClothes",armature,falcon_palette,image))
+    if identity=="rhea":
+        officer_palette={**palette,"Cloth":"384f7d","Trim":"4c608a","Steel":"c4c7ce",
+                         "Linen":"e5dfcf","LinenSeam":"c5b69c","Jewel":"8a5540",
+                         "Pants":"505a70","Thread":"d3b46f","Leather":"6f513e","Boot":"4e423a"}
+        jacket=make_outfit(bone,{**entry,"id":"rhea_officer"},gender)
+        fittings.append(jacket.object("RheaOfficerJacket",armature,officer_palette,image))
     bpy.ops.object.select_all(action="DESELECT")
     for obj in [armature,*fittings]:obj.select_set(True)
     bpy.context.view_layer.objects.active=head

@@ -60,6 +60,8 @@ Elian’s unpromoted Rider selects `ElianOfficerArmor` on horseback and on foot.
 
 Cassian’s unpromoted Vanguard selects `CassianFieldCoat`. His ivory sash, gilt cords and fitted shoulder plates follow the existing torso and arms while his pale cape keeps its animation. Standard Bearer and Dawnblade use the standard costume. All three share the side-parted waves and the dark ribbon at his nape.
 
+Rhea’s unpromoted Vanguard selects `RheaOfficerJacket`. Her embroidered blue sleeves and shoulder mantle bend with her arms, and the silver breastplate follows her torso. Standard Bearer and Dawnblade use the standard costume. The auburn waves and gilt hairpin carry through all three outfits.
+
 Tarin’s unpromoted Arcanist selects `TarinObservatoryCoat`. Its high indigo collar, folded linen, shoulder embroidery and linked chart clasps share the original torso and arm joints. His existing robe and folio remain in use. Star Sage and Spellwarden use the standard company costume.
 
 Nell’s unpromoted Duelist selects `NellCourierCoat`, with a folded blue scarf, brass waymark, and leather dispatch harness. Both Duelist promotions use the standard company costume. All three outfits retain the original blue cape animation and share the asymmetric fringe and gold hoop fitted to the head joint.
