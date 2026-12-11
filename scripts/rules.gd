@@ -1184,9 +1184,16 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	var effective=effectiveness(a,b)
 	var opening_bonus=3 if a.get("field_lesson","")=="opening" and a.team==phase else 0
 	var edge_penalty=2 if magic_edge else 0
-	var damage=maxi(1,attack_power(a)+opening_bonus+vengeance+downhill+int(item.might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-defense-cover-edge_penalty)
+	var strength=attack_power(a)+opening_bonus+vengeance+downhill+int(item.might)*(effective-1)+advantage+int(art.get("might",0))+(1 if support_attack==3 else 0)-cover-edge_penalty
+	var damage=maxi(1,strength-defense)
+	var ignored_armor=0
+	if effective_range==1 and not magical and not use_art and not use_encircle and strike_range<0:
+		ignored_armor=Skills.seam_reduction(self,a,b,defense)
+	var seam_damage=maxi(1,strength-defense+ignored_armor) if ignored_armor>0 else 0
 	if Press.part(b) and a.weapon==Press.PARTS[b.press_role].weak:damage+=Press.WEAK_BONUS
-	if not magic_edge and not Press.part(b) and Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:damage=maxi(1,damage/2)
+	if not magic_edge and not Press.part(b) and Skills.known(self,b,"pavise") and b.job=="Knight" and not b.get("moved",false) and a.weapon in ["sword","axe","lance"]:
+		damage=maxi(1,damage/2)
+		if seam_damage>0:seam_damage=maxi(1,seam_damage/2)
 	var far_guard=damage>1 and effective_range>=2 and (magical or a.weapon=="bow") and Skills.far_guard_ready(self,b)
 	if far_guard:damage/=2
 	var covering=FieldGuard.against(self,a,b)
@@ -1225,6 +1232,9 @@ func forecast(a: Dictionary,b: Dictionary,use_art=false,include_support=true,dis
 	if magic_edge:form.edge_spell=edge_spell
 	if far_guard:form.far_guard=true
 	if vengeance>0:form.vengeance=vengeance
+	if seam_damage>damage:
+		form.seam_damage=seam_damage
+		form.seam_chance=Skills.SEAM_CHANCE
 	if charge>0:form.charge_speed=charge
 	if commanded:form.command_hit=Command.HIT
 	if distance_to_target>int(item.max_range) and distance_to_target==long_sight_range(a):
@@ -1290,6 +1300,8 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 			guard=knight;guard_cost=FieldGuard.cost(knight)
 			knight.hp-=guard_cost;knight.erase(FieldGuard.ORDER)
 			damage=0;crit=false
+	var found_seam=damage>0 and not backfired and f.has("seam_damage") and rng.randi_range(0,99)<f.seam_chance
+	if found_seam:damage=mini(int(b.hp),int(f.seam_damage)*(3 if crit else 1))
 	var ward=damage>=b.hp and Skills.last_ward_ready(self,b)
 	if ward:
 		damage=int(b.hp)-1;b.last_ward_spent=true
@@ -1307,6 +1319,7 @@ func strike(a: Dictionary,b: Dictionary,opening: Dictionary={},vengeance=-1) -> 
 	if ward:event.last_ward=true
 	if damage>0 and not backfired and f.get("far_guard",false):event.far_guard=true
 	if damage>0 and not backfired and f.has("vengeance"):event.vengeance=f.vengeance
+	if found_seam:event.found_seam=true
 	if poisoned:event.venom=true
 	if guard!=null:event.guard_id=guard.id;event.guard_name=guard.name
 	if guard_cost>0:event.interpose_cost=guard_cost;event.guard_hp=guard.hp

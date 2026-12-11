@@ -206,6 +206,7 @@ const SETUPS=[
  {"id":"steps_lease_receipts","title":"Two turns on the lower stair","chapter":23,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["tactical_rewind"],"rules":"The signed leases from Mill Gate delay the Watch relief until enemy phase five. The Granite reserve marches on its usual orders.","steps":"Read the arrival time at the war council, then deploy. Inspect the amber approach on the lower street. The relief still comes from that square, two phases later."},
  {"id":"steps_encircle","title":"Three sides of the stair","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["encircle","tactical_rewind","durability"],"rules":"Arden has the top of the stair. Sable holds the east landing. Lyra faces the wounded guard from below, with a seal bearer behind her.","steps":"Have Lyra target the Upper stair guard. Compare the ordinary forecast with Encircle, then confirm. If Arden or Sable spends their action first, the formation closes. Phase recall lets you try either approach again."},
  {"id":"steps_lunge","title":"The borrowed stair","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["lunge","high_ground","tactical_rewind","durability"],"rules":"The Upper stair guard holds the rise. Sable and Arden are on the east landing. Arden can reach the square that Sable is about to give up.","steps":"Select Sable, target the Upper stair guard one tile west, and choose Lunge. If her strike lands and both survive, she takes the rise and the guard lands beside Arden. Use Phase recall to compare with an ordinary attack."},
+ {"id":"steps_find_the_seam","title":"Under the registry shield","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["find_the_seam","tactical_rewind"],"rules":"Nell is beside the Registry steward. Find the seam can cut through his armor on a landed ordinary hit.","steps":"Select Nell and target the steward one tile east. Compare the ordinary damage with the Find the seam forecast note. Phase recall preserves the next roll. Restart the setup with another seed to try a different outcome."},
  {"id":"steps_procession_gate","title":"Both names for the lane","chapter":23,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","staff_arts","durability"],"rules":"Anwen is at the closed gate. Sable is close enough to prevent her detention, and Linnet has one use left on the Latch staff.","steps":"Open the passage from three tiles away with Linnet. Keep Sable by Anwen through the first enemy phase and let the reader reach shelter before taking the standards. At the Archive, look for Readers’ stair under Positions. Replay and move Sable away to see what the bailiff does."},
  {"id":"mill_south_race","title":"The price of iron","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["convoy","field_armories"],"rules":"The company came through the lower race. Jory is standing one tile from the wheel shed, with a levy rider on the far end of the road.","steps":"Move Jory to the armory and trade an ingot for the Rider-stop pike. On his next action, compare it with the Willow lance in the forecast against the levy rider."},
  {"id":"mill_east_lease","title":"A door opened from this side","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign","tactical_rewind"],"rules":"Arden is at the east winch on turn four. Lowering the deck calls the East tally detail a turn early. Jory can reach the posted leases in one move if the deck is down.","steps":"Lower the deck and have Jory wait at the leases to turn the detail back. Or end the phase first and return for the miller’s copy after they march. The lease-road riders are still due on enemy phase five."},
@@ -857,6 +858,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   if level.place!="Charter Steps" or level.deployment<STAIR_COMPANY.size():return false
   if not STAIR_COMPANY.keys().all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if not level.enemies.any(func(unit):return unit.name=="Upper stair guard"):return false
+ if id=="steps_find_the_seam":
+  var level=game.content.chapters[setup.chapter]
+  if level.place!="Charter Steps" or level.deployment<3 or level.map.size()<=10 or level.map[10].length()<=17:return false
+  if not level.enemies.any(func(unit):return unit.name=="Registry steward" and game.Winch.point(unit.position)==Vector2i(17,10)):return false
+  if not ["lyra","nell","ivo"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
  if id in ["mill_south_race","mill_east_lease","mill_second_wind","mill_lamplight"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Mill Gate" or level.deployment<4:return false
@@ -1497,6 +1503,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=STAIR_COMPANY.keys()
   if not game.equip(game.roster[0],"tempered_sword"):return false
  if id=="steps_lunge":game.deployed=LUNGE_COMPANY.keys()
+ if id=="steps_find_the_seam":
+  game.deployed=["lyra","nell","ivo"]
+  var nell=game.roster.filter(func(unit):return unit.id=="nell")[0]
+  if nell.level<10:game.award_xp(nell,(10-int(nell.level))*100-int(nell.xp))
+  if not game.equip(nell,"dueling_sword"):return false
  if id=="steps_procession_gate":
   game.deployed=["lyra","recruit_sable","recruit_arden","recruit_linnet"]
   for member in game.roster:
@@ -2511,6 +2522,12 @@ static func start(game,id: String,seed_value: int) -> bool:
    if unit.team=="player":
     var tile=placements[unit.id];unit.x=tile.x;unit.y=tile.y
    elif unit.get("boss",false):unit.x=14;unit.y=3
+ elif id=="steps_find_the_seam":
+  var nell=game.living("player").filter(func(unit):return unit.id=="nell")[0]
+  var tile=Vector2i(16,10)
+  if game.at(tile)!=null or game.travel_cost(nell,game.terrain(tile))<=0:return false
+  game.FieldAssists.place(game,nell,tile)
+  game.rewind.begin_phase(game)
  elif id=="steps_encircle":
   for member in game.living("player"):
    var tile=STAIR_COMPANY[member.id];member.x=tile.x;member.y=tile.y

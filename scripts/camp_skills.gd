@@ -5,6 +5,7 @@ const LONG_SIGHT_HIT_PENALTY=20
 const VENGEANCE_MAX=8
 const CHARGE_SPEED=4
 const CHARGE_RUN=3
+const SEAM_CHANCE=25
 const BOOK={
  "wrath":{"name":"Wrath","text":"Gain 20 critical points at half HP or below."},
  "vengeance":{"name":"Vengeance","text":"Begin an ordinary axe attack at half HP or below to add one attack per three missing HP, up to eight.","job":"Corsair","weapon":"axe"},
@@ -15,6 +16,7 @@ const BOOK={
  "stand_fast":{"name":"Stand fast","text":"A Knight who stays put and begins a defense above half HP can counter twice.","job":"Knight"},
  "measured_guard":{"name":"Measured guard","text":"Hold position as a defending Knight to stop either fighter’s follow-ups. Opening consecutive strikes still apply.","job":"Knight"},
  "first_draw":{"name":"First draw","text":"At half HP or below, a sword Duelist takes their first legal counter before the attack.","job":"Duelist","weapon":"sword"},
+ "find_the_seam":{"name":"Find the seam","text":"On your turn, each landed ordinary sword hit against an adjacent foe has a 25% chance to ignore half their base Defense.","job":"Duelist","weapon":"sword"},
  "quick_volley":{"name":"Quick volley","text":"When a Ranger initiates at half HP or below, their follow-up arrows come before the ordinary counter.","job":"Ranger","weapon":"bow"},
  "second_wind":{"name":"Second wind","text":"Once per player phase, defeat a foe on a solo attack to move and act again.","promotions":["sword_dancer","outrider","pathfinder"]},
  "long_sight":{"name":"Long sight","text":"Hold position on your turn to shoot one tile farther with a bow. The extended shot has 20 less accuracy.","promotions":["sharpshooter"]},
@@ -80,6 +82,11 @@ static func vengeance_bonus(game,unit: Dictionary) -> int:
  if unit.team!=game.phase or unit.hp<=0 or unit.hp*2>unit.max_hp:return 0
  if not eligible(unit,"vengeance") or not known(game,unit,"vengeance"):return 0
  return mini(VENGEANCE_MAX,int(unit.max_hp-unit.hp)/3)
+
+static func seam_reduction(game,unit: Dictionary,foe: Dictionary,defense: int) -> int:
+ if unit.team!=game.phase or unit.team==foe.team or game.Press.part(foe):return 0
+ if not eligible(unit,"find_the_seam") or not known(game,unit,"find_the_seam"):return 0
+ return mini(defense,int(foe.defense)/2)
 
 static func mount_can_charge(game,unit: Dictionary) -> bool:
  return eligible(unit,"cavalry_charge") and known(game,unit,"cavalry_charge") and game.Riding.mounted(unit) and not unit.get("airborne",false)

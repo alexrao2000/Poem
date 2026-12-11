@@ -5550,6 +5550,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		elif guard_break:caption.show_line("GUARD BROKEN · "+(b.name if attacking_side else a.name),"finish")
 		elif far_guard:caption.show_line("FAR GUARD · "+(b.name if attacking_side else a.name),"revival")
 		elif event.get("venom",false):caption.show_line("VENOM · "+(b.name if attacking_side else a.name),"finish")
+		elif event.get("found_seam",false):caption.show_line("FIND THE SEAM · "+unit.name,"finish")
 		if guard_break:banner.mark_break(event.target)
 		if event.hit and (event.damage>0 or director.guard_active):director.impact(event.crit,receiver.position.x-who.position.x)
 		var hold=CombatHitStop.duration_for(event)
@@ -5562,7 +5563,7 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		var settle=.095 if passing_cut else .22 if not event.crit else .34
 		await combat_pause(settle-(.035 if hold>0 else 0.0))
 		if skip_combat:break
-		if event.get("last_ward",false) or guard_break or far_guard or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or stand_fast or event.has("vengeance") or event.get("cavalry_charge",false) or event.has("long_sight") or magic_edge:caption.hide()
+		if event.get("last_ward",false) or guard_break or far_guard or event.get("venom",false) or event.has("combat_art") or event.has("cast_cost") or event.has("encircle") or event.get("first_draw",false) or event.get("quick_volley",false) or stand_fast or event.has("vengeance") or event.get("found_seam",false) or event.get("cavalry_charge",false) or event.has("long_sight") or magic_edge:caption.hide()
 		var recover_duration=.29 if passing_cut else .16
 		if who is ImportedFighter:
 			var recovery="throw_recover" if throwing else "recover"
@@ -9144,6 +9145,7 @@ func map_combat_feedback(events: Array,prior_sight=null):
 		if event.get("quick_volley",false):cue_text="Quick volley · "+cue_text
 		if event.get("stand_fast",false):cue_text="Stand fast · "+cue_text
 		if event.has("vengeance"):cue_text="Vengeance · "+cue_text
+		if event.get("found_seam",false):cue_text="Find the seam · "+cue_text
 		if event.get("cavalry_charge",false):cue_text="Cavalry charge · "+cue_text
 		if event.has("long_sight"):cue_text="Long sight · "+cue_text
 		if event.has("edge_spell"):cue_text="Magic edge · "+cue_text

@@ -494,6 +494,10 @@ Enable **Interpose** under Campaign rules. Select a grounded Knight, choose **As
 
 Enable **Vengeance** under Campaign rules, or teach it to an individual Corsair. A Corsair at half HP or below adds one attack per three missing HP, up to eight, when initiating an ordinary axe attack. The exchange uses their starting HP, so midway healing or a counter leaves the forecasted bonus in place. Counters, support strikes, combat arts and Encircle use their ordinary damage rules.
 
+## Find the seam
+
+Enable **Find the seam** under Campaign rules or teach it to an individual sword Duelist. Each landed ordinary hit against an adjacent foe on the Duelist’s turn has a 25% chance to ignore half of the target’s base Defense, rounded down. Cover and Defense bonuses still apply. The forecast lists the ordinary and piercing damage. **Under the registry shield** in Debug places Nell beside the Registry steward. Seed 3 opens with an 8-damage piercing hit. Seed 1 opens with an ordinary 1-damage hit. Phase Recall restores the roll.
+
 In **A cut before the bandage**, Mara starts at 26 of 52 HP at Mill Gate. With the supplied combat seed, the +8 bonus lets her defeat the Mill watch in one hit. Heal her with Ivo first and she takes a counter before finishing the watch with her follow-up. Phase recall lets you try both choices.
 
 Try **Stand beside Tem** in Debug at Mill Gate. With combat seed 2, Sable takes the first javelin on her shield for 12 HP and Tem survives the follow-up with 1 HP. Ending the phase without posting Sable puts Tem at death’s door.

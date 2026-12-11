@@ -224,6 +224,11 @@ func configure(parent: Control,rules,a: Dictionary,b: Dictionary,faces: Array,us
     note_text="Vengeance +%d"%result.vengeance;note_color=Color("8d4942")
    var explanation="Vengeance adds %d attack at the HP shown here. The bonus holds through the exchange."%result.vengeance
    card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
+  if available and result.has("seam_damage") and (not result.get("first_guard",false) or result.get("hit_count",1)>1):
+   if note_text==rules.class_name_for(unit):
+    note_text="Find the seam · %d%% for %d damage"%[result.seam_chance,result.seam_damage];note_color=Color("375f4b")
+   var explanation="Find the seam changes %d damage to %d on %d%% of landed hits."%[result.damage,result.seam_damage,result.seam_chance]
+   card.tooltip_text=explanation if card.tooltip_text.is_empty() else card.tooltip_text+"\n"+explanation
   if available and result.has("charge_speed"):
    if note_text==rules.class_name_for(unit):
     note_text="Cavalry charge";note_color=Color("375f4b")
