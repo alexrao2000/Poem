@@ -77,6 +77,7 @@ var mounted_preparation=""
 var axe_preparation=""
 var arden_motion=false
 var knight_preparation=""
+var rook_recoil=false
 var silas_finish=false
 var arden_uses_estoc=false
 var arden_uses_lamplight=false
@@ -250,6 +251,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
   equipped_staff_clip=StaffMotion.EQUIPPED_CASTS.get(unit.get("item",""),"")
  sable_motion=id=="recruit_sable" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
  knight_preparation=id if id in ["oren","petra"] and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance" else ""
+ rook_recoil=id=="rook" and unit.get("job","")=="Knight" and unit.get("weapon","")=="lance"
  silas_finish=sword and id=="silas" and unit.get("job","")=="Duelist"
  tem_motion=id=="recruit_tem" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
  jory_motion=id=="recruit_jory" and unit.get("weapon","")=="lance" and model.has_node("Mount")
@@ -302,6 +304,11 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
   var lance=rig.get_node("WeaponHand/Grip")
   var error=lance.install_guard(player,poses,knight_preparation)
   if error.is_empty():motion.authored_clips.append(poses.windup.clip)
+  return error
+ if rook_recoil:
+  var lance=rig.get_node("WeaponHand/Grip")
+  var error=lance.install_rook_recoil(player,poses)
+  if error.is_empty():motion.authored_clips.append_array([lance.ROOK_BRACE,lance.ROOK_RECOIL,lance.ROOK_CATCH])
   return error
  if motion.noor_casting:
   poses.windup.duration=.44

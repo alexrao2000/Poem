@@ -37,6 +37,34 @@ const GUARDS={
   "lift":[[0.0,0.0],[.13,.43],[.26,.87],[PETRA_SET,1.0],[PETRA_CONTACT,1.0],[.73,.67],[PETRA_RETURN,0.0]],
   "thrust":[[0.0,0.0],[PETRA_SET,0.0],[.51,.37],[PETRA_CONTACT,1.0],[.73,.43],[PETRA_RETURN,0.0]]}
 }
+const ROOK_BRACE="RookSetsHisShield"
+const ROOK_RECOIL="RookTakesTheBlow"
+const ROOK_CATCH="RookHoldsTheLine"
+const ROOK_BRACE_TIME=.20
+const ROOK_RECOIL_PEAK=.16
+const ROOK_RECOIL_END=.54
+const ROOK_CATCH_PEAK=.23
+const ROOK_CATCH_END=.70
+const ROOK_BRACE_KEYS=[
+ [0.0,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0],
+ [.09,Vector3(.007,-.022,-.010),Vector3(.055,-.095,.03),Vector3(.028,-.235,.217),Vector3(.06,-.055,.15),.58],
+ [ROOK_BRACE_TIME,Vector3(.022,-.065,-.026),Vector3(.102,-.182,.089),Vector3(-.031,-.156,.338),Vector3(.09,-.13,.24),.97]
+]
+const ROOK_RECOIL_KEYS=[
+ [.06,Vector3(.039,-.089,-.063),Vector3(.082,-.087,.093),Vector3(.013,-.194,.295),Vector3(.132,-.086,.19),.95],
+ [ROOK_RECOIL_PEAK,Vector3(.067,-.104,-.126),Vector3(-.025,.045,.082),Vector3(.082,-.246,.235),Vector3(.178,.082,.08),.92],
+ [.29,Vector3(.044,-.092,-.078),Vector3(.032,-.056,.053),Vector3(.033,-.224,.287),Vector3(.10,.043,.11),.85],
+ [.41,Vector3(.014,-.041,-.022),Vector3(.05,-.08,.025),Vector3(.014,-.252,.219),Vector3(.07,.04,.08),.54],
+ [ROOK_RECOIL_END,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0]
+]
+const ROOK_CATCH_KEYS=[
+ [.08,Vector3(.060,-.122,-.082),Vector3(.066,.008,.115),Vector3(.047,-.224,.277),Vector3(.134,.06,.164),1.0],
+ [.15,Vector3(.090,-.173,-.148),Vector3(-.016,.088,.151),Vector3(.074,-.261,.215),Vector3(.202,.24,.119),1.0],
+ [ROOK_CATCH_PEAK,Vector3(.103,-.189,-.186),Vector3(-.071,.147,.171),Vector3(.107,-.265,.195),Vector3(.28,.30,.098),1.0],
+ [.36,Vector3(.077,-.153,-.138),Vector3(.019,.075,.10),Vector3(.066,-.240,.263),Vector3(.17,.225,.092),.94],
+ [.50,Vector3(.035,-.071,-.049),Vector3(.061,-.071,.057),Vector3(.015,-.209,.283),Vector3(.082,.10,.096),.77],
+ [ROOK_CATCH_END,Vector3.ZERO,Vector3.ZERO,ShieldMotion.READY_CENTER,Vector3.ZERO,0.0]
+]
 var arms: SkeletonModifier3D
 var lift=0.0
 var thrust=0.0
@@ -114,22 +142,28 @@ func configure_animations(player: AnimationPlayer) -> String:
  preload("res://scripts/authored_fall_fit.gd").reset_other_clips(player)
  return ""
 
-func install_guard(player: AnimationPlayer,poses: Dictionary,character: String) -> String:
- var guard=GUARDS[character]
+func bake_shield_clips(player: AnimationPlayer,curves: Dictionary) -> Dictionary:
  var rig=get_parent().get_parent() as Skeleton3D
  var shield=rig.get_node_or_null("KnightShield/Plate") as Node3D
+ var source=player.get_animation("LanceIdle")
  var body=["pelvis","spine_02","neck_01","upperarm_l","lowerarm_l"].map(func(joint):return rig.find_bone(joint))
  var legs=[]
  for side in ["l","r"]:
   legs.append(["thigh","calf","foot","ball"].map(func(joint):return rig.find_bone(joint+"_"+side)))
- if shield==null or body.has(-1) or legs.any(func(leg):return leg.has(-1)):
-  return "The shield preparation needs the fitted Knight rig."
- var source=player.get_animation("LanceIdle")
+ if source==null or shield==null or body.has(-1) or legs.any(func(leg):return leg.has(-1)):return {}
  var before=[]
  for bone in rig.get_bone_count():before.append(rig.get_bone_pose(bone))
- var preparation=ShieldMotion.bake(source,rig,shield.transform,body,legs,guard.body)
+ var clips={}
+ for key in curves:clips[key]=ShieldMotion.bake(source,rig,shield.transform,body,legs,curves[key])
  for bone in rig.get_bone_count():rig.set_bone_pose(bone,before[bone])
  rig.force_update_all_bone_transforms()
+ return clips
+
+func install_guard(player: AnimationPlayer,poses: Dictionary,character: String) -> String:
+ var guard=GUARDS[character]
+ var clips=bake_shield_clips(player,{guard.clip:guard.body})
+ if clips.is_empty():return "The shield preparation needs the fitted Knight rig."
+ var preparation: Animation=clips[guard.clip]
  ShieldMotion.key_grip(preparation,"lift",guard.lift)
  ShieldMotion.key_grip(preparation,"thrust",guard.thrust)
  if player.get_animation_library("").add_animation(guard.clip,preparation)!=OK:
@@ -140,6 +174,24 @@ func install_guard(player: AnimationPlayer,poses: Dictionary,character: String) 
  if guard.has("camera"):poses.windup.camera=guard.camera
  poses.strike={"clip":guard.clip,"from":guard.ready,"to":guard.contact}
  poses.recover={"clip":guard.clip,"from":guard.contact,"to":guard.end,"duration":.30}
+ return ""
+
+func install_rook_recoil(player: AnimationPlayer,poses: Dictionary) -> String:
+ var raised=[[0.0]+ROOK_BRACE_KEYS.back().slice(1)]
+ var curves={ROOK_BRACE:ROOK_BRACE_KEYS,ROOK_RECOIL:raised+ROOK_RECOIL_KEYS,ROOK_CATCH:raised+ROOK_CATCH_KEYS}
+ var clips=bake_shield_clips(player,curves)
+ if clips.is_empty():return "Rook’s shield recoil needs the fitted Knight rig."
+ var library=player.get_animation_library("")
+ for name_value in clips:
+  var clip: Animation=clips[name_value]
+  ShieldMotion.key_grip(clip,"lift",[[0.0,0.0],[clip.length,0.0]])
+  ShieldMotion.key_grip(clip,"thrust",[[0.0,0.0],[clip.length,0.0]])
+  if library.add_animation(name_value,clip)!=OK:return "Could not install Rook’s shield recoil."
+ poses.guard={"clip":ROOK_BRACE,"from":0.0,"to":ROOK_BRACE_TIME,"duration":ROOK_BRACE_TIME}
+ poses.shield_hit={"clip":ROOK_RECOIL,"from":0.0,"to":ROOK_RECOIL_PEAK,"duration":.16,"grip_pose":"guard"}
+ poses.shield_recover={"clip":ROOK_RECOIL,"from":ROOK_RECOIL_PEAK,"to":ROOK_RECOIL_END,"duration":.32}
+ poses.critical_stagger={"clip":ROOK_CATCH,"from":0.0,"to":ROOK_CATCH_PEAK,"duration":.23,"camera":"shield_recoil","contact":"guard"}
+ poses.critical_hit_recover={"clip":ROOK_CATCH,"from":ROOK_CATCH_PEAK,"to":ROOK_CATCH_END,"duration":.46}
  return ""
 
 func additional_poses() -> Dictionary:
