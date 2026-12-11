@@ -54,6 +54,8 @@ General Kest wears a pointed steel visor with a continuous eye slit, brass hinge
 
 Una’s unpromoted Rider selects `UnaEmbassyCoat` on horseback and on foot. The embroidered cream sleeves follow the arms, and the salmon scarf and pewter clasp follow the torso. Both promotions keep their standard costume. All three share the chignon, laurel comb and pearls.
 
+Elian’s unpromoted Rider selects `ElianOfficerArmor` on horseback and on foot. The breastplate and gilt leaves follow his torso, the layered pauldrons follow his arms, and the indigo mantle moves between them. Outrider and Iron Lancer keep their own armor and share the fitted silver waves.
+
 Cassian’s unpromoted Vanguard selects `CassianFieldCoat`. His ivory sash, gilt cords and fitted shoulder plates follow the existing torso and arms while his pale cape keeps its animation. Standard Bearer and Dawnblade use the standard costume. All three share the side-parted waves and the dark ribbon at his nape.
 
 Tarin’s unpromoted Arcanist selects `TarinObservatoryCoat`. Its high indigo collar, folded linen, shoulder embroidery and linked chart clasps share the original torso and arm joints. His existing robe and folio remain in use. Star Sage and Spellwarden use the standard company costume.
