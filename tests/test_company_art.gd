@@ -215,6 +215,15 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   var head_materials=range(head.mesh.get_surface_count()).map(func(slot):return head.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
   assert(("MedallionIvory" in materials)==base and "SeaGlass" in head_materials)
   assert(layer.identity.cloak.anchor.visible and rig.get_node("TailoredRobe").visible)
+ if id=="noor":
+  var base=unit.get("promotion","").is_empty()
+  var costume=rig.get_node("CompanyCostume").mesh
+  var cloth=range(costume.get_surface_count()).map(func(slot):return costume.surface_get_material(slot).resource_name.get_slice(".",0))
+  var head=rig.get_node("CompanyHead").mesh
+  var hair=range(head.get_surface_count()).map(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert(("StarStitch" in cloth)==base and "AstrolabeBrass" in hair and "StarGlass" in hair)
+  assert(layer.identity.cloak.anchor.visible and rig.get_node("TailoredRobe").visible)
+  if base:assert("Linen" in cloth and "StarGlass" in cloth and "DressBinding" in cloth)
  if id=="kest":
   var helmet=rig.get_node("CompanyHead")
   var surfaces=range(helmet.mesh.get_surface_count()).map(func(slot):return helmet.mesh.surface_get_material(slot).resource_name.get_slice(".",0))

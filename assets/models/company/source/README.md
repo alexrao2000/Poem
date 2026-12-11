@@ -46,6 +46,8 @@ Dax’s unpromoted Corsair selects `DaxQuayClothes`, with a folded indigo scarf,
 
 Vela’s unpromoted Arcanist selects `VelaLightkeeperClothes`. The embroidered cape collar and lighthouse clasp follow the torso, and the long cape keeps its animation. The braid runs over her right shoulder and weights into the upper spine, with the gold circlet and sea-glass earrings following the head. Star Sage and Spellwarden use the standard costume with the same head.
 
+Noor’s unpromoted Arcanist selects `NoorObservatoryRobes`. The star-stitched mantle, pleated ivory inset and astrolabe pendant follow her torso. Her hair drapes over both shoulders and blends into the upper spine. The gold temple chain and blue earrings follow the head in all three outfits. The base cape, robe and folio retain their attachments.
+
 General Kest wears a pointed steel visor with a continuous eye slit, brass hinges and two neck plates. His pale horsehair bends toward the upper spine as it falls behind the helmet. The fittings use his existing Knight skeleton, pike and shield.
 
 Una’s unpromoted Rider selects `UnaEmbassyCoat` on horseback and on foot. The embroidered cream sleeves follow the arms, and the salmon scarf and pewter clasp follow the torso. Both promotions keep their standard costume. All three share the chignon, laurel comb and pearls.
