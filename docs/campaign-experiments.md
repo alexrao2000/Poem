@@ -1000,6 +1000,8 @@ Petra and Arden’s **The Width of the Road** starts at Mill Gate once Arden joi
 
 Galen and Hale’s **Where the Pears Will Grow** starts at Kiln Court, follows the old furnace drain through Mill Gate, and ends at the final council. The scenes require one, three and five bond points. Galen earns progress when he heals Hale in the field.
 
+Sera and Dax’s **The Harbor Copy** follows a chart from the chalk marks on Glass Harbor’s docks to Starfall and the House of Measures. It needs one, three and five bond points. A support scene uses the painting for the chapter where the conversation opens. Afterward, the support list returns to the selected conversation.
+
 | Recruits | First conversation | Final conversation |
 | --- | --- | --- |
 | Sable and Oren | The Other Sleeve | Half the Bell |
@@ -1010,6 +1012,7 @@ Galen and Hale’s **Where the Pears Will Grow** starts at Kiln Court, follows t
 | Arden and Rhea | The Brass Hook | Off Duty |
 | Petra and Arden | The Gouge in the Stone | The Width of the Road |
 | Galen and Hale | The Pear on the Stair | Where the Pears Will Grow |
+| Sera and Dax | Chalk Where It Washes | The Harbor Copy |
 
 In the campaign editor, **Bonds → Add friendship** creates three conversations. Either member may have other friendships and one paired bond. Each pair has one set of scenes. **Add bond** creates a relationship that can also have a shared epilogue.
 

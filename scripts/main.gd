@@ -1472,6 +1472,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("8a738a24886d5d868359533f9122dfd904f31b3406f431704755d217d4e8cb80")
 		roads_between_template.content.prior_charter_signatures.push_front("06d40b4a464493bb5123a34e3fd455205986e6a7a0648f28fbb46a400895747b")
 		roads_between_template.content.prior_charter_signatures.push_front("08328b166b703966f38f208d1dd2f19e1f7212167d73f89322ec0b682719b73a")
+		roads_between_template.content.prior_charter_signatures.push_front("ff2ed526e3dfa292751b895d03db6e7cc01b7ff9dde0ec8de06126f87eb2ce20")
 	return roads_between_template.duplicate(true)
 
 func roads_between_save_path() -> String:
@@ -7603,7 +7604,7 @@ func confirm_promotion(unit,path):
 		var preview=unit.duplicate(true);preview.promotion=path.id
 		show_model_view(preview,func():confirm_promotion(unit,path)))
 
-func show_supports(unit):
+func show_supports(unit,reading_position: Dictionary={}):
 	screen="supports";reset_ui()
 	var panel=menu_panel()
 	label_in(panel,"COMPANY BONDS",17,GOLD)
@@ -7611,6 +7612,7 @@ func show_supports(unit):
 	label_in(panel,"Fight or heal within 2 tiles of your partner: 1 point per pair each turn, up to 3 per chapter. Read conversations to gain ranks.",19)
 	label_in(panel,"Your highest nearby rank grants +5 Hit and Avoid per rank. At rank A it also grants +1 damage.",18)
 	var scroll=ScrollContainer.new();scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;panel.add_child(scroll)
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.follow_focus=true
 	var list=VBoxContainer.new();list.size_flags_horizontal=Control.SIZE_EXPAND_FILL;list.add_theme_constant_override("separation",16);scroll.add_child(list)
 	for entry in game.supports.for_unit(unit.id):
 		var partners=game.roster.filter(func(other):return other.id!=unit.id and other.id in entry.members)
@@ -7632,20 +7634,40 @@ func show_supports(unit):
 			var title="%s · %s"%[game.supports.RANKS[index+1],scene.title]
 			label_in(details,title,22,GOLD)
 			if not read and not ready:label_in(details,"Requires %d points, chapter %d, and previous rank."%[entry.points[index],int(entry.chapters[index])+1],17)
-			button_in(details,"Replay conversation" if read else "Read conversation" if ready else "Not yet available",func():read_support(unit,entry,index),not (read or ready))
+			var action_name="ReadSupport_%s_%d"%[entry.id,index]
+			var action=func():
+				var control=details.get_node(action_name)
+				var visible_y=control.get_global_rect().position.y-scroll.get_global_rect().position.y
+				read_support(unit,entry,index,{"y":visible_y,"focus":action_name})
+			button_in(details,"Replay conversation" if read else "Read conversation" if ready else "Not yet available",action,not (read or ready)).name=action_name
 	button_in(panel,"Return to company record",func():show_dossier(unit))
+	if not reading_position.is_empty():restore_support_position.call_deferred(weakref(scroll),reading_position)
 
-func read_support(unit,entry,index: int):
+func restore_support_position(scroll_ref: WeakRef,reading_position: Dictionary):
+	# Rebuilt rows need their final offsets before scrolling to an action.
+	await get_tree().process_frame
+	var scroll=scroll_ref.get_ref() as ScrollContainer
+	if scroll==null or not scroll.is_inside_tree():return
+	var action=scroll.find_child(reading_position.focus,true,false) as Button
+	if action==null or action.disabled:return
+	var saved_y=clampf(reading_position.y,0.0,maxf(0.0,scroll.size.y-action.size.y))
+	var current_y=action.get_global_rect().position.y-scroll.get_global_rect().position.y
+	scroll.follow_focus=false
+	action.grab_focus()
+	scroll.scroll_vertical+=roundi(current_y-saved_y)
+	scroll.follow_focus=true
+
+func read_support(unit,entry,index: int,reading_position: Dictionary={}):
 	var rank=int(game.supports.progress(entry.id).rank)
 	if index>rank or (index==rank and (not game.bond_available(entry) or not game.supports.can_read(entry.id,game.chapter))):return
 	var completed=func():
 		if index==int(game.supports.progress(entry.id).rank):
 			game.supports.complete_scene(entry.id,game.chapter)
 			var saved=persist_campaign("camp",false)
-			show_supports(unit)
+			show_supports(unit,reading_position)
 			show_notice("Bond strengthened. Campaign saved." if saved else "Bond strengthened. Save failed; keep the game open and try saving again.")
-		else:show_supports(unit)
-	show_dialogue(entry.scenes[index].lines,completed,"support")
+		else:show_supports(unit,reading_position)
+	show_dialogue(entry.scenes[index].lines,completed,"support",int(entry.chapters[index]))
 
 func supports_ready(unit) -> bool:
 	return game.trials.joined(game,unit) and not unit.get("fallen",false) and game.supports.for_unit(unit.id).any(func(entry):return game.bond_available(entry) and game.supports.can_read(entry.id,game.chapter))

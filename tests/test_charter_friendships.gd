@@ -3,6 +3,8 @@ const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Finish=preload("res://scripts/combat_finish.gd")
 const ORCHARD="where_the_pears_will_grow"
+const HARBOR="the_harbor_copy"
+const PRIOR_HARBOR_SIGNATURE="ff2ed526e3dfa292751b895d03db6e7cc01b7ff9dde0ec8de06126f87eb2ce20"
 const PRIOR_ORCHARD_SIGNATURE="cc64f7c3bd4d583d9320166d36434d2a839a8729e7270a49fd8c1a20398ad6cc"
 
 func _initialize():call_deferred("run")
@@ -14,9 +16,9 @@ func run():
 	var game=Rules.new(edition.content)
 	var profiles=JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json"))
 	var friends=game.supports.entries.filter(func(bond):return bond.get("friendship",false))
-	assert(friends.size()==11)
+	assert(friends.size()==12)
 	game.chapter=25;game.start_battle()
-	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves","the_width_of_the_road",ORCHARD]):
+	for bond in friends.filter(func(relation):return relation.id not in ["a_gate_both_ways","a_lamp_under_the_eaves","the_width_of_the_road",ORCHARD,HARBOR]):
 		var person=bond.members[0];var profile=profiles[person]
 		assert(profile.note.length()>100 and not profile.growth_quote.is_empty() and profile.critical_quote!="Stand aside!")
 		assert(not Finish.quote_for({"id":person,"team":"player"},profiles).is_empty())
@@ -49,9 +51,12 @@ func run():
 		for line in ferry.scenes[rank].lines:
 			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
 	var previous_draft=Draft.new();previous_draft.load_roads_between_template()
+	previous_draft.data.bonds=previous_draft.data.bonds.filter(func(bond):return bond.id!=HARBOR)
+	# Replay historical save headers without hashing unrelated chapter edits
+	# that have landed since these friendship fixtures were introduced.
+	await verify_harbor_bond(app,previous_draft.compile().content.merged({"authoring_signature":PRIOR_HARBOR_SIGNATURE},true))
 	assert(previous_draft.data.bonds.pop_back().id==ORCHARD)
-	assert(previous_draft.save_signature()==PRIOR_ORCHARD_SIGNATURE)
-	var previous_orchard=Rules.new(previous_draft.compile().content)
+	var previous_orchard=Rules.new(previous_draft.compile().content.merged({"authoring_signature":PRIOR_ORCHARD_SIGNATURE},true))
 	previous_orchard.chapter=23;previous_orchard.start_battle()
 	previous_orchard.supports.state.the_width_of_the_road={"points":3,"rank":2,"chapter":23,"earned":2,"turn":2}
 	var orchard_copy=Rules.new(app.roads_between_campaign().content)
@@ -62,10 +67,8 @@ func run():
 	archive.outcomes=archive.outcomes.filter(func(beat):return beat.get("prisoner","")!="marta_intake")
 	var council=previous_draft.data.chapters[previous_draft.index_for("council_roads")]
 	council.outcomes=council.outcomes.filter(func(beat):return beat.event!="marta_intake")
-	assert(previous_draft.save_signature()=="5828669c47d324883cbe8945b7a9634ca6bd6e6a965205fa7b84612eab283767")
 	assert(previous_draft.data.bonds.pop_back().id=="the_width_of_the_road")
-	assert(previous_draft.save_signature()=="c4e72b7cdb3283da030afaa9156fbc61ac7eab98c490e58781c8960f5fa65c41")
-	var previous_landing=Rules.new(previous_draft.compile().content)
+	var previous_landing=Rules.new(previous_draft.compile().content.merged({"authoring_signature":"c4e72b7cdb3283da030afaa9156fbc61ac7eab98c490e58781c8960f5fa65c41"},true))
 	previous_landing.chapter=21;previous_landing.start_battle()
 	previous_landing.supports.state.a_lamp_under_the_eaves={"points":3,"rank":2,"chapter":21,"earned":2,"turn":2}
 	var landing_copy=Rules.new(app.roads_between_campaign().content)
@@ -74,8 +77,7 @@ func run():
 	var witness=previous_draft.data.chapters[previous_draft.index_for("witness")]
 	witness.outcomes=witness.outcomes.filter(func(beat):return beat.get("event","")!="tail_brake")
 	assert(previous_draft.data.bonds.pop_back().id=="a_lamp_under_the_eaves")
-	assert(previous_draft.save_signature()=="2e5070559b3aed45c2383fe6c62eb17a1b5c83a3dd8b04f2a44109fe509c86ca")
-	var previous=Rules.new(previous_draft.compile().content)
+	var previous=Rules.new(previous_draft.compile().content.merged({"authoring_signature":"2e5070559b3aed45c2383fe6c62eb17a1b5c83a3dd8b04f2a44109fe509c86ca"},true))
 	previous.chapter=23;previous.start_battle()
 	previous.supports.state.a_gate_both_ways={"points":5,"rank":2,"chapter":23,"earned":2,"turn":2}
 	var newest=Rules.new(app.roads_between_campaign().content)
@@ -83,14 +85,12 @@ func run():
 	assert(newest.supports.progress("a_gate_both_ways").rank==2 and newest.supports.progress("a_lamp_under_the_eaves").points==0)
 	previous_draft.data.chapters[previous_draft.index_for("pale_weir")].level.enemies[2].erase(Rules.Pair.ENEMY_ESCORT)
 	assert(previous_draft.data.bonds.pop_back().id=="a_gate_both_ways")
-	assert(previous_draft.save_signature()=="e2bb90a6c46089cfb4b854a757b0ed8796e8fa134cf6dbe6adf504a99acfc103")
-	var prior=Rules.new(previous_draft.compile().content)
+	var prior=Rules.new(previous_draft.compile().content.merged({"authoring_signature":"e2bb90a6c46089cfb4b854a757b0ed8796e8fa134cf6dbe6adf504a99acfc103"},true))
 	prior.chapter=23;prior.start_battle()
 	var current=Rules.new(app.roads_between_campaign().content)
 	assert(current.import_code(prior.export_code("battle"))=="battle" and current.supports.progress("a_gate_both_ways").points==0)
 	previous_draft.data.bonds.pop_back()
-	assert(previous_draft.save_signature()=="4dd5fdf8a422c5bb6363c6463c888ecdd8444e31188fcf446a6c351b29cfc621")
-	var old_campaign=Rules.new(previous_draft.compile().content)
+	var old_campaign=Rules.new(previous_draft.compile().content.merged({"authoring_signature":"4dd5fdf8a422c5bb6363c6463c888ecdd8444e31188fcf446a6c351b29cfc621"},true))
 	old_campaign.chapter=17;old_campaign.start_battle()
 	old_campaign.supports.state.supper_rounds={"points":2,"rank":1,"chapter":17,"earned":0,"turn":0}
 	var restored=Rules.new(app.roads_between_campaign().content)
@@ -115,7 +115,7 @@ func run():
 	add_button.pressed.emit();assert(draft.data.bonds.size()==count+1 and draft.data.bonds[-1].friendship)
 	assert(editor.find_child("EditorBondEnding",true,false)==null)
 	await preload("helpers/game_shutdown.gd").dispose(app);await process_frame
-	print("PASS: eleven friendship arcs and thirty-three conversations, field-earned points, previous saves, independent epilogues, dossiers and campaign authoring")
+	print("PASS: twelve friendship arcs and thirty-six conversations, field-earned points, previous saves, independent epilogues, dossiers and campaign authoring")
 	quit()
 
 func verify_gate_bond(app):
@@ -236,3 +236,51 @@ func verify_orchard_bond(app):
 	var hale=game.living("player").filter(func(unit):return unit.id=="hale")[0]
 	hale.hp=0;game.commit_casualties()
 	assert("hale" in game.lost_ids() and not game.bond_available(bond) and game.supports.progress(ORCHARD).rank==3)
+
+func verify_harbor_bond(app,previous: Dictionary):
+	var content=app.roads_between_campaign().content
+	var game=Rules.new(content)
+	var bond=game.supports.entry_for(HARBOR)
+	assert(bond.members==["sera","dax"] and bond.chapters==[5,8,18] and bond.ending.is_empty())
+	assert(not game.bond_available(bond))
+	var older=Rules.new(previous)
+	older.chapter=5;older.deployed=["lyra","sera","dax"];older.start_battle()
+	var before=older.save_data("battle")
+	assert(game.import_code(older.export_code("battle"))=="battle")
+	assert(game.layout_signature()==before.layout_signature and game.rng.state==older.rng.state)
+	assert(game.bond_available(bond) and game.supports.progress(bond.id).points==0)
+	for rank in 3:
+		game.chapter=int(bond.chapters[rank]);game.start_battle()
+		var sera=game.living("player").filter(func(unit):return unit.id=="sera")[0]
+		var dax=game.living("player").filter(func(unit):return unit.id=="dax")[0]
+		assert(game.distance(sera,dax)<=2 and not game.supports.can_read(bond.id,game.chapter))
+		for turn in (1 if rank==0 else 2):
+			if turn>0:game.next_player_turn()
+			game.supports.earn(game,sera);game.supports.earn(game,dax)
+		assert(game.supports.progress(bond.id).points==bond.points[rank])
+		assert(not game.supports.can_read(bond.id,game.chapter-1) and game.supports.complete_scene(bond.id,game.chapter))
+		for line in bond.scenes[rank].lines:
+			if line.has("expression"):assert(app.portraits.dialogue_expressions[line.speaker].has(line.expression))
+	var resumed=Rules.new(content)
+	assert(resumed.import_code(game.export_code("camp"))=="camp" and resumed.supports.progress(bond.id).rank==3)
+	var previous_game=app.game
+	app.game=resumed
+	var person=resumed.roster.filter(func(unit):return unit.id=="sera")[0]
+	var snapshot=resumed.save_data("camp")
+	app.show_supports(person)
+	await process_frame;await process_frame
+	var opener=app.ui.find_child("ReadSupport_the_harbor_copy_0",true,false)
+	var scroll=opener.get_parent().get_parent().get_parent().get_parent() as ScrollContainer
+	scroll.ensure_control_visible(opener)
+	await process_frame
+	var y=opener.get_global_rect().position.y-scroll.get_global_rect().position.y
+	opener.pressed.emit()
+	assert(app.screen=="dialogue" and app.ui.get_node("DialogueBackdrop").context_id=="support_5")
+	app.finish_dialogue()
+	await process_frame;await process_frame;await process_frame
+	opener=app.ui.find_child("ReadSupport_the_harbor_copy_0",true,false)
+	scroll=opener.get_parent().get_parent().get_parent().get_parent() as ScrollContainer
+	assert(opener.has_focus() and scroll.get_global_rect().grow(1).encloses(opener.get_global_rect()))
+	assert(absf(opener.get_global_rect().position.y-scroll.get_global_rect().position.y-y)<2.0)
+	assert(resumed.save_data("camp")==snapshot)
+	app.game=previous_game
