@@ -2880,6 +2880,48 @@ def imperial_vanguard_mask(art, skull, fixed):
                     plate(height+.086,side*(angle-.091),.0020)]
             lock(art, leaf, .0023, .0014, "BurnishedBrass", fixed, density=3)
 
+def imperial_vanguard_hair(art, skull, fixed):
+    """Lay irregular, side-parted locks over the short crown and temples."""
+    part = .45
+    for strand in range(17):
+        u = strand/16
+        tip = lerp(-1.29,1.39,u)
+        direction = -1 if tip<part else 1
+        phase = strand*1.79
+        endpoint = .148+.020*abs(tip)+.009*math.sin(phase)
+        root = .229+.010*math.sin(u*math.pi)
+        profile = []
+        for step in range(15):
+            t = step/14
+            sweep = .22*math.sin(t*math.pi)**1.6 * direction
+            turn = lerp(part+direction*.11,tip,t)+sweep+.036*math.sin(phase+t*8)*math.sin(math.pi*t)
+            height = lerp(root,endpoint,t)+.019*math.sin(t*math.pi)
+            lift = .014+.028*math.sin(t*math.pi)**.83+.006*math.sin(phase+t*4)*math.sin(t*math.pi)
+            point = skull(min(.241,height),turn,lift)
+            point.z+=max(0.0,height-.221)*.93+.009*math.sin(t*math.pi)
+            profile.append(point)
+        tone = .84+.16*math.sin(phase)**2+.057*math.cos(phase)
+        lock(art,profile,.0098+.0032*math.cos(phase*.48)**2,.0072,"Hair",fixed,tone,density=1)
+        ridge = [p+Vector((.0011*direction,-.0031,.0027)) for p in profile[2:-1]]
+        lock(art,ridge,.0026,.0016,"Hair",fixed,tone*1.14,density=1)
+
+    for side in (-1,1):
+        for strand in range(15):
+            u = strand/14
+            angle = side*lerp(.91,3.03,u)
+            phase = strand*1.57+side*.52
+            root = .226-.039*u
+            tip = .107-.038*u+.011*math.sin(phase)
+            fringe = [skull(root,angle-side*.45,.014)+Vector((0,0,.017)),
+                      skull(lerp(root,tip,.30),angle-side*.24,.028),
+                      skull(lerp(root,tip,.66),angle+side*.10,.024),
+                      skull(tip,angle+side*(.21+.064*math.sin(phase)),.017)]
+            lock(art,fringe,.010+.0026*math.sin(phase)**2,.0067,"Hair",fixed,.84+.19*math.cos(phase)**2)
+            flyaway = [fringe[1],fringe[2]+Vector((side*.003,0,.006)),
+                        fringe[3]+Vector((side*.008,.006,.002))]
+            if strand%3==0:
+                lock(art,flyaway,.0029,.0018,"Hair",fixed,.93,density=2)
+
 def lined_hood(art,point,pose,chapel=False,peak=.013):
     # The opening is a separate, padded lip ahead of the coat's back folds.
     def hood(t,a,lift=0.0):
@@ -6457,6 +6499,7 @@ def make_head(bone,entry,gender):
     enemy_headgear=entry.get("team")=="enemy" and not entry.get("open_head",False)
     field_hood=enemy_headgear and entry["id"] in {"imperial_arcanist","imperial_warden"}
     if field_hood:hair_style="short"
+    vanguard=entry["id"]=="imperial_vanguard"
     jory=entry["id"]=="recruit_jory"
     sable=entry["id"]=="recruit_sable"
     meret=entry["id"]=="recruit_meret"
@@ -6555,6 +6598,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.185,.010,.19,0
         if arden:
             hairline,volume,part,strands=.158,.004,.05,0
+        if vanguard:
+            hairline,volume,part,strands=.177,.013,.21,0
         if ivo:
             hairline,volume,part,strands=.180,.025,.17,0
         if maelin:
@@ -6601,6 +6646,7 @@ def make_head(bone,entry,gender):
                 groove=math.sin(a*18+t*2.8)
                 edge=hair_edge(a)
                 if entry["id"]=="voss":edge+=.013*math.sin(a*6)+.005*math.cos(a*13)
+                if vanguard:edge+=.007*math.sin(a*7+.41)+.0035*math.cos(a*13)
                 z=lerp(edge,.243,t)
                 p=skull(z,a,.006+volume*.40*(1-t)+.0015*groove)+Vector((0,0,volume*(.24+.72*t)))
                 dye=.94+.105*math.sin(a*8+t*2.8)+.038*groove
@@ -6624,11 +6670,12 @@ def make_head(bone,entry,gender):
                     dye=.88+.09*wave+.16*math.cos(a*6-t*5)
                 row.append((p,fixed(p),(j/64,t),dye))
             cap.append(row)
-        if arden or ivo or nell or esme or vela or noor or una or cassian or rook or petra or hale or yuna or silas or elian or ari or rhea:
+        if vanguard or arden or ivo or nell or esme or vela or noor or una or cassian or rook or petra or hale or yuna or silas or elian or ari or rhea:
             center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo or nell or esme or vela or noor or una or cassian else .021 if yuna or silas or elian or rhea else .012 if petra or ari else .006))
             cap.append([(center.lerp(p,.47),fixed(center),uv,dye) for p,_,uv,dye in cap[-1]])
             cap.append([(center,fixed(center),uv,.91) for _,_,uv,_ in cap[-1]])
         art.rings(cap,"Hair")
+        if vanguard:imperial_vanguard_hair(art,skull,fixed)
         if rook:rook_waves(art,skull,fixed)
         if tovin:tovin_survey_hair(art,skull,point,fixed,hair_edge,hair_pose)
         if hale:scalp_coils(art,skull,fixed,hair_edge,1.12,gray_temples=True)
@@ -7001,7 +7048,7 @@ def generate(entry):
     if identity=="imperial_warden":palette.update({"Hood":"e4ddc8","SurveySeam":"b99f78","Thread":"c49b5f",
         "Trim":"713c43","ScarfStripe":"9a6f65","Linen":"e7ddc8","LinenSeam":"c1b39d","BurnishedBrass":"ac8159"})
     if identity=="imperial_vanguard":palette.update({"Faceplate":"666975","VisorSlit":"26282f","Trim":"81424a",
-        "ScarfStripe":"66373b","BurnishedBrass":"b49a69","Thread":"c3a875","Leather":"71513b","Steel":"535c70"})
+        "ScarfStripe":"66373b","BurnishedBrass":"b49a69","Thread":"c3a875","Leather":"71513b","Steel":"535c70","Hair":"39312e"})
     if identity=="imperial_ranger":palette.update({"Hood":"777052","SurveySeam":"91825d","Mask":"7c3d3c",
         "ScarfStripe":"793e40","Trim":"633536","Thread":"c09e64","HarnessLeather":"866143",
         "HarnessEdge":"52392a","BurnishedBrass":"b58b5a","Feather":"d6c8aa"})
