@@ -9,6 +9,9 @@ const PREPARATIONS={
  "tarin":{"clip":"TarinReadsTheWind","duration":.49,
   "positions":[Vector3(-.160,.016,.036),Vector3(.138,-.064,.041)],
   "rotations":[Vector3(.08,.18,-.42),Vector3(-.07,-.08,.29)]},
+ "imperial_arcanist":{"clip":"ReaderUnsealsTheFolio","duration":.41,"camera":"enemy_folio",
+  "positions":[Vector3(-.139,-.163,.022),Vector3(-.118,.148,-.061)],
+  "rotations":[Vector3(.18,.13,-.28),Vector3(-.24,-.13,.23)]},
 }
 
 static func configure(player: AnimationPlayer,rig: Skeleton3D) -> String:
@@ -79,6 +82,7 @@ static func install_preparation(player: AnimationPlayer,rig: Skeleton3D,mapping:
  if player.get_animation_library("").add_animation(style.clip,clip)!=OK:return "Could not install "+style.clip+"."
  mapping.clip=style.clip
  mapping.duration=style.duration
+ if style.has("camera"):mapping.camera=style.camera
  return ""
 
 static func casting_arm_offset(player: AnimationPlayer,rig: Skeleton3D,mapping: Dictionary,arm: Array,phase: float,offset: Vector3,palm_roll: Vector3) -> Array[Quaternion]:

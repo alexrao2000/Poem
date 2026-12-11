@@ -44,16 +44,33 @@ func run():
      for key in ["idle","windup","recover","hit","critical_hit","evade","down","guard","victory"]:
       folio.combat_pose("critical_windup");folio.combat_pose(key);assert(not folio.critical_prepared)
     actor.queue_free();await process_frame
+ await check_reader(world,rules)
  world.queue_free();await process_frame
  print("PASS: 2196 ordinary casting preparation poses for Vela and Tarin, with both facings, all three folios and both promotions")
  print("PASS: ",count," critical casting samples, nine outfits, three folios, both headings, unchanged source bones/book support, minimum palm lift ",minimum_lift," m, book floor ",lowest," m, maximum arm step ",maximum_step," rad and exact ordinary launch endpoint")
  quit()
 
+func check_reader(world: Node3D,rules):
+ var models=preload("res://scripts/revised_enemy_models.gd").new()
+ var reader=rules.roster.filter(func(unit):return unit.id=="vela")[0].duplicate(true)
+ reader.id="upper_gallery_reader";reader.team="enemy"
+ for folio in ["ember","gale","thunder"]:
+  reader.item=folio
+  var actor=models.build(world,reader,Vector3.ZERO,true)
+  assert(actor!=null and models.models.issues.is_empty())
+  await process_frame;actor.set_process(false)
+  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
+  assert(actor.poses.windup.camera=="enemy_folio" and not actor.poses.critical_windup.has("camera"))
+  check_folio_preparation(actor,rig,"imperial_arcanist")
+  actor.queue_free();await process_frame
+ print("PASS: 366 Imperial reader preparation poses across both facings and all three folios")
+
 func check_folio_preparation(actor,rig,id: String):
  var vela=id=="vela"
+ var reader=id=="imperial_arcanist"
  var section=actor.poses.windup
- assert(section.clip==("VelaTendsTheLight" if vela else "TarinReadsTheWind"))
- assert(section.duration==(.45 if vela else .49))
+ assert(section.clip==("ReaderUnsealsTheFolio" if reader else "VelaTendsTheLight" if vela else "TarinReadsTheWind"))
+ assert(section.duration==(.41 if reader else .45 if vela else .49))
  var arm=[rig.find_bone("upperarm_l"),rig.find_bone("lowerarm_l"),rig.find_bone("hand_l")]
  var folded_displacement=INF
  var opened_displacement=INF
@@ -79,8 +96,8 @@ func check_folio_preparation(actor,rig,id: String):
    assert(rig.get_node("BookHand").transform.is_equal_approx(book_hand))
    var palm=actor.socket_position("projectile")
    var offset=rig.to_local(palm)-rig.to_local(casting_palm)
-   if step==18:folded_displacement=minf(folded_displacement,-offset.y if vela else -offset.x)
-   if step==39:opened_displacement=minf(opened_displacement,offset.y if vela else offset.x)
+   if step==18:folded_displacement=minf(folded_displacement,-offset.y if vela or reader else -offset.x)
+   if step==39:opened_displacement=minf(opened_displacement,offset.y if vela or reader else offset.x)
    if step==0 or step==60:assert(palm.distance_to(casting_palm)<.00001)
    for index in range(arm.size()):
     var rotation=rig.get_bone_pose_rotation(arm[index])
@@ -91,8 +108,8 @@ func check_folio_preparation(actor,rig,id: String):
       maximum_step=angle
       largest_change="%s frame %s" % [rig.get_bone_name(arm[index]),step]
      previous[index]=rotation
- assert(folded_displacement>(.05 if vela else .09),"The palm visibly moves toward the folio: "+str(folded_displacement))
- assert(opened_displacement>(.08 if vela else .09),"The palm opens along the intended axis: "+str(opened_displacement))
+ assert(folded_displacement>(.05 if vela or reader else .09),"The palm visibly moves toward the folio: "+str(folded_displacement))
+ assert(opened_displacement>(.065 if reader else .08 if vela else .09),"The palm opens along the intended axis: "+str(opened_displacement))
  assert(maximum_step<.18,"The casting preparation stays continuous: %s rad at %s" % [maximum_step,largest_change])
 
 func check_noor_preparation(actor,rig):
