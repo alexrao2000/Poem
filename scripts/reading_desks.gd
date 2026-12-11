@@ -12,6 +12,7 @@ const Workrooms=preload("res://scripts/charter_workrooms.gd")
 const RiverBank=preload("res://scripts/river_bank.gd")
 const CLERK={"id":"clerk","reading_prop":"scribe"}
 const REAR_WALL=-3.15
+const LOCKKEEPERS_LANDING="Lockkeepers’ landing"
 const GARDEN_RADIUS=.79
 const GARDEN_SPRING=2.70
 const CLOISTER_EAVES=5.36
@@ -42,6 +43,35 @@ static func fixtures(scenery,parent,game):
 		if yard.x>=0:
 			var height=preload("res://scripts/map_surface.gd").height_at(game,yard)
 			press_shelter(scenery,parent,Vector3(yard.x+.14,height,yard.y-.42),.50,-.26)
+		var landing=lockkeepers_landing(game)
+		if landing.x>=0:
+			var height=preload("res://scripts/map_surface.gd").height_at(game,landing)
+			punt_landing(scenery,parent,Vector3(landing.x-.53,height,landing.y-.30))
+
+static func lockkeepers_landing(game) -> Vector2i:
+	for approach in game.forward_approaches(game.info(),game.story_seen):
+		if approach.name!=LOCKKEEPERS_LANDING:continue
+		var point=game.Winch.point(approach.positions[0])
+		if point.x>0 and game.terrain(point+Vector2i.LEFT)=="~":return point
+	return Vector2i(-1,-1)
+
+static func punt_landing(scenery,parent: Node3D,point: Vector3):
+	var dock=Node3D.new();dock.name="LockkeepersLanding";parent.add_child(dock)
+	dock.position=point
+	var oak=scenery.building_material(scenery.BuildingFinish.OAK)
+	var footing=scenery.detail_material(3)
+	scenery.block(dock,Vector3(.19,-.10,0),Vector3(.34,.24,.58),footing)
+	for index in range(4):
+		var x=.21-index*.14
+		scenery.block(dock,Vector3(x,-.009-index*.013,0),Vector3(.132,.065,.57),oak)
+	var rope=scenery.material(Color("a59670"))
+	for z in [-.24,.24]:
+		scenery.block(dock,Vector3(-.27,-.041,z),Vector3(.085,.42,.085),oak)
+		scenery.block(dock,Vector3(-.27,.094,z),Vector3(.095,.021,.095),rope)
+	# Two dry coats keep the landing recognizable from above without blocking a square.
+	for coat in [[-.13,Color("617083")],[.14,Color("896751")]]:
+		var bundle=scenery.block(dock,Vector3(.20,.063,coat[0]),Vector3(.145,.085,.19),coat[1])
+		bundle.rotation.y=.14
 
 static func water_outlets(scenery,parent: Node3D,game,water_level: float):
 	var edge=game.board_size().y-1

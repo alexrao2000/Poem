@@ -1013,6 +1013,8 @@ In Chapter 22, *Three Witnesses*, the army can defend the writing room for eight
 
 With **Escort civilians** on, a public record secured before the final phase gives the company a choice if Nessa is still outside shelter. **Finish the defense** ends the battle with the record. **Hold for the escort** plays on, with the writing room still at risk. Resolve the escort to finish early. The eight-phase limit and rout can also end the defense. If Nessa reaches shelter during the hold, she has a plank laid across the southern race at Mill Gate. Look for the tally marks on its post. Try **Stay for the last ferry** in Debug.
 
+Finish an action at the tail brake at Pale Weir to unlock **Lockkeepers’ landing** at Scribe’s Close. In **Positions**, choose the landing to put slots five and six between the ferry channels. They can cover Nessa by the annex or head across the second bridge toward the compositor’s spare type. The Ferry warrant runner still arrives on its usual schedule. Try **Two dry coats at the ferry** in Debug, with Sable and Bram assigned to the landing slots.
+
 In the campaign editor, choose a defense chapter, add a tile scene, and select **Count toward a public reading victory**. Name the place, choose its landmark, write the exchange and mark a reachable square. Every lectern in that chapter counts toward the same victory. Later dialogue can depend on **Secured every public reading**.
 
 ### Reedwing riders

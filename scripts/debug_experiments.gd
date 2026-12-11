@@ -2,6 +2,7 @@ extends RefCounted
 ## Reproducible starting positions, built from the ordinary campaign rules.
 const CARTERS_COMPANY=["lyra","oren","sera","ivo","recruit_sable","recruit_meret"]
 const FLOUR_TRACK_COMPANY=["lyra","oren","ivo","una","sera","bram"]
+const LOCKKEEPERS_COMPANY=["lyra","oren","sera","recruit_meret","recruit_sable","bram"]
 const COUNCIL_COMPANY={"lyra":Vector2i(11,21),"recruit_jory":Vector2i(20,20),"recruit_sable":Vector2i(19,7),
  "recruit_tem":Vector2i(35,8),"recruit_arden":Vector2i(39,13),"recruit_linnet":Vector2i(25,21)}
 const COUNCIL_FERRY_COMPANY={"lyra":Vector2i(27,21),"recruit_jory":Vector2i(29,21),"recruit_sable":Vector2i(28,21),"recruit_linnet":Vector2i(30,16)}
@@ -220,6 +221,7 @@ const SETUPS=[
  {"id":"mill_interpose","title":"Stand beside Tem","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["interpose","durability","tactical_rewind"],"rules":"The Grain cart rider can reach Tem with his javelin. Sable is one tile south, ready to cover him.","steps":"Select Sable, then Assist an ally and Interpose for Tem. End the player phase to see Sable take the first hit on her shield. Restart the setup and end the phase without posting Sable to compare."},
  {"id":"mill_quick_volley","title":"Before the spear comes back","chapter":22,"permadeath":false,"action_saves":true,"death_door":true,"flags":["quick_volley","consecutive","durability","tactical_rewind"],"rules":"Tem is wounded. He has time to loose his follow-up arrows before the Mill watch can answer with a spear.","steps":"Select Tem and target the Mill watch two tiles east. If all four arrows land, they finish the watch before the reply. Recall before ending the phase and turn Quick volley off to compare the order."},
  {"id":"scribe_ferry_annex","title":"One more boat","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The late ferry clerk is one step from the annex. Bram is close enough to guard her, and the warrant runner is waiting on the other side.","steps":"End the phase with Bram beside Nessa to see her reach shelter. In a fresh copy, move Bram away before ending the phase and see what the warrant runner does."},
+ {"id":"scribe_lockkeepers_landing","title":"Two dry coats at the ferry","chapter":21,"stage":"camp","permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","field_ferries","supply_raids","hard_campaign","tactical_rewind"],"rules":"The tail brake at Pale Weir is pinned. The keeper has room to land two fighters between the ferry channels. Sable and Bram are in slots five and six.","steps":"Open Positions and choose Lockkeepers’ landing. Apply and deploy. Cover Nessa’s crossing to the north or ride toward the compositor’s yard before the Ledger foragers take the spare type."},
  {"id":"scribe_annex_skiff","title":"The skiff before the bell","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","field_ferries","tactical_rewind"],"rules":"Three enemy phases remain. Bram is at the annex skiff. Nessa is one square south, and the warrant runner is on the far bank.","steps":"Select Bram and choose Ferry with Nessa. Guard her last three steps to the annex. If she gets there, the Outlying levy patrol arrives two phases later at Mill Gate."},
  {"id":"scribe_escort_hold","title":"Stay for the last ferry","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","tactical_rewind"],"rules":"Tem has reached the kitchen stile. The other readings are filed, Lyra holds the writing room, and Nessa is two steps from shelter with Bram beside her.","steps":"Have Tem wait at the stile and end the phase. Choose Hold for the escort, then keep Bram by Nessa for another enemy phase. Compare with Finish the defense. March to Mill Gate to see whether Nessa opened the southern plank."},
  {"id":"scribe_press_yard","title":"The letters in his apron","chapter":21,"permadeath":false,"action_saves":true,"death_door":true,"flags":["supply_raids","hard_campaign"],"rules":"Lyra holds the writing room. Linnet has reached the compositor’s yard, where the Ledger foragers are close enough to take the spare type this phase.","steps":"Move Linnet one tile east and wait to secure the type and refill her tonic. Tem can cover the yard at longbow range. Replay and end the phase with the type unclaimed."},
@@ -749,6 +751,11 @@ static func start(game,id: String,seed_value: int) -> bool:
   var token=game.Outcomes.token(setup.chapter-1,"lockhouse_book")
   if level.place!="The Bent Mile" or level.deployment!=6 or game.forward_approach(level,[token]).is_empty():return false
   if not CARTERS_COMPANY.all(func(unit):return game.recruit_templates.get(unit,{}).get("join",99)<=setup.chapter):return false
+ if id=="scribe_lockkeepers_landing":
+  var level=game.content.chapters[setup.chapter]
+  var token=game.Outcomes.token(setup.chapter-2,"tail_brake")
+  if level.get("field_setting","")!="scribe_close" or level.deployment!=6 or game.forward_approach(level,[token],token).is_empty():return false
+  if not LOCKKEEPERS_COMPANY.all(func(unit):return game.recruit_templates.get(unit,{}).get("join",99)<=setup.chapter):return false
  if id in ["bent_east_warrants","bent_retry_raids","bent_slip_through"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="The Bent Mile" or level.map.size()!=20 or level.map[0].length()!=35 or level.deployment<4:return false
@@ -1291,6 +1298,13 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.available():
    if member.id in CARTERS_COMPANY and member.level<12:
     game.award_xp(member,100*(12-int(member.level))-int(member.xp))
+  return game.set_formation_order(game.deployed)
+ if id=="scribe_lockkeepers_landing":
+  game.deployed.assign(LOCKKEEPERS_COMPANY)
+  game.story_seen.append(game.Outcomes.token(game.chapter-2,"tail_brake"))
+  for member in game.available():
+   if member.id in LOCKKEEPERS_COMPANY and member.level<17:
+    game.award_xp(member,100*(17-int(member.level))-int(member.xp))
   return game.set_formation_order(game.deployed)
  if id=="steps_lease_receipts":
   game.story_seen.append(game.Outcomes.token(game.chapter-1,"east_lease_roll"))

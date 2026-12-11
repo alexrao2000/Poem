@@ -1974,6 +1974,13 @@
         "route_terrain": "+"
       },
       "outcomes": [
+        {"at": "opening", "chapter": "pale_weir", "event": "tail_brake", "seen": true,
+          "approach": {"name": "Lockkeepers’ landing", "positions": [[19, 13], [20, 13]]},
+          "lines": [
+            {"speaker": "narrator", "text": "The keeper from Pale Weir ties her punt below the ferry steps. She has two dry coats rolled inside it. While the brake holds, she can put two of the company ashore on the strip between the channels."},
+            {"speaker": "lyra", "text": "Ask Nessa which side she needs us on. Keep the rest of us at the writing room."}
+          ]
+        },
         {"at": "opening", "chapter": "beacon", "event": "@signal_relay", "seen": true, "bridge": [17, 9], "lines": [
           {"speaker": "narrator", "text": "The abbey ferryman ties a strip from the charcoal lamp to the guide rope. A single plank spans the ditch. The ferryman has been waiting so he can take the clerk across first."},
           {"speaker": "recruit_linnet", "text": "Leave it there when we’re through. The clerk will have to read the ferry clause on both sides.", "when_absent": [{"speaker": "lyra", "text": "Leave the plank for the witnesses. Put a lamp at each end."}]}
