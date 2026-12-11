@@ -40,7 +40,17 @@ func run():
  var tem=game.living("player").filter(func(unit):return unit.id=="recruit_tem")[0]
  assert(game.move_unit(tem,Vector2i(17,14)) and game.distance(tem,watcher)==3 and game.can_attack(tem,watcher))
  var scenery=Scenery.new();scenery.batching_enabled=false
+ var saved_battle=game.save_data("battle").duplicate(true)
  var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+ var ridge=field.get_node("PassEscarpment")
+ var basalt=scenery.NightSignal.basalt_paint()
+ assert(ridge.get_meta("basalt_shelves") and ridge.material_override==basalt)
+ assert(field.get_node("PassTalus").material_override==basalt and game.save_data("battle")==saved_battle)
+ var crags=field.find_children("BeaconCrag_*","MeshInstance3D",false,false)
+ assert(crags.size()>2 and crags.all(func(crag):return crag.material_override==basalt and crag.position.z<-.5))
+ for key in scenery.PASS_BEACON_SITES:
+  var footing=field.get_node(NodePath(key)).position
+  assert(absf(scenery.PassEscarpment.height_at(ridge,footing)-footing.y)<.001)
  var post=field.find_children("ShutterLamp*","Node3D",false,false).filter(func(lamp):return lamp.get_meta("signal_tile")==tile)[0]
  assert(post.get_node("SignalLantern").has_node("SignalGlow"))
  assert(field.has_node("FuelBaskets/Basket/CoalBed"))

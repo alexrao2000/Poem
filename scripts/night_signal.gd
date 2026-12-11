@@ -17,10 +17,6 @@ static func night_paving(source: ShaderMaterial) -> ShaderMaterial:
  paint.set_shader_parameter("night_field",true)
  return paint
 
-static func ridge_paint(slope: MeshInstance3D) -> void:
- var dusk=slope.material_override.duplicate() as StandardMaterial3D
- dusk.albedo_color=Color("748895");slope.material_override=dusk
-
 static func basalt_paint() -> ShaderMaterial:
  if basalt==null:
   basalt=ShaderMaterial.new();basalt.shader=preload("res://assets/shaders/beacon-basalt.gdshader")

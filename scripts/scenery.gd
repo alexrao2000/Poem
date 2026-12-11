@@ -664,10 +664,12 @@ func landscape(parent,game):
    if lowwater and not LowwaterCamp.clear_of_reach(game,point):continue
    tree(parent,CinderfordStream.tree_position(game,point) if theme=="village" and not lowwater and mill.is_empty() else point,i*11,theme)
  elif theme=="mountain":
-  var slope=PassEscarpment.build(parent,Vector3((game.board_size().x-1)*.5,-.15,-2.1),Vector3(.72,.66,.77))
-  if field_setting=="night_beacon":NightSignal.ridge_paint(slope)
+  var beacon_ridge=field_setting=="night_beacon"
+  var basalt=NightSignal.basalt_paint() if beacon_ridge else null
+  var slope=PassEscarpment.build(parent,Vector3((board.x-1)*.5,-.15,-2.1),Vector3(.72,.66,.77),beacon_ridge)
+  if beacon_ridge:slope.material_override=basalt
   pass_beacons(parent,slope,false)
-  PassEscarpment.add_talus(parent,Vector3(center.x-.5,-.15,board.y+.10))
+  PassEscarpment.add_talus(parent,Vector3(center.x-.5,-.15,board.y+.10),basalt)
   var ridge_offset=slope.position.x-6.5
   var beacon_centers=PASS_BEACON_SITES.values().map(func(sites):
    var point=slope.transform*Vector3(sites.field.x,0,sites.field.y)
@@ -675,7 +677,15 @@ func landscape(parent,game):
   for i in range(16):
    var point=Vector3(ridge_offset-3+(i*5)%22,.2,-3-i%3)
    if beacon_centers.any(func(site):return site.distance_to(Vector2(point.x,point.z))<3.0):continue
-   boulder(parent,point,2.5)
+   if not beacon_ridge:
+    boulder(parent,point,2.5)
+    continue
+   var radius=1.08+float((i*7)%6)*.25
+   point.z-=.20+float(i%3)*.30
+   point.y=PassEscarpment.height_at(slope,point)-radius*.17
+   var crag=boulder(parent,point,radius,basalt)
+   crag.name="BeaconCrag_%d"%i
+   crag.rotation.y=sin(i*2.1)*.72;crag.scale.y*=.85
   for i in range(7):
    var position=Vector3(ridge_offset-3+(i*9)%22,0,-6-i%3)
    position.y=PassEscarpment.height_at(slope,position)
