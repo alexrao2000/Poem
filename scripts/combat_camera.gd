@@ -419,6 +419,20 @@ func cut_to_projectile_lane(attacker: Vector3,defender: Vector3,mounted: bool,we
  anchor=frame.anchor;focus=frame.focus;lens=frame.lens
  apply_frame()
 
+func cut_to_bow_draw(archer: Node3D,target: Vector3,mounted: bool,duration: float):
+ if movement and movement.is_valid():movement.kill()
+ var direction=1.0 if target.x>=archer.position.x else -1.0
+ focus=archer.position+Vector3(direction*.34,.93,0)
+ var view=Vector3(direction*1.66,.44,3.35)
+ anchor=focus+view*1.09
+ lens=44.0
+ keep_archery_pair=true;keep_lance_pair=false;mounted_pair=mounted
+ subject_coverage=Vector2.ZERO
+ subject_coverage[subjects.find(archer)]=1.0
+ movement=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+ movement.tween_property(self,"anchor",focus+view,duration)
+ apply_frame()
+
 func cut_to_group_staff(caster: Vector3):
  focus=caster+Vector3.UP*1.02
  anchor=focus+Vector3(1.24,.47,3.78)

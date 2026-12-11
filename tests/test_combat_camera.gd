@@ -107,6 +107,7 @@ func run():
  verify_adjacent_lance_pair()
  await verify_roster_framing()
  verify_bow_orbits()
+ verify_bow_draw_detail()
  verify_shield_throw()
  verify_mounted_throw()
  verify_staff_shots()
@@ -495,6 +496,41 @@ func verify_bow_orbits():
  director.stop();viewport.free()
  print("PASS: %d continuous ranged frames with archers, including two/three/four-tile lanes, magical follow-up, mounted clearance and %0.1f px minimum horizontal margin"%[samples,minimum])
  print("PASS: landed bow hits move in on either receiver, including a rider and a narrow viewport, after the full release shot")
+
+func verify_bow_draw_detail():
+ var viewport=SubViewport.new();root.add_child(viewport)
+ var view=Camera3D.new();viewport.add_child(view);view.current=true
+ var director=Director.new();viewport.add_child(director);director.set_process(false)
+ var left=ArcherFigure.new();var right=ArcherFigure.new()
+ viewport.add_child(left);viewport.add_child(right)
+ director.configure(view,[left,right])
+ for tiles in [2,4]:
+  left.position.x=-Director.archery_spacing(tiles);right.position.x=-left.position.x
+  for size in [Vector2i(720,960),Vector2i(1024,640),Vector2i(1440,900)]:
+   viewport.size=size
+   for mounted in [false,true]:
+    for archer in [left,right]:
+     var target=right if archer==left else left
+     director.establish(archer.position,target.position,true,mounted)
+     var head=archer.position+Vector3.UP*1.8
+     var wide=view.unproject_position(archer.position).y-view.unproject_position(head).y
+     director.cut_to_bow_draw(archer,target.position,mounted,.28)
+     var motion=director.movement;motion.pause()
+     var clear=Rect2(24,24,size.x-48,size.y*.82-24)
+     for step in 15:
+      motion.custom_step(0.0 if step==0 else .02);director.apply_frame()
+      assert(clear.has_point(view.unproject_position(head)))
+      assert(clear.has_point(view.unproject_position(archer.position)))
+      assert(view.position.z>0)
+     var drawn=view.unproject_position(archer.position).y-view.unproject_position(head).y
+     assert(drawn>wide*1.45,"The cut gives the bow preparation a larger silhouette.")
+     assert(director.subject_coverage==(Vector2(1,0) if archer==left else Vector2(0,1)))
+     director.cut_to_projectile_lane(archer.position,target.position,mounted,"bow")
+     assert(director.subject_coverage==Vector2.ONE and view.position.z>0)
+     assert(clear.has_point(view.unproject_position(head)))
+     assert(clear.has_point(view.unproject_position(target.position+Vector3.UP*(2.68 if mounted else 1.8))))
+ director.stop();viewport.free()
+ print("PASS: closer bow draws in both directions at three resolutions, with the full flight lane restored on release")
 
 func verify_staff_shots():
  var viewport=SubViewport.new();root.add_child(viewport)

@@ -2,6 +2,7 @@ extends SceneTree
 const Charge=preload("res://scripts/combat_charge.gd")
 const Projectile=preload("res://scripts/combat_projectile.gd")
 const Imported=preload("res://scripts/imported_fighter.gd")
+const Director=preload("res://scripts/combat_camera.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 var character_ids=["sera","faye"]
 var job="Ranger"
@@ -21,7 +22,11 @@ func _initialize():call_deferred("run")
 func observe(node):
  if node is Imported and mode=="skip_windup" and node.model.get_meta("character_identity","")==character_ids[0]:
   while is_instance_valid(node) and node.pose_name!=preparation_key:await process_frame
-  assert(is_instance_valid(node));preparations+=1;app.skip_combat=true;return
+  assert(is_instance_valid(node))
+  if weapon_kind=="bow":
+   var director=app.stage.get_children().filter(func(child):return child is Director)[0]
+   assert(director.subject_coverage==Vector2(1,0),"A company bow draw isolates the active archer before release.")
+  preparations+=1;app.skip_combat=true;return
  if node is Charge:
   await process_frame
   assert(weapon_kind=="magic" and node.caster is Imported)
@@ -52,6 +57,8 @@ func observe(node):
   var bow=actor.model.get_node("Rig/Armature/Skeleton3D/WeaponHand/Bow");var arrow=bow.get_node("Weapon/NockedArrow")
   assert(bow.critical_prepared==(flights==0) and bow.projectile_spent and not arrow.visible,"Critical and ordinary actual shots keep distinct preparation and release the held arrow")
   assert(node.origin.distance_to(arrow.to_global(Vector3(0,0,-Projectile.ARROW_LENGTH*.5-.075)))<.001,"The actual flight starts at the fitted arrow tip")
+  var director=app.stage.get_children().filter(func(child):return child is Director)[0]
+  assert(director.subject_coverage==Vector2.ONE,"Both figures are framed as the arrow leaves the bow.")
  flights+=1;total+=1
  if mode=="skip_projectile":app.skip_combat=true
 func run():
