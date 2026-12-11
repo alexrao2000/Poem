@@ -200,6 +200,10 @@ func verify_epilogues(draft,earlier):
   if passage.token not in game.story_seen:game.story_seen.append(passage.token)
  app.show_ending()
  assert(app.ui.find_child("PairedEnding_"+pair.id,true,false).text==pair.ending)
+ var atlas=app.ui.find_child("ValleyEpilogue",true,false)
+ assert(atlas.artwork==preload("res://assets/art/campaign-valley-v1.png"))
+ for member in pair.members:
+  assert(app.ui.find_child("EpiloguePortrait_"+member,true,false).texture!=null)
  for id in passages:
   assert(app.ui.find_child("BattlefieldEpilogue_"+id,true,false).text==passages[id].living)
  var meret=game.roster.filter(func(person):return person.id=="recruit_meret")[0]
@@ -214,6 +218,10 @@ func verify_epilogues(draft,earlier):
  for width in [720,1280]:
   app.ui.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT);app.ui.size=Vector2(width,720)
   await process_frame;await process_frame
+  var scroll=app.ui.find_child("CompanyEpilogues",true,false).get_parent()
+  assert(not scroll.get_h_scroll_bar().visible)
+  var memorial=app.ui.find_child("Ending_recruit_meret",true,false)
+  assert(memorial.get_theme_color("font_color")==preload("res://scripts/interface_skin.gd").INK)
   for body in app.ui.find_children("BattlefieldEpilogue_*","Label",true,false):
    assert(body.get_visible_line_count()==body.get_line_count())
  var editor=preload("res://scripts/campaign_editor.gd").new()

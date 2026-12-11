@@ -6338,18 +6338,20 @@ func show_ending():
 	screen="ending";reset_ui()
 	var finale: Dictionary=game.content.chapters[-1]
 	var folio=finale.get("field_setting","")==scenery.Storybook.SETTING
-	if folio:
-		select_score_theme();music_mix(false)
+	if folio:select_score_theme();music_mix(false)
+	if folio or finale.get("presentation","")=="valley_table":
 		var backdrop=DialogueBackdrop.new()
-		var painting=DialogueBackdrop.location_texture(finale,game.chapter,"closing")
+		var painting=DialogueBackdrop.location_texture(finale,game.chapter,"closing",game.content.get("route_atlas"))
 		backdrop.begin(ui,[world,pieces,markers],game.chapter,"closing",painting)
-		backdrop.name="FolioEpilogue"
-	var v=menu_panel(754,true,560) if folio else menu_panel()
-	label_in(v,game.content.get("title","DAWN WITHOUT KINGS"),40,GOLD)
-	label_in(v,finale.outro,22)
-	var scroll=ScrollContainer.new();scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;v.add_child(scroll)
-	if folio:scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	var list=VBoxContainer.new();list.size_flags_horizontal=Control.SIZE_EXPAND_FILL;scroll.add_child(list)
+		backdrop.name="FolioEpilogue" if folio else "ValleyEpilogue"
+	var v=menu_panel(754,true,560) if folio else menu_panel(920)
+	var banner=PanelContainer.new();banner.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,18,10));v.add_child(banner)
+	label_in(banner,game.content.get("title","DAWN WITHOUT KINGS"),34,InterfaceSkin.LIGHT)
+	var outro=label_in(v,finale.outro,23,InterfaceSkin.INK)
+	outro.add_theme_font_override("font",InterfaceSkin.reading_font())
+	v.add_child(InterfaceSkin.Divider.new())
+	var list=scrolling_column(v);list.name="CompanyEpilogues"
+	list.add_theme_constant_override("separation",8)
 	var pairs=game.supports.ending_pairs(game)
 	for u in game.roster:
 		if not game.trials.joined(game,u) and not u.get("fallen",false):continue
@@ -6357,30 +6359,48 @@ func show_ending():
 			var pair=pairs[u.id]
 			if u.id!=pair.members[0]:continue
 			var partner=game.roster.filter(func(other):return other.id==pair.members[1])[0]
-			label_in(list,u.name+" and "+partner.name+" · Rank A",21,GOLD)
-			label_in(list,pair.ending,17).name="PairedEnding_"+pair.id
-			add_epilogue_passage(list,u)
-			add_epilogue_passage(list,partner)
+			var passage=epilogue_entry(list,[u,partner],u.name+" and "+partner.name,"Rank A")
+			epilogue_text(passage,pair.ending).name="PairedEnding_"+pair.id
+			add_epilogue_passage(passage,u)
+			add_epilogue_passage(passage,partner)
 			continue
-		var passage=list
-		if folio:
-			var row=HBoxContainer.new();row.add_theme_constant_override("separation",12);list.add_child(row)
-			var face=TextureRect.new();face.name="EpiloguePortrait_"+u.id
-			face.texture=portraits.get_unit_portrait(u);face.custom_minimum_size=Vector2(64,64)
-			face.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;face.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			face.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(face)
-			passage=VBoxContainer.new();passage.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(passage)
-		label_in(passage,u.name+" · "+game.class_name_for(u)+" · Level "+str(int(u.level)),19,GOLD if folio else Color(u.color))
-		label_in(passage,"Fell in chapter %02d — %s. The company carries their memory."%[int(u.fallen_chapter)+1,game.content.chapters[int(u.fallen_chapter)].title] if u.get("fallen",false) else u.get("ending",profiles.get(u.id,{}).get("ending",u.bio)),17).name="Ending_"+u.id
+		var passage=epilogue_entry(list,[u],u.name,"%s · Level %d"%[game.class_name_for(u),int(u.level)])
+		var ending=u.get("ending",profiles.get(u.id,{}).get("ending",u.bio))
+		if u.get("fallen",false):
+			var chapter=int(u.fallen_chapter)
+			ending="Fell in chapter %02d · %s. The company carries their memory."%[chapter+1,game.content.chapters[chapter].title]
+		epilogue_text(passage,ending).name="Ending_"+u.id
 		add_epilogue_passage(passage,u)
 	if not game.trials.read_scenes.is_empty() or not game.trials.events.is_empty():button_in(v,"Company memories",show_campaign_trials)
 	button_in(v,"Return to title" if campaign_preview.is_empty() or campaign_preview.return=="title" else "Return to editor",show_title)
+
+func epilogue_entry(list: VBoxContainer,units: Array,heading: String,details: String) -> VBoxContainer:
+	var card=PanelContainer.new();card.add_theme_stylebox_override("panel",InterfaceSkin.sheet(false,12,10));list.add_child(card)
+	var row=HBoxContainer.new();row.add_theme_constant_override("separation",12);card.add_child(row)
+	var faces=HBoxContainer.new();faces.add_theme_constant_override("separation",4);row.add_child(faces)
+	for unit in units:
+		var face=TextureRect.new();face.name="EpiloguePortrait_"+unit.id
+		face.texture=portraits.get_unit_portrait(unit)
+		if face.texture==null:face.texture=map_catalog.preview_sprite(unit)
+		face.custom_minimum_size=Vector2(72,92) if units.size()==1 else Vector2(52,76)
+		face.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;face.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.size_flags_vertical=Control.SIZE_SHRINK_BEGIN;face.mouse_filter=Control.MOUSE_FILTER_IGNORE;faces.add_child(face)
+	var body=VBoxContainer.new();body.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(body)
+	var title=label_in(body,heading,25,InterfaceSkin.INK)
+	title.add_theme_font_override("font",InterfaceSkin.display())
+	label_in(body,details,16,Color("5e4b36"))
+	return body
+
+func epilogue_text(parent: VBoxContainer,text: String) -> Label:
+	var body=label_in(parent,text,21,InterfaceSkin.INK)
+	body.add_theme_font_override("font",InterfaceSkin.reading_font())
+	return body
 
 func add_epilogue_passage(list: VBoxContainer,unit: Dictionary):
 	var passage=game.content.get("epilogue_events",{}).get(unit.id,{})
 	if passage.is_empty() or passage.token not in game.story_seen:return
 	var text=passage.memorial if unit.get("fallen",false) else passage.living
-	if not text.is_empty():label_in(list,text,17).name="BattlefieldEpilogue_"+unit.id
+	if not text.is_empty():epilogue_text(list,text).name="BattlefieldEpilogue_"+unit.id
 
 func chapter_dialogue(index: int,kind: String) -> Array:
 	var events=game.story_seen
