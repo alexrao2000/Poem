@@ -1431,6 +1431,93 @@ def mara_captains_coat(art, neck, chest, depth, waist, spine, collar_weight):
             lock(art,[button+Vector((-.007,-.009,-.004)),button+Vector((.008,-.009,.006))],
                  .0036,.003,"Thread",spine)
 
+def nell_courier_coat(art, neck, chest, depth, waist, spine, collar_weight, torso):
+    """Fit the raised collar, folded blue scarf and courier harness from Nell's portrait."""
+    collar = []
+    for index in range(10):
+        lift = index / 9
+        row = []
+        for column in range(39):
+            u = column / 38
+            angle = lerp(.65, TAU - .65, u)
+            point = Vector((lerp(.072,.093,lift)*math.sin(angle),
+                            neck.y-lerp(.064,.073,lift)*math.cos(angle),
+                            neck.z-.044 + lift*(.119-.027*math.cos(angle))))
+            row.append((point,collar_weight(point),(u,lift),.86+.13*lift+.057*math.cos(angle*5)))
+        collar.append(row)
+    art.rings(collar,lambda i,j:"SurveySeam" if i==8 or j in (0,37) else "Cloth",False)
+
+    scarf = []
+    for index in range(21):
+        t = index / 20
+        row = []
+        for column in range(44):
+            u = column / 44
+            angle = u*TAU
+            front = max(0,math.cos(angle-.08))
+            fold = .006*math.cos(16*t+angle*3.1)
+            width = lerp(.071,chest*.77,t)+fold
+            span = lerp(.072,depth*1.35,t)+fold
+            point = Vector((width*math.sin(angle)+.011*t*front,
+                            lerp(neck.y,.019,t)-span*math.cos(angle),
+                            neck.z+.002-t*(.044+.137*front**2.6)+.012*t*math.sin(angle*2)))
+            row.append((point,spine(point),(u,t),.88+.13*math.cos(16*t+angle*3.1)))
+        scarf.append(row)
+    art.rings(scarf,lambda i,j:"ScarfStripe" if i in (1,18) else "Mantle",reverse=True)
+
+    def at_front(x,z,relief=0):
+        for (lower,width_a,span_a),(upper,width_b,span_b) in zip(torso,torso[1:]):
+            if z<=upper[2]:
+                t=max(0,(z-lower[2])/(upper[2]-lower[2]))
+                width=lerp(width_a,width_b,t)
+                curve=math.sqrt(max(.15,1-(x/width)**2))
+                y=lerp(lower[1],upper[1],t)-lerp(span_a,span_b,t)*curve
+                return Vector((x,y-relief,z))
+        return Vector((x,neck.y-.055-relief,z))
+
+    throat = []
+    for index in range(16):
+        t = index / 15
+        row = []
+        for column in range(13):
+            u = column / 12
+            x=(2*u-1)*lerp(.062,.010,t)
+            point=at_front(x,neck.z-.148-.142*t,.008+.003*math.sin(u*math.pi))
+            row.append((point,spine(point),(u,t),.85+.18*math.sin(u*math.pi)))
+        throat.append(row)
+    art.rings(throat,lambda i,j:"Leather" if j in (0,11) else "Linen",False,True)
+    for upper,lower in [(4,7),(7,10)]:
+        for start,end in [(2,10),(10,2)]:
+            a=throat[upper][start][0]+Vector((0,-.006,0))
+            b=throat[lower][end][0]+Vector((0,-.006,0))
+            lock(art,[a,a.lerp(b,.5)+Vector((0,-.004,0)),b],.0036,.0028,"Leather",spine)
+
+    for side in (-1,1):
+        strap=[]
+        for index in range(21):
+            t=index/20
+            z=lerp(neck.z-.091,waist-.060,t)
+            row=[]
+            for column in range(7):
+                u=column/6
+                x=side*(chest*lerp(.72,.87,t)+(u-.5)*.033)
+                point=at_front(x,z+.014*(u-.5),.012+.003*math.sin(u*math.pi))
+                row.append((point,spine(point),(u,t),.82+.18*math.sin(u*math.pi)))
+            strap.append(row)
+        art.rings(strap,lambda i,j:"SurveySeam" if j in (0,5) else "Leather",False,side>0)
+        center=strap[8 if side>0 else 10][3][0]+Vector((0,-.010,0))
+        square=[center+Vector((x,0,z)) for x,z in [(-.025,-.020),(.023,-.016),(.020,.023),(-.028,.019),(-.025,-.020)]]
+        lock(art,square,.0047,.0038,"Thread",spine,density=1)
+        lock(art,[center+Vector((-.022,-.002,.003)),center+Vector((.021,-.002,.003))],.0037,.0033,"Thread",spine)
+
+    waymark=at_front(-chest*.77,neck.z-.128,.032)
+    ring=[waymark+Vector((.020*math.sin(a),0,.025*math.cos(a))) for a in (i*TAU/16 for i in range(17))]
+    lock(art,ring,.004,.003,"Thread",spine,density=1)
+    rays=[waymark+Vector((radius*math.sin(a),-.002,radius*math.cos(a)))
+          for i in range(17) for a,radius in [(i*TAU/16,.032 if i%2==0 else .014)]]
+    lock(art,rays,.0036,.0026,"Thread",spine,density=1)
+
+
 def jory_courier_coat(art, neck, chest, depth, waist, spine, collar_weight):
     """Fold an open riding collar over the neck cloth and attach the dispatch strap."""
     collar = []
@@ -2407,6 +2494,7 @@ def make_outfit(bone,entry,gender):
     if job not in {"Warden","Arcanist","Rider"}:
         short={"Ranger":.126,"Corsair":.10,"Knight":.14,"Vanguard":.195,"Duelist":.22}[job]
         if identity=="mara_river":short=.219
+        if identity=="nell_courier":short=.183
         for side in (-1,1):
             rows=[]
             for i in range(9):
@@ -2468,8 +2556,8 @@ def make_outfit(bone,entry,gender):
         if identity=="recruit_meret" and side=="l":
             wrap=tube_segment(a,b,[(t,shoulder_rx*r,shoulder_rx*(r-.04)) for t,r in [(.25,1.03),(.28,1.034),(.37,.994),(.41,.97)]])
             tube(art,wrap,lambda i,j:"ScarfStripe" if i==1 and j in (5,9,13) else "Linen",sleeve,plane="x",sides=20,fold=.0018)
-        if identity in {"voss","renn","cale","orr","vale","kest","mal","flint","regent_guard","sera_road","mara_river"}:
-            hunter=identity in {"cale","sera_road","mara_river"}
+        if identity in {"voss","renn","cale","orr","vale","kest","mal","flint","regent_guard","sera_road","mara_river","nell_courier"}:
+            hunter=identity in {"cale","sera_road","mara_river","nell_courier"}
             def cap_point(t,angle,relief=0):
                 center=a.lerp(b,lerp(-.14,.42 if hunter else .49,t))
                 size=shoulder_rx*(.89+(.32 if hunter else .42)*math.sin(t*math.pi*.79))+relief
@@ -2574,6 +2662,8 @@ def make_outfit(bone,entry,gender):
         ivo_infirmary_clothes(art,neck,waist,chest,torso,spine,collar_weight)
     elif identity=="mara_river":
         mara_captains_coat(art,neck,chest,depth,waist,spine,collar_weight)
+    elif identity=="nell_courier":
+        nell_courier_coat(art,neck,chest,depth,waist,spine,collar_weight,torso)
     elif identity=="tarin_observatory":
         tarin_observatory_coat(art,neck,chest,depth,spine)
     elif identity!="olt":
@@ -3124,6 +3214,12 @@ def generate(entry):
                              "SurveySeam":"a78e63","Thread":"cbb17e","Linen":"e5d7bc","Leather":"755840"}
         coat=make_outfit(bone,{**entry,"id":"tarin_observatory"},gender)
         fittings.append(coat.object("TarinObservatoryCoat",armature,observatory_palette,image))
+    if identity=="nell":
+        courier_palette={**palette,"Cloth":"4e4440","Quilt":"665246","Trim":"483e3c","Pants":"433d37",
+                         "Mantle":"3e5c84","ScarfStripe":"2d4567","SurveySeam":"9b795c",
+                         "Linen":"aa8c71","Leather":"785845","Thread":"c6a46e","Boot":"4c3b34"}
+        coat=make_outfit(bone,{**entry,"id":"nell_courier","quilt":courier_palette["Quilt"]},gender)
+        fittings.append(coat.object("NellCourierCoat",armature,courier_palette,image))
     bpy.ops.object.select_all(action="DESELECT")
     for obj in [armature,*fittings]:obj.select_set(True)
     bpy.context.view_layer.objects.active=head

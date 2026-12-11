@@ -2,6 +2,8 @@
 
 ## Active checkpoint · 2026-12-10
 
+- **Fit Nell’s courier clothes** gives her Duelist a folded blue scarf, a raised collar, two leather straps with brass buckles and the waymark from her portrait. [Compare the same Greywood stance](build/review/nell-coat/same-greywood-stance.jpg) or [watch her exchange with Cale](build/review/nell-coat/nell-at-the-crossing.mp4). Import [Nell beside Cale](build/review/nell-coat/nell-facing-cale.txt) and attack one tile east. Verified the sword exchange, the cloak in motion, both promotion outfits, and both local packages.
+
 - **Carry Greywood’s creek into the forest** gives both ends a curving channel and banks that match the playable water. [See the whole field](build/review/greywood-creek/whole-greywood.png) or [the compact browser view](build/review/greywood-creek/creek-compact.png). [The turn-four position](build/review/greywood-creek/lanterns-in-the-rain.txt) opens the same scene. Lowwater and Greywood now use the same outlet geometry. Verified the two bridge routes, original Lowwater outlets, fog and rain, and both local packages.
 
 - **Let the fog fade into the landscape** carries the shadow from unscouted edge tiles into the surrounding scenery on outdoor fields. [Compare the same Greywood view](build/review/outer-fog/same-greywood-map.jpg) or [see the smaller browser view](build/review/outer-fog/greywood-compact.png). Import [the turn-four position](build/review/outer-fog/the-greywood-edge.txt) to reproduce it. The fade is presentation only. Verified enemy visibility, the exact saved battle state, removing Fog, the dedicated Folio, ridge and quay treatments, and both local packages.

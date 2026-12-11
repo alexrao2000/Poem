@@ -82,6 +82,13 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
  var layer=actor.model.get_node("CompanyPortraitArt")
  var rig=actor.model.get_node("Rig/Armature/Skeleton3D")
  assert(layer.face.get_shader_parameter("face_map") is Texture2D)
+ if id=="nell":
+  var base=unit.get("promotion","").is_empty()
+  var costume=rig.get_node("CompanyCostume")
+  var materials=range(costume.mesh.get_surface_count()).map(func(slot):return costume.mesh.surface_get_material(slot).resource_name.get_slice(".",0))
+  assert(("Mantle" in materials)==base and layer.identity.cloak.anchor.visible)
+  if base:
+   assert("ScarfStripe" in materials and "SurveySeam" in materials and "Linen" in materials)
  if id=="bram":
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")
