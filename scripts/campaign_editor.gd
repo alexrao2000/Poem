@@ -757,6 +757,7 @@ func build_encounters():
  encounter_panel.add_child(selector)
  var enemy=enemies[selected_enemy]
  var enemy_index=selected_enemy
+ var primary=enemy_index==0 and not layout.enemies.is_empty()
  var last_name=[enemy.get("name","")]
  var display=line_edit(enemy.get("name",""),"Enemy name",80,func(value):
   if not value.is_empty():
@@ -777,6 +778,7 @@ func build_encounters():
  var job=choice(draft.templates.classes.keys(),enemy.job,func(value):
   if enemy.job==value:return
   enemy.job=value;enemy.erase("item");enemy.erase("wing_mount")
+  if value not in Draft.Rules.Treasure.THIEF_JOBS:enemy.erase("tonic_thief")
   if value=="Warden":enemy.erase("patrol_route")
   changed();build_encounters())
  field_label(fields,"Class",job)
@@ -793,6 +795,13 @@ func build_encounters():
   changed();build_encounters())
  strategy.set_item_text(Draft.STRATEGIES.find("retake"),"Retake primary standard")
  field_label(fields,"Strategy",strategy)
+ if not primary and not enemy.get("co_commander",false) and enemy.job in Draft.Rules.Treasure.THIEF_JOBS:
+  var theft=CheckButton.new();theft.name="EditorTonicThief";theft.text="Steal field tonics";theft.button_pressed=enemy.get("tonic_thief",false)
+  theft.toggled.connect(func(enabled):
+   if enabled:enemy.tonic_thief=true
+   else:enemy.erase("tonic_thief")
+   changed())
+  field_label(fields,"Tonic theft",theft)
  if selected_enemy>0 and not enemy.get("co_commander",false) and enemy.get("ai")=="sentry" and enemy.job!="Warden":
   build_patrol_controls(layout,enemy)
  var gear=draft.gear_for(enemy.job)
@@ -820,7 +829,6 @@ func build_encounters():
   changed())
  strength.name="EditorEncounterLevel";field_label(fields,"Level override",strength)
  heading(encounter_panel,"Use 0 to inherit the chapter’s default level.",15)
- var primary=enemy_index==0 and not layout.enemies.is_empty()
  var hard_only=enemy_index>=layout.enemies.size()
  var is_commander=primary or enemy.get("co_commander",false)
  if not primary and not hard_only:
@@ -831,6 +839,7 @@ func build_encounters():
    if enabled:
     enemy.co_commander=true
     enemy.erase("patrol_route")
+    enemy.erase("tonic_thief")
     enemy.erase(Draft.Rules.Surrender.PASS_KEY)
     enemy.erase(Draft.Rules.Surrender.TERMS_LINE)
    else:enemy.erase("co_commander")

@@ -511,7 +511,7 @@
           {"position": [11, 6], "job": "Rider", "ai": "pursue", "name": "Wagon outrider", "item": "javelin"},
           {"position": [1, 9], "job": "Corsair", "ai": "pursue", "name": "Foraging gang", "item": "hatchet", "arrival_turn": 3, "arrival_phase": "enemy"},
           {"position": [14, 9], "job": "Vanguard", "ai": "sentry", "name": "Granite rearguard", "item": "tempered_sword", "arrival_turn": 4, "arrival_phase": "enemy"},
-          {"position": [8, 14], "job": "Duelist", "ai": "pursue", "name": "Southfold guard", "item": "dueling_sword"},
+          {"position": [8, 14], "job": "Duelist", "ai": "pursue", "name": "Southfold guard", "item": "dueling_sword", "tonic_thief": true},
           {"position": [24, 4], "job": "Ranger", "ai": "sentry", "name": "East bridge bow", "item": "longbow"},
           {"position": [26, 7], "job": "Corsair", "ai": "pursue", "name": "Toll chest porter", "item": "hatchet"}
         ],

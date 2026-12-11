@@ -1128,7 +1128,10 @@ func map_structure_problem(level: Dictionary) -> String:
    if not enemy is Dictionary or not templates.classes.has(enemy.get("job")) or not point_valid(enemy.get("position")):
     return "An enemy needs a class and a tile."
    if enemy.get("ai","pursue") not in STRATEGIES or not valid_text(enemy.get("name",""),80):return "An enemy has an invalid strategy or name."
-   var regular=not enemy.has("parley") and not (key=="enemies" and (index==0 or enemy.get("co_commander",false)))
+   var commander=key=="enemies" and (index==0 or enemy.get("co_commander",false))
+   var regular=not enemy.has("parley") and not commander
+   if enemy.has("tonic_thief") and (not enemy.tonic_thief is bool or commander or enemy.job not in Rules.Treasure.THIEF_JOBS):
+    return "Give tonic theft to a regular Duelist or Corsair."
    if enemy.has(Rules.Surrender.TERMS_LINE):
     var line=enemy[Rules.Surrender.TERMS_LINE]
     if not regular or not valid_text(line,Rules.Surrender.MAX_TERMS_LINE) or line.strip_edges().is_empty() or "\n" in line or "\r" in line:

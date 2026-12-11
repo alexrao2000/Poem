@@ -1,5 +1,7 @@
 extends RefCounted
 
+const THIEF_JOBS=["Duelist","Corsair"]
+
 const OPEN_LID=-1.80
 
 static func chests(level: Dictionary) -> Array:
@@ -43,7 +45,7 @@ static func recover_keys(game):
 
 static func commands(game,actor: Dictionary,foe: Dictionary) -> Array[String]:
  var result: Array[String]=[]
- if not game.trials.flags.treasure or not game.can_act(actor) or actor.team!="player" or actor.job not in ["Duelist","Corsair"]:return result
+ if not game.trials.flags.treasure or not game.can_act(actor) or actor.team!="player" or actor.job not in THIEF_JOBS:return result
  if foe.team!="enemy" or foe.hp<=0 or game.distance(actor,foe)!=1 or game.attack_speed(actor)<=game.attack_speed(foe):return result
  if not held_keys(game,foe).is_empty():result.append("key")
  if foe.get("held_tonics",0)>0 and actor.get("potions",0)<2:result.append("tonic")
@@ -55,6 +57,33 @@ static func steal(game,actor: Dictionary,foe: Dictionary,what: String) -> bool:
  else:foe.held_tonics-=1;actor.potions=actor.get("potions",0)+1
  actor.acted=true;game.supports.earn(game,actor)
  return true
+
+static func enemy_thief(game,unit: Dictionary) -> bool:
+ if not (game.trials.flags.treasure and game.trials.flags.enemy_tonic_theft):return false
+ if unit.team!="enemy" or unit.get("boss",false) or unit.job not in THIEF_JOBS:return false
+ var id: String=unit.id
+ if not id.begins_with("enemy_"):return false
+ var suffix=id.trim_prefix("enemy_")
+ if not suffix.is_valid_int() or int(suffix)<0:return false
+ # Authored enemy IDs correspond to the normal then Hard formations. The
+ # chapter order also applies to an already deployed force when switched on.
+ var level=game.info()
+ var index=int(suffix)
+ var formation=level.enemies
+ if index>=formation.size():
+  index-=formation.size()
+  formation=level.get("hard_enemies",[])
+ return index<formation.size() and formation[index].get("tonic_thief",false)
+
+static func steal_enemy_tonic(game,thief: Dictionary,ally: Dictionary) -> bool:
+ if thief not in game.units or ally not in game.units or not enemy_thief(game,thief) or not game.can_act(thief):return false
+ if thief.get("held_tonics",0)>0 or game.distance(thief,ally)!=1 or not carries_tonic_for(game,ally,thief):return false
+ ally.potions-=1;thief.held_tonics=1;thief.acted=true
+ game.trials.log_event("%s stole a field tonic from %s."%[thief.name,ally.name])
+ return true
+
+static func carries_tonic_for(game,ally: Dictionary,thief: Dictionary) -> bool:
+ return ally.team=="player" and ally.hp>0 and ally.get("carried_by","").is_empty() and ally.get("potions",0)>0 and game.attack_speed(thief)>game.attack_speed(ally)
 
 static func near(game,actor: Dictionary,site: Dictionary) -> bool:
  var point=site.position

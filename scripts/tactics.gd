@@ -284,6 +284,9 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  var decoy=game.Decoy.response(game,unit,free,options)
  if not decoy.is_empty():return decoy
  var flood_risk=game.Flood.risk(game,unit)
+ if game.Treasure.enemy_thief(game,unit) and unit.get("held_tonics",0)==0:
+  var theft=plan_enemy_theft(game,unit,foes,free,options,flood_risk)
+  if not theft.is_empty():return theft
  if retaking:
   if free.any(func(tile):return game.in_weapon_range(unit,absi(tile.x-objective.x)+absi(tile.y-objective.y))):
    foes=[game.at(objective)]
@@ -440,6 +443,20 @@ func plan_breach(game,unit: Dictionary,goals: Array,free: Array,moves: Dictionar
     best={"position":tile,"action":"breach","target":"","barrier":site.id,"alert":true}
  return best
 
+func plan_enemy_theft(game,thief: Dictionary,foes: Array,free: Array,moves: Dictionary,flood_risk: Dictionary) -> Dictionary:
+ var best={}
+ var least_cost=INF
+ for ally in foes:
+  if not game.Treasure.carries_tonic_for(game,ally,thief):continue
+  for direction in DIRECTIONS:
+   var tile=game.pos(ally)+direction
+   if tile not in free:continue
+   var cost=moves[tile]+flood_risk.get(tile,0)
+   if cost>=least_cost:continue
+   least_cost=cost
+   best={"position":tile,"action":"steal_tonic","target":ally.id,"alert":true}
+ return best
+
 func plan_healer(game,unit: Dictionary,free: Array,foes: Array) -> Dictionary:
  var best={"position":game.pos(unit),"action":"wait","target":"","alert":true}
  var best_score=-INF
@@ -543,6 +560,8 @@ func apply_plan(game,unit: Dictionary,choice: Dictionary) -> Array:
   "supply_raid":
    choice.raid_notice=game.SupplyPosts.execute(game,unit)
    if not choice.raid_notice.is_empty():return []
+  "steal_tonic":
+   if target!=null and game.Treasure.steal_enemy_tonic(game,unit,target):choice.stolen_tonic=true;return []
   "snuff_signal":
    if game.Fog.snuff(game,unit):choice.signal_snuffed=true;return []
   "erase_ink":

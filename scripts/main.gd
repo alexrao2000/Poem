@@ -1310,6 +1310,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("f4f8814506e7cf4f0e71cb76db116ab8e44264df7f19f01fb6fc69ff77704237")
 		roads_between_template.content.prior_charter_signatures.push_front("e5567c0ec650ee5520aeda345948b10bf2aa98be304e547a18faf353696db640")
 		roads_between_template.content.prior_charter_signatures.push_front("c1dd2c5dc237ede228fd30ac7a7e3b34a67f1ae9aac1672fe8f3ce9fbcfdd41b")
+		roads_between_template.content.prior_charter_signatures.push_front("75935023d2834c7f44d4ff0208e814eda7e0d4bbc810314b3c2abf413573d9ee")
 		roads_between_template.content.prior_charter_signatures.push_front("ce441d232a7b29e2a947af990000676ef17520ecfb877b90be3845ab55f68064")
 		roads_between_template.content.prior_charter_signatures.push_front("97fbaeb0501a9d67dfd32286cae493cb27d38a375b910938558a6202068fa523")
 		roads_between_template.content.prior_charter_signatures.push_front("3c77acf73039b9e220c1c5234f3d6edb5f991ba513fb075ee167eeffa8659fd4")
@@ -2380,6 +2381,8 @@ func update_side(presentation_sight=null):
 				if game.Press.part(selected):intent="Inert armor · "+game.Press.PARTS[selected.press_role].weak.capitalize()+" gains +6 damage"
 				elif left==0:intent="Exposed · can attack on enemy phase, cannot counter"
 			label_in(side,intent,17,GOLD)
+			if game.Treasure.enemy_thief(game,selected) and selected.get("held_tonics",0)==0:
+				label_in(side,"Can steal a field tonic from a slower adjacent ally.",16,GOLD).name="TonicTheftIntent"
 			if game.Lunge.enemy_may_lunge(game,selected):
 				label_in(side,"Can lunge for cover or a defended tile.",15,GOLD).name="EnemyLungeIntent"
 			if selected.has("held_tonics"):label_in(side,"Held tonics: %d%s"%[selected.held_tonics," · Raider" if selected.get("raider",false) else ""],16,GOLD)
@@ -2569,7 +2572,9 @@ func update_side(presentation_sight=null):
 				InterfaceSkin.primary(button_in(side,verb+game.info().dispatch.name,perform_courier_action,busy))
 			for enemy in game.Fog.enemies(game):
 				for what in game.Treasure.commands(game,selected,enemy):
-					button_in(side,"Steal "+what+" from "+enemy.name,func():steal_field_item(enemy,what),busy)
+					var order="Steal "+what+" from "+enemy.name
+					var theft=button_in(side,order,func():steal_field_item(enemy,what),busy)
+					theft.clip_text=true;theft.tooltip_text=order
 				if game.Surrender.can_accept(game,selected,enemy):
 					button_in(side,"Offer terms to "+enemy.name,show_surrender.bind(enemy),busy)
 				if game.Surrender.can_truce(game,selected,enemy):
@@ -4564,6 +4569,7 @@ func end_turn(resuming=false):
 					var art=invocation.art if invocation.landed else CombatHeal.RESISTED
 					play_sfx("heal" if invocation.landed else "guard")
 					await map_heal_feedback(chosen,chosen,0,false,art,false,invocation)
+				if choice.get("stolen_tonic",false):show_notice(chosen.name+" lost a field tonic.").name="EnemyTonicTheft"
 				refresh_pieces();continue
 			if is_instance_valid(figure) and not events.is_empty():figure.visible=true
 		else:await animate_map_move(e,path,false,passed)
@@ -4582,6 +4588,7 @@ func end_turn(resuming=false):
 			await get_tree().create_timer(.45).timeout
 			continue
 		if not choice.get("raid_notice","").is_empty():show_notice(choice.raid_notice)
+		if choice.get("stolen_tonic",false):show_notice("%s stole a field tonic from %s."%[e.name,chosen.name]).name="EnemyTonicTheft"
 		if choice.action=="supply_raid":game.SupplyPosts.refresh(world,game)
 		if choice.action=="breach":
 			var site=game.info().site_scenes.filter(func(entry):return entry.id==choice.barrier)[0]

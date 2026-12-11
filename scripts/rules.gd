@@ -1700,7 +1700,7 @@ func layout_data() -> Array:
 	# summons use the same saved wave and equipment is saved on each unit.
 	var placement=info().enemies.duplicate(true)
 	for entry in placement:
-		for key in ["item","parley","wing_mount","summon_caster","packed_gear","patrol_route",Surrender.PASS_KEY,Surrender.TERMS_LINE]:entry.erase(key)
+		for key in ["item","parley","wing_mount","summon_caster","packed_gear","patrol_route","tonic_thief",Surrender.PASS_KEY,Surrender.TERMS_LINE]:entry.erase(key)
 	var result=[info().map,info().deployment_positions,placement,info().objective_position]
 	var standards=info().get("extra_standards",[])
 	if not standards.is_empty():result.append(standards)

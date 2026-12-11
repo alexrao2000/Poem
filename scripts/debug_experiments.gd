@@ -175,6 +175,7 @@ const SETUPS=[
  {"id":"bent_east_warrants","title":"Names scraped from the wax","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","forecast_rain","hard_campaign"],"rules":"Needle Weir’s receipts got the plank lowered. Nell is at the west end. The porter has orders to carry away the chest on phase four.","steps":"Cross the plank with Nell and pick the chest. Sera can fight the bridge bow from three tiles away. Replay and leave the warrants to see the porter make for the wagon exit."},
  {"id":"bent_retry_raids","title":"The porter left early","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","chest_raids","supply_raids","reset_pressure","tactical_rewind"],"rules":"On the second attempt, the porter is already beside the warrants. His raid starts on enemy phase three. The Foraging gang still needs to arrive before taking the flour.","steps":"Use Nell to pick the chest this turn, or end the phase and watch the porter take it. Recall the phase to compare. Names scraped from the wax stages the original phase-four chest order."},
  {"id":"bent_slip_through","title":"Past the Toll Guard","chapter":15,"permadeath":false,"action_saves":true,"death_door":false,"flags":["treasure","chest_raids","reset_pressure","slip_through","tactical_rewind"],"rules":"The Southfold guard holds the high bridge. The porter is beside the east toll chest and has orders to take it this phase.","steps":"Select Nell at the bridge. Choose open ground beside the chest and follow the gold tile past the guard. Pick the chest before ending the phase."},
+ {"id":"bent_tonic_theft","title":"A hand in the medicine pouch","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["treasure","enemy_tonic_theft","tactical_rewind"],"rules":"The Southfold guard is faster than Oren. Nell has room for a tonic and is faster than the guard.","steps":"End the phase to let the guard steal from Oren. Move Nell next to the guard and choose Steal tonic before the guard drinks it."},
  {"id":"bent_skirmisher","title":"A javelin on the wagon road","chapter":15,"permadeath":false,"action_saves":true,"death_door":true,"flags":["enemy_canto","class_terrain","status_staves","tactical_rewind"],"rules":"The Wagon outrider can throw and spend the rest of his move to get beyond the company’s weapons. Meret carries a Vigil staff.","steps":"End the player phase to see the outrider attack and ride away. Try again with Enemy mounted retreat off. You can also advance Meret and use Freeze to keep the outrider on his square."},
  {"id":"archive_plate_vault","title":"Under the new ink","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":[],"rules":"The East watch brought the vault key from Charter Steps. Tem and the company have reached the lowered gangway. The permanent crossing is farther down the aisle.","steps":"Send Tem across the gangway and three tiles down the east bank. His bow reaches the Plate vault examiner from there."},
  {"id":"archive_bindery_punt","title":"A boat above the broken bridge","chapter":24,"permadeath":false,"action_saves":true,"death_door":true,"flags":["barriers","field_ferries","fog","tactical_rewind"],"rules":"The man from the petitioners’ slate has left his punt at the lower intake. The Low stair sweep is waiting in the fog. Mara has reached the empty service bridge.","steps":"Have Mara strike the service bridge to cut it. Select Sable at the west berth. Point to Cross on the bindery punt to preview sight from the other bank, then take the boat. Recall the phase to restore the deck and the west mooring."},
@@ -1139,6 +1140,11 @@ static func start(game,id: String,seed_value: int) -> bool:
  if id=="training_seals" and (game.content.chapters.size()<=setup.chapter or game.training_seals_issued(setup.chapter)!=2):return false
  if id=="growth_study" and (game.content.chapters[0].deployment<4 or not ["lyra","oren","sera","ivo"].all(func(unit):return game.recruit_templates.has(unit) and game.recruit_templates[unit].join==0)):return false
  if id=="stand_fast" and (game.recruit_templates.get("rook",{}).get("job")!="Knight" or game.content.chapters[3].get("environment")!="abbey"):return false
+ if id=="bent_tonic_theft":
+  var level=game.content.chapters[setup.chapter]
+  if level.get("field_setting","")!="bent_mile" or level.deployment<3:return false
+  if not level.enemies.any(func(foe):return foe.name=="Southfold guard" and foe.get("tonic_thief",false) and game.Winch.point(foe.position)==Vector2i(8,14)):return false
+  if not ["lyra","oren","nell"].all(func(member):return game.recruit_templates.get(member,{}).get("join",99)<=setup.chapter):return false
  if id=="first_draw":
   var level=game.content.chapters[setup.chapter]
   if level.get("field_setting","")!="bent_mile" or level.deployment<3:return false
@@ -1211,6 +1217,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","rook","ivo"]
   var rook=game.roster.filter(func(unit):return unit.id=="rook")[0]
   game.Skills.toggle(game,rook,"stand_fast")
+ if id=="bent_tonic_theft":game.deployed=["lyra","oren","nell"]
  if id=="first_draw":game.deployed=["lyra","sera","nell"]
  if id=="press_room":game.deployed=["lyra","mara","tarin","oren","ivo","sera"]
  if id=="field_rallies":game.deployed=["lyra","oren","sera","ivo"]
@@ -1799,6 +1806,15 @@ static func start(game,id: String,seed_value: int) -> bool:
     fighter.x=positions[fighter.id].x;fighter.y=positions[fighter.id].y
    if fighter.id=="enemy_3":game.ready_equipment(fighter,"iron_sword")
    elif fighter.team=="enemy":fighter.ai="guard"
+ elif id=="bent_tonic_theft":
+  var positions={"lyra":Vector2i(5,14),"oren":Vector2i(7,14),"nell":Vector2i(7,13)}
+  var guard=game.at(Vector2i(8,14))
+  for ally in game.living("player"):
+   var point=positions[ally.id];ally.x=point.x;ally.y=point.y
+   if ally.id=="nell":
+    ally.speed=maxi(int(ally.speed),int(game.attack_speed(guard))+6)
+    ally.potions=1
+  game.rewind.begin_phase(game)
  elif id=="first_draw":
   var fighters=game.living("player")
   var lyra=fighters.filter(func(unit):return unit.id=="lyra")[0]
