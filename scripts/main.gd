@@ -2511,6 +2511,8 @@ func update_side(presentation_sight=null):
 				label_in(side,"Will speak to "+caller+" from an adjacent tile.",16,GOLD)
 			var behavior={"guard":"Holds position","sentry":"Waits until approached","pursue":"Advances toward the company"}
 			var intent=("Heals nearby allies" if selected.get("ai","")=="guard" else "Moves to heal wounded allies") if selected.weapon=="staff" else behavior.get(selected.get("ai","pursue"),"Advances")
+			if selected.get("ai")=="sentry" and selected.has("patrol_route"):
+				intent="Patrols when free to move"
 			if selected.get("ai","")=="retake":
 				intent="Marches on the primary standard" if game.primary_standard_claimed() else "Holds until the primary standard is claimed"
 			if game.Withdrawal.pending(game) and selected==game.Withdrawal.commander(game):
@@ -2522,6 +2524,12 @@ func update_side(presentation_sight=null):
 				if game.Press.part(selected):intent="Inert armor · "+game.Press.PARTS[selected.press_role].weak.capitalize()+" gains +6 damage"
 				elif left==0:intent="Exposed · can attack on enemy phase, cannot counter"
 			label_in(side,intent,17,GOLD)
+			if presentation_sight==null and not busy:
+				var stops=tactics.scouted_patrol_stops(game,selected)
+				if not stops.is_empty():
+					var legend="Gold diamonds mark patrol stops."
+					if true in stops.values():legend+=" The filled diamond marks the next stop."
+					label_in(side,legend,15).name="PatrolStopLegend"
 			if game.Treasure.enemy_thief(game,selected) and selected.get("held_tonics",0)==0:
 				label_in(side,"Can steal a field tonic from a slower adjacent ally.",16,GOLD).name="TonicTheftIntent"
 			if game.Lunge.enemy_may_lunge(game,selected):
@@ -3375,6 +3383,8 @@ func highlight(presentation_sight=null):
 	for point in tracked:danger.erase(point)
 	MapOverlay.tiles(markers,danger.keys(),Color(.69,.21,.31,.24),.025,"DangerRange",map_height)
 	MapOverlay.tiles(markers,tracked.keys(),Color(.58,.32,.76,.28),.028,"TrackedRange",map_height)
+	if selected!=null and not busy:
+		MapOverlay.patrol_stops(markers,tactics.scouted_patrol_stops(game,selected),map_height)
 	var staff_reach={}
 	if game.phase=="player" and game.trials.flags.status_staves and (show_danger or not tracked_threats.units.is_empty() or (selected!=null and selected.team=="enemy")):
 		var seen=game.Fog.sight(game) if game.Fog.active(game) else null

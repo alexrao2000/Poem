@@ -80,6 +80,22 @@ static func guard_stops(parent: Node3D,points: Array,elevation: Callable):
    rectangle(surface,center,Vector2(.071,.022),height+.001,gold)
  return finish(parent,surface,"GuardLineStops")
 
+static func patrol_stops(parent: Node3D,stops: Dictionary,elevation: Callable):
+ if stops.is_empty():return
+ var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var border=Color("4e2b21")
+ var gold=Color("ffda89")
+ for point in stops:
+  var mark=Vector3(point.x+.24,float(elevation.call(point))+.085,point.y+.23)
+  var corners=[mark+Vector3.FORWARD*.19,mark+Vector3.RIGHT*.19,mark+Vector3.BACK*.19,mark+Vector3.LEFT*.19]
+  for index in corners.size():
+   var from: Vector3=corners[index]
+   var to: Vector3=corners[(index+1)%corners.size()]
+   ribbon(surface,from,to,.060,0,border)
+   ribbon(surface,from,to,.032,.002,gold)
+  if stops[point]:quad(surface,corners.map(func(corner):return mark.lerp(corner,.60)+Vector3.UP*.003),gold)
+ return finish(parent,surface,"SentryPatrolStops")
+
 static func staff_threats(parent: Node3D,points: Array,elevation: Callable):
  if points.is_empty():return
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)

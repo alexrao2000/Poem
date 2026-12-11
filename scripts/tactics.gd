@@ -347,13 +347,27 @@ func plan(game,unit: Dictionary,preparing_raid=false) -> Dictionary:
  if pursuit.cost==INF:return idle
  return {"position":pursuit.position,"action":"wait","target":"","alert":true}
 
-func plan_patrol(game,unit: Dictionary,free: Array,occupants: Dictionary,flood_risk: Dictionary,order: Dictionary) -> Dictionary:
+func patrol_target_index(game,unit: Dictionary) -> int:
  var route=unit.patrol_route
  var next=int(unit.patrol_next)
- var target=game.Winch.point(route[next])
- if target==game.pos(unit):
-  next=(next+1)%route.size()
-  target=game.Winch.point(route[next])
+ return (next+1)%route.size() if game.Winch.point(route[next])==game.pos(unit) else next
+
+func scouted_patrol_stops(game,unit: Dictionary) -> Dictionary:
+ if unit.team!="enemy" or unit.hp<=0 or unit.get("ai")!="sentry" or not unit.has("patrol_route"):return {}
+ if not unit.get("carried_by","").is_empty():return {}
+ var limited=game.Fog.active(game)
+ var seen=game.Fog.sight(game) if limited else {}
+ if limited and not seen.has(game.pos(unit)):return {}
+ var next=patrol_target_index(game,unit)
+ var stops={}
+ for index in unit.patrol_route.size():
+  var tile=game.Winch.point(unit.patrol_route[index])
+  if not limited or seen.has(tile):stops[tile]=index==next
+ return stops
+
+func plan_patrol(game,unit: Dictionary,free: Array,occupants: Dictionary,flood_risk: Dictionary,order: Dictionary) -> Dictionary:
+ var next=patrol_target_index(game,unit)
+ var target=game.Winch.point(unit.patrol_route[next])
  var field=_reverse_field(game,unit,[target],occupants)
  var remaining=field.get(order.position,INF)+flood_risk.get(order.position,0)
  for tile in free:
@@ -361,7 +375,7 @@ func plan_patrol(game,unit: Dictionary,free: Array,occupants: Dictionary,flood_r
   if cost<remaining:
    order.position=tile
    remaining=cost
- order.patrol_next=(next+1)%route.size() if order.position==target else next
+ order.patrol_next=(next+1)%unit.patrol_route.size() if order.position==target else next
  return order
 
 func plan_withdrawal(game,unit: Dictionary,free: Array,moves: Dictionary,occupants: Dictionary,idle: Dictionary) -> Dictionary:
