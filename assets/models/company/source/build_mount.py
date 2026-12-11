@@ -4,7 +4,6 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
 
 # The profiles are expressed in Godot coordinates so the saddle and the live
 # leg and head joints can be checked directly against the existing rig.
@@ -23,8 +22,8 @@ BODY = [
 NECK = [
     (-.02, -.425, .215, .265),
     (.15, -.461, .225, .257),
-    (.29, -.505, .195, .238),
-    (.44, -.548, .163, .215),
+    (.29, -.477, .181, .210),
+    (.44, -.530, .149, .208),
     (.60, -.589, .125, .192),
     (.755, -.610, .093, .158),
 ]
@@ -111,8 +110,12 @@ def sculpt():
         belly = max(0.0, min(1.0, (.04 - y) / .36))
         dorsal = max(0.0, min(1.0, (y - .23) / .47)) * max(0.0, 1 - abs(x) / .19)
         shoulder = math.exp(-((z + .4) / .30) ** 2 - ((y + .14) / .34) ** 2)
+        throat = math.exp(-((z + .68) / .115) ** 2 - ((y - .36) / .25) ** 2)
+        crest_center = -.53 + .45 * y
+        crest = math.exp(-((z - crest_center) / .11) ** 2)
+        crest *= max(0.0, min(1.0, (y - .28) / .30)) * max(0.0, 1 - abs(x) / .19)
         ripple = math.sin(z * 46 + y * 20) * math.sin(x * 37 - y * 30) * .015
-        light = .88 - belly * .11 - dorsal * .22 + shoulder * .095 + ripple
+        light = .88 - belly * .11 - dorsal * .22 + shoulder * .095 + throat * .077 - crest * .10 + ripple
         coat.data[vertex.index].color = (light, light * .974, light * .946, 1.0)
     for polygon in body.data.polygons:
         polygon.use_smooth = True

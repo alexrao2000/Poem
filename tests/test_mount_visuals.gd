@@ -4,6 +4,7 @@ extends SceneTree
 
 const Body=preload("res://scripts/mount_body.gd")
 const Head=preload("res://scripts/mount_head.gd")
+const Hair=preload("res://scripts/mount_hair.gd")
 const Tack=preload("res://scripts/saddlecloth.gd")
 const Clearance=preload("helpers/mount_clearance.gd")
 const Mount=preload("res://scripts/mount_visuals.gd")
@@ -23,7 +24,7 @@ func verify_closed(mesh: ArrayMesh):
   for offset in range(3):
    var one=str(points[indices[index+offset]].snapped(Vector3.ONE*.000001));var two=str(points[indices[index+(offset+1)%3]].snapped(Vector3.ONE*.000001))
    var edge=one+":"+two if one<two else two+":"+one;edges[edge]=edges.get(edge,0)+1
- for count in edges.values():assert(count==2,"Every skull, muzzle and leather-strap edge belongs to two faces")
+ for count in edges.values():assert(count==2,"Every edge of a closed mounted detail belongs to two faces")
  assert(volume<-.00000001,"Closed components use outward Godot winding rather than inside-out shells")
 
 func intersect(origin: Vector3,direction: Vector3):
@@ -56,6 +57,16 @@ func run():
  assert(Head.paint(cheek,base,muzzle,marking)==Head.paint(cheek,base,muzzle,Color.TRANSPARENT))
  var marked=Head.mesh(base,muzzle,marking)
  assert(marked!=skull and marked.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]==points,"The marked coat follows the same skull surface")
+ var lower_forehead=Head.surface_point(-.155,PI*.5)
+ var star=Head.mesh(base,muzzle,marking,true)
+ assert(star!=marked and star.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]==points)
+ assert(Head.paint(lower_forehead,base,muzzle,marking,true)==Head.paint(lower_forehead,base,muzzle,Color.TRANSPARENT))
+ assert(Head.paint(lower_forehead,base,muzzle,marking).get_luminance()>Head.paint(lower_forehead,base,muzzle,marking,true).get_luminance()+.12)
+ for part in ["crest","forelock","tail"]:
+  var hair=Hair.mesh(part,muzzle)
+  verify_closed(hair)
+  var pigments=hair.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+  assert(hair==Hair.mesh(part,muzzle) and pigments[0]!=pigments[15],"Fitted mounts share shaded tapered locks by hair color")
  verify_closed(Head.ear(base,muzzle))
  for lower in [false,true]:
   var fore=Body.limb(lower,Color.WHITE,Color.GRAY)
@@ -110,6 +121,7 @@ func run():
    assert(actor.get_meta("mount_appearance")!=Mount.palette(jory.id))
   var head=actor.bones.HorseHead
   assert(head.has_node("HorseSkull") and head.has_node("FittedBridle"),"All rider identities use the fitted head assembly")
+  assert(head.has_node("HorseForelock") and actor.bones.Horse.has_node("HorseMane") and actor.bones.HorseTail.has_node("TailHair"))
   assert(head.get_node("HorseSkull").material_override.vertex_color_use_as_albedo)
   for side in [-1,1]:
    var suffix="Left" if side<0 else "Right"
@@ -135,8 +147,9 @@ func run():
  var mounted=painter.build(stage,units[-1],Vector3.ZERO)
  var painted=mounted.bones.Horse.find_children("*","MeshInstance3D",false,false).filter(func(part):
   return part.material_override is StandardMaterial3D and part.material_override.vertex_color_use_as_albedo)
- assert(painted.size()==1 and painted[0].mesh.get_aabb().is_equal_approx(bounds),"Normal combat batching retains the complete sculpt")
- assert(painted[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]==coat,"Normal combat batching and outlines retain the coat pigments")
+ assert(painted.size()==2,"Normal combat batching keeps one painted body and one painted mane")
+ var batched_body=painted.filter(func(part):return part.mesh.get_aabb().is_equal_approx(bounds))
+ assert(batched_body.size()==1 and batched_body[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]==coat,"Normal combat batching and outlines retain the complete sculpt with its coat pigments")
  stage.queue_free();await process_frame
- print("PASS: sculpted body and tapered hooves, muzzle and bridle clearance, %d strap rays and %d mounted posture samples across five identities"%[samples,poses])
+ print("PASS: sculpted body, closed tapered locks, distinct markings and %d strap rays with %d mounted posture samples across five identities"%[samples,poses])
  quit()

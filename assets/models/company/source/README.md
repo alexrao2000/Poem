@@ -74,7 +74,7 @@ Esme’s unpromoted Warden selects `EsmeAbbeyClothes`. The veil blends from the 
 
 The horse uses a shared Blender sculpt for the shoulders, barrel, haunches and neck. Its local dimensions match the live saddle, head and leg joints, and the vertex colors provide shading under each rider’s coat palette. Rebuild it independently of rider outfits.
 
-Godot builds the animated head beside that sculpt. The cheek, muzzle, and lip share a single painted surface. The ears, low-profile eyes and bridle follow the head joint. Jory’s coat palette adds a forehead blaze, and the bit rings meet the existing rein sockets. The head and tack can be edited in `scripts/mount_head.gd` and `scripts/mount_visuals.gd`.
+Godot builds the animated head beside that sculpt. The brow, cheek, muzzle and lip share a painted surface. The ears, low-profile eyes, forelock and bridle follow the head joint. Jory’s mount has a blaze and Bram’s has a shorter forehead star. The mane follows the crest and the tail has its own tapered locks. Edit the head in `scripts/mount_head.gd`, the hair in `scripts/mount_hair.gd` and the assembly in `scripts/mount_visuals.gd`.
 
 ```sh
 /Applications/Blender.app/Contents/MacOS/Blender -b -t 4 --factory-startup \

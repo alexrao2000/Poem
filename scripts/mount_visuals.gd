@@ -4,6 +4,7 @@ extends RefCounted
 
 const Body=preload("res://scripts/mount_body.gd")
 const Head=preload("res://scripts/mount_head.gd")
+const Hair=preload("res://scripts/mount_hair.gd")
 const Tack=preload("res://scripts/saddlecloth.gd")
 const Reins=preload("res://scripts/mounted_reins.gd")
 const HEAD_PITCH=-.4
@@ -20,13 +21,14 @@ const LEVEL_HOOF_CENTER=Vector3(0,0,-.015)
 const RIGHT_FORELEG=2
 const PALETTES={
  "recruit_jory":{"coat":"584039","mane":"2f2827","muzzle":"443639","marking":"dac4a5"},
- "bram":{"coat":"8b5d43","mane":"392e29","muzzle":"665044"},
+ "bram":{"coat":"8b5d43","mane":"392e29","muzzle":"665044","marking":"e6c7a1","star":true},
  "una":{"coat":"e5decf","mane":"b9aa93","muzzle":"82796f"},
  "elian":{"coat":"9fa8ad","mane":"e6e3d9","muzzle":"606a72"},
  "orr":{"coat":"443538","mane":"241f27","muzzle":"58444a"},
  "linn":{"coat":"60575a","mane":"29252b","muzzle":"4d4548"}
 }
 static var painted_coat: StandardMaterial3D
+static var painted_hair: StandardMaterial3D
 static var body_coats={}
 
 static func palette(id: String) -> Dictionary:
@@ -45,6 +47,8 @@ static func build(painter,actor,id,cloth_color,gold,leather):
   painted_coat.vertex_color_use_as_albedo=true
   painted_coat.vertex_color_is_srgb=true
   painted_coat.roughness=.89
+  painted_hair=painted_coat.duplicate() as StandardMaterial3D
+  painted_hair.roughness=.96
  var horse=painter.joint(actor,"Horse",Vector3(0,BODY_HEIGHT,0));actor.register_bone("Horse",horse)
  if not body_coats.has(coat):
   var groomed=painted_coat.duplicate() as StandardMaterial3D
@@ -53,7 +57,7 @@ static func build(painter,actor,id,cloth_color,gold,leather):
   body_coats[coat]=groomed
  var body=geo.mesh(horse,Body.mesh(),Vector3.ZERO,Vector3.ONE,body_coats[coat]);body.name="HorseBody"
  var head=painter.joint(horse,"HorseHead",Vector3(0,.63,-.66));head.rotation.x=HEAD_PITCH;actor.register_bone("HorseHead",head)
- var skull=geo.mesh(head,Head.mesh(coat,muzzle,Color(colors.get("marking","00000000"))),Vector3.ZERO,Vector3.ONE,painted_coat);skull.name="HorseSkull"
+ var skull=geo.mesh(head,Head.mesh(coat,muzzle,Color(colors.get("marking","00000000")),colors.get("star",false)),Vector3.ZERO,Vector3.ONE,painted_coat);skull.name="HorseSkull"
  var bridle_leather=geo.material(leather)
  for side in [-1,1]:
   var suffix="Left" if side<0 else "Right"
@@ -68,13 +72,8 @@ static func build(painter,actor,id,cloth_color,gold,leather):
   var keeper=geo.block(head,cheek.lerp(bit,.5),Vector3(.014,cheek.distance_to(bit)+.008,.012),bridle_leather)
   keeper.quaternion=Quaternion(Vector3.UP,(bit-cheek).normalized());keeper.name="BitKeeper"+suffix
  var bridle=geo.mesh(head,Head.bridle(),Vector3.ZERO,Vector3.ONE,bridle_leather);bridle.name="FittedBridle"
- for i in range(11):
-  var y=.742-i*.049;var z=Body.neck_back(y)
-  var drift=sin(float(i)*.76)*.019
-  painter.hair_lock(horse,[Vector3(-.024,y,z-.010),Vector3(.018,y-.036,z+.038),Vector3(.099+drift,y-.150,z+.075)],.039,mane.lightened(.035*(i%3)))
-  painter.hair_lock(horse,[Vector3(.003,y-.012,z+.004),Vector3(-.043,y-.061,z+.040),Vector3(-.072+drift,y-.113,z+.055)],.025,mane.darkened(.075))
- for side in [-1,1]:
-  painter.hair_lock(head,[Vector3(side*.012,.182,.067),Vector3(side*.019,.194,-.044),Vector3(side*.033,.164,-.155)],.029,mane)
+ geo.mesh(horse,Hair.mesh("crest",mane),Vector3.ZERO,Vector3.ONE,painted_hair).name="HorseMane"
+ geo.mesh(head,Hair.mesh("forelock",mane),Vector3.ZERO,Vector3.ONE,painted_hair).name="HorseForelock"
  var blanket=geo.material(cloth_color).duplicate();blanket.cull_mode=BaseMaterial3D.CULL_DISABLED
  var thread=geo.material(gold).duplicate();thread.cull_mode=BaseMaterial3D.CULL_DISABLED
  thread.set_meta("no_character_outline",true)
@@ -92,9 +91,7 @@ static func build(painter,actor,id,cloth_color,gold,leather):
  painter.ellipsoid(horse,Vector3(0,.46,-.18),Vector3(.24,.10,.055),leather)
  painter.ellipsoid(horse,Vector3(0,.46,.29),Vector3(.25,.105,.055),leather)
  var tail=painter.joint(horse,"HorseTail",Vector3(0,.10,.62));actor.register_bone("HorseTail",tail)
- for i in range(5):
-  var x=(i-2)*.023
-  painter.hair_lock(tail,[Vector3(x,0,0),Vector3(x*1.4,-.18,.12),Vector3(x*1.6,-.48,.19),Vector3(x*1.4,-.65,.12)],.044,mane)
+ geo.mesh(tail,Hair.mesh("tail",mane),Vector3.ZERO,Vector3.ONE,painted_hair).name="TailHair"
  var index=0
  for x in [-.23,.23]:
   for z in [-.4,.43]:
