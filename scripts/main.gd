@@ -210,7 +210,21 @@ var debug_warden=preload("res://scripts/debug_source_models.gd").new(["warden","
 var save_failed=false
 var save_warning_queued=false
 
+func fit_browser_view():
+	var window=get_window()
+	var aspect=float(window.size.x)/maxf(1.0,window.size.y)
+	# Use a smaller design width at taller ratios so type and controls
+	# do not shrink to the letterboxed landscape scale.
+	var compact=1.0-smoothstep(1.18,1.59,aspect)
+	var width=roundi(lerpf(1440.0,1088.0,compact))
+	var size=Vector2i(width,roundi(width*.625))
+	if window.content_scale_size!=size:window.content_scale_size=size
+
 func _ready():
+	if OS.has_feature("web"):
+		get_window().content_scale_aspect=Window.CONTENT_SCALE_ASPECT_EXPAND
+		get_window().size_changed.connect(fit_browser_view)
+		fit_browser_view()
 	var map_catalog_loaded=map_catalog.open("res://visuals/units.json")
 	assert(map_catalog_loaded,"Campaign map sprite catalog must be valid")
 	story=JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
