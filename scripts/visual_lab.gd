@@ -6,7 +6,7 @@ const Tactics=preload("res://scripts/tactics.gd")
 const Catalog=preload("res://visuals/catalog.gd")
 const Map2D=preload("res://visuals/map_2d.gd")
 const Map3D=preload("res://visuals/map_3d.gd")
-const FONT=preload("res://assets/fonts/CormorantGaramond.ttf")
+const InterfaceSkin=preload("res://scripts/interface_skin.gd")
 const LOGICAL_SIZE=Vector2i(512,344)
 var game=load("res://scripts/rules.gd").new()
 var tactics=Tactics.new()
@@ -23,7 +23,6 @@ var log_text: Label
 var phase_label: Label
 var performance: Label
 var portrait: TextureRect
-var mode_label: Label
 var mode_buttons: Array=[]
 var action_button: Button
 var wait_button: Button
@@ -72,85 +71,87 @@ func new_demo():
 	game.units[0].hp-=7
 	selected_id="lyra";target_id="";busy=false;cursor=Vector2i(2,3);route.clear()
 
-func style(bg: String, border="355657") -> StyleBoxFlat:
-	var box=StyleBoxFlat.new();box.bg_color=Color(bg);box.border_color=Color(border)
-	box.set_border_width_all(1);box.set_content_margin_all(12)
-	box.corner_radius_top_left=5;box.corner_radius_top_right=5;box.corner_radius_bottom_left=5;box.corner_radius_bottom_right=5
-	return box
-
-func label(parent: Node,text: String,size_value=16,color="d9e4da") -> Label:
-	var node=Label.new();node.text=text;node.add_theme_font_size_override("font_size",size_value);node.add_theme_color_override("font_color",Color(color));node.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;parent.add_child(node);return node
+func label(parent: Node,text: String,size_value=16,color=InterfaceSkin.INK) -> Label:
+	var node=Label.new();node.text=text;node.add_theme_font_size_override("font_size",size_value);node.add_theme_color_override("font_color",color);node.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;parent.add_child(node);return node
 
 func button(parent: Node,text: String,action: Callable) -> Button:
-	var node=Button.new();node.text=text;node.custom_minimum_size.y=38;node.pressed.connect(action);parent.add_child(node);return node
+	var node=Button.new();node.text=text;node.custom_minimum_size.y=40;node.pressed.connect(action);parent.add_child(node);return node
 
 func build_ui():
-	var theme=Theme.new();theme.default_font_size=15
-	theme.set_stylebox("normal","Button",style("243f41"));theme.set_stylebox("hover","Button",style("36595a","a4bba2"));theme.set_stylebox("pressed","Button",style("8d815a","d9c68d"));theme.set_stylebox("disabled","Button",style("1d3235","2d4647"))
-	theme.set_color("font_color","Button",Color("e0e8d9"));theme.set_color("font_disabled_color","Button",Color("657c78"));self.theme=theme
-	var bg=ColorRect.new();bg.color=Color("142a2e");bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(bg)
-	var margin=MarginContainer.new();margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for key in ["margin_left","margin_right","margin_top","margin_bottom"]:margin.add_theme_constant_override(key,22)
-	add_child(margin)
-	var shell=VBoxContainer.new();shell.add_theme_constant_override("separation",14);margin.add_child(shell)
-	var header=HBoxContainer.new();header.add_theme_constant_override("separation",18);shell.add_child(header)
+	var skin=InterfaceSkin.build()
+	InterfaceSkin.size_actions(skin,true)
+	for state in InterfaceSkin.INK_STATES:skin.set_color(state,"CheckButton",InterfaceSkin.INK)
+	skin.set_stylebox("focus","CheckButton",skin.get_stylebox("focus","Button"))
+	theme=skin
+	var bg=ColorRect.new();bg.color=Color("15232f");bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(bg)
+	var margin=MarginContainer.new();margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(margin)
+	for key in ["margin_left","margin_right","margin_top","margin_bottom"]:margin.add_theme_constant_override(key,16)
+	var shell=VBoxContainer.new();shell.add_theme_constant_override("separation",12);margin.add_child(shell)
+
+	var bar=PanelContainer.new();bar.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,16,10));shell.add_child(bar)
+	var header=HBoxContainer.new();header.add_theme_constant_override("separation",16);bar.add_child(header)
 	var titles=VBoxContainer.new();titles.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(titles)
-	label(titles,"POEM   /   VISUAL WORKSHOP",12,"a6b79c")
-	var title=label(titles,"The river crossing",36,"eee6c8");title.add_theme_font_override("font",FONT)
-	var switcher=HBoxContainer.new();switcher.alignment=BoxContainer.ALIGNMENT_END;switcher.size_flags_vertical=Control.SIZE_SHRINK_CENTER;header.add_child(switcher)
-	mode_buttons.append(button(switcher,"  2D tilemap  ",func():set_mode("2d")))
-	mode_buttons.append(button(switcher,"  3D terrain  ",func():set_mode("3d")))
-	button(switcher,"Return",func():if not busy:closed.emit())
-	var body=HBoxContainer.new();body.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation",18);shell.add_child(body)
-	var stage_shell=VBoxContainer.new();stage_shell.size_flags_horizontal=Control.SIZE_EXPAND_FILL;stage_shell.add_theme_constant_override("separation",6);body.add_child(stage_shell)
+	var section=label(titles,"Map workshop",16,InterfaceSkin.GOLD);section.add_theme_font_override("font",InterfaceSkin.small_caps())
+	var title=label(titles,"The river crossing",34,InterfaceSkin.LIGHT);title.add_theme_font_override("font",InterfaceSkin.display())
+	var switcher=HBoxContainer.new();switcher.add_theme_constant_override("separation",8)
+	switcher.alignment=BoxContainer.ALIGNMENT_END;switcher.size_flags_vertical=Control.SIZE_SHRINK_CENTER;header.add_child(switcher)
+	var view_mode=ButtonGroup.new()
+	mode_buttons.append(button(switcher,"2D map",func():set_mode("2d")))
+	mode_buttons.append(button(switcher,"3D terrain",func():set_mode("3d")))
+	for option in mode_buttons:
+		option.toggle_mode=true
+		option.button_group=view_mode
+		option.tooltip_text="Press V to switch between 2D and 3D."
+	InterfaceSkin.title_action(button(switcher,"Return",func():if not busy:closed.emit()))
+
+	var body=HBoxContainer.new();body.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation",12);shell.add_child(body)
+	var stage_frame=PanelContainer.new();stage_frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stage_frame.add_theme_stylebox_override("panel",InterfaceSkin.sheet(true,10,8));body.add_child(stage_frame)
+	var stage_shell=VBoxContainer.new();stage_shell.add_theme_constant_override("separation",8);stage_frame.add_child(stage_shell)
 	var stage_header=HBoxContainer.new();stage_shell.add_child(stage_header)
-	mode_label=label(stage_header,"",13,"a6b79c");mode_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	mode_label.autowrap_mode=TextServer.AUTOWRAP_OFF
-	phase_label=label(stage_header,"PLAYER PHASE",13,"d9c68d")
-	phase_label.autowrap_mode=TextServer.AUTOWRAP_OFF
-	stage_area=Control.new();stage_area.size_flags_vertical=Control.SIZE_EXPAND_FILL;stage_area.clip_contents=true;stage_area.custom_minimum_size=Vector2(520,0);stage_shell.add_child(stage_area)
-	var ground=ColorRect.new();ground.color=Color("203d40");ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);stage_area.add_child(ground)
+	phase_label=label(stage_header,"Player phase",16,InterfaceSkin.GOLD);phase_label.add_theme_font_override("font",InterfaceSkin.small_caps())
+	phase_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	performance=label(stage_header,"",14,Color("bec6c7"));performance.autowrap_mode=TextServer.AUTOWRAP_OFF
+
+	stage_area=Control.new();stage_area.size_flags_vertical=Control.SIZE_EXPAND_FILL;stage_area.clip_contents=true;stage_shell.add_child(stage_area)
+	var ground=ColorRect.new();ground.color=Color("101b24");ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);stage_area.add_child(ground)
 	viewport=SubViewport.new();viewport.size=LOGICAL_SIZE;viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS;viewport.handle_input_locally=false;viewport.own_world_3d=true;viewport.canvas_item_default_texture_filter=Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	add_child(viewport)
 	view=TextureRect.new();view.texture=viewport.get_texture();view.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;view.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;view.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND;stage_area.add_child(view);view.gui_input.connect(board_input)
 	stage_area.resized.connect(layout_view);call_deferred("layout_view")
-	var hints=HBoxContainer.new();stage_shell.add_child(hints)
-	label(hints,"CLICK  select / move    ·    RIGHT CLICK  undo    ·    TAB  change map",13,"92aaa2").size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	performance=label(hints,"",12,"92aaa2")
-	performance.autowrap_mode=TextServer.AUTOWRAP_OFF
-	var panel=PanelContainer.new();panel.custom_minimum_size.x=270;panel.add_theme_stylebox_override("panel",style("1c3437"));body.add_child(panel)
-	var scroll=ScrollContainer.new();scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;panel.add_child(scroll)
+	label(stage_shell,"Arrows · Tile    Enter · Select    V · Change view    Esc · Undo",15,InterfaceSkin.LIGHT)
+
+	var panel=PanelContainer.new();panel.custom_minimum_size.x=258
+	panel.add_theme_stylebox_override("panel",InterfaceSkin.sheet(false,12,12));body.add_child(panel)
+	var scroll=ScrollContainer.new();scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.follow_focus=true;panel.add_child(scroll)
 	sidebar=VBoxContainer.new();sidebar.size_flags_horizontal=Control.SIZE_EXPAND_FILL;sidebar.add_theme_constant_override("separation",8);scroll.add_child(sidebar)
-	label(sidebar,"COMPANY / INSPECT",12,"a6b79c")
-	var identity=HBoxContainer.new();sidebar.add_child(identity)
-	portrait=TextureRect.new();portrait.custom_minimum_size=Vector2(66,76);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;identity.add_child(portrait)
-	unit_title=label(identity,"",25,"eee6c8");unit_title.add_theme_font_override("font",FONT);unit_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	unit_stats=label(sidebar,"",15)
-	var separator=HSeparator.new();sidebar.add_child(separator)
-	detail=label(sidebar,"",15,"b6c7b9");detail.custom_minimum_size.y=74
-	action_button=button(sidebar,"Confirm attack",confirm_action)
+	var identity=HBoxContainer.new();identity.add_theme_constant_override("separation",8);sidebar.add_child(identity)
+	portrait=TextureRect.new();portrait.custom_minimum_size=Vector2(56,66);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;identity.add_child(portrait)
+	unit_title=label(identity,"",26);unit_title.add_theme_font_override("font",InterfaceSkin.display());unit_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	unit_stats=label(sidebar,"",16)
+	sidebar.add_child(InterfaceSkin.Divider.new())
+	detail=label(sidebar,"",16);detail.custom_minimum_size.y=70
+	action_button=InterfaceSkin.primary(button(sidebar,"Confirm attack",confirm_action))
 	var actions=HBoxContainer.new();actions.add_theme_constant_override("separation",8);sidebar.add_child(actions)
 	wait_button=button(actions,"Wait",wait_selected);wait_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	undo_button=button(actions,"Undo",cancel_selection);undo_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	end_button=button(sidebar,"End player phase  →",end_turn)
+	end_button=button(sidebar,"End player phase",end_turn);end_button.tooltip_text="Press Space to end the player phase."
+	result_label=label(sidebar,"",17);result_label.hide()
 	var stretch=Control.new();stretch.size_flags_vertical=Control.SIZE_EXPAND_FILL;sidebar.add_child(stretch)
-	label(sidebar,"FIELD NOTES",12,"a6b79c")
-	log_text=label(sidebar,"",13,"a9bfb0");log_text.custom_minimum_size.y=64
+	sidebar.add_child(InterfaceSkin.Divider.new())
+	var notes=label(sidebar,"Field notes",16);notes.add_theme_font_override("font",InterfaceSkin.small_caps())
+	log_text=label(sidebar,"",15);log_text.custom_minimum_size.y=64
 	var toggles=HBoxContainer.new();sidebar.add_child(toggles)
 	var danger_toggle=CheckButton.new();danger_toggle.text="Threats";danger_toggle.toggled.connect(func(value):threat_visible=value;refresh());toggles.add_child(danger_toggle)
 	var grid_toggle=CheckButton.new();grid_toggle.text="Grid";grid_toggle.toggled.connect(func(value):grid_visible=value;refresh());toggles.add_child(grid_toggle)
 	var effects=CheckButton.new();effects.text="Reduced motion";effects.toggled.connect(func(value):reduced_effects=value);sidebar.add_child(effects)
-	restart_button=button(sidebar,"Reset this skirmish",reset_demo)
-	var footer=HBoxContainer.new();shell.add_child(footer)
-	result_label=label(footer,"One sprite library. Two map renderers. The same battle.",14,"a6b79c");result_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	result_label.autowrap_mode=TextServer.AUTOWRAP_OFF
-	var footer_help=label(footer,"ARROWS + ENTER  navigate    ·    SPACE  end phase    ·    ESC  undo",12,"829f94")
-	footer_help.autowrap_mode=TextServer.AUTOWRAP_OFF
+	restart_button=button(sidebar,"Reset skirmish",reset_demo)
 
 func layout_view():
 	if not is_instance_valid(view):return
-	var factor=maxi(1,floori(minf(stage_area.size.x/LOGICAL_SIZE.x,stage_area.size.y/LOGICAL_SIZE.y)))
-	view.size=Vector2(LOGICAL_SIZE)*factor;view.position=((stage_area.size-view.size)*.5).floor()
+	var fit=minf(stage_area.size.x/LOGICAL_SIZE.x,stage_area.size.y/LOGICAL_SIZE.y)
+	var factor=floorf(fit) if fit>=1.0 else fit
+	view.size=(Vector2(LOGICAL_SIZE)*factor).floor();view.position=((stage_area.size-view.size)*.5).floor()
 
 func set_mode(value: String):
 	if busy or (renderer!=null and value==mode):return
@@ -163,8 +164,11 @@ func set_mode(value: String):
 	renderer.visual_cue.connect(on_visual_cue)
 	for id in facings:
 		if renderer.actors.has(id):renderer.actors[id].player.play("idle",facings[id])
-	for i in mode_buttons.size():mode_buttons[i].disabled=(i==0 and mode=="2d") or (i==1 and mode=="3d")
-	mode_label.text="2D TILEMAP  /  32 PX TILES" if mode=="2d" else "3D TERRAIN  /  ORTHOGRAPHIC CAMERA"
+	var selected_view=0 if mode=="2d" else 1
+	for index in mode_buttons.size():
+		var option=mode_buttons[index]
+		option.set_pressed_no_signal(index==selected_view)
+		option.theme_type_variation="CommandButton" if index==selected_view else "TitleAction"
 	frame_times.clear();refresh()
 
 func selected():
@@ -187,7 +191,7 @@ func refresh():
 		for enemy in game.living("enemy"):
 			for cell in tactics.threatened_tiles(game,enemy):renderer.danger[cell]=true
 	renderer.refresh()
-	phase_label.text=("PLAYER" if game.phase=="player" else "ENEMY")+" PHASE  /  TURN "+str(game.turn)
+	phase_label.text=("Player phase" if game.phase=="player" else "Enemy phase")+" · Turn "+str(game.turn)
 	if unit!=null:
 		unit_title.text=unit.name+"\n"+game.class_name_for(unit)
 		unit_stats.text="HP  %d / %d     MOV  %d\nATK  %d     DEF  %d     SPD  %d"%[unit.hp,unit.max_hp,unit.move,game.attack_power(unit),unit.defense,game.attack_speed(unit)]
@@ -206,8 +210,10 @@ func refresh():
 	wait_button.disabled=busy or unit==null or unit.team!="player" or unit.acted or game.phase!="player"
 	undo_button.disabled=busy or unit==null
 	end_button.disabled=busy or not game.result().is_empty();restart_button.disabled=busy
-	for i in mode_buttons.size():mode_buttons[i].disabled=busy or (i==0 and mode=="2d") or (i==1 and mode=="3d")
-	if not game.result().is_empty():result_label.text="Crossing secured. Reset to compare another route." if game.result()=="victory" else "The company fell. Reset to try again."
+	for option in mode_buttons:option.disabled=busy
+	var result=game.result()
+	result_label.visible=not result.is_empty()
+	if result_label.visible:result_label.text="Crossing secured." if result=="victory" else "The company fell."
 
 func message(text: String):
 	log_lines.append(text)
@@ -311,20 +317,20 @@ func end_turn():
 func reset_demo():
 	if busy:return
 	new_demo();log_lines.clear();var previous=mode;renderer.queue_free();renderer=null
-	result_label.text="One sprite library. Two map renderers. The same battle.";set_mode(previous);message("Skirmish reset. Your campaign save is untouched.")
+	set_mode(previous);message("Skirmish reset.")
 
 func _input(event: InputEvent):
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_TAB:
-		if busy:renderer.skip_animations()
-		else:set_mode("3d" if mode=="2d" else "2d")
+	if not event is InputEventKey or not event.pressed or event.echo:return
+	if event.keycode==KEY_V and not busy and not (event.ctrl_pressed or event.meta_pressed or event.alt_pressed):
+		set_mode("3d" if mode=="2d" else "2d")
+		get_viewport().set_input_as_handled()
+	elif event.keycode==KEY_TAB and busy:
+		renderer.skip_animations()
 		get_viewport().set_input_as_handled()
 
 func _unhandled_key_input(event: InputEvent):
 	if not event is InputEventKey or not event.pressed or event.echo:return
-	if event.keycode==KEY_TAB:
-		if busy:renderer.skip_animations()
-		else:set_mode("3d" if mode=="2d" else "2d")
-	elif event.keycode==KEY_ESCAPE:cancel_selection()
+	if event.keycode==KEY_ESCAPE:cancel_selection()
 	elif not busy:
 		if event.keycode==KEY_SPACE:end_turn()
 		if event.keycode==KEY_ENTER:click_cell(cursor)

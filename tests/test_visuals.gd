@@ -40,8 +40,17 @@ func run():
 	assert(lab.view.get_global_rect().end.y<lab.get_global_rect().end.y,"World view fits within the window")
 	assert(lab.game.units.size()==10 and lab.game.living("player").size()==6)
 	var shortcut=InputEventKey.new();shortcut.pressed=true;shortcut.keycode=KEY_TAB
-	lab.mode_buttons[1].grab_focus();lab._input(shortcut);assert(lab.mode=="3d","Tab changes map even when a UI button has focus")
+	lab.mode_buttons[1].grab_focus();lab._input(shortcut);assert(lab.mode=="2d","Tab stays available for keyboard focus navigation.")
+	shortcut.keycode=KEY_V;lab._input(shortcut)
+	assert(lab.mode=="3d" and lab.mode_buttons[1].button_pressed and not lab.mode_buttons[0].button_pressed,"V changes the map without moving keyboard focus.")
 	lab._input(shortcut);assert(lab.mode=="2d")
+	var narrow=SubViewport.new();narrow.size=Vector2i(680,620);root.add_child(narrow)
+	var small=load("res://visual_lab.tscn").instantiate();narrow.add_child(small)
+	await process_frame;await process_frame
+	assert(small.view.size.x<small.LOGICAL_SIZE.x and small.stage_area.get_global_rect().grow(1).encloses(small.view.get_global_rect()))
+	assert(small.view.size.x>260 and small.view.size.y>170,"The whole workshop map stays usable at compact widths.")
+	assert(small.theme.get_stylebox("normal","Button") is StyleBoxTexture and small.action_button.theme_type_variation=="CommandButton")
+	narrow.queue_free();await process_frame
 	var outcomes=[]
 	for mode in ["2d","3d"]:
 		lab.reset_demo();lab.set_mode(mode);await process_frame
