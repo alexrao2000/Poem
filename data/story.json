@@ -769,6 +769,12 @@
         {"at": "opening", "chapter": "chapter_06", "event": "bonded_freight", "seen": false, "lines": [
           {"speaker": "narrator", "text": "The guides count their bread out for the interpreters. A carter asks them how long the grain can last. The youngest guide unties his sack and adds it to the pile."}
         ]},
+        {"at": "closing", "event": "@exchange_commander_vela", "seen": true, "lines": [
+          {"speaker": "vela", "expression": "resolute", "text": "Put in the lamp keeper’s account. He wrote down the time they came for his spare wick and the name of the soldier who carried it up the ravine.", "when_absent": [{"speaker": "lyra", "text": "Keep the lamp keeper’s account with Vela’s notes. She found the name of the soldier who carried the false light up the ravine."}]}
+        ]},
+        {"at": "closing", "event": "@exchange_commander_una", "seen": true, "lines": [
+          {"speaker": "una", "expression": "reflective", "text": "Put my letter beside the recall. I want the councils to see both of his signatures.", "when_absent": [{"speaker": "lyra", "text": "Put Una’s letter beside the recall. Let the councils compare the seals before anyone tells them what to read."}]}
+        ]},
         {"at": "closing", "event": "@dispatch", "seen": true, "lines": [
           {"speaker": "silas", "expression": "reflective", "text": "I sent the signed order along the low road. The courier left the names on the outside of the packet so every village could see whom it was carrying.", "when_absent": [{"speaker": "lyra", "text": "The receiving station has the signed orders. Tell the next rider to read the names at every village on the road."}]}
         ]}

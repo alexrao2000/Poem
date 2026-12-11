@@ -1780,6 +1780,18 @@
       "boss": "General Kest",
       "intro": "Una’s embassy has been betrayed. Hold the pass for six turns while Silas carries the proof to the cities.",
       "outro": "The cities answer the message. For the first time, the regent’s army faces a country instead of fugitives.",
+      "exchanges": [
+        {
+          "kind": "commander", "recruit": "vela", "expression": "concerned",
+          "line": "We hung one lamp above the west road. The second lamp sent the embassy into the ravine. Who lit it?",
+          "reply": "My men. The orders came sealed from the capital. I told them to keep that lamp burning until the last wagon passed."
+        },
+        {
+          "kind": "commander", "recruit": "una", "expression": "resolute",
+          "line": "I held up your safe-conduct letter at the bend. The rider looked straight at your seal and raised his bow.",
+          "reply": "I signed a recall before the capital’s riders took the road. I thought a runner could still reach them. I should have delivered it myself."
+        }
+      ],
       "map": [
         "##############################",
         "#####h.hhhhhh#h#hhhhh#hh######",

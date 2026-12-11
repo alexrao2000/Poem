@@ -14,6 +14,8 @@ func run():
  verify_abbey_testimony(Rules.new(built.content),built.story)
  verify_harbor_exchanges(Rules.new(),stock_story)
  verify_harbor_exchanges(Rules.new(built.content),built.story)
+ verify_windscar_testimony(Rules.new(),stock_story)
+ verify_windscar_testimony(Rules.new(built.content),built.story)
  var game=Rules.new(built.content);game.chapter=13;game.start_battle()
  var site=game.info().site_scenes.filter(func(scene):return scene.id=="ferry_painter")[0]
  var unit=game.living("player")[0];unit.x=site.position[0];unit.y=site.position[1];game.wait_unit(unit)
@@ -88,6 +90,29 @@ func verify_harbor_exchanges(game,story: Dictionary):
  assert(closing.size()==ordinary.size()+2 and closing[-1].speaker=="mara" and closing[-1].when_absent[0].speaker=="narrator")
  assert(game.Outcomes.lines(story,6,"opening",restored.story_seen)[0].text.contains("river mouth"))
  print("PASS: Dax and Mara face Admiral Vale separately, each outcome changes the closing, and the embassy signal leads into Windscar")
+
+func verify_windscar_testimony(game,story: Dictionary):
+ game.chapter=6;game.deployed=["lyra","una","vela"];game.start_battle()
+ var una=game.living("player").filter(func(unit):return unit.id=="una")[0]
+ var vela=game.living("player").filter(func(unit):return unit.id=="vela")[0]
+ var kest=game.living("enemy").filter(func(unit):return unit.boss)[0]
+ var original=game.Outcomes.lines(story,6,"closing",game.story_seen)
+ var recall_token=game.Outcomes.token(6,"ravine_recall")
+ var lamp=Commanders.take_exchange(game,"commander",vela,kest).lines
+ assert(lamp[0].unit.id==vela.id and "second lamp" in lamp[0].line)
+ assert(lamp[1].unit.id==kest.id and "sealed from the capital" in lamp[1].line)
+ assert(Commanders.take_exchange(game,"commander",kest,vela).is_empty())
+ var first_account=game.Outcomes.lines(story,6,"closing",game.story_seen)
+ assert(first_account.size()==original.size()+1 and first_account[-1].speaker=="vela")
+ var letters=Commanders.take_exchange(game,"commander",kest,una).lines
+ assert(letters[0].unit.id==una.id and "safe-conduct letter" in letters[0].line and letters[1].unit.id==kest.id)
+ assert(recall_token not in game.story_seen,"A confrontation never spends Kest’s recall")
+ var restored=Rules.new(game.content)
+ assert(restored.import_code(game.export_code("battle"))=="battle")
+ var accounts=restored.Outcomes.lines(story,6,"closing",restored.story_seen)
+ assert(accounts.size()==original.size()+2 and accounts[-1].speaker=="una")
+ assert(accounts[-2].when_absent[0].speaker=="lyra" and accounts[-1].when_absent[0].speaker=="lyra")
+ print("PASS: Vela and Una record separate accounts at Windscar, preserve the recall choice and bring both testimonies through a portable save")
 
 func verify_promised_bridge(game,draft):
  game.start_battle()

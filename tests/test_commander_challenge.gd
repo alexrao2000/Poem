@@ -141,7 +141,7 @@ func verify_charter_exchanges(app,viewport):
  assert(reopened.playtest_problem().is_empty())
  var game=Rules.new(compiled.content);app.game=game;app.story=compiled.story
  app.preferences.values.combat_speed="fast"
- var heard=0
+ var heard: Array[String]=[]
  for index in game.content.chapters.size():
   var authored=game.content.chapters[index].get("exchanges",[])
   if authored.is_empty():continue
@@ -167,6 +167,11 @@ func verify_charter_exchanges(app,viewport):
   assert(app.stage.visible==arena and caption.find_child("Speaker",true,false).text==actor.name)
   assert(caption.find_child("ChallengeLine",true,false).text==scene.line)
   assert(caption.find_child("CommanderPortrait",true,false).texture==app.portraits.get_dialogue_portrait(actor.id,scene.expression))
+  if scene.recruit=="vela":
+   await process_frame;await process_frame
+   var speech=caption.find_child("ChallengeLine",true,false)
+   assert(speech.get_visible_line_count()==speech.get_line_count())
+   assert(caption.get_child(0).get_global_rect().end.x<=viewport.size.x-343.0)
   var old_save=Rules.new(compiled.content);assert(old_save.load_game(app.save_path)=="battle")
   assert(old_save.story_seen.count(token)==1 and old_save.units.any(func(unit):return unit.id==actor.id and unit.acted))
   assert(Commanders.take_exchange(game,scene.kind,actor,other).is_empty())
@@ -189,8 +194,8 @@ func verify_charter_exchanges(app,viewport):
    assert(game.story_seen==seen)
   if scene.recruit=="recruit_arden":
    assert(app.chapter_dialogue(index+1,"opening").any(func(line):return line.text.contains("mutineers")))
-  heard+=1
- assert(heard==6)
+  heard.append(scene.recruit)
+ assert(app.CharterArt.cast.keys().all(func(recruit):return recruit in heard) and "vela" in heard)
  var editor=preload("res://scripts/campaign_editor.gd").new()
  editor.draft=reopened;editor.portrait_library=app.portraits
  var page=VBoxContainer.new();root.add_child(page)
@@ -203,4 +208,4 @@ func verify_charter_exchanges(app,viewport):
  chapter.exchanges.append(chapter.exchanges[0].duplicate())
  assert(reopened.structural_problem(reopened.data).contains("one encounter per trigger"))
  editor.free();page.free()
- print("PASS: twelve original Charter lines in six real combat and healing actions, expressive portraits, checkpoints before both captions, opponent initiation, linked story and editor authoring")
+ print("PASS: original Charter and regional dialogue in real combat and healing actions, expressive portraits, checkpoints before both captions, opponent initiation, linked story and editor authoring")

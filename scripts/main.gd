@@ -1317,6 +1317,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("91b59d979fc84c791b7f6d713c8380d02438b86b1b913f88ca1ae8d622798c59")
 		roads_between_template.content.prior_charter_signatures.push_front("62416e63685e79b578a78df201a711d7b431aa2142bb066bf68557d639300b84")
 		roads_between_template.content.prior_charter_signatures.push_front("d0b5a8c3a42bbb37e426a6b69e04ff8067e88f34a3bac9bed50301f1bf261880")
+		roads_between_template.content.prior_charter_signatures.push_front("afb4623b4c1e9b7f5e29ec081197122ccac0d75abaf096663931c03963af67c8")
 		var beacon_index=draft.index_for("beacon")
 		var beacon=roads_between_template.content.chapters[beacon_index]
 		var earlier_road=beacon.map.duplicate()
@@ -5008,7 +5009,10 @@ func commander_caption(challenge: Dictionary,on_map: bool) -> Control:
 	var line=label_in(text,challenge.line,21,InterfaceSkin.LIGHT)
 	line.name="ChallengeLine"
 	var horizontal_insets=22+right_inset+card_style.get_minimum_size().x+portrait.custom_minimum_size.x+row.get_theme_constant("separation")
-	var fit=func():text.custom_minimum_size.x=clampf(host.size.x-horizontal_insets,1,416)
+	var fit=func():
+		var width=clampf(host.size.x-horizontal_insets,1,416)
+		text.custom_minimum_size.x=width
+		line.add_theme_font_size_override("font_size",20 if on_map and width<280 else 21)
 	host.resized.connect(fit)
 	frame.tree_exiting.connect(func():
 		if is_instance_valid(host) and host.resized.is_connected(fit):host.resized.disconnect(fit))
