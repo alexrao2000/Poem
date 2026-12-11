@@ -2,12 +2,16 @@ extends SceneTree
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Rules=preload("res://scripts/rules.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Commanders=preload("res://scripts/commanders.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 func _initialize():call_deferred("run")
 func run():
  var draft=Draft.new();draft.load_roads_between_template()
  var reopened=Draft.new();assert(reopened.decode(draft.encode()).is_empty());assert(reopened.playtest_problem().is_empty(),reopened.playtest_problem())
  var built=reopened.compile()
+ var stock_story=JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+ verify_abbey_testimony(Rules.new(),stock_story)
+ verify_abbey_testimony(Rules.new(built.content),built.story)
  var game=Rules.new(built.content);game.chapter=13;game.start_battle()
  var site=game.info().site_scenes.filter(func(scene):return scene.id=="ferry_painter")[0]
  var unit=game.living("player")[0];unit.x=site.position[0];unit.y=site.position[1];game.wait_unit(unit)
@@ -33,6 +37,33 @@ func run():
  await verify_epilogues(draft,earlier)
  print("PASS: actual intercepted reserves and delivered dispatches choose distinct later story scenes, survive resume and chapter advance, and the editor rejects impossible event references")
  quit()
+
+func verify_abbey_testimony(game,story: Dictionary):
+ game.chapter=3;game.deployed=["lyra","rook","esme"];game.start_battle()
+ var ordinary=game.Outcomes.lines(story,3,"opening",game.story_seen)
+ var escorted=game.Outcomes.token(2,"eda_wheel")
+ var detained=game.Civilians.taken(2,"eda_wheel")
+ game.story_seen.append(escorted)
+ var home=game.Outcomes.lines(story,3,"opening",game.story_seen)
+ assert(home.size()==ordinary.size()+1 and home[-1].text.contains("bread board") and home[-1].when_absent[0].speaker=="narrator")
+ game.story_seen.erase(escorted);game.story_seen.append(detained)
+ var waiting=game.Outcomes.lines(story,3,"opening",game.story_seen)
+ assert(waiting.size()==ordinary.size()+1 and waiting[-1].text.contains("a bowl with her name"))
+ var rook=game.living("player").filter(func(unit):return unit.id=="rook")[0]
+ var esme=game.living("player").filter(func(unit):return unit.id=="esme")[0]
+ var ash=game.living("enemy").filter(func(unit):return unit.boss)[0]
+ var before=game.Outcomes.lines(story,3,"closing",game.story_seen)
+ var dressing=Commanders.take_exchange(game,"heal",esme,rook).lines
+ assert(dressing[0].unit.id=="esme" and dressing[1].unit.id=="rook" and dressing[0].line.contains("count the beds"))
+ assert(Commanders.take_exchange(game,"heal",esme,rook).is_empty())
+ assert(game.Outcomes.lines(story,3,"closing",game.story_seen)==before)
+ var challenge=Commanders.take_exchange(game,"commander",ash,rook).lines
+ assert(challenge[0].unit.id=="rook" and challenge[1].unit.id==ash.id and challenge[0].line.contains("sickroom key"))
+ var checkpoint=game.save_data("battle").duplicate(true)
+ assert(game.restore_save(checkpoint)=="battle")
+ var closing=game.Outcomes.lines(story,3,"closing",game.story_seen)
+ assert(closing.size()==before.size()+2 and closing[-2].speaker=="rook" and closing[-2].when_absent[0].speaker=="lyra")
+ print("PASS: Eda’s two routes change the Abbey opening, Esme’s first treatment and Rook’s encounter remain distinct, and Rook’s testimony survives reload")
 
 func verify_promised_bridge(game,draft):
  game.start_battle()

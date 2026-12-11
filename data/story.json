@@ -437,6 +437,16 @@
           {"speaker": "esme", "expression": "concerned", "text": "I was feeding a child when I wrote it. Her mother is in the last wagon. Tell the drivers we’re still waiting at the sickroom grate.", "when_absent": [{"speaker": "narrator", "text": "The sisters recognize the wick mark on their note. They carry a lamp down to the sickroom grate for the last wagon."}]},
           {"speaker": "lyra", "text": "Two of us can walk in with the last wagon and reach the count room. The rest take the chapel road. I want those names in our hands before Ash clears his desk."}
         ]},
+        {"at": "opening", "chapter": "chapter_03", "event": "eda_wheel", "seen": true, "lines": [
+          {"speaker": "esme", "expression": "relieved", "text": "Eda made it to the kitchen. That wheel is off again. She borrowed the bread board to find out how badly it bent.", "when_absent": [{"speaker": "narrator", "text": "Eda has the wheel off again by the kitchen door. She borrows the cook’s bread board to see how badly it bent."}]}
+        ]},
+        {"at": "opening", "chapter": "chapter_03", "event": "@detained_eda_wheel", "seen": true, "lines": [
+          {"speaker": "esme", "expression": "somber", "text": "The wagon made it without Eda. There’s a bowl with her name by the kitchen door. I put it back after the steward cleared the table.", "when_absent": [{"speaker": "narrator", "text": "The wagon makes it without Eda. A sister sets her bowl back by the kitchen door after the steward clears the table."}]}
+        ]},
+        {"at": "closing", "event": "@exchange_commander_rook", "seen": true, "lines": [
+          {"speaker": "rook", "expression": "remorseful", "text": "Put my name beneath the sickroom order. A family ought to know who turned the key.", "when_absent": [{"speaker": "lyra", "text": "Put Rook’s name beneath the sickroom order. He wanted the families to know who turned the key."}]},
+          {"speaker": "lyra", "text": "Leave space next to it. Someone who was inside may want to write down what they saw."}
+        ]},
         {"at": "closing", "event": "attendance_roll", "seen": true, "lines": [
           {"speaker": "esme", "expression": "somber", "text": "Copy the names with places beside them. Leave room beneath the others. I want their families to fill those in.", "when_absent": [{"speaker": "lyra", "text": "Leave room beneath every name. A relative may yet have something to add."}]}
         ]},

@@ -1121,6 +1121,18 @@
       "boss": "Prior Ash",
       "intro": "The abbey bell has been melted for the regent’s engine. Esme and Rook will help us silence its overseer.",
       "outro": "The abbey opens its granaries. Inside the crypt, Lyra finds a map to the old royal causeway.",
+      "exchanges": [
+        {
+          "kind": "commander", "recruit": "rook", "expression": "remorseful",
+          "line": "You gave me the sickroom key. I stood outside while they carried the bell away.",
+          "reply": "They walked past you, Rook. You could have stopped them. You can stop me now, if that helps."
+        },
+        {
+          "kind": "heal", "recruit": "esme", "expression": "concerned",
+          "line": "Leave your hand open. They made me count the beds before I was allowed to touch anyone.",
+          "reply": "Then leave the counting to me. You have enough to do."
+        }
+      ],
       "map": [
         "pfppppppppppppppff....fhff",
         "pppp##########pff..ff.f..#",
