@@ -12,6 +12,76 @@ func click_unit_on_map(app,unit):
  click.button_index=MOUSE_BUTTON_LEFT;click.pressed=true
  click.position=app.camera.unproject_position(app.map_position(app.game.pos(unit)))
  app._unhandled_input(click)
+
+func press_controller(button: JoyButton,pressed: bool):
+ var event=InputEventJoypadButton.new()
+ event.device=2
+ event.button_index=button
+ event.pressed=pressed
+ root.push_input(event)
+
+func tap_controller(button: JoyButton):
+ press_controller(button,true)
+ press_controller(button,false)
+
+func verify_controller(app):
+ app.game.start_battle();app.make_map();app.show_battle()
+ app.selected=null;app.target=null;app.origin=null;app.cursor_visible=false
+ var unit=app.game.units[0]
+ var opponent=app.game.living("enemy")[0]
+ place_duel(app,unit,opponent)
+ var untouched=app.game.save_data("battle").duplicate(true)
+ tap_controller(JOY_BUTTON_RIGHT_SHOULDER)
+ assert(app.selected==unit and app.cursor_tile==app.game.pos(unit))
+ tap_controller(JOY_BUTTON_DPAD_RIGHT)
+ assert(app.cursor_tile==app.game.pos(opponent) and app.game.save_data("battle")==untouched)
+ tap_controller(JOY_BUTTON_A)
+ assert(app.target==opponent and not unit.acted and app.battle_hint.text.begins_with("A confirm attack"))
+ tap_controller(JOY_BUTTON_START)
+ await process_frame;await process_frame
+ assert(app.screen=="battle_menu" and root.gui_get_focus_owner().text=="Return to battle")
+ tap_controller(JOY_BUTTON_DPAD_DOWN)
+ assert(root.gui_get_focus_owner().name=="FocusMapUnit")
+ tap_controller(JOY_BUTTON_B)
+ assert(app.screen=="battle" and app.target==opponent and not unit.acted)
+ press_controller(JOY_BUTTON_A,true)
+ assert(app.busy or unit.acted)
+ press_controller(JOY_BUTTON_A,false)
+ while app.busy:await process_frame
+ assert(unit.acted and app.game.phase=="player")
+ tap_controller(JOY_BUTTON_LEFT_SHOULDER)
+ assert(app.selected!=unit and not app.selected.acted)
+ tap_controller(JOY_BUTTON_X)
+ assert(app.show_danger)
+ tap_controller(JOY_BUTTON_X)
+ assert(not app.show_danger)
+ var origin=app.game.pos(app.selected)
+ var cursor=app.cursor_tile
+ tap_controller(JOY_BUTTON_Y)
+ assert(app.battle_orders_focused and app.side.is_ancestor_of(root.gui_get_focus_owner()))
+ tap_controller(JOY_BUTTON_DPAD_DOWN)
+ assert(app.cursor_tile==cursor and app.battle_orders_focused and app.battle_hint.text.contains("B Back to map"))
+ tap_controller(JOY_BUTTON_B)
+ assert(app.selected!=null and root.gui_get_focus_owner()==null)
+ var destinations=app.game.reachable(app.selected)
+ for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+  var destination=origin+direction
+  if not destinations.has(destination) or app.game.at(destination)!=null:continue
+  var buttons={Vector2i.LEFT:JOY_BUTTON_DPAD_LEFT,Vector2i.RIGHT:JOY_BUTTON_DPAD_RIGHT,
+   Vector2i.UP:JOY_BUTTON_DPAD_UP,Vector2i.DOWN:JOY_BUTTON_DPAD_DOWN}
+  tap_controller(buttons[direction]);tap_controller(JOY_BUTTON_A)
+  while app.busy:await process_frame
+  assert(app.origin==origin and app.game.pos(app.selected)==destination)
+  break
+ assert(app.origin==origin)
+ var moved=app.selected
+ tap_controller(JOY_BUTTON_B)
+ assert(app.game.pos(moved)==origin and app.selected==null and app.game.phase=="player")
+ tap_controller(JOY_BUTTON_START)
+ await process_frame;await process_frame
+ tap_controller(JOY_BUTTON_A)
+ assert(app.screen=="battle","The focused menu button receives A from any controller")
+ print("PASS: controller buttons route map selection, battle forecast, battle menu, orders, range display, and movement undo")
 func verify_downed_navigation(app):
  app.game.death_door=true
  app.game.start_battle();app.make_map()
@@ -201,6 +271,7 @@ func run():
   else:
    if app.screen=="dialogue":app.finish_dialogue();await process_frame
    assert(app.screen=="camp","Menu council returns to preparation after any unseen chapter briefing")
+ await verify_controller(app)
  await verify_downed_navigation(app)
  for player in app.sfx_players:player.stop()
  app.music.stop();await create_timer(.15).timeout

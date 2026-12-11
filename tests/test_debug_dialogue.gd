@@ -3,6 +3,7 @@ extends SceneTree
 # own backdrop and expression data while leaving both campaign slots intact.
 
 const Resolve=preload("res://scripts/story_survivors.gd")
+const Outcomes=preload("res://scripts/story_outcomes.gd")
 const Shutdown=preload("helpers/game_shutdown.gd")
 
 func _initialize():call_deferred("run")
@@ -13,6 +14,12 @@ func pick(control: OptionButton,index: int):
 
 func replay_button(app,name_value: String) -> Button:
  return app.ui.find_child(name_value,true,false)
+
+func tap_controller(viewport: SubViewport,button: JoyButton):
+ for pressed in [true,false]:
+  var event=InputEventJoypadButton.new()
+  event.device=2;event.button_index=button;event.pressed=pressed
+  viewport.push_input(event)
 
 func check_scene(app,lines: Array,kind: String,chapter: int):
  assert(app.screen=="dialogue" and app.dialogue_lines==lines)
@@ -55,17 +62,21 @@ func run():
  assert(app.screen=="debug_dialogue")
 
  var campaigns=0
+ var linked_scenes=0
  for chapter in app.story.chapters.size():
   for kind in ["opening","closing"]:
    pick(app.ui.find_child("ReplayChapter",true,false),chapter)
    var name_value="Replay"+kind.capitalize()
    replay_button(app,name_value).pressed.emit()
-   check_scene(app,app.story.chapters[chapter][kind],kind,chapter)
+   var expected=Outcomes.lines(app.story,chapter,kind,app.game.story_seen)
+   if expected!=app.story.chapters[chapter][kind]:linked_scenes+=1
+   check_scene(app,expected,kind,chapter)
    app.finish_dialogue()
    await process_frame;await process_frame
    assert(app.screen=="debug_dialogue" and app.ui.find_child("ReplayChapter",true,false).selected==chapter)
    assert(replay_button(app,name_value).has_focus(),"Repeating a scene keeps the launch button focused")
    campaigns+=1
+ assert(linked_scenes>0,"The replay applies earlier event outcomes to the selected chapter")
 
  var supports=0
  for index in app.game.supports.entries.size():
@@ -104,8 +115,11 @@ func run():
  assert(not app.dialogue_lines.any(func(line):return line.speaker=="oren"))
  app.show_dialogue_history()
  assert(app.dialogue_stage.history!=null)
- app.dialogue_stage.close_history()
- app.finish_dialogue()
+ tap_controller(viewport,JOY_BUTTON_B)
+ assert(app.dialogue_stage.history==null and app.dialogue_index==0)
+ tap_controller(viewport,JOY_BUTTON_A)
+ assert(app.dialogue_index==1)
+ tap_controller(viewport,JOY_BUTTON_START)
  await process_frame;await process_frame
  assert(app.ui.find_child("ReplayLosses",true,false).button_pressed)
  var escape=InputEventKey.new();escape.pressed=true;escape.keycode=KEY_ESCAPE

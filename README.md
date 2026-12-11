@@ -220,6 +220,8 @@ These controls apply to campaign battles; menus and the visual workshop have the
 | Apply Options or return from save transfer | Fresh Escape |
 | Skip the current dialogue sequence | Fresh Escape |
 
+With a standard gamepad, use the **D-pad** to move the battle cursor, **A** to select or confirm, **B** to back out, and **LB / RB** to cycle ready allies. Press **Y** to focus the order panel, then use the D-pad and **A** to choose an order. **B** returns to the field. Press **X** for enemy ranges and **Start** for the battle menu. During an animation, **Start** skips it. In dialogue, **A** reveals or continues and **Start** skips the scene. In a browser, press a controller button after the game has focus so the browser can detect it.
+
 Recruits change expression during campaign scenes and support conversations, including the six Common Charter arrivals.
 
 History pauses text reveal while you reread the current conversation and returns to the same position. Arrow keys, Page Up/Down and Home/End scroll the transcript. Dialogue keys act once per fresh press; held keys do not dismiss following lines. Menu back-navigation also requires a fresh Escape for each level. Enter or Space activates **Skip scene** when that button has keyboard focus.

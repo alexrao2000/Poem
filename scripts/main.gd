@@ -122,6 +122,8 @@ var battle_header: Control
 var forecast_panel: Control
 var battle_menu: Control
 var battle_hint: Label
+var battle_input_controller=false
+var battle_orders_focused=false
 var field_map: Control
 var field_map_enabled=false
 var status: Label
@@ -221,6 +223,18 @@ func fit_browser_view():
 	if window.content_scale_size!=size:window.content_scale_size=size
 
 func _ready():
+	var controller_buttons={&"ui_accept":JOY_BUTTON_A,&"ui_cancel":JOY_BUTTON_B,
+		&"ui_up":JOY_BUTTON_DPAD_UP,&"ui_down":JOY_BUTTON_DPAD_DOWN,
+		&"ui_left":JOY_BUTTON_DPAD_LEFT,&"ui_right":JOY_BUTTON_DPAD_RIGHT}
+	for action in controller_buttons:
+		var index=controller_buttons[action]
+		var mapped=InputMap.action_get_events(action).any(func(event):
+			return event is InputEventJoypadButton and event.device==-1 and event.button_index==index)
+		if mapped:continue
+		var button=InputEventJoypadButton.new()
+		button.device=-1
+		button.button_index=index
+		InputMap.action_add_event(action,button)
 	if OS.has_feature("web"):
 		get_window().content_scale_aspect=Window.CONTENT_SCALE_ASPECT_EXPAND
 		get_window().size_changed.connect(fit_browser_view)
@@ -373,6 +387,7 @@ func reset_ui():
 	forecast_panel=null
 	battle_menu=null
 	battle_hint=null
+	battle_orders_focused=false
 	field_map=null
 	if is_instance_valid(ui):
 		canvas.remove_child(ui)
@@ -2437,6 +2452,7 @@ func update_side(presentation_sight=null):
 	if presentation_sight==null and screen=="battle" and is_instance_valid(terrain_card):terrain_card.inspect(game,terrain_card.tile,selected)
 	if is_instance_valid(objective_label):objective_label.text=battle_objective_text(presentation_sight)
 	tracked_threats.prune(game)
+	battle_orders_focused=false
 	var had_forecast=is_instance_valid(forecast_panel)
 	if had_forecast:ui.remove_child(forecast_panel);forecast_panel.queue_free()
 	forecast_panel=null
@@ -3078,6 +3094,12 @@ func update_side(presentation_sight=null):
 		phase_button.add_theme_color_override("font_color",Color("ffd0ad"))
 		phase_button.tooltip_text=", ".join(expiring.map(func(unit):return unit.name))+" will bleed out when this player phase ends. Rescue or heal them first."
 	button_in(side,"Menu [M]",show_battle_menu,busy)
+	update_battle_hint()
+	arrange_battle_side()
+	if not busy and (had_forecast or target!=null) and TacticalCamera.needs_map_clearance(camera.get_viewport().get_visible_rect().size) and map_navigation.at_home():
+		map_camera()
+
+func update_battle_hint():
 	if is_instance_valid(battle_hint):
 		battle_hint.text="Arrows: cursor · Enter: select · Q/E: allies · M: menu"
 		if selected!=null:
@@ -3101,9 +3123,18 @@ func update_side(presentation_sight=null):
 			battle_hint.text="Gold: fold target · Enter: confirm · Esc: cancel" if folding_runner else "Gold: cast target · Enter: confirm · Esc: cancel"
 		elif drop_mode and not staff_recipient.is_empty():battle_hint.text="Gold: arrival tiles · Enter: cast · Esc: cancel"
 		elif drop_mode:battle_hint.text="Gold: drop ally · Arrows / Enter: choose · Esc / right-click: cancel drop"
-	arrange_battle_side()
-	if not busy and (had_forecast or target!=null) and TacticalCamera.needs_map_clearance(camera.get_viewport().get_visible_rect().size) and map_navigation.at_home():
-		map_camera()
+		if battle_input_controller:
+			if battle_orders_focused:
+				battle_hint.text="D-pad Browse · A Choose · B Back to map"
+			elif drop_mode and staff_recipient.is_empty():
+				battle_hint.text="Gold: drop ally · A Choose · B Cancel"
+			elif selected==null and scout_targets.is_empty() and not drop_mode:
+				battle_hint.text="D-pad Move · A Select · Y Orders · Start Menu"
+			else:
+				battle_hint.text=battle_hint.text.replace("Enter: ","A ").replace("Enter a","Choose a").replace("Esc: ","B ").replace("T track · R all","Y Orders · X Ranges")
+				if target==null and scout_targets.is_empty() and not drop_mode and not battle_hint.text.contains("Y Orders"):
+					battle_hint.text=battle_hint.text.replace(" · B undo"," · Y Orders").replace(" · B deselect"," · Y Orders")
+	arrange_battle_hint()
 
 func arrange_battle_side():
 	if not is_instance_valid(side) or not is_instance_valid(ui) or screen not in ["battle","battle_menu"]:return
@@ -3197,6 +3228,8 @@ func show_battle_menu(landmark_index=false,recall_order=false):
 	button_in(commands,("War council (restart section)" if game.trials.flags.section_restarts and game.permadeath else "War council (restart map)"),func():close_battle_menu();restart_campaign_attempt())
 	var control_guide="Arrows / Enter: select · Q/E: allies · W: wait\nR: ranges · T: track · Space: end · Esc: undo\nWheel / + −: zoom · Middle drag: pan\nTab: skip animation · M / Esc: close menu"
 	if game.action_saves:control_guide=control_guide.replace("Esc: undo","Esc: deselect")
+	if battle_input_controller:
+		control_guide="D-pad / A: select · B: back · Y: orders\nLB / RB: ready allies · X: enemy ranges\nUse Orders to wait or end the player phase.\nStart: menu or skip an animation"
 	label_in(commands,control_guide,14,Color("777163"))
 	var buttons=commands.find_children("*","Button",true,false).filter(func(b):return not b.disabled)
 	for i in range(buttons.size()):
@@ -3256,6 +3289,7 @@ func close_battle_route():
 func close_battle_menu():
 	if not is_instance_valid(battle_menu):return
 	get_viewport().gui_release_focus();ui.remove_child(battle_menu);battle_menu.queue_free();battle_menu=null;screen="battle"
+	update_battle_hint()
 	refit_home_after_resize()
 
 func highlight(presentation_sight=null):
@@ -3459,6 +3493,79 @@ func toggle_tracked_threat():
 	if busy or screen!="battle" or game.phase!="player":return
 	if tracked_threats.toggle(game,selected):highlight();update_side()
 
+func cancel_battle_input():
+	if not scout_targets.is_empty():cancel_scout_staff()
+	elif drop_mode:cancel_drop()
+	else:cancel_selection()
+
+func skip_battle_playback():
+	if chapter_card_active:chapter_card_skip=true
+	elif phase_banner_active:phase_skip=true
+	else:
+		var playback=ui.get_node_or_null("CombatPlayback")
+		if playback!=null:playback.request_skip()
+		else:skip_combat=true
+
+func available_controller_buttons(parent: Control) -> Array[Node]:
+	return parent.find_children("*","Button",true,false).filter(func(button):
+		return button.is_visible_in_tree() and not button.disabled and button.focus_mode!=Control.FOCUS_NONE)
+
+func battle_controller_button(event: InputEventJoypadButton) -> bool:
+	var button=event.button_index
+	if screen=="battle_menu":
+		if button not in [JOY_BUTTON_B,JOY_BUTTON_START]:return false
+		if event.pressed:interface_audio.cue("back");close_battle_menu()
+		return true
+	if screen!="battle":return false
+	if busy:
+		if event.pressed and button==JOY_BUTTON_START:
+			if is_instance_valid(reward_panel):reward_panel.request_continue();reward_skip=true
+			else:skip_battle_playback()
+		return true
+	if game.phase!="player":return true
+	var directions={JOY_BUTTON_DPAD_UP:Vector2i.UP,JOY_BUTTON_DPAD_DOWN:Vector2i.DOWN,
+		JOY_BUTTON_DPAD_LEFT:Vector2i.LEFT,JOY_BUTTON_DPAD_RIGHT:Vector2i.RIGHT}
+	if button not in [JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_X,JOY_BUTTON_Y,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_START] and not directions.has(button):return false
+	if event.pressed and not battle_input_controller:
+		battle_input_controller=true
+		update_battle_hint()
+	if battle_orders_focused and (button==JOY_BUTTON_A or directions.has(button)):
+		if button==JOY_BUTTON_A:return false
+		if event.pressed:
+			var commands=available_controller_buttons(side)
+			var current=commands.find(get_viewport().gui_get_focus_owner())
+			if not commands.is_empty():
+				var step=-1 if button in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_LEFT] else 1
+				commands[posmod(current+step,commands.size())].grab_focus()
+		return true
+	if not event.pressed:return true
+	match button:
+		JOY_BUTTON_START:
+			battle_orders_focused=false
+			show_battle_menu()
+		JOY_BUTTON_Y,JOY_BUTTON_B:
+			if battle_orders_focused:
+				battle_orders_focused=false
+				get_viewport().gui_release_focus()
+				interface_audio.cue("back")
+				update_battle_hint()
+			elif button==JOY_BUTTON_B:
+				if selected!=null:interface_audio.cue("back")
+				cancel_battle_input()
+			else:
+				var commands=available_controller_buttons(side)
+				if not commands.is_empty():
+					battle_orders_focused=true
+					commands[0].grab_focus()
+					interface_audio.cue("select")
+					update_battle_hint()
+		JOY_BUTTON_A:activate_map_cursor()
+		JOY_BUTTON_X:toggle_danger()
+		JOY_BUTTON_LEFT_SHOULDER:cycle_ready_ally(-1)
+		JOY_BUTTON_RIGHT_SHOULDER:cycle_ready_ally(1)
+		_:move_map_cursor(directions[button])
+	return true
+
 func _input(event):
 	if valley_reveal_active:
 		if event is InputEventKey and event.pressed and not event.echo:
@@ -3466,17 +3573,36 @@ func _input(event):
 			elif event.keycode==KEY_ESCAPE and screen=="editor_reveal_preview":
 				editor_reveal_close_pending=true;valley_reveal_skip=true
 		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:valley_reveal_skip=true
+		if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_START and event.pressed:valley_reveal_skip=true
 		get_viewport().set_input_as_handled();return
+	if event is InputEventJoypadButton:
+		if battle_controller_button(event):get_viewport().set_input_as_handled();return
+		if screen=="dialogue" and dialogue_stage.history!=null and event.button_index in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]:
+			if event.pressed:dialogue_stage.history.navigate(KEY_UP if event.button_index==JOY_BUTTON_DPAD_UP else KEY_DOWN)
+			get_viewport().set_input_as_handled();return
+		if screen not in ["battle","dialogue"] and event.pressed and event.button_index in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_A] and get_viewport().gui_get_focus_owner()==null:
+			var choices=available_controller_buttons(ui)
+			if not choices.is_empty():
+				choices[0].grab_focus()
+				get_viewport().set_input_as_handled();return
+	if screen=="battle" and not busy and battle_input_controller and (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
+		battle_input_controller=false
+		if battle_orders_focused:get_viewport().gui_release_focus()
+		battle_orders_focused=false
+		update_battle_hint()
 	if screen=="dialogue" and event is InputEventKey and dialogue_stage.history!=null and event.keycode in [KEY_UP,KEY_DOWN,KEY_PAGEUP,KEY_PAGEDOWN,KEY_HOME,KEY_END]:
 		if event.pressed:dialogue_stage.history.navigate(event.keycode)
 		get_viewport().set_input_as_handled();return
-	if screen=="dialogue" and event is InputEventKey and event.keycode in [KEY_SPACE,KEY_ENTER,KEY_ESCAPE,KEY_H]:
+	var dialogue_button=event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_START]
+	if screen=="dialogue" and (dialogue_button or (event is InputEventKey and event.keycode in [KEY_SPACE,KEY_ENTER,KEY_ESCAPE,KEY_H])):
 		# Handle both edges before GUI buttons: their release must not advance twice.
 		get_viewport().set_input_as_handled()
-		if event.pressed and not event.echo:
+		if event.is_pressed() and not event.is_echo():
+			var skip=event.button_index==JOY_BUTTON_START if dialogue_button else event.keycode==KEY_ESCAPE
 			if dialogue_stage.history!=null:dialogue_stage.close_history()
-			elif event.keycode==KEY_H or (dialogue_stage.history_button.has_focus() and event.keycode!=KEY_ESCAPE):show_dialogue_history()
-			elif event.keycode==KEY_ESCAPE or dialogue_stage.skip_button.has_focus():finish_dialogue()
+			elif dialogue_button and event.button_index==JOY_BUTTON_B:return
+			elif (not dialogue_button and event.keycode==KEY_H) or (dialogue_stage.history_button.has_focus() and not skip):show_dialogue_history()
+			elif skip or dialogue_stage.skip_button.has_focus():finish_dialogue()
 			else:advance_dialogue()
 		return
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_MIDDLE and not event.pressed:map_navigation.dragging=false
@@ -3518,16 +3644,12 @@ func _input(event):
 		if not event.echo:reward_panel.request_continue();reward_skip=true
 		get_viewport().set_input_as_handled();return
 	if screen=="battle" and busy and event is InputEventKey and event.pressed and event.keycode==KEY_TAB:
-		if chapter_card_active:chapter_card_skip=true
-		elif phase_banner_active:phase_skip=true
-		else:
-			var playback=ui.get_node_or_null("CombatPlayback")
-			if playback!=null:playback.request_skip()
-			else:skip_combat=true
+		skip_battle_playback()
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event):
-	if screen=="campaign_editor" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	var back=event.is_action_pressed(&"ui_cancel")
+	if screen=="campaign_editor" and back:
 		var audition=campaign_editor.get_node_or_null("EditorScorePreview")
 		if audition!=null and audition.visible:audition.queue_free()
 		else:close_campaign_editor()
@@ -3538,42 +3660,42 @@ func _unhandled_input(event):
 			if not toggle.disabled:
 				toggle.button_pressed=not toggle.button_pressed;interface_audio.cue("select")
 		get_viewport().set_input_as_handled();return
-	if screen in ["options","save_transfer"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["options","save_transfer"] and back:
 		interface_audio.cue("back")
 		if screen=="options":close_options()
 		else:close_save_transfer()
 		get_viewport().set_input_as_handled();return
-	if screen=="music_room" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen=="music_room" and back:
 		interface_audio.cue("back");close_music_room();get_viewport().set_input_as_handled();return
-	if screen=="debug_encounters" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen=="debug_encounters" and back:
 		close_debug_encounters();get_viewport().set_input_as_handled();return
-	if screen=="debug_retry_deployment" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen=="debug_retry_deployment" and back:
 		show_debug_report();get_viewport().set_input_as_handled();return
-	if screen in ["debug_report","debug_experiments","debug_dialogue"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["debug_report","debug_experiments","debug_dialogue"] and back:
 		show_debug_tools(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["triage","field_assists","emergency_evacuation","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["triage","field_assists","emergency_evacuation","battalion_order","rally_order","rally_song","siege_bell","surrender","barrier","reserve_reports","field_pack","field_armory","staff_arts","tile_units"] and back:
 		show_battle();get_viewport().set_input_as_handled();return
-	if screen=="phase_losses" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen=="phase_losses" and back:
 		close_phase_losses();get_viewport().set_input_as_handled();return
-	if screen=="debug_tools" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen=="debug_tools" and back:
 		show_options(options_return);get_viewport().set_input_as_handled();return
-	if screen in ["withdrawal","smite"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["withdrawal","smite"] and back:
 		close_field_assist_forecast();get_viewport().set_input_as_handled();return
-	if screen in ["credits","campaign_rules"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["credits","campaign_rules"] and back:
 		interface_audio.cue("back");show_title();get_viewport().set_input_as_handled();return
-	if screen in ["model","arena_preview"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["model","arena_preview"] and back:
 		interface_audio.cue("back");close_model_view();get_viewport().set_input_as_handled();return
-	if screen=="editor_reveal_preview" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen=="editor_reveal_preview" and back:
 		interface_audio.cue("back");close_editor_reveal_preview();get_viewport().set_input_as_handled();return
-	if screen=="retreat_route" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen=="retreat_route" and back:
 		interface_audio.cue("back");close_retreat_route();get_viewport().set_input_as_handled();return
-	if screen=="rally_company" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen=="rally_company" and back:
 		interface_audio.cue("back");close_rally_company();get_viewport().set_input_as_handled();return
-	if screen=="rally_enemies" and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen=="rally_enemies" and back:
 		interface_audio.cue("back");close_rally_enemies();get_viewport().set_input_as_handled();return
-	if screen=="battle_route" and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_V]:
+	if screen=="battle_route" and (back or (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_V)):
 		interface_audio.cue("back");close_battle_route();get_viewport().set_input_as_handled();return
-	if screen in ["dossier","campaign_route","campaign_trials","formation","sparring","sparring_result"] and event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE:
+	if screen in ["dossier","campaign_route","campaign_trials","formation","sparring","sparring_result"] and back:
 		interface_audio.cue("back")
 		if screen=="campaign_trials" and game.completed:show_ending()
 		else:show_camp()
@@ -3584,9 +3706,7 @@ func _unhandled_input(event):
 		if screen=="battle" and not busy and not event.echo:
 			if event.keycode==KEY_ESCAPE:
 				if selected!=null:interface_audio.cue("back")
-				if not scout_targets.is_empty():cancel_scout_staff()
-				elif drop_mode:cancel_drop()
-				else:cancel_selection()
+				cancel_battle_input()
 			if event.keycode==KEY_SPACE:end_turn()
 			if event.keycode==KEY_R:toggle_danger()
 			if event.keycode==KEY_W and not event.echo:wait_action()
@@ -3601,9 +3721,7 @@ func _unhandled_input(event):
 			map_navigation.zoom(1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else -1,event.position);return
 		if event.button_index==MOUSE_BUTTON_MIDDLE:map_navigation.begin_drag(event.position);return
 		if event.button_index==MOUSE_BUTTON_RIGHT:
-			if not scout_targets.is_empty():cancel_scout_staff()
-			elif drop_mode:cancel_drop()
-			else:cancel_selection()
+			cancel_battle_input()
 			return
 		if event.button_index!=MOUSE_BUTTON_LEFT:return
 		if not scout_targets.is_empty() or drop_mode:
