@@ -18,6 +18,8 @@ Choose **Play this state** to open the battle’s war council with that event co
 
 On a **Storybook folio**, a crossing opened by an earlier chapter appears as a gilt ink road. Set **Crossing name** to write its name on the map and in its close-up arena. In **The Binder’s Folio**, painting the index crossing on the first page writes **Road of Names** across the narrow river in **The Last Margin**.
 
+For other linked events, select **Test outcome** and choose **Play with event completed** or **Play with event missed**. Each choice starts the destination chapter and keeps its own autosave. In **The Roads We Keep**, enable **Field ferries** and test the **Delivered pilots’ manifest** outcome from **The Lantern Quay**. Delivering it brings the boat to AD-22 and makes **Pilots’ landing** available in Positions.
+
 Under **Story → Battlefield consequences**, give an opening bridge a **Crossing name** to show it on each tile of the open span. A named crossing on a war table also appears once in the battlefield’s landmark **Index**, which jumps to the middle of the span.
 
 Use Recruit on visit in Story’s Tile events to offer a reserve or a recruit scheduled for a later chapter. A standing ally recruits them by finishing an action on the tile. They join the company for the next deployment. The site can also play dialogue and replenish field tonics. In battle, choose Next site or press J to cycle through available tile events in sight.

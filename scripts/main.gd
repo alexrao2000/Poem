@@ -887,6 +887,7 @@ func show_campaign_editor(return_to: String,view_state: Dictionary={}):
 	campaign_editor.recruit_preview_requested.connect(open_editor_recruit_preview)
 	campaign_editor.arena_preview_requested.connect(open_editor_arena_preview)
 	campaign_editor.crossing_preview_requested.connect(open_editor_crossing_preview)
+	campaign_editor.linked_playtest_requested.connect(open_editor_linked_playtest)
 	campaign_editor.reveal_preview_requested.connect(open_editor_reveal_preview)
 	campaign_editor.dialogue_preview_requested.connect(open_editor_dialogue_preview)
 	campaign_editor.draft_selection_changed.connect(func(key,index):
@@ -985,18 +986,28 @@ func show_editor_arena_preview(preview_game,tile: Vector2i,neighbor: Vector2i,vi
 		toggle.tooltip_text="Compare the two outcomes of this earlier event."
 		controls.add_child(toggle);toggle.toggled.connect(draw_arena)
 		button_in(controls,"Play this state",func():
-			test_editor_crossing(preview_game.chapter,condition.token,toggle.button_pressed,view_state)).name="EditorPlayCrossingState"
+			test_editor_outcome(preview_game.chapter,condition.token,toggle.button_pressed,view_state,"crossing")).name="EditorPlayCrossingState"
 	draw_arena.call(condition.get("seen",false))
 	var back=button_in(controls,"Return to editor [Esc]",close_model_view)
 	back.name="EditorArenaReturn"
 	back.grab_focus()
 
-func test_editor_crossing(chapter_index: int,token: String,completed: bool,view_state: Dictionary):
+func open_editor_linked_playtest(chapter_index: int,outcome_index: int,completed: bool):
+	if screen!="campaign_editor":return
+	var outcomes=campaign_draft.data.chapters[chapter_index].get("outcomes",[])
+	if outcome_index<0 or outcome_index>=outcomes.size():return
+	var beat=outcomes[outcome_index]
+	var source=campaign_draft.index_for(beat.chapter)
+	if source<0 or source>=chapter_index:return
+	var token=CampaignDraftModel.Outcomes.token(source,beat.event)
+	test_editor_outcome(chapter_index,token,completed,editor_preview_state("Story","EditorStoryLinks"),"outcome")
+
+func test_editor_outcome(chapter_index: int,token: String,completed: bool,view_state: Dictionary,kind: String):
 	var issue=campaign_draft.playtest_readiness(chapter_index)[1]
 	if not issue.is_empty():show_notice(issue);return
 	preview_return=Callable()
 	start_campaign_preview(campaign_draft.compile(),chapter_index,false,"chapter",campaign_playtest_setup,
-		{"token":token,"completed":completed,"editor_view":view_state})
+		{"token":token,"completed":completed,"editor_view":view_state,"kind":kind})
 
 func open_editor_reveal_preview():
 	if screen!="campaign_editor" or campaign_editor.level().presentation!="valley_table":return
@@ -1535,7 +1546,7 @@ func start_campaign_preview(compiled: Dictionary,start: int,resume: bool,return_
 		prefix="battle-test-%d-"%start
 		var signature: String=compiled.content.authoring_signature
 		if not opening_event.is_empty():
-			prefix="crossing-test-%d-"%start
+			prefix="%s-test-%d-"%[opening_event.kind,start]
 			signature="%s|%s|%s"%[signature,opening_event.token,opening_event.completed]
 		compiled.content.authoring_signature=(prefix+signature).sha256_text()
 		compiled.content.section_starts=[0,start] if start>0 else [0]

@@ -6,6 +6,7 @@ signal score_preview_requested(theme_id: String)
 signal recruit_preview_requested(recruit: Dictionary)
 signal arena_preview_requested(chapter_index: int, tile: Vector2i, from_route: bool)
 signal crossing_preview_requested(chapter_index: int, outcome_index: int)
+signal linked_playtest_requested(chapter_index: int, outcome_index: int, completed: bool)
 signal reveal_preview_requested
 signal dialogue_preview_requested(lines: Array, kind: String, button: Button, losses: Array, revisit: int)
 const Draft=preload("res://scripts/campaign_draft.gd")
@@ -1490,6 +1491,33 @@ func story_link_group(panel: VBoxContainer,dialog: AcceptDialog,links: Array,inc
    action(controls,"Preview crossing",func():
     dialog.hide();dialog.queue_free()
     crossing_preview_requested.emit.call_deferred(link.target,link.slot)).name="EditorPreviewLinkedCrossing_%d_%d"%[link.target,link.slot]
+  elif link.source>=0:
+   action(controls,"Test outcome",func():show_linked_playtest(dialog,link)).name="EditorTestLinkedOutcome_%d_%d"%[link.target,link.slot]
+
+func show_linked_playtest(links: AcceptDialog,link: Dictionary):
+ links.hide()
+ var dialog=AcceptDialog.new()
+ dialog.name="EditorLinkedPlaytest";dialog.title="Test a linked outcome"
+ dialog.ok_button_text="Back to linked chapters"
+ add_child(dialog)
+ var layout=VBoxContainer.new();layout.add_theme_constant_override("separation",8);dialog.add_child(layout)
+ var level_record=draft.data.chapters[link.target].level
+ heading(layout,"%02d · %s"%[link.target+1,level_record.title],22)
+ heading(layout,"%s · %s"%[draft.data.chapters[link.source].level.title,link.name],17)
+ var matching: Button
+ for completed in [link.seen,not link.seen]:
+  var title="Play with event completed" if completed else "Play with event missed"
+  var button=action(layout,title,func():
+   dialog.hide();dialog.queue_free();links.queue_free()
+   linked_playtest_requested.emit.call_deferred(link.target,link.slot,completed))
+  button.name="EditorPlayLinkedCompleted" if completed else "EditorPlayLinkedMissed"
+  if completed==link.seen:matching=button
+ var back=func():
+  dialog.hide();dialog.queue_free()
+  links.popup()
+ dialog.confirmed.connect(back);dialog.canceled.connect(back)
+ popup_editor_dialog(dialog,Vector2i(460,230))
+ matching.grab_focus()
 
 func jump_to_story_link(dialog: AcceptDialog,index: int,target_name: String,event: String=""):
  dialog.hide();dialog.queue_free()
