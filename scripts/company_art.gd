@@ -60,6 +60,7 @@ var passing_cut=false
 var sword_preparation=Cut.Preparation.STANDARD
 var staff_motion_id=""
 var ranger_recovery=false
+var ari_draw=false
 var equipped_staff_clip=""
 var sable_motion=false
 var tem_motion=false
@@ -227,6 +228,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  if passing_cut and id=="yuna" and unit.get("job","")=="Duelist":sword_preparation=Cut.Preparation.CROSS_STEP
  if passing_cut and id=="rhea" and unit.get("job","")=="Vanguard":sword_preparation=Cut.Preparation.HIGH_GUARD
  ranger_recovery=id=="sera" and unit.get("weapon","")=="bow"
+ ari_draw=id=="ari" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
  if unit.get("weapon","")=="staff" and StaffMotion.GESTURES.has(id):
   staff_motion_id=id
   equipped_staff_clip=StaffMotion.EQUIPPED_CASTS.get(unit.get("item",""),"")
@@ -274,6 +276,7 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
   poses.windup.duration=.44
   poses.critical_windup.duration=.52
  if ranger_recovery:return FighterRecovery.install(player,rig,"sera",poses)
+ if ari_draw:return rig.get_node("WeaponHand/Bow").install_ari_draw(player,poses)
  return FighterRecovery.install(player,rig,staff_motion_id,poses) if not staff_motion_id.is_empty() else ""
 
 static func fall_curve_key(id: String,promotion: String,dismounted=false) -> String:

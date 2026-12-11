@@ -8,6 +8,7 @@ const ARROW_TAIL=Vector3(0,0,Projectile.ARROW_LENGTH*.5)
 const PICK_UP=.26
 const CLEAR_QUIVER=.51
 const SEAT_ARROW=.82
+const ARI_DRAW="AriLowBowDraw"
 
 var equipped=""
 var finger_pad=Vector3(.015,.075,0)
@@ -150,6 +151,31 @@ func configure_animations(player: AnimationPlayer) -> String:
  return ""
 func additional_poses() -> Dictionary:
  return {"victory_flourish":{"clip":"BowFinish","from":0.0,"to":.2},"critical_windup":{"clip":"BowDraw","from":0.0,"to":1.0},"critical_strike":{"clip":"BowRelease","from":0.0,"to":1.0}}
+
+func install_ari_draw(player: AnimationPlayer,poses: Dictionary) -> String:
+ if not player.has_animation("BowDraw"):return "Ari’s bow preparation needs the ordinary draw."
+ var draw_clip=player.get_animation("BowDraw").duplicate(true)
+ var tracks={}
+ for name_value in ["lift","draw","hand_draw","cant"]:
+  var path=NodePath("Armature/Skeleton3D/WeaponHand/Bow:"+name_value)
+  var track=draw_clip.find_track(path,Animation.TYPE_VALUE)
+  if track<0:
+   track=draw_clip.add_track(Animation.TYPE_VALUE)
+   draw_clip.track_set_path(track,path)
+  for index in range(draw_clip.track_get_key_count(track)-1,-1,-1):draw_clip.track_remove_key(track,index)
+  tracks[name_value]=track
+ for frame in range(61):
+  var t=float(frame)/60.0
+  var raised=smoothstep(.02,.73,t)
+  var pulled=smoothstep(.32,.97,t)
+  var tilt=-.36*smoothstep(.025,.24,t)*(1.0-smoothstep(.32,.83,t))
+  draw_clip.track_insert_key(tracks.lift,t,raised)
+  draw_clip.track_insert_key(tracks.draw,t,pulled)
+  draw_clip.track_insert_key(tracks.hand_draw,t,pulled)
+  draw_clip.track_insert_key(tracks.cant,t,tilt)
+ if player.get_animation_library("").add_animation(ARI_DRAW,draw_clip)!=OK:return "Could not install Ari’s bow preparation."
+ poses.windup={"clip":ARI_DRAW,"from":0.0,"to":1.0,"duration":.46}
+ return ""
 
 func animation_pose(key: String) -> String:return "critical_strike" if key=="strike" and critical_prepared else key
 
