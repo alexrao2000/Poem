@@ -99,6 +99,7 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   var hair=range(head.get_surface_count()).map(func(slot):return head.surface_get_material(slot).resource_name.get_slice(".",0))
   assert(("BrassShadow" in fabric)==base and "Ribbon" in hair and layer.identity.cloak.anchor.visible)
   if base:assert("Linen" in fabric and "Steel" in fabric and not layer.identity.mantle.anchor.visible)
+  check_cassian_guard(actor,rig)
  if id=="nell":
   var base=unit.get("promotion","").is_empty()
   var costume=rig.get_node("CompanyCostume")
@@ -406,6 +407,30 @@ func inspect(app,unit: Dictionary,id: String,verify_poses: bool):
   actor.pose("idle",.2);layer._process(.2)
   assert(layer.face.get_shader_parameter("battle_focus")==0.0)
  actor.queue_free();await process_frame
+
+func check_cassian_guard(actor,rig: Skeleton3D):
+ assert(actor.poses.windup.clip==Cut.CLIP and is_equal_approx(actor.poses.windup.duration,.46))
+ assert(actor.poses.critical_windup.clip=="SwordCriticalAttack")
+ var library=actor.player.get_animation_library("")
+ var close_guard=library.get_animation(Cut.CLIP)
+ var comparison="PassingCutWithoutCloseGuard"
+ assert(Cut.configure(actor.player,rig).is_empty())
+ library.rename_animation(Cut.CLIP,comparison)
+ library.add_animation(Cut.CLIP,close_guard)
+ var bones=["pelvis","hand_r","ball_l","ball_r"].map(func(joint):return rig.find_bone(joint))
+ for time in [0.0,.14,.245,.34,.40,Cut.CONTACT,Cut.FINISH]:
+  actor.player.play(comparison,0);actor.player.seek(time,true,true);actor.player.pause();actor.refresh_skeleton()
+  var standard=bones.map(func(bone):return rig.get_bone_global_pose(bone))
+  actor.player.play(Cut.CLIP,0);actor.player.seek(time,true,true);actor.player.pause();actor.refresh_skeleton()
+  if time==.245:
+   var hip=rig.get_bone_global_pose(bones[0]);var sword=rig.get_bone_global_pose(bones[1])
+   assert(hip.origin.y<standard[0].origin.y-.05 and hip.origin.z<standard[0].origin.z-.06)
+   assert(sword.origin.x>standard[1].origin.x+.12 and sword.basis.get_rotation_quaternion().angle_to(standard[1].basis.get_rotation_quaternion())>.55)
+  for index in [2,3]:
+   assert(rig.get_bone_global_pose(bones[index]).origin.distance_to(standard[index].origin)<.001,"The guard keeps both contacts with the passing step")
+  if time in [0.0,Cut.CONTACT,Cut.FINISH]:
+   assert(range(bones.size()).all(func(index):return rig.get_bone_global_pose(bones[index]).is_equal_approx(standard[index])))
+ library.remove_animation(comparison)
 
 func check_motion(actor,layer,id: String):
  var motion=layer.motion

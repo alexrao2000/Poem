@@ -10,7 +10,7 @@ const ROT=Animation.TYPE_ROTATION_3D
 const POS=Animation.TYPE_POSITION_3D
 const SCL=Animation.TYPE_SCALE_3D
 const Pose=preload("res://scripts/skeletal_pose.gd")
-enum Preparation { STANDARD, CROSS_STEP, HIGH_GUARD }
+enum Preparation { STANDARD, CROSS_STEP, HIGH_GUARD, CLOSE_GUARD }
 
 # Time, source sample, hip height, hip travel, chest turn and forward tilt.
 const KEYS=[
@@ -41,6 +41,7 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,preparation: Prepa
  if not player.has_animation("Sword_Attack"):return "The passing cut needs the source armature’s sword clip."
  var cross_step=preparation==Preparation.CROSS_STEP
  var high_guard=preparation==Preparation.HIGH_GUARD
+ var close_guard=preparation==Preparation.CLOSE_GUARD
  var source=player.get_animation("Sword_Attack")
  var poses_before=[]
  for bone in rig.get_bone_count():poses_before.append(rig.get_bone_pose(bone))
@@ -94,23 +95,30 @@ static func configure(player: AnimationPlayer,rig: Skeleton3D,preparation: Prepa
    shift+=Vector3(-.065*cross+.043*reset_cross,-.027*cross,-.027*cross)
    var guard=smoothstep(.024,.175,time)*(1.0-smoothstep(.284,.470,time)) if high_guard else 0.0
    shift+=Vector3(.035,-.037,.042)*guard
+   # Cassian sits back with both feet planted, then drives through the same cut.
+   var brace=smoothstep(.048,.215,time)*(1.0-smoothstep(.295,.456,time)) if close_guard else 0.0
+   shift+=Vector3(-.026,-.056,-.071)*brace
    rig.set_bone_pose_position(pelvis,rig.get_bone_pose_position(pelvis)+pelvis_parent*shift)
-   Pose.turn(rig,chest,Basis(Quaternion(Vector3.UP,values[3]-.38*cross+.13*reset_cross+.25*guard)*Quaternion(Vector3.RIGHT,values[4]-.15*cross+.10*guard)))
+   var chest_turn=values[3]-.38*cross+.13*reset_cross+.25*guard-.20*brace
+   var chest_tilt=values[4]-.15*cross+.10*guard-.07*brace
+   Pose.turn(rig,chest,Basis(Quaternion(Vector3.UP,chest_turn)*Quaternion(Vector3.RIGHT,chest_tilt)))
    var balance=smoothstep(.07,.29,time)*(1.0-smoothstep(.385,.46,time))
    if balance>0.0:
     var hand=Pose.global_pose(rig,free_arm[2])
     var shoulder=Pose.global_pose(rig,free_arm[0])
     var wrist=shoulder.origin+Vector3(.18+.16*cross-.14*guard,-.19+.14*cross+.052*guard,.13-.23*cross-.046*guard)
+    wrist+=Vector3(-.10,.066,-.13)*brace
     Pose.place_chain(rig,free_arm,hand.origin.lerp(wrist,balance),Vector3(.8,-.8,-.30))
     Pose.align(rig,free_arm[2],hand.basis)
-   if cross>0.0 or guard>0.0:
+   if cross>0.0 or guard>0.0 or brace>0.0:
     var shoulder=Pose.global_pose(rig,blade_arm[0]).origin
     var elbow=Pose.global_pose(rig,blade_arm[1]).origin
     var hand=Pose.global_pose(rig,blade_arm[2])
     # Yuna lowers the blade outboard. Rhea closes the guard across her breastplate.
-    var wrist=hand.origin+Vector3(-.055,-.089,-.079)*cross+Vector3(.114,.104,.094)*guard
+    var wrist=hand.origin+Vector3(-.055,-.089,-.079)*cross+Vector3(.114,.104,.094)*guard+Vector3(.044,.109,.035)*brace
     Pose.place_chain(rig,blade_arm,wrist,elbow-shoulder)
-    Pose.align(rig,blade_arm[2],Basis(Quaternion(Vector3.FORWARD,-.46*cross+.53*guard))*hand.basis)
+    var blade_roll=-.46*cross+.53*guard-.38*brace
+    Pose.align(rig,blade_arm[2],Basis(Quaternion(Vector3.UP,-.30*brace)*Quaternion(Vector3.FORWARD,blade_roll))*hand.basis)
    var step=smoothstep(.356,.472,time)
    var return_step=smoothstep(.735,.88,time)
    var stance: Transform3D=planted[0][0]
