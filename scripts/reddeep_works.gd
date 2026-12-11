@@ -14,6 +14,24 @@ var shed_batches: Array[Dictionary] = []
 static func ash(scenery) -> StandardMaterial3D:
  return scenery.material(Color("574841"))
 
+static func washhouse_gate(scenery,parent: Node3D,at: Vector3,opened: bool) -> Node3D:
+ var gate=Node3D.new();gate.name="WashhouseShutter"
+ gate.position=at;gate.rotation.y=PI*.5
+ parent.add_child(gate)
+ var masonry=scenery.detail_material(3)
+ for x in [-.45,.45]:
+  scenery.block(gate,Vector3(x,.59,0),Vector3(.17,1.18,.39),masonry)
+  scenery.block(gate,Vector3(x,1.09,.09),Vector3(.072,2.16,.26),DARK_IRON)
+ scenery.block(gate,Vector3(0,2.12,0),Vector3(1.04,.14,.30),DARK_IRON)
+ scenery.block(gate,Vector3(0,1.20,-.13),Vector3(1.08,.15,.20),masonry)
+ var shutter=Node3D.new();shutter.name="SlattedScreen";gate.add_child(shutter)
+ shutter.position.y=1.0 if opened else .055
+ for x in [-.35,-.21,-.07,.07,.21,.35]:
+  scenery.block(shutter,Vector3(x,.51,0),Vector3(.108,1.02,.12),DARK_IRON)
+ for y in [.16,.68,.93]:
+  scenery.block(shutter,Vector3(0,y,.01),Vector3(.87,.069,.14),Color("9c6750"))
+ return gate
+
 func fringe(scenery, parent: Node3D, board: Vector2i):
  for site in [Vector3(-1.7,.73,1.3),Vector3(-1.22,.44,2.0),Vector3(-1.5,.54,7.5),
    Vector3(2.55,.49,board.y+.3),Vector3(3.26,.37,board.y+.58),Vector3(board.x*.618,.60,board.y+1.16),

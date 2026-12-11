@@ -468,6 +468,10 @@ func landscape(parent,game):
  var starfall_log=StarfallTerrain.log_point(game.info())
  var starfall_grille=StarfallTerrain.garden_site(game.info(),"east_grille")
  var grille_cell=game.Winch.point(starfall_grille.opens_tile) if starfall_grille.has("opens_tile") else StarfallTerrain.NO_SITE
+ var washhouse_cell=Vector2i(-1,-1)
+ if theme=="furnace" and game.info().get("place","")=="Reddeep":
+  for site in game.info().get("site_scenes",[]):
+   if site.id=="washhouse_shutter" and site.has("opens_tile"):washhouse_cell=game.Winch.point(site.opens_tile)
  var breakwater_site=HarborBreakwater.map_site(board)
  var lowwater=theme=="village" and field_setting=="lowwater_camp"
  var water_theme="lowwater" if lowwater else UnlockedMill.SETTING if not mill.is_empty() else theme
@@ -487,8 +491,9 @@ func landscape(parent,game):
  if theme=="observatory" and field_setting!="print_room":
   StarfallTerrain.build_map(self,parent,Vector3(center.x,-.15,center.y),board)
  else:
-  if theme=="furnace" and field_setting!="grain_yard":outer_paint=ReddeepWorks.ash(self)
-  ground(parent,Vector3(center.x,-.15,center.y),Vector2.ONE*extent,0,outer_paint)
+  if theme=="furnace" and field_setting!="grain_yard":
+   ground(parent,Vector3(center.x,-.15,center.y),Vector2.ONE*extent,0,ReddeepWorks.ash(self)).name="ReddeepApron"
+  else:ground(parent,Vector3(center.x,-.15,center.y),Vector2.ONE*extent,0,outer_paint)
  var building_cells={}
  for item in game.info().get("landmarks",[]):
   if item.has("footprint"):
@@ -537,6 +542,7 @@ func landscape(parent,game):
     var near_side=Vector3(sin(passage.yaw),0,cos(passage.yaw))
     CharterSteps.petition_bench(self,parent,p+near_side*.38+Vector3(near_side.z,0,-near_side.x)*.52,.37,passage.opened).name="CouncilGateBench_"+passage.id
    elif point==grille_cell:StarfallTerrain.grille(self,parent,p,t!="#")
+   elif point==washhouse_cell:ReddeepWorks.washhouse_gate(self,parent,p,t!="#")
    elif point==measures_wicket:MeasuresCourt.clerks_wicket(self,parent,p,t!="#")
    elif engineered_gates.has(point):
     var gate=game.Winch.gate(self,parent,p,t=="~")

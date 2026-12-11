@@ -1247,7 +1247,7 @@ func verify_reddeep_furnaces():
 
 func verify_reddeep_service_sheds(field: Node3D, arena: Node3D, fallback: Node3D, size: Vector2i):
  var board=Rect2(Vector2(-.5,-.5),Vector2(size))
- var apron=field.get_child(0) as MeshInstance3D
+ var apron=field.get_node("ReddeepApron") as MeshInstance3D
  assert(apron.material_override is StandardMaterial3D and apron.position.y<0)
  for part in field.find_children("ReddeepCoping*","MeshInstance3D",false,false)+field.find_children("ReddeepSlagPile*","MeshInstance3D",false,false):
   var bbox=part.transform*part.mesh.get_aabb()

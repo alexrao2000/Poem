@@ -1255,7 +1255,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("f7722787eec5ad40605e2c5e63247b029376fbee343560d54dad6396f617d4d8")
 		roads_between_template.content.previous_enemy_items={16:{"enemy_3":["beacon_staff"]}}
 		var reddeep_index=draft.index_for("chapter_10")
-		roads_between_template.content.battle_revisions["651615ff5c80553f7cff824baf448322eb64237c50c6b6be1fa4e064b8c84f77"]=Rules.reddeep_before_steam(roads_between_template.content.chapters[reddeep_index],reddeep_index)
+		Rules.register_reddeep_yard_revisions(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[reddeep_index],reddeep_index)
 		roads_between_template.content.prior_charter_signatures.push_front("bedadf70b02c47965765e0e5ae0cdba388d56b5cb8d7a9df68cc8c0513214bbb")
 		roads_between_template.content.prior_charter_signatures.push_front("560eabf29a791d9d1d725131337b7a4d2aa28a0e68d0c3ddbc7cc3a7ed1ad097")
 		roads_between_template.content.prior_charter_signatures.push_front("3ca6c092933743159acc3cef3642bdd44afd31d0fffe2a0c6d964270b74a76d9")
@@ -1323,6 +1323,7 @@ func roads_between_campaign() -> Dictionary:
 		roads_between_template.content.prior_charter_signatures.push_front("d6373e53990b6e428917e69b06dfab4e4f85f4e19c508250696de59ad05276c2")
 		roads_between_template.content.prior_charter_signatures.push_front("9e8cf6384a89f19326e12e142de855c28d12eecf7c6bfe6e9af565dba474a118")
 		roads_between_template.content.prior_charter_signatures.push_front("a60bd9c4176de35ad4284c82e88a512e3da15136f8ba24fb2688f63eca62458b")
+		roads_between_template.content.prior_charter_signatures.push_front("c5e4e3f2ca6a53c679b540e86e3cbba3217e5d4d88881dcf8939e220264b8f09")
 		var kingsroad_index=draft.index_for("chapter_05")
 		Rules.register_kingsroad_wagon_barn_revision(roads_between_template.content.battle_revisions,roads_between_template.content.chapters[kingsroad_index],kingsroad_index)
 		var beacon_index=draft.index_for("beacon")

@@ -155,6 +155,7 @@ const SETUPS=[
  {"id":"starfall_apprentice_stair","title":"Two empty beds at Starfall","chapter":8,"permadeath":false,"action_saves":true,"death_door":true,"flags":["field_talks","tactical_rewind"],"rules":"Galen and Noor stand together in the court, within reach of a wounded Astrologer Sen.","steps":"Select Galen and choose Talk to Noor. Then attack Sen two tiles north with Noor. After victory, open Positions at Reddeep and choose Apprentices’ stair to send the last two slots to the catwalk."},
  {"id":"starfall_east_grille","title":"The nights the mirror stayed warm","chapter":8,"permadeath":false,"action_saves":true,"death_door":true,"flags":["engineering","hard_campaign"],"rules":"The Far gauge led Noor to the east galleries. Galen is one tile west of the grille control. The outer relief enters from the gardens this phase.","steps":"Have Galen wait at the control. Send Noor through the raised grille to read the log or challenge the terrace archer. End the phase to see the gardens' relief march in."},
  {"id":"reddeep_quench","title":"The last shift at Reddeep","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers have started down the service road. The Shift bailiff reaches them this enemy phase.","steps":"Have Bram wait beside the workers on the quench walk. Follow them to the lower refuge. Replay and end the phase before moving Bram to see the detention."},
+ {"id":"reddeep_washhouse","title":"Take the workers to the washhouse","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","engineering","tactical_rewind"],"rules":"The vent crew is beside the ash lane. The washhouse shutter is down, so the only way east runs through the north yard.","steps":"Move Hale one tile south and secure the shutter chain. Select Lyra and guide the vent crew to the washhouse. Keep an ally nearby to cover the six-tile crossing. Use Phase recall to try the western shelter from the same position."},
  {"id":"reddeep_steam","title":"Before the quench bell","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","steam_vents","tactical_rewind","reserve_pause"],"rules":"The catwalk vents burst after this enemy phase. The Shift bailiff assembles on the service road. Hale is guarding the workers’ route.","steps":"Move Lyra one tile east and wait at the quench relief valve. Or replay and end the phase to see which fighters take the burst. Keep someone near the quench workers while the Shift bailiff is around."},
  {"id":"reddeep_vent_crew","title":"The second whistle","chapter":9,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians","hard_campaign"],"rules":"The crew laid the boards on Hale’s signal. The Slag-yard patrol comes in this enemy phase unless someone muffles the clapper. The quench workers are still moving to a separate refuge.","steps":"Have Bram ride across the boards and Lyra muffle the clapper. Sera can reach the Intake watch with a three-tile shot. Cover the crews as they move to shelter."},
  {"id":"crown_service_moat","title":"The bridge the workers built","chapter":10,"permadeath":false,"action_saves":true,"death_door":true,"flags":["civilians"],"rules":"The quench workers reached shelter at Reddeep and laid planks across the palace moat. Sera is on the garden bank, within reach of the new crossing.","steps":"Send Sera across to the service court. Inspect the Moat watch’s Longbow before committing to the fight."},
@@ -646,16 +647,22 @@ static func start(game,id: String,seed_value: int) -> bool:
    if level.map.size()!=22 or level.map[0].length()!=30:return false
    if not sites.any(func(site):return site.id=="east_grille" and Vector2i(site.position[0],site.position[1])==Vector2i(22,6) and site.has("opens_tile") and Vector2i(site.opens_tile[0],site.opens_tile[1])==Vector2i(22,4)):return false
    if not sites.any(func(site):return site.id=="mirror_log" and Vector2i(site.position[0],site.position[1])==Vector2i(23,3)):return false
- if id in ["reddeep_quench","reddeep_vent_crew","reddeep_steam"]:
+ if id in ["reddeep_quench","reddeep_vent_crew","reddeep_steam","reddeep_washhouse"]:
   var level=game.authored_chapters[setup.chapter] if id=="reddeep_steam" else game.content.chapters[setup.chapter]
   if level.place!="Reddeep" or level.deployment<4:return false
   if not level.get("site_scenes",[]).any(func(site):return site.id=="quench_workers" and site.has("escort")):return false
   if not ["lyra","bram","hale","sera"].all(func(recruit):return game.recruit_templates.get(recruit,{}).get("join",99)<=setup.chapter):return false
   if id=="reddeep_steam" and (game.Flood.stop_position(level)!=Vector2i(17,11) or not game.Flood.is_steam(level) or not level.has("opening_hazard")):return false
   if id=="reddeep_vent_crew":
-   if level.map.size()!=22 or level.map[0].length()!=30:return false
+   if level.map.size()!=22 or level.map[0].length() not in [30,36]:return false
    if not level.get("site_scenes",[]).any(func(site):return site.id=="intake_clapper" and site.get("stop_reserve")=="Slag-yard patrol"):return false
    if not level.get("promised_bridges",[]).any(func(bridge):return bridge.token==game.Outcomes.token(setup.chapter-1,"mirror_log")):return false
+  if id=="reddeep_washhouse":
+   if level.map.size()!=22 or level.map[0].length()!=36:return false
+   if not level.get("site_scenes",[]).any(func(site):return site.id=="washhouse_shutter" and site.has("opens_tile") and game.Winch.point(site.opens_tile)==Vector2i(29,16)):return false
+   if not level.get("site_scenes",[]).any(func(site):
+    var refuge=site.get("escort",{}).get("refuge",{})
+    return site.id=="vent_crew" and refuge.has("position") and game.Civilians.point(refuge.position)==Vector2i(33,16)):return false
  if id in ["crown_service_moat","crown_night_larder","crown_reflector"]:
   var level=game.content.chapters[setup.chapter]
   if level.place!="Crown Approach" or level.deployment<4:return false
@@ -1341,7 +1348,7 @@ static func start(game,id: String,seed_value: int) -> bool:
   game.deployed=["lyra","oren","sera","ivo","noor","galen"]
   if not game.set_formation_order(game.deployed):return false
  if id=="starfall_east_grille":game.story_seen.append(game.Outcomes.token(setup.chapter-1,"inspection_mark"))
- if id in ["reddeep_quench","reddeep_vent_crew","reddeep_steam"]:game.deployed=["lyra","bram","hale","sera"]
+ if id in ["reddeep_quench","reddeep_vent_crew","reddeep_steam","reddeep_washhouse"]:game.deployed=["lyra","bram","hale","sera"]
  if id=="reddeep_vent_crew":
   game.story_seen.append(game.Outcomes.token(setup.chapter-1,"mirror_log"))
   for member in game.roster:
@@ -2152,6 +2159,14 @@ static func start(game,id: String,seed_value: int) -> bool:
   for member in game.living("player"):
    var tile=placements[member.id];member.x=tile.x;member.y=tile.y
   for enemy in game.living("enemy"):enemy.ai="guard"
+ elif id=="reddeep_washhouse":
+  var placements={"lyra":Vector2i(28,16),"bram":Vector2i(28,15),"hale":Vector2i(28,13),"sera":Vector2i(26,11)}
+  game.turn=3
+  for member in game.living("player"):
+   var tile=placements[member.id]
+   if game.at(tile)!=null or game.terrain_profile(tile).move<=0:return false
+   game.FieldAssists.place(game,member,tile)
+  game.rewind.begin_phase(game)
  elif id=="crown_service_moat":
   var placements={"lyra":Vector2i(6,11),"sera":Vector2i(7,12),"elian":Vector2i(6,12),"rhea":Vector2i(6,13)}
   for unit in game.living("player"):

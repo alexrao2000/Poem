@@ -3,6 +3,7 @@ extends SceneTree
 const Rules=preload("res://scripts/rules.gd")
 const Draft=preload("res://scripts/campaign_draft.gd")
 const Debug=preload("res://scripts/debug_experiments.gd")
+const Scenery=preload("res://scripts/scenery.gd")
 
 func _initialize():call_deferred("run")
 
@@ -11,7 +12,7 @@ func run():
  assert(draft.playtest_problem().is_empty(),draft.playtest_problem())
  var edition=draft.compile()
  var game=Rules.new(edition.content);game.chapter=9;game.start_battle()
- assert(game.board_size()==Vector2i(30,22) and game.info().objective=="rout")
+ assert(game.board_size()==Vector2i(36,22) and game.info().objective=="rout")
  for x in [12,13]:
   assert(game.terrain(Vector2i(x,10))=="~" and game.terrain(Vector2i(x,11))=="=" and game.terrain(Vector2i(x,12))=="~")
  assert(game.Civilians.active(game).is_empty())
@@ -57,9 +58,53 @@ func run():
  assert(game.Outcomes.lines(edition.story,10,"opening",game.story_seen).all(func(line):return "lay the service planks" not in line.text))
  assert(copy.import_code(game.export_code("battle"))=="battle" and game.Civilians.taken(9,site.id) in copy.story_seen)
  verify_vent_crew(edition)
+ await verify_east_yard(edition)
  verify_pressure_schedule(edition)
  print("PASS: expanded Reddeep with the original quench escort, Starfall’s vent crew crossing, two refuge routes, patrol recall and portable outcomes")
  quit()
+
+func verify_east_yard(edition):
+ var game=Rules.new(edition.content)
+ assert(Debug.start(game,"reddeep_washhouse",472019))
+ var crew=game.Civilians.active(game).filter(func(site):return site.id=="vent_crew")[0]
+ var chain=Vector2i(28,14);var gate=Vector2i(29,16);var shelter=Vector2i(33,16)
+ var closed=game.save_data("battle")
+ var scenery=Scenery.new();scenery.batching_enabled=false
+ var field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+ assert(field.get_node("WashhouseShutter/SlattedScreen").position.y<.1)
+ field.free()
+ game.trials.flags.engineering=false
+ assert(game.site_events_at(chain).is_empty() and game.terrain(gate)=="#")
+ game.trials.flags.engineering=true
+ var shutter=game.site_events_at(chain)[0]
+ var hale=game.at(Vector2i(28,13));var lyra=game.at(Vector2i(28,16))
+ var walker={"team":"player","job":"Civilian"}
+ var distance=game.Civilians.Tactics.new()
+ var origin=game.Civilians.position(game,crew)
+ assert(distance.distance_field(game,walker,[shelter])[origin]==20)
+ assert(game.move_unit(hale,chain) and game.wait_unit(hale))
+ assert(game.Winch.point(game.complete_site_scene(shutter).opened)==gate and game.terrain(gate)=="p")
+ assert(distance.distance_field(game,walker,[shelter])[origin]==6)
+ field=Node3D.new();root.add_child(field);scenery.landscape(field,game)
+ assert(field.get_node("WashhouseShutter/SlattedScreen").position.y>=1.0)
+ field.queue_free();await process_frame
+ assert(game.Civilians.guide(game,lyra,crew) and game.Civilians.destination(game,crew)==shelter)
+ var copy=Rules.new(edition.content)
+ assert(copy.import_code(game.export_code("battle"))=="battle" and copy.terrain(gate)=="p")
+ assert(copy.rewind.use(copy) and copy.terrain(gate)=="#" and copy.Civilians.destination(copy,crew)==Vector2i(22,16))
+ assert(copy.restore_save(closed)=="battle" and copy.board_size()==Vector2i(36,22))
+ for x in range(28,34):
+  game.begin_enemy_phase()
+  var step=game.next_player_turn().filter(func(report):return report.id=="vent_crew")[0]
+  assert(step.to==Vector2i(x,16) and step.status==("safe" if x==33 else "moving"))
+ assert(game.Civilians.sheltered_elsewhere(9,crew.id) in game.story_seen and game.site_scene_token(crew) not in game.story_seen)
+ for foe in game.living("enemy"):foe.hp=0
+ assert(game.result()=="victory" and game.finish_chapter() and game.chapter==10)
+ var approach=game.forward_approaches(game.info(),game.story_seen)[0]
+ assert(approach.name=="Coal cart lane")
+ game.forward_deployment=true;game.forward_approach_token=approach.token
+ assert(game.deployment_tiles().slice(4).map(game.Winch.point)==[Vector2i(23,13),Vector2i(23,14)])
+ print("PASS: the east yard preserves the western walk, keeps the shutter raised after opening, advances the vent crew six tiles, recalls both orders and unlocks the coal cart lane")
 
 func verify_vent_crew(edition):
  var game=Rules.new(edition.content)

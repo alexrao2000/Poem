@@ -1082,6 +1082,9 @@
         {"at": "closing", "event": "vent_crew", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the refuge, the vent crew checks the chalk list against the faces still by the door. The youngest takes her scarf back into the hall for the man who is missing."}
         ]},
+        {"at": "closing", "event": "@refuge_vent_crew", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "At the washhouse, the crew puts the wet shirts on top of the coal sacks. When the palace guard counts the load, two company soldiers will be crouched behind it."}
+        ]},
         {"at": "closing", "event": "@detained_vent_crew", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The foreman shuts the refuge door at the second whistle. The vent crew’s chalk tally stays above the latch."}
         ]},
@@ -1165,6 +1168,9 @@
       "outcomes": [
         {"at": "opening", "chapter": "chapter_10", "event": "vent_crew", "seen": true, "lines": [
           {"speaker": "rhea", "expression": "resolute", "text": "The vent crew has brought someone from the palace kitchen. She says the night cooks have cleared one of the rooms for the wounded. I’ll mark the door myself.", "when_absent": [{"speaker": "lyra", "text": "The night cooks cleared a room for the wounded. Follow the chalk marks from the kitchen door."}]}
+        ]},
+        {"at": "opening", "chapter": "chapter_10", "event": "@refuge_vent_crew", "seen": true, "approach": {"name": "Coal cart lane", "positions": [[23, 13], [23, 14]]}, "lines": [
+          {"speaker": "yuna", "expression": "resolute", "text": "The washhouse crew brought the last coal wagon. Two of us can climb out by the scullery wall before the yard guard comes back. The others can keep him busy at the gate.", "when_absent": [{"speaker": "lyra", "text": "The washhouse crew brought the last coal wagon. Two of us can use the scullery lane while the others draw the watch to the gate."}]}
         ]},
         {"at": "opening", "chapter": "chapter_10", "event": "@detained_vent_crew", "seen": true, "lines": [
           {"speaker": "rhea", "expression": "concerned", "text": "A porter brought us the vent crew’s chalk tally. He says the soldiers took every name on it. Keep the scullery shutters down until we have someone inside.", "when_absent": [{"speaker": "lyra", "text": "The soldiers took the crew. The cooks are keeping their shutters down. We can raise the scullery lamp once we reach their court."}]}

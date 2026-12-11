@@ -156,7 +156,7 @@ func _init(campaign: Dictionary={}):
 		for signature in [abbey_layout]+PRIOR_BATTLE_LAYOUTS.get(abbey_layout,[]):
 			content.battle_revisions[signature]=abbey_legacy
 		register_kingsroad_wagon_barn_revision(content.battle_revisions,content.chapters[4],4)
-		content.battle_revisions["eb3c2373e217ca7f9092564955b16086371c5007872bebb548f86e352163ce23"]=reddeep_before_steam(content.chapters[9],9)
+		register_reddeep_yard_revisions(content.battle_revisions,content.chapters[9],9)
 	rescue_window=int(content.get("rescue_window",DeathDoor.DEFAULT_RESCUE_WINDOW))
 	supports=Supports.new(content.get("bonds"),content.chapters.size())
 	for index in content.chapters.size():
@@ -1835,9 +1835,24 @@ func chapters_for_save(data) -> Array:
 	chapters[revision.chapter]=earlier
 	return chapters
 
-static func reddeep_before_steam(level: Dictionary,index: int) -> Dictionary:
-	var sites=level.site_scenes.filter(func(site):return site.id!="quench_relief_valve")
-	return {"chapter":index,"fields":{"site_scenes":sites},"remove":["flood","opening_hazard"]}
+static func register_reddeep_yard_revisions(revisions: Dictionary,level: Dictionary,index: int):
+	var map=level.map.map(func(row):return row.left(30))
+	map[9]=map[9].left(29)+"#"
+	var foes=level.enemies.filter(func(entry):return entry.get("name","")!="Washhouse watch")
+	var sites=level.site_scenes.filter(func(site):return site.id!="washhouse_shutter").duplicate(true)
+	for site in sites:
+		if site.id=="vent_crew":site.escort.erase("refuge")
+	var earlier={"map":map,"enemies":foes,"enemy_count":foes.size(),"site_scenes":sites,
+		"landmarks":level.get("landmarks",[]).filter(func(item):return item.position[0]<30),
+		"tactical_brief":"The furnace channels split the yards. The quench workers take the lower catwalk before the Shift bailiff arrives on turn four. If Noor and Galen spoke at Starfall, two allies can take the Apprentices’ stair to the west end of that catwalk. Farther east, the vent crew can take either slag crossing or the footboards if Starfall’s mirror log reached them."}
+	var pre_yard={"chapter":index,"fields":earlier}
+	for signature in ["32e6afdffaf487bd270f8e6e1273adb23c92b30c60d670692cd0fba171108e06","a5ec20bde7782c7cfec764a4bbb2779837c9842c23fbae72e9dac0ac6c8658eb"]:
+		revisions[signature]=pre_yard
+	var pre_steam=earlier.merged({"site_scenes":sites.filter(func(site):return site.id!="quench_relief_valve")},true)
+	var initial={"chapter":index,"fields":pre_steam,"remove":["flood","opening_hazard"]}
+	for signature in ["eb3c2373e217ca7f9092564955b16086371c5007872bebb548f86e352163ce23","651615ff5c80553f7cff824baf448322eb64237c50c6b6be1fa4e064b8c84f77"]:
+		revisions[signature]=initial
+		for previous in PRIOR_BATTLE_LAYOUTS.get(signature,[]):revisions[previous]=initial
 
 static func register_kingsroad_wagon_barn_revision(revisions: Dictionary,level: Dictionary,index: int):
 	var old={
