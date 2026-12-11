@@ -301,6 +301,51 @@ def nell_waves(art, skull, point, fixed):
     lock(art,earring,.0028,.0025,"Thread",fixed,.97,density=1)
 
 
+def esme_silver_braid(art, skull, point, fixed, hair_pose):
+    """Sweep the silver hair into the braid worn over Esme's right shoulder."""
+    for side,count in [(-1,8),(1,6)]:
+        for index in range(count):
+            t=index/(count-1)
+            angle=side*lerp(.48,1.62,t)
+            end=lerp(.156,.093,t)+.009*math.sin(2.21*index)
+            path=[skull(.236-.011*t,-.16+.48*t,.009)+Vector((0,0,.019)),
+                  skull(.216-.011*t,angle*.58,.025)+Vector((0,0,.009)),
+                  skull(.177-.017*t,angle+.13*side,.023),skull(end,angle-.13*side,.015)]
+            tone=.85+.17*math.sin(1.39*index)**2
+            lock(art,path,.010+.003*t,.0057,"Hair",fixed,tone)
+            lock(art,[p+Vector((0,-.004,.002)) for p in path[1:]],.0027,.0018,"Hair",fixed,tone+.13)
+
+    centerline=curve([point(-.103,.031,.145),point(-.118,.010,.087),point(-.124,-.035,.029),
+                      point(-.113,-.092,-.047),point(-.096,-.128,-.144),
+                      point(-.106,-.141,-.225),point(-.093,-.139,-.283)],8)
+    for strand in range(3):
+        path=[]
+        for index,p in enumerate(centerline):
+            t=index/(len(centerline)-1)
+            span=lerp(.016,.0085,t)
+            tangent=(centerline[min(index+1,len(centerline)-1)]-centerline[max(0,index-1)]).normalized()
+            cross=tangent.cross(Vector((0,1,0))).normalized()
+            face=cross.cross(tangent).normalized()
+            turn=t*TAU*4.10+TAU*strand/3
+            path.append(p+span*(cross*math.sin(turn)+face*math.cos(turn)))
+        lock(art,path,.0147,.0104,"Hair",hair_pose,.96-.055*strand,density=1)
+        fine=[p+Vector((-.003,-.006,0)) for p in path[4:-7]]
+        lock(art,fine,.0031,.0025,"Hair",hair_pose,1.07,density=1)
+
+    for index in [8,35,43]:
+        tie=centerline[index]
+        radius=.019 if index<35 else .014
+        tube(art,[(tie+Vector((0,0,z)),radius+d,radius*.85+d) for z,d in
+                  [(-.004,-.002),(-.002,.002),(.003,.001),(.005,-.002)]],"Thread",hair_pose,sides=16)
+    crown=[skull(lerp(.173,.221,i/21),lerp(-2.31,-.38,i/21),.020)+Vector((0,0,.014))
+           for i in range(22)]
+    lock(art,crown,.0038,.0030,"Thread",fixed,1.06,density=1)
+    for side in (-1,1):
+        drop=[point(side*(.093+.002*math.sin(a)),-.010+.007*math.sin(a),.059+.012*math.cos(a))
+              for a in (i*TAU/16 for i in range(17))]
+        lock(art,drop,.0025,.0022,"Thread",fixed,1.08,density=1)
+
+
 def scalp_coils(art, skull, fixed, hair_edge, fullness=1.0):
     """Lay small overlapping coils against the scalp."""
     counts = (24, 21, 17, 13, 8, 4)
@@ -2876,6 +2921,8 @@ def make_head(bone,entry,gender):
     arden=entry["id"]=="recruit_arden"
     ivo=entry["id"]=="ivo"
     nell=entry["id"]=="nell"
+    esme=entry["id"]=="esme"
+    if esme:hair_style="short"
     head=[(.0,.012,.026,0),(.020,.042,.051,-.005),(.046,.066,.067,0),(.075,.078,.074,.004),
           (.104,.086,.080,.011),(.129,.090,.078,.015),(.157,.088,.075,.018),
           (.187,.079,.064,.019),(.213,.056,.048,.020),(.235,.025,.027,.019),(.243,.003,.004,.018)]
@@ -2946,6 +2993,8 @@ def make_head(bone,entry,gender):
             hairline,volume,part,strands=.180,.025,.17,0
         if nell:
             hairline,volume,part,strands=.185,.027,.16,0
+        if esme:
+            hairline,volume,part,strands=.187,.023,.23,0
         def hair_edge(a):
             return lerp(.067,hairline,smooth(-.40,.95,math.cos(a)))+.040*math.sin(a*1.7)*part
         for i in range(16):
@@ -2969,14 +3018,18 @@ def make_head(bone,entry,gender):
                     wave=math.cos(13*a+7*t+1.15*math.sin(4*a-4*t))
                     p+=Vector((math.sin(a),-math.cos(a),.67))*(.0041*wave*math.sin(math.pi*t)**.62)
                     dye=.91+.12*wave+.067*math.cos(a*8+t*5)
+                if esme:
+                    wave=math.cos(a*16+t*6+math.sin(a*4-t*3))
+                    p+=Vector((math.sin(a),-math.cos(a),.56))*(.0033*wave*math.sin(math.pi*t)**.60)
+                    dye=.90+.11*wave+.059*math.cos(a*7+t*5)
                 if hair_style=="braided_bun":
                     wave=math.cos(a*18-t*8+.9*math.sin(a*4))
                     p+=Vector((math.sin(a),-math.cos(a),.24))*(.0022*wave*(1-t*.55))
                     dye=.88+.09*wave+.16*math.cos(a*6-t*5)
                 row.append((p,fixed(p),(j/64,t),dye))
             cap.append(row)
-        if arden or ivo or nell:
-            center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo or nell else .006))
+        if arden or ivo or nell or esme:
+            center = skull(.243,0).lerp(skull(.243,TAU/2),.5)+Vector((0,0,.026 if ivo or nell or esme else .006))
             cap.append([(center.lerp(p,.47),fixed(center),uv,dye) for p,_,uv,dye in cap[-1]])
             cap.append([(center,fixed(center),uv,.91) for _,_,uv,_ in cap[-1]])
         art.rings(cap,"Hair")
@@ -3070,6 +3123,8 @@ def make_head(bone,entry,gender):
         ivo_waves(art,skull,fixed)
     elif nell:
         nell_waves(art,skull,point,fixed)
+    elif esme:
+        esme_silver_braid(art,skull,point,fixed,hair_pose)
     elif sable:
         sable_coils(art,skull,point,fixed,hair_edge)
     elif arden:
@@ -3318,6 +3373,7 @@ def generate(entry):
     if identity=="the_binder":palette.update({"SurveySeam":"56354B","ScarfStripe":"822f35","SilverHair":"afa39b"})
     if identity=="ivo":palette["Hair"]="3a2e28"
     if identity=="nell":palette["Hair"]="403534"
+    if identity=="esme":palette["Hair"]="cbc7bf"
     image=bpy.data.images.load(str(WORK/"faces"/f"{texture_id}.png"))
     image.name=identity+"_portrait_map"
     body=make_outfit(bone,entry,gender).object("CompanyCostume",armature,palette,image)

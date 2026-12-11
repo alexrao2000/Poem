@@ -403,6 +403,9 @@ func cut_to_staff_seal(caster: Vector3,recipient: Vector3,rise_time=0.0,authored
  if rise_time>0.0:
   var low=Vector3.UP*.43
   anchor-=low;focus-=low
+  # Reversed falls and authored recoveries both end with a standing patient.
+  var lift=Vector3.UP*.19
+  frame.focus+=lift;frame.anchor+=lift
   if authored_rise:
    var toward_caster=-1.0 if recipient.x>=caster.x else 1.0
    frame.anchor=frame.focus+Vector3(toward_caster*sin(.82)*3.48,.49,cos(.82)*3.48)
