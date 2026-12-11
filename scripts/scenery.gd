@@ -53,6 +53,7 @@ const KingsroadLandscape=preload("res://scripts/kingsroad_landscape.gd")
 const StarfallChart=preload("res://scripts/starfall_chart.gd")
 const KilnYard=preload("res://scripts/kiln_yard.gd")
 const Workrooms=preload("res://scripts/charter_workrooms.gd")
+const ArchiveCabinetSight=preload("res://scripts/archive_cabinet_sight.gd")
 const StarfallTerrain=preload("res://scripts/starfall_terrain.gd")
 const AqueductWheel=preload("res://scripts/aqueduct_waterwheel.gd")
 const AqueductReservoir=preload("res://scripts/aqueduct_reservoir.gd")
@@ -443,6 +444,12 @@ func landscape(parent,game):
  var center=Vector2(board)*.5
  var extent=maxf(72,64*maxf(board.x/14.0,board.y/10.0))
  var field_setting=game.info().get("field_setting","standard")
+ if field_setting=="print_room" and game.Fog.supports_fog(game.info()):
+  var cabinets=ArchiveCabinetSight.new()
+  cabinets.configure(board)
+  var limited=game.Fog.active(game)
+  cabinets.sync(limited,game.Fog.sight(game) if limited else {})
+  parent.set_meta(ArchiveCabinetSight.FIELD_META,cabinets)
  var mill=UnlockedMill.places(game) if field_setting==UnlockedMill.SETTING else {}
  var measures=MeasuresCourt.station_tiles(game) if field_setting==MeasuresCourt.SETTING else {}
  var measures_wicket=MeasuresCourt.wicket_tile(game.info()) if field_setting==MeasuresCourt.SETTING else Vector2i(-1,-1)

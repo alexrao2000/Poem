@@ -399,6 +399,9 @@ func verify_shutters(app,content: Dictionary,index: int):
  app.field_map_enabled=true
  app.make_map();app.show_battle()
  assert(not app.unit_nodes[bow.id].visible and not app.unit_nodes[examiner.id].visible)
+ var cabinet_sight=app.world.get_meta("archive_cabinet_sight")
+ assert(cabinet_sight.materials.size()==8)
+ for paint in cabinet_sight.materials.values():assert(paint.get_shader_parameter("visible_tiles")==cabinet_sight.texture)
  for pair in [[Vector2i(5,2),Vector2i(6,2),bow],[Vector2i(9,15),Vector2i(9,16),examiner]]:
   var visitor=game.at(pair[0]);var target: Vector2i=pair[1];var foe=pair[2]
   assert(game.move_unit(visitor,target) and not game.Fog.known(game,game.pos(foe)))
@@ -410,8 +413,11 @@ func verify_shutters(app,content: Dictionary,index: int):
   app.finish_dialogue();await process_frame
   var lamp=app.world.get_meta("archive_lamps")[target]
   assert(app.busy and not app.unit_nodes[foe.id].visible and lamp.get_node("Hood/LampLight").light_energy<1.45)
+  assert(cabinet_sight.sight.get_pixelv(game.pos(foe)).r==0.0)
   while app.busy:await process_frame
   assert(app.unit_nodes[foe.id].visible and is_equal_approx(app.world.get_meta("archive_lamps")[target].get_node("Hood/LampLight").light_energy,1.45))
+  cabinet_sight=app.world.get_meta("archive_cabinet_sight")
+  assert(cabinet_sight.sight.get_pixelv(game.pos(foe)).r==1.0)
  var resumed=Rules.new(content)
  assert(resumed.load_game(app.campaign_save_path())=="battle" and resumed.Fog.known(resumed,resumed.pos(bow)) and resumed.Fog.known(resumed,resumed.pos(examiner)))
  assert(app.field_map.objectives==[game.pos(examiner)] and app.side.has_node("NextCommander"))
@@ -420,6 +426,10 @@ func verify_shutters(app,content: Dictionary,index: int):
  var scene=scenery_for_lamp(resumed)
  assert(not scene.is_empty() and scene.lit)
  assert(resumed.rewind.use(resumed) and not resumed.Fog.known(resumed,resumed.pos(bow)))
+ game.trials.flags.fog=false;app.highlight()
+ assert(cabinet_sight.sight.get_pixelv(Vector2i(0,25)).r==1.0)
+ game.trials.flags.fog=true;app.highlight()
+ assert(cabinet_sight.sight.get_pixelv(Vector2i(0,25)).r==0.0)
  var legacy=content.duplicate(true)
  var prior=legacy.battle_revisions["52797c1c14f3e5738f92e64b32ed31729776fb1e9c75b9cf5a5dc5f1568d5c8b"]
  legacy.chapters[index]=legacy.chapters[index].merged(prior.fields,true)

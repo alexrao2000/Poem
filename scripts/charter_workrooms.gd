@@ -9,6 +9,7 @@ const KilnYard=preload("res://scripts/kiln_yard.gd")
 const MapSurface=preload("res://scripts/map_surface.gd")
 const Fortification=preload("res://scripts/fortification.gd")
 const NightSignal=preload("res://scripts/night_signal.gd")
+const ArchiveCabinetSight=preload("res://scripts/archive_cabinet_sight.gd")
 const PAPER=Color("d6c59e")
 const WOOD=Color("705842")
 const FRAME=Color("4f443b")
@@ -26,8 +27,7 @@ static func type_case(scenery,parent,point: Vector3,size: float):
  shelf.position=point;shelf.scale=Vector3.ONE*size
  if not scenery.batching_enabled:
   build_type_case(scenery,shelf)
-  return shelf
- if scenery.print_case_meshes.is_empty():
+ elif scenery.print_case_meshes.is_empty():
   # Bake the cabinet at unit size once. Each copy joins its own landscape's
   # static batches with the original drawer, wood, and paper materials.
   build_type_case(scenery,shelf)
@@ -39,6 +39,10 @@ static func type_case(scenery,parent,point: Vector3,size: float):
  else:
   for part in scenery.print_case_meshes:
    scenery.mesh(shelf,part.mesh,Vector3.ZERO,Vector3.ONE,part.material)
+ if parent.has_meta(ArchiveCabinetSight.FIELD_META):
+  var cabinets=parent.get_meta(ArchiveCabinetSight.FIELD_META)
+  if cabinets.reaches(point):
+   for part in shelf.get_children():part.material_override=cabinets.paint(part.material_override)
  return shelf
 
 static func build_type_case(scenery,shelf: Node3D):

@@ -9,6 +9,7 @@ const RIDGE_FOG=preload("res://assets/shaders/ridge-fog.gdshader")
 const QUAY_FOG=preload("res://assets/shaders/quay-fog.gdshader")
 const FIELD_FOG_RIM=preload("res://assets/shaders/field-fog-rim.gdshader")
 const NightSignal=preload("res://scripts/night_signal.gd")
+const ArchiveCabinetSight=preload("res://scripts/archive_cabinet_sight.gd")
 const STAFF_RADIUS=3
 const HAND_BONUS=3
 const DEFAULT_SIGHT=3
@@ -627,6 +628,8 @@ static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,pres
  if field!=null and game.info().get("field_setting","")=="night_beacon":
   NightSignal.sync_rock_sight(field,game.board_size(),limited,visible)
  if field!=null and game.info().get("field_setting","")=="print_room":
+  if field.has_meta(ArchiveCabinetSight.FIELD_META):
+   field.get_meta(ArchiveCabinetSight.FIELD_META).sync(limited,visible)
   var lamps=field.get_meta("archive_lamps",{})
   for tile in lamps:lamps[tile].visible=not limited or visible.has(tile)
  for layer in MAP_LAYERS:
