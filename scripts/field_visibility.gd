@@ -22,7 +22,7 @@ const RETURNING_FOG=Color(.39,.25,.50,.46)
 const MAP_LAYERS=[&"UnscoutedGround",&"StaffLights"]
 const MAP_STATE=&"field_visibility_state"
 const UNKNOWN_GROUND="?"
-const WASH_REVEAL=&"RecedingInkWash"
+const WASH_REVEAL=&"RecedingFog"
 const REFLECTOR="signal_reflector"
 const CONTESTABLE="signal_contestable"
 const TURNED_PREFIX="signal_turned_"
@@ -555,20 +555,30 @@ static func shade_tile(surface: SurfaceTool,tile: Vector2i,visible: Dictionary,h
  if harbor_water:ink.r=1.0
  Overlay.rectangle(surface,Vector2(tile),Vector2(.501,.501),height_at.call(tile)+.021,ink)
 
-static func receding_ink(parent: Node3D,before: Dictionary,after: Dictionary,origin: Vector2i,height_at: Callable) -> Tween:
+static func receding_fog(parent: Node3D,before: Dictionary,after: Dictionary,origin: Vector2i,height_at: Callable,game=null,charted={}) -> Tween:
  var newly_seen=after.keys().filter(func(tile):return not before.has(tile))
  if newly_seen.is_empty():return null
+ var setting="storybook" if game==null else game.info().get("field_setting","")
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  var radius=0.0
  for tile in newly_seen:
-  shade_tile(surface,tile,before,height_at)
+  var harbor_water=setting=="lantern_quay" and game.terrain(tile)=="~"
+  shade_tile(surface,tile,before,height_at,charted.has(tile),harbor_water)
   radius=maxf(radius,origin.distance_to(tile))
  var wash=Overlay.finish(parent,surface,WASH_REVEAL)
- var material=ShaderMaterial.new();material.shader=FOLIO_WASH
+ var material=ShaderMaterial.new()
+ match setting:
+  "storybook":material.shader=FOLIO_WASH
+  "lantern_quay":
+   material.shader=QUAY_FOG
+   material.set_shader_parameter("board_size",Vector2(game.board_size()))
+  _:
+   material.shader=RIDGE_FOG
+   material.set_shader_parameter("ground_tint",setting!="night_beacon")
  material.set_shader_parameter("wash_origin",Vector2(origin))
  wash.material_override=material
  var motion=wash.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
- motion.tween_method(func(value: float):material.set_shader_parameter("wash_radius",value),-1.0,radius+1.1,.46)
+ motion.tween_method(func(value: float):material.set_shader_parameter("wash_radius",value),-1.0,radius+1.1,.46 if game==null else .56)
  return motion
 
 static func draw(parent: Node3D,game,height_at: Callable,field: Node3D=null,presentation_sight=null):

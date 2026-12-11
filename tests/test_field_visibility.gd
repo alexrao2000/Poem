@@ -464,10 +464,17 @@ func verify_hand_lamp_visual(app,game,guide: Dictionary):
  assert(not app.unit_nodes[foe.id].visible and not app.ui.has_node("ScoutingReport"))
  assert(not app.markers.has_node("HandLanternPreview"))
  var raised=false
+ var washed=false
  while app.busy:
   if is_instance_valid(original) and original.hand_lift>.12:raised=true
+  var fog=app.markers.get_node_or_null(NodePath(game.Fog.WASH_REVEAL))
+  if fog!=null:
+   washed=true
+   assert(raised and fog.material_override.shader==game.Fog.FOLIO_WASH)
+   assert(not app.unit_nodes[foe.id].visible and not app.ui.has_node("ScoutingReport"))
   await process_frame
- assert(raised and app.unit_nodes[foe.id].visible and game.rng.state==rng)
+ assert(raised and washed and app.unit_nodes[foe.id].visible and game.rng.state==rng)
+ assert(not app.markers.has_node(NodePath(game.Fog.WASH_REVEAL)))
  assert(app.markers.has_node("ScoutingDiscoveries") and app.ui.has_node("ScoutingReport"))
  var bearer=app.unit_nodes[guide.id]
  var lamp=bearer.get_node(lamp_path)
@@ -489,6 +496,7 @@ func verify_hand_lamp_visual(app,game,guide: Dictionary):
  var skip=InputEventKey.new();skip.keycode=KEY_TAB;skip.pressed=true;app._input(skip)
  while app.busy:await process_frame
  assert(not app.skip_combat and app.unit_nodes[guide.id].has_node(lamp_path) and app.unit_nodes[foe.id].visible)
+ assert(not app.markers.has_node(NodePath(game.Fog.WASH_REVEAL)))
  assert(game.rng.state==rng)
  print("PASS: lifting the lantern raises and lights the prop before revealing sight, Skip uses the same result, and the lamp follows the sprite until expiry")
 

@@ -3600,7 +3600,7 @@ func reveal_folio_path(before,landing: Vector2i):
 	game.Fog.draw(markers,game,map_height,world,after)
 	var had_wash=false
 	if not skip_combat:
-		var wash=game.Fog.receding_ink(markers,before,after,landing,map_height)
+		var wash=game.Fog.receding_fog(markers,before,after,landing,map_height)
 		if wash!=null:
 			had_wash=true
 			await combat_wait(wash)
@@ -4248,18 +4248,27 @@ func add_phase_light_command():
 func raise_field_lantern():
 	if busy or selected==null or not action_save_ready():return
 	var before_sight=game.Fog.sight(game)
+	var charted=game.scouted_ground.duplicate()
 	if not game.Fog.raise_lantern(game,selected) or not checkpoint_action("lantern"):return
 	play_sfx("select")
 	var bearer=unit_nodes.get(selected.id)
 	if is_instance_valid(bearer):
 		busy=true;skip_combat=false
 		show_action_light_preview([],"HandLanternPreview")
-		var lift=bearer.lift_hand_lamp(scenery)
-		while lift.is_running():
-			if skip_combat:lift.kill();break
-			await get_tree().process_frame
+		for overlay in markers.get_children():
+			if overlay.name not in game.Fog.MAP_LAYERS:overlay.hide()
+		battle_hint.text="Tab · Skip lantern";arrange_battle_hint()
+		if await combat_wait(bearer.lift_hand_lamp(scenery)):
+			var sight=game.Fog.sight(game)
+			var wash=game.Fog.receding_fog(markers,before_sight,sight,game.pos(selected),map_height,game,charted)
+			if wash!=null:
+				game.Fog.draw(markers,game,map_height,null,sight)
+				await combat_wait(wash)
+				var fading=markers.get_node_or_null(NodePath(game.Fog.WASH_REVEAL))
+				if is_instance_valid(fading):
+					markers.remove_child(fading);fading.queue_free()
 		busy=false;skip_combat=false
-	finish_action(before_sight)
+	await finish_action(before_sight)
 
 func perform_courier_action():
 	if busy or selected==null or not action_save_ready():return
