@@ -1218,6 +1218,11 @@ func verify_reddeep_furnaces():
  var arena=Node3D.new();root.add_child(arena)
  var center=Vector3(35,0,0)
  scenery.battle_landscape(arena,center,context)
+ var horizon=arena.get_node("ReddeepFurnaceValley") as MeshInstance3D
+ var skyline=horizon.material_override.get_shader_parameter("skyline") as Texture2D
+ assert(context.reddeep_valley and skyline.get_width()==2*skyline.get_height())
+ assert(horizon.material_override.get_shader_parameter("arena_center")==arena.to_global(center))
+ assert(horizon.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not map.has_node("ReddeepFurnaceValley"))
  var staged=arena.find_children("FurnaceHearth*","Node3D",true,false)
  assert(staged.size()==2 and context.landmarks.size()==2)
  for hearth in staged:
@@ -1233,6 +1238,7 @@ func verify_reddeep_furnaces():
   assert(foundation.material_override==landmarks[0].get_node("HearthFoundation").material_override)
  var fallback=Node3D.new();root.add_child(fallback)
  scenery.battle_landscape(fallback,center,{"environment":"furnace"})
+ assert(not fallback.has_node("ReddeepFurnaceValley"))
  var extra=fallback.find_children("FurnaceHearth*","Node3D",false,false)
  assert(extra.size()==2 and extra.all(func(hearth):return hearth.position.z==center.z-8 and hearth.scale.is_equal_approx(Vector3.ONE*2.1)))
  for hearth in extra:verify_hearth(hearth)
@@ -1244,6 +1250,7 @@ func verify_reddeep_furnaces():
  print("PASS: two Reddeep map hearths, arched fireboxes, connected grates, open chimney flues and actual arena counterparts")
  print("PASS: Reddeep hearth flames retain all 42 triangles behind the grate through 180 sampled phases")
  print("PASS: five planted Reddeep gantry supports, four crossed spans, two connected hoists and twelve wide-shot projections")
+ print("PASS: Reddeep’s distant panorama wraps the real arena behind the working hearths and stays off the tactical board and generic furnace arenas")
 
 func verify_reddeep_service_sheds(field: Node3D, arena: Node3D, fallback: Node3D, size: Vector2i):
  var board=Rect2(Vector2(-.5,-.5),Vector2(size))
@@ -1263,6 +1270,7 @@ func verify_reddeep_service_sheds(field: Node3D, arena: Node3D, fallback: Node3D
   var gables=sheds.find_children("ReddeepGable*","MeshInstance3D",false,false)
   var lights=sheds.find_children("ReddeepVentLight*","MeshInstance3D",false,false)
   assert([walls.size(),roofs.size(),gables.size(),lights.size()]==[4,8,8,24])
+  assert(walls.all(func(part):return part.material_override.shader.resource_path.ends_with("castle-stone.gdshader")))
   if material==null:material=lights[0].material_override
   if triangular_roof==null:triangular_roof=gables[0].mesh
   assert(material.emission_enabled and material.emission_energy_multiplier<1.0)

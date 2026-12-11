@@ -2,7 +2,10 @@ extends RefCounted
 ## The furnace yard ends at a bank of iron-roofed service sheds.
 
 const RockForms = preload("res://scripts/rock_forms.gd")
+const Masonry = preload("res://scripts/fortification.gd")
+const VALLEY = preload("res://assets/art/reddeep-furnace-valley.webp")
 const DARK_IRON = Color("42373b")
+const SHED_STONE = Color("988172")
 const BAYS = [
  Vector3(-15.0,3.45,10.6), Vector3(-4.0,4.00,11.4),
  Vector3(7.55,3.25,11.7), Vector3(18.0,3.62,9.2),
@@ -13,6 +16,14 @@ var shed_batches: Array[Dictionary] = []
 
 static func ash(scenery) -> StandardMaterial3D:
  return scenery.material(Color("574841"))
+
+static func painted_valley(scenery, parent: Node3D, center: Vector3):
+ var paint = ShaderMaterial.new()
+ paint.shader = preload("res://assets/shaders/arena-panorama.gdshader")
+ paint.set_shader_parameter("skyline", VALLEY)
+ paint.set_shader_parameter("horizon", .665)
+ paint.set_shader_parameter("vertical_span", .61)
+ scenery.painted_horizon(parent, center, paint, 48.0, 55.0, -11.0).name = "ReddeepFurnaceValley"
 
 static func washhouse_gate(scenery,parent: Node3D,at: Vector3,opened: bool) -> Node3D:
  var gate=Node3D.new();gate.name="WashhouseShutter"
@@ -57,7 +68,7 @@ func build(scenery, parent: Node3D, origin: Vector3, size: Vector3):
    part.set_meta("static_batch",true)
   return
  var rust = Color("76615c")
- var brick = scenery.detail_material(3)
+ var brick = Masonry.wall_paint(SHED_STONE)
  for index in BAYS.size():
   var bay = BAYS[index]
   var x = bay.x

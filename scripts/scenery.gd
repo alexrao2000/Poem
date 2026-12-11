@@ -969,6 +969,8 @@ func combat_context(game,a,b,screen_direction=1.0) -> Dictionary:
  var source=earlier_site if tabletop else game.info()
  var authored=source.get("lighting",{})
  context.lighting=authored if authored is Dictionary else {}
+ if theme=="furnace" and field_setting=="standard" and source.get("place","")=="Reddeep" and not tabletop:
+  context.reddeep_valley=not context.get("scheduled_rain",false)
  if context.field_setting=="lantern_quay" and not tabletop:
   context.near_quay_beacon=midpoint.distance_to(Vector2(game.objective_position()))<=3.6
  if theme=="harbor" and not tabletop and has_harbor_mist(game):
@@ -1827,6 +1829,7 @@ func battle_landscape(parent,center,context={}):
     position.y=PassEscarpment.height_at(slope,position)
     battle_tree(parent,position,i*47,2.2+i%3*.2,theme)
  if theme=="furnace":
+  if context.get("reddeep_valley",false):ReddeepWorks.painted_valley(self,parent,center)
   if backdrop.is_empty():
    for x in [-5,5]:furnace(parent,center+Vector3(x,0,-8),2.1)
   var gantry=reddeep_gantry(parent,center,backdrop)
