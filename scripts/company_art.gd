@@ -70,6 +70,7 @@ var sable_motion=false
 var tem_motion=false
 var jory_motion=false
 var mounted_preparation=""
+var dax_windup=false
 var arden_motion=false
 var arden_uses_estoc=false
 var arden_uses_lamplight=false
@@ -243,6 +244,7 @@ func configure(model: Node3D,unit: Dictionary) -> bool:
  tem_motion=id=="recruit_tem" and unit.get("job","")=="Ranger" and unit.get("weapon","")=="bow"
  jory_motion=id=="recruit_jory" and unit.get("weapon","")=="lance" and model.has_node("Mount")
  mounted_preparation=id if RiderLance.PREPARATIONS.has(id) and unit.get("weapon","")=="lance" and model.has_node("Mount") else ""
+ dax_windup=id=="dax" and unit.get("job","")=="Corsair" and unit.get("weapon","")=="axe"
  model.set_meta("passing_cut",passing_cut)
  motion=Motion.new();motion.name="CompanyMotion"
  var first_modifier=rig.get_children().find_custom(func(child):return child is SkeletonModifier3D)
@@ -289,6 +291,7 @@ func configure_recovery(player: AnimationPlayer,poses: Dictionary) -> String:
  if ranger_recovery:return FighterRecovery.install(player,rig,"sera",poses)
  if ari_draw:return rig.get_node("WeaponHand/Bow").install_ari_draw(player,poses)
  if not mounted_preparation.is_empty():return rig.get_node("WeaponHand/Grip").install_mounted_preparation(player,poses,mounted_preparation)
+ if dax_windup:return rig.get_node("WeaponHand/Grip").install_dax_windup(player,poses.windup)
  return FighterRecovery.install(player,rig,staff_motion_id,poses) if not staff_motion_id.is_empty() else ""
 
 static func fall_curve_key(id: String,promotion: String,dismounted=false) -> String:
