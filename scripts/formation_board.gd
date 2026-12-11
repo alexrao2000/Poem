@@ -6,7 +6,17 @@ signal changed
 signal contact_button_added(button: Button)
 const Icons=preload("res://scripts/terrain_icons.gd")
 const Rules=preload("res://scripts/rules.gd")
-const COLORS={".":"aeb58f","p":"cab58d","=":"ad9371","f":"758d70","h":"a19a79","o":"9b9c8c","+":"b7c5aa","#":"6e7471","~":"799da7"}
+const GROUND={
+ ".":Color("b2b18b"),"p":Color("b9b188"),"f":Color("768762"),"h":Color("ac9a76"),
+ "o":Color("93826f"),"+":Color("bbbf9b"),"#":Color("706d66"),"~":Color("527a84"),"=":Color("527a84")
+}
+const DIRECTIONS=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
+const PATH_EDGE=Color("a38a5c")
+const PATH_FILL=Color("dfbf83")
+const DECK_DARK=Color("524435")
+const DECK_FILL=Color("c39c63")
+const INK_WATER=Color("665876")
+const INK_STROKE=Color("dfad7f")
 var chapter={}
 var draft=[]
 var defaults=[]
@@ -34,9 +44,12 @@ var focus_starts=false
 var map_area=Rect2i()
 var map_rect=Rect2()
 var cell_size=0.0
+var terrain_rows: Array[String]=[]
+var folio=false
 
 func configure(game,catalog: RefCounted):
  name="FormationBoard";chapter=game.info().duplicate(true);map_sprites=catalog
+ folio=chapter.get("field_setting")=="storybook"
  draft=game.deployment_slots();defaults=game.deployment_slots(false)
  forward_deployment=game.forward_deployment
  forward_approach_token=game.forward_approach_token
@@ -136,6 +149,7 @@ func refresh():
   preview_rules.forward_approach_token=forward_approach_token
   start_tiles=preview_rules.deployment_tiles()
   preview_rules.start_battle();preview_order=draft.duplicate()
+  if terrain_rows.is_empty():cache_terrain()
   refresh_contacts()
  for index in range(foes.size()):
   var unit=contacts[index]
@@ -196,18 +210,76 @@ func fit_marker(label: Label,bounds: Vector2,font_size: int):
  label.add_theme_font_size_override("font_size",font_size)
  label.reset_size()
 
+func cache_terrain():
+ var dimensions: Vector2i=preview_rules.board_size()
+ for y in dimensions.y:
+  var row=""
+  for x in dimensions.x:row+=preview_rules.terrain(Vector2i(x,y))
+  terrain_rows.append(row)
+
+func terrain_at(tile: Vector2i) -> String:
+ if tile.y<0 or tile.y>=terrain_rows.size() or tile.x<0 or tile.x>=terrain_rows[tile.y].length():return "#"
+ return terrain_rows[tile.y][tile.x]
+
+func bridge_axis(tile: Vector2i) -> Vector2i:
+ var horizontal=bridge_connection(terrain_at(tile+Vector2i.LEFT))+bridge_connection(terrain_at(tile+Vector2i.RIGHT))
+ var vertical=bridge_connection(terrain_at(tile+Vector2i.UP))+bridge_connection(terrain_at(tile+Vector2i.DOWN))
+ return Vector2i.DOWN if vertical>horizontal else Vector2i.RIGHT
+
+func bridge_connection(symbol: String) -> int:
+ if symbol=="=":return 3
+ if symbol in ["~","#"]:return 0
+ return 1
+
+func draw_route(tile: Vector2i,center: Vector2,symbol: String):
+ if symbol=="=":
+  var axis=Vector2(bridge_axis(tile))
+  var cross=axis.orthogonal()
+  var end=axis*cell_size*.5
+  draw_line(center-end,center+end,DECK_DARK,cell_size*.66)
+  draw_line(center-end,center+end,INK_STROKE if folio else DECK_FILL,cell_size*.48)
+  for offset in [-.28,0.0,.28]:
+   var joint=center+axis*cell_size*offset
+   draw_line(joint-cross*cell_size*.24,joint+cross*cell_size*.24,DECK_DARK,maxf(.55,cell_size*.043),true)
+  return
+ var width=maxf(1.0,cell_size*.32)
+ draw_circle(center,width*.5,PATH_EDGE)
+ draw_circle(center,width*.35,PATH_FILL)
+ for direction in DIRECTIONS:
+  var neighbor=tile+direction
+  var terrain=terrain_at(neighbor)
+  if terrain!="p" and (terrain!="=" or bridge_axis(neighbor).abs()!=direction.abs()):continue
+  var edge=center+Vector2(direction)*cell_size*.5
+  draw_line(center,edge,PATH_EDGE,width)
+  draw_line(center,edge,PATH_FILL,width*.7)
+
+func draw_ground(tile: Vector2i,rect: Rect2):
+ var symbol=terrain_at(tile)
+ var color: Color=GROUND.get(symbol,GROUND["."])
+ if folio and symbol in ["~","="]:color=INK_WATER
+ draw_rect(rect,color)
+ if symbol in ["p","="]:draw_route(tile,rect.get_center(),symbol)
+ elif symbol=="~":
+  # Leave continuous channels clear between small chart marks.
+  if (tile.x+tile.y*2)%3==0:
+   var span=Vector2(cell_size*.25,0)
+   draw_line(rect.get_center()-span,rect.get_center()+span,color.lightened(.23),maxf(.6,cell_size*.06),true)
+ elif symbol!=".":
+  draw_texture_rect(Icons.get_icon(symbol),rect.grow(-cell_size*.12),false,Color(1,1,1,.77))
+
 func _draw():
- if chapter.is_empty() or cell_size<=0:return
- draw_rect(map_rect.grow(4),Color("78684b"))
+ if terrain_rows.is_empty() or cell_size<=0:return
+ draw_rect(map_rect.grow(4),Color("69573e"))
+ draw_rect(map_rect.grow(3),Color("c2a172"))
+ draw_rect(map_rect.grow(1.5),Color("3c3a35"))
  for y in range(map_area.position.y,map_area.end.y):
   for x in range(map_area.position.x,map_area.end.x):
-   var tile=Vector2i(x,y);var symbol=chapter.map[y][x]
+   var tile=Vector2i(x,y)
    var rect=Rect2(map_position(tile),Vector2.ONE*cell_size)
-   draw_rect(rect,Color(COLORS.get(symbol,"aeb58f")))
-   if symbol not in [".","p"]:draw_texture_rect(Icons.get_icon(symbol),rect.grow(-cell_size*.14),false,Color(1,1,1,.6))
+   draw_ground(tile,rect)
    if fog_active and not opening_sight.has(tile):
-    draw_rect(rect,Color("301d3ab8" if chapter.get("field_setting")=="storybook" else "142739b8"))
-   draw_rect(rect,Color(1,1,.9,.10),false,1)
+    draw_rect(rect,Color("301d3ab8" if folio else "142739b8"))
+   draw_rect(rect,Color(1,1,.9,.085),false,1)
  for point in all_danger:
   if map_area.has_point(point) and not danger.has(point):draw_rect(Rect2(map_position(point),Vector2.ONE*cell_size).grow(-1),Color(.65,.12,.19,.18))
  for point in danger:

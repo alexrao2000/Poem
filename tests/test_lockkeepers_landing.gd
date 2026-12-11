@@ -79,8 +79,34 @@ func run():
  assert(copy.at(Vector2i(19,9)).id=="recruit_sable" and copy.at(BANK[1]).id=="bram")
  assert(copy.rewind.use(copy) and copy.at(BANK[0]).id=="recruit_sable")
  assert(copy.enemy_waves.any(func(wave):return wave.unit.name=="Ferry warrant runner" and wave.turn==3))
+
+ # The chart and the deployed army see the same promised crossings, even
+ # when the campaign's authored terrain has water at both approaches.
+ var beacon=draft.index_for("beacon")
+ var promised=[Vector2i(17,9),Vector2i(17,13),Vector2i(18,13)]
+ for opened in [false,true]:
+  var camp=Rules.new(edition.content)
+  assert(Debug.start(camp,"scribe_lockkeepers_landing",Rules.DEFAULT_COMBAT_SEED))
+  if opened:
+   for lamp in Rules.Fog.relay_sites(edition.content.chapters[beacon]):
+    camp.story_seen.append(camp.site_scene_token(lamp,beacon))
+   camp.story_seen.append(Rules.Fog.relay_token(beacon))
+   camp.story_seen.append(Rules.Outcomes.token(beacon,"runa_wickkeeper"))
+  app.game=camp;app.show_formation();await process_frame
+  board=app.ui.find_child("FormationBoard",true,false)
+  var live=Rules.new(edition.content)
+  assert(live.restore_save(camp.save_data("camp"))=="camp")
+  live.start_battle()
+  for tile in promised:
+   assert(board.chapter.map[tile.y][tile.x]=="~")
+   assert(board.terrain_at(tile)==live.terrain(tile) and board.terrain_at(tile)==("=" if opened else "~"))
+   if opened:assert(board.bridge_axis(tile)==Vector2i.RIGHT)
+  board.set_focus_starts(true)
+  board.set_all_reach(true)
+  assert(board.terrain_at(promised[0])==live.terrain(promised[0]) and camp.units.is_empty())
  await Shutdown.dispose(app)
  print("PASS: the Pale Weir brake earns the two-slot abbey landing through either campaign sequence, with launch art, ordinary reserve pressure, editor transfer, old saves and Phase Recall")
+ print("PASS: the formation chart matches three earned bridge tiles in the live field and preserves the unopened camp")
  quit()
 
 func defeat_map(game,leader):
