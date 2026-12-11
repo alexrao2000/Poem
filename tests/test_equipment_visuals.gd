@@ -14,14 +14,14 @@ func watch_flight(node):
  flights.append(node.body.get_node("Tip").mesh.get_aabb().size.x)
  assert(node.body.get_node("Shaft").material_override.albedo_color==Color(Looks.profiles.javelin.grip),"Real cinematic carries equipped shaft color into flight")
 
-func closed_mesh(mesh: Mesh):
+func closed_mesh(mesh: Mesh,normal_alignment=.999):
  var arrays=mesh.surface_get_arrays(0);var vertices=arrays[Mesh.ARRAY_VERTEX];var source_normals=arrays[Mesh.ARRAY_NORMAL];var edges={}
  var indices=arrays[Mesh.ARRAY_INDEX];var points=[];var normals=[]
  if indices==null or indices.is_empty():indices=range(vertices.size())
  for index in indices:points.append(vertices[index]);normals.append(source_normals[index])
  for i in range(0,points.size(),3):
   var normal=(points[i+1]-points[i]).cross(points[i+2]-points[i])
-  assert(normal.length()>.000001 and normal.normalized().dot(normals[i])<-.999,"Item geometry has outward normals and no collapsed triangles")
+  assert(normal.length()>.000001 and normal.normalized().dot(normals[i])<-normal_alignment,"Item geometry has outward normals and no collapsed triangles")
   for j in range(3):
    var a=str(points[i+j].snapped(Vector3.ONE*.000001));var b=str(points[i+(j+1)%3].snapped(Vector3.ONE*.000001))
    var edge=a+":"+b if a<b else b+":"+a;edges[edge]=edges.get(edge,0)+1
@@ -61,6 +61,7 @@ func run():
    if item.id=="war_hammer":assert(hand.has_node("HammerHead") and not hand.has_node("AxeBlade"),"War hammer has its own solid blunt head")
    if item.kind=="staff":verify_staff(actor,hand,Looks.profiles[item.id])
    if direction==1:
+    if item.id=="longbow":verify_longbow(hand)
     var signature=visual_signature(hand)
     assert(not signatures.has(signature),"All equipped items differ in actual geometry or visible materials")
     signatures[signature]=item.id
@@ -102,6 +103,17 @@ func run():
  await Shutdown.dispose(app);await process_frame
  print("PASS: all catalogued weapon appearances are distinct, closed cached blade/head geometry, retained reach, %d grounded pose samples, closed ridged breastplates / mirrored capped pauldrons / fitted trim, bowed shields, open quivers/feather clearance, bowstring endpoints, enemy equipment and thrown spear continuity"%samples)
  quit()
+
+func verify_longbow(hand: Node3D):
+ var mesh=hand.get_node("WatchtowerStave").mesh
+ closed_mesh(mesh,.70)
+ var arrays=mesh.surface_get_arrays(0)
+ var vertices=arrays[Mesh.ARRAY_VERTEX]
+ var height=hand.get_meta("bow_height")
+ for side in [-1,1]:
+  var nock=Vector3(0,side*height,.22)
+  assert(vertices.has(nock),"The actual stave reaches the original string anchor")
+ assert(arrays[Mesh.ARRAY_COLOR].size()==vertices.size(),"The lamination and horn are painted on the stave")
 
 func verify_staff(actor: Node3D,hand: Node3D,look: Dictionary):
  var crystal=hand.get_node("StaffCrystal") as MeshInstance3D

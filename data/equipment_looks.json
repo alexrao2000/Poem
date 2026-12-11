@@ -148,7 +148,10 @@
     "curve": 0.012,
     "thickness": 0.023,
     "steel": "cbd2d6",
-    "grip": "493d35",
+    "grip": "674a32",
+    "lamination": "c29459",
+    "horn": "545041",
+    "binding": "48352b",
     "accent": "ad9872"
   },
   "ember": {

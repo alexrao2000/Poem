@@ -4,6 +4,7 @@ extends RefCounted
 const Blades=preload("res://scripts/weapon_blades.gd")
 const Projectile=preload("res://scripts/combat_projectile.gd")
 const Book=preload("res://scripts/spellbook.gd")
+const WatchtowerStave=preload("res://scripts/watchtower_stave.gd")
 const DEFAULT={"sword":"iron_sword","lance":"iron_lance","axe":"iron_axe","bow":"scout_bow","magic":"ember","staff":"field_staff"}
 const STAFF_CROWN_CENTER=Vector3(0,.78,0)
 const STAFF_BAND_RADII={1:[.104],2:[.078,.104],3:[.060,.081,.104]}
@@ -52,17 +53,22 @@ static func build(painter,arm: Node3D,kind: String,item: String) -> Node3D:
   build_staff(painter,hand,look)
  elif kind=="bow":
   hand.rotation.x=-1.5;hand.set_meta("bow_height",float(look.height))
-  for i in range(12):
-   var t=float(i)/12*PI;var next_t=float(i+1)/12*PI
-   var start=Vector3(0,cos(t)*look.height,.22-sin(t)*.22+sin(t*4)*look.curve)
-   var end=Vector3(0,cos(next_t)*look.height,.22-sin(next_t)*.22+sin(next_t*4)*look.curve)
-   var segment=painter.geo.cylinder(hand,(start+end)*.5,start.distance_to(end)+.008,look.thickness,wood)
-   segment.name="BowLimb"+str(i);segment.quaternion=Quaternion(Vector3.UP,(end-start).normalized())
+  if item=="longbow":WatchtowerStave.build(painter,hand,look)
+  else:
+   for i in range(12):
+    var t=float(i)/12*PI;var next_t=float(i+1)/12*PI
+    var start=WatchtowerStave.center(look,t);var end=WatchtowerStave.center(look,next_t)
+    var segment=painter.geo.cylinder(hand,(start+end)*.5,start.distance_to(end)+.008,look.thickness,wood)
+    segment.name="BowLimb"+str(i);segment.quaternion=Quaternion(Vector3.UP,(end-start).normalized())
   for key in ["BowStringTop","BowStringBottom"]:
    var segment=painter.joint(hand,key,Vector3.ZERO)
    painter.geo.block(segment,Vector3.ZERO,Vector3(.007,1,.007),Color("d6c9a4"))
   var arrow=painter.joint(hand,"NockedArrow",Vector3(0,0,-.14));Projectile.physical_geometry(arrow,"bow")
-  var grip=painter.geo.cylinder(hand,Vector3.ZERO,.13,look.thickness*1.4,gold);grip.name="BowGrip"
+  var grip_color=Color(look.binding) if item=="longbow" else gold
+  var grip=painter.geo.cylinder(hand,Vector3.ZERO,.13,look.thickness*1.4,grip_color);grip.name="BowGrip"
+  if item=="longbow":
+   for position in [-.059,-.042,.042,.059]:
+    painter.geo.cylinder(grip,Vector3(0,position,0),.005,look.thickness*1.45,gold)
  else:
   var grip=painter.geo.cylinder(hand,Vector3(0,0,-.08),.23,.027,wood);grip.name="WeaponGrip";grip.rotation.x=PI/2
   if kind=="lance":
