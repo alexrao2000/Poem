@@ -8,6 +8,7 @@ const SpellBurst=preload("res://scripts/combat_spell_burst.gd")
 const FloatingText=preload("res://scripts/combat_text.gd")
 const CONTACT_FADE_DURATION=.19
 const FAR_GUARD_TINT=Color("9eece3")
+const BACKFIRE_TINT=Color("ff876c")
 var camera: Camera3D
 var plane: Node3D
 var burst: MeshInstance3D
@@ -21,10 +22,11 @@ static var guard_geometry: ArrayMesh
 static var break_geometry: ArrayMesh
 static var burst_geometry={}
 
-func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=null):
+func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=null,source=null):
  name="CombatImpact";position=point;camera=view
  var blocked=event.hit and event.damage<=0
  var far_guard=event.get("far_guard",false)
+ var backfire=event.has("backfire_target")
  amount=FloatingText.new();amount.name="Damage";amount.text=("GUARD" if event.has("guard_id") else "NO DAMAGE" if blocked else str(int(event.damage))) if event.hit else "MISS"
  amount.font_size=52 if blocked else 110 if event.crit else 80;amount.pixel_size=.0055;amount.billboard=BaseMaterial3D.BILLBOARD_ENABLED
  amount.modulate=Color("ffdb73") if event.crit else Color("fff8e3") if event.hit else Color("d4e6ec")
@@ -36,10 +38,11 @@ func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=n
  motion.tween_property(amount,"modulate:a",0.0,.22).set_delay(.4)
  if event.hit:
   plane=Node3D.new();add_child(plane)
+  if source is Vector3:plane.global_position=source
   glow=MeshInstance3D.new();glow.name="ContactGlow";plane.add_child(glow)
   var quad=QuadMesh.new();quad.size=Vector2.ONE*(.5 if blocked else 1.5 if event.crit else .9);glow.mesh=quad
   var material=accent_material();material.albedo_texture=radial_texture()
-  material.albedo_color=Color("9caab5") if blocked else Color("ffca76") if spell.is_empty() else Spell.palette(spell).accent
+  material.albedo_color=BACKFIRE_TINT if backfire else Color("9caab5") if blocked else Color("ffca76") if spell.is_empty() else Spell.palette(spell).accent
   glow.material_override=material
   if blocked or far_guard:
    guard=MeshInstance3D.new();guard.name="FarGuardRings" if far_guard else "GuardRings";plane.add_child(guard)
@@ -48,9 +51,9 @@ func configure(point: Vector3,event: Dictionary,view: Camera3D,spell="",ground=n
    guard.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    motion.tween_property(guard,"scale",Vector3.ONE*1.25,.24).from(Vector3.ONE*.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
    motion.tween_property(guard.material_override,"albedo_color:a",0.0,.18).set_delay(.06)
-  if not blocked:
-   burst=MeshInstance3D.new();burst.name="CriticalForks" if event.crit else "Sparks";plane.add_child(burst)
-   burst.mesh=burst_mesh(event.crit,spell);burst.material_override=accent_material();burst.position.z=.01
+  if not blocked or backfire:
+   burst=MeshInstance3D.new();burst.name="FaultlineForks" if backfire else "CriticalForks" if event.crit else "Sparks";plane.add_child(burst)
+   burst.mesh=burst_mesh(event.crit,spell,backfire);burst.material_override=accent_material();burst.position.z=.01
    motion.tween_property(burst,"scale",Vector3.ONE*1.18,.23).from(Vector3.ONE*.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
    motion.tween_property(burst.material_override,"albedo_color:a",0.0,.2).set_delay(.08)
    if event.get("weapon_break",false):add_break_arcs(plane,motion,accent_material())
@@ -145,9 +148,11 @@ static func break_arc_mesh() -> ArrayMesh:
  break_geometry=surface.commit()
  return break_geometry
 
-static func burst_mesh(critical: bool,spell="") -> ArrayMesh:
+static func burst_mesh(critical: bool,spell="",backfire=false) -> ArrayMesh:
  var colors={"core":Color("ffe1a0"),"accent":Color("ffab3f")} if spell.is_empty() else Spell.palette(spell)
- var forks=int(critical)*2+int(Spell.is_thunder(spell))
+ if backfire:colors={"core":Color("ffddd0"),"accent":BACKFIRE_TINT}
+ var forked=backfire or Spell.is_thunder(spell)
+ var forks=int(critical)*2+int(forked)
  var key=Vector3i(colors.core.to_rgba32(),colors.accent.to_rgba32(),forks)
  if burst_geometry.has(key):return burst_geometry[key]
  var surface=SurfaceTool.new();surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -156,7 +161,7 @@ static func burst_mesh(critical: bool,spell="") -> ArrayMesh:
   var direction=Vector2(cos(angle),sin(angle))
   var length=.45+float(i%4)*.13
   ribbon(surface,direction*.12,direction*length*(1.3 if critical else 1.0),.022 if i%2 else .038,colors.core if i%2 else colors.accent)
- if critical or Spell.is_thunder(spell):
+ if critical or forked:
   for i in range(5 if critical else 3):
    var direction=Vector2.from_angle(i*TAU/5+.2);var side=direction.orthogonal();var previous=direction*.14
    for j in range(1,6):

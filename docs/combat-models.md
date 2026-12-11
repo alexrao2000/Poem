@@ -22,7 +22,7 @@ Petra lowers the shield beside her hip, levels her lance early and shifts forwar
 
 Rook sets the shield across his body before a surviving physical hit and rolls his weight back over planted boots. A critical hit bends his knees further and turns the plate as he catches the blow. He keeps his lance in hand while he recovers. **Hit reaction** and **Critical reaction** replay both sequences on Knight, Bastion and Sentinel.
 
-Hale lowers the head of his held axe or hammer after a decisive blow, glances down and brings it back into carry over two planted feet. A three-quarter shot keeps the weapon and the ground beneath it visible. Corsair, Stormbreaker and Trailguard share the gesture for five held weapons. Select **Finishing flourish** in the model viewer to replay it.
+Hale lowers the head of his held axe or hammer after a decisive blow, glances down and brings it back into carry over two planted feet. A three-quarter shot keeps the weapon and the ground beneath it visible. Corsair, Stormbreaker and Trailguard share the gesture for six held weapons, including the Faultline axe. Select **Finishing flourish** in the model viewer to replay it.
 
 Nell slips her lead foot outward and lowers the sword before stepping into her ordinary cut. Her rear boot stays planted until contact. Duelist, Sword Dancer and Oathkeeper use the same feint.
 

@@ -5467,8 +5467,10 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 			var recoil_shot="mounted_recoil" if game.Riding.mounted(unit) else "sword_recoil"
 			director.shot(whom.position,who.position,recoil_shot,false,game.Riding.mounted(unit),.16)
 			play_sfx("guard")
+			var edge=who.weapon_trail_points()
+			var spark=edge[1] if edge.size()>1 else null
 			who.pose("hit",.12)
-			show_impact(who.socket_position("impact"),event,"",who.global_position)
+			show_impact(who.socket_position("impact"),event,"",who.global_position,spark)
 			displayed_hp[event.actor]=event.remaining
 			banner.set_health(event.actor,int(event.remaining))
 			caption.show_line("BACKFIRE · LAST WARD" if event.get("last_ward",false) else "BACKFIRE","finish")
@@ -6003,8 +6005,8 @@ func projectile(from: Vector3,to: Vector3,kind: String,spell="",appearance={},mi
 	if is_instance_valid(visual):visual.queue_free()
 	return completed
 
-func show_impact(point,event,spell="",ground=null):
-	var impact=CombatImpact.new();stage.add_child(impact);impact.configure(point,event,camera,spell,ground)
+func show_impact(point,event,spell="",ground=null,source=null):
+	var impact=CombatImpact.new();stage.add_child(impact);impact.configure(point,event,camera,spell,ground,source)
 
 func check_result(present_victory=true) -> bool:
 	var outcome=game.result()

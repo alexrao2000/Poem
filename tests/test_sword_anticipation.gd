@@ -49,5 +49,5 @@ func run():
       grip.combat_pose("critical_windup");grip.combat_pose(key);assert(grip.animation_pose("strike")=="strike","Ordinary pose selection clears critical anticipation")
     actor.queue_free();await process_frame
  world.queue_free();await process_frame
- print("PASS: ",count," ",critical_clip," preparation/contact samples, ",character_ids.size()*3," outfits, four weapons, both headings, unchanged lower-body support, floor ",lowest," m, elevated contact gap ",gap," m and ordinary-pose reset")
+ print("PASS: ",count," ",critical_clip," preparation/contact samples, ",character_ids.size()*3," outfits, ",item_ids.size()," weapons, both headings, unchanged lower-body support, floor ",lowest," m, elevated contact gap ",gap," m and ordinary-pose reset")
  quit()

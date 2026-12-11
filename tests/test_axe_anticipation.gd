@@ -1,7 +1,7 @@
 extends "res://tests/test_sword_anticipation.gd"
 func _initialize():
  study_ids=["corsair_female","corsair_male"];character_ids=["mara","dax","hale"]
- item_ids=["iron_axe","hatchet","great_axe","war_hammer"];critical_clip="AxeCriticalAttack"
+ item_ids=["iron_axe","hatchet","great_axe","war_hammer","faultline_axe"];critical_clip="AxeCriticalAttack"
  super._initialize()
 
 func run():
@@ -22,7 +22,7 @@ func check_preparation(world,rules,models,unit,clip: String,duration: float):
  var samples=0
  for promotion in promotions:
   unit.promotion=promotion
-  for item in ["iron_axe","great_axe","war_hammer","casting_axe"]:
+  for item in ["iron_axe","great_axe","war_hammer","casting_axe","faultline_axe"]:
    unit.item=item
    var actor=models.build(world,unit,Vector3.ZERO,true)
    assert(actor!=null and models.models.issues.is_empty())

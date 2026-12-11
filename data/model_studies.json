@@ -931,7 +931,8 @@
       "great_axe",
       "war_hammer",
       "casting_axe",
-      "bearded_axe"
+      "bearded_axe",
+      "faultline_axe"
     ],
     "stride": {
       "length": 5.4124,
@@ -1043,7 +1044,8 @@
       "great_axe",
       "war_hammer",
       "casting_axe",
-      "bearded_axe"
+      "bearded_axe",
+      "faultline_axe"
     ],
     "stride": {
       "length": 5.6643,
@@ -2437,7 +2439,8 @@
       "great_axe",
       "war_hammer",
       "casting_axe",
-      "bearded_axe"
+      "bearded_axe",
+      "faultline_axe"
     ],
     "stride": {
       "length": 5.6643,

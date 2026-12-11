@@ -860,7 +860,7 @@ The attack forecast shows the price and how many strikes the caster can afford a
 
 ## Faultline axe
 
-The Faultline axe becomes available at Mill Gate. Each strike that would hit a combatant has a 20% chance to turn back and deal up to 12 HP to the wielder. A backfire spends one weapon use with durability enabled. If both fighters are still standing, counters and follow-ups go ahead. The forecast flags backfire and the risk of a fall. The axe is too unstable for covering strikes from an adjacent ally.
+The Faultline axe becomes available at Mill Gate. Each strike that would hit a combatant has a 20% chance to turn back and deal up to 12 HP to the wielder. A backfire spends one weapon use with durability enabled. If both fighters are still standing, counters and follow-ups go ahead. The forecast flags backfire and the risk of a fall. The axe is too unstable for covering strikes from an adjacent ally. In the close-up, the flash starts at the axe edge while the damage number appears over the wielder. Corsairs keep their fitted outfits and motions when they equip it.
 
 Try **A crack under the edge** in Debug. Mara starts with 11 HP and can fell the Mill watch in one clean hit. With seed 472019, the first strike puts her at death’s door. Recall the phase and heal her with Ivo to survive the same backfire. With seed 1, the axe holds and the watch falls. The experiment draws on Fire Emblem’s Devil Axe. [Devil Axe mechanics](https://fireemblemwiki.org/wiki/Devil_Axe)
 

@@ -58,7 +58,7 @@ func check_hales_finish(world,models,rules):
  var hale=rules.roster.filter(func(unit):return unit.id=="hale")[0]
  var samples=0
  for promotion in ["","stormbreaker","trailguard"]:
-  for item in ["iron_axe","hatchet","great_axe","war_hammer","bearded_axe"]:
+  for item in ["iron_axe","hatchet","great_axe","war_hammer","bearded_axe","faultline_axe"]:
    var unit=hale.merged({"team":"player","promotion":promotion,"item":item},true)
    var actor=models.build(world,unit,Vector3.ZERO,true)
    assert(actor!=null and models.models.issues.is_empty())
@@ -101,4 +101,4 @@ func check_hales_finish(world,models,rules):
     for listener in actor.pose_listeners:listener.combat_pose("victory")
     assert(not arm.active and arm.lift==0)
    actor.queue_free();await process_frame
- print("PASS: ",samples," fitted Hale finishing poses across five held weapons and three outfits, with stable feet and a lower weapon head")
+ print("PASS: ",samples," fitted Hale finishing poses across six held weapons and three outfits, with stable feet and a lower weapon head")
