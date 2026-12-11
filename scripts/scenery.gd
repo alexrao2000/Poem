@@ -1873,6 +1873,8 @@ func battle_landscape(parent,center,context={}):
   HarborCoast.arena_horizon(self,parent,center)
  elif kingsroad_valley:
   KingsroadLandscape.arena(self,parent,center,road_canal)
+ elif mill_race and not context.get("scheduled_rain",false):
+  UnlockedMill.painted_far_bank(self,parent,center)
  elif ArenaRidges.LANDSCAPES.has(theme):
   var painted_pass=context.get("windscar_saddle",false)
   if painted_pass:PassEscarpment.arena_horizon(self,parent,center)

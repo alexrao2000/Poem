@@ -9,6 +9,7 @@ const RiverBank=preload("res://scripts/river_bank.gd")
 const WindCloth=preload("res://scripts/wind_cloth.gd")
 const RACE_NEAR=-4.1
 const RACE_FAR=-6.6
+const FAR_BANK=preload("res://assets/art/mill-far-bank.webp")
 const NO_TILE=Vector2i(-1,-1)
 const STRETCHER_SUFFIX="_stretcher_plank"
 
@@ -163,6 +164,14 @@ static func arena_race(scenery,parent: Node3D,center: Vector3,paint: Material,de
 	for edge in [RACE_NEAR,RACE_FAR]:
 		for pier in range(-14,15):
 			revetment(scenery,parent,center+Vector3(pier*2.43,-deck_clearance if edge==RACE_NEAR else 0,edge),0.0,2.43,2.1,-1 if edge==RACE_NEAR else 1)
+
+static func painted_far_bank(scenery,parent: Node3D,center: Vector3):
+	var paint=ShaderMaterial.new()
+	paint.shader=preload("res://assets/shaders/arena-panorama.gdshader")
+	paint.set_shader_parameter("skyline",FAR_BANK)
+	paint.set_shader_parameter("horizon",.64)
+	paint.set_shader_parameter("vertical_span",.72)
+	scenery.painted_horizon(parent,center,paint,42.0,48.0,-4.8).name="MillFarBankView"
 
 static func arena(scenery,parent: Node3D,center: Vector3,context: Dictionary,wooden: bool):
 	if context.has("stretcher_x"):

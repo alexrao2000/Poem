@@ -147,12 +147,21 @@ func verify_arenas(app,wheel,game,rung: bool):
 		assert(context.field_setting==Mill.SETTING and context.mill.rung==rung)
 		app.scenery.battle_landscape(stage,Vector3.ZERO,context)
 		assert(stage.has_node("ArenaMillRace") if game.terrain(target)!="=" else stage.has_node("ArenaDeck"))
+		var far_bank=stage.get_node("MillFarBankView")
+		assert(far_bank.material_override.get_shader_parameter("skyline")==Mill.FAR_BANK)
+		assert(not stage.has_node("ArenaRidge0") and not app.world.has_node("MillFarBankView"))
 		var arena_wheel=stage.get_node("MillWaterwheel")
 		app.scenery.transfer_environment_motion(app.world,stage,"village")
 		assert(is_equal_approx(arena_wheel.phase,wheel.phase))
 		assert(stage.get_node("MillShiftBell/DockReleaseCloth").visible==rung and arena_wheel.position.z<-4.0)
 		arena_wheel.seek_phase(1.7);app.scenery.transfer_environment_motion(stage,app.world,"village");assert(is_equal_approx(wheel.phase,1.7))
 		stage.free()
+	var rainy=Node3D.new();root.add_child(rainy)
+	var context=app.scenery.combat_context(game,{"x":8,"y":3},{"x":8,"y":2})
+	context.scheduled_rain=true
+	app.scenery.battle_landscape(rainy,Vector3.ZERO,context)
+	assert(rainy.has_node("ArenaRidge0") and not rainy.has_node("MillFarBankView"))
+	rainy.free()
 	app.scenery.batching_enabled=previous
 
 func verify_stretcher(app,game,draft):
