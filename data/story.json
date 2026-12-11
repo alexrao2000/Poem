@@ -1205,6 +1205,9 @@
         {"at": "opening", "chapter": "chapter_10", "event": "quench_workers", "seen": true, "bridge": [8, 12], "lines": [
           {"speaker": "narrator", "text": "The quench workers show their old bell clapper to a kitchen porter. He calls down two helpers, and they lay the service planks across the moat."},
           {"speaker": "yuna", "expression": "resolute", "text": "You can leave through the service court if it comes to fighting. If anyone asks who opened the door, give them my name."}
+        ]},
+        {"at": "closing", "event": "@safe_conduct_larder_guard", "seen": true, "lines": [
+          {"speaker": "rhea", "expression": "reflective", "text": "I used the palace seal for a pass. The larder guard asked me to put the porters’ names on it before his own.", "when_absent": [{"speaker": "lyra", "text": "I signed the pass for the larder guard. He asked me to put the porters’ names on it before his own."}]}
         ]}
       ]
     },
@@ -1316,6 +1319,10 @@
         {"at": "opening", "chapter": "chapter_11", "event": "night_larder", "seen": true, "bridge": [25, 17], "lines": [
           {"speaker": "rhea", "expression": "resolute", "text": "The cooks drew three repairs on their wall. The first two hid a leak. The third was a way out. Leave the inner lift for the wounded and follow the painted pipe. A cook says they left the boards in place.", "when_absent": [{"speaker": "lyra", "text": "The cooks’ drawing shows the way out beside the painted pipe. Keep the inner lift clear for stretchers."}]}
         ]},
+        {"at": "opening", "chapter": "chapter_11", "event": "@safe_conduct_larder_guard", "seen": true, "reserve_route": {"name": "Boiler relief", "position": [27, 21], "turn": 7}, "lines": [
+          {"speaker": "narrator", "text": "At the boiler gate a keeper reads the larder guard’s pass, unbolts the wicket for the porters, and sends the relief down the south rail."},
+          {"speaker": "oren", "text": "That buys the porters time to clear the yard. Leave someone by the rail. The relief still has a way in.", "when_absent": [{"speaker": "lyra", "text": "The porters are clear of the yard. Watch the rail. The relief still has a way in."}]}
+        ]},
         {"at": "opening", "chapter": "chapter_11", "event": "@exchange_commander_rhea", "seen": true, "approach": {"name": "Bakehouse stair", "positions": [[8, 1], [9, 1]]}, "lines": [
           {"speaker": "rhea", "expression": "resolute", "text": "The guard told me where they carried their injured. The bakehouse stair comes out in the upper gallery. Send two people up and keep the steps clear for anyone coming down.", "when_absent": [{"speaker": "lyra", "text": "Rhea marked the stair the guard used to carry out his injured. Two of us can take it into the upper gallery. Keep the steps clear for anyone coming down."}]}
         ]},
@@ -1329,6 +1336,9 @@
         {"at": "closing", "chapter": "chapter_09", "event": "dispatch_register", "seen": true, "lines": [
           {"speaker": "narrator", "text": "The first witness is a former post clerk. She sets a dispatch receipt beside the palace report. The palace’s seal is still visible on the back."},
           {"speaker": "noor", "expression": "resolute", "text": "Start with Larch Hollow. My mother taught me how to write that address. Read the date they signed for it.", "when_absent": [{"speaker": "lyra", "text": "Start with Larch Hollow. Noor marked the address. Read the date they signed for it."}]}
+        ]},
+        {"at": "closing", "chapter": "chapter_11", "event": "@safe_conduct_larder_guard", "seen": true, "lines": [
+          {"speaker": "narrator", "text": "The larder guard brings the pass back to the hearing. On the reverse are the names of the porters and the hour each one came through the gate."}
         ]},
         {"at": "closing", "event": "workshop_roll", "seen": true, "lines": [
           {"speaker": "narrator", "text": "At the door of the engine room, Noor waits until every worker who can walk has come out. She puts the old roll on the step so no one has to pass a soldier to read it."}

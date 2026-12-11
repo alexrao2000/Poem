@@ -2975,7 +2975,9 @@
         },
         {"name": "Moat watch", "position": [11, 12], "job": "Ranger", "ai": "guard", "item": "longbow"},
         {"name": "Courtyard healer", "position": [18, 8], "job": "Warden", "ai": "pursue", "item": "mend_staff"},
-        {"name": "Larder guard", "position": [26, 9], "job": "Knight", "ai": "guard", "item": "pike"}
+        {"name": "Larder guard", "position": [26, 9], "job": "Knight", "ai": "guard", "item": "pike",
+          "safe_conduct_event": "larder_guard",
+          "surrender_line": "Write me a pass to the engine yard. I have the relief’s countersign. I can turn them down the south rail while the kitchen porters get clear."}
       ],
       "hard_enemies": [
         {"name": "Outer palace relief", "position": [30, 7], "job": "Rider", "ai": "pursue", "item": "javelin", "arrival_turn": 6, "arrival_phase": "enemy"}

@@ -51,6 +51,8 @@ func run():
  field.queue_free();await process_frame
  verify_larder(edition)
  verify_larder_signal(edition)
+ verify_larder_pass({},uncompiled_story)
+ verify_larder_pass(edition.content,edition.story)
  verify_reflector(draft)
  print("PASS: expanded Crown Approach with the conditional moat bridge, scullery shortcut, larder restock, Sun Engine opening, lit larder and west-road relief")
  quit()
@@ -116,6 +118,58 @@ func verify_larder_signal(edition):
  game.trials.flags.hard_campaign=false
  game.start_battle()
  assert(game.Fog.signal_lit(game,lamp_site) and game.enemy_waves.all(func(wave):return wave.unit.name!="Outer palace relief"))
+
+func verify_larder_pass(content: Dictionary,story: Dictionary):
+ for terms in [Rules.Surrender.PASS,Rules.Surrender.ARMS]:
+  var game=Rules.new(content)
+  game.chapter=game.content.chapters.find_custom(func(level):return level.place=="Crown Approach")
+  game.trials.flags.surrender=true
+  game.trials.flags.convoy=true
+  game.trials.flags.hard_campaign=true
+  game.trials.flags.tactical_rewind=true
+  game.deployed=["lyra","rhea","galen"]
+  game.start_battle()
+  var guard=game.at(Vector2i(26,9))
+  var rhea=game.living("player").filter(func(unit):return unit.id=="rhea")[0]
+  var galen=game.living("player").filter(func(unit):return unit.id=="galen")[0]
+  game.FieldAssists.place(game,rhea,Vector2i(27,9))
+  game.FieldAssists.place(game,galen,Vector2i(26,8))
+  guard.hp=game.Surrender.limit(guard)
+  var guard_id: String=guard.id
+  var pass_token=game.Outcomes.token(game.chapter,"@safe_conduct_larder_guard")
+  var safe=terms==game.Surrender.PASS
+  game.rewind.begin_phase(game)
+  assert(game.Surrender.can_accept(game,rhea,guard) and game.Surrender.accept(game,rhea,guard,terms))
+  assert((pass_token in game.story_seen)==safe and guard.hp>0 and guard not in game.units)
+  var copy=Rules.new(content)
+  assert(copy.import_code(game.export_code("battle"))=="battle" and copy.surrenders[guard_id].terms==terms)
+  assert(copy.rewind.use(copy) and pass_token not in copy.story_seen and copy.at(Vector2i(26,9)).id==guard_id)
+  assert(copy.Surrender.accept(copy,copy.at(Vector2i(27,9)),copy.at(Vector2i(26,9)),terms))
+  var crown_closing=copy.Outcomes.lines(story,copy.chapter,"closing",copy.story_seen)
+  assert(crown_closing.any(func(line):return "porters’ names" in line.text)==safe)
+  var lyra=copy.living("player").filter(func(unit):return unit.id=="lyra")[0]
+  copy.at(copy.objective_position()).hp=0
+  copy.FieldAssists.place(copy,lyra,copy.objective_position())
+  assert(copy.result()=="victory" and copy.finish_chapter())
+  if copy.info().place=="Valley war table":copy.advance_chapter()
+  assert(copy.info().place=="The Sun Engine")
+  assert(copy.import_code(copy.export_code("camp"))=="camp")
+  var opening=copy.Outcomes.lines(story,copy.chapter,"opening",copy.story_seen)
+  var ending=copy.Outcomes.lines(story,copy.chapter,"closing",copy.story_seen)
+  assert(opening.any(func(line):return "south rail" in line.text)==safe)
+  assert(ending.any(func(line):return "pass back to the hearing" in line.text)==safe)
+  copy.start_battle()
+  var relief=copy.enemy_waves.filter(func(wave):return wave.unit.name=="Boiler relief")[0]
+  var arrival=7 if safe else 6
+  var position=Vector2i(27,21) if safe else Vector2i(32,18)
+  assert(relief.turn==arrival and copy.pos(relief.unit)==position)
+  copy.turn=arrival-1
+  copy.begin_enemy_phase()
+  assert(copy.at(position)==null)
+  copy.next_player_turn()
+  copy.begin_enemy_phase()
+  assert(copy.at(position)!=null and copy.at(position).name=="Boiler relief")
+ print("PASS: the larder guard’s pass survives Phase Recall and camp transfer, changes the boiler relief’s tile and turn, and brings his testimony to the ending")
 
 func verify_reflector(draft):
  var imported=Draft.new()
