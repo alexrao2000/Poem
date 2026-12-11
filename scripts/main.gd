@@ -270,7 +270,7 @@ func setup_audio():
 	add_child(field_audio)
 	score_director=ScoreDirector.new();add_child(score_director);score_director.configure(preferences.volume_db("music"),campaign_score_profile(game.chapter))
 	music=score_director.player;score=score_director.score
-	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold","victory","flood-rush"]:
+	for effect in ["select","swing","hit","critical","heal","magic","phase","guard","cutin","levelup","approach","legacy-vigil","valley-unroll","valley-approach","mill-round","tide-bell","folio-stroke","folio-fold","victory","flood-rush","draw_watchtower"]:
 		sfx_streams[effect]=load("res://assets/audio/"+effect+".wav")
 	for family in ["sword","axe","lance","bow","ember","gale","thunder"]:
 		sfx_streams["release_"+family]=load("res://assets/audio/release_"+family+".wav")
@@ -5492,7 +5492,13 @@ func cinematic(a,b,events,initial_hp={},challenge: Dictionary={},show_casualties
 		if unit.weapon=="magic" or magic_edge:
 			gathering=preload("res://scripts/combat_charge.gd").new();stage.add_child(gathering)
 			gathering.begin(who,spell,windup_duration,"trail_tip" if magic_edge else "projectile")
+		var bow_strain: Tween
+		if open_longbow_lane and game.item_for(unit).id=="longbow":
+			bow_strain=create_tween()
+			bow_strain.tween_interval(windup_duration*.46)
+			bow_strain.tween_callback(play_sfx.bind("draw_watchtower"))
 		await combat_wait(who.pose(preparation,windup_duration))
+		if bow_strain and bow_strain.is_running():bow_strain.kill()
 		if skip_combat:
 			if is_instance_valid(gathering):gathering.queue_free()
 			break

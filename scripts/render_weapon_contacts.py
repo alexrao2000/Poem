@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render original short physical-contact cues at the campaign SFX sample rate."""
+"""Render original weapon contacts and Watchtower bow strain."""
 
 from pathlib import Path
 import wave
@@ -49,12 +49,42 @@ def sound(profile):
     return samples * (.46 / np.max(np.abs(samples)))
 
 
+def bow_strain():
+    """A short run of dry leather and wood fibers under increasing tension."""
+    length = .206
+    time = np.arange(round(RATE * length)) / RATE
+    random = np.random.default_rng(12485)
+    frequencies = np.fft.rfftfreq(len(time), 1 / RATE)
+    safe = np.maximum(frequencies, 1)
+    response = 1 / np.sqrt((1 + (450 / safe) ** 6) * (1 + (frequencies / 2760) ** 8))
+    noise = np.fft.irfft(np.fft.rfft(random.standard_normal(len(time))) * response, n=len(time))
+    noise /= np.sqrt(np.mean(noise ** 2))
+    fibers = np.zeros_like(time)
+    for peak, width, gain, pitch in [
+        (.034, .016, .49, 280), (.070, .022, .74, 350),
+        (.119, .028, 1.0, 463), (.164, .016, .41, 543),
+    ]:
+        offset = time - peak
+        grain = np.exp(-.5 * (offset / width) ** 2)
+        phase = 2 * np.pi * (pitch * offset + .5 * 1380 * offset ** 2)
+        wood = .54 * np.sin(phase) + .20 * np.sin(phase * 1.95) + .10 * np.sin(phase * 3.20)
+        fibers += gain * grain * (wood + .33 * noise)
+    edge = np.minimum(np.minimum(time, time[-1] - time) / .020, 1)
+    fibers *= np.sin(edge * np.pi * .5) ** 2
+    return fibers * (.29 / np.max(np.abs(fibers)))
+
+
+def write(name, samples):
+    pcm = np.rint(samples * 32767).astype("<i2")
+    with wave.open(str(OUTPUT / f"{name}.wav"), "wb") as file:
+        file.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
+        file.writeframes(pcm.tobytes())
+
+
 def main():
     for family, profile in PROFILES.items():
-        samples = np.rint(sound(profile) * 32767).astype("<i2")
-        with wave.open(str(OUTPUT / f"impact_{family}.wav"), "wb") as file:
-            file.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
-            file.writeframes(samples.tobytes())
+        write(f"impact_{family}", sound(profile))
+    write("draw_watchtower", bow_strain())
 
 
 if __name__ == "__main__":
