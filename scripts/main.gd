@@ -94,6 +94,7 @@ var game = Rules.new():
 	set(value):
 		game=value
 		portraits.set_campaign_portraits(game.content.get("recruit_portraits",{}))
+		map_catalog.set_campaign_sprites(game.content.get("recruit_map_sprites",{}))
 var preferences=preload("res://scripts/preferences.gd").new()
 var settings_path="user://preferences.json"
 var options_return="title"

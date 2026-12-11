@@ -5,13 +5,16 @@ const Commanders=preload("res://scripts/commanders.gd")
 # portable class package. Invalid optional art falls back to those class sheets.
 
 const Catalog=preload("res://visuals/catalog.gd")
+const CampaignSprite=preload("res://scripts/campaign_sprite.gd")
 var recruit_errors: Array[String]=[]
 var enemy_errors: Array[String]=[]
 var commander_errors: Array[String]=[]
 var spent_textures: Dictionary={}
+var campaign_sprites: Dictionary={}
+var imported_sprites: Dictionary={}
 
 func open(path: String) -> bool:
- recruit_errors.clear();enemy_errors.clear();commander_errors.clear();spent_textures.clear()
+ recruit_errors.clear();enemy_errors.clear();commander_errors.clear();spent_textures.clear();imported_sprites.clear()
  if not super.open(path):return false
  var recruit_path="res://campaign_visuals.json"
  if FileAccess.file_exists(recruit_path) and not add_recruits(recruit_path):
@@ -71,6 +74,33 @@ func add_supplement(path: String,prefix: String,issues: Array[String]) -> bool:
  assets.merge(extra.assets);textures.merge(extra.textures)
  return true
 
+func set_campaign_sprites(codes: Dictionary):
+ if codes==campaign_sprites:return
+ campaign_sprites=codes
+ for id in imported_sprites.keys():
+  if id.begins_with("imported."):remove_imported_sprite(id)
+
+func remove_imported_sprite(id: String):
+ imported_sprites.erase(id);assets.erase(id);textures.erase(id)
+ for cache in [frame_textures,spent_textures]:
+  for key in cache.keys():
+   if key.begins_with(id+":"):cache.erase(key)
+
+func register_imported_sprite(unit: Dictionary) -> String:
+ var recruit=str(unit.get("parley_id",unit.get("id","")))
+ var preview=unit.has("sprite_image")
+ var code=unit.sprite_image if preview else campaign_sprites.get(recruit,"")
+ if not code is String or code.is_empty():return ""
+ var id=("draft_sprite." if preview else "imported.")+recruit
+ if imported_sprites.get(id,"")==code:return id
+ var image=CampaignSprite.unpack(code)
+ if image==null:return ""
+ if imported_sprites.has(id):remove_imported_sprite(id)
+ imported_sprites[id]=code
+ assets[id]=CampaignSprite.entry(id)
+ textures[id]=ImageTexture.create_from_image(image)
+ return id
+
 func asset_id_for(unit: Dictionary) -> String:
  if unit.get("dismounted",false):
   return preload("res://scripts/class_uniform_sprites.gd").register(self,unit.merged({"job":"Knight"},true))
@@ -81,6 +111,8 @@ func asset_id_for(unit: Dictionary) -> String:
  var enemy="enemy."+unit.job.to_lower()
  var team=unit.get("team","player")
  if team=="player" or unit.has("parley_id"):
+  var authored=register_imported_sprite(unit)
+  if not authored.is_empty():return authored
   var promotion=unit.get("promotion","")
   if not promotion.is_empty() and assets.has(individual+"."+promotion):return individual+"."+promotion
   if assets.has(individual):return individual

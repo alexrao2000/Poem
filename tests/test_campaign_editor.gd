@@ -1317,6 +1317,38 @@ func verify_site_recruitment(app):
  editor.apply_recruit_portrait(recruit,image.save_png_to_buffer())
  await process_frame
  tabs=editor.find_child("CampaignEditorTabs",true,false)
+ editor.find_child("EditorRecruitSpriteSheet",true,false).pressed.emit()
+ await process_frame
+ var sheet_dialog=editor.find_child("EditorSpriteSheet",true,false)
+ var sheet_status=sheet_dialog.find_child("EditorSpriteSheetStatus",true,false)
+ var sheet_preview=sheet_dialog.find_child("EditorSpriteSheetPreview",true,false)
+ for viewport in [Vector2i(720,640),Vector2i(1440,900)]:
+  root.size=viewport;root.content_scale_size=viewport
+  await process_frame;await process_frame
+  var visible=Rect2(Vector2.ZERO,sheet_dialog.size)
+  for control in [sheet_preview,sheet_status,sheet_dialog.find_child("EditorSaveSpriteTemplate",true,false)]:
+   assert(visible.encloses(control.get_global_rect()),str(control.get_global_rect()))
+ var sheet=sheet_preview.texture.get_image()
+ assert(sheet.get_size()==Draft.MapSprite.SIZE and Draft.MapSprite.read_sheet(sheet.save_png_to_buffer())!=null)
+ var author_color=Color("#e3327a")
+ for row in 4:
+  for column in 8:
+   sheet.fill_rect(Rect2i(column*64+6,row*64+12,3,3),author_color)
+ var edited=sheet.save_png_to_buffer()
+ editor.apply_recruit_sprite(sheet_dialog,recruit,sheet_status,edited)
+ assert(sheet_status.text=="Custom sprite is stored in the draft.",sheet_status.text)
+ assert(editor.find_child("EditorRecruitSprite",true,false).texture.get_image().get_pixel(6,12).is_equal_approx(author_color))
+ var sprite_code: String=recruit.sprite_image
+ sheet.fill_rect(Rect2i(0,0,64,64),Color.TRANSPARENT)
+ editor.apply_recruit_sprite(sheet_dialog,recruit,sheet_status,sheet.save_png_to_buffer())
+ assert(sheet_status.text.contains("all 32 frames") and recruit.sprite_image==sprite_code)
+ var sprite_copy=Draft.new()
+ assert(sprite_copy.decode(draft.encode()).is_empty() and sprite_copy.compile().content.recruit_map_sprites[recruit.id]==sprite_code)
+ sheet_dialog.find_child("EditorResetSpriteSheet",true,false).pressed.emit()
+ assert(not recruit.has("sprite_image") and editor.find_child("EditorRecruitSprite",true,false).texture==app.map_catalog.preview_sprite(draft.build_recruit(recruit)))
+ editor.apply_recruit_sprite(sheet_dialog,recruit,sheet_status,edited)
+ sheet_dialog.confirmed.emit()
+ await process_frame
  var company=editor.find_child("Company",true,false)
  company.scroll_vertical=48
  await process_frame
@@ -1328,6 +1360,7 @@ func verify_site_recruitment(app):
  controls(app,"Preview 3D model").pressed.emit();await process_frame
  assert(app.screen=="model" and app.preview_unit.id==recruit.id and app.preview_unit.item=="javelin")
  assert(app.portraits.get_unit_portrait(app.preview_unit) is ImageTexture)
+ assert(app.ui.find_child("PreviewMapSprite",true,false).visual_id=="draft_sprite."+recruit.id)
  assert(app.stage.get_meta("environment")==backdrop and app.stage.has_node("PreviewCamera"))
  choose.call(app.ui.find_child("PreviewAction",true,false),"throw")
  choose.call(app.ui.find_child("PreviewModels",true,false),"current")
@@ -1429,8 +1462,17 @@ func verify_site_recruitment(app):
  assert(app.game.units.any(func(unit):return unit.id==recruit.id) and app.unit_nodes.has(recruit.id))
  var deployed=app.game.living("player").filter(func(unit):return unit.id==recruit.id)[0]
  assert(deployed.item=="javelin" and deployed.reach==2)
+ var map_sprite=app.unit_nodes[recruit.id]
+ var visual_id="imported."+recruit.id
+ assert(map_sprite.visual_id==visual_id and not deployed.has("sprite_image"))
+ map_sprite.face_step(Vector2i.LEFT)
+ assert(map_sprite.player.frame_index()==10 and not map_sprite.sprite.flip_h)
+ map_sprite.player.play("act","east");map_sprite.player.advance(.17);map_sprite.update_frame()
+ assert(map_sprite.player.frame_index()==21 and map_sprite.sprite.texture.get_image().get_pixel(6,12).is_equal_approx(author_color))
  assert(app.ui.find_child("NextSite",true,false)==null)
  app.close_campaign_preview();await process_frame
+ assert(not app.map_catalog.assets.has(visual_id))
+ print("PASS: all 32 sprite frames travel in the draft, keep their facing and action timing, and restore the catalogue in another campaign")
 
 func verify_route_arena_reuse(app):
  var editor=app.campaign_editor

@@ -2626,6 +2626,7 @@ func build_company(panel: VBoxContainer):
   refresh_recruit_portrait(person))
  reset_portrait.name="EditorResetPortrait"
  reset_portrait.visible=person.has("portrait_image")
+ action(portrait_actions,"Map sprite…",open_recruit_sprite.bind(person)).name="EditorRecruitSpriteSheet"
  heading(panel,"Introduction",17)
  panel.add_child(multiline(person.bio,96,func(value):person.bio=value;changed()))
  heading(panel,"Epilogue",17)
@@ -2784,7 +2785,86 @@ func build_recruit_kit(panel: Control,person: Dictionary,refresh_art: Callable):
 func recruit_preview_unit(person: Dictionary) -> Dictionary:
  var unit=draft.build_recruit(person)
  unit.portrait_image=person.get("portrait_image","")
+ unit.sprite_image=person.get("sprite_image","")
  return unit
+
+func open_recruit_sprite(person: Dictionary):
+ var dialog=AcceptDialog.new();dialog.name="EditorSpriteSheet";dialog.title=person.name+"’s map sprite";add_child(dialog)
+ dialog.ok_button_text="Close"
+ dialog.confirmed.connect(dialog.queue_free);dialog.canceled.connect(dialog.queue_free)
+ var body=VBoxContainer.new();dialog.add_child(body)
+ body.add_theme_constant_override("separation",8)
+ heading(body,"512 × 256 transparent PNG · 64 × 64 cells",16,false)
+ for note in ["Rows run south, west, east and north from top to bottom.","Each row has idle × 2, walk × 2, windup, action, hurt and down.","Place the foot anchor at (32, 58) in each cell."]:
+  heading(body,note,15,false)
+ var preview=TextureRect.new();preview.name="EditorSpriteSheetPreview";body.add_child(preview)
+ preview.custom_minimum_size=Vector2(0,190)
+ preview.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;preview.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ preview.texture_filter=TEXTURE_FILTER_NEAREST;preview.mouse_filter=MOUSE_FILTER_IGNORE
+ var feedback=heading(body,"",15,false);feedback.name="EditorSpriteSheetStatus"
+ var actions=row(body)
+ var load_image=action(actions,"Import PNG",func():open_recruit_sprite_file(dialog,person,feedback))
+ load_image.name="EditorImportSpriteSheet"
+ action(actions,"Save PNG template",func():save_recruit_sprite_file(dialog,person,feedback)).name="EditorSaveSpriteTemplate"
+ action(actions,"Use catalogue",func():
+  person.erase("sprite_image")
+  refresh_recruit_sprite(person)
+  load_image.grab_focus()
+  feedback.text="Using the catalogue sprite.").name="EditorResetSpriteSheet"
+ refresh_sprite_sheet(dialog,person)
+ popup_editor_dialog(dialog,Vector2i(560,480))
+ load_image.grab_focus()
+
+func refresh_sprite_sheet(dialog: AcceptDialog,person: Dictionary):
+ var imported=person.has("sprite_image")
+ dialog.find_child("EditorSpriteSheetPreview",true,false).texture=ImageTexture.create_from_image(recruit_sprite_sheet(person))
+ dialog.find_child("EditorResetSpriteSheet",true,false).visible=imported
+ dialog.find_child("EditorSpriteSheetStatus",true,false).text="Custom sprite is stored in the draft." if imported else "Save the template to start with this recruit’s poses."
+
+func recruit_sprite_sheet(person: Dictionary) -> Image:
+ if person.has("sprite_image"):return Draft.MapSprite.unpack(person.sprite_image)
+ var visual=sprite_catalog.asset_id_for(recruit_preview_unit(person))
+ return Draft.MapSprite.template(sprite_catalog,visual)
+
+func open_recruit_sprite_file(dialog: AcceptDialog,person: Dictionary,feedback: Label):
+ var limit=Draft.Atlas.MAX_FILE_BYTES
+ if OS.has_feature("web"):
+  open_browser_file(dialog,feedback,limit,".png,image/png",true,func(encoded):
+   apply_recruit_sprite(dialog,person,feedback,Marshalls.base64_to_raw(encoded)),"sprite sheet")
+  return
+ var picker=campaign_file_picker(dialog,false,"*.png","Sprite sheet")
+ picker.file_selected.connect(func(path):
+  var file=FileAccess.open(path,FileAccess.READ)
+  if file==null:feedback.text="Could not open the sprite sheet.";return
+  if file.get_length()>limit:feedback.text="The sprite sheet exceeds 6 MB.";file.close();return
+  var bytes=file.get_buffer(file.get_length());file.close()
+  apply_recruit_sprite(dialog,person,feedback,bytes))
+ picker.popup_centered_ratio(.72)
+
+func apply_recruit_sprite(dialog: AcceptDialog,person: Dictionary,feedback: Label,bytes: PackedByteArray):
+ var problem=draft.import_recruit_sprite(person,bytes)
+ if not problem.is_empty():feedback.text=problem;return
+ refresh_recruit_sprite(person)
+ dialog.find_child("EditorImportSpriteSheet",true,false).grab_focus()
+
+func save_recruit_sprite_file(dialog: AcceptDialog,person: Dictionary,feedback: Label):
+ var sheet=recruit_sprite_sheet(person)
+ var name=person.id+"-map-sprites.png"
+ if OS.has_feature("web"):
+  JavaScriptBridge.download_buffer(sheet.save_png_to_buffer(),name,"image/png")
+  return
+ var picker=campaign_file_picker(dialog,true,"*.png","Sprite sheet")
+ picker.current_file=name
+ picker.file_selected.connect(func(path):
+  feedback.text="Saved "+path.get_file()+"." if sheet.save_png(path)==OK else "Could not save the sprite sheet.")
+ picker.popup_centered_ratio(.72)
+
+func refresh_recruit_sprite(person: Dictionary):
+ changed()
+ if is_same(draft.data.recruits[selected_person],person):
+  find_child("EditorRecruitSprite",true,false).texture=sprite_catalog.preview_sprite(recruit_preview_unit(person))
+ var dialog=find_child("EditorSpriteSheet",true,false)
+ if is_instance_valid(dialog):refresh_sprite_sheet(dialog,person)
 
 func open_recruit_portrait(parent: Node,person: Dictionary):
  var limit=Draft.Atlas.MAX_FILE_BYTES

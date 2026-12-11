@@ -14,6 +14,8 @@ Use Recruit on visit in Story’s Tile events to offer a reserve or a recruit sc
 
 Company shows the recruit’s portrait and tactical sprite as you change appearance or class. Use Starting equipment to assign any weapon compatible with their class. The recruit arrives with it equipped. Chapter and legacy unlocks govern later choices from the shared arsenal. Preview 3D model opens the selected recruit with their equipped weapon. Choose a combat action to see the animation, then use Return to editor to resume editing the same recruit.
 
+**Import portrait** takes a PNG or JPEG up to 6 MB and 8 megapixels. The editor center-crops it to 2:3, preserves PNG transparency, and uses it in dialogue, forecasts and the company record. Choose **Map sprite… → Save PNG template** to export the recruit’s poses. Edit the transparent 512 × 256 PNG and return to **Import PNG**. Its four rows face south, west, east and north. Each row has two idle frames, two steps, windup, action, hurt and down. The anchor is (32, 58) within each 64 × 64 cell. The editor can reduce the sprite palette to fit the 96 KB size limit. Both images travel in the campaign JSON. The catalogue controls restore the corresponding artwork.
+
 ## Authoring
 
 The chapter list shows play order and section starts. Authors can insert, duplicate, move, and remove chapters. A stable chapter key links its recruit arrivals, story scenes, and route pin, so reordering a battle moves its associated material with it. The first chapter always starts a section.
