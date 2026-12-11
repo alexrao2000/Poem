@@ -6864,11 +6864,17 @@ func prepare_stage_preview(context: Dictionary):
 	battle_lighting(context.environment,true,context.get("field_setting",""),context.get("lighting"),context.get("harbor_mist",false))
 	scenery.battle_landscape(stage,Vector3(35,0,0),context)
 
-func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_choice="",editor_context: Dictionary={}):
+func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_choice="",editor_context: Dictionary={},on_foot_override=null):
 	screen="model";preview_unit=unit;preview_return=on_close;reset_ui()
 	var theme=editor_context.get("environment",game.info().get("environment","village"))
 	prepare_stage_preview({"environment":theme,"field_setting":editor_context.get("field_setting",""),"lighting":editor_context.get("lighting")})
 	var actor_data=unit.duplicate(true);actor_data.team="enemy" if model_spec.has("study_enemy_class") else "player"
+	var can_preview_stance=model_spec.is_empty() and unit.get("job","")=="Rider" and not unit.get("wing_mount",false) and not unit.get("airborne",false)
+	if can_preview_stance and on_foot_override!=null:
+		if on_foot_override:actor_data.dismounted=true
+		else:actor_data.erase("dismounted")
+		actor_data.erase("dismounted_indoors")
+	var on_foot=actor_data.get("dismounted",false)
 	var preview_available=true
 	if model_spec.is_empty():
 		var built=make_preview_fighter(actor_data,Vector3(35,0,0),model_choice);preview_actor=built.actor;preview_available=built.available
@@ -6886,7 +6892,8 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	if model_spec.is_empty():
 		var artwork=HBoxContainer.new();artwork.add_theme_constant_override("separation",12);panel.add_child(artwork)
 		var portrait=TextureRect.new();portrait.texture=portraits.get_unit_portrait(unit)
-		var size_portrait=func():portrait.custom_minimum_size.y=150 if ui.size.y<760 else 220
+		var compact_portrait=108 if can_preview_stance else 150
+		var size_portrait=func():portrait.custom_minimum_size.y=compact_portrait if ui.size.y<760 else 220
 		ui.resized.connect(size_portrait);size_portrait.call()
 		portrait.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;artwork.add_child(portrait)
@@ -6918,6 +6925,7 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 			preview_actor.rotation.y=facing)
 	var spacer=Control.new();spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;panel.add_child(spacer)
 	var model_choice_control: OptionButton
+	var stance_choice: OptionButton
 	if model_spec.is_empty():
 		model_choice_control=OptionButton.new();model_choice_control.name="PreviewModels";model_choice_control.custom_minimum_size.y=42
 		model_choice_control.tooltip_text="Only changes this preview. Campaign appearance and Debug choices stay as they are."
@@ -6926,6 +6934,12 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 			if entry[1]==model_choice:model_choice_control.select(model_choice_control.item_count-1)
 		panel.add_child(model_choice_control);interface_audio.watch(model_choice_control)
 		if not preview_available:label_in(panel,"Revised preview unavailable for this outfit.",15,GOLD)
+	if can_preview_stance:
+		stance_choice=OptionButton.new();stance_choice.name="PreviewStance";stance_choice.custom_minimum_size.y=42
+		stance_choice.tooltip_text="Compare mounted and on-foot poses in this preview."
+		stance_choice.add_item("Mounted");stance_choice.add_item("On foot")
+		stance_choice.select(1 if on_foot else 0)
+		panel.add_child(stance_choice);interface_audio.watch(stance_choice)
 	var turns=HBoxContainer.new();panel.add_child(turns)
 	button_in(turns,"Turn left",func():preview_actor.rotation.y-=PI/6).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	button_in(turns,"Turn right",func():preview_actor.rotation.y+=PI/6).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -6994,11 +7008,12 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 	framing.configure(preview_actor,camera,panel.get_parent(),actions.map(func(entry):return entry[1]))
 	framing.add_hint(ui)
 	if model_choice_control!=null:
-		model_choice_control.item_selected.connect(func(index):
-			var yaw=preview_actor.rotation.y;var zoom=framing.zoom;var keep_focus=model_choice_control.has_focus()
+		var replace_preview=func(next_model: String,next_on_foot: bool,control: Control):
+			var yaw=preview_actor.rotation.y;var zoom=framing.zoom
+			var focus_name=str(control.name) if control.has_focus() else ""
 			var inspecting=framing.close_up
-			var action=str(choice.get_item_metadata(choice.selected));var selected_model=str(model_choice_control.get_item_metadata(index))
-			show_model_view(unit,on_close,{},selected_model,editor_context)
+			var action=str(choice.get_item_metadata(choice.selected))
+			show_model_view(unit,on_close,{},next_model,editor_context,next_on_foot)
 			preview_actor.rotation.y=yaw
 			var next_camera=stage.get_node("PreviewCamera");next_camera.close_up=inspecting;next_camera.zoom=zoom;next_camera.reframe()
 			ui.find_child("PreviewCloseUp",true,false).set_pressed_no_signal(inspecting)
@@ -7006,7 +7021,11 @@ func show_model_view(unit,on_close=Callable(),model_spec: Dictionary={},model_ch
 			for at in range(next_choice.item_count):
 				if next_choice.get_item_metadata(at)==action:
 					next_choice.select(at);stage.get_node("PreviewActionPlayer").play(action);break
-			if keep_focus:ui.find_child("PreviewModels",true,false).grab_focus())
+			if not focus_name.is_empty():ui.find_child(focus_name,true,false).grab_focus()
+		model_choice_control.item_selected.connect(func(index):
+			replace_preview.call(str(model_choice_control.get_item_metadata(index)),on_foot,model_choice_control))
+		if stance_choice!=null:
+			stance_choice.item_selected.connect(func(index):replace_preview.call(model_choice,index==1,stance_choice))
 
 func show_source_model_view(gender: String,item="",styled=false):
 	if not debug_session.active:return

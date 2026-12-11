@@ -134,6 +134,50 @@ func run():
  app.close_model_view();await process_frame;app.debug_session.end(app.game)
  assert(canonical(app.game.save_data("camp"))==saved and app.preferences.values==preferences)
  assert(FileAccess.get_file_as_string(app.save_path)==disk and FileAccess.get_file_as_string(app.settings_path)==settings and not FileAccess.file_exists(app.save_path+".debug"))
+ await verify_stance(app,viewport)
  await Shutdown.dispose(app);viewport.queue_free();await process_frame
  print("PASS: %d roster/promotion model builds, %d viewer layouts, held-revival cleanup, full-turn portrait framing, retained close-up through swaps, full action framing on replay and unchanged saves/preferences"%[builds,layouts])
  quit()
+
+func verify_stance(app,viewport: SubViewport):
+ var compiled=app.roads_between_campaign()
+ var game=load("res://scripts/rules.gd").new(compiled.content)
+ var loaded=preload("res://scripts/debug_experiments.gd").start(game,"archive_indoor_riders",17)
+ assert(loaded)
+ app.game=game;app.story=compiled.story
+ var jory=game.living("player").filter(func(unit):return unit.id=="recruit_jory")[0]
+ var saved=canonical(game.save_data("battle"))
+ var disk=FileAccess.get_file_as_string(app.save_path)
+ var settings=FileAccess.get_file_as_string(app.settings_path)
+ var return_to=func():app.show_battle()
+ app.show_model_view(jory,return_to,{},"revised");await process_frame;await process_frame
+ var stance=app.ui.find_child("PreviewStance",true,false)
+ var foot_sprite=app.ui.find_child("PreviewMapSprite",true,false).visual_id
+ assert(stance.selected==1 and app.preview_actor.poses.strike.clip=="JoryBracesOnFoot")
+ var action=app.ui.find_child("PreviewAction",true,false)
+ var attack=action_index(action,"strike")
+ action.select(attack);action.item_selected.emit(attack)
+ app.preview_actor.rotation.y=-.65
+ var camera=app.stage.get_node("PreviewCamera")
+ camera.zoom=.85;camera.reframe()
+ stance.grab_focus();stance.select(0);stance.item_selected.emit(0)
+ await process_frame;await process_frame
+ stance=app.ui.find_child("PreviewStance",true,false)
+ assert(stance.has_focus() and stance.selected==0 and app.preview_actor.model.has_node("Mount"))
+ assert(app.ui.find_child("PreviewMapSprite",true,false).visual_id=="recruit.recruit_jory")
+ assert(app.stage.get_node("PreviewActionPlayer").selected_action=="strike" and is_equal_approx(app.preview_actor.rotation.y,-.65))
+ assert(is_equal_approx(app.stage.get_node("PreviewCamera").zoom,.85))
+ stance.select(1);stance.item_selected.emit(1)
+ await process_frame;await process_frame
+ assert(app.preview_actor.poses.strike.clip=="JoryBracesOnFoot" and app.ui.find_child("PreviewMapSprite",true,false).visual_id==foot_sprite)
+ select_model(app,1);await process_frame;await process_frame
+ assert(app.preview_actor is Actor and not app.preview_actor.mounted)
+ assert(app.ui.find_child("PreviewStance",true,false).selected==1)
+ for dimensions in [Vector2i(720,640),Vector2i(1152,720),Vector2i(1440,900)]:
+  viewport.size=dimensions;await process_frame;await process_frame
+  for button in app.ui.find_children("*","Button",true,false):
+   if button.is_visible_in_tree():assert(Rect2(Vector2.ZERO,Vector2(dimensions)).encloses(button.get_global_rect()))
+ app.close_model_view();await process_frame
+ assert(app.preview_unit==jory and jory.dismounted_indoors and canonical(game.save_data("battle"))==saved)
+ assert(FileAccess.get_file_as_string(app.save_path)==disk and FileAccess.get_file_as_string(app.settings_path)==settings)
+ print("PASS: mounted and on-foot Rider previews use the correct sprite and motion, preserve action, facing, focus and zoom, fit three viewport sizes and leave the imported battle unchanged")

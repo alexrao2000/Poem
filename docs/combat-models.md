@@ -8,6 +8,8 @@ Godot 4.5 imports `.glb` and `.gltf` into scenes and exports those imported reso
 
 The character viewer offers **Use current settings**, **Original models** and **Revised models**. Switching retains selector focus, facing and zoom, cancels the old actor’s pending replay and restarts the selected action when possible. Reopening uses the active settings again. Unsupported revised outfits show a notice and use the original model. The [viewer-selection check](../tests/test_preview_models.gd) covers all recruits and promotions, real switches, controls at three sizes and exact campaign and preferences file comparisons.
 
+A ground Rider’s character preview offers **Mounted** and **On foot**. The selection updates the map sprite and 3D action together. It keeps the chosen model style, facing, zoom and replay within the viewer. Reopening starts in the unit’s current stance.
+
 ## Campaign combat art
 
 New profiles use **Revised models** by default. The normal campaign selector attaches the Blender-built portrait mesh and outfit to the class rig and preserves equipped gear, mounts, enemy identity, and promotion layers. Lyra retains her separately sculpted base costume. Original models and the source-rig studies remain available in their existing menus.
